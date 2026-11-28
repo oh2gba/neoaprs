@@ -1,5 +1,5 @@
-"""The daily update check (neoaprs/services/updatecheck.py): it asks a minute after the start and
-then daily, takes a newer version into `latest` and nothing else, is off when the environment says
+"""The update check (neoaprs/services/updatecheck.py): it asks a minute after the start and
+then every six hours, takes a newer version into `latest` and nothing else, is off when the environment says
 so, and a failing page changes nothing.
 """
 
@@ -79,7 +79,7 @@ async def test_a_failed_check_leaves_what_was_known_and_an_answer_that_is_not_on
     assert await service.check() is None and service.latest is None, "the page says we are up to date"
 
 
-async def test_it_asks_a_minute_after_the_start_and_then_every_day() -> None:
+async def test_it_asks_a_minute_after_the_start_and_then_every_six_hours() -> None:
     page = Page(NEWER, NEWER, NEWER)
     service = check(page, first_sec=0.05, every_sec=0.1)
     await service.start()
@@ -339,3 +339,23 @@ async def test_the_switch_that_is_off_sends_nothing_and_makes_no_number(tmp_path
     await idle_for(0.15)
     await service.stop()
     assert page.asked == [] and await store.setting(INSTALL_ID) is None
+
+
+def test_the_manual_the_notes_and_the_version_page_say_the_check_s_own_pace() -> None:
+    root = Path(__file__).resolve().parent.parent
+    places = ["docs/manual/install.md", "docs/manual/settings.md", "docs/design-notes.md", "server/version.php"]
+    said = {place: (root / place).read_text(encoding="utf-8") for place in places}
+    assert EVERY_SEC == 6 * 3600 and "every six hours" in said["docs/manual/install.md"]
+    stale = [
+        (place, phrase)
+        for place, text in said.items()
+        for phrase in (
+            "daily update check",
+            "the next question is the next day",
+            "next try is the next day",
+            "asked again the next day",
+            "once a day with",
+        )
+        if phrase in text
+    ]
+    assert stale == []

@@ -1685,12 +1685,12 @@ The question carries the version, platform and a random installation number and 
 source tree or while the settings row `update/not_counted` is true; otherwise it is made on first use and kept in the row
 `update/install_id` (daemon state, not a setting) and is derived from nothing on the machine, so the project can count
 installations without identifying them. The check is always on; `NEOAPRS_UPDATE_CHECK=0` switches it off for one run and is
-rechecked an hour later. An unreachable or unintelligible page is a debug log line and the next try is the next day.
+rechecked an hour later. An unreachable or unintelligible page is a debug log line and the next try is six hours later.
 
 ## neoaprs/updatefetch.py
 
 The update check sends the program's version, platform and the installation number (if any) in the query; a failure of any kind
-gives None and the check is asked again the next day. `get_feed` (the map's traffic layers) asks for gzip, unpacks it within a
+gives None and the check is asked again six hours later. `get_feed` (the map's traffic layers) asks for gzip, unpacks it within a
 bound, and returns the status, the body and the `Retry-After` wait; a `user:password@` in the address is sent as basic
 authentication to that host only, and the log names only the host because an own receiver's address may carry more. A POST
 returns the status and body even for a refusal, and None only when the server could not be reached.

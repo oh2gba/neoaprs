@@ -227,7 +227,7 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "update/url": (
         DB_ONLY,
-        "the address of the version page that the daily update check asks (`http` or `https`; [install.md](install.md#the-update-check))",
+        "the address of the version page that the update check asks every six hours (`http` or `https`; [install.md](install.md#the-update-check))",
     ),
     "igate/enabled": (
         "Settings tab, Internet (APRS-IS), Show Internet stations",
