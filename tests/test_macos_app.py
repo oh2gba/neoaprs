@@ -243,8 +243,7 @@ def mach_o(*names: str) -> bytes:
 
 def mac_tree(tmp_path: Path) -> Path:
     """Contents/Resources as the build has it before the pruning: a Python with the folders the
-    pruning drops, PySide6 with modules, frameworks, plugins and the web engine's helper and
-    locales."""
+    pruning drops, and PyObjC with its tests and debug symbols."""
     res = tmp_path / "Resources"
     lib = res / "lib" / "python3.13"
     site = lib / "site-packages"
@@ -265,107 +264,6 @@ def mac_tree(tmp_path: Path) -> Path:
     (res / "lib" / "libtcl9.0.dylib").write_bytes(b"x")
     (res / "lib" / "libpython3.13.dylib").write_bytes(b"x")
     (res / "bin" / "python3.13-config").write_text("", encoding="utf-8")
-    pyside = site / "PySide6"
-    qt = pyside / "Qt"
-    frameworks = {
-        "QtCore": (),
-        "QtGui": ("QtCore.framework",),
-        "QtWidgets": ("QtGui.framework",),
-        "QtNetwork": ("QtCore.framework",),
-        "QtPrintSupport": ("QtWidgets.framework",),
-        "QtWebChannel": ("QtQml.framework",),
-        "QtWebEngineCore": ("QtQuick.framework", "QtWebChannel.framework", "QtPositioning.framework"),
-        "QtWebEngineWidgets": ("QtWebEngineCore.framework", "QtPrintSupport.framework"),
-        "QtQuick": ("QtQml.framework", "QtQmlModels.framework"),
-        "QtQml": ("QtNetwork.framework",),
-        "QtQmlModels": (),
-        "QtPositioning": (),
-        "QtSql": ("QtCore.framework",),
-        "QtDesigner": (),
-        "QtWebEngineQuick": ("QtWebEngineCore.framework",),
-    }
-    for name, needs in frameworks.items():
-        folder = qt / "lib" / f"{name}.framework" / "Versions" / "A"
-        (folder / "Headers").mkdir(parents=True)
-        (folder / "Headers" / f"{name}.h").write_text("", encoding="utf-8")
-        (folder / name).write_bytes(mach_o(*needs))
-        # The wheel is flat: Resources twice, no Versions/Current, no link to the library
-        for copy in (folder / "Resources", folder.parent.parent / "Resources"):
-            copy.mkdir()
-            (copy / "Info.plist").write_text("<plist/>", encoding="utf-8")
-    for top in (qt / "lib" / "QtWebEngineCore.framework", qt / "lib" / "QtWebEngineCore.framework" / "Versions" / "A"):
-        helper = top / "Helpers" / "QtWebEngineProcess.app" / "Contents" / "MacOS"
-        helper.mkdir(parents=True)
-        (helper / "QtWebEngineProcess").write_bytes(mach_o("QtWebEngineCore.framework", "QtGui.framework"))
-        resources = top / "Resources"
-        (resources / "qtwebengine_locales").mkdir(parents=True)
-        for locale in ("en-US", "de", "fi"):
-            (resources / "qtwebengine_locales" / f"{locale}.pak").write_bytes(b"x")
-        (resources / "qtwebengine_devtools_resources.pak").write_bytes(b"x")
-        (resources / "qtwebengine_resources.pak").write_bytes(b"x")
-        (resources / "icudtl.dat").write_bytes(b"x")
-    for module, needs in {
-        "QtCore": ("QtCore.framework", "libpyside6.abi3.6.12.dylib", "libshiboken6.abi3.6.12.dylib"),
-        "QtGui": ("QtGui.framework",),
-        "QtWidgets": ("QtWidgets.framework",),
-        "QtNetwork": ("QtNetwork.framework",),
-        "QtWebEngineCore": ("QtWebEngineCore.framework",),
-        "QtWebEngineWidgets": ("QtWebEngineWidgets.framework",),
-        "QtWebChannel": ("QtWebChannel.framework",),
-        "QtPrintSupport": ("QtPrintSupport.framework",),
-        "QtSql": ("QtSql.framework",),
-        "QtQml": ("QtQml.framework", "libpyside6qml.abi3.6.12.dylib"),
-        "QtDesigner": ("QtDesigner.framework",),
-    }.items():
-        (pyside / f"{module}.abi3.so").write_bytes(mach_o(*needs))
-        (pyside / f"{module}.pyi").write_text("", encoding="utf-8")
-    for name in (
-        "__init__.py",
-        "_config.py",
-        "_git_pyside_version.py",
-        "QtAsyncio",
-        "support",
-        "scripts",
-        "glue",
-        "include",
-        "typesystems",
-        "Designer.app",
-        "lrelease",
-        "qmlls",
-    ):
-        (pyside / name).mkdir() if "." not in name or name.endswith(".app") else (pyside / name).write_text(
-            "", encoding="utf-8"
-        )
-    (pyside / "libpyside6.abi3.6.12.dylib").write_bytes(mach_o("QtCore.framework"))
-    (pyside / "libpyside6qml.abi3.6.12.dylib").write_bytes(mach_o("QtQml.framework"))
-    plugins = {
-        "platforms": ("libqcocoa.dylib", "libqoffscreen.dylib", "libqminimal.dylib"),
-        "imageformats": ("libqjpeg.dylib", "libqtiff.dylib", "libqpdf.dylib"),
-        "styles": ("libqmacstyle.dylib",),
-        "tls": ("libqsecuretransportbackend.dylib",),
-        "sqldrivers": ("libqsqlite.dylib",),
-        "qmltooling": ("libqmldbg_debugger.dylib",),
-        "designer": ("libPySidePlugin.dylib",),
-        "generic": ("libqtuiotouchplugin.dylib",),
-        "iconengines": ("libqsvgicon.dylib",),
-        "networkinformation": ("libqapplenetworkinformation.dylib",),
-    }
-    for kind, names in plugins.items():
-        (qt / "plugins" / kind).mkdir(parents=True)
-        for name in names:
-            (qt / "plugins" / kind / name).write_bytes(
-                mach_o("QtGui.framework", "QtSvg.framework")
-                if name == "libqsvgicon.dylib"
-                else mach_o("QtGui.framework")
-            )
-    for folder in ("qml/QtWebEngine", "metatypes", "libexec", "translations"):
-        (qt / folder).mkdir(parents=True)
-    (qt / "libexec" / "qmlcachegen").write_bytes(b"x")
-    (qt / "translations" / "qtbase_de.qm").write_bytes(b"x")
-    shiboken = site / "shiboken6"
-    (shiboken / "include").mkdir(parents=True)
-    (shiboken / "Shiboken.abi3.so").write_bytes(mach_o("libshiboken6.abi3.6.12.dylib"))
-    (shiboken / "libshiboken6.abi3.6.12.dylib").write_bytes(mach_o())
     # What bleak brings on macOS: PyObjC, with its own tests and debug symbols
     for folder in ("objc/_objc.cpython-313-darwin.so.dSYM/Contents/Resources/DWARF", "PyObjCTest", "CoreBluetooth"):
         (site / folder).mkdir(parents=True)
@@ -384,7 +282,7 @@ def mac_tree(tmp_path: Path) -> Path:
     return res
 
 
-def test_the_macos_pruning_keeps_the_web_engine_its_helper_and_what_they_name_and_drops_the_rest(
+def test_the_macos_pruning_takes_pythons_spare_parts_and_pyobjcs_tests_and_keeps_what_runs(
     tmp_path: Path,
 ) -> None:
     res = mac_tree(tmp_path)
@@ -413,103 +311,6 @@ def test_the_macos_pruning_keeps_the_web_engine_its_helper_and_what_they_name_an
     assert not (site / "PyObjCTest").exists() and not list(site.rglob("*.dSYM")), (
         "its own tests and its debug symbols go"
     )
-    pyside = lib / "site-packages" / "PySide6"
-    qt = pyside / "Qt"
-    kept_modules = {p.name for p in pyside.glob("*.abi3.so")}
-    assert kept_modules == {
-        "QtCore.abi3.so",
-        "QtGui.abi3.so",
-        "QtWidgets.abi3.so",
-        "QtNetwork.abi3.so",
-        "QtWebEngineCore.abi3.so",
-        "QtWebEngineWidgets.abi3.so",
-        "QtWebChannel.abi3.so",
-        "QtPrintSupport.abi3.so",
-    }
-    assert (pyside / "libpyside6.abi3.6.12.dylib").is_file() and not (pyside / "libpyside6qml.abi3.6.12.dylib").exists()
-    for gone in ("scripts", "glue", "include", "typesystems", "Designer.app", "lrelease", "qmlls", "QtDesigner.pyi"):
-        assert not (pyside / gone).exists(), gone
-    assert (pyside / "__init__.py").exists() and (pyside / "support").exists() and (pyside / "QtAsyncio").exists()
-    frameworks = {p.name for p in (qt / "lib").glob("*.framework")}
-    assert frameworks == {
-        "QtCore.framework",
-        "QtGui.framework",
-        "QtWidgets.framework",
-        "QtNetwork.framework",
-        "QtPrintSupport.framework",
-        "QtWebChannel.framework",
-        "QtWebEngineCore.framework",
-        "QtWebEngineWidgets.framework",
-        "QtQuick.framework",
-        "QtQml.framework",
-        "QtQmlModels.framework",
-        "QtPositioning.framework",
-    }, "what the kept modules, the plugins and the helper name, in turn; not QtSql, QtDesigner, QtWebEngineQuick"
-    core = qt / "lib" / "QtWebEngineCore.framework" / "Versions" / "A"
-    assert (core / "Helpers" / "QtWebEngineProcess.app" / "Contents" / "MacOS" / "QtWebEngineProcess").is_file()
-    assert sorted(p.name for p in (core / "Resources" / "qtwebengine_locales").iterdir()) == ["en-US.pak"]
-    assert (
-        not (core / "Resources" / "qtwebengine_devtools_resources.pak").exists()
-        and (core / "Resources" / "qtwebengine_resources.pak").is_file()
-        and (core / "Resources" / "icudtl.dat").is_file()
-    )
-    assert (
-        not (core / "Headers").exists()
-        and not (qt / "lib" / "QtCore.framework" / "Headers").exists()
-        and not (qt / "lib" / "QtCore.framework" / "Versions" / "A" / "Headers").exists()
-    )
-    for framework in (qt / "lib").glob("*.framework"):
-        name = framework.name.removesuffix(".framework")
-        assert (framework / "Versions" / "Current").is_symlink() and (framework / "Versions" / "Current").resolve() == (
-            framework / "Versions" / "A"
-        ).resolve(), framework
-        assert (framework / name).is_symlink() and (framework / name).resolve() == (
-            framework / "Versions" / "A" / name
-        ).resolve(), "the library is reached by the standard link"
-        assert (framework / "Resources").is_symlink() and (framework / "Resources" / "Info.plist").is_file(), (
-            "the top-level copy of Resources gave way to the link"
-        )
-    assert (qt / "lib" / "QtWebEngineCore.framework" / "Helpers").is_symlink() and (
-        qt
-        / "lib"
-        / "QtWebEngineCore.framework"
-        / "Helpers"
-        / "QtWebEngineProcess.app"
-        / "Contents"
-        / "MacOS"
-        / "QtWebEngineProcess"
-    ).is_file()
-    assert not (qt / "lib" / "QtCore.framework" / "Helpers").exists(), "no link to a Helpers that is not there"
-    assert sorted(
-        p.name for p in (qt / "lib" / "QtWebEngineCore.framework" / "Resources" / "qtwebengine_locales").iterdir()
-    ) == ["en-US.pak"], "through the link, the pruned one"
-    plugins = {f"{p.parent.name}/{p.name}" for p in (qt / "plugins").rglob("*.dylib")}
-    assert plugins == {
-        "platforms/libqcocoa.dylib",
-        "platforms/libqoffscreen.dylib",
-        "imageformats/libqjpeg.dylib",
-        "styles/libqmacstyle.dylib",
-        "tls/libqsecuretransportbackend.dylib",
-        "iconengines/libqsvgicon.dylib",
-        "networkinformation/libqapplenetworkinformation.dylib",
-    }
-    for gone in (
-        "qml",
-        "metatypes",
-        "libexec",
-        "translations",
-        "plugins/sqldrivers",
-        "plugins/qmltooling",
-        "plugins/designer",
-        "plugins/generic",
-    ):
-        assert not (qt / gone).exists(), gone
-    shiboken = lib / "site-packages" / "shiboken6"
-    assert (
-        (shiboken / "Shiboken.abi3.so").is_file()
-        and (shiboken / "libshiboken6.abi3.6.12.dylib").is_file()
-        and not (shiboken / "include").exists()
-    )
 
 
 # ---- what is signed by itself
@@ -524,12 +325,10 @@ def test_the_sign_list_is_every_mach_o_file_but_the_programs_of_bundles(tmp_path
         "Contents/Resources/bin/python3.13": True,
         "Contents/Resources/lib/libpython3.13.dylib": True,
         "Contents/Resources/lib/python3.13/lib-dynload/_ssl.cpython-313-darwin.so": True,
-        "Contents/Resources/lib/python3.13/site-packages/PySide6/QtCore.abi3.so": True,
-        "Contents/Resources/lib/python3.13/site-packages/PySide6/Qt/plugins/platforms/libqcocoa.dylib": True,
-        "Contents/Resources/lib/python3.13/site-packages/PySide6/Qt/lib/QtCore.framework/Versions/A/QtCore": True,
-        "Contents/Resources/lib/python3.13/site-packages/PySide6/Qt/lib/QtWebEngineCore.framework/Versions/A/QtWebEngineCore": True,
-        "Contents/Resources/lib/python3.13/site-packages/PySide6/Qt/lib/QtWebEngineCore.framework/Versions/A/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess": True,
-        "Contents/Resources/lib/python3.13/site-packages/PySide6/Qt/lib/QtWebEngineCore.framework/Versions/A/Resources/icudtl.dat": False,
+        "Contents/Resources/lib/python3.13/site-packages/objc/_objc.cpython-313-darwin.so": True,
+        "Contents/Resources/lib/python3.13/site-packages/PIL/_imaging.cpython-313-darwin.so": True,
+        "Contents/Resources/lib/python3.13/site-packages/PIL/.dylibs/Foo.framework/Versions/A/Foo": True,
+        "Contents/Resources/lib/python3.13/site-packages/PIL/.dylibs/Foo.framework/Versions/A/Resources/Info.plist": False,
         "Contents/Resources/tools/mercury/mercury": True,
         "Contents/Resources/lib/python3.13/os.py": False,
         "Contents/Info.plist": False,
@@ -538,9 +337,9 @@ def test_the_sign_list_is_every_mach_o_file_but_the_programs_of_bundles(tmp_path
         path = app / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes((b"\xcf\xfa\xed\xfe" if is_mach_o else b"text") + b"\0" * 8)
-    (
-        res / "lib" / "python3.13" / "site-packages" / "PySide6" / "Qt" / "lib" / "QtCore.framework" / "QtCore"
-    ).symlink_to(Path("Versions") / "A" / "QtCore")
+    (res / "lib" / "python3.13" / "site-packages" / "PIL" / ".dylibs" / "Foo.framework" / "Foo").symlink_to(
+        Path("Versions") / "A" / "Foo"
+    )
     (res / "tools" / "mercury" / "mercury").write_bytes(b"\xca\xfe\xba\xbe" + b"\0" * 8)  # (a universal file)
     listed = [str(p.relative_to(app)) for p in module.sign_list(app)]
     assert listed == sorted(
@@ -548,12 +347,12 @@ def test_the_sign_list_is_every_mach_o_file_but_the_programs_of_bundles(tmp_path
             "Contents/Resources/bin/python3.13",
             "Contents/Resources/lib/libpython3.13.dylib",
             "Contents/Resources/lib/python3.13/lib-dynload/_ssl.cpython-313-darwin.so",
-            "Contents/Resources/lib/python3.13/site-packages/PySide6/QtCore.abi3.so",
-            "Contents/Resources/lib/python3.13/site-packages/PySide6/Qt/plugins/platforms/libqcocoa.dylib",
+            "Contents/Resources/lib/python3.13/site-packages/PIL/_imaging.cpython-313-darwin.so",
+            "Contents/Resources/lib/python3.13/site-packages/objc/_objc.cpython-313-darwin.so",
             "Contents/Resources/tools/mercury/mercury",
         ]
     ), (
-        "not the launcher, not the helper's program, not a framework's library (each is signed with its bundle), not a link, not a file that is no Mach-O"
+        "not the launcher, not a framework's library (each is signed with its bundle), not a link, not a file that is no Mach-O"
     )
     done = subprocess.run(
         [sys.executable, "-I", str(PACKAGING / "sign_list.py"), str(app)], capture_output=True, text=True, timeout=30
@@ -609,11 +408,7 @@ def test_the_python_of_the_app_is_pinned_by_version_and_digest_and_the_floor_is_
     mercury = re.search(
         r'^MACOS_MIN = "([0-9.]+)"', (ROOT / "scripts" / "build-mercury").read_text(encoding="utf-8"), re.M
     )
-    assert floor and mercury and floor.group(1) == mercury.group(1) == "14.0", (
-        "the floor of the Qt wheels (macosx_14_0), said once in each script"
-    )
-    lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
-    assert "pyside6_essentials-6.12.0-cp310-abi3-macosx_14_0_universal2.whl" in lock
+    assert floor and mercury and floor.group(1) == mercury.group(1) == "14.0", "said once in each script"
     assert "arm64.dmg" in script and 'uname -s)-$(uname -m)" = Darwin-arm64' in script
 
 
@@ -634,19 +429,18 @@ def test_the_build_lays_the_bundle_out_as_the_launcher_and_the_one_rule_expect()
         "the files that are nobody's program, one after the other"
     )
     needs = re.findall(r'^need "([^"]+)" "', script, re.M)
-    assert len(needs) >= 14 and script.index("need()") < script.index("codesign --force --sign -"), (
+    assert len(needs) >= 11 and script.index("need()") < script.index("codesign --force --sign -"), (
         "every piece is checked, with its own words, before the signing starts"
     )
     assert (
         all(path.startswith(("$contents/", "$res/")) for path in needs)
         and any("libpython3.13.dylib" in path for path in needs)
-        and any("QtWebEngineProcess" in path for path in needs)
+        and any("webview/platforms/cocoa.py" in path for path in needs)
+        and any("WebKit/__init__.py" in path for path in needs)
     )
-    assert (
-        "codesign --force --deep" not in script
-        and "\"$res\" -name '*.framework'" in script
-        and "--entitlements" in script
-    ), "each piece signed once by name, the helper with its entitlements; the verification is deep"
+    assert "codesign --force --deep" not in script and "--entitlements" not in script, (
+        "each piece signed once by name, no helper app with entitlements of its own; the verification is deep"
+    )
     assert "find -L" not in script and "-exec test -e {} \\;" in script, "BSD find refuses -delete under -L"
     smoke = SMOKE.read_text(encoding="utf-8")
     assert "\\|" not in smoke and "grep -E -qv" in smoke, "BSD grep has no \\| in a basic expression"
@@ -717,7 +511,9 @@ def test_the_smoke_test_opens_the_image_checks_the_signature_and_runs_the_bundle
         and "hdiutil attach" in smoke
     )
     assert 'export HOME="$work/home"' in smoke, "the data folder of a Mac is under the home: the test's own"
-    assert "eu.oh2gba.neoaprs.plist" in smoke and "ProgramArguments.0" in smoke and "QT_QPA_PLATFORM=offscreen" in smoke
+    assert (
+        "eu.oh2gba.neoaprs.plist" in smoke and "ProgramArguments.0" in smoke and "the web shell runs (window" in smoke
+    )
     assert '[ "$program" -ef "$inner" ]' in smoke, (
         "the agent's program is compared as a file: a Mac spells its temporary folder /var/... and its real path /private/var/..."
     )
@@ -774,11 +570,11 @@ class FakeLipo:
 
 def fat_app(tmp_path: Path) -> Path:
     app = tmp_path / "NeoAPRS.app"
-    qt = app / "Contents" / "Resources" / "lib" / "python3.13" / "site-packages" / "PySide6" / "Qt"
+    site = app / "Contents" / "Resources" / "lib" / "python3.13" / "site-packages"
     files = {
-        qt / "lib" / "QtWebEngineCore.framework" / "Versions" / "A" / "QtWebEngineCore": FAT + b"\0" * 2000,
-        qt / "lib" / "QtCore.framework" / "Versions" / "A" / "QtCore": FAT + b"\0" * 400,
-        qt / "plugins" / "platforms" / "libqcocoa.dylib": FAT + b"\0" * 100,
+        site / "PIL" / "_imaging.so": FAT + b"\0" * 2000,
+        site / "PIL" / ".dylibs" / "Foo.framework" / "Versions" / "A" / "Foo": FAT + b"\0" * 400,
+        site / "objc" / "_objc.so": FAT + b"\0" * 100,
         app / "Contents" / "MacOS" / "NeoAPRS": b"\xcf\xfa\xed\xfe" + b"\0" * 50,
         app / "Contents" / "Resources" / "bin" / "python3.13": b"\xcf\xfa\xed\xfe" + b"\0" * 50,
         app / "Contents" / "Resources" / "lib" / "python3.13" / "site-packages" / "x" / "Hello.class": FAT + b"\0" * 10,
@@ -786,36 +582,34 @@ def fat_app(tmp_path: Path) -> Path:
     for path, data in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    (qt / "plugins" / "platforms" / "libqcocoa.dylib").chmod(0o755)
-    (qt / "lib" / "QtCore.framework" / "QtCore").symlink_to(Path("Versions") / "A" / "QtCore")
+    (site / "objc" / "_objc.so").chmod(0o755)
+    (site / "PIL" / ".dylibs" / "Foo.framework" / "Foo").symlink_to(Path("Versions") / "A" / "Foo")
     return app
 
 
 def test_every_universal_file_is_cut_to_arm64_in_its_place_and_nothing_else_is_touched(tmp_path: Path) -> None:
     thin = load(PACKAGING / "thin.py", "thin")
     app = fat_app(tmp_path)
-    lipo = FakeLipo(
-        {"QtWebEngineCore": ["x86_64", "arm64"], "QtCore": ["x86_64", "arm64"], "libqcocoa.dylib": ["arm64", "x86_64"]}
-    )
+    lipo = FakeLipo({"_imaging.so": ["x86_64", "arm64"], "Foo": ["x86_64", "arm64"], "_objc.so": ["arm64", "x86_64"]})
     assert sorted(p.name for p in thin.fat_files(app)) == [
+        "Foo",
         "Hello.class",
-        "QtCore",
-        "QtWebEngineCore",
-        "libqcocoa.dylib",
+        "_imaging.so",
+        "_objc.so",
     ], "by the universal header; not a link, not a thin file"
     assert sorted(line.split(":")[0].rsplit("/", 1)[-1] for line in thin.still_fat(app, lipo)) == [
-        "QtCore",
-        "QtWebEngineCore",
-        "libqcocoa.dylib",
+        "Foo",
+        "_imaging.so",
+        "_objc.so",
     ]
     count, saved = thin.thin_all(app, lipo)
     assert count == 3 and saved > 0
-    qt = app / "Contents" / "Resources" / "lib" / "python3.13" / "site-packages" / "PySide6" / "Qt"
-    assert (qt / "lib" / "QtWebEngineCore.framework" / "Versions" / "A" / "QtWebEngineCore").read_bytes()[
-        :4
-    ] == b"\xcf\xfa\xed\xfe"
-    assert (qt / "lib" / "QtCore.framework" / "QtCore").is_symlink(), "the link stays a link to the thinned file"
-    assert (qt / "plugins" / "platforms" / "libqcocoa.dylib").stat().st_mode & 0o777 == 0o755, "the mode is kept"
+    site = app / "Contents" / "Resources" / "lib" / "python3.13" / "site-packages"
+    assert (site / "PIL" / "_imaging.so").read_bytes()[:4] == b"\xcf\xfa\xed\xfe"
+    assert (site / "PIL" / ".dylibs" / "Foo.framework" / "Foo").is_symlink(), (
+        "the link stays a link to the thinned file"
+    )
+    assert (site / "objc" / "_objc.so").stat().st_mode & 0o777 == 0o755, "the mode is kept"
     assert (app / "Contents" / "Resources" / "lib" / "python3.13" / "site-packages" / "x" / "Hello.class").read_bytes()[
         :4
     ] == FAT, "a file lipo does not take is left as it is"
@@ -828,10 +622,11 @@ def test_a_universal_file_without_arm64_fails_the_build_and_one_left_fat_fails_t
 ) -> None:
     thin = load(PACKAGING / "thin.py", "thin")
     app = fat_app(tmp_path)
-    lipo = FakeLipo({"QtWebEngineCore": ["x86_64", "arm64"], "QtCore": ["x86_64"], "libqcocoa.dylib": ["arm64"]})
+    lipo = FakeLipo({"_imaging.so": ["x86_64", "arm64"], "Foo": ["x86_64"], "_objc.so": ["arm64"]})
     assert thin.main([str(app)], lipo) == 1 and "holds x86_64 and no arm64" in capsys.readouterr().err
-    lipo = FakeLipo({"QtWebEngineCore": ["x86_64", "arm64"], "QtCore": ["arm64"], "libqcocoa.dylib": ["arm64"]})
-    assert thin.main(["--check", str(app)], lipo) == 1 and "QtWebEngineCore: x86_64 arm64" in capsys.readouterr().err
+    lipo = FakeLipo({"_imaging.so": ["x86_64", "arm64"], "Foo": ["arm64"], "_objc.so": ["arm64"]})
+    app = fat_app(tmp_path / "untouched")
+    assert thin.main(["--check", str(app)], lipo) == 1 and "_imaging.so: x86_64 arm64" in capsys.readouterr().err
     assert thin.main([str(app)], lipo) == 0 and "1 file(s) cut to arm64" in capsys.readouterr().out
 
 
@@ -844,7 +639,6 @@ def test_the_build_thins_after_the_pruning_and_before_the_bytecode_and_the_signi
         < script.index("compileall")
         < script.index("codesign --force --sign -")
     )
-    assert script.count("lipo -archs") == 2, "what the web engine's framework holds, before and after"
     assert "lipo otool" in script, "the tools are asked for before anything is built"
 
 

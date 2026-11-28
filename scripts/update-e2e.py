@@ -759,8 +759,9 @@ DAEMON_LOCK = "neoaprs.lock"  # neoaprs/instancelock.py
 PAGE_FILE = "neoaprs-web.url"
 # What the app restarted after Update now is started with (neoaprs/desktop/renew.py).
 OWNS_DAEMON = "--owns-daemon"
-# The app's log once its window is up (neoaprs/desktop/qtshell.py).
-SHELL_RUNS = "the Qt shell runs ("
+# The app's log once its window is up: "the web shell runs (" (neoaprs/desktop/webshell.py), and in the
+# Qt window of releases up to 0.28 "the Qt shell runs (".
+SHELL_RUNS = " shell runs ("
 # The app's session log line, which says whose daemon it shows (neoaprs/desktop/shell.py).
 APP_SESSION = "NeoAPRS app on "
 OWN_DAEMON = " its own daemon;"
@@ -768,8 +769,6 @@ OWN_DAEMON = " its own daemon;"
 RENEWS = "NeoAPRS was updated: the app starts again as the new version"
 # The last release whose app does not start again as the new version (no renew.py).
 LAST_WITHOUT_RENEW = (0, 20, 2)
-# Qt with no display (scripts/smoke-appimage starts the app so too).
-APP_ENV = {"QT_QPA_PLATFORM": "offscreen", "QTWEBENGINE_CHROMIUM_FLAGS": "--disable-gpu"}
 EXTRACT_AND_RUN = "APPIMAGE_EXTRACT_AND_RUN"
 # What the runtime of an unpacked file says when its folder was removed before it removed it.
 RUNTIME_CLEANUP = "Failed to clean up cache directory"
@@ -1002,7 +1001,6 @@ class AppImageAppInstall(AppImageInstall):
 
     def app_env(self, env: dict[str, str]) -> dict[str, str]:
         env = self.env(env)
-        env.update(APP_ENV)
         if self.extract_and_run:
             env[EXTRACT_AND_RUN] = "1"
         return env
@@ -1059,7 +1057,7 @@ class AppImageAppInstall(AppImageInstall):
         )
         self.pid = app.pid
         say(
-            f"the app is started on Qt's offscreen platform: {self.file.name} app --data DIR{' with ' + self.unpack_way if self.extract_and_run else ''}"
+            f"the app is started on the display {os.environ.get('DISPLAY', '(none)')}: {self.file.name} app --data DIR{' with ' + self.unpack_way if self.extract_and_run else ''}"
         )
         return app
 
@@ -1623,7 +1621,7 @@ def main() -> int:
     parser.add_argument(
         "--app",
         action="store_true",
-        help="AppImage: the desktop app (on Qt's offscreen platform) in the place of the bare daemon: it starts its daemon, starts again as the new version after the update, and its --quit ends both",
+        help="AppImage: the desktop app (its window on the X server of DISPLAY, e.g. Xvfb, with a session bus) in the place of the bare daemon: it starts its daemon, starts again as the new version after the update, and its --quit ends both",
     )
     parser.add_argument(
         "--known-old",

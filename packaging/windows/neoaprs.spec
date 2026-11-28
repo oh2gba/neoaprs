@@ -49,8 +49,7 @@ datas = (
     + collect_data_files("certifi")
 )  # certifi's cacert.pem: the roots trusted beside the system's, neoaprs/httpstrust.py
 
-# (PySide6 is the shell of the other systems: the app of Windows has no use for it, even if a build
-# environment has it. Pillow is excluded although nothing of the Windows app imports it (the tray is
+# (Pillow is excluded although nothing of the Windows app imports it (the tray is
 # given icon.ico as it is: neoaprs/desktop/webshell.py): pystray's hook collects every module of
 # pystray, and its X11 backend imports PIL at its top, which would bring Pillow's 11 MB along.
 # pystray's metadata still requires Pillow, so the build environment has it.)
@@ -60,7 +59,7 @@ a = Analysis(
     binaries=dotnet_binaries,
     datas=datas,
     hiddenimports=hidden,
-    excludes=["tkinter", "PySide6", "shiboken6", "PIL"],
+    excludes=["tkinter", "PIL"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

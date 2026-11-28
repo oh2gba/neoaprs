@@ -28,19 +28,16 @@ dependencies = [
 ]
 
 # The desktop app (`neoaprs app`, `neoaprs-app`; neoaprs/desktop/) is an extra, so that `uv tool
-# install neoaprs` for the daemon stays lean. Windows: the page in the system's WebView2 (pywebview)
-# and the tray icon (pystray, given the icon file as it is; Pillow is pinned here because pystray
-# requires it, and the frozen Windows app leaves it out: packaging/windows/neoaprs.spec). Elsewhere:
-# Qt, whose QtWebEngine (PySide6-WebEngine, which needs the Essentials and the Addons) is the window
-# and whose QSystemTrayIcon is the tray, so one event loop does both.
+# install neoaprs` for the daemon stays lean: the page in the system's own web view through pywebview
+# (WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS) and the tray icon through pystray,
+# which requires Pillow (the frozen Windows app leaves Pillow out: packaging/windows/neoaprs.spec).
+# PyGObject, which the Linux window needs, is not here: it is built from pinned source for the
+# AppImage (scripts/build-gi).
 [project.optional-dependencies]
 app = [
-    "pywebview==6.2.1; sys_platform == 'win32'",
-    "pystray==0.19.5; sys_platform == 'win32'",
-    "Pillow==13.0.0; sys_platform == 'win32'",
-    "PySide6-Essentials==6.12.0; sys_platform != 'win32'",
-    "PySide6-Addons==6.12.0; sys_platform != 'win32'",
-    "PySide6-WebEngine==6.12.0.140; sys_platform != 'win32'",
+    "pywebview==6.2.1",
+    "pystray==0.19.5",
+    "Pillow==13.0.0",
 ]
 # A Bluetooth Low Energy KISS TNC as a port (`ble://AA:BB:CC:DD:EE:FF`; neoaprs/btle.py): bleak,
 # which talks to BlueZ on Linux, CoreBluetooth on macOS and WinRT on Windows. An extra, because only
@@ -284,6 +281,13 @@ ignore = [
 "packaging/windows/neoaprs.spec" = ["F821"]       # the names the Windows build's tool gives a spec file (Analysis, PYZ, EXE, COLLECT, SPECPATH)
 
 [tool.uv]
-# pyobjc (bleak's on macOS) is held at one version so that a relock for another package does not
-# move it
-constraint-dependencies = ["pyobjc-core==12.2.2", "pyobjc-framework-cocoa==12.2.2"]
+# pyobjc (bleak's and pywebview's on macOS) is held at one version so that a relock for another
+# package does not move it
+constraint-dependencies = [
+    "pyobjc-core==12.2.2",
+    "pyobjc-framework-cocoa==12.2.2",
+    "pyobjc-framework-quartz==12.2.2",
+    "pyobjc-framework-webkit==12.2.2",
+    "pyobjc-framework-security==12.2.2",
+    "pyobjc-framework-uniformtypeidentifiers==12.2.2",
+]

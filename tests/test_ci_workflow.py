@@ -54,8 +54,8 @@ def test_windows_runs_the_commands_and_the_suite_with_the_files_that_need_one_wo
     assert "--dist worksteal" not in (ROOT / "scripts" / "coverage").read_text(encoding="utf-8")
 
 
-def test_the_two_files_that_need_one_worker_are_grouped_for_xdist() -> None:
-    for name, group in (("test_package.py", "package"), ("test_desktop_qt.py", "desktop-qt")):
+def test_the_file_that_needs_one_worker_is_grouped_for_xdist() -> None:
+    for name, group in (("test_package.py", "package"),):
         assert f'pytest.mark.xdist_group("{group}")' in (ROOT / "tests" / name).read_text(encoding="utf-8"), (
             f"{name} stays on one worker"
         )

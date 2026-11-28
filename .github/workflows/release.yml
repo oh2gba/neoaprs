@@ -552,11 +552,13 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-  # The Linux app as one file: CPython, the wheel and the locked dependencies of its extra app (Qt
-  # with the web engine) in an AppImage (scripts/build-appimage), then run as a user would
-  # (scripts/smoke-appimage). It runs on ubuntu-22.04, glibc 2.35, the oldest the Qt wheels (glibc
-  # 2.34) support, so the file is shown to run on the oldest system it claims. When GitHub retires
-  # that image the job moves to ubuntu-24.04 and loses only that proof.
+  # The Linux app as one file: CPython, the wheel and the locked dependencies of its extra app
+  # (pywebview, pystray) and PyGObject built from pinned source in an ubuntu:22.04 container
+  # (scripts/build-gi) in an AppImage (scripts/build-appimage); the window is the system's own
+  # WebKitGTK. Then run as a user would (scripts/smoke-appimage), the window on an X server of its own,
+  # with a picture of the screen kept. It runs on ubuntu-22.04, glibc 2.35, the floor of Mercury and
+  # gi, so the file is shown to run on the oldest system it claims. When GitHub retires that image the
+  # job moves to ubuntu-24.04 and loses only that proof.
   appimage:
     needs: [verify, wheel, mercury, direwolf]
     if: ${{ !failure() && !cancelled() }}
@@ -576,7 +578,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/neoaprs-build
-          key: neoaprs-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-appimage', 'scripts/build-deb') }}
+          key: neoaprs-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-appimage', 'scripts/build-deb', 'scripts/build-gi') }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
@@ -589,13 +591,17 @@ jobs:
         with:
           name: direwolf-amd64
           path: dist-direwolf
-      - name: FUSE, which the file mounts itself with, and the system libraries of the Qt web engine (the smoke test starts the window)
+      - name: FUSE, which the file mounts itself with, and what a desktop has for the window (the smoke test starts it on Xvfb)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fuse libfuse2 libegl1 libgl1 libnss3 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libasound2 libdbus-1-3 libfontconfig1 libxcb-cursor0 libxkbfile1
-      - name: Build the AppImage from the wheel and the Mercury of the job above
+          sudo apt-get install -y --no-install-recommends fuse libfuse2 xvfb dbus imagemagick gir1.2-gtk-3.0 libgirepository-1.0-1 libwebkit2gtk-4.1-0 libgl1-mesa-dri
+      - name: Build gi (PyGObject from its pinned source) with the tray's library and the WebKit typelibs, in an ubuntu:22.04 container
         run: |
-          scripts/build-appimage --wheel dist/neoaprs-*.whl --mercury dist-mercury/mercury-*-linux-x86_64.tar.gz --direwolf dist-direwolf/direwolf-*-linux-x86_64.tar.gz --out dist-appimage
+          python3 scripts/build-gi --docker --out dist-gi
+          [ "$(ls dist-gi/gi-*-linux-x86_64.tar.gz | wc -l)" = 1 ] || { echo "::error::the gi tarball is missing or is not the only one"; exit 1; }
+      - name: Build the AppImage from the wheel, gi and the Mercury of the job above
+        run: |
+          scripts/build-appimage --wheel dist/neoaprs-*.whl --gi dist-gi/gi-*-linux-x86_64.tar.gz --mercury dist-mercury/mercury-*-linux-x86_64.tar.gz --direwolf dist-direwolf/direwolf-*-linux-x86_64.tar.gz --out dist-appimage
           version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/__init__.py)"
           [ -f "dist-appimage/NeoAPRS-$version-x86_64.AppImage" ] && [ "$(ls dist-appimage | wc -l)" = 1 ] || { echo "::error::the AppImage is missing or is not the only file"; exit 1; }
           ls -l dist-appimage
@@ -603,7 +609,15 @@ jobs:
         run: |
           uv venv "$RUNNER_TEMP/smoke-venv"
           uv pip install --python "$RUNNER_TEMP/smoke-venv/bin/python" dist/*.whl
-          scripts/smoke-appimage dist-appimage/NeoAPRS-*.AppImage --python "$RUNNER_TEMP/smoke-venv/bin/python"
+          mkdir -p screenshots
+          scripts/smoke-appimage dist-appimage/NeoAPRS-*.AppImage --python "$RUNNER_TEMP/smoke-venv/bin/python" --screenshot screenshots/appimage-window.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: appimage-screenshot
+          path: screenshots/
+          if-no-files-found: warn
+          overwrite: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: appimage
@@ -677,8 +691,8 @@ jobs:
   # The macOS app as a disk image: CPython for Apple silicon, the wheel and the locked dependencies
   # of its extra app laid out as NeoAPRS.app, with Mercury built on the same runner (CoreAudio only,
   # macOS 14 and newer), everything signed ad hoc, then run as a user would
-  # (scripts/smoke-macos-app). macos-26 is Apple silicon; the macOS the app asks for (14, the floor
-  # of the Qt wheels) does not depend on the builder.
+  # (scripts/smoke-macos-app, the window on the system's WKWebView, with a picture of the screen
+  # kept). macos-26 is Apple silicon; the macOS the app asks for (14) does not depend on the builder.
   macos:
     needs: [verify, wheel]
     if: ${{ !failure() && !cancelled() }}
@@ -717,7 +731,15 @@ jobs:
         run: |
           uv venv "$RUNNER_TEMP/smoke-venv"
           uv pip install --python "$RUNNER_TEMP/smoke-venv/bin/python" dist/*.whl
-          scripts/smoke-macos-app dist-macos/NeoAPRS-*.dmg --python "$RUNNER_TEMP/smoke-venv/bin/python"
+          mkdir -p screenshots
+          scripts/smoke-macos-app dist-macos/NeoAPRS-*.dmg --python "$RUNNER_TEMP/smoke-venv/bin/python" --screenshot "$PWD/screenshots/macos-window.png"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: macos-screenshot
+          path: screenshots/
+          if-no-files-found: warn
+          overwrite: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-app

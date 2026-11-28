@@ -96,12 +96,6 @@ NOT_FOLLOWED = (
         "a digest of a tag that is rebuilt, not a release",
     ),
     (
-        "Pillow of the AppImage's web window",
-        "packaging/appimage/weblock.py",
-        "PILLOW_SHA256",
-        "the version of pyproject.toml, which is followed there",
-    ),
-    (
         "the CPython series of the workflows (3.13)",
         ".github/workflows/ci.yml",
         'python-version: "3.13"',

@@ -146,7 +146,7 @@ def test_the_pyz_of_a_program_is_summed_by_top_package_from_the_recursive_listin
     assert (report.entries, report.total) == (6, 105454), "the PYZ's entries alone, not the program's own archive"
     assert report.packages == {"neoaprs": 53334, "PIL": 43000, "tornado": 9120}
     assert sizes.archive_lines(report)[0] == "neoaprs.exe: its PYZ is 0.1 MB in 6 modules (compressed, 105454 bytes)"
-    assert sizes.present(["PIL", "PySide6"], archive=report) == ["PIL is in the archive of neoaprs.exe (0.0 MB)"]
+    assert sizes.present(["PIL", "gi"], archive=report) == ["PIL is in the archive of neoaprs.exe (0.0 MB)"]
 
 
 def test_a_listing_without_its_pyz_or_with_columns_it_cannot_read_is_refused_and_not_counted_as_nothing(
@@ -466,7 +466,7 @@ def test_an_excluded_module_imported_only_by_other_systems_backends_passes_and_i
     guard: ModuleType, tmp_path: Path
 ) -> None:
     assert guard.importers_of(WARN, "PIL") == list(PYSTRAY_ELSEWHERE)
-    assert guard.importers_of(WARN, "PySide6") == []
+    assert guard.importers_of(WARN, "objc") == []
     warn = write(tmp_path, {"warn-neoaprs.txt": 0}) / "warn-neoaprs.txt"
     warn.write_text(WARN.replace("\n", "\r\n"), encoding="utf-8", newline="")
     done = run_guard("--excluded", str(warn), "PIL", *PYSTRAY_ELSEWHERE)

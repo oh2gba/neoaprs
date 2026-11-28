@@ -59,13 +59,9 @@ def test_the_test_names_the_apps_files_flags_and_log_lines_as_the_program_has_th
     assert cmd.parser().parse_args([e2e.OWNS_DAEMON, "--quit"]).owns_daemon, (
         "this tree's app takes the flag: it is after LAST_WITHOUT_RENEW"
     )
-    assert 'log.info("' + e2e.SHELL_RUNS + '%s)"' in (ROOT / "neoaprs" / "desktop" / "qtshell.py").read_text(
-        encoding="utf-8"
-    )
-    assert "QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu" in (
-        ROOT / "scripts" / "smoke-appimage"
-    ).read_text(encoding="utf-8")
-    assert e2e.APP_ENV == {"QT_QPA_PLATFORM": "offscreen", "QTWEBENGINE_CHROMIUM_FLAGS": "--disable-gpu"}
+    webshell = (ROOT / "neoaprs" / "desktop" / "webshell.py").read_text(encoding="utf-8")
+    assert 'log.info("the web' + e2e.SHELL_RUNS in webshell and "the Qt" + e2e.SHELL_RUNS == "the Qt shell runs ("
+    assert "the web shell runs (window" in (ROOT / "scripts" / "smoke-appimage").read_text(encoding="utf-8")
     caplog.set_level(logging.INFO, logger="neoaprs.desktop")
     for owned in (True, False):
         session = Session(tmp_path, "http://127.0.0.1:7303/", owned)
@@ -303,7 +299,12 @@ def test_what_the_test_left_running_is_every_process_from_its_folder_or_of_its_f
         exe=f"{work}/tmp/.mount_x/usr/bin/python3.13",
     )
     fake_process(
-        proc, 602, 1, ["/usr/lib/qt6/QtWebEngineProcess"], exe="/usr/lib/qt6/QtWebEngineProcess", APPIMAGE=str(image)
+        proc,
+        602,
+        1,
+        ["/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess"],
+        exe="/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess",
+        APPIMAGE=str(image),
     )
     fake_process(proc, 603, 1, ["bash"], exe="/usr/bin/bash", APPIMAGE="/home/ham/Other.AppImage")
     fake_process(proc, 604, 1, [str(image)], state="Z")
@@ -311,7 +312,7 @@ def test_what_the_test_left_running_is_every_process_from_its_folder_or_of_its_f
     assert e2e.processes_from(work, image, proc) == [
         f"600 {image} run --data d",
         f"601 {work}/tmp/.mount_x/usr/bin/python3 -I -m neoaprs run",
-        "602 /usr/lib/qt6/QtWebEngineProcess",
+        "602 /usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess",
     ]
 
 
@@ -490,7 +491,7 @@ def test_the_exit_code_is_0_or_the_unpacked_runtimes_own_1_and_the_mounts_are_th
         )
 
 
-def test_the_app_is_started_offscreen_and_unpacked_by_the_variable_that_reaches_its_daemon(
+def test_the_app_is_started_on_the_display_and_unpacked_by_the_variable_that_reaches_its_daemon(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     e2e = update_e2e()
@@ -510,7 +511,7 @@ def test_the_app_is_started_offscreen_and_unpacked_by_the_variable_that_reaches_
         argv, env = started[-1]
         assert argv == [str(install.file), "app", "--data", str(tmp_path / "data folder")] and install.pid == 4242
         assert (
-            env["QT_QPA_PLATFORM"] == "offscreen"
+            "QT_QPA_PLATFORM" not in env
             and env["NEOAPRS_UPDATE_TEST"] == "1"
             and "APPDIR" not in env
             and env["HOME"] == str(install.home)

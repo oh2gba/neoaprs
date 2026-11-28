@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build NeoAPRS-<version>-arm64.dmg, the macOS download: a disk image with NeoAPRS.app (CPython, the
-# wheel with the locked dependencies of its extra `app` (Qt with its web engine), Mercury and the
-# icon) and a link to Applications. The app is for Apple silicon (python-build-standalone has no
-# universal CPython) and macOS 14 or newer (the floor of the Qt wheels; MIN_OS below, which
+# wheel with the locked dependencies of its extra `app` (pywebview on the system's WKWebView, pystray
+# and pyobjc), Mercury and the icon) and a link to Applications. The app is for Apple silicon
+# (python-build-standalone has no universal CPython) and macOS 14 or newer (MIN_OS below, which
 # scripts/build-mercury says too).
 #
 #   scripts/build-macos-app (--mercury TARBALL | --no-mercury) [--wheel FILE] [--out DIR]
@@ -21,10 +21,10 @@
 # NeoAPRS.icns is made from the Windows icon (packaging/macos/make_icns.py); Info.plist comes from
 # packaging/macos/Info.plist.in with the lproj folders of the microphone sentence beside it.
 # packaging/appimage/prune.py --macos removes what the app does not run, packaging/macos/thin.py
-# cuts the universal files of the Qt wheels to arm64, every module's bytecode is compiled in advance
-# (nothing is written into the bundle later, since its signature seals it), and everything is signed
-# ad hoc (`codesign --sign -`: every Mach-O file, the frameworks, the web engine's helper app, then
-# the bundle), which Apple silicon requires. There is no Apple developer account, so the first open
+# cuts the universal files of the wheels (pyobjc, Pillow) to arm64, every module's bytecode is compiled
+# in advance (nothing is written into the bundle later, since its signature seals it), and everything
+# is signed ad hoc (`codesign --sign -`: every Mach-O file, then the bundle), which Apple silicon
+# requires. There is no Apple developer account, so the first open
 # is a right-click and Open (docs/manual/install.md, "macOS"). Needs uv, curl, the command line
 # tools (cc, codesign, hdiutil, plutil, ditto, lipo, otool) and an Apple silicon Mac; work folder
 # build/macos/. See docs/manual/install.md, "macOS", and docs/development.md, "The macOS app".
@@ -133,17 +133,12 @@ if ! grep -q 'libpython3\.13\.dylib' <<<"$links"; then
     "$python" -I -c 'import sys; assert sys.prefix.endswith("/Contents/Resources"), sys.prefix; print("build-macos-app: the new bin/python3.13 runs, prefix", sys.prefix)'
 fi
 
-# Size: what the app does not run is taken out, and Qt's frameworks, which the wheels ship flat (no
-# Versions/Current, their Resources copied twice), are made the bundles codesign and the system
-# expect
+# Size: what the app does not run is taken out
 "$python" -I "$ROOT/packaging/appimage/prune.py" --macos "$res"
-# The Qt wheels are universal2: every fat file is cut to its arm64 part (the x86_64 half can never
-# run here), and the build fails if one is left
-core="$res/lib/python3.13/site-packages/PySide6/Qt/lib/QtWebEngineCore.framework/Versions/A/QtWebEngineCore"
-echo "build-macos-app: QtWebEngineCore holds $(lipo -archs "$core") ($(du -h "$core" | cut -f1))"
+# pyobjc's and Pillow's wheels are universal2: every fat file is cut to its arm64 part (the x86_64
+# half can never run here), and the build fails if one is left
 "$python" -I "$ROOT/packaging/macos/thin.py" "$app"
 "$python" -I "$ROOT/packaging/macos/thin.py" --check "$app"
-echo "build-macos-app: QtWebEngineCore holds $(lipo -archs "$core") ($(du -h "$core" | cut -f1))"
 
 # Info.plist (the version as written, and without a suffix for CFBundleVersion), PkgInfo, the icon,
 # the microphone sentence in the languages of the page
@@ -167,11 +162,9 @@ need "$res/lib/libpython3.13.dylib" "the Python's library, which the launcher lo
 need "$res/lib/python3.13/os.py" "the standard library"
 need "$res/lib/python3.13/site-packages/neoaprs/__init__.py" "the package"
 need "$res/lib/python3.13/site-packages/neoaprs/page/index.html" "the page"
-need "$res/lib/python3.13/site-packages/PySide6/QtWebEngineWidgets.abi3.so" "the web engine's module"
-need "$res/lib/python3.13/site-packages/PySide6/Qt/lib/QtWebEngineCore.framework/Versions/Current/QtWebEngineCore" "the web engine's framework, through its Versions/Current link"
-need "$res/lib/python3.13/site-packages/PySide6/Qt/lib/QtWebEngineCore.framework/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess" "the web engine's helper"
-need "$res/lib/python3.13/site-packages/PySide6/Qt/plugins/platforms/libqcocoa.dylib" "the Cocoa platform plugin"
-need "$res/lib/python3.13/site-packages/PySide6/Qt/plugins/platforms/libqoffscreen.dylib" "the offscreen platform plugin, which the smoke test runs on"
+need "$res/lib/python3.13/site-packages/webview/platforms/cocoa.py" "the window (pywebview's Cocoa part)"
+need "$res/lib/python3.13/site-packages/WebKit/__init__.py" "pyobjc's WebKit, the window's web view"
+need "$res/lib/python3.13/site-packages/pystray/_darwin.py" "the menu bar icon (pystray)"
 need "$contents/Info.plist" "Info.plist"
 need "$contents/PkgInfo" "PkgInfo"
 need "$res/NeoAPRS.icns" "the icon"
@@ -180,21 +173,11 @@ for lproj in "$ROOT"/packaging/macos/lproj/*.lproj; do need "$res/$(basename "$l
 [ ! -e "$res/include" ] && [ ! -e "$res/lib/python3.13/test" ] || { echo "build-macos-app: the pruning left the headers or the tests" >&2; exit 1; }
 
 # Ad-hoc signatures, from the inside out, each piece once and by name: the Mach-O files that are
-# nobody's program (the Python, its modules, Qt's plugins, Mercury: packaging/macos/sign_list.py)
-# one after the other, then the web engine's helper app (with the entitlements Qt ships for it,
-# which its JIT needs), then the frameworks, whose seal records their library and the helper inside,
-# then the app itself; not --deep, which would sign the nested code again without those
-# entitlements. The verification is deep. A bundle's program (the launcher, the helper's, a
-# framework's library) is signed with its bundle and never by itself: codesign given such a path
-# seals the whole bundle there and then, which on the first Mac it did while the parallel pass was
-# replacing files under it ("No such file or directory") and on the third for a framework whose
-# helper was not signed yet ("code object is not signed at all").
+# nobody's program (the Python, its modules, pyobjc's and Pillow's, Mercury:
+# packaging/macos/sign_list.py) one after the other, then the app itself. The verification is deep.
+# The launcher is signed with the bundle and never by itself: codesign given a bundle's program seals
+# the whole bundle there and then.
 "$python" -I "$ROOT/packaging/macos/sign_list.py" "$app" | tr '\n' '\0' | xargs -0 -n 1 codesign --force --sign - --timestamp=none
-find "$res" -name '*.app' -type d -print0 | while IFS= read -r -d '' nested; do
-    entitlements="$(find "$nested/Contents/Resources" -name '*.entitlements' -type f 2>/dev/null | head -n 1)"
-    codesign --force --sign - --timestamp=none ${entitlements:+--entitlements "$entitlements"} "$nested"
-done
-find "$res" -name '*.framework' -type d ! -path '*.framework/*' -print0 | xargs -0 -n 1 codesign --force --sign - --timestamp=none
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
 "$contents/MacOS/NeoAPRS" --version

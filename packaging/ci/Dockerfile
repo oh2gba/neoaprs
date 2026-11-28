@@ -1,8 +1,8 @@
 # The machine scripts/check-in-container runs the suite on: what a test can tell of the runner that
 # packaging/ci/runner.json names, so that a test that fails or is skipped there does the same here.
-# Ubuntu for x86-64 in the series of runner.json's `facts`, with the system libraries the CI's Linux
-# job installs (.github/workflows/ci.yml, "System libraries of the Qt web engine"), the tools of its
-# job `sim`, and what the runner has and some tests ask for: git, curl, PHP (the server side's
+# Ubuntu for x86-64 in the series of runner.json's `facts`, with what a desktop has for the window
+# (scripts/check-installs runs the AppImage's window here), the tools of the CI's job `sim`, and what
+# the runner has and some tests ask for: git, curl, PHP (the server side's
 # tests), a C compiler and make, uv with the Python the workflows name, node 22, and the ordinary
 # user `runner` with uid 1001 (a test of file rights is skipped for root). No file of the project is
 # in the image: the script builds it without a build context and unpacks the tree inside the
@@ -41,11 +41,10 @@ ARG PYTHON_VERSION=3.13
 
 # apt as the runner has it: the amd64v3 builds of every package (the upgrade swaps the base image's
 # own for them) and the phased updates taken at once rather than in Ubuntu's slow rollout. The first
-# line of the install is the CI job's own list of libraries, word for word, and the second the job
-# `sim`'s tools, word for word (tests/test_check_in_container.py compares both). The third is what a
-# runner has before any step: the tools, and the three libraries the Qt web engine is linked to that
-# the job's list does not name, because the browsers installed on a runner bring them (without them
-# the import of the web engine fails here). The archive's snapshots are served over https only, and
+# line of the install is what the AppImage's window needs of a desktop (an X server, a session bus,
+# GTK and WebKitGTK, Mesa, and ImageMagick for a picture of the screen), the second the job `sim`'s
+# tools, word for word (tests/test_check_in_container.py compares it). The third is what a runner has
+# before any step. The archive's snapshots are served over https only, and
 # the base image has no certificates to check that with: they are installed first, from the archive
 # as it is today (the one package that is not the snapshot's; it holds no code that runs in a test).
 RUN apt-get update \
@@ -55,9 +54,9 @@ RUN apt-get update \
  && apt-get update --snapshot "${UBUNTU_SNAPSHOT}" \
  && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --snapshot "${UBUNTU_SNAPSHOT}" \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --snapshot "${UBUNTU_SNAPSHOT}" \
-      libegl1 libgl1 libnss3 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libasound2t64 libdbus-1-3 libfontconfig1 libxcb-cursor0 libxkbfile1 \
+      xvfb xauth dbus gir1.2-gtk-3.0 libgirepository-1.0-1 libwebkit2gtk-4.1-0 libgl1-mesa-dri imagemagick \
       build-essential pkg-config libasound2-dev libasound2-data \
-      ca-certificates curl git php-cli libglib2.0-0t64 libgbm1 libxfixes3 \
+      ca-certificates curl git php-cli \
  && rm -rf /var/lib/apt/lists/*
 
 # The facts of runner.json, or no image.

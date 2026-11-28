@@ -1,11 +1,10 @@
 """The browsers the page is built for: ui/vite.config.ts's build.target is the one docs/development.md
-names, and the desktop app's own web engine is newer than its floor.
+names, and it reaches the system web views the desktop app's window runs on.
 """
 
 import re
 from pathlib import Path
 
-import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -23,7 +22,9 @@ def test_the_build_target_is_the_one_the_docs_name() -> None:
     assert configured() == [part.strip() for part in found.group(1).split(",")]
 
 
-def test_the_desktop_apps_web_engine_is_inside_the_floor() -> None:
-    engine = pytest.importorskip("PySide6.QtWebEngineCore")
+def test_the_desktop_apps_web_views_are_inside_the_floor() -> None:
+    # WebKitGTK 2.40, the oldest the window runs on (pywebview needs its evaluate_javascript), and
+    # macOS 14's WKWebView are Safari 16.4's engine and newer; WebView2 is Chromium 100 and newer.
+    safari = next(int(t.removeprefix("safari")) for t in configured() if t.startswith("safari"))
     chrome = next(int(t.removeprefix("chrome")) for t in configured() if t.startswith("chrome"))
-    assert int(engine.qWebEngineChromiumVersion().split(".")[0]) >= chrome
+    assert safari <= 16 and chrome <= 100

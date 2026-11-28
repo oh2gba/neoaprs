@@ -27,8 +27,9 @@ to this build, each in a container with nothing of NeoAPRS.
                                                 after a release, so that the upgrade starts from the
                                                 newest one)
 
-The files come from the build scripts the release workflow runs, on this tree. `--only appimage-web`
-runs the trial AppImage of the web window in each container of WEB_CASES.
+The files come from the build scripts the release workflow runs, on this tree. The AppImage's check
+runs scripts/smoke-appimage in the image of scripts/check-in-container, then its desktop part in each
+container of DESKTOPS: the window where the system has WebKitGTK, the tray and the browser where not.
 
 Exit code 0 when every check passed, 1 when one failed or could not run, 2 when docker or uv is
 missing or does not answer, or an argument is wrong. Needs Linux, docker, uv, curl, dpkg-deb, and
@@ -55,7 +56,6 @@ ROOT = Path(__file__).resolve().parent.parent
 CONTAINER = ROOT / "scripts" / "check-in-container"
 PIN = ROOT / "packaging" / "ci" / "old-release.json"
 CHECKS = ("wheel", "deb-debian", "deb-ubuntu", "appimage", "upgrade")
-TRIAL_CHECKS = ("appimage-web",)  # run only when named with --only
 # Ubuntu by its index digest; tag and digest move together.
 DEBIAN, UBUNTU = (
     "debian:bookworm-slim",
@@ -78,7 +78,6 @@ PROBE_FILES = (
     Path("neoaprs") / "mercury.py",
     FIXTURE,
 )
-WEB_PROBE_FILES = (Path("scripts") / "smoke-appimage-web", Path("scripts") / "webkit-probe.py")
 
 # What runs inside a container: the built files are mounted read-only at /work, and VERSION,
 # MERCURY_VERSION and the like arrive as variables.
@@ -96,13 +95,13 @@ uv pip install --python "$venv/bin/python" /work/dist/*.whl
 /work/probe/scripts/smoke-appimage /work/dist-appimage/NeoAPRS-*.AppImage --python "$venv/bin/python" $SMOKE_APPIMAGE_ARGS
 """
 
-# The web-window trial: what a desktop has (GTK 3, an X server, a session bus, Mesa) plus the
-# case's WebKitGTK. {install} is the system's installer, {packages} the case's.
+# The desktops: what one has (GTK 3, an X server, a session bus, Mesa) plus the case's WebKitGTK.
+# {install} is the system's installer, {packages} the case's.
 APT = "export DEBIAN_FRONTEND=noninteractive; apt-get update -qq && apt-get install -y -qq --no-install-recommends xvfb xauth dbus curl ca-certificates gir1.2-gtk-3.0 libgirepository-1.0-1 {packages} > /dev/null"
 DNF = "dnf install -y -q xorg-x11-server-Xvfb dbus-daemon dbus-tools curl gtk3 gobject-introspection {packages} > /dev/null"
 WEB_GL = {"apt": "libgl1-mesa-dri", "dnf": "mesa-dri-drivers"}
 # Image, installer, WebKitGTK packages, expected outcome.
-WEB_CASES = (
+DESKTOPS = (
     ("debian:bookworm", "apt", "libwebkit2gtk-4.1-0", "window"),
     ("debian:trixie", "apt", "libwebkit2gtk-4.1-0", "window"),
     ("ubuntu:22.04", "apt", "libwebkit2gtk-4.1-0", "window"),
@@ -118,20 +117,16 @@ WEB_CASES = (
     ("ubuntu:26.04", "apt", "", "tray"),
     ("fedora:latest", "dnf", "", "tray"),
 )
-WEB = """set -eu
+DESKTOP = """set -eu
 {install}
-bash /work/probe/scripts/smoke-appimage-web /work/dist-appimage-web/NeoAPRS-*-web-x86_64.AppImage --expect {expect}{probe}
+bash /work/probe/scripts/smoke-appimage /work/dist-appimage/NeoAPRS-*-x86_64.AppImage --desktop-only --expect {expect}
 """
 
 
-def web_script(installer: str, packages: str, expect: str) -> str:
-    """Return the script of one trial case: install the packages, then run the smoke test."""
+def desktop_script(installer: str, packages: str, expect: str) -> str:
+    """Return the script of one desktop: install the packages, then the smoke test's desktop part."""
     wanted = " ".join(filter(None, [packages, WEB_GL[installer] if expect == "window" else ""]))
-    return WEB.format(
-        install=(APT if installer == "apt" else DNF).format(packages=wanted),
-        expect=expect,
-        probe=" --probe" if expect == "window" else "",
-    )
+    return DESKTOP.format(install=(APT if installer == "apt" else DNF).format(packages=wanted), expect=expect)
 
 
 # The .deb as the release workflow's job `deb` checks it: install, command and Python, the daemon
@@ -425,7 +420,7 @@ def build(work: Path, wanted: set[str], with_mercury: bool) -> Built:
     `failed` names what could not be built; a file needing a failed one gets that reason."""
     built = Built(work, {})
     folders = {
-        name: work / name for name in ("dist", "mercury", "dist-deb", "dist-appimage", "dist-gi", "dist-appimage-web")
+        name: work / name for name in ("dist", "mercury", "dist-deb", "dist-appimage", "dist-gi")
     }
     deb, appimage = bool(wanted & {"deb-debian", "deb-ubuntu", "upgrade"}), "appimage" in wanted
     for folder in folders.values():
@@ -438,9 +433,7 @@ def build(work: Path, wanted: set[str], with_mercury: bool) -> Built:
         return reason is None
 
     if not attempt("wheel", ["uv", "build", "--wheel", "--out-dir", str(folders["dist"])]):
-        built.failed.update(
-            {"deb": built.failed["wheel"], "appimage": built.failed["wheel"], "appimage-web": built.failed["wheel"]}
-        )
+        built.failed.update({"deb": built.failed["wheel"], "appimage": built.failed["wheel"]})
         return built
     wheel = str(next(iter(sorted(folders["dist"].glob("neoaprs-*.whl"))), ""))
     mercury = ["--no-mercury"]
@@ -455,7 +448,6 @@ def build(work: Path, wanted: set[str], with_mercury: bool) -> Built:
                 {
                     "deb": built.failed["mercury"],
                     "appimage": built.failed["mercury"],
-                    "appimage-web": built.failed["mercury"],
                 }
             )
             return built
@@ -475,50 +467,36 @@ def build(work: Path, wanted: set[str], with_mercury: bool) -> Built:
             ],
         )
     if appimage:
-        attempt(
-            "appimage",
-            [
-                "scripts/build-appimage",
-                "--wheel",
-                wheel,
-                *mercury,
-                "--out",
-                str(folders["dist-appimage"]),
-                "--no-direwolf",
-            ],
+        tars = (
+            sorted(folders["dist-gi"].glob("gi-*-linux-x86_64.tar.gz"))
+            if attempt("gi", ["scripts/build-gi", "--docker", "--out", str(folders["dist-gi"])])
+            else []
         )
-    if "appimage-web" in wanted:
-        if attempt("gi", ["scripts/build-gi", "--docker", "--out", str(folders["dist-gi"])]):
-            tars = sorted(folders["dist-gi"].glob("gi-*-linux-x86_64.tar.gz"))
-            if tars:
-                attempt(
-                    "appimage-web",
-                    [
-                        "scripts/build-appimage",
-                        "--wheel",
-                        wheel,
-                        "--no-mercury",
-                        "--no-direwolf",
-                        "--window",
-                        "web",
-                        "--gi",
-                        str(tars[-1]),
-                        "--out",
-                        str(folders["dist-appimage-web"]),
-                    ],
-                )
-            else:
-                built.failed["appimage-web"] = "scripts/build-gi made no gi-*-linux-x86_64.tar.gz"
+        if tars:
+            attempt(
+                "appimage",
+                [
+                    "scripts/build-appimage",
+                    "--wheel",
+                    wheel,
+                    "--gi",
+                    str(tars[-1]),
+                    *mercury,
+                    "--out",
+                    str(folders["dist-appimage"]),
+                    "--no-direwolf",
+                ],
+            )
         else:
-            built.failed["appimage-web"] = built.failed["gi"]
+            built.failed["appimage"] = built.failed.get("gi", "scripts/build-gi made no gi-*-linux-x86_64.tar.gz")
     return built
 
 
-def make_probe(work: Path, web: bool = False) -> None:
+def make_probe(work: Path) -> None:
     """Copy the scripts the containers run into `probe`, keeping the tree layout smoke.py
     expects."""
     shutil.rmtree(work / "probe", ignore_errors=True)
-    for name in (*PROBE_FILES, *(WEB_PROBE_FILES if web else ())):
+    for name in PROBE_FILES:
         (work / "probe" / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, work / "probe" / name)
 
@@ -541,7 +519,7 @@ def docker_run(
     for name, value in environment:
         line += ["--env", f"{name}={value}"]
     if shm:
-        line += ["--shm-size", "1g", "--env", "QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox --disable-gpu"]
+        line += ["--shm-size", "1g"]
     return [*line, image, "sh", "-c", script]
 
 
@@ -602,18 +580,16 @@ class Result:
     skipped: str = ""
 
 
-def run_web(work: Path, built: Built) -> Result:
-    """Run each case of WEB_CASES in its own container, keeping each log."""
-    started = time.monotonic()
-    if "appimage-web" in built.failed:
-        return Result("appimage-web", False, 0.0, built.failed["appimage-web"])
-    lines: list[str] = []
-    ok = True
-    for number, (image, installer, packages, expect) in enumerate(WEB_CASES, 1):
-        log = work / "logs" / f"appimage-web-{number:02d}.log"
+def run_desktops(work: Path, started: float, first: Result) -> Result:
+    """After the AppImage's smoke test, its desktop part in each container of DESKTOPS, each log kept."""
+    lines = [f"{'ok  ' if first.ok else 'FAIL'} the smoke test in the runner's image (appimage.log)"]
+    lines.extend(f"    {line}" for line in first.output.splitlines())
+    ok = first.ok
+    for number, (image, installer, packages, expect) in enumerate(DESKTOPS, 1):
+        log = work / "logs" / f"appimage-desktop-{number:02d}.log"
         with log.open("wb") as out:
             done = subprocess.run(
-                docker_run(image, web_script(installer, packages, expect), work),
+                docker_run(image, desktop_script(installer, packages, expect), work, shm=True),
                 stdout=out,
                 stderr=subprocess.STDOUT,
                 stdin=subprocess.DEVNULL,
@@ -623,18 +599,13 @@ def run_web(work: Path, built: Built) -> Result:
         lines.append(
             f"{'ok  ' if done.returncode == 0 else 'FAIL'} {image} {packages or 'no WebKitGTK'}: the {expect} ({log.name})"
         )
-        lines.extend(
-            f"    {line}"
-            for line in said
-            if line.startswith("{") or done.returncode != 0 and line in said[-TAIL_LINES:]
-        )
+        if done.returncode != 0:
+            lines.extend(f"    {line}" for line in said[-TAIL_LINES:])
         ok = ok and done.returncode == 0
-    return Result("appimage-web", ok, time.monotonic() - started, "\n".join(lines))
+    return Result("appimage", ok, time.monotonic() - started, "\n".join(lines), first.skipped)
 
 
 def run_check(name: str, work: Path, built: Built, with_mercury: bool, update_from: str | None = None) -> Result:
-    if name == "appimage-web":
-        return run_web(work, built)
     started = time.monotonic()
     need = {"wheel": "wheel", "appimage": "appimage"}.get(name, "deb")
     if need in built.failed:
@@ -650,13 +621,14 @@ def run_check(name: str, work: Path, built: Built, with_mercury: bool, update_fr
     skipped = (
         next((line[len(SKIPPED) :] for line in lines if line.startswith(SKIPPED)), "") if done.returncode == 0 else ""
     )
-    return Result(
+    result = Result(
         name,
         done.returncode == 0,
         time.monotonic() - started,
         "\n".join(lines[-TAIL_LINES:]) if done.returncode else "",
         skipped,
     )
+    return run_desktops(work, started, result) if name == "appimage" else result
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -666,8 +638,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--only",
         action="append",
-        choices=CHECKS + TRIAL_CHECKS,
-        help="one check (may be given several times); appimage-web only when named",
+        choices=CHECKS,
+        help="one check (may be given several times)",
     )
     parser.add_argument("--no-mercury", action="store_true", help="build the packages without Mercury")
     parser.add_argument(
@@ -698,17 +670,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     work = args.work.resolve()
     (work / "logs").mkdir(parents=True, exist_ok=True)
     built = build(work, wanted, not args.no_mercury)
-    make_probe(work, "appimage-web" in wanted)
+    make_probe(work)
     results = [
-        run_check(name, work, built, not args.no_mercury, args.update_from)
-        for name in CHECKS + TRIAL_CHECKS
-        if name in wanted
+        run_check(name, work, built, not args.no_mercury, args.update_from) for name in CHECKS if name in wanted
     ]
     for result in results:
         print(f"{'ok  ' if result.ok else 'FAIL'}  {result.name:<11} {result.seconds:6.1f}s")
         if result.skipped:
             print(f"      | skipped: {result.skipped}")
-        if not result.ok or result.name in TRIAL_CHECKS:
+        if not result.ok or result.name == "appimage":
             print("\n".join(f"      | {line}" for line in result.output.splitlines()))
     failed = [result.name for result in results if not result.ok]
     partly = [result.name for result in results if result.skipped]

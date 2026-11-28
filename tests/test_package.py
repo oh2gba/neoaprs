@@ -4,6 +4,7 @@ built page and no other repository files; installed in a fresh virtual environme
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -173,15 +174,15 @@ def test_the_wheel_holds_the_package_the_page_and_the_unit_and_nothing_of_the_re
         and "Requires-Python: >=3.13" in metadata
         and "License-Expression: GPL-3.0-or-later" in metadata
     )
-    assert (
-        "Provides-Extra: app" in metadata and "pywebview==" in metadata and "pyside6-webengine==" in metadata.lower()
-    ), "the desktop app is an extra"
+    assert "Provides-Extra: app" in metadata and sorted(
+        re.findall(r"^Requires-Dist: ([\w-]+)==[^;\n]*; extra == 'app'$", metadata, re.M)
+    ) == ["pillow", "pystray", "pywebview"], "the desktop app is an extra: the system's own web view and the tray"
     assert not [
         line
         for line in metadata.splitlines()
         if line.startswith("Requires-Dist:")
         and "extra ==" not in line
-        and any(n in line.lower() for n in ("pywebview", "pyside6", "pystray", "pillow"))
+        and any(n in line.lower() for n in ("pywebview", "pystray", "pillow"))
     ], "the daemon's install stays lean: none of the toolkits is a dependency without the extra"
 
 

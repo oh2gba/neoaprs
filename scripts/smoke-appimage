@@ -2,7 +2,8 @@
 # The smoke test of an AppImage made by scripts/build-appimage, as a user would meet it: on data
 # folders of its own, with no radio and no serial device, and nothing leaves the loopback.
 #
-#   scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf]
+#   scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf] [--screenshot PNG]
+#   scripts/smoke-appimage FILE --desktop-only [--expect window|tray] [--screenshot PNG]
 #
 # It checks, in order: `--version`; the Mercury inside (usr/tools/mercury/mercury, run with its own
 # ALSA library and configuration, must say the version neoaprs/mercury.py pins; --no-mercury for a
@@ -13,9 +14,15 @@
 # TNC on a TCP port, the page and its WebSocket, the stop by SIGTERM); the daemon on its own (no
 # `--port`: it has no radio, the page answers, it ends cleanly); `service install` with a HOME and a
 # systemctl of the test's own, whose ExecStart must be the file and not the mount; and the desktop
-# app started with no arguments on the offscreen platform, which must start its daemon and the
-# window with the web engine, stay up, and end at `app --quit` together with the daemon. PYTHON
-# (default .venv/bin/python, else python3) runs smoke.py and needs Tornado. Without FUSE (no
+# app started with no arguments on an X server of its own (Xvfb: software GL) and a session bus of its
+# own (dbus-run-session, which the tray's library wants), which must start its daemon and the window
+# on the system's WebKitGTK with no error in its log, write its menu entry pointing at the file, stay
+# up, and end at `app --quit` together with the daemon. --screenshot saves the screen with the window
+# (ImageMagick's `import`, or xwd and convert). --desktop-only checks only the desktop app, on a system
+# that has what a desktop has (scripts/check-installs installs it per distribution); --expect tray: the
+# system has no WebKitGTK, and the app must say so in its log, naming the package, and go on with the
+# tray and the page in the browser. PYTHON (default .venv/bin/python, else python3) runs smoke.py and
+# needs Tornado. Without FUSE (no
 # /dev/fuse or no fusermount) the file is extracted once and its AppRun run with the two variables
 # the runtime would set (`--appimage-extract-and-run` does not pass a stop signal on to the
 # program). Exit code 0: all is well; 1: the first thing that was not.
@@ -24,18 +31,24 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 file="${1:-}"
-[ -f "$file" ] || { echo "smoke-appimage: usage: scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf]" >&2; exit 2; }
+[ -f "$file" ] || { echo "smoke-appimage: usage: scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf] [--desktop-only] [--expect window|tray] [--screenshot PNG]" >&2; exit 2; }
 file="$(readlink -f "$file")"
 shift
 python="$ROOT/.venv/bin/python"
 [ -x "$python" ] || python=python3
 with_mercury=1
 with_direwolf=1
+desktop_only=0
+expect=window
+screenshot=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --python) python="${2:?--python needs a program}"; shift ;;
         --no-mercury) with_mercury=0 ;;
         --no-direwolf) with_direwolf=0 ;;
+        --desktop-only) desktop_only=1; with_mercury=0; with_direwolf=0 ;;
+        --expect) expect="${2:-}"; shift; case "$expect" in window|tray) ;; *) echo "smoke-appimage: --expect is window or tray" >&2; exit 2 ;; esac ;;
+        --screenshot) screenshot="${2:?--screenshot needs a file}"; shift ;;
         *) echo "smoke-appimage: unknown argument $1" >&2; exit 2 ;;
     esac
     shift
@@ -56,7 +69,8 @@ trap cleanup EXIT
 # a variable of the shell this is run from could point the program at a data folder or a home of the
 # user's
 unset NEOAPRS_DATA_DIR NEOAPRS_DEBUG
-export XDG_DATA_HOME="$work/xdg-data" XDG_CONFIG_HOME="$work/xdg-config"
+export XDG_DATA_HOME="$work/xdg-data" XDG_CONFIG_HOME="$work/xdg-config" XDG_RUNTIME_DIR="$work/run"
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 
 # `run` is what is started: the file, or without FUSE a program that does what the runtime does once
 # the image is mounted
@@ -108,50 +122,77 @@ if [ "$with_direwolf" = 1 ]; then
     ALSA_CONFIG_PATH="$folder/share/alsa/alsa.conf" "$python" "$ROOT/packaging/windows/smoke_direwolf.py" "$folder/direwolf" > "$work/direwolf-h.txt" 2>&1 || { cat "$work/direwolf-h.txt"; fail "direwolf -h is not the pinned release with NeoAPRS's options"; }
 fi
 
-say "scripts/smoke.py against the file"
-"$python" "$ROOT/scripts/smoke.py" --command "$run"
+if [ "$desktop_only" = 0 ]; then
+    say "scripts/smoke.py against the file"
+    "$python" "$ROOT/scripts/smoke.py" --command "$run"
 
-# The daemons with no radio search no port: on a machine with serial devices they would listen to
-# them all (other programs' ports, boards that reset when opened).
-NO_PORTS=/dev/neoaprs-smoke-no-such-port
+    # The daemons with no radio search no port: on a machine with serial devices they would listen to
+    # them all (other programs' ports, boards that reset when opened).
+    NO_PORTS=/dev/neoaprs-smoke-no-such-port
 
-say "the daemon with no radio: the page answers, it ends cleanly"
-data="$work/headless"
-"$run" db --data "$data" set serial/pattern "$NO_PORTS" > /dev/null
-"$run" --data "$data" --web-port 0 > "$work/headless.out" 2>&1 &
+    say "the daemon with no radio: the page answers, it ends cleanly"
+    data="$work/headless"
+    "$run" db --data "$data" set serial/pattern "$NO_PORTS" > /dev/null
+    "$run" --data "$data" --web-port 0 > "$work/headless.out" 2>&1 &
+    pids+=($!)
+    wait_for "$data/neoaprs.log" "web page at http" 60 || { cat "$work/headless.out"; fail "the daemon did not log its page"; }
+    url="$(sed -n 's/.*web page at \(http:[^ ]*\).*/\1/p' "$data/neoaprs.log" | tail -n 1)"
+    [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 200 ] || fail "the page at $url does not answer 200"
+    kill -TERM "${pids[0]}"
+    wait "${pids[0]}" || fail "the daemon did not end with exit code 0 after SIGTERM"
+    pids=()
+    tail -n 1 "$data/neoaprs.log" | grep -q 'NeoAPRS ended$' || fail "the last line of the log is not 'NeoAPRS ended'"
+
+    say "service install writes the file, not the mount, as ExecStart"
+    home="$work/home"
+    mkdir -p "$home" "$work/fake-bin"
+    for tool in systemctl loginctl; do printf '#!/bin/sh\nexit 0\n' > "$work/fake-bin/$tool"; chmod +x "$work/fake-bin/$tool"; done
+    HOME="$home" USER=smoke PATH="$work/fake-bin:$PATH" "$run" service install --data "$work/service-data" > "$work/service.out" 2>&1 || { cat "$work/service.out"; fail "service install failed"; }
+    grep -qxF "ExecStart=$file --data $work/service-data" "$XDG_CONFIG_HOME/systemd/user/neoaprs.service" || { grep ExecStart "$XDG_CONFIG_HOME/systemd/user/neoaprs.service" >&2; fail "ExecStart is not the file"; }
+fi
+
+say "an X server of its own"
+display=91
+while [ -e "/tmp/.X11-unix/X$display" ] && [ "$display" -lt 120 ]; do display=$((display + 1)); done
+Xvfb ":$display" -screen 0 1280x800x24 -nolisten tcp > "$work/xvfb.out" 2>&1 &
 pids+=($!)
-wait_for "$data/neoaprs.log" "web page at http" 60 || { cat "$work/headless.out"; fail "the daemon did not log its page"; }
-url="$(sed -n 's/.*web page at \(http:[^ ]*\).*/\1/p' "$data/neoaprs.log" | tail -n 1)"
-[ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 200 ] || fail "the page at $url does not answer 200"
-kill -TERM "${pids[0]}"
-wait "${pids[0]}" || fail "the daemon did not end with exit code 0 after SIGTERM"
-pids=()
-tail -n 1 "$data/neoaprs.log" | grep -q 'NeoAPRS ended$' || fail "the last line of the log is not 'NeoAPRS ended'"
+export DISPLAY=":$display"
+unset WAYLAND_DISPLAY
+for _ in $(seq 40); do [ -e "/tmp/.X11-unix/X$display" ] && break; sleep 0.25; done
+[ -e "/tmp/.X11-unix/X$display" ] || { cat "$work/xvfb.out"; fail "Xvfb did not start"; }
 
-say "service install writes the file, not the mount, as ExecStart"
-home="$work/home"
-mkdir -p "$home" "$work/fake-bin"
-for tool in systemctl loginctl; do printf '#!/bin/sh\nexit 0\n' > "$work/fake-bin/$tool"; chmod +x "$work/fake-bin/$tool"; done
-HOME="$home" USER=smoke PATH="$work/fake-bin:$PATH" "$run" service install --data "$work/service-data" > "$work/service.out" 2>&1 || { cat "$work/service.out"; fail "service install failed"; }
-grep -qxF "ExecStart=$file --data $work/service-data" "$XDG_CONFIG_HOME/systemd/user/neoaprs.service" || { grep ExecStart "$XDG_CONFIG_HOME/systemd/user/neoaprs.service" >&2; fail "ExecStart is not the file"; }
-
-say "the desktop app (no arguments, offscreen) starts its daemon and the window, and ends at --quit"
+say "the desktop app (no arguments) on a session bus of its own, expecting the $expect"
 app_data="$work/app-data"
 "$run" db --data "$app_data" set web/port 0 > /dev/null
-"$run" db --data "$app_data" set serial/pattern "$NO_PORTS" > /dev/null
+"$run" db --data "$app_data" set serial/pattern "${NO_PORTS:-/dev/neoaprs-smoke-no-such-port}" > /dev/null
 export NEOAPRS_DATA_DIR="$app_data"
-QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu "$run" > "$work/app.out" 2>&1 &
+dbus-run-session -- "$run" > "$work/app.out" 2>&1 &
 app=$!
-pids=("$app")
-wait_for "$app_data/neoaprs-app.log" "the Qt shell runs" 90 || { cat "$work/app.out"; tail -n 20 "$app_data/neoaprs-app.log" >&2 || true; fail "the app did not start its window"; }
-grep -q 'window and tray' "$app_data/neoaprs-app.log" || fail "the app chose no window and tray"
+pids+=("$app")
+log="$app_data/neoaprs-app.log"
+if [ "$expect" = window ]; then
+    wait_for "$log" "the web shell runs (window" 120 || { cat "$work/app.out"; tail -n 30 "$log" >&2 || true; fail "the app did not start the web window"; }
+else
+    wait_for "$log" "the web shell runs (tray only)" 120 || { cat "$work/app.out"; tail -n 30 "$log" >&2 || true; fail "the app did not go on with the tray"; }
+    if ! grep -q "no WebKitGTK" "$log" || ! grep -q "libwebkit2gtk-4.1-0" "$log"; then fail "the log does not say that WebKitGTK is missing, with the package's name"; fi
+fi
+grep "the web window's ground\|web shell runs\|window and tray\|no window\|menu entry" "$log" || true
 url="$(sed -n 's/.*web page at \(http:[^ ]*\).*/\1/p' "$app_data/neoaprs.log" | tail -n 1)"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 200 ] || fail "the page at $url does not answer 200"
+grep -qxF "TryExec=$file" "$XDG_DATA_HOME/applications/neoaprs.desktop" || fail "the menu entry does not point at the file"
+[ -f "$XDG_DATA_HOME/icons/hicolor/256x256/apps/neoaprs.png" ] || fail "the menu entry's icon is not there"
 sleep 5
-kill -0 "$app" 2>/dev/null || { cat "$work/app.out"; fail "the app ended by itself"; }
+if [ -n "$screenshot" ]; then
+    if command -v import > /dev/null; then import -window root "$screenshot"
+    elif command -v xwd > /dev/null && command -v convert > /dev/null; then xwd -root -silent | convert xwd:- "$screenshot"
+    else say "no screenshot: neither ImageMagick's import nor xwd and convert is here"; fi
+fi
+kill -0 "$app" 2>/dev/null || { cat "$work/app.out"; tail -n 30 "$log" >&2 || true; fail "the app ended by itself"; }
+if grep -E "EvalError|WebKitJavascriptError| ERROR | CRITICAL |Traceback" "$log"; then fail "the app's log has an error"; fi
+if grep -i "page error" "$app_data/neoaprs.log"; then fail "the page reported an error"; fi
 "$run" app --quit --data "$app_data" || fail "app --quit failed"
 wait "$app" || { cat "$work/app.out"; fail "the app did not end with exit code 0"; }
-pids=()
+pids=("${pids[0]}")
 unset NEOAPRS_DATA_DIR
 tail -n 1 "$app_data/neoaprs.log" | grep -q 'NeoAPRS ended$' || fail "the daemon of the app did not end cleanly"
-say "ok"
+say "ok ($expect)"

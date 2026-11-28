@@ -2,13 +2,10 @@
 `$APPIMAGE`, not the mount point. AppRun, the desktop entry and the build pins are read as files.
 """
 
-import importlib.machinery
-import os
 import re
 import subprocess
 import sys
 import tomllib
-import types
 from pathlib import Path
 
 import pytest
@@ -185,160 +182,51 @@ def test_the_smoke_test_runs_the_bundled_mercury_unless_told_that_there_is_none(
     )
 
 
-# ---- the trial of the web window (scripts/build-appimage --window web): never a release
+# ---- the window: gi and the GTK pieces from the tarball of scripts/build-gi
 
 
 @posix_only
-def test_the_trial_of_the_web_window_needs_the_gi_tarball_and_only_it(tmp_path: Path) -> None:
-    gi = tmp_path / "gi-3.50.2-linux-x86_64.tar.gz"
-    gi.write_bytes(b"")
-    refused = build("--no-mercury", "--window", "web", "--out", str(tmp_path / "out"))
-    assert refused.returncode == 2 and "--window web needs --gi TARBALL" in refused.stderr
-    assert "--gi is for --window web" in build("--no-mercury", "--gi", str(gi)).stderr
+def test_the_build_needs_the_gi_tarball(tmp_path: Path) -> None:
+    refused = build("--no-mercury", "--no-direwolf", "--out", str(tmp_path / "out"))
+    assert refused.returncode == 2 and "give --gi TARBALL" in refused.stderr, "a file without its window is no release"
     other = tmp_path / "mercury-1.9.26-linux-x86_64.tar.gz"
     other.write_bytes(b"")
-    assert "is not the gi tarball" in build("--no-mercury", "--window", "web", "--gi", str(other)).stderr
-    assert build("--no-mercury", "--window", "gtk").returncode == 2
+    assert "is not the gi tarball" in build("--no-mercury", "--no-direwolf", "--gi", str(other)).stderr
+    assert build("--no-mercury", "--window", "web").returncode == 2, "there is one window: no choice of it"
 
 
 @posix_only
-def test_the_trial_must_say_whether_it_carries_direwolf_too_and_cannot_carry_it_without_mercury(tmp_path: Path) -> None:
+def test_the_build_must_say_whether_it_carries_direwolf_and_cannot_carry_it_without_mercury(tmp_path: Path) -> None:
     gi = tmp_path / "gi-3.50.2-linux-x86_64.tar.gz"
     gi.write_bytes(b"")
     direwolf = tmp_path / "direwolf-1.8.1-linux-x86_64.tar.gz"
     direwolf.write_bytes(b"")
-    unsaid = build("--no-mercury", "--window", "web", "--gi", str(gi), "--out", str(tmp_path / "out"))
-    assert unsaid.returncode == 2 and "--direwolf TARBALL" in unsaid.stderr, (
-        "the rules of a release's file hold for the trial's too"
-    )
-    alone = build(
-        "--no-mercury", "--direwolf", str(direwolf), "--window", "web", "--gi", str(gi), "--out", str(tmp_path / "out")
-    )
+    unsaid = build("--no-mercury", "--gi", str(gi), "--out", str(tmp_path / "out"))
+    assert unsaid.returncode == 2 and "--direwolf TARBALL" in unsaid.stderr
+    alone = build("--no-mercury", "--direwolf", str(direwolf), "--gi", str(gi), "--out", str(tmp_path / "out"))
     assert alone.returncode == 2 and "--direwolf needs --mercury" in alone.stderr
-    script = (ROOT / "scripts" / "build-appimage").read_text(encoding="utf-8")
-    assert "(--direwolf TARBALL | --no-direwolf) [--wheel FILE] [--out DIR] [--window web --gi TARBALL]" in script
 
 
-def test_the_trial_is_a_file_of_its_own_name_with_no_qt_and_the_gi_tarballs_pieces_where_gtkenv_looks() -> None:
+def test_the_file_has_the_release_name_no_qt_and_the_gi_tarballs_pieces_where_gtkenv_looks() -> None:
     script = (ROOT / "scripts" / "build-appimage").read_text(encoding="utf-8")
-    assert (
-        'target="$out/NeoAPRS-$version-web-x86_64.AppImage"' in script and 'out="$ROOT/build/appimage-web"' in script
-    ), "never the name Update now and the release know"
-    assert 'prune.py" --python-only "$app/usr"' in script and "AppRun-web" in script
+    assert 'target="$out/NeoAPRS-$version-x86_64.AppImage"' in script and "-web-" not in script
+    assert "--extra app --extra ble" in script and 'prune.py" "$app/usr"' in script
     assert 'mv "$work/neoaprs-gtk" "$app/usr/lib/neoaprs-gtk"' in script and 'site-packages/gi"' in script
     assert gtkenv.CARRIED.parts[-2:] == ("lib", "neoaprs-gtk"), "where the image puts what gtkenv loads"
-    (summary,) = [line for line in script.splitlines() if line.startswith('echo "build-appimage: $target (')]
-    assert summary.endswith('else echo none; fi)$(if [ "$window" = web ]; then echo "; window: web"; fi))"'), (
-        "the Qt build's last line is as it was; only the trial's says so"
+    assert not (ROOT / "packaging" / "appimage" / "AppRun-web").exists()
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    names = {p["name"] for p in lock["package"]}
+    assert {"pywebview", "pystray", "pillow", "python-xlib"} <= names and "shiboken6" not in names
+    (pillow,) = [p for p in lock["package"] if p["name"] == "pillow"]
+    assert any(re.search(r"-cp313-cp313-manylinux[\w.]*_x86_64\.whl$", w["url"]) for w in pillow["wheels"]), (
+        "the image's Pillow is a locked wheel with its digest"
     )
 
 
 @posix_only
-def test_apprun_of_the_trial_asks_for_the_web_window_and_keeps_a_value_given(tmp_path: Path) -> None:
-    here = tmp_path / "AppDir"
-    (here / "usr" / "bin").mkdir(parents=True)
-    (here / "AppRun").write_bytes((ROOT / "packaging" / "appimage" / "AppRun-web").read_bytes())
-    (here / "AppRun").chmod(0o755)
-    fake = here / "usr" / "bin" / "python3"
-    fake.write_text('#!/bin/sh\nprintf "%s|%s|" "$NEOAPRS_WINDOW" "$*"\n', encoding="utf-8")
-    fake.chmod(0o755)
-    environ = {k: v for k, v in os.environ.items() if k != "NEOAPRS_WINDOW"}
-    run = lambda *args, **extra: (  # noqa: E731
-        subprocess.run(
-            [str(here / "AppRun"), *args], capture_output=True, text=True, check=True, env={**environ, **extra}
-        ).stdout
-    )
-    assert run() == "web|-I -m neoaprs app|"
-    assert run("doctor") == "web|-I -m neoaprs doctor|"
-    assert run(NEOAPRS_WINDOW="qt") == "qt|-I -m neoaprs app|"
-    assert "QTWEBENGINE" not in (ROOT / "packaging" / "appimage" / "AppRun-web").read_text(encoding="utf-8")
-
-
-def load_weblock() -> types.ModuleType:
-    loader = importlib.machinery.SourceFileLoader("weblock", str(ROOT / "packaging" / "appimage" / "weblock.py"))
-    weblock = types.ModuleType("weblock")
-    loader.exec_module(weblock)
-    return weblock
-
-
-# (a digest of the right shape: the real one is PyPI's, filled in before the first build)
-DIGEST = "ab" * 32
-
-
-def test_the_web_windows_packages_are_the_locked_ones_with_the_digests_of_the_files_that_run_in_the_image() -> None:
-    weblock = load_weblock()
-    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
-    lines = weblock.requirements(lock, {"pillow": (weblock.PILLOW_URL, DIGEST)})
-    assert [re.split(r"==| @ ", line)[0] for line in lines] == list(
-        weblock.PACKAGES
-    ) and "python-xlib" not in weblock.PACKAGES
-    assert any(line.startswith("pywebview==6.2.1 --hash=sha256:") for line in lines) and any(
-        line.startswith("pystray==0.19.5 ") for line in lines
-    )
-    assert all(
-        re.fullmatch(
-            r"[\w-]+==[\w.]+( --hash=sha256:[0-9a-f]{64})+|[\w-]+ @ https://\S+\.whl --hash=sha256:[0-9a-f]{64}", line
-        )
-        for line in lines
-    )
-    with pytest.raises(SystemExit, match="no pywebview"):
-        weblock.requirements(
-            {"package": [p for p in lock["package"] if p["name"] != "pywebview"]},
-            {"pillow": (weblock.PILLOW_URL, DIGEST)},
-        )
-
-
-def test_pillow_comes_as_its_pinned_linux_wheel_never_from_the_locks_windows_wheels_or_its_sdist() -> None:
-    weblock = load_weblock()
-    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
-    (pillow,) = [
-        line
-        for line in weblock.requirements(lock, {"pillow": (weblock.PILLOW_URL, DIGEST)})
-        if line.startswith("pillow")
-    ]
-    assert pillow == f"pillow @ {weblock.PILLOW_URL} --hash=sha256:{DIGEST}" and re.search(
-        r"-cp313-cp313-manylinux[\w.]*_x86_64\.whl$", weblock.PILLOW_URL
-    )
-    (locked,) = [p for p in lock["package"] if p["name"] == "pillow"]
-    assert weblock.PILLOW_URL.rsplit("/", 1)[1].startswith(f"pillow-{locked['version']}-"), (
-        "the pin is uv.lock's version"
-    )
-    assert weblock.PILLOW_SHA256 == "" or re.fullmatch(r"[0-9a-f]{64}", weblock.PILLOW_SHA256), (
-        "a whole digest, or not there yet (and then the build refuses to run)"
-    )
-    with pytest.raises(SystemExit, match="not pinned yet"):
-        weblock.requirements(lock, {"pillow": (weblock.PILLOW_URL, "")})
-    with pytest.raises(SystemExit, match="no wheel of pillow 13.0.0 .* for the image"):
-        # (the lock's own files of Pillow: Windows and iOS wheels and an sdist, none of them for the
-        # image)
-        weblock.requirements(lock, {})
-    with pytest.raises(SystemExit, match="is not pillow 13.0.0"):
-        weblock.requirements(lock, {"pillow": (weblock.PILLOW_URL.replace("x86_64", "aarch64"), DIGEST)})
-
-
-def test_only_proxy_tools_may_come_as_an_sdist_and_every_other_package_is_installed_from_wheels_only() -> None:
-    weblock = load_weblock()
-    assert weblock.binary() == [name for name in weblock.PACKAGES if name != "proxy-tools"]
-    assert weblock.runs_here("six-1.17.0-py2.py3-none-any.whl") and weblock.runs_here(
-        "pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
-    )
-    assert not weblock.runs_here("pillow-13.0.0-cp313-cp313-win_amd64.whl") and not weblock.runs_here(
-        "pillow-13.0.0-cp314-cp314-manylinux_2_28_x86_64.whl"
-    )
-    assert not weblock.runs_here("pillow-13.0.0-cp313-cp313-musllinux_1_2_x86_64.whl") and not weblock.runs_here(
-        "pillow-13.0.0.tar.gz"
-    )
-    sdist_only = {
-        "package": [
-            {"name": name, "version": "1.0", "sdist": {"hash": "sha256:" + "cd" * 32}} for name in weblock.PACKAGES
-        ]
-    }
-    with pytest.raises(SystemExit, match="no wheel of pywebview"):
-        weblock.requirements(sdist_only, {})
-    script = (ROOT / "scripts" / "build-appimage").read_text(encoding="utf-8")
-    assert (
-        'weblock.py" --binary)"' in script and '--no-deps "${wheels_only[@]}" -r "$work/requirements-web.txt"' in script
-    )
+def test_apprun_starts_the_web_window_and_sets_nothing_of_a_toolkit(tmp_path: Path) -> None:
+    text = (ROOT / "packaging" / "appimage" / "AppRun").read_text(encoding="utf-8")
+    assert "export" not in text, "AppRun hands the program no variable of its own"
 
 
 # ---- what the build takes out (packaging/appimage/prune.py) on a made-up tree
@@ -350,7 +238,7 @@ def needs(*names: str) -> bytes:
     return b"\x7fELF" + b"\0".join(name.encode() for name in names) + b"\0"
 
 
-def linux_tree(usr: Path, qt: bool = True) -> Path:
+def linux_tree(usr: Path) -> Path:
     lib = usr / "lib" / "python3.13"
     files: dict[str, bytes] = {
         "bin/python3.13": needs("libc.so.6"),
@@ -369,40 +257,6 @@ def linux_tree(usr: Path, qt: bool = True) -> Path:
         "lib/python3.13/site-packages/pydantic_core/core_schema.py": b"",
         "lib/python3.13/site-packages/pydantic_core/_pydantic_core.pyi": b"",
     }
-    if qt:
-        qt_dir = "lib/python3.13/site-packages/PySide6/Qt/"
-        files |= {
-            "lib/python3.13/site-packages/PySide6/__init__.py": b"",
-            "lib/python3.13/site-packages/PySide6/QtCore.abi3.so": needs("libQt6Core.so.6", "libpyside6.abi3.so.6.12"),
-            "lib/python3.13/site-packages/PySide6/QtCore.pyi": b"",
-            "lib/python3.13/site-packages/PySide6/QtGui.abi3.so": needs("libQt6Gui.so.6"),
-            "lib/python3.13/site-packages/PySide6/QtGui.pyi": b"",
-            "lib/python3.13/site-packages/PySide6/QtSql.abi3.so": needs("libQt6Sql.so.6"),
-            "lib/python3.13/site-packages/PySide6/QtSql.pyi": b"",
-            "lib/python3.13/site-packages/PySide6/libpyside6.abi3.so.6.12": needs("libQt6Core.so.6"),
-            "lib/python3.13/site-packages/shiboken6/Shiboken.abi3.so": needs("libshiboken6.abi3.so.6.12"),
-            "lib/python3.13/site-packages/shiboken6/libshiboken6.abi3.so.6.12": needs("libc.so.6"),
-            "lib/python3.13/site-packages/shiboken6/Shiboken.pyi": b"",
-            qt_dir + "lib/libQt6Core.so.6": needs("libc.so.6"),
-            qt_dir + "lib/libQt6Gui.so.6": needs("libQt6Core.so.6"),
-            qt_dir + "lib/libQt6Sql.so.6": needs("libQt6Core.so.6"),
-            qt_dir + "lib/libQt6XcbQpa.so.6": needs("libQt6Gui.so.6"),
-            qt_dir + "lib/libQt6EglFSDeviceIntegration.so.6": needs("libQt6Gui.so.6"),
-            qt_dir + "lib/libQt6EglFsKmsSupport.so.6": needs("libQt6EglFSDeviceIntegration.so.6"),
-            qt_dir + "plugins/platforms/libqxcb.so": needs("libQt6XcbQpa.so.6"),
-            qt_dir + "plugins/platforms/libqeglfs.so": needs("libQt6EglFSDeviceIntegration.so.6"),
-            qt_dir + "plugins/egldeviceintegrations/libqeglfs-kms-integration.so": needs(
-                "libQt6EglFsKmsSupport.so.6", "libQt6EglFSDeviceIntegration.so.6"
-            ),
-            qt_dir + "plugins/xcbglintegrations/libqxcb-glx-integration.so": needs("libQt6XcbQpa.so.6"),
-            qt_dir + "libexec/QtWebEngineProcess": needs("libQt6Core.so.6"),
-            qt_dir + "libexec/rcc": needs("libQt6Core.so.6"),
-            qt_dir + "resources/qtwebengine_devtools_resources.pak": b"x",
-            qt_dir + "resources/qtwebengine_resources.pak": b"x",
-            qt_dir + "translations/qtwebengine_locales/en-US.pak": b"x",
-            qt_dir + "translations/qtwebengine_locales/de.pak": b"x",
-            qt_dir + "translations/qtbase_de.qm": b"x",
-        }
     for name, data in files.items():
         (usr / name).parent.mkdir(parents=True, exist_ok=True)
         (usr / name).write_bytes(data)
@@ -421,7 +275,7 @@ def prune(*args: str) -> None:
     assert done.returncode == 0, done.stderr
 
 
-def test_the_appimage_has_no_libpython_no_type_stubs_no_dbm_and_no_eglfs_and_keeps_what_runs(tmp_path: Path) -> None:
+def test_the_appimage_has_no_libpython_no_type_stubs_and_no_dbm_and_keeps_what_runs(tmp_path: Path) -> None:
     usr = linux_tree(tmp_path / "usr")
     prune(str(usr))
     assert not list((usr / "lib").glob("libpython3*")), (
@@ -439,31 +293,10 @@ def test_the_appimage_has_no_libpython_no_type_stubs_no_dbm_and_no_eglfs_and_kee
     assert (lib / "site-packages" / "cryptography" / "hazmat" / "bindings" / "_rust.abi3.so").is_file() and (
         lib / "site-packages" / "tornado" / "web.py"
     ).is_file()
-    pyside = lib / "site-packages" / "PySide6"
-    assert (
-        {p.name for p in pyside.glob("*.abi3.so")} == {"QtCore.abi3.so", "QtGui.abi3.so"}
-        and (pyside / "libpyside6.abi3.so.6.12").is_file()
-        and (pyside / "__init__.py").is_file()
-    )
-    qt = pyside / "Qt"
-    assert {p.name for p in (qt / "lib").iterdir()} == {"libQt6Core.so.6", "libQt6Gui.so.6", "libQt6XcbQpa.so.6"}, (
-        "what the kept files name, in turn: not the eglfs libraries, which only eglfs named"
-    )
-    assert {f"{p.parent.name}/{p.name}" for p in (qt / "plugins").rglob("*.so")} == {
-        "platforms/libqxcb.so",
-        "xcbglintegrations/libqxcb-glx-integration.so",
-    }
-    assert not (qt / "plugins" / "egldeviceintegrations").exists()
-    assert [p.name for p in (qt / "libexec").iterdir()] == ["QtWebEngineProcess"] and [
-        p.name for p in (qt / "translations" / "qtwebengine_locales").iterdir()
-    ] == ["en-US.pak"]
-    assert (lib / "site-packages" / "shiboken6" / "libshiboken6.abi3.so.6.12").is_file() and not (
-        lib / "site-packages" / "shiboken6" / "Shiboken.pyi"
-    ).exists()
 
 
 def test_the_deb_has_no_libpython_no_type_stubs_and_no_dbm(tmp_path: Path) -> None:
-    prefix = linux_tree(tmp_path / "opt" / "neoaprs", qt=False)
+    prefix = linux_tree(tmp_path / "opt" / "neoaprs")
     prune("--python-only", str(prefix))
     lib = prefix / "lib" / "python3.13"
     assert (

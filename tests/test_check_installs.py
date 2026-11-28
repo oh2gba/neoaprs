@@ -308,7 +308,7 @@ def test_every_check_builds_what_it_needs_and_runs_in_a_container_of_its_own(rig
     rig.cached()
     done = rig.run()
     assert done.returncode == 0, done.stdout + done.stderr
-    assert [line.split()[1] for line in done.stdout.splitlines()[:5]] == [
+    assert [line.split()[1] for line in done.stdout.splitlines() if not line.startswith(" ")][:5] == [
         "wheel",
         "deb-debian",
         "deb-ubuntu",
@@ -320,6 +320,7 @@ def test_every_check_builds_what_it_needs_and_runs_in_a_container_of_its_own(rig
         "uv build",
         "build-mercury --tar",
         "build-deb --arch",
+        "build-gi --docker",
         "build-appimage --wheel",
     ]
     deb, appimage = (
@@ -332,8 +333,10 @@ def test_every_check_builds_what_it_needs_and_runs_in_a_container_of_its_own(rig
         and "--arch amd64" in deb
     )
     assert "--mercury" in appimage and "--no-mercury" not in appimage
+    assert f"--gi {rig.work}/dist-gi/gi-3.50.2-linux-x86_64.tar.gz" in appimage
     runs = rig.runs()
-    assert len(runs) == 5
+    assert len(runs) == 5 + len(installs.DESKTOPS)
+    desktops, runs = runs[4:-1], [*runs[:4], runs[-1]]
     images = [line[line.index("sh") - 1] for line in runs]
     assert (
         images[1:3] == ["debian:bookworm-slim", installs.UBUNTU]
@@ -353,6 +356,20 @@ def test_every_check_builds_what_it_needs_and_runs_in_a_container_of_its_own(rig
             "no port, no device, nothing of this machine's"
         )
         assert all(volume.endswith(":ro") for volume in option(line, "--volume")), "every mount is read-only"
+    assert [line[line.index("sh") - 1] for line in desktops] == [case[0] for case in installs.DESKTOPS]
+    scripts = [line[-1] for line in desktops]
+    assert all(
+        "smoke-appimage /work/dist-appimage/NeoAPRS-*-x86_64.AppImage --desktop-only" in script for script in scripts
+    )
+    assert (
+        sum("--expect window" in script and "libgl1-mesa-dri" in script for script in scripts) == 6
+        and sum("--expect tray" in script and "webkit2gtk" not in script for script in scripts) == 6
+    )
+    assert any(
+        "libwebkit2gtk-4.0-37 gir1.2-webkit2-4.0" in script and "--expect window" in script for script in scripts
+    ), "Ubuntu 22.04's desktop: the 4.0 API"
+    for line in desktops:
+        assert not {"--publish", "-p", "--device", "--privileged", "--network", "--cap-add"} & set(line)
     assert "VERSION=0.0.1" in option(runs[1], "--env") and "MERCURY_VERSION=1.2.3" in option(runs[1], "--env")
     assert "--shm-size" in runs[3] and "SMOKE_APPIMAGE_ARGS=--no-direwolf" in option(runs[3], "--env"), (
         "the AppImage is built without Direwolf here: its smoke test is told so"
@@ -408,7 +425,7 @@ def test_a_container_that_fails_is_a_failed_check_with_the_end_of_its_log_and_th
     )
 
 
-def test_a_build_that_fails_fails_the_checks_that_need_it_and_not_the_others(rig: Rig) -> None:
+def test_a_build_that_fails_fails_the_checks_that_need_it_and_not_the_others(rig: Rig, installs: ModuleType) -> None:
     (rig.state / "fails-build-deb").write_text("")
     done = rig.run("--no-mercury", "--only", "wheel", "--only", "deb-ubuntu", "--only", "appimage")
     assert done.returncode == 1
@@ -418,7 +435,7 @@ def test_a_build_that_fails_fails_the_checks_that_need_it_and_not_the_others(rig
         and "the build of deb failed (exit 1)" in lines[1 + 1]
         and lines[3].startswith("ok    appimage")
     )
-    assert len(rig.runs()) == 2, "the check whose file is not there is not started"
+    assert len(rig.runs()) == 2 + len(installs.DESKTOPS), "the check whose file is not there is not started"
 
 
 def test_a_wheel_that_fails_to_build_fails_every_check(rig: Rig) -> None:
@@ -686,54 +703,11 @@ def test_the_probe_is_given_what_it_needs_or_says_so(tmp_path: Path) -> None:
     assert done.returncode == 2 and "seed needs --out" in done.stderr
 
 
-def test_the_trial_of_the_web_window_runs_only_when_named_and_tries_every_case_of_its_own_in_a_container(
-    rig: Rig, installs: ModuleType
-) -> None:
-    for name in ("smoke-appimage-web", "webkit-probe.py"):
-        (rig.repo / "scripts" / name).write_text("# a stand-in\n", encoding="utf-8")
-    done = rig.run("--no-mercury", "--only", "appimage-web")
-    assert done.returncode == 0, done.stdout + done.stderr
-    builds = rig.builds()
-    assert [line.split()[0] for line in builds] == ["uv", "build-gi", "build-appimage"]
-    web = builds[-1]
-    assert (
-        "--window web" in web
-        and f"--gi {rig.work}/dist-gi/gi-3.50.2-linux-x86_64.tar.gz" in web
-        and "--no-mercury" in web
-        and f"--out {rig.work}/dist-appimage-web" in web
-    )
-    assert "--no-direwolf" in web, (
-        "the trial carries no Mercury, so no Direwolf either (build-appimage refuses Direwolf without Mercury)"
-    )
-    assert "build-gi --docker" in builds[1]
-    runs = rig.runs()
-    assert len(runs) == len(installs.WEB_CASES) and [line[line.index("sh") - 1] for line in runs] == [
-        case[0] for case in installs.WEB_CASES
-    ]
-    scripts = [line[-1] for line in runs]
-    assert all("smoke-appimage-web" in script and "/work/dist-appimage-web/" in script for script in scripts)
-    assert (
-        sum("--expect window --probe" in script and "libgl1-mesa-dri" in script for script in scripts) == 6
-        and sum("--expect tray" in script and "webkit2gtk" not in script for script in scripts) == 6
-    )
-    assert any(
-        "libwebkit2gtk-4.0-37 gir1.2-webkit2-4.0" in script and "--expect window" in script for script in scripts
-    ), "Ubuntu 22.04's desktop: the 4.0 API"
-    for line in runs:
-        assert not {"--publish", "-p", "--device", "--privileged", "--network", "--cap-add"} & set(line)
-    assert (rig.work / "probe" / "scripts" / "smoke-appimage-web").is_file()
-    assert "appimage-web" in done.stdout and done.stdout.splitlines()[-1] == "all green"
-
-
-def test_the_default_run_leaves_the_trial_out(rig: Rig) -> None:
-    rig.pin()
-    rig.cached()
-    done = rig.run("--no-mercury")
-    assert (
-        done.returncode == 0
-        and "appimage-web" not in done.stdout
-        and not any(line.startswith("build-gi") for line in rig.builds())
-    )
+def test_the_appimage_without_its_gi_is_a_failed_check_and_nothing_is_started_for_it(rig: Rig) -> None:
+    (rig.state / "fails-build-gi").write_text("")
+    done = rig.run("--no-mercury", "--only", "appimage")
+    assert done.returncode == 1 and "the build of gi failed" in done.stdout and rig.runs() == []
+    assert not any(line.startswith("build-appimage") for line in rig.builds())
 
 
 # ---- a Mercury that this system's glibc is too old for ----

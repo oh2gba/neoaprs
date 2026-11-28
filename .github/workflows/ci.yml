@@ -53,19 +53,13 @@ jobs:
           version: "0.13.10"
           python-version: "3.13"
           enable-cache: true
-      # The extra `app` is installed so the desktop app is tested against the real toolkits: Qt with
-      # its web engine on Linux (needs Chromium's system libraries), pywebview and pystray on
-      # Windows.
-      - name: System libraries of the Qt web engine
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libnss3 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libasound2t64 libdbus-1-3 libfontconfig1 libxcb-cursor0 libxkbfile1
+      # The extra `app` is installed so the desktop app's modules are checked against the real
+      # pywebview and pystray (their tests stand in for the toolkits' own calls).
       - run: uv sync --frozen --extra app --extra ble
       # Linux: the stages of scripts/check. mypy runs for both systems here, the one runner with
       # every toolkit: one tree must type-check for both. The suite leaves the layers to the stage
-      # architecture and the page build to `page`; tests/test_package.py and
-      # tests/test_desktop_qt.py each run on one worker (xdist_group).
+      # architecture and the page build to `page`; tests/test_package.py runs on one worker
+      # (xdist_group).
       - run: scripts/check --stage lock
         if: runner.os == 'Linux'
       - run: scripts/check --stage ruff

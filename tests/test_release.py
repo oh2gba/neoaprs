@@ -102,7 +102,7 @@ def test_a_failed_tag_run_is_run_again_and_never_retagged() -> None:
         re.split(r"\n      - |\n  \w[\w-]*:\n", block, maxsplit=1)[0]
         for block in re.split(r"uses: actions/upload-artifact@[0-9a-f]{40} # v[\d.]+\n", WORKFLOW)[1:]
     ]
-    assert len(uploads) == 12 and all("overwrite: true" in block for block in uploads), (
+    assert len(uploads) == 14 and all("overwrite: true" in block for block in uploads), (
         f"an attempt that is run again uploads the same names: {uploads}"
     )
     assemble = WORKFLOW.split("\n  assemble:\n", 1)[1].split("\n  release:\n", 1)[0]
@@ -278,11 +278,7 @@ def test_the_frozen_app_has_three_programs_whose_names_differ_for_a_system_that_
     names = re.findall(r'EXE\(\s*pyz,\s*a\.scripts,\s*\[\],\s*name="([^"]+)",\s*console=(True|False)', spec)
     assert names == [("neoaprs", "True"), ("neoaprsw", "False"), ("neoaprs-app", "False")]
     assert len({name.lower() for name, _ in names}) == 3, "NeoAPRS.exe would be neoaprs.exe"
-    assert (
-        "icon=icon" in spec
-        and 'excludes=["tkinter", "PySide6", "shiboken6", "PIL"]' in spec
-        and "COLLECT(console, windowed, app," in spec
-    )
+    assert "icon=icon" in spec and 'excludes=["tkinter", "PIL"]' in spec and "COLLECT(console, windowed, app," in spec
     assert '"PIL' not in spec.split("excludes=", 1)[0], (
         "Pillow is no hidden import: the tray is given icon.ico as it is, and pystray's X11 backend would pull Pillow in without the exclude"
     )

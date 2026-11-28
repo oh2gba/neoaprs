@@ -2,13 +2,11 @@
 `sign_list.py NeoAPRS.app`. Run by scripts/build-macos-app in front of `codesign --sign -`, one file
 at a time.
 
-Left out is every program that is a bundle's own: the launcher in Contents/MacOS, the web engine's
-helper in its app's MacOS folder, and each framework's library (`X.framework/Versions/A/X`).
-codesign given the path of such a program does not sign that file but seals its bundle, there and
-then, and the seal fails on a nested bundle that is not signed yet (the helper app inside
-QtWebEngineCore.framework) or, while other files under the bundle are being replaced, on a file that
-is gone for a moment. The bundles are signed afterwards, from the inside out, by
-scripts/build-macos-app. Standard library only."""
+Left out is every program that is a bundle's own: the launcher in Contents/MacOS, and a framework's
+library (`X.framework/Versions/A/X`) should a wheel bring one. codesign given the path of such a
+program does not sign that file but seals its bundle, there and then, which fails while other files
+under the bundle are not signed yet. The bundle is signed afterwards by scripts/build-macos-app.
+Standard library only."""
 
 import sys
 from pathlib import Path

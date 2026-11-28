@@ -618,11 +618,13 @@ def test_the_default_commands_are_the_commands_of_the_ci_job_on_linux_in_its_ord
     )
 
 
-def test_the_image_has_the_libraries_the_ci_job_installs_word_for_word() -> None:
-    found = re.search(r"apt-get install -y --no-install-recommends (.+)", python_job())
-    assert found is not None and len(found.group(1).split()) >= 5
-    assert f"      {found.group(1).strip()} \\\n" in DOCKERFILE, (
-        "the list of libraries of the job `python` of ci.yml is a line of packaging/ci/Dockerfile"
+def test_the_ci_job_needs_no_system_library_and_the_image_has_what_the_appimages_window_needs() -> None:
+    assert "apt-get install" not in python_job(), (
+        "a library the job `python` of ci.yml installs is a line of packaging/ci/Dockerfile too"
+    )
+    assert (
+        "      xvfb xauth dbus gir1.2-gtk-3.0 libgirepository-1.0-1 libwebkit2gtk-4.1-0 libgl1-mesa-dri imagemagick \\\n"
+        in DOCKERFILE
     )
 
 

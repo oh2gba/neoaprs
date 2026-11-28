@@ -65,7 +65,7 @@ VOLUMES = {
 }
 # Label with the threads a container holds, so a concurrent run avoids them.
 CPUS_LABEL = "eu.oh2gba.neoaprs.check-cpus"
-SHM = "1g"  # docker's 64 MB is too little for Qt
+SHM = "1g"  # docker's 64 MB is too little for a web engine
 # 125 is what `docker run` itself exits with on failure.
 NOT_SET_UP, DOCKER_FAILED = 2, 125
 CREATE_PATIENCE_SEC = 60.0
