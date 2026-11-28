@@ -20,7 +20,7 @@ from neoaprs.cli.output import say
 from neoaprs.cli.servicecmd import appimage_file
 from neoaprs.paths import default_data_dir
 
-from . import appstate, renew, shell, splash
+from . import appstate, entry, renew, shell, splash
 from .autostart import autostart_for
 from .session import NoPage, Opening, Session, open_session, stop_owned
 from .shell import Choice, Launch
@@ -132,6 +132,8 @@ def run(args: argparse.Namespace) -> int:
         if not args.tray:
             single.tell_the_other("show")
         return 0
+    if sys.platform.startswith("linux"):
+        entry.keep_here()
     app_file = renew.AppFile.of(appimage_file())
     opening = Opening(
         data, lambda: open_session(data, timeout=args.timeout, encryption=args.encryption, owns=args.owns_daemon)

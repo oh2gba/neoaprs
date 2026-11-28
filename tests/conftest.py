@@ -148,6 +148,13 @@ def no_watchdog_of_the_test_process(monkeypatch: pytest.MonkeyPatch) -> "list[fl
 
 
 @pytest.fixture(autouse=True)
+def no_menu_entry_of_the_users(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> None:
+    """The app's start keeps an AppImage's menu entry (neoaprs/desktop/entry.py) in the user's data
+    folder: in a test that folder is one of the test's own."""
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path_factory.mktemp("xdg-data")))
+
+
+@pytest.fixture(autouse=True)
 def no_look_grace(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
     """A map layer stops being asked as soon as its last page stops looking, as the tests of the
     layers expect; the tests of the grace itself ask for the fixture `look_grace`."""
