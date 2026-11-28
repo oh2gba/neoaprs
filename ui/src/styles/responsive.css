@@ -334,6 +334,10 @@ button,
   max-height: 124px;
   overflow: hidden;
 }
+/* a satellite's sheet opens with its rows and leaves the map above it; its body scrolls */
+.size-phone .cardstack.satsheet {
+  max-height: 60%;
+}
 .size-phone .mapnote {
   padding-top: 52px;
 }
