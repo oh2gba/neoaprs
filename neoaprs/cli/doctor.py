@@ -4,14 +4,16 @@ Each line is marked ok, warn or fail, with the fix under every line that is not 
 the Python, the data folder, the database and its version, the call, each radio (its type and how
 it is reached, or that it is off; whether the rig program it is keyed through answers), the serial ports the system lists (on Linux also the group that
 owns them, brltty and ModemManager, which grab USB serial adapters, and Firefox as a Flatpak on
-KDE, whose web pop-ups can go missing), a running daemon and its page, the base map and whether
+KDE, whose web pop-ups can go missing), a running daemon and its page, the names the secure connection's certificate leaves out, the base map and whether
 the service is set up. Nothing is changed, written or sent: the database is opened read-only and
 the ports are listed, not opened. The exit code is 1 when something failed, otherwise 0 (a warning
 is not a failure)."""
 
 import argparse
 import asyncio
+import os
 import platform
+import socket
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -37,6 +39,9 @@ from neoaprs.bthenum import plain
 from neoaprs.serialprobe import PortInfo, available_ports, bluetooth_address, by_name
 from neoaprs.stopfile import migrating
 from neoaprs.store import DB_NAME, Store
+from neoaprs.web.addresses import lan_addresses
+from neoaprs.web.headers import ENV_ALLOWED_HOSTS, host_name
+from neoaprs.web.secureside import FOLDER as TLS_FOLDER
 
 from .logfile import LOG_NAME
 from . import installkind, servicecmd
@@ -430,6 +435,31 @@ def check_proxy(data: Path, config: Config | None) -> Finding | None:
     return Finding("warn", "the page refused a reverse proxy on this computer: web/proxy is off", PROXY_FIX)
 
 
+def check_certificate(data: Path, config: Config | None) -> Finding | None:
+    """Warn when the secure connection's authority cannot sign for a name or address the page answers to."""
+    ca_file = data / TLS_FOLDER / "ca.crt"
+    if config is None or not config.web_https or not is_file(ca_file):
+        return None
+    try:
+        from cryptography import x509
+
+        from neoaprs.web.tls import RENEW_WAY, not_covered, wanted_names
+
+        ca = x509.load_pem_x509_certificate(ca_file.read_bytes())
+    except (ImportError, OSError, ValueError):
+        return None
+    given = os.environ.get(ENV_ALLOWED_HOSTS, "") if installkind.detect_here(data).kind == "container" else ""
+    allowed = f"{config.web_allowed_hosts} {given}".replace(",", " ").split()
+    left = not_covered(ca, wanted_names(socket.gethostname().lower(), lan_addresses(), map(host_name, allowed)))
+    if not left:
+        return None
+    return Finding(
+        "warn",
+        f"the certificate of the secure connection leaves out {', '.join(left)}: its authority was made for other names",
+        RENEW_WAY,
+    )
+
+
 def diagnose(data: Path) -> list[Finding]:
     database, config, unread, older = check_database(data)
     findings = [
@@ -445,6 +475,7 @@ def diagnose(data: Path) -> list[Finding]:
         check_firefox_flatpak(),
         check_daemon(data),
         check_proxy(data, config),
+        check_certificate(data, config),
         check_map(data),
         check_service(data),
     ]

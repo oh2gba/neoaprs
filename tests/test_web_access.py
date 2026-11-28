@@ -310,7 +310,11 @@ async def test_with_web_proxy_on_a_proxied_request_is_its_visitor_s_who_logs_in_
     tmp_path: Path,
 ) -> None:
     e = await served(tmp_path, PROXY)
-    for header, value in (("X-Forwarded-For", "203.0.113.9"), ("Forwarded", "for=203.0.113.9"), ("X-Real-Ip", "203.0.113.9")):
+    for header, value in (
+        ("X-Forwarded-For", "203.0.113.9"),
+        ("Forwarded", "for=203.0.113.9"),
+        ("X-Real-Ip", "203.0.113.9"),
+    ):
         assert (await e.fetch("/access", headers={header: value})).code == 401, header
     # (nginx's $proxy_add_x_forwarded_for: what the visitor sent, then the address the proxy saw)
     guesser = {"X-Forwarded-For": "127.0.0.1, 203.0.113.9"}

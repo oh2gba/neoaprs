@@ -2,6 +2,7 @@
 certificate of the computer and when it is made again. The clock is the test's."""
 
 import ipaddress
+import logging
 import stat
 import sys
 from datetime import timedelta
@@ -309,3 +310,22 @@ def test_an_authority_that_ran_out_is_made_again(tmp_path: Path) -> None:
     first = s.ensure(HOST, [LAN])
     clock.advance(86400 * (CA_DAYS + 10))
     assert s.ensure(HOST, [LAN]).ca_der != first.ca_der
+
+
+def test_a_name_allowed_after_the_authority_was_made_is_left_out_with_one_warning_per_name_and_the_way_to_renew(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    s, _ = store(tmp_path)
+    s.ensure(HOST, [LAN])
+    caplog.set_level(logging.INFO, "neoaprs")
+    for _ in range(3):
+        certs = s.ensure(HOST, [LAN], ["aprs.example.org", "203.0.113.9"])
+    assert "aprs.example.org" not in certs.names and "203.0.113.9" not in certs.names
+    assert san(server_cert(tmp_path)) == {HOST, f"{HOST}.local", "localhost", "127.0.0.1", "::1", LAN}
+    warned = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warned) == 2 and "aprs.example.org" in warned[0] and "203.0.113.9" in warned[1], warned
+    assert all("move the folder" in w and "tls" in w for w in warned)
+    again, _ = store(tmp_path)
+    caplog.clear()
+    again.ensure(HOST, [LAN], ["aprs.example.org"])
+    assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 1, "(once per name per start)"

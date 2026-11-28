@@ -5,6 +5,9 @@ import re
 import tornado.httputil
 import tornado.web
 
+# In a container: names the page answers to besides web/allowed_hosts, comma or space separated.
+ENV_ALLOWED_HOSTS = "NEOAPRS_ALLOWED_HOSTS"
+
 
 def host_name(header: str) -> str:
     """Return the lower-case name in a Host header, without port, IPv6 brackets or trailing dot.
