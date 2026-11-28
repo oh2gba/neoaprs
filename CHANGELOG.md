@@ -8,51 +8,45 @@
 - **New:** one channel of a multichannel sound device can be chosen for receive, so nothing else on it is mixed in.
 - **New:** a + in Messages opens a conversation with a station you have not heard yet; its Route sets the radio and the path.
 - **New:** Settings, Internet (APRS-IS) has a third tick, Show Internet packets heard by radio; a message to you is always shown.
-- **Changed:** the Monitor card's waterfall fills the card however tall it is made, up to ten minutes back, at once.
-- **Changed:** Radio only can be ticked for a station on Mercury; Ask around and Local info on Mercury go Radio only too.
-- **Changed:** the ack to a message sent Radio only goes Radio only too.
-- **Changed:** a radio whose sound server device is gone waits instead of playing through the loudspeakers.
-- **Fixed:** the text box counts the room a Mercury frame leaves when Radio only and a gateway path are used.
-- **Fixed:** odd or damaged packets, GPS sentences and modem lines no longer stop a packet or a list from being read.
 - **New:** a Sound card radio can be keyed through flrig or rigctld, sharing the radio's CAT port with your other programs.
 - **New:** `neoaprs doctor` says whether the flrig or rigctld a radio is keyed through answers.
 - **New:** Windows: virtual COM ports (com0com, VSPE and the like) are listed by name in the Port lists; only COM names are taken.
 - **New:** with Send what I hear on, messages to ANSRVR, OTA and EMAIL-2 go over the Internet, and their answers come back the same way.
 - **New:** past HF tests can be deleted from your own list with the bin; other stations still see them.
+- **Changed:** the Monitor card's waterfall fills the card however tall it is made, up to ten minutes back, at once.
+- **Changed:** Radio only can be ticked for a station on Mercury; Ask around and Local info on Mercury go Radio only too.
+- **Changed:** the ack to a message sent Radio only goes Radio only too.
+- **Changed:** RF only is called Radio only, in each language's own word.
+- **Changed:** a radio whose sound server device is gone waits instead of playing through the loudspeakers.
+- **Changed:** two radios can take two channels of one multichannel sound card.
+- **Changed:** in a container the key is always asked, and the secure connection is not offered.
 - **Changed:** behind a reverse proxy: allow it with `neoaprs db set web/proxy true`, see the manual's network page.
 - **Changed:** a new secure connection's certificate is good for your station's own names only; `neoaprs doctor` names one it leaves out.
-- **Changed:** the HF test board takes at most five planned tests per call.
 - **Changed:** NeoAPRS looks for a new version every six hours.
-- **Changed:** HF tests: Plan a test opens in a window, so the board and the chat have the room.
+- **Changed:** the radio types have shorter names; the list no longer names the TS-2000.
+- **Changed:** a message to an unheard station starts from the + in Messages.
+- **Changed:** HF tests: Plan a test opens in a window, from a button at the top of the tab.
 - **Changed:** HF tests: Past tests fold away, closed at first.
-- **Changed:** RF only is called Radio only, in each language's own word.
-- **Changed:** in a container the key is always asked, and the secure connection is not offered.
-- **Changed:** two radios can take two channels of one multichannel sound card.
+- **Changed:** the HF test board takes at most five planned tests per call.
+- **Changed:** on a phone a satellite's card opens with its frequencies, mode and path, the map above it.
+- **Fixed:** odd or damaged packets, GPS sentences and modem lines no longer stop a packet or a list from being read.
 - **Fixed:** a sound device that is gone reads Not found, and the sound fields keep their place.
-- **Fixed:** with the new tick off, a station heard on the air stays where the air put it.
 - **Fixed:** a Bluetooth radio whose COM port another program holds says so, and one switched off is told in five seconds.
 - **Fixed:** a Radio only answer on Mercury goes back through the gateway the asker came by.
 - **Fixed:** Send logs is off for a note of control characters alone.
 - **Fixed:** a message going over the Internet shows Internet, not a radio's Route.
-- **Changed:** the radio types have shorter names; the list no longer names the TS-2000.
-- **Changed:** a message to an unheard station starts from the + in Messages, which refuses a bulletin name or your own call at once.
-- **Changed:** HF tests: Plan a test is at the top of the tab, and on a phone it is the whole screen.
-- **Changed:** HF tests: the button says Post.
-- **Changed:** HF tests: Join takes the test's own times, and a Join closed unposted leaves your own values as they were.
-- **Changed:** on a phone a satellite's card opens with its frequencies, mode and path, the map above it.
+- **Fixed:** an ack that comes over the Internet settles only a message that went over the Internet.
+- **Fixed:** a conversation's header keeps its shape when a message to a service ends.
+- **Fixed:** HF tests: the time until a test stays on one line.
+- **Fixed:** the HF tests chat shows offline when the network answers with something else, such as a hotel's login page.
 - **Fixed:** the satellite card: SONATE-2's uplink and path are sure, and the 9600 baud satellites show no mode.
 - **Fixed:** no footprint line is drawn across the map where a satellite's footprint crosses the date line.
 - **Fixed:** on a phone the header's marks show whole before the call is set, and the HF tests tab is one scrolling column.
 - **Fixed:** a field with a wrong value keeps its red mark while you are in it.
 - **Fixed:** the Monitor card's waterfall catches up on a slow device instead of losing what it missed.
-- **Fixed:** Retry of a message to ANSRVR, OTA or EMAIL-2 goes over the Internet as Send does.
-- **Fixed:** an ack that comes over the Internet settles only a message that went over the Internet.
-- **Fixed:** behind a reverse proxy each visitor is told apart, and a request whose visitor cannot be read is refused.
-- **Fixed:** a conversation's header keeps its shape when a message to a service ends.
-- **Fixed:** HF tests: Plan a test opens on today after a long visit, never by itself, closes with Esc, and posts once.
-- **Fixed:** HF tests: the time until a test stays on one line.
-- **Fixed:** the HF tests chat shows offline when the network answers with something else, such as a hotel's login page.
-- **Fixed:** two radios cannot take a whole sound device and one channel of it.
+
+## 0.27.0
+
 - **New:** on Windows a paired Bluetooth radio is listed by its name and connected to directly.
 - **New:** the HF tests tab has a chat: a line to everyone using the tab, over the Internet, never on the air.
 - **New:** a new line in the chat tells you as a message does; Notifications has HF tests chat to switch it off.
@@ -61,6 +55,7 @@
 - **Changed:** a Mercury radio sends nothing through a Mercury it did not start and says another program is using the modem's ports.
 - **Changed:** a Mercury radio whose modem is not running sends nothing and no longer shows connected.
 - **Changed:** a Mercury radio whose keying port another program holds, or that is not there, says so at once and tries again.
+- **Changed:** the support file counts every time Mercury heard nothing and lists how its last ten starts ended.
 - **Changed:** a port that cannot be opened says why: the device does not answer, is not paired or refused, or another program holds it.
 - **Changed:** a KISS radio that receives text instead of KISS says so in its status line.
 - **Fixed:** an error of the page itself is written to the log again, and never shows "That did not work".
