@@ -14,6 +14,7 @@ import pytest
 
 from neoaprs import rigptt
 from neoaprs.rigptt import Flrig, Rigctld, RigRefused, ptt_for
+from tests.support.env import until
 from tests.support.rigscript import FLRIG_DONE, ScriptedServer, flrig_int, http_answer, xml_value
 from tests.support.virtualtime import virtual_time
 
@@ -44,12 +45,7 @@ async def test_rigctld_is_sent_its_set_then_its_get_on_one_connection_and_believ
     await rig.set(on)
     assert server.requests == [f"T {int(on)}\n".encode(), b"t\n"]
     assert server.connections == 1
-    await asyncio.wait_for(_ended(server, 1), 2.0)
-
-
-async def _ended(server: ScriptedServer, n: int) -> None:
-    while server.ended < n:
-        await asyncio.sleep(0.01)
+    await until(lambda: server.ended >= 1)
 
 
 async def test_rigctld_closes_its_connection_after_each_command_so_the_program_serves_the_next() -> None:
@@ -57,7 +53,7 @@ async def test_rigctld_closes_its_connection_after_each_command_so_the_program_s
     await rig.set(True)
     await rig.probe()
     assert server.connections == 2 and server.requests[-1] == b"t\n"
-    await asyncio.wait_for(_ended(server, 2), 2.0)
+    await until(lambda: server.ended >= 2)
 
 
 @pytest.mark.parametrize(
