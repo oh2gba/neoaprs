@@ -292,7 +292,7 @@ def in_docker(out: Path, source: Path | None) -> int:
     inner = ["python3", "/src/scripts/build-gi", "--out", "/out"] + (
         ["--source", f"/cache/{source.name}"] if source else []
     )
-    if source is not None:
+    if source is not None and source.resolve() != (cache / source.name).resolve():
         shutil.copy2(source, cache / source.name)
     script = (
         f"set -e; trap 'chown -R {os.getuid()}:{os.getgid()} /out' EXIT; export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; "

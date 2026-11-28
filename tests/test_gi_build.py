@@ -163,3 +163,22 @@ def test_the_output_folder_of_the_docker_build_is_given_back_whether_the_build_e
     assert build.in_docker(tmp_path / "out", None) == 0
     script = seen[0][-1]
     assert re.search(r"set -e; trap 'chown -R \d+:\d+ /out' EXIT;", script) and "; chown" not in script
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the Docker build runs on Linux only")
+def test_the_source_archive_already_in_the_build_cache_is_taken_where_it_is(
+    build: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    seen: list[list[str]] = []
+    monkeypatch.setattr(build.shutil, "which", lambda name: "/usr/bin/docker")
+    monkeypatch.setattr(build, "cache_dir", lambda: tmp_path / "cache")
+    monkeypatch.setattr(
+        build.subprocess,
+        "run",
+        lambda command, check=False: seen.append(command) or subprocess.CompletedProcess(command, 0),
+    )
+    cached = tmp_path / "cache" / "pygobject-3.50.2.tar.gz"
+    cached.parent.mkdir()
+    cached.write_bytes(b"the archive")
+    assert build.in_docker(tmp_path / "out", cached) == 0, "the cache's own file is not copied onto itself"
+    assert "--source /cache/pygobject-3.50.2.tar.gz" in seen[0][-1] and cached.read_bytes() == b"the archive"
