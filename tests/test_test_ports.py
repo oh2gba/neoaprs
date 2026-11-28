@@ -79,3 +79,12 @@ def test_two_runs_of_the_suite_on_one_machine_take_two_lanes_of_ports_for_the_sa
     for lock in (other, again):
         assert lock is not None
         lock.close()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="locks of the lanes: POSIX")
+def test_a_lane_whose_lock_file_cannot_be_opened_is_passed_over_for_the_next(tmp_path: Path) -> None:
+    """(a lock file another user made in the shared temporary folder cannot be opened for writing)"""
+    (tmp_path / "neoaprs-test-modem-lane-3.lock").mkdir()
+    lane, held = modemports.claim_lane(3, tmp_path)
+    assert lane == 4 and held is not None
+    held.close()

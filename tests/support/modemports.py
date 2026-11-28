@@ -39,7 +39,10 @@ def claim_lane(worker: int, folder: Path) -> tuple[int, IO[bytes] | None]:
 
         for step in range(WORKERS):
             lane = (worker + step) % WORKERS
-            held = (folder / f"neoaprs-test-modem-lane-{lane}.lock").open("ab")
+            try:
+                held = (folder / f"neoaprs-test-modem-lane-{lane}.lock").open("ab")
+            except OSError:  # another user's lock file
+                continue
             try:
                 fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError:
