@@ -248,3 +248,44 @@ def test_the_hf_tests_tab_on_a_phone_is_one_column_with_the_board_whole_and_the_
             place = part.bounding_box()
             shown = place is not None and place["y"] >= 84 and place["y"] + place["height"] <= height - 300 + 0.5
             assert shown, "the input and Send show"
+
+
+# (the dialog's place, whether anything in it is wider than the screen, and each field and Post in it)
+DIALOG = """() => { const d = document.querySelector('.skeddialog'); const r = d.getBoundingClientRect();
+    const parts = ['#sked-day', '#sked-from', '#sked-to', '#sked-frequency', '#sked-dial', '#sked-note', "button[type='submit']"];
+    return { box: [r.left, r.top, r.right, r.bottom], wide: [...d.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).length,
+      parts: parts.map(p => !!d.querySelector(p)) }; }"""
+
+
+@pytest.mark.parametrize(("width", "height"), [(390, 844), (360, 740)])
+@pytest.mark.parametrize("language", drive.LANGUAGES)
+def test_plan_a_test_on_a_phone_is_the_whole_screen_with_nothing_cut_and_every_field_reachable_with_the_keyboard_up(
+    browser: Any, demo: Any, faults: Any, width: int, height: int, language: str
+) -> None:
+    with drive.opened(browser, demo.url, faults, language=language, width=width, height=height, tab="skeds") as page:
+        state(page, "skeds", busy_board())
+        drive.settle(page)
+        page.locator("button.sked-plan").click()
+        page.locator(".skeddialog").wait_for()
+        drive.settle(page)
+        found = page.evaluate(DIALOG)
+        assert found["box"] == [0, 0, width, height], "the whole screen, as the update window on a phone"
+        assert found["wide"] == 0 and all(found["parts"])
+        assert [f for f in findings(page, language) if "sked" in f] == [], "no text cut, the Frequency choice whole"
+        page.set_viewport_size({"width": width, "height": 420})  # (the keyboard up)
+        drive.settle(page)
+        for part in (
+            "#sked-day",
+            "#sked-from",
+            "#sked-to",
+            "#sked-frequency",
+            "#sked-dial",
+            "#sked-note",
+            "button[type='submit']",
+        ):
+            where = page.locator(f".skeddialog {part}")
+            where.scroll_into_view_if_needed()
+            place = where.bounding_box()
+            assert place is not None and place["y"] >= 0 and place["y"] + place["height"] <= 420.5, part
+        page.keyboard.press("Escape")
+        page.locator(".skeddialog").wait_for(state="detached")
