@@ -23,8 +23,10 @@ SPEEDS = ("slow", "normal", "fast")
 WIDTH = 1280
 VIEW_HEIGHT = 1500  # room in the map for the tallest card
 CARD_WIDTH = 540
+SLOW_LINE_MS = 400  # lib/waterfall.ts PACE.slow
 # The rows of the picture of the card's canvas, as lib/waterfall.ts `layout` cuts the canvas (ruler on top, the
-# curve under the picture), and the first of them that is wholly the ground colour: -1 when every one is drawn.
+# curve under the picture), and the first and the last of them that are wholly the ground colour: -1 when every
+# one is drawn.
 UNDRAWN = """() => {
   const canvas = document.querySelector('.monitorcard canvas');
   if (!canvas || canvas.width < 2 || canvas.height < 2) return { ready: false };
@@ -37,17 +39,17 @@ UNDRAWN = """() => {
   const ground = getComputedStyle(canvas).getPropertyValue('--waterfall-0').trim();
   const g = [1, 3, 5].map((i) => parseInt(ground.slice(i, i + 2), 16));
   const data = canvas.getContext('2d').getImageData(0, ruler, w, bottom - ruler).data;
-  let first = -1;
-  for (let y = 0; y < bottom - ruler && first < 0; y++) {
+  let first = -1, last = -1;
+  for (let y = 0; y < bottom - ruler; y++) {
     let drawn = false;
     for (let x = 0; x < w && !drawn; x++) {
       const i = (y * w + x) * 4;
       drawn = data[i] !== g[0] || data[i + 1] !== g[1] || data[i + 2] !== g[2];
     }
-    if (!drawn) first = y;
+    if (!drawn) [first, last] = [first < 0 ? y : first, y];
   }
   const box = canvas.getBoundingClientRect();
-  return { ready: true, first, lines: (bottom - ruler) / rowPx, top: box.top, height: box.height };
+  return { ready: true, first, last, rowPx, lines: (bottom - ruler) / rowPx, top: box.top, height: box.height };
 }"""
 
 
@@ -93,10 +95,15 @@ def card_page(browser: Any, demo: Any, faults: Any, init: str, height: int, spee
     return drive.opened(browser, demo.url, faults, width=WIDTH, height=VIEW_HEIGHT, stored=stored, init=init)
 
 
-def drawn_to_the_bottom(page: Any) -> dict[str, Any]:
-    """Wait until every line of the picture is drawn (the rows kept have come); return what was measured."""
+def drawn_to_the_bottom(page: Any, since: float | None = None) -> dict[str, Any]:
+    """Wait until every line of the picture is drawn (the rows kept have come); return what was measured.
+
+    `since` (the page's `performance.now()`): only the lines of a Slow picture older than that moment must be
+    drawn; a page busy for over half a second gets no rows from the made-up feed meanwhile, and those lines stay
+    empty."""
+    newer = "0" if since is None else f"(Math.ceil((performance.now() - {since}) / {SLOW_LINE_MS}) + 2) * m.rowPx"
     try:
-        page.wait_for_function(f"() => {{ const m = ({UNDRAWN})(); return m.ready && m.first < 0; }}", polling=250)
+        page.wait_for_function(f"() => {{ const m = ({UNDRAWN})(); return m.ready && m.last < {newer}; }}", polling=250)
     except Exception as failed:
         said = {"measured": page.evaluate(UNDRAWN), "asked": page.evaluate("window.__scopeAsks")}
         raise AssertionError(f"the picture is not drawn to its bottom: {json.dumps(said)}") from failed
@@ -128,11 +135,12 @@ def test_a_card_made_taller_keeps_the_top_of_its_picture_and_is_drawn_to_its_new
         x, y = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
         page.mouse.move(x, y)
         page.mouse.down()
+        growing = page.evaluate("performance.now()")
         tops = []
         for step in range(1, 13):
             page.mouse.move(x, y + step * 50)
             tops.append(page.evaluate(UNDRAWN)["top"])
         page.mouse.up()
         assert set(tops) == {before["top"]}, f"the picture's top moved while the card grew: {tops}"
-        after = drawn_to_the_bottom(page)
+        after = drawn_to_the_bottom(page, since=growing)
         assert after["top"] == before["top"] and after["height"] >= before["height"] + 590, (before, after)
