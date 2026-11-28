@@ -4,6 +4,7 @@ import SkedsPane from "@/components/SkedsPane.vue";
 import type { SkedPast, SkedRow, SkedsState } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
 import { cssRule } from "@/test/css";
+import { setLocale } from "@/i18n";
 import { NOW, sked, skedsState, toastOf } from "@/test/fixtures";
 
 let daemon: FakeDaemon;
@@ -58,7 +59,7 @@ describe("SkedsPane", () => {
   it("shows a row with the time in UTC, how long until it, the dial and the call; the viewer's own time is the title", () => {
     const wrapper = pane([sked("a", { call: "OH2XYZ" })]);
     const [row] = rows(wrapper);
-    expect(row?.find(".sked-when strong").text()).toBe("Wed 21 Oct 14:00 to 16:00 UTC");
+    expect(row?.find(".sked-when strong").text()).toBe("Wed 21 Oct 14:00 to 16:00\u00a0UTC");
     expect(row?.find(".sked-when .muted").text()).toBe("in 2 h");
     expect(row?.find(".sked-when").attributes("title")).toMatch(
       /^Your time: Wed 21 Oct \d{2}:\d{2} to (\w{3} \d{1,2} \w{3} )?\d{2}:\d{2}$/,
@@ -73,7 +74,7 @@ describe("SkedsPane", () => {
       sked("late", { from: "2026-10-21T22:00:00Z", to: "2026-10-22T02:00:00Z" }),
     ]);
     expect(rows(wrapper)[0]?.find(".sked-when .muted").text()).toBe("now");
-    expect(rows(wrapper)[1]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 22:00 to Thu 22 Oct 02:00 UTC");
+    expect(rows(wrapper)[1]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 22:00 to Thu 22 Oct 02:00\u00a0UTC");
   });
 
   it("lists the nearest first", () => {
@@ -257,7 +258,7 @@ describe("SkedsPane", () => {
       });
       const [row] = pastRows(wrapper);
       expect(pastRows(wrapper)).toHaveLength(1);
-      expect(row?.find(".sked-when strong").text()).toBe("Wed 21 Oct 07:00 to 09:00 UTC");
+      expect(row?.find(".sked-when strong").text()).toBe("Wed 21 Oct 07:00 to 09:00\u00a0UTC");
       expect(row?.find(".sked-when .muted").exists()).toBe(false);
       expect(row?.find(".sked-when").attributes("title")).toMatch(/^Your time: /);
       expect(row?.find(".sked-dial").text()).toBe("7.0541 MHz USB");
@@ -274,7 +275,7 @@ describe("SkedsPane", () => {
       });
       expect(rows(wrapper)[0]?.find(".xbtn").exists()).toBe(false);
       const button = pastRows(wrapper)[0]?.find(".sked-actions .xbtn");
-      expect(button?.attributes("aria-label")).toBe("Delete the past test, Wed 21 Oct 07:00 to 09:00 UTC");
+      expect(button?.attributes("aria-label")).toBe("Delete the past test, Wed 21 Oct 07:00 to 09:00\u00a0UTC");
       await button?.trigger("click");
       expect(sent("sked_past_delete")).toEqual([]);
       expect(button?.text()).toBe("sure?");
@@ -313,7 +314,7 @@ describe("SkedsPane", () => {
       const many = Array.from({ length: 21 }, (_, n) => gone(`p${n}`, { from: at(-2 * n - 3), to: at(-2 * n - 1) }));
       const wrapper = pane([], { past: [...many].reverse() });
       expect(pastRows(wrapper)).toHaveLength(20);
-      expect(pastRows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 09:00 to 11:00 UTC");
+      expect(pastRows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 09:00 to 11:00\u00a0UTC");
     });
 
     it("take a test that ends by the page's clock off the board at once", async () => {
@@ -322,7 +323,7 @@ describe("SkedsPane", () => {
       await tell(daemon, { now: NOW + 2 * 3_600_000 });
       expect(rows(wrapper)).toHaveLength(1);
       expect(pastRows(wrapper)).toHaveLength(1);
-      expect(pastRows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 11:00 to 13:00 UTC");
+      expect(pastRows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 11:00 to 13:00\u00a0UTC");
     });
 
     it("stay while the board cannot be reached, and are not there while it is off or not told", () => {
@@ -632,5 +633,20 @@ describe("Plan a test after a refused post", () => {
     await post();
     expect(dialog()?.contains(document.activeElement)).toBe(true);
     expect(document.activeElement?.matches("button[type='submit']")).toBe(false);
+  });
+});
+
+describe("a board row on a phone", () => {
+  it("never breaks the time to come, nor UTC from the time before it, in any language", async () => {
+    for (const locale of ["en", "fi", "de", "ja"]) {
+      setLocale(locale);
+      const wrapper = pane([sked("a")]);
+      const until = wrapper.find(".sked-when .sked-in");
+      expect(until.text(), locale).not.toBe("");
+      expect(wrapper.find(".sked-when strong").text(), locale).toMatch(/ UTC$/);
+      wrapper.unmount();
+    }
+    setLocale("en");
+    expect(cssRule(".sked-in")).toMatch(/white-space:\s*nowrap/);
   });
 });

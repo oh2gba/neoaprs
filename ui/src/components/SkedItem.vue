@@ -16,7 +16,7 @@ defineProps<{ group: SkedGroup; now?: number }>();
       <p class="sked-when" :title="localText(group.from, group.to)">
         <strong>{{ whenText(group.from, group.to) }}</strong>
         <template v-if="now !== undefined">
-          {{ " " }}<span class="muted">{{ inText(group.from, now) }}</span>
+          {{ " " }}<span class="muted sked-in">{{ inText(group.from, now) }}</span>
         </template>
       </p>
       <p class="sked-line">

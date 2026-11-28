@@ -211,6 +211,9 @@
 .sked p {
   margin: 0;
 }
+.sked-in {
+  white-space: nowrap;
+}
 .sked-main {
   min-width: 0;
 }

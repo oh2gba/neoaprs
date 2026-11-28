@@ -344,8 +344,8 @@ describe("the rows of the board", () => {
 describe("the words of a row", () => {
   it("write the time in UTC, the end with its day when it is another", () => {
     setLocale("en");
-    expect(whenText("2026-11-14T18:00:00Z", "2026-11-14T20:00:00Z")).toBe("Sat 14 Nov 18:00 to 20:00 UTC");
-    expect(whenText("2026-11-14T22:00:00Z", "2026-11-15T02:00:00Z")).toBe("Sat 14 Nov 22:00 to Sun 15 Nov 02:00 UTC");
+    expect(whenText("2026-11-14T18:00:00Z", "2026-11-14T20:00:00Z")).toBe("Sat 14 Nov 18:00 to 20:00\u00a0UTC");
+    expect(whenText("2026-11-14T22:00:00Z", "2026-11-15T02:00:00Z")).toBe("Sat 14 Nov 22:00 to Sun 15 Nov 02:00\u00a0UTC");
   });
 
   it("write the viewer's own time for the title", () => {

@@ -272,7 +272,7 @@ function ends(from: string, to: string, utc: boolean): { from: string; to: strin
 
 /** When a sked is: "Sat 14 Nov 18:00 to 20:00 UTC". */
 export function whenText(from: string, to: string): string {
-  return t("skeds.when", ends(from, to, true));
+  return t("skeds.when", ends(from, to, true)).replace(/ (?=UTC$)/, "\u00a0");
 }
 
 /** The same in the viewer's own time, for a title: "Your time: Sat 14 Nov 20:00 to 22:00". */
@@ -280,7 +280,7 @@ export function localText(from: string, to: string): string {
   return t("skeds.local", ends(from, to, false));
 }
 
-/** How long until a sked starts, "in 3 h", "now" while it runs. */
+/** How long until a sked starts, "in 3 h", "now" while it runs (one piece on the row: `.sked-in`). */
 export function inText(from: string, nowMs: number): string {
   return untilText(from, nowMs);
 }
