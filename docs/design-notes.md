@@ -1221,7 +1221,7 @@ loads the latest messages up to a limit and warns if there were more.
 
 A station may have its own path (preference book); otherwise attempts 1 and 2 use the recently
 heard path, else the beacon path. Every message and ack to a station uses it, with RFONLY after it
-for an RF-only station. A path that would exceed 8 digipeaters with it is no path: a new message
+for a Radio only station. A path that would exceed 8 digipeaters with it is no path: a new message
 is refused, an attempt waits, an ack is not sent.
 
 ## neoaprs/services/mobilebeacon.py
@@ -1294,11 +1294,11 @@ holds back only what the rows send.
 
 ## neoaprs/services/prefbook.py
 
-Operator preferences per station: a path of its own, RF only, and an alert. Each part is optional;
+Operator preferences per station: a path of its own, Radio only, and an alert. Each part is optional;
 a station with none has no entry. Entries are read once at start and written through. An empty
 path means DIRECT, which differs from none set (the path lately heard, else the radio's own path).
-RF only appends RFONLY to every path used for the station; the e-mail gateway is on the internet
-and can never be RF only.
+Radio only appends RFONLY to every path used for the station; the e-mail gateway is on the internet
+and can never be Radio only.
 
 A path is set per radio. The entry's own path is radio 1's; the paths of other radios are kept
 through a separate path log, and without one they cannot be set. A radio whose type has no path
@@ -1307,7 +1307,7 @@ the paths of the other radios.
 
 The path for a message is, in order: the station's own path on that radio; for early attempts the
 path lately heard; the radio's own path (the type's recommended path when empty). RFONLY is
-appended for an RF-only station; a path that would then exceed 8 hops is refused.
+appended for a Radio only station; a path that would then exceed 8 hops is refused.
 
 ## neoaprs/services/qru.py
 

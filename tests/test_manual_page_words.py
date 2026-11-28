@@ -37,3 +37,12 @@ def test_the_manual_quotes_the_marks_and_headings_of_the_page_as_the_page_says_t
 def test_the_ids_the_manual_quotes_are_in_the_catalogue() -> None:
     texts = english()
     assert [id for id in IN_BOLD + IN_A_SENTENCE if id not in texts] == []
+
+
+def test_the_manual_names_the_radio_only_tick_and_its_refusal_as_the_page_does() -> None:
+    tick = english()["route.rf_only"]
+    errors = (EN / "errors.ts").read_text(encoding="utf-8")
+    assert f"path too long for {tick}:" in errors
+    manual = "".join(path.read_text(encoding="utf-8") for path in sorted((ROOT / "docs" / "manual").glob("*.md")))
+    assert f"### {tick}" in manual and f"**{tick}**" in manual and f"`path too long for {tick}`" in manual
+    assert "**RF only**" not in manual and "for RF only`" not in manual and "#rf-only" not in manual

@@ -58,7 +58,7 @@ The panel is fixed at the bottom of the tab, as the box to write in is on the Bu
 - **Show on map** (or **Open its card**), **Copy call**, the **QRZ page** and, at the end of the line, **Forget**, which asks twice like the trash can ("Really forget?").
 - **Traffic**: the station's packets and the messages you sent it, newest first, the latest 50, as the Packets tab shows packets (the same columns, the same block for each packet in a narrow panel, the same facts under a packet you click, and the packet's SNR after its summary where the radio measured one). They reach back past what the Packets tab holds, and new ones come in as they are heard. While Show Internet stations is off none from the internet is listed.
 - A question you asked says after it **waiting…**, then **answered** once the station sent what it asks for (a position, a status, a message, its weather; any packet for a question of your own) or **no answer** after two minutes.
-- **Route**: the **Radio** messages to the station go on (while several radios that can send are on), the **Path** they go by (with the button of the [path builder](messages.md#the-path-builder) beside it) and **RF only**, as under **Route** in its conversation ([messages.md](messages.md#the-radio-of-a-message)), and **Alert me when…** ([below](#alerts-on-a-station)), each saved when it is changed.
+- **Route**: the **Radio** messages to the station go on (while several radios that can send are on), the **Path** they go by (with the button of the [path builder](messages.md#the-path-builder) beside it) and **Radio only**, as under **Route** in its conversation ([messages.md](messages.md#the-radio-of-a-message)), and **Alert me when…** ([below](#alerts-on-a-station)), each saved when it is changed.
 
 Your own station has Show, Copy call and the QRZ page, an object or an item of yours Show and Copy call, an object of someone else's Show, Copy call and Forget; a station a message cannot go to has no questions and no route. Objects and items have no traffic list.
 
@@ -321,7 +321,7 @@ NeoAPRS finds this again at its start from the packet log. The bulletins and tel
 
 What a station runs is read from the destination call of its packets (`APDR15` is APRSdroid) or, for a Mic-E tracker, from the type code at the ends of its comment. A station whose software is not in the list shows nothing.
 
-The path and **RF only** are set in the header of the conversation in the Messages tab, not on the card ([messages.md](messages.md#a-path-for-each-station)).
+The path and **Radio only** are set in the header of the conversation in the Messages tab, not on the card ([messages.md](messages.md#a-path-for-each-station)).
 
 A weather station's card has its weather panel at the top ([weather.md](weather.md)). The card of an object of yours has **Edit** and **Kill** ([objects.md](objects.md)).
 
