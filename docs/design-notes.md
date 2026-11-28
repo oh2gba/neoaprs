@@ -828,7 +828,11 @@ neither links nor carries a rig library.
 One task sends every command, the idle question included, so that a key-up never overtakes the key-down it
 ends and a question never runs beside a key-down (a key-down wanted meanwhile ends the question). Each command
 is a fresh short connection with a time limit: a program that hangs or dies mid-frame costs that connection
-only. A key is believed only when the program says the rig is in that state (flrig `rig.get_ptt`, rigctld `t`
+only. The limit is given once to the lookup and the connection and again to the answer, since flrig's
+`rig.set_ptt` itself waits up to a second for the rig. A host name's addresses are tried a quarter second
+apart, the first to connect is asked and the one that did is tried first next time: Windows gives `localhost`
+as `::1` first and takes two seconds to refuse a closed port of its loopback, where flrig and rigctld listen
+on IPv4. A key is believed only when the program says the rig is in that state (flrig `rig.get_ptt`, rigctld `t`
 after `RPRT 0`; a rig whose PTT cannot be read, `t` answering `RPRT -4` or `-11`, on the `RPRT 0` alone). Any
 other answer to a key-down, an error `RPRT -n` or one that cannot be read, may have keyed the rig: the key-up
 follows and is asked again, with an ERROR at once and every minute, until it is confirmed. Only a key-down

@@ -17,7 +17,8 @@ from . import nodevices
 
 log = logging.getLogger("neoaprs.rig")
 
-ANSWER_SEC = 2.0  # flrig's set_ptt waits up to 1 s for the rig's own state
+ANSWER_SEC = 2.0  # from the connection; flrig's set_ptt waits up to 1 s for the rig's own state
+STAGGER_SEC = 0.25
 MAX_ANSWER_BYTES = 65536
 # rigctld's answer to `t` from a rig whose PTT cannot be read: RIG_ENIMPL, RIG_ENAVAIL (Hamlib rig.h)
 PTT_UNREADABLE = ("RPRT -4", "RPRT -11")
@@ -81,28 +82,63 @@ def _looked_up(key: tuple[str, int], task: "asyncio.Task[list[str]]") -> None:
         task.exception()  # taken: the caller that waited for it may have given up
 
 
-async def _connect(host: str, port: int) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
-    """Open a connection to the first of the host's addresses that takes it."""
-    error: OSError = ConnectionRefusedError()
-    for address in await _addresses(host, port):
-        try:
-            return await asyncio.open_connection(address, port, limit=MAX_ANSWER_BYTES)
-        except OSError as e:
-            error = e
-    raise error
+Streams = tuple[asyncio.StreamReader, asyncio.StreamWriter]
+
+# the address of a host name that took the latest connection: tried first next time
+_worked: dict[tuple[str, int], str] = {}
+
+
+def _close(attempt: "asyncio.Task[Streams]") -> None:
+    if not attempt.cancelled() and attempt.exception() is None:
+        attempt.result()[1].transport.abort()
+
+
+async def _connect(host: str, port: int) -> Streams:
+    """Open a connection to the first of the host's addresses that takes it.
+
+    The next address is tried when one fails or has not connected in STAGGER_SEC (RFC 8305): an
+    address that only times out, as a closed port of Windows' loopback does for 2 s, costs no more."""
+    addresses = list(await _addresses(host, port))  # one lookup's list serves every caller
+    if (good := _worked.get((host, port))) in addresses:
+        addresses = [good] + [a for a in addresses if a != good]
+    loop = asyncio.get_running_loop()
+    running: dict[asyncio.Task[Streams], str] = {}
+    error: BaseException = ConnectionRefusedError()
+    try:
+        while addresses or running:
+            if addresses:
+                address = addresses.pop(0)
+                running[loop.create_task(asyncio.open_connection(address, port, limit=MAX_ANSWER_BYTES))] = address
+            done, _ = await asyncio.wait(
+                running, timeout=STAGGER_SEC if addresses else None, return_when=asyncio.FIRST_COMPLETED
+            )
+            for attempt in done:
+                address = running.pop(attempt)
+                if (e := attempt.exception()) is None:
+                    _worked[(host, port)] = address
+                    return attempt.result()
+                error = e
+        raise error
+    finally:
+        for attempt in running:  # a second connection made meanwhile is closed unused
+            attempt.cancel()
+            attempt.add_done_callback(_close)
 
 
 async def _exchange(host: str, port: int, what: str, talk: Talk, timeout_sec: float) -> Any:
-    """Run `talk(reader, writer)` on a fresh connection; raise RigRefused for any failure."""
+    """Run `talk(reader, writer)` on a fresh connection; raise RigRefused for any failure.
+
+    The lookup and the connection have `timeout_sec`, and the answer has it again from the connection."""
     where = f"{what} at {_host_text(host)}:{port}"
     try:
         nodevices.check_host(host, what)
         async with asyncio.timeout(timeout_sec):
             reader, writer = await _connect(host, port)
-            try:
+        try:
+            async with asyncio.timeout(timeout_sec):
                 return await talk(reader, writer)
-            finally:
-                writer.transport.abort()
+        finally:
+            writer.transport.abort()
     except RigRefused:
         raise
     except TimeoutError:

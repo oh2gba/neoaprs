@@ -106,6 +106,111 @@ async def test_a_host_name_is_looked_up_and_connected_to(fake_kind: type) -> Non
     assert fake.ptt == 1
 
 
+@FAKES
+async def test_a_name_whose_first_address_holds_its_connect_is_reached_at_the_next_and_that_one_first_after(
+    fake_kind: type, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Windows gives localhost's ::1 first and refuses a closed port of its loopback only after 2 s
+    fake = await fake_kind().start()
+    real, tried, held = asyncio.open_connection, [], []
+
+    async def lookup(host: str, port: int, **kwargs: Any) -> list[Any]:
+        return [
+            (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::1", port, 0, 0)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port)),
+        ]
+
+    async def connect(address: str, port: int, **kwargs: Any) -> Any:
+        tried.append(address)
+        if address == "::1":
+            try:
+                await asyncio.sleep(2.0)
+            finally:
+                held.append(address)
+            raise ConnectionRefusedError()
+        return await real(address, port, **kwargs)
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", lookup)
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+    rig = client(fake, "localhost")
+    await rig.set(True)
+    assert fake.ptt == 1 and tried[:2] == ["::1", "127.0.0.1"]
+    await until(lambda: held == ["::1"])
+    await rig.set(False)
+    await rig.probe()
+    assert fake.ptt == 0 and tried.count("::1") == 1 and set(tried[1:]) == {"127.0.0.1"}
+
+
+def two_addresses(monkeypatch: pytest.MonkeyPatch, connect: Any) -> None:
+    async def lookup(host: str, port: int, **kwargs: Any) -> list[Any]:
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.2", port)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.3", port)),
+        ]
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", lookup)
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+
+
+async def test_an_address_that_worked_and_then_refuses_is_passed_over_for_the_others(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = await FakeRigctld().start()
+    real, listening = asyncio.open_connection, {"127.0.0.3"}
+
+    async def connect(address: str, port: int, **kwargs: Any) -> Any:
+        if address not in listening:
+            raise ConnectionRefusedError()
+        return await real("127.0.0.1", port, **kwargs)
+
+    two_addresses(monkeypatch, connect)
+    rig = Rigctld("rig.localhost", fake.port, ANSWER_SEC)
+    await rig.set(True)
+    listening = {"127.0.0.2"}
+    await rig.set(False)
+    assert fake.ptt == 0
+
+
+async def test_of_two_addresses_that_connect_at_once_one_is_asked_and_the_other_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = await FakeRigctld().start()
+    made = {a: await asyncio.open_connection("127.0.0.1", fake.port) for a in ("127.0.0.2", "127.0.0.3")}
+    second = asyncio.Event()
+
+    async def connect(address: str, port: int, **kwargs: Any) -> Any:
+        if address == "127.0.0.2":
+            await second.wait()
+        second.set()
+        return made[address]
+
+    two_addresses(monkeypatch, connect)
+    await Rigctld("rig.localhost", fake.port, ANSWER_SEC).set(True)
+    assert fake.ptt == 1 and fake.asked == ["T 1", "t"]
+    await until(lambda: all(writer.transport.is_closing() for _, writer in made.values()))
+
+
+@FAKES
+async def test_the_answer_has_its_whole_limit_from_the_connection_whatever_the_lookup_took(
+    fake_kind: type, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = await fake_kind(gate=asyncio.Event()).start()
+
+    async def slow_lookup(host: str, port: int, **kwargs: Any) -> list[Any]:
+        await asyncio.sleep(0.7)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", slow_lookup)
+    probing = asyncio.ensure_future(
+        (Flrig if fake_kind is FakeFlrig else Rigctld)("rig.localhost", fake.port, 1.0).probe()
+    )
+    await until(lambda: fake.asked)
+    await asyncio.sleep(0.5)
+    assert fake.gate is not None
+    fake.gate.set()
+    await probing
+
+
 async def test_a_host_name_whose_lookup_hangs_is_looked_up_once_whatever_the_attempts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
