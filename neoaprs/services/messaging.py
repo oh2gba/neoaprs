@@ -279,17 +279,19 @@ class Messaging:
                 f"message {number} is {record.state}: only a failed, unconfirmed, rejected or cancelled message is sent again",
                 "failed",
             )
-        self._frame(
-            info(
-                record.to_call,
-                record.text if record.wire is None else record.wire,
-                record.msg_id,
-                None if record.msg_id is None else "",
-            ),
+        field = info(
             record.to_call,
-            None if record.msg_id is None else 1,
-            room=0 if record.msg_id is None else REPLY_ACK_ROOM,
+            record.text if record.wire is None else record.wire,
+            record.msg_id,
+            None if record.msg_id is None else "",
         )
+        if not self.by_internet(record.to_call):
+            self._frame(
+                field,
+                record.to_call,
+                None if record.msg_id is None else 1,
+                room=0 if record.msg_id is None else REPLY_ACK_ROOM,
+            )
         log.info(
             "message %d to %s is sent again from the first attempt (it was %s; the operator asked)",
             number,

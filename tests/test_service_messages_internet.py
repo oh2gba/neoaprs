@@ -179,3 +179,19 @@ async def test_a_message_on_its_way_over_the_internet_says_so_to_the_page_and_na
         )
     )
     await e.stop()
+
+
+async def test_retry_of_a_message_to_a_service_goes_over_the_internet_as_send_does_with_no_radio_on(
+    tmp_path: Path,
+) -> None:
+    server = await fake_aprsis()
+    e = await started(tmp_path, server)
+    record = await e.ctl.messaging.send("ANSRVR", "CQ HOTG " + "x" * 59)
+    await until(lambda: len(lines_to(server, "ANSRVR")) == 1)
+    e.ctl.messaging.cancel(record.id)
+    assert await e.ctl.change_config(lambda c: replace(c, radios=tuple(replace(r, enabled=False) for r in c.radios)))
+    again = e.ctl.messaging.retry(record.id)
+    assert again.state == "sending"
+    await until(lambda: len(lines_to(server, "ANSRVR")) == 2)
+    assert lines_to(server, "ANSRVR")[1].endswith(f":CQ HOTG {'x' * 59}{{{record.msg_id}}}")
+    await e.stop()
