@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs.desktop import appstate, gtkenv, loading, sizekeep, webdesk, webshell, winplace
+from neoaprs.desktop import appstate, gtkenv, loading, sizekeep, webdesk, webnav, webshell, winplace
 from neoaprs.desktop.menu import AUTOSTART, KEEPS_RUNNING, OPEN, OPEN_LABEL, QUIT
 from neoaprs.desktop.session import Opening, Session
 from neoaprs.desktop.shell import Launch, ShellContext
@@ -305,6 +305,8 @@ class Rig:
         real user32 is never called with a fake window, and no real WebView2 is started. `system`:
         the system the shell runs as."""
         monkeypatch.setattr(webshell, "SYSTEM", system)
+        # (pywebview's Cocoa view is not among the stand-ins: its routing has tests of its own)
+        monkeypatch.setattr(webnav, "mac_take_over", lambda judge: None)
         # whether the tray's toolkit loaded (Launch.tray)
         self.tray = True
         self.toolkits = Toolkits(monkeypatch, start_fails, user32, system)
@@ -1749,3 +1751,48 @@ def test_the_window_calls_the_program_by_its_one_name_in_every_word_it_shows() -
     words = [*shown, page, OPEN_LABEL, KEEPS_RUNNING]
     assert [m for w in words for m in re.findall(r"neo[\s-]*aprs", w, re.I) if m != "NeoAPRS"] == []
     assert [w for w in words if re.search(r"daemon|server", w, re.I)] == []
+
+
+def test_on_linux_and_macos_the_page_gets_no_script_and_the_window_no_script_api_whose_bridge_its_csp_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    taken: list[tuple[str, Any]] = []
+    monkeypatch.setattr(webdesk, "mac_dark", lambda: False)
+    helper = FakeAppHelper()
+    monkeypatch.setitem(sys.modules, "PyObjCTools", types.ModuleType("PyObjCTools"))
+    monkeypatch.setitem(sys.modules, "PyObjCTools.AppHelper", helper)
+    for system in ("linux", "darwin"):
+        Desk(monkeypatch)
+        rig = Rig(tmp_path / system, monkeypatch, system=system)
+        monkeypatch.setattr(webnav, "gtk_take_over", lambda window, judge: taken.append(("gtk", judge)))
+        monkeypatch.setattr(webnav, "mac_take_over", lambda judge: taken.append(("mac", judge)))
+        thread = launch(rig)
+        (window,) = rig.toolkits.windows
+        assert window.kwargs["js_api"] is None and window.events.loaded.handlers == []
+        if system == "linux":
+            assert taken == [], "GTK's view is there only once pywebview has made it"
+            handler(window.events.before_show)()
+        ((where, judge),) = taken
+        assert where == ("gtk" if system == "linux" else "mac")
+        assert judge.navigation("file:///loading/") == "window" and judge.navigation(PAGE) == "window"
+        assert judge.navigation("https://www.qrz.com/db/OH2GBA") == "browser"
+        for call in list(helper.queued):
+            call()
+        quit_through_the_menu(rig, thread)
+        taken.clear()
+
+
+@pytest.mark.expects_errors
+def test_a_routing_that_cannot_be_put_in_place_leaves_pywebviews_and_says_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def fails(window: Any, judge: Any) -> None:
+        raise AttributeError("BrowserView")
+
+    Desk(monkeypatch)
+    rig = linux_rig(tmp_path, monkeypatch)
+    monkeypatch.setattr(webnav, "gtk_take_over", fails)
+    thread = launch(rig)
+    handler(rig.toolkits.windows[0].events.before_show)()
+    assert any("links are left to pywebview" in m for m in caplog.messages)
+    quit_through_the_menu(rig, thread)

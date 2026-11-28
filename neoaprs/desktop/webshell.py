@@ -1,7 +1,7 @@
 """The web shell: a pywebview window on the system's web engine, plus a pystray tray icon.
 
-Windows always uses it (WebView2); Linux and macOS use it when NEOAPRS_WINDOW=web asks for it.
-pywebview owns the main thread; the toolkits are imported inside functions (tests fake them).
+WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS. pywebview owns the main thread; the
+toolkits are imported inside functions (tests fake them).
 """
 
 import contextlib
@@ -15,7 +15,7 @@ from pathlib import Path
 from collections.abc import Callable
 from typing import Any
 
-from . import appstate, endafter, loading, splash, webdesk
+from . import appstate, endafter, loading, splash, webdesk, webnav
 from .links import LINK_SCRIPT, LinkApi, window_url
 from .sizekeep import SizeKeeper
 from .winplace import WindowKeeper
@@ -272,6 +272,9 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
             where or "the middle of the screen",
             state.maximized,
         )
+    judge = webnav.Judge(lambda: frame.api.page_url)
+    if SYSTEM == "darwin":
+        _routed("the Mac window", lambda: webnav.mac_take_over(judge))
     window = webview.create_window(
         "NeoAPRS",
         html=loading.HTML,
@@ -281,7 +284,8 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
         maximized=state.maximized,
         hidden=launch.hidden,
         text_select=True,
-        js_api=frame.api,
+        # (Linux and macOS: no script API, whose bridge the page's CSP refuses; webnav.py routes links)
+        js_api=frame.api if SYSTEM == "win32" else None,
         background_color=loading.background(system_dark()),
     )
     frame.window = window
@@ -289,9 +293,19 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
         keep_placement(frame, window, WindowKeeper(launch.data, state, window))
     else:
         webdesk.keep_size(frame, window, SizeKeeper(launch.data, state, keep_place), SYSTEM)
-    # evaluate_js wraps the script in eval(), which the page's CSP refuses in WebKitGTK; run_js sends it as is.
-    window.events.loaded += lambda: (window.evaluate_js if SYSTEM == "win32" else window.run_js)(LINK_SCRIPT)
+    if SYSTEM == "win32":
+        window.events.loaded += lambda: window.evaluate_js(LINK_SCRIPT)
+    elif SYSTEM == "linux":
+        window.events.before_show += lambda: _routed("the window", lambda: webnav.gtk_take_over(window, judge))
     return window
+
+
+def _routed(what: str, take_over: Callable[[], None]) -> None:
+    """Put the link routing in place; if it cannot be, pywebview's own stays (new windows to the browser)."""
+    try:
+        take_over()
+    except Exception:
+        log.exception("%s: links are left to pywebview (links with a target go to the browser)", what)
 
 
 def keep_placement(frame: WebFrame, window: Any, keeper: WindowKeeper) -> None:

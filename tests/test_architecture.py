@@ -486,12 +486,13 @@ IO_LIBRARIES = {
 }
 # The desktop app's toolkits (the extra `app` of pyproject.toml) are imported by the shells and by
 # nothing else: everything else of neoaprs/desktop/ runs without them (and is tested without them).
-TOOLKITS = {"PySide6", "shiboken6", "webview", "pystray", "PIL", "gi", "PyObjCTools", "Foundation", "AppKit", "WebKit"}
+TOOLKITS = {"PySide6", "shiboken6", "webview", "pystray", "PIL", "gi", "PyObjCTools", "Foundation", "AppKit", "WebKit", "objc"}
 TOOLKIT_HOMES: set[str] = {
     "neoaprs.desktop.qtshell",
     "neoaprs.desktop.qtwindow",
     "neoaprs.desktop.webshell",
     "neoaprs.desktop.webdesk",
+    "neoaprs.desktop.webnav",
 }
 # bleak (the extra `ble` of pyproject.toml) only in the BLE port, which imports it when a ble://
 # port is opened
@@ -547,6 +548,7 @@ COMPOSITION_ROOTS: set[str] = {
     "neoaprs/cli/capturecmd.py",
     "neoaprs/desktop/qtshell.py",
     "neoaprs/desktop/qtwindow.py",
+    "neoaprs/desktop/webnav.py",
 }
 # the root builds the services; the map command is the command line of the base map's service (the
 # page's Download button, as a command)
