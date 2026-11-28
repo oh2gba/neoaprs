@@ -167,7 +167,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     "Cómo pasa la radio a transmitir: por sí misma (VOX o su modo de datos), con un chip de sonido CM108 o con una línea de un puerto serie.",
   "settings.keying.tip2":
     "Un Digirig conmuta con RTS de su puerto serie. flrig o rigctld conmutan por comando; ese programa lo arranca usted.",
-  "settings.keying.vox": "La radio conmuta por sí misma (VOX)",
+  "settings.keying.vox": "VOX de la radio",
   "settings.keying.cm108": "Chip de sonido CM108",
   "settings.keying.rts": "RTS en {port}",
   "settings.keying.dtr": "DTR en {port}",

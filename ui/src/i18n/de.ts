@@ -1645,7 +1645,7 @@ export const de: Catalogue = {
     "Wie das Funkgerät auf Senden schaltet: von selbst (VOX oder Datenmodus), per CM108-Soundchip oder über eine Leitung eines seriellen Ports.",
   "settings.keying.tip2":
     "Ein Digirig tastet über RTS seines seriellen Ports. flrig oder rigctld tasten per Befehl; dieses Programm starten Sie selbst.",
-  "settings.keying.vox": "Das Funkgerät tastet selbst (VOX)",
+  "settings.keying.vox": "VOX des Funkgeräts",
   "settings.keying.cm108": "CM108-Soundchip",
   "settings.keying.rts": "RTS an {port}",
   "settings.keying.dtr": "DTR an {port}",

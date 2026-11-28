@@ -172,6 +172,3 @@ export const rigAddress = (keying: string): string => {
 /** The keying of a rig program with the address typed; an empty one leaves the program's own. */
 export const withAddress = (kind: string, address: string): string =>
   address.trim() === "" ? kind : `${kind}:${address.trim()}`;
-
-/** Where the rig program listens unless an address is typed. */
-export const rigDefault = (kind: string): string => (LIMITS.mercury.rigAddress as Record<string, string>)[kind] ?? "";

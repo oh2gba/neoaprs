@@ -172,7 +172,7 @@ export const settings: Record<keyof typeof source, Message> = {
     "Hoe de radio op zenden schakelt: vanzelf (VOX of de datamodus), via een CM108-geluidschip of via een lijn van een seriële poort.",
   "settings.keying.tip2":
     "Een Digirig bedient de PTT via RTS van zijn seriële poort. flrig of rigctld schakelen per commando; dat programma start u zelf.",
-  "settings.keying.vox": "De radio schakelt zelf (VOX)",
+  "settings.keying.vox": "VOX van de radio",
   "settings.keying.cm108": "CM108-geluidschip",
   "settings.keying.rts": "RTS op {port}",
   "settings.keying.dtr": "DTR op {port}",

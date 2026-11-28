@@ -159,7 +159,7 @@ export const settings: Record<keyof typeof source, Message> = {
     "無線機を送信に切り替える方法：無線機自身（VOXまたはデータモード）、CM108サウンドチップ、またはシリアルポートの信号線。",
   "settings.keying.tip2":
     "DigirigはシリアルポートのRTSで切り替えます。flrigまたはrigctldはコマンドで切り替えます。そのプログラムはご自分で起動してください。",
-  "settings.keying.vox": "無線機自身で切り替え（VOX）",
+  "settings.keying.vox": "無線機のVOX",
   "settings.keying.cm108": "CM108サウンドチップ",
   "settings.keying.rts": "{port}のRTS",
   "settings.keying.dtr": "{port}のDTR",

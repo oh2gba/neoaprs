@@ -825,16 +825,24 @@ its own and its PTT ON / PTT OFF (Mercury's control port, Direwolf's `-d o` line
 out of the modems (no `PTT RIG`, no Mercury `-R`): the operator's program owns the CAT port, and NeoAPRS
 neither links nor carries a rig library.
 
-One task drives the rig to what is wanted, one command at a time, so that a key-up never overtakes the
-key-down it ends and a hung command delays, but never loses, the key-up after it. Each command is a fresh short
-connection with a time limit: a program that hangs or dies mid-frame costs that connection only, and the next
-attempt finds the program again when it is back. A key is believed only when the program says the rig is in
-that state (flrig `rig.get_ptt`, rigctld `t` after `RPRT 0`). A key-up that is not believed is asked again
-for as long as the keyer runs, with an ERROR at once and every minute; a key-down answered with a refusal
-(flrig's 0 while it has no radio, `RPRT -n`) left the rig unkeyed, so its key-up failing is not a radio
-left keyed and is said once, as a program that does not answer. The keyer's own limit (the frame's time and
-a second) does not trust the modem's PTT OFF; the modem's own hold (`KEYED_MAX_SEC`) is about believing PTT
-ON for the frame path, a different question.
+One task sends every command, the idle question included, so that a key-up never overtakes the key-down it
+ends and a question never runs beside a key-down (a key-down wanted meanwhile ends the question). Each command
+is a fresh short connection with a time limit: a program that hangs or dies mid-frame costs that connection
+only. A key is believed only when the program says the rig is in that state (flrig `rig.get_ptt`, rigctld `t`
+after `RPRT 0`; a rig whose PTT cannot be read, `t` answering `RPRT -4` or `-11`, on the `RPRT 0` alone). Any
+other answer to a key-down, an error `RPRT -n` or one that cannot be read, may have keyed the rig: the key-up
+follows and is asked again, with an ERROR at once and every minute, until it is confirmed. Only a key-down
+the program answered as not keyed (flrig's 0 while it has no radio, a refused connection) owes no key-up.
+
+The keyer's own limit (the frame's time and a second) does not trust the modem's PTT OFF and bounds a
+command that is not answered too; a key-down given up on that way may reach the rig after the key-up that
+follows it, so the rig is keyed up once more a few seconds later. `stop()` leaves the key-up to the driver and
+waits for it, shielded from cancellation; a key-up not confirmed in time goes on being asked for, and a keyer
+started later on the same address takes that over. A keyer sends no key-up it does not owe, so a restart never
+cuts another program's transmission on the same rig: what an ended run may have left keyed is in a file of
+the radio's folder, and the next run keys that up. One radio at a time may name a rig program's address (the
+claims table, as a keying line). The modems send the key-up before their program is stopped. The modem's own
+hold (`KEYED_MAX_SEC`) is about believing PTT ON for the frame path, a different question.
 
 Frames are held while the program does not answer, not refused: the radio's line stays open and what it
 hears goes on being heard, since receiving needs no keying.

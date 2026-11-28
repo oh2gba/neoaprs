@@ -1580,7 +1580,7 @@ export const fr: Catalogue = {
     "Comment la radio passe en émission : d'elle-même (VOX ou son mode données), par une puce son CM108 ou par une ligne d'un port série.",
   "settings.keying.tip2":
     "Un Digirig commute par le RTS de son port série. flrig ou rigctld commutent par commande ; vous lancez ce programme vous-même.",
-  "settings.keying.vox": "La radio commute d'elle-même (VOX)",
+  "settings.keying.vox": "VOX de la radio",
   "settings.keying.cm108": "Puce son CM108",
   "settings.keying.rts": "RTS sur {port}",
   "settings.keying.dtr": "DTR sur {port}",

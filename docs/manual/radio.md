@@ -297,7 +297,8 @@ Tick **Enable** in the box **PSK Reporter** at the end of the Mercury radio's bo
 Some stations share the radio's CAT port among several programs: flrig holds the radio, and the others switch it to transmit by a command through flrig, not by a line of a serial port. NeoAPRS can do the same, for a Sound card radio of either kind, Packet or Mercury.
 
 - Choose **Keying** *flrig* for flrig's own control, or *rigctld* for Hamlib's rigctld, which needs no flrig: start it yourself on the radio's CAT port, a real one or a virtual one, for example `rigctld -m MODEL -r COM8`, where MODEL is the number of your radio in the list that `rigctl -l` prints.
-- **Address**, under Keying, is where the program listens. Left empty it is this computer on the program's own port; type another `host:port` for a program elsewhere or on another port.
+- **Address**, under Keying, is where the program listens. Left empty it is this computer on the program's own port (12345 for flrig, 4532 for rigctld); type another `host:port` for a program elsewhere or on another port, an IPv6 address in brackets (`[fd00::5]:4532`). A wrong address is marked in red and not taken.
+- One radio at a time is keyed through one program: a second radio given the same address does not start, and its line says which radio holds it.
 - You run flrig or rigctld yourself, before or after NeoAPRS: NeoAPRS does not start it. NeoAPRS keys nothing else and opens no serial port for the keying, so it takes no port away from your other programs.
 - **Test** keys the radio for a second through the program: the radio should go to transmit and come back.
 
@@ -306,7 +307,7 @@ A Mercury frame is about 4.1 s on the air this way instead of 3.8 s: the modem w
 The radio is never left keyed by NeoAPRS: the radio is let go at the end of each transmission, when the radio or NeoAPRS stops, when the modem stops, and after the longest a transmission can take, whatever the modem says. Two lines tell what is in the way:
 
 - *The rig program does not answer: frames wait*: flrig or rigctld is not running, is at another address, has no radio connected, or did not confirm that it let the radio go. Nothing is sent meanwhile; NeoAPRS keeps asking and goes on by itself once it answers. Check the radio's transmit indicator if the line stays.
-- *The radio stayed keyed too long and was let go*: a transmission outlasted its time and NeoAPRS let the radio go. It goes away after the next transmission that ends by itself.
+- *The radio stayed keyed too long and was let go*: a transmission outlasted its time and NeoAPRS let the radio go. It goes away once the modem has ended that transmission too.
 
 `neoaprs doctor` says for each such radio whether its program answers.
 

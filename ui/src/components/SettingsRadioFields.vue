@@ -2,7 +2,8 @@
 // The fields of one radio, each worked as in the form: a typed field is sent when left or on Enter,
 // a choice at once. Packet radios have TNC type, port, speed or TCP host and port; HF radios have type,
 // sound card and keying with a Test button (useHfTests), and an Address row under a keying through
-// a rig program (flrig, rigctld), whose empty value is the program's own address on this computer.
+// a rig program (flrig, rigctld), whose empty value is the program's own address on this computer; the
+// row's room is kept under every other keying, and a wrong address only marks the field.
 // Where the daemon lists a sound server's devices, the sound card is two choices, the device recorded
 // from and the one played to, stored as one setting (lib/mercury.ts soundCardJoin).
 // The daemon's proposal for the sound card and keying (`pick`, `keying`) is preselected and stored
@@ -21,7 +22,6 @@ import { t } from "@/i18n";
 import {
   keyingChoices,
   rigAddress,
-  rigDefault,
   rigKind,
   soundCardChoices,
   soundCardGone,
@@ -279,13 +279,18 @@ function refresh(key: string): void {
       :id="ids(`${inputId(key)}-address`)"
       :info="addressInfo"
       :model-value="addressOf(key)"
-      :fallback="rigDefault(rig(key))"
+      fallback=""
       :error="settings.errors[key] ?? ''"
+      :quiet="true"
       :changed="false"
       :apply="true"
       @update:model-value="addressDraft = $event"
       @commit="commitAddress(key)"
       @cancel="addressDraft = null"
     />
+    <div v-else-if="isKeying(key)" class="field field-room" aria-hidden="true" inert>
+      <label>{{ t("settings.keying.address") }}</label>
+      <div class="field-control"><input class="input" tabindex="-1" /></div>
+    </div>
   </template>
 </template>

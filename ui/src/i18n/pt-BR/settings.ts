@@ -166,7 +166,7 @@ export const settings: Record<keyof typeof source, Message> = {
     "Como o rádio passa a transmitir: sozinho (VOX ou seu modo de dados), por um chip de som CM108 ou por uma linha de uma porta serial.",
   "settings.keying.tip2":
     "Com flrig ou rigctld, o rádio é chaveado por comando; você mesmo inicia esse programa. Um Digirig chaveia pelo RTS da sua porta serial.",
-  "settings.keying.vox": "O rádio chaveia sozinho (VOX)",
+  "settings.keying.vox": "VOX do rádio",
   "settings.keying.cm108": "Chip de som CM108",
   "settings.keying.rts": "RTS em {port}",
   "settings.keying.dtr": "DTR em {port}",

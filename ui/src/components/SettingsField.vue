@@ -34,6 +34,8 @@ const props = defineProps<{
   disabled?: boolean;
   /** the limit of a typed field: its counter, and typing stops there */
   count?: TextLimit | undefined;
+  /** an error marks the field and adds no line under it (its words are another field's) */
+  quiet?: boolean;
 }>();
 const emit = defineEmits<{
   "update:modelValue": [value: string];
@@ -43,7 +45,7 @@ const emit = defineEmits<{
 }>();
 
 const errorId = computed(() => `${props.id}-error`);
-const describedBy = computed(() => (props.error ? errorId.value : undefined));
+const describedBy = computed(() => (props.error && !props.quiet ? errorId.value : undefined));
 /** What is left of the limit; negative when the value is already longer. */
 const left = computed(() => (props.count === undefined ? 0 : leftOf(props.modelValue, props.count)));
 const placeholder = computed(
@@ -199,6 +201,6 @@ function onEscape(event: KeyboardEvent): void {
         <span v-for="line in info.tip" :key="line" class="info-line">{{ line }}</span>
       </InfoTip>
     </div>
-    <p v-if="error" :id="errorId" class="field-error" role="alert">{{ error }}</p>
+    <p v-if="error && !quiet" :id="errorId" class="field-error" role="alert">{{ error }}</p>
   </div>
 </template>

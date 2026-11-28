@@ -115,6 +115,7 @@ class Demo:
     process: subprocess.Popen[bytes] | None = None
     output: Path = field(init=False)
     radios: dict[str, int] = field(default_factory=dict)  # the id of each radio, by its type
+    more: tuple[str, ...] = ()  # radio types added after the three Dummy radios
 
     def __post_init__(self) -> None:
         self.output = self.folder.parent / f"{self.folder.name}-demo-daemon.log"
@@ -127,7 +128,7 @@ class Demo:
         for key, value in {**place, **self.settings}.items():
             if value:
                 neoaprs_db(self.folder, "set", key, value)
-        for kind in RADIOS:
+        for kind in (*RADIOS, *self.more):
             said = re.match(r"radio (\d+) ", neoaprs_db(self.folder, "radios", "add", kind))
             assert said is not None, f"radios add {kind}: no radio said"
             self.radios[kind] = int(said.group(1))

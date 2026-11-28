@@ -3,7 +3,6 @@ import { portRow, soundCard } from "@/test/fixtures";
 import {
   keyingChoices,
   rigAddress,
-  rigDefault,
   rigKind,
   soundCardChoices,
   soundCardHalfChoices,
@@ -95,7 +94,6 @@ describe("keying through a rig program the operator runs", () => {
       "flrig:10.0.0.2:12345",
       "rigctld",
     ]);
-    expect([rigDefault("flrig"), rigDefault("rigctld")]).toEqual(["127.0.0.1:12345", "127.0.0.1:4532"]);
   });
 });
 

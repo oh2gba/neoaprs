@@ -165,7 +165,7 @@ export const settings: Record<keyof typeof source, Message> = {
     "Miten radio kytketään lähetykselle: itsestään (VOX tai sen datatila), CM108-äänipiirillä tai sarjaportin linjalla.",
   "settings.keying.tip2":
     "Digirig avaintaa sarjaporttinsa RTS-linjalla. flrig tai rigctld avaintaa komennoilla; käynnistät ohjelman itse.",
-  "settings.keying.vox": "Radio avaintaa itse (VOX)",
+  "settings.keying.vox": "Radion oma VOX",
   "settings.keying.cm108": "CM108-äänipiiri",
   "settings.keying.rts": "RTS portissa {port}",
   "settings.keying.dtr": "DTR portissa {port}",

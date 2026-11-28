@@ -13,7 +13,16 @@ import { typeChoices, typeText } from "@/lib/settingsradio";
 import { rowStatus } from "@/lib/tncstatus";
 import type { ModemState, PortsMessage, RadioRow } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon } from "@/test/context";
-import { configValues, portRow, radioRow, radiosTopic, soundCard, soundCardModem, status } from "@/test/fixtures";
+import {
+  configValues,
+  portRow,
+  radioRow,
+  radiosTopic,
+  soundCard,
+  soundCardModem,
+  status,
+  toastOf,
+} from "@/test/fixtures";
 
 const ports: PortsMessage = {
   type: "ports",
@@ -369,7 +378,7 @@ describe("a Sound card radio's box", () => {
     },
   );
 
-  it("keyed through rigctld, has an Address row under the keying with the program's own address shown, sent when left, and the Test beside the keying", async () => {
+  it("keyed through rigctld, has an Address row under the keying, empty for the program's own, sent when left, and the Test beside the keying", async () => {
     const config = configValues({});
     const values = { ...OWN, "radio/3/keying": "rigctld" };
     const daemon = fakeDaemon({
@@ -392,7 +401,7 @@ describe("a Sound card radio's box", () => {
     await flushPromises();
     const address = wrapper.find<HTMLInputElement>("#set-radio-3-keying-address");
     expect(address.exists()).toBe(true);
-    expect(address.attributes("placeholder")).toBe("127.0.0.1:4532");
+    expect(address.attributes("placeholder")).toBe(t("settings.default_placeholder"));
     expect(address.element.value).toBe("");
     expect(address.element.closest(".field")?.querySelector("label")?.textContent).toBe("Address");
     expect(wrapper.find("#set-radio-3-keying-test").exists()).toBe(true);
@@ -404,11 +413,57 @@ describe("a Sound card radio's box", () => {
     });
   });
 
-  it("has no Address row for a keying by a line, a chip or VOX", async () => {
+  it("has no Address field for a keying by a line, a chip or VOX, only its room, so nothing moves when one is chosen", async () => {
     const { wrapper } = make();
     mounted = wrapper;
     await flushPromises();
     expect(wrapper.find("#set-radio-3-keying-address").exists()).toBe(false);
+    const keying = wrapper.find("#set-radio-3-keying").element.closest(".field");
+    const room = keying?.nextElementSibling;
+    expect(room?.classList.contains("field-room")).toBe(true);
+    expect(room?.getAttribute("aria-hidden")).toBe("true");
+    expect(room?.hasAttribute("inert")).toBe(true);
+    expect(room?.querySelector("label")?.textContent).toBe("Address");
+    expect(room?.querySelector("input")).not.toBeNull();
+  });
+
+  it("marks a wrong address as wrong in its own room, with no words about the other keyings", async () => {
+    const config = configValues({});
+    const values = { ...OWN, "radio/3/keying": "flrig" };
+    const daemon = fakeDaemon({
+      config: {
+        ...config,
+        radio_values: { ...config.radio_values, ...values },
+        radio_defaults: { ...config.radio_defaults, ...OWN },
+      },
+      radios: radios(),
+      ports,
+      portsByRadio: new Map([[3, ports]]),
+      status: status({ unheard_radio: 1 }),
+    });
+    const wrapper = mount(SettingsForm, {
+      props: { scope: "settings" },
+      global: withDaemon(daemon),
+      attachTo: document.body,
+    });
+    mounted = wrapper;
+    await flushPromises();
+    const address = wrapper.find<HTMLInputElement>("#set-radio-3-keying-address");
+    await address.setValue("no such place");
+    await address.trigger("keydown.enter");
+    await tell(daemon, {
+      lastError: toastOf(
+        "set_config: radio/3/keying: 'flrig:no such place' is not a way of keying the radio: vox, cm108, rts:PORT, dtr:PORT, flrig or rigctld",
+        "setting.not_keying",
+        { value: "flrig:no such place" },
+      ),
+    });
+    const field = wrapper.find("#set-radio-3-keying-address").element.closest(".field");
+    expect(wrapper.find("#set-radio-3-keying-address").attributes("aria-invalid")).toBe("true");
+    expect(field?.classList.contains("invalid")).toBe(true);
+    expect(wrapper.find("fieldset").text()).not.toContain("PORT");
+    expect(field?.querySelector(".field-error")).toBeNull();
+    expect(wrapper.find("#set-radio-3-keying").element.closest(".field")?.querySelector(".field-error")).toBeNull();
   });
 
   it("says why its modem waits, and has the (i) of its keying, Tune and transmit level, in words of any modem: never Mercury's, the ALC or a steady tone", () => {
