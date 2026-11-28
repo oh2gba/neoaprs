@@ -919,14 +919,23 @@ async def test_a_sound_card_gone_while_mercury_runs_ends_the_run_and_is_the_radi
     m = Mercury(
         tmp_path,
         finder=lambda: fakemercury.program(audio_lost=True),
-        # (the radio's problem shows from the end of the run to the start of the next: a back-off
-        # wide enough to be seen on a busy runner)
-        backoff=Backoff([2.0, 2.0]),
+        backoff=Backoff([0.05, 0.05]),
         control_backoff=Backoff([0.05, 0.05]),
         **of_radio(tmp_path),
     )
     m.ports = lambda: []
+    # The radio's problem shows from the end of the run to the start of the next: the next start waits
+    # until the test has seen it, so that no runner is too slow to see it
+    seen_by_modem: list[tuple[str, str]] = []
+    m.changed.connect(lambda: seen_by_modem.append((m.reason, m.problem)))
+    again, launch = asyncio.Event(), m._launch
+
+    async def held_launch() -> None:
+        await again.wait()
+        await launch()
+
     await m.start(HF)
+    m._launch = held_launch  # type: ignore[method-assign]
     tnc = Tnc(
         f"socket://127.0.0.1:{m.broadcast_port}",
         profile=MERCURY,
@@ -938,10 +947,12 @@ async def test_a_sound_card_gone_while_mercury_runs_ends_the_run_and_is_the_radi
     await tnc.start()
     try:
         first = m.pid
-        await until_started(lambda: m.reason == "sound_card" and m.problem == SOUND_CARD_FAILED)
+        await until_started(lambda: ("sound_card", SOUND_CARD_FAILED) in seen_by_modem)
+        assert (m.reason, m.problem) == ("sound_card", SOUND_CARD_FAILED), "held until the next start"
         assert "lost its sound card" in caplog.text
         seen: set[tuple[str, bool]] = set()
         await until_started(lambda: seen.add((tnc.problem, tnc.usable)) or (SOUND_CARD_FAILED, False) in seen)
+        again.set()
         await until_started(lambda: not _alive(first))
         await until_started(lambda: m.starts >= 2)
     finally:
