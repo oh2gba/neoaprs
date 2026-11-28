@@ -424,6 +424,13 @@ button,
   padding-top: calc(12px + env(safe-area-inset-top));
   padding-bottom: calc(14px + env(safe-area-inset-bottom));
 }
+/* Plan a test on a phone: every label over its control, as the selects' are, so a long label has the line */
+.size-phone .skeddialog .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+.size-phone .skeddialog .field > * {
+  grid-column: 1;
+}
 .size-phone .updatedialog-state {
   min-height: 4.2em;
 }
