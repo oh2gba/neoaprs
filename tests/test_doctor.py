@@ -761,3 +761,13 @@ def test_a_name_the_certificate_authority_cannot_sign_for_is_a_warning_with_the_
     assert "aprs.example.org" in line and "raspberrypi" not in line, line
     fix = out.splitlines()[out.splitlines().index(line) + 1]
     assert "move the folder tls" in fix and "data folder" in fix, fix
+
+
+def test_the_appimages_window_is_said_to_need_the_systems_webkitgtk_naming_the_one_package() -> None:
+    assert doctor.check_window("deb") is None and doctor.check_window("windows-installer") is None
+    asked: list[str] = []
+    there = doctor.check_window("appimage", lambda name: asked.append(name) or name.endswith("4.0.so.37"))
+    assert there is not None and there.status == "ok" and asked == list(doctor.WEBKIT_LIBRARIES)
+    missing = doctor.check_window("appimage", lambda name: False)
+    assert missing is not None and missing.status == "warn"
+    assert "libwebkit2gtk-4.1-0" in missing.fix and "webkit2gtk4.1" in missing.fix and "browser" in missing.fix
