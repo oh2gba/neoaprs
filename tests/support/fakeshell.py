@@ -1,4 +1,4 @@
-"""A stand-in for the desktop app's shells (neoaprs/desktop/qtshell.py, webshell.py): `FakeFrame` is
+"""A stand-in for the desktop app's shells (neoaprs/desktop/webshell.py): `FakeFrame` is
 the toolkit as the app logic sees it, and `run` is a shell that `neoaprs.desktop.cmd.run` can be
 given by name.
 """

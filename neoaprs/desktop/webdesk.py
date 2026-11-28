@@ -1,4 +1,4 @@
-"""What the web shell (webshell.py) asks of the desktop on Linux and macOS (NEOAPRS_WINDOW=web).
+"""What the web shell (webshell.py) asks of the desktop on Linux and macOS.
 
 Tray presence, colour scheme, screens, close button and tray loop. Toolkits are imported inside
 each function; what cannot be asked gets the answer that keeps the window usable."""
@@ -17,7 +17,7 @@ from .sizekeep import SizeKeeper
 
 log = logging.getLogger("neoaprs.desktop")
 
-# The bus name a tray host owns (KDE, GNOME's AppIndicator extension, Xfce, ...); Qt asks the same.
+# The bus name a tray host owns (KDE, GNOME's AppIndicator extension, Xfce, ...).
 TRAY_WATCHER = "org.kde.StatusNotifierWatcher"
 BUS_WAIT_MS = 1000
 

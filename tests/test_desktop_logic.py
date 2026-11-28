@@ -5,7 +5,6 @@ tray menu, attach-or-start, remembered state, shell choice and fallbacks.
 import json
 import logging
 import subprocess
-import sys
 import threading
 import types
 from pathlib import Path
@@ -17,7 +16,6 @@ from neoaprs.desktop import appstate, links, shell
 from neoaprs.desktop.autostart import AutoStartError
 from neoaprs.desktop.menu import AUTOSTART, BROWSER, KEEPS_RUNNING, OPEN, QUIT, SUPPORT, AppActions, Item
 from neoaprs.desktop.session import Daemon, DaemonWatch, NoPage, Session, open_session, stop_owned
-from tests.conftest import ROOT
 from tests.support.fakeshell import FakeFrame
 
 PAGE = "http://127.0.0.1:7303/"
@@ -589,40 +587,15 @@ def importer(missing: set[str]) -> Any:
     return load
 
 
-def test_linux_with_the_web_engine_has_the_window_and_the_tray() -> None:
-    choice = shell.choose("linux", importer(set()))
-    assert choice == shell.Choice("neoaprs.desktop.qtshell", True) and "window and tray" in choice.describe()
-
-
-def test_linux_without_the_web_engine_has_the_tray_and_the_browser() -> None:
-    choice = shell.choose("linux", importer({"PySide6.QtWebEngineWidgets"}))
-    assert (
-        choice.module == "neoaprs.desktop.qtshell"
-        and not choice.window
-        and "QtWebEngineWidgets" in choice.describe()
-        and "no window" in choice.describe()
-    )
-
-
-def test_linux_without_qt_has_the_browser_only() -> None:
-    choice = shell.choose("linux", importer({"PySide6"}))
-    assert (
-        choice.module is None
-        and not choice.window
-        and "browser" in choice.describe()
-        and "PySide6" in choice.describe()
-    )
-
-
 def test_a_toolkit_that_is_installed_and_broken_is_a_fallback_and_not_a_crash() -> None:
     def broken(name: str) -> object:
         raise OSError("libEGL.so.1: cannot open shared object file")
 
-    choice = shell.choose("linux", broken)
+    choice = shell.choose("win32", broken, lambda: True)
     assert choice.module is None and "libEGL" in choice.describe()
 
 
-# ---- the web window on Linux and macOS, the trial: NEOAPRS_WINDOW=web chooses it in place of Qt's
+# ---- the web window on Linux and macOS
 
 
 def gtk_importer(missing: set[str], typelibs: set[tuple[str, str]], named: list[str] | None = None) -> Any:
@@ -657,7 +630,7 @@ def gtk_importer(missing: set[str], typelibs: set[tuple[str, str]], named: list[
 
 
 GTK = {("Gtk", "3.0"), ("WebKit2", "4.1"), ("Soup", "3.0")}
-WEB = {"NEOAPRS_WINDOW": "web"}
+WEB: dict[str, str] = {}
 
 
 @pytest.fixture
@@ -671,15 +644,7 @@ def ground(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     return laid
 
 
-def test_without_the_switch_linux_keeps_the_qt_window(ground: list[int]) -> None:
-    for environ in ({}, {"NEOAPRS_WINDOW": "qt"}, {"NEOAPRS_WINDOW": ""}):
-        assert shell.choose("linux", gtk_importer(set(), GTK), environ=environ) == shell.Choice(
-            "neoaprs.desktop.qtshell", True
-        )
-    assert ground == [], "nothing of GTK is touched while the trial is off"
-
-
-def test_with_the_switch_linux_has_the_web_window_and_its_tray_and_the_program_is_named_first(
+def test_linux_has_the_web_window_and_its_tray_and_the_program_is_named_first(
     ground: list[int],
 ) -> None:
     named: list[str] = []
@@ -706,22 +671,6 @@ def test_webkit_4_1_without_its_soup_3_typelib_takes_the_4_0_api_that_is_there(g
     typelibs = {("Gtk", "3.0"), ("WebKit2", "4.1"), ("WebKit2", "4.0"), ("Soup", "2.4")}
     choice = shell.choose("linux", gtk_importer(set(), typelibs), environ=dict(WEB))
     assert (choice.module, choice.window) == ("neoaprs.desktop.webshell", True), choice.describe()
-
-
-def test_the_qt_windows_start_imports_nothing_of_the_web_windows_ground() -> None:
-    program = (
-        "import sys\n"
-        "from neoaprs.desktop import cmd, shell\n"
-        "shell.choose('linux', lambda name: object(), environ={})\n"
-        "print(sorted(n for n in ('neoaprs.desktop.gtkenv', 'ctypes', '_ctypes') if n in sys.modules))\n"
-    )
-    done = subprocess.run(
-        [sys.executable, "-c", program], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True
-    )
-    # (on Windows the splash, splash.py, imports ctypes for itself: the Qt window is never started
-    # there, gtkenv is never imported)
-    windows_splash = ["_ctypes", "ctypes"] if sys.platform == "win32" else []
-    assert done.stdout.strip() == str(windows_splash), done.stdout
 
 
 def test_without_webkitgtk_it_is_the_tray_and_the_browser_and_the_log_names_the_package(ground: list[int]) -> None:
@@ -760,19 +709,13 @@ def test_with_neither_the_web_window_nor_its_tray_it_is_the_browser_only(ground:
     )
 
 
-def test_with_the_switch_macos_has_the_web_window_on_wkwebview_and_the_tray_in_the_menu_bar(ground: list[int]) -> None:
+def test_macos_has_the_web_window_on_wkwebview_and_the_tray_in_the_menu_bar(ground: list[int]) -> None:
     assert shell.choose("darwin", importer(set()), environ=dict(WEB)) == shell.Choice(
         "neoaprs.desktop.webshell", True, (), True
     )
     assert shell.choose("darwin", importer({"PyObjCTools"}), environ=dict(WEB)).tray is False
     assert shell.choose("darwin", importer({"WebKit"}), environ=dict(WEB)).window is False
     assert ground == [], "GTK's ground is Linux's"
-
-
-def test_windows_runs_the_web_shell_whatever_the_switch_says() -> None:
-    assert shell.choose("win32", importer(set()), lambda: True, environ={"NEOAPRS_WINDOW": "qt"}) == shell.Choice(
-        "neoaprs.desktop.webshell", True
-    )
 
 
 def test_windows_has_the_window_and_the_tray_when_webview2_is_there() -> None:

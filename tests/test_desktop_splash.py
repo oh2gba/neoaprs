@@ -22,7 +22,7 @@ HEAVY = (
     "pydantic",
     "cryptography",
     "webview",
-    "PySide6",
+    "pystray",
     "neoaprs.web",
     "neoaprs.daemon",
     "neoaprs.cli",

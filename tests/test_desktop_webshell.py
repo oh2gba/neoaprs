@@ -1,7 +1,7 @@
 """Tests for the web shell against stand-ins for pywebview, pystray and Pillow (installed in
 `sys.modules`, so it runs anywhere). First the Windows path: toolkit calls, hide on close, the tray
 menu, the external-link script, and the fallback without WebView2. Then the Linux and macOS path
-(NEOAPRS_WINDOW=web) with stand-ins for gi and PyObjCTools too.
+with stand-ins for gi and PyObjCTools too.
 """
 
 import ast
@@ -1034,7 +1034,7 @@ def test_the_real_pystray_and_its_windows_backend_run_without_pillow() -> None:
     assert done.returncode == 0 and "pystray without Pillow" in done.stdout, done.stderr
 
 
-# ---- Linux and macOS: the web window of the trial (NEOAPRS_WINDOW=web). The tray host, the
+# ---- Linux and macOS: the web window. The tray host, the
 # desktop's scheme and the screens are stood in for here; their own calls of gi further down.
 
 
@@ -1102,7 +1102,7 @@ def test_on_linux_the_window_is_gtks_with_its_own_store_the_icon_and_the_size_an
         "icon": str(webshell.icon_path()),
     }
     assert (rig.data / "webkit").is_dir() and not (rig.data / "webview").exists(), (
-        "a store of its own: the Qt window's stays as it was"
+        "a store of its own: the old window's stays as it was"
     )
     until(lambda: rig.toolkits.icons[0].calls == ["run_detached", "update_menu"])
     assert rig.toolkits.settings["ALLOW_DOWNLOADS"] is True

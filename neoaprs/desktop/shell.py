@@ -1,7 +1,7 @@
-"""Choose which shell this computer can run.
+"""Choose what of the shell (`webshell`: pywebview and pystray) this computer can run.
 
-A shell is `webshell` (pywebview and pystray) or `qtshell` (Qt); `choose` probes by importing.
-With no toolkit the app only opens the page in the browser."""
+`choose` probes by importing: a window, a tray, both or neither. With neither the app only opens the
+page in the browser."""
 
 import importlib
 import logging
@@ -34,8 +34,6 @@ WEBVIEW2_KEYS = (
     ("HKEY_CURRENT_USER", r"SOFTWARE\Microsoft\EdgeUpdate\Clients"),
 )
 Importer = Callable[[str], Any]
-# "web" selects the web shell on Linux and macOS instead of Qt; anything else means Qt.
-WINDOW_SWITCH = "NEOAPRS_WINDOW"
 WEB_SHELL = "neoaprs.desktop.webshell"
 # The GLib program name: Wayland matches it to neoaprs.desktop to find the window's icon.
 PROGRAM = "neoaprs"
@@ -103,7 +101,6 @@ def webkit_api(gi: Any) -> tuple[str, str]:
 
 def gtk_window_problem(importer: Importer) -> str | None:
     """Return None if gi, GTK 3, WebKitGTK and pywebview load, else what is missing; sets GLib's program name."""
-    # Imported only for the web window, so the Qt window's start loads none of it.
     from . import gtkenv
 
     try:
@@ -129,7 +126,6 @@ def choose_web(platform: str, importer: Importer, environ: Any) -> Choice:
         window_problem = _can_import(importer, "webview", "WebKit")
         tray_problem = _can_import(importer, "pystray", "PIL.Image", "PyObjCTools.AppHelper")
     else:
-        # Imported only for the web window, so Qt's start loads none of it (ctypes included).
         from . import gtkenv
 
         ground = gtkenv.prepare()
@@ -152,23 +148,16 @@ def choose(
 ) -> Choice:
     platform = sys.platform if platform is None else platform
     environ = os.environ if environ is None else environ
-    why: list[str] = []
-    if platform != "win32" and environ.get(WINDOW_SWITCH) == "web":
+    if platform != "win32":
         return choose_web(platform, importer, environ)
-    if platform == "win32":
-        module = WEB_SHELL
-        tray_problem = _can_import(importer, "pystray")
-        window_problem = _can_import(importer, "webview")
-        if window_problem is None and not runtime():
-            window_problem = "the WebView2 runtime is not installed"
-    else:
-        module = "neoaprs.desktop.qtshell"
-        window_problem = _can_import(importer, "PySide6.QtWebEngineWidgets", "PySide6.QtWebEngineCore")
-        tray_problem = None if window_problem is None else _can_import(importer, "PySide6.QtWidgets")
-    why.extend(p for p in (window_problem, tray_problem) if p)
+    tray_problem = _can_import(importer, "pystray")
+    window_problem = _can_import(importer, "webview")
+    if window_problem is None and not runtime():
+        window_problem = "the WebView2 runtime is not installed"
+    why = tuple(p for p in (window_problem, tray_problem) if p)
     if tray_problem is not None:
-        return Choice(None, False, tuple(why))
-    return Choice(module, window_problem is None, tuple(why))
+        return Choice(None, False, why)
+    return Choice(WEB_SHELL, window_problem is None, why)
 
 
 @dataclass

@@ -412,15 +412,11 @@ def test_the_manual_names_the_phone_code_by_the_pages_words_and_the_windows_wind
     )
     everything = lambda name: object()  # noqa: E731  (every toolkit imports)
     assert shell.choose("win32", everything, runtime=lambda: True, environ={}).module == shell.WEB_SHELL
-    assert (
-        shell.choose("linux", everything, environ={}).module
-        == shell.choose("darwin", everything, environ={}).module
-        == "neoaprs.desktop.qtshell"
-    ), "the web window elsewhere is a trial that is off"
+    assert shell.choose("darwin", everything, environ={}).module == shell.WEB_SHELL
     toolkit = section(operator_docs()["desktop.md"], "## Which toolkit")
-    assert "**Windows:** pywebview, which uses the Edge engine" in toolkit and "**Linux and macOS:** Qt" in toolkit
-    assert not [name for name, text in operator_docs().items() if shell.WINDOW_SWITCH in text], (
-        "the trial's switch is not the operator's"
+    assert (
+        "**Windows:** pywebview, which uses the Edge engine" in toolkit
+        and "**Linux and macOS:** pywebview on the system's own web view" in toolkit
     )
 
 

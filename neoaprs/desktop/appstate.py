@@ -28,7 +28,7 @@ MAX_PLACE = 30_000
 class WindowState:
     """The window as it was left: size and place when not maximized, in logical pixels.
 
-    On Windows `normal` is the rcNormalPosition rectangle and takes precedence; Qt has None."""
+    On Windows `normal` is the rcNormalPosition rectangle and takes precedence; elsewhere it is None."""
 
     width: int
     height: int

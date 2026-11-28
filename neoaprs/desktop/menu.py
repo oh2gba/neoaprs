@@ -33,7 +33,7 @@ class Item:
 
 
 class Frame(Protocol):
-    """What the app's logic needs of a toolkit (qtshell.py, webshell.py; a fake in the tests).
+    """What the app's logic needs of a toolkit (webshell.py; a fake in the tests).
 
     Every method may be called from any thread."""
 

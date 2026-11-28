@@ -79,13 +79,13 @@ def test_the_app_started_with_encryption_starts_its_daemon_so_and_start_at_sign_
 def test_with_no_shell_the_page_goes_to_the_browser_and_the_daemon_is_left_running(
     world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    world.choice = Choice(None, False, ("PySide6: ModuleNotFoundError: No module named 'PySide6'",))
+    world.choice = Choice(None, False, ("webview: ModuleNotFoundError: No module named 'webview'",))
     assert world.run() == 0
     assert world.browser == [PAGE] and capsys.readouterr().out.strip() == PAGE
     assert any("neoaprs stop" in line for line in world.said), (
         "the app started the daemon and is about to be gone: it says how to end it"
     )
-    assert any("neoaprs[app]" in line and "PySide6" in line for line in world.said), (
+    assert any("neoaprs[app]" in line and "webview" in line for line in world.said), (
         "it says what is missing and how to get it"
     )
     assert not SingleApp(world.data).running(), "the app lets go of the folder"

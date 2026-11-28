@@ -62,7 +62,7 @@ describe("App: the alert of this browser", () => {
   }
 
   it("in the desktop app's own window on Linux and Windows has one box, On this computer, and no box for the window", async () => {
-    for (const name of ["Linux, Qt", "Windows, WebView2", "Linux, WebKitGTK"] as const) {
+    for (const name of ["Windows, WebView2", "Linux, WebKitGTK"] as const) {
       const { wrapper, socket, group, boxes } = await appGroup(APP_WINDOWS[name]);
       expect(
         boxes.map((b) => b.find("legend").text().replace(/ i$/, "")),
@@ -100,7 +100,7 @@ describe("App: the alert of this browser", () => {
   });
 
   it("in the desktop app's own window on a Mac names this computer and this window, and offers the window's sound with no notification", async () => {
-    for (const name of ["macOS, Qt", "macOS, WKWebView"] as const) {
+    for (const name of ["macOS, WKWebView"] as const) {
       const { wrapper, socket, group, boxes } = await appGroup(APP_WINDOWS[name]);
       expect(
         boxes.map((b) => b.find("legend").text().replace(/ i$/, "")),

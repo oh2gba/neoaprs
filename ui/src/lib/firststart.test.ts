@@ -26,13 +26,13 @@ vi.mock("@/lib/firststart", async (importOriginal) => {
   };
 });
 
-// The user agents of the four windows (WebKitGTK and WKWebView as pywebview leaves them, Qt 6's
-// QtWebEngine, Edge's WebView2).
+// The user agents of the windows (WebKitGTK and WKWebView as pywebview leaves them, Edge's
+// WebView2) and of a window on a Chromium of Linux, as the window of NeoAPRS 0.28 and older was.
 const WEBKITGTK =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const WKWEBVIEW = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
-const QT_WINDOW =
-  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) QtWebEngine/6.12.0 Chrome/130.0.6723.192 Safari/537.36";
+const CHROMIUM_WINDOW =
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.6723.192 Safari/537.36";
 const WEBVIEW2 =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0";
 // A phone that read the Settings, Web page code: Safari on an iPhone is WebKit too and names no
@@ -101,7 +101,7 @@ describe("the window's store at the start", () => {
       ["#app", false, WEBKITGTK, true],
       ["#app", true, WEBKITGTK, false],
       ["", false, WEBKITGTK, false],
-      ["#app", false, QT_WINDOW, false],
+      ["#app", false, CHROMIUM_WINDOW, false],
       ["#app", false, WEBVIEW2, false],
     ];
     for (const [hash, stored, userAgent, expected] of cases) {
@@ -142,7 +142,7 @@ describe("the window's store at the start", () => {
   it("takes WebKitGTK and WKWebView for the system's engine, and Qt's window and WebView2 for Chromium", () => {
     expect(systemEngine(WEBKITGTK)).toBe(true);
     expect(systemEngine(WKWEBVIEW)).toBe(true);
-    expect(systemEngine(QT_WINDOW)).toBe(false);
+    expect(systemEngine(CHROMIUM_WINDOW)).toBe(false);
     expect(systemEngine(WEBVIEW2)).toBe(false);
   });
 

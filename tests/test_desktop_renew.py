@@ -391,13 +391,13 @@ def proc_entry(proc: Path, pid: int, line: str) -> None:
 def test_the_web_engines_processes_are_the_children_of_the_app_by_the_engines_program_names(tmp_path: Path) -> None:
     proc = tmp_path / "proc"
     proc.mkdir()
-    proc_entry(proc, 501, "501 (QtWebEngineProc) S 500 500 500 0 -1")
+    proc_entry(proc, 501, "501 (WebKitWebProces) S 500 500 500 0 -1")
     proc_entry(proc, 502, "502 (WebKitNetworkPr) Z 500 500 500 0 -1")
     proc_entry(proc, 503, "503 (python3) S 500 503 503 0 -1")  # (the daemon the app started)
     # (a renderer, the child of the engine's own process)
-    proc_entry(proc, 504, "504 (QtWebEngineProc) S 501 500 500 0 -1")
-    proc_entry(proc, 505, "505 (QtWebEngineProc) S 900 900 900 0 -1")  # (another app's)
-    proc_entry(proc, 506, "506 (a) (QtWebEngineProc) S 500 500 500 0 -1")  # (a name of brackets of its own)
+    proc_entry(proc, 504, "504 (WebKitWebProces) S 501 500 500 0 -1")
+    proc_entry(proc, 505, "505 (WebKitWebProces) S 900 900 900 0 -1")  # (another app's)
+    proc_entry(proc, 506, "506 (a) (WebKitWebProces) S 500 500 500 0 -1")  # (a name of brackets of its own)
     # (WebKitGTK's web process in its sandbox)
     proc_entry(proc, 508, "508 (bwrap) S 500 500 500 0 -1")
     # (the web process itself, inside the sandbox)
@@ -457,7 +457,7 @@ def test_a_real_child_named_as_the_web_engine_is_ended_and_waited_for_and_the_da
         subprocess.Popen(
             [sys.executable, "-c", program, name], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
         )
-        for name in ("QtWebEngineProcess", "neoaprs-daemon")
+        for name in ("WebKitWebProcess", "neoaprs-daemon")
     ]
     engine, daemon = started
     try:

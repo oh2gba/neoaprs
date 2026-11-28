@@ -244,8 +244,8 @@ describe("the same box in the desktop app's own window", () => {
     openedInApp(userAgent);
     return make(null);
   };
-  const MAC_WINDOWS = ["macOS, Qt", "macOS, WKWebView"] as const;
-  const OTHER_WINDOWS = ["Linux, Qt", "Windows, WebView2", "Linux, WebKitGTK"] as const;
+  const MAC_WINDOWS = ["macOS, WKWebView"] as const;
+  const OTHER_WINDOWS = ["Windows, WebView2", "Linux, WebKitGTK"] as const;
 
   it("is not there where the daemon's own alert tells, on Linux and on Windows: the window has no alert of its own", () => {
     for (const name of OTHER_WINDOWS) {
@@ -305,12 +305,12 @@ describe("the same box in the desktop app's own window", () => {
       }),
     );
     expect(make("192.168.1.20").wrapper.find("#install-app").exists()).toBe(true);
-    expect(inApp(APP_WINDOWS["macOS, Qt"]).wrapper.find("#install-app").exists()).toBe(false);
+    expect(inApp(APP_WINDOWS["macOS, WKWebView"]).wrapper.find("#install-app").exists()).toBe(false);
     stop();
   });
 
   it("says window where a browser's says browser, and names no notification", async () => {
-    const { wrapper } = inApp(APP_WINDOWS["macOS, Qt"]);
+    const { wrapper } = inApp(APP_WINDOWS["macOS, WKWebView"]);
     await wrapper.find(".info-toggle").trigger("click");
     const tip = wrapper.find(".info-text .info-line").text();
     expect(tip).toBe("Tells you of a new message in this window, with a sound. Each device chooses for itself.");
@@ -336,7 +336,7 @@ describe("the same box in the desktop app's own window", () => {
 
   it("plays the chime from Test sound as a browser's does", async () => {
     localStorage.setItem("NeoAPRS.alert.mode", "sound");
-    const { wrapper, say } = inApp(APP_WINDOWS["macOS, Qt"]);
+    const { wrapper, say } = inApp(APP_WINDOWS["macOS, WKWebView"]);
     await wrapper.find("#alert-test-sound").trigger("click");
     await flushPromises();
     expect(FakeAudioContext.played()).toBe(2);
@@ -344,7 +344,7 @@ describe("the same box in the desktop app's own window", () => {
   });
 
   it("is a browser's box again for the same computer's browser, which has no mark of the app", () => {
-    inApp(APP_WINDOWS["Linux, Qt"]);
+    inApp(APP_WINDOWS["Linux, WebKitGTK"]);
     const { wrapper } = make("127.0.0.1");
     expect(wrapper.find("fieldset.subbox > legend").text()).toBe("In this browser");
   });

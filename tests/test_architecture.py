@@ -486,10 +486,10 @@ IO_LIBRARIES = {
 }
 # The desktop app's toolkits (the extra `app` of pyproject.toml) are imported by the shells and by
 # nothing else: everything else of neoaprs/desktop/ runs without them (and is tested without them).
-TOOLKITS = {"PySide6", "shiboken6", "webview", "pystray", "PIL", "gi", "PyObjCTools", "Foundation", "AppKit", "WebKit", "objc"}
+TOOLKITS = {"webview", "pystray", "PIL", "gi", "PyObjCTools", "Foundation", "AppKit", "WebKit", "objc"}
+# Qt was the window of Linux and macOS until 0.28; the system's own web view took its place.
+GONE_TOOLKITS = {"PySide6", "shiboken6"}
 TOOLKIT_HOMES: set[str] = {
-    "neoaprs.desktop.qtshell",
-    "neoaprs.desktop.qtwindow",
     "neoaprs.desktop.webshell",
     "neoaprs.desktop.webdesk",
     "neoaprs.desktop.webnav",
@@ -540,14 +540,11 @@ ALLOWED: dict[tuple[str, str], str] = {}
 # Signal.connect is wiring and wiring is in one place: the composition root and the page's API. A
 # file that is neither is listed with how many connects it still has. neoaprs/web/topics.py connects
 # the daemon's signals to the page's hub; the capture command makes one serial port and wires it to
-# a file; the Qt shell connects Qt's own signals (of its tray, its menu and its timers: not
-# neoaprs.signal)
+# a file; the web window connects WebKitGTK's own signal of its view (not neoaprs.signal)
 COMPOSITION_ROOTS: set[str] = {
     "neoaprs/wiring.py",
     "neoaprs/web/topics.py",
     "neoaprs/cli/capturecmd.py",
-    "neoaprs/desktop/qtshell.py",
-    "neoaprs/desktop/qtwindow.py",
     "neoaprs/desktop/webnav.py",
 }
 # the root builds the services; the map command is the command line of the base map's service (the
@@ -696,10 +693,6 @@ REACHES_OUT: dict[str, tuple[str, str]] = {
         "a link of the page to somebody else's site goes to the system's browser, after `route` has let only http, https and mailto through",
     ),
     "neoaprs/desktop/menu.py": ("browser", "the tray's Open in browser: the daemon's page, a loopback address"),
-    "neoaprs/desktop/qtshell.py": (
-        "browser",
-        "the Qt shell without a web engine: the daemon's page, a loopback address, in the system's browser",
-    ),
     "neoaprs/desktop/webshell.py": (
         "browser",
         "the web shell without a window: the daemon's page, a loopback address, in the system's browser",
@@ -1229,6 +1222,8 @@ def violations(graph: dict[str, list[Import]]) -> dict[tuple[str, str], str]:
                     found[key] = "Tornado outside neoaprs/web/"
                 elif imp.top == "pydantic" and importer not in PYDANTIC_HOMES:
                     found[key] = "pydantic outside the wire modules of neoaprs/web/"
+                elif imp.top in GONE_TOOLKITS:
+                    found[key] = "Qt, which has left the code"
                 elif imp.top in TOOLKITS and importer not in TOOLKIT_HOMES:
                     found[key] = "a GUI toolkit outside the shells of neoaprs/desktop/"
     return found
@@ -1607,8 +1602,8 @@ def test_tornado_and_pydantic_are_kept_to_their_homes() -> None:
 def test_the_desktop_toolkits_are_kept_to_the_shells() -> None:
     g = import_graph(
         {
-            "neoaprs/desktop/qtshell.py": "from PySide6.QtCore import QObject\n",
-            "neoaprs/desktop/webshell.py": "import pystray\nfrom PIL import Image\nimport gi\nfrom PyObjCTools import AppHelper\n",
+            "neoaprs/desktop/webshell.py": "from PySide6.QtCore import QObject\nimport pystray\n",
+            "neoaprs/desktop/webdesk.py": "import pystray\nfrom PIL import Image\nimport gi\nfrom PyObjCTools import AppHelper\n",
             "neoaprs/desktop/menu.py": "import webview\nfrom PySide6 import QtWidgets\n",
             "neoaprs/store.py": "import pystray\n",
             "neoaprs/desktop/__init__.py": "",
@@ -1618,9 +1613,14 @@ def test_the_desktop_toolkits_are_kept_to_the_shells() -> None:
     assert violations(g) == {
         ("neoaprs.desktop.sizekeep", "gi.repository"): "a GUI toolkit outside the shells of neoaprs/desktop/",
         ("neoaprs.desktop.menu", "webview"): "a GUI toolkit outside the shells of neoaprs/desktop/",
-        ("neoaprs.desktop.menu", "PySide6"): "a GUI toolkit outside the shells of neoaprs/desktop/",
+        ("neoaprs.desktop.menu", "PySide6"): "Qt, which has left the code",
+        ("neoaprs.desktop.webshell", "PySide6.QtCore"): "Qt, which has left the code",
         ("neoaprs.store", "pystray"): "a GUI toolkit outside the shells of neoaprs/desktop/",
     }
+
+
+def test_no_module_names_qt_even_for_an_import_by_name() -> None:
+    assert [rel for rel, text in load_tree().items() if any(name in text for name in GONE_TOOLKITS)] == []
 
 
 def test_a_module_nobody_placed_and_a_layer_entry_without_a_file_are_found() -> None:

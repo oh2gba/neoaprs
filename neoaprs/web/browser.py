@@ -9,7 +9,6 @@ from .pageerrors import one_line
 
 MAX_UNKNOWN = 80
 BROWSERS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("NeoAPRS window (Qt)", re.compile(r"QtWebEngine/(\d+)")),
     ("Edge", re.compile(r"\bEdgA?/(\d+)")),
     ("Opera", re.compile(r"\bOPR/(\d+)")),
     ("Firefox", re.compile(r"\b(?:Firefox|FxiOS)/(\d+)")),

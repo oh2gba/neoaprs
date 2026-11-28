@@ -458,7 +458,7 @@ describe("the alert of the desktop app's own window", () => {
   it("is the chime for a message to us on a Mac, where a kept choice had the sound and a notification", async () => {
     localStorage.setItem("NeoAPRS.alert.mode", "both");
     FakeNotification.permission = "granted";
-    openedInApp(APP_WINDOWS["macOS, Qt"]);
+    openedInApp(APP_WINDOWS["macOS, WKWebView"]);
     const alerts = make();
     expect([alerts.daemonAlone, alerts.mode.value]).toEqual([false, "sound"]);
     expect(alerts.note.value).toBe("");
@@ -470,12 +470,12 @@ describe("the alert of the desktop app's own window", () => {
 
   it("is nothing on a Mac where a kept choice was the notification alone", () => {
     localStorage.setItem("NeoAPRS.alert.mode", "popup");
-    openedInApp(APP_WINDOWS["macOS, Qt"]);
+    openedInApp(APP_WINDOWS["macOS, WKWebView"]);
     expect(make().mode.value).toBe("off");
   });
 
   it("is a browser's again for a page of the same computer opened in a browser", () => {
-    openedInApp(APP_WINDOWS["Linux, Qt"]);
+    openedInApp(APP_WINDOWS["Linux, WebKitGTK"]);
     make();
     openedAt("127.0.0.1");
     expect(make().app).toBe(false);

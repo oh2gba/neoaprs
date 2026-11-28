@@ -19,7 +19,6 @@ log = logging.getLogger("neoaprs.desktop")
 OWNS_DAEMON = "--owns-daemon"
 # Programs the web engines start beside the app (bwrap and xdg-dbus-proxy serve WebKitGTK only).
 HELPERS = (
-    "QtWebEngineProcess",
     "WebKitWebProcess",
     "WebKitNetworkProcess",
     "WebKitGPUProcess",

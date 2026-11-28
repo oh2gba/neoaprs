@@ -1138,9 +1138,7 @@ def threads_left(before: set[threading.Thread], seconds: float = THREAD_END_SEC)
 
 
 # The processes that may outlive their test, by a word of their command, and why
-PROCESSES_LEFT_ALLOWED = {
-    "QtWebEngineProcess": "the helpers of Qt's web engine, which live as long as the Qt application of the process",
-}
+PROCESSES_LEFT_ALLOWED: dict[str, str] = {}
 
 
 @pytest.fixture(autouse=True)
