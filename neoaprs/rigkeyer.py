@@ -258,10 +258,16 @@ class RigKeyer:
             self._changed()
 
     def _marked(self) -> bool:
-        try:
-            return self.marker is not None and self.marker.read_text("utf-8").strip() == self.ptt.address()
-        except OSError:
+        """Whether an earlier run marked a key-down at this address; a mark that cannot be read may be one."""
+        if self.marker is None:
             return False
+        try:
+            return self.marker.read_text("utf-8").strip() == self.ptt.address()
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError) as e:
+            log.info("%s: the mark %s cannot be read (%s): it is taken as this one's", self.describe(), self.marker, e)
+            return True
 
     def _may_be_keyed(self, keyed: bool) -> None:
         if keyed == self.maybe_keyed:
@@ -269,10 +275,13 @@ class RigKeyer:
         self.maybe_keyed = keyed
         (self._up.clear if keyed else self._up.set)()
         try:
-            if self.marker is not None and keyed:
-                self.marker.write_text(self.ptt.address(), "utf-8")
-            elif self.marker is not None:
-                self.marker.unlink(missing_ok=True)
+            if self.marker is not None:
+                if self.marker.is_dir():
+                    self.marker.rmdir()
+                if keyed:
+                    self.marker.write_text(self.ptt.address(), "utf-8")
+                else:
+                    self.marker.unlink(missing_ok=True)
         except OSError as e:
             log.debug("%s: the mark of a key-down in %s: %s", self.describe(), self.marker, e)
 

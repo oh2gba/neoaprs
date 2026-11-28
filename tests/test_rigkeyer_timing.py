@@ -612,26 +612,29 @@ async def test_a_mark_of_another_address_or_an_empty_one_sends_nothing(written: 
     assert ptt.sets == [] and not keyer.maybe_keyed
 
 
-async def test_a_mark_that_cannot_be_read_or_written_keys_as_ever_and_is_said_in_the_debug_log(
+async def test_a_mark_that_cannot_be_removed_or_written_keys_as_ever_and_is_said_in_the_debug_log(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG, LOG)
     marker = tmp_path / "rig-keyed"
     marker.mkdir()
+    (marker / "kept").write_text("", "utf-8")
     ptt = ScriptedPtt()
     keyer, _ = await started(ptt, marker)
+    await until(lambda: keyer.state is False)
     keyer.key(True, 60.0)
     await until(lambda: keyer.state is True)
     keyer.key(False)
     await until(lambda: keyer.state is False)
-    assert ptt.ons() == [True, False]
+    assert ptt.ons() == [False, True, False], "a mark that cannot be read is keyed up first"
     marks = said(caplog, "the mark of a key-down", logging.DEBUG)
-    assert len(marks) == 2
+    assert len(marks) == 4
     try:
-        marker.write_text("rig:1", "utf-8")
+        marker.rmdir()
     except OSError as e:
-        written = e
-    assert marks[0].getMessage() == f"{keyer.describe()}: the mark of a key-down in {marker}: {written}"
+        removed = e
+    assert marks[0].getMessage() == f"{keyer.describe()}: the mark of a key-down in {marker}: {removed}"
+    assert marker.is_dir()
 
 
 async def test_a_mark_removed_meanwhile_is_no_trouble(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:

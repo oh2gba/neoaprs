@@ -40,9 +40,10 @@ class RigFollow:
         if keying.rig:
             host, port = keying.address
             ptt = ptt_for(keying.kind, host, port)
-            self.rig, self._rig_keying = RigKeyer(ptt, self.changed.emit, marker=self.home / MARKER_FILE), keying
-            log.info("the radio is keyed through %s", self.rig.describe())
-            self.rig.start()
+            rig = RigKeyer(ptt, self.changed.emit, marker=self.home / MARKER_FILE)
+            rig.start()
+            self.rig, self._rig_keying = rig, keying
+            log.info("the radio is keyed through %s", rig.describe())
 
     async def _rig_end(self) -> None:
         """Key up and stop following; a stop cancelled meanwhile goes on in the background (RigKeyer.stop)."""
