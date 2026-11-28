@@ -74,7 +74,14 @@ function submit(): void {
 </script>
 
 <template>
-  <div class="skeddialog-backdrop" :class="`size-${size}`" title="" @pointerdown="press" @focusin.stop @keydown="keys.onKey">
+  <div
+    class="skeddialog-backdrop"
+    :class="`size-${size}`"
+    title=""
+    @pointerdown="press"
+    @focusin.stop
+    @keydown="keys.onKey"
+  >
     <section ref="dialog" class="skeddialog" role="dialog" aria-modal="true" :aria-labelledby="titleId" tabindex="-1">
       <header class="updatedialog-head">
         <h2 :id="titleId" class="logsdialog-title">{{ t("skeds.post_label") }}</h2>

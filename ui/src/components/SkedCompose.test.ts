@@ -369,7 +369,9 @@ describe("SkedCompose on a phone", () => {
       expect(sheet).toMatch(/height:\s*100%/);
       expect(sheet).toMatch(/max-height:\s*none/);
       expect(cssRule(".skeddialog-backdrop.size-phone")).toMatch(/padding:\s*0/);
-      expect(cssRule(".size-phone .field:has(> .field-control select)")).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\)/);
+      expect(cssRule(".size-phone .field:has(> .field-control select)")).toMatch(
+        /grid-template-columns:\s*minmax\(0, 1fr\)/,
+      );
       wrapper.unmount();
     } finally {
       Object.assign(window, { innerWidth: before[0], innerHeight: before[1] });

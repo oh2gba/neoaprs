@@ -234,7 +234,9 @@ def test_the_hf_tests_tab_on_a_phone_is_one_column_with_the_board_whole_and_the_
         assert page.locator(".sked-past legend button").get_attribute("aria-expanded") == "false"
         found = page.evaluate(COLUMN)
         assert len(found["rows"]) == 5 and all(bottom - top > 40 for top, bottom in found["rows"]), "each row whole"
-        assert found["rows"][-1][1] <= found["past"] <= found["plan"] <= found["chat"], "one column, none over another"
+        assert found["plan"] < found["rows"][0][0], "Plan a test above the board, in the first screen"
+        assert found["plan"] < height / 2
+        assert found["rows"][-1][1] <= found["past"] <= found["chat"], "one column, none over another"
         assert not found["paneScrolls"], "the tab scrolls as one, the board has no scroll of its own"
         assert found["lines"] >= 120 and found["wide"] == 0
         field = page.locator("#pane-skeds fieldset.chat input").first

@@ -350,24 +350,35 @@ describe("SkedsPane", () => {
       expect(wrapper.text()).not.toMatch(/error|offline|unreachable|cannot/i);
     });
 
-    it("shows the board without Plan a test for a closed board, and with it otherwise", () => {
+    const shownPlan = (wrapper: ReturnType<typeof pane>) =>
+      plan(wrapper).exists() && wrapper.find(".sked-planbar").attributes("inert") === undefined;
+
+    it("shows the board without Plan a test for a closed board, its room kept, and with it otherwise", () => {
       const closed = pane([sked("a")], { state: "closed" });
-      expect(plan(closed).exists()).toBe(false);
+      expect(shownPlan(closed)).toBe(false);
+      expect(closed.find(".sked-planbar").classes()).toContain("held");
+      expect(cssRule(".sked-planbar.held")).toMatch(/visibility:\s*hidden/);
       expect(closed.findAll(".sked")).toHaveLength(1);
-      for (const state of ["ok", "offline", "off"] as const) expect(plan(pane([], { state })).exists()).toBe(true);
+      for (const state of ["ok", "offline", "off"] as const) expect(shownPlan(pane([], { state }))).toBe(true);
     });
 
     it("shows Plan a test again when the board opens", async () => {
       const wrapper = pane([], { state: "closed" });
-      expect(plan(wrapper).exists()).toBe(false);
+      expect(shownPlan(wrapper)).toBe(false);
       await tell(daemon, { skeds: skedsState([]) });
-      expect(plan(wrapper).exists()).toBe(true);
+      expect(shownPlan(wrapper)).toBe(true);
+    });
+
+    it("has Plan a test at the top of the tab, under the about line and above the board, so it is in the first screen", () => {
+      const wrapper = pane(Array.from({ length: 12 }, (_, i) => sked(`s${i}`, { from: at(i + 1), to: at(i + 2) })));
+      const order = [...wrapper.element.children].map((e) => e.className.split(" ")[0]);
+      expect(order.slice(0, 3)).toEqual(["tab-help", "sked-planbar", "boardpane"]);
     });
   });
 });
 
 describe("the tab on a phone", () => {
-  it("is one scrolling column of the board, the past tests, Plan a test and the chat, so that neither squeezes the board", () => {
+  it("is one scrolling column of Plan a test, the board, the past tests and the chat, so that neither squeezes the board", () => {
     const wrapper = pane([sked("a")]);
     expect(wrapper.classes()).toEqual(expect.arrayContaining(["boardwrap", "skedswrap"]));
     expect(cssRule(".size-phone .skedswrap")).toMatch(/overflow-y:\s*auto/);
