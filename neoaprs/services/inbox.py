@@ -62,6 +62,7 @@ class Host(Protocol):
     def ack(self, to: str, msg_id: str, reply_ack: str | None = None, packet: Packet | None = None) -> None: ...
     def echoed(self, packet: Packet, message: Message) -> None: ...
     def internet_open(self) -> bool: ...
+    def went_by_internet(self, number: int) -> bool: ...
 
 
 class Inbox:
@@ -221,11 +222,19 @@ class Inbox:
     def _settle(self, packet: Packet, msg_id: str, state: Literal["acked", "rejected"]) -> bool:
         """Settle our newest message to the sender with this id; return whether one exists.
 
-        Ids wrap around, so an older message with the same id is not the one acked.
+        Ids wrap around, so an older message with the same id is not the one acked. One from the Internet settles
+        only a message that went over the Internet connection.
         """
         source = _station(packet.sender)
         ours = sorted(
-            (r for r in self._host.records() if r.direction == "out" and r.to_call == source and r.msg_id == msg_id),
+            (
+                r
+                for r in self._host.records()
+                if r.direction == "out"
+                and r.to_call == source
+                and r.msg_id == msg_id
+                and (packet.on_air or self._host.went_by_internet(r.id))
+            ),
             key=lambda r: r.id,
             reverse=True,
         )

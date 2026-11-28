@@ -4,6 +4,7 @@ import SkedsPane from "@/components/SkedsPane.vue";
 import type { SkedPast, SkedRow, SkedsState } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
 import { cssRule } from "@/test/css";
+import { setLocale } from "@/i18n";
 import { NOW, sked, skedsState, toastOf } from "@/test/fixtures";
 
 let daemon: FakeDaemon;
@@ -58,7 +59,7 @@ describe("SkedsPane", () => {
   it("shows a row with the time in UTC, how long until it, the dial and the call; the viewer's own time is the title", () => {
     const wrapper = pane([sked("a", { call: "OH2XYZ" })]);
     const [row] = rows(wrapper);
-    expect(row?.find(".sked-when strong").text()).toBe("Wed 21 Oct 14:00 to 16:00 UTC");
+    expect(row?.find(".sked-when strong").text()).toBe("Wed 21 Oct 14:00 to 16:00\u00a0UTC");
     expect(row?.find(".sked-when .muted").text()).toBe("in 2 h");
     expect(row?.find(".sked-when").attributes("title")).toMatch(
       /^Your time: Wed 21 Oct \d{2}:\d{2} to (\w{3} \d{1,2} \w{3} )?\d{2}:\d{2}$/,
@@ -73,7 +74,7 @@ describe("SkedsPane", () => {
       sked("late", { from: "2026-10-21T22:00:00Z", to: "2026-10-22T02:00:00Z" }),
     ]);
     expect(rows(wrapper)[0]?.find(".sked-when .muted").text()).toBe("now");
-    expect(rows(wrapper)[1]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 22:00 to Thu 22 Oct 02:00 UTC");
+    expect(rows(wrapper)[1]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 22:00 to Thu 22 Oct 02:00\u00a0UTC");
   });
 
   it("lists the nearest first", () => {
@@ -257,7 +258,7 @@ describe("SkedsPane", () => {
       });
       const [row] = pastRows(wrapper);
       expect(pastRows(wrapper)).toHaveLength(1);
-      expect(row?.find(".sked-when strong").text()).toBe("Wed 21 Oct 07:00 to 09:00 UTC");
+      expect(row?.find(".sked-when strong").text()).toBe("Wed 21 Oct 07:00 to 09:00\u00a0UTC");
       expect(row?.find(".sked-when .muted").exists()).toBe(false);
       expect(row?.find(".sked-when").attributes("title")).toMatch(/^Your time: /);
       expect(row?.find(".sked-dial").text()).toBe("7.0541 MHz USB");
@@ -274,7 +275,7 @@ describe("SkedsPane", () => {
       });
       expect(rows(wrapper)[0]?.find(".xbtn").exists()).toBe(false);
       const button = pastRows(wrapper)[0]?.find(".sked-actions .xbtn");
-      expect(button?.attributes("aria-label")).toBe("Delete the past test, Wed 21 Oct 07:00 to 09:00 UTC");
+      expect(button?.attributes("aria-label")).toBe("Delete the past test, Wed 21 Oct 07:00 to 09:00\u00a0UTC");
       await button?.trigger("click");
       expect(sent("sked_past_delete")).toEqual([]);
       expect(button?.text()).toBe("sure?");
@@ -313,7 +314,7 @@ describe("SkedsPane", () => {
       const many = Array.from({ length: 21 }, (_, n) => gone(`p${n}`, { from: at(-2 * n - 3), to: at(-2 * n - 1) }));
       const wrapper = pane([], { past: [...many].reverse() });
       expect(pastRows(wrapper)).toHaveLength(20);
-      expect(pastRows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 09:00 to 11:00 UTC");
+      expect(pastRows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 09:00 to 11:00\u00a0UTC");
     });
 
     it("take a test that ends by the page's clock off the board at once", async () => {
@@ -322,7 +323,7 @@ describe("SkedsPane", () => {
       await tell(daemon, { now: NOW + 2 * 3_600_000 });
       expect(rows(wrapper)).toHaveLength(1);
       expect(pastRows(wrapper)).toHaveLength(1);
-      expect(pastRows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 11:00 to 13:00 UTC");
+      expect(pastRows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 11:00 to 13:00\u00a0UTC");
     });
 
     it("stay while the board cannot be reached, and are not there while it is off or not told", () => {
@@ -349,24 +350,35 @@ describe("SkedsPane", () => {
       expect(wrapper.text()).not.toMatch(/error|offline|unreachable|cannot/i);
     });
 
-    it("shows the board without Plan a test for a closed board, and with it otherwise", () => {
+    const shownPlan = (wrapper: ReturnType<typeof pane>) =>
+      plan(wrapper).exists() && wrapper.find(".sked-planbar").attributes("inert") === undefined;
+
+    it("shows the board without Plan a test for a closed board, its room kept, and with it otherwise", () => {
       const closed = pane([sked("a")], { state: "closed" });
-      expect(plan(closed).exists()).toBe(false);
+      expect(shownPlan(closed)).toBe(false);
+      expect(closed.find(".sked-planbar").classes()).toContain("held");
+      expect(cssRule(".sked-planbar.held")).toMatch(/visibility:\s*hidden/);
       expect(closed.findAll(".sked")).toHaveLength(1);
-      for (const state of ["ok", "offline", "off"] as const) expect(plan(pane([], { state })).exists()).toBe(true);
+      for (const state of ["ok", "offline", "off"] as const) expect(shownPlan(pane([], { state }))).toBe(true);
     });
 
     it("shows Plan a test again when the board opens", async () => {
       const wrapper = pane([], { state: "closed" });
-      expect(plan(wrapper).exists()).toBe(false);
+      expect(shownPlan(wrapper)).toBe(false);
       await tell(daemon, { skeds: skedsState([]) });
-      expect(plan(wrapper).exists()).toBe(true);
+      expect(shownPlan(wrapper)).toBe(true);
+    });
+
+    it("has Plan a test at the top of the tab, under the about line and above the board, so it is in the first screen", () => {
+      const wrapper = pane(Array.from({ length: 12 }, (_, i) => sked(`s${i}`, { from: at(i + 1), to: at(i + 2) })));
+      const order = [...(wrapper.element as HTMLElement).children].map((e) => e.className.split(" ")[0]);
+      expect(order.slice(0, 3)).toEqual(["tab-help", "sked-planbar", "boardpane"]);
     });
   });
 });
 
 describe("the tab on a phone", () => {
-  it("is one scrolling column of the board, the past tests, Plan a test and the chat, so that neither squeezes the board", () => {
+  it("is one scrolling column of Plan a test, the board, the past tests and the chat, so that neither squeezes the board", () => {
     const wrapper = pane([sked("a")]);
     expect(wrapper.classes()).toEqual(expect.arrayContaining(["boardwrap", "skedswrap"]));
     expect(cssRule(".size-phone .skedswrap")).toMatch(/overflow-y:\s*auto/);
@@ -469,5 +481,183 @@ describe("Plan a test", () => {
     daemon.connection.value = "open";
     await flushPromises();
     expect(sent("frequencies")).toHaveLength(2);
+  });
+});
+
+describe("Join", () => {
+  const iso = (text: string) => `${text}:00Z`;
+  const values = () => ["sked-day", "sked-from", "sked-to"].map((id) => field<HTMLSelectElement>(id)?.value);
+  const postOn = () => dialog()?.querySelector<HTMLButtonElement>("button[type='submit']")?.disabled === false;
+
+  it("of a test at odd minutes gives a form that posts exactly that test's times", async () => {
+    const wrapper = pane([sked("a", { from: iso("2026-10-21T18:15"), to: iso("2026-10-21T19:45") })]);
+    await wrapper.find(".sked-actions .btn").trigger("click");
+    expect(values()).toEqual(["2026-10-21", "18:15", "19:45"]);
+    expect(postOn()).toBe(true);
+    await post();
+    expect(sent("sked_post")).toEqual([
+      {
+        cmd: "sked_post",
+        from: iso("2026-10-21T18:15"),
+        to: iso("2026-10-21T19:45"),
+        dial: "7.0541 MHz USB",
+        note: "",
+      },
+    ]);
+  });
+
+  it("of a test from 23:30 to 00:30 UTC gives its own day and the end on the next", async () => {
+    const wrapper = pane([sked("a", { from: iso("2026-10-21T23:30"), to: iso("2026-10-22T00:30") })]);
+    await wrapper.find(".sked-actions .btn").trigger("click");
+    expect(values()).toEqual(["2026-10-21", "23:30", "00:30"]);
+    await post();
+    expect(sent("sked_post")).toMatchObject([{ from: iso("2026-10-21T23:30"), to: iso("2026-10-22T00:30") }]);
+  });
+
+  it("of a test that starts tomorrow by UTC, which may be today on the viewer's clock, gives the UTC day", async () => {
+    const wrapper = pane([sked("a", { from: iso("2026-10-22T00:15"), to: iso("2026-10-22T01:00") })]);
+    await wrapper.find(".sked-actions .btn").trigger("click");
+    expect(values()).toEqual(["2026-10-22", "00:15", "01:00"]);
+    await post();
+    expect(sent("sked_post")).toMatchObject([{ from: iso("2026-10-22T00:15"), to: iso("2026-10-22T01:00") }]);
+  });
+
+  it("of a test that began before UTC midnight and still runs keeps its day, also while the dialog stays open", async () => {
+    daemon.now.value = Date.parse(iso("2026-10-22T00:30"));
+    const wrapper = pane([sked("a", { from: iso("2026-10-21T23:07"), to: iso("2026-10-22T01:53") })]);
+    await wrapper.find(".sked-actions .btn").trigger("click");
+    expect(values()).toEqual(["2026-10-21", "23:07", "01:53"]);
+    expect(field("sked-day")?.selectedOptions[0]?.value).toBe("2026-10-21");
+    daemon.now.value = Date.parse(iso("2026-10-22T00:45"));
+    await flushPromises();
+    expect(values()).toEqual(["2026-10-21", "23:07", "01:53"]);
+    await post();
+    expect(sent("sked_post")).toMatchObject([{ from: iso("2026-10-21T23:07"), to: iso("2026-10-22T01:53") }]);
+  });
+});
+
+describe("Plan a test, opened again", () => {
+  const escape = async () => {
+    dialog()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flushPromises();
+  };
+  const submit = () => dialog()?.querySelector<HTMLButtonElement>("button[type='submit']") ?? null;
+
+  it("after a long visit opens on today from the next half hour, or with the operator's own values on today", async () => {
+    const wrapper = pane();
+    await plan(wrapper).trigger("click");
+    await escape();
+    daemon.now.value = NOW + 2 * 86_400_000 + 3_600_000;
+    await plan(wrapper).trigger("click");
+    expect(["sked-day", "sked-from", "sked-to"].map((id) => field(id)?.value)).toEqual([
+      "2026-10-23",
+      "13:00",
+      "14:00",
+    ]);
+    expect(submit()?.disabled).toBe(false);
+    await setField("sked-from", "18:30");
+    await setField("sked-to", "19:30");
+    await setField("sked-note", "FT8 first");
+    await escape();
+    daemon.now.value += 3 * 86_400_000;
+    await plan(wrapper).trigger("click");
+    expect(["sked-day", "sked-from", "sked-to", "sked-note"].map((id) => field(id)?.value)).toEqual([
+      "2026-10-26",
+      "18:30",
+      "19:30",
+      "FT8 first",
+    ]);
+  });
+
+  it("by its button after a Join closed unposted has the operator's own values, and a Join has an empty note", async () => {
+    const wrapper = pane([sked("a", { from: at(26), to: at(28), dial: "14.1070 MHz USB" })]);
+    await plan(wrapper).trigger("click");
+    await setField("sked-from", "18:30");
+    await setField("sked-note", "my own");
+    await escape();
+    await wrapper.find(".sked-actions .btn").trigger("click");
+    expect([field("sked-from")?.value, field("sked-note")?.value]).toEqual(["14:00", ""]);
+    await setField("sked-note", "for the join");
+    await escape();
+    await plan(wrapper).trigger("click");
+    expect([field("sked-day")?.value, field("sked-from")?.value, field("sked-note")?.value]).toEqual([
+      "2026-10-21",
+      "18:30",
+      "my own",
+    ]);
+    await escape();
+    await wrapper.find(".sked-actions .btn").trigger("click");
+    expect(field("sked-note")?.value).toBe("");
+  });
+
+  it("never opens by itself when the board comes back from closed", async () => {
+    const wrapper = pane();
+    await plan(wrapper).trigger("click");
+    await tell(daemon, { skeds: skedsState([], { state: "closed" }) });
+    expect(dialog()).toBeNull();
+    await tell(daemon, { skeds: skedsState() });
+    expect(dialog()).toBeNull();
+    expect(plan(wrapper).exists()).toBe(true);
+  });
+
+  it("posts once when it is closed before the daemon has the post and opened and posted again", async () => {
+    const wrapper = pane();
+    await plan(wrapper).trigger("click");
+    await setField("sked-note", "Mercury");
+    await post();
+    await escape();
+    await plan(wrapper).trigger("click");
+    expect(submit()?.disabled).toBe(true);
+    await post();
+    expect(sent("sked_post")).toHaveLength(1);
+    const [command] = sent("sked_post") as { from: string; to: string; dial: string }[];
+    await tell(daemon, {
+      skeds: skedsState([sked("y", { ours: true, from: command?.from, to: command?.to, dial: command?.dial })]),
+    });
+    expect(dialog()).toBeNull();
+    await plan(wrapper).trigger("click");
+    expect(field<HTMLInputElement>("sked-note")?.value).toBe("");
+  });
+});
+
+describe("Plan a test after a refused post", () => {
+  it("closes with Escape though the focus fell out of the dialog while Post waited, and keeps the operator's values", async () => {
+    const wrapper = pane();
+    await plan(wrapper).trigger("click");
+    await setField("sked-note", "Mercury");
+    await post();
+    await tell(daemon, { lastError: toastOf("sked_post: the board said no", "other") });
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flushPromises();
+    expect(dialog()).toBeNull();
+    expect(sent("sked_post")).toHaveLength(1);
+    await plan(wrapper).trigger("click");
+    expect(field<HTMLInputElement>("sked-note")?.value).toBe("Mercury");
+  });
+
+  it("keeps the focus in the dialog while Post waits for the daemon", async () => {
+    const wrapper = pane();
+    await plan(wrapper).trigger("click");
+    dialog()?.querySelector<HTMLButtonElement>("button[type='submit']")?.focus();
+    await post();
+    expect(dialog()?.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.matches("button[type='submit']")).toBe(false);
+  });
+});
+
+describe("a board row on a phone", () => {
+  it("never breaks the time to come, nor UTC from the time before it, in any language", () => {
+    for (const locale of ["en", "fi", "de", "ja"]) {
+      setLocale(locale);
+      const wrapper = pane([sked("a")]);
+      const until = wrapper.find(".sked-when .sked-in");
+      expect(until.text(), locale).not.toBe("");
+      expect(wrapper.find(".sked-when strong").text(), locale).toMatch(/\u00a0UTC$/);
+      wrapper.unmount();
+    }
+    setLocale("en");
+    expect(cssRule(".sked-in")).toMatch(/white-space:\s*nowrap/);
   });
 });

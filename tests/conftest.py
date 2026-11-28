@@ -23,7 +23,7 @@ os.environ.setdefault("NEOAPRS_VALIDATE_RAISE", "1")
 os.environ["NEOAPRS_SERIAL_PATTERN"] = "/dev/neoaprs-test-no-such-port*"
 
 
-# No test may ask the version page on the internet: the daily update check (services/updatecheck.py)
+# No test may ask the version page on the internet: the update check (services/updatecheck.py)
 # is off in every daemon. A test of the check gives its own address and environment.
 os.environ["NEOAPRS_UPDATE_CHECK"] = "0"
 # Nor PSK Reporter (services/pskreporter.py): with the check off and no stand-in nothing is reported,

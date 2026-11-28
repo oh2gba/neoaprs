@@ -302,7 +302,8 @@ def behind(setting: str, nodes: Sequence[Node], card_names: Mapping[int, str]) -
 
 def claims(setting: str, nodes: Sequence[Node], card_names: Mapping[int, str]) -> list[str]:
     """Return what a setting holds: each half's ALSA card where it has one, else the device by name; one
-    channel of a source holds that channel, so two radios can read two channels of one card."""
+    channel of a source holds that channel, so two radios can read two channels of one card, and the whole
+    source holds each of its channels too, so a radio on one of them is refused."""
     if not uses_server(setting):
         return [setting]
     held: list[str] = []
@@ -310,11 +311,13 @@ def claims(setting: str, nodes: Sequence[Node], card_names: Mapping[int, str]) -
         node = find(nodes, kind, half) if is_server(half) else None
         parsed = parse_id(half)
         if node is not None and parsed is not None and parsed[1]:
-            value = server_id(node.name, parsed[1])
+            values = [server_id(node.name, parsed[1])]
+        elif node is not None:
+            values = [alsa_id(node, card_names) or server_id(node.name)]
+            values += [server_id(node.name, p) for p in node.positions] if pickable(node) else []
         else:
-            value = (alsa_id(node, card_names) or server_id(node.name)) if node is not None else half
-        if value and value not in held:
-            held.append(value)
+            values = [half]
+        held += [value for value in values if value and value not in held]
     return held
 
 

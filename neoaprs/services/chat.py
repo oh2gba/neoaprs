@@ -44,6 +44,8 @@ NOTIFY_SEC = 60.0
 JITTER = 0.2
 # while the server does not answer, the wait doubles up to this
 MAX_WAIT_SEC = 600.0
+# a file cut on its way this many reads in a row is a failure all the same
+CUT_READS_MAX = 5
 # 100 lines of 200 characters, every one escaped
 MAX_BYTES = 262144
 # development and tests: a server on this computer, instead of CHAT_URL
@@ -92,6 +94,7 @@ class ChatRoom:
         # the newest id seen, kept in SEEN_ROW; None before the first read of a new installation
         self._seen: int | None = None
         self._loaded = False
+        self._cuts = 0  # cut reads in a row
         self._ours: set[int] = set()
         # the call base the server refused as `closed` while the chat said open
         self._shut = ""
@@ -171,7 +174,9 @@ class ChatRoom:
         if answer.status == 304:
             self._reached_again()
             return
-        if answer.status == 200 and _cut(answer.body):
+        cut = answer.status == 200 and _cut(answer.body)
+        self._cuts = self._cuts + 1 if cut else 0
+        if cut and self._cuts <= CUT_READS_MAX:
             # a web server may cut a file replaced at the instant it sends it: asked again at the pace
             log.debug("the chat at %s came cut short; it is read again at the next turn", self.url)
             return
@@ -323,7 +328,9 @@ def _json(body: bytes) -> dict[str, Any]:
 
 
 def _cut(body: bytes) -> bool:
-    """Return whether the body is no whole JSON text (a file sent cut short)."""
+    """Return whether the body is the start of the chat's JSON object, not the whole (a file sent cut short)."""
+    if not body.lstrip().startswith(b"{"):
+        return False
     try:
         json.loads(body)
     except (ValueError, RecursionError):

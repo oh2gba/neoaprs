@@ -279,17 +279,19 @@ class Messaging:
                 f"message {number} is {record.state}: only a failed, unconfirmed, rejected or cancelled message is sent again",
                 "failed",
             )
-        self._frame(
-            info(
-                record.to_call,
-                record.text if record.wire is None else record.wire,
-                record.msg_id,
-                None if record.msg_id is None else "",
-            ),
+        field = info(
             record.to_call,
-            None if record.msg_id is None else 1,
-            room=0 if record.msg_id is None else REPLY_ACK_ROOM,
+            record.text if record.wire is None else record.wire,
+            record.msg_id,
+            None if record.msg_id is None else "",
         )
+        if not self.by_internet(record.to_call):
+            self._frame(
+                field,
+                record.to_call,
+                None if record.msg_id is None else 1,
+                room=0 if record.msg_id is None else REPLY_ACK_ROOM,
+            )
         log.info(
             "message %d to %s is sent again from the first attempt (it was %s; the operator asked)",
             number,
@@ -544,6 +546,9 @@ class Messaging:
         """Take a packet from APRS-IS: only a listed service's message or ack to us is used (Inbox)."""
         if packet.via == IS:
             self.inbox.on_packet(packet)
+
+    def went_by_internet(self, number: int) -> bool:
+        return any(a.by_internet for a in self.delivery.attempts_of(number))
 
     def echoed(self, packet: Packet, message: Message) -> None:
         """Link a heard copy of our message to its attempt; announce it if it showed a new hop."""

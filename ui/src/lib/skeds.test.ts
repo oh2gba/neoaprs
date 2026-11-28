@@ -4,6 +4,7 @@ import {
   DAYS,
   NOTE_MAX,
   TIMES,
+  timeChoices,
   callsOf,
   dayChoices,
   DIAL,
@@ -73,11 +74,27 @@ describe("the times of the form", () => {
     }
   });
 
-  it("is none for a day or a time that is not one of the choices", () => {
+  it("is none for a day or a time that is not one, and takes a joined test's own minutes", () => {
     expect(instants(draft({ day: "" }))).toBeNull();
     expect(instants(draft({ day: "22 Oct" }))).toBeNull();
-    expect(instants(draft({ from: "18:15" }))).toBeNull();
     expect(instants(draft({ to: "24:00" }))).toBeNull();
+    expect(instants(draft({ from: "18:5" }))).toBeNull();
+    expect(instants(draft({ from: "18:15" }))?.from).toBe(Date.parse(`${draft().day}T18:15:00Z`));
+  });
+
+  it("offers the half hours for From and To, and a time of the draft between them", () => {
+    expect(timeChoices(draft())).toEqual(TIMES);
+    const odd = timeChoices(draft({ from: "18:15", to: "19:45" }));
+    expect(odd).toHaveLength(TIMES.length + 2);
+    expect(odd.slice(odd.indexOf("18:00"), odd.indexOf("20:00") + 1)).toEqual([
+      "18:00",
+      "18:15",
+      "18:30",
+      "19:00",
+      "19:30",
+      "19:45",
+      "20:00",
+    ]);
   });
 });
 
@@ -327,8 +344,10 @@ describe("the rows of the board", () => {
 describe("the words of a row", () => {
   it("write the time in UTC, the end with its day when it is another", () => {
     setLocale("en");
-    expect(whenText("2026-11-14T18:00:00Z", "2026-11-14T20:00:00Z")).toBe("Sat 14 Nov 18:00 to 20:00 UTC");
-    expect(whenText("2026-11-14T22:00:00Z", "2026-11-15T02:00:00Z")).toBe("Sat 14 Nov 22:00 to Sun 15 Nov 02:00 UTC");
+    expect(whenText("2026-11-14T18:00:00Z", "2026-11-14T20:00:00Z")).toBe("Sat 14 Nov 18:00 to 20:00\u00a0UTC");
+    expect(whenText("2026-11-14T22:00:00Z", "2026-11-15T02:00:00Z")).toBe(
+      "Sat 14 Nov 22:00 to Sun 15 Nov 02:00\u00a0UTC",
+    );
   });
 
   it("write the viewer's own time for the title", () => {

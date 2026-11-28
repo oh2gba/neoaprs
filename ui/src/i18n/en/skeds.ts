@@ -29,7 +29,7 @@ export const skeds = {
   "skeds.frequency_other": "Other",
   "skeds.dial": "Dial",
   "skeds.note": "Note",
-  "skeds.post": "Post on neo.oh2gba.eu",
+  "skeds.post": "Post",
   "skeds.chat_title": "Chat",
   "skeds.chat_label": "A line for the chat",
   "skeds.chat_send": "Send",

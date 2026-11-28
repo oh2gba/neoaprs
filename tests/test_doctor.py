@@ -741,3 +741,23 @@ def test_a_page_behind_a_reverse_proxy_that_was_refused_is_said_with_its_fix(tmp
     assert found is not None and found.status == "warn" and found.fix == "neoaprs db set web/proxy true"
     assert doctor.check_proxy(tmp_path, Config.from_data({"web/proxy": "true"})) is None
     assert doctor.check_proxy(tmp_path / "none", Config.from_data({})) is None
+
+
+def test_a_name_the_certificate_authority_cannot_sign_for_is_a_warning_with_the_way_to_renew(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from neoaprs.web.tls import CertificateStore
+    from tests.support.clock import FixedClock
+
+    monkeypatch.setattr(doctor, "lan_addresses", lambda: ["192.168.1.20"])
+    monkeypatch.setattr(doctor.socket, "gethostname", lambda: "raspberrypi")
+    set_up(tmp_path, web_https="true")
+    CertificateStore(tmp_path / "tls", FixedClock()).ensure("raspberrypi", ["192.168.1.20"])
+    _, out = run(tmp_path, capsys)
+    assert not [line for line in out.splitlines() if "leaves out" in line], "every name covered: no line"
+    set_up(tmp_path, web_allowed_hosts="aprs.example.org")
+    _, out = run(tmp_path, capsys)
+    [line] = [line for line in lines_of(out, "warn") if "leaves out" in line]
+    assert "aprs.example.org" in line and "raspberrypi" not in line, line
+    fix = out.splitlines()[out.splitlines().index(line) + 1]
+    assert "move the folder tls" in fix and "data folder" in fix, fix

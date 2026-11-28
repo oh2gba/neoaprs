@@ -24,6 +24,8 @@ class FakeChat(LoopbackServer):
         self.down = False
         # bytes cut off the end of the file as PHP's web server sends one replaced while it was sent
         self.cut = 0
+        # a 200 answer that is not the chat at all (a captive portal's page, an empty file), in place of it
+        self.instead: bytes | None = None
         self.posts: list[dict[str, Any]] = []
         self.gets: list[dict[str, str]] = []
 
@@ -63,6 +65,8 @@ class FakeChat(LoopbackServer):
         if self.lines is None:
             return 404, b"", {}
         said = self._fingerprints()
+        if self.instead is not None:
+            return 200, self.instead, {}
         if (self.etag and headers.get("if-none-match") == said["ETag"]) or (
             not self.etag and self.modified and headers.get("if-modified-since") == said["Last-Modified"]
         ):

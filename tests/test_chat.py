@@ -13,7 +13,7 @@ from neoaprs import nodevices, updatefetch
 from neoaprs.chat import CHAT_URL, MAX_LINES, MAX_TEXT, SEEN_ROW, chat_of, clean_text, line_of, request_body, seen_of
 from neoaprs.config import Config
 from neoaprs.services.alerts import Alerts, chat_environment
-from neoaprs.services.chat import ENV_URL, EVERY_SEC, JITTER, MAX_WAIT_SEC, ChatError, ChatRoom
+from neoaprs.services.chat import CUT_READS_MAX, ENV_URL, EVERY_SEC, JITTER, MAX_WAIT_SEC, ChatError, ChatRoom
 from neoaprs.services.updatecheck import ENV_SWITCH
 from tests.support.env import remember_stop, until
 from tests.support.fakechat import WRITTEN, FakeChat, chat_server
@@ -265,6 +265,37 @@ async def test_a_chat_file_cut_short_on_its_way_is_dropped_and_the_lines_are_kep
     whole = json.dumps({"written": WRITTEN, "closed": False, "lines": [line(1, text="kept"), line(2, text="new")]})
     assert room.service._parsed(whole.encode()[:-20]) is None
     assert [x.text for x in room.service.lines()] == ["kept"]
+
+
+@pytest.mark.parametrize("instead", [b"<!doctype html><title>Log in to the hotel's network</title>", b"", b"null"])
+async def test_a_200_answer_that_is_no_chat_at_all_is_a_failure_backed_off_and_shown_offline(instead: bytes) -> None:
+    server = await chat_server()
+    server.add("OH2XYZ", "kept")
+    room = Room(server)
+    await room.service.poll()
+    pace = room.service.wait_sec()
+    server.instead = instead
+    await room.service.poll()
+    await room.service.poll()
+    assert room.service.failures == 2 and room.service.state == "offline"
+    assert room.service.wait_sec() > pace * 2 and [x.text for x in room.service.lines()] == ["kept"]
+    server.instead = None
+    await room.service.poll()
+    assert room.service.failures == 0 and room.service.state == "ok"
+
+
+async def test_a_chat_file_that_stays_cut_read_after_read_becomes_a_failure() -> None:
+    server = await chat_server()
+    server.add("OH2XYZ", "kept")
+    room = Room(server)
+    await room.service.poll()
+    server.add("OH2ABC", "new")
+    server.cut = 20
+    for _ in range(CUT_READS_MAX):
+        await room.service.poll()
+    assert room.service.failures == 0 and room.service.state == "ok"
+    await room.service.poll()
+    assert room.service.failures == 1 and room.service.state == "offline"
 
 
 async def test_a_chat_file_cut_on_its_way_is_asked_again_at_the_pace_and_the_chat_is_not_unreachable() -> None:

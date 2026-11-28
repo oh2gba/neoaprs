@@ -1121,6 +1121,11 @@ station; otherwise it is ordinary text. A query is never kept, but a query carry
 so the sender does not retry. Telemetry definitions (PARM., UNIT., EQNS., BITS.) are neither kept
 nor acked.
 
+From APRS-IS only a listed service's message or ack to our call is taken, and only while the connection carries our
+messages. The source call is all that is checked (not the q construct or the login behind the line, which APRS-IS does
+not tie to it), so a forged service name is shown as a message from that service; its ack or rej settles a message of
+ours only if that message went to the same service over the Internet connection with the same id.
+
 Reply-acks: the `AA` of `{MM}AA` settles our message with that id and is acked as `ackMM}AA`. A
 `{MM}` message tells us the sender knows reply-acks, so its id is carried as the `AA` of our next
 message to that station until the station answers one of ours.
@@ -1224,7 +1229,7 @@ loads the latest messages up to a limit and warns if there were more.
 
 A station may have its own path (preference book); otherwise attempts 1 and 2 use the recently
 heard path, else the beacon path. Every message and ack to a station uses it, with RFONLY after it
-for an RF-only station. A path that would exceed 8 digipeaters with it is no path: a new message
+for a Radio only station. A path that would exceed 8 digipeaters with it is no path: a new message
 is refused, an attempt waits, an ack is not sent.
 
 ## neoaprs/services/mobilebeacon.py
@@ -1297,11 +1302,11 @@ holds back only what the rows send.
 
 ## neoaprs/services/prefbook.py
 
-Operator preferences per station: a path of its own, RF only, and an alert. Each part is optional;
+Operator preferences per station: a path of its own, Radio only, and an alert. Each part is optional;
 a station with none has no entry. Entries are read once at start and written through. An empty
 path means DIRECT, which differs from none set (the path lately heard, else the radio's own path).
-RF only appends RFONLY to every path used for the station; the e-mail gateway is on the internet
-and can never be RF only.
+Radio only appends RFONLY to every path used for the station; the e-mail gateway is on the internet
+and can never be Radio only.
 
 A path is set per radio. The entry's own path is radio 1's; the paths of other radios are kept
 through a separate path log, and without one they cannot be set. A radio whose type has no path
@@ -1310,7 +1315,7 @@ the paths of the other radios.
 
 The path for a message is, in order: the station's own path on that radio; for early attempts the
 path lately heard; the radio's own path (the type's recommended path when empty). RFONLY is
-appended for an RF-only station; a path that would then exceed 8 hops is refused.
+appended for a Radio only station; a path that would then exceed 8 hops is refused.
 
 ## neoaprs/services/qru.py
 
@@ -1688,12 +1693,12 @@ The question carries the version, platform and a random installation number and 
 source tree or while the settings row `update/not_counted` is true; otherwise it is made on first use and kept in the row
 `update/install_id` (daemon state, not a setting) and is derived from nothing on the machine, so the project can count
 installations without identifying them. The check is always on; `NEOAPRS_UPDATE_CHECK=0` switches it off for one run and is
-rechecked an hour later. An unreachable or unintelligible page is a debug log line and the next try is the next day.
+rechecked an hour later. An unreachable or unintelligible page is a debug log line and the next try is six hours later.
 
 ## neoaprs/updatefetch.py
 
 The update check sends the program's version, platform and the installation number (if any) in the query; a failure of any kind
-gives None and the check is asked again the next day. `get_feed` (the map's traffic layers) asks for gzip, unpacks it within a
+gives None and the check is asked again six hours later. `get_feed` (the map's traffic layers) asks for gzip, unpacks it within a
 bound, and returns the status, the body and the `Retry-After` wait; a `user:password@` in the address is sent as basic
 authentication to that host only, and the log names only the host because an own receiver's address may carry more. A POST
 returns the status and body even for a refusal, and None only when the server could not be reached.

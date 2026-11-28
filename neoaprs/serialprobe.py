@@ -56,8 +56,9 @@ def _registry() -> Any:
     return importlib.import_module("winreg")
 
 
-# Windows names a serial port COM1 to COM256; any other value of the map is not taken for one.
-PORT_NAME = re.compile(r"COM[1-9][0-9]{0,2}", re.IGNORECASE)
+# Windows names a serial port COM1 to COM256; any other value of the map is not taken for one (com0com's
+# own names, CNCA0 and CNCB0, are not COM names: such a pair is renamed to COM names to be used).
+PORT_NAME = re.compile(r"COM(?:25[0-6]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]?)", re.IGNORECASE)
 
 
 def serialcomm_names(registry: Any = None) -> list[str]:

@@ -6,6 +6,7 @@ import type { SkedsState } from "@/protocol/protocol";
 import { configValues } from "@/test/fixtures";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
 import { NOW, sked, skedsState } from "@/test/fixtures";
+import { cssRule } from "@/test/css";
 
 // The fixtures' time is Wednesday 21 October 2026, 12:00 UTC: the form opens on that day, from
 // 12:00 to 13:00, on 3.5850 MHz USB (80 m, the first of the list).
@@ -22,13 +23,13 @@ const post = (wrapper: ReturnType<typeof form>) => wrapper.find("button[type='su
 const select = (wrapper: ReturnType<typeof form>, id: string) => wrapper.find<HTMLSelectElement>(`#${id}`);
 
 describe("SkedCompose", () => {
-  it("is a dialog titled Plan a test with the day, the time with its label saying UTC, the frequency and the note, a button that says where it posts and Cancel", () => {
+  it("is a dialog titled Plan a test with the day, the time with its label saying UTC, the frequency and the note, Post and Cancel", () => {
     const wrapper = form();
     expect(wrapper.find("[role='dialog'] h2").text()).toBe("Plan a test");
     expect(wrapper.find("legend").exists()).toBe(false);
-    expect(wrapper.findAll("footer button").map((b) => b.text())).toEqual(["Post on neo.oh2gba.eu", "Cancel"]);
+    expect(wrapper.findAll("footer button").map((b) => b.text())).toEqual(["Post", "Cancel"]);
     expect(wrapper.findAll("label").map((l) => l.text())).toEqual(["Day", "Time (UTC)", "Frequency", "Dial", "Note"]);
-    expect(post(wrapper).text()).toBe("Post on neo.oh2gba.eu");
+    expect(post(wrapper).text()).toBe("Post");
     expect(wrapper.find("#sked-from").attributes("aria-label")).toBe("From");
     expect(wrapper.find("#sked-to").attributes("aria-label")).toBe("To");
   });
@@ -306,12 +307,18 @@ describe("SkedCompose", () => {
     expect(wrapper.find(".field-error, .infotip").exists()).toBe(false);
   });
 
-  it("goes on with a day that is one of the choices as the UTC day turns", async () => {
+  it("keeps the day chosen as the UTC day turns, never moving the test a day later: an ended one marks the To", async () => {
     const wrapper = form();
     await select(wrapper, "sked-day").setValue("2026-10-21");
     await tell(daemon, { now: NOW + 13 * 3_600_000 }); // (Thursday 22 October 01:00 UTC: the list starts a day later)
-    expect(select(wrapper, "sked-day").element.value).toBe("2026-10-22");
-    expect(select(wrapper, "sked-day").findAll("option")[0]?.element.value).toBe("2026-10-22");
+    expect(select(wrapper, "sked-day").element.value).toBe("2026-10-21");
+    expect(
+      select(wrapper, "sked-day")
+        .findAll("option")
+        .slice(0, 2)
+        .map((o) => o.element.value),
+    ).toEqual(["2026-10-21", "2026-10-22"]);
+    expect(select(wrapper, "sked-to").classes()).toContain("invalid");
   });
 });
 
@@ -347,5 +354,28 @@ describe("a sked post in flight", () => {
     await tell(daemon, { skeds: skedsState([sked("mine", { ours: true })]) });
     await wrapper.find("form").trigger("submit");
     expect(sent("sked_post")).toHaveLength(2);
+  });
+});
+
+describe("SkedCompose on a phone", () => {
+  it("is the whole screen as the update window is, with its lists under their labels the whole width", () => {
+    const before = [window.innerWidth, window.innerHeight];
+    Object.assign(window, { innerWidth: 360, innerHeight: 740 });
+    try {
+      const wrapper = form();
+      expect(wrapper.find(".skeddialog-backdrop").classes()).toContain("size-phone");
+      const sheet = cssRule(".size-phone .skeddialog");
+      expect(sheet).toMatch(/width:\s*100%/);
+      expect(sheet).toMatch(/height:\s*100%/);
+      expect(sheet).toMatch(/max-height:\s*none/);
+      expect(cssRule(".skeddialog-backdrop.size-phone")).toMatch(/padding:\s*0/);
+      expect(cssRule(".size-phone .field:has(> .field-control select)")).toMatch(
+        /grid-template-columns:\s*minmax\(0, 1fr\)/,
+      );
+      wrapper.unmount();
+    } finally {
+      Object.assign(window, { innerWidth: before[0], innerHeight: before[1] });
+    }
+    expect(form().find(".skeddialog-backdrop").classes()).not.toContain("size-phone");
   });
 });

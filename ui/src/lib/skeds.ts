@@ -1,7 +1,7 @@
 // The sked board as the Skeds tab shows it and the form posts it. The daemon decides what a sked is
 // and moves ended ones to the past tests (neoaprs/skeds.py); this module arranges and words the rows
 // (skeds with the same times and dial are one row listing their calls), counts unseen ones, and holds the form to
-// the server's rules: the day is one of the next 30 UTC days, From and To are half hours, a To not
+// the server's rules: the day is one of the next 30 UTC days, From and To are half hours (or a joined test's own times), a To not
 // after From means the next day (a sked is at most 24 hours long), the dial is written
 // `7.0541 MHz USB` (typed as the number alone, always USB), and the note is one line of at most 80
 // characters.
@@ -96,10 +96,19 @@ export function startDraft(nowMs: number, frequencies: readonly SkedFrequency[])
   };
 }
 
+/** A time of day, `00:00` to `23:59`. */
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** The choices of From and To: the half hours, and a time of the draft between them (a joined test's). */
+export function timeChoices(draft: SkedDraft): string[] {
+  const extra = [draft.from, draft.to].filter((time) => CLOCK.test(time) && !TIMES.includes(time));
+  return [...new Set([...TIMES, ...extra])].sort();
+}
+
 /** The draft's two instants in ms since 1970; To at or before From is the next day. Null if the day
- * or a time is not a choice. */
+ * or a time is not one. */
 export function instants(draft: SkedDraft): { from: number; to: number } | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.day) || !TIMES.includes(draft.from) || !TIMES.includes(draft.to)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.day) || !CLOCK.test(draft.from) || !CLOCK.test(draft.to)) return null;
   const from = Date.parse(`${draft.day}T${draft.from}:00Z`);
   const to = Date.parse(`${draft.day}T${draft.to}:00Z`);
   return Number.isNaN(from) || Number.isNaN(to) ? null : { from, to: to <= from ? to + DAY_MS : to };
@@ -263,7 +272,7 @@ function ends(from: string, to: string, utc: boolean): { from: string; to: strin
 
 /** When a sked is: "Sat 14 Nov 18:00 to 20:00 UTC". */
 export function whenText(from: string, to: string): string {
-  return t("skeds.when", ends(from, to, true));
+  return t("skeds.when", ends(from, to, true)).replace(/ (?=UTC$)/, "\u00a0");
 }
 
 /** The same in the viewer's own time, for a title: "Your time: Sat 14 Nov 20:00 to 22:00". */
@@ -271,7 +280,7 @@ export function localText(from: string, to: string): string {
   return t("skeds.local", ends(from, to, false));
 }
 
-/** How long until a sked starts, "in 3 h", "now" while it runs. */
+/** How long until a sked starts, "in 3 h", "now" while it runs (one piece on the row: `.sked-in`). */
 export function inText(from: string, nowMs: number): string {
   return untilText(from, nowMs);
 }

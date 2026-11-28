@@ -157,9 +157,14 @@ def test_only_a_name_of_the_form_com_and_digits_is_taken_from_the_map(monkeypatc
         "g": "COM12345",
         "h": "LPT1",
         "i": "COM10",
+        "j": "COM256",
+        "k": "COM257",
+        "l": "COM999",
+        "m": "COM0",
+        "n": "COM01",
     }
     monkeypatch.setattr(serialprobe, "_registry", lambda: FakeRegistry(odd))
-    assert serialprobe.serialcomm_names() == ["COM10"]
+    assert serialprobe.serialcomm_names() == ["COM10", "COM256"]
 
 
 def test_a_registry_that_cannot_be_read_is_no_error(monkeypatch: pytest.MonkeyPatch) -> None:

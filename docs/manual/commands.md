@@ -50,6 +50,7 @@ It checks:
 - **On Linux**, whether you are in the group that owns the serial devices (`dialout`, `uucp` on Arch), and whether **brltty** or **ModemManager** are installed. They take USB serial adapters: brltty makes a CH340, CP210x or FTDI port vanish as it is plugged in, and ModemManager probes new ports as modems. It gives the way to remove or stop them.
 - **On Linux with KDE**, whether Firefox is a Flatpak whose notifications can go missing. It prints the two `flatpak override` commands and never runs them ([notifications.md](notifications.md#notifications-do-not-appear)).
 - Whether a daemon holds the data folder, where its page is, and whether it answers.
+- With the secure connection on, the names and addresses the page answers to that its certificate leaves out, and how to have them ([network.md](network.md#the-secure-connection-https)).
 - The base map files and their sizes.
 - Whether the service is set up.
 

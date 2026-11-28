@@ -310,8 +310,12 @@ async def test_with_web_proxy_on_a_proxied_request_is_its_visitor_s_who_logs_in_
     tmp_path: Path,
 ) -> None:
     e = await served(tmp_path, PROXY)
-    for header in ("X-Forwarded-For", "Forwarded", "X-Real-Ip", "X-Forwarded-Host", "X-Forwarded-Proto", "Via"):
-        assert (await e.fetch("/access", headers={header: "203.0.113.9"})).code == 401, header
+    for header, value in (
+        ("X-Forwarded-For", "203.0.113.9"),
+        ("Forwarded", "for=203.0.113.9"),
+        ("X-Real-Ip", "203.0.113.9"),
+    ):
+        assert (await e.fetch("/access", headers={header: value})).code == 401, header
     # (nginx's $proxy_add_x_forwarded_for: what the visitor sent, then the address the proxy saw)
     guesser = {"X-Forwarded-For": "127.0.0.1, 203.0.113.9"}
     for _ in range(MAX_WRONG):
@@ -322,6 +326,72 @@ async def test_with_web_proxy_on_a_proxied_request_is_its_visitor_s_who_logs_in_
     assert answer.code == 204 and COOKIE in answer.headers["Set-Cookie"], "(the other visitor is not shut out)"
     assert (await e.fetch("/access", headers={**other, "Cookie": cookie_of(answer)})).code == 204
     assert (await e.fetch("/access")).code == 204, "(this computer is still this computer)"
+
+
+def proxied(headers: list[tuple[str, str]]) -> tornado.httputil.HTTPServerRequest:
+    request = tornado.httputil.HTTPServerRequest(
+        start_line=tornado.httputil.RequestStartLine("GET", "/", "HTTP/1.1"),
+        headers=tornado.httputil.HTTPHeaders({"Host": "127.0.0.1"}),
+    )
+    for name, value in headers:
+        request.headers.add(name, value)
+    request.remote_ip = "127.0.0.1"
+    return request
+
+
+@pytest.mark.parametrize(
+    ("headers", "visitor"),
+    [
+        ([("X-Forwarded-For", "203.0.113.9")], "203.0.113.9"),
+        ([("X-Forwarded-For", "203.0.113.9:51234")], "203.0.113.9"),
+        ([("X-Forwarded-For", "127.0.0.1, 203.0.113.9:51234")], "203.0.113.9"),
+        ([("X-Forwarded-For", "2001:db8::1")], "2001:db8::1"),
+        ([("X-Forwarded-For", "[2001:db8::1]")], "2001:db8::1"),
+        ([("X-Forwarded-For", "[2001:db8::1]:4711")], "2001:db8::1"),
+        ([("X-Forwarded-For", "198.51.100.7"), ("X-Forwarded-For", "203.0.113.9")], "203.0.113.9"),
+        ([("Forwarded", "for=203.0.113.9")], "203.0.113.9"),
+        ([("Forwarded", 'For="[2001:db8:cafe::17]:4711";proto=https')], "2001:db8:cafe::17"),
+        ([("Forwarded", "for=198.51.100.7, for=203.0.113.9;by=127.0.0.1")], "203.0.113.9"),
+        ([("Forwarded", 'for="203.0.113.9:80"')], "203.0.113.9"),
+        ([("X-Real-Ip", "203.0.113.9")], "203.0.113.9"),
+        # The visitor's own header beside the one the proxy appended: the proxy's decides, in the fixed order
+        ([("Forwarded", "for=198.51.100.7"), ("X-Forwarded-For", "203.0.113.9")], "203.0.113.9"),
+        ([("X-Real-Ip", "198.51.100.7"), ("X-Forwarded-For", "203.0.113.9")], "203.0.113.9"),
+        ([("X-Real-Ip", "198.51.100.7"), ("Forwarded", "for=203.0.113.9")], "203.0.113.9"),
+        # Unreadable: refused, never this computer's address
+        ([("X-Forwarded-For", "unknown")], None),
+        ([("X-Forwarded-For", "203.0.113.9, _hidden")], None),
+        ([("X-Forwarded-For", "")], None),
+        ([("X-Forwarded-For", "aprs.example.org")], None),
+        ([("X-Forwarded-For", "unknown"), ("X-Real-Ip", "203.0.113.9")], None),
+        ([("Forwarded", "for=unknown")], None),
+        ([("Forwarded", "proto=https")], None),
+        ([("Forwarded", "for=203.0.113.9"), ("Forwarded", "by=127.0.0.1")], None),
+        ([("X-Forwarded-Proto", "https")], None),
+        ([("X-Forwarded-Host", "aprs.example.org")], None),
+        ([("Via", "1.1 proxy")], None),
+    ],
+)
+def test_with_web_proxy_on_one_forwarding_header_names_the_visitor_and_an_unreadable_one_is_refused(
+    headers: list[tuple[str, str]], visitor: str | None
+) -> None:
+    request = proxied(headers)
+    assert web_access.believe_proxy(request) is (visitor is not None)
+    assert request.remote_ip == (visitor or "127.0.0.1")
+
+
+async def test_with_web_proxy_on_a_request_whose_visitor_cannot_be_read_is_refused_and_the_log_says_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    e = await served(tmp_path, PROXY)
+    for headers in ({"X-Forwarded-For": "unknown"}, {"Via": "1.1 proxy"}, {"Forwarded": "for=_hidden"}):
+        assert (await e.fetch("/access", headers=headers)).code == 403, headers
+    assert len([r for r in caplog.records if "visitor's address" in r.getMessage()]) == 1
+    # Port forms of two visitors are two visitors: one shut out leaves the other in
+    for _ in range(MAX_WRONG):
+        await e.fetch("/access", method="POST", body=login_body("wrong"), headers={"X-Forwarded-For": "203.0.113.9:5"})
+    other = {"X-Forwarded-For": "198.51.100.7:6"}
+    assert (await e.fetch("/access", method="POST", body=login_body(KEY), headers=other)).code == 204
 
 
 async def test_a_request_from_the_loopback_is_this_computer_only_when_it_is_addressed_to_this_computer(

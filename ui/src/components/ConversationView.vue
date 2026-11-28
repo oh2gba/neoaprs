@@ -19,6 +19,7 @@ import { useRadios } from "@/composables/useRadios";
 import { useStationRadio } from "@/composables/useStationRadio";
 import { radioTone } from "@/lib/channels";
 import { conversationName, isOverheard, overheardPair, replyTo } from "@/lib/messages";
+import { LIMITS } from "@/protocol/lists";
 import type { MessageRow } from "@/protocol/protocol";
 
 const props = defineProps<{
@@ -79,6 +80,10 @@ const heard = computed(() => isOverheard(props.selected));
 const internet = computed(() =>
   props.thread.some((m) => m.internet_now && (m.state === "sending" || m.state === "queued")),
 );
+/** An internet service: the header keeps the Internet tag's room, and Route's while it is hidden. */
+const service = computed(
+  () => internet.value || (LIMITS.message.services as readonly string[]).includes(props.selected),
+);
 /** The station's key for the Key menu, and whether a message to it can be locked. */
 const theirs = computed(() => keys.of(replyTo(props.selected)));
 const lockable = computed(() => keys.canLock(replyTo(props.selected)));
@@ -115,27 +120,29 @@ onMounted(() => {
         <template v-if="heard">{{ t("messages.overheard_title", { name: conversationName(selected) }) }}</template>
         <template v-else>{{ selected }}</template>
       </h3>
-      <span v-if="!heard && internet" class="convo-radio"
-        ><TagMark tone="info">{{ t("channel.is") }}</TagMark></span
-      >
-      <span v-else-if="!heard && named && over" class="convo-radio">
+      <span v-if="!heard && (service || (named && over))" class="convo-radio">
         <span class="twowords"
-          ><span
-            v-for="radio in room"
-            :key="radio.id"
-            :class="{ 'twowords-off': radio.id !== over.id }"
-            :aria-hidden="radio.id !== over.id"
-            ><TagMark
-              :tone="radioTone(radio)"
-              :title="radio.id === over.id ? t('messages.radio_title', { name: radio.name }) : undefined"
-              >{{ radio.name }}</TagMark
-            ></span
+          ><span v-if="service" :class="{ 'twowords-off': !internet }" :aria-hidden="!internet"
+            ><TagMark tone="info">{{ t("channel.is") }}</TagMark></span
+          ><template v-if="named && over"
+            ><span
+              v-for="radio in room"
+              :key="radio.id"
+              :class="{ 'twowords-off': internet || radio.id !== over.id }"
+              :aria-hidden="internet || radio.id !== over.id"
+              ><TagMark
+                :tone="radioTone(radio)"
+                :title="!internet && radio.id === over.id ? t('messages.radio_title', { name: radio.name }) : undefined"
+                >{{ radio.name }}</TagMark
+              ></span
+            ></template
           ></span
         >
       </span>
       <RouteMenu
-        v-if="!heard && shown && !internet"
+        v-if="!heard && shown"
         :key="selected"
+        :inert="internet || undefined"
         :call="selected"
         :paths="paths"
         :fallback-path="fallback"

@@ -109,7 +109,7 @@ Pick a service in **Services** at the top of the list and press **Write**: the c
 
 ### The conversation
 
-- The header has the call (and the back arrow on a narrow tab) and a small **Route** button at its right. It opens a box under the header with the radio the messages go on (while several radios that can send are on), the path they go by and the **RF only** tickbox ([below](#the-radio-of-a-message)); Esc or a click outside closes it. A dot on the button says that the route is not the default. An overheard pair has no Route.
+- The header has the call (and the back arrow on a narrow tab) and a small **Route** button at its right. It opens a box under the header with the radio the messages go on (while several radios that can send are on), the path they go by and the **Radio only** tickbox ([below](#the-radio-of-a-message)); Esc or a click outside closes it. A dot on the button says that the route is not the default. An overheard pair has no Route.
 - While several radios that can send are on, the tag of the radio the messages go on stands after the call, such as **Packet** or **20 m**. Its hover text says "Messages to this station go on radio 20 m". The tag keeps the room of the longest name, so nothing beside it moves when the radio changes.
 - The thread is bubbles, yours at the right and theirs at the left, filling the height and scrolled to the newest. Under your message, small, are the time, the mark and state with the attempts ("attempt 3 of 4" while it is being sent), **Retry** or **Cancel** where they apply, and the chain of digipeaters its packet went by. A message that came in shows the route it came by in small type ("via OH2RCH-2"), and while several radios are on the tag of the radio it came on before its route words.
 - When the radio measured the signal of a packet that came in, the SNR ends that line ("Mercury direct · SNR −3 dB", in whole dB; RSSI in dBm too for a radio that gives it, a LoRa board); a radio that measures none, a KISS TNC, leaves it out.
@@ -204,17 +204,17 @@ The (i) beside the title is a short guide to `WIDEn-N`:
 - N is never more than n: `WIDE1-2` or `WIDE2-3` is no path. The hops of a path are the Ns of its aliases and one for each digipeater named.
 - A digipeater named (`OH2RDK-7`) is one hop by exactly that digipeater.
 
-The path is checked as the field checks it (for Ask around and Local info, which always add `RFONLY`, and a station that is RF only, 7 hops at most leave room for it): while it cannot go, it is orange and **Use** is off, with the reason in their hover text. **Use** puts the path into the field, which saves it as it saves what you type (the beacon's path and a station's at once). **Cancel**, the x, Esc and a click beside the builder leave the field as it was.
+The path is checked as the field checks it (for Ask around and Local info, which always add `RFONLY`, and a station that is Radio only, 7 hops at most leave room for it): while it cannot go, it is orange and **Use** is off, with the reason in their hover text. **Use** puts the path into the field, which saves it as it saves what you type (the beacon's path and a station's at once). **Cancel**, the x, Esc and a click beside the builder leave the field as it was.
 
-### RF only
+### Radio only
 
 The APRS-IS rules say that an iGate does not put on the internet a packet whose path holds `NOGATE` or `RFONLY`. An iGate may honour that; it is not required to.
 
-A station marked **RF only** (the tickbox beside the path, in the header of a conversation; its title says "iGates do not put these messages on the internet") gets `RFONLY` as the last element of the path of every frame you send to it: each attempt of a message, each ack of one of its messages and each answer to one of its queries. On a radio that carries no path (Mercury) `RFONLY` is the frame's only path entry, or comes after the gateway's call; no digipeater repeats it there. A path that holds `RFONLY` or `NOGATE` already gets no second one.
+A station marked **Radio only** (the tickbox beside the path, under **Route** in the header of a conversation) gets `RFONLY` as the last element of the path of every frame you send to it: each attempt of a message, each ack of one of its messages and each answer to one of its queries. On a radio that carries no path (Mercury) `RFONLY` is the frame's only path entry, or comes after the gateway's call; no digipeater repeats it there. A path that holds `RFONLY` or `NOGATE` already gets no second one.
 
 A message that came to you with `RFONLY` or `NOGATE` in its path is acked with `RFONLY` too.
 
-A path of 8 digipeaters has no room for it. A message to the station is then refused with `path too long for RF only`. An attempt that is due waits (it is not used up; the log says why once). An ack or an answer is not sent. The email gateway `EMAIL-2` is on the internet and can never be RF only.
+A path of 8 digipeaters has no room for it. A message to the station is then refused with `path too long for Radio only`. An attempt that is due waits (it is not used up; the log says why once). An ack or an answer is not sent. The email gateway `EMAIL-2` is on the internet and can never be Radio only.
 
 ## The radio of a message
 
@@ -228,7 +228,7 @@ With one radio on, every message goes on it and nothing here applies. With sever
 A message keeps the radio of its first attempt for all its retries, after a restart too. It moves when you choose another radio in Route, or when its radio is switched off or removed; a message that went on another radio only because its own was off goes back to its own once that is on again. A message that no longer fits the radio it moves to fails with its reason.
 
 - **Route** starts with the row **Radio**: **Automatic**, which names the radio it gives now ("Automatic: Mercury"), then each radio that is on and can send, by its name. A choice applies from the next attempt and is kept for the call across a restart; forgetting the station forgets it too.
-- **Path and RF only** under it belong to the radio in force. On a radio that carries no path (Mercury) the path is greyed with its value kept, its hover text says "Mercury: no path", and the line under it says "Automatic: direct". For a station heard there through a gateway the line names it, "Automatic: via OH2GBA-12". RF only stays yours to tick there. The path you set for a station on one radio is not used on another.
+- **Path and Radio only** under it belong to the radio in force. On a radio that carries no path (Mercury) the path is greyed with its value kept, its hover text says "Mercury: no path", and the line under it says "Automatic: direct". For a station heard there through a gateway the line names it, "Automatic: via OH2GBA-12". Radio only stays yours to tick there. The path you set for a station on one radio is not used on another.
 - **A call that was never heard** has the same Route. Automatic names the radio the message will go on ("Automatic: Packet"), so you see it before Send; the radio and the path you choose are kept for that call and stay once it is heard.
 - **The station panel** of the Stations tab has the same Route, and its questions go on the station's radio. **Trace the route** is greyed on a radio that carries no path.
 - **An ack or an answer** goes back on the radio the message came in on, whatever the conversation's radio is. A message heard only on a radio that receives, or on one switched off or removed since, is acked on the radio a message to that station would take; a query heard only there is not answered.

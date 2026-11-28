@@ -31,7 +31,7 @@ from .access import OWN_NAMES, Access, Login, NewKey, new_key, this_computer_tar
 from .addresses import as_address, is_loopback, lan_addresses
 from .api import Api
 from .connections import LimitedHTTPServer
-from .headers import host_name
+from .headers import ENV_ALLOWED_HOSTS, host_name
 from .listen import listen_near
 from .pagefiles import MAX_LOGGED_PATH, Basemap, Page
 from .pageerrors import one_line
@@ -54,8 +54,6 @@ HEADER_TIMEOUT_SEC = 60.0  # no request line yet, or idle between two requests
 BODY_TIMEOUT_SEC = 30.0
 LOOPBACK = "127.0.0.1"
 HOSTS_FILE = Path("/etc/hosts")
-# In a container: names the page answers to besides web/allowed_hosts, comma or space separated.
-ENV_ALLOWED_HOSTS = "NEOAPRS_ALLOWED_HOSTS"
 
 
 def name_loopbacks(hosts: Path = HOSTS_FILE) -> list[str]:

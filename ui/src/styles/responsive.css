@@ -334,6 +334,10 @@ button,
   max-height: 124px;
   overflow: hidden;
 }
+/* a satellite's sheet opens with its rows and leaves the map above it; its body scrolls */
+.size-phone .cardstack.satsheet {
+  max-height: 60%;
+}
 .size-phone .mapnote {
   padding-top: 52px;
 }
@@ -406,10 +410,12 @@ button,
 .size-phone .setup-foot {
   padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
-.size-phone .updatedialog-backdrop {
+.size-phone .updatedialog-backdrop,
+.skeddialog-backdrop.size-phone {
   padding: 0;
 }
-.size-phone .updatedialog {
+.size-phone .updatedialog,
+.size-phone .skeddialog {
   width: 100%;
   height: 100%;
   max-height: none;

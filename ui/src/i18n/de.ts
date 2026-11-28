@@ -637,7 +637,7 @@ export const de: Catalogue = {
   "skeds.frequency_other": "Andere",
   "skeds.dial": "Dial-Frequenz",
   "skeds.note": "Notiz",
-  "skeds.post": "Auf neo.oh2gba.eu eintragen",
+  "skeds.post": "Eintragen",
   "skeds.chat_title": "Chat",
   "skeds.chat_label": "Eine Zeile für den Chat",
   "skeds.chat_send": "Senden",

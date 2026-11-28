@@ -79,6 +79,17 @@ class Certificates:
     expires: datetime
 
 
+RENEW_WAY = (
+    "stop NeoAPRS, move the folder tls of the data folder away and start it; each device then trusts the new authority "
+    "once"
+)
+
+
+def not_covered(ca: x509.Certificate, names: Names) -> list[str]:
+    """The names the authority may not sign for."""
+    return [n for n in names if not covered(ca, n)]
+
+
 def fingerprint_of(der: bytes) -> str:
     digest = hashlib.sha256(der).hexdigest().upper()
     return ":".join(digest[i : i + 2] for i in range(0, len(digest), 2))
@@ -300,6 +311,7 @@ class CertificateStore:
     def __init__(self, folder: Path, clock: Callable[[], datetime]) -> None:
         self.folder = folder
         self._clock = clock
+        self._told: set[str] = set()  # names left out that the log has named
 
     def _path(self, name: str) -> Path:
         return self.folder / name
@@ -317,14 +329,16 @@ class CertificateStore:
             wanted = wanted_names(host, addresses, more)
             ca_key, ca = self._ca(host, now, wanted)
             names = tuple(n for n in wanted if covered(ca, n))
-            if left := [n for n in wanted if n not in names]:
-                log.info(
-                    "the certificate of the page leaves out %s: NeoAPRS's certificate authority was made for other "
-                    "names; to have them, stop NeoAPRS, move the folder %s away and start it (the devices trust the "
-                    "new authority again)",
-                    ", ".join(left),
-                    self.folder,
-                )
+            for name in wanted:
+                if name not in names and name not in self._told:
+                    self._told.add(name)
+                    log.warning(
+                        "the certificate of the page leaves out %s: NeoAPRS's certificate authority was made for "
+                        "other names; to have it, %s (%s)",
+                        name,
+                        RENEW_WAY,
+                        self.folder,
+                    )
             key, cert = self._server(ca_key, ca, host, names, now)
         except OSError as e:
             raise TlsError(f"the certificates in {self.folder} could not be written or read: {e}") from e

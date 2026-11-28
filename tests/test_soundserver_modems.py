@@ -206,7 +206,9 @@ def test_a_device_on_a_card_is_claimed_as_the_card_and_one_a_user_made_by_its_na
         assert claims.hold(claim) is None
     assert claims.holder_of("sound_card", "plughw:CARD=CODEC,DEV=0") == 3, "the FM radio's card is this one"
     virtual: list[Node] = soundserver.list_nodes(lambda args: fixture_text(f"pactl/virtual-{args[1]}.json")) or []
-    assert [c.value for c in card_claims(SETTING, 3, virtual, {})] == [SOURCE, SINK]
+    held = [c.value for c in card_claims(SETTING, 3, virtual, {})]
+    assert (held[0], held[-1]) == (SOURCE, SINK), "the device by its name"
+    assert all(value.startswith(f"{SOURCE},CHANNEL=") for value in held[1:-1]), "with each of its channels"
 
 
 def test_two_radios_on_two_channels_of_one_source_do_not_refuse_each_other_but_the_whole_device_twice_does() -> None:
@@ -227,6 +229,23 @@ def test_two_radios_on_two_channels_of_one_source_do_not_refuse_each_other_but_t
     assert any(
         whole.hold(c) is not None for c in card_claims(f"{SOURCE}|pulse:DEVICE=Radio_null", 3, nodes, {0: "Rubix"})
     ), "the whole device twice"
+
+
+def test_a_radio_on_a_whole_device_and_one_on_a_channel_of_it_are_one_card_whichever_starts_first() -> None:
+    station = soundserver.list_nodes(lambda args: fixture_text(f"pactl/station-{args[1]}.json")) or []
+    virtual = soundserver.list_nodes(lambda args: fixture_text(f"pactl/virtual-{args[1]}.json")) or []
+    nodes = [
+        *station,
+        *(replace(n, card=0) for n in virtual if n.name == "quad_in"),
+        *(n for n in virtual if n.kind == "sink"),
+    ]
+    whole = f"{SOURCE}|pulse:DEVICE=Radio_remap"
+    channel = f"{SOURCE},CHANNEL=rear-right|pulse:DEVICE=Radio_null"
+    for first, second in ((whole, channel), (channel, whole)):
+        claims = Claims()
+        for claim in card_claims(first, 1, nodes, {0: "Rubix"}):
+            assert claims.hold(claim) is None
+        assert any(claims.hold(c) is not None for c in card_claims(second, 3, nodes, {0: "Rubix"})), (first, second)
 
 
 def test_the_levels_and_the_usb_tie_of_a_device_on_a_card_are_that_cards_and_a_made_ones_none(

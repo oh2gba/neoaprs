@@ -7,10 +7,11 @@
 // while a post is not possible. A past test has the trash there (two presses), which takes it off this installation's
 // list only (`sked_past_delete`). The past tests are the last thing of the scrolling pane, so
 // nothing moves when they come or change. An unreachable board shows the skeds and past tests last
-// read; a closed board shows them without Plan a test. At the bottom is the button Plan a test, which
-// opens the form as a dialog (SkedCompose; its values are kept here, useSkedForm), and under it the
-// chat (ChatBox).
-import { computed, ref } from "vue";
+// read; a closed board shows them without Plan a test, its room kept. At the top, under the about
+// line, is the button Plan a test, in the first screen whatever the board holds; it opens the form as
+// a dialog (SkedCompose; its values are kept here, useSkedForm). At the bottom is the chat (ChatBox).
+// The dialog never opens by itself: a board that closes closes it.
+import { computed, ref, watch } from "vue";
 import IconButton from "@/components/IconButton.vue";
 import ChatBox from "@/components/ChatBox.vue";
 import SettingsGroup from "@/components/SettingsGroup.vue";
@@ -44,14 +45,23 @@ const form = useSkedForm();
 const planning = ref(false);
 /** What opened the dialog, which gets the focus back: the button, or the row's Join. */
 const opener = ref<HTMLElement | null>(null);
-function plan(event: Event): void {
+function open(event: Event): void {
   opener.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
   planning.value = true;
 }
+function plan(event: Event): void {
+  form.openOwn();
+  open(event);
+}
 function join(g: SkedGroup, event: Event): void {
   form.fill(g);
-  plan(event);
+  open(event);
 }
+function closed(): void {
+  planning.value = false;
+  form.close();
+}
+watch(state, (now) => now === "closed" && closed());
 </script>
 
 <template>
@@ -60,6 +70,9 @@ function join(g: SkedGroup, event: Event): void {
       <span class="info-line">{{ t("skeds.about1") }}</span>
       <span class="info-line">{{ t("skeds.about2") }}</span>
     </TabHelp>
+    <div class="sked-planbar" :class="{ held: state === 'closed' }" :inert="state === 'closed' || undefined">
+      <button type="button" class="btn primary sked-plan" @click="plan">{{ t("skeds.post_label") }}</button>
+    </div>
     <div class="boardpane">
       <p v-if="shown.length === 0 && listed" class="empty">{{ t("skeds.empty") }}</p>
       <ul v-if="shown.length > 0" class="board">
@@ -108,11 +121,8 @@ function join(g: SkedGroup, event: Event): void {
         </ul>
       </SettingsGroup>
     </div>
-    <div v-if="state !== 'closed'" class="sked-planbar">
-      <button type="button" class="btn primary sked-plan" @click="plan">{{ t("skeds.post_label") }}</button>
-    </div>
     <Teleport v-if="planning && state !== 'closed'" to="body">
-      <SkedCompose :form="form" :opener="opener" @close="planning = false" />
+      <SkedCompose :form="form" :opener="opener" @close="closed" />
     </Teleport>
     <ChatBox />
   </div>

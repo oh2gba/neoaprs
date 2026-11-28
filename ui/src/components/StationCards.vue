@@ -220,12 +220,13 @@ watch(
     if (props.size === "phone") satellites.closeAll();
   },
 );
-// a satellite's card opened: on a phone it is the one sheet
+// a satellite's card opened: on a phone it is the one sheet, open with its rows (what to tune is
+// below the pass's times)
 watch(
   () => satellites.opened.value.at(-1),
   (id, was) => {
     if (id === undefined || id === was) return;
-    expanded.value = false;
+    expanded.value = props.size === "phone";
     if (props.size !== "phone") return;
     satellites.open(id, true);
     traffic.close();
@@ -290,7 +291,7 @@ function tap(): void {
     v-if="rows.length > 0 || layerCards > 0"
     ref="stack"
     class="cardstack"
-    :class="{ sheet: size === 'phone', expanded }"
+    :class="{ sheet: size === 'phone', expanded, satsheet: size === 'phone' && orbiting.length > 0 }"
     @pointerdown="drag.down"
     @pointermove="drag.move"
     @pointerup="drag.up"

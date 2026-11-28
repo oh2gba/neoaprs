@@ -1,8 +1,12 @@
 // Keyboard handling of a dialog over a dimmed page: focus goes into it on open (to `first`, else
 // the dialog) and back on close (to `back`, else where it was); Tab and Shift+Tab stay inside;
 // Escape closes it. `onKey` handles these keys. An Escape it takes is marked handled, so it does
-// not also close what the dialog was opened from.
+// not also close what the dialog was opened from. The keys reach the dialog on top also while the
+// focus fell out of it (a button that was pressed turned off).
 import { nextTick, onBeforeUnmount, onMounted, type Ref } from "vue";
+
+/** The dialogs open, the one on top last. */
+const open: object[] = [];
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex='-1'])";
 
@@ -45,12 +49,22 @@ export function useDialogFocus(
     } else if (event.key === "Tab") keepFocus(event);
   }
 
+  const self = {};
+  function lost(event: KeyboardEvent): void {
+    const focused = document.activeElement;
+    if (open.at(-1) === self && (focused === null || focused === document.body)) onKey(event);
+  }
+
   onMounted(async () => {
+    open.push(self);
+    document.addEventListener("keydown", lost);
     before = document.activeElement;
     await nextTick();
     (first() ?? dialog.value)?.focus();
   });
   onBeforeUnmount(() => {
+    document.removeEventListener("keydown", lost);
+    open.splice(open.indexOf(self), 1);
     const target = back() ?? before;
     if (target instanceof HTMLElement && target.isConnected) target.focus();
   });

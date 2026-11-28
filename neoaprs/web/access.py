@@ -57,17 +57,56 @@ def _last(value: str) -> str:
     return value.rsplit(",", 1)[-1].strip()
 
 
-def believe_proxy(request: tornado.httputil.HTTPServerRequest) -> None:
-    """Take the visitor's address and the scheme from a proxy on this computer (`web/proxy`)."""
-    for header in ("X-Forwarded-For", "X-Real-Ip"):
+def _node(text: str) -> str | None:
+    """The address of a forwarded node (`a.b.c.d`, `a.b.c.d:port`, `v6`, `[v6]`, `[v6]:port`); None if unreadable."""
+    text = text.strip().strip('"')
+    if text.startswith("["):
+        inside, bracket, rest = text[1:].partition("]")
+        if not bracket or (rest and not (rest.startswith(":") and rest[1:].isdigit())):
+            return None
+        text = inside
+    elif text.count(":") == 1:
+        text, port = text.split(":")
+        if not port.isdigit():
+            return None
+    address = as_address(text)
+    return None if address is None else str(address)
+
+
+def _forwarded_for(value: str) -> str | None:
+    """The `for=` of the last element of a `Forwarded` header (RFC 7239)."""
+    for pair in _last(value).split(";"):
+        name, _, given = pair.partition("=")
+        if name.strip().lower() == "for":
+            return _node(given)
+    return None
+
+
+# The headers that may name the visitor, in the order they decide: the first present is the one, whatever follows.
+VISITOR_HEADERS: tuple[tuple[str, Callable[[str], str | None]], ...] = (
+    ("X-Forwarded-For", lambda value: _node(_last(value))),
+    ("Forwarded", _forwarded_for),
+    ("X-Real-Ip", lambda value: _node(_last(value))),
+)
+
+
+def believe_proxy(request: tornado.httputil.HTTPServerRequest) -> bool:
+    """Take the visitor's address and the scheme from a proxy on this computer (`web/proxy`).
+
+    Return False, changing nothing, when no header names a visitor that can be read."""
+    for header, read in VISITOR_HEADERS:
         if header in request.headers:
-            visitor = as_address(_last(request.headers[header]))
-            if visitor is not None:
-                request.remote_ip = str(visitor)
+            visitor = read(request.headers[header])
             break
+    else:
+        visitor = None
+    if visitor is None:
+        return False
+    request.remote_ip = visitor
     scheme = _last(request.headers.get("X-Forwarded-Proto", "")).lower()
     if scheme in ("http", "https"):
         request.protocol = scheme
+    return True
 
 
 def is_local(request: tornado.httputil.HTTPServerRequest) -> bool:
@@ -119,6 +158,7 @@ class Access:
         self._wrong: dict[str, list[float]] = {}  # per address, times of wrong keys
         self._blocked: dict[str, float] = {}  # per address, when the block ends
         self._proxy_told = False
+        self._unread_told = False
 
     def take_proxy(self, request: tornado.httputil.HTTPServerRequest) -> bool:
         """Return False for a request through a proxy on this computer while `web/proxy` is off.
@@ -127,8 +167,16 @@ class Access:
         if not through_proxy(request):
             return True
         if self._config().web_proxy:
-            believe_proxy(request)
-            return True
+            if believe_proxy(request):
+                return True
+            if not self._unread_told:
+                self._unread_told = True
+                log.warning(
+                    "a request through the proxy on this computer was refused: the visitor's address could not be "
+                    "read from its headers (%s); the proxy must set X-Forwarded-For to the address it saw",
+                    ", ".join(name for name in PROXY_HEADERS if name in request.headers),
+                )
+            return False
         if not self._proxy_told:
             self._proxy_told = True
             log.warning(

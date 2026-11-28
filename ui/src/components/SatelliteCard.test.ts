@@ -6,6 +6,7 @@ import { forgetLayerTicks } from "@/composables/useMapLayers";
 import type { SizeClass } from "@/lib/layout";
 import { fakeDaemon, withDaemon } from "@/test/context";
 import { NOW, ago, station } from "@/test/fixtures";
+import { cssRule } from "@/test/css";
 import { DURING, satelliteCard, satellitesMessage } from "@/test/satellitefixtures";
 
 const car = station("OH2ZMA-9", { lat: 60.1, lon: 24.8, distance_km: 11, bearing_deg: 126, last_heard: ago(120) });
@@ -76,6 +77,21 @@ describe("SatelliteCard in the cards' row", () => {
     page.layer.open(59112);
     await nextTick();
     expect(page.layer.opened.value).toEqual([59112]);
+  });
+
+  it("on a phone opens with its rows, Downlink, Uplink, Mode and Path, at most a share of the map high so the map shows above it", async () => {
+    const page = make([], "phone");
+    page.layer.open(25544);
+    await page.tell(25544);
+    const stack = page.wrapper.find(".cardstack");
+    expect(stack.classes()).toEqual(expect.arrayContaining(["sheet", "expanded", "satsheet"]));
+    expect(page.wrapper.find(".sheet-grip").attributes("aria-expanded")).toBe("true");
+    expect(cssRule(".size-phone .cardstack.satsheet")).toMatch(/max-height:\s*\d+%/);
+    expect(Number(/max-height:\s*(\d+)%/.exec(cssRule(".size-phone .cardstack.satsheet"))?.[1])).toBeLessThanOrEqual(
+      65,
+    );
+    await page.wrapper.find(".sheet-grip").trigger("click");
+    expect(stack.classes()).not.toContain("expanded");
   });
 
   it("closes the oldest satellite card when the row is wider than the map, as the station cards do", async () => {
