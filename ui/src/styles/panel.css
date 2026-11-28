@@ -200,6 +200,10 @@
 .badge {
   margin-left: 4px;
 }
+/* on a tab it stays inside the name's line, drawn where it was: a count coming does not make the tab bar taller */
+.tab .badge {
+  margin-block: -2px;
+}
 .tab.active {
   color: var(--text);
   border-bottom-color: var(--accent);

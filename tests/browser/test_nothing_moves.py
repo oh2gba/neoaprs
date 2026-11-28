@@ -98,3 +98,21 @@ def test_no_tick_or_choice_moves_what_is_round_it(
                 done.add(left[0])
                 found += [f"{tab}: {line}" for line in tried(page, tab, left[0])]
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:30])
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_a_count_coming_on_a_tab_moves_nothing_of_the_page(
+    browser: Any, fresh_demo: Any, faults: Any, width: int
+) -> None:
+    from tests.browser.test_lists import chat_lines, state
+
+    tops = "() => [...document.querySelectorAll('.tabbar, .pane')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect().toJSON())"
+    with drive.opened(browser, fresh_demo.url, faults, width=width, tab="settings") as page:
+        drive.settle(page)
+        before = page.evaluate(tops)
+        assert page.locator(".tabbar .badge:visible").count() == 0
+        state(page, "chat", {"state": "ok"})
+        state(page, "chat_lines", chat_lines(1, 3))
+        page.locator(".tabbar .badge:visible").first.wait_for()
+        drive.settle(page)
+        assert page.evaluate(tops) == before, "the tab bar and the pane under it keep their place and size"
