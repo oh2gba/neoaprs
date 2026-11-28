@@ -419,9 +419,7 @@ def build(work: Path, wanted: set[str], with_mercury: bool) -> Built:
 
     `failed` names what could not be built; a file needing a failed one gets that reason."""
     built = Built(work, {})
-    folders = {
-        name: work / name for name in ("dist", "mercury", "dist-deb", "dist-appimage", "dist-gi")
-    }
+    folders = {name: work / name for name in ("dist", "mercury", "dist-deb", "dist-appimage", "dist-gi")}
     deb, appimage = bool(wanted & {"deb-debian", "deb-ubuntu", "upgrade"}), "appimage" in wanted
     for folder in folders.values():
         shutil.rmtree(folder, ignore_errors=True)
@@ -671,9 +669,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     (work / "logs").mkdir(parents=True, exist_ok=True)
     built = build(work, wanted, not args.no_mercury)
     make_probe(work)
-    results = [
-        run_check(name, work, built, not args.no_mercury, args.update_from) for name in CHECKS if name in wanted
-    ]
+    results = [run_check(name, work, built, not args.no_mercury, args.update_from) for name in CHECKS if name in wanted]
     for result in results:
         print(f"{'ok  ' if result.ok else 'FAIL'}  {result.name:<11} {result.seconds:6.1f}s")
         if result.skipped:
