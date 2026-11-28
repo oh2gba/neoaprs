@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Changed:** the Linux and Mac window is the system's own web view: the AppImage is about 48 MB, down from 173.
+- **Changed:** on KDE desktops the Linux window needs one package, `libwebkit2gtk-4.1-0` (Fedora: `webkit2gtk4.1`); until then NeoAPRS opens in the browser with its tray icon.
+- **Changed:** the window starts once with the page's own choices fresh: language, panels and map view.
+- **Changed:** on Linux and the Mac a click on the tray icon opens its menu.
+- **New:** the AppImage puts NeoAPRS into the desktop's menu, which also gives the window its icon.
+- **Fixed:** links to other sites in the Linux and Mac window open in the browser.
+- **Fixed:** Download certificate and Download logs save a file in the Linux and Mac window.
+- **Fixed:** the Linux window no longer shows "That did not work" when it starts.
 - **New:** on Linux a radio's sound can be a PipeWire or PulseAudio device, apart for receive and transmit, where ALSA's plug-in for it is installed.
 - **New:** one channel of a multichannel sound device can be chosen for receive, so nothing else on it is mixed in.
 - **New:** a + in Messages opens a conversation with a station you have not heard yet; its Route sets the radio and the path.
