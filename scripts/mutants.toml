@@ -91,11 +91,11 @@ floor = 96.2
 [modules.rigptt]
 path = "neoaprs/rigptt.py"
 group = 4
-tests = ["tests/test_rigptt.py", "tests/test_rigkeyer.py"]
-floor = 69.1
+tests = ["tests/test_rigptt.py", "tests/test_rigkeyer.py", "tests/test_rigptt_answers.py"]
+floor = 95.0
 
 [modules.rigkeyer]
 path = "neoaprs/rigkeyer.py"
 group = 4
-tests = ["tests/test_rigkeyer.py"]
-floor = 54.8
+tests = ["tests/test_rigkeyer.py", "tests/test_rigkeyer_timing.py"]
+floor = 85.9
