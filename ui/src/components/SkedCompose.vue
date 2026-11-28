@@ -65,7 +65,8 @@ function seen(event: FocusEvent): void {
 watch(posted, () => emit("close"));
 
 function submit(): void {
-  post(ready.value);
+  // Post turns off while it waits: the focus stays in the dialog.
+  if (post(ready.value) && dialog.value?.contains(document.activeElement)) dialog.value.focus();
 }
 </script>
 

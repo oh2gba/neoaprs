@@ -32,7 +32,7 @@ export const skeds: Record<keyof typeof source, Message> = {
   "skeds.frequency_other": "Altra",
   "skeds.dial": "Frequenza di sintonia",
   "skeds.note": "Nota",
-  "skeds.post": "Pubblica su neo.oh2gba.eu",
+  "skeds.post": "Pubblica",
   "skeds.chat_title": "Chat",
   "skeds.chat_label": "Una riga per la chat",
   "skeds.chat_send": "Invia",

@@ -22,13 +22,13 @@ const post = (wrapper: ReturnType<typeof form>) => wrapper.find("button[type='su
 const select = (wrapper: ReturnType<typeof form>, id: string) => wrapper.find<HTMLSelectElement>(`#${id}`);
 
 describe("SkedCompose", () => {
-  it("is a dialog titled Plan a test with the day, the time with its label saying UTC, the frequency and the note, a button that says where it posts and Cancel", () => {
+  it("is a dialog titled Plan a test with the day, the time with its label saying UTC, the frequency and the note, Post and Cancel", () => {
     const wrapper = form();
     expect(wrapper.find("[role='dialog'] h2").text()).toBe("Plan a test");
     expect(wrapper.find("legend").exists()).toBe(false);
-    expect(wrapper.findAll("footer button").map((b) => b.text())).toEqual(["Post on neo.oh2gba.eu", "Cancel"]);
+    expect(wrapper.findAll("footer button").map((b) => b.text())).toEqual(["Post", "Cancel"]);
     expect(wrapper.findAll("label").map((l) => l.text())).toEqual(["Day", "Time (UTC)", "Frequency", "Dial", "Note"]);
-    expect(post(wrapper).text()).toBe("Post on neo.oh2gba.eu");
+    expect(post(wrapper).text()).toBe("Post");
     expect(wrapper.find("#sked-from").attributes("aria-label")).toBe("From");
     expect(wrapper.find("#sked-to").attributes("aria-label")).toBe("To");
   });

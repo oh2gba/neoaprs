@@ -28,13 +28,13 @@ NeoAPRS reads the board a minute after it starts and every six hours while it ru
 - the **frequency**: one of the dials the project suggests, or **Other**, which brings a row to type the dial as a number alone, `28.140` or `28,14`: MHz and USB are fixed;
 - the **note**, one line of at most 80 characters, with the characters it has left. Say there what you will try, such as your power or your antenna.
 
-The button reads **Post on neo.oh2gba.eu**. It is on when there is a call, the board can be reached and the form is right. A test that has ended already marks its "to" and cannot be posted. RX only does not matter: nothing here is sent by radio.
+**Post** is on when there is a call, the board can be reached and the form is right. A test that has ended already marks its "to" and cannot be posted. RX only does not matter: nothing here is sent by radio.
 
-The window first opens on today, from the next half hour for an hour, on the first dial the project suggests. When the board has your test, the window closes and the note is cleared; a post that was refused stays open for you to correct. **Cancel**, the cross or Esc close it without posting, and it opens again with what you had chosen.
+The window first opens on today, from the next half hour for an hour, on the first dial the project suggests. When the board has your test, the window closes and the note is cleared; a post that was refused stays open for you to correct. **Cancel**, the cross or Esc close it without posting, and it opens again with what you had chosen, on today when that day has passed (until you change something it opens from the next half hour again). While a post waits for the board it is not sent twice.
 
 ## Joining a test
 
-A row of another station has **Join**. It opens **Plan a test** with the same day, times and dial, so that the other station sees that someone will come once you post it. **Join** is off while posting is not possible.
+A row of another station has **Join**. It opens **Plan a test** with the same day, times and dial and an empty note, so that the other station sees that someone will come once you post it. Its times are taken as they are, also when they are not on a half hour. Closed without posting, the next **Plan a test** has your own values again. **Join** is off while posting is not possible.
 
 ## Deleting a test
 

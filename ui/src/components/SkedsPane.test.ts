@@ -607,3 +607,30 @@ describe("Plan a test, opened again", () => {
     expect(field<HTMLInputElement>("sked-note")?.value).toBe("");
   });
 });
+
+describe("Plan a test after a refused post", () => {
+  it("closes with Escape though the focus fell out of the dialog while Post waited, and keeps the operator's values", async () => {
+    const wrapper = pane();
+    await plan(wrapper).trigger("click");
+    await setField("sked-note", "Mercury");
+    await post();
+    await tell(daemon, { lastError: toastOf("sked_post: the board said no", "other") });
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flushPromises();
+    expect(dialog()).toBeNull();
+    expect(sent("sked_post")).toHaveLength(1);
+    await plan(wrapper).trigger("click");
+    expect(field<HTMLInputElement>("sked-note")?.value).toBe("Mercury");
+  });
+
+  it("keeps the focus in the dialog while Post waits for the daemon", async () => {
+    const wrapper = pane();
+    await plan(wrapper).trigger("click");
+    dialog()?.querySelector<HTMLButtonElement>("button[type='submit']")?.focus();
+    await post();
+    expect(dialog()?.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.matches("button[type='submit']")).toBe(false);
+  });
+});
