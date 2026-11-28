@@ -156,6 +156,15 @@ The database thread serves five kinds of operation from its queue. A read runs i
 
 A running function may not begin, commit or roll back a transaction; an authorizer refuses it. The thread's own transaction statements carry a marker comment so that a function cannot hit their entries in the statement cache. Callers are answered on the event loop with `call_soon_threadsafe`. A failed batch is retried only while the Db is open, because the stop has to end within the service manager's stop timeout.
 
+## neoaprs/desktop/entry.py
+
+A GTK window on Wayland gets its icon from the desktop entry named as its program, so the AppImage
+writes `neoaprs.desktop` and the icon into the user's data folder at each start, pointing at the
+file that runs. TryExec names the file, so a menu hides the entry as soon as the file is moved or
+deleted, and the next start of an app that is no AppImage removes an entry of ours whose file is
+gone. An entry is ours by its own key; another program's `neoaprs.desktop` is never touched. A
+folder that cannot be written is a line in the log, never an error for the operator.
+
 ## neoaprs/desktop/gtkenv.py
 
 WebKitGTK and GTK come from the system, because a bundled WebKitGTK would have to match the
@@ -208,11 +217,11 @@ app's own starts, the app's ends and the app does not own the one it shows.
 
 On Windows, pywebview falls back to the old Internet Explorer engine when WebView2 is missing,
 and that engine cannot show the page; so without the WebView2 runtime (looked up in the registry)
-no window is offered. The web window on Linux and macOS is a trial selected by NEOAPRS_WINDOW=web.
-On Linux it needs GTK 3, WebKitGTK (4.1 API, else 4.0) with typelibs, and pywebview. The tray
+no window is offered. On Linux the window needs GTK 3, WebKitGTK (4.1 API, else 4.0) with typelibs, and pywebview. The tray
 needs pystray with its appindicator backend; pystray fails its whole import with a ValueError
 when a typelib is missing, so any import failure means no tray. The program name is given to GLib
-before GTK starts so the desktop finds the window's icon by the name neoaprs.desktop.
+before GTK starts so the desktop finds the window's icon by the name neoaprs.desktop. Without
+WebKitGTK, the one thing the AppImage cannot carry, the log names the package to install.
 
 ## neoaprs/desktop/single.py
 
@@ -245,6 +254,20 @@ bar included), so on Linux the frame's place is read with get_position on GTK's 
 the close button is used with no tray to restore the window, the app quits as Quit would at once
 if the session exists, else when it arrives; the close itself is always cancelled so the window
 loop runs until Quit has stopped the daemon.
+
+## neoaprs/desktop/webnav.py
+
+pywebview's script bridge is built with `new Function`, which the page's Content-Security-Policy
+refuses, so on Linux and macOS nothing of ours runs in the page and the window has no script API.
+Links are judged where the web view decides its navigation instead: WebKitGTK's `decide-policy`
+in place of pywebview's handler, and on macOS a subclass of pywebview's WKWebView delegate. The
+first navigation (the loading page) stays; every later one is routed by `links.route` against the
+page's address at that moment. A new window is never made: the page itself is loaded into this
+window, any other address goes to the browser or is dropped. A download is the web view's own,
+saved where the save dialog says; on Linux the dialog opens in the Downloads folder, or the home
+folder where the desktop names none, and a cancel cancels the download. If the routing cannot be
+put in place, pywebview's own stays, which sends links with a target to the browser. Windows
+keeps the script of links.py.
 
 ## neoaprs/desktop/webshell.py
 
@@ -279,7 +302,7 @@ takes only its own parent's process id, so the option cannot end another program
 with an app that ended by itself (on Windows also with a newer process under the ended app's id). From a
 checkout it is `endafter.py` run isolated by the base interpreter (`sys._base_executable`): a venv's
 python.exe on Windows is a launcher, and a watchdog started through it would be the launcher's child,
-refuse the app's id and never end it. The Qt shell starts it too.
+refuse the app's id and never end it.
 
 ## neoaprs/desktop/winplace.py
 
@@ -1960,8 +1983,8 @@ come from the same build scripts the release workflow runs (`uv build --wheel`, 
 build-appimage) for this machine's architecture only. Each check runs in a container with nothing of NeoAPRS
 and none of this tree: built files and test scripts are mounted read-only, no device, no port, and nothing a
 container makes reaches the host. The wheel and the AppImage use the image of scripts/check-in-container (the
-Ubuntu of GitHub's runner with the Qt web engine's libraries, uv and Python 3.13); the Debian run also proves
-that Mercury needs no system library.
+Ubuntu of GitHub's runner with what a desktop has for the window, uv and Python 3.13); the Debian run also
+proves that Mercury needs no system library.
 
 The upgrade starts from the .deb pinned in `packaging/ci/old-release.json` (fetched once into the build
 cache and checked against the pinned SHA-256; an unpinned release is a failure, not a skip) or from
@@ -1974,12 +1997,11 @@ check then reports one SKIPPED line and the run is not called all green; the rel
 which builds on the older system, proves that part. Daemons run with NEOAPRS_NO_DEVICES=1 and
 NEOAPRS_UPDATE_CHECK=0.
 
-The trial AppImage of the web window (`--only appimage-web`, never a release) is built without Mercury from
-this tree and the gi tarball of `scripts/build-gi --docker`, and started by `scripts/smoke-appimage-web` in
-each container of WEB_CASES as a desktop of that system has it: with WebKitGTK 4.1 the window must come; on
-Ubuntu 22.04 with only the 4.0 API the window must come; with no WebKitGTK the log must name the package and
-the app continue with the tray. A window run also prints what `scripts/webkit-probe.py` counted (software GL,
-the worst case).
+The AppImage is built with the gi tarball of `scripts/build-gi --docker`. After its smoke test in the
+runner's image, the desktop part of `scripts/smoke-appimage` (`--desktop-only`) runs in each container of
+DESKTOPS as a desktop of that system has it, on Xvfb (software GL, the worst case): with WebKitGTK 4.1 the
+window must come; on Ubuntu 22.04 with only the 4.0 API the window must come; with no WebKitGTK the log
+must name the package and the app go on with the tray.
 
 ## scripts/dup-compare.py
 
@@ -2265,8 +2287,8 @@ mounted, unpacked when A was unpacked, read from the daemon's `$APPDIR`). `--ext
 a system without FUSE does.
 
 `--app` (AppImage only): the desktop app replaces the bare daemon, as a user runs the file. A starts as
-`app --data DIR`, which starts its own daemon, on Qt's offscreen platform (no tray icon or window on a screen,
-but the app's logic, window page and watches run). Without FUSE the app is started with
+`app --data DIR`, which starts its own daemon, with its window on the X server of DISPLAY (an Xvfb, with a
+session bus); an A of 0.28 or before, whose window is Qt's, is given Qt's offscreen platform as well. Without FUSE the app is started with
 APPIMAGE_EXTRACT_AND_RUN=1, since the runtime drops the flag and the daemon it starts would try to mount the file.
 The page's port is the one in `neoaprs-web.url`. Before the update, read from /proc: A's app runs its window and
 started its own daemon; one app and one daemon run on the data folder, each mounted or unpacked as started; the
@@ -2274,7 +2296,7 @@ app's pid, port and lock files are its own. After: once B's daemon runs, A's app
 the daemon and runs B's file in place (neoaprs/desktop/renew.py, `--owns-daemon`); the app's program is B's and
 runs as A's did, exactly one app and one daemon are left, and every mount in the temporary folder belongs to a
 running program (a mount of A beyond 30 s is reported); the home folder holds only NeoAPRS's own files, and
-what Qt and the web engine wrote is reported. At the end `app --quit` ends the app and the daemon within its
+what the web view wrote is reported. At the end `app --quit` ends the app and the daemon within its
 time with exit code 0, the daemon's log ends with its clean end, and no process or mount is left. An unpacked
 run shares one folder that the first runtime to end removes: its "Failed to clean up cache directory" is
 reported, not failed.
@@ -2291,17 +2313,6 @@ older one (0.18.2) is updated by the checksum alone. The FM radio's port is the 
 the radios were separate (kept as radio 1's), its own key afterwards; on a fresh folder a newer version has no
 radio 1, so it is added by its command line. A daemon listens on the port of its settings and the ten after it
 when that one is taken (neoaprs/web/listen.py). 
-
-## scripts/webkit-probe.py
-
-The probe counts how the map moves in a web engine window: one window on the daemon's page, then for SECONDS the
-map is zoomed with the wheel and dragged with the mouse (events dispatched on the map canvas, nothing added to
-the page), and frames are counted with requestAnimationFrame. It prints one JSON line: frames and frames per
-second, whether WebGL2 is available, the engine's user agent, the time from the script's start to the first
-paint of the page, and the engine. `--engine web` (default) is pywebview on WebKitGTK as the trial AppImage's
-window has it (run with that image's Python or one with pywebview and gi); `--engine qt` is the Qt window
-(QWebEngineView) with a Python that has PySide6-WebEngine. It needs a display; nothing leaves the loopback but
-what the page asks for.
 
 ## ui/src/lib/layers/glide.ts and ui/src/composables/useMapMotion.ts
 

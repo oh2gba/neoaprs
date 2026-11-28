@@ -37,8 +37,8 @@ A radio on a serial cable or USB is a COM port. The page lists the ports of the 
 
 ## Linux AppImage
 
-`NeoAPRS-<version>-x86_64.AppImage` is one file with Python, NeoAPRS and the desktop app's web engine inside, and the Mercury modem (about 165 MB). Nothing is installed.
-<!-- SIZE: the AppImage's size (165 MB) is that of the release before; put the measured number of this release here --> It runs on x86_64 Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and newer) and the usual desktop libraries.
+`NeoAPRS-<version>-x86_64.AppImage` is one file with Python, NeoAPRS and the Mercury modem inside (about 48 MB). Nothing is installed. The window is the system's own web view, WebKitGTK.
+<!-- SIZE: the AppImage's size (48 MB) is that of the build before the release; put the measured number of this release here --> It runs on x86_64 Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and newer) and the usual desktop libraries.
 
 ```bash
 chmod +x NeoAPRS-<version>-x86_64.AppImage
@@ -50,15 +50,19 @@ chmod +x NeoAPRS-<version>-x86_64.AppImage
 - **The radio's port** needs the group that owns serial devices: `sudo usermod -aG dialout $USER` (`uucp` on Arch), then log out and in. `doctor` says so.
 - **FUSE.** The file mounts itself with `fusermount`, which the `fuse3` (or `fuse`) package provides; `libfuse2` is not needed. Without FUSE (a container, a minimal install) start it with `--appimage-extract-and-run` as the first argument, which unpacks it into a temporary folder at every start. Or run `--appimage-extract` once and start `squashfs-root/AppRun`.
 - **Start at login.** `./NeoAPRS-<version>-x86_64.AppImage service install` writes a user service that starts the AppImage file. The tray menu's *Start at sign-in* writes the same file into the autostart entry. Move the file where you want it first, then run the command from there; after an update by hand run it again from the new file (**Update now** keeps the file's name, so there is nothing to do).
-- **The window.** The web engine's sandbox needs user namespaces. Where the system refuses them (the AppArmor of Ubuntu 24.04) the AppImage starts the engine without it, which is safe because the window shows only NeoAPRS's own page.
+- **The window** needs WebKitGTK, which GNOME, Ubuntu and Xfce desktops have. KDE desktops (Kubuntu, Debian with KDE) usually do not: there the AppImage starts with the tray icon and opens the page in the browser. The window comes once one package is installed: `sudo apt install libwebkit2gtk-4.1-0` on Debian and Ubuntu, `sudo dnf install webkit2gtk4.1` on Fedora. `doctor` and the app's log name the package too.
+- **The window's sandbox.** The page runs in WebKit's sandbox where the system allows user namespaces and has bubblewrap. Where it refuses them (the AppArmor of Ubuntu 24.04) the page runs without it, which is safe because the window shows only NeoAPRS's own page: every other address opens in the browser.
+- **A blank window**, or one that draws wrongly (seen with some NVIDIA drivers): start the file as `WEBKIT_DISABLE_DMABUF_RENDERER=1 ./NeoAPRS-<version>-x86_64.AppImage`.
+- **The menu entry.** At each start the AppImage puts NeoAPRS into the desktop's application menu, pointing at the file. Moved or deleted, the file drops out of the menu, and the next start writes the entry for its new place.
 
 ## macOS
 
-`NeoAPRS-<version>-arm64.dmg` is the app for a Mac with Apple silicon (an M1 or newer) on macOS 14 or newer, with Python, NeoAPRS, the desktop app's web engine and the Mercury modem inside. Open the file and drag **NeoAPRS** to **Applications**. Nothing else is installed.
+`NeoAPRS-<version>-arm64.dmg` is the app for a Mac with Apple silicon (an M1 or newer) on macOS 14 or newer, with Python, NeoAPRS and the Mercury modem inside. The window is the system's own web view. Open the file and drag **NeoAPRS** to **Applications**. Nothing else is installed.
 
 The app is not signed by Apple, so the first start takes a right-click on **NeoAPRS** in Applications and **Open**. macOS 15 and newer then say the app could not be verified: **Open Anyway** is under System Settings, Privacy & Security, once. After that it opens like any app.
 
 - **Data** is `~/Library/Application Support/NeoAPRS`. A newer app in the place of the old one finds its settings, messages and map, and the app can be moved to the Bin without touching them.
+- **What the page keeps in the window** (the language, the panels, the map's view) is in macOS's own store for the app, not in the data folder, so two data folders on one Mac share it.
 - **The command line.** `/Applications/NeoAPRS.app/Contents/MacOS/NeoAPRS doctor` runs the `neoaprs` command (`--version`, `open`, `stop`, `service install`, `map` ...); with no arguments it is the desktop app.
 - **A Mercury radio's sound card.** The first time a radio on a sound card is switched on, macOS asks whether NeoAPRS may use the microphone, which is what a sound input is to it. Allow it, or the radio hears nothing.
 - **Start at login.** `/Applications/NeoAPRS.app/Contents/MacOS/NeoAPRS service install` writes a launchd agent that starts the daemon at login ([Start at login](#start-at-login)). The tray menu has no *Start at sign-in* item on a Mac.

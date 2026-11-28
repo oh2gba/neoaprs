@@ -18,17 +18,20 @@ The Windows installer and the AppImage have it inside; the .deb, made for a mach
 - The Windows program shows a small window with the name first, while it loads. It goes when the real window is shown, and after 15 seconds at the most. It is not shown for `--tray`, `--quit`, `--help` or a second start.
 - The window is titled NeoAPRS, 1280x800 in the middle of the screen the first time, then the size and place it was closed with, maximized if it was. A window closed while minimised comes back as it was before.
 - On Windows the size, the place and the maximize are Windows' own window placement: it is read from Windows when the window is closed to the tray, at Quit and when it has stopped moving, and given back to Windows as it was when the window is opened again or the app starts. A window whose monitor is gone is moved onto one that is there by Windows. A file from an earlier version has no placement: the first start after the update opens the window at 1280x800 in the middle (maximized if it was), and from then on it is kept.
-- On Linux and macOS a place that is on no monitor any more (one was unplugged) is not used.
+- On Linux and macOS a place that is on no monitor any more (one was unplugged) is not used. On Wayland the window comes back at its size but not at its place, which no app can choose there.
 - On Windows the app's log, `neoaprs-app.log`, has a line beginning `window:` for each save and restore of the window: the placement read, the one applied with the monitor's area, the work area without the taskbar and the display scaling (DPI), and what Windows says right after. If the window comes back wrong, **Collect support logs** in the tray menu puts that log in the support file ([support.md](support.md)).
-- What the page keeps in the browser (the panel's width and tab, the map's view, the messages and bulletins seen) is kept in the folder `webview/` of the data folder, so it survives a restart. It belongs to the page's address, `127.0.0.1` and the port. A page that moves to another port (7303 was taken) starts with a clean slate there. After Update now, and after any other restart of NeoAPRS by itself, the page is on the port it was on; if that one cannot be had, the window follows NeoAPRS to the new one.
-- Closing the window **hides** it. NeoAPRS goes on listening in the tray.
+- What the page keeps in the browser (the language, the panel's width and tab, the map's view, the messages and bulletins seen) is kept by the window's web view, so it survives a restart: in the folder `webkit/` of the data folder on Linux, `webview/` on Windows, and on a Mac in macOS's own store for the app, which every data folder there shares.
+- What the page keeps belongs to the page's address, `127.0.0.1` and the port. A page that moves to another port (7303 was taken) starts with a clean slate there. After Update now, and after any other restart of NeoAPRS by itself, the page is on the port it was on; if that one cannot be had, the window follows NeoAPRS to the new one.
+- On Linux and macOS that store is new with the system's web view. After the update to it the page's own choices (the language, the panels, the map's view) start fresh once, and the messages already there are not shown as unread. The old window's folder `webview/` stays in the data folder for now; a later version removes it.
+- Closing the window **hides** it. NeoAPRS goes on listening in the tray. With no tray, closing it quits ([When there is no window](#when-there-is-no-window)).
 - A right-click shows the page's own menus (the map's, a station's) and, in a text field or on text you selected, the menu to cut, copy and paste. The web engine's menu with Back and Reload is not there.
 - After **Update now** of an AppImage the app that started NeoAPRS starts again as the new version, the window and the tray icon too ([Updating](install.md#updating)). On Windows the installer does it.
 - A link to another site (the QRZ page of a call, the credits of the map) and a link that asks for a new tab open in the system's browser and never in the window. `file:` and `javascript:` addresses are dropped.
+- **Download certificate** in the guide to the secure connection and **Download logs** open a save dialog for the file.
 
 ## The tray menu
 
-- *Open NeoAPRS* (also a click on the icon) shows the window.
+- *Open NeoAPRS* shows the window. On Windows a click on the icon does the same; on Linux and macOS a click on the icon opens this menu.
 - *Open in browser* shows the page in the browser.
 - *Start at sign-in* is a checkbox.
 - *Stop and quit* stops the daemon if the app started it and ends the app. For an attached daemon the last item reads *Quit (NeoAPRS keeps running as a service)* and only ends the app.
@@ -52,7 +55,7 @@ The tray shows no toast of its own. The alert command of the daemon ([notificati
 
 The app chooses what the computer can run and says what it chose, and why, in `neoaprs-app.log`.
 
-- **The window and the tray** when the computer has the web engine. On Windows that is the WebView2 runtime, which Windows 11 and every current Windows 10 have.
+- **The window and the tray** when the computer has the web engine. On Windows that is the WebView2 runtime, which Windows 11 and every current Windows 10 have; on Linux WebKitGTK, which a KDE desktop may need installed ([AppImage](install.md#linux-appimage)); a Mac always has it.
 - **The tray and the page in the browser** without the web engine (*Open NeoAPRS* is the browser then).
 - **The page in the browser and nothing else** without any toolkit, with the daemon left running and the way to end it (`neoaprs stop`) printed.
 - A window that cannot start at all (no display) is the same fallback, with exit code 1.
@@ -60,11 +63,11 @@ The app chooses what the computer can run and says what it chose, and why, in `n
 
 ## Which toolkit
 
-- **Linux and macOS:** Qt (`PySide6-Essentials`, `PySide6-Addons` and `PySide6-WebEngine`, which is its own wheel and needs the other two), with the web engine of Qt, a Chromium: about 260 MB to download and 670 MB installed on Linux.
+- **Linux and macOS:** pywebview on the system's own web view (WebKitGTK on Linux, WKWebView on macOS) and pystray for the tray icon, as on Windows. The AppImage carries everything but WebKitGTK and GTK, which come from the system.
 - **Windows:** pywebview, which uses the Edge engine that is already on the computer, and pystray for the tray icon: about 9 MB of wheels, with the Pillow that pystray asks for. The installed app carries no browser and no Pillow.
 
 ## Files in the data folder
 
-`neoaprs-app.log` (the app's log, rotating, 1 MB), `neoaprs-app.json` (the window's size, place and whether it is maximized; on Windows also `normal`, the rectangle of Windows' window placement in Windows' own pixels), `neoaprs-app.lock` and `neoaprs-app.port` (the one-app rule), and `webview/` (the web engine's storage). The daemon's own lock, `neoaprs.lock`, is separate.
+`neoaprs-app.log` (the app's log, rotating, 1 MB), `neoaprs-app.json` (the window's size, place and whether it is maximized; on Windows also `normal`, the rectangle of Windows' window placement in Windows' own pixels), `neoaprs-app.lock` and `neoaprs-app.port` (the one-app rule), and the web view's storage (`webkit/` on Linux, `webview/` on Windows). The daemon's own lock, `neoaprs.lock`, is separate.
 
 On Windows, the app is `neoaprs-app.exe`, not `NeoAPRS.exe`, because Windows file names ignore case and that would be the console program `neoaprs.exe`.
