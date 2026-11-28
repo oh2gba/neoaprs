@@ -140,7 +140,9 @@ describe("App: the Skeds tab", () => {
     await tabButton(wrapper, "HF tests")?.trigger("click");
     socket.say({ type: "state", topic: "skeds", rev: 0, value: skedsState(board, { state: "closed" }) });
     await flushPromises();
-    expect(wrapper.find("#pane-skeds button.sked-plan").exists()).toBe(false);
+    // (its room is kept, held and inert: not offered)
+    expect(wrapper.find("#pane-skeds .sked-planbar").attributes("inert")).toBeDefined();
+    expect(wrapper.find("#pane-skeds .sked-planbar").classes()).toContain("held");
     expect(wrapper.findAll("#pane-skeds .sked")).toHaveLength(2);
     socket.say({ type: "state", topic: "skeds", rev: 1, value: skedsState(board, { state: "offline" }) });
     await flushPromises();
