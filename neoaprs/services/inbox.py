@@ -28,6 +28,7 @@ from neoaprs.messagelog import MessageLog
 from neoaprs.packet import Message, Packet
 from neoaprs.route import received_text
 from neoaprs.services.common import ConfigSource
+from neoaprs.services.delivery import Delivery
 from neoaprs.services.heard import ACK_AGAIN_SEC, Heard
 from neoaprs.services.qru import ADDRESSEE
 from neoaprs.services.keys import Keys, NoKeys
@@ -62,7 +63,8 @@ class Host(Protocol):
     def ack(self, to: str, msg_id: str, reply_ack: str | None = None, packet: Packet | None = None) -> None: ...
     def echoed(self, packet: Packet, message: Message) -> None: ...
     def internet_open(self) -> bool: ...
-    def went_by_internet(self, number: int) -> bool: ...
+
+    delivery: Delivery
 
 
 class Inbox:
@@ -233,7 +235,7 @@ class Inbox:
                 if r.direction == "out"
                 and r.to_call == source
                 and r.msg_id == msg_id
-                and (packet.on_air or self._host.went_by_internet(r.id))
+                and (packet.on_air or self._host.delivery.went_by_internet(r.id))
             ),
             key=lambda r: r.id,
             reverse=True,
