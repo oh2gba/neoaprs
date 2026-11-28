@@ -1,8 +1,8 @@
 """Stand-ins for the rig programs an operator runs: flrig's XML-RPC server and Hamlib's rigctld.
 
-Each records every key-down and key-up with its time (`time.monotonic`) and can be told to hang (read
-and never answer), to refuse (flrig: no radio connected; rigctld: `RPRT -1`), to leave the rig keyed
-(the key-up is not taken) or to die (stop listening and drop every connection).
+Each records every key-down and key-up with its time (`time.monotonic`) and can be told to misbehave
+(`Mode`); `gate`, when set, holds each answer until it is opened. A set of the PTT takes effect before
+the answer is written, as a real program's does, whatever the answer is.
 """
 
 import asyncio
@@ -11,9 +11,18 @@ import xmlrpc.client
 from dataclasses import dataclass, field
 from typing import Literal
 
+from neoaprs import rigkeyer
 from tests.support.env import remember_stop
 
-Mode = Literal["ok", "hang", "refuse", "stuck"]
+# hang: read and never answer; refuse: flrig has no radio, rigctld `RPRT -1` (nothing keyed); stuck: the key-up
+# is not taken; split: each answer byte by byte; garbage, huge, reset: an answer that cannot be read, one over
+# every limit, half an answer and the connection reset; error: rigctld keys on `T 1` but answers `RPRT -5`
+# to every `T` and takes no `T 0`; unreadable: rigctld cannot read the PTT (`t` answers `RPRT -11`);
+# deaf_probe: the question asked while idle is never answered, the rest is
+Mode = Literal[
+    "ok", "hang", "refuse", "stuck", "split", "garbage", "huge", "reset", "error", "unreadable", "deaf_probe"
+]
+HUGE = 70000  # over asyncio's and the client's 64 KiB
 
 
 @dataclass
@@ -30,13 +39,17 @@ class FakeRig:
     ptt: int = 0
     keyed: list[Keyed] = field(default_factory=list)
     asked: list[str] = field(default_factory=list)
+    heads: list[str] = field(default_factory=list)
     port: int = 0
+    host: str = "127.0.0.1"
+    gate: asyncio.Event | None = None
+    dropped: int = 0  # unanswered questions whose connection the client ended
     _server: asyncio.Server | None = None
     _writers: list[asyncio.StreamWriter] = field(default_factory=list)
     _hanging: list[asyncio.Event] = field(default_factory=list)
 
     async def start(self) -> "FakeRig":
-        self._server = await asyncio.start_server(self._client, "127.0.0.1", self.port)
+        self._server = await asyncio.start_server(self._client, self.host, self.port)
         self.port = self._server.sockets[0].getsockname()[1]
         remember_stop(self.die)
         return self
@@ -62,17 +75,45 @@ class FakeRig:
 
     def _set(self, on: int) -> bool:
         """Take a set of the PTT; return whether it was refused."""
-        if self.mode == "refuse":
+        if self.mode == "refuse" or (self.mode == "error" and not on):
             return True
         self.keyed.append(Keyed(bool(on), time.monotonic()))
         if not (self.mode == "stuck" and not on):
             self.ptt = on
-        return False
+        return self.mode == "error"
 
-    async def _hang(self) -> None:
+    async def _hang(self, reader: asyncio.StreamReader) -> None:
+        """Answer nothing until the program dies or the client gives up."""
         event = asyncio.Event()
         self._hanging.append(event)
-        await event.wait()
+        dying, eof = asyncio.ensure_future(event.wait()), asyncio.ensure_future(reader.read())
+        try:
+            await asyncio.wait((dying, eof), return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            dying.cancel()
+            eof.cancel()
+        if eof.done() and not eof.cancelled():
+            eof.exception()  # a reset connection: taken
+        if not event.is_set():
+            self.dropped += 1
+
+    async def _write(self, writer: asyncio.StreamWriter, answer: bytes, garbage: bytes, huge: bytes) -> None:
+        if self.gate is not None:
+            await self.gate.wait()
+        if self.mode == "garbage":
+            answer = garbage
+        elif self.mode == "huge":
+            answer = huge
+        if self.mode == "reset":
+            writer.write(answer[: len(answer) // 2])
+            await writer.drain()
+            writer.transport.abort()
+            return
+        for part in [answer[i : i + 1] for i in range(len(answer))] if self.mode == "split" else [answer]:
+            writer.write(part)
+            await writer.drain()
+            if self.mode == "split":
+                await asyncio.sleep(0.001)
 
     async def _client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         self._writers.append(writer)
@@ -91,8 +132,11 @@ class FakeFlrig(FakeRig):
     """flrig's XML-RPC server, answering in the bytes of its XmlRpc++ (src/xmlrpcpp/XmlRpcServer.cpp)."""
 
     @staticmethod
-    def answer(value_xml: str) -> bytes:
-        body = f'<?xml version="1.0"?>\r\n<methodResponse><params><param>\r\n\t{value_xml}\r\n</param></params></methodResponse>\r\n'
+    def answer(value_xml: str, body: str = "") -> bytes:
+        body = (
+            body
+            or f'<?xml version="1.0"?>\r\n<methodResponse><params><param>\r\n\t{value_xml}\r\n</param></params></methodResponse>\r\n'
+        )
         head = (
             f"HTTP/1.1 200 OK\r\nServer: XMLRPC++ 0.8\r\nContent-Type: text/xml\r\nContent-length: {len(body)}\r\n\r\n"
         )
@@ -101,36 +145,60 @@ class FakeFlrig(FakeRig):
     async def _serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         while True:
             head = (await reader.readuntil(b"\r\n\r\n")).decode("latin-1")
+            self.heads.append(head)
             length = next(
                 int(f.split(":", 1)[1]) for f in head.split("\r\n") if f.lower().startswith("content-length:")
             )
             params, method = xmlrpc.client.loads((await reader.readexactly(length)).decode())
             self.asked.append(str(method))
-            if self.mode == "hang":
-                await self._hang()
+            if self.mode == "hang" or (self.mode == "deaf_probe" and method == "main.get_version"):
+                await self._hang(reader)
                 return
             if method == "rig.set_ptt":
                 # flrig answers 0 at once while it has no radio, else nothing (an invalid XmlRpcValue)
-                writer.write(self.answer("<value><i4>0</i4></value>" if self._set(int(str(params[0]))) else ""))
+                answer = self.answer("<value><i4>0</i4></value>" if self._set(int(str(params[0]))) else "")
             elif method == "rig.get_ptt":
-                writer.write(self.answer(f"<value><i4>{self.ptt}</i4></value>"))
-            elif method == "main.get_version":
-                writer.write(self.answer("<value>2.0.05</value>"))
-            await writer.drain()
+                answer = self.answer(f"<value><i4>{self.ptt}</i4></value>")
+            else:
+                answer = self.answer("<value>2.0.05</value>")
+            # garbage: well-formed XML that is no methodResponse; huge: a head over every limit
+            await self._write(writer, answer, self.answer("", "<foo/>"), b"HTTP/1.1 200 OK\r\nX: " + b"x" * HUGE)
 
 
 class FakeRigctld(FakeRig):
     """rigctld's default protocol for `T` and `t`: `RPRT 0` for a set, the PTT on a line for a get."""
 
     async def _serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        first = True
         while raw := await reader.readline():
             line = raw.decode("latin-1").strip()
             self.asked.append(line)
-            if self.mode == "hang":
-                await self._hang()
+            if self.mode == "hang" or (self.mode == "deaf_probe" and first and line == "t"):
+                await self._hang(reader)
                 return
+            first = False
             if line.startswith("T "):
-                writer.write(b"RPRT -1\n" if self._set(int(line[2:])) else b"RPRT 0\n")
+                answer = b"RPRT -1\n" if self.mode == "refuse" else b"RPRT 0\n"
+                if self._set(int(line[2:])) and self.mode == "error":
+                    answer = b"RPRT -5\n"
             elif line == "t":
-                writer.write(b"RPRT -1\n" if self.mode == "refuse" else f"{self.ptt}\n".encode())
-            await writer.drain()
+                answer = (
+                    b"RPRT -1\n"
+                    if self.mode == "refuse"
+                    else b"RPRT -11\n"
+                    if self.mode == "unreadable"
+                    else f"{self.ptt}\n".encode()
+                )
+            else:
+                answer = b"RPRT -4\n"
+            await self._write(writer, answer, b"\x00\xff\xfezz\n", b"1" * HUGE)
+
+
+async def end_left() -> None:
+    """End the keyers of this loop that were stopped and still ask for a key-up (rigkeyer's left-overs)."""
+    loop = asyncio.get_running_loop()
+    left = rigkeyer._left
+    for address, keyer in list(left.items()):
+        del left[address]
+        if keyer._loop is loop:
+            await keyer._tasks.cancel_all()
