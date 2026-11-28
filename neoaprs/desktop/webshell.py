@@ -289,7 +289,8 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
         keep_placement(frame, window, WindowKeeper(launch.data, state, window))
     else:
         webdesk.keep_size(frame, window, SizeKeeper(launch.data, state, keep_place), SYSTEM)
-    window.events.loaded += lambda: window.evaluate_js(LINK_SCRIPT)
+    # evaluate_js wraps the script in eval(), which the page's CSP refuses in WebKitGTK; run_js sends it as is.
+    window.events.loaded += lambda: (window.evaluate_js if SYSTEM == "win32" else window.run_js)(LINK_SCRIPT)
     return window
 
 
