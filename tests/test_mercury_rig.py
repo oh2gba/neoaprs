@@ -2,13 +2,15 @@
 audio, and NeoAPRS keys the rig on its PTT ON and lets it go on PTT OFF, a stop, a lost control line and
 its own limit (stand-ins: tests/support/fakemercury.py, tests/support/fakerig.py)."""
 
+import asyncio
+import contextlib
 import time
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from neoaprs import direwolf, mercury, mercurychannel, mercurymodem, rigkeyer
+from neoaprs import direwolf, mercury, mercurychannel, mercurymodem, rigkeyer, rigptt
 from neoaprs.claims import Claims
 from neoaprs.mercuryclaims import keying_claim
 from neoaprs.rigkeyer import RIG_SILENT
@@ -16,7 +18,7 @@ from neoaprs.source import Backoff
 from tests.support import fakemercury
 from tests.support.env import remember_stop, until, until_started
 from tests.support.fakemercury import Air, of_radio
-from tests.support.fakerig import FakeFlrig, FakeRig, FakeRigctld
+from tests.support.fakerig import FakeFlrig, FakeRig, FakeRigctld, end_left
 from tests.support.modemports import own_ports
 from tests.test_mercury_modem import HF
 
@@ -29,6 +31,8 @@ def _quick(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(rigkeyer, "PROBE_SEC", 0.05)
     monkeypatch.setattr(rigkeyer, "RETRY_SEC", (0.02, 0.05))
     monkeypatch.setattr(rigkeyer, "STOP_SEC", 0.5)
+    monkeypatch.setattr(rigkeyer, "RECHECK_SEC", 0.05)
+    monkeypatch.setattr(rigptt, "ANSWER_SEC", 0.3)
 
 
 def test_the_rig_kinds_are_read_with_or_without_an_address_and_claim_no_serial_port() -> None:
@@ -45,7 +49,9 @@ def test_the_rig_kinds_are_read_with_or_without_an_address_and_claim_no_serial_p
     for wrong in ("flrig:a b:1", "rigctld:\x1b:1"):
         with pytest.raises(ValueError, match="not a way of keying"):
             mercury.keying_of(wrong)
-    assert keying_claim(remote, "192.168.1.5:4533") is None and keying_claim(mercury.Keying("flrig"), None) is None
+    assert keying_claim(remote, None) == "rig 192.168.1.5:4533" and keying_claim(mercury.Keying("flrig"), None) == (
+        "rig 127.0.0.1:12345"
+    )
     assert keying_claim(mercury.Keying("rts", "COM3"), "COM3") == "COM3"
 
 
@@ -84,6 +90,7 @@ async def started(tmp_path: Path, fake: FakeRig, air: Air) -> tuple[mercurymodem
     )
     m.ports = lambda: []
     remember_stop(m.stop)
+    remember_stop(end_left)
     await m.start(replace(HF, mercury_keying=f"{kind}:127.0.0.1:{fake.port}"), attach=station.url)
     await until_started(lambda: m.state == "running" and m.frame_hold() == "")
     return m, station
@@ -135,6 +142,7 @@ async def test_a_ptt_on_without_its_ptt_off_is_ended_after_the_frame(
 
 
 @FAKES
+@pytest.mark.expects_errors  # (rigctld's RPRT -1 to T 1: the rig may have keyed, and T 0 is refused too)
 async def test_a_rig_program_that_does_not_answer_holds_the_frames_and_the_radio_says_so(
     tmp_path: Path, fake_kind: type
 ) -> None:
@@ -160,6 +168,76 @@ async def test_a_mercury_the_daemon_starts_for_flrig_gets_no_keying_of_its_own(t
     await until_started(lambda: m.state == "running")
     ini = (m.home / mercurymodem.INI_FILE).read_text()
     assert f"tx_delay_ms = {mercury.RIG_TX_DELAY_MS}" in ini and m.keying.rig
-    assert not [c for c in m.claims.all() if c.kind == "keying"] if m.claims is not None else True
-    await until(lambda: fake.keyed and fake.keyed[0].on is False)
+    assert m.claims is not None
+    assert [c.value for c in m.claims.all() if c.kind == "keying"] == [f"rig 127.0.0.1:{fake.port}"], "no serial port"
+    await until(lambda: m.rig is not None and m.rig.answering)
     await m.stop()
+    assert fake.keyed == [], "no key-up of a key-down it never sent"
+
+
+def test_a_rig_address_is_refused_unless_a_program_can_be_reached_at_it_as_written() -> None:
+    for right in ("rig-1.local:4532", "[fe80::1%eth0]:4532", "10.0.0.2:1", "a" * 63 + ".x:65535"):
+        assert mercury.keying_of(f"rigctld:{right}").device == right
+    for wrong in (
+        "a" * 64 + ".x:4532",
+        "a..b:4532",
+        ".a:4532",
+        "a.:4532",
+        "-a:4532",
+        "a_b:4532",
+        "a;T 1:4532",
+        "a%0aT 1:4532",
+        "::1:4532",
+        "[[::1]]:4532",
+        "[10.0.0.1]:4532",
+        "a:65536",
+        "a:0",
+        ".".join(["a" * 60] * 5) + ":4532",
+    ):
+        with pytest.raises(ValueError) as e:
+            mercury.keying_of(f"rigctld:{wrong}")
+        assert e.value.code in ("setting.not_hostport", "setting.not_keying"), wrong  # type: ignore[attr-defined]
+
+
+@FAKES
+async def test_the_key_up_goes_out_before_the_program_is_stopped_and_no_failure_of_the_stop_skips_it(
+    tmp_path: Path, fake_kind: type
+) -> None:
+    fake = await fake_kind().start()
+    m, station = await started(tmp_path, fake, Air(frame_sec=0.3))
+    station.say_control("PTT ON")
+    await until(lambda: fake.ptt == 1)
+    at_program_stop: list[int] = []
+    program_stop = m._program.stop
+    m._program.stop = lambda: (at_program_stop.append(fake.ptt), program_stop())[1]  # type: ignore[method-assign]
+    audio_stop = m._audio.stop
+
+    def broken() -> None:
+        raise OSError("the audio does not stop")
+
+    m._audio.stop = broken  # type: ignore[method-assign]
+    with pytest.raises(OSError):
+        await m.stop()
+    assert fake.ptt == 0 and fake.keyed[-1].on is False
+    m._audio.stop = audio_stop  # type: ignore[method-assign]
+    await m.stop()
+    assert at_program_stop and set(at_program_stop) == {0}
+
+
+@FAKES
+@pytest.mark.expects_errors
+async def test_a_stop_of_the_radio_cancelled_while_the_rig_program_hangs_still_keys_the_rig_up(
+    tmp_path: Path, fake_kind: type
+) -> None:
+    fake = await fake_kind().start()
+    m, station = await started(tmp_path, fake, Air(frame_sec=0.3))
+    station.say_control("PTT ON")
+    await until(lambda: fake.ptt == 1)
+    fake.mode = "hang"
+    stopping = asyncio.ensure_future(m.stop())
+    await until(lambda: fake._hanging)
+    stopping.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await stopping
+    fake.mode = "ok"
+    await until(lambda: fake.ptt == 0)

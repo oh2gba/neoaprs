@@ -31,10 +31,14 @@ MODEM_KINDS: frozenset[ResourceKind] = frozenset({"sound_card", "keying", "modem
 
 
 def keying_claim(keying: Keying, device: str | None, windows: bool = sys.platform == "win32") -> str | None:
-    """Return what a modem's keying holds: a serial port, or "cm108" for the station on Windows.
+    """Return what a modem's keying holds: a serial port, a rig program, or "cm108" for the station on Windows.
 
-    On Windows Direwolf keys the last of several CM108 chips, so one radio at a time may use it.
+    On Windows Direwolf keys the last of several CM108 chips, so one radio at a time may use it; one radio
+    at a time keys through a rig program, so that no radio's key-up ends another's frame.
     """
+    if keying.rig:
+        host, port = keying.address
+        return f"rig {host.lower()}:{port}"
     if device and keying.kind in PTT_WITH_DEVICE:
         return device
     return "cm108" if keying.kind == "cm108" and windows else None

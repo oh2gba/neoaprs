@@ -53,7 +53,7 @@ from .mercuryhelper import find as mercury_program
 from .mercurychoice import system_serial_ports
 from .radiotype import RadioId
 from .reading import NO_READING, Reading
-from .rigfollow import RigFollow
+from .rigfollow import RigFollow, rig_keying
 from .serialprobe import PortInfo, claim_value, holder_words
 from .modemstate import ModemLife
 from .signal import Signal
@@ -152,10 +152,10 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
 
     async def stop(self) -> None:
         self._generation += 1
+        await self._rig_end()  # first: the key-up waits for no other step and no other step's failure skips it
         await self._tasks.cancel_all()
         self._test_task = None
         await asyncio.to_thread(self._program.stop)
-        await self._rig_end()
         self._release_claims()
         self.test = ""
         self._clear()
@@ -181,6 +181,8 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
                 f"Direwolf's folder could not be made in the data folder: {os_error_text(e)}", "not_started"
             )
         await asyncio.to_thread(direwolfprogram.end_stale, self.home / PID_FILE)
+        if (rig := rig_keying(self._settings[1])) is not None:
+            await self._rig_begin(rig)  # before the checks below: a key-down an ended run left is keyed up
         if not await self._server_ready(self._settings[0]):
             return
         problem, reason, names = await self._choose_setup()

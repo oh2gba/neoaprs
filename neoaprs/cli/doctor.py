@@ -258,6 +258,8 @@ async def _answers(keying: Keying) -> str:
         await ptt_for(keying.kind, *keying.address).probe()
     except RigRefused as e:
         return str(e)
+    except Exception as e:
+        return f"{type(e).__name__}: {e}"
     return ""
 
 

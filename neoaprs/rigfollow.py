@@ -4,18 +4,31 @@ The modem keys nothing itself then; its PTT ON and PTT OFF are followed here (ri
 """
 
 import logging
+from pathlib import Path
 
 from .coded import Reason
-from .mercury import Keying
+from .mercury import Keying, keying_of
 from .rigkeyer import RigKeyer
 from .rigptt import ptt_for
 from .signal import Signal
 
 log = logging.getLogger("neoaprs.rig")
 
+MARKER_FILE = "rig-keyed"  # exists while the rig may be keyed (rigkeyer.RigKeyer)
+
+
+def rig_keying(text: str) -> Keying | None:
+    """Return the keying a setting names when it is a rig program's, else None."""
+    try:
+        keying = keying_of(text)
+    except ValueError:
+        return None
+    return keying if keying.rig else None
+
 
 class RigFollow:
     changed: Signal[[]]
+    home: Path
     rig: RigKeyer | None = None
     _rig_keying: Keying | None = None
 
@@ -26,12 +39,13 @@ class RigFollow:
         await self._rig_end()
         if keying.rig:
             host, port = keying.address
-            self.rig, self._rig_keying = RigKeyer(ptt_for(keying.kind, host, port), self.changed.emit), keying
+            ptt = ptt_for(keying.kind, host, port)
+            self.rig, self._rig_keying = RigKeyer(ptt, self.changed.emit, marker=self.home / MARKER_FILE), keying
             log.info("the radio is keyed through %s", self.rig.describe())
             self.rig.start()
 
     async def _rig_end(self) -> None:
-        """Key up and stop following."""
+        """Key up and stop following; a stop cancelled meanwhile goes on in the background (RigKeyer.stop)."""
         rig, self.rig, self._rig_keying = self.rig, None, None
         if rig is not None:
             await rig.stop()

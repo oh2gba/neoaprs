@@ -165,6 +165,7 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
 
     async def stop(self) -> None:
         self._generation += 1
+        await self._rig_end()  # first: the key-up waits for no other step and no other step's failure skips it
         if self.test or self._off_owed:
             self._write(TUNE_OFF)
         await self._tasks.cancel_all()
@@ -176,7 +177,6 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
         await asyncio.to_thread(self._audio.stop)
         await self._stop_ui()
         await asyncio.to_thread(self._program.stop)
-        await self._rig_end()
         self._forget_test()
         self._release_claims()
         self.attached, self.speaker = "", False

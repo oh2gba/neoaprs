@@ -678,14 +678,14 @@ def test_an_installer_install_is_told_to_tick_start_at_sign_in_not_to_install_a_
     assert doctor.check_service(tmp_path).fix == doctor.APP_START_FIX, "found from the install itself"
 
 
-def _rigctld_in_a_thread() -> tuple[int, Callable[[], None]]:
-    """A rigctld that answers `t` with `0`, served from a thread (the doctor runs its own loop)."""
+def _rigctld_in_a_thread(answer: bytes = b"0\n") -> tuple[int, Callable[[], None]]:
+    """A rigctld that answers `t` with `answer`, served from a thread (the doctor runs its own loop)."""
 
     class Answer(socketserver.StreamRequestHandler):
         def handle(self) -> None:
             for line in self.rfile:
                 if line.strip() == b"t":
-                    self.wfile.write(b"0\n")
+                    self.wfile.write(answer)
 
     server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Answer)
     server.daemon_threads = True
@@ -714,6 +714,20 @@ def test_a_radio_keyed_through_a_rig_program_says_whether_the_program_answers(
     code, out = run(data, capsys)
     assert code == 0 and f"warn  radio Mercury keyed through rigctld at 127.0.0.1:{port}: it does not answer" in out
     assert "fix: start rigctld (it is not started by NeoAPRS), or correct the address in the radio's Keying" in out
+
+
+def test_a_rig_program_whose_answer_is_over_every_limit_is_one_that_does_not_answer(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    port, stop = _rigctld_in_a_thread(b"1" * 70000)
+    try:
+        data = radios_of(
+            tmp_path / "data", station_call="OH2GBA", hf_enabled="true", mercury_keying=f"rigctld:127.0.0.1:{port}"
+        )
+        code, out = run(data, capsys)
+    finally:
+        stop()
+    assert code == 0 and f"warn  radio Mercury keyed through rigctld at 127.0.0.1:{port}: it does not answer" in out
 
 
 def test_a_page_behind_a_reverse_proxy_that_was_refused_is_said_with_its_fix(tmp_path: Path) -> None:

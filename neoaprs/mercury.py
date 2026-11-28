@@ -3,6 +3,7 @@ Pure values and functions, no I/O; mercuryhelper.py and mercurycontrol.py run th
 The mode is fixed at DATAC3; a frame carries 126 bytes, 3 of them header (see `overflow`).
 """
 
+import ipaddress
 import math
 import re
 from collections.abc import Sequence
@@ -136,12 +137,25 @@ class Keying:
         if not self.device:
             return RIG_ADDRESS[self.kind]
         host, _, port = self.device.rpartition(":")
-        return host.strip("[]"), int(port)
+        return host.removeprefix("[").removesuffix("]"), int(port)
+
+
+_LABEL = re.compile(r"(?!-)[A-Za-z0-9-]{1,63}(?<!-)")
+
+
+def _host_ok(host: str) -> bool:
+    """Whether a host name, an IPv4 address or a bracketed IPv6 address can be connected to as it is written."""
+    if host.startswith("[") and host.endswith("]"):
+        try:
+            return ipaddress.ip_address(host[1:-1]).version == 6
+        except ValueError:
+            return False
+    return len(host) <= 253 and all(_LABEL.fullmatch(label) for label in host.split("."))
 
 
 def _address_ok(text: str) -> bool:
     host, _, port = text.rpartition(":")
-    return bool(host.strip("[]")) and port.isascii() and port.isdigit() and 1 <= int(port) <= 65535
+    return _host_ok(host) and port.isascii() and port.isdigit() and 1 <= int(port) <= 65535
 
 
 def keying_of(text: str) -> Keying:
