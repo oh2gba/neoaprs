@@ -59,9 +59,9 @@ function header(call: string, rows: StationRow[], thread: MessageRow[] = [], giv
   });
 }
 type Wrapper = ReturnType<typeof header>;
-const tag = (wrapper: Wrapper) => wrapper.find(".convo-head .convo-radio .tag");
+const tag = (wrapper: Wrapper) => wrapper.find(".convo-head .convo-radio .twowords > span:not(.twowords-off) .tag");
 const named = (wrapper: Wrapper) => (tag(wrapper).exists() ? tag(wrapper).text() : null);
-const hasRoute = (wrapper: Wrapper) => wrapper.find(".route-button").exists();
+const hasRoute = (wrapper: Wrapper) => wrapper.find(".routemenu:not([inert]) .route-button").exists();
 async function sendOf(wrapper: Wrapper) {
   await wrapper.find("input.compose-text").setValue("Moi");
   const send = wrapper.find<HTMLButtonElement>("button[type='submit']");
@@ -106,6 +106,27 @@ describe("the radio of a conversation", () => {
       [message(4, { to_call: "OTA", state: "acked", radio_now: null, internet_now: false })],
     );
     expect(named(done)).not.toBe("Internet");
+  });
+
+  it("keeps the header's shape when a message to a service ends: the Internet tag stacked with the radios' and Route in its place, hidden while the message is on its way", async () => {
+    const sending = [message(4, { to_call: "OTA", state: "sending", radio_now: null, internet_now: true })];
+    const wrapper = header("OTA", [], sending, { status: status({ unheard_radio: 1 }) });
+    const shape = () => ({
+      head: [...wrapper.find(".convo-head").element.children].map((e) => e.className.split(" ")[0]),
+      stack: wrapper.findAll(".convo-radio .twowords > span").map((part) => part.text()),
+      shown: wrapper.findAll(".convo-radio .twowords > span:not(.twowords-off)").map((part) => part.text()),
+      routeHidden: wrapper.find(".routemenu").attributes("inert") !== undefined,
+    });
+    const during = shape();
+    expect(during.shown).toEqual(["Internet"]);
+    expect(during.routeHidden).toBe(true);
+    await wrapper.setProps({
+      thread: [message(4, { to_call: "OTA", state: "acked", radio_now: null, internet_now: false })],
+    });
+    const after = shape();
+    expect(after.shown).toEqual(["Packet"]);
+    expect(after.routeHidden).toBe(false);
+    expect([after.head, [...after.stack].sort()]).toEqual([during.head, [...during.stack].sort()]);
   });
 
   it("follows the operator's choice at once while a message is on its way, which takes the radio chosen from its next attempt", () => {

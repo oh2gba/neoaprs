@@ -212,6 +212,9 @@
 .convo-radio .twowords > span {
   text-align: end;
 }
+.routemenu[inert] {
+  visibility: hidden;
+}
 .route-dot {
   display: inline-block;
   width: 7px;
