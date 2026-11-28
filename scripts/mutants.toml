@@ -97,5 +97,5 @@ floor = 95.0
 [modules.rigkeyer]
 path = "neoaprs/rigkeyer.py"
 group = 4
-tests = ["tests/test_rigkeyer.py", "tests/test_rigkeyer_timing.py"]
-floor = 85.9
+tests = ["tests/test_rigkeyer.py", "tests/test_rigkeyer_timing.py", "tests/test_rigkeyer_marker.py"]
+floor = 86.5

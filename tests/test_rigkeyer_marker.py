@@ -1,6 +1,7 @@
 """The mark of a key-down an earlier run may have left: one that cannot be read is taken as this address's, and
 a keyer that does not start is never the radio's."""
 
+import logging
 import os
 import sys
 from collections.abc import Callable
@@ -41,16 +42,24 @@ def not_readable(marker: Path) -> None:
     ],
 )
 async def test_a_mark_that_cannot_be_read_is_keyed_up_and_then_gone(
-    tmp_path: Path, make: Callable[[Path], None]
+    tmp_path: Path, make: Callable[[Path], None], caplog: pytest.LogCaptureFixture
 ) -> None:
+    caplog.set_level(logging.INFO, "neoaprs.rig")
     marker = tmp_path / "rig-keyed"
     make(marker)
+    try:
+        marker.read_text("utf-8")
+    except (OSError, ValueError) as e:
+        unread = e
     ptt = ScriptedPtt()
     keyer = RigKeyer(ptt, lambda: None, marker=marker)
     keyer.start()
     try:
         await until(lambda: ptt.done[:1] == [False] and keyer.state is False and not marker.exists())
         assert ptt.ons()[0] is False, "the key-up is the first command"
+        assert f"{ptt.describe()}: the mark {marker} cannot be read ({unread}): it is taken as this one's" in [
+            r.getMessage() for r in caplog.records
+        ]
         keyer.key(True, 5.0)
         await until(lambda: keyer.state is True)
         assert marker.read_text("utf-8") == "rig:1", "a key-down is marked again in its place"
