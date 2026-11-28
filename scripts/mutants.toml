@@ -87,3 +87,15 @@ path = "neoaprs/updateasset.py"
 group = 4
 tests = ["tests/test_updateasset.py", "tests/test_updatesign.py", "tests/test_properties_releases.py"]
 floor = 96.2
+
+[modules.rigptt]
+path = "neoaprs/rigptt.py"
+group = 4
+tests = ["tests/test_rigptt.py", "tests/test_rigkeyer.py"]
+floor = 69.1
+
+[modules.rigkeyer]
+path = "neoaprs/rigkeyer.py"
+group = 4
+tests = ["tests/test_rigkeyer.py"]
+floor = 54.8
