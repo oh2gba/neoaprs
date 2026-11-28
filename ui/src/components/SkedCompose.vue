@@ -7,13 +7,14 @@
 // can be reached and the form is valid (lib/skeds.ts); RX only does not matter. A sked that has
 // ended marks the To. When the daemon has the sked the note clears and the dialog closes; a refused
 // post leaves it open. Opening it asks for a fresh list of dials (useSkedForm `refresh`). The
-// cross, Cancel, Esc and a press beside it close it.
+// cross, Cancel, Esc and a press beside it close it. On a phone it is the whole screen.
 import { computed, ref, useId, watch } from "vue";
 import DialChoice from "@/components/DialChoice.vue";
 import IconButton from "@/components/IconButton.vue";
 import LeftCounter from "@/components/LeftCounter.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useDialogFocus } from "@/composables/useDialogFocus";
+import { useViewport } from "@/composables/useViewport";
 import { useSkedForm, type SkedForm } from "@/composables/useSkedForm";
 import { t } from "@/i18n";
 import { leftTitle } from "@/lib/compose";
@@ -40,6 +41,8 @@ const left = computed(() => leftOf(draft.note, limit));
 const over = computed(() => ended(draft, now.value));
 const ready = computed(() => skeds.value?.state === "ok" && mayPostAs(call.value) && draftOk(draft, now.value));
 const times = computed(() => timeChoices(draft));
+/** The page's size class, which the dialog put at the end of the page is outside of. */
+const { size } = useViewport();
 refresh();
 
 const titleId = useId();
@@ -71,7 +74,7 @@ function submit(): void {
 </script>
 
 <template>
-  <div class="skeddialog-backdrop" title="" @pointerdown="press" @focusin.stop @keydown="keys.onKey">
+  <div class="skeddialog-backdrop" :class="`size-${size}`" title="" @pointerdown="press" @focusin.stop @keydown="keys.onKey">
     <section ref="dialog" class="skeddialog" role="dialog" aria-modal="true" :aria-labelledby="titleId" tabindex="-1">
       <header class="updatedialog-head">
         <h2 :id="titleId" class="logsdialog-title">{{ t("skeds.post_label") }}</h2>

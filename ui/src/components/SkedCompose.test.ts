@@ -6,6 +6,7 @@ import type { SkedsState } from "@/protocol/protocol";
 import { configValues } from "@/test/fixtures";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
 import { NOW, sked, skedsState } from "@/test/fixtures";
+import { cssRule } from "@/test/css";
 
 // The fixtures' time is Wednesday 21 October 2026, 12:00 UTC: the form opens on that day, from
 // 12:00 to 13:00, on 3.5850 MHz USB (80 m, the first of the list).
@@ -353,5 +354,26 @@ describe("a sked post in flight", () => {
     await tell(daemon, { skeds: skedsState([sked("mine", { ours: true })]) });
     await wrapper.find("form").trigger("submit");
     expect(sent("sked_post")).toHaveLength(2);
+  });
+});
+
+describe("SkedCompose on a phone", () => {
+  it("is the whole screen as the update window is, with its lists under their labels the whole width", async () => {
+    const before = [window.innerWidth, window.innerHeight];
+    Object.assign(window, { innerWidth: 360, innerHeight: 740 });
+    try {
+      const wrapper = form();
+      expect(wrapper.find(".skeddialog-backdrop").classes()).toContain("size-phone");
+      const sheet = cssRule(".size-phone .skeddialog");
+      expect(sheet).toMatch(/width:\s*100%/);
+      expect(sheet).toMatch(/height:\s*100%/);
+      expect(sheet).toMatch(/max-height:\s*none/);
+      expect(cssRule(".skeddialog-backdrop.size-phone")).toMatch(/padding:\s*0/);
+      expect(cssRule(".size-phone .field:has(> .field-control select)")).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\)/);
+      wrapper.unmount();
+    } finally {
+      Object.assign(window, { innerWidth: before[0], innerHeight: before[1] });
+    }
+    expect(form().find(".skeddialog-backdrop").classes()).not.toContain("size-phone");
   });
 });
