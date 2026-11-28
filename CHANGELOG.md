@@ -2,8 +2,6 @@
 
 ## Unreleased
 
-- **New:** NeoAPRS as a Docker image for Linux servers, the Raspberry Pi and a NAS, with network, USB and sound card radios.
-- **New:** in a container the page is always reachable from the network with its access key, which the container's log shows.
 - **New:** on Linux a radio's sound can be a PipeWire or PulseAudio device, apart for receive and transmit, where ALSA's plug-in for it is installed.
 - **New:** one channel of a multichannel sound device can be chosen for receive, so nothing else on it is mixed in.
 - **New:** a + in Messages opens a conversation with a station you have not heard yet; its Route sets the radio and the path.
@@ -17,14 +15,11 @@
 - **Changed:** Radio only can be ticked for a station on Mercury; Ask around and Local info on Mercury go Radio only too.
 - **Changed:** the ack to a message sent Radio only goes Radio only too.
 - **Changed:** RF only is called Radio only, in each language's own word.
-- **Changed:** a radio whose sound server device is gone waits instead of playing through the loudspeakers.
 - **Changed:** two radios can take two channels of one multichannel sound card.
-- **Changed:** in a container the key is always asked, and the secure connection is not offered.
 - **Changed:** behind a reverse proxy: allow it with `neoaprs db set web/proxy true`, see the manual's network page.
 - **Changed:** a new secure connection's certificate is good for your station's own names only; `neoaprs doctor` names one it leaves out.
 - **Changed:** NeoAPRS looks for a new version every six hours.
-- **Changed:** the radio types have shorter names; the list no longer names the TS-2000.
-- **Changed:** a message to an unheard station starts from the + in Messages.
+- **Changed:** three radio types have shorter names.
 - **Changed:** HF tests: Plan a test opens in a window, from a button at the top of the tab.
 - **Changed:** HF tests: Past tests fold away, closed at first.
 - **Changed:** the HF test board takes at most five planned tests per call.
@@ -32,18 +27,14 @@
 - **Fixed:** odd or damaged packets, GPS sentences and modem lines no longer stop a packet or a list from being read.
 - **Fixed:** a sound device that is gone reads Not found, and the sound fields keep their place.
 - **Fixed:** a Bluetooth radio whose COM port another program holds says so, and one switched off is told in five seconds.
-- **Fixed:** a Radio only answer on Mercury goes back through the gateway the asker came by.
-- **Fixed:** Send logs is off for a note of control characters alone.
-- **Fixed:** a message going over the Internet shows Internet, not a radio's Route.
-- **Fixed:** an ack that comes over the Internet settles only a message that went over the Internet.
-- **Fixed:** a conversation's header keeps its shape when a message to a service ends.
 - **Fixed:** HF tests: the time until a test stays on one line.
 - **Fixed:** the HF tests chat shows offline when the network answers with something else, such as a hotel's login page.
-- **Fixed:** the satellite card: SONATE-2's uplink and path are sure, and the 9600 baud satellites show no mode.
+- **Fixed:** a satellite's card shows the frequencies that are confirmed: today the ISS and SONATE-2.
 - **Fixed:** no footprint line is drawn across the map where a satellite's footprint crosses the date line.
 - **Fixed:** on a phone the header's marks show whole before the call is set, and the HF tests tab is one scrolling column.
 - **Fixed:** a field with a wrong value keeps its red mark while you are in it.
 - **Fixed:** the Monitor card's waterfall catches up on a slow device instead of losing what it missed.
+
 
 ## 0.27.0
 
