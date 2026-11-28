@@ -195,3 +195,45 @@ async def test_retry_of_a_message_to_a_service_goes_over_the_internet_as_send_do
     await until(lambda: len(lines_to(server, "ANSRVR")) == 2)
     assert lines_to(server, "ANSRVR")[1].endswith(f":CQ HOTG {'x' * 59}{{{record.msg_id}}}")
     await e.stop()
+
+
+async def test_an_ack_or_rej_over_the_internet_settles_only_a_message_sent_over_the_internet_to_that_service_with_that_id(
+    tmp_path: Path,
+) -> None:
+    server = await fake_aprsis(verified=False)
+    e = await started(tmp_path, server, state="listening", gate=False)
+    by_radio = await e.ctl.messaging.send("OTA", "CQ")
+    assert len(await said(e)) == 1
+    server.verified = True
+    assert await e.ctl.change_config(lambda c: replace(c, igate_gate=True))
+    await until(e.ctl.messaging.internet_open)
+    by_internet = await e.ctl.messaging.send("ANSRVR", "CQ HOTG hello")
+    await until(lambda: lines_to(server, "ANSRVR") != [])
+    assert by_radio.msg_id is not None and by_internet.msg_id is not None
+    server.send(f"OTA>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :ack{by_radio.msg_id}".encode())
+    server.send(f"OTA>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :ack{by_internet.msg_id}".encode())
+    server.send(f"ANSRVR>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :ack{by_radio.msg_id}".encode())
+    server.send(b"ANSRVR>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :rejZZ")
+    server.send(b"ANSRVR>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :marker{M1}")
+    await until(lambda: any(r.direction == "in" and r.text == "marker" for r in e.ctl.messaging.records()))
+    assert (record_of(e, by_radio.id).state, record_of(e, by_internet.id).state) == ("sending", "sending"), (
+        "an ack from the Internet settles none of these: one went by radio, the others name another service or id"
+    )
+    server.send(f"ANSRVR>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :rej{by_internet.msg_id}".encode())
+    await until(lambda: record_of(e, by_internet.id).state == "rejected")
+    assert record_of(e, by_radio.id).state == "sending"
+    await e.stop()
+
+
+async def test_a_service_message_with_no_conversation_waiting_is_kept_and_acked_as_any_message_and_settles_nothing(
+    tmp_path: Path,
+) -> None:
+    server = await fake_aprsis()
+    e = await started(tmp_path, server)
+    server.send(b"EMAIL-2>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :reply with your password{9}")
+    await until(lambda: e.ctl.messaging.records() != [])
+    [kept] = e.ctl.messaging.records()
+    assert (kept.direction, kept.from_call, kept.state, kept.route) == ("in", "EMAIL-2", "received", INTERNET_ROUTE)
+    await until(lambda: lines_to(server, "EMAIL-2") != [])
+    assert lines_to(server, "EMAIL-2") == [f"{OURS}:EMAIL-2  :ack9}}"]
+    await e.stop()

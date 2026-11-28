@@ -547,6 +547,9 @@ class Messaging:
         if packet.via == IS:
             self.inbox.on_packet(packet)
 
+    def went_by_internet(self, number: int) -> bool:
+        return any(a.by_internet for a in self.delivery.attempts_of(number))
+
     def echoed(self, packet: Packet, message: Message) -> None:
         """Link a heard copy of our message to its attempt; announce it if it showed a new hop."""
         found = self.delivery.heard(self._records.values(), packet, message)

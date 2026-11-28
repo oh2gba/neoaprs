@@ -1113,6 +1113,11 @@ station; otherwise it is ordinary text. A query is never kept, but a query carry
 so the sender does not retry. Telemetry definitions (PARM., UNIT., EQNS., BITS.) are neither kept
 nor acked.
 
+From APRS-IS only a listed service's message or ack to our call is taken, and only while the connection carries our
+messages. The source call is all that is checked (not the q construct or the login behind the line, which APRS-IS does
+not tie to it), so a forged service name is shown as a message from that service; its ack or rej settles a message of
+ours only if that message went to the same service over the Internet connection with the same id.
+
 Reply-acks: the `AA` of `{MM}AA` settles our message with that id and is acked as `ackMM}AA`. A
 `{MM}` message tells us the sender knows reply-acks, so its id is carried as the `AA` of our next
 message to that station until the station answers one of ours.
