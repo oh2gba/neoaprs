@@ -141,6 +141,7 @@ class FakeWindow:
         )
         self.calls: list[str] = []
         self.scripts: list[str] = []
+        self.evaluated: list[str] = []  # through evaluate_js, which wraps the script in eval()
         self.loaded: list[str] = []
         self.shown = True
         self.destroyed = threading.Event()
@@ -175,6 +176,10 @@ class FakeWindow:
         self.destroyed.set()
 
     def evaluate_js(self, script: str) -> None:
+        self.scripts.append(script)
+        self.evaluated.append(script)
+
+    def run_js(self, script: str) -> None:
         self.scripts.append(script)
 
     def load_url(self, url: str) -> None:
@@ -823,6 +828,7 @@ def test_the_page_is_given_a_script_that_hands_other_sites_to_the_browser(
     loaded()
     assert (
         window.scripts == [webshell.LINK_SCRIPT]
+        and window.evaluated == ([webshell.LINK_SCRIPT] if webshell.SYSTEM == "win32" else [])
         and "pywebview.api.open_external" in webshell.LINK_SCRIPT
         and "location.origin" in webshell.LINK_SCRIPT
     )
