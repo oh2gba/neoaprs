@@ -358,7 +358,7 @@ describe("a sked post in flight", () => {
 });
 
 describe("SkedCompose on a phone", () => {
-  it("is the whole screen as the update window is, with its lists under their labels the whole width", async () => {
+  it("is the whole screen as the update window is, with its lists under their labels the whole width", () => {
     const before = [window.innerWidth, window.innerHeight];
     Object.assign(window, { innerWidth: 360, innerHeight: 740 });
     try {

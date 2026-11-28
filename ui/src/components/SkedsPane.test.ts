@@ -371,7 +371,7 @@ describe("SkedsPane", () => {
 
     it("has Plan a test at the top of the tab, under the about line and above the board, so it is in the first screen", () => {
       const wrapper = pane(Array.from({ length: 12 }, (_, i) => sked(`s${i}`, { from: at(i + 1), to: at(i + 2) })));
-      const order = [...wrapper.element.children].map((e) => e.className.split(" ")[0]);
+      const order = [...(wrapper.element as HTMLElement).children].map((e) => e.className.split(" ")[0]);
       expect(order.slice(0, 3)).toEqual(["tab-help", "sked-planbar", "boardpane"]);
     });
   });
@@ -648,13 +648,13 @@ describe("Plan a test after a refused post", () => {
 });
 
 describe("a board row on a phone", () => {
-  it("never breaks the time to come, nor UTC from the time before it, in any language", async () => {
+  it("never breaks the time to come, nor UTC from the time before it, in any language", () => {
     for (const locale of ["en", "fi", "de", "ja"]) {
       setLocale(locale);
       const wrapper = pane([sked("a")]);
       const until = wrapper.find(".sked-when .sked-in");
       expect(until.text(), locale).not.toBe("");
-      expect(wrapper.find(".sked-when strong").text(), locale).toMatch(/ UTC$/);
+      expect(wrapper.find(".sked-when strong").text(), locale).toMatch(/\u00a0UTC$/);
       wrapper.unmount();
     }
     setLocale("en");
