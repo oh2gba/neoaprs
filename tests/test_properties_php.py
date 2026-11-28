@@ -106,7 +106,7 @@ function visitor_dwell(mixed $db, string $site, array $in, string $ip, string $u
 }
 """
 STARTS = """
-function app_start_record(mixed $db, string $app, string $version, string $os, string $id): void
+function app_start_record(mixed $db, string $app, string $version, string $os, string $ip, string $id): void
 {
     neo_test_record([$app, $version, $os, $id]);
 }
