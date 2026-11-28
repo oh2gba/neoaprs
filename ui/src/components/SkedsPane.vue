@@ -9,8 +9,8 @@
 // nothing moves when they come or change. An unreachable board shows the skeds and past tests last
 // read; a closed board shows them without Plan a test. At the bottom is the button Plan a test, which
 // opens the form as a dialog (SkedCompose; its values are kept here, useSkedForm), and under it the
-// chat (ChatBox).
-import { computed, ref } from "vue";
+// chat (ChatBox). The dialog never opens by itself: a board that closes closes it.
+import { computed, ref, watch } from "vue";
 import IconButton from "@/components/IconButton.vue";
 import ChatBox from "@/components/ChatBox.vue";
 import SettingsGroup from "@/components/SettingsGroup.vue";
@@ -44,14 +44,23 @@ const form = useSkedForm();
 const planning = ref(false);
 /** What opened the dialog, which gets the focus back: the button, or the row's Join. */
 const opener = ref<HTMLElement | null>(null);
-function plan(event: Event): void {
+function open(event: Event): void {
   opener.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
   planning.value = true;
 }
+function plan(event: Event): void {
+  form.openOwn();
+  open(event);
+}
 function join(g: SkedGroup, event: Event): void {
   form.fill(g);
-  plan(event);
+  open(event);
 }
+function closed(): void {
+  planning.value = false;
+  form.close();
+}
+watch(state, (now) => now === "closed" && closed());
 </script>
 
 <template>
@@ -112,7 +121,7 @@ function join(g: SkedGroup, event: Event): void {
       <button type="button" class="btn primary sked-plan" @click="plan">{{ t("skeds.post_label") }}</button>
     </div>
     <Teleport v-if="planning && state !== 'closed'" to="body">
-      <SkedCompose :form="form" :opener="opener" @close="planning = false" />
+      <SkedCompose :form="form" :opener="opener" @close="closed" />
     </Teleport>
     <ChatBox />
   </div>

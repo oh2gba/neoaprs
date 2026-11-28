@@ -306,12 +306,18 @@ describe("SkedCompose", () => {
     expect(wrapper.find(".field-error, .infotip").exists()).toBe(false);
   });
 
-  it("goes on with a day that is one of the choices as the UTC day turns", async () => {
+  it("keeps the day chosen as the UTC day turns, never moving the test a day later: an ended one marks the To", async () => {
     const wrapper = form();
     await select(wrapper, "sked-day").setValue("2026-10-21");
     await tell(daemon, { now: NOW + 13 * 3_600_000 }); // (Thursday 22 October 01:00 UTC: the list starts a day later)
-    expect(select(wrapper, "sked-day").element.value).toBe("2026-10-22");
-    expect(select(wrapper, "sked-day").findAll("option")[0]?.element.value).toBe("2026-10-22");
+    expect(select(wrapper, "sked-day").element.value).toBe("2026-10-21");
+    expect(
+      select(wrapper, "sked-day")
+        .findAll("option")
+        .slice(0, 2)
+        .map((o) => o.element.value),
+    ).toEqual(["2026-10-21", "2026-10-22"]);
+    expect(select(wrapper, "sked-to").classes()).toContain("invalid");
   });
 });
 

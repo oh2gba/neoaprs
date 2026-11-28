@@ -4,6 +4,7 @@ import {
   DAYS,
   NOTE_MAX,
   TIMES,
+  timeChoices,
   callsOf,
   dayChoices,
   DIAL,
@@ -73,11 +74,27 @@ describe("the times of the form", () => {
     }
   });
 
-  it("is none for a day or a time that is not one of the choices", () => {
+  it("is none for a day or a time that is not one, and takes a joined test's own minutes", () => {
     expect(instants(draft({ day: "" }))).toBeNull();
     expect(instants(draft({ day: "22 Oct" }))).toBeNull();
-    expect(instants(draft({ from: "18:15" }))).toBeNull();
     expect(instants(draft({ to: "24:00" }))).toBeNull();
+    expect(instants(draft({ from: "18:5" }))).toBeNull();
+    expect(instants(draft({ from: "18:15" }))?.from).toBe(Date.parse(`${draft().day}T18:15:00Z`));
+  });
+
+  it("offers the half hours for From and To, and a time of the draft between them", () => {
+    expect(timeChoices(draft())).toEqual(TIMES);
+    const odd = timeChoices(draft({ from: "18:15", to: "19:45" }));
+    expect(odd).toHaveLength(TIMES.length + 2);
+    expect(odd.slice(odd.indexOf("18:00"), odd.indexOf("20:00") + 1)).toEqual([
+      "18:00",
+      "18:15",
+      "18:30",
+      "19:00",
+      "19:30",
+      "19:45",
+      "20:00",
+    ]);
   });
 });
 
