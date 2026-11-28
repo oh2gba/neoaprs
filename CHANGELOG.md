@@ -35,7 +35,6 @@
 - **Fixed:** a field with a wrong value keeps its red mark while you are in it.
 - **Fixed:** the Monitor card's waterfall catches up on a slow device instead of losing what it missed.
 
-
 ## 0.27.0
 
 - **New:** on Windows a paired Bluetooth radio is listed by its name and connected to directly.
