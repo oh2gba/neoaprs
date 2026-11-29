@@ -1945,6 +1945,31 @@ def test_a_gtk_view_that_has_another_handler_than_the_routing_is_never_shown_and
     quit_through_the_menu(rig, thread)
 
 
+@pytest.mark.expects_errors
+def test_a_gtk_view_that_has_another_handler_with_no_tray_is_the_shells_failure_which_opens_the_browser(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def other(window: Any) -> None:
+        raise RuntimeError("pywebview's GTK view has another navigation handler")
+
+    Desk(monkeypatch)
+    rig = linux_rig(tmp_path, monkeypatch)
+    rig.tray = False
+    monkeypatch.setattr(webnav, "gtk_check", other)
+    start = rig.toolkits.start
+
+    def made_then_started(func: Any = None, **kwargs: Any) -> None:
+        handler(rig.toolkits.windows[0].events.before_show)()
+        start(func, **kwargs)
+
+    monkeypatch.setattr(sys.modules["webview"], "start", made_then_started)
+    with pytest.raises(RuntimeError, match="nothing to show"):
+        rig.run()
+    (window,) = rig.toolkits.windows
+    assert window.hidden is True and window.loaded == [] and rig.browser == []
+    rig.ctx.close()
+
+
 class NoNotificationService:
     """pystray's notify_dbus.Notifier on a desktop with no notification service: each call fails."""
 

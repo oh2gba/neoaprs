@@ -105,6 +105,7 @@ class WebFrame:
         self.parked: Any = None
         self.before_engine = False  # Quit came before the window engine was up
         self.page_asked = False  # a second app asked for the page before the session, with no window to show
+        self.unshown = False  # the window was not routed and there is no tray icon
 
     def show_window(self) -> None:
         """Show the window, un-minimised, and maximized if it was left so.
@@ -355,6 +356,13 @@ def _checked(frame: WebFrame, window: Any) -> None:
     if _routed(lambda: webnav.gtk_check(window)):
         return
     window.hidden = True  # pywebview's show hides it again at once
+    if frame.icon is None:
+        # nothing would be on show: the loop ends and `run` fails as with no routing at all
+        frame.unshown = True
+        frame.quitting.set()
+        frame.settled.set()
+        window.destroy()
+        return
     windowless(frame)
     frame.stop_loop = window.destroy  # Quit ends the window loop that holds it
 
@@ -649,6 +657,8 @@ def run(launch: Launch) -> int:
             if icon is not None:
                 icon.run_detached()
             run_window(frame, launch, failed)
+            if frame.unshown:
+                raise RuntimeError("no tray icon and the window's links cannot be routed: there is nothing to show")
         elif launch.window and frame.quitting.is_set():
             pass  # Quit before anything was made
         elif icon is None:
