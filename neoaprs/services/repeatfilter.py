@@ -33,7 +33,7 @@ from neoaprs.recent import Recent
 from neoaprs.route import INTERNET_MARKERS, is_q_construct
 from neoaprs.services.passlimits import source_name
 
-# the stations remembered per radio; the least recently seen go first
+# the stations remembered per radio; the one sent on longest ago goes first
 STATIONS_KEPT = 500
 
 HeldCode = Literal[
@@ -238,6 +238,11 @@ class Filters:
         stations.move_to_end(name)
         return found
 
+    def _seen(self, radio: RadioId, call: str) -> _Station:
+        """The station as remembered, or a new one that is not kept: a check records nothing."""
+        found = self._radios.get(radio, {}).get(source_name(call))
+        return _Station() if found is None else found
+
     def __len__(self) -> int:
         return sum(len(stations) for stations in self._radios.values())
 
@@ -246,7 +251,7 @@ class Filters:
         if not packet.on_air:
             return held("internet")
         what, name = what_of(packet)
-        station = self._station(radio, packet.source)
+        station = self._seen(radio, packet.source)
         found = None if what in EXEMPT else self._timed(station, what, name, packet, slow, now)
         if found is not None:
             return found

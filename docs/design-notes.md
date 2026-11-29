@@ -1188,8 +1188,9 @@ that time, the reading that transmits less: a message every minute carries no po
 The bucket: REPEAT_BUCKET frames at once and one more every REPEAT_BUCKET_EVERY_SEC; messages, acks,
 rejects and bulletins have their own, three times as large (aprx's per-source rate limit as a token
 bucket; Dire Wolf gives messages three times the allowance). A packet a filter stops takes nothing of
-it. The memory is in memory only, at most STATIONS_KEPT stations per radio, the least recently seen
-first to go; a time stamped later than now (the clock was set back) counts as none, so that no
+it. The memory is in memory only, at most STATIONS_KEPT stations per radio, the one sent on longest
+ago first to go, and only what is sent on writes it (a check reads it alone, so packets of made-up
+calls push no station out); a time stamped later than now (the clock was set back) counts as none, so that no
 station is blocked until the clock catches up.
 
 A packet left unsent makes one entry of the repeating log, kind `filtered` with the reason's code

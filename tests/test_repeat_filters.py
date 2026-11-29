@@ -297,6 +297,16 @@ def test_the_memory_keeps_the_stations_seen_last() -> None:
     assert bench.go(HERE, source="OH3DDD") is not None
 
 
+def test_a_check_records_nothing_so_packets_of_made_up_calls_push_no_station_out() -> None:
+    bench = Bench()
+    bench.filters = Filters(kept=3)
+    bench.go(HERE, source="OH3AAA")
+    for n in range(10):
+        assert bench.filters.check(1, False, packet(HERE, f"OH9Z{n:02d}"), bench.clock()) is None
+    assert len(bench.filters) == 1
+    assert bench.go(HERE, source="OH3AAA") is not None, "its last position is remembered"
+
+
 def test_a_clock_set_back_an_hour_blocks_no_station() -> None:
     bench = Bench()
     for n in range(REPEAT_BUCKET):
