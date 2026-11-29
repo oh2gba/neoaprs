@@ -4,6 +4,7 @@ Fintraffic's two answers with eight ships off Helsinki, and `serve`, a TCP AIS r
 127.0.0.1:7392 sending `!AIVDM` lines for six ships. The ships sail circles; some lie at anchor."""
 
 import math
+import select
 import socketserver
 import sys
 import threading
@@ -205,7 +206,10 @@ class Receiver(socketserver.BaseRequestHandler):
                     lines = [line for n, ship in enumerate(AT_SEA) for line in static_lines(ship, n % 10)] + lines
                 self.request.sendall("".join(line + "\r\n" for line in lines).encode())
                 sent += 1
-                time.sleep(1.0)
+                # the second's wait ends at once when the client closes: a receiver's client sends nothing
+                gone, _, _ = select.select([self.request], [], [], 1.0)
+                if gone and not self.request.recv(4096):
+                    return
         except OSError:
             pass
 
