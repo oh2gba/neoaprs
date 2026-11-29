@@ -207,6 +207,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.radio.checking": "de TNC controleert of de radio er is",
   "error.radio.channel_busy": "het kanaal is bezet",
   "error.radio.retuning": "de radio wisselt van frequentie",
+  "error.dial.busy": "radio {name} wisselt nog naar de eerder gekozen frequentie",
+  "error.dial.not_controlled": "radio {name} heeft geen draaiende radiobesturing",
   "error.radio.rig_no_answer": "de radio antwoordt niet",
   "error.radio.rig_silent": "het radioprogramma antwoordt niet",
   "error.qru.form":

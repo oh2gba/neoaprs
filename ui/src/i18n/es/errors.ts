@@ -208,6 +208,8 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.radio.checking": "el TNC está comprobando que la radio está ahí",
   "error.radio.channel_busy": "el canal está ocupado",
   "error.radio.retuning": "la radio está cambiando de frecuencia",
+  "error.dial.busy": "la radio {name} todavía está cambiando a la frecuencia elegida antes",
+  "error.dial.not_controlled": "la radio {name} no tiene un control de radio en marcha",
   "error.radio.rig_no_answer": "la radio no responde",
   "error.radio.rig_silent": "el programa de la radio no responde",
   "error.qru.form":

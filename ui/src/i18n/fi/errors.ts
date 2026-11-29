@@ -203,6 +203,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.radio.checking": "TNC tarkistaa, että radio on paikalla",
   "error.radio.channel_busy": "kanava on varattu",
   "error.radio.retuning": "radio vaihtaa taajuutta",
+  "error.dial.busy": "radio {name} vaihtaa vielä aiemmin valitulle taajuudelle",
+  "error.dial.not_controlled": "radiolla {name} ei ole radio-ohjausta käynnissä",
   "error.radio.rig_no_answer": "radio ei vastaa",
   "error.radio.rig_silent": "radion ohjausohjelma ei vastaa",
   "error.qru.form":

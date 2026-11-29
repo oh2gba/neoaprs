@@ -202,6 +202,8 @@ export const errors = {
   "error.radio.checking": "the TNC is checking that the radio is there",
   "error.radio.channel_busy": "the channel is busy",
   "error.radio.retuning": "the radio is changing frequency",
+  "error.dial.busy": "radio {name} is still changing to the frequency chosen before",
+  "error.dial.not_controlled": "radio {name} has no radio control running",
   "error.radio.rig_no_answer": "the radio does not answer",
   "error.radio.rig_silent": "the rig program does not answer",
   "error.qru.form":

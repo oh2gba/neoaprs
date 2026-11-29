@@ -323,6 +323,8 @@ export const de: Catalogue = {
   "error.radio.checking": "der TNC prüft, ob das Funkgerät da ist",
   "error.radio.channel_busy": "der Kanal ist belegt",
   "error.radio.retuning": "das Funkgerät wechselt die Frequenz",
+  "error.dial.busy": "das Funkgerät {name} wechselt noch auf die zuvor gewählte Frequenz",
+  "error.dial.not_controlled": "das Funkgerät {name} hat keine laufende Funkgerätesteuerung",
   "error.radio.rig_no_answer": "das Funkgerät antwortet nicht",
   "error.radio.rig_silent": "das Rig-Programm antwortet nicht",
   "error.qru.form":

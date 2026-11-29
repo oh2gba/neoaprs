@@ -207,6 +207,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.radio.checking": "TNCが無線機の接続を確認しています",
   "error.radio.channel_busy": "チャンネルが使用中です",
   "error.radio.retuning": "無線機が周波数を変更しています",
+  "error.dial.busy": "無線機「{name}」は先に選んだ周波数への切り替え中です",
+  "error.dial.not_controlled": "無線機「{name}」では無線機の制御が動作していません",
   "error.radio.rig_no_answer": "無線機が応答しません",
   "error.radio.rig_silent": "無線機の制御プログラムが応答しません",
   "error.qru.form":

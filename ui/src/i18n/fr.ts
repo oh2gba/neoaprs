@@ -325,6 +325,8 @@ export const fr: Catalogue = {
   "error.radio.checking": "le TNC vérifie que la radio est là",
   "error.radio.channel_busy": "le canal est occupé",
   "error.radio.retuning": "la radio change de fréquence",
+  "error.dial.busy": "la radio {name} passe encore à la fréquence choisie avant",
+  "error.dial.not_controlled": "la radio {name} n'a pas de contrôle de la radio en marche",
   "error.radio.rig_no_answer": "la radio ne répond pas",
   "error.radio.rig_silent": "le programme de la radio ne répond pas",
   "error.qru.form":
