@@ -31,6 +31,7 @@ from neoaprs.stationbook import carries_path
 
 from .callroutes import CallRoutes
 from .chatwire import ChatFreshMsg, ChatLineRow
+from .digiwire import digi_topic
 from .hub import StateHub, Topic
 from .layerfeed import LayerLooks
 from .satellitefeed import SatelliteLooks
@@ -165,6 +166,7 @@ class Topics:
                 "chat_lines", lambda: {str(line.id): self._chat_row(line) for line in ctl.chat.lines()}, self._chat_line
             )
         )
+        hub.add(Topic("digi_log", *digi_topic(ctl.digipeater.digi_log)))
         hub.add(Topic("general", lambda: general_state(ctl.generalask.asked(), ctl.generalask.sent_on())))
         hub.add(Topic("call_routes", self.call_routes.whole, self.call_routes.item))
         self.connected = False
@@ -368,6 +370,7 @@ class Topics:
             (ctl.chat.changed, self._chat_changed),
             (ctl.chat.lines_changed, self._chat_lines_changed),
             (ctl.chat.fresh, self._chat_fresh),
+            (ctl.digipeater.digi_log.changed, self._digi_log_changed),
             (ctl.mapfetch.changed, self._map_changed),
             (ctl.aloha.changed, self._map_changed),
             (ctl.layers.changed, self._map_changed),
@@ -490,6 +493,10 @@ class Topics:
     def _chat_lines_changed(self, ids: list[int]) -> None:
         for ident in ids:
             self.hub.changed("chat_lines", str(ident))
+
+    def _digi_log_changed(self, ids: list[int]) -> None:
+        for ident in ids:
+            self.hub.changed("digi_log", str(ident))
 
     def _chat_fresh(self, lines: list[Line]) -> None:
         """Tell every open page once, while the chat's notification is on; a page opened later is not told."""

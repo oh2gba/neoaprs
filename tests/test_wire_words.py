@@ -208,6 +208,7 @@ NAME = {
     "SkedPost.dial",
     "SkedRow.call",
     "ChatLineRow.call",
+    "DigiLogRow.source",
     "ChatFreshMsg.call",
     "SkedPast.call",
     "SkedPast.dial",
@@ -250,6 +251,7 @@ NAME = {
     "TopicValues.bulletins",
     "TopicValues.call_routes",
     "TopicValues.chat_lines",
+    "TopicValues.digi_log",
     "TopicValues.messages",
     "TopicValues.own_bulletins",
     "TopicValues.own_objects",
@@ -291,7 +293,15 @@ DEVICE = {
 }
 # A route as the daemon writes it (`direct`, `via A → B`, `via G (internet)`): the page takes it
 # apart and says it in its words (lib/routes.ts `routeWords`).
-ROUTE = {"MessageRow.route", "PacketRow.route", "StationRow.best_route", "StationRow.last_route"}
+ROUTE = {
+    "MessageRow.route",
+    "PacketRow.route",
+    "StationRow.best_route",
+    "StationRow.last_route",
+    # A path as heard and as sent, which the page shows as it is
+    "DigiLogRow.path_in",
+    "DigiLogRow.path_out",
+}
 # The English of a refusal, for the log and the support bundle: the page says a refusal by its
 # `code` (ui/src/i18n/errortext.ts) and never shows this.
 LOG = {"Error.text"}

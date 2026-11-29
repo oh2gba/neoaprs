@@ -10,9 +10,11 @@ import pytest
 from pydantic import TypeAdapter
 
 from neoaprs.claims import PORT_KINDS
+from neoaprs.digilog import DigiLog
 from neoaprs.serialprobe import claim_value
 from neoaprs.web import views
 from neoaprs.web.bulletinwire import BulletinRow
+from neoaprs.web.digiwire import DigiLogRow
 from neoaprs.web.gpswire import GpsState
 from neoaprs.web.igatewire import IgateState
 from neoaprs.web.messagewire import MessageRow, StationKey
@@ -38,6 +40,7 @@ MODELS = {
     "gps": GpsState,
     "igate": IgateState,
     "qru": QruState,
+    "digi_log": DigiLogRow,
 }
 
 
@@ -45,8 +48,16 @@ MODELS = {
 PLATFORM_DEFAULTS = ("messages/alert_command",)
 
 
+def digi_log() -> dict[str, Any]:
+    """A repeat on Mercury and a pass from Packet to Mercury."""
+    ring = DigiLog()
+    ring.add(wireworld.T0, "repeated", 2, 2, "OH2XYZ-9", "WIDE1-1", "OH2GBA*")
+    ring.add(wireworld.T0, "passed", 1, 2, "OH3ABC", "OH2RCH-2*,OH2GBA-12,WIDE2-1", "OH2RCH-2,OH2GBA-12*,WIDE2-1")
+    return {str(entry.id): DigiLogRow.of(entry) for entry in ring.entries()}
+
+
 def as_json() -> Any:
-    return without_platform(json.loads(json.dumps(wireworld.rows(views))))
+    return without_platform(json.loads(json.dumps({**wireworld.rows(views), "digi_log": digi_log()})))
 
 
 def without_platform(rows: Any) -> Any:

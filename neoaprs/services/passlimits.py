@@ -1,4 +1,5 @@
-"""Limits on frames sent again for other stations: a burst limit, or a budget for a slow radio."""
+"""Limits on frames sent again for other stations: a burst limit, or a budget for a slow radio that
+its repeats and the pairs share."""
 
 from collections import deque
 from datetime import datetime, timedelta
@@ -14,16 +15,20 @@ from neoaprs.services.pace import within
 # Frames a fast radio sends again per window.
 BURST_MAX = 4
 BURST_WINDOW_SEC = 10.0
-# Frames a slow radio takes from the pairs per window.
+# Frames a slow radio sends again per window, its own repeats and the pairs' frames together.
 SLOW_PASS_MAX = 4
+SLOW_REPEAT_MAX = 2
 SLOW_PASS_OTHER_MAX = 2
+# Messages, and acks, of one source per window.
 SLOW_PASS_PER_SOURCE = 2
 SLOW_PASS_WINDOW_SEC = 300.0
 # Least time between two frames handed to a slow radio.
 SLOW_HANDOVER_SEC = FRAME_SEC
+# A repeat on a slow radio first waits 1 to this many frame-times, drawn at random.
+REPEAT_SLOTS = 7
 
 PassKind = Literal["message", "ack", "other"]
-HoldReason = Literal["budget", "share", "floor"]
+HoldReason = Literal["budget", "repeats", "share", "floor"]
 
 
 class Burst:
@@ -67,12 +72,12 @@ def source_name(source: str) -> str:
 
 
 class SlowBudget:
-    """What one slow radio takes from the pairs: the window limits and the floor."""
+    """What one slow radio sends again, repeated or passed: the window limits and the floor."""
 
     def __init__(self, floor_min: int) -> None:
         self._floor = timedelta(minutes=floor_min)
         self._window = timedelta(seconds=SLOW_PASS_WINDOW_SEC)
-        self._taken: deque[tuple[datetime, str, PassKind]] = deque()
+        self._taken: deque[tuple[datetime, str, PassKind, bool]] = deque()
         self._others: dict[str, datetime] = {}
 
     def _prune(self, now: datetime) -> None:
@@ -81,27 +86,26 @@ class SlowBudget:
         for name in [n for n, at in self._others.items() if now - at >= self._floor]:
             del self._others[name]
 
-    def refusal(self, source: str, kind: PassKind, now: datetime) -> HoldReason | None:
-        """Return what holds the frame, or None if it may go. Records nothing."""
+    def refusal(self, source: str, kind: PassKind, now: datetime, repeat: bool = False) -> HoldReason | None:
+        """Return what holds the frame (a repeat when `repeat`), or None if it may go. Records nothing."""
         self._prune(now)
         name = source_name(source)
         if len(self._taken) >= SLOW_PASS_MAX:
             return "budget"
+        if repeat and sum(1 for *_, r in self._taken if r) >= SLOW_REPEAT_MAX:
+            return "repeats"
         if kind == "other":
-            if sum(1 for _, _, k in self._taken if k == "other") >= SLOW_PASS_OTHER_MAX:
+            if sum(1 for _, _, k, _ in self._taken if k == "other") >= SLOW_PASS_OTHER_MAX:
                 return "budget"
             return "floor" if name in self._others else None
-        if (
-            kind == "message"
-            and sum(1 for _, n, k in self._taken if k == "message" and n == name) >= SLOW_PASS_PER_SOURCE
-        ):
+        if sum(1 for _, n, k, _ in self._taken if k == kind and n == name) >= SLOW_PASS_PER_SOURCE:
             return "share"
         return None
 
-    def take(self, source: str, kind: PassKind, now: datetime) -> None:
-        """Record a frame of that source and kind as sent."""
+    def take(self, source: str, kind: PassKind, now: datetime, repeat: bool = False) -> None:
+        """Record a frame of that source and kind as sent (a repeat when `repeat`)."""
         self._prune(now)
         name = source_name(source)
-        self._taken.append((now, name, kind))
+        self._taken.append((now, name, kind, repeat))
         if kind == "other":
             self._others[name] = now

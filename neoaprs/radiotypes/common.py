@@ -56,7 +56,8 @@ LISTENS = replace(TERMINAL_ONLY, transmit=False)
 FM_LIMITS = Limits(None, FM_BEACON_MIN_MIN, FM_BEACON_JITTER_SEC, 0)
 HF_LIMITS = Limits(HF_MAX_FRAME, HF_BEACON_MIN_MIN, HF_BEACON_JITTER_SEC, HF_RETRY_JITTER_SEC)
 FM_ALLOWED = Allowed(paths=True, digipeat=True, smart_beacon=True, gateway_heard=True, shared_channel=True)
-HF_ALLOWED = NOTHING_ALLOWED  # HF is allowed none of them
+# HF: the fill-in digipeater only, off until ticked, on the slow-channel limits (services/passrows.py)
+HF_ALLOWED = Allowed(paths=False, digipeat=True, smart_beacon=False, gateway_heard=False, shared_channel=False)
 # every LoRa type shares these (radiotypes/dummylora.py)
 LORA_LIMITS = Limits(
     LORA_MAX_FRAME, LORA_BEACON_MIN_MIN, LORA_BEACON_JITTER_SEC, LORA_RETRY_JITTER_SEC, MAX_TEXT, max_kiss=LORA_MAX_KISS

@@ -147,13 +147,52 @@ def test_four_positions_from_four_stations_give_two_and_the_budget_holds_the_res
     assert at_pace(budget, clock, "OH3MSG-1", "message") == "budget"
 
 
-def test_an_ack_counts_in_the_budget_but_not_in_the_share_of_its_station() -> None:
+def test_an_ack_counts_in_the_budget_but_not_in_the_share_of_messages_of_its_station() -> None:
     clock = FixedClock()
     budget = SlowBudget(30)
     assert at_pace(budget, clock, SOURCE, "message") is None
     assert at_pace(budget, clock, SOURCE, "ack") is None
     assert at_pace(budget, clock, SOURCE, "message") is None
     assert budget.refusal(SOURCE, "message", clock.now) == "share"
+
+
+def test_one_station_gets_two_acks_in_five_minutes_and_the_third_is_held_by_its_share() -> None:
+    clock = FixedClock()
+    budget = SlowBudget(30)
+    results = []
+    for _ in range(3):
+        results.append(at_pace(budget, clock, SOURCE, "ack"))
+        clock.advance(20)
+    assert results == [None, None, "share"]
+    assert at_pace(budget, clock, "OH3XYZ", "ack") is None
+    clock.advance(passlimits.SLOW_PASS_WINDOW_SEC)
+    assert at_pace(budget, clock, SOURCE, "ack") is None
+
+
+def test_repeats_take_two_of_the_four_frames_and_the_pairs_keep_the_other_two() -> None:
+    clock = FixedClock()
+    budget = SlowBudget(30)
+    assert passlimits.SLOW_REPEAT_MAX == 2 < passlimits.SLOW_PASS_MAX
+    repeats = []
+    for n in range(3):
+        reason = budget.refusal(f"OH3AB{n}", "message", clock.now, repeat=True)
+        if reason is None:
+            budget.take(f"OH3AB{n}", "message", clock.now, repeat=True)
+        repeats.append(reason)
+    assert repeats == [None, None, "repeats"]
+    assert at_pace(budget, clock, "OH3PA1", "message") is None
+    assert at_pace(budget, clock, "OH3PA2", "message") is None
+    assert at_pace(budget, clock, "OH3PA3", "message") == "budget"
+
+
+def test_crossings_may_take_all_four_frames_and_a_repeat_then_waits_for_the_window() -> None:
+    clock = FixedClock()
+    budget = SlowBudget(30)
+    for n in range(4):
+        assert at_pace(budget, clock, f"OH3AB{n}", "message") is None
+    assert budget.refusal("OH3REP", "message", clock.now, repeat=True) == "budget"
+    clock.advance(passlimits.SLOW_PASS_WINDOW_SEC)
+    assert budget.refusal("OH3REP", "message", clock.now, repeat=True) is None
 
 
 def test_a_question_to_the_budget_notes_nothing() -> None:

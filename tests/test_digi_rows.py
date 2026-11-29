@@ -1,5 +1,5 @@
 """Tests for the digipeater rows (neoaprs/services/digipeater.py `DigiRow`, `digi_rows`): one row
-for each enabled radio that may repeat and has its digipeater on, none for HF or an off radio, and
+for each enabled radio that may repeat and has its digipeater on (Mercury too), none for an off radio, and
 the rows between radios of a pair (neoaprs/services/passrows.py `rows_in_force`)."""
 
 from dataclasses import replace
@@ -43,7 +43,7 @@ def test_the_default_settings_have_no_row() -> None:
 
 def test_radio_1_with_digi_enabled_is_one_row_heard_on_it_sent_on_it() -> None:
     config = replace(ON_AIR, digi_enabled=True, hf_enabled=True)
-    assert digi_rows(airs(*config.radios)) == (DigiRow(FM_ID, FM_ID),), "the HF radio repeats nothing"
+    assert digi_rows(airs(*config.radios)) == (DigiRow(FM_ID, FM_ID),), "the Mercury radio's tick is off"
 
 
 def test_each_radio_that_may_repeat_and_has_its_digipeater_on_is_a_row_of_its_own_in_the_order_given() -> None:
@@ -54,19 +54,36 @@ def test_each_radio_that_may_repeat_and_has_its_digipeater_on_is_a_row_of_its_ow
         radio(4, OFF),
         radio(5, ON, type="kiss-tcp"),
         radio(6, ON, type="dummy"),
+        radio(7, ON, "hf", "mercury"),
+        radio(8, ON, "hf", "dummy-hf"),
+        radio(9, ON, "lora", "lora-tcp"),
     )
-    assert digi_rows(airs(*specs)) == (DigiRow(3, 3), DigiRow(1, 1), DigiRow(5, 5), DigiRow(6, 6))
+    assert digi_rows(airs(*specs)) == (
+        DigiRow(3, 3),
+        DigiRow(1, 1),
+        DigiRow(5, 5),
+        DigiRow(6, 6),
+        DigiRow(7, 7),
+        DigiRow(8, 8),
+    ), "LoRa is allowed none"
     assert all(row.heard == row.sent for row in digi_rows(airs(*specs))), (
         "only A to A: nothing heard on one radio goes out on another"
     )
 
 
 def test_a_radio_that_is_not_allowed_or_cannot_say_repeats_nothing() -> None:
-    hf = frozen_air(radio(HF_ID, {}, "hf", "mercury"))
-    assert not repeats(hf), "HF: every station hears every frame"
+    lora = frozen_air(radio(3, ON, "lora", "lora-tcp"))
+    assert not repeats(lora), "LoRa: the network's iGates repeat"
     # (allowed to, but its kind has no digipeat setting)
-    odd = replace(hf, allowed=FM_ALLOWED)
+    odd = replace(lora, allowed=FM_ALLOWED)
     assert not repeats(odd)
+
+
+@pytest.mark.parametrize("type", ["mercury", "mercury-own", "dummy-hf"])
+def test_every_mercury_type_has_the_digipeat_field_off_by_default(type: str) -> None:
+    hf = frozen_air(radio(HF_ID, {}, "hf", type))
+    assert hf.allowed.digipeat and "digipeat" in {f.key for f in hf.spec.rtype.fields}
+    assert not repeats(hf) and repeats(frozen_air(radio(HF_ID, ON, "hf", type)))
 
 
 def test_the_digipeaters_rows_are_the_enabled_radios_and_follow_the_settings_in_force() -> None:

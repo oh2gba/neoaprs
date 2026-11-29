@@ -8,6 +8,7 @@
 - **Fixed:** on Linux the window opens also where the tray icon cannot be shown.
 - **Fixed:** an answer across a pair of radios goes back through the digipeaters the message came by, not just one hop.
 - **New:** a message's Route can have a path on a Mercury radio too, for a station behind another station's pair.
+- **New:** a Mercury radio can digipeat: tick it, and it repeats WIDE1-1 and your call after a short random wait.
 
 ## 0.29.0
 

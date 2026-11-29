@@ -788,8 +788,9 @@ The numbers of the kinds (radiotypes/common.py makes the `Limits` and `Allowed` 
   a 123-byte frame. The exception is a message or an ack to one station heard through a gateway (a
   pair): it goes back by the gateway and the digipeaters the station's packet came by, or by a path
   the operator set for that station, because the gateway passes it on to a radio where the path
-  counts. Beacons, status, objects, bulletins and the queries to all stations stay without. No digipeater, because a repeat only fills a channel every station already
-  hears. No SmartBeaconing, because a report every few tens of seconds would take the channel from
+  counts. Beacons, status, objects, bulletins and the queries to all stations stay without. The fill-in digipeater
+  is allowed, off until ticked, for stations on the frequency that cannot hear each other; it waits a random
+  pause and shares the pairs' budget (services/passrows.py). No SmartBeaconing, because a report every few tens of seconds would take the channel from
   everyone. The station's one beacon interval has a floor of 30 minutes (a 3.8 s frame on a shared
   channel). A random pause of up to 300 s comes in each slot of the interval, because fixed stations with stable
   clocks that started together would otherwise key up together every interval; Packet at 1200 baud has one of up to
@@ -1121,9 +1122,21 @@ so it bypasses the sender's pacing; at most a burst limit of frames goes out per
 rest are dropped. The TNC's channel access still decides when a frame is on the air.
 
 The digipeater is a table of rows "heard on radio A, sent on radio B"; only A to A rows are made
-here, for each enabled radio whose type may digipeat (not HF) and whose own `digipeat` is on. The
+here, for each enabled radio whose type may digipeat (not LoRa) and whose own `digipeat` is on. The
 duplicate check, burst limit and counts are per outgoing radio. Rows between two radios are in
 services/passrows.py.
+
+On a slow radio (Mercury) the rule is the same, but a repeat is handed to the pairs' Passer, so
+that one duplicate table, one waiting place, one budget and the gap between frames hold both. Every
+station on the frequency hears every frame, so two digipeaters that heard one packet would key
+together. Each repeat therefore waits 1 to 7 whole frame-times (3.8 to 26.6 s), drawn from a seed
+of our call and the packet as heard: a station whose slot comes later sees the earlier one's busy
+within about 0.7 s and then decodes its copy, which drops its own. Two stations share a slot one
+time in seven; three share the earliest one time in five, and the third still goes alone. The last
+slot ends before the 30 s window and the sender's own retry. The packet that started a repeat never
+drops it, only a copy heard after the offer. A pair's crossing takes the waiting place from a
+repeat. A frame carrying a packet from the internet, a message to one of our calls and a query are
+not repeated there, as the pairs do not pass them.
 
 ## neoaprs/services/frequencies.py
 
@@ -1332,11 +1345,11 @@ minutes, so an ack heard on the far radio can be sent back once.
 ## neoaprs/services/passlimits.py
 
 A fast radio has a burst limit of 4 frames sent again per 10 seconds, shared by the fill-in and the
-pairs. A slow radio takes at most 4 frames from the pairs per 300 seconds (four frames are 15.2 s
-of keying in 300 s on Mercury); at most 2 of them are of kind "other" (positions, status, objects,
-telemetry), the rest being messages and acks; at most 2 messages come from one source (acks and
-rejs are not counted); and a frame of kind "other" is taken once per source within the radio's
-floor. Frames handed to a slow radio are at least one frame time apart, because Mercury keys only
+pairs. A slow radio sends at most 4 frames again per 300 seconds, its own repeats and the pairs'
+frames together (four frames are 15.2 s of keying in 300 s on Mercury, 5 % of the channel); at most
+2 of them are repeats, so a pair always keeps 2; at most 2 are of kind "other" (positions, status,
+objects, telemetry), the rest being messages and acks; at most 2 messages and 2 acks or rejs come
+from one source; and a frame of kind "other" is taken once per source within the radio's floor. Frames handed to a slow radio are at least one frame time apart, because Mercury keys only
 at PTT ON.
 
 ## neoaprs/services/passrows.py

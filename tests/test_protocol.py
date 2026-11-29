@@ -1022,6 +1022,31 @@ MESSAGE_EXAMPLES: dict[str, list[dict[str, Any]]] = {
                 "42": {"id": 42, "at": NOW, "call": "OH2GBA-7", "text": "heard you 5/9", "ours": True},
             },
         },
+        {
+            "type": "state",
+            "topic": "digi_log",
+            "rev": 2,
+            "value": {
+                "7": {
+                    "at": NOW,
+                    "kind": "repeated",
+                    "heard_on": 2,
+                    "sent_on": 2,
+                    "source": "OH2XYZ-9",
+                    "path_in": "WIDE1-1",
+                    "path_out": "OH2GBA*",
+                },
+                "8": {
+                    "at": NOW,
+                    "kind": "passed",
+                    "heard_on": 1,
+                    "sent_on": 2,
+                    "source": "OH3ABC",
+                    "path_in": "OH2GBA-12",
+                    "path_out": "OH2GBA-12*",
+                },
+            },
+        },
         {"type": "state", "topic": "bulletins", "rev": 1, "value": {"OH2XYZ/BLN3HAMS": BULLETIN_ROW}},
         {"type": "state", "topic": "own_objects", "rev": 1, "value": {"LEADER": OWN_OBJECT_ROW}},
         {"type": "state", "topic": "own_bulletins", "rev": 1, "value": {"BLN3HAMS": OWN_BULLETIN_ROW}},
@@ -1333,6 +1358,7 @@ def test_the_values_of_the_examples_are_of_the_type_of_their_topic() -> None:
         "own_objects",
         "own_bulletins",
         "chat_lines",
+        "digi_log",
         "call_routes",
     }
 

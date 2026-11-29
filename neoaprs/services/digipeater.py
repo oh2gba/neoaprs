@@ -1,27 +1,29 @@
 """The fill-in digipeater: a packet heard on a radio is sent again, once, if its path asks for us.
 
-Never repeated: our own packets, internet packets and duplicates. Nothing goes while the
-interlock refuses or the radio is unusable; a burst limit applies per outgoing radio.
+Never repeated: our own packets, internet packets and duplicates. A fast radio has a burst limit;
+a slow radio's repeat waits a random pause and shares the pairs' budget (passrows.py).
 """
 
 import logging
+import random
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime
 
 from neoaprs import ax25
 from neoaprs.clock import Clock, utcnow
-from neoaprs.crossrule import spliced
+from neoaprs.crossrule import slow_channel, spliced
+from neoaprs.digilog import DigiLog
 from neoaprs.interlock import Interlock
+from neoaprs.mercury import FRAME_SEC
 from neoaprs.packet import DuplicateKey, Packet, duplicate_key
 from neoaprs.policy import DIGI_DUPLICATE_SEC
-from neoaprs.radiospec import RadioError
 from neoaprs.radiotype import FM_ID, RadioId
 from neoaprs.recent import Recent
 from neoaprs.route import INTERNET_MARKERS
 from neoaprs.services.common import ConfigSource
-from neoaprs.services.passlimits import BURST_MAX, BURST_WINDOW_SEC, Burst
-from neoaprs.services.passrows import Passer, own_call
+from neoaprs.services.passlimits import BURST_MAX, BURST_WINDOW_SEC, REPEAT_SLOTS, Burst
+from neoaprs.services.passrows import Passer, log_repeat, own_call, repeats
 from neoaprs.services.radioset import AirRadio, RadioPick
 from neoaprs.signal import Signal
 from neoaprs.tasks import TaskSet, every
@@ -38,16 +40,6 @@ class DigiRow:
 
     heard: RadioId
     sent: RadioId
-
-
-def repeats(radio: AirRadio) -> bool:
-    """Whether the radio's type may digipeat and its `digipeat` setting is on."""
-    if not radio.allowed.digipeat:
-        return False
-    try:
-        return bool(radio.choice("digipeat"))
-    except RadioError:
-        return False
 
 
 def digi_rows(radios: Iterable[AirRadio]) -> tuple[DigiRow, ...]:
@@ -73,15 +65,22 @@ def repeat(frame: ax25.Frame, ours: tuple[str, int]) -> ax25.Frame | None:
 
 
 class Digipeater:
-    def __init__(self, radios: RadioPick, config: ConfigSource, clock: Clock = utcnow) -> None:
+    def __init__(
+        self, radios: RadioPick, config: ConfigSource, clock: Clock = utcnow, draws: random.Random | None = None
+    ) -> None:
         self._radios = radios
         self._config = config
         self._interlock = Interlock(config)
         self.clock = clock
+        # The pause of a slow radio's repeat; seeded for each draw (`pause_sec`).
+        self.draws = draws if draws is not None else random.Random()  # noqa: S311 (not for security)
         self._seen: dict[RadioId, Recent[DuplicateKey]] = {}
         self.burst = Burst(BURST_MAX, BURST_WINDOW_SEC)
         self.counted: Signal[[RadioId]] = Signal("digipeater.counted")
-        self.passer = Passer(radios, config, self._interlock, self.burst, self.counted, lambda: self.clock())
+        self.digi_log = DigiLog()
+        self.passer = Passer(
+            radios, config, self._interlock, self.burst, self.counted, lambda: self.clock(), self.digi_log
+        )
         self.tasks = TaskSet(log, "digipeater")  # pragma: no mutate
 
     async def start(self) -> None:
@@ -94,7 +93,7 @@ class Digipeater:
         self.passer.drop_waiting()
 
     def seen_on(self, radio: RadioId) -> Recent[DuplicateKey]:
-        """The outgoing radio's table of packets heard or sent lately."""
+        """The outgoing fast radio's table of packets heard or sent lately (a slow one's is the Passer's)."""
         return self._seen.setdefault(radio, Recent(DIGI_DUPLICATE_SEC))
 
     def rows(self) -> tuple[DigiRow, ...]:
@@ -115,7 +114,9 @@ class Digipeater:
         """Run the packet through one row, `radio` being its outgoing radio."""
         config = self._config()
         now = self.clock()
-        duplicate = self.seen_on(radio.id).seen(duplicate_key(packet.source, packet.destination, packet.info), now)
+        slow = slow_channel(radio.limits)
+        key = duplicate_key(packet.source, packet.destination, packet.info)
+        duplicate = not slow and self.seen_on(radio.id).seen(key, now)
         if packet.direction != "in" or duplicate:
             return
         ours = own_call(config.station_call)
@@ -128,7 +129,19 @@ class Digipeater:
             return
         if (frame := repeat(heard, ours)) is None or self._interlock.refused("digipeat"):
             return
-        self._send(radio, heard, frame, spliced(packet.raw, heard, frame), packet, now)
+        raw = spliced(packet.raw, heard, frame)
+        if slow:
+            self.passer.offer_repeat(radio, heard, frame, raw, packet, now, self.pause_sec(ours, packet))
+        else:
+            self._send(radio, heard, frame, raw, packet, now)
+
+    def pause_sec(self, ours: tuple[str, int], packet: Packet) -> float:
+        """Return the pause before a slow radio's repeat: 1 to REPEAT_SLOTS whole frame-times.
+
+        Seeded by our call and the packet as heard, so that stations draw apart and a retry draws anew."""
+        key = duplicate_key(packet.source, packet.destination, packet.info)
+        self.draws.seed(f"{ours[0]}-{ours[1]} {packet.heard_at.isoformat()} {key!r}")
+        return self.draws.randint(1, REPEAT_SLOTS) * FRAME_SEC
 
     def _send(
         self, radio: AirRadio, heard: ax25.Frame, frame: ax25.Frame, raw: bytes, packet: Packet, now: datetime
@@ -150,11 +163,6 @@ class Digipeater:
         self.burst.take(radio.id, now)
         radio.stats.digipeated += 1
         radio.stats.digipeated_at = now
-        log.info(
-            "digipeated %s>%s: the path %s is sent as %s",
-            heard.source,
-            heard.destination,
-            heard.path_text,
-            frame.path_text,
-        )
+        log_repeat(heard.source, heard.destination, heard.path_text, frame.path_text)
+        self.digi_log.add(now, "repeated", radio.id, radio.id, packet.source, heard.path_text, frame.path_text)
         self.passer.sent_on(radio, frame, raw, packet)

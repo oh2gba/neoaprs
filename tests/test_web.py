@@ -86,6 +86,7 @@ async def test_a_page_that_opens_is_sent_hello_the_status_and_every_topic_whole(
             "skeds",
             "chat",
             "chat_lines",
+            "digi_log",
             "general",
             "call_routes",
         ]
