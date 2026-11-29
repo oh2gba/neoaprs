@@ -446,6 +446,16 @@ class Messaging:
         """Return the bytes of text a message to the station holds on its radio now, where fewer than MAX_TEXT fit.
 
         None where the whole text fits, the radio has no frame limit, or no frame can be made."""
+        room = self._room(to, False)
+        return room if room is not None and room < MAX_TEXT else None
+
+    def text_room(self, to: str) -> int | None:
+        """Return the bytes of text a message to the station would hold on its radio now with no path.
+
+        None where the radio has no frame limit, or no frame can be made."""
+        return self._room(to, True)
+
+    def _room(self, to: str, pathless: bool) -> int | None:
         if self.by_internet(to):
             return None
         try:
@@ -453,11 +463,13 @@ class Messaging:
             limit = radio.max_frame
             if limit is None:
                 return None
-            empty = len(ax25.encode(self._frame(info(to, "x", MSG_IDS[0], ""), to, radio=radio, shortest=True))) - 1
-        except MessagingError:
+            field = info(to, "x", MSG_IDS[0], "")
+            frame = (
+                our_frame(self._config(), (), field) if pathless else self._frame(field, to, radio=radio, shortest=True)
+            )
+        except (MessagingError, *FRAME_ERRORS):
             return None
-        room = limit - empty - REPLY_ACK_ROOM
-        return max(0, room) if room < MAX_TEXT else None
+        return max(0, limit - (len(ax25.encode(frame)) - 1) - REPLY_ACK_ROOM)
 
     def radio_now(self, record: MessageRecord) -> AirRadio | None:
         """Return what `radio_of` would give, keeping and logging nothing; None if there is none."""

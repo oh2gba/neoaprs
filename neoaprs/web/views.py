@@ -127,6 +127,7 @@ class StationRadios:
     paths: Callable[[str], Mapping[RadioId, tuple[str, ...]]] = lambda call: {}
     replies: Callable[[str], Mapping[RadioId, tuple[str, ...]]] = lambda call: {}
     text_max: Callable[[str], int | None] = lambda call: None
+    text_room: Callable[[str], int | None] = lambda call: None
 
 
 NO_RADIOS = StationRadios()
@@ -143,6 +144,7 @@ def _radio_fields(station: Station, radios: StationRadios) -> dict[str, Any]:
         "paths": {str(id): ",".join(path) for id, path in sorted(radios.paths(station.call).items())},
         "replies": {str(id): ",".join(path) for id, path in sorted(radios.replies(station.call).items()) if path},
         "text_max": radios.text_max(station.call) if station.can_message else None,
+        "text_room": radios.text_room(station.call) if station.can_message else None,
     }
 
 

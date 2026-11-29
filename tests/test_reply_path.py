@@ -50,6 +50,7 @@ class GatewayRig(Rig):
         self.book = StationBook(self.clock)
         app = SimpleNamespace(stationbook=self.book, config=self.config)
         self.prefs._gateway = lambda call, radio: Services._gateway_path(app, call, radio)  # type: ignore[arg-type]
+        self.prefs._path_log = log  # paths on radios other than radio 1, as the app keeps them
         self.app = app
 
     def hear(self, path: str, radio: int = HF_ID, source: str = STATION) -> None:
@@ -358,3 +359,49 @@ async def test_a_message_with_no_room_on_the_way_back_goes_whole_by_the_gateway_
     rig.hear(CAME)
     assert await sent_path(rig, "y" * length) == path
     assert rig.hf.sent[-1].info.startswith(f":{STATION:<9}:{'y' * length}{{".encode()), "the whole text, never cut"
+
+
+# ---- a path the operator set for the station on HF
+
+
+async def test_a_message_and_its_ack_to_a_station_on_hf_with_a_path_set_there_go_by_exactly_that_path(
+    rig: GatewayRig,
+) -> None:
+    rig.hear(CAME)
+    await rig.prefs.set_path(STATION, "OH2GBA-15,OH2RCH-3,WIDE2-1", HF_ID)
+    rig.m.on_packet(replace(rig.heard(STATION, "OH3XYZ", "Moi!", "12"), path=tuple(CAME.split(",")), radio_id=HF_ID))
+    assert [f.path_text for f in rig.hf.sent] == ["OH2GBA-15,OH2RCH-3,WIDE2-1,RFONLY"]
+    assert await sent_path(rig, "ACK :)") == "OH2GBA-15,OH2RCH-3,WIDE2-1"
+
+
+async def test_a_direct_path_set_on_hf_sends_without_one_and_a_cleared_path_gives_the_way_back_again(
+    rig: GatewayRig,
+) -> None:
+    rig.hear(CAME)
+    await rig.prefs.set_path(STATION, "DIRECT", HF_ID)
+    assert rig.prefs.path_for(STATION, 1, HF_ID) == ()
+    await rig.prefs.set_path(STATION, "", HF_ID)
+    assert rig.prefs.path_for(STATION, 1, HF_ID) == tuple(BACK.split(","))
+    assert await sent_path(rig) == BACK
+
+
+async def test_a_path_set_on_hf_counts_in_the_text_room_and_never_falls_back(rig: GatewayRig) -> None:
+    rig.hear(CAME)
+    await rig.prefs.set_path(STATION, BACK, HF_ID)
+    assert rig.m.text_max(STATION) == 66 and rig.prefs.short_path(STATION, HF_ID) is None
+    with pytest.raises(MessagingError) as refused:
+        await rig.m.send(STATION, "x" * 67)
+    assert refused.value.code == "message.too_long_for_radio"
+    await rig.prefs.set_rf_only(STATION, True)
+    assert rig.m.text_max(STATION) == 59
+    assert rig.prefs.path_for(STATION, 1, HF_ID) == (*BACK.split(","), "RFONLY")
+
+
+async def test_the_text_room_without_a_path_is_what_the_page_takes_seven_bytes_a_hop_from(rig: GatewayRig) -> None:
+    rig.hear(CAME)
+    room = rig.m.text_room(STATION)
+    assert room == 87 and rig.m.text_room("OH2FM") is None, "a radio with no frame limit"
+    await rig.prefs.set_path(STATION, BACK, HF_ID)
+    assert rig.m.text_max(STATION) == room - 3 * 7 == 66
+    await rig.prefs.set_rf_only(STATION, True)
+    assert rig.m.text_room(STATION) == room and rig.m.text_max(STATION) == room - 4 * 7

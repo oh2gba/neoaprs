@@ -415,6 +415,29 @@ async def test_a_stations_row_says_the_reply_path_on_a_radio_without_paths_witho
     await e.stop()
 
 
+async def test_a_path_set_for_a_station_on_a_radio_without_paths_is_its_reply_path_counts_in_its_room_and_never_beacons(
+    tmp_path: Path,
+) -> None:
+    e, page = await started(tmp_path)
+    id = await added(page, "dummy-hf")
+    e.ctl.stationbook.take(
+        replace(heard(">here", "OH2XYZ", ("OH2RCH-2*", "OH2GBA-12*"), at=e.ctl.clock()), radio_id=id)
+    )
+    await page.until(lambda: page.topics["stations"].get("OH2XYZ", {}).get("radio_now") == id)
+    row = page.topics["stations"]["OH2XYZ"]
+    assert row["text_max"] is None and row["text_room"] == e.ctl.messaging.text_room("OH2XYZ") == 87
+    await page.send({"cmd": "set_station_path", "call": "OH2XYZ", "path": "OH2GBA-12,OH2RCH-2,OH2RDK-7", "radio": id})
+    await page.until(lambda: page.topics["stations"]["OH2XYZ"]["paths"] == {str(id): "OH2GBA-12,OH2RCH-2,OH2RDK-7"})
+    row = page.topics["stations"]["OH2XYZ"]
+    assert row["replies"] == {str(id): "OH2GBA-12,OH2RCH-2,OH2RDK-7"} and row["text_max"] == 87 - 3 * 7
+    radio = e.ctl.radios.get(id)
+    assert radio is not None and e.ctl.beacon_frames.position(radio).path == (), "a beacon carries none"
+    await page.send({"cmd": "set_station_path", "call": "OH3NEW", "path": "OH2GBA-12", "radio": id})
+    await page.until(lambda: "OH3NEW" in page.topics["call_routes"])
+    assert page.topics["call_routes"]["OH3NEW"]["text_room"] is None, "a message to a call never heard goes on radio 1"
+    await e.stop()
+
+
 async def test_a_pair_switched_on_makes_its_call_ours_and_the_stations_row_loses_the_reply_through_it(
     tmp_path: Path,
 ) -> None:

@@ -173,7 +173,12 @@ class Topics:
         """Return what a station's row says of the radios, and the same for calls with no row shown."""
         ctl = self.ctl
         radios = StationRadios(
-            self._radio_choice, self._radio_now, self._paths_of, self._replies_of, ctl.messaging.text_max
+            self._radio_choice,
+            self._radio_now,
+            self._paths_of,
+            self._replies_of,
+            ctl.messaging.text_max,
+            ctl.messaging.text_room,
         )
         return radios, CallRoutes(
             lambda call: self._station(call) is not None,

@@ -53,7 +53,7 @@ from neoaprs.aprsmessage import FORBIDDEN, MAX_TEXT  # noqa: E402
 from neoaprs.cipher import LOCK_MARK, MAX_LOCKED, NONCE_LEN, TAG_LEN, locked_room  # noqa: E402
 from neoaprs import direwolf, mercury, mercuryscope  # noqa: E402
 from neoaprs.web import scopefeed  # noqa: E402
-from neoaprs.ax25 import MAX_PATH  # noqa: E402
+from neoaprs.ax25 import ADDRESS_LEN, MAX_PATH  # noqa: E402
 from neoaprs.route import DIRECT_ONLY, FIXED_PATH, RF_ONLY, WIDE_PATH, is_alias, is_marker  # noqa: E402
 from neoaprs.callsign import (  # noqa: E402
     AMATEUR_BASE_MIN,
@@ -458,6 +458,7 @@ def limits() -> dict[str, Any]:
         },
         "path": {
             "maxCalls": MAX_PATH,
+            "hopBytes": ADDRESS_LEN,
             "direct": DIRECT_ONLY,
             "rfOnly": RF_ONLY,
             "textMax": _path_text_max(),

@@ -110,16 +110,16 @@ class PrefBook:
     def path_for(self, call: str, attempt: int | None = None, radio_id: RadioId = FM_ID) -> tuple[str, ...]:
         """Return the path for what is sent to the station on the radio.
 
-        Order: own, lately heard (early attempts), radio's. Raise MessagingError if too long."""
+        Order: own, lately heard (early attempts), radio's; on a radio that carries no path, own, then
+        the reply path. Raise MessagingError if too long."""
         try:
             key = normal_name(call)
             own, path = self._own.get(key), self.path_on(key, radio_id)
         except ValueError:
             key, own, path = "", None, None
         if (spec := self._config().radio(radio_id)) is not None and not _has_path(spec):
-            reply = self._gateway(key, radio_id)
-            return rf_only_path(reply) if own is not None and own.rf_only else reply
-        if path is None and attempt is not None and key != EMAIL_GATEWAY:
+            path = self._gateway(key, radio_id) if path is None else path
+        elif path is None and attempt is not None and key != EMAIL_GATEWAY:
             path = automatic_path(self._heard(key), self._clock(), attempt)
         if path is None:
             path = self._radio_path(radio_id)
@@ -137,12 +137,14 @@ class PrefBook:
 
     def short_path(self, call: str, radio_id: RadioId) -> tuple[str, ...] | None:
         """Return the shorter reply path a message too long for `path_for`'s takes on a radio that
-        carries no path: the gateway and WIDE2-1. None where there is none."""
+        carries no path: the gateway and WIDE2-1. None where there is none, or a path is set."""
         if (spec := self._config().radio(radio_id)) is None or _has_path(spec):
             return None
         try:
             key = normal_name(call)
         except ValueError:
+            return None
+        if self.path_on(key, radio_id) is not None:
             return None
         short = shortened(self._gateway(key, radio_id))
         own = self._own.get(key)
