@@ -11,6 +11,7 @@ import { DIGILOG_TABLE } from "@/lib/layout";
 import type { DigiLogRow } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
 import { radioRow, radiosTopic } from "@/test/fixtures";
+import { missingRoles } from "@/test/tableroles";
 import { stubWidth } from "@/test/width";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -221,6 +222,13 @@ describe("the list of what was repeated and passed", () => {
     await wrapper.vm.$nextTick();
     expect(wrapper.find("table").classes()).not.toContain("stacked");
     expect(wrapper.find(".digilog-label").exists()).toBe(false);
+  });
+
+  it("keeps the meaning of a table for a screen reader when it is one block per packet", async () => {
+    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: log(entry(1)) }), DIGILOG_TABLE - 1);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find("table").classes()).toContain("stacked");
+    expect(missingRoles(wrapper.find("table"))).toEqual([]);
   });
 
   it("says why a packet was left unsent, and that a repeat used its path up, in the column of the path sent", () => {

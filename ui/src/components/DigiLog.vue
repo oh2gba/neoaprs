@@ -93,23 +93,29 @@ const rows = computed(() =>
 
 <template>
   <div ref="root" class="digilog-wrap">
-    <table class="grid digilog" :class="{ stacked }" data-allow-tag>
-      <thead :class="{ 'sr-only': stacked }">
-        <tr>
-          <th>{{ t("digipeater.log.time") }}</th>
-          <th>{{ t("digipeater.log.source") }}</th>
-          <th>{{ t("digipeater.log.what") }}</th>
-          <th>{{ t("digipeater.log.radios") }}</th>
-          <th>{{ t("digipeater.log.path_in") }}</th>
-          <th>{{ t("digipeater.log.path_out") }}</th>
+    <table role="table" class="grid digilog" :class="{ stacked }" data-allow-tag>
+      <thead role="rowgroup" :class="{ 'sr-only': stacked }">
+        <tr role="row">
+          <th role="columnheader">{{ t("digipeater.log.time") }}</th>
+          <th role="columnheader">{{ t("digipeater.log.source") }}</th>
+          <th role="columnheader">{{ t("digipeater.log.what") }}</th>
+          <th role="columnheader">{{ t("digipeater.log.radios") }}</th>
+          <th role="columnheader">{{ t("digipeater.log.path_in") }}</th>
+          <th role="columnheader">{{ t("digipeater.log.path_out") }}</th>
         </tr>
       </thead>
-      <tbody ref="body" @pointerenter="enter" @pointerleave="leave">
-        <tr v-for="row in rows" :key="row.key" class="digilog-row" :class="{ 'digilog-filtered': row.filtered }">
-          <td class="mono nowrap time">{{ row.time }}</td>
-          <td class="call source">{{ row.source }}</td>
-          <td class="what">{{ row.what }}</td>
-          <td class="radios">
+      <tbody ref="body" role="rowgroup" @pointerenter="enter" @pointerleave="leave">
+        <tr
+          v-for="row in rows"
+          :key="row.key"
+          role="row"
+          class="digilog-row"
+          :class="{ 'digilog-filtered': row.filtered }"
+        >
+          <td role="cell" class="mono nowrap time">{{ row.time }}</td>
+          <td role="cell" class="call source">{{ row.source }}</td>
+          <td role="cell" class="what">{{ row.what }}</td>
+          <td role="cell" class="radios">
             <template v-for="(part, i) in row.parts" :key="i">
               <TagMark v-if="part === '{heard}' && row.heard" :tone="row.heard.tone" :title="row.heard.title">{{
                 row.heard.label
@@ -121,14 +127,14 @@ const rows = computed(() =>
               <span v-else-if="!['{heard}', '{sent}'].includes(part)" class="digilog-between">{{ part }}</span>
             </template>
           </td>
-          <td class="path path-in">
+          <td role="cell" class="path path-in">
             <span v-if="stacked" class="digilog-label">{{ t("digipeater.log.path_in") }}</span><span class="mono"
               ><template v-for="(hop, i) in row.pathIn" :key="i"
                 ><span class="nowrap">{{ hop }}</span
                 ><wbr /></template
             ></span>
           </td>
-          <td class="path path-out">
+          <td role="cell" class="path path-out">
             <template v-if="!row.filtered">
               <span v-if="stacked" class="digilog-label">{{ t("digipeater.log.path_out") }}</span><span class="mono"
                 ><template v-for="(hop, i) in row.pathOut" :key="i"
@@ -139,8 +145,8 @@ const rows = computed(() =>
             <span v-if="row.reason" class="digilog-reason">{{ row.reason }}</span>
           </td>
         </tr>
-        <tr v-if="rows.length === 0">
-          <td colspan="6" class="empty">{{ t("digipeater.log.empty") }}</td>
+        <tr v-if="rows.length === 0" role="row">
+          <td role="cell" colspan="6" class="empty">{{ t("digipeater.log.empty") }}</td>
         </tr>
       </tbody>
     </table>
