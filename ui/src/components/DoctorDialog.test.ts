@@ -112,6 +112,12 @@ describe("the doctor window", () => {
     expect(document.activeElement).toBe(buttons()[2]?.element);
   });
 
+  it("says No answer when the check ended without a result", () => {
+    make({ report: null, running: false });
+    expect(result()?.text()).toBe("No answer from NeoAPRS.");
+    expect(wrapper?.get("[role=dialog]").attributes("aria-busy")).toBe("false");
+  });
+
   it("has Copy, Send feedback / logs and Close, Close the filled one, and the focus starts on Copy's row", async () => {
     make();
     await flushPromises();
