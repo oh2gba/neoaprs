@@ -116,3 +116,29 @@ def test_a_count_coming_on_a_tab_moves_nothing_of_the_page(
         page.locator(".tabbar .badge:visible").first.wait_for()
         drive.settle(page)
         assert page.evaluate(tops) == before, "the tab bar and the pane under it keep their place and size"
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_a_path_typed_in_route_on_a_radio_without_paths_moves_nothing(
+    browser: Any, fresh_demo: Any, faults: Any, width: int
+) -> None:
+    """The Path of a Route on Mercury is typed a key at a time, the bytes left under the text following it."""
+    with drive.opened(browser, fresh_demo.url, faults, width=width, tab="messages") as page:
+        page.locator(".convlist-add").click()
+        page.locator("#msg-new-call").fill("OH3NEW")
+        page.locator(".convlist-new button[type=submit]").click()
+        page.locator(".route-button").click()
+        page.locator(".route-radio select").select_option(str(fresh_demo.radios["dummy-hf"]))
+        page.wait_for_function("() => document.querySelector('.convo-radio .tag')?.textContent?.trim() !== ''")
+        field = page.locator(".route-box .pathbox:not(.route-radio) input[type=text]")
+        field.wait_for()
+        drive.settle(page)
+        left = page.locator("#pane-messages .compose .compose-left").inner_text()
+        found: list[str] = []
+        for key in "OH2GBA-15,OH2RCH-2,OH2RDK-7":
+            moved, _ = drive.changes(page, "#pane-messages", ".route-box input[type=text]", partial(field.press, key))
+            found += [f"{key!r}: {c}" for c in moved if c.now is not None]
+        assert page.locator("#pane-messages .compose .compose-left").inner_text() != left, (
+            "the bytes left follow the path typed"
+        )
+    assert not found, f"at {width} px:\n  " + "\n  ".join(found[:30])
