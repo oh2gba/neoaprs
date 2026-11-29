@@ -205,6 +205,11 @@
       return found;
     },
 
+    // The width of words drawn in an element's font.
+    width(text, style) {
+      return textWidth(text, style);
+    },
+
     // The room a select's arrow takes: an auto-width select is its widest entry, its padding and the arrow.
     arrow() {
       const s = document.createElement("select");

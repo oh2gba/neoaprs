@@ -37,14 +37,14 @@ const PACKET = [
   "Sound card, 1200 (VHF/UHF)",
   "Sound card, 300 (HF)",
   "KISS TNC",
-  "Kenwood TM-D710 / TH-D72",
-  "Kenwood TH-D7, TM-D700, TNC-2",
+  "TM-D710, TH-D72",
+  "TH-D7, TM-D700, TNC-2",
   "Kantronics KPC-3+",
   "Direwolf",
   "Yaesu FTM, receive only",
 ];
 const MERCURY = ["Sound card", "Your own program"];
-const LORA = ["Tracker or iGate on Wi-Fi", "Tracker or iGate, USB or Bluetooth", "iGate on USB (RX only)"];
+const LORA = ["Device on Wi-Fi", "Device on USB or Bluetooth", "iGate on USB (RX only)"];
 const WITHOUT = ["Dummy packet radio", "Dummy Mercury radio", "Dummy LoRa radio"];
 
 describe("Add radio's list", () => {

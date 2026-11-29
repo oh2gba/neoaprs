@@ -678,7 +678,7 @@ describe("the radios' own settings in the form", () => {
       "Packet, Direwolf",
       "Packet, sound card, 300",
       "Mercury, sound card",
-      "LoRa tracker or iGate on Wi-Fi",
+      "LoRa device on Wi-Fi",
       "Dummy Mercury radio",
       "nothing",
     ]);

@@ -6,16 +6,16 @@ How to connect your radio or TNC to NeoAPRS, on Linux, Windows or macOS. In the 
 
 | Radio / TNC | Works? | Radio type | Connects by |
 |---|---|---|---|
-| Kenwood TH-D7 | yes | Kenwood TH-D7, TM-D700, TNC-2 | PC cable PG-4W, serial 9600 |
+| Kenwood TH-D7 | yes | TH-D7, TM-D700, TNC-2 | PC cable PG-4W, serial 9600 |
 | Kenwood TM-D700 | yes | same | PC port (DE-9), serial 9600 |
-| Kenwood TM-D710, TH-D72 | yes with notes | Kenwood TM-D710 / TH-D72 | COM socket (D710) or USB (D72), 9600 |
+| Kenwood TM-D710, TH-D72 | yes with notes | TM-D710, TH-D72 | COM socket (D710) or USB (D72), 9600 |
 | Kenwood TH-D74, TH-D75 | yes | KISS TNC | USB-C or Bluetooth (classic); KISS switched on at the radio. Bluetooth LE only through a B.B. Link adapter |
-| Kenwood TS-2000 | yes with notes (unverified) | Kenwood TH-D7, TM-D700, TNC-2 | COM port, shared with CAT |
+| Kenwood TS-2000 | yes with notes (unverified) | TH-D7, TM-D700, TNC-2 | COM port, shared with CAT |
 | Kenwood TM-D750E | unknown | – | announced, nothing known |
 | Mobilinkd TNC3, TNC4 | yes | KISS TNC | USB, Bluetooth (classic) or Bluetooth LE (`ble://`, needs the extra `ble`; LE untested by us) |
 | NinoTNC | yes | KISS TNC | USB, 57600 |
 | TNC-X, TNC-Pi, other TNC already in KISS | yes | KISS TNC | serial or USB; TNC-Pi baud unverified (19200 reported) |
-| MFJ-1270B/1274/1278, TAPR TNC-2 clones | yes with notes | Kenwood TH-D7, TM-D700, TNC-2 | RS-232; depends on the firmware |
+| MFJ-1270B/1274/1278, TAPR TNC-2 clones | yes with notes | TH-D7, TM-D700, TNC-2 | RS-232; depends on the firmware |
 | Kantronics KPC-3+ | yes | Kantronics KPC-3+ | RS-232 |
 | A sound-card interface on an FM radio: Digirig, SignaLink, AIOC, a radio's data port or USB audio, a USB sound dongle | yes | Sound card, 1200 (VHF/UHF) | NeoAPRS carries Direwolf and starts it itself: nothing to install (Windows, Linux; [Sound card](#sound-card)) |
 | A sound-card interface on an SSB radio, for classic APRS on HF (300 baud, usually 10.1476 MHz USB) | untested on the air | Sound card, 300 (HF) | the same Direwolf with its 300 baud modem, paced as a Mercury radio ([Sound card](#sound-card)) |
@@ -26,7 +26,7 @@ How to connect your radio or TNC to NeoAPRS, on Linux, Windows or macOS. In the 
 | A Mercury you run yourself (Rhizomatica's Mercury for Windows, a build of your own), which has the radio's sound card and keying | yes | Your own program, under Mercury (DATAC3) | NeoAPRS starts no Mercury and reaches yours at its address and KISS port (8100), its control port 200 above ([Mercury modem](#mercury-modem)) |
 | BTech UV-PRO, Vero VR-N76, Radioddity GA-5WB (one radio under three names) | untested, reports say it works | KISS TNC | Bluetooth (classic), users' reports only; the BLE KISS specification also lists the radio for Bluetooth LE (`ble://`), untested |
 | PicoAPRS V4 (DB1NTO) | untested, follows the manual | KISS TNC | Bluetooth (classic), USB-C or TCP; Bluetooth LE (`ble://`) is listed by the BLE KISS specification, untested |
-| LoRa APRS boards: the CA2RXU iGate and Tracker, DL9SAU's T-Beam tracker, esp32_loraprs | untested on a board, tested against each firmware's bytes | Tracker or iGate on Wi-Fi, Tracker or iGate, USB or Bluetooth, or iGate on USB (RX only), under LoRa | a radio of its own kind, LoRa ([LoRa APRS boards](#lora-aprs-boards)) |
+| LoRa APRS boards: the CA2RXU iGate and Tracker, DL9SAU's T-Beam tracker, esp32_loraprs | untested on a board, tested against each firmware's bytes | Device on Wi-Fi, Device on USB or Bluetooth, or iGate on USB (RX only), under LoRa | a radio of its own kind, LoRa ([LoRa APRS boards](#lora-aprs-boards)) |
 | Yaesu FTM-100, FTM-400, FTM-500 | yes, receive only | Yaesu FTM, receive only | the data cable that comes with the radio, 9600 ([receive only](#yaesu-ftm-receive-only)); nothing is sent from the PC. To transmit, use a sound-card interface and the type Sound card, 1200 (VHF/UHF) |
 | Yaesu FTM-300 | untested | Yaesu FTM, receive only | as the FTM-400 |
 | Yaesu FT1D, FT2D, FT3D, FT5D | no | – | their data port output is incomplete (ygate's tests). A sound-card interface and the type Sound card, 1200 (VHF/UHF) work as for any radio |
@@ -41,7 +41,7 @@ NeoAPRS sends and receives over RF, and can show the stations of the internet ro
 ## Kenwood TH-D7 and TM-D700
 
 1. Connect the PC port to the computer: the PG-4W cable on the TH-D7, a serial cable on the TM-D700 (a USB-serial adapter does).
-2. Radio type: *Kenwood TH-D7, TM-D700, TNC-2* (the TS-2000 too). Port: your adapter. Speed: 9600.
+2. Radio type: *TH-D7, TM-D700, TNC-2* (the TS-2000 too). Port: your adapter. Speed: 9600.
 3. Switch the radio on with the TNC in packet mode (the display shows PACKET). Nothing else: NeoAPRS sends `KISS ON` and `RESTART` itself, waits 3 s, and later checks that the radio is still there.
 
 - TM-D700: leave the COM speed at 9600 (menu 1-9-5). A Bluetooth module without handshake lines needs RTS and CTS joined. A serial module that is paired with the computer is a Bluetooth port like the others ("Bluetooth" below; the module's own speed is set on the module).
@@ -51,7 +51,7 @@ NeoAPRS sends and receives over RF, and can show the stations of the internet ro
 
 1. **TM-D710:** use the COM mini-DIN socket on the rear of the control panel, not the PC port on the main unit. Set menu 929 (COM port speed) to 9600. Menu 920 is the speed of the PC port and has no effect here.
    **TH-D72:** connect USB; on Windows install the Kenwood driver first. Press [TNC] until the display shows PACKET12.
-2. Radio type: *Kenwood TM-D710 / TH-D72*. Speed: 9600.
+2. Radio type: *TM-D710, TH-D72*. Speed: 9600.
 3. NeoAPRS sends `TC 1`, `TN 2,0` (packet on band A), `HBAUD 1200`, `KISS ON`, `RESTART`, with pauses. This is the sequence of the Debian tool tmd710_tncsetup, which lists both radios as working. Kenwood documents none of it, and what `TC` means is described differently in different sources, so NeoAPRS copies it unchanged. The first entry takes about 8 s.
 
 - In KISS the port carries KISS only: NeoAPRS cannot tune the radio, and the radio's own APRS is off.
@@ -114,12 +114,12 @@ DB1NTO's pocket APRS device (VHF, 0.5 or 1 W, GPS, a KISS TNC). **Status: untest
 
 ## LoRa APRS boards
 
-A LoRa APRS board is an ESP32 board with a LoRa chip (a LilyGO LoRa32 or T-Beam, a Heltec WiFi LoRa 32 and others) running a LoRa APRS firmware. It is a radio of the kind **LoRa**: add it with *Add radio* and one of three types. **Status: not yet tried on a board;** every type is tested against the bytes each firmware's source says it writes. LoRa APRS is not the 1200 baud AFSK of the other radios here: a packet is the APRS text itself after a header of three bytes, on 433.775 MHz in Europe (SF12, 125 kHz, CR 4/5), heard only by LoRa APRS stations. The firmware takes the packet apart and gives the computer KISS (AX.25 frames it made of the text) or the text itself.
+A LoRa APRS board is an ESP32 board with a LoRa chip (a LilyGO LoRa32 or T-Beam, a Heltec WiFi LoRa 32 and others) running a LoRa APRS firmware. It is a radio of the kind **LoRa**: add it with *Add radio* and one of three types, whose device is the board, a tracker or an iGate. **Status: not yet tried on a board;** every type is tested against the bytes each firmware's source says it writes. LoRa APRS is not the 1200 baud AFSK of the other radios here: a packet is the APRS text itself after a header of three bytes, on 433.775 MHz in Europe (SF12, 125 kHz, CR 4/5), heard only by LoRa APRS stations. The firmware takes the packet apart and gives the computer KISS (AX.25 frames it made of the text) or the text itself.
 
 | type | the board | what is set on the board |
 |---|---|---|
-| Tracker or iGate on Wi-Fi (`lora-tcp`, the default) | the CA2RXU LoRa APRS iGate on WiFi or Ethernet: its TNC server on port 8001 | *TNC*: *Enable TNC server*, *Protocol* KISS |
-| Tracker or iGate, USB or Bluetooth (`lora-serial`) | the CA2RXU Tracker's `_TNC` image over Bluetooth, the CA2RXU iGate's TNC on USB (`tnc.enableSerial`), DL9SAU's T-Beam tracker (KISS on USB and Bluetooth by default), esp32_loraprs | KISS; the port is the serial device, `bt://` or `ble://` |
+| Device on Wi-Fi (`lora-tcp`, the default) | the CA2RXU LoRa APRS iGate on WiFi or Ethernet: its TNC server on port 8001 | *TNC*: *Enable TNC server*, *Protocol* KISS |
+| Device on USB or Bluetooth (`lora-serial`) | the CA2RXU Tracker's `_TNC` image over Bluetooth, the CA2RXU iGate's TNC on USB (`tnc.enableSerial`), DL9SAU's T-Beam tracker (KISS on USB and Bluetooth by default), esp32_loraprs | KISS; the port is the serial device, `bt://` or `ble://` |
 | iGate on USB (RX only) (`lora-console`) | the CA2RXU iGate on USB with its TNC off, as it comes: it writes a line for each packet it hears, with its signal | nothing: this radio only receives, and nothing is ever written to it |
 
 **On the CA2RXU iGate** (its page, or `igate_conf.json`):
