@@ -223,26 +223,50 @@ def test_a_held_packet_takes_nothing_of_the_bucket() -> None:
     assert [bench.go(named(n)) for n in range(REPEAT_BUCKET - 1)] == [None] * (REPEAT_BUCKET - 1)
 
 
-def test_after_a_message_of_a_station_its_next_position_goes_once_whatever_the_time() -> None:
+def test_after_a_message_of_a_station_its_next_position_goes_once_whatever_the_fifteen_minutes_say() -> None:
     bench = Bench()
     bench.go(HERE)
-    bench.later(10)
-    assert bench.go(HERE) is not None
+    bench.later(REPEAT_POSITION_SEC)
+    assert bench.go(HERE) is not None, "it has not moved"
     assert bench.go(b":OH2GAX   :hello{1") is None
     assert bench.go(HERE) is None, "the position that follows the message"
     assert bench.go(HERE) is not None, "once"
     assert bench.go(b">QRV") is None and bench.go(b">QRV") is not None, "a status is not let through by a message"
 
 
-def test_a_directed_query_lets_the_answer_of_the_station_asked_through_once() -> None:
+def test_a_message_every_minute_carries_no_position_every_minute() -> None:
+    """The pass waives the fifteen minutes but not the two between positions, and is one in two minutes."""
+    bench = Bench()
+    bench.go(HERE)
+    sent = []
+    for n in range(10):
+        bench.later(60)
+        bench.go(b":OH2GAX   :hello{%d" % n)
+        sent.append(bench.go(MOVED if n % 2 else HERE) is None)
+    assert sent == [False, True] * 5
+    bench.later(REPEAT_POSITION_SLOW_SEC)
+    bench.go(HERE, radio=2, slow=True)
+    bench.later(REPEAT_POSITION_SEC)
+    bench.go(b":OH2GAX   :hello{99}", radio=2, slow=True)
+    assert bench.go(MOVED, radio=2, slow=True) == ("position_soon", {"min": 2, "every": 5}), "five on a slow radio"
+
+
+def test_a_directed_query_lets_the_answer_of_the_station_asked_through_once_in_two_minutes() -> None:
     bench = Bench()
     bench.go(HERE, source="OH2RDG")
     bench.go(b">QRV", source="OH2RDG")
     bench.later(10)
-    assert bench.go(HERE, source="OH2RDG") is not None
-    assert bench.go(b":OH2RDG   :?APRSP", source="OH2XYZ") is None
-    assert bench.go(HERE, source="OH2RDG") is None, "its answer"
+    assert bench.go(b">QRV", source="OH2RDG") is not None
+    assert bench.go(b":OH2RDG   :?APRSS", source="OH2XYZ") is None
+    assert bench.go(HERE, source="OH2RDG") is not None, "not its position within two minutes"
+    assert bench.go(b">QRV", source="OH2RDG") is None, "its answer"
     assert bench.go(b">QRV", source="OH2RDG") is not None, "and nothing more"
+    bench.later(10)
+    assert bench.go(b":OH2RDG   :?APRSS", source="OH2ABC") is None
+    assert bench.go(b">QRV", source="OH2RDG") is not None, "one pass in two minutes"
+    bench.later(REPEAT_POSITION_SEC)
+    assert bench.go(b":OH2RDG   :?APRSS", source="OH2ABC") is None
+    assert bench.go(b">QRV", source="OH2RDG") is None
 
 
 def test_a_query_a_station_sends_itself_or_one_that_was_held_lets_nothing_through() -> None:

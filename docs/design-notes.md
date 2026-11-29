@@ -1180,9 +1180,10 @@ weather, a telemetry not read), any other kind under the decoder's word for it (
 word under a word of its own). A position becomes the station's last one when it is sent, not when it is heard, so
 one that was held does not count. Messages, acks, rejects, bulletins and announcements and queries
 are under no time rule, nor is the kill of an object or item. After a message of a station went
-through, its next position goes whatever the time says (Dire Wolf's IGMSP); after a directed query to
-a station went through, its next packet does (the answer). Both only within REPEAT_FOLLOW_SEC, the
-reading that transmits less.
+through, its next position goes whatever the fifteen minutes say (Dire Wolf's IGMSP); after a directed
+query to another station went through, that station's next packet does (the answer). Both only within
+REPEAT_FOLLOW_SEC, never past the time between two positions, and at most one such pass a station in
+that time, the reading that transmits less: a message every minute carries no position every minute.
 
 The bucket: REPEAT_BUCKET frames at once and one more every REPEAT_BUCKET_EVERY_SEC; messages, acks,
 rejects and bulletins have their own, three times as large (aprx's per-source rate limit as a token

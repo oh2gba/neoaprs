@@ -245,10 +245,10 @@ def test_a_gateway_passes_a_position_onto_a_slow_radio_once_in_five_minutes(capl
     ) in caplog.messages
 
 
-def test_a_gateway_passes_a_message_and_then_the_senders_position_whatever_the_time() -> None:
+def test_a_gateway_passes_a_message_and_then_the_senders_position_whatever_the_fifteen_minutes_say() -> None:
     rig = hf_rig(PAIR)
     rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>"), radio_id=HF_ID)
-    rig.clock.advance(60)
+    rig.clock.advance(REPEAT_POSITION_SEC)
     rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>a"), radio_id=HF_ID)
     rig.hear(frame("OH2GBA-12", info=b":OH2GAX   :hello{7"), radio_id=HF_ID)
     rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>b"), radio_id=HF_ID)

@@ -206,6 +206,7 @@ class _Station:
     messages: _Bucket = field(default_factory=lambda: _Bucket(REPEAT_MESSAGE_BUCKET))
     messaged_at: datetime | None = None
     asked_at: datetime | None = None
+    passed_at: datetime | None = None  # when one of those last let a packet through
 
 
 def _fresh(at: datetime | None, now: datetime) -> bool:
@@ -258,11 +259,11 @@ class Filters:
     def _timed(
         self, station: _Station, what: What, name: str, packet: Packet, slow: bool, now: datetime
     ) -> Held | None:
-        if _fresh(station.asked_at, now):
-            return None
+        every = REPEAT_POSITION_SLOW_SEC if slow else REPEAT_POSITION_SEC
+        waived = _passes(station, what, now) and ((age := _age(station.passed_at, now)) is None or age >= every)
         if what == "position":
-            return None if _fresh(station.messaged_at, now) else _position(station, packet, slow, now)
-        if what not in TIMED_KINDS or _killed(packet):
+            return _position(station, packet, every, waived, now)
+        if what not in TIMED_KINDS or _killed(packet) or waived:
             return None
         age = _age(station.kinds.get((what, name)), now)
         if age is None or age >= REPEAT_KIND_SEC:
@@ -282,6 +283,8 @@ class Filters:
             station.bucket.take(REPEAT_BUCKET, REPEAT_BUCKET_EVERY_SEC, now)
         decoded = packet.decoded
         if what not in EXEMPT:
+            if _passes(station, what, now):
+                station.passed_at = now
             station.asked_at = None
         if what == "position" and isinstance(decoded, Position):
             station.position = (decoded.lat, decoded.lon, now)
@@ -298,21 +301,30 @@ class Filters:
             self._station(radio, decoded.addressee).asked_at = now
 
 
+def _passes(station: _Station, what: What, now: datetime) -> bool:
+    """Whether a message of the station (for its next position) or a query to it (for its next packet) lately
+    went through: that packet is not held by the fifteen minutes, once in the time between two positions."""
+    return (what == "position" and _fresh(station.messaged_at, now)) or _fresh(station.asked_at, now)
+
+
 def _killed(packet: Packet) -> bool:
     decoded = packet.decoded
     return isinstance(decoded, (ObjectReport, ItemReport)) and not decoded.alive
 
 
-def _position(station: _Station, packet: Packet, slow: bool, now: datetime) -> Held | None:
+def _position(station: _Station, packet: Packet, every: int, waived: bool, now: datetime) -> Held | None:
     decoded = packet.decoded
     if station.position is None or not isinstance(decoded, Position):
         return None
     lat, lon, at = station.position
     if (age := _age(at, now)) is None:
         return None
-    every = REPEAT_POSITION_SLOW_SEC if slow else REPEAT_POSITION_SEC
     if age < every:
         return held("position_soon", min=_minutes(age), every=every // 60)
-    if age < REPEAT_STILL_SEC and distance_km(lat, lon, decoded.lat, decoded.lon) * 1000 < REPEAT_MOVED_M:
+    if (
+        not waived
+        and age < REPEAT_STILL_SEC
+        and distance_km(lat, lon, decoded.lat, decoded.lon) * 1000 < REPEAT_MOVED_M
+    ):
         return held("position_still", min=_minutes(age), every=REPEAT_STILL_SEC // 60, m=REPEAT_MOVED_M)
     return None
