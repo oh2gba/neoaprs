@@ -85,7 +85,11 @@ def test_on_a_phone_every_radio_type_name_fits_its_row(
         open_everything(page, "settings")
         names = page.evaluate(TYPE_NAMES, page.evaluate("NeoChecks.arrow()"))
     assert {n["select"] for n in names} >= {"set-radio-add", *(f"set-radio-{i}-type" for i in demo.radios.values())}
-    cut = [f"{n['select']}: \"{n['text']}\" {n['width']:.0f} px in {n['room']:.0f}" for n in names if n["width"] > n["room"] + 1]
+    cut = [
+        f'{n["select"]}: "{n["text"]}" {n["width"]:.0f} px in {n["room"]:.0f}'
+        for n in names
+        if n["width"] > n["room"] + 1
+    ]
     assert not cut, f"{language} at {width} px:\n  " + "\n  ".join(dict.fromkeys(cut))
 
 
