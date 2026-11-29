@@ -313,7 +313,9 @@ def test_on_a_phone_the_chat_takes_the_room_under_the_board_and_its_field_shows_
         room = page.evaluate(ROOM)
         assert room["lines"] >= 6 * room["line"], "six lines at least"
         if board == "short":
-            assert not room["scrolls"] and room["bottom"] - room["chat"] <= 12, f"no empty screen under the chat: {room}"
+            assert not room["scrolls"] and room["bottom"] - room["chat"] <= 12, (
+                f"no empty screen under the chat: {room}"
+            )
         else:
             assert room["scrolls"], "a long board and the chat scroll as one column"
         field = page.locator("#chat-text")
@@ -324,4 +326,6 @@ def test_on_a_phone_the_chat_takes_the_room_under_the_board_and_its_field_shows_
         top = page.evaluate("document.querySelector('#pane-skeds .skedswrap').getBoundingClientRect().top")
         for part in (field, page.locator("#pane-skeds .chat-compose button[type='submit']")):
             place = part.bounding_box()
-            assert place is not None and place["y"] >= top and place["y"] + place["height"] <= 420.5, "field and Send show"
+            assert place is not None and place["y"] >= top and place["y"] + place["height"] <= 420.5, (
+                "field and Send show"
+            )
