@@ -16,7 +16,7 @@ from types import ModuleType
 import pytest
 
 from neoaprs import hamlib
-from neoaprs.cli.supportgather import carried_programs
+from neoaprs.web.supportstate import carried_programs
 from tests.conftest import ROOT
 from tests.support.ptyline import posix_only
 
@@ -333,10 +333,7 @@ def test_ci_builds_the_pin_checks_the_model_list_and_runs_the_realrig_tests_wher
     ), "kept while what the build reads stays the same"
     realmodems = (WORKFLOWS / "realmodems.yml").read_text(encoding="utf-8")
     assert "python3 scripts/build-hamlib --windows --out modems" in job(realmodems, "windows-builds")
-    windows = job(realmodems, "windows")
-    assert windows.index('cp -R "$RUNNER_TEMP/modems/hamlib" .venv/tools/hamlib') < windows.index(
-        "pytest -v -p no:randomly -m realrig tests/realrig"
-    )
+    assert 'smoke_hamlib.py "$RUNNER_TEMP/modems/hamlib/rigctld.exe" "$version"' in job(realmodems, "windows")
     container = job((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"), "container")
     assert "--no-mercury --no-direwolf --no-hamlib" in container and "--no-modems" in container
 

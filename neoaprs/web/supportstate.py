@@ -9,9 +9,10 @@ import logging
 import os
 import threading
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any, Protocol
 
-from neoaprs.cli.supportgather import carried_programs
+from neoaprs import direwolf, direwolfprogram, hamlib, mercury, mercuryhelper
 from neoaprs.clock import iso
 from neoaprs.config import can_transmit
 from neoaprs.controller import Controller
@@ -54,6 +55,19 @@ def ports_with_holders() -> list[dict[str, Any]]:
         }
         for p in available_ports()
     ]
+
+
+def carried_programs(tools: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Return each program NeoAPRS carries: the version this NeoAPRS pins, where it looks for the program
+    and whether it is there (a wheel install carries none)."""
+    return {
+        name: {"version": version, "program": str(expected), "shipped": expected.is_file()}
+        for name, version, expected in (
+            ("mercury", mercury.VERSION, mercuryhelper.expected_program(tools)),
+            ("direwolf", direwolf.VERSION, direwolfprogram.expected_program(tools)),
+            ("hamlib", hamlib.VERSION, hamlib.expected_program(tools)),
+        )
+    }
 
 
 def beacon_state(server: LiveHost) -> dict[str, Any]:

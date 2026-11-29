@@ -5,8 +5,8 @@
 # message at 300 baud, the Mercury pinned now and the one pinned before carry a message and its ack both
 # ways, and the lines the daemon reads of Mercury are the ones it writes (tests/realmodems,
 # docs/realmodems.md); then the suite's tests of the real programs. On Windows, the two modems built
-# for it: Direwolf's demodulator decodes the recordings, Mercury ends in order on Ctrl-Break; and the
-# rigctld built for it runs the tests of tests/realrig on Hamlib's Dummy rig (Linux runs them in
+# for it: Direwolf's demodulator decodes the recordings, Mercury ends in order on Ctrl-Break, and the
+# rigctld built for it answers as Hamlib's Dummy rig on 127.0.0.1 alone (tests/realrig run on Linux, in
 # ci.yml's job rig). Keying is VOX into a null sink, so nothing is keyed; no rigctld is given a device. On every push to master, every night and by hand; no secrets.
 name: realmodems
 
@@ -182,12 +182,8 @@ jobs:
         run: uv run pytest -v -p no:cacheprovider --confcutdir tests/realmodems tests/realmodems/test_windows.py
       - name: mercury.exe listens on 127.0.0.1 only
         run: uv run python packaging/windows/smoke_mercury.py "${{ runner.temp }}/modems/mercury/mercury.exe"
-      - name: rigctld.exe in the venv, where the tests of tests/realrig look for it
+      - name: rigctld.exe is the pinned Hamlib and answers as the Dummy rig on 127.0.0.1 only
         shell: bash
         run: |
-          mkdir -p .venv/tools
-          cp -R "$RUNNER_TEMP/modems/hamlib" .venv/tools/hamlib
           version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/hamlib.py)"
-          uv run python packaging/windows/smoke_hamlib.py .venv/tools/hamlib/rigctld.exe "$version"
-      - name: The tests of tests/realrig on Hamlib's Dummy rig, with the rigctld built for Windows
-        run: uv run pytest -v -p no:randomly -m realrig tests/realrig
+          uv run python packaging/windows/smoke_hamlib.py "$RUNNER_TEMP/modems/hamlib/rigctld.exe" "$version"

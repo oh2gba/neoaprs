@@ -11,7 +11,7 @@ proven by hand or not at all, so that an update is a change of the pins and a gr
 - `realmodems.yml`: on every push to master, every night and by hand; the release waits for it (`scripts/release`, step
   `realmodems`). Linux: the stations on virtual cables ([realmodems.md](realmodems.md)), the program tests of
   `tests/realmodems/test_mercury_program.py`, the suite's tests of the real programs; Windows: `tests/realmodems/test_windows.py`
-  on the builds for Windows, and `tests/realrig` on the rigctld built for Windows;
+  on the builds for Windows, and `smoke_hamlib.py` on the rigctld built for Windows;
 - `release.yml`: the builds for every system, and the smoke tests of the installed programs.
 
 ## The table
@@ -36,7 +36,7 @@ Direwolf on macOS.
 | Hamlib | builds from the pinned archive, the library inside, nothing the system lacks | ci (`rig`), release (`hamlib`: libc and libm alone, the newest glibc) | realmodems (`windows-builds`), release (`hamlib-windows`: the import table, Windows DLLs alone) | release (`macos`: `otool -L`, the system's libraries alone) | release (`hamlib`) |
 | Hamlib | the pinned version answers as the Dummy rig on 127.0.0.1 alone | ci (`rig`: the build's check); release: `smoke_hamlib.py` in the AppImage, the .deb, a bare Debian 12 and the container image | release: `smoke_hamlib.py` in the app folder and the installed app (with `netstat -ano`); realmodems | release: `smoke_hamlib.py` in the app | release: the build's check, `smoke_hamlib.py` in the .deb |
 | Hamlib | NeoAPRS finds it where it looks | release: the .deb's Python, the AppImage's doctor | release: the frozen app's doctor | release: the app's doctor | release: the .deb's Python |
-| Hamlib | the text protocol NeoAPRS speaks | ci (`rig`): `tests/realrig` (the identity line, every `-C` token read back, `F` and `f`, `T` and `t`, a rigctld killed while keyed) | realmodems: `tests/realrig` | no | no |
+| Hamlib | the text protocol NeoAPRS speaks | ci (`rig`): `tests/realrig` (the identity line, every `-C` token read back, `F` and `f`, `T` and `t`, a rigctld killed while keyed) | no (below) | no | no |
 | Hamlib | the model list is the program's | ci (`rig`): `scripts/gen-rigmodels --check` | — | — | — |
 
 ## What is still by hand, or not proven
@@ -59,7 +59,10 @@ Direwolf on macOS.
   Mercury changes the waveform, the busy detector or the gain.
 - **Hamlib on a real radio.** The Dummy rig proves the program and the text protocol, not a back-end: a radio's CAT, the line
   states on a real port and the band change of a Yaesu are a hand check on one real radio. On macOS rigctld runs only in the
-  release's smoke test: no workflow but the release has a Mac, so `tests/realrig` does not run there.
+  release's smoke test: no workflow but the release has a Mac, so `tests/realrig` does not run there. On Windows the tests give
+  the Dummy a CAT port that is a file path, which NeoAPRS refuses there (only a COM port is a serial port), and the suite's
+  guard refuses a COM port on a rigctld command line, so `tests/realrig` runs on Linux alone; Windows proves the program
+  with `smoke_hamlib.py` (realmodems, the release, the VM).
 
 ## Taking a Hamlib update
 
@@ -74,20 +77,20 @@ commit:
    of `CONFIGURE` (no libusb, no readline, no C++ binding, no INDI, no XML-RPC, the library linked in); it stops when the
    archive is not the one with the SHA-256 given, when the program needs a library beyond the system's C library, and when
    `--version` or the Dummy rig's listener on 127.0.0.1 is not what it must be. A new back-end that needs libusb shows as a
-   model fewer than Hamlib's own list: `docs/hamlib.md` says how the two lists were compared.
+   model fewer than Hamlib's own list (a build without `--without-libusb`, its `rigctld -l` compared).
 3. `scripts/gen-rigmodels --source hamlib.tar.gz` writes `neoaprs/rigmodels.json` again, and its diff is read: a model renamed
    keeps its id and only changes the page's list; a model renumbered or dropped is a migration of the settings that name it
    (`radio/<id>/rig` = `hamlib:<id>`); a status that drops to Alpha or Untested gives its name the word "not yet tried".
 4. `.venv/bin/python -m pytest -m realrig tests/realrig` here, then the runs on the branch: `ci.yml` (its job `rig` builds
-   the pin, checks the model list and runs `tests/realrig`), `realmodems.yml` (the build for Windows and `tests/realrig` on
-   it) and a build for testing of `release.yml` (the jobs `hamlib`, `hamlib-windows` and `macos` build it for every system,
+   the pin, checks the model list and runs `tests/realrig`), `realmodems.yml` (the build for Windows, started on the Dummy
+   rig) and a build for testing of `release.yml` (the jobs `hamlib`, `hamlib-windows` and `macos` build it for every system,
    with the link checks; every package's smoke test starts it): `gh workflow run ci.yml --ref <branch>`, the same for
    `realmodems.yml` and `release.yml`.
 5. The hand check on one real radio when the release notes touch the Yaesu, Icom or Kenwood back-ends, or rigctld itself
-   (`tests/rigctld.c`, `tests/rigctl_parse.c`): Test, a frequency chosen and read back, a band change, keying by the radio's
+   (Hamlib's `rigctld.c` and `rigctl_parse.c`): Test, a frequency chosen and read back, a band change, keying by the radio's
    control.
-6. `grep -rn` for the old version: the tarball names in `tests/test_hamlib_build.py` and `tests/test_hamlib_packaging.py`
-   and `docs/hamlib.md`. `packaging/deb/copyright` and the source offer (`SOURCE.txt`, written by the build) name no version.
+6. `grep -rn` for the old version: the tarball names in `tests/test_hamlib_build.py` and `tests/test_hamlib_packaging.py`,
+   and the documents. `packaging/deb/copyright` and the source offer (`SOURCE.txt`, written by the build) name no version.
 
 The Windows build is a cross build on Linux (`scripts/build-hamlib --windows`, MinGW-w64: `gcc-mingw-w64-x86-64
 g++-mingw-w64-x86-64 mingw-w64-x86-64-dev mingw-w64-common pkg-config` on Debian), linked with `-all-static`, so that neither
