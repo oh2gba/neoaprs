@@ -287,7 +287,9 @@ What it holds the page to:
   settings too.
 - `test_map.py`: each layer of the Layers box ticks on and off (this browser keeps the tick, the map draws it) with
   nothing in the box moving; an aircraft glides (it moves at four steps of its motion in five, not only at its reports); an open aircraft's
-  card and its trail outlive a hidden tab; two satellite cards stay inside the map and hold together.
+  card and its trail outlive a hidden tab; two satellite cards stay inside the map and hold together; on a phone (390x844 and
+  360x740) a ship's card and five satellites' cards stand in the sheet, the newest on top, each cross reachable, the map
+  above, and nothing in the sheet moves while the ship's age counts.
 
 A hidden tab is simulated (the page is told so, as the browser would tell it; a headless browser has no window to
 hide, so its timers are not slowed), and a lost connection is the page's socket closed under it: the suite says so
