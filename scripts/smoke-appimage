@@ -286,7 +286,7 @@ tail -n 1 "$app_data/neoaprs.log" | grep -q 'NeoAPRS ended$' || fail "the daemon
 
 if [ "$expect" = window ] && [ "$desktop_only" = 0 ]; then
     say "the window's links and downloads, by the pointer and the keys (xdotool)"
-    command -v xdotool > /dev/null || fail "xdotool is not here: it clicks in the window"
+    command -v xdotool > /dev/null && command -v xprop > /dev/null || fail "xdotool and xprop are not here: they click in the window and tell its question"
     [ -d "$work/squashfs-root" ] || (cd "$work" && "$file" --appimage-extract > /dev/null)
     py="$work/squashfs-root/usr/bin/python3"
     export NEOAPRS_PROBE_SOCK="$work/probe.sock"
@@ -320,7 +320,7 @@ if [ "$expect" = window ] && [ "$desktop_only" = 0 ]; then
     window_of() {
         local i w
         for ((i = 0; i < $2 * 4; i++)); do
-            w="$(xdotool search --onlyvisible --pid "$clicker" --name "^$1\$" 2> /dev/null | head -n 1)" && [ -n "$w" ] && { echo "$w"; return 0; }
+            w="$(xdotool search --all --onlyvisible --pid "$clicker" --name "^$1\$" 2> /dev/null | head -n 1)" && [ -n "$w" ] && { echo "$w"; return 0; }
             sleep 0.25
         done
         return 1
@@ -363,23 +363,39 @@ if [ "$expect" = window ] && [ "$desktop_only" = 0 ]; then
     printf 'an older file of the same name\n' > "$cert"
     click "a[data-smoke=cert]" || fail "the pointer could not be put on Download certificate"
     dialog="$(window_of 'Save file' 15)" || fail "no save dialog came for the certificate"
-    shown() { { xdotool search --onlyvisible --pid "$clicker" --name '' 2> /dev/null || true; } | sort; }
-    shown > "$work/shown-before"
+    # asking: the id of GTK's own question before it replaces a file, a dialog transient for the save dialog
+    # (a tooltip is a window of the app too, so a new window alone is not the question)
+    asking() {
+        local w props
+        for w in $(xdotool search --all --onlyvisible --pid "$clicker" --name '' 2> /dev/null || true); do
+            props="$(xprop -id "$w" _NET_WM_WINDOW_TYPE WM_TRANSIENT_FOR 2> /dev/null)" || continue
+            if grep -q '_NET_WM_WINDOW_TYPE_DIALOG' <<< "$props" && grep -q "window id # $(printf '0x%x' "$dialog")\$" <<< "$props"; then
+                echo "$w"
+                return 0
+            fi
+        done
+        return 1
+    }
+    # the clicks' screen, kept beside --screenshot's, before a failure
+    clicks_failed() {
+        [ -z "$screenshot" ] || import -window root "${screenshot%.png}-clicks.png" || true
+        fail "$1"
+    }
+    xdotool mousemove 0 799
+    asking > /dev/null && clicks_failed "a question is open before Save was pressed"
     xdotool windowfocus --sync "$dialog" key Return
-    # GTK's own question before it replaces a file: a window of its own over the dialog, Replace its default
     question=""
     for ((i = 0; i < 60; i++)); do
-        question="$(shown | comm -13 "$work/shown-before" - | head -n 1)"
-        [ -n "$question" ] && break
+        question="$(asking)" && break
         sleep 0.25
     done
-    [ -n "$question" ] || fail "the save dialog did not ask before replacing the older file"
-    grep -q 'older file' "$cert" || fail "the older file was replaced before the question was answered"
+    [ -n "$question" ] || clicks_failed "the save dialog did not ask before replacing the older file"
+    grep -q 'older file' "$cert" || clicks_failed "the older file was replaced before the question was answered"
     xdotool windowfocus --sync "$question" key Return
     curl -s "$(js 'return location.origin' | tr -d '"')/neoaprs-ca.crt" -o "$work/served.crt"
     [ -s "$work/served.crt" ] || fail "the page serves no certificate"
     for ((i = 0; i < 60; i++)); do cmp -s "$cert" "$work/served.crt" && break; sleep 0.25; done
-    cmp -s "$cert" "$work/served.crt" || fail "the certificate saved over the older file is not the served one: $(head -c 60 "$cert")"
+    cmp -s "$cert" "$work/served.crt" || { tail -n 20 "$click_data/neoaprs-app.log" >&2; ls -la "$HOME/Downloads" >&2; clicks_failed "the certificate saved over the older file is not the served one: $(head -c 60 "$cert")"; }
     [ "$(js 'return location.href')" = "$page_at" ] || fail "the window left its page after the download"
     say "Download certificate: the save dialog asked before replacing the older file, Replace saved the served certificate ($(wc -c < "$cert") bytes)"
 
