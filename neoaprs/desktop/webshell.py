@@ -128,14 +128,32 @@ class WebFrame:
     def refresh(self) -> None:
         icon = self.icon
         if icon is not None:
-            webdesk.on_main(SYSTEM, icon.update_menu)
+            self.on_tray(lambda: webdesk.on_main(SYSTEM, icon.update_menu))
 
     def tell(self, text: str) -> None:
         icon = self.icon
-        if icon is not None:
-            webdesk.on_main(SYSTEM, lambda: icon.notify(text, "NeoAPRS"))
-        else:
+        if icon is None or not self.on_tray(lambda: webdesk.on_main(SYSTEM, lambda: icon.notify(text, "NeoAPRS"))):
             log.warning("%s", text)
+
+    def on_tray(self, call: Callable[[], object]) -> bool:
+        """Call the tray icon; on Linux a failure (pystray's D-Bus calls) drops the tray, never the window."""
+        try:
+            call()
+        except Exception as e:
+            if SYSTEM != "linux":
+                raise
+            self.drop_tray(e)
+            return False
+        return True
+
+    def drop_tray(self, error: Exception) -> None:
+        """Go on without the tray icon: the window's close button then quits, as on a desktop with no tray."""
+        icon, self.icon = self.icon, None
+        if icon is None:
+            return
+        log.warning("the tray icon could not be shown, the window goes on without it: %s", error)
+        with contextlib.suppress(Exception):
+            icon.stop()
 
     def load(self, url: str) -> None:
         """Record `url` as the page address, against which links are judged, and load it."""
@@ -613,8 +631,8 @@ def run(launch: Launch) -> int:
     leaving.start()
     try:
         if launch.window and not frame.quitting.is_set() and make_window(frame, launch) is not None:
-            if icon is not None:
-                icon.run_detached()
+            if icon is not None and not frame.on_tray(icon.run_detached):
+                icon = None
             run_window(frame, launch, failed)
             if frame.unshown:
                 raise RuntimeError("no tray icon and the window's links cannot be routed: there is nothing to show")

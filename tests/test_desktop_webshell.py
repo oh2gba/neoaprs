@@ -1296,6 +1296,51 @@ def test_an_icon_that_cannot_be_made_leaves_the_window_without_one_and_with_no_w
     alone.single.close()
 
 
+NO_NOTICES = "Error calling StartServiceByName for org.freedesktop.Notifications: Timeout was reached"
+
+
+@pytest.mark.parametrize("fails", ["run_detached", "update_menu"])
+def test_a_tray_icon_that_fails_at_its_start_or_later_leaves_the_window_without_one_whose_close_button_quits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, fails: str
+) -> None:
+    """pystray's start asks D-Bus for the notification service (a failure raises from run_detached), and
+    its later calls go to D-Bus too: either is the tray's failure, never the window's."""
+    Desk(monkeypatch)
+    rig = linux_rig(tmp_path, monkeypatch)
+
+    class Failing(FakeIcon):
+        def run_detached(self) -> None:
+            super().run_detached()
+            if fails == "run_detached":
+                raise RuntimeError(NO_NOTICES)
+
+        def update_menu(self) -> None:
+            super().update_menu()
+            if fails == "update_menu":
+                raise RuntimeError(NO_NOTICES)
+
+    def make(name: str, image: object, title: str, menu: object) -> FakeIcon:
+        icon = Failing(name, image, title, menu)
+        rig.toolkits.icons.append(icon)
+        return icon
+
+    monkeypatch.setattr(sys.modules["pystray"], "Icon", make)
+    thread = threading.Thread(target=rig.run, daemon=True)
+    with caplog.at_level(logging.INFO, logger="neoaprs.desktop"):
+        thread.start()
+        until(lambda: bool(rig.toolkits.windows) and bool(rig.toolkits.windows[0].loaded), 20)
+        window = rig.toolkits.windows[0]
+        assert window.loaded == [PAGE + "#app"] and rig.toolkits.started
+        until(lambda: "the web shell runs (window, no tray icon)" in [r.getMessage() for r in caplog.records])
+        warned = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+        assert warned == [f"the tray icon could not be shown, the window goes on without it: {NO_NOTICES}"]
+        assert handler(window.events.closing)() is False, "with no tray the close button quits"
+        thread.join(60)
+    assert not thread.is_alive() and window.calls[-1] == "destroy"
+    assert rig.toolkits.icons[0].calls[-1] == "stop"
+    rig.ctx.close()
+
+
 def test_closed_before_the_page_came_with_no_tray_the_app_ends_when_it_comes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -4,6 +4,7 @@
 
 - **Fixed:** HF tests: Join joins a test at once again.
 - **Fixed:** in the Linux window on KDE, text is in your desktop's font again, no longer in a heavier one.
+- **Fixed:** on Linux the window opens also where the tray icon cannot be shown.
 
 ## 0.29.0
 
