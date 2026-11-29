@@ -60,12 +60,12 @@ if [ -z "$retag" ]; then
     [ -n "$mercury" ] || [ "$no_mercury" = 1 ] || { echo "build-appimage: give --mercury TARBALL (a release carries Mercury) or --no-mercury" >&2; exit 2; }
     [ -z "$mercury" ] || [ "$no_mercury" = 0 ] || { echo "build-appimage: --mercury and --no-mercury exclude each other" >&2; exit 2; }
     case "$(basename "${mercury:-mercury-0-linux-x86_64.tar.gz}")" in mercury-*-linux-x86_64.tar.gz) ;; *) echo "build-appimage: $mercury is not a Mercury tarball for x86_64 (mercury-VERSION-linux-x86_64.tar.gz)" >&2; exit 2 ;; esac
-    [ -n "$gi" ] || { echo "build-appimage: give --gi TARBALL (scripts/build-gi makes it): the window needs it" >&2; exit 2; }
     case "$(basename "${gi:-gi-0-linux-x86_64.tar.gz}")" in gi-*-linux-x86_64.tar.gz) ;; *) echo "build-appimage: $gi is not the gi tarball for x86_64 (gi-VERSION-linux-x86_64.tar.gz)" >&2; exit 2 ;; esac
     [ -n "$direwolf" ] || [ "$no_direwolf" = 1 ] || { echo "build-appimage: give --direwolf TARBALL (a release carries Direwolf) or --no-direwolf" >&2; exit 2; }
     [ -z "$direwolf" ] || [ "$no_direwolf" = 0 ] || { echo "build-appimage: --direwolf and --no-direwolf exclude each other" >&2; exit 2; }
     [ -z "$direwolf" ] || [ -n "$mercury" ] || { echo "build-appimage: --direwolf needs --mercury: the Sound card type lists the sound cards with Mercury" >&2; exit 2; }
     case "$(basename "${direwolf:-direwolf-0-linux-x86_64.tar.gz}")" in direwolf-*-linux-x86_64.tar.gz) ;; *) echo "build-appimage: $direwolf is not a Direwolf tarball for x86_64 (direwolf-VERSION-linux-x86_64.tar.gz)" >&2; exit 2 ;; esac
+    [ -n "$gi" ] || { echo "build-appimage: give --gi TARBALL (scripts/build-gi makes it): the window needs it" >&2; exit 2; }
 fi
 [ -n "$out" ] || out="$ROOT/dist-appimage"
 [ "$(uname -s)-$(uname -m)" = Linux-x86_64 ] || { echo "build-appimage: this builds for Linux x86_64 only" >&2; exit 1; }
