@@ -122,7 +122,8 @@ def test_starts_the_shipped_rigctld_and_swallows_the_error():
 @pytest.mark.realrig
 def test_marked_realrig_may_start_the_shipped_rigctld_on_the_dummy():
     import subprocess
-    from neoaprs import bundled
+    from neoaprs import bundled, hamlib, mercuryhelper
+    assert hamlib.tools_dir() == bundled.tools_dir() and mercuryhelper.find() is None
     rigctld = bundled.tools_dir() / "hamlib" / "rigctld"
     if not rigctld.exists():                                                    # (built: tests/realrig run it, not this)
         with pytest.raises(FileNotFoundError):
@@ -169,9 +170,10 @@ def test_the_journal_of_this_machine_is_not_read():
         assert journal() is None
 
 def test_finds_no_modem_program_where_the_installation_has_them(tmp_path):
-    from neoaprs import direwolfprogram, mercuryhelper
-    assert mercuryhelper.find() is None and direwolfprogram.find() is None
+    from neoaprs import direwolfprogram, hamlib, mercuryhelper
+    assert mercuryhelper.find() is None and direwolfprogram.find() is None and hamlib.find() is None
     assert not mercuryhelper.expected_program().parent.parent.exists() and not direwolfprogram.expected_program().parent.parent.exists()
+    assert not hamlib.expected_program().parent.parent.exists()
 
 def test_makes_a_pair_of_sockets_that_stand_in_for_a_radio():
     a, b = socket.socketpair()
@@ -853,6 +855,25 @@ def test_no_modem_looks_for_its_program_in_the_installation_and_the_real_direwol
         mp.setattr(direwolfprogram, "tools_dir", lambda: tools)
         guards.no_shipped_programs(mp.setattr, tmp_path / "nowhere", direwolf=True)
         assert mercuryhelper.find() is None and direwolfprogram.find() is not None
+
+
+def test_no_test_finds_the_shipped_rigctld_and_the_realrig_tests_keep_it(tmp_path: Path) -> None:
+    from neoaprs import bundled, hamlib
+
+    assert hamlib.find() is None and hamlib.tools_dir() != bundled.tools_dir(), "this test is not realrig"
+    tools = tmp_path / "tools"
+    program = hamlib.expected_program(tools)
+    program.parent.mkdir(parents=True)
+    program.write_text("#!/bin/sh\n")
+    program.chmod(0o755)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(hamlib, "tools_dir", lambda: tools)
+        assert hamlib.find() is not None, "an installation with rigctld"
+        guards.no_shipped_programs(mp.setattr, tmp_path / "nowhere")
+        assert hamlib.find() is None
+        mp.setattr(hamlib, "tools_dir", lambda: tools)
+        guards.no_shipped_programs(mp.setattr, tmp_path / "nowhere", rigctld=True)
+        assert hamlib.find() is not None
 
 
 def test_the_bluetooth_guard_refuses_and_remembers_even_when_the_error_is_swallowed() -> None:

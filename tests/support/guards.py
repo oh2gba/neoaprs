@@ -36,6 +36,7 @@ from neoaprs import (
     btpaired,
     bundled,
     direwolfprogram,
+    hamlib,
     keyingport,
     mercuryhelper,
     nodevices,
@@ -919,13 +920,17 @@ def no_journal(patch: Callable[[Any, str, Any], None], gather: Any = supportgath
     )
 
 
-def no_shipped_programs(patch: Callable[[Any, str, Any], None], nowhere: Path, direwolf: bool = False) -> None:
-    """The modems look for their shipped program in a folder that is not there, so that none is
-    found: as in an installation without them (a wheel, the CI). `direwolf`: the real Direwolf's
-    tests keep its folder."""
+def no_shipped_programs(
+    patch: Callable[[Any, str, Any], None], nowhere: Path, direwolf: bool = False, rigctld: bool = False
+) -> None:
+    """The modems and rigctld look for their shipped program in a folder that is not there, so that none
+    is found: as in an installation without them (a wheel, the CI). `direwolf`: the real Direwolf's
+    tests keep its folder; `rigctld`: the `realrig` tests keep Hamlib's."""
     patch(mercuryhelper, "tools_dir", lambda: nowhere)
     if not direwolf:
         patch(direwolfprogram, "tools_dir", lambda: nowhere)
+    if not rigctld:
+        patch(hamlib, "tools_dir", lambda: nowhere)
 
 
 # ---- no leak
@@ -1156,7 +1161,7 @@ def isolated_machine(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyP
             ProcessGuard(allowed=(*(("direwolf",) if real_direwolf else ()), *(("hamlib",) if realrig else ()))),
             BluetoothGuard(),
         )
-        no_shipped_programs(monkeypatch.setattr, Path(root) / "no-tools", real_direwolf)
+        no_shipped_programs(monkeypatch.setattr, Path(root) / "no-tools", real_direwolf, realrig)
         radio.install(monkeypatch.setattr)
         radio.install_com(monkeypatch.setattr)
         bluetooth.install(monkeypatch.setattr)
