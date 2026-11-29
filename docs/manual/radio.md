@@ -113,6 +113,8 @@ A slider changes nothing else: Direwolf is not restarted. The card's own switche
 
 Each transmission is the same for every keying: from the moment the radio is keyed, 300 ms of flags (the steady sound before the packet, in which the radio comes up to power), the packet, then 200 ms of flags before the radio is let go. Through flrig or rigctld the flags last 400 ms, since the command to the radio comes first.
 
+**When it starts.** On Linux a radio keyed by RTS or DTR is not keyed while its modem starts: NeoAPRS holds the keying line off first. When another program holds the sound card, the status line says *Sound card in use by another program* and the modem waits; it starts by itself once the card is free. A sound card that does not open is tried again without keying, so the radio is not keyed at every try.
+
 **On HF** (*Sound card, 300 (HF)*) Direwolf runs its 300 baud modem, the tones 1600 and 1800 Hz with seven decoders 30 Hz apart, so that a station up to about 100 Hz off the dial is still decoded; the status line says *AFSK300*. A packet takes seconds on the channel there, so the radio is held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message, no digipeater and no SmartBeaconing.
 
 **When it works:** the status line says *connected*, and a packet Direwolf decodes is on the map a moment later.
@@ -267,12 +269,15 @@ The box of a Mercury radio has, behind the arrow of its status line, no port, sp
 - **PSK Reporter**, a box of its own at the end, has its **Enable** and the **Frequency** ([below](#psk-reporter)).
 - Test and Tune are off while the station is RX only and while the modem is not running.
 
-The status line says what you can act on: the mode, *Listening*, *Transmitting…*, *Channel busy, waiting* while another station's signal is on the channel, *Tuning…* or *Keyed*, the SNR of the latest frame and the last packet. When the modem cannot open the sound card, it says *Sound card could not be opened: choose another*, and the modem is tried again after a while with the card chosen then.
+The status line says what you can act on: the mode, *Listening*, *Transmitting…*, *Channel busy, waiting* while another station's signal is on the channel, *Tuning…* or *Keyed*, the SNR of the latest frame and the last packet.
+
+While the channel is busy your frames wait, at least as long as another station's frame takes, so that a frame heard late is not talked over, and at most 12 seconds. When the channel reads busy again and again with nothing to decode, the 12 seconds are for the whole run of it: noise that looks like a signal does not hold your messages for long. When the modem cannot open the sound card, it says *Sound card could not be opened: choose another*, and the modem is tried again after a while with the card chosen then.
 
 When Mercury hears nothing because its receive side has stalled (it records sound it does not take), NeoAPRS starts it again, never while it transmits and at most every 10 minutes; after three restarts in an hour the line says *Mercury hears nothing, even after restarts: switch the radio off and on again*.
 
-A radio whose Mercury is not running sends nothing and is not shown connected: what was due waits, as for any radio that is not connected. Three more lines tell what is in the way:
+A radio whose Mercury is not running sends nothing and is not shown connected: what was due waits, as for any radio that is not connected. A Mercury radio starts as a Sound card radio does: on Linux it is not keyed while the modem starts ([above](#sound-card)). Four more lines tell what is in the way:
 
+- *Sound card in use by another program*: on Linux, another program holds the radio's sound card. The modem waits, and starts by itself once the card is free.
 - *Keying port in use by another program*: the serial port the radio is keyed by is open in another program, often a Mercury, a rig program or a CAT program you started. Close it; NeoAPRS tries again by itself every half minute while the radio is on.
 - *Keying port not found*: that serial port is not there (unplugged, or another number since). Plug the interface in or choose the port again in **Keying**.
 - *Another program is already using the modem's ports*: a program listens on the network where NeoAPRS starts its Mercury, most likely a Mercury you started yourself (the one NeoAPRS starts listens on this computer only, so a second NeoAPRS is no such program). NeoAPRS does not start a second one beside it, nor send a frame to it. Close that program, or choose [*Your own program*](#your-own-mercury) as the radio's type to work through it.
