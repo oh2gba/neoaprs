@@ -1,8 +1,8 @@
 """A classic Bluetooth serial port (RFCOMM) as a pyserial port: `bt://AA:BB:CC:DD:EE:FF[/channel]`.
 
 It is pyserial's socket:// port over an RFCOMM socket, on Linux and Windows; a paired device needs no
-`rfcomm bind`, COM port or root. Without a channel in the URL, the channels the device lists, then 1
-to 3, are tried in turn.
+`rfcomm bind`, COM port or root. Without a channel in the URL, the channels the device lists are
+tried in turn; only a device that lists none is tried on 1 to 3.
 """
 
 import errno
@@ -78,9 +78,9 @@ def listed_channels(address: str) -> list[int]:
 
 
 def channels_for(address: str) -> tuple[list[int], list[int]]:
-    """Return the device's listed serial channels and the fallback ones not among them."""
+    """Return the device's listed serial channels, or with none listed the fallback ones to try blind."""
     listed = listed_channels(address)
-    return listed, [c for c in FALLBACK_CHANNELS if c not in listed]
+    return (listed, []) if listed else ([], list(FALLBACK_CHANNELS))
 
 
 def _number(e: OSError) -> int | None:

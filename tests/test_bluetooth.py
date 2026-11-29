@@ -194,17 +194,17 @@ async def test_a_device_that_lists_no_serial_port_is_tried_on_the_usual_channels
 
 
 @linux_only
-async def test_a_listed_channel_that_is_not_served_is_followed_by_the_usual_ones(
+async def test_listed_channels_that_are_not_served_fail_the_open_and_no_channel_is_tried_blind(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Channel 1 of a device that lists its serial port elsewhere may be its hands-free service."""
     device = FakeBluetooth(monkeypatch, channel=1)
     device.listed = [5, 4]
-    port = SerialPort(URL)
-    await port.open()
     try:
-        assert device.connects == [(ADDRESS, 5), (ADDRESS, 4), (ADDRESS, 1)]
+        with pytest.raises(SerialError):
+            await SerialPort(URL).open()
+        assert device.connects == [(ADDRESS, 5), (ADDRESS, 4)]
     finally:
-        port.close()
         device.close()
 
 

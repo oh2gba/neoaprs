@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Fixed:** a radio on a Bluetooth COM port is no longer given up while its data still arrives.
+- **Fixed:** a Bluetooth radio whose serial port is busy is no longer connected to its hands-free service instead.
 - **Changed:** the log says why a Bluetooth or serial line was lost, and how a Bluetooth radio's channel was found.
 - **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
 

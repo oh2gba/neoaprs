@@ -558,7 +558,7 @@ def test_the_device_channels_on_windows_come_from_its_directory(
     ws = FakeWinsock([[2]])
     monkeypatch.setattr(winbluetooth, "_library", lambda name, calls: ws if name == "ws2_32" else windows)
     monkeypatch.setattr(winbluetooth, "last_error", lambda: winbluetooth.WSA_E_NO_MORE)
-    assert btserial.channels_for(ADDRESS) == ([2], [1, 3])
+    assert btserial.channels_for(ADDRESS) == ([2], [])
 
 
 # ---- the direct connection
@@ -599,7 +599,7 @@ async def test_a_device_that_refuses_every_channel_is_said_to_refuse(
     device.fail(win_error(10064, "the destination host was down"))
     why = (await refusal(f"bt://{ADDRESS}")).args[0]
     assert code_of(why) == ("radio.refused", {}) and "(Windows error 10064)" in why
-    assert [c for _, c in device.connects] == [1, 2, 3]
+    assert [c for _, c in device.connects] == [1, 2], "only the listed channels"
 
 
 @pytest.mark.parametrize("number,code", [(10060, "radio.no_answer"), (10051, "radio.not_paired")])
@@ -699,3 +699,28 @@ def test_a_directory_that_fails_twice_leaves_the_usual_channels_tried_without_it
         btserial.connect(ADDRESS, None).close()
     assert len(asked) == 2 and device.connects == [(ADDRESS, 1), (ADDRESS, 2)]
     assert f"{ADDRESS}: connected on RFCOMM channel 2 (tried without it)" in caplog.messages
+
+
+def test_a_listed_channel_that_refuses_fails_the_open_and_no_other_channel_is_tried(
+    device: FakeBluetooth, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Measured on an AnyTone D878UV: Serial Port on channel 2, hands-free on 1; 2 refused with 10064, 1 accepts."""
+    failing_lookups(monkeypatch, [[2]])
+    device.channel = 1
+    device.error = None
+    refusal = win_error(10064, "A socket operation failed because the destination host was down")
+    accept = device.connect_rfcomm
+
+    def connect(address: tuple[str, int]) -> None:
+        if address[1] == 2:
+            device.connects.append(address)
+            device._pending.pop(0).close()
+            raise refusal
+        accept(address)
+
+    monkeypatch.setattr(device, "connect_rfcomm", connect)
+    with pytest.raises(OSError) as raised:
+        btserial.connect(ADDRESS, None)
+    assert device.connects == [(ADDRESS, 2)], "the hands-free service on channel 1 is never tried"
+    why = openfailure.failure(f"bt://{ADDRESS}", raised.value, "words", in_use=False, bluetooth=True)
+    assert code_of(why) == ("radio.refused", {}) and why.endswith("(Windows error 10064)"), why
