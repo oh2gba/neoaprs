@@ -11,7 +11,7 @@ import sys
 import threading
 from pathlib import Path
 
-from tests.support import children
+from tests.support import children, standin
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNS_FILE = "fake-direwolf-runs.txt"
@@ -45,9 +45,7 @@ def program(
     with its modes (MODES) after it."""
     assert all(mode in MODES for mode in modes), modes
     command = [
-        sys.executable,
-        "-c",
-        f"import sys, runpy; sys.path.insert(0, {str(ROOT)!r}); runpy.run_module('tests.support.fakedirewolf', run_name='__main__')",
+        *standin.module_command("tests.support.fakedirewolf"),
         *modes,
     ]
     if die_after_sec is not None:

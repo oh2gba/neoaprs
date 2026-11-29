@@ -30,7 +30,7 @@ from neoaprs.mercury import (
 )
 from tests.support.fakemercuryui import FakeUi
 from tests.support.fakeradio import FakeRadio
-from tests.support import children
+from tests.support import children, standin
 
 VERSION_LINE = f"Rhizomatica Mercury Version {VERSION} (fake, tests/support/fakemercury.py)"
 SOUND_CARDS = """Listing ALSA soundcards:
@@ -314,9 +314,7 @@ def program(
     `keying_fails` ("COM10 (Windows error 5)") it says it cannot open its keying port, listens on
     nothing and waits until it is ended, as an unpatched Mercury does."""
     command = [
-        sys.executable,
-        "-c",
-        f"import sys, runpy; sys.path.insert(0, {str(ROOT)!r}); runpy.run_module('tests.support.fakemercury', run_name='__main__')",
+        *standin.module_command("tests.support.fakemercury"),
     ]
     if die_after_sec is not None:
         command += ["--die-after", str(die_after_sec)]
