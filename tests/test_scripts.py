@@ -19,6 +19,7 @@ import pytest
 
 from neoaprs.kiss import KissDecoder
 from neoaprs.radiotypes import BY_KEY as TYPES
+from tests.browser import drive
 from tests.conftest import ROOT
 from tests.support.files import FIXTURES, text_if_readable
 from tests.support.proc import NEW_GROUP, STOP_PATIENCE_SEC, stop
@@ -1226,3 +1227,57 @@ def test_the_simulations_first_station_gates_what_it_hears_to_the_stand_in_and_t
     assert first.igate_gate and first.igate_enabled and first.igate_server == "127.0.0.1:14580"
     other = Config.checked(Config(), sim.station_settings(1, "SIM2", "127.0.0.1:14580"))
     assert not other.igate_gate and not other.igate_enabled
+
+
+QUIET = ["--mute-audio", "--disable-audio-output"]
+
+
+class Launched:
+    """A Playwright that records how its Chromium was started; the first start finds no executable when asked to."""
+
+    def __init__(self, missing: bool = False) -> None:
+        self.missing = missing
+        self.starts: list[dict[str, Any]] = []
+        self.chromium = self
+
+    def launch(self, **options: Any) -> str:
+        self.starts.append(options)
+        if self.missing and len(self.starts) == 1:
+            raise RuntimeError("Executable doesn't exist at /nowhere/chrome")
+        return "browser"
+
+
+def test_the_browser_of_the_suite_is_started_without_sound(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Headless Chromium opens the machine's default sound device, which at a station is the radio's
+    sound card: the modem then finds it busy and is started again and again, keying the radio each time."""
+    theirs = Launched()
+    assert drive.launch(theirs) == "browser" and [s["args"] for s in theirs.starts] == [QUIET]
+
+    other = tmp_path / "chromium-1200" / "chrome-linux64" / "chrome"
+    other.parent.mkdir(parents=True)
+    other.write_text("")
+    monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path))
+    installed = Launched(missing=True)
+    assert drive.launch(installed) == "browser"
+    assert installed.starts[1] == {"executable_path": str(other), "args": QUIET}
+
+
+def test_the_browser_of_the_screenshots_is_started_without_sound() -> None:
+    shots = load_script("screenshots.py")
+    plain = shots.browser_options(SimpleNamespace(no_sandbox=False, chromium=None))
+    given = shots.browser_options(SimpleNamespace(no_sandbox=True, chromium="/opt/chrome"))
+    assert plain == {"args": QUIET}
+    assert given == {"args": [*QUIET, "--no-sandbox"], "executable_path": "/opt/chrome"}
+
+
+def test_no_other_file_starts_a_browser() -> None:
+    starting = re.compile(r"\b(chromium|firefox|webkit)\s*\.\s*launch(_persistent_context)?\(")
+    found = {
+        path.relative_to(ROOT).as_posix()
+        for folder in ("tests", "scripts", "neoaprs")
+        for path in (ROOT / folder).rglob("*.py")
+        if path != Path(__file__) and starting.search(path.read_text(encoding="utf-8"))
+    }
+    assert found == {"tests/browser/drive.py", "scripts/screenshots.py"}, (
+        "a browser started anywhere else must be started without sound too, and named here"
+    )
