@@ -4,9 +4,9 @@
 // row says messages go on; for a call never heard it is to be chosen. Write opens the conversation,
 // and stores the radio for the call (`station_radio`) only for a call never heard or a radio other
 // than the row's, so that otherwise the daemon's rule goes on deciding. Write is on while the call is
-// one the daemon takes and not ours, and a radio is chosen; a pick is forgotten when the call changes. Cancel, the cross, Esc and a press
+// one the daemon takes and not ours, and a radio is chosen; a pick for a call is forgotten when it changes. Cancel, the cross, Esc and a press
 // beside it close it.
-import { computed, ref, useId, watch } from "vue";
+import { computed, ref, useId } from "vue";
 import IconButton from "@/components/IconButton.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useDialogFocus } from "@/composables/useDialogFocus";
@@ -60,10 +60,13 @@ const ruled = computed<RadioId | null>(() => {
   if (heard.value) return offered(row.value?.radio_choice ?? row.value?.radio_now);
   return offered(callRoutes.value.get(call.value)?.radio_choice);
 });
-/** The radio picked in the list; undefined until the operator picks one. */
-const picked = ref<RadioId | null | undefined>(undefined);
-watch(call, () => (picked.value = undefined));
-const radio = computed(() => (fixed.value ? null : picked.value === undefined ? ruled.value : picked.value));
+/** The radio picked in the list and the call it was picked for; a pick made before a call was typed
+ * holds for the call typed after it, one made for a call is forgotten when the call changes. */
+const picked = ref<{ radio: RadioId | null; call: string } | null>(null);
+const pickHolds = computed(() =>
+  picked.value !== null && (picked.value.call === "" || picked.value.call === call.value) ? picked.value : null,
+);
+const radio = computed(() => (fixed.value ? null : pickHolds.value === null ? ruled.value : pickHolds.value.radio));
 /** What the list shows: the radio chosen, or the one the email gateway goes by. */
 const shownRadio = computed(() => (isGateway(call.value) ? ruled.value : radio.value));
 const listed = computed(() => senders.value.length > 1);
@@ -71,7 +74,7 @@ const ready = computed(() => writable.value && (!listed.value || fixed.value || 
 
 function pick(event: Event): void {
   const value = (event.target as HTMLSelectElement).value;
-  picked.value = value === "" ? null : Number(value);
+  picked.value = { radio: value === "" ? null : Number(value), call: call.value };
 }
 
 function write(): void {
