@@ -10,11 +10,10 @@
 - **New:** a Repeating tab, out of Settings: the radios' digipeaters, the gateways with the path for a sender, and the latest packets repeated or passed.
 - **New:** Repeating: a gateway between two radios is made with two choices and Add, and removed with its delete button.
 - **New:** the list of what was repeated and passed folds, says what each packet was, and opens as a card from the map's right-click menu.
-- **New:** a waiting message can be sent now, without cancelling it or the message before it; it still waits for a busy channel.
+- **New:** a waiting message says why it waits (behind another message, a busy channel, the radio transmitting) and can be sent now without cancelling it.
 - **New:** Packets: Save writes the list as shown, with its filter, to a text file.
 - **New:** Settings, Help: Check this computer shows what `neoaprs doctor` finds, in a window you can copy from.
 - **New:** the + in Messages asks for the call and the radio; for a station already heard the radio is filled in.
-- **New:** a waiting message says why it waits: behind another message, a busy channel, the radio transmitting.
 - **New:** HF tests: drag the chat taller or shorter on a desktop, and it stays so; on a phone it fills the room.
 - **New:** HF tests: typing @ in the chat offers the calls seen in it, and the chat's head shows whether it is connected.
 - **New:** times on the page are in your local time, or in UTC with Use UTC in Settings; the HF tests follow it.
