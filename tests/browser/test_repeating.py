@@ -144,7 +144,7 @@ def test_a_double_click_on_the_first_gateways_delete_button_removes_that_one_alo
         key = first.get_attribute("data-gateway")
         first.locator(".gateway-remove").dblclick()
         drive.settle(page)
-        kept = page.evaluate("window.__neoKept")
+        kept = [{k: v for k, v in sent.items() if k != "id"} for sent in page.evaluate("window.__neoKept")]
         page.mouse.move(0, 0)
         drive.settle(page)
         left = page.locator(f"{PANE} fieldset.gateway").evaluate_all("bs => bs.map(b => b.dataset.gateway)")
@@ -182,6 +182,36 @@ def test_the_gateways_two_scenes_are_readable_on_a_phone(browser: Any, demo: Any
     assert any("WIDE2-1" in text["text"] and "*" not in text["text"] for text in scenes[0]["texts"])
     assert any("*," in text["text"] for text in scenes[0]["texts"]), "the path as sent, the call used"
     assert not found, "\n  ".join(found[:20])
+
+
+# Each text of the gateway's scenes and the box it stands in (the rect under its middle): whether it is inside
+IN_BOXES = """() => [...document.querySelectorAll('[role=dialog] svg.pairpic')].flatMap(svg => {
+  const rects = [...svg.querySelectorAll('rect')].map(r => r.getBoundingClientRect());
+  return [...svg.querySelectorAll('text')].map(t => {
+    const b = t.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2;
+    const box = rects.find(r => r.left <= x && x <= r.right && r.top <= y && y <= r.bottom);
+    return { text: t.textContent, boxed: !!box,
+      inside: !!box && b.left >= box.left + 1 && b.right <= box.right - 1 };
+  });
+})"""
+
+
+@pytest.mark.parametrize("width", (360, 1280))
+@pytest.mark.parametrize("language", ("en", "de", "fi"))
+def test_every_text_of_the_gateways_scenes_stays_in_its_box(
+    browser: Any, demo: Any, faults: Any, language: str, width: int
+) -> None:
+    with drive.opened(browser, demo.url, faults, language=language, width=width, tab="messages") as page:
+        drive.show_tab(page, "digipeater")
+        ids = radio_ids(page)
+        pair_on(page, (ids[0], ids[1]))
+        page.locator(f"{PANE} fieldset.gateway legend .info-toggle").click()
+        page.locator("[role=dialog] svg.pairpic-stays").wait_for()
+        drive.settle(page)
+        texts = page.evaluate(IN_BOXES)
+    assert any(t["text"].endswith("*,WIDE2-1") for t in texts), texts
+    out = [t["text"] for t in texts if not (t["boxed"] and t["inside"])]
+    assert not out, f"{language} at {width} px, out of their boxes: {out}"
 
 
 def right_click_the_map(page: Any) -> None:
