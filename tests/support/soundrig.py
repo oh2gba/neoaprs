@@ -19,6 +19,8 @@ ENV = "NEOAPRS_SOUND_RIG"
 PROGRAMS = ("pipewire", "wireplumber", "pipewire-pulse", "pactl", "dbus-daemon", "aplay", "arecord", "pacat")
 # The longest the rig's programs take to answer: a limit, not a measure
 START_SEC = 30.0
+# a sink of the rig's own, made and removed at the start, to see that the session manager is up
+PROBE = "rig_probe"
 NO_DEVICES = """wireplumber.profiles = {
   main = {
     monitor.alsa = disabled
@@ -72,6 +74,16 @@ class Rig:
     def answers(self) -> bool:
         return subprocess.run(["pactl", "info"], env=self.env, capture_output=True, timeout=START_SEC).returncode == 0
 
+    def manages(self) -> bool:
+        """Whether the session manager keeps the default devices yet: until then pactl sets none ("Not supported")."""
+        done = subprocess.run(
+            ["pactl", "set-default-sink", PROBE], env=self.env, capture_output=True, timeout=START_SEC
+        )
+        return done.returncode == 0
+
+    def has_sink(self, name: str) -> bool:
+        return any(line.split("\t")[1:2] == [name] for line in self.pactl("list", "short", "sinks").splitlines())
+
 
 def _wait(condition: "object", what: str) -> None:
     deadline = time.monotonic() + START_SEC
@@ -110,6 +122,10 @@ def sound_rig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Rig]:
         rig.start(["wireplumber"])
         rig.start(["pipewire-pulse"])
         _wait(rig.answers, "pipewire-pulse")
+        probe = rig.pactl("load-module", "module-null-sink", f"sink_name={PROBE}")
+        _wait(rig.manages, "session manager")
+        rig.pactl("unload-module", probe)
+        _wait(lambda: not rig.has_sink(PROBE), "probe sink's end")
         for name, value in env.items():
             if name not in ("PATH", "HOME", "LANG"):
                 monkeypatch.setenv(name, value)
