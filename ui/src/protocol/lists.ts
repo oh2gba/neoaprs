@@ -107,6 +107,7 @@ export const CONFIG_KEYS = [
   "igate/server",
   "igate/password",
   "units/non_metric",
+  "units/utc",
   "gps/source",
   "gps/host",
   "gps/device",
