@@ -88,7 +88,7 @@
     "radio/1/ask": "false",
     "radio/1/baud": "",
     "radio/1/beacon": "true",
-    "radio/1/digipeat": "false",
+    "radio/1/digipeat": "off",
     "radio/1/keying": "",
     "radio/1/local_info": "false",
     "radio/1/on_hf": "false",
@@ -103,7 +103,7 @@
     "radio/1/tx_gain_db": "0",
     "radio/2/ask": "false",
     "radio/2/beacon": "true",
-    "radio/2/digipeat": "false",
+    "radio/2/digipeat": "off",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
     "radio/2/psk_dial": "",
@@ -123,7 +123,7 @@
     "radio/1/ask": "false",
     "radio/1/baud": "",
     "radio/1/beacon": "true",
-    "radio/1/digipeat": "false",
+    "radio/1/digipeat": "off",
     "radio/1/keying": "",
     "radio/1/local_info": "false",
     "radio/1/on_hf": "false",
@@ -138,7 +138,7 @@
     "radio/1/tx_gain_db": "0",
     "radio/2/ask": "false",
     "radio/2/beacon": "true",
-    "radio/2/digipeat": "false",
+    "radio/2/digipeat": "off",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
     "radio/2/psk_dial": "",
@@ -271,7 +271,7 @@
     "radio/1/ask": "false",
     "radio/1/baud": "",
     "radio/1/beacon": "true",
-    "radio/1/digipeat": "false",
+    "radio/1/digipeat": "off",
     "radio/1/keying": "",
     "radio/1/local_info": "false",
     "radio/1/on_hf": "false",
@@ -286,7 +286,7 @@
     "radio/1/tx_gain_db": "0",
     "radio/2/ask": "false",
     "radio/2/beacon": "true",
-    "radio/2/digipeat": "false",
+    "radio/2/digipeat": "off",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
     "radio/2/psk_dial": "",
@@ -306,7 +306,7 @@
     "radio/1/ask": "false",
     "radio/1/baud": "",
     "radio/1/beacon": "true",
-    "radio/1/digipeat": "false",
+    "radio/1/digipeat": "off",
     "radio/1/keying": "",
     "radio/1/local_info": "false",
     "radio/1/on_hf": "false",
@@ -321,7 +321,7 @@
     "radio/1/tx_gain_db": "0",
     "radio/2/ask": "false",
     "radio/2/beacon": "true",
-    "radio/2/digipeat": "false",
+    "radio/2/digipeat": "off",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
     "radio/2/psk_dial": "",
@@ -394,21 +394,29 @@
  "digi_log": {
   "1": {
    "at": "2026-10-21T12:00:00Z",
+   "gateway": "",
    "heard_on": 2,
    "kind": "repeated",
+   "params": {},
    "path_in": "WIDE1-1",
    "path_out": "OH2GBA*",
+   "reason": null,
    "sent_on": 2,
-   "source": "OH2XYZ-9"
+   "source": "OH2XYZ-9",
+   "what": "other"
   },
   "2": {
    "at": "2026-10-21T12:00:00Z",
+   "gateway": "",
    "heard_on": 1,
    "kind": "passed",
+   "params": {},
    "path_in": "OH2RCH-2*,OH2GBA-12,WIDE2-1",
    "path_out": "OH2RCH-2,OH2GBA-12*,WIDE2-1",
+   "reason": null,
    "sent_on": 2,
-   "source": "OH3ABC"
+   "source": "OH3ABC",
+   "what": "other"
   }
  },
  "gps": [
@@ -2101,7 +2109,7 @@
    "choices": {
     "ask": false,
     "beacon": true,
-    "digipeat": true,
+    "digipeat": "fillin",
     "local_info": false,
     "path": "WIDE1-1",
     "status": false
@@ -2212,7 +2220,7 @@
    "choices": {
     "ask": false,
     "beacon": false,
-    "digipeat": false,
+    "digipeat": "off",
     "local_info": false,
     "path": null,
     "status": false
@@ -2301,7 +2309,7 @@
    "choices": {
     "ask": false,
     "beacon": true,
-    "digipeat": false,
+    "digipeat": "off",
     "local_info": false,
     "path": "",
     "status": false
@@ -2387,7 +2395,7 @@
    "choices": {
     "ask": false,
     "beacon": true,
-    "digipeat": false,
+    "digipeat": "off",
     "local_info": false,
     "path": "",
     "status": false

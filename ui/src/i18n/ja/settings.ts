@@ -255,6 +255,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.tip1":
     "デジピーターに届かない近くの局のパケット(WIDE1-1、またはあなたのコールサイン経由)を中継します。",
   "settings.digipeater.tip2": "電波の届きにくい場所でない限り、オフのままにしてください。",
+  "settings.digipeater.off": "無効",
+  "settings.digipeater.fillin": "フィルイン",
+  "settings.digipeater.wide": "ワイド",
 
   "settings.igate.name": "インターネットの局",
   "settings.enable.label": "有効にする",

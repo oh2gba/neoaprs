@@ -45,7 +45,7 @@ def test_the_ack_and_the_reply_from_mercury_go_on_by_the_digipeaters_the_message
         "HG7WHD>APZNEO,OH2GBA-15*,OH2RCH-2,OH2RDK-7::OH2DPN   :ACK :){08}BX",
     ]
     assert [r.getMessage() for r in caplog.records][-1] == (
-        "passed HG7WHD>APZNEO from Mercury to Packet: the path OH2GBA-15,WIDE2-1 is sent as OH2GBA-15*,OH2RCH-2,OH2RDK-7"
+        "passed HG7WHD>APZNEO by the gateway OH2GBA-15 from Mercury to Packet: the path OH2GBA-15,WIDE2-1 is sent as OH2GBA-15*,OH2RCH-2,OH2RDK-7"
     )
 
 

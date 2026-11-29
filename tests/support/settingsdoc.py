@@ -434,7 +434,7 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "digipeat": (
         "Settings tab, Digipeater",
-        "`true`: this radio repeats a packet that asks for `WIDE1-1`, or for our call: the fill-in digipeater ([beacon.md](beacon.md#the-fill-in-digipeater))",
+        "what this radio's digipeater repeats: `off` nothing (Disabled), `fillin` a packet that asks for `WIDE1-1` or for our call (Fill-in), `wide` a `WIDEn-N` too (Wide) ([beacon.md](beacon.md#the-fill-in-digipeater))",
     ),
     "sound_card": (
         "Settings tab, Radio (Sound card)",

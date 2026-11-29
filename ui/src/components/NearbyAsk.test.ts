@@ -100,7 +100,7 @@ describe("Ask around in the Nearby tab", () => {
   });
 
   it("has as its placeholder the path its ticked radios share, each as the daemon gives it, and the page's word for the default while theirs differ", async () => {
-    const ticked = { beacon: true, status: false, ask: true, local_info: false, path: "", digipeat: false };
+    const ticked = { beacon: true, status: false, ask: true, local_info: false, path: "", digipeat: "off" as const };
     const FM = radioRow(1, "kenwood-tnc2", { choices: ticked });
     const LORA = radioRow(3, "lora-tcp", { choices: { ...ticked, digipeat: null } });
     const config = (lora: string) =>

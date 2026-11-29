@@ -115,7 +115,9 @@ def test_the_radios_of_the_settings_are_todays_fm_and_hf_radio_made_of_the_flat_
         )
         assert spec.value("status") is False, "no radio's status is ticked: the field's default is unticked"
         for key, text in spec.settings.items():
-            if key != "beacon" and (spec.id, key) in HOMES:
+            if key == "digipeat" and (spec.id, key) in HOMES:
+                assert (spec.value(key) != "off") is getattr(config, FLAT[key]), "the flat tick is Fill-in or Disabled"
+            elif key != "beacon" and (spec.id, key) in HOMES:
                 assert spec.value(key) == getattr(config, FLAT[key]), key
             # A field of the kind that no flat key of this radio holds is at its default: radio 1's
             # sound card, keying and gain
@@ -183,7 +185,7 @@ def test_a_radios_value_is_checked_by_its_field_and_a_refusal_names_its_key() ->
     fm, hf = DEFAULTS.radios
     assert (
         Config.check_radio(fm, "baud", " 019200 ") == "19200"
-        and Config.check_radio(fm, "digipeat", "YES") == "true"
+        and Config.check_radio(fm, "digipeat", " WIDE ") == "wide"
         and Config.check_radio(fm, "path", "wide2-2") == "WIDE2-2"
     )
     with pytest.raises(RadioError, match="radio/1/baud: .*12"):

@@ -11,4 +11,34 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.log.radios_value": "{heard} → {sent}",
   "digipeater.log.path_in": "Ruta recibida",
   "digipeater.log.path_out": "Ruta enviada",
+  "digipeater.reason.trapped": "Su ruta pedía {hops} saltos: reenviado una vez, el resto agotado",
+  "digipeater.reason.internet": "No reenviado: vino de Internet",
+  "digipeater.reason.duplicate": "No reenviado: el mismo paquete estuvo en el aire hace {sec} s",
+  "digipeater.reason.position_soon":
+    "No reenviado: su última posición salió hace {minutes} min ({every} min entre posiciones)",
+  "digipeater.reason.position_still":
+    "No reenviado: no se ha movido {distance} y su última posición salió hace {minutes} min ({every} min para una estación quieta)",
+  "digipeater.reason.kind_soon_weather":
+    "No reenviado: su último informe meteorológico salió hace {minutes} min ({every} min entre ellos)",
+  "digipeater.reason.kind_soon_status":
+    "No reenviado: su último estado salió hace {minutes} min ({every} min entre ellos)",
+  "digipeater.reason.kind_soon_telemetry":
+    "No reenviado: su última telemetría salió hace {minutes} min ({every} min entre ellas)",
+  "digipeater.reason.kind_soon_object": "No reenviado: este objeto salió hace {minutes} min ({every} min entre ellos)",
+  "digipeater.reason.kind_soon_item": "No reenviado: este ítem salió hace {minutes} min ({every} min entre ellos)",
+  "digipeater.reason.station_full": "No reenviado: {call} ya tuvo su parte por ahora",
+  "digipeater.reason.unreadable": "No reenviado: no se pudo leer",
+  "digipeater.reason.query": "No reenviado: una consulta la responde la estación que la oye",
+  "digipeater.reason.for_us": "No reenviado: un mensaje para esta estación",
+  "digipeater.reason.burst": "No reenviado: la radio había enviado el máximo de una ráfaga",
+  "digipeater.reason.budget": "No reenviado: la radio había reenviado el máximo en 5 minutos",
+  "digipeater.reason.repeats": "No reenviado: la radio había repetido el máximo en 5 minutos",
+  "digipeater.reason.share": "No reenviado: la parte de mensajes o acuses de la estación en 5 minutos ya salió",
+  "digipeater.reason.floor":
+    "No reenviado: un paquete de la estación que no es mensaje salió dentro del mínimo de la radio",
+  "digipeater.reason.too_long": "No reenviado: {bytes} bytes, la radio lleva {most}",
+  "digipeater.reason.busy":
+    "No reenviado: la radio estuvo transmitiendo u ocupada demasiado tiempo, u otra trama esperaba",
+  "digipeater.reason.displaced": "No reenviado: una trama de una pasarela ocupó su lugar",
+  "digipeater.reason.heard_again": "No reenviado: se oyó primero la copia de otra estación",
 };

@@ -7,6 +7,7 @@ import { errorReason } from "@/i18n/errortext";
 import { outcomeOf } from "@/composables/useUpdateCheck";
 import { outcomeText } from "@/composables/useAlertTest";
 import { areaWords } from "@/lib/details";
+import { digiReason } from "@/lib/digireason";
 import { gpsProblem } from "@/lib/gpsstatus";
 import { reasonText } from "@/lib/httpshelp";
 import { igateLook } from "@/lib/igatestatus";
@@ -19,6 +20,7 @@ import type {
   AlertResultMessage,
   AreaValues,
   DecodedOther,
+  DigiLogRow,
   DecodedUndecoded,
   GpsState,
   HttpsState,
@@ -38,6 +40,15 @@ function codes(model: string, field: string): string[] {
   const found = DEFS[model]?.properties[field]?.enum;
   if (found === undefined) throw new Error(`${model}.${field} is not an enum of the schema`);
   return found.filter((code) => code !== "");
+}
+
+/** The codes of a field that may also be null (an `anyOf` of the enum and null). */
+function nullableCodes(model: string, field: string): string[] {
+  const found = (DEFS[model]?.properties[field] as { anyOf?: Property[] } | undefined)?.anyOf?.find(
+    (p) => p.enum,
+  )?.enum;
+  if (found === undefined) throw new Error(`${model}.${field} is not an enum or null of the schema`);
+  return found;
 }
 
 const kindOf = (row: PacketRow): string =>
@@ -131,6 +142,32 @@ const SAID: Record<string, { codes: () => string[]; say: (code: string) => strin
         }),
       ),
     plain: () => t("packets.kind.other"),
+  },
+  "DigiLogRow.reason": {
+    codes: () =>
+      nullableCodes("DigiLogRow", "reason").flatMap((c) =>
+        c === "kind_soon"
+          ? ["weather", "status", "telemetry", "object", "item"].map((kind) => `kind_soon:${kind}`)
+          : [c],
+      ),
+    say: (c) => {
+      const [code, kind] = (c ?? "").split(":");
+      return digiReason({
+        reason: code as DigiLogRow["reason"],
+        params: {
+          kind: kind ?? "",
+          min: 3,
+          every: 15,
+          sec: 12,
+          m: 100,
+          hops: 5,
+          call: "OH2XYZ",
+          bytes: 130,
+          most: 123,
+        },
+      });
+    },
+    plain: () => "",
   },
   "AreaValues.shape": {
     codes: () => codes("AreaValues", "shape"),

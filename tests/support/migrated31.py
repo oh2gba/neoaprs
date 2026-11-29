@@ -11,6 +11,7 @@ from neoaprs.clock import Clock, utcnow
 from neoaprs.config import LAST_PORT, STATION_KEYS, Config
 from neoaprs.configradios import radios_from_rows
 from neoaprs.migrationsteps31 import _v31
+from neoaprs.migrationsteps39 import _CHOICES39, _TRUE39
 from neoaprs.radiosql import radio_rows, radio_settings
 from neoaprs.storesql import read_settings
 
@@ -137,13 +138,23 @@ def station_rows(db: sqlite3.Connection) -> dict[str, tuple[str, int]]:
     }
 
 
+def _choice_39(radio: object, key: object, value: object) -> tuple[object, object, object]:
+    """A radio's own row as the program reads it once migration 39 made the digipeater's tick a choice."""
+    word = str(value).strip().lower()
+    if key != "digipeat" or word in _CHOICES39:
+        return radio, key, value
+    return radio, key, "fillin" if word in _TRUE39 else "off"
+
+
 def stored_config(db: sqlite3.Connection) -> Config:
     """The settings in force as the program reads this database: from the rows of `settings` and,
     once the radios are rows (migration 31 ran), from the stored radios; before that from the flat
     keys."""
     rows = read_settings(db)
     return (
-        Config.from_data(rows, radios=radios_from_rows(radio_rows(db), radio_settings(db)))
+        Config.from_data(
+            rows, radios=radios_from_rows(radio_rows(db), [_choice_39(*row) for row in radio_settings(db)])
+        )
         if has_table(db, "radio")
         else Config.from_data(rows)
     )

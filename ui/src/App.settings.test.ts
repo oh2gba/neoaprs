@@ -81,12 +81,12 @@ describe("App: the Settings tab", () => {
 
     it("has one queue for the tabs of settings (here the Digipeater tab and the My station tab): the second change waits for the answer to the first", async () => {
       const { wrapper, socket } = await open();
-      await wrapper.find("#pane-digipeater #set-radio-1-digipeat").setValue(true);
+      await wrapper.find("#pane-digipeater #set-radio-1-digipeat").setValue("fillin");
       await wrapper.find("#pane-beacon #set-radio-1-path").setValue("custom");
       await wrapper.find("#pane-beacon #set-radio-1-path-typed").setValue("WIDE2-2");
       await wrapper.find("#pane-beacon #set-radio-1-path-typed").trigger("blur");
-      expect(sets(socket)).toEqual([{ cmd: "set_config", values: { "radio/1/digipeat": "true" } }]);
-      told(socket, { "radio/1/digipeat": "true" });
+      expect(sets(socket)).toEqual([{ cmd: "set_config", values: { "radio/1/digipeat": "fillin" } }]);
+      told(socket, { "radio/1/digipeat": "fillin" });
       await flushPromises();
       expect(sets(socket)).toHaveLength(2);
       expect(sets(socket)[1]).toEqual({ cmd: "set_config", values: { "radio/1/path": "WIDE2-2" } });
@@ -94,8 +94,8 @@ describe("App: the Settings tab", () => {
 
     it("shows no toast when a change is saved, and none for the refusal of one: the refusal is under its field", async () => {
       const { wrapper, socket } = await open();
-      await wrapper.find("#pane-digipeater #set-radio-1-digipeat").setValue(true);
-      told(socket, { "radio/1/digipeat": "true" });
+      await wrapper.find("#pane-digipeater #set-radio-1-digipeat").setValue("fillin");
+      told(socket, { "radio/1/digipeat": "fillin" });
       await flushPromises();
       expect(toast(wrapper).exists()).toBe(false);
       expect(wrapper.find(".undo-button").exists()).toBe(false);

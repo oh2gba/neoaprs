@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// The latest packets this station repeated (a radio's digipeater) or passed (a pair of radios), the
-// topic `digi_log`, newest first: the time, the station, the radio heard on and the radio sent on
-// (their tags, as the Packets tab has them) and the path heard and sent. A table while the group is
+// The latest packets this station repeated (a radio's digipeater), passed (a gateway) or left unsent,
+// the topic `digi_log`, newest first: the time, the station, the radio heard on and the radio sent on
+// (their tags, as the Packets tab has them), the path heard and the path sent or why it was not. A table while the group is
 // wide enough, else one block per packet. Rows that come while the pointer is over the list wait
 // until it leaves, and a reader who scrolled the tab keeps the row he looks at where it stands.
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
@@ -12,6 +12,7 @@ import { useElementWidth } from "@/composables/useElementWidth";
 import { useRadios } from "@/composables/useRadios";
 import { t } from "@/i18n";
 import { radioTag } from "@/lib/channels";
+import { digiReason } from "@/lib/digireason";
 import { clockText } from "@/lib/format";
 import { PACKETS_TABLE } from "@/lib/layout";
 import type { DigiLogRow } from "@/protocol/protocol";
@@ -71,6 +72,7 @@ const rows = computed(() =>
     sent: tagOf(row.sent_on),
     pathIn: hopsOf(row.path_in),
     pathOut: hopsOf(row.path_out),
+    reason: digiReason(row),
   })),
 );
 /** The radios' cell as the language orders it: the two tags and the words between them. */
@@ -122,6 +124,7 @@ const radioParts = computed(() =>
                   ><span class="nowrap">{{ hop }}</span
                   ><wbr /></template
               ></span>
+              <span v-if="row.reason" class="digilog-reason">{{ row.reason }}</span>
             </td>
           </tr>
           <tr v-if="rows.length === 0">
@@ -175,6 +178,9 @@ const radioParts = computed(() =>
 }
 .digilog.stacked td.path-out {
   grid-area: out;
+}
+.digilog-reason {
+  color: var(--muted);
 }
 .digilog-label {
   margin-right: 6px;

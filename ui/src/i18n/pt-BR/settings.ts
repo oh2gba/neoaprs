@@ -263,6 +263,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.tip1":
     "Repete pacotes de estações próximas que não alcançam um digipeater: WIDE1-1, ou enviados pelo seu indicativo.",
   "settings.digipeater.tip2": "Deixe desligado, a menos que você esteja em um lugar com cobertura fraca.",
+  "settings.digipeater.off": "Desativado",
+  "settings.digipeater.fillin": "Preenchimento",
+  "settings.digipeater.wide": "Amplo",
 
   "settings.igate.name": "Estações da Internet",
   "settings.enable.label": "Ativar",

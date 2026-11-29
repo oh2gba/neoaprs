@@ -3,7 +3,7 @@
 import { inject, shallowRef, type InjectionKey, type ShallowRef } from "vue";
 import { hasMessage, t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
-import type { PairLink } from "@/lib/digistatus";
+import { digipeats, type PairLink } from "@/lib/digistatus";
 import { enabledRadios, fieldId, radioLabel, senders, typeOf, type PageRadio, type RadioType } from "@/lib/radios";
 import { pairCall } from "@/lib/settingspair";
 import type { Choice } from "@/lib/settingchoices";
@@ -339,7 +339,7 @@ export function digiPlaces(radios: readonly PageRadio[], values: Readonly<Record
   };
   const status = Object.fromEntries([
     ...rows
-      .filter((row) => values[row.key] === "true")
+      .filter((row) => digipeats(values[row.key]))
       .map((row): [string, DigiStatus] => [row.key, { tnc: row.radio.row }]),
     ...offered
       .filter((pair) => values[pair.enabled] === "true")

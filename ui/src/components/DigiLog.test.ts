@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import DigiLog from "@/components/DigiLog.vue";
 import { setLocale } from "@/i18n";
+import { digiReason } from "@/lib/digireason";
 import { clockText } from "@/lib/format";
 import { PACKETS_TABLE } from "@/lib/layout";
 import type { DigiLogRow } from "@/protocol/protocol";
@@ -20,6 +21,10 @@ const entry = (n: number, extra: Partial<DigiLogRow> = {}): [string, DigiLogRow]
     source: `OH2X${n}`,
     path_in: "WIDE1-1,WIDE2-1",
     path_out: "OH2GBA*,WIDE2-1",
+    what: "position",
+    gateway: "",
+    reason: null,
+    params: {},
     ...extra,
   },
 ];
@@ -145,5 +150,30 @@ describe("the list of what was repeated and passed", () => {
     await wrapper.vm.$nextTick();
     expect(wrapper.find("table").classes()).not.toContain("stacked");
     expect(wrapper.find(".digilog-label").exists()).toBe(false);
+  });
+
+  it("says why a packet was left unsent, and that a repeat used its path up, in the column of the path sent", () => {
+    const rows = log(
+      entry(2, {
+        kind: "filtered",
+        path_out: "",
+        reason: "position_still",
+        params: { min: 7, every: 15, m: 100 },
+      }),
+      entry(3, { kind: "filtered", path_out: "", reason: "kind_soon", params: { kind: "weather", min: 4, every: 15 } }),
+      entry(4, { path_out: "OH2GBA*", reason: "trapped", params: { hops: 5 } }),
+    );
+    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: rows }));
+    expect(wrapper.findAll("tr.digilog-row td.path-out .mono").map((path) => path.text())).toEqual(["OH2GBA*", "", ""]);
+    expect(wrapper.findAll("tr.digilog-row td.path-out .digilog-reason").map((why) => why.text())).toEqual([
+      "Its path asked for 5 hops: sent on once, the rest used up",
+      "Not sent on: its last weather report went on 4 min ago (15 min between them)",
+      "Not sent on: it has not moved 100 m and its last position went on 7 min ago (15 min for a station that stands still)",
+    ]);
+    setLocale("fi");
+    expect(digiReason({ reason: "station_full", params: { call: "OH2XYZ" } })).toBe(
+      "Ei välitetty: OH2XYZ on saanut osuutensa toistaiseksi",
+    );
+    expect(digiReason({ reason: null, params: {} })).toBe("");
   });
 });

@@ -1,4 +1,5 @@
-"""The latest packets the station repeated or passed between radios, in memory only."""
+"""The latest packets the digipeater and the gateways dealt with, in memory only: each sent on
+(repeated, passed) or left unsent (filtered, with the reason's code and values)."""
 
 from collections import deque
 from dataclasses import dataclass
@@ -8,14 +9,16 @@ from typing import Literal
 from neoaprs.radiotype import RadioId
 from neoaprs.signal import Signal
 
-DIGI_LOG_MAX = 50
+DIGI_LOG_MAX = 200
 
-DigiKind = Literal["repeated", "passed"]
+DigiKind = Literal["repeated", "passed", "filtered"]
 
 
 @dataclass(frozen=True)
 class DigiEntry:
-    """One frame sent again: heard on `heard_on` with `path_in`, sent on `sent_on` with `path_out`."""
+    """One packet: heard on `heard_on` with `path_in`, for `sent_on` (sent with `path_out`, empty when
+    filtered). `gateway` is the gateway's call for a pass, empty for the digipeater; `what` the kind
+    of packet; `reason` and `params` why it was filtered, or `trapped` for a repeat that used up its path."""
 
     id: int
     at: datetime
@@ -25,6 +28,10 @@ class DigiEntry:
     source: str
     path_in: str
     path_out: str
+    what: str = "other"
+    gateway: str = ""
+    reason: str | None = None
+    params: tuple[tuple[str, int | str], ...] = ()
 
 
 class DigiLog:
@@ -45,8 +52,15 @@ class DigiLog:
         source: str,
         path_in: str,
         path_out: str,
+        *,
+        what: str = "other",
+        gateway: str = "",
+        reason: str | None = None,
+        params: tuple[tuple[str, int | str], ...] = (),
     ) -> DigiEntry:
-        entry = DigiEntry(self._next, at, kind, heard_on, sent_on, source, path_in, path_out)
+        entry = DigiEntry(
+            self._next, at, kind, heard_on, sent_on, source, path_in, path_out, what, gateway, reason, params
+        )
         self._next += 1
         self._entries.append(entry)
         ids = [entry.id]

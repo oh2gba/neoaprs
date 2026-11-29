@@ -250,12 +250,12 @@ async def test_db_set_on_a_stopped_daemons_file_is_what_the_next_start_runs_with
         page.topics["config"]["radio_values"]["radio/1/baud"],
         page.topics["config"]["radio_values"]["radio/1/path"],
     ) == ("1200", "WIDE2-1")
-    await page.send({"cmd": "set_config", "values": {"radio/1/baud": "9600", "radio/1/digipeat": "true"}})
+    await page.send({"cmd": "set_config", "values": {"radio/1/baud": "9600", "radio/1/digipeat": "fillin"}})
     await page.until(lambda: page.topics["config"]["radio_values"]["radio/1/baud"] == "9600")
     await again.stop()
     assert [await got(capsys, data, key) for key in ("radio/1/baud", "radio/1/digipeat", "radio/1/path")] == [
         "9600",
-        "true",
+        "fillin",
         "WIDE2-1",
     ]
     assert not {"serial/baud", "digi/enabled", "beacon/path"} & tables(data / DB_NAME)[2].keys(), (

@@ -20,8 +20,9 @@ DuplicateKey = tuple[str, str, bytes]
 
 
 def duplicate_key(source: str, destination: str, information: bytes) -> DuplicateKey:
-    """Return what makes two copies of a packet the same: source, destination without SSID, info."""
-    return source, destination.partition("-")[0], information
+    """Return what makes two copies of a packet the same: source, destination without SSID, and the
+    information field without trailing spaces (as aprx compares them)."""
+    return source, destination.partition("-")[0], information.rstrip(b" ")
 
 
 def decode_text(data: bytes) -> str:

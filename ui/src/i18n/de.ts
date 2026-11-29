@@ -1244,6 +1244,39 @@ export const de: Catalogue = {
   "digipeater.log.radios_value": "{heard} → {sent}",
   "digipeater.log.path_in": "Pfad empfangen",
   "digipeater.log.path_out": "Pfad gesendet",
+  "digipeater.reason.trapped": "Sein Pfad verlangte {hops} Sprünge: einmal weitergesendet, der Rest verbraucht",
+  "digipeater.reason.internet": "Nicht weitergesendet: es kam aus dem Internet",
+  "digipeater.reason.duplicate": "Nicht weitergesendet: dasselbe Paket war vor {sec} s auf Sendung",
+  "digipeater.reason.position_soon":
+    "Nicht weitergesendet: seine letzte Position ging vor {minutes} min hinaus ({every} min zwischen Positionen)",
+  "digipeater.reason.position_still":
+    "Nicht weitergesendet: es hat sich nicht um {distance} bewegt, und seine letzte Position ging vor {minutes} min hinaus ({every} min für eine Station, die stillsteht)",
+  "digipeater.reason.kind_soon_weather":
+    "Nicht weitergesendet: sein letzter Wetterbericht ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.kind_soon_status":
+    "Nicht weitergesendet: sein letzter Status ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.kind_soon_telemetry":
+    "Nicht weitergesendet: seine letzte Telemetrie ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.kind_soon_object":
+    "Nicht weitergesendet: dieses Objekt ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.kind_soon_item":
+    "Nicht weitergesendet: dieses Item ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.station_full": "Nicht weitergesendet: {call} hatte vorerst seinen Anteil",
+  "digipeater.reason.unreadable": "Nicht weitergesendet: es war nicht lesbar",
+  "digipeater.reason.query": "Nicht weitergesendet: eine Anfrage beantwortet die Station, die sie hört",
+  "digipeater.reason.for_us": "Nicht weitergesendet: eine Nachricht an diese Station",
+  "digipeater.reason.burst": "Nicht weitergesendet: das Funkgerät hatte das Höchste gesendet, was es auf einmal sendet",
+  "digipeater.reason.budget": "Nicht weitergesendet: das Funkgerät hatte in 5 Minuten das Höchste weitergesendet",
+  "digipeater.reason.repeats": "Nicht weitergesendet: das Funkgerät hatte in 5 Minuten das Höchste wiederholt",
+  "digipeater.reason.share":
+    "Nicht weitergesendet: der Anteil der Station an Nachrichten oder Quittungen in 5 Minuten war gesendet",
+  "digipeater.reason.floor":
+    "Nicht weitergesendet: ein Paket der Station, das keine Nachricht ist, ging innerhalb der Mindestzeit des Funkgeräts hinaus",
+  "digipeater.reason.too_long": "Nicht weitergesendet: {bytes} Byte, das Funkgerät trägt {most}",
+  "digipeater.reason.busy":
+    "Nicht weitergesendet: das Funkgerät war zu lange getastet oder belegt, oder ein anderer Rahmen wartete",
+  "digipeater.reason.displaced": "Nicht weitergesendet: ein Rahmen eines Gateways nahm seinen Platz",
+  "digipeater.reason.heard_again": "Nicht weitergesendet: die Kopie einer anderen Station war zuerst zu hören",
 
   // weather
   "weather.label": "Wetter",
@@ -1772,6 +1805,9 @@ export const de: Catalogue = {
   "settings.digipeater.tip1":
     "Wiederholt Pakete naher Stationen, die keinen Digipeater erreichen: WIDE1-1 oder über dein Rufzeichen.",
   "settings.digipeater.tip2": "Ausgeschaltet lassen, außer du bist an einem Ort mit schlechter Abdeckung.",
+  "settings.digipeater.off": "Deaktiviert",
+  "settings.digipeater.fillin": "Lückenfüller",
+  "settings.digipeater.wide": "Weitbereich",
 
   "settings.igate.name": "Internet-Stationen",
   "settings.enable.label": "Aktivieren",

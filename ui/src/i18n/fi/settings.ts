@@ -262,6 +262,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.tip1":
     "Toistaa lähiasemien paketit, jotka eivät yllä digipeaterille: WIDE1-1 tai kutsusi kautta lähetetyt.",
   "settings.digipeater.tip2": "Pidä pois päältä, ellet ole paikassa, jossa kuuluvuus on heikko.",
+  "settings.digipeater.off": "Pois käytöstä",
+  "settings.digipeater.fillin": "Täydentäjä",
+  "settings.digipeater.wide": "Laaja",
 
   "settings.igate.name": "Internet-asemat",
   "settings.enable.label": "Käytössä",

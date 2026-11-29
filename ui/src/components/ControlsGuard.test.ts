@@ -47,10 +47,10 @@ function surfaces() {
     [
       "settings",
       { "igate/enabled": "true", "web/network": "true", "messages/alert": "true" },
-      { "radio/1/digipeat": "true" },
+      { "radio/1/digipeat": "fillin" },
       FM_ALONE,
     ],
-    ["digipeater", {}, { "radio/1/digipeat": "true" }, FM_ALONE],
+    ["digipeater", {}, { "radio/1/digipeat": "fillin" }, FM_ALONE],
     [
       "settings",
       {},
@@ -107,7 +107,7 @@ describe("the controls of the Settings tab, the My station tab, the Digipeater t
     }
   });
 
-  it("have a tickbox first in the group of every feature that can be switched on or off, labelled with its name: Enable (the Packet radio, the Mercury radio, Digipeater), Show Internet stations (the first of the two of Internet), Notify me (on the computer and in the browser)", () => {
+  it("have a tickbox first in the group of every feature that can be switched on or off, labelled with its name: Enable (the Packet radio, the Mercury radio), Show Internet stations (the first of the two of Internet), Notify me (on the computer and in the browser); the Digipeater's is its choice", () => {
     const groups = (root: Element) =>
       [...root.querySelectorAll("fieldset")].map((f) => ({
         legend: f.querySelector("legend")?.textContent?.replace(/\s*i$/, "").trim() ?? "",
@@ -119,7 +119,6 @@ describe("the controls of the Settings tab, the My station tab, the Digipeater t
       ["Packet radio", "Enable"],
       ["Mercury radio", "Enable"],
       ["Internet (APRS-IS)", "Show Internet stations"],
-      ["Digipeater", "Enable"],
       ["On the NeoAPRS computer", "Notify me"],
       ["In this browser", "Notify me"],
     ]) {
@@ -127,6 +126,13 @@ describe("the controls of the Settings tab, the My station tab, the Digipeater t
       expect(found, legend).toBeDefined();
       expect([found?.first, found?.label], legend).toEqual(["checkbox", label]);
     }
+    const digi = surfaces()
+      .flatMap((root) => [...root.querySelectorAll("fieldset")])
+      .find((f) => f.querySelector("legend")?.textContent?.trim() === "Digipeater");
+    expect(
+      digi?.querySelector(".field select")?.id,
+      "the digipeater is a choice of three: Disabled, Fill-in, Wide",
+    ).toBe("set-radio-1-digipeat");
   });
 });
 

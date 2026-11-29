@@ -120,6 +120,9 @@ TAKERS = {
     "digipeater": {"on_packet"},
     # (the rows between two radios and a slow radio's repeats, handed the packet by the digipeater)
     "digipeater.passer": {"on_packet", "sent_on", "offer_repeat"},
+    # (the filters and the repeating log, handed a packet only once it asked for the digipeater or a gateway)
+    "digipeater.filters": {"check", "sent"},
+    "digipeater.teller": {"repeated", "passed", "filtered"},
     # (handed a message by the inbox)
     "qru": {"heard"},
     "bulletins": {"heard"},
@@ -249,7 +252,7 @@ async def test_a_whole_daemon_handed_packets_from_the_internet_that_ask_for_ever
     tmp_path: Path,
 ) -> None:
     server = await fake_aprsis(verified=False)
-    e = Env(tmp_path, settings={"digi/enabled": "true", **SHOWN, "igate/server": server.address})
+    e = Env(tmp_path, settings={"digi/enabled": "wide", **SHOWN, "igate/server": server.address})
     await e.start()
     await e.until_usable()
     now = e.now()
@@ -304,7 +307,7 @@ async def test_a_whole_daemon_whose_connection_reads_packets_that_ask_for_everyt
     e = Env(
         tmp_path,
         settings={
-            "digi/enabled": "true",
+            "digi/enabled": "wide",
             "igate/enabled": "true",
             "igate/gate": str(gate).lower(),
             "igate/server": server.address,

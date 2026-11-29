@@ -104,7 +104,7 @@ describe("the Settings tab and the My station tab with the Packet radio alone", 
 
   it("draw them so with the Digipeater, the iGate and the network on, and the radio's states told", () => {
     const busy = {
-      "radio/1/digipeat": "true",
+      "radio/1/digipeat": "fillin",
       "igate/enabled": "true",
       "web/network": "true",
       "web/key": "abc",

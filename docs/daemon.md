@@ -49,7 +49,7 @@ comment with a letter outside ASCII or a Mic-E byte hides neither its own header
 `the radio is silent: nothing heard since 18:43 UTC, no answer to a check; probing every 30 s`. At INFO, once, when it ends:
 `the radio answers again after 17 min; entering KISS`. A KISS entry on a fresh open stays INFO.
 
-**On the wire.** A radio's row (`RadioRow` of the topic `radios`) counts in `stats`: `keepalive_checks`, `watchdog_probes`, `port_reopens`, `digipeated` (with `digipeated_at`, when the latest went out, and `digipeat_held`, the frames the burst limit left unsent), and has its
+**On the wire.** A radio's row (`RadioRow` of the topic `radios`) counts in `stats`: `keepalive_checks`, `watchdog_probes`, `port_reopens`, `digipeated` (with `digipeated_at`, when the latest went out, and `digipeat_held`, the packets that asked for it and that the filters or the radio's limits left unsent), and has its
 `lines` (the
 latest 100 as `{at, text}`); a search is its problem `radio.searching` (the ports listened to are the log's). The page shows the packet and byte counts as the hover title of the radio status.
 
