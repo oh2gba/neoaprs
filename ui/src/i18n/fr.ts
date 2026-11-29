@@ -1208,6 +1208,8 @@ export const fr: Catalogue = {
   "digipeater.reason.kind_soon_object":
     "Non relayé : cet objet est parti il y a {minutes} min ({every} min entre deux)",
   "digipeater.reason.kind_soon_item": "Non relayé : cet item est parti il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.kind_soon_other":
+    "Non relayé : son dernier paquet de ce genre est parti il y a {minutes} min ({every} min entre deux)",
   "digipeater.reason.station_full": "Non relayé : {call} a eu sa part pour l'instant",
   "digipeater.reason.unreadable": "Non relayé : il était illisible",
   "digipeater.reason.query": "Non relayé : une requête reçoit la réponse de la station qui l'entend",

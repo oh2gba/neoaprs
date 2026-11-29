@@ -40,6 +40,8 @@ export const digipeater: Record<keyof typeof source, Message> = {
     "Non inoltrato: questo oggetto è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
   "digipeater.reason.kind_soon_item":
     "Non inoltrato: questo item è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
+  "digipeater.reason.kind_soon_other":
+    "Non inoltrato: il suo ultimo pacchetto di questo tipo è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
   "digipeater.reason.station_full": "Non inoltrato: {call} ha avuto la sua parte per ora",
   "digipeater.reason.unreadable": "Non inoltrato: non era leggibile",
   "digipeater.reason.query": "Non inoltrato: a una richiesta risponde la stazione che la sente",

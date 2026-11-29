@@ -35,6 +35,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.kind_soon_telemetry": "中継せず: 前回のテレメトリは{minutes}分前に中継済み (間隔は{every}分)",
   "digipeater.reason.kind_soon_object": "中継せず: このオブジェクトは{minutes}分前に中継済み (間隔は{every}分)",
   "digipeater.reason.kind_soon_item": "中継せず: このアイテムは{minutes}分前に中継済み (間隔は{every}分)",
+  "digipeater.reason.kind_soon_other": "中継せず: 前回の同じ種類のパケットは{minutes}分前に中継済み (間隔は{every}分)",
   "digipeater.reason.station_full": "中継せず: {call}は当面の割り当てを使い切りました",
   "digipeater.reason.unreadable": "中継せず: 読み取れませんでした",
   "digipeater.reason.query": "中継せず: 問い合わせは受信した局が応答します",

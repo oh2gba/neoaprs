@@ -147,7 +147,7 @@ const SAID: Record<string, { codes: () => string[]; say: (code: string) => strin
     codes: () =>
       nullableCodes("DigiLogRow", "reason").flatMap((c) =>
         c === "kind_soon"
-          ? ["weather", "status", "telemetry", "object", "item"].map((kind) => `kind_soon:${kind}`)
+          ? ["weather", "status", "telemetry", "object", "item", "other"].map((kind) => `kind_soon:${kind}`)
           : [c],
       ),
     say: (c) => {

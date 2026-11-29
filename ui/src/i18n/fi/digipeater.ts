@@ -41,6 +41,8 @@ export const digipeater: Record<keyof typeof source, Message> = {
     "Ei välitetty: tämä objekti välitettiin {minutes} min sitten ({every} min niiden välillä)",
   "digipeater.reason.kind_soon_item":
     "Ei välitetty: tämä kohde välitettiin {minutes} min sitten ({every} min niiden välillä)",
+  "digipeater.reason.kind_soon_other":
+    "Ei välitetty: sen edellinen samanlainen paketti välitettiin {minutes} min sitten ({every} min niiden välillä)",
   "digipeater.reason.station_full": "Ei välitetty: {call} on saanut osuutensa toistaiseksi",
   "digipeater.reason.unreadable": "Ei välitetty: sitä ei voitu lukea",
   "digipeater.reason.query": "Ei välitetty: kyselyyn vastaa sen kuuleva asema",
