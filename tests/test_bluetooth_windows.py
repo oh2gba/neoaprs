@@ -6,6 +6,7 @@ serialprobe.py). Windows' libraries are fakes; no real port, socket or library i
 import asyncio
 import ctypes
 import logging
+import queue
 import socket
 import sys
 import threading
@@ -31,7 +32,7 @@ from neoaprs.source import Backoff, Source
 from neoaprs.tnc import Tnc
 from neoaprs.tncprofile import KISS
 from neoaprs.web.radioview import radio_row
-from tests.support.env import until
+from tests.support.env import idle_for, until
 from tests.support.fakebluetooth import FakeBluetooth
 
 # what Windows listed on the machine of the measurements, for the headphones "GBA"
@@ -200,6 +201,7 @@ def test_a_device_off_is_said_after_the_service_directory_times_out_with_no_conn
     assert made == [], "no connect waits its own 5 s after the look-up's"
     why = openfailure.failure(f"bt://{ADDRESS}", raised.value, "words", in_use=False, bluetooth=True)
     assert code_of(why) == ("radio.no_answer", {})
+    assert why.endswith("(Windows error 10060)"), why
 
 
 def test_no_number_is_made_up_where_the_system_gave_none() -> None:
@@ -284,6 +286,71 @@ async def test_an_open_bluetooth_com_port_whose_lines_go_off_is_lost_and_the_rad
         assert row_of(tnc) == ("waiting", {"code": "radio.no_answer", "params": {}})
     finally:
         await tnc.stop()
+
+
+class FlowingSer(LinesSer):
+    """A Bluetooth COM port whose bytes are fed by the test; each look at its lines is counted."""
+
+    def __init__(self) -> None:
+        self.checks = 0
+        super().__init__()
+        self.ri = False
+        self.fed: queue.SimpleQueue[bytes] = queue.SimpleQueue()
+
+    @property
+    def cts(self) -> bool:
+        self.checks += 1
+        return self._cts
+
+    @cts.setter
+    def cts(self, value: bool) -> None:
+        self._cts = value
+
+    def read(self, size: int = 1) -> bytes:
+        try:
+            return self.fed.get(timeout=0.01)
+        except queue.Empty:
+            return b""
+
+
+async def test_a_bluetooth_com_port_whose_lines_read_off_while_bytes_come_is_kept_and_given_up_when_they_stop(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    ser = FlowingSer()
+    com_port(monkeypatch, ser)
+    now = [100.0]
+    reasons: list[str] = []
+    got: list[bytes] = []
+    port = SerialPort("COM3", clock=lambda: now[0])
+    port.dropped.connect(reasons.append)
+    port.data.connect(got.append)
+    await port.open()
+
+    async def check_at(seconds: float) -> None:
+        seen = ser.checks
+        now[0] = seconds
+        await until(lambda: ser.checks > seen)
+
+    async def feed(seconds: float) -> None:
+        now[0] = seconds
+        ser.fed.put(b"\x01")
+        await until(lambda: len(got) == int(seconds > 100) + 1)
+
+    ser.cts = ser.dsr = ser.cd = False
+    await feed(100.0)
+    await check_at(105.0)
+    await feed(108.0)
+    await check_at(110.0)
+    await idle_for(0.1)
+    assert port.is_open and not reasons, "a byte came between the two checks"
+    with caplog.at_level(logging.INFO, "neoaprs.serialport"):
+        await check_at(115.0)
+        await until(lambda: reasons)
+    assert not port.is_open and code_of(reasons[0]) == ("radio.no_answer", {})
+    assert (
+        "COM3: given up: CTS off, DSR off, CD off, RI off at two checks with no byte between;"
+        " open 15 s, last byte 7.0 s ago, 2 bytes in"
+    ) in [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
 
 
 def test_a_bluetooth_com_port_is_known_by_its_hardware_id_on_windows_only(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -425,6 +492,11 @@ def test_the_serial_channels_are_asked_of_the_device_by_its_address() -> None:
     assert ws.context.startswith(f"({ADDRESS})\0".encode("utf-16-le")) and ws.ended == [77]
 
 
+def test_a_directory_lookup_that_fails_is_raised_with_windows_number() -> None:
+    with pytest.raises(OSError, match=r"\(Windows error 10050\)"):
+        winbluetooth.serial_channels(ADDRESS, FakeWinsock([], begins=-1), lambda: 10050)
+
+
 def test_a_directory_that_cannot_be_read_gives_no_channel(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.INFO, "neoaprs"):
         assert winbluetooth.serial_channels(ADDRESS, FakeWinsock([], begins=-1), lambda: 10108) == []
@@ -486,7 +558,7 @@ def test_the_device_channels_on_windows_come_from_its_directory(
     ws = FakeWinsock([[2]])
     monkeypatch.setattr(winbluetooth, "_library", lambda name, calls: ws if name == "ws2_32" else windows)
     monkeypatch.setattr(winbluetooth, "last_error", lambda: winbluetooth.WSA_E_NO_MORE)
-    assert btserial.channels_for(ADDRESS) == [2, 1, 3]
+    assert btserial.channels_for(ADDRESS) == ([2], [1, 3])
 
 
 # ---- the direct connection
@@ -588,3 +660,42 @@ def test_a_radio_on_a_device_by_name_is_reached_with_no_com_port_and_no_speed() 
     assert reached(spec) == [
         ("Port", f"bt://{ADDRESS} (a Bluetooth device, connected to directly: no COM port, no speed)")
     ]
+
+
+def failing_lookups(monkeypatch: pytest.MonkeyPatch, answers: list[Any]) -> list[str]:
+    asked: list[str] = []
+
+    def lookup(address: str, api: object) -> list[int]:
+        asked.append(address)
+        answer = answers.pop(0)
+        if isinstance(answer, OSError):
+            raise answer
+        return list(answer)
+
+    monkeypatch.setattr(btserial, "_on_windows", lambda: True)
+    monkeypatch.setattr(winbluetooth, "serial_channels", lookup)
+    return asked
+
+
+def failed() -> OSError:
+    return OSError(10050, "the service directory was not read (Windows error 10050)")
+
+
+def test_a_failed_directory_lookup_is_asked_once_more_before_any_channel_is_tried_without_it(
+    device: FakeBluetooth, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    asked = failing_lookups(monkeypatch, [failed(), [2]])
+    with caplog.at_level(logging.INFO, "neoaprs.btserial"):
+        btserial.connect(ADDRESS, None).close()
+    assert asked == [ADDRESS, ADDRESS] and device.connects == [(ADDRESS, 2)]
+    assert f"{ADDRESS}: connected on RFCOMM channel 2 (from the service directory)" in caplog.messages
+
+
+def test_a_directory_that_fails_twice_leaves_the_usual_channels_tried_without_it(
+    device: FakeBluetooth, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    asked = failing_lookups(monkeypatch, [failed(), failed()])
+    with caplog.at_level(logging.INFO, "neoaprs.btserial"):
+        btserial.connect(ADDRESS, None).close()
+    assert len(asked) == 2 and device.connects == [(ADDRESS, 1), (ADDRESS, 2)]
+    assert f"{ADDRESS}: connected on RFCOMM channel 2 (tried without it)" in caplog.messages

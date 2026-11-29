@@ -139,6 +139,54 @@ def lines_off(ser: Any) -> bool:
         return False
 
 
+def _line_states(ser: Any) -> str:
+    states = []
+    for name in ("cts", "dsr", "cd", "ri"):
+        try:
+            states.append(f"{name.upper()} {'on' if getattr(ser, name) else 'off'}")
+        except Exception:  # a line that cannot be read is said so
+            states.append(f"{name.upper()} unread")
+    return ", ".join(states)
+
+
+class LinesWatch:
+    """Gives a Bluetooth COM port up when CTS, DSR and CD are off at two checks in a row with no byte between.
+
+    A Microsoft Bluetooth COM port can read its lines off while the link is up and data flows.
+    """
+
+    def __init__(self) -> None:
+        self._off_at: int | None = None
+
+    def gone(self, ser: Any, bytes_in: int) -> bool:
+        if not lines_off(ser):
+            self._off_at = None
+            return False
+        if self._off_at == bytes_in:
+            return True
+        self._off_at = bytes_in
+        return False
+
+
+def how_read_lost(e: BaseException) -> str:
+    """Return how a read lost the line: the other end closed it, or the system's words for a reset or failure."""
+    # pyserial's socket port wraps its own "socket disconnected" (a read of nothing) in "read failed: "
+    if any(str(c) == "socket disconnected" for c in openfailure.chain(e)):
+        return "the other end closed the link"
+    cause = next(
+        (c for c in openfailure.chain(e) if isinstance(c, OSError) and not isinstance(c, serial.SerialException)),
+        None,
+    )
+    if cause is None:
+        return f"the read failed: {e}"
+    words = cause.strerror or str(cause)
+    if isinstance(winerror := getattr(cause, "winerror", None), int):
+        words += f" (Windows error {winerror})"
+    elif cause.errno:
+        words += f" (error {cause.errno})"
+    return f"the link was reset or failed: {words}"
+
+
 def no_connection(path: str) -> Reason:
     why = Reason(f"{path}: the device does not answer (switched off, asleep or out of range)", "radio.no_answer")
     return Reason(f"{why}: CTS, DSR and CD are off", why.code)
@@ -280,12 +328,18 @@ class _Line:
         on_lost: Callable[["_Line", str], None],
         on_written: Callable[["_Line"], None] | None = None,
         watch_lines: bool = False,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.ser, self._loop, self._on_data, self._on_lost = ser, loop, on_data, on_lost
         self._on_written = on_written
         self.name = name
+        self._clock = clock
+        self._opened_at = clock()
+        self._last_byte_at: float | None = None
+        self._bytes_in = 0
         # a Bluetooth COM port whose lines say whether the device is still connected
-        self._lines_at = time.monotonic() + LINES_EVERY_SEC if watch_lines else None
+        self._lines_at = self._opened_at + LINES_EVERY_SEC if watch_lines else None
+        self._watch = LinesWatch()
         self._stop = threading.Event()
         self.outbox: queue.SimpleQueue[bytes | None] = queue.SimpleQueue()
         self._reader = threading.Thread(target=self._read, name=f"serial-read {name}", daemon=True)
@@ -310,15 +364,33 @@ class _Line:
                     chunk += ser.read(more)
             except Exception as e:
                 if not self._stop.is_set():
+                    log.info("%s: %s; %s", self.name, how_read_lost(e), self._so_far())
                     self._post(self._on_lost, _lost_words(e))
                 return
             if chunk:
+                self._last_byte_at = self._clock()
+                self._bytes_in += len(chunk)
                 self._post(self._on_data, bytes(chunk))
-            if self._lines_at is not None and time.monotonic() >= self._lines_at:
-                self._lines_at = time.monotonic() + LINES_EVERY_SEC
-                if lines_off(ser) and not self._stop.is_set():
+            if self._lines_at is not None and (now := self._clock()) >= self._lines_at:
+                self._lines_at = now + LINES_EVERY_SEC
+                if self._watch.gone(ser, self._bytes_in) and not self._stop.is_set():
+                    log.info(
+                        "%s: given up: %s at two checks with no byte between; %s",
+                        self.name,
+                        _line_states(ser),
+                        self._so_far(),
+                    )
                     self._post(self._on_lost, no_connection(self.name))
                     return
+
+    def _so_far(self) -> str:
+        now = self._clock()
+        came = (
+            "no byte came"
+            if self._last_byte_at is None
+            else f"last byte {now - self._last_byte_at:.1f} s ago, {self._bytes_in} bytes in"
+        )
+        return f"open {now - self._opened_at:.0f} s, {came}"
 
     def _write(self) -> None:
         told = False  # the first write that went through is told, once
@@ -367,9 +439,10 @@ class SerialPort:
     # True for a port whose owner logs the loss itself (the radio's line, the GPS receiver's)
     OWNER_TELLS_LOSS = False
 
-    def __init__(self, path: str, baud: int = 9600) -> None:
+    def __init__(self, path: str, baud: int = 9600, clock: Callable[[], float] = time.monotonic) -> None:
         self.path = path
         self.baud = baud
+        self.clock = clock
         self.data: Signal[[bytes]] = Signal("serialport.data")
         # why the line died; the port is closed by then
         self.dropped: Signal[[str]] = Signal("serialport.dropped")
@@ -406,7 +479,14 @@ class SerialPort:
             self._close_line_of(ser)
             raise SerialError(f"{self.path}: closed while it was being opened")
         self._line = line = _Line(
-            ser, asyncio.get_running_loop(), self.path, self._line_data, self._line_lost, self._line_written, watch
+            ser,
+            asyncio.get_running_loop(),
+            self.path,
+            self._line_data,
+            self._line_lost,
+            self._line_written,
+            watch,
+            self.clock,
         )
         line.start()
 

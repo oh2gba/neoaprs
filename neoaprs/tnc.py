@@ -381,6 +381,7 @@ class Tnc(TimedSource):
         )
         if isinstance(read, str):
             self._saw(f"rejected, {read}: {kiss_frame.payload[:40].hex()}")
+            log.debug("%s: rejected, %s: %s", self.label, read, kiss_frame.payload.hex())
             return self._reject()
         self._take(*read)
 

@@ -201,7 +201,7 @@ def _wide(text: str) -> ctypes.Array[ctypes.c_char]:
 
 
 def serial_channels(address: str, api: Any, error: Callable[[], int] = last_error) -> list[int]:
-    """Return the RFCOMM channels of the device's serial port services; [] if the device gives none."""
+    """Return the RFCOMM channels of the device's serial port services; [] if it lists none, OSError if not read."""
     context = _wide(f"({address})")
     query = QuerySet(size=ctypes.sizeof(QuerySet), name_space=NS_BTH)
     query.service_class = ctypes.pointer(SERIAL_PORT)
@@ -211,8 +211,10 @@ def serial_channels(address: str, api: Any, error: Callable[[], int] = last_erro
     if api.WSALookupServiceBeginW(ctypes.byref(query), flags, ctypes.byref(handle)) != 0:
         if (code := error()) == WSA_TIMED_OUT:
             raise TimeoutError(f"{address}: the device did not answer for its service directory (Windows error {code})")
-        log.info("%s: the service directory was not read (Windows error %d)", address, code)
-        return []
+        if code == WSASERVICE_NOT_FOUND:
+            log.info("%s: the service directory lists no serial port (Windows error %d)", address, code)
+            return []
+        raise OSError(code, f"the service directory was not read (Windows error {code})")
     found: list[int] = []
     try:
         while True:

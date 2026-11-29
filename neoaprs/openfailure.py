@@ -17,9 +17,11 @@ NO_ANSWER = frozenset({SEMAPHORE_TIMEOUT, WSA_TIMED_OUT})
 # pyserial writes the system's error as its repr: `PermissionError(13, 'Access is denied.', None, 5)`
 _REPR_NUMBER = re.compile(r", None, (\d+)\)")
 _WINERROR = re.compile(r"\[WinError (\d+)\]")
+# a failure of our own that names Windows' number in its words (winbluetooth.py)
+_NAMED = re.compile(r"\(Windows error (\d+)\)")
 
 
-def _chain(e: BaseException) -> list[BaseException]:
+def chain(e: BaseException) -> list[BaseException]:
     """Return the error and the errors it was raised from, outermost first."""
     found: list[BaseException] = []
     at: BaseException | None = e
@@ -31,17 +33,18 @@ def _chain(e: BaseException) -> list[BaseException]:
 
 def windows_error(e: BaseException) -> int | None:
     """Return Windows' own error number of a failed open, from the error or its text; None elsewhere."""
-    for error in _chain(e):
+    for error in chain(e):
         number = getattr(error, "winerror", None)
         if isinstance(number, int):
             return number
-        if found := _REPR_NUMBER.search(str(error)) or _WINERROR.search(str(error)):
+        text = str(error)
+        if found := _REPR_NUMBER.search(text) or _WINERROR.search(text) or _NAMED.search(text):
             return int(found.group(1))
     return None
 
 
 def timed_out(e: BaseException) -> bool:
-    return any(isinstance(error, TimeoutError) for error in _chain(e))
+    return any(isinstance(error, TimeoutError) for error in chain(e))
 
 
 def _numbered(reason: Reason, number: int | None) -> Reason:

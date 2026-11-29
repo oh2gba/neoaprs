@@ -510,6 +510,64 @@ class FailingSer(SlowSer):
         )
 
 
+class ResetSer(SlowSer):
+    """A socket port whose link is reset: pyserial raises its own exception while handling the system's."""
+
+    def __init__(self, cause: OSError) -> None:
+        super().__init__(0.0)
+        self.cause = cause
+
+    def read(self, size: int = 1) -> bytes:
+        time.sleep(0.01)
+        try:
+            raise self.cause
+        except OSError as e:
+            raise serial.SerialException(f"read failed: {e}")  # noqa: B904 (as pyserial 3.5 raises it)
+
+
+def test_a_read_loss_says_a_closed_link_apart_from_a_reset_one_in_the_systems_words() -> None:
+    def raised(cause: OSError) -> BaseException:
+        try:
+            ResetSer(cause).read()
+        except serial.SerialException as e:
+            return e
+        raise AssertionError("no exception")
+
+    assert serialport.how_read_lost(raised(serial.SerialException("socket disconnected"))) == (
+        "the other end closed the link"
+    ), "pyserial 3.5 wraps its own words for a read of nothing in 'read failed: '"
+    assert (
+        serialport.how_read_lost(raised(ConnectionResetError(104, "Connection reset by peer")))
+        == "the link was reset or failed: Connection reset by peer (error 104)"
+    )
+    windows = OSError(10054, "An existing connection was forcibly closed by the remote host")
+    windows.winerror = 10054  # type: ignore[attr-defined]
+    assert serialport.how_read_lost(raised(windows)) == (
+        "the link was reset or failed: An existing connection was forcibly closed by the remote host"
+        " (Windows error 10054)"
+    )
+    assert serialport.how_read_lost(serial.SerialException("ClearCommError failed")) == (
+        "the read failed: ClearCommError failed"
+    )
+
+
+async def test_a_reset_link_is_said_at_info_with_how_long_it_was_open(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(
+        serialport, "_build", lambda path, baud: ResetSer(ConnectionResetError(104, "Connection reset by peer"))
+    )
+    reasons: list[str] = []
+    port = SerialPort("COM9", clock=lambda: 50.0)
+    port.dropped.connect(reasons.append)
+    with caplog.at_level(logging.INFO, "neoaprs.serialport"):
+        await port.open()
+        await until(lambda: reasons)
+    assert "COM9: the link was reset or failed: Connection reset by peer (error 104); open 0 s, no byte came" in [
+        r.getMessage() for r in caplog.records if r.levelno == logging.INFO
+    ]
+
+
 class TimeoutSer(FailingSer):
     """A port that takes no data: pyserial's write gives up after its write timeout."""
 
