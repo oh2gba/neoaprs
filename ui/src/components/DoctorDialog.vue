@@ -36,10 +36,12 @@ const keys = useDialogFocus(dialog, () => emit("close"), {
 openTip.value = null;
 
 /** Each finding with its status word as the doctor prints it, so that a warning and a failure are marked. */
+const TONE = { ok: "doctor-ok", warn: "doctor-warn", fail: "doctor-fail" } as const;
 const findings = computed(() =>
   (props.report?.lines ?? []).map((line) => ({
     ...line,
     word: line.status === "fail" ? "FAIL" : line.status,
+    tone: TONE[line.status],
     fixLine: line.fix ? `fix: ${line.fix}` : "",
   })),
 );
@@ -80,7 +82,7 @@ function press(event: PointerEvent): void {
         <template v-else>
           <p class="doctordialog-whole">{{ report.header }}</p>
           <template v-for="(line, n) in findings" :key="n">
-            <span :class="['doctor-status', `doctor-${line.status}`]">{{ line.word }}</span>
+            <span :class="['doctor-status', line.tone]">{{ line.word }}</span>
             <span class="doctor-text">{{ line.text }}</span>
             <template v-if="line.fix"
               ><span></span><span class="doctor-fix">{{ line.fixLine }}</span></template
