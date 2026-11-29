@@ -748,16 +748,6 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/smoke-venv/bin/python" dist/*.whl
           mkdir -p screenshots
           scripts/smoke-macos-app dist-macos/NeoAPRS-*.dmg --python "$RUNNER_TEMP/smoke-venv/bin/python" --screenshot "$PWD/screenshots/macos-window.png"
-      - name: "Round 22's study of the map on this runner (temporary): Safari and the 0.27.0 Qt window"
-        if: ${{ always() }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sudo safaridriver --enable
-          gh release download v0.27.0 -R "$GITHUB_REPOSITORY" -p "*.dmg" -D "$RUNNER_TEMP/old"
-          ls -l "$RUNNER_TEMP/old"
-          old="$(ls "$RUNNER_TEMP"/old/*.dmg | head -n 1)"
-          scripts/windowprobe/mac-study dist-macos/NeoAPRS-*.dmg "$old" "$PWD/screenshots/study" "$RUNNER_TEMP/smoke-venv/bin/python"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:

@@ -200,7 +200,7 @@ link_js https://example.org/neoaprs-smoke-plain "" > /dev/null || fail "the page
 wait_for "$work/opened" neoaprs-smoke-plain 15 || { cat "$work/opened" 2>/dev/null; fail "the links did not reach the system's browser"; }
 [ "$(sort "$work/opened")" = "$(printf 'https://example.org/neoaprs-smoke-blank\nhttps://example.org/neoaprs-smoke-plain')" ] || { cat "$work/opened"; fail "the browser was given other addresses than the two links"; }
 href="$(page_js "location.href")"
-href="${href#\"}"; href="${href%\"}"
+href="${href#\"}"; href="${href%\"}"; href="${href%%#*}"
 [ "${href%/}" = "${url%/}" ] || fail "the window left its page for $href"
 mkdir -p "$work/saved"
 download_js() {  # download_js HREF NAME: a link with `download` put into the page and clicked
