@@ -13,6 +13,7 @@ from neoaprs.ax25 import MAX_PATH
 from neoaprs.callsign import normal_name
 from neoaprs.clock import Clock, utcnow
 from neoaprs.config import Config
+from neoaprs.crossrule import shortened
 from neoaprs.message import EMAIL_GATEWAY, MessagingError, normal_path, path_choice
 from neoaprs.messagelog import MessageLog
 from neoaprs.pref import ALERT_KM_MAX, ALERT_KM_MIN, Alert, Pref
@@ -133,6 +134,19 @@ class PrefBook:
                 max=MAX_PATH,
             )
         return added
+
+    def short_path(self, call: str, radio_id: RadioId) -> tuple[str, ...] | None:
+        """Return the shorter reply path a message too long for `path_for`'s takes on a radio that
+        carries no path: the gateway and WIDE2-1. None where there is none."""
+        if (spec := self._config().radio(radio_id)) is None or _has_path(spec):
+            return None
+        try:
+            key = normal_name(call)
+        except ValueError:
+            return None
+        short = shortened(self._gateway(key, radio_id))
+        own = self._own.get(key)
+        return rf_only_path(short) if short is not None and own is not None and own.rf_only else short
 
     def _radio_path(self, radio_id: RadioId) -> tuple[str, ...]:
         """Return the radio's own path for a station with none set (recommended one if empty)."""

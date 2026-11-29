@@ -184,6 +184,7 @@ class Rig(ServiceRig):
             board=lambda packet, message: self.board.append((packet, message)),
             spacing_sec=spacing_sec,
             keyring=keyring,
+            short=self.prefs.short_path,
         )
         remember_stop(self.m.stop)
         self.record(self.m)

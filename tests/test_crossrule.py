@@ -6,7 +6,17 @@ from datetime import datetime, timezone
 import pytest
 
 from neoaprs import ax25
-from neoaprs.crossrule import back_path, cross, first_unused, message_id, not_to_pass, reply_path, slow_channel, spliced
+from neoaprs.crossrule import (
+    back_path,
+    cross,
+    first_unused,
+    message_id,
+    not_to_pass,
+    reply_path,
+    shortened,
+    slow_channel,
+    spliced,
+)
 from neoaprs.packet import Packet
 from neoaprs.radiotypes import TYPES
 from neoaprs.tncmode import packet_of
@@ -176,34 +186,60 @@ def test_the_sound_card_and_the_fm_types_are_fast_and_mercury_is_slow() -> None:
     "last, reply",
     [
         (("OH2GBA-12*",), ("OH2GBA-12",)),
-        (("OH2RCH-2*", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
+        (("OH2RCH-2*", "OH2GBA-12*"), ("OH2GBA-12", "OH2RCH-2")),
         (("WIDE1*", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
         (("OH2GBA*", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
-        (("OH2GBA-2*", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
+        (("OH2GBA-2*", "OH2GBA-12*"), ("OH2GBA-12", "OH2GBA-2")),
         (("OH2RCH-2*", "OH2GBA*", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
+        (("OH2GBA*", "OH2RCH-2*", "OH2GBA-12*"), ("OH2GBA-12", "OH2RCH-2", "WIDE2-1")),
         ((), ()),
         (("WIDE1*",), ()),
         (("OH2RCH-2*", "WIDE2-1*"), ()),
         (("OH2GBA-12*", "OH2ABC-3"), ("OH2GBA-12",)),
-        (("OH2RCH-2", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
+        (("OH2RCH-2", "OH2GBA-12*"), ("OH2GBA-12", "OH2RCH-2")),
         (("OH2GBA", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
         (("WIDE1", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
+        (("OH2RDK-7", "OH2RCH-2", "OH2GBA-15*", "RFONLY"), ("OH2GBA-15", "OH2RCH-2", "OH2RDK-7")),
+        (("OH2RCH-2*", "OH2ABC-1*", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
     ],
 )
-def test_the_reply_path_goes_through_the_last_used_hop_when_it_is_a_gateway(
+def test_the_reply_path_goes_back_through_the_gateway_and_the_digipeaters_the_packet_came_by(
     last: tuple[str, ...], reply: tuple[str, ...]
 ) -> None:
     assert reply_path(last, {"OH2ABC", "OH2ABC-1"}) == reply
 
 
-def test_after_two_pair_calls_in_turn_the_reply_names_the_last_one_and_comes_back_one_crossing() -> None:
-    assert reply_path(("OH2GBA-11*", "OH2GBA-12*"), {"OH2ABC"}) == ("OH2GBA-12", "WIDE2-1"), (
-        "any used hop before the gateway's call may be a digipeater on the way, so one wide hop follows"
-    )
+def test_after_two_pair_calls_in_turn_the_reply_crosses_both_again() -> None:
+    assert reply_path(("OH2GBA-11*", "OH2GBA-12*"), {"OH2ABC"}) == ("OH2GBA-12", "OH2GBA-11")
 
 
 def test_a_last_used_hop_that_is_one_of_our_own_calls_gives_no_reply_path() -> None:
     assert reply_path(("OH2RCH-2*", "OH2ABC-1*"), {"OH2ABC", "OH2ABC-1"}) == ()
+
+
+def test_a_way_back_longer_than_a_path_may_be_with_rfonly_falls_back_to_the_gateway_and_one_wide_hop() -> None:
+    came = tuple(f"OH2RC{n}-2*" for n in range(6))
+    assert reply_path((*came, "OH2GBA-12*"), {"OH2ABC"}) == ("OH2GBA-12", *(f"OH2RC{n}-2" for n in reversed(range(6))))
+    longer = (*came, "OH2RC6-2*", "OH2GBA-12*")
+    assert reply_path(longer, {"OH2ABC"}) == ("OH2GBA-12", "WIDE2-1"), "eight hops leave no room for RFONLY"
+
+
+@pytest.mark.parametrize(
+    "path, short",
+    [
+        (("OH2GBA-15", "OH2RCH-2", "OH2RDK-7"), ("OH2GBA-15", "WIDE2-1")),
+        (("OH2GBA-15", "OH2RCH-2", "OH2RDK-7", "RFONLY"), ("OH2GBA-15", "WIDE2-1", "RFONLY")),
+        (("OH2GBA-15", "OH2RCH-2", "WIDE2-1"), ("OH2GBA-15", "WIDE2-1")),
+        (("OH2GBA-15", "OH2RCH-2"), None),
+        (("OH2GBA-15", "WIDE2-1", "RFONLY"), None),
+        (("OH2GBA-15",), None),
+        ((), None),
+    ],
+)
+def test_a_reply_path_of_more_than_two_hops_has_the_gateway_and_one_wide_hop_as_its_shorter_form(
+    path: tuple[str, ...], short: tuple[str, ...] | None
+) -> None:
+    assert shortened(path) == short
 
 
 def test_the_hops_used_stay_the_call_is_marked_used_and_the_unused_are_dropped() -> None:

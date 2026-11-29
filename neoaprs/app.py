@@ -284,6 +284,7 @@ class Services:
             qru_answer=self.qruask.answers,
             keyring=self.keyring,
             internet=self.igate,
+            short=self.prefbook.short_path,
         )
         self.queries = Queries(
             self.radios,

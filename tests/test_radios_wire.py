@@ -406,10 +406,10 @@ async def test_a_stations_row_says_the_reply_path_on_a_radio_without_paths_witho
         replace(heard(">here", "OH2XYZ", ("OH2RCH-2*", "OH2GBA-12*"), at=e.ctl.clock()), radio_id=id)
     )
     await page.until(lambda: "OH2XYZ" in page.topics["stations"])
-    assert page.topics["stations"]["OH2XYZ"]["replies"] == {str(id): "OH2GBA-12,WIDE2-1"}, (
+    assert page.topics["stations"]["OH2XYZ"]["replies"] == {str(id): "OH2GBA-12,OH2RCH-2"}, (
         "RF only is its own box: the path the page shows is the gateway's"
     )
-    assert e.ctl.prefbook.path_for("OH2XYZ", None, id) == ("OH2GBA-12", "WIDE2-1", "RFONLY"), "the frame carries it"
+    assert e.ctl.prefbook.path_for("OH2XYZ", None, id) == ("OH2GBA-12", "OH2RCH-2", "RFONLY"), "the frame carries it"
     e.ctl.stationbook.take(replace(heard(">here", "OH2XYZ", at=e.ctl.clock()), radio_id=id))
     await page.until(lambda: page.topics["stations"]["OH2XYZ"]["replies"] == {}, timeout=30)
     await e.stop()

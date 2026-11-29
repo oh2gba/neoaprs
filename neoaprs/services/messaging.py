@@ -13,6 +13,7 @@ from neoaprs.bulletin import board_slot
 from neoaprs.aprsmessage import MAX_TEXT, MessageError
 from neoaprs.callsign import CallsignError, normal_name
 from neoaprs.clock import Clock, days, utcnow
+from neoaprs.config import Config
 from neoaprs.interlock import Interlock
 from neoaprs.message import (
     ACK_SETTLES,
@@ -79,6 +80,36 @@ def _pace_running(pace: Pace, radios: MessageRadios, record: MessageRecord) -> b
     return pace.too_soon(radio.id)
 
 
+def message_frame(
+    config: Config,
+    radio: AirRadio,
+    path: tuple[str, ...],
+    short: tuple[str, ...] | None,
+    field: bytes,
+    room: int = 0,
+    shortest: bool = False,
+) -> ax25.Frame:
+    """Return our frame on the radio by `path`, or by `short` where that leaves no room for a reply-ack
+    (`shortest`: at once). Raise MessagingError if the frame plus `room` bytes exceeds the cap."""
+    limit = radio.max_frame
+    try:
+        frame = our_frame(config, reply_path_on(radio, config, path), field)
+        # the same way at every attempt, whether or not it carries a reply-ack
+        if short is not None and (shortest or (limit is not None and len(ax25.encode(frame)) + REPLY_ACK_ROOM > limit)):
+            frame = our_frame(config, short, field)
+    except FRAME_ERRORS as e:
+        raise MessagingError.of(e, f"the settings make no frame: {e}") from None
+    if limit is not None and (length := len(ax25.encode(frame)) + room) > limit:
+        raise MessagingError(
+            f"the message is {length} bytes on the air, the radio carries {limit}: shorten it by {length - limit} characters",
+            "message.too_long_for_radio",
+            length=length,
+            max=limit,
+            cut=length - limit,
+        )
+    return frame
+
+
 def came_no_gate(packet: Packet | None) -> bool:
     """Whether a message came on the air as itself with RFONLY or NOGATE in its path: its ack goes so too.
 
@@ -106,6 +137,7 @@ class Messaging:
         qru_answer: Callable[[Packet, Message], bool] | None = None,
         keyring: Keys | None = None,
         internet: InternetWay | None = None,
+        short: Callable[[str, RadioId], tuple[str, ...] | None] = lambda call, radio: None,
     ) -> None:
         self._given = radios  # read through `as_pick` at each call
         self.keyring: Keys = keyring or NoKeys()
@@ -114,6 +146,8 @@ class Messaging:
         self._log = messagelog
         # Digipeaters for attempt n of a message on a radio (PrefBook.path_for).
         self._paths = paths
+        # The shorter path on a radio that carries no path for a message too long for the first (PrefBook.short_path).
+        self._short = short
         self.clock, self.tick_sec = clock, tick_sec
         self.pace = Pace(clock, spacing_sec)
         self.services = ServiceRoute(internet, interlock, clock)
@@ -419,7 +453,7 @@ class Messaging:
             limit = radio.max_frame
             if limit is None:
                 return None
-            empty = len(ax25.encode(self._frame(info(to, "x", MSG_IDS[0], ""), to, radio=radio))) - 1
+            empty = len(ax25.encode(self._frame(info(to, "x", MSG_IDS[0], ""), to, radio=radio, shortest=True))) - 1
         except MessagingError:
             return None
         room = limit - empty - REPLY_ACK_ROOM
@@ -433,29 +467,18 @@ class Messaging:
             return None
 
     def _frame(
-        self, field: bytes, to: str, attempt: int | None = None, room: int = 0, radio: AirRadio | None = None
+        self,
+        field: bytes,
+        to: str,
+        attempt: int | None = None,
+        room: int = 0,
+        radio: AirRadio | None = None,
+        shortest: bool = False,
     ) -> ax25.Frame:
-        """Return our frame to the station on `radio` (default: the station's own).
-
-        Raise MessagingError if the frame plus `room` bytes for a reply-ack exceeds the cap."""
-        c = self._config()
+        """Return our frame to the station on `radio` (default: the station's own), as `message_frame`."""
         radio = radio or self.message_radios.station(to)
-        try:
-            frame = our_frame(c, reply_path_on(radio, c, self._paths(to, attempt, radio.id)), field)
-        except MessagingError:
-            raise  # e.g. an RF-only path that is too long
-        except FRAME_ERRORS as e:
-            raise MessagingError.of(e, f"the settings make no frame: {e}") from None
-        limit = radio.max_frame
-        if limit is not None and (length := len(ax25.encode(frame)) + room) > limit:
-            raise MessagingError(
-                f"the message is {length} bytes on the air, the radio carries {limit}: shorten it by {length - limit} characters",
-                "message.too_long_for_radio",
-                length=length,
-                max=limit,
-                cut=length - limit,
-            )
-        return frame
+        short = None if radio.allowed.paths else self._short(to, radio.id)
+        return message_frame(self._config(), radio, self._paths(to, attempt, radio.id), short, field, room, shortest)
 
     def attempt(self, record: MessageRecord) -> MessageRecord:
         """Transmit the message once if the radio is up, its pause is over and it is not `queued`.

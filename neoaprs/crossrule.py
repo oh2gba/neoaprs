@@ -79,15 +79,42 @@ def _is_call(hop: str) -> bool:
     return True
 
 
+def _is_digipeater(hop: str, ours: Collection[str]) -> bool:
+    """Return whether the hop names one digipeater: a call with an SSID that is none of ours."""
+    return _is_call(hop) and parse_call(hop)[1] != 0 and not any(same_call(hop, call) for call in ours)
+
+
+def way_back(came: Sequence[str], ours: Collection[str]) -> tuple[str, ...]:
+    """Return the hops a packet came by (the sender's end first) in reverse order.
+
+    From the first hop that names no digipeater on, WIDE2-1 stands for the rest."""
+    back: list[str] = []
+    for hop in reversed(came):
+        if not _is_digipeater(hop, ours):
+            return (*back, REPLY_WIDE)
+        back.append(hop)
+    return tuple(back)
+
+
 def reply_path(last_path: Sequence[str], ours: Collection[str]) -> tuple[str, ...]:
-    """Return the path of our message or ack on a radio that carries no path, or ()."""
+    """Return the path of our message or ack on a radio that carries no path, or ().
+
+    The gateway (the last used hop) first, then the way the packet came to it, in reverse."""
     used = [hop[:-1] for hop in used_path(tuple(last_path)) if hop.endswith("*") and not is_marker(hop)]
     if not used or not _is_call(used[-1]) or any(same_call(used[-1], call) for call in ours):
         return ()
     gateway = used[-1]
-    if used[:-1]:
-        return (gateway, REPLY_WIDE)
-    return (gateway,)
+    path = (gateway, *way_back(used[:-1], ours)) if used[:-1] else (gateway,)
+    # one address is left for RFONLY
+    return path if len(path) < ax25.MAX_PATH else (gateway, REPLY_WIDE)
+
+
+def shortened(path: Sequence[str]) -> tuple[str, ...] | None:
+    """Return the gateway and WIDE2-1 (markers kept) for a reply path of more than two hops, else None."""
+    hops = [hop for hop in path if not is_marker(hop)]
+    if len(hops) <= 2:
+        return None
+    return (hops[0], REPLY_WIDE, *(hop for hop in path if is_marker(hop)))
 
 
 def back_path(path: Sequence[ax25.Address], call: tuple[str, int]) -> tuple[ax25.Address, ...]:

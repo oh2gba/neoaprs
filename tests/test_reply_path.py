@@ -90,15 +90,26 @@ async def sent_path(rig: GatewayRig, text: str = "Moi") -> str:
     ("heard", "reply"),
     [
         ("OH2GBA-12*", "OH2GBA-12"),
-        ("OH2RCH-2*,OH2GBA-12*", "OH2GBA-12,WIDE2-1"),
+        ("OH2RCH-2*,OH2GBA-12*", "OH2GBA-12,OH2RCH-2"),
         ("OH2GBA*,OH2GBA-12*", "OH2GBA-12,WIDE2-1"),
-        ("OH2GBA-2*,OH2GBA-12*", "OH2GBA-12,WIDE2-1"),
+        ("OH2GBA-2*,OH2GBA-12*", "OH2GBA-12,OH2GBA-2"),
         ("WIDE1*,OH2GBA-12*", "OH2GBA-12,WIDE2-1"),
         ("", ""),
         ("WIDE1*", ""),
         ("OH2GBA-12*,WIDE1-1", "OH2GBA-12"),
+        ("OH2RDK-7,OH2RCH-2,OH2GBA-15*,RFONLY", "OH2GBA-15,OH2RCH-2,OH2RDK-7"),
     ],
-    ids=["alone", "via-digi", "gateway-fill-in", "own-hill-digi", "wide-first", "direct", "alias-last", "unused-after"],
+    ids=[
+        "alone",
+        "via-digi",
+        "gateway-fill-in",
+        "own-hill-digi",
+        "wide-first",
+        "direct",
+        "alias-last",
+        "unused-after",
+        "two-digis",
+    ],
 )
 async def test_a_message_on_hf_goes_by_the_gateway_the_stations_latest_packet_came_by(
     rig: GatewayRig, heard: str, reply: str
@@ -116,9 +127,9 @@ async def test_the_latest_packet_on_hf_is_the_route_now(rig: GatewayRig) -> None
     rig.hear("OH2GBA-12*")
     rig.clock.advance(3 * 3600)
     rig.hear("OH2RCH-2*,OH2GBA-12*")
-    assert await sent_path(rig) == "OH2GBA-12,WIDE2-1", "no age limit, the latest packet counts"
+    assert await sent_path(rig) == "OH2GBA-12,OH2RCH-2", "no age limit, the latest packet counts"
     rig.clock.advance(timedelta(days=2).total_seconds())
-    assert await sent_path(rig, "later") == "OH2GBA-12,WIDE2-1"
+    assert await sent_path(rig, "later") == "OH2GBA-12,OH2RCH-2"
 
 
 async def test_a_last_hop_that_is_one_of_our_own_calls_gives_no_path(rig: GatewayRig) -> None:
@@ -180,7 +191,7 @@ async def test_the_ack_of_a_message_heard_on_hf_goes_back_by_the_gateway(rig: Ga
     rig.hear("OH2RCH-2*,OH2GBA-12*")
     packet = replace(rig.heard(STATION, "OH3XYZ", "Moi!", "12"), radio_id=HF_ID)
     rig.m.on_packet(packet)
-    assert [f.path_text for f in rig.hf.sent] == ["OH2GBA-12,WIDE2-1"] and rig.hf.sent[
+    assert [f.path_text for f in rig.hf.sent] == ["OH2GBA-12,OH2RCH-2"] and rig.hf.sent[
         0
     ].info == f":{STATION:<9}:ack12".encode()
 
@@ -193,7 +204,7 @@ async def test_an_ack_that_waited_is_made_with_the_path_at_its_flush(rig: Gatewa
     rig.hear("OH2RCH-2*,OH2GBA-12*")
     rig.hf.held = ""
     await rig.pass_time(3)
-    assert [f.path_text for f in rig.hf.sent][:1] == ["OH2GBA-12,WIDE2-1"], "the path is the one of the flush"
+    assert [f.path_text for f in rig.hf.sent][:1] == ["OH2GBA-12,OH2RCH-2"], "the path is the one of the flush"
 
 
 async def test_the_longest_message_with_a_two_hop_reply_path_and_rfonly_leaves_hf_room_for_the_longest_reply_ack(
@@ -208,14 +219,14 @@ async def test_the_longest_message_with_a_two_hop_reply_path_and_rfonly_leaves_h
     )
     await rig.m.send(STATION, "x" * 66)
     frame = rig.hf.sent[-1]
-    assert frame.path_text == "OH2GBA-12,WIDE2-1,RFONLY" and len(ax25.encode(frame)) == 118
+    assert frame.path_text == "OH2GBA-12,OH2RCH-2,RFONLY" and len(ax25.encode(frame)) == 118
 
 
 async def test_the_text_room_of_a_message_on_hf_is_what_the_frame_leaves_and_none_where_the_whole_text_fits(
     rig: GatewayRig,
 ) -> None:
     rig.hear("OH2RCH-2*,OH2GBA-12*")
-    assert rig.m.text_max(STATION) is None, "67 characters fit by the gateway and WIDE2-1"
+    assert rig.m.text_max(STATION) is None, "67 characters fit by the gateway and the digipeater"
     await rig.prefs.set_rf_only(STATION, True)
     assert rig.m.text_max(STATION) == 66, "RFONLY's 7 bytes leave room for 66"
     await rig.m.send(STATION, "x" * 66)
@@ -301,7 +312,49 @@ def test_the_app_reads_the_gateway_from_the_stations_latest_packet_on_the_radio(
         )
     )
     assert (
-        Services._gateway_path(app, "OH3ABC-9", HF_ID) == ("OH2GBA-12", "WIDE2-1")
+        Services._gateway_path(app, "OH3ABC-9", HF_ID) == ("OH2GBA-12", "OH2RCH-2")
         and Services._gateway_path(app, "OH3ABC-9", FM_ID) == ()
     )  # type: ignore[arg-type]
     assert pairsetting.own_calls("OH3XYZ", app.config.pairs) == ("OH3XYZ", "OH3XYZ-12")
+
+
+# The packet of OH2DPN as the pair OH2GBA-15 passed it to Mercury (the owner's log, 29 Nov 2026).
+CAME = "OH2RDK-7,OH2RCH-2,OH2GBA-15*,RFONLY"
+BACK = "OH2GBA-15,OH2RCH-2,OH2RDK-7"
+
+
+async def test_a_message_and_an_ack_to_a_station_behind_a_pair_go_back_by_the_digipeaters_it_came_by(
+    rig: GatewayRig,
+) -> None:
+    rig.hear(CAME)
+    rig.m.on_packet(
+        replace(rig.heard(STATION, "OH3XYZ", "TEST, TEST!!!", "BX"), path=tuple(CAME.split(",")), radio_id=HF_ID)
+    )
+    assert [f.path_text for f in rig.hf.sent] == [f"{BACK},RFONLY"], "the ack of a message that came RF only"
+    assert await sent_path(rig, "ACK :)") == BACK
+
+
+async def test_the_text_room_by_the_way_back_is_what_the_gateway_and_one_wide_hop_leave(rig: GatewayRig) -> None:
+    rig.hear(CAME)
+    assert rig.m.text_max(STATION) is None, "the longest text fits by the gateway and WIDE2-1"
+    await rig.prefs.set_rf_only(STATION, True)
+    assert rig.m.text_max(STATION) == 66
+
+
+@pytest.mark.parametrize(
+    ("rf_only", "length", "path"),
+    [
+        (False, 66, BACK),
+        (False, 67, "OH2GBA-15,WIDE2-1"),
+        (True, 59, f"{BACK},RFONLY"),
+        (True, 60, "OH2GBA-15,WIDE2-1,RFONLY"),
+        (True, 66, "OH2GBA-15,WIDE2-1,RFONLY"),
+    ],
+)
+async def test_a_message_with_no_room_on_the_way_back_goes_whole_by_the_gateway_and_one_wide_hop(
+    rig: GatewayRig, rf_only: bool, length: int, path: str
+) -> None:
+    await rig.prefs.set_rf_only(STATION, rf_only)
+    rig.hear(CAME)
+    assert await sent_path(rig, "y" * length) == path
+    assert rig.hf.sent[-1].info.startswith(f":{STATION:<9}:{'y' * length}{{".encode()), "the whole text, never cut"
