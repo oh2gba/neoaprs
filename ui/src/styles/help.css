@@ -411,6 +411,7 @@
   white-space: pre-wrap;
 }
 .doctor-warn {
+  align-self: start;
   justify-self: start;
   padding: 0 3px;
   color: var(--warn-soft-fg);

@@ -82,6 +82,9 @@ describe("the doctor window", () => {
   it("marks a warning on the warn plate and a failure in orange; the status words stand in a column of their own", () => {
     expect(cssRule(".doctor-warn")).toMatch(/background:\s*var\(--warn-soft-bg\)/);
     expect(cssRule(".doctor-warn")).toMatch(/color:\s*var\(--warn-soft-fg\)/);
+    // the plate is as large as the word, not as the finding's lines
+    expect(cssRule(".doctor-warn")).toMatch(/align-self:\s*start/);
+    expect(cssRule(".doctor-warn")).toMatch(/justify-self:\s*start/);
     expect(cssRule(".doctor-fail")).toMatch(/color:\s*var\(--bad\)/);
     expect(cssRule(".doctordialog-result")).toMatch(/grid-template-columns:\s*5ch minmax\(0, 1fr\)/);
     expect(cssRule(".doctordialog-whole")).toMatch(/grid-column:\s*1 \/ -1/);
