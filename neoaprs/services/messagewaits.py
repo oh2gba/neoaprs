@@ -107,10 +107,10 @@ class MessageWaits:
             raise MessagingError(f"there is no message {number} that we sent", "failed")
         now = self._clock()
         if why := self._not_waiting(record):
-            log.info("message %d to %s is not sent now (the operator asked): %s", number, record.to_call, why)
+            log.debug("message %d to %s is not sent now (the operator asked): %s", number, record.to_call, why)
             raise MessagingError("this message is not waiting", "message.not_waiting")
         if why := self._too_soon(record, now):
-            log.info("message %d to %s is not sent now (the operator asked): %s", number, record.to_call, why)
+            log.debug("message %d to %s is not sent now (the operator asked): %s", number, record.to_call, why)
             raise MessagingError("wait a moment before sending it again", "message.too_soon")
         self._pressed[number] = (now, record.attempts)
         log.info(
