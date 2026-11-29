@@ -113,7 +113,8 @@ describe("StationsTable", () => {
       ["2", ""],
     ]);
     expect(cells[1]?.classes()).toContain("noposition");
-    expect(cssRule(".grid.stations tfoot.room tr")).toMatch(/visibility:\s*collapse/);
+    expect(cssRule(".grid.stations tfoot.room")).toMatch(/visibility:\s*hidden/);
+    expect(cssRule(".grid.stations tfoot.room tr")).not.toMatch(/collapse/);
     expect(cssRule(".grid.stations td")).toMatch(/white-space:\s*nowrap/);
     expect(cssRule(".grid.stations.narrow td.noposition")).toMatch(/white-space:\s*normal/);
   });
