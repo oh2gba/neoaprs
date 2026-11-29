@@ -61,4 +61,15 @@ describe("putMention", () => {
       caret: 11,
     });
   });
+
+  it("replaces the whole word the caret is in, not only what stands before the caret", () => {
+    expect(putMention("@OH2GBA hello", { start: 0, prefix: "OH2" }, 4, "OH2XYZ")).toEqual({
+      text: "@OH2XYZ hello",
+      caret: 8,
+    });
+    expect(putMention("hi @OH2GBA", { start: 3, prefix: "O" }, 5, "OH2XYZ")).toEqual({
+      text: "hi @OH2XYZ ",
+      caret: 11,
+    });
+  });
 });
