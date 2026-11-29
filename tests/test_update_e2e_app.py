@@ -4,6 +4,7 @@ sockets, locks, mounts) on a made-up /proc and, where the kernel's format counts
 """
 
 import importlib.util
+import re
 import logging
 import os
 import socket
@@ -61,8 +62,13 @@ def test_the_test_names_the_apps_files_flags_and_log_lines_as_the_program_has_th
     )
     webshell = (ROOT / "neoaprs" / "desktop" / "webshell.py").read_text(encoding="utf-8")
     assert 'log.info("the web' + e2e.SHELL_RUNS in webshell
-    # The line the Qt window of 0.27.0 and before logs (their neoaprs/desktop/qtshell.py), which an old app writes.
-    assert e2e.SHELL_RUNS in "the Qt shell runs (window and tray)" and e2e.SHELL_RUNS in "the Qt shell runs (tray only)"
+    # the new app's window is told from its tray alone by the words the shell logs in each case
+    (window_words,) = re.findall(
+        r'log\.info\("the web shell runs \(%s\)", "([^"]+)" if frame\.icon is not None else "([^"]+)"\)', webshell
+    )
+    assert [e2e.window_runs(f"x the web shell runs ({w})\n") for w in window_words] == [True, True]
+    assert 'log.info("the web shell runs (tray only)")' in webshell
+    assert e2e.window_runs("x the web shell runs (tray only)\n") is False and e2e.window_runs("x\n") is None
     assert "the web shell runs (window" in (ROOT / "scripts" / "smoke-appimage").read_text(encoding="utf-8")
     caplog.set_level(logging.INFO, logger="neoaprs.desktop")
     for owned in (True, False):
@@ -373,7 +379,9 @@ def test_the_app_started_again_is_held_to_the_new_version_in_the_old_ones_place(
         )
         return str(capsys.readouterr().out)
 
-    good_log = f"x  INFO  NeoAPRS app on d, page u, its own daemon; window\nx  INFO  {e2e.RENEWS} (f)\nx  INFO  a daemon runs on d: attaching as its owner\nx  INFO  NeoAPRS app on d, page u, its own daemon; w\nx  INFO  the Qt shell runs (window and tray)\n"
+    good_log = f"x  INFO  NeoAPRS app on d, page u, its own daemon; window\nx  INFO  {e2e.RENEWS} (f)\nx  INFO  a daemon runs on d: attaching as its owner\nx  INFO  NeoAPRS app on d, page u, its own daemon; w\nx  INFO  the web shell runs (window and tray)\n"
+    mapped: list[str] = []
+    monkeypatch.setattr(e2e.AppImageAppInstall, "check_map", lambda self, app: mapped.append(app.folder))
     mounted = app_install(tmp_path, e2e, False)
     mounted.old_app, mounted.old_folder = running(500, 1, "app", "/"), "/x"
     out = renewed(
@@ -395,6 +403,13 @@ def test_the_app_started_again_is_held_to_the_new_version_in_the_old_ones_place(
             mounted,
             [running(500, 1, "app", "/proc", e2e.OWNS_DAEMON), running(501, 500, "run", "/sys")],
             good_log.replace(e2e.RENEWS, "something else"),
+        )
+    assert mapped == ["/proc"], "the new app's map is looked for on the screen"
+    with pytest.raises(e2e.Failure, match="runs with no window"):
+        renewed(
+            mounted,
+            [running(500, 1, "app", "/proc", e2e.OWNS_DAEMON), running(501, 500, "run", "/sys")],
+            good_log.replace("(window and tray)", "(tray only)"),
         )
     with pytest.raises(e2e.Failure, match="does not own its daemon"):
         renewed(
@@ -595,4 +610,7 @@ def test_the_menu_entry_the_new_appimage_writes_is_no_change_of_the_home_folder_
         "[Desktop Entry]\nTryExec=/elsewhere/NeoAPRS.AppImage\nX-NeoAPRS-AppImage=true\n", encoding="utf-8"
     )
     with pytest.raises(e2e.Failure, match="menu entry"):
+        install.check_menu_entry()
+    entry.unlink()
+    with pytest.raises(e2e.Failure, match="no menu entry"):
         install.check_menu_entry()

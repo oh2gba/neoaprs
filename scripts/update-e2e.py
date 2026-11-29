@@ -762,6 +762,9 @@ OWNS_DAEMON = "--owns-daemon"
 # The app's log once its window is up: "the web shell runs (" (neoaprs/desktop/webshell.py), and in the
 # Qt window of releases up to 0.28 "the Qt shell runs (".
 SHELL_RUNS = " shell runs ("
+# The web app's window is up, with or without its tray (neoaprs/desktop/webshell.py); "(tray only)" without it.
+WINDOW_RUNS = "the web shell runs (window"
+TRAY_ONLY = "the web shell runs (tray only)"
 # The app's session log line, which says whose daemon it shows (neoaprs/desktop/shell.py).
 APP_SESSION = "NeoAPRS app on "
 OWN_DAEMON = " its own daemon;"
@@ -987,6 +990,16 @@ def tail_of(file: Path, lines: int = 15) -> str:
     return "\n".join(read_proc(file).decode("utf-8", errors="replace").splitlines()[-lines:])
 
 
+def window_runs(log: str) -> bool | None:
+    """Whether the web app's log says its window runs: True, False for the tray alone, None before either."""
+    for line in log.splitlines():
+        if WINDOW_RUNS in line:
+            return True
+        if TRAY_ONLY in line:
+            return False
+    return None
+
+
 class AppImageAppInstall(AppImageInstall):
     """--app: the AppImage's desktop app, which starts its own daemon, in place of the bare
     daemon."""
@@ -1020,10 +1033,10 @@ class AppImageAppInstall(AppImageInstall):
         return found
 
     def check_menu_entry(self) -> None:
-        """The AppImage's menu entry, if the new version wrote one, starts the file updated in its place."""
+        """The menu entry the new version writes starts the file updated in its place."""
         entry = self.home / MENU_ENTRY
         if not entry.exists():
-            return
+            raise Failure(f"the new app wrote no menu entry ({entry})")
         lines = entry.read_text(encoding="utf-8").splitlines()
         if f"TryExec={self.file}" not in lines:
             raise Failure(
@@ -1237,11 +1250,14 @@ class AppImageAppInstall(AppImageInstall):
         if RENEWS not in self.app_log():
             raise Failure(f"{APP_LOG} does not say '{RENEWS}'")
         wait_until(
-            lambda: SHELL_RUNS in self.app_log().split(RENEWS, 1)[1],
+            lambda: window_runs(self.app_log().split(RENEWS, 1)[1]) is not None,
             PAGE_SEC,
-            f"the new app's window ('{SHELL_RUNS}' after '{RENEWS}' in {APP_LOG})",
+            f"the new app's window ('{WINDOW_RUNS}' after '{RENEWS}' in {APP_LOG})",
         )
         after = self.app_log().split(RENEWS, 1)[1]
+        if not window_runs(after):
+            raise Failure(f"the new app runs with no window: '{TRAY_ONLY}' after '{RENEWS}' in {APP_LOG}")
+        self.check_map(app)
         session = next((line for line in after.splitlines() if APP_SESSION in line), "")
         if OWN_DAEMON not in session:
             raise Failure(
@@ -1257,6 +1273,32 @@ class AppImageAppInstall(AppImageInstall):
         )
         self.held_how("app", app.folder, old.folder)
         return app, own
+
+    def check_map(self, app: Running) -> None:
+        """The new app's window shows the map on the screen (scripts/windowprobe/mapdrawn.py, by the new
+        file's own Python, which has Pillow)."""
+        python = Path(app.folder) / "usr" / "bin" / "python3"
+        shot = self.work / "new-window.png"
+        drawn = subprocess.run(
+            [
+                str(python),
+                "-I",
+                str(Path(__file__).resolve().parent / "windowprobe" / "mapdrawn.py"),
+                str(shot),
+                "--limit",
+                "60",
+            ],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        if drawn.returncode != 0:
+            raise Failure(
+                f"the new app's window does not show the map ({shot}): {(drawn.stdout + drawn.stderr).strip()}"
+            )
+        say(f"the new app's window shows the map ({shot.name}): {drawn.stdout.strip().splitlines()[-1:]}")
 
     def check_app_stays(self, new_daemon: Callable[[Running, Running], bool]) -> tuple[Running, Running]:
         """--known-old, app without renew.py: the new daemon runs and the app stays the old
