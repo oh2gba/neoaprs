@@ -15,9 +15,9 @@ const BLOCKED       = SITE_ROOT . '/private/skeds/blocked.txt';  // the board's 
 // The white space of Unicode, made one plain space in a line of text.
 const SPACES        = '/[\x{0009}-\x{000D}\x{0020}\x{0085}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]+/u';
 // What a line keeps of the invisible characters inside an emoji (neoaprs/chat.py `clean_text`): a joiner
-// between two pictographs (the nearest non-mark before it So or Sk, the next So), and the tags after a
-// black flag that end with the cancel tag.
-const EMOJI_KEPT    = '[\p{So}\p{Sk}]\p{M}*\x{200D}(?=\p{So})|\x{1F3F4}[\x{E0020}-\x{E007E}]+\x{E007F}';
+// between two pictographs (the nearest non-mark before it So or Sk, the next So), and the 1 to 8 tags after a
+// black flag that end with the cancel tag (a longer run would carry hidden text).
+const EMOJI_KEPT    = '[\p{So}\p{Sk}]\p{M}*\x{200D}(?=\p{So})|\x{1F3F4}[\x{E0020}-\x{E007E}]{1,8}\x{E007F}';
 
 /** Answers the JSON and ends. */
 function neo_answer(int $status, array $body, array $headers = []): never

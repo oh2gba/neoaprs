@@ -109,6 +109,27 @@ def test_an_emoji_sequence_keeps_its_joiner_and_its_tags_and_nothing_else_does()
     assert all(clean_text(t) == t for t in expected.values()), "a cleaned line stays as it is"
 
 
+FLAG, CANCEL = "\U0001f3f4", "\U000e007f"
+
+
+def tags(text: str) -> str:
+    return "".join(chr(0xE0000 + ord(c)) for c in text)
+
+
+def test_a_flag_keeps_at_most_eight_tags_and_a_longer_run_is_dropped_whole() -> None:
+    """A run of tags carries hidden ASCII: a real subdivision flag has 5 or 6."""
+    vectors = json.loads((ROOT / "ui" / "src" / "protocol" / "vectors.json").read_text(encoding="utf-8"))
+    texts = {c["input"]: c["text"] for c in vectors["chat_texts"]}
+    expected = {
+        f"{FLAG}{tags('usca')}{CANCEL}": f"{FLAG}{tags('usca')}{CANCEL}",
+        f"{FLAG}{tags('abcdefgh')}{CANCEL} 8": f"{FLAG}{tags('abcdefgh')}{CANCEL} 8",
+        f"{FLAG}{tags('abcdefghi')}{CANCEL} 9": f"{FLAG} 9",
+        f"{FLAG}{tags('visit evil.example for free radios ' * 5)}{CANCEL}!": f"{FLAG}!",
+    }
+    assert {i: clean_text(i) for i in expected} == expected
+    assert {i: texts.get(i) for i in expected} == expected, "the vectors hold every case for the page and the server"
+
+
 def hostile_lines() -> dict[str, Any]:
     bad: dict[str, Any] = {}
     for name, ident in {"zero": 0, "negative": -1, "text id": "1", "bool": True, "float": 1.5, "huge": 2**60}.items():

@@ -186,6 +186,24 @@ def test_the_server_keeps_the_joiner_and_the_tags_exactly_where_the_daemon_does(
     assert made["\U0001f642\ufe0f\u200d\U0001f642"] == "\U0001f642\ufe0f\u200d\U0001f642"
 
 
+def test_the_server_keeps_a_flags_tags_up_to_eight_as_the_daemon_does(tmp_path: Path) -> None:
+    assert PHP is not None
+    flags = ["\U0001f3f4" + "\U000e0061" * n + "\U000e007f x" for n in (*range(13), 190)]
+    script = tmp_path / "lines.php"
+    script.write_text(NEO_LINES, encoding="utf-8")
+    done = subprocess.run(
+        [PHP, str(script), str(ROOT / "server" / "neo" / "private" / "endpoint.php")],
+        input=json.dumps(flags),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    made = json.loads(done.stdout)
+    assert made == [clean_text(t) for t in flags]
+    assert [len(t) for t in made] == [3] + [n + 4 for n in range(1, 9)] + [3] * 5
+
+
 def test_the_history_is_the_newest_hundred_lines_whatever_their_age(endpoint: Endpoint) -> None:
     endpoint.start()
     year = 365 * 86400

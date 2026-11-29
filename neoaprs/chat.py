@@ -48,6 +48,7 @@ EMPTY = Chat(False, ())
 ZWJ = "\u200d"
 TAG_BASE = "\U0001f3f4"
 TAG_END = "\U000e007f"
+MAX_TAGS = 8  # a real subdivision flag has 5 or 6; a longer run would carry hidden text
 
 
 def _tag(c: str) -> bool:
@@ -68,11 +69,12 @@ def _joins(text: str, i: int) -> bool:
 
 
 def _tags_end(text: str, i: int) -> int:
-    """The end of the tag run after the black flag at `i` when it closes with TAG_END, else 0."""
+    """The end of the tag run after the black flag at `i` when it has 1 to MAX_TAGS tags and closes with TAG_END,
+    else 0."""
     j = i + 1
     while j < len(text) and _tag(text[j]):
         j += 1
-    return j + 1 if j > i + 1 and text[j : j + 1] == TAG_END else 0
+    return j + 1 if 0 < j - i - 1 <= MAX_TAGS and text[j : j + 1] == TAG_END else 0
 
 
 def _visible(text: str) -> str:

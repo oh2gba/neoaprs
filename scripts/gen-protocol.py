@@ -1309,6 +1309,11 @@ CHAT_TEXTS = [
     "\U0001f3f4\U000e007f",
     "x" * (CHAT_MAX_TEXT - 1) + "\U0001f468\u200d\U0001f469\u200d\U0001f467",
     "x" * (CHAT_MAX_TEXT - 5) + "\U0001f3f4\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f",
+    # a flag keeps at most eight tags: a longer run would carry hidden text
+    "\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in "usca") + "\U000e007f",
+    "\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in "abcdefgh") + "\U000e007f 8",
+    "\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in "abcdefghi") + "\U000e007f 9",
+    "\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in "visit evil.example for free radios " * 5) + "\U000e007f!",
 ]
 STATUS_TEMPLATES = [
     "QRV {freq} {mode}",
