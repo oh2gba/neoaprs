@@ -17,7 +17,7 @@ import platform
 import socket
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -485,30 +485,37 @@ def check_appimage_window() -> list[Finding]:
     return check_window("appimage", Path(file).name) if file else []
 
 
-def diagnose(data: Path, window: bool = True) -> list[Finding]:
-    """All the checks; `window=False` leaves out the window's, which load the display's libraries and change the
-    process's environment (for a run inside the daemon)."""
+def checks(data: Path, window: bool) -> Iterator[Finding | None]:
     database, config, unread, older = check_database(data)
-    findings = [
-        check_python(),
-        check_data_folder(data),
-        database,
-        check_call(config),
-        *check_radios(config, data / DB_NAME, unread, older),
-        *(check_rig_programs(config) if not unread and not older else []),
-        *(Finding(*f) for f in (check_keying_ports(config) if not unread and not older else [])),
-        check_ports(),
-        check_group(),
-        *check_grabbers(),
-        check_firefox_flatpak(),
-        *(check_appimage_window() if window and sys.platform.startswith("linux") else []),
-        check_daemon(data),
-        check_proxy(data, config),
-        check_certificate(data, config),
-        check_map(data),
-        check_service(data),
-    ]
-    return [f for f in findings if f is not None]
+    yield check_python()
+    yield check_data_folder(data)
+    yield database
+    yield check_call(config)
+    yield from check_radios(config, data / DB_NAME, unread, older)
+    if not unread and not older:
+        yield from check_rig_programs(config)
+        yield from (Finding(*f) for f in check_keying_ports(config))
+    yield check_ports()
+    yield check_group()
+    yield from check_grabbers()
+    yield check_firefox_flatpak()
+    if window and sys.platform.startswith("linux"):
+        yield from check_appimage_window()
+    yield check_daemon(data)
+    yield check_proxy(data, config)
+    yield check_certificate(data, config)
+    yield check_map(data)
+    yield check_service(data)
+
+
+def diagnose(data: Path, window: bool = True, found: list[Finding] | None = None) -> list[Finding]:
+    """All the checks; `window=False` leaves out the window's, which load the display's libraries and change the
+    process's environment (for a run inside the daemon). Each finding is added to `found` as it is made."""
+    found = [] if found is None else found
+    for finding in checks(data, window):
+        if finding is not None:
+            found.append(finding)
+    return found
 
 
 def format_findings(findings: list[Finding]) -> list[str]:

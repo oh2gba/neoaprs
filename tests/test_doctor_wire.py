@@ -41,13 +41,18 @@ class Doctor:
         self.findings = FINDINGS
         self.asked: list[Path] = []
         self.windows: list[bool] = []
+        self.before_gate: list[doctor.Finding] = []
         self.gate = threading.Event()
         self.gate.set()
         self.failure: Exception | None = None
 
-    def diagnose(self, data: Path, window: bool = True) -> list[doctor.Finding]:
+    def diagnose(
+        self, data: Path, window: bool = True, found: list[doctor.Finding] | None = None
+    ) -> list[doctor.Finding]:
         self.asked.append(data)
         self.windows.append(window)
+        if found is not None:
+            found.extend(self.before_gate)
         assert self.gate.wait(PATIENCE_SEC), "the test never let the run end"
         if self.failure is not None:
             raise self.failure
@@ -114,6 +119,32 @@ async def test_pages_that_ask_while_a_run_goes_on_get_its_result_and_the_next_as
         await page.until(lambda: len(page.of("doctor_result")) == 2)
         assert len(checks.asked) == 2, "a run that has ended is not given again"
     finally:
+        await e.stop()
+
+
+async def test_a_run_that_does_not_end_in_time_is_answered_with_what_it_has_and_that_the_check_stopped(
+    tmp_path: Path, checks: Doctor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(doctorhandlers, "LIMIT_SEC", 0.2)
+    checks.gate.clear()
+    checks.before_gate = FINDINGS[:1]
+    e, page = await started(tmp_path)
+    try:
+        await page.send({"cmd": "doctor_run"})
+        result = await page.expect("doctor_result")
+        assert result["lines"] == [
+            {"status": "ok", "text": FINDINGS[0].text, "fix": ""},
+            {
+                "status": "fail",
+                "text": "the check stopped: a check did not end within 0.2 s",
+                "fix": "the log says where",
+            },
+        ]
+        await page.send({"cmd": "doctor_run"})
+        await page.until(lambda: len(page.of("doctor_result")) == 2)
+        assert len(checks.asked) == 1, "a check still hung is waited for again, never run beside it"
+    finally:
+        checks.gate.set()
         await e.stop()
 
 
