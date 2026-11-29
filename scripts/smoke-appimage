@@ -19,7 +19,8 @@
 # on the system's WebKitGTK with no error in its log, write its menu entry pointing at the file, stay
 # up, and end at `app --quit` together with the daemon; doctor must say what the app found. Before it,
 # with no display at all, the app must start no window and no tray, give the page's address, and doctor
-# say there is no display. --screenshot saves the screen with the window
+# say there is no display. The window must show the world map within 60 s (the map's water colour on
+# the screen, scripts/windowprobe/mapdrawn.py). --screenshot saves the screen with the window
 # (ImageMagick's `import`, or xwd and convert). --desktop-only checks only the desktop app, on a system
 # that has what a desktop has (scripts/check-installs installs it per distribution). With no WebKitGTK
 # the app must say so in its log, naming the package, open the page in the browser (a first-on-PATH
@@ -256,11 +257,17 @@ url="$(sed -n 's/.*web page at \(http:[^ ]*\).*/\1/p' "$app_data/neoaprs.log" | 
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 200 ] || fail "the page at $url does not answer 200"
 grep -qxF "TryExec=$file" "$XDG_DATA_HOME/applications/neoaprs.desktop" || fail "the menu entry does not point at the file"
 [ -f "$XDG_DATA_HOME/icons/hicolor/256x256/apps/neoaprs.png" ] || fail "the menu entry's icon is not there"
-sleep 5
-if [ -n "$screenshot" ]; then
-    if command -v import > /dev/null; then import -window root "$screenshot"
-    elif command -v xwd > /dev/null && command -v convert > /dev/null; then xwd -root -silent | convert xwd:- "$screenshot"
-    else say "no screenshot: neither ImageMagick's import nor xwd and convert is here"; fi
+if [ "$expect" = window ]; then
+    # the world map on the screen (its water colour, grabbed with the Pillow the file carries), within 60 s
+    [ -d "$work/squashfs-root" ] || (cd "$work" && "$file" --appimage-extract > /dev/null)
+    "$work/squashfs-root/usr/bin/python3" -I "$ROOT/scripts/windowprobe/mapdrawn.py" "${screenshot:-$work/screen.png}" --limit 60 || fail "the window does not show the map"
+else
+    sleep 5
+    if [ -n "$screenshot" ]; then
+        if command -v import > /dev/null; then import -window root "$screenshot"
+        elif command -v xwd > /dev/null && command -v convert > /dev/null; then xwd -root -silent | convert xwd:- "$screenshot"
+        else say "no screenshot: neither ImageMagick's import nor xwd and convert is here"; fi
+    fi
 fi
 kill -0 "$app" 2>/dev/null || { cat "$work/app.out"; tail -n 30 "$log" >&2 || true; fail "the app ended by itself"; }
 if grep -E "EvalError|WebKitJavascriptError| ERROR | CRITICAL |Traceback" "$log"; then fail "the app's log has an error"; fi

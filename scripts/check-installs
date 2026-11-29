@@ -76,6 +76,7 @@ PROBE_FILES = (
     Path("scripts") / "smoke.py",
     Path("scripts") / "install-probe.py",
     Path("scripts") / "smoke-appimage",
+    Path("scripts") / "windowprobe" / "mapdrawn.py",
     Path("tests") / "support" / "trayhost.py",
     Path("neoaprs") / "mercury.py",
     FIXTURE,
