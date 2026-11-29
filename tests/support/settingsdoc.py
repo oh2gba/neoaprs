@@ -433,8 +433,8 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "the digipeaters of the beacon on this radio: up to 8 calls separated by commas, each a call with an optional SSID. Empty is the recommended path of your station's type, which the symbol decides: `WIDE1-1,WIDE2-1` for a mobile symbol (a car, a bike, a boat, an aircraft ...), `WIDE2-2` for any other; on a LoRa radio it is `WIDE1-1`, the path of the LoRa networks. `DIRECT` is no digipeaters at all. Only a type that may carry a path has it",
     ),
     "digipeat": (
-        "Settings tab, Digipeater",
-        "what this radio's digipeater repeats: `off` nothing (Disabled), `fillin` a packet that asks for `WIDE1-1` or for our call (Fill-in), `wide` a `WIDEn-N` too (Wide) ([beacon.md](beacon.md#the-fill-in-digipeater))",
+        "Repeating tab, Digipeater",
+        "what this radio's digipeater repeats: `off` nothing (Disabled), `fillin` a packet that asks for `WIDE1-1` or for our call (Fill-in), `wide` a `WIDEn-N` too (Wide) ([repeating.md](repeating.md#the-digipeater))",
     ),
     "sound_card": (
         "Settings tab, Radio (Sound card)",
@@ -471,12 +471,12 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
 # page, what it is). The order is the order of the table.
 PAIR_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     "enabled": (
-        "Settings tab, Digipeater",
-        "`true`: a packet heard on radio a or radio b whose path names the pair's call as its next unused hop is sent once on the other radio, with the call marked used. `false` by default. Set in the Settings tab only",
+        "Repeating tab, Gateways (Add, and the trash can of its box)",
+        "`true`: the gateway between radio a and radio b is on: a packet heard on either whose path names the gateway's call as its next unused hop is sent once on the other radio, with the call marked used ([repeating.md](repeating.md#gateways)). `false` by default. Set in the Repeating tab only",
     ),
     "ssid": (
-        "Settings tab, Digipeater",
-        "the SSID (1 to 15) of the pair's call on the station's base call, `OH2GBA-12`; empty until the pair is first switched on, which takes the highest SSID that is neither the station's nor another pair's",
+        "Repeating tab, Gateways (Call)",
+        "the SSID (1 to 15) of the gateway's call on the station's base call, `OH2GBA-12`; empty until the gateway is first added, which takes the highest SSID that is neither the station's nor another gateway's",
     ),
 }
 

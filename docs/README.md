@@ -12,7 +12,8 @@ Every Markdown file of the repository. `tests/test_hygiene.py` fails when a docu
 | `docs/manual/page.md` | the page: the panel and its tabs (the Stations table, the Nearby tab, the Packets tab, the Settings tab), the map, [the Layers box](manual/page.md#layers) (tracks, the ALOHA circle, the locator grid, satellites, aircraft and ships), the station cards, the header, phone, tablet and desktop, the base map |
 | `docs/manual/desktop.md` | the desktop app: the window, the tray, start at sign-in |
 | `docs/manual/radio.md` | the radio's port (serial, TCP, Bluetooth, Bluetooth LE), finding the radio, the TNC type, the keep-alive and the silent radio; the Mercury radio (the Mercury modem, its sound card and keying, Tune and Test, the Spectrum) and the Dummy radios |
-| `docs/manual/beacon.md` | the My station tab: the beacon status, Position (fixed or a GPS), the Beacon choice and Off, RX only, mobile operation with SmartBeaconing, PHG, the location and the symbol, the status, answers to queries, the fill-in digipeater |
+| `docs/manual/beacon.md` | the My station tab: the beacon status, Position (fixed or a GPS), the Beacon choice and Off, RX only, mobile operation with SmartBeaconing, PHG, the location and the symbol, the status, answers to queries |
+| `docs/manual/repeating.md` | the Repeating tab: each radio's digipeater (Fill-in or Wide), the gateways between radios, the filters of what is sent on, the list of what was repeated and passed |
 | `docs/manual/messages.md` | sending and receiving messages, acks, retries, routes, paths, a station heard on a Mercury radio, encrypted messages, deleting |
 | `docs/manual/igate.md` | the Internet group: stations of APRS-IS on the map, the radius and the server, and advanced use as an iGate |
 | `docs/manual/email.md` | email through the APRS gateway |
