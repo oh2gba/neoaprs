@@ -117,11 +117,39 @@ def test_a_gateway_added_and_removed_moves_nothing_under_the_pointer(
         remove = page.locator(f"{PANE} fieldset.gateway .gateway-remove")
         remove.hover()
         moved, _ = drive.changes(page, PANE, f"{PANE} fieldset.gateway .gateway-remove", remove.click)
+        page.mouse.move(0, 0)
         page.locator(f"{PANE} fieldset.gateway").wait_for(state="detached")
         drive.settle(page)
         above = [str(c) for c in moved if c.now is not None and not c.after and not c.holds]
         assert not above, "moved above the gateway that went:\n  " + "\n  ".join(above)
         assert box_of(page, "#gateway-add") == was["#gateway-add"]
+
+
+# set_config is kept here, not sent: the shared daemon keeps its gateways
+KEPT = """() => { const s = window.__neoSocket.current; window.__neoKept = []; const send = s.send.bind(s);
+    s.send = (d) => JSON.parse(d).cmd === "set_config" ? window.__neoKept.push(JSON.parse(d)) : send(d); }"""
+
+
+def test_a_double_click_on_the_first_gateways_delete_button_removes_that_one_alone(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    with drive.opened(browser, demo.url, faults, tab="messages") as page:
+        drive.show_tab(page, "digipeater")
+        ids = radio_ids(page)
+        pair_on(page, (ids[0], ids[1]), (ids[1], ids[2]))
+        page.locator(f"{PANE} fieldset.gateway").nth(1).wait_for()
+        drive.settle(page)
+        page.evaluate(KEPT)
+        first = page.locator(f"{PANE} fieldset.gateway").first
+        key = first.get_attribute("data-gateway")
+        first.locator(".gateway-remove").dblclick()
+        drive.settle(page)
+        kept = page.evaluate("window.__neoKept")
+        page.mouse.move(0, 0)
+        drive.settle(page)
+        left = page.locator(f"{PANE} fieldset.gateway").evaluate_all("bs => bs.map(b => b.dataset.gateway)")
+    assert kept == [{"cmd": "set_config", "values": {key: "false"}}], kept
+    assert len(left) == 1 and left[0] != key, left
 
 
 SCENE_TEXT = """() => [...document.querySelectorAll('[role=dialog] svg.pairpic')].map(svg => {

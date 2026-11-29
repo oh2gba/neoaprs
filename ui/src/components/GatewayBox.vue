@@ -17,12 +17,16 @@ import { gatewayView, type Gateway } from "@/lib/gateways";
 import { fieldFor } from "@/lib/settings";
 import { inputId } from "@/lib/settingsradio";
 
-const props = defineProps<{ gateway: Gateway; form: SettingsFormState }>();
+const props = defineProps<{ gateway: Gateway; form: SettingsFormState; held?: boolean }>();
+const emit = defineEmits<{ removed: [] }>();
 const { settings } = useDaemonContext();
 const { draft, errors } = settings;
 const view = computed(() => gatewayView(props.gateway, draft));
 const ssid = computed(() => props.gateway.ssid);
-const remove = (): void => settings.change({ [props.gateway.enabled]: "false" });
+function remove(): void {
+  settings.change({ [props.gateway.enabled]: "false" });
+  emit("removed");
+}
 </script>
 
 <template>
@@ -30,6 +34,9 @@ const remove = (): void => settings.change({ [props.gateway.enabled]: "false" })
     class="gateway"
     :title="t('settings.pair.legend', { first: view.first, second: view.second })"
     :data-gateway="gateway.enabled"
+    :class="{ held }"
+    :inert="held || undefined"
+    :aria-hidden="held || undefined"
   >
     <template #legend>
       <PairInfo :first="view.first" :second="view.second" :call="view.call" :slow="view.slow" />
@@ -66,6 +73,10 @@ const remove = (): void => settings.change({ [props.gateway.enabled]: "false" })
 </template>
 
 <style scoped>
+/* a box removed under the pointer: its room, empty (GatewaysGroup) */
+.gateway.held {
+  visibility: hidden;
+}
 .gateway :deep(legend) {
   display: flex;
   align-items: center;

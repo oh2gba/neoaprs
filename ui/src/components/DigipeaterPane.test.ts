@@ -242,6 +242,42 @@ describe("a refusal of Add or Remove", () => {
   });
 });
 
+describe("the place and the focus around Add and Remove", () => {
+  const TWO_ON = { ...OFFERED, "pair/1/2/enabled": "true", "pair/1/2/ssid": "12", "pair/1/3/enabled": "true" };
+  const boxes = (made: Made) => made.wrapper.findAll("fieldset.gateway");
+
+  it("puts the focus on the new gateway's Call after Add", async () => {
+    const made = make(OFFERED, { radios: THREE });
+    await made.wrapper.find("#gateway-add-first").setValue("1");
+    await made.wrapper.find("#gateway-add-second").setValue("2");
+    await made.wrapper.find("#gateway-add").trigger("click");
+    await flushPromises();
+    expect(document.activeElement?.id).toBe("set-pair-1-2-ssid");
+  });
+
+  it("puts the focus on the add row's first choice after Remove", async () => {
+    const made = make(TWO_ON, { radios: THREE });
+    await boxes(made)[0]?.find("legend .xbtn").trigger("click");
+    await flushPromises();
+    expect(document.activeElement?.id).toBe("gateway-add-first");
+  });
+
+  it("keeps the room of a gateway removed under the pointer, empty, until the pointer leaves the group", async () => {
+    const made = make(TWO_ON, { radios: THREE });
+    const group = made.gateways();
+    await group?.trigger("pointerenter");
+    await boxes(made)[0]?.find("legend .xbtn").trigger("click");
+    await flushPromises();
+    expect(boxes(made).map((b) => [b.attributes("data-gateway"), b.classes().includes("held")])).toEqual([
+      ["pair/1/2/enabled", true],
+      ["pair/1/3/enabled", false],
+    ]);
+    expect(boxes(made)[0]?.attributes("inert")).toBeDefined();
+    await group?.trigger("pointerleave");
+    expect(boxes(made).map((b) => b.attributes("data-gateway"))).toEqual(["pair/1/3/enabled"]);
+  });
+});
+
 describe("a gateway", () => {
   const ON = { "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
   const box = (made: Made) => made.wrapper.find("fieldset.gateway");
