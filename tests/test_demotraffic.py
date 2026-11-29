@@ -301,6 +301,18 @@ def test_the_receivers_lines_decode_to_six_ships_with_their_names_and_kinds_in_a
     assert {s.ship_type for s in statics if s.ship_type} == {60, 70, 80, 37, 30, 36}
 
 
+def test_the_made_up_receivers_connection_ends_when_its_client_has_closed_and_never_sleeps_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A connection that slept its second out saw the client gone only at the send after: a thread left for 2 s."""
+    ours, theirs = socket.socketpair()
+    with ours, theirs:
+        theirs.shutdown(socket.SHUT_WR)
+        monkeypatch.setattr(ships.time, "sleep", lambda seconds: pytest.fail("it slept instead of watching its client"))
+        ships.Receiver(ours, ("client", 0), None)  # type: ignore[arg-type]  # the handler runs in its making
+        assert theirs.recv(65536).startswith(b"!AIVDM,")
+
+
 def test_the_made_up_receiver_sends_its_lines_over_tcp_and_a_port_in_use_is_a_refusal_that_says_so(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
