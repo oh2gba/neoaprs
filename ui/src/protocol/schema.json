@@ -1644,18 +1644,19 @@
     },
     "DigiLogRow": {
       "additionalProperties": false,
-      "description": "A packet this station sent again: repeated by a radio's digipeater on the radio that heard it, or passed by a pair from one radio to the other.",
+      "description": "A packet that asked for this station's digipeater or one of its gateways, and what became of it: repeated by a radio's digipeater on the radio that heard it, passed by a gateway from one radio to the other, or left unsent by a filter or a limit.",
       "properties": {
         "at": {
-          "description": "when it was sent",
+          "description": "when it was sent, or left unsent",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
           "type": "string"
         },
         "kind": {
-          "description": "`repeated`: the radio's digipeater sent it again on the radio it was heard on (`heard_on` and `sent_on` are the same). `passed`: a pair sent it from `heard_on` to `sent_on`",
+          "description": "`repeated`: the radio's digipeater sent it again on the radio it was heard on (`heard_on` and `sent_on` are the same). `passed`: the gateway `gateway` sent it from `heard_on` to `sent_on`. `filtered`: it was left unsent, `reason` says why (by the digipeater of `sent_on` when `gateway` is empty, else by that gateway)",
           "enum": [
             "repeated",
-            "passed"
+            "passed",
+            "filtered"
           ],
           "type": "string"
         },
@@ -1665,7 +1666,7 @@
           "type": "integer"
         },
         "sent_on": {
-          "description": "the radio it was sent on, by id",
+          "description": "the radio it was sent on, or would have been, by id",
           "minimum": 1,
           "type": "integer"
         },
@@ -1681,9 +1682,79 @@
           "type": "string"
         },
         "path_out": {
-          "description": "the path as sent (`OH2GBA*,WIDE2-1`)",
+          "description": "the path as sent (`OH2GBA*,WIDE2-1`); empty for a filtered packet",
           "maxLength": 256,
           "type": "string"
+        },
+        "what": {
+          "description": "what the packet is: a `position`, a `weather` report, a `status`, `telemetry` (or its definitions), an `object` or `item`, a `message`, an `ack` or `reject`, a `bulletin` (or announcement, group or weather alert), a `query`, `other`, or `unreadable` (its information field could not be read)",
+          "enum": [
+            "position",
+            "weather",
+            "status",
+            "telemetry",
+            "object",
+            "item",
+            "message",
+            "ack",
+            "reject",
+            "bulletin",
+            "query",
+            "other",
+            "unreadable"
+          ],
+          "type": "string"
+        },
+        "gateway": {
+          "description": "the gateway's call (`OH2GBA-12`) for a pass and a pass left unsent; empty for the digipeater",
+          "maxLength": 64,
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "trapped",
+                "internet",
+                "duplicate",
+                "position_soon",
+                "position_still",
+                "kind_soon",
+                "station_full",
+                "unreadable",
+                "query",
+                "for_us",
+                "burst",
+                "budget",
+                "repeats",
+                "share",
+                "floor",
+                "too_long",
+                "busy",
+                "displaced",
+                "heard_again"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null for a packet sent on as asked. For `repeated`: `trapped` its WIDEn-N asked for more hops than are repeated (`hops`): it was sent on once with our call and its path used up. For `filtered`, why: `internet` it came from the internet (TCPIP, TCPXX, a q-construct, or a third-party packet onto a slow radio); `unreadable` its information field could not be read; `duplicate` the same packet was on the air `sec` seconds ago; `position_soon` the station's last position went on `min` minutes ago and positions go on `every` minutes apart; `position_still` it moved less than `m` metres and its last position went on `min` minutes ago, `every` minutes for a station that stands still; `kind_soon` its last of this `kind` (`weather`, `status`, `telemetry`, `object`, `item`) went on `min` minutes ago, `every` minutes apart; `station_full` the station `call` has had its share of frames for now; `query` a query is answered by the station that hears it, not passed; `for_us` a message to one of this station's calls; `burst` the radio sent again the most it sends in a burst; `budget`, `repeats`, `share`, `floor` a slow radio's limits in 5 minutes (all frames, its repeats, a station's messages or acks, a station's other packets within the radio's floor); `too_long` the frame is too long for the radio; `busy` the radio was keyed or busy too long, or another frame waited for it; `displaced` a gateway's frame took its waiting place; `heard_again` another station's copy was heard first"
+        },
+        "params": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "description": "the values of the reason's sentence, by name (numbers, and the call of `station_full`, the kind of `kind_soon`); empty for none",
+          "type": "object"
         }
       },
       "required": [
@@ -1693,7 +1764,11 @@
         "sent_on",
         "source",
         "path_in",
-        "path_out"
+        "path_out",
+        "what",
+        "gateway",
+        "reason",
+        "params"
       ],
       "title": "DigiLogRow",
       "type": "object"
@@ -5019,7 +5094,7 @@
           "description": "when the latest of them went out; null for none yet"
         },
         "held": {
-          "description": "frames left unsent by this radio's limits: the burst on a fast radio; the budget, its share for packets other than messages and acks, a station's share of messages, the 30-minute floor, a frame already waiting, or a keyed or busy channel past 30 s on a slow one",
+          "description": "frames left unsent by the filters (from the internet, unreadable, too soon after the station's last one, the station's share) or by this radio's limits: the burst on a fast radio; the budget, its share for packets other than messages and acks, a station's share of messages, the 30-minute floor, a frame already waiting, or a keyed or busy channel past 30 s on a slow one",
           "minimum": 0,
           "type": "integer"
         },
@@ -6141,13 +6216,18 @@
         "digipeat": {
           "anyOf": [
             {
-              "type": "boolean"
+              "enum": [
+                "off",
+                "fillin",
+                "wide"
+              ],
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "description": "its digipeater is on; null for a kind that may not repeat"
+          "description": "what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide); null for a kind that may not repeat"
         }
       },
       "required": [
@@ -9616,7 +9696,7 @@
           "description": "when the latest of them went out; null for none yet"
         },
         "digipeat_held": {
-          "description": "frames the digipeater left unsent because it had already sent the most it sends in a burst (`BURST_MAX` in 10 seconds)",
+          "description": "packets that asked for the digipeater and that it left unsent: by a filter (from the internet, unreadable, too soon after the station's last one, the station's share) or by the radio's limits (the burst, `BURST_MAX` in 10 seconds, or a slow radio's budget); not a duplicate or one another station repeated first",
           "minimum": 0,
           "type": "integer"
         },

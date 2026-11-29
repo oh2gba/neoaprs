@@ -1495,7 +1495,7 @@ What the TNC has counted since the daemon started.
 | `port_reopens` | integer |  | times the port was closed and opened again (every 5th probe of a silent radio) (>= 0) |
 | `digipeated` | integer |  | frames the digipeater sent again for other stations on this radio, the pairs' passed frames among them (>= 0) |
 | `digipeated_at` | time \| null |  | when the latest of them went out; null for none yet |
-| `digipeat_held` | integer |  | frames the digipeater left unsent because it had already sent the most it sends in a burst (`BURST_MAX` in 10 seconds) (>= 0) |
+| `digipeat_held` | integer |  | packets that asked for the digipeater and that it left unsent: by a filter (from the internet, unreadable, too soon after the station's last one, the station's share) or by the radio's limits (the burst, `BURST_MAX` in 10 seconds, or a slow radio's budget); not a duplicate or one another station repeated first (>= 0) |
 | `passed` | PassStats[] |  | what the pairs passed onto this radio, one entry for each radio packets came from, in the order of its id; empty while none |
 
 ### ConfigValues
@@ -1677,17 +1677,21 @@ The strength of a signal heard by a direction finder (`DFS2360`) with the height
 
 ### DigiLogRow
 
-A packet this station sent again: repeated by a radio's digipeater on the radio that heard it, or passed by a pair from one radio to the other.
+A packet that asked for this station's digipeater or one of its gateways, and what became of it: repeated by a radio's digipeater on the radio that heard it, passed by a gateway from one radio to the other, or left unsent by a filter or a limit.
 
 | field | type | | description |
 |---|---|---|---|
-| `at` | time |  | when it was sent |
-| `kind` | "repeated" \| "passed" |  | `repeated`: the radio's digipeater sent it again on the radio it was heard on (`heard_on` and `sent_on` are the same). `passed`: a pair sent it from `heard_on` to `sent_on` |
+| `at` | time |  | when it was sent, or left unsent |
+| `kind` | "repeated" \| "passed" \| "filtered" |  | `repeated`: the radio's digipeater sent it again on the radio it was heard on (`heard_on` and `sent_on` are the same). `passed`: the gateway `gateway` sent it from `heard_on` to `sent_on`. `filtered`: it was left unsent, `reason` says why (by the digipeater of `sent_on` when `gateway` is empty, else by that gateway) |
 | `heard_on` | integer |  | the radio it was heard on, by id (>= 1) |
-| `sent_on` | integer |  | the radio it was sent on, by id (>= 1) |
+| `sent_on` | integer |  | the radio it was sent on, or would have been, by id (>= 1) |
 | `source` | string |  | the station whose packet it is, as its frame says it (`OH2XYZ-9`) (max 64 chars, min 1 chars) |
 | `path_in` | string |  | the path as heard, as TNC2 text: the last used hop marked with `*` (`OH2RCH-2*,WIDE1-1`); empty for none (max 256 chars) |
-| `path_out` | string |  | the path as sent (`OH2GBA*,WIDE2-1`) (max 256 chars) |
+| `path_out` | string |  | the path as sent (`OH2GBA*,WIDE2-1`); empty for a filtered packet (max 256 chars) |
+| `what` | "position" \| "weather" \| "status" \| "telemetry" \| "object" \| "item" \| "message" \| "ack" \| "reject" \| "bulletin" \| "query" \| "other" \| "unreadable" |  | what the packet is: a `position`, a `weather` report, a `status`, `telemetry` (or its definitions), an `object` or `item`, a `message`, an `ack` or `reject`, a `bulletin` (or announcement, group or weather alert), a `query`, `other`, or `unreadable` (its information field could not be read) |
+| `gateway` | string |  | the gateway's call (`OH2GBA-12`) for a pass and a pass left unsent; empty for the digipeater (max 64 chars) |
+| `reason` | "trapped" \| "internet" \| "duplicate" \| "position_soon" \| "position_still" \| "kind_soon" \| "station_full" \| "unreadable" \| "query" \| "for_us" \| "burst" \| "budget" \| "repeats" \| "share" \| "floor" \| "too_long" \| "busy" \| "displaced" \| "heard_again" \| null |  | null for a packet sent on as asked. For `repeated`: `trapped` its WIDEn-N asked for more hops than are repeated (`hops`): it was sent on once with our call and its path used up. For `filtered`, why: `internet` it came from the internet (TCPIP, TCPXX, a q-construct, or a third-party packet onto a slow radio); `unreadable` its information field could not be read; `duplicate` the same packet was on the air `sec` seconds ago; `position_soon` the station's last position went on `min` minutes ago and positions go on `every` minutes apart; `position_still` it moved less than `m` metres and its last position went on `min` minutes ago, `every` minutes for a station that stands still; `kind_soon` its last of this `kind` (`weather`, `status`, `telemetry`, `object`, `item`) went on `min` minutes ago, `every` minutes apart; `station_full` the station `call` has had its share of frames for now; `query` a query is answered by the station that hears it, not passed; `for_us` a message to one of this station's calls; `burst` the radio sent again the most it sends in a burst; `budget`, `repeats`, `share`, `floor` a slow radio's limits in 5 minutes (all frames, its repeats, a station's messages or acks, a station's other packets within the radio's floor); `too_long` the frame is too long for the radio; `busy` the radio was keyed or busy too long, or another frame waited for it; `displaced` a gateway's frame took its waiting place; `heard_again` another station's copy was heard first |
+| `params` | { [key: string]: integer \| string } |  | the values of the reason's sentence, by name (numbers, and the call of `station_full`, the kind of `kind_soon`); empty for none |
 
 ### DoctorLine
 
@@ -2086,7 +2090,7 @@ What the pairs of radios passed onto this radio from one other radio since the d
 | `heard_on` | integer |  | the radio the packets were heard on, by its id (>= 1) |
 | `sent` | integer |  | frames sent on this radio (>= 0) |
 | `sent_at` | time \| null |  | when the latest of them went out; null for none yet |
-| `held` | integer |  | frames left unsent by this radio's limits: the burst on a fast radio; the budget, its share for packets other than messages and acks, a station's share of messages, the 30-minute floor, a frame already waiting, or a keyed or busy channel past 30 s on a slow one (>= 0) |
+| `held` | integer |  | frames left unsent by the filters (from the internet, unreadable, too soon after the station's last one, the station's share) or by this radio's limits: the burst on a fast radio; the budget, its share for packets other than messages and acks, a station's share of messages, the 30-minute floor, a frame already waiting, or a keyed or busy channel past 30 s on a slow one (>= 0) |
 | `too_long` | integer |  | frames left unsent because they are longer than this radio carries (>= 0) |
 
 ### PhgValues
@@ -2223,7 +2227,7 @@ The operator's own values of the radio where its kind has them (`radio/<id>/beac
 | `ask` | boolean |  | Ask around's Send on: a general query (`general_query`) goes out on this radio; read as `status` is |
 | `local_info` | boolean |  | Local info's Send on: the request to QRU that names no radio (`qru_ask`) goes out on this radio; read as `status` is |
 | `path` | string \| null |  | the digipeaters of its frames as the setting holds them (empty: the recommended path of the station's symbol, `DIRECT`: none); null for a kind that has no path |
-| `digipeat` | boolean \| null |  | its digipeater is on; null for a kind that may not repeat |
+| `digipeat` | "off" \| "fillin" \| "wide" \| null |  | what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide); null for a kind that may not repeat |
 
 ### RadioHold
 
