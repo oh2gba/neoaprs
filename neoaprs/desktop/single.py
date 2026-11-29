@@ -35,13 +35,16 @@ class SingleApp:
         self._early: list[str] = []
         self._guard = threading.Lock()
 
-    def acquire(self) -> bool:
-        """Return True if this is the app (now listening), False if another app has the folder."""
+    def acquire(self, first: Callable[[], object] | None = None) -> bool:
+        """Return True if this is the app (now listening), False if another app has the folder; `first` is
+        called once the folder is this app's, before the listening thread starts."""
         try:
             self._lock.acquire()
         except AlreadyRunning:
             return False
         try:
+            if first is not None:
+                first()
             self._listen()
         except OSError:
             self._lock.release()

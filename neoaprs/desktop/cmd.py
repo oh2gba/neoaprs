@@ -128,10 +128,11 @@ def quit_the_app(data: Path, wait_sec: float) -> int:
 def run(args: argparse.Namespace) -> int:
     """Attach to or start the daemon without waiting; the shell makes its window meanwhile."""
     data = Path(args.data).expanduser().resolve()
-    ground = shell.lay_ground()
     single = SingleApp(data)
+    ground: list[str] = []
     try:
-        first = single.acquire()
+        # the ground before the app has a thread or a child that reads the environment
+        first = single.acquire(lambda: ground.extend(shell.lay_ground()))
     except OSError as e:
         return data_unusable(data, e)
     if not first:

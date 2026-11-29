@@ -124,7 +124,7 @@ def test_with_no_display_the_address_is_given_and_no_browser_is_started(
     assert not any("pip" in line for line in world.said)
 
 
-def test_the_web_windows_ground_is_laid_before_the_app_has_a_thread_or_a_daemon(
+def test_the_web_windows_ground_is_laid_after_the_lock_and_before_the_app_has_a_thread_or_a_daemon(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     order: list[str] = []
@@ -134,12 +134,14 @@ def test_the_web_windows_ground_is_laid_before_the_app_has_a_thread_or_a_daemon(
         "lay_ground",
         lambda: order.append(f"ground, {threading.active_count() - threads} threads more") or [],
     )
-    acquire, open_session = SingleApp.acquire, world.open_session
-    monkeypatch.setattr(SingleApp, "acquire", lambda self: order.append("lock") or acquire(self))
+    open_session = world.open_session
+    monkeypatch.setattr(
+        SingleApp, "_listen", lambda self, _listen=SingleApp._listen: order.append("listen") or _listen(self)
+    )
     monkeypatch.setattr(cmd, "open_session", lambda *a, **k: order.append("daemon") or open_session(*a, **k))
     world.choice = Choice(None, False)
     assert world.run("--tray") == 0
-    assert order == ["ground, 0 threads more", "lock", "daemon"], order
+    assert order == ["ground, 0 threads more", "listen", "daemon"], order
 
 
 def test_in_the_tray_the_browser_is_not_opened_at_start(world: World) -> None:
@@ -191,6 +193,18 @@ def test_a_second_app_raises_the_first_ones_window_and_starts_nothing(world: Wor
     assert world.run() == 0
     assert got.wait(10) and heard == ["show"] and world.sessions == [], "no second daemon, no second window"
     first.close()
+
+
+def test_a_second_app_does_not_lay_the_windows_ground(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    laid: list[bool] = []
+    monkeypatch.setattr(cmd.shell, "lay_ground", lambda: laid.append(True) or [])
+    first = SingleApp(world.data)
+    assert first.acquire()
+    try:
+        assert world.run("--tray") == 0
+    finally:
+        first.close()
+    assert laid == [], "the sandbox trial is for the app that makes the window"
 
 
 def test_a_second_app_that_is_the_one_of_start_at_sign_in_does_not_raise_the_window(world: World) -> None:
