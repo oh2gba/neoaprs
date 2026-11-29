@@ -112,6 +112,104 @@ def test_the_chat_full_and_scrolled_up_holds_still_when_a_line_comes_and_the_old
         assert abs(stands(page, ".chat-lines", seen["text"]) - seen["top"]) < 1, "the line read moved"
 
 
+def newest_in_view(page: Any) -> bool:
+    """The newest line of the chat is whole in the list's view."""
+    return bool(
+        page.locator(".chat-lines").evaluate(
+            """b => { const r = b.lastElementChild.getBoundingClientRect(), v = b.getBoundingClientRect();
+                return b.clientHeight > 50 && r.top >= v.top - 1 && r.bottom <= v.bottom + 1; }"""
+        )
+    )
+
+
+def away_and_back(page: Any) -> None:
+    drive.show_tab(page, "stations")
+    drive.show_tab(page, "skeds")
+
+
+def chat_of(page: Any, first: int, last: int) -> None:
+    state(page, "chat", {"state": "ok"})
+    state(page, "chat_lines", chat_lines(first, last))
+    drive.settle(page)
+
+
+def test_the_chat_shows_the_newest_line_that_came_while_another_tab_was_shown(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    with drive.opened(browser, demo.url, faults, tab="skeds") as page:
+        chat_of(page, 1, 40)
+        assert newest_in_view(page)
+        drive.show_tab(page, "stations")
+        state(page, "chat_lines", chat_lines(1, 41))
+        drive.settle(page)
+        drive.show_tab(page, "skeds")
+        assert newest_in_view(page), "the line that came is in view"
+
+
+def test_the_chat_first_shown_after_another_tab_shows_the_newest_line(browser: Any, demo: Any, faults: Any) -> None:
+    with drive.opened(browser, demo.url, faults, tab="stations") as page:
+        chat_of(page, 1, 40)
+        drive.show_tab(page, "skeds")
+        assert newest_in_view(page)
+
+
+def test_the_chat_at_its_end_is_still_at_its_end_after_a_visit_to_another_tab(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    with drive.opened(browser, demo.url, faults, tab="skeds") as page:
+        chat_of(page, 1, 40)
+        away_and_back(page)
+        assert newest_in_view(page)
+        state(page, "chat_lines", chat_lines(1, 41))
+        drive.settle(page)
+        assert newest_in_view(page), "it still follows"
+
+
+def test_the_chat_scrolled_up_is_where_the_reader_left_it_after_a_visit_and_a_new_line_leaves_it_there(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    with drive.opened(browser, demo.url, faults, tab="skeds") as page:
+        chat_of(page, 1, 40)
+        scrolled_up(page, ".chat-lines")
+        seen = first_in_view(page, ".chat-lines")
+        away_and_back(page)
+        assert abs(stands(page, ".chat-lines", seen["text"]) - seen["top"]) < 1, "the line read is where it was"
+        state(page, "chat_lines", chat_lines(1, 41))
+        drive.settle(page)
+        assert abs(stands(page, ".chat-lines", seen["text"]) - seen["top"]) < 1, "the line read moved"
+
+
+def test_the_chat_scrolled_up_shows_the_line_the_reader_just_sent(browser: Any, demo: Any, faults: Any) -> None:
+    with drive.opened(browser, demo.url, faults, tab="skeds") as page:
+        chat_of(page, 1, 40)
+        # (the demo daemon has no chat: the line is kept here, and comes back as the daemon's would)
+        page.evaluate(
+            """() => { const s = window.__neoSocket.current; window.__neoKept = []; const send = s.send.bind(s);
+                s.send = (d) => JSON.parse(d).cmd === "chat_say" ? window.__neoKept.push(JSON.parse(d)) : send(d); }"""
+        )
+        scrolled_up(page, ".chat-lines")
+        page.locator("#chat-text").fill("QRV on 7.0541")
+        page.locator("#chat-text").press("Enter")
+        assert page.evaluate("window.__neoKept") == [{"cmd": "chat_say", "text": "QRV on 7.0541"}]
+        sent = chat_lines(41, 41)
+        sent["41"].update({"call": "OH2TST", "text": "QRV on 7.0541", "ours": True})
+        state(page, "chat_lines", {**chat_lines(1, 40), **sent})
+        drive.settle(page)
+        assert newest_in_view(page), "his own line is in view"
+
+
+@pytest.mark.parametrize("scale", (1.1, 1.25, 1.5))
+def test_the_chat_follows_the_newest_line_on_a_screen_scaled_by_a_fraction(
+    browser: Any, demo: Any, faults: Any, scale: float
+) -> None:
+    with drive.opened(browser, demo.url, faults, tab="skeds", scale=scale) as page:
+        chat_of(page, 1, 40)
+        for last in range(41, 46):
+            state(page, "chat_lines", chat_lines(1, last))
+            drive.settle(page)
+            assert newest_in_view(page), f"line {last} is in view"
+
+
 @pytest.mark.parametrize("width", WIDTHS)
 def test_the_sent_lines_full_and_scrolled_up_hold_still_when_a_line_comes_and_read_well(
     browser: Any, demo: Any, faults: Any, width: int

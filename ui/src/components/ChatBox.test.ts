@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
+import { nextTick } from "vue";
 import ChatBox from "@/components/ChatBox.vue";
 import SkedsPane from "@/components/SkedsPane.vue";
 import type { ChatLineRow } from "@/protocol/protocol";
@@ -104,5 +105,19 @@ describe("ChatBox", () => {
     daemon.panel.show("skeds");
     await tell(daemon, {});
     expect(daemon.chat.unread.value).toBe(0);
+  });
+
+  it("takes a list scrolled up to its end on Send, where the line sent comes", async () => {
+    const wrapper = box();
+    await tell(daemon, { chatLines: table(...Array.from({ length: 40 }, (_, n) => line(n + 1))) });
+    const lines = wrapper.find(".chat-lines").element as HTMLElement;
+    Object.defineProperty(lines, "scrollHeight", { configurable: true, value: 900 });
+    Object.defineProperty(lines, "clientHeight", { configurable: true, value: 100 });
+    lines.scrollTop = 200;
+    lines.dispatchEvent(new Event("scroll"));
+    await wrapper.find<HTMLInputElement>("#chat-text").setValue("QRV");
+    await wrapper.find("form").trigger("submit");
+    await nextTick();
+    expect(lines.scrollTop).toBe(900);
   });
 });

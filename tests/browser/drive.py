@@ -204,12 +204,14 @@ def opened(
     stored: dict[str, str] | None = None,
     height: int | None = None,
     init: str | None = None,
+    scale: float = 1,
 ) -> Iterator[Any]:
     """A page of its own (a fresh context): the language, the tab and, on a phone, the panel or the map
     stored before it starts, as the person's earlier choices would be; `init` runs before the page's own
-    script."""
+    script; `scale` is the screen's pixels to a CSS pixel, as a desktop's scaling or the browser's zoom sets it."""
     context = browser.new_context(
         viewport={"width": width, "height": height or HEIGHT.get(width, 900)},
+        device_scale_factor=scale,
         color_scheme=theme,
         locale="en-GB",
         timezone_id="Europe/Helsinki",
