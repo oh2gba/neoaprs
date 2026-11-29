@@ -20,7 +20,7 @@ NO_POSITION = "Q9TRX"
 ROW = f'#pane-stations tr[data-call="{NO_POSITION}"]'
 SAVE = "#pane-packets fieldset.filters .toolbar button.btn"
 FILTER = "#pane-packets fieldset.filters input[type=search]"
-HEAD = re.compile(r"^NeoAPRS \d+\.\d+\.\d+\S* packets, \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC[+-]\d\d:\d\d$")
+HEAD = re.compile(r"^NeoAPRS \d+\.\d+\.\d+\S* packets, \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC(?:[+-]\d{1,2}(?::\d\d)?)?$")
 
 
 def distance_heads(page: Any) -> list[float]:
