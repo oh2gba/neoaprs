@@ -283,3 +283,13 @@ def test_on_mercury_a_repeat_waiting_when_the_clock_goes_back_an_hour_is_dropped
     rig.hear(frame("WIDE1-1", source="OH2ABC", info=b">b"), radio_id=HF_ID)
     ticks(rig, 3 * FRAME_SEC + 1)
     assert [f.source.call for f in rig.hf.sent] == ["OH2ABC"] and rig.hf.stats.digipeat_held == 0
+
+
+@pytest.mark.parametrize(("path", "sent"), [("WIDE2-2", 0), ("WIDE1-1", 1)])
+def test_on_mercury_a_waiting_repeat_goes_only_while_the_choice_still_answers_its_hop(path: str, sent: int) -> None:
+    rig = with_mode(hf_rig(slot=3), "wide", radio=HF_ID)
+    rig.hear(frame(path), radio_id=HF_ID)
+    ticks(rig, FRAME_SEC)
+    with_mode(rig, "fillin", radio=HF_ID)
+    ticks(rig, 3 * FRAME_SEC)
+    assert len(rig.hf.sent) == sent, "a fill-in answers WIDE1-1, not WIDE2-2"

@@ -34,7 +34,7 @@ from neoaprs.pairsetting import PairSpec, may_pair, own_calls
 from neoaprs.policy import DIGI_DUPLICATE_SEC
 from neoaprs.radiospec import RadioError
 from neoaprs.radiotype import RadioId
-from neoaprs.radiotypes.common import DIGIPEAT_CHOICES, DIGIPEAT_OFF
+from neoaprs.radiotypes.common import DIGIPEAT_CHOICES, DIGIPEAT_OFF, FILL_IN, WIDE
 from neoaprs.recent import Recent
 from neoaprs.route import INTERNET_MARKERS
 from neoaprs.services.common import ConfigSource
@@ -43,6 +43,7 @@ from neoaprs.services.passlimits import SLOW_HANDOVER_SEC, Burst, HoldReason, Sl
 from neoaprs.services.radioset import AirRadio, RadioPick
 from neoaprs.services.repeatfilter import UNCOUNTED, Filters, Held, from_internet, held, ours_already, repeated_since
 from neoaprs.services.repeatlog import RepeatTeller
+from neoaprs.services.repeatpath import repeat_path
 from neoaprs.signal import Signal
 from neoaprs.tnc2line import text_of
 from neoaprs.tncwatchdog import PassCount
@@ -81,6 +82,7 @@ class _Offer:
     kind: Literal["repeat", "pass"] = "pass"
     at: datetime | None = None
     due: datetime | None = None
+    answered_by: str = WIDE  # a repeat's: the choice that answers its hop at the least
     trapped: int | None = None
 
     @property
@@ -229,7 +231,10 @@ class Passer:
         used = frame.path[at if at is not None else 0]
         row = PairRow(radio.id, radio.id, (used.call, used.ssid))
         due = now + timedelta(seconds=pause_sec)
-        offer = _Offer(row, frame, raw, packet, _key(packet), heard.path_text, kind="repeat", at=now, due=due)
+        least = FILL_IN if repeat_path(heard, row.call, FILL_IN) is not None else WIDE
+        offer = _Offer(
+            row, frame, raw, packet, _key(packet), heard.path_text, kind="repeat", at=now, due=due, answered_by=least
+        )
         self._offer(replace(offer, trapped=trapped), now)
 
     def _heard_again(self, radio: RadioId, packet: Packet) -> None:
@@ -470,7 +475,8 @@ class Passer:
         """Return whether a waiting offer is still wanted: its radio still repeats, or its pair still
         passes and the radio has not heard the packet since."""
         if offer.kind == "repeat":
-            return repeats(target)
+            mode = digipeat_mode(target)
+            return mode == WIDE or (mode == FILL_IN and offer.answered_by == FILL_IN)
         return offer.row in rows_in_force(self._config(), self._radios.senders()) and not self.table(target.id).lately(
             offer.key, now
         )
