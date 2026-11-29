@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **New:** a waiting message can be sent now, without cancelling it or the message before it; it still waits for a busy channel.
+- **Fixed:** HF tests: in the chat, emoji made of several, such as a family or a flag, arrive whole.
 - **Fixed:** HF tests: the chat shows the newest line after a visit to another tab, and the line you send.
 - **Fixed:** HF tests: Join joins a test at once again.
 - **Fixed:** in the Linux window on KDE, text is in your desktop's font again, no longer in a heavier one.

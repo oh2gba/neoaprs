@@ -1202,6 +1202,7 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "general_query": {"cmd": "general_query", "kind": "aprs", "path": "WIDE1-1,WIDE2-1", "rf_only": True},
     "message_retry": {"cmd": "message_retry", "id": 3},
     "message_cancel": {"cmd": "message_cancel", "id": 3},
+    "message_send_now": {"cmd": "message_send_now", "id": 3},
     "message_delete": {"cmd": "message_delete", "id": 3},
     "conversation_delete": {"cmd": "conversation_delete", "call": "OH2RDG"},
     "overheard_delete": {"cmd": "overheard_delete", "from_call": "OH2AAA", "to_call": "OH2BBB"},

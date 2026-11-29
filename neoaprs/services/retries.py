@@ -19,6 +19,7 @@ from neoaprs.radiospec import told
 from neoaprs.radiotype import RadioId
 from neoaprs.services.answers import air_of, as_pick
 from neoaprs.services.common import ConfigSource, Radio
+from neoaprs.services.messagewaits import MessageWaits
 from neoaprs.services.radioset import AirRadio, RadioPick, first_sender
 from neoaprs.tasks import every
 
@@ -27,6 +28,9 @@ log = logging.getLogger("neoaprs.messaging")
 
 class Host(Protocol):
     """What the schedule asks of messaging."""
+
+    # Send now: an attempt due now, whatever the schedule says
+    waits: MessageWaits
 
     def get(self, number: int) -> MessageRecord | None: ...
     def attempt(self, record: MessageRecord) -> MessageRecord: ...
@@ -133,7 +137,7 @@ class Retries:
             self._first()
         for number, due in list(self._due.items()):
             record = self._host.get(number)
-            if record is None or now < due or not self.radio_up(record):
+            if record is None or (now < due and not self._host.waits.now_once(record)) or not self.radio_up(record):
                 continue
             if record.attempts >= record.attempts_max:
                 state: State = "unconfirmed" if record.attempts_max <= UNCONFIRMED_MAX else "failed"

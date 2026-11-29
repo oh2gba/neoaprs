@@ -23,7 +23,6 @@ from neoaprs.message import (
     MessagingError,
     RETRYABLE,
     Seal,
-    UNCONFIRMED_MAX,
     addressed_to,
     attempts_for,
     check_text,
@@ -40,6 +39,7 @@ from neoaprs.services.asking import Asking
 from neoaprs.services.delivery import Delivery
 from neoaprs.services.inbox import Inbox
 from neoaprs.services.messageradio import MessageRadios, info, last_run, named
+from neoaprs.services.messagewaits import MessageWaits, behind, in_line
 from neoaprs.services.serviceroute import InternetWay, ServiceRoute
 from neoaprs.services.keys import Keys, NoKeys
 from neoaprs.services.pace import SPACING_SEC, Pace
@@ -54,16 +54,6 @@ log = logging.getLogger("neoaprs.messaging")
 TICK_SEC = 1.0
 # Bytes a later attempt may add to a frame: a reply-ack (`{MM}AA`) with a five-character id.
 REPLY_ACK_ROOM = 5
-
-
-def _in_line(record: MessageRecord) -> bool:
-    """Return whether the message is being sent and expects an ack, so it goes one at a time."""
-    return (
-        record.direction == "out"
-        and record.state == "sending"
-        and record.msg_id is not None
-        and record.attempts_max > UNCONFIRMED_MAX
-    )
 
 
 def _to_let_go(records: Iterable[MessageRecord]) -> MessageRecord | None:
@@ -161,6 +151,7 @@ class Messaging:
             lambda info, to, radio: self._frame(info, to, radio=radio),
             clock,
         )
+        self.waits = MessageWaits(self, radios, config, clock)
         self.retries = Retries(self, radios, config, interlock, clock, lambda: self.tick_sec, self.acks.flush)
         # Messages whose attempt cannot be made, with the reason; logged once, not every tick.
         self._refused: dict[int, str] = {}
@@ -180,25 +171,15 @@ class Messaging:
         return self._records.get(number)
 
     def queued(self, record: MessageRecord) -> bool:
-        """Return whether the message waits for an earlier one to the same station to settle."""
-        return (
-            _in_line(record)
-            and record.attempts == 0
-            and any(
-                other.id != record.id
-                and other.to_call == record.to_call
-                and _in_line(other)
-                and (other.attempts > 0 or other.id < record.id)
-                for other in self._records.values()
-            )
-        )
+        """Return whether the message waits for an earlier one to the same station to settle (not after Send now)."""
+        return behind(record, self._records.values()) and not self.waits.now_once(record)
 
     def _line_of(self, record: MessageRecord) -> list[MessageRecord]:
         """Return the other queued messages to the station; this one may change their waiting."""
         return [
             other
             for other in self._records.values()
-            if other.id != record.id and other.to_call == record.to_call and _in_line(other)
+            if other.id != record.id and other.to_call == record.to_call and in_line(other)
         ]
 
     async def start(self) -> None:
@@ -336,6 +317,7 @@ class Messaging:
         )
         self.delivery.restart(number)
         self.message_radios.forget(number)
+        self.waits.forget(number)
         self.put(record)
         return self.attempt(record)
 
@@ -423,6 +405,7 @@ class Messaging:
         """Forget a message removed from the database or dropped from memory, and announce it."""
         gone = self._records.pop(number, None)
         self.retries.forget(number)
+        self.waits.forget(number)
         self._refused.pop(number, None)
         self.delivery.drop(number)
         self.message_radios.forget(number)

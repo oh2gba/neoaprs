@@ -54,6 +54,7 @@ from .messagewire import (
     MessageCancel,
     MessageDelete,
     MessageRetry,
+    MessageSendNow,
     NewMessageKey,
     OverheardDelete,
     QueryStation,
@@ -386,6 +387,12 @@ async def message_retry(ctx: Ctx, cmd: MessageRetry) -> None:
 async def message_cancel(ctx: Ctx, cmd: MessageCancel) -> None:
     with refused(cmd.cmd):
         ctx.ctl.messaging.cancel(cmd.id)
+
+
+@command(MessageSendNow)
+async def message_send_now(ctx: Ctx, cmd: MessageSendNow) -> None:
+    with refused(cmd.cmd):
+        ctx.ctl.messaging.waits.send_now(cmd.id)
 
 
 @command(MessageDelete)

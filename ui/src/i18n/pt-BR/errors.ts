@@ -208,6 +208,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.message.busy": "{count} mensagens estão sendo enviadas ao mesmo tempo: nenhum número de mensagem está livre",
   "error.message.bad_text": "o texto tem um caractere que uma mensagem não pode levar, ou é longo demais",
   "error.message.addressee": "'{addressee}' não pode ser o destinatário de uma mensagem",
+  "error.message.not_waiting": "esta mensagem não está esperando",
+  "error.message.too_soon": "espere um momento antes de enviá-la de novo",
   "error.map.no_position":
     "a estação ainda não tem posição: defina Latitude e Longitude (o mapa é recortado em volta delas)",
   "error.map.busy": "já há um trabalho de mapa em andamento",

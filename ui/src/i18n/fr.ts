@@ -329,6 +329,8 @@ export const fr: Catalogue = {
   "error.message.busy": "{count} messages sont en cours d'envoi : aucun numéro de message n'est libre",
   "error.message.bad_text": "le texte contient un caractère qu'un message ne peut pas porter, ou il est trop long",
   "error.message.addressee": "« {addressee} » ne peut pas être le destinataire d'un message",
+  "error.message.not_waiting": "ce message n'est pas en attente",
+  "error.message.too_soon": "attendez un instant avant de le renvoyer",
   "error.map.no_position":
     "la station n'a pas encore de position : indiquez Latitude et Longitude (la carte est découpée autour)",
   "error.map.busy": "une tâche de carte est déjà en cours",

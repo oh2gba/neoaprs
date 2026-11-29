@@ -206,6 +206,8 @@ export const errors = {
   "error.message.busy": "{count} messages are being sent at once: no message id is free",
   "error.message.bad_text": "the text has a character a message cannot carry, or is too long",
   "error.message.addressee": "'{addressee}' cannot be the addressee of a message",
+  "error.message.not_waiting": "this message is not waiting",
+  "error.message.too_soon": "wait a moment before sending it again",
   "error.map.no_position": "the station has no position yet: set Latitude and Longitude (the map is cut round them)",
   "error.map.busy": "a map job is running already",
   "error.frame.too_long": "the information field is {length} bytes, more than the {max} AX.25 allows",

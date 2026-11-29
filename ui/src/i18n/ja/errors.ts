@@ -211,6 +211,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.message.busy": "{count}件のメッセージを同時に送信中です: 空いているメッセージ番号がありません",
   "error.message.bad_text": "テキストにメッセージで送れない文字があるか、長すぎます",
   "error.message.addressee": "「{addressee}」はメッセージの宛先にできません",
+  "error.message.not_waiting": "このメッセージは待機していません",
+  "error.message.too_soon": "もう一度送信するまで少しお待ちください",
   "error.map.no_position": "局の位置がまだありません: 緯度と経度を設定してください(地図はその周りを切り出します)",
   "error.map.busy": "地図ジョブはすでに実行中です",
   "error.frame.too_long": "情報フィールドが{length}バイトで、AX.25の上限{max}バイトを超えています",
