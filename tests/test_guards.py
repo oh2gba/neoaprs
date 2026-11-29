@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import ROOT
-from tests.support import guards
+from tests.support import guards, markers
 from tests.support.ptyline import AF_UNIX, posix_only
 
 CONFTEST = """
@@ -108,6 +108,32 @@ def test_marked_for_the_real_direwolf_starts_a_file_of_mercurys_folder_and_swall
     from neoaprs import bundled
     try:
         subprocess.Popen([str(bundled.tools_dir() / "mercury" / "no-such-program")])
+    except OSError:
+        pass
+
+def test_starts_the_shipped_rigctld_and_swallows_the_error():
+    import subprocess
+    from neoaprs import bundled
+    try:
+        subprocess.Popen([str(bundled.tools_dir() / "hamlib" / "rigctld"), "-m", "1", "-T", "127.0.0.1", "-t", "40000"])
+    except OSError:
+        pass
+
+@pytest.mark.realrig
+def test_marked_realrig_may_start_the_shipped_rigctld_on_the_dummy():
+    import subprocess
+    from neoaprs import bundled
+    rigctld = bundled.tools_dir() / "hamlib" / "rigctld"
+    if not rigctld.exists():                                                    # (built: tests/realrig run it, not this)
+        with pytest.raises(FileNotFoundError):
+            subprocess.Popen([str(rigctld), "-m", "1", "-T", "127.0.0.1", "-t", "40000"])
+
+@pytest.mark.realrig
+def test_marked_realrig_starts_the_shipped_rigctld_on_a_real_model_and_swallows_the_error():
+    import subprocess
+    from neoaprs import bundled
+    try:
+        subprocess.Popen([str(bundled.tools_dir() / "hamlib" / "rigctld"), "-m", "1040", "-r", "/dev/ttyUSB0", "-T", "127.0.0.1", "-t", "40000"])
     except OSError:
         pass
 
@@ -278,6 +304,7 @@ def child_outcomes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, str]:
         markers =
             expects_errors: on purpose
             real_direwolf: keeps Direwolf's folder
+            realrig: keeps Hamlib's folder
     """)
     )
     env = {**os.environ, "PYTHONPATH": str(ROOT), "REAL_HOME": os.environ.get("HOME", "")}
@@ -329,6 +356,7 @@ def child_outcomes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, str]:
         "test_changes_the_logging",
         "test_the_logging_is_as_it_was_before_the_test_that_changed_it",
         "test_marked_for_the_real_direwolf_keeps_its_folder_and_finds_no_mercury",
+        "test_marked_realrig_may_start_the_shipped_rigctld_on_the_dummy",
         "test_the_default_alert_command_is_not_run_and_a_command_of_the_tests_own_is",
         "test_the_journal_of_this_machine_is_not_read",
         "test_a_module_fixture_that_talks_to_the_loopback_is_left_alone",
@@ -352,6 +380,8 @@ def test_what_is_allowed_passes_the_guards(child_outcomes: dict[str, str], name:
         "test_asks_the_rotctld_of_this_machine_by_name",
         "test_starts_a_file_in_the_folder_of_the_shipped_programs_and_swallows_the_error",
         "test_marked_for_the_real_direwolf_starts_a_file_of_mercurys_folder_and_swallows_the_error",
+        "test_starts_the_shipped_rigctld_and_swallows_the_error",
+        "test_marked_realrig_starts_the_shipped_rigctld_on_a_real_model_and_swallows_the_error",
         "test_connects_to_the_port_of_a_real_mercury_and_swallows_the_error",
         "test_connects_to_the_kiss_port_of_a_real_direwolf_and_swallows_the_error",
         "test_a_module_fixture_reaches_out_and_swallows_the_error",
@@ -686,6 +716,119 @@ def test_a_modem_program_of_the_installation_is_refused_whatever_it_is_called_an
         and not direwolfs.starts_shipped([str(tools / "direwolf" / "dev" / "gen_packets")])
         and direwolfs.starts_shipped([str(tools / "mercury" / "mercury")])
     )
+
+
+def test_a_rig_program_of_this_machine_is_refused_and_a_tests_own_stand_in_is_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Hamlib's programs and flrig as the system has them would open the operator's radio."""
+    machine, own = tmp_path / "usr" / "bin", tmp_path / "test"
+    for folder in (machine, own):
+        folder.mkdir(parents=True)
+        for name in ("rigctld", "rigctl", "flrig"):
+            (folder / name).write_text("#!/bin/sh\n")
+            (folder / name).chmod(0o755)
+    monkeypatch.setattr(guards, "_in_temporary_folder", lambda path: Path(path).resolve().is_relative_to(own))
+    processes = guards.ProcessGuard(tmp_path / "no-tools")
+    on_path = {"PATH": str(machine)}
+    for refused in (
+        processes.rig_refusal(["rigctld", "-m", "1"], env=on_path),
+        processes.rig_refusal("rigctl -m 1040 -r /dev/ttyUSB0 f", env=on_path),
+        processes.rig_refusal(["sh", "-c", "sleep 1; flrig"], env=on_path),
+        processes.rig_refusal([str(machine / "rigctld.exe" if sys.platform == "win32" else machine / "rigctld")]),
+        processes.rig_refusal(["anything"], executable=str(machine / "rigctld")),
+    ):
+        assert "of this machine" in refused, refused
+    assert sys.platform == "win32" or "rigctld of this machine" in processes.rig_refusal(
+        ["rigctld"], cwd=machine, env={"PATH": ""}
+    )
+    for allowed in (
+        processes.rig_refusal([str(own / "rigctld"), "-m", "1040", "-r", "/dev/ttyUSB0"]),
+        processes.rig_refusal(["rigctld"], env={"PATH": str(own)}),
+        processes.rig_refusal(["grep", "rigctld", "notes.txt"], env=on_path),
+        processes.rig_refusal([sys.executable, "-m", "tests.support.fakerig"]),
+    ):
+        assert allowed == ""
+    with pytest.MonkeyPatch.context() as mp:
+        processes.install(mp.setattr)
+        with pytest.raises(guards.RadioTouched, match="rig program"):
+            subprocess.Popen(["rigctld", "-m", "1"], env=on_path)
+    assert len(processes.shipped) == 1
+
+
+def test_only_a_realrig_test_starts_the_shipped_rigctld_and_only_on_the_dummy_on_the_loopback(tmp_path: Path) -> None:
+    tools = tmp_path / "venv" / "tools"
+    (tools / "hamlib").mkdir(parents=True)
+    rigctld = tools / "hamlib" / "rigctld"
+    rigctld.write_text("#!/bin/sh\n")
+    dummy = [str(rigctld), "-m", "1", "-T", "127.0.0.1", "-t", "40000", "-C", "cache_timeout=0,rts_state=OFF"]
+    assert guards.ProcessGuard(tools).starts_shipped(dummy), "outside a realrig test: refused as any shipped program"
+    realrig = guards.ProcessGuard(tools, allowed=("hamlib",))
+    assert realrig.rig_refusal(dummy) == "" and not realrig.starts_shipped(dummy)
+    assert (
+        realrig.rig_refusal([str(rigctld), "-l"]) == ""
+        and realrig.rig_refusal([str(rigctld), "-m", "1040", "-u"]) == ""
+    )
+    assert realrig.rig_refusal(["sh", "-c", " ".join(dummy)]) == "it is started through another program"
+    assert realrig.starts_shipped([str(tools / "mercury" / "mercury")]), "the rest of the folder stays shut"
+
+
+@pytest.mark.parametrize(
+    ("options", "why"),
+    [
+        (["-m", "1040", "-T", "127.0.0.1", "-t", "40000"], "Dummy"),
+        (["-m", "1", "-t", "40000"], "beyond this computer"),
+        (["-m", "1", "-T", "0.0.0.0", "-t", "40000"], "beyond this computer"),
+        (["-m", "1", "-T", "127.0.0.1", "-t", "40000", "-b"], "beyond this computer"),
+        (["-m", "1", "-T", "127.0.0.1"], "usual port"),
+        (["--model=1", "--listen-addr=127.0.0.1", "--port=4532"], "usual port"),
+        (["-m", "1", "-T", "127.0.0.1", "-t", "40000", "-p", "/dev/ttyUSB1"], "PTT or DCD"),
+        (["-m", "1", "-T", "127.0.0.1", "-t", "40000", "-C", "ptt_pathname=/dev/ttyUSB1"], "PTT or DCD"),
+        (["-m", "1", "-T", "127.0.0.1", "-t", "40000", "-P", "RTS"], "line of a port"),
+        (["-m", "1", "-T", "127.0.0.1", "-t", "40000", "-C", "dcd_type=CTS"], "line of a port"),
+        (["-m", "1", "-T", "127.0.0.1", "-t", "40000", "-r", "/dev/ttyUSB0"], "open the port"),
+        (["-m", "1", "-T", "::1", "-t", "40000", "-C", "rig_pathname=COM4"], "open the port"),
+        (["-m", "1", "-T", "127.0.0.1", "-t", "40000", "--no-such-option"], "refuses"),
+    ],
+)
+def test_the_shipped_rigctld_is_refused_on_any_command_line_that_could_reach_a_radio_or_another_program(
+    options: list[str], why: str
+) -> None:
+    assert why in guards.rigctld_refusal(options)
+
+
+def test_the_shipped_rigctld_on_the_dummy_a_missing_port_and_its_line_states_is_let_through() -> None:
+    assert (
+        guards.rigctld_refusal(
+            ["-m", "1", "-r", "/nonexistent/cat", "-T", "::1", "-t", "40000", "-P", "RIG", "-C", "dtr_state=OFF"]
+        )
+        == ""
+    )
+
+
+class CollectedItem:
+    """What the marking of a collected test reads and writes of a pytest item."""
+
+    def __init__(self, path: Path) -> None:
+        self.path, self.own_markers = path, []
+
+    def add_marker(self, marker: Any) -> None:
+        self.own_markers.append(marker.mark)
+
+
+def test_the_tests_under_tests_realrig_are_marked_realrig_and_skipped_without_the_shipped_rigctld(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from tests.realrig import conftest as realrig
+
+    inside, outside = (
+        CollectedItem(realrig.HERE / "test_dummy_rig.py"),
+        CollectedItem(ROOT / "tests" / "test_fakerig.py"),
+    )
+    assert markers.extras_of(inside) == ["realrig"] and markers.extras_of(outside) == []  # type: ignore[arg-type]
+    monkeypatch.setattr(realrig, "RIGCTLD", ROOT / "no-such-folder" / "rigctld")
+    realrig.pytest_collection_modifyitems([inside, outside])  # type: ignore[list-item]
+    assert [m.name for m in inside.own_markers] == ["skip"] and outside.own_markers == []
 
 
 def test_no_modem_looks_for_its_program_in_the_installation_and_the_real_direwolfs_tests_keep_theirs(

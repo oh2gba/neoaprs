@@ -7,6 +7,7 @@ program start) and no test left running something behind it.
 import asyncio
 import errno
 import fnmatch
+import getopt
 import importlib
 import inspect
 import ipaddress
@@ -48,6 +49,7 @@ from neoaprs.dbthread import DbThread
 from neoaprs.services import alerts
 from tests.support import children
 from tests.support import env as env_module
+from tests.support.fakerig import rigctld_options
 
 # Not errors of the code under test: "asyncio" reports a task that was never awaited from the
 # garbage collector, in whatever test runs then (the task guard says it, with the right name);
@@ -478,7 +480,37 @@ class ProcessGuard:
             a == "-m" and b.split(".")[0] == "neoaprs" for a, b in zip(words, words[1:])
         )
 
+    def rig_refusal(self, args: Any, executable: Any = None, cwd: Any = None, env: Any = None) -> str:
+        """Why this start reaches a radio through a rig program ("" when it does not): a rig program of this
+        machine (anywhere but the temporary folder, where a test's stand-in is), or the shipped rigctld of a
+        `realrig` test through another program or on a command line that could open a port (`rigctld_refusal`)."""
+        words = _words(args)
+        given = [(0, os.fsdecode(executable))] if executable is not None else []
+        for i, word in [*given, *_command_words(words, isinstance(args, (str, bytes)))]:
+            name = os.path.basename(word.replace("\\", "/")).lower().removesuffix(".exe")
+            if name not in RIG_PROGRAMS:
+                continue
+            files = _programs(word, executable if i == 0 else None, cwd, env)
+            if any(self._is_rigctld(file) for file in [word, *files]):
+                return "it is started through another program" if i else rigctld_refusal(words[1:])
+            if mine := [file for file in files if os.path.isfile(file) and not _in_temporary_folder(file)]:
+                return f"{mine[0]} is a {name} of this machine"
+        return ""
+
+    def _is_rigctld(self, path: str) -> bool:
+        """`path` is the shipped rigctld of a folder this test may start (`realrig`: "hamlib")."""
+        return _norm("hamlib") in self._allowed and any(
+            re.search(re.escape(os.path.join(folder, "hamlib", "rigctld")) + r"(\.exe)?$", _norm(form))
+            for folder in self._tools
+            for form in (os.path.abspath(path), os.path.realpath(path))
+        )
+
     def check(self, args: Any, env: Any, executable: Any = None, cwd: Any = None) -> None:
+        if why := self.rig_refusal(args, executable, cwd, env):
+            self.shipped.append(f"{args} ({why})")
+            raise RadioTouched(
+                errno.EACCES, f"a test may not start a rig program that could reach the radio: {why}: {args}"
+            )
         if self.starts_shipped(args, executable, cwd, env):
             self.shipped.append(str(args))
             raise RadioTouched(
@@ -725,6 +757,87 @@ def conf_refusal(conf: Path | None) -> str:
     return (
         "" if audio else "its configuration names no audio device (ADEVICE): Direwolf would open the default sound card"
     )
+
+
+# ---- no rig program but a test's stand-in and the shipped rigctld on Hamlib's Dummy
+
+RIG_PROGRAMS = frozenset(
+    {
+        "rigctld",
+        "rigctl",
+        "rigctlcom",
+        "rigctlsync",
+        "rigctltcp",
+        "rigmem",
+        "rigsmtr",
+        "rigswr",
+        "rigfreqwalk",
+        "rigtestlibusb",
+        "flrig",
+    }
+)
+# Options after which rigctld prints and ends before it opens the rig
+_RIGCTLD_ENDS_AT_ONCE = frozenset({"-l", "-u", "-L", "-V", "-h"})
+_LOOPBACK = frozenset({"127.0.0.1", "::1"})
+_SAFE_LINE_TYPES = frozenset({"none", "rig"})
+_SHELL_SEPARATORS = re.compile(r"[;&|()\n]+")
+
+
+def _command_words(words: Sequence[str], shell_line: bool) -> Iterator[tuple[int, str]]:
+    """The words of a start that may be a program: the first, any path, and the commands of a shell line
+    (the whole line given as one string, or a word with spaces: `sh -c "..."`), with their word's place."""
+    for i, word in enumerate(words):
+        if i == 0 or shell_line or any(sep in word for sep in _SEPARATORS):
+            yield i, word
+        if i and any(c.isspace() for c in word):
+            for segment in _SHELL_SEPARATORS.split(word):
+                yield from ((i, inner) for inner in _words(segment)[:1])
+
+
+def _in_temporary_folder(path: str) -> bool:
+    return Path(tempfile.gettempdir()).resolve() in Path(path).resolve().parents
+
+
+def _opens_a_port(path: str) -> bool:
+    return path.startswith("/dev/") or is_serial_device(path) or is_com_port(path)
+
+
+def rigctld_refusal(words: Sequence[str]) -> str:
+    """Why the shipped rigctld on these options could reach a radio or another program ("" when it cannot):
+    only the Dummy (`-m 1`) on the loopback (`-T`) and a port of its own (`-t`, not 4532), with no port, PTT or
+    DCD line to open (-r, -p, -d, -P, -D, nor their `-C` tokens); `-l`, `-u`, `-L`, `-V`, `-h` end at once."""
+    try:
+        options = rigctld_options(list(words))
+    except getopt.GetoptError as e:
+        return f"an option rigctld refuses ({e.msg})"
+    given = dict(options)
+    if _RIGCTLD_ENDS_AT_ONCE & given.keys():
+        return ""
+    conf = dict(token.partition("=")[::2] for flag, value in options if flag == "-C" for token in value.split(","))
+    lines = {
+        "-P": given.get("-P", ""),
+        "-D": given.get("-D", ""),
+        "ptt_type": conf.get("ptt_type", ""),
+        "dcd_type": conf.get("dcd_type", ""),
+    }
+    paths = [given.get("-r", ""), conf.get("rig_pathname", "")]
+    if given.get("-m") != "1":
+        return "only Hamlib's Dummy (-m 1) opens no port"
+    if given.get("-T") not in _LOOPBACK or "-b" in given:
+        return "it would listen beyond this computer (no -T 127.0.0.1, or -b)"
+    if given.get("-t", "4532") == "4532":
+        return "it would take rigctld's usual port, the operator's (no -t of its own)"
+    if opened := [
+        given.get(flag) or conf.get(token)
+        for flag, token in (("-p", "ptt_pathname"), ("-d", "dcd_pathname"))
+        if given.get(flag) or conf.get(token)
+    ]:
+        return f"it would open {opened[0]} for a PTT or DCD line"
+    if keyed := [f"{name} {value}" for name, value in lines.items() if value and value.lower() not in _SAFE_LINE_TYPES]:
+        return f"its PTT or DCD would be a line of a port ({keyed[0]})"
+    if ports := [path for path in paths if path and _opens_a_port(path)]:
+        return f"it would open the port {ports[0]}"
+    return ""
 
 
 # ---- no modem program of this installation
@@ -1036,9 +1149,10 @@ def isolated_machine(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyP
         network = NetworkGuard()
         network.install(monkeypatch.setattr)
         real_direwolf = request.node.get_closest_marker("real_direwolf") is not None
+        realrig = request.node.get_closest_marker("realrig") is not None
         radio, processes, bluetooth = (
             SerialGuard(),
-            ProcessGuard(allowed=("direwolf",) if real_direwolf else ()),
+            ProcessGuard(allowed=(*(("direwolf",) if real_direwolf else ()), *(("hamlib",) if realrig else ()))),
             BluetoothGuard(),
         )
         no_shipped_programs(monkeypatch.setattr, Path(root) / "no-tools", real_direwolf)
@@ -1078,7 +1192,7 @@ def isolated_machine(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyP
         assert not processes.refused, (
             f"the test started neoaprs without {SEARCH_VARIABLE} in its environment: " + ", ".join(processes.refused)
         )
-        assert not processes.shipped, "the test started a modem program of this installation: " + ", ".join(
+        assert not processes.shipped, "the test started a modem or rig program of this installation: " + ", ".join(
             processes.shipped
         )
 
