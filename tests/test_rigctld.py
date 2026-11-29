@@ -4,10 +4,13 @@ unreachable network. Good answers and refusals are in tests/test_rigstatus.py.
 
 import asyncio
 import errno
+import socket
+import sys
+from typing import Any
 
 import pytest
 
-from neoaprs.rigctld import RigError, read_rig
+from neoaprs.rigctld import Reading, RigError, read_rig
 from tests.support.env import remember_stop
 from tests.support.fakes import FakeLineServer
 
@@ -53,7 +56,7 @@ async def test_a_rigctld_that_gives_an_empty_mode_is_a_rig_error() -> None:
 async def test_a_network_that_cannot_be_reached_is_said_in_the_words_of_the_system(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async def unreachable(host: str, port: int) -> None:
+    async def unreachable(host: str, port: int, **kwargs: Any) -> None:
         raise OSError(errno.ENETUNREACH, "Network is unreachable")
 
     monkeypatch.setattr("asyncio.open_connection", unreachable)
@@ -62,9 +65,40 @@ async def test_a_network_that_cannot_be_reached_is_said_in_the_words_of_the_syst
 
 
 async def test_an_error_with_no_words_of_its_own_is_said_as_the_error_is(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def odd(host: str, port: int) -> None:
+    async def odd(host: str, port: int, **kwargs: Any) -> None:
         raise OSError("something odd")
 
     monkeypatch.setattr("asyncio.open_connection", odd)
     with pytest.raises(RigError, match="something odd"):
         await read_rig("10.9.9.9", 4532, 2.0)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the held connect stands in for Windows' own loopback")
+async def test_a_name_whose_first_address_holds_its_connect_is_read_at_the_next_within_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Windows gives localhost's ::1 first and refuses a closed port of its loopback only after 2 s
+    fake = await server(lambda line: b"14074000\n" if line == "f" else b"USB\n2400\n")
+    loop = asyncio.get_running_loop()
+    real_lookup, real_connect, held = loop.getaddrinfo, loop.sock_connect, []
+
+    async def lookup(host: str, port: int, **kwargs: Any) -> list[Any]:
+        if host != "rig.localhost":
+            return await real_lookup(host, port, **kwargs)
+        return [
+            (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::1", port, 0, 0)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port)),
+        ]
+
+    async def connect(sock: socket.socket, address: Any) -> None:
+        if address[0] == "::1":
+            try:
+                await asyncio.sleep(2.0)
+            finally:
+                held.append(address[0])
+            raise ConnectionRefusedError()
+        await real_connect(sock, address)
+
+    monkeypatch.setattr(loop, "getaddrinfo", lookup)
+    monkeypatch.setattr(loop, "sock_connect", connect)
+    assert await read_rig("rig.localhost", fake.port, 1.0) == Reading(14074000, "USB")

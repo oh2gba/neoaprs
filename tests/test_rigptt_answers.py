@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs import rigptt
+from neoaprs import rigconnect, rigptt
 from neoaprs.rigptt import Flrig, Rigctld, RigRefused, ptt_for
 from tests.support.env import until
 from tests.support.rigscript import FLRIG_DONE, ScriptedServer, flrig_int, http_answer, xml_value
@@ -499,7 +499,7 @@ async def test_a_lookup_that_failed_is_tried_again_at_the_next_command(monkeypat
     with pytest.raises(RigRefused, match="Temporary failure in name resolution"):
         await rig.probe()
     await rig.probe()
-    assert lookups == ["rig.localhost", "rig.localhost"] and not rigptt._looking_up
+    assert lookups == ["rig.localhost", "rig.localhost"] and not rigconnect._looking_up
 
 
 async def test_one_lookup_serves_every_command_that_waits_for_it(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -518,7 +518,7 @@ async def test_one_lookup_serves_every_command_that_waits_for_it(monkeypatch: py
     await asyncio.sleep(0.05)
     answer.set()
     await both
-    assert lookups == ["rig.localhost"] and len(server.requests) == 2 and not rigptt._looking_up
+    assert lookups == ["rig.localhost"] and len(server.requests) == 2 and not rigconnect._looking_up
 
 
 def test_the_host_is_named_as_written_and_its_address_in_lower_case_with_ipv6_in_brackets() -> None:

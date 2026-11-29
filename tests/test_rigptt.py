@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs import mercury, rigptt
+from neoaprs import mercury, rigconnect
 from neoaprs.rigptt import Flrig, Rigctld, RigRefused, ptt_for
 from tests.support.env import until
 from tests.support.fakerig import FakeFlrig, FakeRig, FakeRigctld
@@ -231,4 +231,4 @@ async def test_a_host_name_whose_lookup_hangs_is_looked_up_once_whatever_the_att
             await Rigctld("rig.invalid", 4532, 0.05).probe()
     assert lookups == ["rig.invalid"], "one lookup at a time, not one thread per attempt"
     answer.set()
-    await until(lambda: not rigptt._looking_up)
+    await until(lambda: not rigconnect._looking_up)
