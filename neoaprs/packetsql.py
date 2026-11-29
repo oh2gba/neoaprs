@@ -81,13 +81,16 @@ def recent_packets(db: sqlite3.Connection, count: int) -> list[Row]:
     return rows(db.execute(f"SELECT {PACKET_LIST} FROM packet ORDER BY id DESC LIMIT ?", (limit(count),)))
 
 
-def window_packets(db: sqlite3.Connection, count: int) -> list[Row]:
-    """Return the latest `count` packets of each view of the window (neoaprs/web/packetwindow.py), newest first."""
-    views = ("1", NOT_INTERNET, NOT_GATED_BUT_MESSAGES, f"{NOT_INTERNET} AND {NOT_GATED_BUT_MESSAGES}")
-    chosen = " OR ".join(f"id IN (SELECT id FROM packet WHERE {view} ORDER BY id DESC LIMIT ?)" for view in views)
-    return rows(
-        db.execute(f"SELECT {PACKET_LIST} FROM packet WHERE {chosen} ORDER BY id DESC", (limit(count),) * len(views))
-    )
+def window_packets(db: sqlite3.Connection, count: int, own: tuple[str, ...] = ()) -> list[Row]:
+    """Return the latest `count` packets of each view of the window (neoaprs/web/packetwindow.py), newest first.
+
+    `own` holds the spellings of our call: a gated message or ack to it is in every view."""
+    names = ", ".join("?" * len(own)) or "NULL"
+    to_us = f"({NOT_GATED} OR (kind = 'message' AND upper(trim(json_extract(decoded, '$.addressee'))) IN ({names})))"
+    views = (("1", ()), (NOT_INTERNET, ()), (to_us, own), (f"{NOT_INTERNET} AND {to_us}", own))
+    chosen = " OR ".join(f"id IN (SELECT id FROM packet WHERE {view} ORDER BY id DESC LIMIT ?)" for view, _ in views)
+    values = tuple(value for _, calls in views for value in (*calls, limit(count)))
+    return rows(db.execute(f"SELECT {PACKET_LIST} FROM packet WHERE {chosen} ORDER BY id DESC", values))
 
 
 def packets_since(db: sqlite3.Connection, stamp: str) -> list[Row]:

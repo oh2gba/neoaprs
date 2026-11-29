@@ -21,10 +21,26 @@ class PacketWindow:
         self.size = size
         self.internet = True
         self.gated = True
-        self.own = ""  # our call: a message to it is shown whatever the ticks
+        self._own = ""  # our call: a message to it is shown whatever the ticks
         self.rows: dict[int, dict[str, Any]] = {}
+        self._packets: dict[int, Packet] = {}
         self._views: dict[tuple[bool, bool], deque[int]] = {view: deque() for view in VIEWS}
         self._next = 1
+
+    @property
+    def own(self) -> str:
+        return self._own
+
+    @own.setter
+    def own(self, call: str) -> None:
+        """Set our call; the views are made again from the rows held, as a message to it is shown in each."""
+        if call == self._own:
+            return
+        self._own = call
+        for view in VIEWS:
+            shown = Shown(*view, call)
+            self._views[view] = deque([n for n, packet in self._packets.items() if shown.packet(packet)][-self.size :])
+        self._forget([n for n in self.rows if not any(n in ids for ids in self._views.values())])
 
     def load(self, packets: list[Packet]) -> None:
         """Add database packets, given newest first, as the oldest rows of the window."""
@@ -35,6 +51,7 @@ class PacketWindow:
         """Add the packet; return the ids that changed: its own and those that fell out."""
         number, self._next = self._next, self._next + 1
         self.rows[number] = packet_row(number, packet)
+        self._packets[number] = packet
         changed = [number]
         for (internet, gated), ids in self._views.items():
             if Shown(internet, gated, self.own).packet(packet):
@@ -43,15 +60,16 @@ class PacketWindow:
                 gone = ids.popleft()
                 if gone not in changed:
                     changed.append(gone)
-        for gone in changed[1:]:
-            if not any(gone in ids for ids in self._views.values()):
-                del self.rows[gone]
+        self._forget([gone for gone in changed[1:] if not any(gone in ids for ids in self._views.values())])
         return changed
+
+    def _forget(self, numbers: list[int]) -> None:
+        for number in numbers:
+            del self.rows[number], self._packets[number]
 
     def drop_heard(self) -> None:
         """Forget received packets; sent ones stay."""
-        for number in [n for n, row in self.rows.items() if row["direction"] == "in"]:
-            del self.rows[number]
+        self._forget([n for n, row in self.rows.items() if row["direction"] == "in"])
         self._views = {view: deque(n for n in ids if n in self.rows) for view, ids in self._views.items()}
 
     def _shown(self) -> deque[int]:

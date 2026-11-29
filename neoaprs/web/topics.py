@@ -323,7 +323,7 @@ class Topics:
 
     async def start(self) -> None:
         """Load the packet window from the database and connect the signals."""
-        self.window.load(await self.ctl.packetlog.window(PACKETS_KEPT))
+        self.window.load(await self.ctl.packetlog.window(PACKETS_KEPT, self.window.own))
         self._config = self.ctl.config
         self._follow_ticks(self._config)
         self.connect()
@@ -552,6 +552,8 @@ class Topics:
             for key in on_their_way(self.ctl.messaging.records()):
                 self.hub.changed("messages", key)  # the radio each goes on next
         self._follow_ticks(config)
+        if "station/call" in keys:
+            self.hub.changed("packets")  # the messages to our call are in every view
         if "igate/enabled" in keys or "igate/show_gated" in keys:
             self.hub.changed("packets")
             moved = True  # tell the stations whole: the internet ones appear or go
