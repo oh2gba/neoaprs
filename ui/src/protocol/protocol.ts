@@ -148,6 +148,8 @@ export interface CallRoute {
   paths: { [key: string]: string };
   /** the bytes of text a message to the call holds on the radio of `radio_now`, as `text_max` of a station's row; null where the whole text fits */
   text_max: number | null;
+  /** the bytes of text a message to the call would hold on the radio of `radio_now` with no path, as `text_room` of a station's row; null where that radio has no frame limit */
+  text_room: number | null;
 }
 
 /** The radio's sound card's own levels (the radio's `tx_card` and `rx_card` set them): a slider is drawn only where the card has the control, at the card's level. */
@@ -2185,12 +2187,14 @@ export interface StationRow {
   radio_choice: number | null;
   /** the radio a message to the station goes out on now, its id: the choice while it is in force, else the radio that heard the station most recently within six hours, a local one (Packet, LoRa) before Mercury, else the radio that heard it last, else the first radio that can send, in the order of the boxes; the email radio for the email gateway. Null for a station that takes no message and while there is no radio. A message on its way keeps its own (`radio_now` of its row). The page shows Route, the path and the radio's state of this radio */
   radio_now: number | null;
-  /** the path a message or an ack of ours to the station goes by on each radio that carries no path (Mercury), by the radio's id as text: the gateway its latest packet there came by, then WIDE2-1 when a digipeater stood before the gateway, calls separated by commas, without RFONLY; a radio that carries a path, and one on which they go direct, has no entry */
+  /** the path a message or an ack of ours to the station goes by on each radio that carries no path (Mercury), by the radio's id as text: the path set for it there (`paths`), else the gateway its latest packet there came by, then the digipeaters it came by before the gateway in reverse, WIDE2-1 for a hop that names no digipeater and for the rest; calls separated by commas, without RFONLY; a radio that carries a path, and one on which they go direct, has no entry */
   replies: { [key: string]: string };
   /** the path the operator set for the station on each radio (`set_station_path` with `radio`), by the radio's id as text: calls separated by commas, empty for direct; a radio with none set has no entry (radio 1's is `path` of the topic `station_prefs` too) */
   paths: { [key: string]: string };
   /** the bytes of text a message to the station holds on the radio of `radio_now`, where its frame leaves room for fewer than a message may have (Mercury's 123 bytes with a reply path and RFONLY); null where the whole text fits, and for a station that takes no message */
   text_max: number | null;
+  /** the bytes of text a message to the station would hold on the radio of `radio_now` with no path; each address of a path (RFONLY too) takes `LIMITS.path.hopBytes` from it. Null where that radio has no frame limit, and for a station that takes no message */
+  text_room: number | null;
   /** the latest 50 positions, oldest first, as [time, lat, lon]; a new one only when the station moved more than 10 m or 5 minutes passed */
   track: [string, number, number][];
 }
