@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.28.0
+
 - **New:** on Linux a radio's sound can be a PipeWire or PulseAudio device, apart for receive and transmit, where ALSA's plug-in for it is installed.
 - **New:** one channel of a multichannel sound device can be chosen for receive, so nothing else on it is mixed in.
 - **New:** a + in Messages opens a conversation with a station you have not heard yet; its Route sets the radio and the path.
