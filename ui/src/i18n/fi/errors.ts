@@ -207,6 +207,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.message.busy": "{count} viestiä lähetetään yhtä aikaa: vapaata viestinumeroa ei ole",
   "error.message.bad_text": "tekstissä on merkki, jota viesti ei voi sisältää, tai se on liian pitkä",
   "error.message.addressee": "'{addressee}' ei voi olla viestin vastaanottaja",
+  "error.message.not_waiting": "tämä viesti ei odota",
+  "error.message.too_soon": "odota hetki ennen kuin lähetät sen uudelleen",
   "error.map.no_position":
     "asemalla ei ole vielä sijaintia: aseta Leveysaste ja Pituusaste (kartta rajataan niiden ympäriltä)",
   "error.map.busy": "karttatyö on jo käynnissä",

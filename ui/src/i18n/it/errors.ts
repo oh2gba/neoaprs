@@ -215,6 +215,8 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.message.busy": "si stanno inviando {count} messaggi insieme: nessun numero di messaggio è libero",
   "error.message.bad_text": "il testo ha un carattere che un messaggio non può portare, o è troppo lungo",
   "error.message.addressee": "“{addressee}” non può essere il destinatario di un messaggio",
+  "error.message.not_waiting": "questo messaggio non è in attesa",
+  "error.message.too_soon": "aspetta un momento prima di inviarlo di nuovo",
   "error.map.no_position":
     "la stazione non ha ancora una posizione: imposta Latitudine e Longitudine (la mappa è ritagliata intorno a esse)",
   "error.map.busy": "un download di mappa è già in corso",

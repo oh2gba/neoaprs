@@ -21,9 +21,10 @@
  * chat closed or the call blocked), 500 storage.
  *
  * Few limits: the call has the form of an amateur call (as the board's), the text is one line of at
- * most 200 characters, its control and invisible characters removed and its white space made single
- * spaces, and not empty. A brake stops a flood: 6 lines a minute from one address
- * and 200 a minute in all. A line is never removed by a request.
+ * most 200 characters, its control and invisible characters removed (but the joiner and the tags
+ * inside an emoji, EMOJI_KEPT) and its white space made single spaces, and not empty. A brake stops
+ * a flood: 6 lines a minute from one address and 200 a minute in all. A line is never removed by a
+ * request.
  *
  * What is kept: every line in private/chat/lines.json with the hash of the token that said it and the
  * next id, written to a .part and renamed under one lock (the file `lock`), as chat.json is, so that
@@ -117,7 +118,7 @@ function chat_say(string $dir, array $in, int $now): never
     if (is_file("$dir/closed")) neo_refuse(403, 'closed');
     $hash = neo_token_hash($in['token'] ?? null);
     $call = neo_call($in['call'] ?? null);
-    $text = neo_line($in['text'] ?? null, MAX_TEXT, TEXT_KEPT);
+    $text = neo_line($in['text'] ?? null, MAX_TEXT, TEXT_KEPT, EMOJI_KEPT);
     if ($hash === null || $call === null || $text === null || $text === '') neo_refuse(400, 'bad_request');
     if (neo_is_blocked($call, neo_blocked())) neo_refuse(403, 'closed');
     if (!neo_allowed($dir, neo_address(), $now, 'rate.json', RATE_PER_ADDRESS, RATE_IN_ALL, RATE_WINDOW_SEC)) {

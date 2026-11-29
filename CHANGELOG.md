@@ -5,11 +5,13 @@
 - **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
 - **New:** `neoaprs doctor` warns when a radio is keyed on the CP2105's Enhanced COM Port (a Yaesu's CAT port) and names its Standard COM Port.
 - **New:** a Mercury radio can digipeat: tick it, and it repeats WIDE1-1 and your call after a short random wait.
+- **New:** a waiting message can be sent now, without cancelling it or the message before it; it still waits for a busy channel.
 - **Changed:** on a busy Mercury channel your frames wait less: a frame's length at least, 12 s at most.
 - **Fixed:** on Linux a radio keyed by RTS or DTR is no longer keyed for a moment when its modem starts.
 - **Fixed:** a modem whose sound card another program holds waits until the card is free and says so, instead of being started again and again.
 - **Fixed:** a message goes on the radio that heard the station itself, not on one that heard only a copy through an iGate.
 - **Fixed:** `neoaprs doctor` and `neoaprs service status` say whether the service is enabled and what it starts.
+- **Fixed:** HF tests: in the chat, emoji made of several, such as a family or a flag, arrive whole.
 
 ## 0.30.0
 

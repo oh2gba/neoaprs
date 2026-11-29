@@ -50,7 +50,7 @@ CUT_READS_MAX = 5
 MAX_BYTES = 262144
 # development and tests: a server on this computer, instead of CHAT_URL
 ENV_URL = "NEOAPRS_CHAT_URL"
-State = Literal["ok", "offline", "off", "closed"]
+State = Literal["connecting", "ok", "offline", "off", "closed"]
 # (address, version, platform, etag, last modified, max bytes) -> the answer
 Fetch = Callable[[str, str, str, str, str, int], Awaitable[Fresh | None]]
 # (address, JSON body, version, platform, max bytes) -> (status, body)
@@ -118,6 +118,8 @@ class ChatRoom:
     def state(self) -> State:
         if not self.enabled:
             return "off"
+        if self._reached is None:
+            return "connecting"
         if self._reached is False:
             return "offline"
         mine = our_call(self._config().station_call).split("-")[0]
@@ -164,6 +166,7 @@ class ChatRoom:
     async def poll(self) -> None:
         """Read the chat once; an unchanged one (304, or the same `written` and newest id) changes nothing."""
         if not self.enabled:
+            self._reached = None
             return
         await self._load()
         self.asked += 1

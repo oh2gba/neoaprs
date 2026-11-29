@@ -19,6 +19,7 @@ from neoaprs.radiospec import told
 from neoaprs.radiotype import RadioId
 from neoaprs.services.answers import air_of, as_pick
 from neoaprs.services.common import ConfigSource, Radio
+from neoaprs.services.messagewaits import MessageWaits
 from neoaprs.services.radioset import AirRadio, RadioPick, first_sender
 from neoaprs.tasks import every
 
@@ -47,6 +48,7 @@ class Retries:
         clock: Clock,
         tick_sec: Callable[[], float],
         first: Callable[[], None] | None = None,
+        waits: MessageWaits | None = None,
     ) -> None:
         self._host = host
         self._given = radios
@@ -56,6 +58,8 @@ class Retries:
         self._tick_sec = tick_sec
         # runs before the attempts at a tick where a radio takes frames: the acks that waited for it
         self._first = first
+        # Send now: an attempt due now, whatever the schedule says
+        self._waits = waits
         # messages being sent, and when each needs attention
         self._due: dict[int, datetime] = {}
         # by radio id: since when it has not taken frames, and the last tick that found it so
@@ -117,6 +121,8 @@ class Retries:
 
     def tick(self) -> None:
         now = self._clock()
+        if self._waits is not None:
+            self._waits.sweep()
         # the interlock: receive only, or no call
         shut = can_transmit(self._config()) is not None
         radios = as_pick(self._given, self._config).senders()
@@ -133,7 +139,11 @@ class Retries:
             self._first()
         for number, due in list(self._due.items()):
             record = self._host.get(number)
-            if record is None or now < due or not self.radio_up(record):
+            if (
+                record is None
+                or (now < due and not (self._waits and self._waits.now_once(record)))
+                or not self.radio_up(record)
+            ):
                 continue
             if record.attempts >= record.attempts_max:
                 state: State = "unconfirmed" if record.attempts_max <= UNCONFIRMED_MAX else "failed"

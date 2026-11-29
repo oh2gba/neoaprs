@@ -14,6 +14,10 @@ const TOKEN_FORM    = '/\A[0-9a-f]{32}\z/';
 const BLOCKED       = SITE_ROOT . '/private/skeds/blocked.txt';  // the board's block list, which the chat shares
 // The white space of Unicode, made one plain space in a line of text.
 const SPACES        = '/[\x{0009}-\x{000D}\x{0020}\x{0085}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]+/u';
+// What a line keeps of the invisible characters inside an emoji (neoaprs/chat.py `clean_text`): a joiner
+// between two pictographs (the nearest non-mark before it So or Sk, the next So), and the tags after a
+// black flag that end with the cancel tag.
+const EMOJI_KEPT    = '[\p{So}\p{Sk}]\p{M}*\x{200D}(?=\p{So})|\x{1F3F4}[\x{E0020}-\x{E007E}]+\x{E007F}';
 
 /** Answers the JSON and ends. */
 function neo_answer(int $status, array $body, array $headers = []): never
@@ -188,18 +192,27 @@ function neo_is_blocked(string $call, array $blocked): bool
 
 /**
  * One line of text: the white space of Unicode becomes one space, every character outside `kept` (a
- * character class) is removed, runs of spaces become one, cut to `max` characters. Null when not
- * UTF-8 text.
+ * character class) is removed but inside a match of `whole` (a pattern), runs of spaces become one,
+ * cut to `max` characters. Null when not UTF-8 text.
  */
-function neo_line(mixed $value, int $max, string $kept): ?string
+function neo_line(mixed $value, int $max, string $kept, string $whole = ''): ?string
 {
     if (!is_string($value) || !preg_match('//u', $value)) return null;
     $spaced = (string) preg_replace(SPACES, ' ', $value);
-    $left = (string) preg_replace('/[^' . $kept . ']/u', '', $spaced);
+    $left = neo_kept($spaced, $kept, $whole);
     $left = (string) preg_replace('/(\p{M}{3})\p{M}+/u', '$1', $left);  // a longer run of marks paints over the lines beside it
     $left = trim((string) preg_replace('/ {2,}/', ' ', $left));
     $chars = preg_split('//u', $left, $max + 1, PREG_SPLIT_NO_EMPTY);
-    return trim(implode('', array_slice($chars === false ? [] : $chars, 0, $max)));
+    $cut = implode('', array_slice($chars === false ? [] : $chars, 0, $max));
+    // the cut may break a match of `whole`: what is left of it goes as it would anywhere else
+    return trim($whole === '' ? $cut : neo_kept($cut, $kept, $whole));
+}
+
+/** The text without the characters outside `kept`, but for those inside a match of `whole`. */
+function neo_kept(string $text, string $kept, string $whole): string
+{
+    if ($whole === '') return (string) preg_replace('/[^' . $kept . ']/u', '', $text);
+    return (string) preg_replace_callback('/(' . $whole . ')|[^' . $kept . ']/u', fn($m) => $m[1] ?? '', $text);
 }
 
 /** Writes a served file whole (a .part, then renamed), so a reader never gets half of it. */

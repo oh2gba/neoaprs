@@ -7,23 +7,27 @@ import { LIMITS } from "@/protocol/lists";
 
 /** The white space of Unicode, made one plain space (neoaprs/skeds.py NOTE_SPACE). */
 const SPACES = /[\t-\r \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/gu;
-/** What a line loses: the control, format, private-use, surrogate and unassigned characters. */
-const DROPPED = /\p{C}/gu;
+/**
+ * What a line loses: the control, format, private-use, surrogate and unassigned characters, but for
+ * those of an emoji (the first group, kept): a joiner between two pictographs (the nearest non-mark
+ * before it So or Sk, the next So) and the tags after a black flag that end with the cancel tag.
+ */
+const DROPPED = /([\p{So}\p{Sk}]\p{M}*\u200D(?=\p{So})|\u{1F3F4}[\u{E0020}-\u{E007E}]+\u{E007F})|\p{C}/gu;
+
+function visible(text: string): string {
+  return text.replace(DROPPED, (_, kept: string | undefined) => kept ?? "");
+}
 /** A run of combining marks past the third, which would paint over the lines beside it. */
 const MARKS = /(\p{M}{3})\p{M}+/gu;
 
 /** The line as the daemon and the server make it: one line, at most LIMITS.chat.textMax characters. */
 export function chatText(text: string): string {
-  const kept = text
-    .replace(SPACES, " ")
-    .replace(DROPPED, "")
+  const kept = visible(text.replace(SPACES, " "))
     .replace(MARKS, "$1")
     .replace(/ {2,}/g, " ")
     .replace(/^ +| +$/g, "");
-  return [...kept]
-    .slice(0, LIMITS.chat.textMax)
-    .join("")
-    .replace(/^ +| +$/g, "");
+  // the cut may break an emoji sequence: what is left of it goes as it would anywhere else
+  return visible([...kept].slice(0, LIMITS.chat.textMax).join("")).replace(/^ +| +$/g, "");
 }
 
 /** The lines oldest first (by the server's id). */

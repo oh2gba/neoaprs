@@ -327,6 +327,8 @@ export const de: Catalogue = {
   "error.message.busy": "{count} Nachrichten werden gleichzeitig gesendet: keine Nachrichtennummer ist frei",
   "error.message.bad_text": "der Text enthält ein Zeichen, das eine Nachricht nicht tragen kann, oder ist zu lang",
   "error.message.addressee": "„{addressee}“ kann nicht der Empfänger einer Nachricht sein",
+  "error.message.not_waiting": "diese Nachricht wartet nicht",
+  "error.message.too_soon": "warte einen Moment, bevor du sie noch einmal sendest",
   "error.map.no_position":
     "die Station hat noch keine Position: lege Breite und Länge fest (die Karte wird um sie herum geschnitten)",
   "error.map.busy": "es läuft schon ein Kartenauftrag",

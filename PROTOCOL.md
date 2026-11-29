@@ -359,6 +359,14 @@ not in a state that can be sent again).
 |---|---|---|---|
 | `id` | integer |  | (>= 1) |
 
+### `message_send_now`
+
+Makes the next attempt of a message of ours that is being sent (`sending` or `queued`) now: it skips the line behind another message to the same station and the wait before a retry, once, and counts as an attempt. It still waits, at most 10 s, for a busy or keyed channel and for the radio's pause between frames; a press not used in 10 s lapses. Answered by its row, or by an `error`: `message.not_waiting` when it is not being sent, has no attempt left, goes over the Internet connection or its radio cannot send (receive only, off, not running); `message.too_soon` when Send now was pressed for it in the last 10 s or its last attempt is younger than the radio's pause.
+
+| field | type | | description |
+|---|---|---|---|
+| `id` | integer |  | (>= 1) |
+
 ### `message_cancel`
 
 Stops sending a message of ours that is still being sent; its row becomes `cancelled`. Answered by the new state of its row, or by an `error`.
@@ -650,7 +658,7 @@ Takes a past test off this installation's list, by the ids of its rows: `past` o
 ### `chat_say`
 
 Says a line in the chat of the HF tests tab: the daemon posts it to the project's server with our call (the setting `station/call`, as the board has it) and this installation's token, over the Internet and never by radio. Cleaned as the server cleans it (white space
-becomes single spaces, control and invisible characters go, at most 200 characters). Answered by the topic `chat_lines`, which then has it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter), too many lines were said from here
+becomes single spaces, control and invisible characters go but the joiner (U+200D) between two pictographs and the tag characters of a flag such as England's, at most 200 characters). Answered by the topic `chat_lines`, which then has it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter), too many lines were said from here
 in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; the topic `chat` then says `closed`), the server did not take the line (`chat.refused`), or the project's server could not be reached or would not take it (`chat.unreachable`).
 
 | field | type | | description |
@@ -1627,7 +1635,7 @@ The packets one radio, or the internet, heard in each hour.
 
 ### ChatLineRow
 
-A line of the chat, checked again by the daemon: one line of text of at most 200 characters, without control or invisible characters, never empty. The page shows it as text, never as markup.
+A line of the chat, checked again by the daemon: one line of text of at most 200 characters, without control or invisible characters (but the joiner and the tag characters inside an emoji sequence), never empty. The page shows it as text, never as markup.
 
 | field | type | | description |
 |---|---|---|---|
@@ -1643,7 +1651,7 @@ Where the chat stands. The value of the topic `chat`, told whole as it changes.
 
 | field | type | | description |
 |---|---|---|---|
-| `state` | "ok" \| "offline" \| "off" \| "closed" |  | `ok`: the chat was read (or has not been tried yet), and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown |
+| `state` | "connecting" \| "ok" \| "offline" \| "off" \| "closed" |  | `connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown |
 
 ### DfBearingValues
 

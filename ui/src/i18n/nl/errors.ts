@@ -211,6 +211,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.message.busy": "er worden {count} berichten tegelijk verzonden: er is geen berichtnummer vrij",
   "error.message.bad_text": "de tekst bevat een teken dat niet in een bericht kan, of is te lang",
   "error.message.addressee": "‘{addressee}’ kan niet de geadresseerde van een bericht zijn",
+  "error.message.not_waiting": "dit bericht wacht niet",
+  "error.message.too_soon": "wacht even voordat je het opnieuw verstuurt",
   "error.map.no_position":
     "het station heeft nog geen positie: stel Breedtegraad en Lengtegraad in (de kaart wordt eromheen uitgesneden)",
   "error.map.busy": "er wordt al een kaart gedownload",
