@@ -15,6 +15,15 @@ SHOWN_CONTEXT = ("task", "future", "handle", "protocol", "transport", "source_tr
 MAX_CONTEXT_CHARS = 300
 
 
+def _called_from_python() -> bool:
+    """Whether a Python frame waits below the hook's caller: none when the interpreter ends on the exception."""
+    try:
+        sys._getframe(2)
+    except ValueError:
+        return False
+    return True
+
+
 def install(log: logging.Logger, chain: bool = False) -> Callable[[], None]:
     """Log the exceptions that end the program or a thread (not Ctrl+C or a plain exit).
 
@@ -25,7 +34,15 @@ def install(log: logging.Logger, chain: bool = False) -> Callable[[], None]:
         if issubclass(kind, (KeyboardInterrupt, SystemExit)):
             before_sys(kind, error, trace)
             return
-        log.critical("uncaught exception, the program ends", exc_info=(kind, error, trace))
+        if _called_from_python():
+            # a toolkit's main loop (PyGObject, pyobjc) gives it an exception of a callback and goes on
+            log.error(
+                "uncaught exception in a callback of the thread %s, the program goes on",
+                threading.current_thread().name,
+                exc_info=(kind, error, trace),
+            )
+        else:
+            log.critical("uncaught exception, the program ends", exc_info=(kind, error, trace))
         if chain:
             before_sys(kind, error, trace)
 

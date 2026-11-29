@@ -7,6 +7,7 @@ import inspect
 import logging
 import runpy
 import signal
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -53,18 +54,53 @@ def test_a_message_for_a_person_goes_to_stderr_and_leaves_stdout_to_the_scripts(
     assert captured.out == "" and captured.err == "neoaprs: the port is taken\n"
 
 
+def test_an_exception_that_ends_the_program_is_logged_as_its_end_and_only_logged_when_python_is_not_to_print_it_too(
+    tmp_path: Path,
+) -> None:
+    script = (
+        "import logging, sys\n"
+        "from neoaprs.cli import uncaught\n"
+        "logging.basicConfig(stream=sys.stdout, format='%(levelname)s %(message)s')\n"
+        "sys.excepthook = lambda *a: print('printed by python')\n"
+        "uncaught.install(logging.getLogger('neoaprs.test'))\n"
+        "raise RuntimeError('x')\n"
+    )
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=60, cwd=tmp_path)
+    assert done.returncode == 1
+    assert done.stdout.splitlines()[0] == "CRITICAL uncaught exception, the program ends"
+    assert "printed by python" not in done.stdout
+
+
 @pytest.mark.expects_errors
-def test_an_exception_that_ends_the_program_is_only_logged_when_python_is_not_to_print_it_too(
+def test_an_exception_a_toolkit_hands_to_the_hook_from_its_callback_is_logged_as_one_the_program_goes_on_after(
     caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # PyGObject and pyobjc give an exception raised in a callback of their main loop to sys.excepthook, with the
+    # loop's own Python frames still below it, and go on
     printed: list[type] = []
     monkeypatch.setattr(sys, "excepthook", lambda kind, error, trace: printed.append(kind))
     restore = uncaught.install(logging.getLogger("neoaprs.test"))
+
+    def callback() -> None:
+        raise RuntimeError("a callback went wrong")
+
+    def main_loop() -> None:
+        try:
+            callback()
+        except RuntimeError:
+            sys.excepthook(*sys.exc_info())  # type: ignore[arg-type]
+
     try:
-        sys.excepthook(RuntimeError, RuntimeError("x"), None)
+        threading.Thread(target=main_loop, name="neoaprs-test-loop").start()
+        main_loop()
     finally:
         restore()
-    assert [r.levelno for r in caplog.records if r.name == "neoaprs.test"] == [logging.CRITICAL] and printed == []
+    records = [r for r in caplog.records if r.name == "neoaprs.test"]
+    assert sorted((r.levelno, r.getMessage()) for r in records) == [
+        (logging.ERROR, "uncaught exception in a callback of the thread MainThread, the program goes on"),
+        (logging.ERROR, "uncaught exception in a callback of the thread neoaprs-test-loop, the program goes on"),
+    ]
+    assert printed == []
 
 
 @pytest.mark.expects_errors
