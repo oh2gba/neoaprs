@@ -100,7 +100,14 @@ describe("New conversation", () => {
   it("forgets the radio picked when the call changes", async () => {
     const one = station("OH2AAA", { heard: heardBy([2, 1]), radio_now: 2 });
     const two = station("OH2BBB", { heard: heardBy([2, 1]), radio_now: 2 });
-    const wrapper = list(undefined, { stations: shallowRef(new Map([[one.call, one], [two.call, two]])) });
+    const wrapper = list(undefined, {
+      stations: shallowRef(
+        new Map([
+          [one.call, one],
+          [two.call, two],
+        ]),
+      ),
+    });
     const dialog = await opened(wrapper, "OH2AAA");
     await pick(dialog).setValue("1");
     await dialog.find("#msg-new-call").setValue("OH2BBB");

@@ -324,9 +324,7 @@ describe("the status row of a gateway", () => {
   });
 
   it("says none passed yet, and off while RX only is on", () => {
-    expect(row(make(ON, { radios: pairOf([], []) }))?.querySelector(".tncstatus")?.textContent).toBe(
-      "None passed yet",
-    );
+    expect(row(make(ON, { radios: pairOf([], []) }))?.querySelector(".tncstatus")?.textContent).toBe("None passed yet");
     const made = make({ ...ON, "station/transmit": "false" }, { radios: pairOf([], []) });
     expect(row(made)?.querySelector(".statetext")?.textContent).toBe("off");
     expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("RX only: nothing is passed");
