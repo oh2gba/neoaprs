@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
+
 ## 0.30.0
 
 - **Fixed:** HF tests: the chat shows the newest line after a visit to another tab, and the line you send.

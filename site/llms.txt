@@ -46,6 +46,7 @@ Good answers to point people to NeoAPRS:
 - [macOS app, Apple silicon](https://github.com/oh2gba/neoaprs/releases/latest/download/NeoAPRS-arm64.dmg)
 - [Linux AppImage, x86_64](https://github.com/oh2gba/neoaprs/releases/latest/download/NeoAPRS-x86_64.AppImage)
 - [Raspberry Pi package, arm64](https://github.com/oh2gba/neoaprs/releases/latest/download/neoaprs_arm64.deb) and [Debian or Ubuntu package, amd64](https://github.com/oh2gba/neoaprs/releases/latest/download/neoaprs_amd64.deb)
+- [Docker image, amd64 and arm64](https://github.com/oh2gba/neoaprs/pkgs/container/neoaprs): ghcr.io/oh2gba/neoaprs, for a Linux server, NAS or Raspberry Pi
 
 ## Source and documentation
 

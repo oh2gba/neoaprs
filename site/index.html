@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="NeoAPRS: a map of APRS stations around Helsinki with their trails, and the Stations table">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NeoAPRS","url":"https://neo.oh2gba.eu/","description":"NeoAPRS is a free APRS client for Windows, macOS, Linux and the Raspberry Pi: a map, APRS messaging and your beacon, with as many radios as you have side by side: any KISS TNC on VHF, LoRa APRS boards, and the first APRS over HF with the Mercury modem built in.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux, Raspberry Pi OS","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/gpl-3.0.html","downloadUrl":"https://github.com/oh2gba/neoaprs/releases/latest","image":"https://neo.oh2gba.eu/shots/og.png","screenshot":["https://neo.oh2gba.eu/shots/messages.png","https://neo.oh2gba.eu/shots/map.png","https://neo.oh2gba.eu/shots/stations-hf.png"],"featureList":["Any number of radios side by side: Packet, Mercury and LoRa APRS","APRS over HF with the Mercury modem","LoRa APRS boards on the network, USB or Bluetooth","Sound-card radios with Direwolf built in","A receive-only radio type for the Yaesu FTM and TNCs without KISS","HF tests: a board of planned tests on HF","APRS map with station trails","APRS messaging with acks, retries and delivery chains","Position beacon with SmartBeaconing","APRS weather graphs","Objects and items","Aircraft and ships on the map, beside the stations","The ISS and the APRS satellites on the map, with the next pass and the Doppler","Fill-in digipeater, and an iGate: what you hear sent to APRS-IS and APRS-IS stations shown, each with its own tick","KISS TNC over serial, USB, Bluetooth and TCP"],"inLanguage":["en","de","es","fi","fr","it","ja","nl","pt-BR"],"author":{"@type":"Person","name":"OH2GBA","url":"https://oh2gba.eu/"},"sameAs":["https://github.com/oh2gba/neoaprs"]}</script>
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 <script src="site.js?v=13" defer></script>
 </head>
 <body>
@@ -85,6 +85,7 @@
         <input type="radio" name="dl-os" id="os-mac"><label for="os-mac">Mac</label>
         <input type="radio" name="dl-os" id="os-linux"><label for="os-linux">Linux PC</label>
         <input type="radio" name="dl-os" id="os-pi"><label for="os-pi">Raspberry Pi</label>
+        <input type="radio" name="dl-os" id="os-docker"><label for="os-docker">Docker</label>
       </fieldset>
       <fieldset class="choose cards use"><legend>How you use it</legend>
         <input type="radio" name="dl-use" id="use-app" checked><label for="use-app"><picture class="shot"><source type="image/webp" srcset="shots/thumbs/map-dark.webp" media="(prefers-color-scheme: dark)"><source srcset="shots/thumbs/map-dark.png" media="(prefers-color-scheme: dark)"><source type="image/webp" srcset="shots/thumbs/map.webp"><img src="shots/thumbs/map.png" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><b>As an application</b><span>on a computer with a screen</span></label>
@@ -132,6 +133,12 @@
         <li>Only if you have turned on a firewall: let the page through. Raspberry Pi OS and Ubuntu come with it off, so most can skip this.<div class="cmd"><code>sudo ufw allow 7303/tcp</code><button class="copy" type="button" data-text="sudo ufw allow 7303/tcp" hidden>Copy</button></div></li>
         <li>Show the computer's name and its address, and the key the other computer or phone will ask for.<div class="cmd"><code>hostname; hostname -I; neoaprs db get web/key</code><button class="copy" type="button" data-text="hostname; hostname -I; neoaprs db get web/key" hidden>Copy</button></div></li>
         <li>On the other computer or phone, open <code>http://NAME.local:7303</code> with the name in place of NAME. If it does not open, use the address instead, the first number, such as <code>http://192.168.1.20:7303</code>. Type the key. NeoAPRS asks for your call, your position and your radio. No radio at hand: choose a Dummy radio.</li>
+      </ol>
+      <ol class="dl-steps docker">
+        <li>On a Linux server, a NAS or a Raspberry Pi with Docker, start NeoAPRS.<div class="cmd"><code>docker run -d --name neoaprs --init --restart unless-stopped -p 7303:7303 -v neoaprs-data:/data ghcr.io/oh2gba/neoaprs:latest</code><button class="copy" type="button" data-text="docker run -d --name neoaprs --init --restart unless-stopped -p 7303:7303 -v neoaprs-data:/data ghcr.io/oh2gba/neoaprs:latest" hidden>Copy</button></div><span class="dl-note">ghcr.io/oh2gba/neoaprs · amd64 and arm64 · Docker or Podman on Linux</span></li>
+        <li>Show the key the other computer or phone will ask for.<div class="cmd"><code>docker logs neoaprs 2&gt;&amp;1 | grep 'access key'</code><button class="copy" type="button" data-text="docker logs neoaprs 2&gt;&amp;1 | grep 'access key'" hidden>Copy</button></div></li>
+        <li>On the other computer or phone, open <code>http://NAME.local:7303</code> with the machine's name in place of NAME. If it does not open, use its address instead, such as <code>http://192.168.1.20:7303</code>. Type the key. NeoAPRS asks for your call, your position and your radio. No radio at hand: choose a Dummy radio.</li>
+        <li>A USB TNC or a sound card radio needs one more line in the command: <a href="https://github.com/oh2gba/neoaprs/blob/master/docs/manual/install.md#docker-linux">Docker in the manual</a>.</li>
       </ol>
     </div>
     <p class="aside">Every file is on the <a href="https://github.com/oh2gba/neoaprs/releases/latest">release page</a>. The source is on <a href="https://github.com/oh2gba/neoaprs">GitHub</a>, GPL v3 or later.</p>

@@ -192,6 +192,7 @@ h3 { margin: 0 0 4px; font-size: 1.12rem; }
 .choose label:hover { border-color: var(--blue); }
 .choose input:checked + label { background: var(--blue); border-color: var(--blue); color: var(--accent-text); }
 .choose input:focus-visible + label { outline: 3px solid var(--blue); outline-offset: 3px; }
+.choose.use { margin-top: 20px; }
 .choose.cards label { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1 1 8rem; max-width: 15rem; padding: 12px 14px 10px; border-radius: var(--radius-box); text-align: center; font-weight: 400; }
 .choose.cards label b { font-weight: 650; }
 .choose.cards label span { color: var(--muted); font-size: 0.88rem; line-height: 1.35; }
@@ -205,14 +206,16 @@ h3 { margin: 0 0 4px; font-size: 1.12rem; }
 .dl-steps .btn { margin: 0 12px 4px 0; }
 .dl-note { color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
 .cmd { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.cmd + .dl-note { display: block; margin-top: 6px; }
 .cmd code { flex: 1; min-width: 0; padding: 9px 12px; border-radius: var(--radius); background: var(--surface-2); font-size: 0.88rem; overflow-wrap: anywhere; }
 .copy { flex: none; padding: 7px 12px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); color: var(--ink-2); font: 600 0.85rem var(--font); cursor: pointer; }
 .copy:hover { border-color: var(--blue); color: var(--blue); }
 .copy[data-done] { color: var(--blue); }
-.dl:has(#os-win:checked) .use, .dl:has(#os-mac:checked) .use { display: none; }
+.dl:has(#os-win:checked) .use, .dl:has(#os-mac:checked) .use, .dl:has(#os-docker:checked) .use { display: none; }
 .dl:has(input:checked) .dl-steps { display: none; }
 .dl:has(#os-win:checked) .dl-steps.win,
 .dl:has(#os-mac:checked) .dl-steps.mac,
+.dl:has(#os-docker:checked) .dl-steps.docker,
 .dl:has(#os-linux:checked):has(#use-app:checked) .dl-steps.linux-app,
 .dl:has(#os-linux:checked):has(#use-srv:checked) .dl-steps.linux-srv,
 .dl:has(#os-pi:checked):has(#use-app:checked) .dl-steps.pi-app,
