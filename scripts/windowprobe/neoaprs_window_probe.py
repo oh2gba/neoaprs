@@ -7,7 +7,7 @@ at NEOAPRS_PROBE_SOCK takes one line of JSON and answers {"value": ...} or {"err
 main thread: {"js": SCRIPT} evaluates the script in the window's web view; {"snapshot": PNG} saves
 the web view's own picture of itself (WKWebView takeSnapshot); {"save": FOLDER, "name": NAME} answers
 the open save panel (a sheet or a window) with that folder and name (the name it offers when none is
-given), as a user who chose that file and pressed Save, and says the name; {"cancel": true} presses
+given) and ends its sheet as Save does, and says the name; {"cancel": true} presses
 its Cancel; {"windows": true} lists the app's windows. With NEOAPRS_PROBE_TRACE, each routing and
 download step of neoaprs/desktop/webnav.py is written to that file. The daemon, which never imports
 pywebview, is left alone.
@@ -125,6 +125,9 @@ def panel():
 
 
 def save(folder: str, name: str | None) -> dict:
+    """Set the open panel's folder and name and end its sheet with Save. (On macOS 26 the panel's own
+    window is in another process: its ok: is not implemented here, the sheet's end is.)"""
+    import AppKit
     import Foundation
 
     def work(done) -> None:
@@ -136,7 +139,11 @@ def save(folder: str, name: str | None) -> dict:
         if name:
             found.setNameFieldStringValue_(name)
         chosen = str(found.nameFieldStringValue())
-        found.ok_(None)
+        parent = found.sheetParent()
+        if parent is None:
+            done({"error": f"the save panel is no sheet; {windows()}"})
+            return
+        parent.endSheet_returnCode_(found, AppKit.NSModalResponseOK)
         done({"value": chosen})
 
     return on_main(work)

@@ -160,6 +160,9 @@ say "the desktop app (no arguments) starts its daemon and the window, draws the 
 app_data="$work/app-data"
 "$run" db --data "$app_data" set web/port 0 > /dev/null
 "$run" db --data "$app_data" set serial/pattern "$NO_PORTS" > /dev/null
+# the secure side on, so that the page offers its certificate (the window keeps plain http on loopback)
+"$run" db --data "$app_data" set web/network true > /dev/null
+"$run" db --data "$app_data" set web/https true > /dev/null
 # The page is asked through the web view itself: scripts/windowprobe/neoaprs_window_probe.py, loaded by
 # a .pth file in this copy of the app (its signature was verified above), puts record.js into the page
 # and answers scripts on a socket
@@ -205,6 +208,7 @@ href="$(page_js "location.href")"
 href="${href#\"}"; href="${href%\"}"; href="${href%%#*}"
 [ "${href%/}" = "${url%/}" ] || fail "the window left its page for $href"
 mkdir -p "$work/saved" "$HOME/Downloads"
+shots="${screenshot:+$(dirname "$screenshot")}"
 # every download is tried; a failure is kept and the test fails after the last, with the routing and
 # download steps the probe traced
 problem() { say "PROBLEM: $*" >&2; echo "$*" >> "$work/problems"; }
@@ -217,36 +221,75 @@ answer() {  # answer REQUEST: the save panel answered, waited for up to 15 s; it
     cat "$work/save.err" >&2
     return 1
 }
-saved() {  # saved NAME [CHOSEN]: the save panel answered with the folder saved/ and NAME (or the name it offers)
-    local i chosen
-    chosen="$(answer "{\"save\": \"$work/saved\"${2:+, \"name\": \"$2\"}}")" || { problem "no save panel came for $1"; return 1; }
-    chosen="${chosen#\"}"; chosen="${chosen%\"}"
-    for ((i = 0; i < 60; i++)); do [ -s "$work/saved/$chosen" ] && { echo "$chosen"; return 0; }; sleep 0.25; done
-    problem "the download $1 was not saved as $chosen"
-    return 1
-}
-say "the app's windows before the first download: $(ask '{"windows": true}')"
-download_js "URL.createObjectURL(new Blob(['neoaprs smoke download']))" smoke.txt
-if saved smoke.txt smoke.txt > /dev/null; then
-    [ "$(cat "$work/saved/smoke.txt")" = "neoaprs smoke download" ] || problem "the saved file is not what the page made"
-fi
-# the page's own controls, in Settings: Download certificate (where the page shows it) and Download logs
-page_js "(() => { const t = document.getElementById('tab-settings'); if (t) { t.click(); return 1; } document.getElementById('tabmenu-button').click(); const b = [...document.querySelectorAll('#tabmenu-list button')].find((b) => b.textContent.trim() === 'Settings'); if (b) b.click(); return 0; })()" > /dev/null
-curl -s -o "$work/served.crt" -w '%{http_code}' "${url%/}/neoaprs-ca.crt" > "$work/cert.code" || true
-if [ "$(cat "$work/cert.code")" = 200 ]; then
-    for ((i = 0; i < 40; i++)); do
-        guide="$(page_js "(() => { const s = [...document.querySelectorAll('summary')].find((e) => e.textContent.includes('Install the certificate')); if (s) s.parentElement.open = true; const a = document.querySelector('.httpsguide a[download]'); if (a) a.click(); return a ? 'yes' : 'no'; })()")"
-        [ "$guide" = '"yes"' ] && break
+sheet_up() {  # sheet_up: wait up to 15 s for the save panel's sheet on the window, picture it once
+    local i
+    for ((i = 0; i < 60; i++)); do
+        case "$(ask '{"windows": true}')" in *NSSavePanel*)
+            [ -z "$shots" ] || [ -e "$shots/macos-save-panel.png" ] || { sleep 1; screencapture -x "$shots/macos-save-panel.png" || true; }
+            return 0 ;;
+        esac
         sleep 0.25
     done
-    [ "$guide" = '"yes"' ] || { say "the page shows no Download certificate here: its link is made as the page's"; download_js "'/neoaprs-ca.crt'" NeoAPRS-CA.crt; }
-    if cert="$(saved "the certificate")"; then
-        [ "$cert" = NeoAPRS-CA.crt ] || problem "the panel offered $cert for the certificate"
-        cmp -s "$work/saved/$cert" "$work/served.crt" || problem "the saved certificate is not the one the page serves"
-        say "the certificate is saved: $cert, $(wc -c < "$work/saved/$cert") bytes, as served"
+    return 1
+}
+landed() {  # landed FILE: wait up to 15 s for the file to be whole
+    local i
+    for ((i = 0; i < 60; i++)); do [ -s "$1" ] && return 0; sleep 0.25; done
+    return 1
+}
+saved() {  # saved WHAT [NAME]: the panel's sheet ended with Save in saved/ with NAME (or the name it offers)
+    local chosen
+    chosen="$(answer "{\"save\": \"$work/saved\"${2:+, \"name\": \"$2\"}}")" || { problem "no save panel came for $1"; return 1; }
+    chosen="${chosen#\"}"; chosen="${chosen%\"}"
+    landed "$work/saved/$chosen" || { problem "the download $1 was not saved as $chosen"; return 1; }
+    echo "$chosen"
+}
+say "the app's windows before the first download: $(ask '{"windows": true}')"
+# 1. a page-made file, saved as a user does: the panel opens in Downloads with the page's name, Return
+# presses Save (keys from System Events, which needs the runner's accessibility grant)
+download_js "URL.createObjectURL(new Blob(['neoaprs smoke download']))" smoke.txt
+if ! sheet_up; then
+    problem "no save panel came for smoke.txt"
+elif osascript -e 'tell application "System Events" to keystroke return' > "$work/keys.out" 2>&1; then
+    if landed "$HOME/Downloads/smoke.txt"; then
+        [ "$(cat "$HOME/Downloads/smoke.txt")" = "neoaprs smoke download" ] || problem "the saved file is not what the page made"
+        say "Return in the panel saved the page's file in Downloads: smoke.txt, as the page made it"
+    else
+        problem "Return in the panel saved no Downloads/smoke.txt ($(ask '{"windows": true}'))"
+        answer '{"cancel": true}' > /dev/null || true
     fi
 else
-    say "the station serves no certificate: the certificate download is not tried"
+    say "no keys from System Events here ($(cat "$work/keys.out")): the sheet is ended by the probe"
+    if name="$(saved smoke.txt)"; then
+        [ "$name" = smoke.txt ] || problem "the panel offered $name for smoke.txt"
+        [ "$(cat "$work/saved/$name")" = "neoaprs smoke download" ] || problem "the saved file is not what the page made"
+    fi
+fi
+# the page's own controls, in Settings: Download certificate and Download logs
+page_js "(() => { const t = document.getElementById('tab-settings'); if (t) { t.click(); return 1; } document.getElementById('tabmenu-button').click(); const b = [...document.querySelectorAll('#tabmenu-list button')].find((b) => b.textContent.trim() === 'Settings'); if (b) b.click(); return 0; })()" > /dev/null
+cert_link() {
+    page_js "(() => { const s = [...document.querySelectorAll('summary')].find((e) => e.textContent.includes('Install the certificate')); if (s) s.parentElement.open = true; const a = document.querySelector('.httpsguide a[download]'); if (a) a.click(); return a ? 'yes' : 'no'; })()"
+}
+curl -s -o "$work/served.crt" -w '%{http_code}' "${url%/}/neoaprs-ca.crt" > "$work/cert.code" || true
+if [ "$(cat "$work/cert.code")" != 200 ]; then
+    problem "the station serves no certificate ($(cat "$work/cert.code"))"
+else
+    for ((i = 0; i < 40; i++)); do [ "$(cert_link)" = '"yes"' ] && break; sleep 0.25; done
+    if [ "$i" -ge 40 ]; then
+        problem "no Download certificate in Settings"
+    elif cert="$(saved "the certificate")"; then
+        [ "$cert" = NeoAPRS-CA.crt ] || problem "the panel offered $cert for the certificate"
+        cmp -s "$work/saved/$cert" "$work/served.crt" || problem "the saved certificate is not the one the page serves"
+        say "the certificate is saved where the panel was told: $cert, $(wc -c < "$work/saved/$cert") bytes, as served"
+        # again onto the same file, which the panel was answered to replace: the new file takes its place
+        printf 'an older file of the same name\n' > "$work/saved/$cert"
+        cert_link > /dev/null
+        if saved "the certificate again" "$cert" > /dev/null; then
+            for ((i = 0; i < 60; i++)); do cmp -s "$work/saved/$cert" "$work/served.crt" && break; sleep 0.25; done
+            [ "$i" -lt 60 ] || problem "the certificate saved over an older file is not the served one: $(head -c 60 "$work/saved/$cert")"
+            say "saved over an older file of its name, the certificate replaced it"
+        fi
+    fi
 fi
 logs_button() { page_js "(() => { const b = document.getElementById('set-help-logs'); if (b) b.click(); return b ? 'yes' : 'no'; })()"; }
 for ((i = 0; i < 40; i++)); do [ "$(logs_button)" = '"yes"' ] && break; sleep 0.25; done
@@ -258,22 +301,25 @@ elif zip="$(saved "the logs")"; then
     grep -q "support bundle made for the page: $zip" "$app_data/neoaprs.log" || problem "the saved logs $zip are not the file the daemon made"
     said="$(page_js "document.querySelector('.about-download').innerText")"
     case "$said" in *"Ready: $zip"*) ;; *) problem "the page says $said after the logs download" ;; esac
-    say "the logs are saved: $zip, $(wc -c < "$work/saved/$zip") bytes: $listing"
+    say "the logs are saved where the panel was told: $zip, $(wc -c < "$work/saved/$zip") bytes: $listing; the page says $said"
 fi
-# a cancelled panel: no file, nothing logged as failed
-before="$(ls "$work/saved" | wc -l)"
+# a cancelled panel: no file, the sheet gone, nothing logged as failed
+before="$(find "$work/saved" "$HOME/Downloads" -type f | wc -l)"
 logs_button > /dev/null
 if answer '{"cancel": true}' > /dev/null; then
     sleep 3
-    [ "$(ls "$work/saved" | wc -l)" = "$before" ] || problem "a cancelled download left a file: $(ls "$work/saved")"
+    [ "$(find "$work/saved" "$HOME/Downloads" -type f | wc -l)" = "$before" ] || problem "a cancelled download left a file: $(find "$work/saved" "$HOME/Downloads" -type f)"
+    case "$(ask '{"windows": true}')" in *NSSavePanel*) problem "the panel is still there after Cancel" ;; esac
     ! grep -q "download to .* failed" "$log" || problem "a cancelled download is logged as failed"
+    say "Cancel: no file, the panel gone, nothing logged as failed"
 else
     problem "no save panel came for the logs to cancel"
 fi
-ls -la "$work/saved"
-if [ -n "$screenshot" ]; then
-    cp -R "$work/saved" "$(dirname "$screenshot")/saved"
-    cp "$work/trace" "$(dirname "$screenshot")/macos-trace.txt" 2> /dev/null || true
+find "$work/saved" "$HOME/Downloads" -type f -exec ls -l {} +
+if [ -n "$shots" ]; then
+    mkdir -p "$shots/saved"
+    cp -R "$work/saved/." "$HOME/Downloads/." "$shots/saved/" 2> /dev/null || true
+    cp "$work/trace" "$shots/macos-trace.txt" 2> /dev/null || true
 fi
 if [ -s "$work/problems" ]; then
     cat "$work/trace" 2> /dev/null || true
