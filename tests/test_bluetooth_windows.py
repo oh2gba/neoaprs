@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 import serial  # type: ignore[import-untyped]
 
-from neoaprs import btpaired, btserial, openfailure, serialport, serialprobe, winbluetooth
+from neoaprs import btpaired, btsdp, btserial, openfailure, serialport, serialprobe, winbluetooth
 from neoaprs.claims import Claims
 from neoaprs.cli import doctor
 from neoaprs.cli.radiosettings import reached
@@ -706,14 +706,13 @@ def test_a_failed_directory_lookup_is_asked_once_more_before_any_channel_is_trie
     assert f"{ADDRESS}: connected on RFCOMM channel 2 (from the service directory)" in caplog.messages
 
 
-def test_a_directory_that_fails_twice_leaves_the_usual_channels_tried_without_it(
-    device: FakeBluetooth, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+def test_a_directory_that_fails_twice_fails_the_open_and_no_channel_is_tried_without_it(
+    device: FakeBluetooth, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     asked = failing_lookups(monkeypatch, [failed(), failed()])
-    with caplog.at_level(logging.INFO, "neoaprs.btserial"):
-        btserial.connect(ADDRESS, None).close()
-    assert len(asked) == 2 and device.connects == [(ADDRESS, 1), (ADDRESS, 2)]
-    assert f"{ADDRESS}: connected on RFCOMM channel 2 (tried without it)" in caplog.messages
+    with pytest.raises(btsdp.LookupFailed):
+        btserial.connect(ADDRESS, None)
+    assert len(asked) == 2 and device.connects == []
 
 
 def test_a_listed_channel_that_refuses_fails_the_open_and_no_other_channel_is_tried(

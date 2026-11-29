@@ -83,6 +83,8 @@ class FakeL2cap:
         return len(data)
 
     def recv(self, size: int) -> bytes:
+        if self.device.silent:
+            raise TimeoutError("timed out")
         return self.replies.pop(0)
 
     def close(self) -> None:
@@ -101,6 +103,7 @@ class FakeBluetooth:
         # The channels the directory lists, when they are not just `channel`
         self.listed: list[int] | None = None
         self.garbage = False  # the directory answers with nonsense
+        self.silent = False  # the directory takes the question and never answers
         self.parts = 1  # the answer comes in this many pieces (continuations)
         self.asked: list[FakeL2cap] = []
         self.peer: socket.socket | None = None  # the device's end of the link
