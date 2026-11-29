@@ -3,7 +3,18 @@ within ten minutes."""
 
 from datetime import datetime, timedelta
 
-from neoaprs.services.passback import PASS_BACK_SEC, PASSED_KEEP_MAX, WAYS_KEEP_MAX, Passed, PassedMessages, Ways
+from neoaprs.packet import Message
+from neoaprs.services.passback import (
+    PASS_BACK_SEC,
+    PASSED_KEEP_MAX,
+    WAYS_KEEP_MAX,
+    Passed,
+    PassedMessages,
+    Turn,
+    Turns,
+    Ways,
+    turn_of,
+)
 from tests.support.clock import FixedClock
 
 
@@ -89,3 +100,82 @@ def test_a_later_crossing_replaces_the_way_and_the_oldest_ways_go_first_when_too
     assert ways.way("OH2DPN", 1, 2, clock.now) == ("OH2RCH-3",), "noted again, it is the newest"
     assert ways.way("OH3A0", 1, 2, clock.now) is None and ways.way("OH3A1", 1, 2, clock.now) == ()
     assert len(ways) == WAYS_KEEP_MAX
+
+
+# ---- which way an answer passed back last went
+
+
+def ack(addressee: str, id: str) -> Message:
+    return Message(addressee, "", ack_id=id)
+
+
+def key(source: str, message: Message) -> Turn:
+    turn = turn_of(source, message)
+    assert turn is not None
+    return turn
+
+
+def msg(id: str) -> Turn:
+    return key("HG7WHD", Message("OH2DPN", "Moi", id))
+
+
+def test_the_way_an_answer_last_went_is_kept_ten_minutes_for_the_same_message_only() -> None:
+    clock = FixedClock()
+    turns = Turns()
+    turn = key("hg7whd", ack("OH2DPN-0", "BX"))
+    assert turn == key("HG7WHD", ack("OH2DPN", "BX"))
+    assert not turns.retraced(turn, clock.now), "never passed"
+    turns.note(turn, True, clock.now)
+    assert turns.retraced(turn, clock.now + timedelta(seconds=PASS_BACK_SEC - 1))
+    for other in (
+        Message("OH2DPN", "Moi", "BX"),
+        Message("OH2DPN", "", rej_id="BX"),
+        ack("OH2DPN", "BY"),
+        ack("OH2DPN-1", "BX"),
+    ):
+        assert not turns.retraced(key("HG7WHD", other), clock.now), other
+    assert not turns.retraced(key("OH2DPN", ack("HG7WHD", "BX")), clock.now)
+    turns.note(turn, False, clock.now)
+    assert not turns.retraced(turn, clock.now), "the last copy went as written"
+    turns.note(turn, True, clock.now)
+    assert not turns.retraced(turn, clock.now + timedelta(seconds=PASS_BACK_SEC))
+    assert len(turns) == 0, "an old entry is dropped when it is looked for"
+
+
+def test_the_oldest_answers_go_first_when_too_many_are_kept_and_a_noted_one_is_the_newest() -> None:
+    clock = FixedClock()
+    turns = Turns()
+    for n in ("0", *(str(n) for n in range(1, WAYS_KEEP_MAX)), "0", "new"):
+        turns.note(msg(n), True, clock.now)
+    assert len(turns) == WAYS_KEEP_MAX
+    assert turns.retraced(msg("0"), clock.now)
+    assert not turns.retraced(msg("1"), clock.now)
+    assert turns.retraced(msg("2"), clock.now)
+
+
+def test_a_message_without_an_id_has_no_turn() -> None:
+    assert turn_of("HG7WHD", Message("OH2DPN", "Moi", None)) is None
+    assert turn_of("HG7WHD", Message("OH2DPN", "Moi", "")) is None
+
+
+def test_an_entry_not_taken_stays_until_it_is_forgotten_and_forgetting_it_again_is_nothing() -> None:
+    clock = FixedClock()
+    book = PassedMessages()
+    note = passed(clock.now)
+    book.note(note)
+    assert book.answer("OH2XYZ-1", "OH3ABC-9", "12", 2, clock.now, take=False) == note
+    book.forget(passed(clock.now, source="oh3abc-9"))
+    assert book.answer("OH2XYZ-1", "OH3ABC-9", "12", 2, clock.now) is None
+    book.forget(note)
+
+
+def test_a_message_passed_again_is_the_newest() -> None:
+    clock = FixedClock()
+    book = PassedMessages()
+    book.note(passed(clock.now, msg_id="0"))
+    for n in range(1, PASSED_KEEP_MAX):
+        book.note(passed(clock.now, msg_id=str(n)))
+    book.note(passed(clock.now, msg_id="0"))
+    book.note(passed(clock.now, msg_id="new"))
+    assert book.answer("OH2XYZ-1", "OH3ABC-9", "0", 2, clock.now) is not None
+    assert book.answer("OH2XYZ-1", "OH3ABC-9", "1", 2, clock.now) is None

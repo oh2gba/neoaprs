@@ -11,6 +11,7 @@ from neoaprs.radiotype import FM_ID, HF_ID
 from neoaprs.services.passback import PASS_BACK_SEC
 from neoaprs.tnc2line import frame_of
 from tests.test_digipeater import Rig
+from tests.test_pass_rows import THREE, own_rig
 
 # The owner's log, 29 Nov 2026: OH2DPN on Packet two digipeaters from the pair OH2GBA-15, HG7WHD on Mercury.
 MESSAGE = b"OH2DPN>APZNEO,OH2RDK-7,OH2RCH-2*,OH2GBA-15,RFONLY::HG7WHD   :TEST, TEST!!!{BX}"
@@ -191,3 +192,22 @@ def test_a_copy_within_the_duplicate_time_is_not_passed_and_does_not_count_as_a_
         "HG7WHD>APZNEO,OH2GBA-15*,OH2RCH-2,OH2RDK-7",
         "HG7WHD>APZNEO,OH2GBA-15*,WIDE2-1",
     ]
+
+
+def test_an_ack_and_a_message_with_the_same_id_each_take_the_way_back_first() -> None:
+    rig = pair_rig()
+    crossed(rig)
+    for frame in (ACK, b"HG7WHD>APZNEO,OH2GBA-15,WIDE2-1::OH2DPN   :Moi{BX"):
+        rig.clock.advance(DIGI_DUPLICATE_SEC + 1)
+        rig.hear(frame_of(frame), radio_id=HF_ID)
+    assert rig.tnc.lines() == [
+        "HG7WHD>APZNEO,OH2GBA-15*,OH2RCH-2,OH2RDK-7,RFONLY::OH2DPN   :ackBX}",
+        "HG7WHD>APZNEO,OH2GBA-15*,OH2RCH-2,OH2RDK-7::OH2DPN   :Moi{BX",
+    ]
+
+
+def test_between_two_radios_that_both_carry_paths_nothing_is_replaced() -> None:
+    rig = own_rig(THREE, PairSpec(FM_ID, 3, True, 11))
+    rig.hear(frame_of(b"OH2DPN>APZNEO,OH2RCH-2*,OH2GBA-11::HG7WHD   :Hei{3"))
+    rig.hear(frame_of(b"HG7WHD>APZNEO,OH2GBA-11,WIDE2-1::OH2DPN   :ack3"), radio_id=3)
+    assert rig.tnc.lines() == ["HG7WHD>APZNEO,OH2GBA-11*,WIDE2-1::OH2DPN   :ack3"]

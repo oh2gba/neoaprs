@@ -5,6 +5,7 @@ answer last went, so its retry takes the other."""
 from dataclasses import dataclass
 from datetime import datetime
 
+from neoaprs.packet import Message
 from neoaprs.radiotype import RadioId
 from neoaprs.services.passlimits import source_name
 
@@ -96,12 +97,13 @@ class Ways:
         return found[0]
 
 
-Turn = tuple[str, str, str]
+Turn = tuple[str, str, str | None, str | None, str | None]
 
 
-def turn_of(source: str, addressee: str, kind: str, id: str) -> Turn:
-    """Return the key of a message (kind "msg"), ack or rej by its source, addressee and id."""
-    return source_name(source), source_name(addressee), f"{kind}{id}"
+def turn_of(source: str, message: Message) -> Turn | None:
+    """Return the key of a message with an id, an ack or a rej from `source`; None for any other."""
+    ids = (message.msg_id or None, message.ack_id, message.rej_id)
+    return None if ids == (None, None, None) else (source_name(source), source_name(message.addressee), *ids)
 
 
 class Turns:

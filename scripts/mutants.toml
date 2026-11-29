@@ -44,7 +44,26 @@ floor = 100.0
 path = "neoaprs/crossrule.py"
 group = 2
 tests = ["tests/test_crossrule.py"]
-floor = 96.7
+floor = 98.7
+
+[modules.passback]
+path = "neoaprs/services/passback.py"
+group = 2
+tests = ["tests/test_pass_back.py"]
+floor = 100.0
+
+[modules.passrows]
+path = "neoaprs/services/passrows.py"
+group = 2
+tests = [
+    "tests/test_pass_rows.py",
+    "tests/test_pass_slow.py",
+    "tests/test_pass_way_back.py",
+    "tests/test_digi_rows.py",
+    "tests/test_digipeater.py",
+    "tests/test_own_copy_heard_back.py",
+]
+floor = 85.2
 
 [modules.retries]
 path = "neoaprs/services/retries.py"

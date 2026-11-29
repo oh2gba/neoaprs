@@ -23,7 +23,7 @@ from neoaprs.radiotype import RadioId
 from neoaprs.recent import Recent
 from neoaprs.route import INTERNET_MARKERS
 from neoaprs.services.common import ConfigSource
-from neoaprs.services.passback import Passed, PassedMessages, Turn, Turns, Ways, turn_of
+from neoaprs.services.passback import Passed, PassedMessages, Turns, Ways, turn_of
 from neoaprs.services.passlimits import SLOW_HANDOVER_SEC, Burst, SlowBudget, pass_kind
 from neoaprs.services.radioset import AirRadio, RadioPick
 from neoaprs.signal import Signal
@@ -108,17 +108,6 @@ def own_call(call: str) -> tuple[str, int] | None:
 def _calls(calls: Collection[str]) -> set[tuple[str, int]]:
     """Return the calls as (call, SSID), skipping those that do not parse."""
     return {parsed for call in calls if (parsed := own_call(call)) is not None}
-
-
-def _turn(packet: Packet) -> Turn | None:
-    """Return the key of a message with an id, an ack or a rej; None for any other packet."""
-    decoded = packet.decoded
-    if not isinstance(decoded, Message):
-        return None
-    for kind, id in (("ack", decoded.ack_id), ("rej", decoded.rej_id), ("msg", decoded.msg_id)):
-        if id:
-            return turn_of(packet.source, decoded.addressee, kind, id)
-    return None
 
 
 def _answered(packet: Packet) -> str | None:
@@ -221,7 +210,9 @@ class Passer:
         A copy of a message, ack or rej whose last copy took the way back goes as it came, so a wrong
         or broken way costs one try."""
         heard, target, decoded = self._radios.get(row.heard), self._radios.get(row.sent), packet.decoded
-        if heard is None or target is None or heard.allowed.paths or not target.allowed.paths:
+        if heard is None or target is None:  # pragma: no mutate
+            return out, None
+        if heard.allowed.paths or not target.allowed.paths:
             return out, None
         if (
             not isinstance(decoded, Message)
@@ -229,7 +220,7 @@ class Passer:
             or (back := retraced(out, came, own, decoded.addressee)) is None
         ):
             return out, None
-        turn = _turn(packet)
+        turn = turn_of(packet.source, decoded)
         if turn is not None and self._turns.retraced(turn, now):
             return out, False
         return back, True
@@ -428,7 +419,7 @@ class Passer:
         its ack; a passed ack or rej uses up the entry."""
         packet, decoded = offer.packet, offer.packet.decoded
         self._ways.note(packet.source, offer.row.heard, offer.row.sent, offer.came, now)
-        if offer.retraced is not None and (turn := _turn(packet)) is not None:
+        if offer.retraced is not None and isinstance(decoded, Message) and (turn := turn_of(packet.source, decoded)):
             self._turns.note(turn, offer.retraced, now)
         if not isinstance(decoded, Message):
             return
