@@ -219,7 +219,7 @@ class Day:
                 "hf/enabled": "true",
                 "hf/profile": "dummy-hf",
                 "beacon/interval_min": "20",
-                "digi/enabled": "true",
+                "digi/enabled": "wide",
                 "messages/alert": "false",
                 **STATUS,
             },

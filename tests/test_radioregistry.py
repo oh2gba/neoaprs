@@ -118,7 +118,9 @@ def test_the_radios_are_in_the_order_of_their_positions_and_a_radio_reads_the_se
                     replace(THREE[0], position=9),
                     THREE[1],
                     replace(
-                        THREE[2], name="Shack", settings={"port": "/dev/ttyUSB3", "path": "WIDE2-2", "digipeat": "fillin"}
+                        THREE[2],
+                        name="Shack",
+                        settings={"port": "/dev/ttyUSB3", "path": "WIDE2-2", "digipeat": "fillin"},
                     ),
                 ],
             )

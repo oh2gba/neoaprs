@@ -116,7 +116,7 @@ def test_a_repeat_not_sent_within_thirty_seconds_of_hearing_is_dropped_and_count
     rig.hf.held = ""
     ticks(rig, 1)
     assert rig.hf.sent == [] and rig.hf.stats.digipeat_held == 1 and rig.hf.stats.passed == {}
-    assert "Mercury: a packet of OH2XYZ is not repeated: the radio was keyed or busy for too long" in caplog.text
+    assert "not repeated on Mercury: OH2XYZ's position: the radio was keyed or busy for too long" in caplog.text
 
 
 def test_a_pairs_crossing_displaces_a_waiting_repeat_which_is_counted_held() -> None:

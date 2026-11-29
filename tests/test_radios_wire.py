@@ -93,7 +93,7 @@ async def test_the_topic_has_every_radio_and_a_radio_added_changed_and_removed_i
     ) == ("Shack", "fm", "dummy", 2, True, True, False, None)
     assert (
         row["choices"]
-        == {"beacon": True, "status": False, "ask": False, "local_info": False, "path": "", "digipeat": False}
+        == {"beacon": True, "status": False, "ask": False, "local_info": False, "path": "", "digipeat": "off"}
         and row["beacon"]["interval_min"] == 0
         and row["limits"] == {"max_frame": None, "beacon_min_min": 20, "slow": False}
     )

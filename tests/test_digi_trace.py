@@ -5,7 +5,7 @@ repeated, and each stays within its budget.
 """
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import pytest
 
@@ -45,9 +45,10 @@ class Channel:
     frame-time: its sender's radio is keyed, the others' channel is busy from the detector's lag
     on, and at its end every other station decodes it unless another frame overlapped it."""
 
-    def __init__(self) -> None:
+    def __init__(self, mode: str = "fillin") -> None:
         self.clock = FixedClock()
         self.start = self.clock()
+        self.mode = mode
         self.stations: dict[str, Rig] = {
             call: hf_rig(
                 *((PairSpec(FM_ID, HF_ID, True, 12),) if call == B else ()),
@@ -57,6 +58,13 @@ class Channel:
             )
             for call in (A, B, C)
         }
+        for rig in self.stations.values():
+            rig.set(
+                radios=tuple(
+                    replace(r, settings={**r.settings, "digipeat": mode}) if r.id == HF_ID else r
+                    for r in rig.config.radios
+                )
+            )
         self.trace: list[Sent] = []
         self._read = {(call, radio): 0 for call in self.stations for radio in (FM_ID, HF_ID)}
         self._step = 0
@@ -127,7 +135,9 @@ class Channel:
         ours = {(A, 0), (B, 0), (C, 0), (B, 12)}
         for sent in frames.values():
             for f in sent:
-                assert sum(h.repeated and (h.call, h.ssid) in ours for h in f.path) <= 1, f"{f.tnc2()} came back"
+                used = Counter((h.call, h.ssid) for h in f.path if h.repeated and (h.call, h.ssid) in ours)
+                assert max(used.values(), default=0) <= 1, f"{f.tnc2()} came back"
+                assert self.mode == "wide" or sum(used.values()) <= 1, f"{f.tnc2()} went through two fill-ins"
         for call in self.stations:
             times: list[tuple[float, bool]] = [
                 (s.at, f"{call}*" in s.line.split(":")[0])
@@ -218,3 +228,35 @@ def test_every_case_again_and_again_for_six_minutes_keeps_each_station_within_it
     air.check()
     held = air.stations[B].hf.stats
     assert held.digipeat_held > 0 and held.passed[FM_ID].held > 0, "B's budget held repeats and crossings"
+
+
+# ---- three Wide digipeaters on the channel
+
+
+def test_a_wide2_2_frame_heard_by_all_three_wide_stations_is_repeated_once_as_the_others_heard_it_already() -> None:
+    air = Channel("wide")
+    air.hear(frame("WIDE2-2", source="OH3XYZ", info=b">far"))
+    air.run(120)
+    air.check()
+    assert air.trace == [Sent(3.8, B, "Mercury", "OH3XYZ>APRS,OH2BBB*,WIDE2-1:>far")], (
+        "the earliest slot repeats; the others drop theirs on its copy, and its copy is a duplicate to them"
+    )
+
+
+def test_a_wide2_2_frame_heard_by_one_wide_station_goes_two_hops_through_the_others_and_ends() -> None:
+    air = Channel("wide")
+    air.hear(frame("WIDE2-2", source="OH3XYZ", info=b">far"), by=(A,))
+    air.run(120)
+    air.check()
+    assert air.trace == [
+        Sent(7.6, A, "Mercury", "OH3XYZ>APRS,OH2AAA*,WIDE2-1:>far"),
+        Sent(22.8, B, "Mercury", "OH3XYZ>APRS,OH2AAA,OH2BBB*:>far"),
+    ], "C drops its copy on B's, and nobody repeats B's: its path is used up"
+
+
+def test_a_trapped_frame_goes_one_hop_among_three_wide_stations() -> None:
+    air = Channel("wide")
+    air.hear(frame("WIDE5-5", source="OH3XYZ", info=b">greedy"))
+    air.run(120)
+    air.check()
+    assert air.trace == [Sent(19.0, C, "Mercury", "OH3XYZ>APRS,OH2CCC*:>greedy")]

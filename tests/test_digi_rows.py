@@ -90,7 +90,7 @@ def test_the_digipeaters_rows_are_the_enabled_radios_and_follow_the_settings_in_
     lines = {1: StubTnc(), 3: StubTnc()}
     shapes = [LiveShape(radio(1, ON), (), lines[1]), LiveShape(radio(3, OFF), (), lines[3])]  # type: ignore[arg-type]
     config: Config = replace(ON_AIR, digi_enabled=True)
-    digi = Digipeater(RegistryShape(shapes), lambda: config)
+    digi = Digipeater(RegistryShape(shapes), lambda: config, fill_in_wait_sec=0)
     assert digi.rows() == (DigiRow(1, 1),)
     shapes[1].spec = radio(3, ON)
     assert digi.rows() == (DigiRow(1, 1), DigiRow(3, 3)), "radio 3's digipeater turned on"

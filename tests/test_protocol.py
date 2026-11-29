@@ -480,7 +480,7 @@ RADIO: dict[str, Any] = {
         "transmit": True,
         "rx_level": False,
     },
-    "choices": {"beacon": True, "status": True, "ask": True, "local_info": False, "path": "", "digipeat": False},
+    "choices": {"beacon": True, "status": True, "ask": True, "local_info": False, "path": "", "digipeat": "off"},
     "beacon": {"last_sent": NOW, "next_due": "2026-10-21T12:30:00Z", "interval_min": 30, "problem": None},
     "status": {"last_sent": NOW, "next_due": "2026-10-21T12:30:00Z", "interval_min": 30},
     "modem": None,

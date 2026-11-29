@@ -208,6 +208,8 @@ NAME = {
     "SkedPost.dial",
     "SkedRow.call",
     "ChatLineRow.call",
+    "DigiLogRow.gateway",
+    "DigiLogRow.params",
     "DigiLogRow.source",
     "ChatFreshMsg.call",
     "SkedPast.call",
