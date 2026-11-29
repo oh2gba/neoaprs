@@ -164,7 +164,9 @@ def test_the_package_carries_mercury_at_opt_neoaprs_tools_without_its_simulators
     assert SCRIPT.index('ln -s "$PREFIX/bin/neoaprs"') < SCRIPT.index(unpack) < SCRIPT.index("# The lowest glibc"), (
         "unpacked before the permissions are set, the sizes and the md5sums are made, and the glibc is looked up"
     )
-    assert "-o -name 'python3.13' -o -name mercury \\)" in SCRIPT, "the program asks glibc for something too"
+    assert "-o -name 'python3.13' -o -name mercury -o -name rigctld \\)" in SCRIPT, (
+        "the programs ask glibc for something too"
+    )
     assert "lib/libasound.so.2 share/alsa/alsa.conf" in SCRIPT
 
 

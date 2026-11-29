@@ -3,9 +3,9 @@
 
   scripts/check-container IMAGE VERSION [--no-modems]
 
-It runs as an ordinary user, is the version, says the install kind `container`; Mercury and
-Direwolf answer inside it with nothing missing (--no-modems: an image of a test .deb built
-without them); the page answers and asks a device for the access key, which the container's log
+It runs as an ordinary user, is the version, says the install kind `container`; Mercury,
+Direwolf and rigctld answer inside it with nothing missing, rigctld as Hamlib's Dummy rig on the
+container's loopback (--no-modems: an image of a test .deb built without them); the page answers and asks a device for the access key, which the container's log
 says once; a KISS TNC over TCP stand-in passes a frame; `neoaprs service` refuses; it stops in
 time; a second container on the same volume keeps the data and the key. No device, no host network
 or sound, no registry: everything it makes is removed at the end."""
@@ -125,7 +125,7 @@ def check_the_image(run: Run, version: str, modems: bool) -> None:
         return
     script = r"""
 set -eu
-for program in /opt/neoaprs/tools/mercury/mercury /opt/neoaprs/tools/direwolf/direwolf; do
+for program in /opt/neoaprs/tools/mercury/mercury /opt/neoaprs/tools/direwolf/direwolf /opt/neoaprs/tools/hamlib/rigctld; do
   if ldd "$program" | grep 'not found'; then echo "$program misses a library"; exit 1; fi
 done
 export ALSA_CONFIG_PATH=/opt/neoaprs/tools/mercury/share/alsa/alsa.conf
@@ -133,20 +133,29 @@ export ALSA_CONFIG_PATH=/opt/neoaprs/tools/mercury/share/alsa/alsa.conf
 status=0; /opt/neoaprs/tools/mercury/mercury -z > /tmp/z.txt 2>&1 || status=$?
 if [ "$status" -ge 126 ] || grep -q 'error while loading' /tmp/z.txt; then cat /tmp/z.txt; echo "mercury -z did not run ($status)"; exit 1; fi
 ALSA_CONFIG_PATH=/opt/neoaprs/tools/direwolf/share/alsa/alsa.conf /opt/neoaprs/bin/python3 -I /checks/smoke_direwolf.py /opt/neoaprs/tools/direwolf/direwolf
+for f in COPYING COPYING.LIB LICENSE AUTHORS SOURCE.txt; do [ -f "/opt/neoaprs/tools/hamlib/$f" ] || { echo "rigctld's $f is missing"; exit 1; }; done
+/opt/neoaprs/bin/python3 -I /checks/smoke_hamlib.py /opt/neoaprs/tools/hamlib/rigctld "$HAMLIB_VERSION"
 """
-    mercury_version = next(
-        line.split('"')[1]
-        for line in (ROOT / "neoaprs" / "mercury.py").read_text(encoding="utf-8").splitlines()
-        if line.startswith("VERSION = ")
-    )
+    mercury_version, hamlib_version = (pinned_version(name) for name in ("mercury.py", "hamlib.py"))
     done = docker(
-        "run", "--rm", "--network", "none", "-e", f"MERCURY_VERSION={mercury_version}",
+        "run", "--rm", "--network", "none", "-e", f"MERCURY_VERSION={mercury_version}", "-e", f"HAMLIB_VERSION={hamlib_version}",
         "-v", f"{ROOT / 'packaging' / 'windows'}:/checks:ro", "--entrypoint", "sh", run.image, "-c", script,
         check=False,
     )  # fmt: skip
     if done.returncode != 0:
         raise Failure(f"a modem does not run in the image: {(done.stdout + done.stderr).strip()[-800:]}")
-    say(f"Mercury {mercury_version} and Direwolf answer inside the image, no library missing")
+    say(
+        f"Mercury {mercury_version}, Direwolf and Hamlib {hamlib_version}'s rigctld answer inside the image, no library missing"
+    )
+
+
+def pinned_version(module: str) -> str:
+    """Return the VERSION pinned in neoaprs/MODULE, read as text (the check runs without NeoAPRS installed)."""
+    return next(
+        line.split('"')[1]
+        for line in (ROOT / "neoaprs" / module).read_text(encoding="utf-8").splitlines()
+        if line.startswith("VERSION = ")
+    )
 
 
 def check_the_page(run: Run, name: str) -> tuple[str, str]:
@@ -199,7 +208,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("image", help="the image to check, as docker names it")
     parser.add_argument("version", help="the version of NeoAPRS it holds")
-    parser.add_argument("--no-modems", action="store_true", help="the image's .deb holds neither Mercury nor Direwolf")
+    parser.add_argument(
+        "--no-modems", action="store_true", help="the image's .deb holds neither Mercury, Direwolf nor rigctld"
+    )
     args = parser.parse_args(argv)
     run = Run(args.image)
     try:

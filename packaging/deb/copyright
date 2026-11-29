@@ -47,6 +47,18 @@ Comment: Direwolf is built for this package from the source at
  On Debian systems, the complete text of the GNU General Public License version 2
  can be found in /usr/share/common-licenses/GPL-2.
 
+Files: opt/neoaprs/tools/hamlib/*
+Copyright: the Hamlib Group and the authors of Hamlib, whose rigctld NeoAPRS starts for a radio's control by a radio model
+License: GPL-2.0-or-later and LGPL-2.1-or-later
+Comment: rigctld is built for this package, with the Hamlib library linked in, from
+ the release archive named, with its SHA-256, in /opt/neoaprs/tools/hamlib/SOURCE.txt
+ (https://github.com/Hamlib/Hamlib/releases), without changes. The library is
+ under the GNU Lesser General Public License, version 2.1 or later (COPYING.LIB),
+ the program under the GNU General Public License, version 2 or later (COPYING);
+ LICENSE and AUTHORS beside them are Hamlib's own. On Debian systems, the complete
+ texts can be found in /usr/share/common-licenses/GPL-2 and
+ /usr/share/common-licenses/LGPL-2.1.
+
 Files: opt/neoaprs/tools/direwolf/lib/* opt/neoaprs/tools/direwolf/share/alsa/*
 Copyright: the authors of the ALSA project (alsa-lib) and of systemd (libudev), the libraries Direwolf uses on Linux
 License: LGPL-2.1-or-later

@@ -2,7 +2,7 @@
 # The smoke test of an AppImage made by scripts/build-appimage, as a user would meet it: on data
 # folders of its own, with no radio and no serial device, and nothing leaves the loopback.
 #
-#   scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf] [--screenshot PNG]
+#   scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf] [--no-hamlib] [--screenshot PNG]
 #   scripts/smoke-appimage FILE --desktop-only [--expect window|tray|nothing] [--screenshot PNG]
 #
 # It checks, in order: `--version`; the Mercury inside (usr/tools/mercury/mercury, run with its own
@@ -10,7 +10,10 @@
 # file built with scripts/build-appimage --no-mercury); the Direwolf inside
 # (usr/tools/direwolf/direwolf, which must load the ALSA and udev libraries it carries and say it is
 # the pinned release with NeoAPRS's options, through packaging/windows/smoke_direwolf.py;
-# --no-direwolf for a file built with --no-direwolf); scripts/smoke.py against the file (a fake KISS
+# --no-direwolf for a file built with --no-direwolf); the rigctld inside (usr/tools/hamlib/rigctld with
+# its licences, which must need nothing the system lacks, say the version neoaprs/hamlib.py pins and
+# answer as Hamlib's Dummy rig on the loopback alone, through packaging/windows/smoke_hamlib.py, and be
+# found by the doctor for a radio model; --no-hamlib for a file built with --no-hamlib); scripts/smoke.py against the file (a fake KISS
 # TNC on a TCP port, the page and its WebSocket, the stop by SIGTERM); the daemon on its own (no
 # `--port`: it has no radio, the page answers, it ends cleanly); `service install` with a HOME and a
 # systemctl of the test's own, whose ExecStart must be the file and not the mount; and the desktop
@@ -41,13 +44,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 file="${1:-}"
-[ -f "$file" ] || { echo "smoke-appimage: usage: scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf] [--desktop-only] [--expect window|tray|nothing] [--screenshot PNG]" >&2; exit 2; }
+[ -f "$file" ] || { echo "smoke-appimage: usage: scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf] [--no-hamlib] [--desktop-only] [--expect window|tray|nothing] [--screenshot PNG]" >&2; exit 2; }
 file="$(readlink -f "$file")"
 shift
 python="$ROOT/.venv/bin/python"
 [ -x "$python" ] || python=python3
 with_mercury=1
 with_direwolf=1
+with_hamlib=1
 desktop_only=0
 expect=window
 screenshot=""
@@ -56,7 +60,8 @@ while [ $# -gt 0 ]; do
         --python) python="${2:?--python needs a program}"; shift ;;
         --no-mercury) with_mercury=0 ;;
         --no-direwolf) with_direwolf=0 ;;
-        --desktop-only) desktop_only=1; with_mercury=0; with_direwolf=0 ;;
+        --no-hamlib) with_hamlib=0 ;;
+        --desktop-only) desktop_only=1; with_mercury=0; with_direwolf=0; with_hamlib=0 ;;
         --expect) expect="${2:-}"; shift; case "$expect" in window|tray|nothing) ;; *) echo "smoke-appimage: --expect is window, tray or nothing" >&2; exit 2 ;; esac ;;
         --screenshot) screenshot="${2:?--screenshot needs a file}"; shift ;;
         *) echo "smoke-appimage: unknown argument $1" >&2; exit 2 ;;
@@ -130,6 +135,26 @@ if [ "$with_direwolf" = 1 ]; then
     ldd "$folder/direwolf" | grep -q 'not found' && fail "a library of Direwolf is missing: $(ldd "$folder/direwolf" | grep 'not found' | tr -s '\t ' ' ')"
     for lib in libasound.so.2 libudev.so.1; do ldd "$folder/direwolf" | grep -qF "$folder/lib/$lib" || fail "Direwolf does not load the $lib it carries"; done
     ALSA_CONFIG_PATH="$folder/share/alsa/alsa.conf" "$python" "$ROOT/packaging/windows/smoke_direwolf.py" "$folder/direwolf" > "$work/direwolf-h.txt" 2>&1 || { cat "$work/direwolf-h.txt"; fail "direwolf -h is not the pinned release with NeoAPRS's options"; }
+fi
+
+if [ "$with_hamlib" = 1 ]; then
+    say "the rigctld inside needs nothing the system lacks, is the pinned Hamlib, answers as the Dummy rig on the loopback alone, and NeoAPRS finds it"
+    if [ -d "$work/squashfs-root" ]; then root="$work/squashfs-root"; else root="$work/hamlib-extract"; mkdir "$root"; (cd "$root" && "$file" --appimage-extract 'usr/tools/hamlib/**' > /dev/null); root="$root/squashfs-root"; fi
+    folder="$root/usr/tools/hamlib"
+    for needed in rigctld COPYING COPYING.LIB LICENSE AUTHORS SOURCE.txt; do [ -f "$folder/$needed" ] || fail "the file has no usr/tools/hamlib/$needed"; done
+    ldd "$folder/rigctld" | grep -q 'not found' && fail "a library of rigctld is missing: $(ldd "$folder/rigctld" | grep 'not found' | tr -s '\t ' ' ')"
+    wanted="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' "$ROOT/neoaprs/hamlib.py")"
+    "$python" "$ROOT/packaging/windows/smoke_hamlib.py" "$folder/rigctld" "$wanted" > "$work/rigctld.txt" 2>&1 || { cat "$work/rigctld.txt"; fail "rigctld is not the pinned Hamlib answering on the loopback alone"; }
+    cat "$work/rigctld.txt"
+    # NeoAPRS finds it where it looks in this install: the doctor's line of a radio model on a CAT port
+    # that is a plain file here (the doctor lists ports and opens none)
+    data="$work/rigdoctor"
+    : > "$work/cat"
+    "$run" db --data "$data" radios add mercury > /dev/null
+    "$run" db --data "$data" set radio/1/rig hamlib:1040 > /dev/null
+    "$run" db --data "$data" set radio/1/rig_port "$work/cat" > /dev/null
+    "$run" doctor --data "$data" > "$work/rigdoctor.txt" 2>&1 || true
+    grep -qF "controlled by NeoAPRS's rigctld as Yaesu FTDX-101D on $work/cat" "$work/rigdoctor.txt" || { grep -F rigctld "$work/rigdoctor.txt" >&2 || true; fail "NeoAPRS does not find the rigctld the file carries"; }
 fi
 
 if [ "$desktop_only" = 0 ]; then

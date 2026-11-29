@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from neoaprs import ax25
+from neoaprs import ax25, direwolf, direwolfprogram, hamlib, mercury, mercuryhelper
 from neoaprs.clock import iso
 from neoaprs.config import Config
 from neoaprs.configradios import radios_from_rows
@@ -229,6 +229,19 @@ def doctor_text(data: Path) -> str:
     warned = sum(f.status == "warn" for f in findings)
     tail = f"{failed} to fix, {warned} to look at" if failed or warned else "all is well"
     return "\n".join([*doctor.format_findings(findings), tail]) + "\n"
+
+
+def carried_programs(tools: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Return each program NeoAPRS carries: the version this NeoAPRS pins, where it looks for the program
+    and whether it is there (a wheel install carries none)."""
+    return {
+        name: {"version": version, "program": str(expected), "shipped": expected.is_file()}
+        for name, version, expected in (
+            ("mercury", mercury.VERSION, mercuryhelper.expected_program(tools)),
+            ("direwolf", direwolf.VERSION, direwolfprogram.expected_program(tools)),
+            ("hamlib", hamlib.VERSION, hamlib.expected_program(tools)),
+        )
+    }
 
 
 # ---- the database

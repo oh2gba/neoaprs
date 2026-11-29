@@ -54,12 +54,13 @@ CloseApplications=no
 Name: "autostart"; Description: "Start NeoAPRS when I sign in"; Flags: checkedonce
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked
 
-; The Mercury folder is made again by every install, so DLLs of an older Mercury (hamlib, libusb, the
-; MinGW runtime) do not stay after an update. The pmtiles program and its licence in bin\ are obsolete:
-; the app cuts the map itself.
+; The folders of the carried programs are made again by every install, so DLLs of an older Mercury
+; (hamlib, libusb, the MinGW runtime) do not stay after an update. The pmtiles program and its licence
+; in bin\ are obsolete: the app cuts the map itself.
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\bin\mercury"
 Type: filesandordirs; Name: "{app}\bin\direwolf"
+Type: filesandordirs; Name: "{app}\bin\hamlib"
 Type: files; Name: "{app}\bin\pmtiles.exe"
 Type: files; Name: "{app}\bin\pmtiles-LICENSE.txt"
 

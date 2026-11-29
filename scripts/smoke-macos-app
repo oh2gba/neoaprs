@@ -3,13 +3,16 @@
 # image opened and the app copied out of it, run on a home and data folders of its own, with no
 # radio and no serial device, and nothing leaves the loopback.
 #
-#   scripts/smoke-macos-app FILE [--python PYTHON] [--no-mercury] [--screenshot PNG] [--probe JSONL]
+#   scripts/smoke-macos-app FILE [--python PYTHON] [--no-mercury] [--no-hamlib] [--screenshot PNG] [--probe JSONL]
 #
 # FILE is the .dmg (or an unpacked NeoAPRS.app). It checks, in order: the signature (`codesign
 # --verify --deep --strict`); `--version` through the launcher; the Mercury inside
 # (Contents/Resources/tools/mercury/mercury must load the system's frameworks alone and say the
 # version neoaprs/mercury.py pins; --no-mercury for an app built with scripts/build-macos-app
-# --no-mercury); the install kind the Python inside detects (macos-app, arm64); scripts/smoke.py
+# --no-mercury); the rigctld inside (Contents/Resources/tools/hamlib/rigctld with its licences, which
+# must load the system's libraries alone, say the version neoaprs/hamlib.py pins and answer as
+# Hamlib's Dummy rig on the loopback alone, through packaging/windows/smoke_hamlib.py, and be found by
+# the doctor for a radio model; --no-hamlib for an app built with --no-hamlib); the install kind the Python inside detects (macos-app, arm64); scripts/smoke.py
 # against the launcher (a fake KISS TNC on a TCP port, the page and its WebSocket, the stop by
 # SIGTERM); the daemon on its own (no `--port`: it has no radio, the page answers, it ends cleanly);
 # `service install` with a HOME and a launchctl of the test's own, whose agent must run the Python
@@ -28,17 +31,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 file="${1:-}"
-[ -e "$file" ] || { echo "smoke-macos-app: usage: scripts/smoke-macos-app FILE [--python PYTHON] [--no-mercury] [--screenshot PNG] [--probe JSONL]" >&2; exit 2; }
+[ -e "$file" ] || { echo "smoke-macos-app: usage: scripts/smoke-macos-app FILE [--python PYTHON] [--no-mercury] [--no-hamlib] [--screenshot PNG] [--probe JSONL]" >&2; exit 2; }
 shift
 python="$ROOT/.venv/bin/python"
 [ -x "$python" ] || python=python3
 with_mercury=1
+with_hamlib=1
 screenshot=""
 probe=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --python) python="${2:?--python needs a program}"; shift ;;
         --no-mercury) with_mercury=0 ;;
+        --no-hamlib) with_hamlib=0 ;;
         --screenshot) screenshot="${2:?--screenshot needs a file}"; shift ;;
         --probe) probe="${2:?--probe needs a file}"; shift ;;
         *) echo "smoke-macos-app: unknown argument $1" >&2; exit 2 ;;
@@ -105,6 +110,25 @@ if [ "$with_mercury" = 1 ]; then
     otool -L "$folder/mercury" | tail -n +2 | grep -E -qv '/System/Library/Frameworks/|/usr/lib/libSystem\.' && fail "Mercury loads a library that is not the system's: $(otool -L "$folder/mercury" | tail -n +2 | tr -s '\t ' ' ')"
     said="$("$folder/mercury" -V 2>&1 || true)"
     echo "$said" | grep -qF "$wanted" || fail "mercury -V says '$said', not the pinned $wanted"
+fi
+
+if [ "$with_hamlib" = 1 ]; then
+    say "the rigctld inside loads the system's libraries alone, is the pinned Hamlib, answers as the Dummy rig on the loopback alone, and NeoAPRS finds it"
+    folder="$res/tools/hamlib"
+    for needed in rigctld COPYING COPYING.LIB LICENSE AUTHORS SOURCE.txt; do [ -f "$folder/$needed" ] || fail "the app has no Contents/Resources/tools/hamlib/$needed"; done
+    otool -L "$folder/rigctld" | tail -n +2 | grep -E -qv '/System/Library/Frameworks/|/usr/lib/' && fail "rigctld loads a library that is not the system's: $(otool -L "$folder/rigctld" | tail -n +2 | tr -s '\t ' ' ')"
+    wanted="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' "$ROOT/neoaprs/hamlib.py")"
+    "$python" "$ROOT/packaging/windows/smoke_hamlib.py" "$folder/rigctld" "$wanted" > "$work/rigctld.txt" 2>&1 || { cat "$work/rigctld.txt"; fail "rigctld is not the pinned Hamlib answering on the loopback alone"; }
+    cat "$work/rigctld.txt"
+    # NeoAPRS finds it where it looks in this install: the doctor's line of a radio model on a CAT port
+    # that is a plain file here (the doctor lists ports and opens none)
+    data="$work/rigdoctor"
+    : > "$work/cat"
+    "$run" db --data "$data" radios add mercury > /dev/null
+    "$run" db --data "$data" set radio/1/rig hamlib:1040 > /dev/null
+    "$run" db --data "$data" set radio/1/rig_port "$work/cat" > /dev/null
+    "$run" doctor --data "$data" > "$work/rigdoctor.txt" 2>&1 || true
+    grep -qF "controlled by NeoAPRS's rigctld as Yaesu FTDX-101D on $work/cat" "$work/rigdoctor.txt" || { grep -F rigctld "$work/rigdoctor.txt" >&2 || true; fail "NeoAPRS does not find the rigctld the app carries"; }
 fi
 
 say "the Python inside knows it is the macOS app on Apple silicon"

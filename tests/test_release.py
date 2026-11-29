@@ -102,7 +102,7 @@ def test_a_failed_tag_run_is_run_again_and_never_retagged() -> None:
         re.split(r"\n      - |\n  \w[\w-]*:\n", block, maxsplit=1)[0]
         for block in re.split(r"uses: actions/upload-artifact@[0-9a-f]{40} # v[\d.]+\n", WORKFLOW)[1:]
     ]
-    assert len(uploads) == 14 and all("overwrite: true" in block for block in uploads), (
+    assert len(uploads) == 16 and all("overwrite: true" in block for block in uploads), (
         f"an attempt that is run again uploads the same names: {uploads}"
     )
     assemble = WORKFLOW.split("\n  assemble:\n", 1)[1].split("\n  release:\n", 1)[0]
@@ -544,7 +544,7 @@ def test_the_macos_app_is_built_with_its_own_mercury_on_a_mac_signed_and_tried_b
     )
     assert "scripts/build-mercury --tar --out dist-mercury" in macos and "mercury-$version-macos-arm64.tar.gz" in macos
     assert (
-        "scripts/build-macos-app --wheel dist/neoaprs-*.whl --mercury dist-mercury/mercury-*-macos-arm64.tar.gz --out dist-macos"
+        "scripts/build-macos-app --wheel dist/neoaprs-*.whl --mercury dist-mercury/mercury-*-macos-arm64.tar.gz --hamlib dist-hamlib/hamlib-*-macos-arm64.tar.gz --out dist-macos"
         in macos
     )
     assert "scripts/smoke-macos-app dist-macos/NeoAPRS-*.dmg" in macos and "--no-mercury" not in macos

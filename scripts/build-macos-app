@@ -5,13 +5,15 @@
 # (python-build-standalone has no universal CPython) and macOS 14 or newer (MIN_OS below, which
 # scripts/build-mercury says too).
 #
-#   scripts/build-macos-app (--mercury TARBALL | --no-mercury) [--wheel FILE] [--out DIR]
+#   scripts/build-macos-app (--mercury TARBALL | --no-mercury) (--hamlib TARBALL | --no-hamlib) [--wheel FILE] [--out DIR]
 #
 # Without --wheel the wheel is built from this tree (uv build). --mercury is the tarball of
 # scripts/build-mercury --tar made on a Mac: its mercury/ folder goes to
 # Contents/Resources/tools/mercury (without its dev/ simulators). A release always carries Mercury,
 # so the build refuses to run with neither
-# --mercury nor --no-mercury. The file is made in DIR (default dist-macos/). The CPython is fetched once into
+# --mercury nor --no-mercury. --hamlib is the tarball of scripts/build-hamlib --tar made on a Mac: its
+# hamlib/ folder (rigctld and its licences) goes to Contents/Resources/tools/hamlib; the same rule
+# holds. The file is made in DIR (default dist-macos/). The CPython is fetched once into
 # $NEOAPRS_BUILD_CACHE (default ~/.cache/neoaprs-build), pinned by version and SHA-256 below (the
 # pin is the trust, not the server).
 #
@@ -40,12 +42,16 @@ MIN_OS="14.0"
 wheel=""
 mercury=""
 no_mercury=0
+hamlib=""
+no_hamlib=0
 out="$ROOT/dist-macos"
 while [ $# -gt 0 ]; do
     case "$1" in
         --wheel) shift; wheel="${1:-}"; [ -f "$wheel" ] || { echo "build-macos-app: --wheel needs a wheel file" >&2; exit 2; } ;;
         --mercury) shift; mercury="${1:-}"; [ -f "$mercury" ] || { echo "build-macos-app: --mercury needs the tarball that scripts/build-mercury --tar makes" >&2; exit 2; } ;;
         --no-mercury) no_mercury=1 ;;
+        --hamlib) shift; hamlib="${1:-}"; [ -f "$hamlib" ] || { echo "build-macos-app: --hamlib needs the tarball that scripts/build-hamlib --tar makes" >&2; exit 2; } ;;
+        --no-hamlib) no_hamlib=1 ;;
         --out) shift; out="${1:-}"; [ -n "$out" ] || { echo "build-macos-app: --out needs a folder" >&2; exit 2; } ;;
         *) echo "build-macos-app: unknown argument $1" >&2; exit 2 ;;
     esac
@@ -54,6 +60,9 @@ done
 [ -n "$mercury" ] || [ "$no_mercury" = 1 ] || { echo "build-macos-app: give --mercury TARBALL (a release carries Mercury) or --no-mercury" >&2; exit 2; }
 [ -z "$mercury" ] || [ "$no_mercury" = 0 ] || { echo "build-macos-app: --mercury and --no-mercury exclude each other" >&2; exit 2; }
 case "$(basename "${mercury:-mercury-0-macos-arm64.tar.gz}")" in mercury-*-macos-arm64.tar.gz) ;; *) echo "build-macos-app: $mercury is not a Mercury tarball for macOS on Apple silicon (mercury-VERSION-macos-arm64.tar.gz)" >&2; exit 2 ;; esac
+[ -n "$hamlib" ] || [ "$no_hamlib" = 1 ] || { echo "build-macos-app: give --hamlib TARBALL (a release carries rigctld) or --no-hamlib" >&2; exit 2; }
+[ -z "$hamlib" ] || [ "$no_hamlib" = 0 ] || { echo "build-macos-app: --hamlib and --no-hamlib exclude each other" >&2; exit 2; }
+case "$(basename "${hamlib:-hamlib-0-macos-arm64.tar.gz}")" in hamlib-*-macos-arm64.tar.gz) ;; *) echo "build-macos-app: $hamlib is not a Hamlib tarball for macOS on Apple silicon (hamlib-VERSION-macos-arm64.tar.gz)" >&2; exit 2 ;; esac
 [ "$(uname -s)-$(uname -m)" = Darwin-arm64 ] || { echo "build-macos-app: this builds on macOS with Apple silicon only" >&2; exit 1; }
 for tool in uv curl cc codesign hdiutil plutil ditto lipo otool; do command -v "$tool" >/dev/null || { echo "build-macos-app: $tool is not installed" >&2; exit 1; }; done
 
@@ -114,6 +123,14 @@ if [ -n "$mercury" ]; then
     for needed in mercury LICENSE; do [ -e "$res/tools/mercury/$needed" ] || { echo "build-macos-app: $mercury has no mercury/$needed" >&2; exit 1; }; done
     [ -x "$res/tools/mercury/mercury" ] && [ ! -e "$res/tools/mercury/dev" ]
 fi
+# Hamlib's rigctld, the radio's control: one program with the library linked in, its licences and
+# its source offer
+if [ -n "$hamlib" ]; then
+    mkdir -p "$res/tools"
+    tar -xzf "$hamlib" -C "$res/tools"
+    for needed in rigctld COPYING COPYING.LIB LICENSE AUTHORS SOURCE.txt; do [ -f "$res/tools/hamlib/$needed" ] || { echo "build-macos-app: $hamlib has no hamlib/$needed" >&2; exit 1; }; done
+    [ -x "$res/tools/hamlib/rigctld" ] && [ "$(ls "$res/tools/hamlib" | wc -l | tr -d ' ')" = 6 ]
+fi
 
 # The launcher, linked to the Python's own libpython (found through @executable_path at run time),
 # before the headers go with the pruning
@@ -170,10 +187,11 @@ need "$contents/PkgInfo" "PkgInfo"
 need "$res/NeoAPRS.icns" "the icon"
 for lproj in "$ROOT"/packaging/macos/lproj/*.lproj; do need "$res/$(basename "$lproj")/InfoPlist.strings" "the microphone sentence in $(basename "$lproj" .lproj)"; done
 [ -z "$mercury" ] || need "$res/tools/mercury/mercury" "Mercury"
+[ -z "$hamlib" ] || need "$res/tools/hamlib/rigctld" "rigctld"
 [ ! -e "$res/include" ] && [ ! -e "$res/lib/python3.13/test" ] || { echo "build-macos-app: the pruning left the headers or the tests" >&2; exit 1; }
 
 # Ad-hoc signatures, from the inside out, each piece once and by name: the Mach-O files that are
-# nobody's program (the Python, its modules, pyobjc's and Pillow's, Mercury:
+# nobody's program (the Python, its modules, pyobjc's and Pillow's, Mercury, rigctld:
 # packaging/macos/sign_list.py) one after the other, then the app itself. The verification is deep.
 # The launcher is signed with the bundle and never by itself: codesign given a bundle's program seals
 # the whole bundle there and then.
@@ -199,4 +217,4 @@ for attempt in 1 2 3; do
 done
 hdiutil verify "$target" > /dev/null
 "$python" -I -B "$ROOT/scripts/shipped-size" "$target"
-echo "build-macos-app: $target ($(du -h "$target" | cut -f1); the app is $(du -sh "$app" | cut -f1); Mercury: $(if [ -n "$mercury" ]; then basename "$mercury"; else echo none; fi))"
+echo "build-macos-app: $target ($(du -h "$target" | cut -f1); the app is $(du -sh "$app" | cut -f1); Mercury: $(if [ -n "$mercury" ]; then basename "$mercury"; else echo none; fi); Hamlib: $(if [ -n "$hamlib" ]; then basename "$hamlib"; else echo none; fi))"

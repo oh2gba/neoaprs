@@ -382,7 +382,7 @@ def test_a_build_without_mercury_must_say_so_and_the_tarball_must_be_the_macs(tm
     assert wrong.returncode == 2 and "macos-arm64" in wrong.stderr, "the program is for the machine the app is for"
     assert build("--mercury", str(tmp_path / "gone.tar.gz")).returncode == 2
     if sys.platform != "darwin":
-        elsewhere = build("--mercury", str(tarball))
+        elsewhere = build("--mercury", str(tarball), "--no-hamlib")
         assert elsewhere.returncode == 1 and "macOS" in elsewhere.stderr, (
             "the arguments are read before the machine is looked at"
         )

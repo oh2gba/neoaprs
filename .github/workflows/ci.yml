@@ -260,7 +260,8 @@ jobs:
           if-no-files-found: ignore
 
   # The container image (packaging/container/Dockerfile) built from a .deb of this tree, without the
-  # modems (the release's image is proven with them by container.yml before it is pushed), and
+  # modems and rigctld (the release run proves the image of its .deb with them, and container.yml the
+  # release's image before it is pushed), and
   # checked by scripts/check-container: it starts, the page asks for the key, a KISS frame is heard,
   # a second container keeps the data. Nothing is logged in to or pushed.
   container:
@@ -275,15 +276,66 @@ jobs:
           version: "0.13.10"
           python-version: "3.13"
           enable-cache: true
-      - name: A .deb of this tree without the modems
+      - name: A .deb of this tree without the modems and rigctld
         run: |
           uv build --wheel
-          scripts/build-deb --arch amd64 --wheel dist/neoaprs-*.whl --no-mercury --no-direwolf --out context
+          scripts/build-deb --arch amd64 --wheel dist/neoaprs-*.whl --no-mercury --no-direwolf --no-hamlib --out context
       - name: Build the image and prove it
         run: |
           version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/__init__.py)"
           docker build --build-arg VERSION="$version" -f packaging/container/Dockerfile -t neoaprs-check context
           python3 scripts/check-container neoaprs-check "$version" --no-modems
+
+  # Hamlib's rigctld as NeoAPRS carries it (docs/modem-updates.md, "Taking a Hamlib update"): the
+  # pinned source built by scripts/build-hamlib --install, as the release's `hamlib` job builds it, into
+  # .venv/tools/hamlib and kept while what the build reads stays the same; neoaprs/rigmodels.json must
+  # be what that build says (scripts/gen-rigmodels --check, which reads the PTT types from the pinned
+  # source archive), and the tests of tests/realrig start it on Hamlib's Dummy rig (model 1, no device)
+  # on the loopback. Nothing gives it a real device.
+  rig:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # no later step uses git with the job's token
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+          python-version: "3.13"
+          enable-cache: true
+      - name: The tools of the build (the configure script asks for a C++ compiler and pkg-config)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config
+      - run: uv sync --frozen
+      - name: The image of the runner, for the key of the cache
+        id: image
+        run: echo "name=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: The rigctld built before
+        id: hamlib
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .venv/tools/hamlib
+          key: hamlib-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.name }}-${{ hashFiles('scripts/build-hamlib', 'scripts/buildtool.py', 'neoaprs/hamlib.py') }}
+      - name: Build the pinned Hamlib's rigctld into the venv (scripts/build-hamlib --install)
+        if: steps.hamlib.outputs.cache-hit != 'true'
+        run: uv run scripts/build-hamlib --install
+      - if: steps.hamlib.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .venv/tools/hamlib
+          key: ${{ steps.hamlib.outputs.cache-primary-key }}
+      - name: It is the pinned version
+        run: |
+          version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/hamlib.py)"
+          said="$(.venv/tools/hamlib/rigctld --version)"
+          echo "rigctld --version: $said"
+          echo "$said" | grep -qF "Hamlib $version"
+      - name: neoaprs/rigmodels.json is what the pinned rigctld says
+        run: uv run scripts/gen-rigmodels --program .venv/tools/hamlib/rigctld --check
+      - name: The tests of tests/realrig on Hamlib's Dummy rig
+        run: uv run pytest -v -p no:randomly -m realrig tests/realrig
 
   # A sound server's sinks and sources on a PipeWire of the job's own (tests/test_soundrig.py,
   # tests/support/soundrig.py): pipewire, WirePlumber without its device monitors and pipewire-pulse

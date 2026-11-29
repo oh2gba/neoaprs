@@ -187,11 +187,11 @@ def test_the_smoke_test_runs_the_bundled_mercury_unless_told_that_there_is_none(
 
 @posix_only
 def test_the_build_needs_the_gi_tarball(tmp_path: Path) -> None:
-    refused = build("--no-mercury", "--no-direwolf", "--out", str(tmp_path / "out"))
+    refused = build("--no-mercury", "--no-direwolf", "--no-hamlib", "--out", str(tmp_path / "out"))
     assert refused.returncode == 2 and "give --gi TARBALL" in refused.stderr, "a file without its window is no release"
     other = tmp_path / "mercury-1.9.26-linux-x86_64.tar.gz"
     other.write_bytes(b"")
-    assert "is not the gi tarball" in build("--no-mercury", "--no-direwolf", "--gi", str(other)).stderr
+    assert "is not the gi tarball" in build("--no-mercury", "--no-direwolf", "--no-hamlib", "--gi", str(other)).stderr
     assert build("--no-mercury", "--window", "web").returncode == 2, "there is one window: no choice of it"
 
 

@@ -11,6 +11,7 @@ import threading
 from dataclasses import asdict
 from typing import Any, Protocol
 
+from neoaprs.cli.supportgather import carried_programs
 from neoaprs.clock import iso
 from neoaprs.config import can_transmit
 from neoaprs.controller import Controller
@@ -121,6 +122,7 @@ async def live_state(server: LiveHost) -> dict[str, Any]:
     state: dict[str, Any] = {
         "made_at": iso(ctl.clock()),
         "daemon": daemon_state(server),
+        "programs": carried_programs(),
         "web": {
             "address": server.address or "every interface",
             "port": server.bound_port(),
