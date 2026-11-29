@@ -1,7 +1,8 @@
 """Report the stations a Mercury radio hears directly to PSK Reporter, as its map's mode NEOAPRS.
 
-Only a radio with `psk_report` ticked and a `dial` reports; the pace and the rules of the
-datagrams are pskdev.html's (docs/pskreporter.md). Nothing raises into the radio path.
+Only a radio with `psk_report` ticked and a dial (radiodial.py) reports, each station on the dial it was
+heard on; the pace and the rules of the datagrams are pskdev.html's (docs/pskreporter.md). Nothing raises
+into the radio path.
 """
 
 import asyncio
@@ -23,6 +24,7 @@ from neoaprs.clock import Clock, StepWatch, utcnow
 from neoaprs.config import Config
 from neoaprs.packet import DUMMY, RF, Packet, Position
 from neoaprs.pskreport import TEMPLATES, Receiver, Report, Template, datagram, fitting
+from neoaprs.radiodial import Dial, band_of, typed_dial
 from neoaprs.radiospec import RadioId, RadioSpec
 from neoaprs.services.updatecheck import ENV_SWITCH
 from neoaprs.station import Station
@@ -44,24 +46,6 @@ TEMPLATES_FIRST = 3
 QUEUE_MAX = 500
 NO_POSITION_EVERY_SEC = 24 * 3600.0
 TICK_SEC = 1.0
-# the amateur bands in Hz, for "once per band"; another dial is a band of its own
-BANDS: tuple[tuple[int, int, str], ...] = (
-    (1_800_000, 2_000_000, "160m"),
-    (3_500_000, 4_000_000, "80m"),
-    (5_250_000, 5_450_000, "60m"),
-    (7_000_000, 7_300_000, "40m"),
-    (10_100_000, 10_150_000, "30m"),
-    (14_000_000, 14_350_000, "20m"),
-    (18_068_000, 18_168_000, "17m"),
-    (21_000_000, 21_450_000, "15m"),
-    (24_890_000, 24_990_000, "12m"),
-    (28_000_000, 29_700_000, "10m"),
-    (50_000_000, 54_000_000, "6m"),
-)
-
-
-def band_of(hz: int) -> str:
-    return next((name for low, high, name in BANDS if low <= hz <= high), f"{hz} Hz")
 
 
 def base_of(call: str) -> str | None:
@@ -82,18 +66,15 @@ def dial_hz(dial: str) -> int | None:
         return None
 
 
-def reporting_dial(spec: RadioSpec | None) -> int | None:
-    """Return the dial in Hz of a Mercury radio that reports, else None."""
-    if (
-        spec is None
-        or spec.type not in MERCURY_TYPES
-        or spec.removed
-        or not spec.enabled
-        or not spec.value("psk_report")
-    ):
-        return None
-    hz = spec.value("dial")
-    return int(hz) if hz is not None else None
+def reports(spec: RadioSpec | None) -> bool:
+    """Return whether the radio is a Mercury radio that reports: on, not removed, its tick on."""
+    return (
+        spec is not None
+        and spec.type in MERCURY_TYPES
+        and not spec.removed
+        and spec.enabled
+        and bool(spec.value("psk_report"))
+    )
 
 
 def heard_directly(packet: Packet) -> bool:
@@ -142,8 +123,9 @@ class PskReporter:
         clock: Clock = utcnow,
         environ: Mapping[str, str] = os.environ,
         rng: random.Random | None = None,
+        dial: Callable[[RadioSpec], Dial | None] = typed_dial,
     ) -> None:
-        self._config, self._position, self._station = config, position, station
+        self._config, self._position, self._station, self._dial = config, position, station, dial
         self._clock, self._environ = clock, environ
         self._rng = rng or random.Random()  # noqa: S311  (the session id and the pause, no secret)
         self.session = self._rng.getrandbits(32)
@@ -187,16 +169,20 @@ class PskReporter:
         self._close()
 
     def state(self, radio: RadioId) -> dict[str, Any]:
-        """Return the radio's reports sent and the last time, for the support file."""
+        """Return the radio's reports sent, the last time and the dial it reports on now, for the support file."""
         last = self.last_sent.get(radio)
+        spec = self._config().radio(radio)
+        dial = None if spec is None else self._dial(spec)
         return {
             "psk_reports_sent": self.sent.get(radio, 0),
             "psk_last_sent": None if last is None else last.isoformat(),
+            "psk_dial_hz": None if dial is None else dial.hz,
+            "psk_dial_source": None if dial is None else dial.source,
         }
 
     def settings_changed(self, config: Config) -> None:
         """Drop what may no longer be reported; note a radio switched on while the station has no position."""
-        reporting = any(reporting_dial(spec) is not None for spec in config.radios)
+        reporting = any(reports(spec) for spec in config.radios)
         if reporting and not self._reporting:
             self._no_position_at = None
             self._has_position(self._clock())
@@ -204,15 +190,15 @@ class PskReporter:
         self._keep_allowed(config)
 
     def _keep_allowed(self, config: Config) -> None:
-        """Keep the waiting reports whose radio still reports on their dial, while the station has a call
-        and a position; drop the others at once."""
+        """Keep the waiting reports whose radio still reports, each with the dial it was heard on, while the
+        station has a call and a position; drop the others at once."""
         if base_of(config.station_call) is None:
             if self.queue:
                 self._note("no_call", "PSK Reporter: the station has no call to report under, so nothing is reported")
             self.queue.clear()
         elif self._position() is None:
             self.queue.clear()
-        kept = [w for w in self.queue if reporting_dial(config.radio(w.radio)) == w.report.frequency_hz]
+        kept = [w for w in self.queue if reports(config.radio(w.radio))]
         if len(kept) != len(self.queue):
             self.queue = deque(kept)
         if not self.queue:
@@ -230,9 +216,13 @@ class PskReporter:
     def _take(self, packet: Packet) -> None:
         self._follow_steps()
         config = self._config()
-        hz = reporting_dial(config.radio(packet.radio_id) if packet.radio_id is not None else None)
-        if hz is None or not heard_directly(packet):
+        spec = config.radio(packet.radio_id) if packet.radio_id is not None else None
+        if spec is None or not reports(spec) or not heard_directly(packet):
             return
+        dial = self._dial(spec)
+        if dial is None:
+            return
+        hz = dial.hz
         call, ours = base_of(packet.source), base_of(config.station_call)
         if call is None or ours is None or call == ours or not self._has_position(packet.heard_at):
             return

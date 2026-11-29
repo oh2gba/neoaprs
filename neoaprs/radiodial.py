@@ -1,0 +1,103 @@
+"""A radio's dial, the one answer to "on what frequency is this radio": what its control reads, else the
+operator's last choice. PSK Reporter, the status text, the gateways and the radio row all ask here.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Literal
+
+from .config import Config
+from .radiospec import RadioId, RadioSpec
+from .radiotype import RadioTypeError
+from .rigcontrol import RigControl
+
+__all__ = ["BANDS", "Dial", "Dials", "band_key", "band_of", "control_of", "dial_of", "mhz_text"]
+
+TYPED_MODE = "USB"  # the mode of a typed dial in the status text
+# the amateur bands in Hz, for PSK Reporter's "once per band"; another dial is a band of its own
+BANDS: tuple[tuple[int, int, str], ...] = (
+    (1_800_000, 2_000_000, "160m"),
+    (3_500_000, 4_000_000, "80m"),
+    (5_250_000, 5_450_000, "60m"),
+    (7_000_000, 7_300_000, "40m"),
+    (10_100_000, 10_150_000, "30m"),
+    (14_000_000, 14_350_000, "20m"),
+    (18_068_000, 18_168_000, "17m"),
+    (21_000_000, 21_450_000, "15m"),
+    (24_890_000, 24_990_000, "12m"),
+    (28_000_000, 29_700_000, "10m"),
+    (50_000_000, 54_000_000, "6m"),
+)
+
+
+@dataclass(frozen=True)
+class Dial:
+    hz: int
+    mode: str  # as the rig reported it ("" unread); TYPED_MODE for a typed dial
+    stale: bool  # not a reading of a control that answers now
+    source: Literal["rig", "typed"]
+
+
+def dial_of(spec: RadioSpec, control: RigControl | None, remembered: int | None = None) -> Dial | None:
+    """Return the radio's dial: a reading of its control that answers; else the control's last reading (or
+    `remembered`, one kept from before); else the dial the operator chose; None when nothing says one."""
+    reading = control.reading if control is not None else None
+    if control is not None and reading is not None and reading.hz is not None:
+        return Dial(reading.hz, reading.mode, control.state != "answers", "rig")
+    if control is not None and remembered is not None:
+        return Dial(remembered, "", True, "rig")
+    try:
+        typed = spec.value("dial") if spec.rtype.field("dial") is not None else None
+    except RadioTypeError:
+        return None
+    return None if typed is None else Dial(int(typed), TYPED_MODE, True, "typed")
+
+
+def control_of(radio: object) -> RigControl | None:
+    """Return the control of a running radio (its driver's), None for none."""
+    control = getattr(getattr(radio, "driver", None), "control", None)
+    return control if isinstance(control, RigControl) else None
+
+
+class Dials:
+    """Each radio's dial by `dial_of`, from the settings in force and the controls of the radios that run."""
+
+    def __init__(self, config: Callable[[], Config], controls: Callable[[RadioId], RigControl | None]) -> None:
+        self._config, self._controls = config, controls
+
+    def of(self, spec: RadioSpec) -> Dial | None:
+        return dial_of(spec, self._controls(spec.id))
+
+    def on(self, radio: RadioId) -> Dial | None:
+        """Return the dial of the radio of this id; None for an unknown or removed one."""
+        spec = self._config().radio(radio)
+        return None if spec is None or spec.removed else self.of(spec)
+
+    def band(self, radio: RadioId) -> str | None:
+        dial = self.on(radio)
+        return None if dial is None else band_key(dial.hz)
+
+
+def typed_dial(spec: RadioSpec) -> Dial | None:
+    """The dial of a radio whose control is not known here: the operator's choice."""
+    return dial_of(spec, None)
+
+
+def band_of(hz: int) -> str:
+    return next((name for low, high, name in BANDS if low <= hz <= high), f"{hz} Hz")
+
+
+def band_key(hz: int) -> str:
+    """Return the dial's band as a plain string: a band of BANDS, else the dial to the MHz, so a small turn
+    outside them is no change of band."""
+    if any(low <= hz <= high for low, high, _ in BANDS):
+        return band_of(hz)
+    return f"{(hz + 500_000) // 1_000_000 * 1_000_000} Hz"
+
+
+def mhz_text(hz: int, decimals: int = 3) -> str:
+    """Return the dial in MHz, rounded half up to `decimals` places: "14.107"."""
+    step = 10 ** (6 - decimals)
+    units = (hz + step // 2) // step
+    whole, part = divmod(units, 10**decimals)
+    return f"{whole}.{part:0{decimals}d}" if decimals else str(whole)

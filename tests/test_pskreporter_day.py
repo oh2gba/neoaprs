@@ -99,7 +99,7 @@ async def test_a_mercury_radio_reports_the_stations_it_hears_directly_once_each_
         ]
         assert first.templates == [t.id for t in pskreport.TEMPLATES] and first.sequence == 0
 
-        # ---- 3. the dial changed to 40 m: the 10 m report that waits goes with the old dial, and the
+        # ---- 3. the dial changed to 40 m: the 10 m report that waits goes with its own dial, and the
         # same call within five minutes is reported on 40 m
         await hear(e, radio, "OH2ABC-7", b"!6010.20N/02456.40E-on 10 m again")
         await hear(e, radio, "OH2ABC-7", b"!6010.20N/02456.40E-twice on 10 m")
@@ -109,6 +109,7 @@ async def test_a_mercury_radio_reports_the_stations_it_hears_directly_once_each_
         await until(lambda: len(standin.datagrams) == 2, 10.0)
         second = standin.datagrams[1]
         assert [(s["senderCallsign"], s["frequency"]) for s in second.senders] == [
+            ("OH2ABC", 28180000),
             ("OH2ABC", 7054100),
         ]
         assert second.templates and second.sequence == 2 and second.session == first.session
@@ -123,7 +124,7 @@ async def test_a_mercury_radio_reports_the_stations_it_hears_directly_once_each_
         e.now.advance(331)  # type: ignore[attr-defined]
         await idle_for(QUIET_SEC)
         assert len(standin.datagrams) == 2
-        assert e.ctl.pskreporter.state(HF_ID)["psk_reports_sent"] == 3
+        assert e.ctl.pskreporter.state(HF_ID)["psk_reports_sent"] == 4
     finally:
         await e.stop()
         standin.close()

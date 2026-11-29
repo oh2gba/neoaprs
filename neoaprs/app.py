@@ -30,6 +30,7 @@ from .ownlog import OwnLog
 from .packet import IS, Packet
 from .packetlog import PacketLog
 from .policy import TNC_CHECK_SEC
+from .radiodial import Dials, control_of
 from .radiodriver import RadioDriver, RunOverrides
 from .radioregistry import LiveRadio, RadioRegistry, make_driver
 from .radiospec import RadioId, RadioSpec, modem_radio
@@ -156,6 +157,8 @@ class Services:
             clock=clock,
             run=lambda: self.run,
         )
+        # The frequency each radio is on, as its control reads it or the operator chose it.
+        self.dials = Dials(lambda: self.config, lambda id: control_of(self.radios.get(id)))
         self._make_radio_parts(clock)
         self._make_logs(clock)
         self.aprsis = AprsIs(clock)
@@ -171,7 +174,7 @@ class Services:
         self.digipeater = Digipeater(self.radios, lambda: self.config, clock)
         # The stations a Mercury radio hears directly, to PSK Reporter's map.
         self.pskreporter = PskReporter(
-            lambda: self.config, lambda: self.stationbook.me_position, self.stationbook.get, clock
+            lambda: self.config, lambda: self.stationbook.me_position, self.stationbook.get, clock, dial=self.dials.of
         )
         self.internet_packet: Signal[[Packet]] = Signal("internet.packet")
         # A Dummy radio makes up its traffic, so nothing goes to APRS-IS while one is on.

@@ -277,16 +277,12 @@ def receiver_of(datagram: Datagram) -> pskreport.Receiver:
     ("after", "told"),
     [
         (settings(report=False), True),
-        (settings(dial=""), True),
-        (settings(dial="7054100"), True),
         (with_radio(settings(), HF_ID, enabled=False), True),
         (settings(report=False), False),
-        (settings(dial="7054100"), False),
+        (with_radio(settings(), HF_ID, enabled=False), False),
     ],
 )
-async def test_a_report_waiting_goes_with_the_permission_of_its_radio_and_dial(
-    standin: PskStandIn, after: Config, told: bool
-) -> None:
+async def test_a_report_waiting_goes_while_its_radio_reports(standin: PskStandIn, after: Config, told: bool) -> None:
     """Told: the settings are saved (settings_changed); not told: the send checks again by itself."""
     async with running(Rig(standin)) as rig:
         rig.hear("OH2ABC>APRS:!6010.20N/02456.40E-")
@@ -296,7 +292,7 @@ async def test_a_report_waiting_goes_with_the_permission_of_its_radio_and_dial(
             assert rig.queued() == [] and rig.service._due is None
         rig.advance(331)
         await idle_for(QUIET_SEC)
-    assert standin.datagrams == [], "sent on neither the old dial nor the new one"
+    assert standin.datagrams == [], "nothing of a radio that no longer reports"
 
 
 def test_a_station_without_a_call_drops_what_waits_and_says_so_once(caplog: pytest.LogCaptureFixture) -> None:
@@ -435,3 +431,13 @@ def test_the_support_summary_says_whether_the_radio_reports_on_which_dial_and_ho
     assert no_dial is not None and _psk_reporter(no_dial, {}) == [
         ("PSK Reporter", "on, no dial, 0 reports sent, the last never")
     ]
+    read = {**sent, "psk_dial_hz": 14_107_030, "psk_dial_source": "rig"}
+    assert _psk_reporter(spec, read) == [
+        ("PSK Reporter", "on, 14.1070 MHz (read from the radio), 12 reports sent, the last 2026-11-26T20:15:00+00:00")
+    ]
+    assert _psk_reporter(spec, {**sent, "psk_dial_hz": 28_180_000, "psk_dial_source": "typed"})[0][1].startswith(
+        "on, 28.1800 MHz (chosen), "
+    )
+    assert _psk_reporter(spec, {**sent, "psk_dial_hz": None, "psk_dial_source": None})[0][1].startswith(
+        "on, no dial, "
+    ), "the daemon knows no dial: the setting is not taken for it"

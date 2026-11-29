@@ -13,6 +13,7 @@ from neoaprs.claims import Claims
 from neoaprs.clock import iso
 from neoaprs.crossrule import slow_channel
 from neoaprs.coded import Param, code_of
+from neoaprs.radiodial import dial_of
 from neoaprs.radiohealth import claimed_value as claimed_value
 from neoaprs.radiohealth import devices as devices
 from neoaprs.radiohealth import held_elsewhere as held_elsewhere
@@ -114,21 +115,18 @@ def rig_row(spec: RadioSpec, control: RigControl | None) -> dict[str, Any] | Non
     """Return the row of the radio's control; None for a radio without one running."""
     if control is None:
         return None
-    rtype = spec.rtype
-    reading = control.reading
-    live = reading is not None and reading.hz is not None and control.state == "answers"
-    typed = spec.value("dial") if rtype.field("dial") is not None else None
+    reading, dial = control.reading, dial_of(spec, control)
     return RigRow.row(
         None,
         kind=control.spec.kind,
         state=control.state,
-        hz=reading.hz if reading is not None and reading.hz is not None else typed,
+        hz=None if dial is None else dial.hz,
         mode=reading.mode if reading is not None else "",
-        stale=not live,
+        stale=dial is None or dial.stale,
         pending_hz=control.pending_hz,
         mode_warns=control.mode_warns(),
         held="retuning" if control.retuning else "",
-        dial=rtype.can.dial,
+        dial=spec.rtype.can.dial,
     )
 
 

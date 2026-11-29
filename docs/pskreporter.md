@@ -1,6 +1,6 @@
 # PSK Reporter: what NeoAPRS sends and the rules it keeps
 
-A Mercury radio with `radio/<id>/psk_report` ticked and a `radio/<id>/dial` (in Hz) reports every station it hears directly to
+A Mercury radio with `radio/<id>/psk_report` ticked and a frequency (`neoaprs/radiodial.py`) reports every station it hears directly to
 [PSK Reporter](https://pskreporter.info). The datagrams are made in `neoaprs/pskreport.py` (pure code), the queue, the pace and the
 socket are `neoaprs/services/pskreporter.py`. The protocol is the one of https://pskreporter.info/pskdev.html (read on 26 November
 2026); its complete example datagram is `tests/fixtures/pskreporter/example-datagram.txt`, which `tests/test_pskreport.py` makes byte
@@ -14,7 +14,7 @@ for byte.
 | receiverCallsign | the station's call without its SSID | the same |
 | senderLocator | the 6-character locator of the frame's position; else of the station's last position heard on a radio; else left out (a template without it) | "highly desirable" (pskdev.html, senderLocator); a position from the internet is not what the radio heard |
 | receiverLocator | the station's position as a 6-character locator; without one nothing is sent | a receiver without a place means nothing on the map |
-| frequency | the dial in Hz (`radio/<id>/dial`, 28180000 for 28.1800 MHz) | VarAC reports the dial, not the audio offset |
+| frequency | the dial in Hz the radio was on when it heard the frame: what the radio's control read (14107030), else the frequency chosen for it (`radio/<id>/dial`, 28180000 for 28.1800 MHz) | VarAC reports the dial, not the audio offset |
 | sNR | Mercury's SNR of the frame, rounded and held to -128..127; left out when unknown | one signed byte |
 | mode | `NEOAPRS` | the map's mode list fills itself from what is sent; at most 8 characters are seen there, and the name is ours alone so that our spots can be told |
 | informationSource | 1, "automatically extracted" | "must be set to the value 1 ... in order for the record to be considered" |
@@ -49,9 +49,10 @@ carries descriptors carries all five.
 A send that fails (no name, no network) leaves the reports waiting for the next round and counts none of them as sent; the
 socket is closed and made anew, its address looked up again, at the next round, as it is when the network reports an error for a
 datagram. Anything else that goes wrong in a round is logged and the next round tries again. Each of these states is logged once
-until it changes. A report waits only while it may go: when its radio's tick goes off, its dial is emptied or changed, the radio
-is switched off or removed, or the station loses its call or its position, the reports waiting for it are dropped at once, and
-each round checks again before it sends. Nothing is sent while nothing was heard. Reporting is no transmission, so it goes on while the station is RX only.
+until it changes. A report waits only while it may go: when its radio's tick goes off, the radio is switched off or removed, or the station loses
+its call or its position, the reports waiting for it are dropped at once, and each round checks again before it sends. A dial
+turned or chosen anew drops nothing: each report keeps the frequency it was heard on, and a call heard again on another band is
+reported again there. A radio whose frequency is unknown (no reading of its control, none chosen) reports nothing. Nothing is sent while nothing was heard. Reporting is no transmission, so it goes on while the station is RX only.
 
 ## Where the datagrams go
 

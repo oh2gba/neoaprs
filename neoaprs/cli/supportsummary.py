@@ -12,6 +12,7 @@ from typing import Any
 from neoaprs.beaconrule import interval_words, send_on_radios
 from neoaprs.config import Config
 from neoaprs.emailrule import email_radio
+from neoaprs.radiodial import mhz_text
 from neoaprs.radiospec import RadioId, RadioSpec, in_force_set, log_name
 from neoaprs.tncprofile import MERCURY_TYPES
 from neoaprs.versions import InstallInfo
@@ -273,12 +274,17 @@ def _mercury(m: dict[str, Any]) -> list[tuple[str, str]]:
     return rows
 
 
+DIAL_SOURCES = {"rig": " (read from the radio)", "typed": " (chosen)"}
+
+
 def _psk_reporter(spec: RadioSpec, m: dict[str, Any]) -> list[tuple[str, str]]:
-    """Return whether the radio reports to PSK Reporter, on which dial, and the reports sent."""
+    """Return whether the radio reports to PSK Reporter, on which dial and where it came from, and the
+    reports sent; a bundle without the daemon's dial has the setting's."""
     if not spec.value("psk_report"):
         return [("PSK Reporter", "off")]
     sent = f"{m.get('psk_reports_sent', 0)} reports sent, the last {m.get('psk_last_sent') or 'never'}"
-    dial = f"{hz / 1_000_000:.4f} MHz" if (hz := spec.value("dial")) is not None else "no dial"
+    hz, source = (m.get("psk_dial_hz"), m.get("psk_dial_source")) if "psk_dial_hz" in m else (spec.value("dial"), "")
+    dial = f"{mhz_text(int(hz), 4)} MHz{DIAL_SOURCES.get(str(source), '')}" if isinstance(hz, int) else "no dial"
     return [("PSK Reporter", f"on, {dial}, {sent}")]
 
 
