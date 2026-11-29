@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Round 22's study of the grey map on GitHub's macOS runner (temporary): what the machine's graphics
+# are, whether Safari draws the page's map against a station of this build, and whether the Qt
+# window of the 0.27.0 app draws it. Everything goes into OUT.
+#
+#   scripts/windowprobe/mac-study NEW.dmg OLD.dmg OUT PYTHON
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+new_dmg="$1"; old_dmg="$2"; out="$3"; python="$4"
+mkdir -p "$out"
+out="$(cd "$out" && pwd)"
+export NEOAPRS_UPDATE_CHECK=0 NEOAPRS_NO_DEVICES=1
+work="$(mktemp -d)"
+pids=()
+cleanup() { for pid in ${pids[@]+"${pids[@]}"}; do kill "$pid" 2>/dev/null || true; done; }
+trap cleanup EXIT
+export HOME="$work/home"; mkdir -p "$HOME"
+
+{ sw_vers; sysctl -n hw.model machdep.cpu.brand_string; system_profiler SPDisplaysDataType; } > "$out/machine.txt" 2>&1
+
+copy() {  # copy DMG DEST
+    local mnt="$work/mnt-$RANDOM"
+    hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$1" -quiet && ditto "$mnt/NeoAPRS.app" "$2" && hdiutil detach "$mnt" -quiet
+}
+wait_url() {  # wait_url LOG: the page's address, within 90 s
+    local i url
+    for ((i = 0; i < 180; i++)); do
+        url="$(sed -n 's/.*web page at \(http:[^ ]*\).*/\1/p' "$1" 2>/dev/null | tail -n 1)"
+        [ -n "$url" ] && { echo "$url"; return 0; }
+        sleep 0.5
+    done
+    return 1
+}
+
+echo "== Safari against a station of this build"
+copy "$new_dmg" "$work/New.app"
+station="$work/station"
+"$work/New.app/Contents/MacOS/NeoAPRS" db --data "$station" set serial/pattern /dev/neoaprs-no-such-port > /dev/null
+"$work/New.app/Contents/MacOS/NeoAPRS" --data "$station" --web-port 0 > "$out/station.out" 2>&1 &
+pids+=($!)
+if url="$(wait_url "$station/neoaprs.log")"; then
+    echo "station at $url"
+    "$python" "$ROOT/scripts/windowprobe/look.py" safari "$url" --out "$out/safari.jsonl" --limit 60 --shot "$out/safari-webdriver.png" --screen "$out/safari-screen.png"
+    echo "safari: look exit code $?"
+    osascript -e 'quit app "Safari"' 2>/dev/null || true
+else
+    echo "the station did not start"; cat "$out/station.out"
+fi
+kill "${pids[0]}" 2>/dev/null; pids=()
+
+echo "== the Qt window of the released 0.27.0 app"
+copy "$old_dmg" "$work/Old.app"
+old_data="$work/old-data"
+"$work/Old.app/Contents/MacOS/NeoAPRS" db --data "$old_data" set web/port 0 > /dev/null
+"$work/Old.app/Contents/MacOS/NeoAPRS" db --data "$old_data" set serial/pattern /dev/neoaprs-no-such-port > /dev/null
+NEOAPRS_DATA_DIR="$old_data" QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:9333 "$work/Old.app/Contents/MacOS/NeoAPRS" > "$out/old-app.out" 2>&1 &
+pids+=($!)
+if wait_url "$old_data/neoaprs.log" > /dev/null; then
+    sleep 5
+    "$python" "$ROOT/scripts/windowprobe/look.py" cdp 9333 --out "$out/qt.jsonl" --limit 60 --screen "$out/qt-screen.png"
+    echo "qt: look exit code $?"
+else
+    echo "the old app's station did not start"
+fi
+cp "$old_data"/neoaprs*.log "$out/" 2>/dev/null
+"$work/Old.app/Contents/MacOS/NeoAPRS" app --quit --data "$old_data" || true
+exit 0

@@ -3,7 +3,7 @@
 # image opened and the app copied out of it, run on a home and data folders of its own, with no
 # radio and no serial device, and nothing leaves the loopback.
 #
-#   scripts/smoke-macos-app FILE [--python PYTHON] [--no-mercury] [--screenshot PNG]
+#   scripts/smoke-macos-app FILE [--python PYTHON] [--no-mercury] [--screenshot PNG] [--probe JSONL]
 #
 # FILE is the .dmg (or an unpacked NeoAPRS.app). It checks, in order: the signature (`codesign
 # --verify --deep --strict`); `--version` through the launcher; the Mercury inside
@@ -15,28 +15,35 @@
 # `service install` with a HOME and a launchctl of the test's own, whose agent must run the Python
 # inside the bundle; and the desktop app started with no arguments, which must start its daemon and
 # the window on the system's WKWebView with no error in its log, stay up, and end at `app --quit`
-# together with the daemon; --screenshot saves the screen with the window then (screencapture).
+# together with the daemon, and must draw the map within 60 s: the page is asked through the web view
+# (scripts/windowprobe/) whether the map's WebGL canvas holds the world map's colours, and what it
+# found is written to JSONL (--probe; default beside the screenshot); --screenshot saves the screen
+# with the window once the map is drawn or the 60 s have passed (screencapture).
 # PYTHON (default .venv/bin/python, else python3) runs smoke.py and needs Tornado. Exit code 0: all is well; 1: the first thing that was not.
 case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 file="${1:-}"
-[ -e "$file" ] || { echo "smoke-macos-app: usage: scripts/smoke-macos-app FILE [--python PYTHON] [--no-mercury] [--screenshot PNG]" >&2; exit 2; }
+[ -e "$file" ] || { echo "smoke-macos-app: usage: scripts/smoke-macos-app FILE [--python PYTHON] [--no-mercury] [--screenshot PNG] [--probe JSONL]" >&2; exit 2; }
 shift
 python="$ROOT/.venv/bin/python"
 [ -x "$python" ] || python=python3
 with_mercury=1
 screenshot=""
+probe=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --python) python="${2:?--python needs a program}"; shift ;;
         --no-mercury) with_mercury=0 ;;
         --screenshot) screenshot="${2:?--screenshot needs a file}"; shift ;;
+        --probe) probe="${2:?--probe needs a file}"; shift ;;
         *) echo "smoke-macos-app: unknown argument $1" >&2; exit 2 ;;
     esac
     shift
 done
+[ -n "$probe" ] || probe="${screenshot:+${screenshot%.png}-probe.jsonl}"
+[ -n "$probe" ] || probe="$(mktemp -t neoaprs-probe).jsonl"
 [ "$(uname -s)" = Darwin ] || { echo "smoke-macos-app: this runs on macOS only" >&2; exit 1; }
 
 export NEOAPRS_UPDATE_CHECK=0           # none of the daemons below asks the version page
@@ -149,12 +156,18 @@ program="$(plutil -extract ProgramArguments.0 raw -o - "$agent")"
 # temporary folder a Mac names /var/...)
 [ "$program" -ef "$inner" ] || { plutil -p "$agent" >&2; fail "the agent does not run $inner but $program"; }
 
-say "the desktop app (no arguments) starts its daemon and the window, and ends at --quit"
+say "the desktop app (no arguments) starts its daemon and the window, draws the map, and ends at --quit"
 app_data="$work/app-data"
 "$run" db --data "$app_data" set web/port 0 > /dev/null
 "$run" db --data "$app_data" set serial/pattern "$NO_PORTS" > /dev/null
+# The page is asked through the web view itself: scripts/windowprobe/neoaprs_window_probe.py, loaded by
+# a .pth file in this copy of the app (its signature was verified above), puts record.js into the page
+# and answers scripts on a socket
+site="$(echo "$res"/lib/python3.13/site-packages)"
+cp "$ROOT/scripts/windowprobe/neoaprs_window_probe.py" "$site/"
+echo "import neoaprs_window_probe" > "$site/neoaprs_window_probe.pth"
 export NEOAPRS_DATA_DIR="$app_data"
-"$run" > "$work/app.out" 2>&1 &
+NEOAPRS_PROBE_SOCK="$work/probe.sock" NEOAPRS_PROBE_RECORD="$ROOT/scripts/windowprobe/record.js" "$run" > "$work/app.out" 2>&1 &
 shell=$!
 pids=("$shell")
 log="$app_data/neoaprs-app.log"
@@ -162,10 +175,16 @@ wait_for "$log" "the web shell runs (window" 90 || { cat "$work/app.out"; tail -
 grep -q 'window and tray' "$log" || fail "the app chose no window and tray"
 url="$(sed -n 's/.*web page at \(http:[^ ]*\).*/\1/p' "$app_data/neoaprs.log" | tail -n 1)"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 200 ] || fail "the page at $url does not answer 200"
-sleep 10
-if [ -n "$screenshot" ]; then screencapture -x "$screenshot" || say "no screenshot: screencapture failed"; fi
+# the map drawn in the window, read back from its WebGL canvas (scripts/windowprobe/look.py), within 60 s
+map_code=0
+"$python" "$ROOT/scripts/windowprobe/look.py" sock "$work/probe.sock" --out "$probe" --limit 60 || map_code=$?
+if [ -n "$screenshot" ]; then
+    screencapture -x "$screenshot" || say "no screenshot: screencapture failed"
+    if [ "$map_code" = 0 ]; then say "the screenshot is taken with the map drawn"; else say "the screenshot is taken 60 s on, with the map not drawn"; fi
+fi
 kill -0 "$shell" 2>/dev/null || { cat "$work/app.out"; fail "the app ended by itself"; }
 cat "$log"
+[ -z "$screenshot" ] || cp "$log" "$app_data/neoaprs.log" "$(dirname "$screenshot")/"
 if grep -E "EvalError|JavaScript| ERROR | CRITICAL |Traceback" "$log"; then fail "the app's log has an error"; fi
 if grep -i "page error" "$app_data/neoaprs.log"; then fail "the page reported an error"; fi
 "$run" app --quit --data "$app_data" || fail "app --quit failed"
@@ -173,4 +192,5 @@ wait "$shell" || { cat "$work/app.out"; fail "the app did not end with exit code
 pids=()
 unset NEOAPRS_DATA_DIR
 tail -n 1 "$app_data/neoaprs.log" | grep -q 'NeoAPRS ended$' || fail "the daemon of the app did not end cleanly"
+[ "$map_code" = 0 ] || fail "the window did not draw the map in 60 s (what the page said: $probe)"
 say "ok"

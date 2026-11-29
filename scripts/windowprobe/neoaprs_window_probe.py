@@ -1,0 +1,121 @@
+"""The smoke test's look into the macOS app's WKWebView, loaded by a .pth file put into a copy of the
+app (scripts/smoke-macos-app); nothing of it is in the app that is shipped.
+
+With NEOAPRS_PROBE_SOCK set, once pywebview's Cocoa module is imported: record.js (NEOAPRS_PROBE_RECORD)
+is added to the web view as a user script at document start, in the page's world, and a unix socket
+at NEOAPRS_PROBE_SOCK takes one line of JSON {"js": SCRIPT} and answers {"value": ...} or
+{"error": ...}, the script evaluated in the window's web view on the main thread. The daemon, which
+never imports pywebview, is left alone.
+"""
+
+import importlib.abc
+import importlib.util
+import json
+import os
+import socket
+import sys
+import threading
+
+TARGET = "webview.platforms.cocoa"
+SOCK = os.environ.get("NEOAPRS_PROBE_SOCK")
+RECORD = os.environ.get("NEOAPRS_PROBE_RECORD")
+
+
+def evaluate(cocoa, script: str, timeout: float = 15.0) -> dict:
+    from PyObjCTools import AppHelper
+
+    views = list(cocoa.BrowserView.instances.values())
+    if not views:
+        return {"error": "no window yet"}
+    done = threading.Event()
+    answer: dict = {}
+
+    def handler(result, error):
+        if error is not None:
+            answer["error"] = str(error)
+        else:
+            answer["value"] = None if result is None else str(result)
+        done.set()
+
+    def start():
+        try:
+            views[0].webview.evaluateJavaScript_completionHandler_(script, handler)
+        except Exception as e:
+            answer["error"] = f"{type(e).__name__}: {e}"
+            done.set()
+
+    AppHelper.callAfter(start)
+    if not done.wait(timeout):
+        return {"error": "timeout"}
+    return answer
+
+
+def serve(cocoa) -> None:
+    try:
+        os.unlink(SOCK)
+    except FileNotFoundError:
+        pass
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server.bind(SOCK)
+    server.listen(4)
+    while True:
+        conn, _ = server.accept()
+        with conn:
+            data = b""
+            while not data.endswith(b"\n"):
+                part = conn.recv(65536)
+                if not part:
+                    break
+                data += part
+            try:
+                reply = evaluate(cocoa, json.loads(data)["js"])
+            except Exception as e:
+                reply = {"error": f"{type(e).__name__}: {e}"}
+            conn.sendall((json.dumps(reply) + "\n").encode())
+
+
+def patch(cocoa) -> None:
+    import WebKit
+
+    source = open(RECORD, encoding="utf-8").read() if RECORD else ""
+
+    def add_recorder(view) -> None:
+        if not source or getattr(view, "_neo_probe", False):
+            return
+        view._neo_probe = True
+        script = WebKit.WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_(
+            source, WebKit.WKUserScriptInjectionTimeAtDocumentStart, True
+        )
+        view.webview.configuration().userContentController().addUserScript_(script)
+
+    for name in ("load_url", "load_html"):
+        original = getattr(cocoa.BrowserView, name)
+
+        def wrapped(self, *args, _original=original, **kwargs):
+            add_recorder(self)
+            return _original(self, *args, **kwargs)
+
+        setattr(cocoa.BrowserView, name, wrapped)
+    threading.Thread(target=serve, args=(cocoa,), name="smoke-probe", daemon=True).start()
+
+
+class Finder(importlib.abc.MetaPathFinder):
+    def find_spec(self, name, path, target=None):
+        if name != TARGET:
+            return None
+        sys.meta_path.remove(self)
+        spec = importlib.util.find_spec(name)
+        if spec is None or spec.loader is None:
+            return spec
+        original = spec.loader.exec_module
+
+        def exec_module(module):
+            original(module)
+            patch(module)
+
+        spec.loader.exec_module = exec_module
+        return spec
+
+
+if SOCK:
+    sys.meta_path.insert(0, Finder())
