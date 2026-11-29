@@ -594,7 +594,7 @@ jobs:
       - name: FUSE, which the file mounts itself with, and what a desktop has for the window (the smoke test starts it on Xvfb)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fuse libfuse2 xvfb dbus imagemagick gir1.2-gtk-3.0 libgirepository-1.0-1 libwebkit2gtk-4.1-0 libgl1-mesa-dri
+          sudo apt-get install -y --no-install-recommends fuse libfuse2 xvfb dbus imagemagick xdotool gir1.2-gtk-3.0 libgirepository-1.0-1 libwebkit2gtk-4.1-0 libgl1-mesa-dri
       - name: Build gi (PyGObject from its pinned source) with the tray's library and the WebKit typelibs, in an ubuntu:22.04 container
         run: |
           python3 scripts/build-gi --docker --out dist-gi

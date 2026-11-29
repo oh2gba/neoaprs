@@ -20,7 +20,11 @@
 # up, and end at `app --quit` together with the daemon; doctor must say what the app found. Before it,
 # with no display at all, the app must start no window and no tray, give the page's address, and doctor
 # say there is no display. The window must show the world map within 60 s (the map's water colour on
-# the screen, scripts/windowprobe/mapdrawn.py). --screenshot saves the screen with the window
+# the screen, scripts/windowprobe/mapdrawn.py). Then, but for --desktop-only, the app is started
+# again, its web view looked into by scripts/windowprobe/gtkprobe.py, and driven by the pointer and the
+# keys (xdotool): a click on the header's link must give the browser that address with the window
+# staying on its page, and Download certificate over an older file of its name must bring the save
+# dialog, then GTK's question, and after Replace the served certificate. --screenshot saves the screen with the window
 # (ImageMagick's `import`, or xwd and convert). --desktop-only checks only the desktop app, on a system
 # that has what a desktop has (scripts/check-installs installs it per distribution). With no WebKitGTK
 # the app must say so in its log, naming the package, open the page in the browser (a first-on-PATH
@@ -279,4 +283,109 @@ pids=("${before_app[@]}")
 unset NEOAPRS_DATA_DIR
 tail -n 1 "$app_data/neoaprs.log" | grep -q 'NeoAPRS ended$' || fail "the daemon of the app did not end cleanly"
 [ "$expect" = window ] || say "the browser was given: $(sort < "$work/browser.calls" | uniq -c | tr -s ' \n' ' ')"
+
+if [ "$expect" = window ] && [ "$desktop_only" = 0 ]; then
+    say "the window's links and downloads, by the pointer and the keys (xdotool)"
+    command -v xdotool > /dev/null || fail "xdotool is not here: it clicks in the window"
+    [ -d "$work/squashfs-root" ] || (cd "$work" && "$file" --appimage-extract > /dev/null)
+    py="$work/squashfs-root/usr/bin/python3"
+    export NEOAPRS_PROBE_SOCK="$work/probe.sock"
+    js() { "$py" -I "$ROOT/scripts/windowprobe/gtkprobe.py" js "$1"; }
+    # until_js SECONDS SCRIPT: until the script's value is true
+    until_js() {
+        local i
+        for ((i = 0; i < $1 * 4; i++)); do [ "$(js "$2" 2> /dev/null)" = true ] && return 0; sleep 0.25; done
+        return 1
+    }
+    # center SELECTOR: the element scrolled into view, its centre on the screen
+    center() {
+        local xy X Y
+        xy="$(js "var e = document.querySelector('$1'); if (!e) return null; e.scrollIntoView({block: 'center'}); var r = e.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]")" || return 1
+        [ "$xy" != null ] || return 1
+        eval "$(xdotool getwindowgeometry --shell "$wid" | grep -E '^[XY]=')"
+        echo "$xy" | tr -d '[] ' | awk -F, -v X="$X" -v Y="$Y" '{print $1 + X, $2 + Y}'
+    }
+    # click SELECTOR: the pointer moved onto the element until it hovers there, then button 1
+    click() {
+        local i
+        for ((i = 0; i < 20; i++)); do
+            # shellcheck disable=SC2046
+            xdotool mousemove $(center "$1") || return 1
+            [ "$(js "return document.querySelector('$1').matches(':hover')")" = true ] && { xdotool click 1; return 0; }
+            sleep 0.25
+        done
+        return 1
+    }
+    # window_of TITLE SECONDS: the id of the app's visible window of that title
+    window_of() {
+        local i w
+        for ((i = 0; i < $2 * 4; i++)); do
+            w="$(xdotool search --onlyvisible --pid "$clicker" --name "^$1\$" 2> /dev/null | head -n 1)" && [ -n "$w" ] && { echo "$w"; return 0; }
+            sleep 0.25
+        done
+        return 1
+    }
+    # a home of its own whose Downloads folder the save dialog opens in
+    export HOME="$work/home"
+    mkdir -p "$HOME/Downloads" "$XDG_CONFIG_HOME"
+    echo 'XDG_DOWNLOAD_DIR="$HOME/Downloads"' > "$XDG_CONFIG_HOME/user-dirs.dirs"
+    click_data="$work/click-data"
+    "$run" db --data "$click_data" set web/port 0 > /dev/null
+    "$run" db --data "$click_data" set serial/pattern "${NO_PORTS:-/dev/neoaprs-smoke-no-such-port}" > /dev/null
+    # the certificate to download is there while the page is served on the network over https
+    "$run" db --data "$click_data" set web/network true > /dev/null
+    "$run" db --data "$click_data" set web/https true > /dev/null
+    extract_and_run=()
+    [ "$run" = "$file" ] || extract_and_run=(APPIMAGE_EXTRACT_AND_RUN=1)
+    env "${extract_and_run[@]}" APPIMAGE="$file" APPDIR="$work/squashfs-root" NEOAPRS_DATA_DIR="$click_data" \
+        "$py" -I "$ROOT/scripts/windowprobe/gtkprobe.py" app > "$work/click-app.out" 2>&1 &
+    clicker=$!
+    pids+=("$clicker")
+    wait_for "$click_data/neoaprs-app.log" "the web shell runs (window" 120 || { cat "$work/click-app.out"; fail "the app looked into did not start its window"; }
+    until_js 60 'return location.href.startsWith("http") && document.querySelector("a.brand") !== null' || { cat "$work/click-app.out"; fail "the window does not show the page with its header link"; }
+    wid="$(window_of NeoAPRS 30)" || fail "the window is not on the X screen"
+    page_at="$(js 'return location.href')" || fail "the page in the window cannot be asked"
+
+    want="$(js 'return document.querySelector("a.brand").href' | tr -d '"')" || fail "the header's link cannot be read"
+    before="$(opened)"
+    click a.brand || fail "the pointer could not be put on the header's link"
+    opened_again "$before" 15 || fail "a click on the header's link did not reach the browser"
+    got="$(tail -n +"$((before + 1))" "$work/browser.calls")"
+    [ "$got" = "$want" ] || fail "the browser was given '$got' for the header's link, not $want"
+    [ "$(js 'return location.href')" = "$page_at" ] || fail "the window left its page after the header's link: $(js 'return location.href')"
+    say "a click on the header's link gave the browser $got; the window stays at $page_at"
+
+    js 'var t = document.getElementById("tab-settings"); (t || document.getElementById("tabmenu-button")).click(); return 1' > /dev/null
+    until_js 15 'if (document.getElementById("tab-settings")) return true; var b = [...document.querySelectorAll("#tabmenu-list button")].find(b => b.textContent.trim() === "Settings"); if (b) b.click(); return !!b' || fail "the page has no Settings tab"
+    # the shown Download certificate is marked for the clicks (the page has others, hidden)
+    until_js 15 'var s = [...document.querySelectorAll("summary")].find(e => e.textContent.includes("Install the certificate")); if (!s) return false; s.parentElement.open = true; var a = [...document.querySelectorAll(".httpsguide a[download]")].find(e => e.getClientRects().length > 0); if (a) a.dataset.smoke = "cert"; return !!a' || fail "Settings has no Download certificate"
+    cert="$HOME/Downloads/NeoAPRS-CA.crt"
+    printf 'an older file of the same name\n' > "$cert"
+    click "a[data-smoke=cert]" || fail "the pointer could not be put on Download certificate"
+    dialog="$(window_of 'Save file' 15)" || fail "no save dialog came for the certificate"
+    shown() { { xdotool search --onlyvisible --pid "$clicker" --name '' 2> /dev/null || true; } | sort; }
+    shown > "$work/shown-before"
+    xdotool windowfocus --sync "$dialog" key Return
+    # GTK's own question before it replaces a file: a window of its own over the dialog, Replace its default
+    question=""
+    for ((i = 0; i < 60; i++)); do
+        question="$(shown | comm -13 "$work/shown-before" - | head -n 1)"
+        [ -n "$question" ] && break
+        sleep 0.25
+    done
+    [ -n "$question" ] || fail "the save dialog did not ask before replacing the older file"
+    grep -q 'older file' "$cert" || fail "the older file was replaced before the question was answered"
+    xdotool windowfocus --sync "$question" key Return
+    curl -s "$(js 'return location.origin' | tr -d '"')/neoaprs-ca.crt" -o "$work/served.crt"
+    [ -s "$work/served.crt" ] || fail "the page serves no certificate"
+    for ((i = 0; i < 60; i++)); do cmp -s "$cert" "$work/served.crt" && break; sleep 0.25; done
+    cmp -s "$cert" "$work/served.crt" || fail "the certificate saved over the older file is not the served one: $(head -c 60 "$cert")"
+    [ "$(js 'return location.href')" = "$page_at" ] || fail "the window left its page after the download"
+    say "Download certificate: the save dialog asked before replacing the older file, Replace saved the served certificate ($(wc -c < "$cert") bytes)"
+
+    if grep -E "EvalError|WebKitJavascriptError| ERROR | CRITICAL |Traceback" "$click_data/neoaprs-app.log"; then fail "the app's log has an error after the clicks"; fi
+    "$run" app --quit --data "$click_data" || fail "app --quit failed after the clicks"
+    wait "$clicker" || { cat "$work/click-app.out"; fail "the app looked into did not end with exit code 0"; }
+    pids=("${before_app[@]}")
+fi
 say "ok ($expect)"
