@@ -30,6 +30,7 @@ The page has a **map** of the area round your station and, at its right, a **pan
 The table has the symbol, the call, the distance from you, the bearing as a small arrow with north up ("NE, 47°" is its hover text) and **Last heard**, the newest time of anything the station sent, with the full time as hover text. Every row is one line high and the table fills the panel, as every tab does; the column of the tags takes the free width and the others fit what they hold, so that the tags start at one place. The Nearby tab's lists have the same columns.
 
 - The columns Call, km (mi with Non-metric units) and Last heard sort on a click. Your own station is on top.
+- A station heard without a position says **no position**, in muted type, where the distance and the bearing would be, and its card says so too.
 - A small check mark right after a call means the station was heard direct, on any radio ("Heard direct", also on its card).
 - In a column of its own after the call, as a small quiet tag, is how the station was heard: the **radio** that heard it (on the air, direct or by digipeaters), **iGate** (on the radio, from an iGate that took it from the internet), **Internet** (received over the internet, not on the radio) or two side by side, such as **Packet** and **Internet** for a station heard both ways. **Dummy** is a station made up by the Dummy radio.
 - A radio's tag is its name, in the tone of its kind, with one radio on as with several: **Packet**, **Mercury**, **LoRa** for a radio with no name of its own, else the name you gave it, **20 m** (hover text: "Heard on radio 20 m"). The row has the tags of the two radios that heard the station last, then **+1**, **+2** and so on, a tag whose hover text lists the other radios with their times; on a narrow table, one radio's tag and the +. iGate, Internet and Local info are not counted among them.
@@ -108,6 +109,8 @@ The first box of the tab asks the stations in radio range to make themselves kno
 ### Packets
 
 The log of packets, newest first. A **Route** column says how each packet you heard reached you, and a route breaks between its words, never inside a callsign. A click on a packet tells it in a few facts: who sent it, what kind it is, the position or the text, how it reached you or the path you sent it by, the signal the radio measured of it ("SNR −3 dB", only for a packet that has a reading), and when. Under **Raw**, closed, is what the parser decoded, as JSON.
+
+The **Filter** box over the list finds a call, a text or a kind of packet, and has **Save**: it writes the packets shown, with the filter in force, to a text file, `neoaprs-packets-YYYYMMDD-HHMM.txt`, in your browser's download folder. The file starts with two lines, the version with the time and its zone, and the filter; then one line a packet, the oldest first, with its time, its direction, how it came (as the Via column says), the packet as it went over the air, its route and what it says. Save is off while the list is empty.
 
 The tab is laid out by its own width. When it is narrower than 520 px (a phone, or a panel dragged narrow) each packet is one block instead of a row of columns: the time and the direction, then the packet line, then the route and the summary in small text under it. The click, the detail and the filter work as in the table.
 
