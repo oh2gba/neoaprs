@@ -309,7 +309,7 @@ if [ "$expect" = window ] && [ "$desktop_only" = 0 ]; then
     click() {
         local i
         for ((i = 0; i < 20; i++)); do
-            # shellcheck disable=SC2046
+            # shellcheck disable=SC2046   # the two numbers of center are xdotool's two arguments
             xdotool mousemove $(center "$1") || return 1
             [ "$(js "return document.querySelector('$1').matches(':hover')")" = true ] && { xdotool click 1; return 0; }
             sleep 0.25
