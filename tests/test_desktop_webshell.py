@@ -1365,6 +1365,90 @@ def test_on_linux_without_a_window_the_tray_runs_on_a_glib_loop_of_its_own_until
     quit_through_the_menu(rig, thread)
 
 
+WEBKIT_FIX = "libwebkit2gtk-4.1-0 (Debian, Ubuntu) or webkit2gtk4.1 (Fedora)"
+
+
+def windowless_rig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, host: bool, hidden: bool = False) -> Rig:
+    """Linux without WebKitGTK: the tray's library loads; `host`: whether the desktop shows tray icons."""
+    Desk(monkeypatch, host=host)
+    monkeypatch.setitem(sys.modules, "gi.repository.GLib", FakeGLib())
+    monkeypatch.setattr(webdesk, "TRAY_POLL_SEC", 0.01)
+    monkeypatch.setattr(webdesk, "TRAY_WAIT_SEC", 0.05)
+    return linux_rig(tmp_path, monkeypatch, window=False, hidden=hidden)
+
+
+def run_windowless(rig: Rig) -> threading.Thread:
+    def run() -> int:
+        launch = Launch.of(rig.ctx)
+        launch.fix = WEBKIT_FIX
+        return webshell.run(launch)
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    until(lambda: rig.toolkits.icons and "run_detached" in rig.toolkits.icons[0].calls and rig.ctx.watch is not None)
+    return thread
+
+
+NEITHER = "neither a window nor a tray icon"
+
+
+@pytest.mark.parametrize("hidden", [False, True])
+def test_with_no_window_and_no_tray_host_the_log_says_so_with_what_gives_each_and_the_page_is_opened(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, hidden: bool
+) -> None:
+    """Started by hand the page is opened at once; at sign-in (hidden) after the tray's wait."""
+    rig = windowless_rig(tmp_path, monkeypatch, host=False, hidden=hidden)
+    with caplog.at_level("INFO", "neoaprs.desktop"):
+        thread = run_windowless(rig)
+        until(lambda: any(NEITHER in r.getMessage() for r in caplog.records) and rig.browser)
+    [said] = [r for r in caplog.records if NEITHER in r.getMessage()]
+    text = said.getMessage()
+    assert (
+        said.levelname == "WARNING" and "libwebkit2gtk-4.1-0" in text and "gnome-shell-extension-appindicator" in text
+    )
+    assert "app --quit" in text and "second start" in text, text
+    assert rig.browser == [PAGE], "the page once, not again by the warning"
+    quit_through_the_menu(rig, thread)
+
+
+def test_with_no_window_and_a_tray_host_nothing_is_said_and_at_sign_in_nothing_is_opened(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    rig = windowless_rig(tmp_path, monkeypatch, host=True, hidden=True)
+    with caplog.at_level("INFO", "neoaprs.desktop"):
+        thread = run_windowless(rig)
+        until(lambda: any("tray only" in r.getMessage() for r in caplog.records))
+    quit_through_the_menu(rig, thread)
+    assert rig.browser == [] and not [r for r in caplog.records if NEITHER in r.getMessage()]
+
+
+def test_a_second_start_before_the_page_is_there_opens_it_in_the_browser_when_there_is_no_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rig = windowless_rig(tmp_path, monkeypatch, host=True, hidden=True)
+    came = threading.Event()
+    handlers: list[Any] = []
+    monkeypatch.setattr(rig.single, "handle", handlers.append)
+
+    def opener() -> Session:
+        assert came.wait(60)
+        return rig.ctx.session
+
+    launch = Launch(rig.data, Opening(rig.data, opener).start(), True, False, None, rig.single, rig.daemon)
+    thread = threading.Thread(target=webshell.run, args=(launch,), daemon=True)
+    thread.start()
+    until(lambda: handlers)
+    handlers[0]("show")  # (the second start, while NeoAPRS is starting)
+    came.set()
+    until(lambda: rig.browser == [PAGE])
+    until(lambda: launch.ctx is not None and launch.ctx.actions is not None)
+    assert launch.ctx is not None and launch.ctx.actions is not None
+    launch.ctx.actions.run(QUIT)
+    thread.join(60)
+    assert not thread.is_alive()
+    launch.close()
+
+
 class FakeAppHelper(types.ModuleType):
     """PyObjCTools.AppHelper: callAfter queues a call to the main thread, here a list the test runs;
     the event loop runs until stopEventLoop."""

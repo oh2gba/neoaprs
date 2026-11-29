@@ -4,15 +4,14 @@ Each line is marked ok, warn or fail, with the fix under every line that is not 
 the Python, the data folder, the database and its version, the call, each radio (its type and how
 it is reached, or that it is off; whether the rig program it is keyed through answers), the serial ports the system lists (on Linux also the group that
 owns them, brltty and ModemManager, which grab USB serial adapters, and Firefox as a Flatpak on
-KDE, whose web pop-ups can go missing), for the AppImage whether the system has the web view its
-window needs, a running daemon and its page, the names the secure connection's certificate leaves out, the base map and whether
+KDE, whose web pop-ups can go missing), for the AppImage whether its window and tray icon can show
+and the package that gives each, a running daemon and its page, the names the secure connection's certificate leaves out, the base map and whether
 the service is set up. Nothing is changed, written or sent: the database is opened read-only and
 the ports are listed, not opened. The exit code is 1 when something failed, otherwise 0 (a warning
 is not a failure)."""
 
 import argparse
 import asyncio
-import ctypes
 import os
 import platform
 import socket
@@ -21,6 +20,7 @@ import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from neoaprs import PROGRAM, VERSION
 from neoaprs.backupfolder import way_back
@@ -52,10 +52,10 @@ from .daemonstate import describe
 from .hostcheck import brltty_installed, firefox_flatpak, modemmanager_installed, serial_group_check
 from .radiosettings import RADIO_ROWS_FROM, in_force, radio_tables, reached
 
+if TYPE_CHECKING:
+    from neoaprs.desktop.shellchoice import Choice
+
 MIN_PYTHON = (3, 13)
-# The system's WebKitGTK, which the AppImage's window needs and does not carry (4.1, or Ubuntu 22.04's 4.0).
-WEBKIT_LIBRARIES = ("libwebkit2gtk-4.1.so.0", "libwebkit2gtk-4.0.so.37")
-WEBKIT_FIX = "install libwebkit2gtk-4.1-0 (Debian, Ubuntu) or webkit2gtk4.1 (Fedora); until then NeoAPRS opens in the browser, with its tray icon"
 MAP_FILES = ("basemap.pmtiles", "basemap-world.pmtiles")
 
 
@@ -380,21 +380,70 @@ def check_firefox_flatpak() -> Finding | None:
     )
 
 
-def loads(name: str) -> bool:
-    try:
-        ctypes.CDLL(name)
-    except OSError:
-        return False
-    return True
+def window_choice() -> "Choice":
+    """What the app would choose here: the same probe, with the AppImage's carried pieces in place."""
+    from neoaprs.desktop import shellchoice
+
+    return shellchoice.choose("linux")
 
 
-def check_window(kind: str, load: Callable[[str], bool] = loads) -> Finding | None:
-    """The AppImage's window: the system's WebKitGTK is there, or the one package that gives it."""
+def desktop_shows_tray() -> bool:
+    from neoaprs.desktop import shellchoice
+
+    return shellchoice.tray_host("linux")
+
+
+def check_window(
+    kind: str,
+    program: str = "",
+    choose: Callable[[], "Choice"] = window_choice,
+    host: Callable[[], bool] = desktop_shows_tray,
+) -> list[Finding]:
+    """The AppImage's window and tray icon as the app would find them, with the package that gives each."""
     if kind != "appimage":
-        return None
-    if any(load(name) for name in WEBKIT_LIBRARIES):
-        return Finding("ok", "the desktop window: the system's WebKitGTK is there")
-    return Finding("warn", "the desktop window needs the system's WebKitGTK, which is not installed", WEBKIT_FIX)
+        return []
+    from neoaprs.desktop.gtkenv import TRAY_HOST_PACKAGE
+
+    choice = choose()
+    if not choice.display:
+        return [
+            Finding(
+                "warn",
+                "no display here: the app shows no window and no tray icon here, only the page's address",
+                "run doctor in a terminal of the desktop to see whether the window opens there",
+            )
+        ]
+    found: list[Finding] = []
+    install = f"install {choice.fix}" if choice.fix else "; ".join(choice.why)
+    if choice.window:
+        found.append(Finding("ok", "the desktop window: GTK and the system's WebKitGTK load"))
+    else:
+        found.append(Finding("warn", f"the desktop window cannot open: it needs {choice.lacks}", install))
+    shows = choice.tray and host()
+    if not choice.tray:
+        found.append(
+            Finding("warn", f"the tray icon cannot be made: it needs {choice.lacks or 'its library'}", install)
+        )
+    elif shows:
+        found.append(Finding("ok", "the tray icon: this desktop shows it"))
+    else:
+        quits = "; until then closing the window quits NeoAPRS" if choice.window else ""
+        found.append(
+            Finding(
+                "warn",
+                "this desktop shows no tray icons",
+                f"on GNOME install {TRAY_HOST_PACKAGE} and turn it on in Extensions{quits}",
+            )
+        )
+    if not choice.window and not shows:
+        found.append(
+            Finding(
+                "warn",
+                "neither a window nor a tray icon: each start of NeoAPRS opens the page in the browser",
+                f"`{program or 'neoaprs'} app --quit` ends it",
+            )
+        )
+    return found
 
 
 def check_daemon(data: Path) -> Finding:
@@ -485,6 +534,11 @@ def check_certificate(data: Path, config: Config | None) -> Finding | None:
     )
 
 
+def check_appimage_window() -> list[Finding]:
+    file = servicecmd.appimage_file()
+    return check_window("appimage", Path(file).name) if file else []
+
+
 def diagnose(data: Path) -> list[Finding]:
     database, config, unread, older = check_database(data)
     findings = [
@@ -498,7 +552,7 @@ def diagnose(data: Path) -> list[Finding]:
         check_group(),
         *check_grabbers(),
         check_firefox_flatpak(),
-        check_window("appimage" if servicecmd.appimage_file() else "") if sys.platform.startswith("linux") else None,
+        *(check_appimage_window() if sys.platform.startswith("linux") else []),
         check_daemon(data),
         check_proxy(data, config),
         check_certificate(data, config),

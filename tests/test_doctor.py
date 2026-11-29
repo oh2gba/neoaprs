@@ -17,6 +17,7 @@ import pytest
 from neoaprs import VERSION
 from neoaprs.cli import dbcmd, doctor, hostcheck, servicecmd
 from neoaprs.config import Config
+from neoaprs.desktop.shell import Choice
 from neoaprs.cli.daemonstate import describe, is_running, page_answers, page_url, tail
 from neoaprs.instancelock import InstanceLock
 from neoaprs.migrations import MIGRATIONS, SCHEMA_VERSION
@@ -763,11 +764,72 @@ def test_a_name_the_certificate_authority_cannot_sign_for_is_a_warning_with_the_
     assert "move the folder tls" in fix and "data folder" in fix, fix
 
 
-def test_the_appimages_window_is_said_to_need_the_systems_webkitgtk_naming_the_one_package() -> None:
-    assert doctor.check_window("deb") is None and doctor.check_window("windows-installer") is None
-    asked: list[str] = []
-    there = doctor.check_window("appimage", lambda name: asked.append(name) or name.endswith("4.0.so.37"))
-    assert there is not None and there.status == "ok" and asked == list(doctor.WEBKIT_LIBRARIES)
-    missing = doctor.check_window("appimage", lambda name: False)
-    assert missing is not None and missing.status == "warn"
-    assert "libwebkit2gtk-4.1-0" in missing.fix and "webkit2gtk4.1" in missing.fix and "browser" in missing.fix
+PROGRAM = "NeoAPRS-0.29.0-x86_64.AppImage"
+WEB_SHELL = "neoaprs.desktop.webshell"
+NO_WEBKIT = Choice(
+    WEB_SHELL,
+    False,
+    ("WebKitGTK: ValueError: no typelibs of WebKit2 4.1 with Soup 3.0, nor of WebKit2 4.0 with Soup 2.4",),
+    lacks="WebKitGTK",
+    fix="libwebkit2gtk-4.1-0 (Debian, Ubuntu) or webkit2gtk4.1 (Fedora)",
+)
+NO_GTK = Choice(
+    None,
+    False,
+    ("GTK 3: ValueError: Namespace Gtk not available", "pystray: ValueError: Namespace Gtk not available"),
+    tray=False,
+    lacks="GTK 3",
+    fix="gir1.2-gtk-3.0 (Debian, Ubuntu) or gtk3 (Fedora)",
+)
+
+
+def window_lines(choice: Choice, host: bool) -> list[str]:
+    return doctor.format_findings(doctor.check_window("appimage", PROGRAM, lambda: choice, lambda: host))
+
+
+def test_the_appimages_window_and_tray_are_tried_by_the_apps_own_choice(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert doctor.check_window("deb") == [] and doctor.check_window("windows-installer") == []
+    asked: list[str | None] = []
+    monkeypatch.setattr(
+        "neoaprs.desktop.shellchoice.choose",
+        lambda platform=None, **_: asked.append(platform) or Choice(WEB_SHELL, True),
+    )
+    found = doctor.check_window("appimage", PROGRAM, host=lambda: True)
+    assert asked == ["linux"] and [f.status for f in found] == ["ok", "ok"], found
+
+
+@pytest.mark.parametrize("choice, package", [(NO_WEBKIT, "libwebkit2gtk-4.1-0"), (NO_GTK, "gir1.2-gtk-3.0")])
+def test_a_window_that_cannot_open_is_never_ok_and_names_what_gives_it(choice: Choice, package: str) -> None:
+    lines = window_lines(choice, host=True)
+    [window] = [line for line in lines if "desktop window" in line]
+    assert window.startswith("warn") and choice.lacks in window, lines
+    assert lines[lines.index(window) + 1].strip() == f"fix: install {choice.fix}", lines
+    assert "Namespace" not in " ".join(lines) and "ValueError" not in " ".join(lines), "gi's words stay in the log"
+    assert sum(package in line for line in lines) >= 1
+
+
+def test_neither_a_window_nor_a_tray_icon_is_said_plainly_with_what_gives_each_and_how_to_end_it() -> None:
+    lines = window_lines(NO_WEBKIT, host=False)
+    text = "\n".join(lines)
+    assert "libwebkit2gtk-4.1-0" in text and "gnome-shell-extension-appindicator" in text, text
+    [neither] = [line for line in lines if "neither a window nor a tray icon" in line]
+    assert neither.startswith("warn") and "browser" in neither, lines
+    assert f"{PROGRAM} app --quit" in lines[lines.index(neither) + 1], lines
+    assert not [line for line in lines if line.startswith("ok")]
+
+
+def test_a_desktop_with_no_tray_host_keeps_the_window_and_says_closing_it_quits() -> None:
+    lines = window_lines(Choice(WEB_SHELL, True), host=False)
+    assert lines[0].startswith("ok") and "neither" not in "\n".join(lines)
+    [tray] = [line for line in lines if "tray" in line and line.startswith("warn")]
+    assert (
+        "gnome-shell-extension-appindicator" in lines[lines.index(tray) + 1] and "quits" in lines[lines.index(tray) + 1]
+    )
+
+
+def test_with_no_display_the_doctor_says_so_and_not_that_the_window_opens() -> None:
+    lines = window_lines(
+        Choice(None, False, ("no display: neither DISPLAY nor WAYLAND_DISPLAY is set",), tray=False, display=False),
+        host=False,
+    )
+    assert len(lines) == 2 and lines[0].startswith("warn") and "no display" in lines[0], lines
