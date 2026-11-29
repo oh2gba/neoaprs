@@ -12,7 +12,7 @@ import pytest
 from tests.browser import drive, rules
 from tests.browser.drive import LONGEST, WIDTHS
 
-PANES = ("beacon", "settings", "objects", "nearby", "bulletins")
+PANES = ("beacon", "settings", "digipeater", "objects", "nearby", "bulletins")
 MOST_CHOICES = 6  # a longer list is tried at its first, middle and last entries
 # A click on a tick, in one step: nothing when it has gone meanwhile
 TICK = "id => document.getElementById(id)?.click()"
@@ -252,3 +252,31 @@ def test_the_chat_s_connection_mark_moves_nothing_as_the_state_changes(
             shown = page.locator(".chat-mark .tag:not(.unseen)").count()
             assert shown == (1 if now in ("ok", "offline", "connecting") else 0), now
         assert not found, "\n  ".join(found)
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_a_packet_repeated_under_the_pointer_moves_no_row_of_the_digipeater_list(
+    browser: Any, demo: Any, faults: Any, width: int
+) -> None:
+    """The row under the pointer stays where it is when a packet comes, and the new one is on top once the
+    pointer leaves the list."""
+    from tests.browser.test_every_screen import digi_log, digi_tell
+
+    packet, mercury = demo.radios["dummy"], demo.radios["dummy-hf"]
+    rows = "#pane-digipeater tr.digilog-row"
+    with drive.opened(browser, demo.url, faults, width=width, tab="digipeater") as page:
+        digi_tell(page, "digi_log", digi_log(packet, mercury, 1, 6))
+        page.locator(rows).nth(5).wait_for()
+        third = page.locator(rows).nth(2)
+        third.scroll_into_view_if_needed()
+        third.hover()
+        drive.settle(page)
+        was = third.bounding_box()
+        text = third.inner_text()
+        digi_tell(page, "digi_log", digi_log(packet, mercury, 1, 7))
+        drive.settle(page)
+        assert page.locator(rows).nth(2).inner_text() == text, "the row under the pointer is the same row"
+        assert page.locator(rows).nth(2).bounding_box() == was, "and it has not moved"
+        page.mouse.move(1, 1)
+        page.locator(rows).nth(6).wait_for()
+        assert "OH7XYZ-7" in page.locator(rows).first.inner_text(), "the new packet is on top once the pointer left"

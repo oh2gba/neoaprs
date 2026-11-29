@@ -42,6 +42,7 @@ describe("App: the Bulletins tab", () => {
         "Objects",
         "My station",
         "Packets",
+        "Digipeater",
         "Settings",
       ]);
       await sayBoard(socket);

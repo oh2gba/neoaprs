@@ -64,6 +64,7 @@ export const shell: Readonly<Record<keyof typeof en, Message>> = {
   "tab.objects": "Objetos",
   "tab.beacon": "Mi estación",
   "tab.packets": "Paquetes",
+  "tab.digipeater": "Digipeater",
   "tab.settings": "Ajustes",
   "tab.more": "Más",
   "tab.menu_new": ", nuevos: {n}",

@@ -4,9 +4,11 @@ import {
   PANEL_DEFAULT,
   PANEL_DEFAULT_WIDE,
   PANEL_MIN,
+  TAB_IDS,
   cardCapacity,
   clampWidth,
   defaultPanelWidth,
+  offeredTabs,
   panelMax,
   sizeOf,
 } from "@/lib/layout";
@@ -80,5 +82,13 @@ describe("defaultPanelWidth", () => {
       PANEL_DEFAULT_WIDE,
     ]);
     expect(PANEL_DEFAULT_WIDE).toBe(760);
+  });
+});
+
+describe("offeredTabs", () => {
+  it("has the Digipeater tab after Packets while a radio may repeat or a pair is offered, and every other tab always, in their order", () => {
+    expect(offeredTabs(true)).toEqual([...TAB_IDS]);
+    expect(TAB_IDS.indexOf("digipeater")).toBe(TAB_IDS.indexOf("packets") + 1);
+    expect(offeredTabs(false)).toEqual(TAB_IDS.filter((id) => id !== "digipeater"));
   });
 });

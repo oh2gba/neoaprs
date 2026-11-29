@@ -158,6 +158,7 @@ export function fakeDaemon(over: Given = {}): FakeDaemon {
     qru: part(over.qru, null),
     general: part(over.general, null),
     skeds: part(over.skeds, null),
+    digiLog: part(over.digiLog, null),
     map,
     selfUpdate: part(over.selfUpdate, null),
     ports,

@@ -9,6 +9,7 @@ import { ref } from "vue";
 import BeaconPane from "@/components/BeaconPane.vue";
 import BrowserAlerts from "@/components/BrowserAlerts.vue";
 import ConfirmRow from "@/components/ConfirmRow.vue";
+import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import HttpsGuide from "@/components/HttpsGuide.vue";
 import KeyScreen from "@/components/KeyScreen.vue";
 import MapFetchButton from "@/components/MapFetchButton.vue";
@@ -40,7 +41,7 @@ const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\
  * text); a text of fewer than three letters is not looked for.
  */
 const ENGLISH = Object.entries(en as Record<string, Message>)
-  .filter(([id]) => /^(settings|beacon|setup|help)\./.test(id))
+  .filter(([id]) => /^(settings|beacon|setup|help|digipeater)\./.test(id))
   .flatMap(([, message]) => texts(message))
   .filter((text) => text.replace(/\{\w+\}/g, "").trim().length >= 3)
   .map(
@@ -146,9 +147,9 @@ describe("the settings area in the pseudo-locale", () => {
     mounted.push(wrapper);
     setLocale("en-XA");
     await flushPromises();
-    // the nine groups, the two boxes of Notifications, the Aircraft and Ships boxes of Map and the
+    // the eight groups, the two boxes of Notifications, the Aircraft and Ships boxes of Map and the
     // radio's box of the Radio group
-    expect(wrapper.findAll("legend").map((l) => l.text())).toHaveLength(14);
+    expect(wrapper.findAll("legend").map((l) => l.text())).toHaveLength(13);
     expect(wrapper.findAll("legend").every((l) => l.text().startsWith("[!! "))).toBe(true);
     expect(wrapper.find("#set-web-key").exists()).toBe(true);
     expect(wrapper.find(".radiostatus").exists()).toBe(true);
@@ -157,6 +158,41 @@ describe("the settings area in the pseudo-locale", () => {
     await wrapper.find("#alert-mode").setValue(true);
     expect(untranslated(document.body)).toEqual([]);
     await wrapper.find("#alert-enable-popups").trigger("click");
+    expect(untranslated(document.body)).toEqual([]);
+  });
+
+  it("draws the Digipeater tab with every text from the catalogue: the group with a pair that is on, and the list", async () => {
+    const radios = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury"));
+    const own = { "radio/1/digipeat": "true", "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
+    const context = fakeDaemon({
+      config: configValues({}, own),
+      radios,
+      status: status(),
+      digiLog: new Map([
+        [
+          "1",
+          {
+            at: new Date().toISOString(),
+            kind: "passed" as const,
+            heard_on: 1,
+            sent_on: 2,
+            source: "OH2XYZ",
+            path_in: "OH2GBA-12,WIDE2-1",
+            path_out: "OH2GBA-12*,WIDE2-1",
+          },
+        ],
+      ]),
+    });
+    setLocale("en-XA");
+    const wrapper = mount(DigipeaterPane, { global: withDaemon(context), attachTo: document.body });
+    mounted.push(wrapper);
+    await flushPromises();
+    expect(wrapper.findAll("legend").every((l) => l.text().startsWith("[!! "))).toBe(true);
+    expect(wrapper.findAll("th").every((th) => th.text().startsWith("[!! "))).toBe(true);
+    expect(untranslated(document.body)).toEqual([]);
+    context.digiLog.value = new Map();
+    await flushPromises();
+    expect(wrapper.find("td.empty").text()).toMatch(/^\[!! /);
     expect(untranslated(document.body)).toEqual([]);
   });
 

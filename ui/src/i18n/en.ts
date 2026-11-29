@@ -2,6 +2,7 @@
 // not compile, and `t("id")` with an id that is not here does not either. A new area is a file in ./en/ and a line here.
 import { beacon } from "@/i18n/en/beacon";
 import { bulletins } from "@/i18n/en/bulletins";
+import { digipeater } from "@/i18n/en/digipeater";
 import { email } from "@/i18n/en/email";
 import { errors } from "@/i18n/en/errors";
 import { help } from "@/i18n/en/help";
@@ -44,6 +45,7 @@ export const en = {
   ...layertraffic,
   ...stats,
   ...packets,
+  ...digipeater,
   ...weather,
   ...symbols,
   ...radio,

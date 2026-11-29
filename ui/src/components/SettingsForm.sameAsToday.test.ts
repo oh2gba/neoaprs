@@ -1,5 +1,6 @@
-// Baseline: with the Packet radio alone, the Settings tab groups other than Radio, and the My station
-// tab, draw the same ids and fields as with a single radio, and the header marks stay
+// Baseline: with the Packet radio alone, the Settings tab groups other than Radio, the Digipeater
+// tab (which has the Digipeater group the Settings tab had) and the My station tab draw the same
+// ids and fields as with a single radio, and the header marks stay
 // the same. Do not edit the expectations to make a change pass. What the radios' own settings
 // changed is noted where it applies (radio 1's digipeater and path ids are `set-radio-1-digipeat`
 // and `set-radio-1-path`).
@@ -72,7 +73,6 @@ const only = (title: string, ids: string[]): Box => box(ids, ids.length, [title]
 const SETTINGS_TAB = {
   // with Show Internet packets heard by radio, its third tick
   "Internet (APRS-IS)": only("Internet (APRS-IS)", ["set-igate-enabled", "set-igate-gate", "set-igate-show_gated"]),
-  Digipeater: only("Digipeater", ["set-radio-1-digipeat"]),
   "Web page": only("Web page", ["set-web-network"]),
   Notifications: NOTIFICATIONS,
   // the radius, and in a box for each layer its source: the receiver's address is there with My own
@@ -87,6 +87,7 @@ const SETTINGS_TAB = {
   Help: box(["set-help-check"], 1, ["Help"]),
   About: box(["set-help-logs"], 0, ["About"]),
 };
+const DIGIPEATER_TAB = { Digipeater: only("Digipeater", ["set-radio-1-digipeat"]) };
 const STATION = [
   "set-station-call",
   "set-station-call-ssid",
@@ -98,6 +99,7 @@ const STATION = [
 describe("the Settings tab and the My station tab with the Packet radio alone", () => {
   it("draw the groups other than Radio as they were before the Mercury radio", () => {
     expect(drawn({}, "settings")).toEqual(SETTINGS_TAB);
+    expect(drawn({}, "digipeater")).toEqual(DIGIPEATER_TAB);
   });
 
   it("draw them so with the Digipeater, the iGate and the network on, and the radio's states told", () => {
@@ -113,6 +115,7 @@ describe("the Settings tab and the My station tab with the Packet radio alone", 
       ...SETTINGS_TAB,
       "Web page": box(["set-web-network", "set-web-key", "set-web-https"], 3, ["Web page"]),
     });
+    expect(drawn(busy, "digipeater", { igate: igateState() })).toEqual(DIGIPEATER_TAB);
   });
 
   it("draw the My station tab as before", () => {

@@ -309,10 +309,16 @@ const pairEnd = (radio: PageRadio) => ({
   },
 });
 
+/** Whether the station has a Digipeater tab: a radio that is on may repeat, or a pair is offered. */
+export function digiOffered(radios: readonly PageRadio[], values: Readonly<Record<string, string>>): boolean {
+  return digipeaters(radios).length > 0 || pairs(radios, values).length > 0;
+}
+
 /**
  * What the Digipeater group shows (`values` is the form's): the keys (each radio's digipeater, then
  * each pair with its Call while on), the legends of the boxes (per radio when several are on,
- * always per pair) and the status row under a key.
+ * always per pair), the status row under a key and, under the Call of a pair that is on, the path
+ * to tell a sender (the pair's call).
  */
 export function digiPlaces(radios: readonly PageRadio[], values: Readonly<Record<string, string>>) {
   const rows = digipeaters(radios);
@@ -353,5 +359,8 @@ export function digiPlaces(radios: readonly PageRadio[], values: Readonly<Record
       },
     ]),
   );
-  return { keys, boxes, status, explain };
+  const senders = Object.fromEntries(
+    offered.filter((pair) => values[pair.enabled] === "true").map((pair) => [pair.ssid, pairCall(pair.ssid, values)]),
+  );
+  return { keys, boxes, status, explain, senders };
 }

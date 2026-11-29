@@ -5,6 +5,7 @@
 - **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
 - **New:** `neoaprs doctor` warns when a radio is keyed on the CP2105's Enhanced COM Port (a Yaesu's CAT port) and names its Standard COM Port.
 - **New:** a Mercury radio can digipeat: tick it, and it repeats WIDE1-1 and your call after a short random wait.
+- **New:** a Digipeater tab, out of Settings: the radios' digipeaters, the pairs with the path for a sender, and the latest packets repeated or passed.
 - **New:** a waiting message can be sent now, without cancelling it or the message before it; it still waits for a busy channel.
 - **New:** Packets: Save writes the list as shown, with its filter, to a text file.
 - **New:** Settings, Help: Check this computer shows what `neoaprs doctor` finds, in a window you can copy from.

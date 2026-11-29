@@ -1,4 +1,4 @@
-// The Radio group and the Digipeater group of the Settings tab with any number of radios: a box
+// The Radio group of the Settings tab and the Digipeater tab's group with any number of radios: a box
 // per radio with its Enable, Name and Remove (while the station has several), status and, behind
 // the arrow, its type and fields, each sent by its radio's id; Add radio right after the last
 // box; one Digipeater Enable per radio that may repeat. A station of six radios with the page
@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import SettingsForm from "@/components/SettingsForm.vue";
+import type { Scope } from "@/lib/settings";
 import { refusedAtField } from "@/lib/settinglinks";
 import { useFindRadio } from "@/composables/useFindRadio";
 import { setLocale } from "@/i18n";
@@ -76,7 +77,7 @@ function sixSettings(values: Record<string, string> = {}, more: Record<string, s
   };
 }
 
-function make(more: Given = {}, values: Record<string, string> = {}) {
+function make(more: Given = {}, values: Record<string, string> = {}, scope: Scope = "settings") {
   const daemon = fakeDaemon({
     config: sixSettings(values),
     radios: sixRadios(),
@@ -85,7 +86,7 @@ function make(more: Given = {}, values: Record<string, string> = {}) {
     ...more,
   });
   const wrapper = mount(SettingsForm, {
-    props: { scope: "settings" },
+    props: { scope },
     global: withDaemon(daemon),
     attachTo: document.body,
   });
@@ -777,7 +778,7 @@ describe("Add radio", () => {
   });
 });
 
-describe("the Digipeater group of a station of several radios that may repeat", () => {
+describe("the Digipeater group (the Digipeater tab) of a station of several radios that may repeat", () => {
   const digi = (wrapper: ReturnType<typeof make>["wrapper"]) =>
     wrapper.findAll("form > fieldset").find((f) => f.find("legend").text() === "Digipeater");
 
@@ -788,7 +789,7 @@ describe("the Digipeater group of a station of several radios that may repeat", 
         digipeated_at: new Date(Date.parse("2026-10-21T12:00:00Z") - 120_000).toISOString(),
       }),
     };
-    const { wrapper } = make({ radios: sixRadios({ 5: counted }) });
+    const { wrapper } = make({ radios: sixRadios({ 5: counted }) }, {}, "digipeater");
     const group = digi(wrapper);
     expect(group?.findAll("fieldset.subbox:not(.pskbox) > legend").map((l) => l.text())).toEqual([
       "Packet radio",
@@ -813,7 +814,7 @@ describe("the Digipeater group of a station of several radios that may repeat", 
   });
 
   it("sends a radio's own Enable as its setting", async () => {
-    const { wrapper, send } = make();
+    const { wrapper, send } = make({}, {}, "digipeater");
     await wrapper.find("#set-radio-3-digipeat").setValue(true);
     expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/3/digipeat": "true" } });
   });
@@ -822,7 +823,7 @@ describe("the Digipeater group of a station of several radios that may repeat", 
     // one Digipeater Enable per radio that may repeat, each with the radio's name when there are
     // several
     const off = { enabled: false, state: "stopped" } as const;
-    const several = make({ radios: sixRadios({ 1: off, 2: off, 5: off, 6: off }) });
+    const several = make({ radios: sixRadios({ 1: off, 2: off, 5: off, 6: off }) }, {}, "digipeater");
     expect(
       digi(several.wrapper)
         ?.findAll("fieldset.subbox:not(.pskbox) > legend")
@@ -834,7 +835,7 @@ describe("the Digipeater group of a station of several radios that may repeat", 
         .map((i) => i.attributes("id")),
     ).toEqual(["set-radio-3-digipeat", "set-radio-4-digipeat"]);
     several.wrapper.unmount();
-    const alone = make({ radios: sixRadios({ 1: off, 2: off, 4: off, 5: off, 6: off }) });
+    const alone = make({ radios: sixRadios({ 1: off, 2: off, 4: off, 5: off, 6: off }) }, {}, "digipeater");
     expect(digi(alone.wrapper)?.findAll("fieldset.subbox").length).toBe(0);
     expect(
       digi(alone.wrapper)

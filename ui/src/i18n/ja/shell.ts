@@ -65,6 +65,7 @@ export const shell: Record<keyof typeof source, Message> = {
   "tab.objects": "オブジェクト",
   "tab.beacon": "自局",
   "tab.packets": "パケット",
+  "tab.digipeater": "デジピーター",
   "tab.settings": "設定",
   "tab.more": "その他",
   "tab.menu_new": "、新着{n}件",

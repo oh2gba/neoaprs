@@ -491,13 +491,14 @@ const GROUPS: { id: string; title: MessageId; prefixes: string[]; also?: string[
 ];
 
 /**
- * Which settings a form shows: My station has the beacon settings, Settings the rest, so no key is
- * in two places.
+ * Which settings a form shows: My station has the beacon settings, Digipeater the radios' and pairs'
+ * repeating, Settings the rest, so no key is in two places.
  */
-export type Scope = "settings" | "beacon";
+export type Scope = "settings" | "beacon" | "digipeater";
 const SCOPE_GROUPS: Record<Scope, readonly string[]> = {
   beacon: ["station", "beacon", "status"],
-  settings: ["serial", "igate", "digi", "web", "notifications", "map"],
+  digipeater: ["digi"],
+  settings: ["serial", "igate", "web", "notifications", "map"],
 };
 
 /**
@@ -564,7 +565,7 @@ export function groupKeys(keys: readonly string[], scope: Scope = "settings"): G
   }
   const known = new Set(groups.flatMap((g) => g.keys));
   groups.push({ id: "other", title: t("settings.group.other"), keys: sorted.filter((k) => !known.has(k)) });
-  const shown = scope === "beacon" ? SCOPE_GROUPS.beacon : [...SCOPE_GROUPS.settings, "other"];
+  const shown = scope === "settings" ? [...SCOPE_GROUPS.settings, "other"] : SCOPE_GROUPS[scope];
   // The Digipeater group's fields are its radios' (radio/<id>/digipeat); SettingsForm draws them.
   return shown.flatMap((id) => groups.filter((g) => g.id === id && (g.keys.length > 0 || g.id === "digi")));
 }
