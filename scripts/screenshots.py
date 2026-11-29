@@ -45,7 +45,7 @@ ICON = ROOT / "neoaprs" / "desktop" / "icon.png"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
-import demosatellites  # noqa: E402  (the made-up satellites of the satellites shot)
+import demosatellites  # noqa: E402  (the made-up satellites of the satellites shots)
 import demoscene  # noqa: E402  (the scene needs the path above)
 import demotraffic  # noqa: E402  (the made-up aircraft and ships of the layers shot)
 import demoships  # noqa: E402  (its receiver's port)
@@ -431,6 +431,8 @@ class Shots:
         self.moving_url = ""
         self.skeds_url = ""
         self.layers_url = ""
+        # Starts the daemon of a key of EXTRA_DAEMONS again, a satellite over the station `lead` after; its page
+        self.overhead: Callable[[str, timedelta], Awaitable[str]] | None = None
         self.radios: dict[str, int] = {}  # the id of each radio of the shots, by its kind
         self.scheme = "light"
         # The browser contexts of the shot being taken (a failed shot leaves its own open).
@@ -1137,60 +1139,94 @@ async def counted(page: Any, layer: str) -> None:
 async def shot_layers(s: Shots, _: str) -> None:
     """The map with the Layers box open: Tracks and ALOHA circle ticked, Locator grid not, and
     Aircraft, Ships and Satellites ticked, the first two with their drawn count from the made-up
-    receiver; aircraft and hulls among the stations."""
-    page = await s.page(DESKTOP, view=LAYERS_VIEW, panel=480, url=s.layers_url, stored=LAYERS_TICKED, wait_ms=3000)
+    receiver; aircraft and hulls among the stations, and a satellite passing over."""
+    assert s.overhead is not None
+    url = await s.overhead("layered", LAYERS_LEAD)
+    page = await s.page(
+        DESKTOP, view=LAYERS_VIEW, panel=480, url=url, stored=LAYERS_TICKED, wait_ms=3000, init=KEEP_MAP
+    )
     await page.locator(".layers-toggle").click()
     await page.locator(".layers-box").wait_for(state="visible", timeout=10000)
     await counted(page, "aircraft")
     await counted(page, "ships")
     await settle(page, 2000)
+    await page.wait_for_function(f"() => ({SATELLITE_IN_VIEW})(0.15)", timeout=OVERHEAD_WAIT_MS)
     await s.save(page, "layers")
 
 
-ISS_ID = 25544
-SATELLITES_VIEW = (30.0, 10.0, 0.5)  # the whole world: the satellite is brought into the middle once found
-SATELLITES_ZOOM = 2.4
-# The map's instance, kept as the browser suite keeps it (tests/browser/page.js): the shot centres the satellite
-# and clicks where it is drawn.
+# The station's place (scripts/demoscene.py): the shots' satellite passes over it (scripts/demosatellites.py)
+OVERHEAD = demoscene.HOME
+LAYERS_LEAD = timedelta(seconds=75)  # the daemon's start, the page and the counts of aircraft and ships come first
+SATELLITES_LEAD = timedelta(seconds=40)
+OVERHEAD_WAIT_MS = 180_000
+SATELLITES_VIEW = (61.0, 25.0, 2.6)  # Finland in the middle: the satellite's footprint, its track, the card
+PHONE_SATELLITES_VIEW = (56.0, 25.0, 1.4)
+# The map's instance, kept as the browser suite keeps it (tests/browser/page.js): the shots find the satellite where
+# it is drawn.
 KEEP_MAP = """window.__neoMaps = [];
 Object.defineProperty(Object.prototype, '_controls', { configurable: true,
   set(value) { Object.defineProperty(this, '_controls', { value, writable: true, configurable: true, enumerable: true });
     if (typeof this.getCanvas === 'function') window.__neoMaps.push(this); } });"""
-# The ISS if it is drawn clear of the antimeridian and the poles (its footprint is then one circle), else another that is.
-SATELLITE_PICK = (
-    """() => { const m = window.__neoMaps[0];
-  const marks = m.queryRenderedFeatures({ layers: ['satellites'] }).filter(f => Math.abs(f.geometry.coordinates[0]) < 120 && Math.abs(f.geometry.coordinates[1]) < 55);
-  const f = marks.find(f => f.properties.id === %d) || marks[0];
-  return f ? { id: f.properties.id, at: f.geometry.coordinates } : null; }"""
-    % ISS_ID
+# The satellite over the station, where it is on the screen, once it is inside the map by `margin` of its width and
+# height (and above a phone's sheet); null before.
+SATELLITE_IN_VIEW = (
+    """(margin) => { const m = window.__neoMaps[0]; const c = m.getCanvas().getBoundingClientRect();
+  const sheet = document.querySelector('.cardstack.sheet'); const bottom = sheet ? sheet.getBoundingClientRect().top : c.bottom;
+  const near = f => Math.abs(f.geometry.coordinates[1] - %f) < 6 && Math.abs(f.geometry.coordinates[0] - %f) < 12;
+  for (const f of m.queryRenderedFeatures({ layers: ['satellites'] }).filter(near)) {
+    const p = m.project(f.geometry.coordinates); const x = p.x + c.x, y = p.y + c.y;
+    if (x > c.left + margin * c.width && x < c.right - margin * c.width && y > c.top + margin * c.height
+        && y < bottom - margin * c.height) return { id: f.properties.id, x, y }; }
+  return null; }"""
+    % OVERHEAD
 )
-SATELLITE_ON_SCREEN = """(id) => { const m = window.__neoMaps[0]; const c = m.getCanvas().getBoundingClientRect();
-  const f = m.queryRenderedFeatures({ layers: ['satellites'] }).find(f => f.properties.id === id);
-  if (!f) return null;
-  const p = m.project(f.geometry.coordinates);
-  return { x: p.x + c.x, y: p.y + c.y }; }"""
+
+
+ABOVE_THE_SHEET = """(zoom) => { const m = window.__neoMaps[0]; const sheet = document.querySelector('.cardstack.sheet');
+  const f = m.queryRenderedFeatures({ layers: ['satellites'] }).find(f => document.querySelector(`.satcard[data-satellite='${f.properties.id}']`));
+  const c = m.getCanvas().getBoundingClientRect();
+  m.jumpTo({ center: f.geometry.coordinates, zoom, padding: { top: 0, bottom: c.bottom - sheet.getBoundingClientRect().top } }); }"""
+
+
+async def open_overhead(page: Any) -> None:
+    """Click the satellite over the station once it is well inside the map, and wait for its card."""
+    await page.wait_for_function(f"() => ({SATELLITE_IN_VIEW})(0.2)", timeout=OVERHEAD_WAIT_MS)
+    spot = await page.evaluate(f"() => ({SATELLITE_IN_VIEW})(0.2)")
+    await page.mouse.click(spot["x"], spot["y"])
+    await page.locator(f".satcard[data-satellite='{spot['id']}']").wait_for(timeout=30000)
 
 
 async def shot_satellites(s: Shots, _: str) -> None:
-    """The map with a satellite clicked (the ISS where it can be): its card with the next pass and the frequencies, and
-    its footprint and track on the map, drawn from the made-up list (scripts/demosatellites.py)."""
+    """The map with the satellite over Finland clicked: its card with the next pass and the frequencies, and its
+    footprint and track on the map, drawn from the made-up list (scripts/demosatellites.py)."""
+    assert s.overhead is not None
+    url = await s.overhead("orbiting", SATELLITES_LEAD)
     page = await s.page(
         DESKTOP,
         view=SATELLITES_VIEW,
         panel=480,
+        url=url,
         stored={"layer.satellites": "on"},
         init=KEEP_MAP,
         wait_ms=3000,
     )
-    await page.wait_for_function(f"() => ({SATELLITE_PICK})() !== null", timeout=60000)
-    picked = await page.evaluate(f"() => ({SATELLITE_PICK})()")
-    await page.evaluate(f"at => window.__neoMaps[0].jumpTo({{ center: at, zoom: {SATELLITES_ZOOM} }})", picked["at"])
-    await page.wait_for_function(f"id => ({SATELLITE_ON_SCREEN})(id) !== null", arg=picked["id"], timeout=30000)
-    spot = await page.evaluate(f"id => ({SATELLITE_ON_SCREEN})(id)", picked["id"])
-    await page.mouse.click(spot["x"], spot["y"])
-    await page.locator(f".satcard[data-satellite='{picked['id']}']").wait_for(timeout=30000)
+    await open_overhead(page)
     await settle(page, 2500)
     await s.save(page, "satellites")
+
+
+async def shot_phone_satellites(s: Shots, _: str) -> None:
+    """The same on a phone: the card in the sheet, the satellite and its footprint above it."""
+    assert s.overhead is not None
+    url = await s.overhead("orbiting", SATELLITES_LEAD)
+    page = await s.page(
+        PHONE, view=PHONE_SATELLITES_VIEW, url=url, stored={"layer.satellites": "on"}, init=KEEP_MAP, wait_ms=3000
+    )
+    await open_overhead(page)
+    # the sheet covers the lower part of the map: the satellite and its footprint go above it
+    await page.evaluate(ABOVE_THE_SHEET, PHONE_SATELLITES_VIEW[2])
+    await settle(page, 2500)
+    await s.save(page, "phone-satellites")
 
 
 async def shot_phone_map(s: Shots, _: str) -> None:
@@ -1385,6 +1421,7 @@ SHOTS: dict[str, Shot] = {
     "hf-tests": shot_hf_tests,
     "layers": shot_layers,
     "satellites": shot_satellites,
+    "phone-satellites": shot_phone_satellites,
 }
 DARK_TOO = (
     "map",
@@ -1424,6 +1461,7 @@ DARK_TOO = (
     "hf-tests",
     "layers",
     "satellites",
+    "phone-satellites",
 )
 
 
@@ -1662,6 +1700,7 @@ EXTRA_DAEMONS = {
     # The shots each extra daemon is for (a copy of the day's folder, other radios).
     "skeds": ("hf-tests", "hf-tests-dark"),
     "layered": ("layers", "layers-dark"),
+    "orbiting": ("satellites", "satellites-dark", "phone-satellites", "phone-satellites-dark"),
 }
 
 
@@ -1801,9 +1840,20 @@ async def take(args: argparse.Namespace, chosen: list[str], run: Run) -> None:
         fresh_url = await fresh.start() if {"setup", "setup-dark"} & set(chosen) else ""
         print("the page:", url, " the fresh one:", fresh_url)
 
+        by_key: dict[str, Daemon] = {}
+
         async def started(daemon: Daemon) -> str:
             daemons.append(daemon)
+            by_key[daemon.data.name] = daemon
             return await daemon.start()
+
+        async def overhead(key: str, lead: timedelta) -> str:
+            was = by_key[key]
+            await was.stop()
+            now = datetime.now(UTC)
+            demosatellites.put(work / key, now, (*OVERHEAD, now + lead))
+            (work / key / "neoaprs.log").unlink(missing_ok=True)  # its page's address is read from a new one
+            return await started(Daemon(work / key, env=was.env))
 
         async def updating() -> str:
             versions = await serve_version(UPDATE_TO)
@@ -1854,6 +1904,7 @@ async def take(args: argparse.Namespace, chosen: list[str], run: Run) -> None:
             "moving": moving,
             "skeds": skeds,
             "layered": layered,
+            "orbiting": lambda: started(Daemon(work / "orbiting")),
         }
         urls: dict[str, str] = {}
         for key in sorted(wanted):
@@ -1875,6 +1926,7 @@ async def take(args: argparse.Namespace, chosen: list[str], run: Run) -> None:
                 urls.get("moving", ""),
             )
             shots.skeds_url, shots.radios, shots.layers_url = urls.get("skeds", ""), ids, urls.get("layered", "")
+            shots.overhead = overhead
             for name in chosen:
                 if name in run.why_not:
                     continue

@@ -1226,3 +1226,30 @@ def test_the_simulations_first_station_gates_what_it_hears_to_the_stand_in_and_t
     assert first.igate_gate and first.igate_enabled and first.igate_server == "127.0.0.1:14580"
     other = Config.checked(Config(), sim.station_settings(1, "SIM2", "127.0.0.1:14580"))
     assert not other.igate_gate and not other.igate_enabled
+
+
+def test_the_made_up_satellites_put_one_over_a_place_at_a_time_and_the_daemon_reads_them() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from neoaprs.satellitelist import read_file, usable
+    from neoaprs.satellites import sub_point
+
+    module = load_script("demosatellites.py")
+    now = datetime(2026, 11, 29, 6, 0, tzinfo=UTC)
+    when = now + timedelta(seconds=75)
+    plain = read_file(module.satellites_file(now))
+    over = read_file(module.satellites_file(now, (60.22, 24.72, when)))
+    assert plain is not None and over is not None
+    assert usable(over, now) == usable(plain, now) == len(over.satellites), "every one is still drawn"
+    near = []
+    for one in over.satellites:
+        point = sub_point(one.orbit, when) if one.orbit is not None else None
+        if point is not None and abs(point.lat - 60.22) < 0.5 and abs(point.lon - 24.72) < 1:
+            near.append(one.name)
+    assert len(near) == 1, f"over the place: {near}"
+
+    def orbit(one: Any) -> tuple[object, ...]:
+        return (one.orbit.epoch, one.orbit.satrec.nodeo) if one.orbit is not None else ()
+
+    moved = [a.name for a, b in zip(plain.satellites, over.satellites, strict=True) if orbit(a) != orbit(b)]
+    assert moved == near, "the others are as demo-daemon draws them"
