@@ -186,6 +186,7 @@ LAYERS: dict[str, list[str]] = {
         "tncreader",
         "tnctextreader",
         "childenv",
+        "rigconnect",
         "rigctld",
         "rigptt",
         "rigkeyer",
@@ -303,8 +304,9 @@ MAY_IMPORT: dict[str, set[str]] = {
 }
 # Inside the adapters layer a feed may use the base every feed shares, and the few siblings named
 # here; any other adapter-to-adapter import is a violation. (nodevices: the switch every adapter
-# that opens a device or a connection asks first)
-ADAPTER_BASES = {"neoaprs.source", "neoaprs.tasks", "neoaprs.nodevices"}
+# that opens a device or a connection asks first; rigconnect: the connection to a rig program by any of
+# its name's addresses, for the keying and the reading)
+ADAPTER_BASES = {"neoaprs.source", "neoaprs.tasks", "neoaprs.nodevices", "neoaprs.rigconnect"}
 # (importer, imported): the TNC reads the serial line, and its search and watchdog are parts of it
 ADAPTER_SIBLINGS: set[tuple[str, str]] = {
     ("neoaprs.tnc", "neoaprs.serialport"),

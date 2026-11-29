@@ -7,9 +7,10 @@ text is ready for the log.
 import asyncio
 from dataclasses import dataclass
 
-from . import nodevices
+from . import nodevices, rigconnect
 
 TIMEOUT_SEC = 5.0
+MAX_LINE_BYTES = 65536
 
 
 class RigError(Exception):
@@ -46,7 +47,7 @@ async def read_rig(host: str, port: int, timeout_sec: float = TIMEOUT_SEC) -> Re
     try:
         nodevices.check_host(host, "rigctld")
         async with asyncio.timeout(timeout_sec):
-            reader, writer = await asyncio.open_connection(host, port)
+            reader, writer = await rigconnect.connect(host, port, MAX_LINE_BYTES)
             try:
                 writer.write(b"f\nm\n")
                 hz = _hz(_line(await reader.readline()))
