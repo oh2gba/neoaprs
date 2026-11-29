@@ -24,17 +24,17 @@ A fill-in digipeater is for a spot with poor coverage, where nearby stations can
 
 It repeats a packet once when the first hop of its path that is not yet marked as used is:
 
-- `WIDE1-1`. Your call, marked as used, takes its place: `OH2XYZ>APRS,WIDE1-1,WIDE2-1` goes out as `OH2XYZ>APRS,OH2GBA*,WIDE2-1`, and a wide-area digipeater takes the `WIDE2-1` that is left;
+- `WIDE1-1`. Your call, marked as used, takes its place (your call is Q2HOME on this page, a made-up one): `OH2XYZ>APRS,WIDE1-1,WIDE2-1` goes out as `OH2XYZ>APRS,Q2HOME*,WIDE2-1`, and a wide-area digipeater takes the `WIDE2-1` that is left;
 - your own call with your SSID, from a station that routes through you on purpose. That hop is marked as used where it stands.
 
 On a Packet radio the fill-in waits 5 seconds first. When another digipeater repeats the packet in those seconds, yours stays quiet: it fills in only where no other digipeater did.
 
 ### Wide
 
-**Wide** is for a station on a high site that many stations hear. It repeats what a fill-in repeats, and also the hops of the wide-area network: `WIDE2-1`, `WIDE2-2`, `WIDE3-3` and the like. It repeats at once.
+**Wide** is for a station on a high site that many stations hear. It repeats what a fill-in repeats, and also the hops of the wide-area network: `WIDE2-1`, `WIDE2-2`, `WIDE3-3` and the like. On a Packet radio it repeats at once.
 
-- `WIDE2-2` goes out as `OH2GBA*,WIDE2-1`: your call goes before the hop, which has one hop left.
-- `WIDE2-1`, the last hop, goes out as `OH2GBA*`.
+- `WIDE2-2` goes out as `Q2HOME*,WIDE2-1`: your call goes before the hop, which has one hop left.
+- `WIDE2-1`, the last hop, goes out as `Q2HOME*`.
 - A path that asks for more than 3 hops (`WIDE4-4`, `WIDE7-7`), or more hops left than it asked for (`WIDE2-3`), is sent on once with your call in its place and goes no further.
 
 `TRACE`, `RELAY` and a `WIDE` without its numbers are not answered. A path already holds at most 8 digipeaters: where your call would be the ninth, the hop is counted down without it.
@@ -46,25 +46,25 @@ On a Packet radio the fill-in waits 5 seconds first. When another digipeater rep
 - A Packet radio sends at most 4 repeated frames in any 10 seconds. A KISS TNC still waits for a free channel by its own rules before it sends, so a repeat comes a moment after the original.
 - On a Mercury radio every station on the frequency hears every frame, so two digipeaters that heard one packet would send at once. A repeat there waits a random 4 to 27 seconds, and stays unsent when another station's copy is heard meanwhile. The radio sends at most 4 frames for other stations in any 5 minutes, its repeats and its gateways' together, at most 2 of them repeats. A packet from the Internet, a message to your station and a query are not repeated there.
 
-Each repeat is in the list [below](#repeated-and-passed), in the Packets tab as a packet of that radio with direction `out`, and a line in the log (`digipeated OH2XYZ>APRS: the path WIDE1-1,WIDE2-1 is sent as OH2GBA*,WIDE2-1`).
+Each repeat is in the list [below](#repeated-and-passed), in the Packets tab as a packet of that radio with direction `out`, and a line in the log (`digipeated OH2XYZ>APRS: the path WIDE1-1,WIDE2-1 is sent as Q2HOME*,WIDE2-1`).
 
 ## Gateways
 
 A gateway passes a packet from one of your radios to another, once, and only when the packet's path names the gateway's call. It is no digipeater: a `WIDE1-1` or `WIDE2-2` path alone never crosses. The sender asks for the gateway on purpose.
 
-Say your station is Q2HOME, with a Packet radio on 2 m and a Mercury radio on 40 m, and its gateway between them has the call Q2HOME-12 (made-up calls). A station on 40 m that wants its packet on 2 m puts **Q2HOME-12** in its path: `Q2HOME-12` when it reaches Q2HOME direct, `WIDE1-1,Q2HOME-12` when it needs a digipeater first. The packet goes out once on 2 m, with Q2HOME-12 marked as used. It works both ways.
+Say your station Q2HOME has a Packet radio on 2 m and a Mercury radio on 40 m, and its gateway between them has the call Q2HOME-12. A station on 2 m that wants its packet on 40 m puts **Q2HOME-12** in its path: `Q2HOME-12` when it reaches you direct, `WIDE1-1,Q2HOME-12` when it needs a digipeater first. The packet goes out once on 40 m, with Q2HOME-12 marked as used. It works both ways.
 
 ### Making a gateway
 
 The group **Gateways** starts with one row: **First radio**, **Second radio** and **Add**. The second list leaves out the first radio and each radio that already makes a gateway with it; Add is off until both are chosen. Two radios make a gateway when both send and both are real radios or both Dummy radios.
 
-Add makes the gateway, and its box comes under the row. The box is named after its two radios ("Packet and Mercury"), with its (i) and the trash can that removes it, at once. The (i) shows with pictures that a packet addressed to the gateway's call crosses and one that is not stays on its radio. The box has:
+Add makes the gateway, and its box comes under the row. The box is named after its two radios ("Packet and Mercury"), with its (i) and a trash can, which removes the gateway at once, without a question. The (i) shows with pictures that a packet addressed to the gateway's call crosses and one that is not stays on its radio. The box has:
 
 - **Call**: your call with an SSID of its own. NeoAPRS takes the highest SSID from 15 down that is neither your station's nor another gateway's, and the list offers only the free ones. A gateway you remove and add again keeps its call.
 - **Path for a sender**: the call to tell the stations that want to reach the other radio. You tell it yourself.
 - Its status: how many frames were passed and how long ago the latest went, and behind the arrow how many went each way, how many were held back by a limit and how many were too long.
 
-A gateway whose radio is off or only receives passes nothing and keeps its call.
+A gateway one of whose radios is off or only receives passes nothing, and keeps its call.
 
 ### What is passed
 
