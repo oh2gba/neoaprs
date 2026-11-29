@@ -5,6 +5,7 @@ import enum
 import logging
 import sys
 import types
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -686,6 +687,7 @@ def appkit(cocoa: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
     monkeypatch.setattr(webnav, "_mac_saving", {})
     monkeypatch.setattr(webnav, "_mac_kept", {})
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     SavePanel.made = []
     return kit
 
@@ -708,8 +710,8 @@ def test_a_mac_download_asks_in_a_sheet_on_the_window_from_the_downloads_folder_
     download = WKDownload()
     told = started(delegate, download)
     (panel,) = SavePanel.made
-    assert (panel.folder, panel.name, panel.window, told) == (
-        str(tmp_path / "Downloads"),
+    assert (Path(panel.folder), panel.name, panel.window, told) == (
+        tmp_path / "Downloads",
         "NeoAPRS-CA.crt",
         "the window",
         [],
