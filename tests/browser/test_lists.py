@@ -289,3 +289,39 @@ def test_plan_a_test_on_a_phone_is_the_whole_screen_with_nothing_cut_and_every_f
             assert place is not None and place["y"] >= 0 and place["y"] + place["height"] <= 420.5, part
         page.keyboard.press("Escape")
         page.locator(".skeddialog").wait_for(state="detached")
+
+
+# (the chat's list, its line and its box, the bottom of the tab and whether the tab scrolls)
+ROOM = """() => { const box = s => document.querySelector(s).getBoundingClientRect();
+    const wrap = document.querySelector('#pane-skeds .skedswrap');
+    return { lines: box('.chat-lines').height, line: parseFloat(getComputedStyle(document.querySelector('.chat-line')).lineHeight),
+      chat: box('#pane-skeds fieldset.chat').bottom, bottom: wrap.getBoundingClientRect().bottom,
+      scrolls: wrap.scrollHeight > wrap.clientHeight + 1 }; }"""
+
+
+@pytest.mark.parametrize("board", ("short", "long"))
+@pytest.mark.parametrize(("width", "height"), [(390, 844), (360, 740)])
+def test_on_a_phone_the_chat_takes_the_room_under_the_board_and_its_field_shows_with_the_keyboard_up(
+    browser: Any, demo: Any, faults: Any, width: int, height: int, board: str
+) -> None:
+    with drive.opened(browser, demo.url, faults, width=width, height=height, tab="skeds") as page:
+        state(page, "skeds", skeds_with(["p0", "p1"]) if board == "short" else busy_board())
+        state(page, "chat", {"state": "ok"})
+        state(page, "chat_lines", chat_lines(1, 30))
+        drive.settle(page)
+        assert [f for f in findings(page, "en") if "sked" in f or "chat" in f] == []
+        room = page.evaluate(ROOM)
+        assert room["lines"] >= 6 * room["line"], "six lines at least"
+        if board == "short":
+            assert not room["scrolls"] and room["bottom"] - room["chat"] <= 12, f"no empty screen under the chat: {room}"
+        else:
+            assert room["scrolls"], "a long board and the chat scroll as one column"
+        field = page.locator("#chat-text")
+        field.click()
+        page.set_viewport_size({"width": width, "height": 420})  # (the keyboard up)
+        field.scroll_into_view_if_needed()
+        drive.settle(page)
+        top = page.evaluate("document.querySelector('#pane-skeds .skedswrap').getBoundingClientRect().top")
+        for part in (field, page.locator("#pane-skeds .chat-compose button[type='submit']")):
+            place = part.bounding_box()
+            assert place is not None and place["y"] >= top and place["y"] + place["height"] <= 420.5, "field and Send show"

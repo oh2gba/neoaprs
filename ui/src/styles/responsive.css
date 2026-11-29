@@ -136,6 +136,17 @@ button,
 .size-phone .skedswrap > .boardpane {
   overflow: visible;
 }
+/* the chat takes the room left under the board, never less than its own height */
+.size-phone .skedswrap > fieldset.chat {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.size-phone .skedswrap .chat-lines {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 9rem;
+}
 /* the chat's field, scrolled into view above the keyboard, brings its counter and Send under it */
 .size-phone .skedswrap .chat-compose .compose-text {
   scroll-margin-bottom: 56px;
