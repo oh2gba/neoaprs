@@ -20,23 +20,40 @@ class Kind(enum.Enum):
     RESPONSE = 2
 
 
+class NavigationType(enum.Enum):
+    LINK_CLICKED = 0
+    FORM_SUBMITTED = 1
+    BACK_FORWARD = 2
+    RELOAD = 3
+    FORM_RESUBMITTED = 4
+    OTHER = 5
+
+
 class Decision:
-    def __init__(self, url: str) -> None:
-        self.url = url
+    """WebKitGTK's policy decision for a navigation: by default a click of the operator on a link."""
+
+    def __init__(self, url: str, kind: NavigationType = NavigationType.LINK_CLICKED, gesture: bool = True) -> None:
+        self.url, self.kind, self.gesture = url, kind, gesture
         self.ignored = False
 
     def get_navigation_action(self) -> Any:
-        return types.SimpleNamespace(get_request=lambda: types.SimpleNamespace(get_uri=lambda: self.url))
+        return types.SimpleNamespace(
+            get_request=lambda: types.SimpleNamespace(get_uri=lambda: self.url),
+            get_navigation_type=lambda: self.kind,
+            is_user_gesture=lambda: self.gesture,
+        )
 
     def ignore(self) -> None:
         self.ignored = True
 
 
 class View:
+    """WebKitGTK's web view: its `decide-policy` handlers as GObject keeps them."""
+
     def __init__(self) -> None:
         self.loaded: list[str] = []
         self.handlers: list[tuple[str, Any]] = []
-        self.disconnected: list[Any] = []
+        self.blocked: list[Any] = []
 
     def load_uri(self, url: str) -> None:
         self.loaded.append(url)
@@ -44,8 +61,16 @@ class View:
     def connect(self, signal: str, handler: Any) -> None:
         self.handlers.append((signal, handler))
 
-    def disconnect_by_func(self, handler: Any) -> None:
-        self.disconnected.append(handler)
+    def handler_block_by_func(self, handler: Any) -> int:
+        found = [h for _s, h in self.handlers if h == handler]
+        if not found:
+            raise TypeError(f"nothing connected to {handler}")
+        self.blocked.append(handler)
+        return len(found)
+
+    def handler_unblock_by_func(self, handler: Any) -> int:
+        self.blocked.remove(handler)
+        return 1
 
 
 @pytest.fixture
@@ -59,6 +84,7 @@ def opened(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 def webkit(monkeypatch: pytest.MonkeyPatch) -> None:
     module = types.ModuleType("gi.repository.WebKit2")
     module.PolicyDecisionType = Kind  # type: ignore[attr-defined]
+    module.NavigationType = NavigationType  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "gi.repository.WebKit2", module)
 
 
@@ -83,30 +109,103 @@ def test_a_link_to_another_site_goes_to_the_browser_and_the_window_keeps_its_pag
     assert opened == ["https://neo.oh2gba.eu/", "https://127.0.0.1:7304/"] and view.loaded == []
 
 
-def test_the_page_itself_and_its_blobs_stay_in_the_window_and_webkit_decides_how(
+def test_the_page_itself_its_certificate_and_its_blobs_stay_in_the_window_and_webkit_decides_how(
     webkit: None, opened: list[str]
 ) -> None:
     decide = webnav.gtk_policy(loaded_once())
-    for url in (PAGE + "#app", "http://127.0.0.1:7303/api/v1/https/certificate", "blob:http://127.0.0.1:7303/0f3c"):
+    for url in (
+        PAGE + "#app",
+        "http://127.0.0.1:7303/?lang=fi#app",
+        "http://127.0.0.1:7303/neoaprs-ca.crt",
+        "blob:http://127.0.0.1:7303/0f3c",
+    ):
         decision = Decision(url)
         assert decide(View(), decision, Kind.NAVIGATION_ACTION) is False and not decision.ignored, (
             "WebKit's own decision: the page is loaded, a link with `download` becomes a download"
         )
+    reload = Decision(PAGE + "#app", NavigationType.RELOAD, gesture=False)
+    assert decide(View(), reload, Kind.NAVIGATION_ACTION) is False and not reload.ignored
     response = Decision("unused")
     assert decide(View(), response, Kind.RESPONSE) is False and not response.ignored
     assert opened == []
 
 
-def test_a_new_window_is_never_made_another_site_goes_to_the_browser_and_the_page_comes_into_this_window(
-    webkit: None, opened: list[str]
+def test_another_address_of_the_daemon_never_replaces_the_page_and_is_logged(
+    webkit: None, opened: list[str], caplog: pytest.LogCaptureFixture
 ) -> None:
     decide = webnav.gtk_policy(loaded_once())
+    caplog.set_level(logging.INFO, logger="neoaprs.desktop")
     view = View()
-    qrz = Decision("https://www.qrz.com/db/OH2GBA")
-    assert decide(view, qrz, Kind.NEW_WINDOW_ACTION) is True and qrz.ignored
-    own = Decision(PAGE + "#app")
+    for url in (
+        "http://127.0.0.1:7303/api/v1/support",
+        "http://127.0.0.1:7303/ws",
+        "http://127.0.0.1:7303/assets/x.js",
+    ):
+        decision = Decision(url)
+        assert decide(view, decision, Kind.NAVIGATION_ACTION) is True and decision.ignored
+    own = Decision("http://127.0.0.1:7303/api/v1/support")
     assert decide(view, own, Kind.NEW_WINDOW_ACTION) is True and own.ignored
-    assert opened == ["https://www.qrz.com/db/OH2GBA"] and view.loaded == [PAGE + "#app"]
+    assert opened == [] and view.loaded == []
+    assert caplog.messages == [
+        "not opened: http://127.0.0.1:7303/api/v1/support",
+        "not opened: http://127.0.0.1:7303/ws",
+        "not opened: http://127.0.0.1:7303/assets/x.js",
+        "not opened: http://127.0.0.1:7303/api/v1/support",
+    ]
+
+
+def test_back_and_forward_do_nothing_so_the_loading_page_never_comes_back(
+    webkit: None, opened: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    decide = webnav.gtk_policy(loaded_once())
+    caplog.set_level(logging.INFO, logger="neoaprs.desktop")
+    for url in ("about:blank", PAGE + "#app", "https://neo.oh2gba.eu/"):
+        decision = Decision(url, NavigationType.BACK_FORWARD)
+        assert decide(View(), decision, Kind.NAVIGATION_ACTION) is True and decision.ignored
+    assert opened == []
+    assert caplog.messages == [
+        "not followed: back or forward to about:blank",
+        f"not followed: back or forward to {PAGE}#app",
+        "not followed: back or forward to https://neo.oh2gba.eu/",
+    ]
+
+
+def test_the_loading_page_does_not_come_back_once_it_has_gone(webkit: None, opened: list[str]) -> None:
+    decide = webnav.gtk_policy(loaded_once())
+    blank = Decision("about:blank", NavigationType.OTHER, gesture=False)
+    assert decide(View(), blank, Kind.NAVIGATION_ACTION) is True and blank.ignored
+
+
+def test_only_a_click_of_the_operator_reaches_the_browser(
+    webkit: None, opened: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    decide = webnav.gtk_policy(loaded_once())
+    caplog.set_level(logging.INFO, logger="neoaprs.desktop")
+    view = View()
+    script = Decision("https://evil.example/", NavigationType.OTHER, gesture=False)
+    assert decide(view, script, Kind.NAVIGATION_ACTION) is True and script.ignored
+    popup = Decision("https://evil.example/popup", NavigationType.OTHER, gesture=False)
+    assert decide(view, popup, Kind.NEW_WINDOW_ACTION) is True and popup.ignored
+    assert opened == [] and view.loaded == []
+    assert caplog.messages == [
+        "not opened, no click of the operator: https://evil.example/",
+        "not opened, no click of the operator: https://evil.example/popup",
+    ]
+    clicked = Decision("https://www.qrz.com/db/OH2GBA")
+    assert decide(view, clicked, Kind.NEW_WINDOW_ACTION) is True and opened == ["https://www.qrz.com/db/OH2GBA"]
+
+
+def test_a_mail_link_reaches_the_mail_program_without_an_attachment_and_a_long_one_not_at_all(
+    webkit: None, opened: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    decide = webnav.gtk_policy(loaded_once())
+    caplog.set_level(logging.INFO, logger="neoaprs.desktop")
+    mail = Decision("mailto:neo@oh2gba.eu?subject=Hi&attach=/home/oh2gba/.ssh/id_ed25519")
+    assert decide(View(), mail, Kind.NEW_WINDOW_ACTION) is True
+    long = Decision("mailto:neo@oh2gba.eu?body=" + "x" * 3000)
+    assert decide(View(), long, Kind.NAVIGATION_ACTION) is True and long.ignored
+    assert opened == ["mailto:neo@oh2gba.eu?subject=Hi"]
+    assert caplog.messages == ["not opened: " + long.url]
 
 
 def test_an_address_no_browser_should_open_is_left_and_logged(
@@ -130,63 +229,198 @@ def test_the_address_is_judged_against_the_page_the_window_has_now(webkit: None,
 
 
 class Download:
+    """WebKitGTK's download as the save step sees it."""
+
     def __init__(self) -> None:
         self.destination: str | None = None
         self.cancelled = False
+        self.overwrite = False
+        self.handlers: dict[str, Any] = {}
 
     def set_destination(self, uri: str) -> None:
         self.destination = uri
 
+    def get_destination(self) -> str | None:
+        return self.destination
+
+    def set_allow_overwrite(self, allowed: bool) -> None:
+        self.overwrite = allowed
+
     def cancel(self) -> None:
         self.cancelled = True
 
+    def connect(self, signal: str, handler: Any) -> None:
+        self.handlers[signal] = handler
 
-def gtk_window(monkeypatch: pytest.MonkeyPatch, downloads: str | None, chosen: tuple[str, ...]) -> Any:
-    """pywebview's GTK view after take-over; GLib names `downloads` as the Downloads folder; the save
-    dialog answers `chosen`."""
-    view = View()
-    asked: list[tuple[Any, ...]] = []
-    browser = types.SimpleNamespace(
-        webview=view,
-        on_navigation=object(),
-        on_download_decide_destination=None,
-        create_file_dialog=lambda *args: asked.append(args) or chosen,
-    )
+
+class FileChooserDialog:
+    """GTK's save dialog: answers what the test gave it, and records what it was told."""
+
+    made: list["FileChooserDialog"] = []
+    answer: tuple[int, str | None] = (-6, None)
+
+    def __init__(self, title: str, transient_for: Any, action: Any) -> None:
+        self.title, self.parent, self.action = title, transient_for, action
+        self.told: dict[str, Any] = {}
+        self.destroyed = False
+        FileChooserDialog.made.append(self)
+
+    def add_buttons(self, *buttons: Any) -> None:
+        self.told["buttons"] = buttons
+
+    def set_do_overwrite_confirmation(self, on: bool) -> None:
+        self.told["confirm"] = on
+
+    def set_current_folder(self, folder: str) -> None:
+        self.told["folder"] = folder
+
+    def set_current_name(self, name: str) -> None:
+        self.told["name"] = name
+
+    def run(self) -> int:
+        return self.answer[0]
+
+    def get_filename(self) -> str | None:
+        return self.answer[1]
+
+    def destroy(self) -> None:
+        self.destroyed = True
+
+
+OK, CANCEL = -5, -6
+
+
+class PywebviewBrowserView:
+    """pywebview's GTK BrowserView: its __init__ connects `self.on_navigation`, as pywebview does,
+    before the page is loaded."""
+
+    instances: dict[str, Any] = {}
+    asked: list[Any] = []
+
+    def __init__(self, uid: str = "master") -> None:
+        self.webview = View()
+        self.window = "the GTK window"
+        self.localization = {"global.saveFile": "Save file"}
+        self.webview.connect("decide-policy", self.on_navigation)
+        type(self).instances[uid] = self
+
+    def on_navigation(self, webview: Any, decision: Any, kind: Any) -> None:
+        self.asked.append(decision)
+
+    def on_download_decide_destination(self, download: Any, suggested: str) -> None:
+        self.asked.append(download)
+
+
+def gtk_toolkit(monkeypatch: pytest.MonkeyPatch, downloads: str | None, answer: tuple[int, str | None]) -> Any:
+    """pywebview's GTK module, GLib (which names `downloads` as the Downloads folder) and GTK (whose save
+    dialog answers `answer`)."""
+    view = type("BrowserView", (PywebviewBrowserView,), {"instances": {}, "asked": []})
     gtk = types.ModuleType("webview.platforms.gtk")
-    gtk.BrowserView = types.SimpleNamespace(instances={"master": browser})  # type: ignore[attr-defined]
-    gtk.FileDialog = types.SimpleNamespace(SAVE=20)  # type: ignore[attr-defined]
+    gtk.BrowserView = view  # type: ignore[attr-defined]
     glib = types.ModuleType("gi.repository.GLib")
     glib.UserDirectory = types.SimpleNamespace(DIRECTORY_DOWNLOAD="download")  # type: ignore[attr-defined]
     glib.get_user_special_dir = lambda which: downloads  # type: ignore[attr-defined]
     glib.get_home_dir = lambda: "/home/oh2gba"  # type: ignore[attr-defined]
     glib.filename_to_uri = lambda path: "file://" + path  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "webview.platforms.gtk", gtk)
-    monkeypatch.setitem(sys.modules, "gi.repository.GLib", glib)
-    webnav.gtk_take_over(types.SimpleNamespace(uid="master"), loaded_once())
-    return types.SimpleNamespace(browser=browser, view=view, asked=asked)
+    widgets = types.ModuleType("gi.repository.Gtk")
+    widgets.FileChooserDialog = FileChooserDialog  # type: ignore[attr-defined]
+    widgets.FileChooserAction = types.SimpleNamespace(SAVE="save")  # type: ignore[attr-defined]
+    widgets.ResponseType = types.SimpleNamespace(OK=OK, CANCEL=CANCEL)  # type: ignore[attr-defined]
+    widgets.STOCK_CANCEL, widgets.STOCK_SAVE = "gtk-cancel", "gtk-save"  # type: ignore[attr-defined]
+    FileChooserDialog.made, FileChooserDialog.answer = [], answer
+    for name, module in (("webview.platforms.gtk", gtk), ("gi.repository.GLib", glib), ("gi.repository.Gtk", widgets)):
+        monkeypatch.setitem(sys.modules, name, module)
+    monkeypatch.setattr(webnav, "_gtk_routing", [])
+    return view
 
 
-def test_the_gtk_window_has_the_routing_in_place_of_pywebviews_handler(
+def test_the_gtk_view_connects_the_routing_from_its_start_and_pywebviews_handler_never(
+    monkeypatch: pytest.MonkeyPatch, webkit: None, opened: list[str]
+) -> None:
+    view = gtk_toolkit(monkeypatch, "/home/oh2gba/Downloads", (CANCEL, None))
+    webnav.gtk_take_over(loaded_once())
+    browser = view()
+    ((signal, handler),) = browser.webview.handlers
+    assert signal == "decide-policy"
+    outside = Decision("https://neo.oh2gba.eu/")
+    assert handler(browser.webview, outside, Kind.NAVIGATION_ACTION) is True and outside.ignored
+    assert view.asked == [] and opened == ["https://neo.oh2gba.eu/"], "pywebview's own handler is not there"
+    webnav.gtk_check(types.SimpleNamespace(uid="master"))
+    assert browser.webview.blocked == [], "blocked only to see it is connected"
+
+
+def test_a_gtk_view_not_as_the_routing_expects_is_refused_before_the_window_is_made(
     monkeypatch: pytest.MonkeyPatch, webkit: None
 ) -> None:
-    window = gtk_window(monkeypatch, "/home/oh2gba/Downloads", ("/home/oh2gba/Downloads/NeoAPRS-CA.crt",))
-    assert window.view.disconnected == [window.browser.on_navigation]
-    ((signal, handler),) = window.view.handlers
-    assert signal == "decide-policy" and callable(handler)
+    view = gtk_toolkit(monkeypatch, None, (CANCEL, None))
+    monkeypatch.delattr(PywebviewBrowserView, "on_download_decide_destination")
+    with pytest.raises(RuntimeError, match="on_download_decide_destination"):
+        webnav.gtk_take_over(loaded_once())
+    assert view.on_navigation is PywebviewBrowserView.on_navigation
+
+
+def test_a_gtk_view_that_connected_another_handler_fails_the_check(
+    monkeypatch: pytest.MonkeyPatch, webkit: None
+) -> None:
+    view = gtk_toolkit(monkeypatch, None, (CANCEL, None))
+    webnav.gtk_take_over(loaded_once())
+    browser = view()
+    browser.webview.handlers.clear()
+    with pytest.raises(TypeError, match="nothing connected"):
+        webnav.gtk_check(types.SimpleNamespace(uid="master"))
+    view.on_navigation = PywebviewBrowserView.on_navigation
+    with pytest.raises(RuntimeError, match="another navigation handler"):
+        webnav.gtk_check(types.SimpleNamespace(uid="master"))
+    monkeypatch.setattr(webnav, "_gtk_routing", [])
+    with pytest.raises(RuntimeError, match="another navigation handler"):
+        webnav.gtk_check(types.SimpleNamespace(uid="master"))
+
+
+def test_a_download_is_saved_where_the_dialog_says_which_asks_before_it_replaces_a_file(
+    monkeypatch: pytest.MonkeyPatch, webkit: None
+) -> None:
+    view = gtk_toolkit(monkeypatch, "/home/oh2gba/Downloads", (OK, "/home/oh2gba/Downloads/NeoAPRS-CA.crt"))
+    webnav.gtk_take_over(loaded_once())
+    browser = view()
     download = Download()
-    assert window.browser.on_download_decide_destination(download, "NeoAPRS-CA.crt") is True
-    assert window.asked == [(20, "/home/oh2gba/Downloads", False, "NeoAPRS-CA.crt", ())]
+    assert browser.on_download_decide_destination(download, "NeoAPRS-CA.crt") is True
+    (dialog,) = FileChooserDialog.made
+    assert dialog.title == "Save file" and dialog.parent == "the GTK window" and dialog.action == "save"
+    assert dialog.told == {
+        "buttons": ("gtk-cancel", CANCEL, "gtk-save", OK),
+        "confirm": True,
+        "folder": "/home/oh2gba/Downloads",
+        "name": "NeoAPRS-CA.crt",
+    }
+    assert dialog.destroyed and view.asked == []
     assert download.destination == "file:///home/oh2gba/Downloads/NeoAPRS-CA.crt" and not download.cancelled
+    assert download.overwrite, "the dialog asked: WebKit may replace the file, which it refuses otherwise"
 
 
 def test_a_desktop_that_names_no_downloads_folder_saves_from_the_home_folder_and_a_cancel_cancels(
     monkeypatch: pytest.MonkeyPatch, webkit: None
 ) -> None:
-    window = gtk_window(monkeypatch, None, ())
+    view = gtk_toolkit(monkeypatch, None, (CANCEL, None))
+    webnav.gtk_take_over(loaded_once())
     download = Download()
-    window.browser.on_download_decide_destination(download, "neoaprs-support.zip")
-    assert window.asked[0][1] == "/home/oh2gba", "GTK's dialog refuses no folder (pywebview gave it None)"
-    assert download.cancelled and download.destination is None
+    view().on_download_decide_destination(download, "neoaprs-support.zip")
+    (dialog,) = FileChooserDialog.made
+    assert dialog.told["folder"] == "/home/oh2gba", "GTK's dialog refuses no folder (pywebview gave it None)"
+    assert download.cancelled and download.destination is None and not download.overwrite and dialog.destroyed
+    assert download.handlers == {}, "a cancel is no failure"
+
+
+def test_a_download_that_fails_is_written_to_the_log(
+    monkeypatch: pytest.MonkeyPatch, webkit: None, caplog: pytest.LogCaptureFixture
+) -> None:
+    view = gtk_toolkit(monkeypatch, "/home/oh2gba/Downloads", (OK, "/home/oh2gba/Downloads/x.zip"))
+    webnav.gtk_take_over(loaded_once())
+    download = Download()
+    view().on_download_decide_destination(download, "x.zip")
+    download.handlers["failed"](download, types.SimpleNamespace(message="Error opening file: Permission denied"))
+    assert caplog.messages == [
+        "the download to file:///home/oh2gba/Downloads/x.zip failed: Error opening file: Permission denied"
+    ]
 
 
 # macOS: pywebview's delegate class stands in for the Objective-C one; objc.super is Python's
@@ -200,18 +434,35 @@ class Request:
         return types.SimpleNamespace(absoluteString=lambda: self.url)
 
 
+LINK, BACK_FORWARD, OTHER = 0, 2, -1
+
+
+class Frame:
+    def __init__(self, main: bool) -> None:
+        self.main = main
+
+    def isMainFrame(self) -> bool:
+        return self.main
+
+
 class Action:
-    def __init__(self, url: str, frame: object | None = "main", download: bool = False) -> None:
-        self._request, self._frame, self._download = Request(url), frame, download
+    """WKNavigationAction: by default a click of the operator on a link in the main frame."""
+
+    def __init__(self, url: str, frame: str | None = "main", download: bool = False, kind: int = LINK) -> None:
+        self._request, self._download, self._kind = Request(url), download, kind
+        self._frame = None if frame is None else Frame(frame == "main")
 
     def request(self) -> Request:
         return self._request
 
-    def targetFrame(self) -> object | None:
+    def targetFrame(self) -> Frame | None:
         return self._frame
 
     def shouldPerformDownload(self) -> bool:
         return self._download
+
+    def navigationType(self) -> int:
+        return self._kind
 
 
 class MacView:
@@ -238,6 +489,8 @@ def cocoa(monkeypatch: pytest.MonkeyPatch) -> Any:
     objc.super = super  # type: ignore[attr-defined]
     wk = types.ModuleType("WebKit")
     wk.WKNavigationActionPolicyCancel = "cancel"  # type: ignore[attr-defined]
+    wk.WKNavigationTypeLinkActivated = LINK  # type: ignore[attr-defined]
+    wk.WKNavigationTypeBackForward = BACK_FORWARD  # type: ignore[attr-defined]
     for name, m in (("webview.platforms.cocoa", module), ("objc", objc), ("WebKit", wk)):
         monkeypatch.setitem(sys.modules, name, m)
     monkeypatch.setattr(webnav, "_mac_delegate", [])
@@ -263,6 +516,7 @@ def test_the_mac_window_routes_as_linuxs_and_leaves_its_page_and_downloads_to_py
     assert decided(delegate, view, Action(PAGE + "#app")) == ["allow"]
     assert decided(delegate, view, Action("https://neo.oh2gba.eu/")) == ["cancel"]
     assert decided(delegate, view, Action("blob:http://127.0.0.1:7303/0f3c", download=True)) == ["download"]
+    assert decided(delegate, view, Action("http://127.0.0.1:7303/neoaprs-ca.crt", download=True)) == ["download"]
     assert decided(delegate, view, Action("https://www.qrz.com/db/OH2GBA", frame=None)) == ["cancel"]
     assert decided(delegate, view, Action(PAGE, frame=None)) == ["cancel"] and view.requests == [PAGE]
     created = delegate.webView_createWebViewWithConfiguration_forNavigationAction_windowFeatures_(
@@ -274,7 +528,51 @@ def test_the_mac_window_routes_as_linuxs_and_leaves_its_page_and_downloads_to_py
         "file:///Applications/NeoAPRS.app/",
         PAGE + "#app",
         "blob:http://127.0.0.1:7303/0f3c",
+        "http://127.0.0.1:7303/neoaprs-ca.crt",
     ]
+
+
+def test_the_mac_window_goes_neither_back_nor_forward_nor_to_another_address_of_the_daemon(
+    cocoa: Any, opened: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="neoaprs.desktop")
+    delegate = cocoa.BrowserView.BrowserDelegate()
+    view = MacView()
+    decided(delegate, view, Action("file:///Applications/NeoAPRS.app/"))
+    assert decided(delegate, view, Action(PAGE + "#app", kind=BACK_FORWARD)) == ["cancel"]
+    assert decided(delegate, view, Action("http://127.0.0.1:7303/api/v1/support")) == ["cancel"]
+    assert decided(delegate, view, Action("http://127.0.0.1:7303/ws", frame=None)) == ["cancel"]
+    assert view.requests == [] and opened == []
+    assert PywebviewDelegate.asked == ["file:///Applications/NeoAPRS.app/"]
+    assert caplog.messages == [
+        f"not followed: back or forward to {PAGE}#app",
+        "not opened: http://127.0.0.1:7303/api/v1/support",
+        "not opened: http://127.0.0.1:7303/ws",
+    ]
+
+
+def test_on_the_mac_only_a_click_of_the_operator_in_the_main_frame_reaches_the_browser(
+    cocoa: Any, opened: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="neoaprs.desktop")
+    delegate = cocoa.BrowserView.BrowserDelegate()
+    view = MacView()
+    decided(delegate, view, Action("file:///Applications/NeoAPRS.app/"))
+    assert decided(delegate, view, Action("https://evil.example/", kind=OTHER)) == ["cancel"]
+    assert decided(delegate, view, Action("https://evil.example/frame", frame="sub")) == ["cancel"]
+    assert decided(delegate, view, Action("https://evil.example/popup", frame=None, kind=OTHER)) == ["cancel"]
+    created = delegate.webView_createWebViewWithConfiguration_forNavigationAction_windowFeatures_(
+        view, None, Action("https://evil.example/window", kind=OTHER), None
+    )
+    assert created is None and opened == []
+    assert caplog.messages == [
+        "not opened, no click of the operator: https://evil.example/",
+        "not opened, no click of the operator: https://evil.example/frame",
+        "not opened, no click of the operator: https://evil.example/popup",
+        "not opened, no click of the operator: https://evil.example/window",
+    ]
+    assert decided(delegate, view, Action("mailto:neo@oh2gba.eu?attach=/etc/passwd")) == ["cancel"]
+    assert opened == ["mailto:neo@oh2gba.eu"]
 
 
 def test_the_mac_delegate_is_made_once_and_follows_the_window_made_last(cocoa: Any, opened: list[str]) -> None:
