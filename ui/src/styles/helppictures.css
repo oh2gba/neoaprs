@@ -86,9 +86,6 @@
   font: 10px var(--font);
   text-anchor: middle;
 }
-.hp-word-strong {
-  font-weight: 600;
-}
 /* a gateway's scenes (PairPicture): 300 wide, so that on a phone their words stay at least 11 px;
    no larger than half again on a wide screen; the tick and the cross drawn bold */
 .pairpic {
