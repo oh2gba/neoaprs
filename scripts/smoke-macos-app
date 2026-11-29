@@ -235,21 +235,40 @@ sheet_up() {  # sheet_up: wait up to 15 s for the save panel's sheet on the wind
     done
     return 1
 }
+no_sheet() {  # no_sheet: wait up to 15 s for no save panel on the window
+    local i
+    for ((i = 0; i < 60; i++)); do
+        case "$(ask '{"windows": true}')" in *NSSavePanel*) ;; *) return 0 ;; esac
+        sleep 0.25
+    done
+    return 1
+}
 landed() {  # landed FILE: wait up to 15 s for the file to be whole
     local i
     for ((i = 0; i < 60; i++)); do [ -s "$1" ] && return 0; sleep 0.25; done
     return 1
 }
 keys() { osascript -e "tell application \"System Events\" to $1" > "$work/keys.out" 2>&1; }
-# saved_by_keys WHAT: the panel's sheet up, Return presses Save in the folder it opened in (Downloads),
-# as a user does; prints the name it offered
-saved_by_keys() {
+# offered_name: the name the open panel offers
+offered_name() {
     local name
+    name="$(answer '{"offered": true}')" || return 1
+    name="${name#\"}"; echo "${name%\"}"
+}
+# saved_by_keys WHAT: the panel's sheet up, Return presses Save in the folder it opened in (Downloads),
+# as a user does; prints the name it offered. The panel runs in another process and takes keys only once
+# it is shown: Return is pressed again while it stays up and nothing is saved (three times at most).
+saved_by_keys() {
+    local name try
     sheet_up || { problem "no save panel came for $1"; return 1; }
-    name="$(answer '{"offered": true}')" || { problem "the panel for $1 offers no name"; return 1; }
-    name="${name#\"}"; name="${name%\"}"
-    keys "keystroke return" || { problem "no keys from System Events: $(cat "$work/keys.out")"; return 1; }
+    name="$(offered_name)" || { problem "the panel for $1 offers no name"; return 1; }
+    for ((try = 0; try < 3; try++)); do
+        keys "keystroke return" || { problem "no keys from System Events: $(cat "$work/keys.out")"; return 1; }
+        for ((i = 0; i < 20; i++)); do [ -s "$HOME/Downloads/$name" ] && break 2; sleep 0.25; done
+        [ "$(offered_name 2> /dev/null)" = "$name" ] || break
+    done
     landed "$HOME/Downloads/$name" || { problem "Return in the panel saved no Downloads/$name for $1"; return 1; }
+    no_sheet || problem "the panel for $1 is still there after Save"
     echo "$name"
 }
 say "the app's windows before the first download: $(ask '{"windows": true}')"
@@ -269,6 +288,7 @@ curl -s -o "$work/served.crt" -w '%{http_code}' "${url%/}/neoaprs-ca.crt" > "$wo
 if [ "$(cat "$work/cert.code")" != 200 ]; then
     problem "the station serves no certificate ($(cat "$work/cert.code"))"
 else
+    no_sheet || problem "a save panel is up before the certificate"
     for ((i = 0; i < 40; i++)); do [ "$(cert_link)" = '"yes"' ] && break; sleep 0.25; done
     if [ "$i" -ge 40 ]; then
         problem "no Download certificate in Settings"
@@ -279,11 +299,14 @@ else
         # again onto an older file of its name, the panel's sheet ended with Save past its own question:
         # the download takes the older file's place
         printf 'an older file of the same name\n' > "$HOME/Downloads/$cert"
+        # the panel's own question before replacing is the system's: the sheet is ended with Save by the
+        # probe, which is what that question's Replace does; what is ours is that the older file goes
         cert_link > /dev/null
-        if sheet_up && answer '{"save": ""}' > /dev/null; then
+        if sheet_up && [ "$(offered_name)" = "$cert" ] && answer '{"save": ""}' > /dev/null; then
             for ((i = 0; i < 60; i++)); do cmp -s "$HOME/Downloads/$cert" "$work/served.crt" && break; sleep 0.25; done
             [ "$i" -lt 60 ] || problem "the certificate saved over an older file is not the served one: $(head -c 60 "$HOME/Downloads/$cert")"
             say "saved over an older file of its name, the certificate took its place"
+            no_sheet || problem "the panel for the certificate is still there after Save"
         else
             problem "no save panel came for the certificate again"
         fi
@@ -291,17 +314,24 @@ else
 fi
 # 3. Download logs, saved into another folder chosen in the panel (Go to Folder, its path, Return, Return)
 logs_button() { page_js "(() => { const b = document.getElementById('set-help-logs'); if (b) b.click(); return b ? 'yes' : 'no'; })()"; }
+no_sheet || problem "a save panel is up before the logs"
 for ((i = 0; i < 40; i++)); do [ "$(logs_button)" = '"yes"' ] && break; sleep 0.25; done
 if [ "$i" -ge 40 ]; then
     problem "no Download logs button in Settings"
 elif ! sheet_up; then
     problem "no save panel came for the logs"
 else
-    zip="$(answer '{"offered": true}')"; zip="${zip#\"}"; zip="${zip%\"}"
-    keys "keystroke \"g\" using {command down, shift down}" && sleep 1 &&
-        keys "keystroke \"$work/saved/\"" && sleep 1 && keys "keystroke return" && sleep 1 && keys "keystroke return" ||
-        problem "no keys from System Events: $(cat "$work/keys.out")"
+    zip="$(offered_name)"
     where="$work/saved"
+    # as with Return above, the keys again while the panel stays up and nothing is saved; the path
+    # replaces what a first, partly taken try left in the Go to Folder field
+    for ((try = 0; try < 3; try++)); do
+        keys "keystroke \"g\" using {command down, shift down}" && sleep 1 && keys "keystroke \"a\" using {command down}" &&
+            keys "keystroke \"$work/saved/\"" && sleep 1 && keys "keystroke return" && sleep 1 && keys "keystroke return" ||
+            { problem "no keys from System Events: $(cat "$work/keys.out")"; break; }
+        for ((i = 0; i < 20; i++)); do [ -s "$where/$zip" ] && break 2; sleep 0.25; done
+        [ "$(offered_name 2> /dev/null)" = "$zip" ] || break
+    done
     if ! landed "$where/$zip"; then
         problem "the logs did not land in the folder chosen in the panel, $where ($(find "$HOME/Downloads" "$where" -name "$zip"))"
         where="$HOME/Downloads"
@@ -316,10 +346,12 @@ else
     fi
 fi
 # a cancelled panel (Escape): no file, the sheet gone, nothing logged as failed
+no_sheet || problem "a save panel is up before the cancelled one"
 before="$(find "$work/saved" "$HOME/Downloads" -type f | wc -l)"
 logs_button > /dev/null
 if sheet_up && keys "key code 53"; then
-    sleep 3
+    no_sheet || keys "key code 53"
+    no_sheet || true
     [ "$(find "$work/saved" "$HOME/Downloads" -type f | wc -l)" = "$before" ] || problem "a cancelled download left a file: $(find "$work/saved" "$HOME/Downloads" -type f)"
     case "$(ask '{"windows": true}')" in *NSSavePanel*) problem "the panel is still there after Escape" ;; esac
     ! grep -q "download to .* failed" "$log" || problem "a cancelled download is logged as failed"
