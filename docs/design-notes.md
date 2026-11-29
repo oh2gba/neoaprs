@@ -91,9 +91,13 @@ three or four. The quiet reference is the lower quartile of the flattened bands,
 over the whole passband moves the reference with it and is no signal. Bands are averaged in power
 over 0.25 s because noise bands wander by a dB or two. Each band's own slow floor is subtracted
 (flattening) so that the slopes of the receiver filter are not read as a lift; the floors do not
-rise while BUSY so that a frame does not lift its own floor, until the BUSY has outlasted the
-hold of frames: then they rise slowly again, so that a step in the noise that stays is learnt and a
-BUSY cannot last for ever. The release delay of 0.8 s plus 0.6 s
+rise while BUSY so that a frame does not lift its own floor, until the BUSY has lasted 20 s: then
+they rise slowly again, so that a step in the noise that stays is learnt and a BUSY cannot last for
+ever. 20 s is longer than a train of frames (a message, its repeat and the ack read as one BUSY of
+about 14 s), which must never be learnt; it is not the hold of our frames, which ends sooner
+(neoaprs/busyhold.py), because ending a hold sooner does not need learning sooner. The longest run
+of lifted bands in a BUSY is kept for its log line, so that a frame (3 or 4 bands) can be told from
+a crowd of narrow signals. The release delay of 0.8 s plus 0.6 s
 of smoothing after a frame matches the roughly 1.5 s that Mercury's own detector takes.
 
 ## neoaprs/childprogram.py
@@ -494,7 +498,7 @@ Windows lists every sound card twice, as a recording device (id beginning `{0.0.
 
 ## neoaprs/mercurychannel.py
 
-The modem has no carrier sense on this plane, so `hold` supplies it: no frame goes while the radio is keyed or while the channel is busy, the latter for at most BUSY_HOLD_MAX_SEC, because the modem's fixed 14 dB detector can take a carrier or a step in the noise for a signal for minutes. A PTT ON without PTT OFF for KEYED_MAX_SEC is not believed (a choice, not a measurement); a stuck transmitter is the modem's own safety timer's business.
+The modem has no carrier sense on this plane, so `hold` supplies it: no frame goes while the radio is keyed or while the channel is busy, the latter as long as `HoldBudget` (neoaprs/busyhold.py) allows: at least BUSY_FLOOR_SEC of each BUSY (a frame and the detector's lag, so a frame seen late is never talked over), at most BUSY_HOLD_MAX_SEC, and beyond the floor at most BUSY_HOLD_MAX_SEC in a chain of BUSYs less than BUSY_CHAIN_GAP_SEC apart in which no frame was decoded, because a detector can take a carrier, a contest or a step in the noise for a signal for minutes, and a run of busy in which nothing decodes is mostly not Mercury traffic. The budget is driven by the busy transitions and the decodes, never by the calls of `hold`, which the attempt loops poll. A decode is told by `take_reading`, which the TNC calls for each frame from the broadcast port. A PTT ON without PTT OFF for KEYED_MAX_SEC is not believed (a choice, not a measurement); a stuck transmitter is the modem's own safety timer's business.
 
 ## neoaprs/mercuryclaims.py
 

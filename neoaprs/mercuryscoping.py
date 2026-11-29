@@ -44,7 +44,7 @@ class Scoping:
     async def _retune(self) -> None:
         raise NotImplementedError
 
-    def auto_busy(self, on: bool, now: float, learnt: bool = False) -> None:
+    def auto_busy(self, on: bool, now: float, learnt: bool = False, width: int = 0) -> None:
         raise NotImplementedError
 
     def auto_lost(self, now: float) -> None:
@@ -125,7 +125,7 @@ class Scoping:
             self.auto_busy(False, now)
         else:
             busy = self._auto.update(now, bands_db(spectrum))
-            self.auto_busy(busy, now, self._auto.learnt)
+            self.auto_busy(busy, now, self._auto.learnt, self._auto.width)
         row = self._rows.feed(spectrum, self.keyed)
         if row is not None:
             self.scope_row.emit(self.scope_history.add(row, scope_clock()))

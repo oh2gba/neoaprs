@@ -66,6 +66,7 @@ class SockaddrBth(ctypes.Structure):
     """SOCKADDR_BTH, packed as Windows packs it."""
 
     _pack_ = 1
+    _layout_ = "ms"
     _fields_ = [("family", ctypes.c_uint16), ("address", ctypes.c_uint64), ("service", Guid), ("port", ctypes.c_uint32)]
 
 

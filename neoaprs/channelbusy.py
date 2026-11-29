@@ -104,7 +104,7 @@ class OccupancySettings:
     floor_rise_sec: float = 17.0
     floor_fall_sec: float = 2.0
     timing: Timing = Timing(0.3, 0.8)
-    # A BUSY longer than the hold of frames (mercury.BUSY_HOLD_MAX_SEC) lets the floors rise again,
+    # A BUSY longer than a train of frames (a message, its repeat, the ack) lets the floors rise again,
     # more slowly than on a clear channel: what stays is learnt as the channel's noise.
     learn_after_sec: float = 20.0
     learn_rise_sec: float = 30.0
@@ -122,6 +122,7 @@ class OccupancyBusy:
         self._state = Debounce(settings.timing)
         self._busy_since: float | None = None
         self.learnt = False  # the latest BUSY ended because what stayed was learnt as the noise
+        self.width = 0  # the longest run of lifted bands in the latest BUSY
 
     @property
     def busy(self) -> bool:
@@ -141,18 +142,21 @@ class OccupancyBusy:
         if s.flatten:
             smooth = self._flattened(smooth, now)
         reference = sorted(smooth)[min(len(smooth) - 1, int(len(smooth) * s.quantile))]
-        asserted = self._run([b - reference >= s.lift_db for b in smooth]) >= s.run
+        lifted = self._run([b - reference >= s.lift_db for b in smooth])
+        asserted = lifted >= s.run
         kept = self._run([b - reference >= s.keep_db for b in smooth]) >= s.run
         learning = self._learning(now)
         busy = self._state.update(now, asserted, not kept)
         if busy and self._busy_since is None:
-            self._busy_since, self.learnt = now, False
-        elif not busy and self._busy_since is not None:
+            self._busy_since, self.learnt, self.width = now, False, lifted
+        elif busy:
+            self.width = max(self.width, lifted)
+        elif self._busy_since is not None:
             self._busy_since, self.learnt = None, learning
         return busy
 
     def _learning(self, now: float) -> bool:
-        """Whether the BUSY has lasted longer than any frame is held for: its floors rise again."""
+        """Whether the BUSY has lasted longer than a train of frames: its floors rise again."""
         return self._busy_since is not None and now - self._busy_since >= self.settings.learn_after_sec
 
     def _smoothed(self, now: float, bands: Sequence[float]) -> list[float]:
@@ -173,7 +177,7 @@ class OccupancyBusy:
         """Return the bands minus their slow floors.
 
         A floor does not rise while BUSY, so that a frame does not lift its own floor, until the BUSY
-        has outlasted the hold of frames; then it rises at `learn_rise_sec`, and a step that stays is learnt.
+        has outlasted a train of frames; then it rises at `learn_rise_sec`, and a step that stays is learnt.
         """
         s = self.settings
         if self._floor is None or self._floor_at is None or len(self._floor) != len(smooth):

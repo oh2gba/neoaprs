@@ -1281,3 +1281,10 @@ def test_no_other_file_starts_a_browser() -> None:
     assert found == {"tests/browser/drive.py", "scripts/screenshots.py"}, (
         "a browser started anywhere else must be started without sound too, and named here"
     )
+
+
+def test_the_worktree_setup_makes_the_environment_on_python_3_13() -> None:
+    text = (ROOT / "scripts" / "worktree-setup").read_text()
+    syncs = re.findall(r"uv sync[^|\n]*", text)
+    commands = [s for s in syncs if not s.startswith("uv sync --frozen --all-extras --python 3.13`")]
+    assert len(commands) >= 2 and all("--python 3.13" in s for s in commands), commands
