@@ -242,6 +242,8 @@ class Rig:
         for name in ("smoke.py", "install-probe.py", "smoke-appimage"):
             (scripts / name).write_text("# a stand-in\n", encoding="utf-8")
         (self.repo / "tests" / "fixtures" / "kiss" / "thd7-2026-10-21.bin").write_bytes(b"\xc0")
+        (self.repo / "tests" / "support").mkdir(parents=True)
+        (self.repo / "tests" / "support" / "trayhost.py").write_text("# a stand-in\n", encoding="utf-8")
         for name in ("build-mercury", "build-deb", "build-appimage", "build-gi"):
             (scripts / name).write_text(FAKE_BUILD, encoding="utf-8")
             (scripts / name).chmod(0o755)
@@ -356,14 +358,13 @@ def test_every_check_builds_what_it_needs_and_runs_in_a_container_of_its_own(rig
             "no port, no device, nothing of this machine's"
         )
         assert all(volume.endswith(":ro") for volume in option(line, "--volume")), "every mount is read-only"
-    assert [line[line.index("sh") - 1] for line in desktops] == [case[0] for case in installs.DESKTOPS]
+    assert [line[line.index("sh") - 1] for line in desktops] == [case.image for case in installs.DESKTOPS]
     scripts = [line[-1] for line in desktops]
     assert all(
         "smoke-appimage /work/dist-appimage/NeoAPRS-*-x86_64.AppImage --desktop-only" in script for script in scripts
     )
-    assert (
-        sum("--expect window" in script and "libgl1-mesa-dri" in script for script in scripts) == 6
-        and sum("--expect tray" in script and "webkit2gtk" not in script for script in scripts) == 6
+    assert all("libgl1-mesa-dri" in script or "mesa-dri-drivers" in script for script in scripts), (
+        "every desktop has Mesa"
     )
     assert any(
         "libwebkit2gtk-4.0-37 gir1.2-webkit2-4.0" in script and "--expect window" in script for script in scripts
@@ -801,3 +802,29 @@ def test_a_check_that_passed_with_a_part_skipped_says_so_in_one_line_and_the_run
         and lines[2].startswith("ok    deb-ubuntu")
     )
     assert lines[-1] == "all green, but a part of deb-debian was skipped"
+
+
+def test_each_desktop_starts_as_it_comes_and_gets_only_what_the_manual_and_doctor_name(installs: ModuleType) -> None:
+    from neoaprs.desktop import gtkenv
+
+    manual = (ROOT / "docs" / "manual" / "install.md").read_text(encoding="utf-8")
+    assert (installs.MANUAL["apt"], installs.MANUAL["dnf"]) == gtkenv.WEBKIT_PACKAGES, "what doctor names"
+    assert (
+        f"sudo apt install {installs.MANUAL['apt']}" in manual
+        and f"sudo dnf install {installs.MANUAL['dnf']}" in manual
+    )
+    plain = [d for d in installs.DESKTOPS if not d.manual]
+    for desktop in installs.DESKTOPS:
+        if desktop.manual:
+            assert desktop.packages().split() == [*desktop.stock.split(), installs.MANUAL[desktop.installer]]
+            assert desktop.expect == "window" and any(
+                (p.name, p.stock) == (desktop.name, desktop.stock) and p.expect == "tray" for p in plain
+            ), f"{desktop.name}: the same desktop out of the box, without the window"
+        if desktop.expect != "window":
+            assert "webkit" not in desktop.packages(), desktop
+    assert {d.expect for d in installs.DESKTOPS} == {"window", "tray", "nothing"}
+    assert [d.says() for d in installs.DESKTOPS if d.expect == "nothing"][0].endswith(": the browser alone")
+    for script in map(installs.desktop_script, installs.DESKTOPS):
+        assert "gir1.2-gtk-3.0 libgirepository-1.0-1" in script or "gtk3 gobject-introspection" in script, (
+            "GTK 3 with its typelib and girepository-1.0: on every desktop"
+        )

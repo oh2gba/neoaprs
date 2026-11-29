@@ -63,14 +63,20 @@ def parser() -> argparse.ArgumentParser:
 
 
 def browser_only(session: Session, choice: Choice, tray: bool) -> int:
-    """Open the page in the browser when no shell can run (no toolkit, or no display).
+    """Open the page in the browser when no shell can run (no toolkit); with no display only give its address.
 
     The daemon is left running, as `neoaprs open` leaves it; no app remains to stop it, so say how.
     """
     log.warning("%s", choice.describe())
-    if choice.why:
+    if not choice.display:
+        # (a console browser would take over the terminal of an SSH session)
+        say(f"app: there is no display here; the page is at {session.url}")
+    elif appimage_file() is not None:
+        if choice.fix:
+            say(f"app: no window and no tray icon here: the window needs {choice.fix}")
+    elif choice.why:
         say(f'app: no window ({choice.why[0]}); `pip install "neoaprs[app]"` adds what it needs')
-    if not tray and not webbrowser.open(session.url):
+    if choice.display and not tray and not webbrowser.open(session.url):
         say(f"app: no browser could be started; open {session.url} yourself")
     print(session.url, flush=True)
     if session.owned:
@@ -122,6 +128,7 @@ def quit_the_app(data: Path, wait_sec: float) -> int:
 def run(args: argparse.Namespace) -> int:
     """Attach to or start the daemon without waiting; the shell makes its window meanwhile."""
     data = Path(args.data).expanduser().resolve()
+    ground = shell.lay_ground()
     single = SingleApp(data)
     try:
         first = single.acquire()
@@ -132,6 +139,7 @@ def run(args: argparse.Namespace) -> int:
         if not args.tray:
             single.tell_the_other("show")
         return 0
+    shell.say_ground(ground)
     if sys.platform.startswith("linux"):
         entry.keep_beside()
     app_file = renew.AppFile.of(appimage_file())
@@ -149,6 +157,7 @@ def run(args: argparse.Namespace) -> int:
         describe=choice.describe(),
         tray=choice.tray,
         app_file=app_file,
+        fix=choice.fix,
     )
     try:
         if choice.module is None:

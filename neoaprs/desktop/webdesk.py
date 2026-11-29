@@ -10,16 +10,15 @@ import threading
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from . import appstate, splash
+from . import appstate, gtkenv, splash
 from .menu import QUIT, AppActions
 from .shell import TRAY_POLL_SEC, TRAY_WAIT_SEC
+from .shellchoice import BUS_WAIT_MS as BUS_WAIT_MS
+from .shellchoice import gio_and_glib
+from .shellchoice import tray_host as tray_host
 from .sizekeep import SizeKeeper
 
 log = logging.getLogger("neoaprs.desktop")
-
-# The bus name a tray host owns (KDE, GNOME's AppIndicator extension, Xfce, ...).
-TRAY_WATCHER = "org.kde.StatusNotifierWatcher"
-BUS_WAIT_MS = 1000
 
 
 class WebFrame(Protocol):
@@ -44,34 +43,6 @@ def on_main(system: str, call: Callable[[], object]) -> None:
         importlib.import_module("PyObjCTools.AppHelper").callAfter(call)
     else:
         call()
-
-
-def gio_and_glib() -> tuple[Any, Any]:
-    return importlib.import_module("gi.repository.Gio"), importlib.import_module("gi.repository.GLib")
-
-
-def tray_host(system: str) -> bool:
-    """Return whether the desktop shows tray icons (Linux: a tray host on the session bus)."""
-    if system != "linux":
-        return True
-    try:
-        gio, glib = gio_and_glib()
-        bus = gio.bus_get_sync(gio.BusType.SESSION, None)
-        reply = bus.call_sync(
-            "org.freedesktop.DBus",
-            "/org/freedesktop/DBus",
-            "org.freedesktop.DBus",
-            "NameHasOwner",
-            glib.Variant("(s)", (TRAY_WATCHER,)),
-            glib.VariantType.new("(b)"),
-            gio.DBusCallFlags.NONE,
-            BUS_WAIT_MS,
-            None,
-        )
-        return bool(reply.unpack()[0])
-    except Exception:
-        log.debug("the tray host could not be asked for", exc_info=True)
-        return False
 
 
 def portal_dark() -> bool:
@@ -210,6 +181,26 @@ def await_tray(frame: WebFrame) -> None:
     else:
         log.info("no tray icon: the window is shown")
     frame.show_window()
+
+
+def nothing_shown(frame: WebFrame, hidden: bool, fix: str, open_page: Callable[[], object]) -> None:
+    """With no window: if no tray host comes (waited for only at sign-in), say so and open the page at sign-in."""
+    waited = 0.0
+    while not frame.tray_shows():
+        if hidden and waited < TRAY_WAIT_SEC:
+            if frame.done.wait(TRAY_POLL_SEC):
+                return
+            waited += TRAY_POLL_SEC
+            continue
+        log.warning(
+            "neither a window nor a tray icon: this desktop shows no tray icons (GNOME: %s) and the window needs %s;"
+            " a second start of NeoAPRS opens the page in the browser, `app --quit` ends it",
+            gtkenv.TRAY_HOST_PACKAGE,
+            fix or "WebKitGTK",
+        )
+        if hidden:
+            open_page()
+        return
 
 
 def tray_loop(system: str, frame: WebFrame) -> None:

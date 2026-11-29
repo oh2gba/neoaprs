@@ -42,6 +42,7 @@ class World:
         monkeypatch.setattr(cmd.webbrowser, "open", lambda url: self.browser.append(url) or True)
         monkeypatch.setattr(cmd, "open_session", self.open_session)
         monkeypatch.setattr(cmd.shell, "choose", lambda: self.choice)
+        monkeypatch.setattr(cmd.shell, "lay_ground", lambda: [])
         monkeypatch.setattr(
             cmd, "autostart_for", lambda data, encryption=False: self.encryption.append(("autostart", encryption))
         )
@@ -89,6 +90,56 @@ def test_with_no_shell_the_page_goes_to_the_browser_and_the_daemon_is_left_runni
         "it says what is missing and how to get it"
     )
     assert not SingleApp(world.data).running(), "the app lets go of the folder"
+
+
+APPIMAGE = "/home/op/NeoAPRS-0.29.0-x86_64.AppImage"
+
+
+def test_in_the_appimage_no_window_names_the_package_and_never_pip_nor_the_librarys_words(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cmd, "appimage_file", lambda: APPIMAGE)
+    world.choice = Choice(
+        None,
+        False,
+        ("GTK 3: ValueError: Namespace Gtk not available", "pystray: ValueError: Namespace Gtk not available"),
+        tray=False,
+        lacks="GTK 3",
+        fix="gir1.2-gtk-3.0 (Debian, Ubuntu) or gtk3 (Fedora)",
+    )
+    assert world.run() == 0 and world.browser == [PAGE]
+    said = " ".join(world.said)
+    assert "gir1.2-gtk-3.0" in said and "gtk3" in said, said
+    assert "pip" not in said and "Namespace" not in said and "ValueError" not in said, said
+
+
+def test_with_no_display_the_address_is_given_and_no_browser_is_started(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """(A console browser would take over the terminal of an SSH session.)"""
+    world.choice = Choice(None, False, ("no display: neither DISPLAY nor WAYLAND_DISPLAY is set",), display=False)
+    assert world.run() == 0
+    assert world.browser == [] and capsys.readouterr().out.strip() == PAGE
+    assert any("no display" in line and PAGE in line for line in world.said), world.said
+    assert not any("pip" in line for line in world.said)
+
+
+def test_the_web_windows_ground_is_laid_before_the_app_has_a_thread_or_a_daemon(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    order: list[str] = []
+    threads = threading.active_count()
+    monkeypatch.setattr(
+        cmd.shell,
+        "lay_ground",
+        lambda: order.append(f"ground, {threading.active_count() - threads} threads more") or [],
+    )
+    acquire, open_session = SingleApp.acquire, world.open_session
+    monkeypatch.setattr(SingleApp, "acquire", lambda self: order.append("lock") or acquire(self))
+    monkeypatch.setattr(cmd, "open_session", lambda *a, **k: order.append("daemon") or open_session(*a, **k))
+    world.choice = Choice(None, False)
+    assert world.run("--tray") == 0
+    assert order == ["ground, 0 threads more", "lock", "daemon"], order
 
 
 def test_in_the_tray_the_browser_is_not_opened_at_start(world: World) -> None:

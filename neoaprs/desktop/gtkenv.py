@@ -23,8 +23,14 @@ LIBRARIES = (
 TRAY_TYPELIB = "AyatanaAppIndicator3-0.1.typelib"
 WEBKIT_TYPELIB = "WebKit2-4.1.typelib"
 WEBKIT_LIBRARY = "libwebkit2gtk-4.1.so.0"
-# Debian and Ubuntu package name (Fedora: webkit2gtk4.1); named in the log if no window opens.
-WEBKIT_PACKAGE = "libwebkit2gtk-4.1-0"
+# What gives each piece the window takes from the system: (Debian and Ubuntu, Fedora).
+GIREPOSITORY_PACKAGES = ("libgirepository-1.0-1", "gobject-introspection")
+GTK_PACKAGES = ("gir1.2-gtk-3.0", "gtk3")
+WEBKIT_PACKAGES = ("libwebkit2gtk-4.1-0", "webkit2gtk4.1")
+# Outside the AppImage, which carries the typelib, the typelib's own package.
+WEBKIT_TYPELIB_PACKAGES = ("gir1.2-webkit2-4.1", "webkit2gtk4.1")
+# The tray host of GNOME, the desktop that has none of its own.
+TRAY_HOST_PACKAGE = "gnome-shell-extension-appindicator"
 SYSTEM_TYPELIBS = tuple(
     Path(p)
     for p in (
@@ -42,6 +48,10 @@ SANDBOX_TRY_SEC = 5.0
 Loader = Callable[[str], object]
 
 _done: list[str] | None = None
+
+
+def packages(names: tuple[str, str]) -> str:
+    return f"{names[0]} (Debian, Ubuntu) or {names[1]} (Fedora)"
 
 
 def load_global(name: str) -> object:

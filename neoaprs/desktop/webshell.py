@@ -104,6 +104,7 @@ class WebFrame:
         # a window whose engine is not up: given the page if it comes after the fallback, destroyed if after Quit
         self.parked: Any = None
         self.before_engine = False  # Quit came before the window engine was up
+        self.page_asked = False  # a second app asked for the page before the session, with no window to show
 
     def show_window(self) -> None:
         """Show the window, un-minimised, and maximized if it was left so.
@@ -414,6 +415,8 @@ def early_command(frame: WebFrame, launch: Launch, command: str) -> None:
     """A second app's `show` or `quit` before the session; `ShellContext.ready` takes over then."""
     if command == "quit":
         quit_before_session(frame, launch)
+    elif not frame.has_window and SYSTEM != "win32":
+        frame.page_asked = True
     else:
         frame.show_window()
 
@@ -574,11 +577,18 @@ def tray_only(frame: WebFrame, launch: Launch, icon: Any) -> int:
     if actions is None:
         frame.done.wait()
         return 0
-    if not ctx.hidden:
+    if not ctx.hidden or frame.page_asked:
         webbrowser.open(ctx.session.url)
     ctx.ready(actions)
     icon.run_detached()
     log.info("the web shell runs (tray only)")
+    if SYSTEM == "linux":
+        threading.Thread(
+            target=webdesk.nothing_shown,
+            args=(frame, ctx.hidden, launch.fix, lambda: webbrowser.open(ctx.session.url)),
+            name="neoaprs-app-tray-host",
+            daemon=True,
+        ).start()
     webdesk.tray_loop(SYSTEM, frame)
     return 0
 

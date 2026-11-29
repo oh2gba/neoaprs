@@ -3,7 +3,7 @@
 # folders of its own, with no radio and no serial device, and nothing leaves the loopback.
 #
 #   scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf] [--screenshot PNG]
-#   scripts/smoke-appimage FILE --desktop-only [--expect window|tray] [--screenshot PNG]
+#   scripts/smoke-appimage FILE --desktop-only [--expect window|tray|nothing] [--screenshot PNG]
 #
 # It checks, in order: `--version`; the Mercury inside (usr/tools/mercury/mercury, run with its own
 # ALSA library and configuration, must say the version neoaprs/mercury.py pins; --no-mercury for a
@@ -15,14 +15,19 @@
 # `--port`: it has no radio, the page answers, it ends cleanly); `service install` with a HOME and a
 # systemctl of the test's own, whose ExecStart must be the file and not the mount; and the desktop
 # app started with no arguments on an X server of its own (Xvfb: software GL) and a session bus of its
-# own (dbus-run-session, which the tray's library wants), which must start its daemon and the window
+# own (a dbus-daemon of its own, which the tray's library wants), which must start its daemon and the window
 # on the system's WebKitGTK with no error in its log, write its menu entry pointing at the file, stay
-# up, and end at `app --quit` together with the daemon. --screenshot saves the screen with the window
+# up, and end at `app --quit` together with the daemon; doctor must say what the app found. Before it,
+# with no display at all, the app must start no window and no tray, give the page's address, and doctor
+# say there is no display. --screenshot saves the screen with the window
 # (ImageMagick's `import`, or xwd and convert). --desktop-only checks only the desktop app, on a system
-# that has what a desktop has (scripts/check-installs installs it per distribution); --expect tray: the
-# system has no WebKitGTK, and the app must say so in its log, naming the package, and go on with the
-# tray and the page in the browser. PYTHON (default .venv/bin/python, else python3) runs smoke.py and
-# needs Tornado. Without FUSE (no
+# that has what a desktop has (scripts/check-installs installs it per distribution). With no WebKitGTK
+# the app must say so in its log, naming the package, open the page in the browser (a first-on-PATH
+# xdg-open that writes down each address) and open it again at a second start: --expect tray gives the
+# desktop a tray host (tests/support/trayhost.py, run by the file's own Python), which must show the
+# icon with its menu, whose Open NeoAPRS opens the page; --expect nothing has none, and the log must say
+# that there is neither a window nor a tray icon. PYTHON (default .venv/bin/python, else python3) runs
+# smoke.py and needs Tornado. Without FUSE (no
 # /dev/fuse or no fusermount) the file is extracted once and its AppRun run with the two variables
 # the runtime would set (`--appimage-extract-and-run` does not pass a stop signal on to the
 # program). Exit code 0: all is well; 1: the first thing that was not.
@@ -31,7 +36,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 file="${1:-}"
-[ -f "$file" ] || { echo "smoke-appimage: usage: scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf] [--desktop-only] [--expect window|tray] [--screenshot PNG]" >&2; exit 2; }
+[ -f "$file" ] || { echo "smoke-appimage: usage: scripts/smoke-appimage FILE [--python PYTHON] [--no-mercury] [--no-direwolf] [--desktop-only] [--expect window|tray|nothing] [--screenshot PNG]" >&2; exit 2; }
 file="$(readlink -f "$file")"
 shift
 python="$ROOT/.venv/bin/python"
@@ -47,7 +52,7 @@ while [ $# -gt 0 ]; do
         --no-mercury) with_mercury=0 ;;
         --no-direwolf) with_direwolf=0 ;;
         --desktop-only) desktop_only=1; with_mercury=0; with_direwolf=0 ;;
-        --expect) expect="${2:-}"; shift; case "$expect" in window|tray) ;; *) echo "smoke-appimage: --expect is window or tray" >&2; exit 2 ;; esac ;;
+        --expect) expect="${2:-}"; shift; case "$expect" in window|tray|nothing) ;; *) echo "smoke-appimage: --expect is window, tray or nothing" >&2; exit 2 ;; esac ;;
         --screenshot) screenshot="${2:?--screenshot needs a file}"; shift ;;
         *) echo "smoke-appimage: unknown argument $1" >&2; exit 2 ;;
     esac
@@ -151,6 +156,20 @@ if [ "$desktop_only" = 0 ]; then
     grep -qxF "ExecStart=$file --data $work/service-data" "$XDG_CONFIG_HOME/systemd/user/neoaprs.service" || { grep ExecStart "$XDG_CONFIG_HOME/systemd/user/neoaprs.service" >&2; fail "ExecStart is not the file"; }
 fi
 
+if [ "$expect" = window ]; then
+    say "the desktop app with no display (an SSH session): no window, no tray icon, the page's address"
+    bare="$work/no-display"
+    "$run" db --data "$bare" set web/port 0 > /dev/null
+    "$run" db --data "$bare" set serial/pattern "${NO_PORTS:-/dev/neoaprs-smoke-no-such-port}" > /dev/null
+    env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS "$run" app --data "$bare" > "$work/no-display.out" 2>&1 || { cat "$work/no-display.out"; fail "the app with no display did not end with exit code 0"; }
+    grep -q "there is no display here; the page is at http://127.0.0.1:" "$work/no-display.out" || { cat "$work/no-display.out"; fail "the app with no display does not give the page's address"; }
+    grep -q "no display: no window and no tray icon" "$bare/neoaprs-app.log" || fail "the log does not say there is no display"
+    if grep -E "web shell runs| ERROR | CRITICAL |Traceback" "$bare/neoaprs-app.log"; then fail "with no display a shell was started, or the log has an error"; fi
+    env -u DISPLAY -u WAYLAND_DISPLAY "$run" doctor --data "$bare" > "$work/no-display-doctor.out" 2>&1 || true
+    grep -qE "^warn +no display here" "$work/no-display-doctor.out" || { cat "$work/no-display-doctor.out"; fail "doctor does not say there is no display"; }
+    "$run" stop --data "$bare" > /dev/null 2>&1 || fail "the daemon the app left could not be stopped"
+fi
+
 say "an X server of its own"
 display=91
 while [ -e "/tmp/.X11-unix/X$display" ] && [ "$display" -lt 120 ]; do display=$((display + 1)); done
@@ -160,23 +179,79 @@ export DISPLAY=":$display"
 unset WAYLAND_DISPLAY
 for _ in $(seq 40); do [ -e "/tmp/.X11-unix/X$display" ] && break; sleep 0.25; done
 [ -e "/tmp/.X11-unix/X$display" ] || { cat "$work/xvfb.out"; fail "Xvfb did not start"; }
+# a session bus of its own, for the app, the tray host and doctor
+bus="$(dbus-daemon --session --fork --nopidfile --print-address=1 --print-pid=1)" || fail "no session bus could be started"
+export DBUS_SESSION_BUS_ADDRESS="$(echo "$bus" | sed -n 1p)"
+pids+=("$(echo "$bus" | sed -n 2p)")
 
 say "the desktop app (no arguments) on a session bus of its own, expecting the $expect"
 app_data="$work/app-data"
 "$run" db --data "$app_data" set web/port 0 > /dev/null
 "$run" db --data "$app_data" set serial/pattern "${NO_PORTS:-/dev/neoaprs-smoke-no-such-port}" > /dev/null
 export NEOAPRS_DATA_DIR="$app_data"
-dbus-run-session -- "$run" > "$work/app.out" 2>&1 &
+# the browser: each address the app opens, one per line
+mkdir -p "$work/browser-bin"
+printf '#!/bin/sh\necho "$1" >> %q\n' "$work/browser.calls" > "$work/browser-bin/xdg-open"
+chmod +x "$work/browser-bin/xdg-open"
+: > "$work/browser.calls"
+export PATH="$work/browser-bin:$PATH"
+opened() { wc -l < "$work/browser.calls"; }
+# opened_again N SECONDS: until the browser was given an address more than N times
+opened_again() {
+    local i
+    for ((i = 0; i < $2 * 4; i++)); do [ "$(opened)" -gt "$1" ] && return 0; sleep 0.25; done
+    return 1
+}
+host="$work/tray-host"
+if [ "$expect" = tray ]; then
+    [ -d "$work/squashfs-root" ] || (cd "$work" && "$file" --appimage-extract > /dev/null)
+    mkdir -p "$host"
+    "$work/squashfs-root/usr/bin/python3" -I "$ROOT/tests/support/trayhost.py" "$host" > "$work/tray-host.out" 2>&1 &
+    pids+=($!)
+    wait_for "$host/ready" ready 30 || { cat "$work/tray-host.out"; fail "the tray host did not start"; }
+fi
+before_app=("${pids[@]}")
+"$run" > "$work/app.out" 2>&1 &
 app=$!
 pids+=("$app")
 log="$app_data/neoaprs-app.log"
 if [ "$expect" = window ]; then
     wait_for "$log" "the web shell runs (window" 120 || { cat "$work/app.out"; tail -n 30 "$log" >&2 || true; fail "the app did not start the web window"; }
 else
-    wait_for "$log" "the web shell runs (tray only)" 120 || { cat "$work/app.out"; tail -n 30 "$log" >&2 || true; fail "the app did not go on with the tray"; }
+    wait_for "$log" "the web shell runs (tray only)" 120 || { cat "$work/app.out"; tail -n 30 "$log" >&2 || true; fail "the app did not go on without its window"; }
     if ! grep -q "no WebKitGTK" "$log" || ! grep -q "libwebkit2gtk-4.1-0" "$log"; then fail "the log does not say that WebKitGTK is missing, with the package's name"; fi
+    opened_again 0 30 || fail "the page was not opened in the browser"
+    grep -qx "http://127.0.0.1:[0-9]*/" "$work/browser.calls" || { cat "$work/browser.calls"; fail "the browser was not given the page's address"; }
 fi
-grep "the web window's ground\|web shell runs\|window and tray\|no window\|menu entry" "$log" || true
+if [ "$expect" = tray ]; then
+    wait_for "$host/items" " Active$" 30 || { cat "$host/items" "$work/app.out" 2>/dev/null; fail "the tray host has no icon of the app"; }
+    wait_for "$host/menu" "^Open NeoAPRS$" 30 || { cat "$host/menu" 2>/dev/null; fail "the icon's menu has no Open NeoAPRS"; }
+    say "the icon is shown, with the menu: $(tr '\n' '|' < "$host/menu")"
+    before="$(opened)"
+    echo "Open NeoAPRS" > "$host/click"
+    wait_for "$host/clicked" "Open NeoAPRS" 30 || fail "the menu's Open NeoAPRS could not be clicked"
+    opened_again "$before" 30 || fail "the menu's Open NeoAPRS did not open the page in the browser"
+    if grep -q "neither a window nor a tray icon" "$log"; then fail "the log says there is no tray icon although the desktop shows it"; fi
+elif [ "$expect" = nothing ]; then
+    wait_for "$log" "neither a window nor a tray icon" 30 || { tail -n 30 "$log" >&2; fail "the log does not say that there is neither a window nor a tray icon"; }
+    grep "neither a window nor a tray icon" "$log" | grep -q "gnome-shell-extension-appindicator" || fail "the log does not name what gives the tray"
+fi
+"$run" doctor --data "$app_data" > "$work/doctor.out" 2>&1 || true
+grep -A1 "desktop window\|tray icon" "$work/doctor.out" || true
+case "$expect" in
+    window) grep -qE "^ok +the desktop window" "$work/doctor.out" || fail "doctor does not say the window opens" ;;
+    *) grep -qE "^warn +the desktop window cannot open: it needs WebKitGTK" "$work/doctor.out" && grep -q "fix: install libwebkit2gtk-4.1-0" "$work/doctor.out" || fail "doctor does not say the window needs WebKitGTK, with the package" ;;
+esac
+case "$expect" in
+    tray) grep -qE "^ok +the tray icon" "$work/doctor.out" || fail "doctor does not say the tray icon shows" ;;
+    nothing) grep -qE "^warn +neither a window nor a tray icon" "$work/doctor.out" && grep -q "gnome-shell-extension-appindicator" "$work/doctor.out" || fail "doctor does not say there is neither a window nor a tray icon, with what gives the tray" ;;
+esac
+if [ "$expect" != window ]; then
+    before="$(opened)"
+    "$run" > "$work/second.out" 2>&1 || { cat "$work/second.out"; fail "the second start failed"; }
+    opened_again "$before" 30 || fail "a second start did not open the page in the browser again"
+fi
+grep "the web window's ground\|web shell runs\|window and tray\|no window\|menu entry\|neither a window" "$log" || true
 url="$(sed -n 's/.*web page at \(http:[^ ]*\).*/\1/p' "$app_data/neoaprs.log" | tail -n 1)"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 200 ] || fail "the page at $url does not answer 200"
 grep -qxF "TryExec=$file" "$XDG_DATA_HOME/applications/neoaprs.desktop" || fail "the menu entry does not point at the file"
@@ -192,7 +267,8 @@ if grep -E "EvalError|WebKitJavascriptError| ERROR | CRITICAL |Traceback" "$log"
 if grep -i "page error" "$app_data/neoaprs.log"; then fail "the page reported an error"; fi
 "$run" app --quit --data "$app_data" || fail "app --quit failed"
 wait "$app" || { cat "$work/app.out"; fail "the app did not end with exit code 0"; }
-pids=("${pids[0]}")
+pids=("${before_app[@]}")
 unset NEOAPRS_DATA_DIR
 tail -n 1 "$app_data/neoaprs.log" | grep -q 'NeoAPRS ended$' || fail "the daemon of the app did not end cleanly"
+[ "$expect" = window ] || say "the browser was given: $(sort < "$work/browser.calls" | uniq -c | tr -s ' \n' ' ')"
 say "ok ($expect)"

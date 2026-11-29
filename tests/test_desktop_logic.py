@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs.desktop import appstate, links, shell
+from neoaprs.desktop import appstate, links, shell, shellchoice
 from neoaprs.desktop.autostart import AutoStartError
 from neoaprs.desktop.menu import AUTOSTART, BROWSER, KEEPS_RUNNING, OPEN, QUIT, SUPPORT, AppActions, Item
 from neoaprs.desktop.session import Daemon, DaemonWatch, NoPage, Session, open_session, stop_owned
@@ -655,11 +655,18 @@ def test_a_toolkit_that_is_installed_and_broken_is_a_fallback_and_not_a_crash() 
 # ---- the web window on Linux and macOS
 
 
-def gtk_importer(missing: set[str], typelibs: set[tuple[str, str]], named: list[str] | None = None) -> Any:
+def gtk_importer(
+    missing: set[str],
+    typelibs: set[tuple[str, str]],
+    named: list[str] | None = None,
+    display: bool = True,
+    broken: dict[str, Exception] | None = None,
+) -> Any:
     """`importer` with a `gi` whose require_version knows the namespaces and versions of `typelibs`
     (a ValueError for any other, as gi says it) and, as gi does, keeps the first version required of
     a namespace and refuses another one after it; its repository lists the versions of `typelibs`;
-    and a GLib that writes down the program's name."""
+    a GLib that writes down the program's name; a Gtk whose init_check answers as PyGObject's does,
+    (`display`, argv); and `broken` modules, whose import raises what is given."""
     plain = importer(missing)
     required: dict[str, str] = {}
 
@@ -675,19 +682,26 @@ def gtk_importer(missing: set[str], typelibs: set[tuple[str, str]], named: list[
     )
 
     def load(name: str) -> object:
+        if broken and name in broken:
+            raise broken[name]
         module = plain(name)
         if name == "gi":
             module.require_version = require_version  # type: ignore[attr-defined]
             module.Repository = types.SimpleNamespace(get_default=lambda: repository)  # type: ignore[attr-defined]
         elif name == "gi.repository.GLib":
             module.set_prgname = (named if named is not None else []).append  # type: ignore[attr-defined]
+        elif name == "gi.repository.Gtk":
+            module.init_check = lambda: (display, [])  # type: ignore[attr-defined]
+            module.get_major_version = lambda: 3  # type: ignore[attr-defined]
+        elif name == "gi.repository.WebKit2":
+            module.get_major_version = lambda: 2  # type: ignore[attr-defined]
         return module
 
     return load
 
 
 GTK = {("Gtk", "3.0"), ("WebKit2", "4.1"), ("Soup", "3.0")}
-WEB: dict[str, str] = {}
+WEB: dict[str, str] = {"DISPLAY": ":0"}
 
 
 @pytest.fixture
@@ -730,7 +744,10 @@ def test_webkit_4_1_without_its_soup_3_typelib_takes_the_4_0_api_that_is_there(g
     assert (choice.module, choice.window) == ("neoaprs.desktop.webshell", True), choice.describe()
 
 
-def test_without_webkitgtk_it_is_the_tray_and_the_browser_and_the_log_names_the_package(ground: list[int]) -> None:
+def test_without_webkitgtk_it_is_the_tray_and_the_browser_and_the_log_names_the_package(
+    ground: list[int], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("neoaprs.desktop.gtkenv.CARRIED", tmp_path)  # (the AppImage)
     choice = shell.choose("linux", gtk_importer(set(), {("Gtk", "3.0")}), environ=dict(WEB))
     assert (choice.module, choice.window, choice.tray) == ("neoaprs.desktop.webshell", False, True)
     assert (
@@ -764,6 +781,94 @@ def test_with_neither_the_web_window_nor_its_tray_it_is_the_browser_only(ground:
         and not choice.tray
         and "gi: ModuleNotFoundError" in choice.describe()
     )
+
+
+@pytest.mark.parametrize(
+    "environ, display",
+    [
+        ({}, True),  # an SSH session, a service, cron: neither variable
+        ({"WAYLAND_DISPLAY": "", "DISPLAY": ""}, True),
+        ({"DISPLAY": ":0"}, False),  # given, but GTK cannot open it
+    ],
+)
+def test_with_no_display_it_is_the_browser_only_and_no_window_or_tray_is_tried(
+    ground: list[int], environ: dict[str, str], display: bool
+) -> None:
+    tried: list[str] = []
+
+    def load(name: str) -> object:
+        tried.append(name)
+        return gtk_importer(set(), GTK, display=display)(name)
+
+    choice = shell.choose("linux", load, environ=dict(environ))
+    assert (choice.module, choice.window, choice.tray) == (None, False, False), choice
+    assert not choice.display
+    assert choice.describe().startswith("no display: no window and no tray icon"), choice.describe()
+    assert "pystray" not in tried, "no tray that could only die is made"
+
+
+def test_a_tray_backend_the_operator_set_is_kept(ground: list[int]) -> None:
+    environ = {**WEB, "PYSTRAY_BACKEND": "xorg"}
+    shell.choose("linux", gtk_importer(set(), GTK), environ=environ)
+    assert environ["PYSTRAY_BACKEND"] == "xorg"
+
+
+NO_GIREPOSITORY = ImportError("libgirepository-1.0.so.1: cannot open shared object file: No such file or directory")
+# (gi's words, from Debian 13 with the piece removed: work/par/r22/h2-gi-errors.txt)
+NO_GTK_LIBRARY = AssertionError()
+WEBKIT_PARTS = {("WebKit2", "4.1"), ("Soup", "3.0")}
+
+
+class NoLibrary(Exception):
+    """GLib.Error as gi raises it for a function of a typelib whose library is not there."""
+
+
+def no_symbol(namespace: str) -> Any:
+    def fail() -> int:
+        raise NoLibrary(f"g-invoke-error-quark: Could not locate {namespace}_get_major_version: undefined symbol (1)")
+
+    return fail
+
+
+@pytest.mark.parametrize(
+    "typelibs, broken, lacks, debian, fedora",
+    [
+        (GTK, {"gi": NO_GIREPOSITORY}, "GObject introspection", "libgirepository-1.0-1", "gobject-introspection"),
+        (WEBKIT_PARTS, {}, "GTK 3", "gir1.2-gtk-3.0", "gtk3"),
+        (GTK, {"gi.repository.Gtk": NO_GTK_LIBRARY}, "GTK 3", "gir1.2-gtk-3.0", "gtk3"),
+        ({("Gtk", "3.0")}, {}, "WebKitGTK", "gir1.2-webkit2-4.1", "webkit2gtk4.1"),
+        (GTK, {"webkit library": NoLibrary()}, "WebKitGTK", "gir1.2-webkit2-4.1", "webkit2gtk4.1"),
+    ],
+)
+def test_each_missing_piece_of_the_window_is_named_with_its_package_and_no_other(
+    ground: list[int],
+    typelibs: set[tuple[str, str]],
+    broken: dict[str, Exception],
+    lacks: str,
+    debian: str,
+    fedora: str,
+) -> None:
+    load = gtk_importer(set(), typelibs, broken={k: v for k, v in broken.items() if k.startswith("gi")})
+
+    def importer(name: str) -> object:
+        module = load(name)
+        if name == "gi.repository.WebKit2" and "webkit library" in broken:
+            module.get_major_version = no_symbol("webkit")  # type: ignore[attr-defined]
+        return module
+
+    choice = shell.choose("linux", importer, environ=dict(WEB))
+    assert not choice.window and choice.lacks == lacks, choice
+    assert debian in choice.fix and fedora in choice.fix and debian in choice.describe(), choice
+    others = {"libgirepository-1.0-1", "gir1.2-gtk-3.0", "libwebkit2gtk-4.1-0", "gir1.2-webkit2-4.1"} - {debian}
+    assert not [p for p in others if p in choice.describe()], "only what is missing is named"
+
+
+def test_in_the_appimage_the_missing_webkit_is_its_library_whose_typelib_the_file_carries(
+    ground: list[int], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("neoaprs.desktop.gtkenv.CARRIED", tmp_path)
+    choice = shell.choose("linux", gtk_importer(set(), {("Gtk", "3.0")}), environ=dict(WEB))
+    assert choice.fix == "libwebkit2gtk-4.1-0 (Debian, Ubuntu) or webkit2gtk4.1 (Fedora)", choice.fix
 
 
 def test_macos_has_the_web_window_on_wkwebview_and_the_tray_in_the_menu_bar(ground: list[int]) -> None:
@@ -822,15 +927,15 @@ def test_the_webview2_runtime_is_looked_for_where_its_updater_writes_it() -> Non
 
     registry.OpenKey = open_key  # type: ignore[attr-defined]
     registry.QueryValueEx = lambda key, name: (key.version, 1)  # type: ignore[attr-defined]
-    assert not shell.webview2_runtime(registry)
-    clients = r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients" + "\\" + shell.WEBVIEW2_CLIENT
+    assert not shellchoice.webview2_runtime(registry)
+    clients = r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients" + "\\" + shellchoice.WEBVIEW2_CLIENT
     keys[("HKLM", clients)] = "0.0.0.0"
-    assert not shell.webview2_runtime(registry), "a key with no version is not an installation"
+    assert not shellchoice.webview2_runtime(registry), "a key with no version is not an installation"
     keys[("HKLM", clients)] = "126.0.2592.87"
-    assert shell.webview2_runtime(registry)
+    assert shellchoice.webview2_runtime(registry)
     keys.clear()
-    keys[("HKCU", r"SOFTWARE\Microsoft\EdgeUpdate\Clients" + "\\" + shell.WEBVIEW2_CLIENT)] = "126.0.2592.87"
-    assert shell.webview2_runtime(registry), "a per-user install counts"
+    keys[("HKCU", r"SOFTWARE\Microsoft\EdgeUpdate\Clients" + "\\" + shellchoice.WEBVIEW2_CLIENT)] = "126.0.2592.87"
+    assert shellchoice.webview2_runtime(registry), "a per-user install counts"
 
 
 def test_a_switch_flipped_after_the_menu_was_built_and_before_the_first_look_is_told() -> None:

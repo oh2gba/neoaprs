@@ -211,6 +211,8 @@ Every `NEOAPRS_*` variable the code, the scripts, the units or the tests use is 
 | `NEOAPRS_TEST_BUDGET_SEC` | `tests/support/timebudget.py` | seconds the tests of a run may take in sum, and the switch for the 5 s limit of a test without a slow or nightly marker; `scripts/check` sets it to the budget measured on the project's machine, `0` (and CI) none |
 | `NEOAPRS_TEST_RUN_PID` | `tests/conftest.py`, `tests/support/children.py` | the process of the test run: a stand-in program a test starts ends by itself when it is gone (set by the suite) |
 | `NEOAPRS_TEST_ORDER` | `tests/conftest.py` | `reverse` or `shuffle[:SEED]` runs the test files in another order, to find a test that depends on an earlier one |
+| `NEOAPRS_PROBE_SOCK` | `scripts/windowprobe/neoaprs_window_probe.py`, set by `scripts/smoke-macos-app` | the unix socket on which the smoke test's copy of the macOS app answers scripts evaluated in its window's web view; unset, the probe does nothing (it is never in the shipped app) |
+| `NEOAPRS_PROBE_RECORD` | the same | the file of `scripts/windowprobe/record.js`, put into the window's page before its own scripts |
 
 ## Data
 
