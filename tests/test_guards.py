@@ -905,11 +905,18 @@ def test_the_main_checkouts_programs_are_refused_too_when_the_tests_run_in_a_wor
     ) and guards.tools_folders(main, main / ".venv" / "tools") == (main / ".venv" / "tools", sibling, own), (
         "every worktree's"
     )
-    assert (
-        guards.TOOLS_FOLDERS == guards.tools_folders(guards.CHECKOUT, guards.REAL_TOOLS)
-        and guards.TOOLS_FOLDERS[0] == guards.REAL_TOOLS
-    )
-    for folder in guards.TOOLS_FOLDERS:
+    # the one list the guard took: another worktree may get its tools while the suite runs
+    taken = guards.TOOLS_FOLDERS
+    checkout = guards.CHECKOUT
+    in_worktree = checkout.parent.name == "worktrees" and checkout.parent.parent.name == ".claude"
+    root = checkout.parent.parent.parent if in_worktree else checkout
+    assert taken[0] == guards.REAL_TOOLS and len(set(taken)) == len(taken)
+    assert not in_worktree or root / ".venv" / "tools" in taken
+    assert all(
+        f in (guards.REAL_TOOLS, root / ".venv" / "tools") or f.parent.parent.parent == root / ".claude" / "worktrees"
+        for f in taken
+    ), taken
+    for folder in taken:
         assert guards.ProcessGuard().starts_shipped([str(folder / "mercury" / "no-such-program")]), folder
     two = guards.ProcessGuard([_tools(tmp_path / "a"), _tools(tmp_path / "b")])
     assert (
