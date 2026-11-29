@@ -167,7 +167,10 @@ site="$(echo "$res"/lib/python3.13/site-packages)"
 cp "$ROOT/scripts/windowprobe/neoaprs_window_probe.py" "$site/"
 echo "import neoaprs_window_probe" > "$site/neoaprs_window_probe.pth"
 export NEOAPRS_DATA_DIR="$app_data"
-NEOAPRS_PROBE_SOCK="$work/probe.sock" NEOAPRS_PROBE_RECORD="$ROOT/scripts/windowprobe/record.js" "$run" > "$work/app.out" 2>&1 &
+# the system's browser is a stand-in that writes down each address it is given (webbrowser reads BROWSER)
+printf '#!/bin/sh\necho "$1" >> "%s"\n' "$work/opened" > "$work/fake-bin/browser"
+chmod +x "$work/fake-bin/browser"
+BROWSER="$work/fake-bin/browser" NEOAPRS_PROBE_SOCK="$work/probe.sock" NEOAPRS_PROBE_RECORD="$ROOT/scripts/windowprobe/record.js" "$run" > "$work/app.out" 2>&1 &
 shell=$!
 pids=("$shell")
 log="$app_data/neoaprs-app.log"
@@ -178,9 +181,47 @@ url="$(sed -n 's/.*web page at \(http:[^ ]*\).*/\1/p' "$app_data/neoaprs.log" | 
 # the map drawn in the window, read back from its WebGL canvas (scripts/windowprobe/look.py), within 60 s
 map_code=0
 "$python" "$ROOT/scripts/windowprobe/look.py" sock "$work/probe.sock" --out "$probe" --limit 60 || map_code=$?
+ask() { "$python" "$ROOT/scripts/windowprobe/look.py" send "$work/probe.sock" "$1"; }
 if [ -n "$screenshot" ]; then
+    # the screen, and the web view's own picture of itself: on GitHub's runner the screen shows WebKit's
+    # WebGL layer grey (Safari's whole page too), while the web view's picture holds the map
     screencapture -x "$screenshot" || say "no screenshot: screencapture failed"
-    if [ "$map_code" = 0 ]; then say "the screenshot is taken with the map drawn"; else say "the screenshot is taken 60 s on, with the map not drawn"; fi
+    ask "{\"snapshot\": \"${screenshot%.png}-webview.png\"}" > /dev/null || say "no picture of the web view"
+    if [ "$map_code" = 0 ]; then say "the pictures are taken with the map drawn"; else say "the pictures are taken 60 s on, with the map not drawn"; fi
+fi
+
+say "the window's links go to the browser, its downloads to the file the save panel names"
+page_js() { ask "{\"js\": $("$python" -c 'import json, sys; print(json.dumps(sys.argv[1]))' "$1")}"; }
+link_js() {  # link_js URL TARGET: a link put into the page and clicked, as the page's own are
+    page_js "(() => { const a = document.createElement('a'); a.href = '$1'; if ('$2') a.target = '$2'; a.textContent = 'x'; document.body.append(a); a.click(); a.remove(); return location.href; })()"
+}
+link_js https://example.org/neoaprs-smoke-blank _blank > /dev/null || fail "the page could not be asked to follow a link"
+link_js https://example.org/neoaprs-smoke-plain "" > /dev/null || fail "the page could not be asked to follow a link"
+wait_for "$work/opened" neoaprs-smoke-plain 15 || { cat "$work/opened" 2>/dev/null; fail "the links did not reach the system's browser"; }
+[ "$(sort "$work/opened")" = "$(printf 'https://example.org/neoaprs-smoke-blank\nhttps://example.org/neoaprs-smoke-plain')" ] || { cat "$work/opened"; fail "the browser was given other addresses than the two links"; }
+href="$(page_js "location.href")"
+href="${href#\"}"; href="${href%\"}"
+[ "${href%/}" = "${url%/}" ] || fail "the window left its page for $href"
+mkdir -p "$work/saved"
+download_js() {  # download_js HREF NAME: a link with `download` put into the page and clicked
+    page_js "(() => { const a = document.createElement('a'); a.href = $1; a.download = '$2'; document.body.append(a); a.click(); a.remove(); return true; })()" > /dev/null
+}
+saved() {  # saved NAME: the save panel answered with that file, which then holds the download
+    local i
+    for ((i = 0; i < 60; i++)); do ask "{\"save\": \"$work/saved/$1\"}" > /dev/null 2>&1 && break; sleep 0.25; done
+    [ "$i" -lt 60 ] || fail "no save panel came for $1"
+    for ((i = 0; i < 60; i++)); do [ -s "$work/saved/$1" ] && return 0; sleep 0.25; done
+    fail "the download $1 was not saved"
+}
+download_js "URL.createObjectURL(new Blob(['neoaprs smoke download']))" smoke.txt
+saved smoke.txt
+[ "$(cat "$work/saved/smoke.txt")" = "neoaprs smoke download" ] || fail "the saved file is not what the page made"
+if [ "$(curl -s -o "$work/served.crt" -w '%{http_code}' "${url%/}/neoaprs-ca.crt")" = 200 ]; then
+    download_js "'/neoaprs-ca.crt'" neoaprs-ca.crt
+    saved neoaprs-ca.crt
+    cmp -s "$work/saved/neoaprs-ca.crt" "$work/served.crt" || fail "the saved certificate is not the one the page serves"
+else
+    say "the station serves no certificate: only the page's own download is tried"
 fi
 kill -0 "$shell" 2>/dev/null || { cat "$work/app.out"; fail "the app ended by itself"; }
 cat "$log"

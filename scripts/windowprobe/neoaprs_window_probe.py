@@ -3,9 +3,11 @@ app (scripts/smoke-macos-app); nothing of it is in the app that is shipped.
 
 With NEOAPRS_PROBE_SOCK set, once pywebview's Cocoa module is imported: record.js (NEOAPRS_PROBE_RECORD)
 is added to the web view as a user script at document start, in the page's world, and a unix socket
-at NEOAPRS_PROBE_SOCK takes one line of JSON {"js": SCRIPT} and answers {"value": ...} or
-{"error": ...}, the script evaluated in the window's web view on the main thread. The daemon, which
-never imports pywebview, is left alone.
+at NEOAPRS_PROBE_SOCK takes one line of JSON and answers {"value": ...} or {"error": ...}, on the
+main thread: {"js": SCRIPT} evaluates the script in the window's web view; {"snapshot": PNG} saves
+the web view's own picture of itself (WKWebView takeSnapshot); {"save": PATH} answers the open save
+panel with PATH, as a user who chose that file and pressed Save. The daemon, which never imports
+pywebview, is left alone.
 """
 
 import importlib.abc
@@ -50,6 +52,69 @@ def evaluate(cocoa, script: str, timeout: float = 15.0) -> dict:
     return answer
 
 
+def on_main(work, timeout: float = 15.0) -> dict:
+    """Run `work(done)` on the main thread; it calls `done(answer)` once."""
+    from PyObjCTools import AppHelper
+
+    finished = threading.Event()
+    answer: dict = {}
+
+    def done(reply: dict) -> None:
+        answer.update(reply)
+        finished.set()
+
+    def start() -> None:
+        try:
+            work(done)
+        except Exception as e:
+            done({"error": f"{type(e).__name__}: {e}"})
+
+    AppHelper.callAfter(start)
+    if not finished.wait(timeout):
+        return {"error": "timeout"}
+    return answer
+
+
+def snapshot(cocoa, path: str) -> dict:
+    import AppKit
+
+    views = list(cocoa.BrowserView.instances.values())
+    if not views:
+        return {"error": "no window yet"}
+
+    def work(done) -> None:
+        def handler(image, error) -> None:
+            if image is None:
+                done({"error": str(error)})
+                return
+            rep = AppKit.NSBitmapImageRep.imageRepWithData_(image.TIFFRepresentation())
+            data = rep.representationUsingType_properties_(AppKit.NSBitmapImageFileTypePNG, {})
+            data.writeToFile_atomically_(path, True)
+            done({"value": path})
+
+        views[0].webview.takeSnapshotWithConfiguration_completionHandler_(None, handler)
+
+    return on_main(work)
+
+
+def save(path: str) -> dict:
+    import AppKit
+    import Foundation
+
+    def work(done) -> None:
+        for window in AppKit.NSApp.windows():
+            if window.isKindOfClass_(AppKit.NSSavePanel) and window.isVisible():
+                folder, name = os.path.split(path)
+                window.setDirectoryURL_(Foundation.NSURL.fileURLWithPath_(folder))
+                window.setNameFieldStringValue_(name)
+                window.ok_(None)
+                done({"value": "saved"})
+                return
+        done({"error": "no save panel"})
+
+    return on_main(work)
+
+
 def serve(cocoa) -> None:
     try:
         os.unlink(SOCK)
@@ -68,7 +133,13 @@ def serve(cocoa) -> None:
                     break
                 data += part
             try:
-                reply = evaluate(cocoa, json.loads(data)["js"])
+                asked = json.loads(data)
+                if "snapshot" in asked:
+                    reply = snapshot(cocoa, asked["snapshot"])
+                elif "save" in asked:
+                    reply = save(asked["save"])
+                else:
+                    reply = evaluate(cocoa, asked["js"])
             except Exception as e:
                 reply = {"error": f"{type(e).__name__}: {e}"}
             conn.sendall((json.dumps(reply) + "\n").encode())

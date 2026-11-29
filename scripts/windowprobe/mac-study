@@ -46,9 +46,12 @@ inner="$work/New.app/Contents/Resources/bin/python3.13"
 if url="$(wait_url "$station/neoaprs.log")"; then
     echo "station at $url"
     echo "== a plain pywebview window (the app's Python): the WebGL test page, then the map page"
-    "$inner" -I "$ROOT/scripts/windowprobe/mac-window.py" "$test_url" 8 "$out/pywebview-webgltest"
     "$inner" -I "$ROOT/scripts/windowprobe/mac-window.py" "$url" 20 "$out/pywebview-map"
-    "$python" "$ROOT/scripts/windowprobe/look.py" safari "$test_url" --out "$out/safari-webgltest.jsonl" --limit 6 --shot "$out/safari-webgltest-webdriver.png" --screen "$out/safari-webgltest-screen.png"
+    echo "== the same with WebGL in the web process instead of the GPU process"
+    "$inner" -I "$ROOT/scripts/windowprobe/mac-window.py" "$url" 20 "$out/pywebview-map-nogpuwebgl" UseGPUProcessForWebGLEnabled=0
+    echo "== the same with the GPU process for nothing it can be turned off for"
+    "$inner" -I "$ROOT/scripts/windowprobe/mac-window.py" "$url" 20 "$out/pywebview-map-nogpu" UseGPUProcessForWebGLEnabled=0 UseGPUProcessForCanvasRenderingEnabled=0 UseGPUProcessForDOMRenderingEnabled=0 UseGPUProcessForMediaEnabled=0
+    "$python" "$ROOT/scripts/windowprobe/look.py" safari "file://$work/webgltest.html" --out "$out/safari-webgltest.jsonl" --limit 6 --shot "$out/safari-webgltest-webdriver.png" --screen "$out/safari-webgltest-screen.png"
     "$python" "$ROOT/scripts/windowprobe/look.py" safari "$url" --out "$out/safari.jsonl" --limit 60 --shot "$out/safari-webdriver.png" --screen "$out/safari-screen.png"
     echo "safari: look exit code $?"
     osascript -e 'quit app "Safari"' 2>/dev/null || true
@@ -57,20 +60,4 @@ else
 fi
 kill "${pids[1]}" 2>/dev/null; pids=("${pids[0]}")
 
-echo "== the Qt window of the released 0.27.0 app"
-copy "$old_dmg" "$work/Old.app"
-old_data="$work/old-data"
-"$work/Old.app/Contents/MacOS/NeoAPRS" db --data "$old_data" set web/port 0 > /dev/null
-"$work/Old.app/Contents/MacOS/NeoAPRS" db --data "$old_data" set serial/pattern /dev/neoaprs-no-such-port > /dev/null
-NEOAPRS_DATA_DIR="$old_data" QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:9333 "$work/Old.app/Contents/MacOS/NeoAPRS" > "$out/old-app.out" 2>&1 &
-pids+=($!)
-if wait_url "$old_data/neoaprs.log" > /dev/null; then
-    sleep 5
-    "$python" "$ROOT/scripts/windowprobe/look.py" cdp 9333 --out "$out/qt.jsonl" --limit 60 --screen "$out/qt-screen.png"
-    echo "qt: look exit code $?"
-else
-    echo "the old app's station did not start"
-fi
-cp "$old_data"/neoaprs*.log "$out/" 2>/dev/null
-"$work/Old.app/Contents/MacOS/NeoAPRS" app --quit --data "$old_data" || true
 exit 0

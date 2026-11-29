@@ -4,6 +4,8 @@ drawn or the limit has passed; each answer is a line of FILE.jsonl and a short l
   look.py sock PATH       --out FILE.jsonl [--limit S]   the macOS app's web view (neoaprs_window_probe.py)
   look.py cdp PORT        --out FILE.jsonl [--limit S]   a Chromium page (Qt WebEngine) by its debugging port
   look.py safari URL      --out FILE.jsonl [--limit S] [--shot PNG]   Safari through safaridriver
+  look.py send PATH JSON  one request to the macOS app's web view ({"js": ...}, {"snapshot": PNG},
+                          {"save": PATH}); its value printed, exit code 1 on an error
 
 Exit code 0: the map was drawn; 3: the limit passed without it; 1: the page could not be asked at all.
 """
@@ -23,25 +25,26 @@ PROBE = (HERE / "probe.js").read_text(encoding="utf-8")
 RECORD = (HERE / "record.js").read_text(encoding="utf-8")
 
 
-def via_socket(path: str):
-    def ask(script: str) -> object:
-        conn = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        conn.settimeout(30)
-        with conn:
-            conn.connect(path)
-            conn.sendall((json.dumps({"js": script}) + "\n").encode())
-            data = b""
-            while not data.endswith(b"\n"):
-                part = conn.recv(65536)
-                if not part:
-                    break
-                data += part
-        reply = json.loads(data)
-        if "error" in reply:
-            raise RuntimeError(reply["error"])
-        return reply.get("value")
+def send(path: str, asked: dict) -> object:
+    conn = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    conn.settimeout(30)
+    with conn:
+        conn.connect(path)
+        conn.sendall((json.dumps(asked) + "\n").encode())
+        data = b""
+        while not data.endswith(b"\n"):
+            part = conn.recv(65536)
+            if not part:
+                break
+            data += part
+    reply = json.loads(data)
+    if "error" in reply:
+        raise RuntimeError(reply["error"])
+    return reply.get("value")
 
-    return ask
+
+def via_socket(path: str):
+    return lambda script: send(path, {"js": script})
 
 
 def via_cdp(port: int):
@@ -175,6 +178,13 @@ def main() -> int:
     parser.add_argument("--shot", type=Path)
     parser.add_argument("--screen", type=Path, help="screencapture the whole screen once the looking ends")
     parser.add_argument("--driver-port", type=int, default=4444)
+    if sys.argv[1:2] == ["send"]:
+        try:
+            print(json.dumps(send(sys.argv[2], json.loads(sys.argv[3]))))
+        except (OSError, RuntimeError, ValueError) as e:
+            print(f"look: {e}", file=sys.stderr)
+            return 1
+        return 0
     args = parser.parse_args()
     if args.how == "sock":
         return screen(watch(via_socket(args.where), args.out, args.limit), args.screen)
