@@ -23,6 +23,7 @@ const props = withDefaults(
     pathShown?: boolean;
     pathless?: string;
     reply?: string;
+    room?: number | null;
   }>(),
   {
     rfOnly: () => new Set<string>(),
@@ -34,6 +35,7 @@ const props = withDefaults(
     pathShown: true,
     pathless: undefined,
     reply: "",
+    room: null,
   },
 );
 const emit = defineEmits<{
@@ -41,6 +43,7 @@ const emit = defineEmits<{
   clearPath: [call: string];
   setRfOnly: [call: string, on: boolean];
   radio: [call: string, radio: RadioId | null];
+  draft: [path: string];
 }>();
 
 const open = ref(false);
@@ -88,6 +91,8 @@ watch(
         :path-shown="pathShown"
         :pathless="pathless"
         :reply="reply"
+        :room="room"
+        @draft="emit('draft', $event)"
         @path="(c, p) => emit('path', c, p)"
         @clear-path="emit('clearPath', $event)"
         @set-rf-only="(c, on) => emit('setRfOnly', c, on)"

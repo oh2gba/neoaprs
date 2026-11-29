@@ -55,7 +55,15 @@ export function toastOf(text: string, code = "other", params: Record<string, str
 
 type StationRadios = Pick<
   StationRow,
-  "heard" | "last_path_radio" | "last_direct_any_at" | "radio_choice" | "radio_now" | "paths" | "replies" | "text_max"
+  | "heard"
+  | "last_path_radio"
+  | "last_direct_any_at"
+  | "radio_choice"
+  | "radio_now"
+  | "paths"
+  | "replies"
+  | "text_max"
+  | "text_room"
 >;
 
 const latest = (a: string | null, b: string | null): string | null => (a === null ? b : b === null || a >= b ? a : b);
@@ -82,6 +90,7 @@ function stationRadios(row: Omit<StationRow, keyof StationRadios>, extra: Partia
     paths: {},
     replies: {},
     text_max: null,
+    text_room: null,
   };
 }
 

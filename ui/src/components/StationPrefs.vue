@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // How messages to one station are sent (Route of a conversation and of the station panel): the
 // radio (when more than one is on; "Automatic" names the radio it gives now), then the path and
-// RF only. The path is greyed, value kept, while the radio in force carries no path (`pathless`);
-// RF only stays live there, as RFONLY alone or after the gateway (`reply`). The radio row is shown
-// greyed where it cannot be chosen (`fixed`: the email gateway).
+// RF only. While the radio in force carries no path (`pathless`) the automatic path is the reply
+// path (`reply`), RFONLY alone or after it. The radio row is shown greyed where it cannot be
+// chosen (`fixed`: the email gateway). `room` is what a message holds there with no path.
 // `heard` is the path last heard to reach the station (null: none).
 import { useId } from "vue";
 import StationPath from "@/components/StationPath.vue";
@@ -26,11 +26,12 @@ withDefaults(
     auto?: string | null;
     /** the radio cannot be chosen (the email gateway); the row is greyed */
     fixed?: boolean;
-    /** the path and RF only are offered (a radio that is on may carry a path) */
+    /** the path and RF only are offered (a radio that sends is on) */
     pathShown?: boolean;
     pathless?: string;
     /** the reply path through a gateway on the radio in force with no path; empty for none */
     reply?: string;
+    room?: number | null;
   }>(),
   {
     rfOnly: () => new Set<string>(),
@@ -42,6 +43,7 @@ withDefaults(
     pathShown: true,
     pathless: undefined,
     reply: "",
+    room: null,
   },
 );
 const emit = defineEmits<{
@@ -49,6 +51,7 @@ const emit = defineEmits<{
   clearPath: [call: string];
   setRfOnly: [call: string, on: boolean];
   radio: [call: string, radio: RadioId | null];
+  draft: [path: string];
 }>();
 const id = useId();
 
@@ -86,8 +89,11 @@ function picked(event: Event, call: string, choice: RadioId | null): void {
       :heard="heard"
       :pathless="pathless"
       :reply="reply"
+      :room="room"
+      :rf-only="rfOnly.has(call)"
       @set="(c, p) => emit('path', c, p)"
       @clear="emit('clearPath', $event)"
+      @draft="emit('draft', $event)"
     >
       <StationRfOnly :call="call" :rf-only="rfOnly" @set="(c, on) => emit('setRfOnly', c, on)" />
     </StationPath>

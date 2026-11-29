@@ -143,14 +143,18 @@ describe("Route of a call no radio heard", () => {
     expect([pick.element.disabled, pick.element.selectedOptions[0]?.text]).toEqual([false, "Automatic: VHF"]);
     await pick.setValue("2");
     expect(sent("station_radio")).toEqual([{ cmd: "station_radio", call: NEW, radio: 2 }]);
-    await tell(daemon, { callRoutes: new Map([[NEW, { radio_choice: 2, radio_now: 2, paths: {}, text_max: null }]]) });
+    await tell(daemon, {
+      callRoutes: new Map([[NEW, { radio_choice: 2, radio_now: 2, paths: {}, text_max: null, text_room: null }]]),
+    });
     expect(wrapper.find(".convo-head .convo-radio .tag").text()).toBe("HF");
     expect(wrapper.find<HTMLSelectElement>("select.route-radio-pick").element.value).toBe("2");
   });
 
   it("sets the path typed on the radio in force and shows the one the daemon keeps for that call and radio", async () => {
     const wrapper = conversation(NEW, {
-      callRoutes: routes({ [NEW]: { radio_choice: 3, radio_now: 3, paths: { "3": "OH2GBA-12" }, text_max: null } }),
+      callRoutes: routes({
+        [NEW]: { radio_choice: 3, radio_now: 3, paths: { "3": "OH2GBA-12" }, text_max: null, text_room: null },
+      }),
     });
     const box = await opened(wrapper);
     const field = box.find<HTMLInputElement>(".pathbox:not(.route-radio) input[type='text']");
@@ -161,7 +165,7 @@ describe("Route of a call no radio heard", () => {
 
   it("keeps radio 1's path as for any station, and RF only live on Mercury", async () => {
     const wrapper = conversation(NEW, {
-      callRoutes: routes({ [NEW]: { radio_choice: 2, radio_now: 2, paths: {}, text_max: null } }),
+      callRoutes: routes({ [NEW]: { radio_choice: 2, radio_now: 2, paths: {}, text_max: null, text_room: null } }),
     });
     const box = await opened(wrapper);
     const rfOnly = box.find<HTMLInputElement>(".rfonly input");
@@ -169,12 +173,27 @@ describe("Route of a call no radio heard", () => {
     await rfOnly.setValue(true);
     expect(sent("set_station_rf_only")).toEqual([{ cmd: "set_station_rf_only", call: NEW, on: true }]);
   });
+
+  it("takes a path on Mercury, and the room for the text follows it as it is typed", async () => {
+    const wrapper = conversation(NEW, {
+      callRoutes: routes({ [NEW]: { radio_choice: 2, radio_now: 2, paths: {}, text_max: null, text_room: 87 } }),
+    });
+    const field = (await opened(wrapper)).find<HTMLInputElement>(".pathbox:not(.route-radio) input[type='text']");
+    expect(field.element.disabled).toBe(false);
+    field.element.value = "OH2GBA-15,OH2RCH-2,OH2RDK-7";
+    await field.trigger("input");
+    expect(wrapper.find(".compose-left").text()).toBe("66 left");
+    await field.trigger("change");
+    expect(sent("set_station_path")).toEqual([
+      { cmd: "set_station_path", call: NEW, path: "OH2GBA-15,OH2RCH-2,OH2RDK-7", radio: 2 },
+    ]);
+  });
 });
 
 describe("the room for the text", () => {
   it("of a call no radio heard is what its route says the radio's frame leaves", async () => {
     const wrapper = conversation(NEW, {
-      callRoutes: routes({ [NEW]: { radio_choice: 2, radio_now: 2, paths: {}, text_max: 59 } }),
+      callRoutes: routes({ [NEW]: { radio_choice: 2, radio_now: 2, paths: {}, text_max: 59, text_room: null } }),
     });
     const text = wrapper.find("input.compose-text");
     await text.setValue("x".repeat(70));
@@ -188,7 +207,7 @@ describe("the room for the text", () => {
     await text.setValue("x".repeat(70));
     expect((text.element as HTMLInputElement).value).toHaveLength(66);
     expect(wrapper.find(".compose-left").text()).toBe("0 left");
-    await tell(daemon, { stations: new Map([[row.call, { ...row, text_max: null }]]) });
+    await tell(daemon, { stations: new Map([[row.call, { ...row, text_max: null, text_room: null }]]) });
     await text.setValue("x".repeat(67));
     expect((text.element as HTMLInputElement).value).toHaveLength(67);
     expect(wrapper.find<HTMLButtonElement>("button[type='submit']").element.disabled).toBe(false);

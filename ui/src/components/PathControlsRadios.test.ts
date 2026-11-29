@@ -1,8 +1,7 @@
 // The controls that carry a path follow the radios. Route of a conversation and of the station
 // panel holds the station's radio as its first row where more than one radio is on (with
 // "Automatic", which names the radio it gives), then Path and RF only: present while a radio that
-// is on may carry a path, greyed with the value kept while the radio in force carries none. A path
-// belongs to the radio it was set on. The station panel's queries go on the station's radio: off
+// sends is on, live on a radio that carries no path too. A path belongs to the radio it was set on. The station panel's queries go on the station's radio: off
 // while it is not connected, Trace the route greyed while it carries no path and left out while no
 // radio that is on may carry one. Advanced of Ask around and Local info is there while the Packet radio
 // is on.
@@ -30,6 +29,7 @@ const off = { enabled: false, state: "stopped" } as const;
 const FM: Given = { radios: radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury", off)) };
 const BOTH: Given = { radios: radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury")) };
 const FM_OFF: Given = { radios: radiosTopic(radioRow(1, "kenwood-tnc2", off), radioRow(2, "mercury")) };
+const NONE: Given = { radios: radiosTopic(radioRow(1, "kenwood-tnc2", off), radioRow(2, "mercury", off)) };
 
 const fmHeard = station("OH2FM", { heard: heardBy([1, 3]) });
 const bothHeard = station("OH2BOTH", { heard: heardBy([1, 3], [2, 2, null]) });
@@ -102,23 +102,51 @@ describe("Route in a conversation", () => {
     expect(box.find("select").exists()).toBe(false);
   });
 
-  it("is there for a station messaged on Mercury while the Packet radio is on too: its radio first, then the path greyed with the reason as its title, RF only live, and the line saying what the messages go by (plan section 6)", async () => {
+  it("is there for a station messaged on Mercury while the Packet radio is on too: its radio first, then the path live as on Packet, RF only live, and the line saying what the messages go by (plan section 6)", async () => {
     const box = await opened(conversation(BOTH, "OH2HF"));
     expect(box.findAll("label").map((l) => l.text())).toEqual(["Radio", "Path", "Radio only"]);
     expect(options(box)).toEqual(["Automatic: Mercury", "Packet", "Mercury"]);
     const path = box.find<HTMLInputElement>(".pathbox input[type='text']");
-    expect([path.element.disabled, path.attributes("title")]).toEqual([true, "Mercury: no path"]);
+    expect([path.element.disabled, path.attributes("title")]).toEqual([false, undefined]);
     expect(box.find<HTMLInputElement>(".rfonly input").element.disabled).toBe(false);
     expect(box.find(".rfonly").attributes("title")).toBeUndefined();
     expect(box.find(".path-line").text()).toBe("Automatic: direct");
-    expect(box.find<HTMLButtonElement>(".pathbox button").element.disabled).toBe(true);
+    expect(box.find<HTMLButtonElement>(".pathbox button").element.disabled).toBe(false);
+    await path.setValue("OH2GBA-15,OH2RCH-2");
+    expect(sent("set_station_path")).toEqual([
+      { cmd: "set_station_path", call: "OH2HF", path: "OH2GBA-15,OH2RCH-2", radio: 2 },
+    ]);
   });
 
-  it("says the gateway a station on Mercury is answered through, with RF only live there and heard direct too, and the path still greyed", async () => {
-    const wrapper = conversation(BOTH, "OH2HF", stations({ ...hfHeard, replies: { "2": "OH2GBA-12,WIDE2-1" } }));
+  it("counts on Mercury what the path takes from the text at once as it is typed, and the daemon's count once it is set", async () => {
+    const hf = { ...hfHeard, text_room: 87, replies: { "2": "OH2GBA-15,OH2RCH-2,OH2RDK-7" } };
+    const typed = async (wrapper: VueWrapper, path: string) => {
+      const field = (await opened(wrapper)).find<HTMLInputElement>(".pathbox input[type='text']");
+      field.element.value = path;
+      await field.trigger("input");
+      return field;
+    };
+    const plain = conversation(BOTH, "OH2HF", stations(hf));
+    expect(plain.find(".compose-left").text()).toBe("67 left");
+    await typed(plain, "OH2GBA-15,OH2RCH-2,OH2RDK-7");
+    expect(plain.find(".compose-left").text()).toBe("66 left");
+    const prefs = useStationPrefs(new Map([["OH2HF", { path: null, rf_only: true, alert: null }]]), () => true);
+    const wrapper = conversation(BOTH, "OH2HF", stations(hf), { prefs });
+    const left = () => wrapper.find(".compose-left").text();
+    const field = await typed(wrapper, "OH2GBA-15,OH2RCH-2,OH2RDK-7");
+    expect(left(), "RFONLY after the path").toBe("59 left");
+    await tell(daemon, { stations: stations({ ...hf, paths: { "2": "OH2GBA-15,OH2RCH-2,OH2RDK-7" }, text_max: 59 }) });
+    expect(left()).toBe("59 left");
+    field.element.value = "";
+    await field.trigger("input");
+    expect(left(), "an emptied field is no path yet: the daemon's count holds until it is told").toBe("59 left");
+  });
+
+  it("says the way a station on Mercury is answered by, with RF only live there and heard direct too", async () => {
+    const wrapper = conversation(BOTH, "OH2HF", stations({ ...hfHeard, replies: { "2": "OH2GBA-12,OH2RCH-2" } }));
     const box = await opened(wrapper);
-    expect(box.find(".path-line").text()).toBe("Automatic: via OH2GBA-12,WIDE2-1");
-    expect(box.find<HTMLInputElement>(".pathbox input[type='text']").element.disabled).toBe(true);
+    expect(box.find(".path-line").text()).toBe("Automatic: via OH2GBA-12,OH2RCH-2");
+    expect(box.find<HTMLInputElement>(".pathbox input[type='text']").element.disabled).toBe(false);
     const rfOnly = box.find<HTMLInputElement>(".rfonly input");
     expect([rfOnly.element.disabled, box.find(".rfonly").attributes("title")]).toEqual([false, undefined]);
     await rfOnly.setValue(true);
@@ -143,15 +171,21 @@ describe("Route in a conversation", () => {
     expect([sent("clear_station_path"), sent("set_station_rf_only")]).toEqual([[], []]);
   });
 
-  it("is not there while the Packet radio is off, whatever station it is: one radio, and it carries no path", () => {
-    for (const call of ["OH2FM", "OH2BOTH", "OH2HF", "OH2NEW"])
-      expect(hasRoute(conversation(FM_OFF, call)), call).toBe(false);
+  it("is there with Mercury alone on, whatever station it is, and not while no radio is on", async () => {
+    for (const call of ["OH2FM", "OH2BOTH", "OH2HF", "OH2NEW"]) {
+      const box = await opened(conversation(FM_OFF, call));
+      expect(
+        box.findAll("label").map((l) => l.text()),
+        call,
+      ).toEqual(["Path", "Radio only"]);
+      expect(hasRoute(conversation(NONE, call)), call).toBe(false);
+    }
   });
 
   it("follows the radios as they are ticked", async () => {
     const wrapper = conversation(FM, "OH2FM", stations(fmHeard));
     expect(hasRoute(wrapper)).toBe(true);
-    await tell(daemon, FM_OFF);
+    await tell(daemon, NONE);
     expect(hasRoute(wrapper)).toBe(false);
     await tell(daemon, BOTH);
     expect(hasRoute(wrapper)).toBe(true);
@@ -231,16 +265,14 @@ describe("Route in a conversation", () => {
     expect(hasRoute(conversation(BOTH, "OH2NEW", stations(), { radios: twoHf }))).toBe(true);
   });
 
-  it("greys Route's rows on a radio that carries no path with the look of every greyed field (`.disabled`, as Ask's and the object's Path), and the path builder says why too", async () => {
-    const box = await opened(conversation(BOTH, "OH2HF"));
-    const row = box.find(".pathbox:not(.route-radio)");
-    expect(row.classes()).toContain("disabled");
-    expect(box.find(".pathbuild-open").attributes("title")).toBe("Mercury: no path");
-    const live = await opened(conversation(BOTH, "OH2FM"));
-    expect([
-      live.find(".pathbox:not(.route-radio)").classes(),
-      live.find(".pathbuild-open").attributes("title"),
-    ]).toEqual([["pathbox"], "Build the path"]);
+  it("has Route's Path on a radio that carries no path as on Packet, while a greyed row keeps the look of every greyed field (`.disabled`, as Ask's and the object's Path)", async () => {
+    for (const call of ["OH2HF", "OH2FM"]) {
+      const live = await opened(conversation(BOTH, call));
+      expect([
+        live.find(".pathbox:not(.route-radio)").classes(),
+        live.find(".pathbuild-open").attributes("title"),
+      ]).toEqual([["pathbox"], "Build the path"]);
+    }
     const sheet = readFileSync(resolve(__dirname, "../styles/settings.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const dimmed =
       sheet.match(/([^{}]*)\{\s*opacity: 0\.5;\s*\}/g)?.find((rule) => rule.includes(".field.disabled label")) ?? "";
@@ -308,11 +340,14 @@ describe("Route in the station panel", () => {
     ]);
   });
 
-  it("is there for a station messaged on Mercury while the Packet radio is on too, greyed, and not while the Packet radio is off (plan section 6)", () => {
+  it("is there for a station messaged on Mercury, live, with the Packet radio on or off, and not while no radio is on (plan section 6)", () => {
     const hf = panel(BOTH, hfHeard);
     expect(hasPrefs(hf)).toBe(true);
-    expect(hf.find<HTMLInputElement>(".stationpanel-settings .pathbox input[type='text']").element.disabled).toBe(true);
-    expect([hasPrefs(panel(FM_OFF, fmHeard)), hasPrefs(panel(FM_OFF, hfHeard))]).toEqual([false, false]);
+    expect(hf.find<HTMLInputElement>(".stationpanel-settings .pathbox input[type='text']").element.disabled).toBe(
+      false,
+    );
+    expect([hasPrefs(panel(FM_OFF, fmHeard)), hasPrefs(panel(FM_OFF, hfHeard))]).toEqual([true, true]);
+    expect([hasPrefs(panel(NONE, fmHeard)), hasPrefs(panel(NONE, hfHeard))]).toEqual([false, false]);
   });
 
   it("has the radio first where more than one is on, and chooses it as the conversation does", async () => {

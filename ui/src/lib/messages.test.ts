@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { LIMITS } from "@/protocol/lists";
 import {
   bytesLeft,
+  textByPath,
   canCancel,
   canDelete,
   canRetry,
@@ -322,5 +324,23 @@ describe("messages: an overheard pair", () => {
     expect(overheardPair("OH2AAA>OH2BBB")).toEqual(["OH2AAA", "OH2BBB"]);
     expect(overheardPair("OH2AAA-7>OH2BBB-1")).toEqual(["OH2AAA-7", "OH2BBB-1"]);
     expect(overheardPair("OH2RDG")).toBeNull();
+  });
+});
+
+describe("textByPath", () => {
+  it("takes the bytes of each address of the typed path, RFONLY too, from the room a message has with no path", () => {
+    expect(textByPath(87, "OH2GBA-15,OH2RCH-2,OH2RDK-7", false)).toBe(87 - 3 * LIMITS.path.hopBytes);
+    expect(textByPath(87, "OH2GBA-15,OH2RCH-2,OH2RDK-7", true)).toBe(87 - 4 * LIMITS.path.hopBytes);
+    expect(textByPath(87, "OH2GBA-15,NOGATE", true), "a marker typed is the one RFONLY would be").toBe(87 - 14);
+    expect(textByPath(87, "direct", true)).toBe(87 - 7);
+    expect(textByPath(5, "OH2GBA-15", false)).toBe(-2);
+  });
+
+  it("is undefined for an empty or invalid path, which is no path of the station's own, and null for a radio with no frame limit", () => {
+    expect([
+      textByPath(87, "", false),
+      textByPath(87, "OH2GBA-99", false),
+      textByPath(null, "OH2GBA-15", false),
+    ]).toEqual([undefined, undefined, null]);
   });
 });

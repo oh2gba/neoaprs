@@ -18,6 +18,7 @@ import StationTraffic from "@/components/StationTraffic.vue";
 import { useAlertDraft } from "@/composables/useAlertDraft";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useReceiveOnly } from "@/composables/useReceiveOnly";
+import { useRadios } from "@/composables/useRadios";
 import { useStationRadio } from "@/composables/useStationRadio";
 import { t } from "@/i18n";
 import { qrzUrl } from "@/lib/calls";
@@ -48,6 +49,7 @@ const {
   pathShown,
   pathless,
   reply,
+  textRoom,
   setPath,
   clearPath,
   choose: chooseRadio,
@@ -59,7 +61,8 @@ const rxOnly = useReceiveOnly();
 
 /** The query that asks for a path, which a radio without paths cannot carry. */
 const PATH_QUERY: PanelItem = "ask_trace";
-const items = computed(() => panelItems(props.row).filter((item) => item !== PATH_QUERY || pathShown.value));
+const { allowsPath } = useRadios();
+const items = computed(() => panelItems(props.row).filter((item) => item !== PATH_QUERY || allowsPath.value));
 /** Why a query is off: RX only, radio not connected or without paths; undefined if allowed. */
 function blocked(item: PanelItem): string | undefined {
   if (item === "message") return undefined;
@@ -180,6 +183,7 @@ function onEsc(event: KeyboardEvent): void {
               :path-shown="pathShown"
               :pathless="pathless"
               :reply="reply"
+              :room="textRoom"
               @path="setPath"
               @clear-path="clearPath"
               @set-rf-only="prefs.setRfOnly"

@@ -5,7 +5,7 @@
 // The daemon checks all of this again; the page only stops the user sending what it would refuse.
 // What a call or a path is lives in lib/calls.ts.
 import { t } from "@/i18n";
-import { normalizeCall } from "@/lib/calls";
+import { normalizeCall, parsePathSetting } from "@/lib/calls";
 import { dateTimeText } from "@/lib/format";
 import { readingText } from "@/lib/signal";
 import type { QueryKind } from "@/lib/stations";
@@ -106,6 +106,23 @@ export function textBytes(text: string): number {
 }
 
 /** The bytes of text an encrypted message holds where `textMax` characters fit on the radio (neoaprs/cipher.py). */
+/** The markers RFONLY is not put after (neoaprs/route.py `rf_only_path`). */
+const NO_GATE = new Set(["NOGATE", LIMITS.path.rfOnly]);
+
+/**
+ * The bytes of text a message holds by the path typed, from `room`, what it holds with no path:
+ * each address takes `LIMITS.path.hopBytes`, RFONLY too. Undefined for an empty or invalid path, null
+ * for a radio with no frame limit.
+ */
+export function textByPath(room: number | null, typed: string, rfOnly: boolean): number | null | undefined {
+  const setting = parsePathSetting(typed);
+  if (setting === null || setting.kind === "auto") return undefined;
+  if (room === null) return null;
+  const calls = setting.kind === "direct" ? [] : setting.calls;
+  const addresses = calls.length + (rfOnly && !calls.some((call) => NO_GATE.has(call)) ? 1 : 0);
+  return room - LIMITS.path.hopBytes * addresses;
+}
+
 export function lockedRoom(textMax: number): number {
   const { lockMark, lockedOverhead } = LIMITS.message;
   return Math.max(0, Math.floor(((textMax - lockMark) * 6) / 8) - lockedOverhead);

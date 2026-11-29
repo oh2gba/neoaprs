@@ -3,8 +3,8 @@
 // more than one radio is on, and always while it is not on. A control that sends over it is off
 // while its link is down. Route holds, in order: the radio choice (the radios that are on and
 // send, and "Automatic"), where more than one sends (greyed on the email radio for the email
-// gateway); then the station's own path on the radio in force and RF only, while a radio that is
-// on may carry a path. A path belongs to the radio it was set on: radio 1's is the topic
+// gateway); then the station's own path on the radio in force and RF only, while a radio that
+// sends is on. A path belongs to the radio it was set on: radio 1's is the topic
 // `station_prefs`, another radio's the station row's `paths`. For a call the book does not hold,
 // the topic `call_routes` says the choice, the radio now and the paths as a row would.
 import { computed } from "vue";
@@ -74,7 +74,7 @@ export function useStationRadio(
   const fallback = computed(() => (over.value === null ? fallbackPath.value : radios.pathOf(over.value)));
   // A radio that only listens is no radio for messages.
   const choices = computed<readonly PageRadio[]>(() => (radios.severalSenders.value ? radios.senders.value : []));
-  const pathShown = computed(() => radios.allowsPath.value);
+  const pathShown = computed(() => radios.senders.value.length > 0);
   const radioOf = (): RadioId | undefined => (onPrefs.value ? undefined : over.value?.id);
   return {
     over,
@@ -91,6 +91,8 @@ export function useStationRadio(
     auto: computed(() => (!gateway.value && route.value?.radio_choice == null ? (over.value?.name ?? null) : null)),
     /** The bytes of text a message holds on the radio now where its frame leaves fewer; null: the message's own. */
     textMax: computed(() => route.value?.text_max ?? null),
+    /** The bytes of text a message holds on the radio now with no path; null where it has no frame limit. */
+    textRoom: computed(() => route.value?.text_room ?? null),
     pathShown,
     pathless: computed(() =>
       pathShown.value && over.value !== null && !over.value.carriesPath

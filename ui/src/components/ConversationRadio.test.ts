@@ -149,7 +149,7 @@ describe("the radio of a conversation", () => {
     expect([named(hf), hasRoute(hf)]).toEqual(["Mercury", true]);
     await hf.find(".route-button").trigger("click");
     const path = hf.find<HTMLInputElement>(".route-box .pathbox input[type='text']");
-    expect([path.element.disabled, path.attributes("title")]).toEqual([true, "Mercury: no path"]);
+    expect([path.element.disabled, path.attributes("title")]).toEqual([false, undefined]);
     expect(named(header("OH2NEW", [], [], { status: status({ unheard_radio: 1 }) }))).toBe("Packet");
     expect(
       named(

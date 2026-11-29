@@ -106,16 +106,47 @@ describe("StationPath", () => {
   });
 
   describe("on a radio that carries no path", () => {
-    const pathless = (reply?: string) =>
+    const pathless = (reply?: string, more: Record<string, unknown> = {}) =>
       mount(StationPath, {
         props: {
           call: "OH2RDG",
           paths: new Map(),
-          fallback: "WIDE1-1,WIDE2-1",
+          fallback: "",
           pathless: "Mercury: no path",
           ...(reply === undefined ? {} : { reply }),
+          ...more,
         },
       });
+
+    it("takes a path as on any radio: the field, the path builder and the x are live, and nothing says why not", async () => {
+      const wrapper = pathless("OH2GBA-15,OH2RCH-2,OH2RDK-7");
+      const field = wrapper.find<HTMLInputElement>("input");
+      expect([field.element.disabled, field.attributes("title"), wrapper.find(".pathbox").classes()]).toEqual([
+        false,
+        undefined,
+        ["pathbox"],
+      ]);
+      expect(wrapper.find<HTMLButtonElement>(".pathbuild-open").element.disabled).toBe(false);
+      await field.setValue("oh2gba-15,oh2rch-3");
+      expect(wrapper.emitted("set")).toEqual([["OH2RDG", "OH2GBA-15,OH2RCH-3"]]);
+      const own = pathless("OH2GBA-15", { paths: new Map([["OH2RDG", "OH2GBA-15,OH2RCH-3"]]) });
+      expect([line(own), own.find<HTMLButtonElement>(".use-default").element.disabled]).toEqual([
+        "Your path: OH2GBA-15,OH2RCH-3",
+        false,
+      ]);
+    });
+
+    it("marks a path that leaves no room for any text, as it is typed, and keeps it", async () => {
+      const wrapper = pathless("", { room: 15, rfOnly: true });
+      const field = wrapper.find<HTMLInputElement>("input");
+      await field.setValue("OH2GBA-15");
+      expect([field.classes("invalid"), wrapper.emitted("draft")?.at(-1)]).toEqual([false, ["OH2GBA-15"]]);
+      field.element.value = "OH2GBA-15,OH2RCH-2";
+      await field.trigger("input");
+      expect(field.classes("invalid"), "two hops and RFONLY take more than the 15 bytes").toBe(true);
+      await field.trigger("change");
+      expect(wrapper.emitted("set")).toEqual([["OH2RDG", "OH2GBA-15"]]);
+    });
 
     it("says the reply through a gateway the daemon gives", () => {
       expect(line(pathless("OH2GBA-12"))).toBe("Automatic: via OH2GBA-12");
