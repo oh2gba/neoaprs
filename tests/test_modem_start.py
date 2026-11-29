@@ -4,6 +4,7 @@ not open, parks its keying port before each start, waits out taken ports and its
 """
 
 import asyncio
+import contextlib
 import logging
 import sys
 from collections.abc import Callable
@@ -315,3 +316,30 @@ async def test_a_sound_card_radio_whose_card_did_not_open_runs_without_ptt_and_t
         assert all(hold == (MODEM_NOT_RUNNING, MODEM_NOT_RUNNING) for hold in holds)
     finally:
         await m.stop()
+
+
+async def test_a_stop_that_cancels_the_end_of_a_run_without_keying_still_stops_its_control_line(
+    tmp_path: Path,
+) -> None:
+    class Line:
+        """A control line whose first stop is still under way when the end of the run is cancelled."""
+
+        def __init__(self) -> None:
+            self.stops = 0
+            self.hold = asyncio.Event()
+
+        async def stop(self) -> None:
+            self.stops += 1
+            if self.stops == 1:
+                await self.hold.wait()
+
+    m = modem(tmp_path)
+    line = Line()
+    m._control = line  # type: ignore[assignment]
+    ending = asyncio.ensure_future(m._end_probe())
+    await until_started(lambda: line.stops == 1)
+    ending.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await ending
+    await m.stop()
+    assert line.stops == 2, "the stop finds the line and stops it"
