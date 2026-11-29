@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.30.0
+
 - **Fixed:** HF tests: the chat shows the newest line after a visit to another tab, and the line you send.
 - **Fixed:** HF tests: Join joins a test at once again.
 - **Fixed:** in the Linux window on KDE, text is in your desktop's font again, no longer in a heavier one.
