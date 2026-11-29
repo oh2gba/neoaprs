@@ -16,6 +16,9 @@
 - **New:** with neither a window nor a tray icon, the log and `doctor` say so, and starting NeoAPRS again opens the page.
 - **Fixed:** Download certificate and Download logs save a file in the Linux and Mac window, and ask before replacing one.
 - **Fixed:** on Windows a radio's frequency and mode are read from a rigctld named `localhost`.
+
+## 0.28.0
+
 - **New:** on Linux a radio's sound can be a PipeWire or PulseAudio device, apart for receive and transmit, where ALSA's plug-in for it is installed.
 - **New:** one channel of a multichannel sound device can be chosen for receive, so nothing else on it is mixed in.
 - **New:** a + in Messages opens a conversation with a station you have not heard yet; its Route sets the radio and the path.
