@@ -620,14 +620,16 @@ async def test_the_control_lines_of_a_station_are_the_hold_and_the_words_of_the_
 async def test_a_busy_that_never_ends_holds_nothing_after_a_minute_and_a_ptt_on_that_never_ends_is_not_believed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    import time
+
     m = modem(tmp_path, program=False)
-    m.busy, m._busy_at = True, 0.0  # (BUSY ON came a long time ago)
+    m._set_busy(True, time.monotonic() - 60.0, "")  # (BUSY ON came a minute ago)
     assert m.hold() == ""
     m.keyed, m._keyed_at = True, 0.0
     assert m.hold() == ""
-    import time
-
-    m._busy_at = m._keyed_at = time.monotonic()
+    m._set_busy(False, time.monotonic(), "")
+    m._set_busy(True, time.monotonic(), "")
+    m._keyed_at = time.monotonic()
     assert m.hold() == TRANSMITTING, "the hold for the radio keyed comes first"
     m.keyed = False
     assert m.hold() == CHANNEL_BUSY
@@ -668,9 +670,9 @@ async def test_the_tnc_holds_its_frames_while_the_modem_transmits_or_hears_a_bus
     assert not r.tnc.usable and r.tnc.why_unusable() == TRANSMITTING and not r.tnc.send_frame(ui_frame())
     assert r.tnc.describe().startswith("Mercury DATAC3, transmitting")
     m.keyed = False
-    m.busy, m._busy_at = True, time.monotonic()
+    m._set_busy(True, time.monotonic(), "")
     assert r.tnc.why_unusable() == CHANNEL_BUSY and not r.tnc.send_frame(ui_frame())
-    m.busy = False
+    m._set_busy(False, time.monotonic(), "")
     assert r.tnc.usable and r.tnc.send_frame(ui_frame())
     r.tnc.profile = replace(MERCURY, key="kiss-tcp", transport="tcp")  # type: ignore[arg-type]
     m.keyed, m._keyed_at = True, time.monotonic()

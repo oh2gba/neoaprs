@@ -112,6 +112,7 @@ LAYERS: dict[str, list[str]] = {
         "mercurycards",
         "mercuryscope",
         "channelbusy",
+        "busyhold",
         "reading",
         "bundled",
         "radiotype",

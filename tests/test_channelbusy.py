@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 import pytest
 
 from neoaprs.channelbusy import SILENCE_DB, Debounce, MercuryBusy, OccupancyBusy, OccupancySettings, Timing
-from neoaprs.mercury import BUSY_HOLD_MAX_SEC
+from neoaprs.mercury import FRAME_SEC
 
 BANDS = 17
 STEP_SEC = 0.05
@@ -261,7 +261,9 @@ def test_a_step_of_5_db_in_four_bands_that_never_ends_is_learnt_within_forty_sec
     began = first(states)
     assert began is not None and began < 1.0, "a step looks like a signal at first"
     ended = first(states[int(began / STEP_SEC) :], False)
-    assert ended is not None and ended < BUSY_HOLD_MAX_SEC + 40.0, f"learnt {ended:.1f} s after it began"
+    assert ended is not None and ended < OccupancySettings().learn_after_sec + 40.0, (
+        f"learnt {ended:.1f} s after it began"
+    )
     assert d.learnt, "the end of that busy is said to be learnt"
     assert not any(states[int((began + ended + 5.0) / STEP_SEC) :]), "and clear from then on"
 
@@ -281,5 +283,30 @@ def test_white_noise_rising_10_db_over_every_band_at_once_is_never_busy() -> Non
     assert not any(air.run(d, 120.0, noise=lambda t: 10.0))
 
 
-def test_the_detector_starts_to_learn_where_the_frames_are_no_longer_held() -> None:
-    assert OccupancySettings().learn_after_sec == BUSY_HOLD_MAX_SEC
+def test_the_detector_learns_after_20_s_and_rises_at_30_s_longer_than_a_train_of_frames() -> None:
+    assert (OccupancySettings().learn_after_sec, OccupancySettings().learn_rise_sec) == (20.0, 30.0)
+
+
+def test_a_train_of_three_frames_with_gaps_of_a_second_is_never_learnt() -> None:
+    air, d = Air(seed=24), OccupancyBusy()
+    air.run(d, 30.0)
+    states: list[bool] = []
+    for _ in range(3):
+        states += air.run(d, FRAME_SEC, frame(6.0))
+        states += air.run(d, 1.0)
+    states += air.run(d, 5.0)
+    assert any(states) and not states[-1], "busy through the train, clear after it"
+    assert not d.learnt, "what was busy was frames, not the noise"
+
+
+def test_the_width_of_the_signal_is_kept_for_each_busy() -> None:
+    air, d = Air(seed=25), OccupancyBusy()
+    air.run(d, 30.0)
+    assert d.width == 0
+    assert any(air.run(d, FRAME_SEC, frame(12.0))) and d.width == len(FRAME)
+    assert not air.run(d, 5.0)[-1] and d.width == len(FRAME), "kept after the clear, for the line that says it"
+    assert any(air.run(d, FRAME_SEC, {band: 12.0 for band in range(2, 5)})) and d.width == 3, (
+        "a new BUSY, its own width"
+    )
+    air.run(d, 5.0)
+    assert d.width == 3

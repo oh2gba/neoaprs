@@ -428,7 +428,7 @@ def test_a_busy_that_no_longer_holds_frames_is_not_shown_as_waiting_and_a_learnt
     now = time.monotonic()
     m.auto_busy(True, now)
     assert m.busy_holds and (modem_state(tnc) or {})["busy"], "the frames wait: busy, waiting"
-    m._busy_at = now - BUSY_HOLD_MAX_SEC - 1.0
+    m._hold.started_at = now - BUSY_HOLD_MAX_SEC - 1.0
     with caplog.at_level("INFO", "neoaprs.mercury"):
         m.auto_busy(True, now)
         assert m.busy and not m.busy_holds and not (modem_state(tnc) or {})["busy"], "frames go: not waiting"

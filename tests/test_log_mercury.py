@@ -222,7 +222,7 @@ async def test_a_busy_channel_and_a_keyed_radio_are_one_line_each_with_how_long_
         said = lines(caplog)
         assert any(line.startswith("Mercury: the channel was busy for ") and line.endswith(" s") for line in said)
         assert any(line.startswith("Mercury: the radio was keyed for ") and line.endswith("(frame 1)") for line in said)
-        m.busy, m._busy_at = True, time.monotonic() - 1000
+        m._set_busy(True, time.monotonic() - 1000, "")
         m.keyed, m._keyed_at = True, time.monotonic() - 1000
         for _ in range(3):
             assert m.hold() == ""

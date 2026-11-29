@@ -54,8 +54,12 @@ OWN_UI_PORT = 10000
 CONTROL_OFFSET = CONTROL_PORT - BROADCAST_PORT
 # fallback only: while the spectrum is read, channelbusy.py decides
 BUSY_THRESHOLD_DB = 14
-# a longer BUSY holds nothing, so traffic is not stranded
-BUSY_HOLD_MAX_SEC = 20.0
+# a longer BUSY holds nothing, so traffic is not stranded: a frame and its digipeated repeat, the lag and the hang
+BUSY_HOLD_MAX_SEC = 12.0
+# every BUSY holds at least a frame and the detector's mean lag behind its start
+BUSY_FLOOR_SEC = FRAME_SEC + 0.7
+# a BUSY that begins this soon after the one before shares its hold budget
+BUSY_CHAIN_GAP_SEC = 30.0
 # VOX lead-in tone before the preamble
 LEADIN_MS = 150
 # Mercury's own level is 4 dB over the one the operator's gain is counted from (a frame peaking at -6 dBFS)

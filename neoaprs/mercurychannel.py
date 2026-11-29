@@ -1,6 +1,6 @@
 """Keyed, busy and SNR state of the Mercury HF modem from its control port (mixin of `Mercury`).
 
-`hold` supplies the carrier sense the modem lacks: no frame goes while keyed or busy.
+`hold` supplies the carrier sense the modem lacks: no frame goes while keyed, or busy as long as `HoldBudget` allows.
 """
 
 import logging
@@ -16,6 +16,7 @@ from .mercury import (
     TUNE_SEC,
     ControlEvent,
 )
+from .busyhold import HoldBudget
 from .reading import Pending, Reading
 from .signal import Signal
 from .coded import Reason
@@ -54,8 +55,9 @@ class Channel:
         self.snr: float | None = None
         self._reading = Pending()
         # -inf, not 0: a zero would mean "keyed at boot" on a machine that was just switched on.
-        self._keyed_at, self._busy_at = -math.inf, 0.0
+        self._keyed_at = -math.inf
         self._keyed_since = self._busy_since = 0.0
+        self._hold = HoldBudget()
         self._told_long: set[str] = set()
 
     def _clear_channel(self) -> None:
@@ -64,6 +66,7 @@ class Channel:
         self.keyed = self.busy = self._mercury_busy = False
         self._auto_at = 0.0
         self._reading.clear()
+        self._hold = HoldBudget()
 
     def _event(self, event: ControlEvent) -> None:
         now = time.monotonic()
@@ -80,7 +83,13 @@ class Channel:
 
     def take_reading(self) -> Reading:
         """Return the SNR reported for the frame that just arrived on the broadcast port, if any."""
-        return self._reading.take(time.monotonic())
+        now = time.monotonic()
+        self.frame_heard(now)
+        return self._reading.take(now)
+
+    def frame_heard(self, now: float) -> None:
+        """A Mercury frame was decoded: the run of busy without traffic ends."""
+        self._hold.heard(now)
 
     def _on_ptt(self, on: bool, now: float) -> None:
         """Record keying or release; on release log how long the radio was keyed."""
@@ -104,25 +113,25 @@ class Channel:
         """Return True if the automatic control has a spectrum younger than AUTO_STALE_SEC."""
         return now - self._auto_at < AUTO_STALE_SEC
 
-    def auto_busy(self, on: bool, now: float, learnt: bool = False) -> None:
+    def auto_busy(self, on: bool, now: float, learnt: bool = False, width: int = 0) -> None:
         """Record the automatic control's verdict; it rules while it is fed.
 
-        `learnt`: a clear that came because what stayed on the channel was taken as its noise."""
+        `learnt`: a clear that came because what stayed was taken as the noise; `width`: the signal's bands."""
         was = self.auto_live(now)
         self._auto_at = now
         if not was:
             log.info("Mercury: the channel is judged by the spectrum, not by the modem's fixed threshold")
         if on != self.busy:
-            self._set_busy(on, now, " (by the spectrum)", learnt)
+            self._set_busy(on, now, " (by the spectrum)", learnt, width)
             self.changed.emit()
-        elif on and "busy" not in self._told_long and now - self._busy_at >= BUSY_HOLD_MAX_SEC:
+        elif on and "busy" not in self._told_long and not self._hold.holds(now):
             self._tell_long()  # the page no longer says the frames wait
             self.changed.emit()
 
     @property
     def busy_holds(self) -> bool:
-        """Whether the channel is busy and still holds our frames (BUSY_HOLD_MAX_SEC)."""
-        return self.busy and time.monotonic() - self._busy_at < BUSY_HOLD_MAX_SEC
+        """Whether the channel is busy and still holds our frames."""
+        return self.busy and self._hold.holds(time.monotonic())
 
     def auto_lost(self, now: float) -> None:
         """Fall back to Mercury's own detector when the spectrum is lost."""
@@ -133,21 +142,23 @@ class Channel:
                 self._set_busy(self._mercury_busy, now, "")
                 self.changed.emit()
 
-    def _set_busy(self, on: bool, now: float, how: str, learnt: bool = False) -> None:
-        """Record busy or clear; on clear log how long the channel was busy."""
+    def _set_busy(self, on: bool, now: float, how: str, learnt: bool = False, width: int = 0) -> None:
+        """Record busy or clear; on clear log how long the channel was busy and how wide the signal was."""
         if on and not self.busy:
             self._busy_since = now
             self._told_long.discard("busy")
         elif not on and self.busy:
-            held = now - self._busy_since
+            lasted, allowed = now - self._busy_since, self._hold.allowed_sec
             log.info(
-                "Mercury: the channel was busy for %.1f s%s%s%s",
-                held,
+                "Mercury: the channel was busy for %.1f s%s%s%s%s",
+                lasted,
                 how,
-                f" (our frames were held for the first {BUSY_HOLD_MAX_SEC:g} s)" if held > BUSY_HOLD_MAX_SEC else "",
+                f" ({width} bands wide)" if width else "",
+                f" (our frames were held for the first {allowed:g} s)" if lasted > allowed else "",
                 LEARNT if learnt else "",
             )
-        self.busy, self._busy_at = on, now
+        self._hold.busy(on, now)
+        self.busy = on
 
     def keyed_now(self, now: float) -> bool:
         """Return whether the radio is keyed as far as it is believed (`now` monotonic)."""
@@ -161,7 +172,7 @@ class Channel:
             self.auto_lost(now)
         if self.test or self.keyed_now(now):
             return TRANSMITTING
-        if self.busy and now - self._busy_at < BUSY_HOLD_MAX_SEC:
+        if self.busy and self._hold.holds(now):
             return CHANNEL_BUSY
         self._tell_long()
         return ""
@@ -175,6 +186,15 @@ class Channel:
             )
         if self.busy and "busy" not in self._told_long:
             self._told_long.add("busy")
-            log.warning(
-                "Mercury: the channel has been busy for over %g s: it no longer holds our frames", BUSY_HOLD_MAX_SEC
-            )
+            if self._hold.allowed_sec >= BUSY_HOLD_MAX_SEC:
+                log.warning(
+                    "Mercury: the channel has been busy for over %g s: it no longer holds our frames", BUSY_HOLD_MAX_SEC
+                )
+            else:
+                log.info(
+                    "Mercury: the channel is still busy after %g s: it no longer holds our frames"
+                    " (a run of busy with no frame decoded holds them %g s beyond the first %g s of each busy)",
+                    self._hold.allowed_sec,
+                    self._hold.budget_sec,
+                    self._hold.floor_sec,
+                )
