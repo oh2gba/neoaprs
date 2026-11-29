@@ -47,7 +47,7 @@ from neoaprs.web.headers import ENV_ALLOWED_HOSTS, host_name
 from neoaprs.web.secureside import FOLDER as TLS_FOLDER
 
 from .logfile import LOG_NAME
-from . import installkind, servicecmd
+from . import doctorwindow, installkind, servicecmd
 from .daemonstate import describe
 from .doctorkeying import check_keying_ports
 from .doctorservice import service_finding
@@ -382,81 +382,13 @@ def check_firefox_flatpak() -> Finding | None:
     )
 
 
-def window_choice() -> "Choice":
-    """What the app would choose here: the same probe, with the AppImage's carried pieces in place."""
-    from neoaprs.desktop import shellchoice
-
-    return shellchoice.choose("linux")
-
-
-def desktop_shows_tray() -> bool:
-    from neoaprs.desktop import shellchoice
-
-    return shellchoice.tray_host("linux")
-
-
-# what the tray takes from the system as the window does (pystray's backends are GTK's)
-TRAY_SHARES = ("gi", "GObject introspection", "GTK 3")
-
-
 def check_window(
     kind: str,
     program: str = "",
-    choose: Callable[[], "Choice"] = window_choice,
-    host: Callable[[], bool] = desktop_shows_tray,
+    choose: Callable[[], "Choice"] = doctorwindow.window_choice,
+    host: Callable[[], bool] = doctorwindow.desktop_shows_tray,
 ) -> list[Finding]:
-    """The AppImage's window and tray icon as the app would find them, with the package that gives each."""
-    if kind != "appimage":
-        return []
-    from neoaprs.desktop.appstate import LOG_NAME
-    from neoaprs.desktop.gtkenv import TRAY_HOST_PACKAGE
-
-    choice = choose()
-    if not choice.display:
-        return [
-            Finding(
-                "warn",
-                "no display here: the app shows no window and no tray icon here, only the page's address",
-                "run doctor in a terminal of the desktop to see whether the window opens there",
-            )
-        ]
-    found: list[Finding] = []
-    install = f"install {choice.fix}" if choice.fix else "; ".join(choice.why)
-    if choice.window:
-        found.append(Finding("ok", "the desktop window: GTK and the system's WebKitGTK load"))
-    else:
-        found.append(Finding("warn", f"the desktop window cannot open: it needs {choice.lacks}", install))
-    shows = choice.tray and host()
-    if not choice.tray and choice.lacks in TRAY_SHARES:
-        found.append(Finding("warn", f"the tray icon cannot be made: it needs {choice.lacks}", install))
-    elif not choice.tray:
-        found.append(
-            Finding(
-                "warn",
-                "the tray icon cannot be made: its own library does not load",
-                f"the app's log, {LOG_NAME}, says why",
-            )
-        )
-    elif shows:
-        found.append(Finding("ok", "the tray icon: this desktop shows it"))
-    else:
-        quits = "; until then closing the window quits NeoAPRS" if choice.window else ""
-        found.append(
-            Finding(
-                "warn",
-                "this desktop shows no tray icons",
-                f"on GNOME install {TRAY_HOST_PACKAGE} and turn it on in Extensions{quits}",
-            )
-        )
-    if not choice.window and not shows:
-        found.append(
-            Finding(
-                "warn",
-                "neither a window nor a tray icon: each start of NeoAPRS opens the page in the browser",
-                f"`{program or 'neoaprs'} app --quit` ends it",
-            )
-        )
-    return found
+    return [Finding(*f) for f in doctorwindow.check_window(kind, program, choose, host)]
 
 
 def check_daemon(data: Path) -> Finding:
