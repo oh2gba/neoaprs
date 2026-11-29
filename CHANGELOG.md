@@ -4,12 +4,18 @@
 
 - **Changed:** the Linux and Mac window is the system's own web view: the AppImage is 50 MB, was 165; the Mac app 45 MB.
 - **Changed:** on KDE desktops the Linux window needs one package, `libwebkit2gtk-4.1-0` (Fedora: `webkit2gtk4.1`); until then NeoAPRS opens in the browser with its tray icon.
+- **Changed:** the Linux window needs WebKitGTK 2.40 or newer, which Ubuntu 22.04 has with its updates.
 - **Changed:** the window starts once with the page's own choices fresh: language, panels and map view.
 - **Changed:** on Linux and the Mac a click on the tray icon opens its menu.
+- **Changed:** in the Linux and Mac window a right-click in a text field shows no menu: cut, copy and paste are on the keys.
+- **Changed:** the window stays on NeoAPRS's page: back and forward do nothing, and another site opens only when you click its link.
+- **Changed:** Download logs gives the name of the file it made.
 - **New:** the AppImage puts NeoAPRS into the desktop's menu, which also gives the window its icon.
-- **Fixed:** links to other sites in the Linux and Mac window open in the browser.
-- **Fixed:** Download certificate and Download logs save a file in the Linux and Mac window.
-- **Fixed:** the Linux window no longer shows "That did not work" when it starts.
+- **New:** `neoaprs doctor` says whether the AppImage's window and tray icon can show, and which package gives each.
+- **New:** started with no display, as in an SSH session, the app prints the page's address.
+- **New:** with neither a window nor a tray icon, the log and `doctor` say so, and starting NeoAPRS again opens the page.
+- **Fixed:** Download certificate and Download logs save a file in the Linux and Mac window, and ask before replacing one.
+- **Fixed:** on Windows a radio's frequency and mode are read from a rigctld named `localhost`.
 - **New:** on Linux a radio's sound can be a PipeWire or PulseAudio device, apart for receive and transmit, where ALSA's plug-in for it is installed.
 - **New:** one channel of a multichannel sound device can be chosen for receive, so nothing else on it is mixed in.
 - **New:** a + in Messages opens a conversation with a station you have not heard yet; its Route sets the radio and the path.
