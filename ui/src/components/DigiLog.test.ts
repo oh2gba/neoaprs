@@ -175,14 +175,14 @@ describe("the list of what was repeated and passed", () => {
     expect(wrapper.find("tbody td.empty").attributes("colspan")).toBe("6");
   });
 
-  it("shows the fifty the daemon keeps, and takes a new one in at the top", async () => {
-    const fifty = log(...Array.from({ length: 50 }, (_, i) => entry(i + 1)));
-    const daemon = fakeDaemon({ radios: RADIOS, digiLog: fifty });
+  it("shows the 200 the daemon keeps, and takes a new one in at the top", async () => {
+    const kept = log(...Array.from({ length: 200 }, (_, i) => entry(i + 1)));
+    const daemon = fakeDaemon({ radios: RADIOS, digiLog: kept });
     const wrapper = make(daemon);
-    expect(wrapper.findAll("tr.digilog-row")).toHaveLength(50);
-    await tell(daemon, { digiLog: log(...Array.from({ length: 50 }, (_, i) => entry(i + 2))) });
-    expect(wrapper.findAll("tr.digilog-row")).toHaveLength(50);
-    expect(cells(wrapper, "source")[0]).toBe("OH2X51");
+    expect(wrapper.findAll("tr.digilog-row")).toHaveLength(200);
+    await tell(daemon, { digiLog: log(...Array.from({ length: 200 }, (_, i) => entry(i + 2))) });
+    expect(wrapper.findAll("tr.digilog-row")).toHaveLength(200);
+    expect(cells(wrapper, "source")[0]).toBe("OH2X201");
   });
 
   it("keeps the rows under the pointer where they are: one that comes meanwhile waits until the pointer leaves the list", async () => {

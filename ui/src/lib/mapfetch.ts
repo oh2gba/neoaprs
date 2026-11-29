@@ -23,7 +23,7 @@ export function downloadedLine(map: MapState): string {
   const day = /^\d{4}-(\d{2})-(\d{2})/.exec(map.detail.modified);
   const month = Number(day?.[1]) - 1;
   return day && month >= 0 && month < 12
-    ? t("settings.map.downloaded_on", { day: Number(day[2]), month: monthShort(new Date(2000, month, 15)) })
+    ? t("settings.map.downloaded_on", { day: Number(day[2]), month: monthShort(new Date(Date.UTC(2000, month, 15))) })
     : t("settings.map.downloaded");
 }
 

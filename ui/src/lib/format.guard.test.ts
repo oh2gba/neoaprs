@@ -12,13 +12,18 @@ const ALLOWED = new Set(["lib/format.ts", "lib/support.ts"]);
 
 const TIME_TEXT = new RegExp(
   [
-    String.raw`\.(get|set)(UTC)?(FullYear|Month|Date|Day|Hours|Minutes|Seconds)\(`,
+    String.raw`\.(get|set)(UTC)?(FullYear|Month|Date|Day|Hours|Minutes|Seconds)\s*\(`,
     String.raw`\.getTimezoneOffset\(`,
     String.raw`\.to(Locale|LocaleDate|LocaleTime|Date|Time|UTC)String\(`,
     String.raw`Intl\.DateTimeFormat`,
     String.raw`\btimeZone\s*:`,
     // The wire's own form, `2026-11-14T18:00:00Z`, is the first 19 characters; any other cut is a day or a time.
     String.raw`toISOString\(\)\.slice\((?!0,\s*19\))`,
+    String.raw`toISOString\(\)\s*\.(split|substring|substr|replace|replaceAll|at|match)\(`,
+    String.raw`\.toJSON\(`,
+    // The machine's zone: a Date made of its parts, or written as text by itself.
+    String.raw`new Date\(\s*\w+\s*,`,
+    String.raw`String\(\s*new Date\b|\$\{\s*new Date\([^()]*\)\s*\}|new Date\([^()]*\)\.toString\(|\b(date|day|when|at)\.toString\(\)`,
   ].join("|"),
 );
 
@@ -53,5 +58,21 @@ describe("the times of the page", () => {
     expect(TIME_TEXT.test("`${new Date(ms).toISOString().slice(0, 19)}Z`")).toBe(false);
     expect(TIME_TEXT.test("new Intl.DateTimeFormat(tag, { weekday: 'short' })")).toBe(true);
     expect(TIME_TEXT.test("d.toLocaleTimeString()")).toBe(true);
+    for (const found of [
+      "d.getHours ()",
+      'new Date(ms).toISOString().split("T")',
+      "d.toISOString().substring(0, 10)",
+      'd.toISOString().replace("T", " ")',
+      "d.toJSON()",
+      "new Date(2026, 10, 29)",
+      "new Date(year, month, day)",
+      "String(new Date(ms))",
+      "`${new Date(ms)}`",
+      "new Date(ms).toString()",
+      "date.toString()",
+    ])
+      expect(TIME_TEXT.test(found), found).toBe(true);
+    expect(TIME_TEXT.test("new Date(Date.UTC(year, month, day))")).toBe(false);
+    expect(TIME_TEXT.test("new Date(ms).getTime()")).toBe(false);
   });
 });
