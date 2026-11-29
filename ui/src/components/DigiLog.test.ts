@@ -247,4 +247,12 @@ describe("the list of what was repeated and passed", () => {
     );
     expect(digiReason({ reason: null, params: {} })).toBe("");
   });
+
+  it("says Not sent on, without figures, for a reason whose values are missing and for a code it does not know", () => {
+    expect(digiReason({ reason: "kind_soon", params: { kind: "weather" } })).toBe("Not sent on");
+    expect(digiReason({ reason: "too_long", params: {} })).toBe("Not sent on");
+    expect(digiReason({ reason: "kind_soon", params: {} })).toBe("Not sent on");
+    expect(digiReason({ reason: "something_new" as DigiLogRow["reason"], params: {} })).toBe("Not sent on");
+    expect(digiReason({ reason: "trapped", params: {} })).toBe("");
+  });
 });

@@ -41,6 +41,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.kind_soon_item": "Não retransmitido: este item saiu há {minutes} min ({every} min entre eles)",
   "digipeater.reason.kind_soon_other":
     "Não retransmitido: o último pacote deste tipo saiu há {minutes} min ({every} min entre eles)",
+  "digipeater.reason.not_sent": "Não retransmitido",
   "digipeater.reason.station_full": "Não retransmitido: {call} já teve a sua parte por agora",
   "digipeater.reason.unreadable": "Não retransmitido: não pôde ser lido",
   "digipeater.reason.query": "Não retransmitido: uma consulta é respondida pela estação que a ouve",

@@ -39,6 +39,7 @@ export const digipeater = {
   "digipeater.reason.kind_soon_item": "Not sent on: this item went on {minutes} min ago ({every} min between them)",
   "digipeater.reason.kind_soon_other":
     "Not sent on: its last packet of this kind went on {minutes} min ago ({every} min between them)",
+  "digipeater.reason.not_sent": "Not sent on",
   "digipeater.reason.station_full": "Not sent on: {call} has had its share for now",
   "digipeater.reason.unreadable": "Not sent on: it could not be read",
   "digipeater.reason.query": "Not sent on: a query is answered by the station that hears it",

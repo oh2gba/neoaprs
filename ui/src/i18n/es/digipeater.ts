@@ -40,6 +40,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.kind_soon_item": "No reenviado: este ítem salió hace {minutes} min ({every} min entre ellos)",
   "digipeater.reason.kind_soon_other":
     "No reenviado: su último paquete de este tipo salió hace {minutes} min ({every} min entre ellos)",
+  "digipeater.reason.not_sent": "No reenviado",
   "digipeater.reason.station_full": "No reenviado: {call} ya tuvo su parte por ahora",
   "digipeater.reason.unreadable": "No reenviado: no se pudo leer",
   "digipeater.reason.query": "No reenviado: una consulta la responde la estación que la oye",

@@ -43,6 +43,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
     "Niet doorgestuurd: dit item ging {minutes} min geleden door ({every} min ertussen)",
   "digipeater.reason.kind_soon_other":
     "Niet doorgestuurd: het vorige pakket van deze soort ging {minutes} min geleden door ({every} min ertussen)",
+  "digipeater.reason.not_sent": "Niet doorgestuurd",
   "digipeater.reason.station_full": "Niet doorgestuurd: {call} heeft voorlopig zijn deel gehad",
   "digipeater.reason.unreadable": "Niet doorgestuurd: het was niet leesbaar",
   "digipeater.reason.query": "Niet doorgestuurd: een vraag beantwoordt het station dat hem hoort",

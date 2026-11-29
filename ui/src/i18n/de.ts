@@ -1275,6 +1275,7 @@ export const de: Catalogue = {
     "Nicht weitergesendet: dieses Item ging vor {minutes} min hinaus ({every} min dazwischen)",
   "digipeater.reason.kind_soon_other":
     "Nicht weitergesendet: sein letztes Paket dieser Art ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.not_sent": "Nicht weitergesendet",
   "digipeater.reason.station_full": "Nicht weitergesendet: {call} hatte vorerst seinen Anteil",
   "digipeater.reason.unreadable": "Nicht weitergesendet: es war nicht lesbar",
   "digipeater.reason.query": "Nicht weitergesendet: eine Anfrage beantwortet die Station, die sie hört",
