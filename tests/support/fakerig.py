@@ -15,7 +15,7 @@ from neoaprs import rigkeyer
 from tests.support.env import remember_stop
 
 # hang: read and never answer; refuse: flrig has no radio, rigctld `RPRT -1` (nothing keyed); stuck: the key-up
-# is not taken; split: each answer byte by byte; garbage, huge, reset: an answer that cannot be read, one over
+# is not taken; split: each answer in pieces; garbage, huge, reset: an answer that cannot be read, one over
 # every limit, half an answer and the connection reset; error: rigctld keys on `T 1` but answers `RPRT -5`
 # to every `T` and takes no `T 0`; unreadable: rigctld cannot read the PTT (`t` answers `RPRT -11`);
 # deaf_probe: the question asked while idle is never answered, the rest is
@@ -23,6 +23,19 @@ Mode = Literal[
     "ok", "hang", "refuse", "stuck", "split", "garbage", "huge", "reset", "error", "unreadable", "deaf_probe"
 ]
 HUGE = 70000  # over asyncio's and the client's 64 KiB
+
+
+def _pieces(answer: bytes) -> list[bytes]:
+    """`answer` cut after its first byte, in the end of a head, in a length, in the middle, before its last byte.
+
+    A few pieces, not one a byte: each waits for a timer, and a timer of Windows' loop lasts 15.6 ms."""
+    cuts = {1, len(answer) // 2, len(answer) - 1}
+    if (end := answer.find(b"\r\n\r\n")) >= 0:
+        cuts.add(end + 2)
+    if (length := answer.lower().find(b"length: ")) >= 0:
+        cuts.add(length + len(b"length: ") + 1)
+    ends = sorted(cut for cut in cuts if 0 < cut < len(answer))
+    return [answer[a:b] for a, b in zip([0, *ends], [*ends, len(answer)], strict=True)]
 
 
 @dataclass
@@ -109,7 +122,7 @@ class FakeRig:
             await writer.drain()
             writer.transport.abort()
             return
-        for part in [answer[i : i + 1] for i in range(len(answer))] if self.mode == "split" else [answer]:
+        for part in _pieces(answer) if self.mode == "split" else [answer]:
             writer.write(part)
             await writer.drain()
             if self.mode == "split":
