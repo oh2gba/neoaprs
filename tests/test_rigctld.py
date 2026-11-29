@@ -102,3 +102,25 @@ async def test_a_name_whose_first_address_holds_its_connect_is_read_at_the_next_
     monkeypatch.setattr(loop, "getaddrinfo", lookup)
     monkeypatch.setattr(loop, "sock_connect", connect)
     assert await read_rig("rig.localhost", fake.port, 1.0) == Reading(14074000, "USB")
+
+
+async def test_the_answer_has_the_limit_again_from_the_connection_as_the_keying_has(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = await server(lambda line: b"7054100\n" if line == "f" else b"USB\n2400\n")
+
+    async def slow_answer(writer: asyncio.StreamWriter) -> None:
+        await asyncio.sleep(0.6)
+
+    fake.on_client = slow_answer
+    loop = asyncio.get_running_loop()
+    real_connect = loop.sock_connect
+
+    async def slow_connect(sock: socket.socket, address: Any) -> None:
+        await asyncio.sleep(0.6)
+        await real_connect(sock, address)
+
+    monkeypatch.setattr(loop, "sock_connect", slow_connect)
+    assert await read_rig("127.0.0.1", fake.port, 1.0) == Reading(7054100, "USB"), (
+        "0.6 s to connect and 0.6 s to answer are each inside the limit"
+    )

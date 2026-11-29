@@ -43,12 +43,15 @@ def _hz(line: str) -> int:
 
 
 async def read_rig(host: str, port: int, timeout_sec: float = TIMEOUT_SEC) -> Reading:
-    """Return the frequency and the mode (`f` and `m` on one connection); raise RigError."""
+    """Return the frequency and the mode (`f` and `m` on one connection); raise RigError.
+
+    The lookup and the connection have `timeout_sec`, and the answer has it again from the connection."""
     try:
         nodevices.check_host(host, "rigctld")
         async with asyncio.timeout(timeout_sec):
             reader, writer = await rigconnect.connect(host, port, MAX_LINE_BYTES)
-            try:
+        try:
+            async with asyncio.timeout(timeout_sec):
                 writer.write(b"f\nm\n")
                 hz = _hz(_line(await reader.readline()))
                 # the passband that follows is not read
@@ -56,8 +59,8 @@ async def read_rig(host: str, port: int, timeout_sec: float = TIMEOUT_SEC) -> Re
                 if not mode:
                     raise RigError("rigctld gave no mode")
                 return Reading(hz, mode)
-            finally:
-                writer.transport.abort()
+        finally:
+            writer.transport.abort()
     except TimeoutError:
         raise RigError("no answer in time") from None
     except ConnectionRefusedError:
