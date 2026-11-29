@@ -163,6 +163,17 @@ describe("a message of ours that waits", () => {
     expect(button?.element.disabled).toBe(false);
   });
 
+  it("stays on after a press that was not sent", async () => {
+    const wrapper = thread([message(1, { state: "queued", attempts: 0, attempts_max: 4, radio_id: 2 })]);
+    daemon.send.mockReturnValue(false);
+    await sendNow(wrapper)?.trigger("click");
+    expect(sendNow(wrapper)?.element.disabled).toBe(false);
+    daemon.send.mockReturnValue(true);
+    await sendNow(wrapper)?.trigger("click");
+    expect(sent()).toHaveLength(2);
+    expect(sendNow(wrapper)?.element.disabled).toBe(true);
+  });
+
   it("keeps the room of Send now where it is not offered: over the Internet, with no radio, while the radio is keyed", async () => {
     const rows = [
       message(1, { to_call: "ANSRVR", state: "sending", attempts: 1, radio_now: null, internet_now: true }),
