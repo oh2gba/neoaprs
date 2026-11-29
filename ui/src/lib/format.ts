@@ -174,13 +174,25 @@ export function addDays(day: string, n: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 }
 
-/** The moment a wall clock in `zone` shows `clock` (`18:30`) on `day` (`2026-11-14`); a time that
- * a change to summer time skips is the hour after. NaN if the day or the time is not one. */
+/** The moment a wall clock in `zone` shows `clock` (`18:30`) on `day` (`2026-11-14`): a time the clock
+ * skips is the moment it jumps to, a time it shows twice the first. NaN if the day or the time is not one. */
 export function momentOf(day: string, clock: string, zone: string = clockZone()): number {
   const asUtc = Date.parse(`${day}T${clock}:00Z`);
   if (Number.isNaN(asUtc)) return NaN;
-  const first = asUtc - offsetMinutes(asUtc, zone) * MINUTE;
-  return asUtc - offsetMinutes(first, zone) * MINUTE;
+  const before = asUtc - offsetMinutes(asUtc - DAY, zone) * MINUTE;
+  const after = asUtc - offsetMinutes(asUtc + DAY, zone) * MINUTE;
+  const shown = [before, after].filter((ms) => ms + offsetMinutes(ms, zone) * MINUTE === asUtc);
+  if (shown.length > 0) return Math.min(...shown);
+  // Skipped: the first minute between the two readings on the later offset.
+  let low = Math.min(before, after);
+  let high = Math.max(before, after);
+  const late = offsetMinutes(high, zone);
+  while (high - low > MINUTE) {
+    const mid = low + Math.floor((high - low) / 2 / MINUTE) * MINUTE;
+    if (offsetMinutes(mid, zone) === late) high = mid;
+    else low = mid;
+  }
+  return high;
 }
 
 const moment = (at: string | number): number => (typeof at === "number" ? at : Date.parse(at));
