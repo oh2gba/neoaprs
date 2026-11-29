@@ -162,8 +162,11 @@ A GTK window on Wayland gets its icon from the desktop entry named as its progra
 writes `neoaprs.desktop` and the icon into the user's data folder at each start, pointing at the
 file that runs. TryExec names the file, so a menu hides the entry as soon as the file is moved or
 deleted, and the next start of an app that is no AppImage removes an entry of ours whose file is
-gone. An entry is ours by its own key; another program's `neoaprs.desktop` is never touched. A
-folder that cannot be written is a line in the log, never an error for the operator.
+gone. An entry is ours by its own key; another program's `neoaprs.desktop`, and a symbolic link in
+its place, is never touched. TryExec and Exec are escaped by the specification's rules; a path with
+a control character or one that is no UTF-8 gets no entry. GLib hides an entry whose path holds a
+`%`, because it looks for Exec's program before it undoes `%%`. The entry is written in a thread of
+its own, and whatever fails there is a line in the log, never an error for the operator.
 
 ## neoaprs/desktop/gtkenv.py
 
