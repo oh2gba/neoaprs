@@ -97,6 +97,18 @@ describe("New conversation", () => {
     expect([pick(dialog).element.value, write(dialog).element.disabled]).toEqual(["", true]);
   });
 
+  it("forgets the radio picked when the call changes", async () => {
+    const one = station("OH2AAA", { heard: heardBy([2, 1]), radio_now: 2 });
+    const two = station("OH2BBB", { heard: heardBy([2, 1]), radio_now: 2 });
+    const wrapper = list(undefined, { stations: shallowRef(new Map([[one.call, one], [two.call, two]])) });
+    const dialog = await opened(wrapper, "OH2AAA");
+    await pick(dialog).setValue("1");
+    await dialog.find("#msg-new-call").setValue("OH2BBB");
+    expect(pick(dialog).element.value).toBe("2");
+    await dialog.find("form").trigger("submit");
+    expect(sent("station_radio")).toEqual([]);
+  });
+
   it("offers only the radios that are on and send, by their names, and asks nothing where one radio sends", async () => {
     const off = radioRow(3, "kiss", { name: "Mobile", enabled: false });
     const listens = radioRow(4, "lora-console", { name: "Listener" });

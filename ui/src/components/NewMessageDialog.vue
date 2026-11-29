@@ -4,9 +4,9 @@
 // row says messages go on; for a call never heard it is to be chosen. Write opens the conversation,
 // and stores the radio for the call (`station_radio`) only for a call never heard or a radio other
 // than the row's, so that otherwise the daemon's rule goes on deciding. Write is on while the call is
-// one the daemon takes and not ours, and a radio is chosen. Cancel, the cross, Esc and a press
+// one the daemon takes and not ours, and a radio is chosen; a pick is forgotten when the call changes. Cancel, the cross, Esc and a press
 // beside it close it.
-import { computed, ref, useId } from "vue";
+import { computed, ref, useId, watch } from "vue";
 import IconButton from "@/components/IconButton.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useDialogFocus } from "@/composables/useDialogFocus";
@@ -62,6 +62,7 @@ const ruled = computed<RadioId | null>(() => {
 });
 /** The radio picked in the list; undefined until the operator picks one. */
 const picked = ref<RadioId | null | undefined>(undefined);
+watch(call, () => (picked.value = undefined));
 const radio = computed(() => (fixed.value ? null : picked.value === undefined ? ruled.value : picked.value));
 const listed = computed(() => senders.value.length > 1);
 const ready = computed(() => writable.value && (!listed.value || fixed.value || radio.value !== null));
@@ -73,7 +74,7 @@ function pick(event: Event): void {
 
 function write(): void {
   if (!ready.value) return;
-  const chosen = radio.value;
+  const chosen = offered(radio.value);
   if (listed.value && chosen !== null && (!heard.value || chosen !== ruled.value))
     send({ cmd: "station_radio", call: call.value, radio: chosen });
   emit("write", call.value);
