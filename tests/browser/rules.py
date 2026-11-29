@@ -60,8 +60,7 @@ NOT_TRIED: dict[str, str] = {
 # sideways.
 REVEALS: dict[str, str] = {
     r"set-radio-\d+-enabled": "a radio's box shows its fields while it is on",
-    r"set-radio-\d+-digipeat": "the digipeater's fields show while it is on",
-    r"set-pair-\d+-\d+-enabled": "a pair's fields show while it is on",
+    r"set-radio-\d+-digipeat": "the digipeater's status row shows while it repeats",
     "set-messages-alert": "the command shows while the alert is on",
     "alert-mode": "the sound and its test show while the browser notifies",
     "set-status-source": "each source of the status has fields of its own",
