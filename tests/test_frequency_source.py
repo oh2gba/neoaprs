@@ -45,5 +45,3 @@ def test_the_manuals_table_has_the_dials_of_the_source_and_no_other() -> None:
     manual = (ROOT / "docs" / "RADIOS.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| (\d+ m) \| ([\d.]+) MHz \|$", manual, re.MULTILINE)
     assert rows == [(band, dial.removesuffix(" MHz USB")) for band, dial in source()]
-
-
