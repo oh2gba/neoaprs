@@ -19,7 +19,7 @@ function visible(text: string): string {
   return text.replace(DROPPED, (_, kept: string | undefined) => kept ?? "");
 }
 /** Blank letters and marks, and the braille blank, which a line loses first (neoaprs/chat.py FILLERS). */
-const FILLERS = /[\u034F\u115F\u1160\u17B4\u17B5\u2800\u3164\uFFA0]/gu;
+const FILLERS = /\u034F|\u115F|\u1160|\u17B4|\u17B5|\u2800|\u3164|\uFFA0/gu;
 /** A run of combining marks past the third, which would paint over the lines beside it. */
 const MARKS = /(\p{M}{3})\p{M}+/gu;
 
