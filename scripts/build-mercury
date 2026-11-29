@@ -130,7 +130,7 @@ PE_MACHINE_X64 = 0x8664
 NEEDED_OK = re.compile(r"^(linux-vdso|ld-linux|libc\.|libm\.|libpthread\.|librt\.|libdl\.|libasound\.so)")
 NEEDED_NEVER = ("libpulse", "libhamlib", "libhidapi", "libssl", "libcrypto")
 MACOS = sys.platform == "darwin"
-# The oldest macOS the app runs on (the Qt wheels need 14); the build's deployment target.
+# The oldest macOS the app runs on (MIN_OS of scripts/build-macos-app); the build's deployment target.
 # Rhizomatica's own universal build needs macOS 26, so it is not used.
 MACOS_MIN = "14.0"
 # What a self-contained Mac program may load.

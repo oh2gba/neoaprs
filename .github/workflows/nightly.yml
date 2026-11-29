@@ -33,11 +33,6 @@ jobs:
           version: "0.13.10"
           python-version: "3.13"
           enable-cache: true
-      - name: System libraries of the Qt web engine
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libnss3 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libasound2t64 libdbus-1-3 libfontconfig1 libxcb-cursor0 libxkbfile1
       - run: uv sync --frozen --extra app --extra ble
       - run: uv run pytest -n auto --dist loadgroup -m nightly --durations=30
       - name: The random-input tests with twenty times the examples

@@ -5,6 +5,7 @@ with stand-ins for gi and PyObjCTools too.
 """
 
 import ast
+import importlib.util
 import inspect
 import ctypes
 from collections.abc import Iterator
@@ -1996,3 +1997,25 @@ def test_with_no_notification_service_the_tray_s_notice_and_its_end_say_one_debu
     assert [level for level, _ in lines] == [logging.DEBUG, logging.DEBUG]
     assert all("no notification service" in text for _, text in lines)
     assert capsys.readouterr() == ("", "")
+
+
+def test_the_window_has_no_menu_of_the_web_engine_as_pywebview_leaves_it_out_when_not_debugging(
+    tmp_path: Path,
+) -> None:
+    """docs/manual/desktop.md: a right-click shows the page's own menus only. pywebview turns the engine's own menu
+    off unless `webview.start(debug=True)`, which the shell never asks for."""
+    spec = importlib.util.find_spec("webview")
+    if spec is None or not spec.submodule_search_locations:
+        pytest.skip("pywebview is installed with the extra app")
+    platforms = Path(next(iter(spec.submodule_search_locations))) / "platforms"
+    gtk = (platforms / "gtk.py").read_text(encoding="utf-8")
+    cocoa = (platforms / "cocoa.py").read_text(encoding="utf-8")
+    edge = (platforms / "edgechromium.py").read_text(encoding="utf-8")
+    assert "self.webview.connect('context-menu', lambda a, b, c, d: True)  # Disable context menu" in gtk
+    assert "if not _state['debug']:\n                menu.removeAllItems()" in cocoa
+    assert "settings.AreDefaultContextMenusEnabled = _state['debug']" in edge
+    for system in ("linux", "darwin", "win32"):
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(webshell, "SYSTEM", system)
+            options = webshell.start_options(types.SimpleNamespace(data=tmp_path))  # type: ignore[arg-type]
+        assert "debug" not in options, system

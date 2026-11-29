@@ -204,7 +204,7 @@ folder (lock, port, window size and place) and re-executes the new file in the s
 one attached to a service is left alone. Windows needs none of it: the installer ends and
 restarts the app. If the new file cannot be started, nothing is put back, because the daemon
 already runs the new file; the daemon is stopped as Quit would stop it so none is left without
-its app. Before the exec the web engine's helper processes are ended and waited for: left
+its app. Before the exec the web engine's helper processes (WebKitGTK's web, network and GPU processes and its sandbox) are ended and waited for: left
 running they would keep the old file's mount, hold the window profile the new window opens, and
 stay as zombies the new program knows nothing of.
 
