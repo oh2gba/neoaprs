@@ -327,7 +327,9 @@ def renewing(
     monkeypatch.setattr(
         renew,
         "end_helpers",
-        lambda: started.append((["the web engine's processes ended"], SingleApp(world.data).running())),
+        lambda pids=None: (
+            pids is None and started.append((["the web engine's processes ended"], SingleApp(world.data).running()))
+        ),
     )
     return world, image, launches, started
 
@@ -474,3 +476,41 @@ def test_a_real_child_named_as_the_web_engine_is_ended_and_waited_for_and_the_da
             if child.poll() is None:
                 child.kill()
             child.communicate(timeout=30)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the AppImage is Linux's, and so is /proc")
+def test_the_watchdog_a_quit_started_is_ended_with_the_web_engine_before_the_exec_and_when_the_new_version_starts() -> (
+    None
+):
+    """For real: Update now quits the window, whose watchdog (endafter.py) would end this process 8 s on; the exec
+    keeps the process, so the new version would be ended. 0.28.0 and older leave it running into the new version."""
+    from neoaprs.desktop import endafter
+
+    started = [
+        subprocess.Popen(endafter.argv_for(os.getpid(), 60, frozen=False), stdin=subprocess.DEVNULL) for _ in range(2)
+    ]
+    try:
+        renew.end_helpers()
+        assert [child.poll() is not None for child in started] == [True, True], "the watchdogs run on"
+        assert renew.watchdogs() == []
+        later = subprocess.Popen(endafter.argv_for(os.getpid(), 60, frozen=False), stdin=subprocess.DEVNULL)
+        started.append(later)
+        assert renew.watchdogs() == [later.pid]
+    finally:
+        for child in started:
+            if child.poll() is None:
+                child.kill()
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the AppImage is Linux's, and so is /proc")
+def test_the_new_version_ends_the_watchdog_an_older_version_left_running_into_its_process(world: World) -> None:
+    from neoaprs.desktop import endafter
+
+    left = subprocess.Popen(endafter.argv_for(os.getpid(), 60, frozen=False), stdin=subprocess.DEVNULL)
+    try:
+        fakeshell.STEPS.append(lambda frame: SingleApp(world.data).tell_the_other("quit"))
+        assert world.run("--owns-daemon") == 0
+        assert left.poll() is not None, "the older version's watchdog runs on"
+    finally:
+        if left.poll() is None:
+            left.kill()

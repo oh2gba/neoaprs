@@ -15,6 +15,7 @@
 - **New:** with neither a window nor a tray icon, the log and `doctor` say so, and starting NeoAPRS again opens the page.
 - **Fixed:** in the Linux and Mac window, Download certificate and Download logs save where you choose; Linux asks before replacing a file.
 - **Fixed:** on Windows a radio's frequency and mode are read from a rigctld named `localhost`.
+- **Fixed:** on Linux the app no longer closes by itself a few seconds after Update now.
 
 ## 0.28.0
 

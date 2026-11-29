@@ -14,6 +14,8 @@ from pathlib import Path
 
 from neoaprs import selfreplace
 
+from . import endafter
+
 log = logging.getLogger("neoaprs.desktop")
 
 OWNS_DAEMON = "--owns-daemon"
@@ -89,10 +91,8 @@ def start_again(command: list[str], reexec: Callable[..., None] = selfreplace.re
     reexec(command, put_back=False)
 
 
-def helpers(proc: str = PROC, parent: int | None = None) -> list[int]:
-    """Return the web engine child processes of `parent` (zombies included); [] without /proc."""
-    parent = os.getpid() if parent is None else parent
-    names = {name[:NAME_LEN] for name in HELPERS}
+def _children(proc: str, parent: int) -> list[tuple[int, str]]:
+    """Return (pid, process name) of the child processes of `parent` (zombies included); [] without /proc."""
     try:
         entries = os.listdir(proc)
     except OSError:
@@ -109,8 +109,34 @@ def helpers(proc: str = PROC, parent: int | None = None) -> list[int]:
         # "pid (name) state parent ...": the name may hold spaces and brackets.
         name, _, rest = line.partition(" (")[2].rpartition(") ")
         fields = rest.split()
-        if name in names and len(fields) > 1 and fields[1] == str(parent):
-            found.append(int(entry))
+        if len(fields) > 1 and fields[1] == str(parent):
+            found.append((int(entry), name))
+    return found
+
+
+def helpers(proc: str = PROC, parent: int | None = None) -> list[int]:
+    """Return the web engine child processes of `parent` (zombies included); [] without /proc."""
+    parent = os.getpid() if parent is None else parent
+    names = {name[:NAME_LEN] for name in HELPERS}
+    return sorted(pid for pid, name in _children(proc, parent) if name in names)
+
+
+def watchdogs(proc: str = PROC, parent: int | None = None) -> list[int]:
+    """Return the watchdogs (endafter.py) a Quit started for `parent`. The exec keeps the process, so one left
+    running would end the new version; 0.28.0 and older leave theirs."""
+    parent = os.getpid() if parent is None else parent
+    found = []
+    for pid, _ in _children(proc, parent):
+        try:
+            with open(os.path.join(proc, str(pid), "cmdline"), "rb") as f:
+                args = f.read().decode("utf-8", errors="replace").split("\0")
+        except OSError:
+            continue
+        if any(
+            (arg == endafter.FLAG or arg.endswith("endafter.py")) and args[i + 1 : i + 2] == [str(parent)]
+            for i, arg in enumerate(args)
+        ):
+            found.append(pid)
     return sorted(found)
 
 
@@ -134,11 +160,12 @@ def end_helpers(
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
 ) -> None:
-    """End the web engine's processes before the exec (SIGTERM, then kill); no-op on Windows."""
-    left = [] if sys.platform == "win32" else helpers() if pids is None else list(pids)
+    """End the web engine's processes and the Quit's watchdog before the exec (SIGTERM, then kill); no-op on
+    Windows."""
+    left = [] if sys.platform == "win32" else helpers() + watchdogs() if pids is None else list(pids)
     if not left:
         return
-    log.info("the web engine's %d processes are ended before the app starts again", len(left))
+    log.info("the window's %d processes (its web engine, the watchdog of its end) are ended", len(left))
     for pid in left:
         with contextlib.suppress(OSError):
             kill(pid, signal.SIGTERM)
@@ -149,7 +176,7 @@ def end_helpers(
             break
         sleep(HELPERS_POLL_SEC)
     for pid in left:
-        log.info("the web engine's process %d did not end within %g s: it is killed", pid, seconds)
+        log.info("the window's process %d did not end within %g s: it is killed", pid, seconds)
         with contextlib.suppress(OSError):
             kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))
         waited_for(pid, True)
