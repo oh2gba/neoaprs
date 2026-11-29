@@ -1027,9 +1027,11 @@ class AppImageAppInstall(AppImageInstall):
 
     def outside(self) -> dict[str, Any]:
         """Hold the home folder to what is NeoAPRS's alone; Qt and Chromium also write caches
-        there."""
+        there, in the cache folder under NeoAPRS's name too."""
         found = super().outside()
-        found["the home folder"] = [p for p in self.home_files() if OUR_FILE.search(p) and p not in MENU_FILES]
+        found["the home folder"] = [
+            p for p in self.home_files() if OUR_FILE.search(p) and p not in MENU_FILES and not p.startswith(".cache/")
+        ]
         return found
 
     def check_menu_entry(self) -> None:

@@ -549,7 +549,12 @@ def test_the_home_folder_is_held_for_neoaprs_own_files_alone_and_the_page_is_loo
     e2e = update_e2e()
     install = app_install(tmp_path, e2e, False)
     install.folder.mkdir(parents=True)
-    for name in (".cache/fontconfig/x.cache", ".pki/nssdb/cert9.db", ".config/QtProject.conf"):
+    for name in (
+        ".cache/fontconfig/x.cache",
+        ".cache/NeoAPRS/qtshadercache-x86_64-little_endian-lp64/023b9e4228f85219707672bca89e9a1cf9030480",
+        ".pki/nssdb/cert9.db",
+        ".config/QtProject.conf",
+    ):
         (install.home / name).parent.mkdir(parents=True, exist_ok=True)
         (install.home / name).write_text("x", encoding="utf-8")
     quiet = install.outside()
