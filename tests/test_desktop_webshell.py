@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs.desktop import appstate, gtkenv, loading, sizekeep, webdesk, webnav, webshell, winplace
+from neoaprs.desktop import appstate, gtkenv, loading, sizekeep, trayicon, webdesk, webnav, webshell, winplace
 from neoaprs.desktop.menu import AUTOSTART, KEEPS_RUNNING, OPEN, OPEN_LABEL, QUIT
 from neoaprs.desktop.session import Opening, Session
 from neoaprs.desktop.shell import Launch, ShellContext
@@ -949,7 +949,7 @@ def test_the_tray_image_writes_the_bytes_of_icon_ico_as_pystray_asks_for_an_ico(
     import io
 
     image = webshell.IcoFile()
-    assert image.path == webshell.ico_path() and image.path.name == "icon.ico" and image.path.is_file()
+    assert image.path == trayicon.ico_path() and image.path.name == "icon.ico" and image.path.is_file()
     for format in ("ICO", "ico", None):
         out = io.BytesIO()
         image.save(out, format=format)
@@ -972,7 +972,7 @@ def test_a_missing_icon_file_fails_the_shell_where_it_starts_and_not_later_in_py
         webshell.IcoFile(gone)
     Toolkits(monkeypatch)
     monkeypatch.setattr(webshell, "SYSTEM", "win32")
-    monkeypatch.setattr(webshell, "ico_path", lambda: gone)
+    monkeypatch.setattr(trayicon, "ico_path", lambda: gone)
     with pytest.raises(FileNotFoundError):
         webshell.make_icon(webshell.WebFrame(True))
     gone.write_bytes(b"\0\0\1\0 made up")
@@ -999,7 +999,7 @@ def test_the_real_pystray_asks_the_image_to_write_itself_as_an_ico_and_has_windo
     loaded = inspect.getsource(win32.Icon._assert_icon_handle)
     assert "serialized_image(self.icon, 'ICO')" in loaded and "LoadImage(" in loaded and "LR_LOADFROMFILE" in loaded
     with util.serialized_image(webshell.IcoFile(), "ICO") as path:
-        assert Path(path).read_bytes() == webshell.ico_path().read_bytes(), "the file Windows loads is icon.ico"
+        assert Path(path).read_bytes() == trayicon.ico_path().read_bytes(), "the file Windows loads is icon.ico"
 
 
 # What the frozen app has on Windows: pystray and its Windows backend with no Pillow at all (the
@@ -1008,11 +1008,11 @@ WITHOUT_PILLOW = """
 import sys
 sys.modules["PIL"] = None
 import pystray, pystray._win32, pystray._util, pystray._util.win32
-from neoaprs.desktop import webshell
+from neoaprs.desktop import trayicon, webshell
 assert pystray.Icon is pystray._win32.Icon, pystray.Icon
 with pystray._util.serialized_image(webshell.IcoFile(), "ICO") as path:
     with open(path, "rb") as made:
-        assert made.read() == webshell.ico_path().read_bytes()
+        assert made.read() == trayicon.ico_path().read_bytes()
 print("pystray without Pillow")
 """
 

@@ -10,7 +10,6 @@ import logging
 import sys
 import threading
 import webbrowser
-from importlib import resources
 from pathlib import Path
 from collections.abc import Callable
 from typing import Any
@@ -18,6 +17,7 @@ from typing import Any
 from . import appstate, endafter, loading, splash, webdesk, webnav
 from .links import LINK_SCRIPT, LinkApi, window_url
 from .sizekeep import SizeKeeper
+from .trayicon import IcoFile, QuietNotifier, icon_path
 from .winplace import WindowKeeper
 from .menu import OPEN, OPEN_LABEL, QUIT, AppActions
 from .session import NoPage, stop_owned
@@ -52,29 +52,6 @@ def stop_leaving(timeout: float = 10.0) -> list[threading.Thread]:
         if thread.is_alive():
             left.append(thread)
     return left
-
-
-def icon_path() -> Path:
-    return Path(str(resources.files("neoaprs.desktop").joinpath("icon.png")))
-
-
-def ico_path() -> Path:
-    return Path(str(resources.files("neoaprs.desktop").joinpath("icon.ico")))
-
-
-class IcoFile:
-    """The tray icon image for pystray on Windows: the bytes of icon.ico, written as they are.
-
-    The file is read at construction, so a missing file fails here, not in pystray's thread."""
-
-    def __init__(self, path: Path | None = None) -> None:
-        self.path = ico_path() if path is None else path
-        self.data = self.path.read_bytes()
-
-    def save(self, fp: Any, format: str | None = None) -> None:
-        if format is not None and format.upper() != "ICO":
-            raise ValueError(f"the tray icon is an ICO file and cannot be written as {format}")
-        fp.write(self.data)
 
 
 class WebFrame:
@@ -213,26 +190,6 @@ def tray_image() -> Any:
     if SYSTEM == "win32":
         return IcoFile()
     return importlib.import_module("PIL.Image").open(icon_path())
-
-
-class QuietNotifier:
-    """pystray's desktop notifier, whose calls fail where no notification service runs (pystray's own exit
-    hides the notice through it and prints the error): each failure is a debug line."""
-
-    def __init__(self, notifier: Any) -> None:
-        self._notifier = notifier
-
-    def notify(self, *args: Any) -> None:
-        try:
-            self._notifier.notify(*args)
-        except Exception as e:
-            log.debug("tray: no notification service, the notice is not shown: %s", e)
-
-    def hide(self) -> None:
-        try:
-            self._notifier.hide()
-        except Exception as e:
-            log.debug("tray: no notification service, nothing to hide: %s", e)
 
 
 def icon_class(pystray: Any) -> Any:
