@@ -1251,7 +1251,7 @@ describe("SettingsForm", () => {
           group(wrapper)
             ?.findAll("fieldset.subbox legend")
             .map((l) => l.text()),
-        ).toEqual(["Packet radio", "Packet radio and Mercury radio i"]);
+        ).toEqual(["Packet radio", "Mercury radio", "Packet radio and Mercury radio i"]);
         expect(box(wrapper)?.findAll(".field")).toHaveLength(1);
         expect(wrapper.find("label[for='set-pair-1-2-enabled']").text()).toBe("Enable");
         expect(wrapper.find<HTMLInputElement>("#set-pair-1-2-enabled").element.checked).toBe(false);
@@ -1977,19 +1977,21 @@ describe("the radios that are on", () => {
   const ids = (w: ReturnType<typeof make>["wrapper"], list: string[]) => list.filter((id) => w.find(id).exists());
   const FM_ONLY_FIELDS = ["#set-radio-1-path", "#set-beacon-travel"];
 
-  it("takes the Digipeater group off the Settings tab while the Packet radio is off, and changes nothing else there", () => {
+  it("keeps the Digipeater group on the Settings tab while the Packet radio is off and the Mercury radio may repeat, and changes nothing else there", () => {
     const fm = legends(make().wrapper);
     expect(fm).toContain("Digipeater");
     expect(legends(make({}, "settings", FM_OFF).wrapper)).toEqual(
-      fm
-        .filter((l) => l !== "Digipeater")
-        .flatMap((l) => (l === "Packet radio" ? [l, "Mercury radio", "PSK Reporter"] : [l])),
+      fm.flatMap((l) => (l === "Packet radio" ? [l, "Mercury radio", "PSK Reporter"] : [l])),
     );
     // one Digipeater Enable for each radio that may repeat, each row with the radio's name when
-    // there are several: with both radios on, the one Enable is in the Packet radio's box
+    // there are several: with both radios on, each Enable is in its radio's box
     expect(legends(make({}, "settings", BOTH).wrapper)).toEqual(
       fm.flatMap((l) =>
-        l === "Digipeater" ? [l, "Packet radio"] : l === "Packet radio" ? [l, "Mercury radio", "PSK Reporter"] : [l],
+        l === "Digipeater"
+          ? [l, "Packet radio", "Mercury radio"]
+          : l === "Packet radio"
+            ? [l, "Mercury radio", "PSK Reporter"]
+            : [l],
       ),
     );
   });

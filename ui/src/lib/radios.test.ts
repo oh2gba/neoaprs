@@ -150,6 +150,7 @@ describe("what the page calls a radio", () => {
       [
         "ask",
         "beacon",
+        "digipeat",
         "keying",
         "local_info",
         "psk_dial",
