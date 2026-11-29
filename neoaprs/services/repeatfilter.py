@@ -240,7 +240,8 @@ class Filters:
 
     def _seen(self, radio: RadioId, call: str) -> _Station:
         """The station as remembered, or a new one that is not kept: a check records nothing."""
-        found = self._radios.get(radio, {}).get(source_name(call))
+        stations = self._radios.get(radio)
+        found = None if stations is None else stations.get(source_name(call))
         return _Station() if found is None else found
 
     def __len__(self) -> int:
