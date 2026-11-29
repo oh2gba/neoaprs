@@ -4,6 +4,7 @@ pairing."""
 
 import errno
 import json
+import logging
 import socket
 import struct
 import sys
@@ -193,17 +194,17 @@ async def test_a_device_that_lists_no_serial_port_is_tried_on_the_usual_channels
 
 
 @linux_only
-async def test_a_listed_channel_that_is_not_served_is_followed_by_the_usual_ones(
+async def test_listed_channels_that_are_not_served_fail_the_open_and_no_channel_is_tried_blind(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Channel 1 of a device that lists its serial port elsewhere may be its hands-free service."""
     device = FakeBluetooth(monkeypatch, channel=1)
     device.listed = [5, 4]
-    port = SerialPort(URL)
-    await port.open()
     try:
-        assert device.connects == [(ADDRESS, 5), (ADDRESS, 4), (ADDRESS, 1)]
+        with pytest.raises(SerialError):
+            await SerialPort(URL).open()
+        assert device.connects == [(ADDRESS, 5), (ADDRESS, 4)]
     finally:
-        port.close()
         device.close()
 
 
@@ -288,6 +289,30 @@ async def test_a_device_that_goes_away_drops_the_line(device: FakeBluetooth) -> 
     device.drop()
     await until(lambda: bool(reasons))
     assert not port.is_open and reasons[0] == LOST
+
+
+async def test_a_link_the_device_closed_is_said_in_the_log_with_how_long_it_was_open_and_what_came(
+    device: FakeBluetooth, caplog: pytest.LogCaptureFixture
+) -> None:
+    now = [100.0]
+    reasons: list[str] = []
+    got: list[bytes] = []
+    port = SerialPort(f"{URL}/2", clock=lambda: now[0])
+    port.dropped.connect(reasons.append)
+    port.data.connect(got.append)
+    await port.open()
+    await device.connected()
+    now[0] = 130.0
+    assert device.peer is not None
+    device.peer.send(b"abc")
+    await until(lambda: b"".join(got) == b"abc")
+    now[0] = 139.0
+    with caplog.at_level(logging.INFO, "neoaprs.serialport"):
+        device.drop()
+        await until(lambda: bool(reasons))
+    assert f"{URL}/2: the other end closed the link; open 39 s, last byte 9.0 s ago, 3 bytes in" in [
+        r.getMessage() for r in caplog.records if r.levelno == logging.INFO
+    ]
 
 
 async def test_the_tnc_opens_a_bluetooth_port_again_when_the_radio_comes_back(device: FakeBluetooth) -> None:
@@ -586,7 +611,7 @@ def test_a_connect_that_fails_with_something_that_is_no_os_error_closes_the_sock
 
 
 def test_no_channel_to_try_is_a_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(btserial, "channels_for", lambda address: [])
+    monkeypatch.setattr(btserial, "channels_for", lambda address: ([], []))
     with pytest.raises(OSError, match="Connection refused"):
         btserial.connect(ADDRESS, None)
 

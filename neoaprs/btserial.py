@@ -1,8 +1,8 @@
 """A classic Bluetooth serial port (RFCOMM) as a pyserial port: `bt://AA:BB:CC:DD:EE:FF[/channel]`.
 
 It is pyserial's socket:// port over an RFCOMM socket, on Linux and Windows; a paired device needs no
-`rfcomm bind`, COM port or root. Without a channel in the URL, the channels the device lists, then 1
-to 3, are tried in turn.
+`rfcomm bind`, COM port or root. Without a channel in the URL, the channels the device lists are
+tried in turn; only a device that lists none is tried on 1 to 3.
 """
 
 import errno
@@ -66,20 +66,21 @@ def listed_channels(address: str) -> list[int]:
     if _on_windows():
         from . import winbluetooth
 
-        try:
-            return winbluetooth.serial_channels(address, winbluetooth.ws2_32())
-        except TimeoutError:
-            raise  # a device that does not answer: no connect waits its own time after this
-        except OSError as e:
-            log.info("%s: the service directory was not read: %s", address, e)
-            return []
+        for asking in ("asked once more", "the usual channels are tried without it"):
+            try:
+                return winbluetooth.serial_channels(address, winbluetooth.ws2_32())
+            except TimeoutError:
+                raise  # a device that does not answer: no connect waits its own time after this
+            except OSError as e:
+                log.info("%s: %s; %s", address, e.strerror or e, asking)
+        return []
     return btsdp.serial_channels(address)
 
 
-def channels_for(address: str) -> list[int]:
-    """Return the device's listed serial channels, then the fallback ones."""
+def channels_for(address: str) -> tuple[list[int], list[int]]:
+    """Return the device's listed serial channels, or with none listed the fallback ones to try blind."""
     listed = listed_channels(address)
-    return listed + [c for c in FALLBACK_CHANNELS if c not in listed]
+    return (listed, []) if listed else ([], list(FALLBACK_CHANNELS))
 
 
 def _number(e: OSError) -> int | None:
@@ -89,7 +90,8 @@ def _number(e: OSError) -> int | None:
 
 def connect(address: str, channel: int | None) -> socket.socket:
     """Return an RFCOMM socket; a refusal tries the next channel, any other failure is raised."""
-    channels = [channel] if channel else channels_for(address)
+    listed, blind = ([channel], []) if channel else channels_for(address)
+    channels = listed + blind
     for number in channels:
         sock = new_rfcomm_socket()
         try:
@@ -104,7 +106,8 @@ def connect(address: str, channel: int | None) -> socket.socket:
         except BaseException:
             sock.close()
             raise
-        log.info("%s: connected on RFCOMM channel %d%s", address, number, "" if channel else " (none was named)")
+        how = "" if channel else " (from the service directory)" if number in listed else " (tried without it)"
+        log.info("%s: connected on RFCOMM channel %d%s", address, number, how)
         return sock
     raise OSError(errno.ECONNREFUSED, "Connection refused")
 

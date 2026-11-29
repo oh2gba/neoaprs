@@ -39,14 +39,19 @@ limits how often a live object is repeated on it.
 ## neoaprs/btserial.py
 
 Channel 1 is the usual RFCOMM serial channel and some Kenwood radios use 2, so channels 1 to 3 are
-tried after the ones the device lists. A device that is off or out of range fails only after the
+tried when the device lists no serial channel; a device that lists one is tried on its listed ones only,
+and a refusal there fails the open, to be tried again later. Measured on a radio that is also a
+hands-free device: Serial Port on channel 2, hands-free on 1; 2 refused with 10064 and a blind 1
+connected to the hands-free service, which never speaks KISS. A device that is off or out of range fails only after the
 link's page timeout, so the connect timeout is long.
 
 On Windows the same socket works (CPython has AF_BLUETOOTH there since 3.9) and the channels come
 from Winsock's lookup of the device's service directory (winbluetooth.py). Measured on Windows 11:
 connect 0.2 s; 10060 after about 5 s for a device that does not answer, 10051 for one that is not
 paired, 10064 at once for a channel that is busy or not offered, which is a refusal like Linux's
-ECONNREFUSED and moves on to the next channel. Windows lists paired devices by name without asking
+ECONNREFUSED and moves on to the next listed channel. A lookup that fails (not one that times out,
+nor one that finds no serial port) is asked once more before channels 1 to 3 are tried blind. The
+log says whether the channel came from the directory. Windows lists paired devices by name without asking
 them (BluetoothFindFirstDevice); one is offered when it has a COM port of its own, the sign that it
 has a serial port service, and then its COM ports are not offered beside it.
 
@@ -984,8 +989,10 @@ repeated before it is handed over.
 A Windows Bluetooth COM port is open while no device is connected to it (the incoming port always
 is); measured, the device's port has DSR and CD on while the device is there and the incoming one has
 CTS, DSR and CD off. So such a port with all three off is not connected: once after the open, and
-every LINES_EVERY_SEC by the reader thread, which loses the line with `radio.no_answer`. USB serial
-ports are never judged by their lines, which mean other things there.
+every LINES_EVERY_SEC by the reader thread, which loses the line with `radio.no_answer` only when the
+three are off at two checks in a row with no byte between (`LinesWatch`): a Microsoft Bluetooth COM
+port may read its lines off while the link is up, and a port whose bytes arrive is connected. An unplug is still found by the read or write error. USB
+serial ports are never judged by their lines, which mean other things there.
 
 ## neoaprs/serialprobe.py
 

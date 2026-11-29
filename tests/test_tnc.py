@@ -344,6 +344,19 @@ async def test_frames_that_are_not_packets_are_counted_and_the_next_one_still_de
 
 
 @stops_rigs
+async def test_a_rejected_frame_is_in_the_log_whole_in_hex(rig: Rigs, caplog: pytest.LogCaptureFixture) -> None:
+    r = await rig()
+    zeros = bytes(60)
+    with caplog.at_level(logging.DEBUG, "neoaprs.tnc"):
+        r.radio.feed(kiss.encode(zeros) + kiss_of(ui_frame()))
+        await until(lambda: r.packets)
+    said = [
+        rec.getMessage() for rec in caplog.records if rec.levelno == logging.DEBUG and "rejected" in rec.getMessage()
+    ]
+    assert len(said) == 1 and said[0].endswith(": " + zeros.hex()), said
+
+
+@stops_rigs
 async def test_a_frame_the_kiss_decoder_threw_away_counts_as_rejected(rig: Rigs) -> None:
     r = await rig()
     r.radio.feed(b"\xc0\x00abc\xdb\x01def\xc0" + kiss_of(ui_frame()))
