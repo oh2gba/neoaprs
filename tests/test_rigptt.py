@@ -2,6 +2,7 @@
 with garbage, with too much, or reset the connection: every failure is a RigRefused, never another error."""
 
 import asyncio
+import logging
 import socket
 from typing import Any
 
@@ -108,7 +109,7 @@ async def test_a_host_name_is_looked_up_and_connected_to(fake_kind: type) -> Non
 
 @FAKES
 async def test_a_name_whose_first_address_holds_its_connect_is_reached_at_the_next_and_that_one_first_after(
-    fake_kind: type, monkeypatch: pytest.MonkeyPatch
+    fake_kind: type, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     # Windows gives localhost's ::1 first and refuses a closed port of its loopback only after 2 s
     fake = await fake_kind().start()
@@ -139,6 +140,7 @@ async def test_a_name_whose_first_address_holds_its_connect_is_reached_at_the_ne
     await rig.set(False)
     await rig.probe()
     assert fake.ptt == 0 and tried.count("::1") == 1 and set(tried[1:]) == {"127.0.0.1"}
+    assert [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING] == []
 
 
 def two_addresses(monkeypatch: pytest.MonkeyPatch, connect: Any) -> None:
