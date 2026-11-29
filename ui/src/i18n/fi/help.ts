@@ -33,7 +33,7 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.position":
     "Kiinteä asema, joka pysyy paikallaan, ja GPS:llä varustettu asema, joka liikkuu majakoineen reitin varrella.",
   "help.picture.digipeater":
-    "Auto, joka ei tavoita laajan alueen digipeateria suoraan, tulee toistetuksi asemallasi, joka välittää sen paketin eteenpäin.",
+    "Auto, joka ei tavoita laajan alueen digipeateria suoraan, pyytää WIDE1-1:tä, ja asemasi toistaa sen; laajan alueen digipeateri ottaa jäljelle jääneen WIDE2-1:n.",
   "help.picture.logs": "Lokitiedosto, joka lähtee liitteenä sähköpostissa.",
   "help.picture.beaconoff":
     "Kun majakka on pois, kello ei lähetä mitään, aikajanan majakat ovat tyhjiä; napin painallus lähettää silti yhden.",

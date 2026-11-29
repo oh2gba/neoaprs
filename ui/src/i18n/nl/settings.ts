@@ -270,8 +270,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "Wat de digipeater doet",
   "settings.digipeater.tip1":
-    "Herhaalt pakketten van stations in de buurt die geen digipeater halen: WIDE1-1, of via je roepnaam verzonden.",
-  "settings.digipeater.tip2": "Laat dit uit, tenzij je op een plek met slechte dekking zit.",
+    "Opvulling herhaalt een pakket dat om WIDE1-1 of om je roepnaam vraagt: voor stations in de buurt die geen digipeater halen.",
+  "settings.digipeater.tip2":
+    "Breed herhaalt ook WIDE2-1 en de hops daarna. Laat dit uit, tenzij je plek een slechte dekking heeft.",
   "settings.digipeater.off": "Uit",
   "settings.digipeater.fillin": "Opvulling",
   "settings.digipeater.wide": "Breed",
@@ -485,21 +486,20 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} frames tegengehouden: te veel kort na elkaar",
   },
   "settings.pair.legend": "{first} en {second}",
-  "settings.pair.name": "Radiopaar",
+  "settings.pair.name": "Gateway",
   "settings.pair.call": "Roepnaam",
   "settings.explain.close": "Sluiten",
-  "settings.pair.explain.label": "Hoe doorgeven tussen {first} en {second} werkt",
-  "settings.pair.explain.title": "Tussen {first} en {second}",
-  "settings.pair.explain.station": "een station",
-  "settings.pair.explain.you": "jouw station",
-  "settings.pair.explain.stations": "stations",
+  "settings.pair.explain.label": "Hoe de gateway tussen {first} en {second} werkt",
+  "settings.pair.explain.title": "De gateway tussen {first} en {second}",
   "settings.pair.explain.picture":
-    "Een station op {first} zet {call} in zijn pad, en jouw station zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
-  "settings.pair.explain.picture_stop": "Zonder {call} in het pad stopt een pakket bij jouw station.",
+    "Een station op {first} zendt met {call} in zijn pad: de gateway {call} zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
+  "settings.pair.explain.picture_stop":
+    "Een station op {first} zendt zonder {call} in zijn pad: het pakket blijft op {first}.",
   "settings.pair.explain.line1":
-    "Zet een station {call} in zijn pad, dan gaat zijn pakket één keer uit op de andere radio. Dat werkt in beide richtingen.",
+    "Een pakket waarvan het pad {call} noemt, gaat één keer over naar de andere radio. Dat werkt in beide richtingen.",
   "settings.pair.explain.line2": "Een positie, een status, een bericht of een ack gaat over.",
-  "settings.pair.explain.line3": "Zonder {call} in het pad gaat er niets over, en een bericht aan jou blijft bij jou.",
+  "settings.pair.explain.line3":
+    "Een pakket waarvan het pad {call} niet noemt, blijft op zijn radio, en een bericht aan jou blijft bij jou.",
   "settings.pair.explain.slow": {
     one: "Naar {radio} hoogstens {n} pakket in {min} minuten.",
     other: "Naar {radio} hoogstens {n} pakketten in {min} minuten.",

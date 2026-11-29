@@ -1,8 +1,9 @@
-// What the repeating log (the topic `digi_log`) says of a row's reason: why a packet was not sent
-// on, or that a repeat used its path up. The daemon sends the code and its values; the words are the
-// catalogue's, one message for each code (and for each kind of `kind_soon`); a distance in the
-// operator's units.
+// What the repeating log (the topic `digi_log`) says of a row: what its packet is, and its reason,
+// why a packet was not sent on or that a repeat used its path up. The daemon sends the codes and
+// the reason's values; the words are the catalogue's, one message for each code (and for each kind
+// of `kind_soon`); a distance in the operator's units.
 import { hasMessage, t } from "@/i18n";
+import type { MessageId } from "@/i18n/catalogue";
 import { heightText } from "@/lib/units";
 import type { DigiLogRow } from "@/protocol/protocol";
 
@@ -21,3 +22,24 @@ export function digiReason(row: Pick<DigiLogRow, "reason" | "params">): string {
     ...(min === undefined ? {} : { minutes: min }),
   });
 }
+
+/** The words for what a row's packet is, as the Packets tab says the kinds; one key a code. */
+const WHAT: Record<DigiLogRow["what"], MessageId> = {
+  position: "packets.kind.position",
+  weather: "packets.kind.weather",
+  status: "packets.kind.status",
+  telemetry: "packets.kind.telemetry",
+  object: "packets.kind.object",
+  item: "packets.kind.item",
+  message: "packets.kind.message",
+  ack: "digipeater.what.ack",
+  reject: "digipeater.what.reject",
+  bulletin: "digipeater.what.bulletin",
+  query: "packets.kind.query",
+  other: "packets.kind.other",
+  unreadable: "packets.kind.undecoded",
+};
+
+/** What the row's packet is, in the page's words; empty for a code this page does not know. */
+export const digiWhat = (what: string): string =>
+  Object.hasOwn(WHAT, what) ? t(WHAT[what as DigiLogRow["what"]]) : "";

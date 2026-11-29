@@ -1,18 +1,19 @@
 <script setup lang="ts">
 // The latest packets this station repeated (a radio's digipeater), passed (a gateway) or left unsent,
-// the topic `digi_log`, newest first: the time, the station, the radio heard on and the radio sent on
-// (their tags, as the Packets tab has them), the path heard and the path sent or why it was not. A table while the group is
-// wide enough, else one block per packet. Rows that come while the pointer is over the list wait
-// until it leaves, and a reader who scrolled the tab keeps the row he looks at where it stands.
+// the topic `digi_log`, newest first, for the Repeating tab and its card on the map: the time, the
+// station, what it was, the radio heard on and the radio sent on (their tags, as the Packets tab has
+// them, with a gateway's call between them), the path heard and the path sent. A packet left unsent
+// is a row of the muted kind, in italics, with why in place of the path sent. A table while the list
+// is wide enough, else one block per packet. Rows that come while the pointer is over the list wait
+// until it leaves, and a reader who scrolled keeps the row he looks at where it stands.
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
-import SettingsGroup from "@/components/SettingsGroup.vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { useRadios } from "@/composables/useRadios";
 import { t } from "@/i18n";
 import { radioTag } from "@/lib/channels";
-import { digiReason } from "@/lib/digireason";
+import { digiReason, digiWhat } from "@/lib/digireason";
 import { clockText } from "@/lib/format";
 import { PACKETS_TABLE } from "@/lib/layout";
 import type { DigiLogRow } from "@/protocol/protocol";
@@ -31,9 +32,9 @@ const live = computed(() => newestFirst(digiLog.value));
 const shown = shallowRef<Entry[]>(live.value);
 let pointed = false;
 
-/** The first row in view, put back where it stood after the change; null when the tab is not scrolled. */
+/** The first row in view, put back where it stood after the change; null when the list is not scrolled. */
 function keepRow(): (() => void) | null {
-  const scroller = root.value?.closest(".pane");
+  const scroller = root.value?.closest(".pane, .scroll");
   if (!(scroller instanceof HTMLElement) || scroller.scrollTop === 0) return null;
   const top = scroller.getBoundingClientRect().top;
   const anchor = [...(body.value?.children ?? [])].find((row) => row.getBoundingClientRect().bottom > top);
@@ -63,77 +64,83 @@ const tagOf = (id: number) => radioTag(id, radios.all.value);
 /** A path's hops, each with its comma, so that a line breaks between hops and never inside a call. */
 const hopsOf = (path: string): string[] =>
   path === "" ? [] : path.split(",").map((hop, i, all) => (i < all.length - 1 ? `${hop},` : hop));
+/** The radios' cell as the language orders it: the two tags, a gateway's call and the words between. */
+const partsOf = (key: "digipeater.log.radios_value" | "digipeater.log.radios_gateway"): string[] =>
+  t(key)
+    .split(/(\{heard\}|\{sent\}|\{gateway\})/)
+    .filter((part) => part !== "");
 const rows = computed(() =>
   shown.value.map(([key, row]) => ({
     key,
+    filtered: row.kind === "filtered",
     time: clockText(row.at),
     source: row.source,
+    what: digiWhat(row.what),
     heard: tagOf(row.heard_on),
     sent: tagOf(row.sent_on),
+    gateway: row.gateway,
+    parts: partsOf(row.gateway === "" ? "digipeater.log.radios_value" : "digipeater.log.radios_gateway"),
     pathIn: hopsOf(row.path_in),
     pathOut: hopsOf(row.path_out),
     reason: digiReason(row),
   })),
 );
-/** The radios' cell as the language orders it: the two tags and the words between them. */
-const radioParts = computed(() =>
-  t("digipeater.log.radios_value")
-    .split(/(\{heard\}|\{sent\})/)
-    .filter((part) => part !== ""),
-);
 </script>
 
 <template>
-  <SettingsGroup id="digilog" :title="t('digipeater.log.title')" :fold="false">
-    <div ref="root" class="digilog-wrap">
-      <table class="grid digilog" :class="{ stacked }" data-allow-tag>
-        <thead :class="{ 'sr-only': stacked }">
-          <tr>
-            <th>{{ t("digipeater.log.time") }}</th>
-            <th>{{ t("digipeater.log.source") }}</th>
-            <th>{{ t("digipeater.log.radios") }}</th>
-            <th>{{ t("digipeater.log.path_in") }}</th>
-            <th>{{ t("digipeater.log.path_out") }}</th>
-          </tr>
-        </thead>
-        <tbody ref="body" @pointerenter="enter" @pointerleave="leave">
-          <tr v-for="row in rows" :key="row.key" class="digilog-row">
-            <td class="mono nowrap time">{{ row.time }}</td>
-            <td class="call source">{{ row.source }}</td>
-            <td class="nowrap radios">
-              <template v-for="(part, i) in radioParts" :key="i">
-                <TagMark v-if="part === '{heard}' && row.heard" :tone="row.heard.tone" :title="row.heard.title">{{
-                  row.heard.label
-                }}</TagMark>
-                <TagMark v-else-if="part === '{sent}' && row.sent" :tone="row.sent.tone" :title="row.sent.title">{{
-                  row.sent.label
-                }}</TagMark>
-                <span v-else-if="part !== '{heard}' && part !== '{sent}'" class="digilog-between">{{ part }}</span>
-              </template>
-            </td>
-            <td class="path path-in">
-              <span v-if="stacked" class="digilog-label">{{ t("digipeater.log.path_in") }}</span><span class="mono"
-                ><template v-for="(hop, i) in row.pathIn" :key="i"
-                  ><span class="nowrap">{{ hop }}</span
-                  ><wbr /></template
-              ></span>
-            </td>
-            <td class="path path-out">
+  <div ref="root" class="digilog-wrap">
+    <table class="grid digilog" :class="{ stacked }" data-allow-tag>
+      <thead :class="{ 'sr-only': stacked }">
+        <tr>
+          <th>{{ t("digipeater.log.time") }}</th>
+          <th>{{ t("digipeater.log.source") }}</th>
+          <th>{{ t("digipeater.log.what") }}</th>
+          <th>{{ t("digipeater.log.radios") }}</th>
+          <th>{{ t("digipeater.log.path_in") }}</th>
+          <th>{{ t("digipeater.log.path_out") }}</th>
+        </tr>
+      </thead>
+      <tbody ref="body" @pointerenter="enter" @pointerleave="leave">
+        <tr v-for="row in rows" :key="row.key" class="digilog-row" :class="{ 'digilog-filtered': row.filtered }">
+          <td class="mono nowrap time">{{ row.time }}</td>
+          <td class="call source">{{ row.source }}</td>
+          <td class="what">{{ row.what }}</td>
+          <td class="nowrap radios">
+            <template v-for="(part, i) in row.parts" :key="i">
+              <TagMark v-if="part === '{heard}' && row.heard" :tone="row.heard.tone" :title="row.heard.title">{{
+                row.heard.label
+              }}</TagMark>
+              <TagMark v-else-if="part === '{sent}' && row.sent" :tone="row.sent.tone" :title="row.sent.title">{{
+                row.sent.label
+              }}</TagMark>
+              <span v-else-if="part === '{gateway}'" class="mono digilog-gateway">{{ row.gateway }}</span>
+              <span v-else-if="!['{heard}', '{sent}'].includes(part)" class="digilog-between">{{ part }}</span>
+            </template>
+          </td>
+          <td class="path path-in">
+            <span v-if="stacked" class="digilog-label">{{ t("digipeater.log.path_in") }}</span><span class="mono"
+              ><template v-for="(hop, i) in row.pathIn" :key="i"
+                ><span class="nowrap">{{ hop }}</span
+                ><wbr /></template
+            ></span>
+          </td>
+          <td class="path path-out">
+            <template v-if="!row.filtered">
               <span v-if="stacked" class="digilog-label">{{ t("digipeater.log.path_out") }}</span><span class="mono"
                 ><template v-for="(hop, i) in row.pathOut" :key="i"
                   ><span class="nowrap">{{ hop }}</span
                   ><wbr /></template
               ></span>
-              <span v-if="row.reason" class="digilog-reason">{{ row.reason }}</span>
-            </td>
-          </tr>
-          <tr v-if="rows.length === 0">
-            <td colspan="5" class="empty">{{ t("digipeater.log.empty") }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </SettingsGroup>
+            </template>
+            <span v-if="row.reason" class="digilog-reason">{{ row.reason }}</span>
+          </td>
+        </tr>
+        <tr v-if="rows.length === 0">
+          <td colspan="6" class="empty">{{ t("digipeater.log.empty") }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </template>
 
 <style scoped>
@@ -143,6 +150,10 @@ const radioParts = computed(() =>
 .digilog-between {
   white-space: pre;
 }
+.digilog tr.digilog-filtered td {
+  color: var(--muted);
+  font-style: italic;
+}
 .digilog.stacked,
 .digilog.stacked tbody {
   display: block;
@@ -150,7 +161,8 @@ const radioParts = computed(() =>
 .digilog.stacked tr.digilog-row {
   display: grid;
   grid-template-areas:
-    "time source radios"
+    "time source what"
+    "radios radios radios"
     "in in in"
     "out out out";
   grid-template-columns: auto auto 1fr;
@@ -170,8 +182,12 @@ const radioParts = computed(() =>
 .digilog.stacked td.source {
   grid-area: source;
 }
+.digilog.stacked td.what {
+  grid-area: what;
+}
 .digilog.stacked td.radios {
   grid-area: radios;
+  white-space: normal;
 }
 .digilog.stacked td.path-in {
   grid-area: in;

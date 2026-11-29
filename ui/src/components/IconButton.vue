@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // The one small button for a row or card: delete, close, add, message (MessageGlyph), path, pin
 // and lock (toggles; `pressed` becomes aria-pressed), and feedback (a speech bubble, in the top
-// bar), at least 32 by 32 px. `label` is the screen-reader name; feedback has no title. `armed`
-// is the first press of a delete (useSure): it shows "sure?" in a fixed-width slot (TwoWords) so
-// that nothing moves under the finger.
+// bar), at least 32 by 32 px. `label` is the screen-reader name; feedback has no title, nor has
+// one whose `title` is empty. `armed` is the first press of a delete (useSure): it shows "sure?"
+// in a fixed-width slot (TwoWords) so that nothing moves under the finger.
 import MessageGlyph from "@/components/MessageGlyph.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import { t } from "@/i18n";
@@ -33,16 +33,18 @@ const encryption = __ENCRYPTION__;
     :aria-label="label"
     :aria-pressed="kind === 'pin' || kind === 'lock' ? pressed : undefined"
     :title="
-      title ??
-      (kind === 'feedback'
+      title === ''
         ? undefined
-        : kind === 'message' || kind === 'path' || kind === 'lock' || kind === 'add'
-          ? label
-          : kind === 'delete'
-            ? t('iconbutton.delete')
-            : kind === 'pin'
-              ? t(pressed ? 'iconbutton.unpin' : 'iconbutton.pin')
-              : t('iconbutton.close'))
+        : (title ??
+          (kind === 'feedback'
+            ? undefined
+            : kind === 'message' || kind === 'path' || kind === 'lock' || kind === 'add'
+              ? label
+              : kind === 'delete'
+                ? t('iconbutton.delete')
+                : kind === 'pin'
+                  ? t(pressed ? 'iconbutton.unpin' : 'iconbutton.pin')
+                  : t('iconbutton.close')))
     "
   >
     <MessageGlyph v-if="kind === 'message'" />

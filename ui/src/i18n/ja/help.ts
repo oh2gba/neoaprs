@@ -29,7 +29,8 @@ export const help: Record<keyof typeof source, Message> = {
     "車のパケットは無線で iGate に届き、iGate がインターネット(APRS-IS)へ渡します。逆向きも同様です。",
   "help.picture.radius": "中央に自局がある地図。詳細な地図は周囲の円の中まで、その外は世界地図です。",
   "help.picture.position": "動かない固定局と、GPS を使って移動する局(経路に沿ってビーコンを送る)。",
-  "help.picture.digipeater": "広域のデジピーターに直接届かない車のパケットを、あなたの局が中継して先へ渡します。",
+  "help.picture.digipeater":
+    "広域のデジピーターに直接届かない車がWIDE1-1を求め、あなたの局がそれを中継します。残るWIDE2-1は広域のデジピーターが受け持ちます。",
   "help.picture.logs": "ログファイルをメールに添付して送ります。",
   "help.picture.beaconoff":
     "ビーコンがオフだと時計は何も送らず、時間軸のビーコンは空です。ボタンを押せば、それでも1つ送ります。",

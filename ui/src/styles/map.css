@@ -430,7 +430,13 @@
 }
 .app:not(.size-phone)
   .mapwrap:has(.replaybar)
-  :is(.cardstack, .statscard:not(.moved), .packetscard:not(.moved), .monitorcard:not(.moved)) {
+  :is(
+    .cardstack,
+    .statscard:not(.moved),
+    .packetscard:not(.moved),
+    .monitorcard:not(.moved),
+    .digilogcard:not(.moved)
+  ) {
   bottom: 70px;
 }
 

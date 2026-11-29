@@ -264,8 +264,9 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "Cosa fa il digipeater",
   "settings.digipeater.tip1":
-    "Ripete i pacchetti delle stazioni vicine che non raggiungono un digipeater: WIDE1-1, o inviati tramite il tuo nominativo.",
-  "settings.digipeater.tip2": "Lascialo spento a meno che tu non sia in un posto con scarsa copertura.",
+    "Riempimento ripete un pacchetto che chiede WIDE1-1 o il tuo nominativo: per le stazioni vicine che non raggiungono un digipeater.",
+  "settings.digipeater.tip2":
+    "Ampio ripete anche WIDE2-1 e i salti successivi. Lascialo disattivato a meno che il tuo posto non abbia scarsa copertura.",
   "settings.digipeater.off": "Disattivato",
   "settings.digipeater.fillin": "Riempimento",
   "settings.digipeater.wide": "Ampio",
@@ -479,22 +480,20 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     other: "{n} frame trattenuti: troppi in una volta",
   },
   "settings.pair.legend": "{first} e {second}",
-  "settings.pair.name": "Coppia di radio",
+  "settings.pair.name": "Gateway",
   "settings.pair.call": "Nominativo",
   "settings.explain.close": "Chiudi",
-  "settings.pair.explain.label": "Come funziona il passaggio tra {first} e {second}",
-  "settings.pair.explain.title": "Tra {first} e {second}",
-  "settings.pair.explain.station": "una stazione",
-  "settings.pair.explain.you": "la tua stazione",
-  "settings.pair.explain.stations": "stazioni",
+  "settings.pair.explain.label": "Come funziona il gateway tra {first} e {second}",
+  "settings.pair.explain.title": "Il gateway tra {first} e {second}",
   "settings.pair.explain.picture":
-    "Una stazione su {first} mette {call} nel suo percorso, e la tua stazione invia il pacchetto una volta su {second}, con {call} segnato come usato.",
-  "settings.pair.explain.picture_stop": "Senza {call} nel percorso, un pacchetto si ferma alla tua stazione.",
+    "Una stazione su {first} trasmette con {call} nel percorso: il gateway {call} inoltra il pacchetto una volta su {second}, con {call} segnato come usato.",
+  "settings.pair.explain.picture_stop":
+    "Una stazione su {first} trasmette senza {call} nel percorso: il pacchetto resta su {first}.",
   "settings.pair.explain.line1":
-    "Se una stazione mette {call} nel suo percorso, il suo pacchetto viene inviato una volta sull’altra radio. Funziona nei due sensi.",
+    "Un pacchetto il cui percorso nomina {call} passa una volta sull’altra radio. Funziona nei due sensi.",
   "settings.pair.explain.line2": "Passa una posizione, uno stato, un messaggio o un ack.",
   "settings.pair.explain.line3":
-    "Senza {call} nel percorso non passa nulla, e un messaggio indirizzato a te resta a te.",
+    "Un pacchetto il cui percorso non nomina {call} resta sulla sua radio, e un messaggio indirizzato a te resta a te.",
   "settings.pair.explain.slow": {
     one: "Verso {radio}, al massimo {n} pacchetto in {min} minuti.",
     other: "Verso {radio}, al massimo {n} pacchetti in {min} minuti.",

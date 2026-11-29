@@ -3,11 +3,12 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import SettingsForm from "@/components/SettingsForm.vue";
 import SettingsGroup from "@/components/SettingsGroup.vue";
 import { attend } from "@/lib/attention";
 import { fakeDaemon, tell, withDaemon } from "@/test/context";
-import { configValues, toastOf } from "@/test/fixtures";
+import { configValues, fmRow, radiosTopic, toastOf } from "@/test/fixtures";
 
 const mounted: { unmount: () => void }[] = [];
 afterEach(() => {
@@ -146,7 +147,7 @@ describe("a group of the Settings tab", () => {
 });
 
 describe("the Settings tab", () => {
-  it("folds every group: the name of each is the button of its arrow, and the groups of the My station and Digipeater tabs do not fold", () => {
+  it("folds every group: the name of each is the button of its arrow, and the groups of the My station tab and the Repeating tab's settings do not fold", () => {
     const { wrapper } = form();
     const titles = wrapper.findAll("form > fieldset").map((f) => f.get("legend").text());
     expect(titles).toContain("Radio");
@@ -160,12 +161,15 @@ describe("the Settings tab", () => {
       global: withDaemon(fakeDaemon({ config: configValues() })),
     });
     expect(station.findAll("button.groupfold")).toHaveLength(0);
-    const digipeater = mount(SettingsForm, {
-      props: { scope: "digipeater" },
-      global: withDaemon(fakeDaemon({ config: configValues() })),
+    // the Repeating tab: its Digipeater group does not fold, its list of what was repeated does
+    const digipeater = mount(DigipeaterPane, {
+      global: withDaemon(fakeDaemon({ config: configValues(), radios: radiosTopic(fmRow()) })),
     });
-    expect(digipeater.findAll("form > fieldset > legend").map((l) => l.text())).toEqual(["Digipeater"]);
-    expect(digipeater.findAll("button.groupfold")).toHaveLength(0);
+    expect(digipeater.findAll("form > fieldset > legend").map((l) => l.text())).toEqual([
+      "Digipeater i",
+      "Repeated and passed",
+    ]);
+    expect(digipeater.findAll("button.groupfold").map((b) => b.text())).toEqual(["Repeated and passed"]);
     wrapper.unmount();
   });
 

@@ -89,3 +89,17 @@
 .hp-word-strong {
   font-weight: 600;
 }
+/* a gateway's scenes (PairPicture): 300 wide, so that on a phone their words stay at least 11 px;
+   no larger than half again on a wide screen; the tick and the cross drawn bold */
+.pairpic {
+  max-width: 450px;
+}
+.pairpic .hp-word {
+  font-size: 12px;
+}
+.pairpic .hp-label {
+  font-size: 11px;
+}
+.pairpic :is(.hp-ok, .hp-bad) {
+  stroke-width: 2.5;
+}

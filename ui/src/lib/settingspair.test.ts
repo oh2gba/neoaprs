@@ -29,7 +29,7 @@ describe("pairFieldOf", () => {
 
 describe("pairField", () => {
   it("makes the Enable a tickbox with no note of its own: the (i) of the box's legend explains the pair", () => {
-    expect(pairField("pair/1/2/enabled", {})).toEqual({ label: "Enable", name: "Pair of radios", kind: "bool" });
+    expect(pairField("pair/1/2/enabled", {})).toEqual({ label: "Enable", name: "Gateway", kind: "bool" });
   });
 
   it("makes the Call a choice of the calls on the station's base call, 15 down to 1", () => {

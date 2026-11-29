@@ -34,7 +34,7 @@ export const help = {
   "help.picture.position":
     "A fixed station that stays at its place, and a station with a GPS that moves, with its beacons along the track.",
   "help.picture.digipeater":
-    "A car that cannot reach the wide-area digipeater directly is repeated by your station, which passes its packet on.",
+    "A car that cannot reach the wide-area digipeater directly asks for WIDE1-1 and is repeated by your station; the wide-area digipeater takes the WIDE2-1 that is left.",
   "help.picture.logs": "A log file that goes, attached, in an e-mail.",
   "help.picture.beaconoff":
     "With the beacon off the clock sends nothing, the beacons on the time line are empty; a press of the button still sends one.",

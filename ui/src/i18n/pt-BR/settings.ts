@@ -261,8 +261,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "O que o digipeater faz",
   "settings.digipeater.tip1":
-    "Repete pacotes de estações próximas que não alcançam um digipeater: WIDE1-1, ou enviados pelo seu indicativo.",
-  "settings.digipeater.tip2": "Deixe desligado, a menos que você esteja em um lugar com cobertura fraca.",
+    "Preenchimento repete um pacote que pede WIDE1-1 ou o seu indicativo: para estações próximas que não alcançam um digipeater.",
+  "settings.digipeater.tip2":
+    "Amplo repete também WIDE2-1 e os saltos seguintes. Deixe desativado, a menos que o seu local tenha cobertura fraca.",
   "settings.digipeater.off": "Desativado",
   "settings.digipeater.fillin": "Preenchimento",
   "settings.digipeater.wide": "Amplo",
@@ -475,21 +476,20 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} quadros retidos: muitos de uma vez",
   },
   "settings.pair.legend": "{first} e {second}",
-  "settings.pair.name": "Par de rádios",
+  "settings.pair.name": "Gateway",
   "settings.pair.call": "Indicativo",
   "settings.explain.close": "Fechar",
-  "settings.pair.explain.label": "Como funciona a passagem entre {first} e {second}",
-  "settings.pair.explain.title": "Entre {first} e {second}",
-  "settings.pair.explain.station": "uma estação",
-  "settings.pair.explain.you": "sua estação",
-  "settings.pair.explain.stations": "estações",
+  "settings.pair.explain.label": "Como funciona o gateway entre {first} e {second}",
+  "settings.pair.explain.title": "O gateway entre {first} e {second}",
   "settings.pair.explain.picture":
-    "Uma estação em {first} põe {call} no caminho, e sua estação envia o pacote uma vez em {second}, com {call} marcado como usado.",
-  "settings.pair.explain.picture_stop": "Sem {call} no caminho, um pacote para na sua estação.",
+    "Uma estação em {first} transmite com {call} no caminho: o gateway {call} envia o pacote uma vez em {second}, com {call} marcado como usado.",
+  "settings.pair.explain.picture_stop":
+    "Uma estação em {first} transmite sem {call} no caminho: o pacote fica em {first}.",
   "settings.pair.explain.line1":
-    "Quando uma estação põe {call} no caminho, o pacote dela é enviado uma vez no outro rádio. Funciona nos dois sentidos.",
+    "Um pacote cujo caminho nomeia {call} passa uma vez para o outro rádio. Funciona nos dois sentidos.",
   "settings.pair.explain.line2": "Uma posição, um status, uma mensagem ou uma confirmação passa.",
-  "settings.pair.explain.line3": "Sem {call} no caminho nada passa, e uma mensagem endereçada a você fica com você.",
+  "settings.pair.explain.line3":
+    "Um pacote cujo caminho não nomeia {call} fica no seu rádio, e uma mensagem endereçada a você fica com você.",
   "settings.pair.explain.slow": {
     one: "Em {radio}, no máximo {n} pacote em {min} minutos.",
     other: "Em {radio}, no máximo {n} pacotes em {min} minutos.",
