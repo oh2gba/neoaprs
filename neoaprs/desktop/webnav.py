@@ -6,6 +6,7 @@ dialog. Windows keeps the script of links.py. The toolkits are imported inside t
 
 import importlib
 import logging
+import os
 import threading
 from collections.abc import Callable
 from typing import Any
@@ -172,6 +173,10 @@ def _failed(download: Any, error: Any) -> None:
 _mac_delegate: list[Any] = []
 # the judge of the Mac window: the one made last (one window per app)
 _mac_judge: list[Judge] = []
+# the download delegate class, made once; each download's delegate (WebKit holds it weakly) and file
+_mac_downloads: list[Any] = []
+_mac_kept: dict[Any, Any] = {}
+_mac_saving: dict[Any, str] = {}
 
 
 def new_window(view: Any, action: Any, judge: Judge, clicked: bool) -> None:
@@ -239,8 +244,85 @@ def mac_delegate() -> Any:
                 new_window(view, action, judge, clicked(action))
             return None
 
+        def webView_navigationAction_didBecomeDownload_(self, view: Any, action: Any, download: Any) -> None:
+            mac_download(download)
+
+        def webView_navigationResponse_didBecomeDownload_(self, view: Any, response: Any, download: Any) -> None:
+            mac_download(download)
+
+        def webView_decidePolicyForNavigationResponse_decisionHandler_(
+            self, view: Any, response: Any, handler: Any
+        ) -> None:
+            if response.canShowMIMEType():
+                objc.super(NeoAPRSDelegate, self).webView_decidePolicyForNavigationResponse_decisionHandler_(
+                    view, response, handler
+                )
+            else:
+                handler(webkit.WKNavigationResponsePolicyDownload)
+
     _mac_delegate.append(NeoAPRSDelegate)
     return NeoAPRSDelegate
+
+
+def mac_download(download: Any) -> None:
+    """Take a WKDownload over: its file is chosen in a save panel and the outcome logged. pywebview's
+    own hands WebKit a file the panel said to replace, which WebKit never writes over."""
+    if not _mac_downloads:
+        appkit = importlib.import_module("AppKit")
+
+        class NeoAPRSDownload(appkit.NSObject):  # type: ignore[misc, name-defined]
+            def download_decideDestinationUsingResponse_suggestedFilename_completionHandler_(
+                self, download: Any, response: Any, suggested: str, handler: Any
+            ) -> None:
+                mac_destination(download, str(suggested), handler)
+
+            def downloadDidFinish_(self, download: Any) -> None:
+                _mac_kept.pop(download, None)
+                log.info("the download is saved to %s", _mac_saving.pop(download, None))
+
+            def download_didFailWithError_resumeData_(self, download: Any, error: Any, data: Any) -> None:
+                _mac_kept.pop(download, None)
+                path = _mac_saving.pop(download, None)
+                if path is not None:  # else cancelled in the panel
+                    log.warning("the download to %s failed: %s", path, error)
+
+        _mac_downloads.append(NeoAPRSDownload)
+    delegate = _mac_kept[download] = _mac_downloads[0].alloc().init()
+    download.setDelegate_(delegate)
+
+
+def mac_destination(download: Any, suggested: str, handler: Callable[[Any], None]) -> None:
+    """Ask for the download's file in a save panel, a sheet on the window, from the Downloads folder;
+    the panel itself asks before a file is replaced. A cancel hands WebKit no file, which cancels."""
+    appkit = importlib.import_module("AppKit")
+    foundation = importlib.import_module("Foundation")
+    panel = appkit.NSSavePanel.savePanel()
+    panel.setDirectoryURL_(foundation.NSURL.fileURLWithPath_(os.path.expanduser("~/Downloads")))
+    panel.setNameFieldStringValue_(suggested)
+
+    def answered(response: int) -> None:
+        if response != appkit.NSModalResponseOK:
+            handler(None)
+            return
+        url = panel.URL()
+        path = str(url.path())
+        try:
+            os.remove(path)  # the panel asked before an existing file was chosen
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            log.warning("the download to %s failed: %s", path, e)
+            handler(None)
+            return
+        _mac_saving[download] = path
+        handler(url)
+
+    view = download.webView()
+    window = view.window() if view is not None else None
+    if window is None:
+        answered(panel.runModal())
+    else:
+        panel.beginSheetModalForWindow_completionHandler_(window, answered)
 
 
 def mac_take_over(judge: Judge) -> None:

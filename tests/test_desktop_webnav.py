@@ -480,6 +480,11 @@ class PywebviewDelegate:
         self.asked.append(action.request().url)
         handler("download" if action.shouldPerformDownload() else "allow")
 
+    def webView_decidePolicyForNavigationResponse_decisionHandler_(
+        self, view: Any, response: Any, handler: Any
+    ) -> None:
+        handler("shown by pywebview")
+
 
 @pytest.fixture
 def cocoa(monkeypatch: pytest.MonkeyPatch) -> Any:
@@ -583,3 +588,191 @@ def test_the_mac_delegate_is_made_once_and_follows_the_window_made_last(cocoa: A
     delegate = first()
     decided(delegate, view, Action("file:///x/"))
     assert decided(delegate, view, Action("http://127.0.0.1:7400/#app")) == ["allow"]
+
+
+class SavePanel:
+    """NSSavePanel as a sheet: records what it was told; the test answers it."""
+
+    made: list["SavePanel"] = []
+
+    def __init__(self) -> None:
+        self.folder: str | None = None
+        self.name: str | None = None
+        self.window: Any = None
+        self.answer: Any = None
+        self.chosen: str | None = None
+        SavePanel.made.append(self)
+
+    @classmethod
+    def savePanel(cls) -> "SavePanel":
+        return cls()
+
+    def setDirectoryURL_(self, url: Any) -> None:
+        self.folder = url.path()
+
+    def setNameFieldStringValue_(self, name: str) -> None:
+        self.name = name
+
+    def beginSheetModalForWindow_completionHandler_(self, window: Any, answer: Any) -> None:
+        self.window, self.answer = window, answer
+
+    def URL(self) -> Any:
+        return FileURL(self.chosen or "")
+
+    def press(self, chosen: str | None) -> None:
+        self.chosen = chosen
+        self.answer(OK if chosen is not None else CANCEL)
+
+
+class FileURL:
+    def __init__(self, path: str) -> None:
+        self._path = path
+
+    def path(self) -> str:
+        return self._path
+
+    @classmethod
+    def fileURLWithPath_(cls, path: str) -> "FileURL":
+        return cls(path)
+
+
+OK, CANCEL = 1, 0
+
+
+class NSObject:
+    @classmethod
+    def alloc(cls) -> Any:
+        return cls()
+
+    def init(self) -> Any:
+        return self
+
+
+class WKDownload:
+    def __init__(self, window: Any = "the window") -> None:
+        self.delegate: Any = None
+        self._view = types.SimpleNamespace(window=lambda: window)
+
+    def setDelegate_(self, delegate: Any) -> None:
+        self.delegate = delegate
+
+    def webView(self) -> Any:
+        return self._view
+
+
+class Response:
+    """WKNavigationResponse"""
+
+    def __init__(self, shown: bool) -> None:
+        self.shown = shown
+
+    def canShowMIMEType(self) -> bool:
+        return self.shown
+
+
+@pytest.fixture
+def appkit(cocoa: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
+    kit = types.ModuleType("AppKit")
+    kit.NSObject = NSObject  # type: ignore[attr-defined]
+    kit.NSSavePanel = SavePanel  # type: ignore[attr-defined]
+    kit.NSModalResponseOK = OK  # type: ignore[attr-defined]
+    foundation = types.ModuleType("Foundation")
+    foundation.NSURL = FileURL  # type: ignore[attr-defined]
+    sys.modules["WebKit"].WKNavigationResponsePolicyDownload = "download"  # type: ignore[attr-defined]
+    for name, m in (("AppKit", kit), ("Foundation", foundation)):
+        monkeypatch.setitem(sys.modules, name, m)
+    monkeypatch.setattr(webnav, "_mac_downloads", [])
+    monkeypatch.setattr(webnav, "_mac_saving", {})
+    monkeypatch.setattr(webnav, "_mac_kept", {})
+    monkeypatch.setenv("HOME", str(tmp_path))
+    SavePanel.made = []
+    return kit
+
+
+def started(delegate: Any, download: WKDownload) -> list[Any]:
+    """The download begun from a link, its destination asked for; returns what WebKit is told."""
+    delegate.webView_navigationAction_didBecomeDownload_(None, Action(PAGE + "x", download=True), download)
+    told: list[Any] = []
+    download.delegate.download_decideDestinationUsingResponse_suggestedFilename_completionHandler_(
+        download, None, "NeoAPRS-CA.crt", told.append
+    )
+    return told
+
+
+def test_a_mac_download_asks_in_a_sheet_on_the_window_from_the_downloads_folder_and_saves_where_chosen(
+    appkit: Any, tmp_path: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="neoaprs.desktop")
+    delegate = webnav.mac_delegate()()
+    download = WKDownload()
+    told = started(delegate, download)
+    (panel,) = SavePanel.made
+    assert (panel.folder, panel.name, panel.window, told) == (
+        str(tmp_path / "Downloads"),
+        "NeoAPRS-CA.crt",
+        "the window",
+        [],
+    )
+    panel.press(str(tmp_path / "chosen.crt"))
+    assert [url.path() for url in told] == [str(tmp_path / "chosen.crt")]
+    download.delegate.downloadDidFinish_(download)
+    assert caplog.messages == [f"the download is saved to {tmp_path / 'chosen.crt'}"]
+
+
+def test_a_mac_download_replaces_the_file_the_panel_asked_about_as_webkit_never_writes_over_one(
+    appkit: Any, tmp_path: Any
+) -> None:
+    old = tmp_path / "NeoAPRS-CA.crt"
+    old.write_text("an older file of the same name")
+    download = WKDownload()
+    told = started(webnav.mac_delegate()(), download)
+    SavePanel.made[0].press(str(old))
+    assert not old.exists() and [url.path() for url in told] == [str(old)]
+
+
+def test_a_cancelled_mac_download_saves_nothing_and_logs_no_failure(
+    appkit: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="neoaprs.desktop")
+    download = WKDownload()
+    told = started(webnav.mac_delegate()(), download)
+    SavePanel.made[0].press(None)
+    assert told == [None]
+    download.delegate.download_didFailWithError_resumeData_(download, "cancelled", None)
+    assert caplog.messages == []
+
+
+def test_a_mac_download_that_fails_is_written_to_the_log(
+    appkit: Any, tmp_path: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    download = WKDownload()
+    started(webnav.mac_delegate()(), download)
+    SavePanel.made[0].press(str(tmp_path / "x.zip"))
+    download.delegate.download_didFailWithError_resumeData_(download, "The disk is full", None)
+    assert caplog.messages == [f"the download to {tmp_path / 'x.zip'} failed: The disk is full"]
+
+
+def test_a_mac_window_without_its_window_asks_in_a_panel_of_its_own(appkit: Any, tmp_path: Any) -> None:
+    download = WKDownload(window=None)
+    told: list[Any] = []
+    webnav.mac_delegate()().webView_navigationResponse_didBecomeDownload_(None, Response(False), download)
+    ran: list[bool] = []
+    SavePanel.runModal = lambda self: ran.append(True) or OK  # type: ignore[attr-defined]
+    try:
+        download.delegate.download_decideDestinationUsingResponse_suggestedFilename_completionHandler_(
+            download, None, "x.txt", told.append
+        )
+    finally:
+        del SavePanel.runModal  # type: ignore[attr-defined]
+    assert ran == [True] and len(told) == 1
+
+
+def test_a_response_the_mac_window_cannot_show_is_a_download_of_its_own_and_one_it_can_is_pywebviews(
+    appkit: Any,
+) -> None:
+    delegate = webnav.mac_delegate()()
+    said: list[Any] = []
+    delegate.webView_decidePolicyForNavigationResponse_decisionHandler_(None, Response(False), said.append)
+    assert said == ["download"]
+    delegate.webView_decidePolicyForNavigationResponse_decisionHandler_(None, Response(True), said.append)
+    assert said == ["download", "shown by pywebview"]
