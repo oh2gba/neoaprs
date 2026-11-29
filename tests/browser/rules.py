@@ -19,10 +19,6 @@ ELLIPSIS: dict[str, str] = {
     ".ask-line": "the line of the latest question to the stations around, one line by design",
 }
 
-# The page writes in the system's font (tokens.css --font), and the widths of its words follow it: the suite
-# holds the page to Noto Sans, of that list, so that a run here and on GitHub's runner measure the same words.
-FONT = '"Noto Sans", "Noto Sans CJK JP", sans-serif'
-
 # Boxes past their container or the screen by design.
 OUTSIDE: dict[str, str] = {}
 

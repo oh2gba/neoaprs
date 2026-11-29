@@ -105,7 +105,7 @@ anything runs, whatever was asked: one left in a shell cannot turn the gate, or 
 | `ui-lint` | eslint with no warnings (it also refuses the ways besides `v-html` to make markup or code of a text, `ui/eslint.config.js`), prettier `--check`, knip (nothing unused) over `ui/`, and `scripts/css-unused.py` (no rule in `ui/src/styles/` of a class that no source file writes) |
 | `ui-tests` | vitest: the logic of `ui/src/lib`, the composables, the components, and the lint rules that keep a station's text a text, run on made-up sources (`ui/src/lib/lintrules.test.ts`); 8 workers at most beside the other stages |
 | `ui-build` | `vite build` into `ui/dist` (the build works) |
-| `page` | `neoaprs/page/`, what the daemon serves, is what `ui/` builds, and lives under the daemon's Content-Security-Policy (`tests/test_page_build.py`); the test skips its build where there is no node or no `ui/node_modules`, so the stage fails there: nothing was compared |
+| `page` | `neoaprs/page/`, what the daemon serves, is what `ui/` builds, and lives under the daemon's Content-Security-Policy (`tests/test_page_build.py`); the test skips its build where there is no node or no `ui/node_modules`, so the stage fails there: nothing was compared. First, the font files of the page and the site are what `scripts/make-fonts` builds (`--check`, which fetches the pinned fonts into the build cache once) |
 | `dup` | jscpd over `ui/src`: duplicated code over the threshold of `ui/.jscpd.json` fails |
 | `dup-py` | `scripts/dup-check`: the duplication ratchet of the Python half, jscpd over `neoaprs/` and `tests/support/` against `scripts/dup-baseline.json` (`docs/ARCHITECTURE.md`) |
 | `security` | `scripts/security-check`, the security checks that need a program of their own and ask nobody: no password, token or key gets to GitHub (no file or folder named `.secrets`, or `.secrets` with anything after it, is tracked or left unignored; the script itself looks for the access token of the secrets manager in every commit `origin` does not have yet, in the index and in every tracked file (`--all-history`: in every commit there is); gitleaks reads the commits of the branch, their messages and the tracked files that are changed or staged), `php -l` and Psalm's taint reports over `server/`, shellcheck over the shell scripts and zizmor over the workflows (neither reads a settings file: a tracked one is a finding), the last two against `scripts/security-baseline.json` ([`docs/security-checks.md`](security-checks.md)) |
@@ -423,6 +423,17 @@ macOS 14 is Safari 17's engine, and WebView2 on Windows follows Edge. `tests/tes
 `src/lib/symbols.ts` is the one file that knows their layout. The glyph files for the map labels are in `ui/public/fonts/` with `OFL.txt`. The credits shown in
 the map's (i) are in [the manual](manual/page.md#credits).
 
+**The fonts.** The page writes in its own fonts, Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono (SIL OFL 1.1), so it looks the same on every system:
+`ui/src/assets/fonts/` has the two WOFF2 files, cut to the Latin letters and signs the page and the languages use with the weight axis kept, and their `OFL.txt`,
+which the build writes beside them into `assets/`. `scripts/make-fonts` makes them, and the site's copies in `site/fonts/`: it fetches the upstream fonts at the
+commits pinned in it, with their SHA-256, into the build cache (`NEOAPRS_BUILD_CACHE`, else `~/.cache/neoaprs-build`) and cuts them with fonttools and brotli at
+the versions of the lock (the dev group); the output is the same bytes on every run. Run it after a new character on the page (`--check` names one neither font
+has; a symbol they lack on purpose goes in its `SYSTEM_GLYPHS`, and comes from the system's font through the stacks of `ui/src/styles/tokens.css`), then
+`scripts/build-page`. `ui/index.html` preloads both files, so the service worker keeps them from its install on, and the page is mounted once they are there
+(`ui/src/lib/fontwait.ts`): fonts that take longer than the block period of `font-display: block` are not used by that page, which shows the system's fonts
+instead, so no text changes its font once shown. Japanese is the system's (`Hiragino Sans`, `Yu Gothic UI`, `Meiryo`, `Noto Sans CJK JP`), as are the glyph
+files of the map's labels above.
+
 ## Translations
 
 The words of the page are in a catalogue, so that a language is a file and not a hunt through the components. Only the page is translated: the manual, the README, the log, the command line, the desktop app's menus, `ui/index.html` (its
@@ -525,6 +536,7 @@ The words of the page are in a catalogue, so that a language is a file and not a
 | `scripts/gen-airports.py` | refreshes `neoaprs/airportdata.py`, the snapshot of the airports (`airports.csv` of OurAirports, public domain) that names the place of an aircraft's departure and destination on its card: fetches the list (or reads `--from FILE`), keeps the large and medium airports with a four-character ICAO code and writes the module with the source in its head; the only thing that fetches it, the daemon never does; `--check FILE` exits 1 when the module is not what that file makes |
 | `scripts/gen-protocol.py` | writes `PROTOCOL.md` and the files of `ui/src/protocol/` (`schema.json`, `protocol.ts`, `lists.ts`, `errors.json`, `vectors.json`, and `ui/src/i18n/en/symbols.ts`) from `neoaprs/web/protocol.py` and the program's constants; run it after a change to a wire model or a limit (`tests/test_protocol.py` fails when they are stale) |
 | `scripts/build-page` | builds the page from `ui/` (type check, Vite) into a temporary folder and swaps it in as `neoaprs/page/` with a rename: what the daemon serves and the wheel carries; run it after a change to `ui/` and commit `neoaprs/page/`. `--clean` forces `npm ci` |
+| `scripts/make-fonts` | makes the font files of the page (`ui/src/assets/fonts/`) and the site (`site/fonts/`) from Atkinson Hyperlegible Next and Mono at pinned upstream commits ([The page](#the-page), "The fonts"); `--check` (in the stage `page`) fails when the committed files are not what it builds or the page writes a character neither font has that `SYSTEM_GLYPHS` does not leave to the system's font |
 | `scripts/node-modules-current.mjs` | the question `build-page` and `worktree-setup` ask: is `ui/node_modules` what `ui/package-lock.json` says (exit 0), or not (exit 1) |
 | `scripts/fetch-worldmap` | a clone's wrapper of `neoaprs map --world`: makes the world map that ships with the program ([The world map](#the-world-map)) into `neoaprs/maps/`; run it to refresh the map, commit the two files |
 | `scripts/fetch-basemap` | a clone's wrapper of `neoaprs map` with `--data` set to `./data` unless given: makes the base map as the page's Download button does |

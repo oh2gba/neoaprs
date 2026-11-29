@@ -90,6 +90,12 @@ NOT_FOLLOWED = (
         "a digest of a tag that is rebuilt, not a release",
     ),
     (
+        "Atkinson Hyperlegible Next and Mono",
+        "scripts/make-fonts",
+        "NEXT = ",
+        "their repositories have no releases or tags: the commits Google Fonts ships, moved by hand",
+    ),
+    (
         "the PHP image Psalm runs in",
         "scripts/security-tools",
         "PHP_IMAGES",

@@ -35,6 +35,21 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** The licence of the page's fonts (src/assets/fonts/OFL.txt, scripts/make-fonts) goes beside the font files in assets/. */
+function fontLicence(): Plugin {
+  return {
+    name: "neoaprs-font-licence",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        name: "atkinson-hyperlegible-OFL.txt",
+        source: readFileSync(fileURLToPath(new URL("./src/assets/fonts/OFL.txt", import.meta.url)), "utf-8"),
+      });
+    },
+  };
+}
+
 /** Encrypted messages are a switch of the build, as for the wheel (NEOAPRS_ENCRYPTION=1, hatch_build.py): `__ENCRYPTION__` in the page's source becomes `true` or `false` before anything is compiled, so that the gates in the components are constants and a page built without the switch carries none of their code. The tests run with it on. */
 function encryptionSwitch(on: boolean): Plugin {
   return {
@@ -52,6 +67,7 @@ export default defineConfig({
   plugins: [
     encryptionSwitch(process.env.NEOAPRS_ENCRYPTION === "1" || process.env.VITEST !== undefined),
     vue(),
+    fontLicence(),
     serviceWorker(),
   ],
   base: "./",

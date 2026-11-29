@@ -129,10 +129,14 @@
   /* Least width of a row's action button (Beacon now, Test sound, Check now, Choose on map); a
      button after a field (Test, Download map) is as wide as its words. */
   --action-w: 11em;
-  /* The site's font stack. */
-  --font: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans", Ubuntu, Cantarell, sans-serif;
+  /* The page's font (styles/fonts.css), then the system's for what it lacks and for Japanese. */
+  --font: "Atkinson Hyperlegible Next", var(--font-system);
+  --font-system:
+    system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans", Ubuntu, Cantarell, "Hiragino Sans",
+    "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
   /* The font every column of figures is measured in. */
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --mono: "Atkinson Hyperlegible Mono", var(--mono-system);
+  --mono-system: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 @media (prefers-color-scheme: dark) {

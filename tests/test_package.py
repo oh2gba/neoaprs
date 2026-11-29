@@ -145,6 +145,11 @@ def test_the_wheel_holds_the_package_the_page_and_the_unit_and_nothing_of_the_re
         and any(n.endswith(".css") for n in assets)
         and any("maplibre-gl-worker" in n for n in assets)
     )
+    for font in ("atkinson-hyperlegible-next", "atkinson-hyperlegible-mono"):
+        assert any(re.fullmatch(rf"neoaprs/page/assets/{font}-[\w-]{{8}}\.woff2", n) for n in assets), (
+            f"{font} is not in the wheel"
+        )
+    assert any(re.fullmatch(r"neoaprs/page/assets/atkinson-hyperlegible-OFL-[\w-]{8}\.txt", n) for n in assets)
     assert not [n for n in names if n.split("/")[0] not in ("neoaprs", f"neoaprs-{WHEEL_VERSION}.dist-info")], (
         "only the package and its metadata"
     )

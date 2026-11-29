@@ -1,0 +1,28 @@
+/* The page's own fonts (made by scripts/make-fonts): Latin from them, what they lack from the system's
+   stacks behind them in tokens.css. The page is shown once they are there (lib/fontwait.ts). */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../assets/fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("../assets/fonts/atkinson-hyperlegible-mono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+}
+/* Fonts that came after the page was shown are never swapped in. */
+:root.fonts-late {
+  --font: var(--font-system);
+  --mono: var(--mono-system);
+}
+/* A form control takes the page's font, not the browser's own for controls. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}

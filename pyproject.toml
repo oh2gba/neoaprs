@@ -73,6 +73,9 @@ dev = [
     "coverage==7.17.5",
     "pytest-xdist==3.8.0",
     "pytest-randomly==5.1.0",
+    # scripts/make-fonts and its check: the page's font files are cut from the upstream fonts with these.
+    "fonttools==4.69.1",
+    "brotli==1.2.1",
 ]
 # The Windows app is frozen with PyInstaller, built from its source (the bootloader compiled on the
 # runner); the lock holds the hash of the source and of every package it needs.
@@ -227,6 +230,7 @@ extend-include = [
     "scripts/doc-arch",
     "scripts/doc-settings",
     "scripts/flaky",
+    "scripts/make-fonts",
     "scripts/mutants",
     "scripts/mercury-bench",
     "scripts/site-sounds",

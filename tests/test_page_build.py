@@ -94,8 +94,30 @@ def test_the_built_page_is_there_and_works_from_any_path() -> None:
             f"{ref}: a path from the root of the site would break the page behind a prefix; the build must use base './'"
         )
         assert ref[2:] in files, f"{ref} is named in index.html but is not in page/: {HINT}"
-    assert all(re.search(r"-[\w-]{8}\.(m?js|css)$", name) for name in files if name.startswith("assets/")), (
+    assert all(re.search(r"-[\w-]{8}\.(m?js|css|woff2|txt)$", name) for name in files if name.startswith("assets/")), (
         "the files in assets/ carry the hash of their content"
+    )
+
+
+def test_the_page_preloads_its_fonts_and_the_worker_keeps_them_from_its_install() -> None:
+    """The font files the style sheet names are preloaded by the shell, where the service worker finds
+    the files it keeps after the shell has come; their licence is beside them."""
+    html = (PAGE / "index.html").read_text(encoding="utf-8")
+    css = "".join(p.read_text(encoding="utf-8") for p in (PAGE / "assets").glob("index-*.css"))
+    fonts = sorted(set(re.findall(r"url\(\./(atkinson-hyperlegible-(?:next|mono)-[\w-]{8}\.woff2)\)", css)))
+    assert len(fonts) == 2, f"the style sheet names {fonts}: {HINT}"
+    preloads = re.findall(
+        r'<link\s+rel="preload"\s+href="\./assets/([^"]+)"\s+as="font"\s+type="font/woff2"\s+crossorigin\s*/?>', html
+    )
+    assert sorted(preloads) == fonts, "each font is preloaded, with crossorigin (fonts are fetched in CORS mode)"
+    worker = (PAGE / "sw.js").read_text(encoding="utf-8")
+    shell = re.search(r"html\.match\(/(.+?)/g\)", worker)
+    hashed = re.search(r"const HASHED = /(.+?)/;", worker)
+    assert shell and hashed, "sw.js no longer reads the shell's assets as this test does"
+    kept = {name[2:] for name in re.findall(shell.group(1), html) if re.fullmatch(hashed.group(1), name[2:])}
+    assert {f"assets/{name}" for name in fonts} <= kept
+    assert any(re.fullmatch(r"assets/atkinson-hyperlegible-OFL-[\w-]{8}\.txt", n) for n in tree(PAGE)), (
+        "the fonts' licence travels with them"
     )
 
 
