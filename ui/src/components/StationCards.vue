@@ -5,9 +5,9 @@
 // (`overflow`), a satellite's first while two or more are open. Cards can be dragged by the head or moved with Alt and the arrows (useCardDrag) and
 // keep their places (`places`) for the session. Moving a card never moves another: the first move
 // pins every open card where it stands, a closing card leaves the others, and an opened card takes
-// the first free slot. On a phone the one card is a bottom sheet; a swipe down on the folded sheet
-// closes it. A layer card (aircraft or ship) and the cards of satellites are more cards of the row;
-// on a phone each replaces the others.
+// the first free slot. A layer card (aircraft or ship) and the cards of satellites are more cards of
+// the row. On a phone the cards are a bottom sheet, the newest on top (useSheetStack); a swipe down
+// on the folded sheet closes the card on top.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import LayerCard from "@/components/LayerCard.vue";
 import MessageGlyph from "@/components/MessageGlyph.vue";
@@ -16,6 +16,7 @@ import StationCard from "@/components/StationCard.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useCardDrag, type Places } from "@/composables/useCardDrag";
 import { useResized } from "@/composables/useResized";
+import { useSheetStack } from "@/composables/useSheetStack";
 import { provideWxSpan } from "@/composables/useWxSpan";
 import { t } from "@/i18n";
 import { type Place } from "@/lib/cardmove";
@@ -202,44 +203,46 @@ onMounted(() => void nextTick(fit));
 
 const expanded = ref(false);
 const newest = (): string | undefined => props.rows.at(-1)?.call;
-// a card of another station starts folded; on a phone one sheet only: a station's card and a
-// thing's do not stand together
-watch(newest, (call) => {
-  expanded.value = false;
-  if (call !== undefined && props.size === "phone") {
-    traffic.close();
-    satellites.closeAll();
-  }
+const thingKey = computed(() => (thing.value ? `thing:${thing.value.layer}:${thing.value.thing.id}` : null));
+// the sheet takes the way of the card opened last: a station's or a thing's card starts folded
+watch(newest, () => (expanded.value = false));
+watch(thingKey, (key) => {
+  if (key !== null) expanded.value = false;
 });
-watch(
-  () => (thing.value ? `${thing.value.layer}:${thing.value.thing.id}` : null),
-  (key) => {
-    if (key === null) return;
-    expanded.value = false;
-    if (props.size === "phone" && props.rows.length > 0) emit("closeAll");
-    if (props.size === "phone") satellites.closeAll();
-  },
-);
-// a satellite's card opened: on a phone it is the one sheet, open with its rows (what to tune is
-// below the pass's times)
+// a satellite's card opens with its rows on a phone (what to tune is below the pass's times)
 watch(
   () => satellites.opened.value.at(-1),
   (id, was) => {
-    if (id === undefined || id === was) return;
-    expanded.value = props.size === "phone";
-    if (props.size !== "phone") return;
-    satellites.open(id, true);
-    traffic.close();
-    if (props.rows.length > 0) emit("closeAll");
+    if (id !== undefined && id !== was) expanded.value = props.size === "phone";
   },
 );
 
+const keys = (): string[] => [
+  ...props.rows.map((row) => `station:${row.call}`),
+  ...(thingKey.value ? [thingKey.value] : []),
+  ...orbiting.value.map((card) => `satellite:${card.id}`),
+];
+const several = computed(() => props.size === "phone" && props.rows.length + layerCards.value > 1);
+const sheet = useSheetStack(
+  stack,
+  keys,
+  () => several.value,
+  () => !expanded.value,
+);
+
+/** Close the card on top of the sheet. */
+function closeTop(): void {
+  const top = props.size === "phone" ? sheet.order.value[0] : `station:${newest() ?? ""}`;
+  if (top === undefined) return;
+  const [kind, ...rest] = top.split(":");
+  const id = rest.join(":");
+  if (kind === "satellite") satellites.closeCard(Number(id));
+  else if (kind === "thing") traffic.close();
+  else if (id !== "") emit("close", id);
+}
+
 function apply(move: SheetMove): void {
-  const call = newest();
-  const sat = satellites.opened.value.at(-1);
-  if (move === "close" && sat !== undefined && props.size === "phone") satellites.closeCard(sat);
-  else if (move === "close" && thing.value && props.size === "phone") traffic.close();
-  else if (move === "close" && call !== undefined) emit("close", call);
+  if (move === "close") closeTop();
   else expanded.value = move === "toggle" ? !expanded.value : move === "expand";
 }
 
@@ -291,7 +294,12 @@ function tap(): void {
     v-if="rows.length > 0 || layerCards > 0"
     ref="stack"
     class="cardstack"
-    :class="{ sheet: size === 'phone', expanded, satsheet: size === 'phone' && orbiting.length > 0 }"
+    :class="{
+      sheet: size === 'phone',
+      expanded,
+      several,
+      bounded: size === 'phone' && (orbiting.length > 0 || several),
+    }"
     @pointerdown="drag.down"
     @pointermove="drag.move"
     @pointerup="drag.up"
@@ -316,7 +324,7 @@ function tap(): void {
       :key="row.call"
       :data-call="row.call"
       :class="{ moved: placeOf(row.call) !== undefined }"
-      :style="placeStyle(placeOf(row.call))"
+      :style="sheet.orderOf(`station:${row.call}`) ?? placeStyle(placeOf(row.call))"
       :movable="movable"
       :pinned="isPinned(row.call)"
       :alert="prefs.alerts.value.get(row.call) ?? null"
@@ -340,12 +348,19 @@ function tap(): void {
       @speed="askSpeed"
       @signal="askSignal"
     />
-    <LayerCard v-if="thing" :open="thing" :now="now" @close="traffic.close()" />
+    <LayerCard
+      v-if="thing"
+      :open="thing"
+      :now="now"
+      :style="thingKey ? sheet.orderOf(thingKey) : undefined"
+      @close="traffic.close()"
+    />
     <SatelliteCard
       v-for="card in orbiting"
       :key="`satellite:${card.id}`"
       :card="card"
       :now="satellites.now.value"
+      :style="sheet.orderOf(`satellite:${card.id}`)"
       @close="satellites.closeCard(card.id)"
     />
   </div>

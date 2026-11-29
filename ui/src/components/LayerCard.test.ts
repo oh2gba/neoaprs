@@ -156,15 +156,15 @@ describe("the card of a thing on a phone", () => {
     expect(close).toHaveBeenCalled();
   });
 
-  it("closes a station's card as it opens, and is closed when a station's card opens", async () => {
+  it("stands in the sheet with a station's card, as on a desktop: neither closes the other", async () => {
     const { wrapper, open, close } = make(null, [car], "phone");
     open.value = plane;
     await nextTick();
-    expect(wrapper.emitted("closeAll")).toHaveLength(1);
-    await wrapper.setProps({ rows: [] });
+    expect(wrapper.emitted("closeAll")).toBeUndefined();
     await wrapper.setProps({ rows: [station("OH2XYZ", { lat: 60.2, lon: 24.9 })] });
-    expect(close).toHaveBeenCalled();
-    expect(open.value).toBeNull();
+    expect(close).not.toHaveBeenCalled();
+    expect(open.value).not.toBeNull();
+    expect(wrapper.findAll(".cardstack > .card")).toHaveLength(2);
   });
 
   it("on a desktop stands beside a station's card that opens", async () => {

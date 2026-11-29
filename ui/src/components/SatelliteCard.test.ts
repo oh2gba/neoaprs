@@ -69,14 +69,15 @@ describe("SatelliteCard in the cards' row", () => {
     expect(page.wrapper.emitted("closeAll")).toHaveLength(1);
   });
 
-  it("on a phone is the one sheet: a satellite's card closes the others", async () => {
+  it("on a phone stands in the sheet with the station's card and another satellite's", async () => {
     const page = make([car], "phone");
     page.layer.open(25544);
     await nextTick();
-    expect(page.wrapper.emitted("closeAll")).toHaveLength(1);
     page.layer.open(59112);
-    await nextTick();
-    expect(page.layer.opened.value).toEqual([59112]);
+    await page.tell(25544, 59112);
+    expect(page.wrapper.emitted("closeAll")).toBeUndefined();
+    expect(page.layer.opened.value).toEqual([25544, 59112]);
+    expect(page.wrapper.findAll(".cardstack > .card")).toHaveLength(3);
   });
 
   it("on a phone opens with its rows, Downlink, Uplink, Mode and Path, at most a share of the map high so the map shows above it", async () => {
@@ -84,12 +85,10 @@ describe("SatelliteCard in the cards' row", () => {
     page.layer.open(25544);
     await page.tell(25544);
     const stack = page.wrapper.find(".cardstack");
-    expect(stack.classes()).toEqual(expect.arrayContaining(["sheet", "expanded", "satsheet"]));
+    expect(stack.classes()).toEqual(expect.arrayContaining(["sheet", "expanded", "bounded"]));
     expect(page.wrapper.find(".sheet-grip").attributes("aria-expanded")).toBe("true");
-    expect(cssRule(".size-phone .cardstack.satsheet")).toMatch(/max-height:\s*\d+%/);
-    expect(Number(/max-height:\s*(\d+)%/.exec(cssRule(".size-phone .cardstack.satsheet"))?.[1])).toBeLessThanOrEqual(
-      65,
-    );
+    expect(cssRule(".size-phone .cardstack.bounded")).toMatch(/max-height:\s*\d+%/);
+    expect(Number(/max-height:\s*(\d+)%/.exec(cssRule(".size-phone .cardstack.bounded"))?.[1])).toBeLessThanOrEqual(65);
     await page.wrapper.find(".sheet-grip").trigger("click");
     expect(stack.classes()).not.toContain("expanded");
   });

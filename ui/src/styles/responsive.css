@@ -334,9 +334,24 @@ button,
   max-height: 124px;
   overflow: hidden;
 }
-/* a satellite's sheet opens with its rows and leaves the map above it; its body scrolls */
-.size-phone .cardstack.satsheet {
+/* a satellite's sheet, and one of two or more cards, leaves the map above it */
+.size-phone .cardstack.bounded {
   max-height: 60%;
+}
+/* two or more cards stand one under the other, each whole, and the sheet scrolls under its grip */
+.size-phone .cardstack.several {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.size-phone .cardstack.several .card {
+  flex: none;
+  border-top: 1px solid var(--border);
+}
+.size-phone .cardstack.several .sheet-grip {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
 }
 .size-phone .mapnote {
   padding-top: 52px;
@@ -448,6 +463,9 @@ button,
     max-height: calc(100% - 14px);
     border-right: 1px solid var(--border);
     border-radius: 0 var(--radius-box) 0 0;
+  }
+  .size-phone .cardstack.bounded {
+    max-height: calc(100% - 14px);
   }
   .size-phone .sheet:not(.expanded) .card-body {
     max-height: 64px;
