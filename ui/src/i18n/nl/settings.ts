@@ -268,6 +268,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.tip1":
     "Herhaalt pakketten van stations in de buurt die geen digipeater halen: WIDE1-1, of via je roepnaam verzonden.",
   "settings.digipeater.tip2": "Laat dit uit, tenzij je op een plek met slechte dekking zit.",
+  "settings.digipeater.off": "Uit",
+  "settings.digipeater.fillin": "Opvulling",
+  "settings.digipeater.wide": "Breed",
 
   "settings.igate.name": "Internetstations",
   "settings.enable.label": "Inschakelen",

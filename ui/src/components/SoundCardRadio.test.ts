@@ -50,7 +50,7 @@ const OWN = {
   "radio/3/tx_gain_db": "0",
   "radio/3/beacon": "true",
   "radio/3/path": "",
-  "radio/3/digipeat": "false",
+  "radio/3/digipeat": "off",
 };
 
 function radios(

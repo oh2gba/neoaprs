@@ -739,7 +739,7 @@ describe("the keys of a radio's box", () => {
       radioOf(3, "kiss", { name: "Mobile" }),
       radioOf(4, "dummy", { enabled: false }),
     ];
-    const both = digiPlaces(radios, { "radio/1/digipeat": "false", "radio/3/digipeat": "true" });
+    const both = digiPlaces(radios, { "radio/1/digipeat": "off", "radio/3/digipeat": "fillin" });
     expect(both.keys).toEqual(["radio/1/digipeat", "radio/2/digipeat", "radio/3/digipeat"]);
     expect(Object.values(both.boxes).map((b) => b.text)).toEqual(["Packet radio", "Mercury radio", "Mobile"]);
     // The status row only under an Enable that is on
@@ -817,7 +817,7 @@ describe("the pairs of radios of the Digipeater group", () => {
 
   it("leave the boxes of the radios' own digipeaters as they are, before the pairs", () => {
     const radios = [FM, HF, radioOf(3, "kiss", { name: "Mobile" })];
-    const values = { "radio/1/digipeat": "true", "radio/3/digipeat": "false" };
+    const values = { "radio/1/digipeat": "fillin", "radio/3/digipeat": "off" };
     const without = digiPlaces(radios, values);
     const withPairs = digiPlaces(radios, { ...values, ...told([1, 2], [1, 3], [2, 3]) });
     expect(withPairs.keys.slice(0, 3)).toEqual(without.keys);

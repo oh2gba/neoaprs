@@ -163,7 +163,7 @@ describe("the settings area in the pseudo-locale", () => {
 
   it("draws the Digipeater tab with every text from the catalogue: the group with a pair that is on, and the list", async () => {
     const radios = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury"));
-    const own = { "radio/1/digipeat": "true", "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
+    const own = { "radio/1/digipeat": "fillin", "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
     const context = fakeDaemon({
       config: configValues({}, own),
       radios,
@@ -179,6 +179,10 @@ describe("the settings area in the pseudo-locale", () => {
             source: "OH2XYZ",
             path_in: "OH2GBA-12,WIDE2-1",
             path_out: "OH2GBA-12*,WIDE2-1",
+            what: "message" as const,
+            gateway: "OH2GBA-12",
+            reason: null,
+            params: {},
           },
         ],
       ]),

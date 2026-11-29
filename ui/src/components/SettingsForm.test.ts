@@ -1021,13 +1021,13 @@ describe("SettingsForm", () => {
   });
 
   describe("choices", () => {
-    it("apply at once: a list and a switch", async () => {
+    it("apply at once: two lists", async () => {
       const { wrapper, send } = make({ "beacon/power_w": "5" }, "beacon");
       await wrapper.find("#set-beacon-antenna_direction").setValue("N");
       expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "beacon/antenna_direction": "N" } });
       const settings = make({}, "digipeater");
-      await settings.wrapper.find("#set-radio-1-digipeat").setValue(true);
-      expect(settings.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/1/digipeat": "true" } });
+      await settings.wrapper.find("#set-radio-1-digipeat").setValue("wide");
+      expect(settings.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/1/digipeat": "wide" } });
     });
   });
 
@@ -1215,22 +1215,27 @@ describe("SettingsForm", () => {
     const group = (wrapper: ReturnType<typeof make>["wrapper"]) =>
       wrapper.findAll("fieldset").find((f) => f.find("legend").text() === "Digipeater");
 
-    it("is one switch, off by default, with an (i) that says what it does", async () => {
+    it("is one choice, Disabled by default, of Disabled, Fill-in and Wide, with an (i) that says what it does", async () => {
       const { wrapper } = make({}, "digipeater");
       expect(group(wrapper)?.findAll(".field")).toHaveLength(1);
-      const switch_ = wrapper.find<HTMLInputElement>("#set-radio-1-digipeat");
-      expect(wrapper.find("label[for='set-radio-1-digipeat']").text()).toBe("Enable");
-      expect(switch_.attributes("type")).toBe("checkbox");
-      expect(switch_.element.checked).toBe(false);
+      const choice = wrapper.find<HTMLSelectElement>("#set-radio-1-digipeat");
+      expect(wrapper.find("label[for='set-radio-1-digipeat']").text()).toBe("Digipeater");
+      expect(choice.element.tagName).toBe("SELECT");
+      expect(choice.findAll("option").map((o) => [o.element.value, o.text()])).toEqual([
+        ["off", "Disabled"],
+        ["fillin", "Fill-in"],
+        ["wide", "Wide"],
+      ]);
+      expect(choice.element.value).toBe("off");
       expect(group(wrapper)?.find(".info-text").exists()).toBe(false);
       await group(wrapper)?.find(".info-toggle").trigger("click");
       expect(group(wrapper)?.find(".info-text").text()).toContain("WIDE1-1");
     });
 
-    it("saves the radio's own digipeat when it is switched on", async () => {
+    it("saves the radio's own digipeat when one is chosen", async () => {
       const { wrapper, send } = make({}, "digipeater");
-      await wrapper.find("#set-radio-1-digipeat").setValue(true);
-      expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "radio/1/digipeat": "true" } });
+      await wrapper.find("#set-radio-1-digipeat").setValue("fillin");
+      expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "radio/1/digipeat": "fillin" } });
     });
 
     describe("a pair of radios", () => {

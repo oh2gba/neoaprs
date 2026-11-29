@@ -60,7 +60,7 @@ describe("the Digipeater tab's form", () => {
 describe("the status row of the Digipeater group", () => {
   it("is not there while the tickbox Enable is off", () => {
     expect(
-      make({ "radio/1/digipeat": "false" }, { radios: repeated(3, ago(60)) })
+      make({ "radio/1/digipeat": "off" }, { radios: repeated(3, ago(60)) })
         .group()
         ?.find(".statusfold")
         .exists(),
@@ -68,7 +68,7 @@ describe("the status row of the Digipeater group", () => {
   });
 
   it("is the radio's row under the tickbox: on, and how many packets it repeated and when the last went", () => {
-    const { group } = make({ "radio/1/digipeat": "true" }, { radios: repeated(12, ago(180)), status: status() });
+    const { group } = make({ "radio/1/digipeat": "fillin" }, { radios: repeated(12, ago(180)), status: status() });
     const fold = group()?.find("details.statusfold");
     expect(
       group()
@@ -82,7 +82,7 @@ describe("the status row of the Digipeater group", () => {
   });
 
   it("says none repeated yet at 0, and says how many frames the burst limit held back", () => {
-    const { group } = make({ "radio/1/digipeat": "true" }, { radios: repeated(0, null, 2), status: status() });
+    const { group } = make({ "radio/1/digipeat": "fillin" }, { radios: repeated(0, null, 2), status: status() });
     expect(group()?.find(".tncstatus").text()).toBe("None repeated yet");
     expect(
       group()
@@ -93,7 +93,7 @@ describe("the status row of the Digipeater group", () => {
 
   it("says off in the warn colour while RX only is on", () => {
     const { group } = make(
-      { "radio/1/digipeat": "true", "station/transmit": "false" },
+      { "radio/1/digipeat": "fillin", "station/transmit": "false" },
       { radios: repeated(5, ago(60)) },
     );
     expect(group()?.find(".statetext").text()).toBe("off");

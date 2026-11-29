@@ -792,7 +792,7 @@ describe("BeaconPane with several radios", () => {
 
     it("shows no tick ticked and none greyed while the radios the beacon was ticked for are off, and a tick sends that tick alone", async () => {
       const none = {
-        choices: { beacon: false, status: false, ask: false, local_info: false, path: "", digipeat: false },
+        choices: { beacon: false, status: false, ask: false, local_info: false, path: "", digipeat: "off" as const },
       };
       const hfNone = {
         choices: { beacon: false, status: false, ask: false, local_info: false, path: null, digipeat: null },
@@ -1072,7 +1072,16 @@ describe("BeaconPane with several radios", () => {
         [
           FM(waiting),
           HF({ state: "connecting", name: "20 m" }),
-          FM3({ choices: { beacon: false, status: false, ask: false, local_info: false, path: "", digipeat: false } }),
+          FM3({
+            choices: {
+              beacon: false,
+              status: false,
+              ask: false,
+              local_info: false,
+              path: "",
+              digipeat: "off" as const,
+            },
+          }),
         ],
         {
           "status/source": "text",
@@ -1085,7 +1094,7 @@ describe("BeaconPane with several radios", () => {
 
     it("is off, with no title, while the beacon is ticked for no radio that is on", () => {
       const none = {
-        choices: { beacon: false, status: false, ask: false, local_info: false, path: "", digipeat: false },
+        choices: { beacon: false, status: false, ask: false, local_info: false, path: "", digipeat: "off" as const },
       };
       const { wrapper } = radiosPane([FM(none), FM3(none)], {}, { status: status({ unheard_radio: 1 }) });
       expect([
@@ -1173,7 +1182,14 @@ describe("BeaconPane with several radios", () => {
         FM(),
         HF(),
         FM3({
-          choices: { beacon: true, status: false, ask: false, local_info: false, path: "WIDE2-2", digipeat: false },
+          choices: {
+            beacon: true,
+            status: false,
+            ask: false,
+            local_info: false,
+            path: "WIDE2-2",
+            digipeat: "off" as const,
+          },
         }),
       ]);
       expect(pathLabels(wrapper)).toEqual(["Packet: path", "Packet 2: path"]);
@@ -1248,7 +1264,14 @@ describe("BeaconPane with several radios", () => {
 
     it("sends Recommended for a radio's own path, chosen or by emptying its Custom field", async () => {
       const custom = {
-        choices: { beacon: true, status: false, ask: false, local_info: false, path: "WIDE2-2", digipeat: false },
+        choices: {
+          beacon: true,
+          status: false,
+          ask: false,
+          local_info: false,
+          path: "WIDE2-2",
+          digipeat: "off" as const,
+        },
       };
       const { wrapper, send, daemon } = radiosPane([FM(), HF(), FM3(custom)], {}, { attach: true });
       const answer = async (path: string) => {

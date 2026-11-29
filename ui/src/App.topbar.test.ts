@@ -60,7 +60,7 @@ describe("a text that says RX only", () => {
     const { wrapper, socket } = await open();
     await say(socket, 1, {
       [KEY]: "false",
-      "radio/1/digipeat": "true",
+      "radio/1/digipeat": "fillin",
       "beacon/interval_min": "30",
       "status/source": "text",
     });
@@ -81,7 +81,7 @@ describe("a text that says RX only", () => {
 
   it("is plain words in the rows while transmitting is on", async () => {
     const { wrapper, socket } = await open();
-    await say(socket, 1, { "radio/1/digipeat": "true" });
+    await say(socket, 1, { "radio/1/digipeat": "fillin" });
     await tabButton(wrapper, "Digipeater")?.trigger("click");
     expect(wrapper.findAll("#pane-digipeater .statusfold")).not.toEqual([]);
     expect(wrapper.findAll("#pane-digipeater .statusfold .linkbutton")).toEqual([]);

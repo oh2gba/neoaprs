@@ -262,6 +262,9 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.digipeater.tip1":
     "Ripete i pacchetti delle stazioni vicine che non raggiungono un digipeater: WIDE1-1, o inviati tramite il tuo nominativo.",
   "settings.digipeater.tip2": "Lascialo spento a meno che tu non sia in un posto con scarsa copertura.",
+  "settings.digipeater.off": "Disattivato",
+  "settings.digipeater.fillin": "Riempimento",
+  "settings.digipeater.wide": "Ampio",
 
   "settings.igate.name": "Stazioni Internet",
   "settings.enable.label": "Attiva",

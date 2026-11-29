@@ -46,7 +46,7 @@ describe("the path of a request for local info", () => {
   });
 
   it("has as its placeholder the path its ticked radios share, a LoRa radio's own WIDE1-1 among them, and the page's word for the default while theirs differ", async () => {
-    const ticked = { beacon: true, status: false, ask: false, local_info: true, path: "", digipeat: false };
+    const ticked = { beacon: true, status: false, ask: false, local_info: true, path: "", digipeat: "off" as const };
     const LORA = radioRow(3, "lora-tcp", { choices: { ...ticked, digipeat: null } });
     const config = (fm: string) =>
       configValues(

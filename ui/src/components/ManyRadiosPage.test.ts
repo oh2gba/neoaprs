@@ -56,14 +56,14 @@ function sixSettings(values: Record<string, string> = {}, more: Record<string, s
     "radio/3/baud": "",
     "radio/3/beacon": "true",
     "radio/3/path": "",
-    "radio/3/digipeat": "false",
+    "radio/3/digipeat": "off",
     "radio/4/beacon": "true",
     "radio/5/port": "",
     "radio/5/tcp_host": "192.168.1.5",
     "radio/5/tcp_port": "8001",
     "radio/5/beacon": "true",
     "radio/5/path": "",
-    "radio/5/digipeat": "true",
+    "radio/5/digipeat": "fillin",
     "radio/6/sound_card": "plughw:2,0",
     "radio/6/keying": "vox",
     "radio/6/tx_gain_db": "-3",
@@ -799,7 +799,7 @@ describe("the Digipeater group (the Digipeater tab) of a station of several radi
       "Packet radio 3",
       "WWWWWWWW",
     ]);
-    expect(group?.findAll("input[type=checkbox]").map((i) => i.attributes("id"))).toEqual([
+    expect(group?.findAll("select").map((i) => i.attributes("id"))).toEqual([
       "set-radio-1-digipeat",
       "set-radio-2-digipeat",
       "set-radio-3-digipeat",
@@ -815,8 +815,8 @@ describe("the Digipeater group (the Digipeater tab) of a station of several radi
 
   it("sends a radio's own Enable as its setting", async () => {
     const { wrapper, send } = make({}, {}, "digipeater");
-    await wrapper.find("#set-radio-3-digipeat").setValue(true);
-    expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/3/digipeat": "true" } });
+    await wrapper.find("#set-radio-3-digipeat").setValue("fillin");
+    expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/3/digipeat": "fillin" } });
   });
 
   it("says the radio of its one Enable while several radios are on, and is the one plain Enable while that radio is the only one on", () => {
@@ -831,7 +831,7 @@ describe("the Digipeater group (the Digipeater tab) of a station of several radi
     ).toEqual(["Mobile", "20 m"]);
     expect(
       digi(several.wrapper)
-        ?.findAll("input[type=checkbox]")
+        ?.findAll("select")
         .map((i) => i.attributes("id")),
     ).toEqual(["set-radio-3-digipeat", "set-radio-4-digipeat"]);
     several.wrapper.unmount();
@@ -839,7 +839,7 @@ describe("the Digipeater group (the Digipeater tab) of a station of several radi
     expect(digi(alone.wrapper)?.findAll("fieldset.subbox").length).toBe(0);
     expect(
       digi(alone.wrapper)
-        ?.findAll("input[type=checkbox]")
+        ?.findAll("select")
         .map((i) => i.attributes("id")),
     ).toEqual(["set-radio-3-digipeat"]);
   });

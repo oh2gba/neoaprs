@@ -257,6 +257,9 @@ export const settings = {
   "settings.digipeater.tip1":
     "Repeats packets of nearby stations that cannot reach a digipeater: WIDE1-1, or sent through your call.",
   "settings.digipeater.tip2": "Leave it off unless you are in a spot with poor coverage.",
+  "settings.digipeater.off": "Disabled",
+  "settings.digipeater.fillin": "Fill-in",
+  "settings.digipeater.wide": "Wide",
 
   "settings.igate.name": "Internet stations",
   "settings.enable.label": "Enable",

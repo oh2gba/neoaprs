@@ -1181,6 +1181,37 @@ export const fr: Catalogue = {
   "digipeater.log.radios_value": "{heard} → {sent}",
   "digipeater.log.path_in": "Trajet reçu",
   "digipeater.log.path_out": "Trajet envoyé",
+  "digipeater.reason.trapped": "Son trajet demandait {hops} sauts : relayé une fois, le reste épuisé",
+  "digipeater.reason.internet": "Non relayé : il venait d'Internet",
+  "digipeater.reason.duplicate": "Non relayé : le même paquet était sur l'air il y a {sec} s",
+  "digipeater.reason.position_soon":
+    "Non relayé : sa dernière position est partie il y a {minutes} min ({every} min entre deux positions)",
+  "digipeater.reason.position_still":
+    "Non relayé : elle n'a pas bougé de {distance} et sa dernière position est partie il y a {minutes} min ({every} min pour une station immobile)",
+  "digipeater.reason.kind_soon_weather":
+    "Non relayé : son dernier bulletin météo est parti il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.kind_soon_status":
+    "Non relayé : son dernier statut est parti il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.kind_soon_telemetry":
+    "Non relayé : sa dernière télémesure est partie il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.kind_soon_object":
+    "Non relayé : cet objet est parti il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.kind_soon_item": "Non relayé : cet item est parti il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.station_full": "Non relayé : {call} a eu sa part pour l'instant",
+  "digipeater.reason.unreadable": "Non relayé : il était illisible",
+  "digipeater.reason.query": "Non relayé : une requête reçoit la réponse de la station qui l'entend",
+  "digipeater.reason.for_us": "Non relayé : un message pour cette station",
+  "digipeater.reason.burst": "Non relayé : la radio avait envoyé le maximum d'une rafale",
+  "digipeater.reason.budget": "Non relayé : la radio avait relayé le maximum en 5 minutes",
+  "digipeater.reason.repeats": "Non relayé : la radio avait répété le maximum en 5 minutes",
+  "digipeater.reason.share": "Non relayé : la part de messages ou d'accusés de la station en 5 minutes était partie",
+  "digipeater.reason.floor":
+    "Non relayé : un paquet de la station autre qu'un message est parti dans l'intervalle minimal de la radio",
+  "digipeater.reason.too_long": "Non relayé : {bytes} octets, la radio en porte {most}",
+  "digipeater.reason.busy":
+    "Non relayé : la radio était en émission ou occupée trop longtemps, ou une autre trame attendait",
+  "digipeater.reason.displaced": "Non relayé : une trame d'une passerelle a pris sa place",
+  "digipeater.reason.heard_again": "Non relayé : la copie d'une autre station a été entendue d'abord",
 
   // weather
   "weather.label": "Météo",
@@ -1703,6 +1734,9 @@ export const fr: Catalogue = {
   "settings.digipeater.tip1":
     "Répète les paquets des stations proches qui n'atteignent pas de digipeater : WIDE1-1, ou envoyés par votre indicatif.",
   "settings.digipeater.tip2": "Laissez-le désactivé sauf si vous êtes dans un endroit mal couvert.",
+  "settings.digipeater.off": "Désactivé",
+  "settings.digipeater.fillin": "Complément",
+  "settings.digipeater.wide": "Étendu",
 
   "settings.igate.name": "Stations Internet",
   "settings.enable.label": "Activer",

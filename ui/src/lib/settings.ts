@@ -31,6 +31,7 @@ import {
   type Choice,
 } from "@/lib/settingchoices";
 import { STATUS_CHOICES, statusShown, statusSource } from "@/lib/status";
+import { DIGIPEAT_SPECS } from "@/lib/digistatus";
 import { CONFIG_KEYS, HF_PROFILES, LIMITS, TNC_PROFILES } from "@/protocol/lists";
 
 type FieldKind = "text" | "bool" | "readonly" | "choice" | "password" | "call";
@@ -293,14 +294,7 @@ const SPECS: Record<string, FieldSpec> = {
     tip: ["settings.units.tip1", "settings.units.tip2"],
   },
   ...LAYER_SPECS,
-  "digi/enabled": {
-    name: "settings.digipeater.name",
-    label: "settings.enable.label",
-    kind: "bool",
-    tipLabel: "settings.digipeater.tip_label",
-    tip: ["settings.digipeater.tip1", "settings.digipeater.tip2"],
-    picture: "digipeater",
-  },
+  ...DIGIPEAT_SPECS,
   "igate/enabled": {
     name: "settings.igate.name",
     label: "settings.igate.show_label",
