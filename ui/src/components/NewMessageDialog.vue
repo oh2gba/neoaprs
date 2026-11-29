@@ -116,7 +116,7 @@ function press(event: PointerEvent): void {
     >
       <header class="updatedialog-head">
         <h2 :id="titleId" class="logsdialog-title">{{ t("messages.new_label") }}</h2>
-        <IconButton kind="close" :label="t('messages.new_cancel')" @click="emit('close')" />
+        <IconButton kind="close" :label="t('settings.explain.close')" title="" @click="emit('close')" />
       </header>
       <form class="newmsg-form" :aria-labelledby="titleId" @submit.prevent="write">
         <div class="field" :class="{ invalid }">

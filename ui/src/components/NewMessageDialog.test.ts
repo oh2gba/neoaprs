@@ -115,6 +115,11 @@ describe("New conversation", () => {
     expect(pick(dialog).element.selectedOptions[0]?.text).toBe("Packet");
   });
 
+  it("names its cross Close, as a label and with no title", async () => {
+    const cross = (await opened(list())).find("header button");
+    expect([cross.attributes("aria-label"), cross.attributes("title")]).toEqual(["Close", undefined]);
+  });
+
   it("offers only the radios that are on and send, by their names, and asks nothing where one radio sends", async () => {
     const off = radioRow(3, "kiss", { name: "Mobile", enabled: false });
     const listens = radioRow(4, "lora-console", { name: "Listener" });
