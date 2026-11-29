@@ -245,6 +245,18 @@ def test_a_directed_query_lets_the_answer_of_the_station_asked_through_once() ->
     assert bench.go(b">QRV", source="OH2RDG") is not None, "and nothing more"
 
 
+def test_a_query_a_station_sends_itself_or_one_that_was_held_lets_nothing_through() -> None:
+    bench = Bench()
+    bench.go(b">QRV")
+    bench.later(10)
+    assert bench.go(b":OH2XYZ   :?APRSS") is None
+    assert bench.go(b">QRV") is not None, "a station cannot open its own time rules by asking itself"
+    for n in range(REPEAT_BUCKET):
+        bench.go(named(n), source="OH2ABC")
+    assert bench.go(b":OH2XYZ   :?APRSS", source="OH2ABC") is not None, "the query is held"
+    assert bench.go(b">QRV") is not None, "a query held lets nothing through"
+
+
 def test_the_memory_is_per_radio_sent_on() -> None:
     bench = Bench()
     bench.go(HERE, radio=1)

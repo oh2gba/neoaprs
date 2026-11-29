@@ -290,7 +290,11 @@ class Filters:
             station.kinds[(what, name)] = now
         elif what == "message":
             station.messaged_at = now
-        elif what == "query" and isinstance(decoded, Message):
+        elif (
+            what == "query"
+            and isinstance(decoded, Message)
+            and source_name(decoded.addressee) != source_name(packet.source)
+        ):
             self._station(radio, decoded.addressee).asked_at = now
 
 
