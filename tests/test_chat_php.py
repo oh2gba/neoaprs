@@ -171,6 +171,7 @@ EMOJI_PIECES = [
     " ",
     "\u2800",
     "\u3164",
+    "\U0001fae9",
 ]
 NEO_LINES = """<?php
 require $argv[1];

@@ -1322,6 +1322,9 @@ CHAT_TEXTS = [
     "\u2800\u200d\U0001f642",
     "e\u034f\u0301",
     "a\u180eb\u2060c\u2061d\u2062e\u2063f\u2064g\ufeffh",
+    # an emoji of Unicode 16, which Python 3.13's tables do not know, alone and after a joiner
+    "tired \U0001fae9",
+    "\U0001f469\u200d\U0001fae9",
 ]
 STATUS_TEMPLATES = [
     "QRV {freq} {mode}",

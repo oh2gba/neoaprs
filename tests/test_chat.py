@@ -4,6 +4,7 @@ a line, hostile chats held to them, the conditional reading, what notifies, and 
 import json
 import logging
 import threading
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -149,6 +150,20 @@ def test_the_invisible_fillers_go_and_a_line_of_them_alone_is_empty() -> None:
     }
     assert {i: clean_text(i) for i in expected} == expected
     assert {i: texts.get(i) for i in expected} == expected, "the vectors hold every case for the page and the server"
+
+
+# Face with Bags under Eyes, Unicode 16: newer than Python 3.13's tables, known to the page's and the server's
+BAGS = "\U0001fae9"
+
+
+def test_an_emoji_newer_than_this_pythons_tables_is_kept_with_its_joiner_as_the_page_and_the_server_keep_it() -> None:
+    assert unicodedata.category(BAGS) == "Cn" or unicodedata.unidata_version >= "16"
+    vectors = json.loads((ROOT / "ui" / "src" / "protocol" / "vectors.json").read_text(encoding="utf-8"))
+    texts = {c["input"]: c["text"] for c in vectors["chat_texts"]}
+    expected = {f"tired {BAGS}": f"tired {BAGS}", f"\U0001f469{ZWJ}{BAGS}": f"\U0001f469{ZWJ}{BAGS}"}
+    assert {i: clean_text(i) for i in expected} == expected
+    assert {i: texts.get(i) for i in expected} == expected, "the vectors hold every case for the page and the server"
+    assert clean_text("a\U000f0000\u0378b") == "ab", "outside the emoji blocks an unassigned one still goes"
 
 
 def hostile_lines() -> dict[str, Any]:

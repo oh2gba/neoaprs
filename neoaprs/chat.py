@@ -53,6 +53,16 @@ MAX_TAGS = 8  # a real subdivision flag has 5 or 6; a longer run would carry hid
 FILLERS = dict.fromkeys(map(ord, "\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0"))
 
 
+# the blocks of emoji, Mahjong Tiles to Symbols and Pictographs Extended-A (Unicode's Blocks.txt)
+EMOJI_BLOCKS = ("\U0001f000", "\U0001faff")
+
+
+def _category(c: str) -> str:
+    """The character's category; a code point of the emoji blocks this Python does not know is a newer emoji."""
+    category = unicodedata.category(c)
+    return "So" if category == "Cn" and EMOJI_BLOCKS[0] <= c <= EMOJI_BLOCKS[1] else category
+
+
 def _tag(c: str) -> bool:
     return "\U000e0020" <= c <= "\U000e007e"
 
@@ -63,11 +73,7 @@ def _joins(text: str, i: int) -> bool:
     k = i - 1
     while k >= 0 and unicodedata.category(text[k])[0] == "M":
         k -= 1
-    return (
-        k >= 0
-        and unicodedata.category(text[k]) in ("So", "Sk")
-        and unicodedata.category(text[i + 1 : i + 2] or " ") == "So"
-    )
+    return k >= 0 and _category(text[k]) in ("So", "Sk") and _category(text[i + 1 : i + 2] or " ") == "So"
 
 
 def _tags_end(text: str, i: int) -> int:
@@ -89,7 +95,7 @@ def _visible(text: str) -> str:
             out.append(text[i:end])
             i = end
             continue
-        if (c == ZWJ and _joins(text, i)) or unicodedata.category(c)[0] != "C":
+        if (c == ZWJ and _joins(text, i)) or _category(c)[0] != "C":
             out.append(c)
         i += 1
     return "".join(out)
