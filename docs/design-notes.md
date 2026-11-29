@@ -277,12 +277,19 @@ on macOS a subclass of pywebview's WKWebView delegate. The first navigation (the
 stays; after it only the page itself (its path, any query or fragment), its certificate and its
 `blob:` downloads stay in the window (`links.in_window`), and back and forward do nothing, since the
 window has no address bar to come back from another address of the daemon. Another site goes to the
-browser only when the operator clicked it (a user gesture in the main frame); a mail link loses
+browser only when the operator clicked it (a user gesture in the main frame; on macOS WebKit reports a
+script's `a.click()` as a clicked link too, with no public flag that tells them apart, so there the
+page's CSP is what guards it: only the page's own scripts run, never an inline or injected one, but a
+fault in the page's own code that clicked a link would reach the browser); a mail link loses
 every field but subject and body and is not opened past 2000 characters. A new window is never
 made: the page itself is loaded into this window. A download is the web view's own; on Linux the
 save dialog is ours, so that it asks before replacing a file (WebKit refuses an existing file unless
 told it may), opens in the Downloads folder or the home folder where the desktop names none, and a
-failed download is logged. If the routing cannot be put in place, or GTK's view turns out to have
+failed download is logged. On macOS the WKDownload's delegate is ours in place of pywebview's: a save
+panel as a sheet on the window, opened in Downloads; a file the panel was told to replace is removed
+first, since WebKit fails a download onto an existing file; a cancel hands WebKit no file and logs
+nothing. A fault inside any of these handlers blocks the navigation (GTK: ignored; macOS: the
+completion handler is still called, with cancel) and is logged. If the routing cannot be put in place, or GTK's view turns out to have
 another handler, no window is shown: the app goes on in the tray with the page in the browser, or
 the shell fails and the page opens in the browser. Windows keeps the script of links.py.
 

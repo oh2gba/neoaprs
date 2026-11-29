@@ -8,7 +8,7 @@ main thread: {"js": SCRIPT} evaluates the script in the window's web view; {"sna
 the web view's own picture of itself (WKWebView takeSnapshot); {"save": FOLDER, "name": NAME} answers
 the open save panel (a sheet or a window) with that folder and name (the name it offers when none is
 given) and ends its sheet as Save does, and says the name; {"cancel": true} presses
-its Cancel; {"windows": true} lists the app's windows. With NEOAPRS_PROBE_TRACE, each routing and
+its Cancel; {"offered": true} says the name it offers; {"windows": true} lists the app's windows. With NEOAPRS_PROBE_TRACE, each routing and
 download step of neoaprs/desktop/webnav.py is written to that file. The daemon, which never imports
 pywebview, is left alone.
 """
@@ -135,7 +135,8 @@ def save(folder: str, name: str | None) -> dict:
         if found is None:
             done({"error": f"no save panel; {windows()}"})
             return
-        found.setDirectoryURL_(Foundation.NSURL.fileURLWithPath_(folder))
+        if folder:
+            found.setDirectoryURL_(Foundation.NSURL.fileURLWithPath_(folder))
         if name:
             found.setNameFieldStringValue_(name)
         chosen = str(found.nameFieldStringValue())
@@ -145,6 +146,18 @@ def save(folder: str, name: str | None) -> dict:
             return
         parent.endSheet_returnCode_(found, AppKit.NSModalResponseOK)
         done({"value": chosen})
+
+    return on_main(work)
+
+
+def offered() -> dict:
+    def work(done) -> None:
+        found = panel()
+        done(
+            {"value": str(found.nameFieldStringValue())}
+            if found is not None
+            else {"error": f"no save panel; {windows()}"}
+        )
 
     return on_main(work)
 
@@ -209,6 +222,8 @@ def serve(cocoa) -> None:
                     reply = save(asked["save"], asked.get("name"))
                 elif "cancel" in asked:
                     reply = cancel()
+                elif "offered" in asked:
+                    reply = offered()
                 elif "windows" in asked:
                     reply = on_main(lambda done: done({"value": windows()}))
                 else:
