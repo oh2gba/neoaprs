@@ -10,6 +10,8 @@
 - **New:** Settings, Help: Check this computer shows what `neoaprs doctor` finds, in a window you can copy from.
 - **New:** the + in Messages asks for the call and the radio; for a station already heard the radio is filled in.
 - **New:** a waiting message says why it waits: behind another message, a busy channel, the radio transmitting.
+- **New:** HF tests: drag the chat taller or shorter on a desktop, and it stays so; on a phone it fills the room.
+- **New:** HF tests: typing @ in the chat offers the calls seen in it, and the chat's head shows whether it is connected.
 - **Changed:** Stations: a station heard that has sent no position says "no position", in the list and on its card.
 - **Changed:** Send feedback / logs is the speech bubble in the top bar; its window says the reference and stays open until you close it.
 - **Changed:** on a busy Mercury channel your frames wait less: a frame's length at least, 12 s at most.

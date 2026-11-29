@@ -232,3 +232,23 @@ def test_send_now_and_why_a_message_waits_move_nothing(
     assert not found, f"{language} at {width} px, Cancel or the state moved:\n  " + "\n  ".join(found)
     assert seen["busy"][0] != first and seen["keyed"][0] != seen["busy"][0], seen
     assert seen["keyed"][1] == [False, False] and seen["clear"][1] == [True, True], seen
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("language", ("en", *LONGEST))
+def test_the_chat_s_connection_mark_moves_nothing_as_the_state_changes(
+    browser: Any, demo: Any, faults: Any, width: int, language: str
+) -> None:
+    from tests.browser.test_lists import chat_lines, state
+
+    with drive.opened(browser, demo.url, faults, language=language, width=width, tab="skeds") as page:
+        state(page, "chat", {"state": "connecting"})
+        state(page, "chat_lines", chat_lines(1, 10))
+        drive.settle(page)
+        found: list[str] = []
+        for now in ("ok", "offline", "connecting", "off", "closed", "ok"):
+            moved, _ = drive.changes(page, "#pane-skeds", ".chat-mark", partial(state, page, "chat", {"state": now}))
+            found += [f"{now}: {c}" for c in moved if c.now is not None]
+            shown = page.locator(".chat-mark .tag:not(.unseen)").count()
+            assert shown == (1 if now in ("ok", "offline", "connecting") else 0), now
+        assert not found, "\n  ".join(found)

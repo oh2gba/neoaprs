@@ -120,4 +120,136 @@ describe("ChatBox", () => {
     await nextTick();
     expect(lines.scrollTop).toBe(900);
   });
+
+  it("marks Connected after a read went well and Not connected while trying or failing, in one cell kept in every state", async () => {
+    const wrapper = box();
+    const mark = () => wrapper.find(".chat-mark");
+    const shown = () =>
+      mark()
+        .findAll(".tag:not(.unseen)")
+        .map((tag) => tag.text());
+    expect(
+      mark()
+        .findAll(".tag")
+        .map((tag) => tag.text()),
+    ).toEqual(["Connected", "Not connected"]);
+    expect(shown()).toEqual(["Connected"]);
+    expect(mark().attributes("aria-label")).toBe("Connected");
+    expect(mark().attributes("title")).toBeUndefined();
+    expect(mark().find(".tag-ok").exists()).toBe(true);
+    for (const now of ["connecting", "offline"] as const) {
+      await tell(daemon, { chatState: { state: now } });
+      expect(shown()).toEqual(["Not connected"]);
+      expect(mark().find(".tag-neutral:not(.unseen)").exists()).toBe(true);
+      expect(mark().attributes("aria-label")).toBe("Not connected");
+    }
+    for (const now of ["off", "closed"] as const) {
+      await tell(daemon, { chatState: { state: now } });
+      expect(shown()).toEqual([]);
+      expect(mark().findAll(".tag")).toHaveLength(2);
+      expect(mark().attributes("aria-label")).toBeUndefined();
+    }
+  });
+
+  it("has a grip on the list's edge, named, without a title, that sizes the list by Ctrl+Alt+Down", async () => {
+    const wrapper = box();
+    const grip = wrapper.find(".chat-grip");
+    expect(grip.attributes("role")).toBe("separator");
+    expect(grip.attributes("aria-label")).toBe("Chat height");
+    expect(grip.attributes("title")).toBeUndefined();
+    expect(grip.attributes("aria-keyshortcuts")).toBe("Control+Alt+ArrowUp Control+Alt+ArrowDown");
+    const lines = wrapper.find(".chat-lines").element as HTMLElement;
+    lines.getBoundingClientRect = () => ({ height: 144 }) as DOMRect;
+    await grip.trigger("keydown", { key: "ArrowDown", ctrlKey: true, altKey: true });
+    expect(lines.style.height).toBe("160px");
+    expect(localStorage.getItem("NeoAPRS.chatheight")).toBe("160");
+  });
+
+  describe("the calls offered after an @", () => {
+    const lines = () =>
+      table(
+        line(1, { call: "SM5ABC" }),
+        line(2, { call: "OH2GBA", ours: true }),
+        line(3, { call: "OH3XYZ" }),
+        line(4, { call: "DL1ABC-10" }),
+      );
+    async function typing(text: string) {
+      const wrapper = box();
+      await tell(daemon, { chatLines: lines() });
+      const input = wrapper.find<HTMLInputElement>("#chat-text");
+      input.element.focus();
+      input.element.value = text;
+      input.element.setSelectionRange(text.length, text.length);
+      await input.trigger("input");
+      return { wrapper, input };
+    }
+    const offered = (wrapper: ReturnType<typeof box>) =>
+      wrapper.findAll("#chat-mentions [role=option]").map((option) => option.text());
+    const open = (wrapper: ReturnType<typeof box>) =>
+      (wrapper.find("#chat-mentions").element as HTMLElement).style.display !== "none";
+
+    it("opens on an @ at the start with the calls seen, newest first, ours left out", async () => {
+      const { wrapper, input } = await typing("@");
+      expect(open(wrapper)).toBe(true);
+      expect(offered(wrapper)).toEqual(["DL1ABC-10", "OH3XYZ", "SM5ABC"]);
+      expect(input.attributes("role")).toBe("combobox");
+      expect(input.attributes("aria-expanded")).toBe("true");
+      expect(input.attributes("aria-activedescendant")).toBe("chat-mention-0");
+      expect(wrapper.find("#chat-mentions").attributes("role")).toBe("listbox");
+      expect(wrapper.find("#chat-mentions").attributes("aria-label")).toBe("Calls in the chat");
+    });
+
+    it("filters by what follows the @ after a space, and stays shut inside a word", async () => {
+      const after = await typing("hi @oh");
+      expect(offered(after.wrapper)).toEqual(["OH3XYZ"]);
+      after.wrapper.unmount();
+      const inside = await typing("mail@oh");
+      expect(open(inside.wrapper)).toBe(false);
+      expect(inside.input.attributes("aria-expanded")).toBe("false");
+    });
+
+    it("moves by Up and Down and puts @CALL and a space in on Enter, without sending", async () => {
+      const { wrapper, input } = await typing("hi @");
+      await input.trigger("keydown", { key: "ArrowDown" });
+      expect(input.attributes("aria-activedescendant")).toBe("chat-mention-1");
+      expect(wrapper.find("#chat-mention-1").attributes("aria-selected")).toBe("true");
+      await input.trigger("keydown", { key: "ArrowUp" });
+      await input.trigger("keydown", { key: "ArrowUp" });
+      expect(input.attributes("aria-activedescendant")).toBe("chat-mention-2");
+      const enter = new KeyboardEvent("keydown", { key: "Enter", cancelable: true });
+      input.element.dispatchEvent(enter);
+      await nextTick();
+      expect(enter.defaultPrevented).toBe(true);
+      expect(daemon.chat.draft.value).toBe("hi @SM5ABC ");
+      expect(open(wrapper)).toBe(false);
+      expect(said()).toEqual([]);
+    });
+
+    it("takes the call by Tab or a click", async () => {
+      const tab = await typing("@o");
+      await tab.input.trigger("keydown", { key: "Tab" });
+      expect(daemon.chat.draft.value).toBe("@OH3XYZ ");
+      tab.wrapper.unmount();
+      const click = await typing("@");
+      await click.wrapper.findAll("#chat-mentions [role=option]")[2]?.trigger("click");
+      expect(daemon.chat.draft.value).toBe("@SM5ABC ");
+    });
+
+    it("closes on Esc and leaves the text", async () => {
+      const { wrapper, input } = await typing("@s");
+      await input.trigger("keydown", { key: "Escape" });
+      expect(open(wrapper)).toBe(false);
+      expect(daemon.chat.draft.value).toBe("@s");
+    });
+
+    it("leaves an IME's Enter to the IME", async () => {
+      const { wrapper, input } = await typing("@");
+      const enter = new KeyboardEvent("keydown", { key: "Enter", cancelable: true, isComposing: true });
+      input.element.dispatchEvent(enter);
+      await nextTick();
+      expect(enter.defaultPrevented).toBe(false);
+      expect(daemon.chat.draft.value).toBe("@");
+      expect(open(wrapper)).toBe(true);
+    });
+  });
 });

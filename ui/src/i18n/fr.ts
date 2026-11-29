@@ -651,6 +651,10 @@ export const fr: Catalogue = {
   "skeds.chat_send": "Envoyer",
   "skeds.chat_empty": "Rien n'a encore été dit.",
   "skeds.chat_closed": "La discussion est fermée.",
+  "skeds.chat_connected": "Connecté",
+  "skeds.chat_offline": "Non connecté",
+  "skeds.chat_grip": "Hauteur de la discussion",
+  "skeds.chat_mentions": "Indicatifs dans la discussion",
   "skeds.chat_popup": "Discussion des essais HF : {call}",
   "skeds.chat_popup_more": {
     one: "Discussion des essais HF : {n} nouvelle ligne, de {call}",

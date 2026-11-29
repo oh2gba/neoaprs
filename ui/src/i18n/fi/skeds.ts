@@ -38,6 +38,10 @@ export const skeds: Record<keyof typeof source, Message> = {
   "skeds.chat_send": "Lähetä",
   "skeds.chat_empty": "Mitään ei ole vielä sanottu.",
   "skeds.chat_closed": "Chat on suljettu.",
+  "skeds.chat_connected": "Yhdistetty",
+  "skeds.chat_offline": "Ei yhteyttä",
+  "skeds.chat_grip": "Chatin korkeus",
+  "skeds.chat_mentions": "Tunnukset chatissa",
   "skeds.chat_popup": "HF-testien chat: {call}",
   "skeds.chat_popup_more": {
     one: "HF-testien chat: {n} uusi rivi, lähettäjä {call}",

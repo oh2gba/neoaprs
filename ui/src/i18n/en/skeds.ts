@@ -35,6 +35,10 @@ export const skeds = {
   "skeds.chat_send": "Send",
   "skeds.chat_empty": "Nothing said yet.",
   "skeds.chat_closed": "The chat is closed.",
+  "skeds.chat_connected": "Connected",
+  "skeds.chat_offline": "Not connected",
+  "skeds.chat_grip": "Chat height",
+  "skeds.chat_mentions": "Calls in the chat",
   "skeds.chat_popup": "HF tests chat: {call}",
   "skeds.chat_popup_more": {
     one: "HF tests chat: {n} new line, from {call}",

@@ -4,7 +4,9 @@
 // the browser, and in a browser with none the first lines count as seen. Send keeps the text until
 // the daemon's answer is the line itself (a newer line of ours); a refusal or a closed socket leaves
 // it as it was. New lines of others (`chat_fresh`, which the daemon sends only while its notification
-// is on) go to the browser's alert unless the tab is in front.
+// is on) go to the browser's alert unless the tab is in front. `mark` is what the chat's head shows
+// of the connection to the server: "ok" after a read went well, "offline" while trying or failing,
+// null while the chat is off or closed.
 import { computed, onScopeDispose, getCurrentScope, ref, watch, type Ref } from "vue";
 import { useViewing, type Panel } from "@/composables/usePanel";
 import type { Toast } from "@/composables/useDaemon";
@@ -35,6 +37,9 @@ export function useChat(parts: ChatParts, panel: Panel, announce: (fresh: ChatFr
   const viewing = useViewing(panel, "skeds");
   const lines = computed(() => chatLines(parts.chatLines.value?.values() ?? []));
   const state = computed(() => parts.chatState.value?.state ?? null);
+  const mark = computed<"ok" | "offline" | null>(() =>
+    state.value === "ok" ? "ok" : state.value === "offline" || state.value === "connecting" ? "offline" : null,
+  );
   const draft = ref("");
   const busy = ref(false);
   let pending: string | null = null;
@@ -96,7 +101,7 @@ export function useChat(parts: ChatParts, panel: Panel, announce: (fresh: ChatFr
   watch(parts.chatFresh, (message) => message && !viewing.value && announce(message));
   if (getCurrentScope()) onScopeDispose(() => clearTimeout(timer));
 
-  return { lines, state, draft, busy, unread, say };
+  return { lines, state, mark, draft, busy, unread, say };
 }
 
 export type ChatModel = ReturnType<typeof useChat>;
