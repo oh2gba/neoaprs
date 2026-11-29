@@ -990,8 +990,9 @@ A Windows Bluetooth COM port is open while no device is connected to it (the inc
 is); measured, the device's port has DSR and CD on while the device is there and the incoming one has
 CTS, DSR and CD off. So such a port with all three off is not connected: once after the open, and
 every LINES_EVERY_SEC by the reader thread, which loses the line with `radio.no_answer` only when the
-three are off at two checks in a row with no byte between (`LinesWatch`): a Microsoft Bluetooth COM
-port may read its lines off while the link is up, and a port whose bytes arrive is connected. An unplug is still found by the read or write error. USB
+three are off at every check for LINES_QUIET_SEC (30 s) with no byte in that time (`LinesWatch`): a
+Microsoft Bluetooth COM port may read its lines off while the link is up, a port whose bytes arrive is
+connected, and an idle radio on a quiet channel sends nothing for a while. An unplug is still found by the read or write error. USB
 serial ports are never judged by their lines, which mean other things there.
 
 ## neoaprs/serialprobe.py
