@@ -285,6 +285,7 @@ STATION: dict[str, Any] = {
     "paths": {"3": "OH2RCH-2"},
     "replies": {"2": "OH2GBA-12"},
     "text_max": 66,
+    "text_room": 87,
     "own": False,
     "weather": WEATHER_FIELDS,
     "weather_at": NOW,
