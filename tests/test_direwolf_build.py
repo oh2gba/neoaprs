@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tarfile
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
 
@@ -457,3 +458,36 @@ def test_the_windows_build_makes_atest_only_when_asked_and_never_for_a_tarball(
             timeout=60,
         )
         assert done.returncode == 1 and "--with-atest is for --windows without --tar" in done.stderr
+
+
+# The PTT open of the pinned src/ptt.c, as far as the build's check reads it
+PTT_C = """    else {
+        /* O_NONBLOCK added in version 0.9. */
+        fd = open (audio_config_p->achan[ch].octrl[ot].ptt_device, O_RDONLY | O_NONBLOCK);
+    }
+    RTS_OFF(fd);
+"""
+
+
+@pytest.mark.parametrize(
+    ("change", "refused"),
+    [
+        (lambda text: text, ""),
+        (lambda text: text.replace("RTS_OFF(fd);", "cfsetospeed(&ts, B9600);\n    RTS_OFF(fd);"), "sets a speed"),
+        (lambda text: text.replace(" | O_NONBLOCK", ""), "O_NONBLOCK"),
+    ],
+    ids=["as-pinned", "cfsetospeed", "blocking-open"],
+)
+def test_a_direwolf_whose_ptt_sets_a_speed_or_opens_blocking_fails_the_build_by_name(
+    build: ModuleType, tmp_path: Path, change: Callable[[str], str], refused: str
+) -> None:
+    """NeoAPRS's park of the keying port at speed 0 holds only while Direwolf sets none (docs/mercury.md)."""
+    (tmp_path / "src").mkdir()
+    (tmp_path / build.PTT_FILE).write_text(change(PTT_C), encoding="latin-1")
+    if not refused:
+        build.check_keying(tmp_path)
+        return
+    with pytest.raises(build.BuildError, match=refused) as raised:
+        build.check_keying(tmp_path)
+    assert "src/ptt.c" in str(raised.value) and "docs/mercury.md" in str(raised.value)
+    assert "check_keying(tree)" in SCRIPT.read_text(encoding="utf-8")

@@ -56,6 +56,12 @@ FLUSH_FILE, FLUSH_LINE = "src/textcolor.c", "fflush (stdout);"
 OPTIONS_FILE, OPTIONS = "src/direwolf.c", 'AI:i:QG:R:"'
 # The line of -R (rxlevel.patch) that neoaprs/direwolf.py reads.
 LEVEL_FILE, LEVEL_LINE = "src/audio_stats.c", 'dw_printf ("RXLEVEL 0 = %d\\n", alevel0.rec);'
+# NeoAPRS parks the keying port at speed 0 before each start (neoaprs/keyingport.py), which holds only
+# while Direwolf sets no speed and opens the port without waiting for a carrier.
+PTT_FILE = "src/ptt.c"
+SPEED_CALLS = ("cfsetospeed", "cfsetispeed", "cfsetspeed")
+PTT_OPEN = re.compile(r"\bopen\s*\(\s*audio_config_p->achan\[ch\]\.octrl\[ot\]\.ptt_device\s*,[^;]*O_NONBLOCK")
+SPEED_SET = "the modem now sets a speed on the keying port: parking at B0 no longer keeps the radio from being keyed at a start (docs/mercury.md)"
 # Room for the -c path (confpath.patch).
 CONF_PATH_LINE = "char config_file[4096];"
 WORK, DEFAULT_OUT = ROOT / "build" / "direwolf" / "work", ROOT / "build" / "direwolf" / "dist"
@@ -122,6 +128,16 @@ def apply_patches(tree: Path) -> None:
         raise BuildError(f"{LEVEL_FILE} does not say the receive level after rxlevel.patch")
     if CONF_PATH_LINE not in options:
         raise BuildError(f"{OPTIONS_FILE} still cuts the configuration's path after confpath.patch")
+    check_keying(tree)
+
+
+def check_keying(tree: Path) -> None:
+    """Refuse a source whose serial keying sets a speed or opens its port blocking."""
+    text = (tree / PTT_FILE).read_text(encoding="latin-1")
+    if any(call in text for call in SPEED_CALLS):
+        raise BuildError(f"{PTT_FILE}: {SPEED_SET}")
+    if not PTT_OPEN.search(text):
+        raise BuildError(f"{PTT_FILE} no longer opens the keying port with O_NONBLOCK (docs/mercury.md)")
 
 
 def commands(tree: Path, windows: bool = False, atest: bool = False) -> list[list[str]]:

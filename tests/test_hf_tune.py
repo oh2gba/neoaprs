@@ -265,6 +265,7 @@ async def test_a_stop_without_the_control_line_ends_the_program_which_drops_the_
     class Run:
         running = True
         stopped = 0
+        pid = None
 
         def stop(self) -> None:
             self.running = False

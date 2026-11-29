@@ -2006,6 +2006,7 @@ export const de: Catalogue = {
   "settings.tnc.hf.sound_card": "Soundkarte lässt sich nicht öffnen: eine andere wählen",
   "settings.tnc.hf.keying": "Das Tastungsgerät lässt sich nicht öffnen: eine andere Tastung wählen",
   "settings.tnc.hf.keying_in_use": "Der Tastungsport wird von einem anderen Programm benutzt",
+  "settings.tnc.hf.sound_card_in_use": "Die Soundkarte wird von einem anderen Programm benutzt",
   "settings.tnc.hf.keying_missing": "Der Tastungsport ist nicht vorhanden",
   "settings.tnc.hf.ports_taken": "Ein anderes Programm benutzt bereits die Ports des Modems",
   "settings.tnc.counts": {

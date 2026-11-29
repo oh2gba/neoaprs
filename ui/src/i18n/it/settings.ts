@@ -528,6 +528,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.tnc.hf.sound_card": "Impossibile aprire la scheda audio: sceglierne un’altra",
   "settings.tnc.hf.keying": "Impossibile aprire il dispositivo di commutazione: scegli un altro modo di commutazione",
   "settings.tnc.hf.keying_in_use": "La porta di commutazione è usata da un altro programma",
+  "settings.tnc.hf.sound_card_in_use": "La scheda audio è usata da un altro programma",
   "settings.tnc.hf.keying_missing": "La porta di commutazione non esiste",
   "settings.tnc.hf.ports_taken": "Un altro programma usa già le porte del modem",
   "settings.tnc.counts": {

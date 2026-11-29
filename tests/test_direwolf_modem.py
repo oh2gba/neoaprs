@@ -10,6 +10,7 @@ import signal
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -271,8 +272,22 @@ async def test_a_sound_card_or_a_keying_device_that_cannot_be_opened_is_the_reas
     tmp_path: Path, mode: str, problem: str, reason: str
 ) -> None:
     m = modem(tmp_path, mode)
+    probes: list[bool] = []
+    start = m._program.start
+
+    def recorded(*args: Any) -> None:
+        probes.append(m.probing)
+        start(*args)
+
+    m._program.start = recorded  # type: ignore[method-assign]
     await m.start(CARD, "rts:/dev/ttyUSB7", 0)
-    await until_started(lambda: m.starts >= 2)
+    if reason == "sound_card":
+        # after a card that did not open, the tries key nothing until one runs with its card open
+        await until_started(lambda: len(probes) >= 3)
+        assert probes[:3] == [False, True, True] and m.starts == 1
+        assert "PTT" not in (m.home / CONF_FILE).read_text(encoding="utf-8")
+    else:
+        await until_started(lambda: m.starts >= 2)
     assert (m.state, m.problem, m.reason) == (
         "waiting",
         problem,

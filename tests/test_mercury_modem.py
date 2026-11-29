@@ -847,7 +847,8 @@ async def test_a_sound_card_the_program_cannot_open_ends_the_program_and_is_the_
     )
     m.ports = lambda: []
     seen: list[tuple[str, str]] = []
-    m.changed.connect(lambda: seen.append((m.state, m.problem)))
+    probed: list[bool] = []
+    m.changed.connect(lambda: seen.append((m.state, m.problem)) or probed.append(m.probing))  # type: ignore[func-returns-value]
     await m.start(HF)
     tnc = Tnc(
         f"socket://127.0.0.1:{m.broadcast_port}",
@@ -876,9 +877,10 @@ async def test_a_sound_card_the_program_cannot_open_ends_the_program_and_is_the_
         # The line went with the program: the radio is not connected, and says why (seen as it changed:
         # the quick back-off may have the radio trying the next start by now)
         await until_started(lambda: (Source.State.WAITING, SOUND_CARD_FAILED, False) in radio_seen)
-        # Tried again after the back-off: a card chosen anew is taken then
-        await until_started(lambda: m.starts >= 2)
-        await until_started(lambda: m.state == "waiting" and m.problem == SOUND_CARD_FAILED and m.starts >= 2)
+        # Tried again after the back-off, keying nothing until a run keeps its card open
+        await until_started(lambda: True in probed)
+        await until_started(lambda: m.state == "waiting" and m.problem == SOUND_CARD_FAILED and True in probed)
+        assert m.starts == 1
         after = seen[seen.index(("waiting", SOUND_CARD_FAILED)) :]
         assert all(change == ("waiting", SOUND_CARD_FAILED) or change[0] == "running" for change in after), (
             f"the problem stands through the next start until it is running (never `starting` with no problem between two failures): {after}"
@@ -954,9 +956,15 @@ async def test_a_sound_card_gone_while_mercury_runs_ends_the_run_and_is_the_radi
         assert "lost its sound card" in caplog.text
         seen: set[tuple[str, bool]] = set()
         await until_started(lambda: seen.add((tnc.problem, tnc.usable)) or (SOUND_CARD_FAILED, False) in seen)
+        argvs: list[list[str]] = []
+        start = m._program.start
+        m._program.start = lambda argv, *rest: argvs.append(argv) or start(argv, *rest)  # type: ignore[method-assign, func-returns-value]
         again.set()
         await until_started(lambda: not _alive(first))
-        await until_started(lambda: m.starts >= 2)
+        # the next tries key nothing until a run keeps its card open
+        await until_started(lambda: len(argvs) >= 2)
+        assert all(argv[argv.index("-P") + 1] == "none" for argv in argvs) and m.starts == 1
+        assert m.state == "waiting" and m.frame_hold() != ""
     finally:
         await tnc.stop()
         await stopped(m)

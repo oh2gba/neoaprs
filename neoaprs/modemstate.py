@@ -37,13 +37,14 @@ class ModemState:
             and time.monotonic() - self._starting_since < START_SEC
         )
 
-    def _set(self, state: str, problem: str, reason: str = "") -> None:
+    def _set(self, state: str, problem: str, reason: str = "", quiet: bool = False) -> None:
+        """`quiet`: the caller said it in the log already, so the change is logged at DEBUG."""
         if (state, problem, reason) != (self.state, self.problem, self.reason):
             if state == "starting" and self.state != "starting":
                 self._starting_since = time.monotonic()
             self.state, self.problem, self.reason = state, problem, reason
             self.LOG.log(
-                logging.WARNING if problem else logging.INFO,
+                logging.DEBUG if quiet else logging.WARNING if problem else logging.INFO,
                 "%s: %s%s",
                 self.PROGRAM,
                 state,

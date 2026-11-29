@@ -3,6 +3,9 @@
 ## Unreleased
 
 - **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
+- **Changed:** on a busy Mercury channel your frames wait less: a frame's length at least, 12 s at most.
+- **Fixed:** on Linux a radio keyed by RTS or DTR is no longer keyed for a moment when its modem starts.
+- **Fixed:** a modem whose sound card another program holds waits until the card is free and says so, instead of being started again and again.
 
 ## 0.30.0
 
@@ -12,7 +15,6 @@
 - **Fixed:** on Linux the window opens also where the tray icon cannot be shown.
 - **Fixed:** an answer across a pair of radios goes back through the digipeaters the message came by, not just one hop.
 - **New:** a message's Route can have a path on a Mercury radio too, for a station behind another station's pair.
-- **Changed:** on a busy Mercury channel your frames wait less: a frame's length at least, 12 s at most.
 
 ## 0.29.0
 

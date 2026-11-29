@@ -35,6 +35,7 @@ from neoaprs import (
     btpaired,
     bundled,
     direwolfprogram,
+    keyingport,
     mercuryhelper,
     nodevices,
     serialprobe,
@@ -1062,6 +1063,9 @@ def isolated_machine(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyP
         # a system without ALSA; a test that needs a mixer gives its own
         monkeypatch.setattr(soundmixer, "load_alsa", lambda: None)
         monkeypatch.setattr(winmixer.CoreAudio, "_with_volume", lambda self, device, use: False)
+        # Nor is a keying port parked (neoaprs/keyingport.py): a test's radios are fakes; a test of the park
+        # calls it on a pseudo-terminal of its own
+        monkeypatch.setattr(keyingport, "park", lambda device: False)
         processes.install(monkeypatch.setattr)
         doors = ACTIVE_DOORS
         if doors is not None:

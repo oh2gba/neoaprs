@@ -39,7 +39,7 @@ from .mercuryhelper import Command, PortsTaken, Program, audio_lost, choose_setu
 from .mercuryhelper import first_pair, foreign_listeners, free_ports, is_shipped, list_sound_cards, next_modem_ports
 from .mercurychoice import left_out, own_choice, system_serial_ports
 from .mercurychannel import CHANNEL_BUSY, TRANSMITTING, Channel
-from .mercuryruns import PORTS_TAKEN, REASONS as REASONS, Runs, owners_of, owners_words
+from .mercuryruns import PORTS_TAKEN, REASONS as REASONS, Runs, owners_words
 from .mercuryscoping import Scoping
 from .mercuryscope import clamp_gain
 from .mercurystale import end_stale
@@ -48,6 +48,7 @@ from .mercuryspeaker import CAPTURE_FIFO, PLAYBACK_FIFO, SpeakerAudio, SpeakerLi
 from .radiotype import HF_ID, RadioId
 from .rigfollow import RigFollow
 from .serialprobe import claim_value, holder_words
+from .modemstart import StartGuard
 from .modemstate import ModemLife
 from .signal import Signal
 from .soundwatch import DEVICE_GONE, DeviceGone, SoundServing
@@ -79,7 +80,7 @@ def _address(url: str) -> tuple[str, int]:
     return host.strip("[]") or HOST, int(port)
 
 
-class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, SoundServing):
+class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, StartGuard, ModemLife, Runs, SoundServing):
     PROGRAM, LOG = "Mercury", log
     _program: Program
 
@@ -122,6 +123,7 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
         self._program = Program(self._ended, self._audio_error, self._capture_full, self._keying_failed)
         self.stall = StallWatch()
         self._init_runs()
+        self._init_guard()
         self._audio_failed = False
         self._control: ControlLine | None = None
         self._dropped: set[ControlLine] = set()  # lines of an ended run, still being stopped
@@ -145,6 +147,7 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
         self.backoff.reset()
         self.stall.fresh()
         self._held.forget()
+        self._guard_fresh()
         await self._rig_begin(keying_of(keying) if keying and not speaker else Keying("vox"))
         if not speaker and attach:
             self.attached = attach
@@ -176,7 +179,7 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
         self.speaker_line.close()
         await asyncio.to_thread(self._audio.stop)
         await self._stop_ui()
-        await asyncio.to_thread(self._program.stop)
+        await self._stop_program()
         self._forget_test()
         self._release_claims()
         self.attached, self.speaker = "", False
@@ -213,6 +216,8 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
         if not self.speaker and (problem := await self._choose_setup(program, config)):
             log.warning("Mercury cannot be started: %s", problem)
             return self._failed(problem, "not_started")
+        if not self.speaker and not await self._card_free():
+            return
         await self._run(program, audio, pid_file)
 
     async def _speaker_audio(self) -> list[str] | None:
@@ -270,12 +275,11 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
 
     async def _run(self, program: Command, audio: list[str], pid_file: Path) -> None:
         """Choose the ports, write the configuration and start the program on them."""
-        keying, ini = self.keying, self.home / INI_FILE
+        keying, ini = self.keying if self.speaker else self._probe_keying(self.keying), self.home / INI_FILE
         try:
             self._choose_ports()
         except PortsTaken as e:
-            log.warning("Mercury is not started: %s; %s", PORTS_TAKEN, owners_of(e.ports))
-            return self._failed(PORTS_TAKEN, "ports_taken")
+            return self._ports_taken(e.ports)
         except OSError as e:
             log.warning("Mercury cannot be started: %s", e)
             return self._failed("no free port for Mercury; the log says which were tried", "no_port")
@@ -298,12 +302,14 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
         self._program.device_lines.clear()
         self._program.keying = keying.text if keying.kind in ("rts", "dtr") else ""
         self._program.keying_told = self._init_failed = False
+        await self._park(keying)
         try:
             self._program.start(argv, self.home, pid_file)
         except OSError as e:
             return self._failed(f"Mercury could not be started: {os_error_text(e)}", "not_started")
-        self.starts += 1
-        self._start_made()
+        if not self.probing:
+            self.starts += 1
+            self._start_made()
         self._watch_server(self._audio_error)
         if self.state == "waiting":
             self.changed.emit()
@@ -311,7 +317,8 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
             self._set("starting", "")
         self._start_control()
         await self._stop_ui()
-        self._start_ui()
+        if not self.probing:
+            self._start_ui()
         if self.speaker:
             generation = self._generation
             self._tasks.spawn(self.speaker_line.run(lambda: generation == self._generation), "mercury-speaker")
@@ -353,7 +360,7 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
             self.sound_card or "the system's default",
             line,
         )
-        self._audio_failed = True
+        self._audio_failed = self.probe_needed = True
         self._stop_run_later("mercury-audio-stop")
         self._gone(SOUND_CARD_FAILED, "sound_card")
 
@@ -362,7 +369,7 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
 
         A run whose engine never came up (its keying failed, its control port never answered) fills the
         buffer too: that is no stall."""
-        if self.state == "stopped" or self._init_failed or not self.engine_ran:
+        if self.state == "stopped" or self._init_failed or self.probing or not self.engine_ran:
             return
         # a PTT ON without its PTT OFF is not believed for long: a missed one must not blind the watch
         if self.keyed_now(now) or self.test:
@@ -409,6 +416,7 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
         self.speaker_line.close()
         self._clear_channel()
         self._forget_test()
+        self.probing = False
         self._start_ended(reason)
         self._set("waiting", problem, reason)
         self._relaunch_later()
@@ -444,6 +452,10 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
                 log.warning("Mercury's control line reached another program: %s; %s", PORTS_TAKEN, owners_words(others))
                 self._taken()
                 return
+            if self.probing:
+                self._probe_up()
+                return
+            self._guard_ran()
             self.backoff.connected()
             self._start_ran()
             self._set("running", "")

@@ -519,6 +519,7 @@ export const settings = {
   "settings.tnc.hf.keying_in_use": "Keying port in use by another program",
   "settings.tnc.hf.keying_missing": "Keying port not found",
   "settings.tnc.hf.ports_taken": "Another program is already using the modem's ports",
+  "settings.tnc.hf.sound_card_in_use": "Sound card in use by another program",
   "settings.tnc.counts": {
     one: "{n} packet heard, {bytes_in} in, {bytes_out} out, {digipeated} digipeated",
     other: "{n} packets heard, {bytes_in} in, {bytes_out} out, {digipeated} digipeated",

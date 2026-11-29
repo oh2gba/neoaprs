@@ -55,6 +55,7 @@ from .radiotype import RadioId
 from .reading import NO_READING, Reading
 from .rigfollow import RigFollow, rig_keying
 from .serialprobe import PortInfo, claim_value, holder_words
+from .modemstart import ProbeHold, StartGuard
 from .modemstate import ModemLife
 from .signal import Signal
 from .soundserver import Node
@@ -79,10 +80,12 @@ KEYING_FAILED = "the keying device could not be opened: choose another way of ke
 SEVERAL_CM108 = "several sound chips could be keyed by CM108: choose another way of keying"
 PORT_TAKEN = "the KISS port was taken by another program: another one is chosen"
 STATES = ("stopped", "starting", "running", "waiting")
-REASONS = ("", "not_installed", "stopped", "network", "no_port", "not_started", "sound_card", "keying")
+REASONS = ("", "not_installed", "stopped", "network", "no_port", "not_started", "sound_card", "keying") + (
+    "sound_card_in_use",
+)
 
 
-class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
+class DirewolfModem(RigFollow, ProbeHold, Tuning, StartGuard, ModemLife, SoundServing):
     PROGRAM, LOG, STARTING = "Direwolf", log, ("starting", "running")
 
     def __init__(
@@ -129,6 +132,7 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
         self._generation = self._waits = 0
         self._handed = self._keyed_upto = 0
         self._swapping = asyncio.Lock()  # one swap of the program at a time
+        self._init_guard()
 
     @property
     def running(self) -> bool:
@@ -148,6 +152,7 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
         self._settings, self.tx_gain_db, self.baud = (sound_card, keying, tuple(leave)), clamp(gain_db), baud
         self.backoff.reset()
         self._held.forget()
+        self._guard_fresh()
         await self._launch()
 
     async def stop(self) -> None:
@@ -155,7 +160,7 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
         await self._rig_end()  # first: the key-up waits for no other step and no other step's failure skips it
         await self._tasks.cancel_all()
         self._test_task = None
-        await asyncio.to_thread(self._program.stop)
+        await self._stop_program()
         self._release_claims()
         self.test = ""
         self._clear()
@@ -199,6 +204,8 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
             )
             return self._failed(SOUND_CARD_NOT_FOUND, "sound_card")
         self._numbers = numbers if self.windows else None
+        if not await self._card_free():
+            return
         await self._rig_begin(self.keying)
         await self._run(program)
 
@@ -267,7 +274,7 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
         except OSError as e:
             log.warning("Direwolf cannot be started: %s", e)
             return self._failed("no free port for Direwolf; the log says which were tried", "no_port")
-        conf = self.home / CONF_FILE
+        conf, keying = self.home / CONF_FILE, self.keying if test else self._probe_keying(self.keying)
         try:
             devices = self._alsa() if self.windows else short_devices(self._alsa(), alsa_card_names())
         except DeviceGone:
@@ -275,7 +282,7 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
             return self._failed(DEVICE_GONE, "sound_card")
         try:
             conf.write_text(
-                conf_text(adevice(devices, self._numbers), self.keying, self.kiss_port, self.baud),
+                conf_text(adevice(devices, self._numbers), keying, self.kiss_port, self.baud),
                 encoding="utf-8",
             )
         except OSError as e:
@@ -286,6 +293,7 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
             return self._failed(str(e), "not_started")
         self._lists, self._ending, self._listens = DeviceLists(), "", False
         self._handed = self._keyed_upto = 0
+        await self._park(keying)
         try:
             self._program.start(
                 command(program, str(conf), self.tx_gain_db, test, self.keying.kind == "vox"),
@@ -295,7 +303,9 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
         except OSError as e:
             return self._failed(f"Direwolf could not be started: {os_error_text(e)}", "not_started")
         self._watch_server(lambda why: self._end_run(SOUND_CARD_FAILED, "sound_card", why))
-        if test or self._after_test:
+        if self.probing:
+            self.changed.emit()
+        if test or self._after_test or self.probing:
             return
         self.starts += 1
         if self.state == "waiting":
@@ -403,6 +413,10 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
             self._clear()
             self._set("waiting", OPEN_TO_NETWORK, "network")
             return
+        if self.probing:
+            self._probe_up()
+            return
+        self._guard_ran()
         self.backoff.connected()
         self._after_test = False
         self._starting_since = 0.0
@@ -414,6 +428,7 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
         if self._ending:
             return
         self._ending = reason
+        self.probe_needed = self.probe_needed or reason == "sound_card"
         log.warning("Direwolf: %s (it said: %s)", problem, line)
         self._stop_run_later("direwolf-end")
         self._gone(problem, reason)
@@ -431,10 +446,15 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
         self._gone(f"Direwolf stopped (exit {code}); the log says why", "stopped")
 
     def _gone(self, problem: str, reason: str) -> None:
+        self.probing = False
         self._clear()
         self.test, self._after_test = "", False
         self._set("waiting", problem, reason)
         self._relaunch_later()
+
+    async def _end_probe(self) -> None:
+        await asyncio.to_thread(self._program.stop)
+        self._clear()
 
     def _failed(self, problem: str, reason: str) -> None:
         self.test = ""

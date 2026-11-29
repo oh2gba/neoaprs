@@ -1943,6 +1943,7 @@ export const fr: Catalogue = {
   "settings.tnc.hf.sound_card": "Carte son impossible à ouvrir : choisissez-en une autre",
   "settings.tnc.hf.keying": "Commutation impossible à ouvrir : choisissez une autre façon de commuter",
   "settings.tnc.hf.keying_in_use": "Le port de commutation est utilisé par un autre programme",
+  "settings.tnc.hf.sound_card_in_use": "La carte son est utilisée par un autre programme",
   "settings.tnc.hf.keying_missing": "Le port de commutation est introuvable",
   "settings.tnc.hf.ports_taken": "Un autre programme utilise déjà les ports du modem",
   "settings.tnc.counts": {
