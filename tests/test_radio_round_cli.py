@@ -57,8 +57,8 @@ def this_computer(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(doctor, "firefox_flatpak", lambda: None)
 
     class NoService:
-        def installed(self, plan: servicecmd.Plan) -> tuple[bool, str]:
-            return False, "no user unit"
+        def installed_state(self, plan: servicecmd.Plan) -> servicecmd.ServiceState:
+            return servicecmd.ServiceState(False, "no user unit")
 
     monkeypatch.setattr(doctor.servicecmd, "backend_for", lambda system: NoService())
 

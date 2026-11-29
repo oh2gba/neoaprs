@@ -8,6 +8,8 @@
 - **Fixed:** on Linux the window opens also where the tray icon cannot be shown.
 - **Fixed:** an answer across a pair of radios goes back through the digipeaters the message came by, not just one hop.
 - **New:** a message's Route can have a path on a Mercury radio too, for a station behind another station's pair.
+- **New:** `neoaprs doctor` warns when a radio is keyed on the CP2105's Enhanced COM Port (a Yaesu's CAT port) and names its Standard COM Port.
+- **Fixed:** `neoaprs doctor` and `neoaprs service status` say whether the service is enabled and what it starts.
 
 ## 0.29.0
 

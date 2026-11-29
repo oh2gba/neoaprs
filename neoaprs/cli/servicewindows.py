@@ -4,15 +4,18 @@ The value `NeoAPRS` of the Run key holds the command. It is not a Windows servic
 service has no desktop and no user profile. `winreg` is imported late so tests can stub it."""
 
 import importlib
+import shlex
 import subprocess
 import sys
 from typing import Any
 
 from .daemonstate import describe, is_running, page_address
 from .logfile import LOG_NAME
-from .servicecmd import Plan
+from .servicecmd import Plan, ServiceState
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+# where Task Manager's Startup apps keeps an entry turned off: the first byte of the value is odd
+APPROVED_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 VALUE_NAME = "NeoAPRS"
 LOG_HINT = ""
 # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
@@ -68,6 +71,40 @@ def installed(plan: Plan) -> tuple[bool, str]:
     if command is None:
         return False, "no Run entry"
     return True, f"the Run entry {VALUE_NAME}: {command}"
+
+
+def approved() -> bool | None:
+    """Return whether the entry is turned on in Task Manager's Startup apps (it is, unless turned off there)."""
+    winreg = _registry()
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, APPROVED_KEY) as key:
+            value, _kind = winreg.QueryValueEx(key, VALUE_NAME)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return None
+    if not isinstance(value, bytes | bytearray) or not value:
+        return None
+    return not value[0] & 1
+
+
+def started(command: str) -> tuple[str | None, str | None]:
+    """Return the program of a command line and its --data folder, None where it does not say."""
+    try:
+        words = [w.strip('"') for w in shlex.split(command, posix=False)]
+    except ValueError:
+        return None, None
+    data = words[words.index("--data") + 1] if "--data" in words[:-1] else None
+    return (words[0] if words else None), data
+
+
+def installed_state(plan: Plan) -> ServiceState:
+    command = current()
+    expected = launch_argv(plan)[0]
+    if command is None:
+        return ServiceState(False, "no Run entry", expected=expected)
+    program, data = started(command)
+    return ServiceState(True, f"the Run entry {VALUE_NAME}: {command}", approved(), None, program, data, expected)
 
 
 def spawn(argv: list[str]) -> None:

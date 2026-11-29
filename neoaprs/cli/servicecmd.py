@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from collections.abc import Mapping
-from types import ModuleType
+from typing import Protocol, cast
 
 from neoaprs.paths import default_data_dir
 
@@ -36,6 +36,33 @@ class Plan:
     gui_exe: str | None = None
     pythonw: str | None = None
     appimage: str | None = None
+
+
+@dataclass(frozen=True)
+class ServiceState:
+    """What the system says of the service; None where the system cannot tell.
+
+    `program` and `data` are what it starts; `expected` is what `service install` would make it start."""
+
+    set_up: bool
+    what: str
+    enabled: bool | None = None
+    running: bool | None = None
+    program: str | None = None
+    data: str | None = None
+    expected: str = ""
+
+
+class Backend(Protocol):
+    """The module of one system's service manager."""
+
+    LOG_HINT: str
+
+    def install(self, plan: Plan) -> int: ...
+    def remove(self, plan: Plan) -> int: ...
+    def status(self, plan: Plan) -> int: ...
+    def installed(self, plan: Plan) -> tuple[bool, str]: ...
+    def installed_state(self, plan: Plan) -> ServiceState: ...
 
 
 def container_environment(environ: Mapping[str, str] = os.environ) -> bool:
@@ -123,12 +150,10 @@ def logs(plan: Plan, lines: int, hint: str) -> int:
     return 0
 
 
-def backend_for(system: str) -> ModuleType:
-    """Return the module for the service manager of `system` (a sys.platform value).
-
-    It provides install, remove, status and installed (each taking a Plan) and LOG_HINT."""
+def backend_for(system: str) -> Backend:
+    """Return the module for the service manager of `system` (a sys.platform value)."""
     name = {"win32": "servicewindows", "darwin": "servicelaunchd"}.get(system, "servicesystemd")
-    return importlib.import_module(f"{__package__}.{name}")
+    return cast(Backend, importlib.import_module(f"{__package__}.{name}"))
 
 
 def main(argv: list[str], platform: str | None = None) -> int:
