@@ -1010,7 +1010,7 @@ class AppImageAppInstall(AppImageInstall):
         return env
 
     def home_files(self) -> list[str]:
-        return sorted(str(p.relative_to(self.home)) for p in self.home.rglob("*"))
+        return sorted(p.relative_to(self.home).as_posix() for p in self.home.rglob("*"))
 
     def outside(self) -> dict[str, Any]:
         """Hold the home folder to what is NeoAPRS's alone; Qt and Chromium also write caches

@@ -110,7 +110,9 @@ def save(path: str) -> dict:
                 window.ok_(None)
                 done({"value": "saved"})
                 return
-        done({"error": "no save panel"})
+        modal = AppKit.NSApp.modalWindow()
+        shown = [(str(w.className()), bool(w.isVisible())) for w in AppKit.NSApp.windows()]
+        done({"error": f"no save panel; modal window {modal and modal.className()}, windows {shown}"})
 
     return on_main(work)
 

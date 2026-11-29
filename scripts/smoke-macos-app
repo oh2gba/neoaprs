@@ -190,6 +190,8 @@ if [ -n "$screenshot" ]; then
     if [ "$map_code" = 0 ]; then say "the pictures are taken with the map drawn"; else say "the pictures are taken 60 s on, with the map not drawn"; fi
 fi
 
+# the logs so far beside the pictures, for a check below that fails
+[ -z "$screenshot" ] || cp "$log" "$app_data/neoaprs.log" "$(dirname "$screenshot")/"
 say "the window's links go to the browser, its downloads to the file the save panel names"
 page_js() { ask "{\"js\": $("$python" -c 'import json, sys; print(json.dumps(sys.argv[1]))' "$1")}"; }
 link_js() {  # link_js URL TARGET: a link put into the page and clicked, as the page's own are
@@ -208,8 +210,8 @@ download_js() {  # download_js HREF NAME: a link with `download` put into the pa
 }
 saved() {  # saved NAME: the save panel answered with that file, which then holds the download
     local i
-    for ((i = 0; i < 60; i++)); do ask "{\"save\": \"$work/saved/$1\"}" > /dev/null 2>&1 && break; sleep 0.25; done
-    [ "$i" -lt 60 ] || fail "no save panel came for $1"
+    for ((i = 0; i < 60; i++)); do ask "{\"save\": \"$work/saved/$1\"}" > /dev/null 2> "$work/save.err" && break; sleep 0.25; done
+    [ "$i" -lt 60 ] || { cat "$work/save.err"; tail -n 20 "$log"; fail "no save panel came for $1"; }
     for ((i = 0; i < 60; i++)); do [ -s "$work/saved/$1" ] && return 0; sleep 0.25; done
     fail "the download $1 was not saved"
 }
