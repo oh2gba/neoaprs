@@ -84,27 +84,30 @@ def _is_digipeater(hop: str, ours: Collection[str]) -> bool:
     return _is_call(hop) and parse_call(hop)[1] != 0 and not any(same_call(hop, call) for call in ours)
 
 
-def way_back(came: Sequence[str], ours: Collection[str]) -> tuple[str, ...]:
-    """Return the hops a packet came by (the sender's end first) in reverse order.
+def way_back(came: Sequence[str], ours: Collection[str], to: str) -> tuple[str, ...]:
+    """Return the hops a packet came by (the sender's end first) in reverse order, to station `to`.
 
-    From the first hop that names no digipeater on, WIDE2-1 stands for the rest."""
+    `to` itself and a digipeater already on the way are left out. From the first hop that names no
+    digipeater on, WIDE2-1 stands for the rest."""
     back: list[str] = []
     for hop in reversed(came):
+        if same_call(hop, to) or any(same_call(hop, seen) for seen in back):
+            continue
         if not _is_digipeater(hop, ours):
             return (*back, REPLY_WIDE)
         back.append(hop)
     return tuple(back)
 
 
-def reply_path(last_path: Sequence[str], ours: Collection[str]) -> tuple[str, ...]:
-    """Return the path of our message or ack on a radio that carries no path, or ().
+def reply_path(last_path: Sequence[str], ours: Collection[str], to: str) -> tuple[str, ...]:
+    """Return the path of our message or ack to station `to` on a radio that carries no path, or ().
 
     The gateway (the last used hop) first, then the way the packet came to it, in reverse."""
     used = [hop[:-1] for hop in used_path(tuple(last_path)) if hop.endswith("*") and not is_marker(hop)]
     if not used or not _is_call(used[-1]) or any(same_call(used[-1], call) for call in ours):
         return ()
     gateway = used[-1]
-    path = (gateway, *way_back(used[:-1], ours))
+    path = (gateway, *way_back(used[:-1], ours, to))
     # one address is left for RFONLY
     return path if len(path) < ax25.MAX_PATH else (gateway, REPLY_WIDE)
 
@@ -123,15 +126,16 @@ def came_by(frame: ax25.Frame) -> tuple[str, ...]:
     return tuple(format_call(hop.call, hop.ssid) for hop in frame.path[:at])
 
 
-def retraced(frame: ax25.Frame, came: Sequence[str], ours: Collection[str]) -> ax25.Frame | None:
-    """Return the frame with its unused hops, when none is a call, replaced by the way back of `came`.
+def retraced(frame: ax25.Frame, came: Sequence[str], ours: Collection[str], to: str) -> ax25.Frame | None:
+    """Return the frame to station `to` with its unused hops, when none is a call, replaced by the way
+    back of `came`.
 
     Markers stay after it. None where a call is named, or the path would be too long."""
     at = max((i for i, hop in enumerate(frame.path) if hop.repeated), default=-1)
     rest = [format_call(hop.call, hop.ssid) for hop in frame.path[at + 1 :]]
     if any(not is_marker(hop) and parse_alias(hop) is None for hop in rest):
         return None
-    hops = (*way_back(came, ours), *(hop for hop in rest if is_marker(hop)))
+    hops = (*way_back(came, ours, to), *(hop for hop in rest if is_marker(hop)))
     if at + 1 + len(hops) > ax25.MAX_PATH:
         return None
     return replace(frame, path=frame.path[: at + 1] + tuple(ax25.Address.parse(hop) for hop in hops))

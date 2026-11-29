@@ -18,6 +18,7 @@ from neoaprs.crossrule import (
     shortened,
     slow_channel,
     spliced,
+    way_back,
 )
 from neoaprs.packet import Packet
 from neoaprs.radiotypes import TYPES
@@ -25,6 +26,7 @@ from neoaprs.tncmode import packet_of
 from tests.support.air import ack_info, message_info, reject_info
 
 PAIR = ("OH2GBA", 12)
+STATION = "OH3ABC-9"
 OURS = {("OH2GBA", 0), PAIR}
 NOW = datetime(2026, 11, 19, 12, 0, tzinfo=timezone.utc)
 POSITION = b"!6010.20N/02456.40E-test"
@@ -208,22 +210,25 @@ def test_the_sound_card_and_the_fm_types_are_fast_and_mercury_is_slow() -> None:
 def test_the_reply_path_goes_back_through_the_gateway_and_the_digipeaters_the_packet_came_by(
     last: tuple[str, ...], reply: tuple[str, ...]
 ) -> None:
-    assert reply_path(last, {"OH2ABC", "OH2ABC-1"}) == reply
+    assert reply_path(last, {"OH2ABC", "OH2ABC-1"}, STATION) == reply
 
 
 def test_after_two_pair_calls_in_turn_the_reply_crosses_both_again() -> None:
-    assert reply_path(("OH2GBA-11*", "OH2GBA-12*"), {"OH2ABC"}) == ("OH2GBA-12", "OH2GBA-11")
+    assert reply_path(("OH2GBA-11*", "OH2GBA-12*"), {"OH2ABC"}, STATION) == ("OH2GBA-12", "OH2GBA-11")
 
 
 def test_a_last_used_hop_that_is_one_of_our_own_calls_gives_no_reply_path() -> None:
-    assert reply_path(("OH2RCH-2*", "OH2ABC-1*"), {"OH2ABC", "OH2ABC-1"}) == ()
+    assert reply_path(("OH2RCH-2*", "OH2ABC-1*"), {"OH2ABC", "OH2ABC-1"}, STATION) == ()
 
 
 def test_a_way_back_longer_than_a_path_may_be_with_rfonly_falls_back_to_the_gateway_and_one_wide_hop() -> None:
     came = tuple(f"OH2RC{n}-2*" for n in range(6))
-    assert reply_path((*came, "OH2GBA-12*"), {"OH2ABC"}) == ("OH2GBA-12", *(f"OH2RC{n}-2" for n in reversed(range(6))))
+    assert reply_path((*came, "OH2GBA-12*"), {"OH2ABC"}, STATION) == (
+        "OH2GBA-12",
+        *(f"OH2RC{n}-2" for n in reversed(range(6))),
+    )
     longer = (*came, "OH2RC6-2*", "OH2GBA-12*")
-    assert reply_path(longer, {"OH2ABC"}) == ("OH2GBA-12", "WIDE2-1"), "eight hops leave no room for RFONLY"
+    assert reply_path(longer, {"OH2ABC"}, STATION) == ("OH2GBA-12", "WIDE2-1"), "eight hops leave no room for RFONLY"
 
 
 @pytest.mark.parametrize(
@@ -251,7 +256,7 @@ def test_the_hops_used_stay_the_call_is_marked_used_and_the_unused_are_dropped()
 
 
 def test_a_gateway_that_is_no_call_gives_no_reply_path() -> None:
-    assert reply_path(("OH2RCH-2*", "OH2GBA-99*"), {"OH2ABC"}) == ()
+    assert reply_path(("OH2RCH-2*", "OH2GBA-99*"), {"OH2ABC"}, STATION) == ()
 
 
 def test_the_way_a_frame_came_is_its_hops_before_the_first_unused_one() -> None:
@@ -272,15 +277,39 @@ def test_the_way_a_frame_came_is_its_hops_before_the_first_unused_one() -> None:
     ],
 )
 def test_the_unused_aliases_after_the_last_used_hop_are_replaced_by_the_way_back(path: str, sent: str | None) -> None:
-    out = retraced(frame(path), ("OH2RDK-7", "OH2RCH-2"), {"OH2GBA"})
+    out = retraced(frame(path), ("OH2RDK-7", "OH2RCH-2"), {"OH2GBA"}, STATION)
     assert (None if out is None else out.path_text) == sent
     if out is not None:
         assert [hop.repeated for hop in out.path[path.count("*") :]] == [False] * (len(out.path) - path.count("*"))
 
 
 def test_a_way_back_is_cut_at_a_hop_of_ours_and_never_makes_a_path_longer_than_eight() -> None:
-    out = retraced(frame("OH2GBA-12*,WIDE2-1"), ("OH2RDK-7", "OH2GBA-3", "OH2RCH-2"), {"OH2GBA-3"})
+    out = retraced(frame("OH2GBA-12*,WIDE2-1"), ("OH2RDK-7", "OH2GBA-3", "OH2RCH-2"), {"OH2GBA-3"}, STATION)
     assert out is not None and out.path_text == "OH2GBA-12*,OH2RCH-2,WIDE2-1"
     seven = tuple(f"OH2RC{n}-2" for n in range(7))
-    assert retraced(frame("OH2GBA-12*,NOGATE"), seven, set()) is None
-    assert retraced(frame("OH2GBA-12*"), seven, set()) is not None
+    assert retraced(frame("OH2GBA-12*,NOGATE"), seven, set(), STATION) is None
+    assert retraced(frame("OH2GBA-12*"), seven, set(), STATION) is not None
+
+
+@pytest.mark.parametrize(
+    "came, back",
+    [
+        (("OH2DPN-1",), ()),
+        (("OH2DPN-1", "OH2RCH-2"), ("OH2RCH-2",)),
+        (("OH2DPN", "OH2RCH-2"), ("OH2RCH-2", "WIDE2-1")),
+        (("OH2RCH-2", "OH2RDK-7", "OH2RCH-2"), ("OH2RCH-2", "OH2RDK-7")),
+        (("OH2RDK-7", "OH2RCH-2", "OH2RCH-2"), ("OH2RCH-2", "OH2RDK-7")),
+        (("OH2RCH-2", "OH2DPN-1", "OH2RCH-2"), ("OH2RCH-2",)),
+    ],
+    ids=["itself-alone", "itself-first", "no-ssid-no-digipeater", "repeated-apart", "repeated-in-turn", "both"],
+)
+def test_the_station_answered_is_never_a_hop_of_its_way_back_and_a_digipeater_is_on_it_once(
+    came: tuple[str, ...], back: tuple[str, ...]
+) -> None:
+    assert way_back(came, {"OH2GBA"}, "OH2DPN-1") == back
+
+
+def test_a_fill_in_digipeater_that_marks_its_own_call_used_is_answered_by_the_gateway_alone() -> None:
+    assert reply_path(("OH2DPN-1*", "OH2GBA-15*"), {"OH2ABC"}, "OH2DPN-1") == ("OH2GBA-15",)
+    out = retraced(frame("OH2GBA-12*,WIDE2-1"), ("OH2DPN-1", "OH2RCH-2", "OH2RCH-2"), {"OH2GBA"}, "OH2DPN-1")
+    assert out is not None and out.path_text == "OH2GBA-12*,OH2RCH-2"

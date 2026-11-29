@@ -212,7 +212,7 @@ class Passer:
             or (came := self._ways.way(decoded.addressee, row.sent, row.heard, now)) is None
         ):
             return out
-        return retraced(out, came, own) or out
+        return retraced(out, came, own, decoded.addressee) or out
 
     def _back(self, heard_on: RadioId, heard: ax25.Frame, packet: Packet, now: datetime) -> None:
         """Send an ack or rej for a passed message back once to the radio it came from."""
