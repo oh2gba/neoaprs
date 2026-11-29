@@ -46,8 +46,20 @@ SYSTEM_TYPELIBS = tuple(
 )
 SANDBOX = "WEBKIT_FORCE_SANDBOX"
 SANDBOX_TOOLS = ("bwrap", "xdg-dbus-proxy")
-# Run `true` in bubblewrap with every kind of namespace: what the sandbox needs of this system.
-SANDBOX_TRY = ("--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "--", "true")
+# Run `true` in bubblewrap with every kind of namespace and its own /proc and /dev: what the sandbox needs here.
+SANDBOX_TRY = (
+    "--unshare-all",
+    "--die-with-parent",
+    "--ro-bind",
+    "/",
+    "/",
+    "--proc",
+    "/proc",
+    "--dev",
+    "/dev",
+    "--",
+    "true",
+)
 SANDBOX_TRY_SEC = 5.0
 Loader = Callable[[str], object]
 

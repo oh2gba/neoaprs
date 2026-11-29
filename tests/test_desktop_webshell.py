@@ -1813,9 +1813,12 @@ def test_a_sandbox_variable_of_the_users_own_is_left_as_it_is(tmp_path: Path, fr
 @pytest.mark.skipif(sys.platform != "linux", reason="bubblewrap is Linux's")
 def test_the_try_of_bubblewrap_is_a_fixed_command_and_a_program_that_is_not_there_is_no_sandbox(tmp_path: Path) -> None:
     assert gtkenv.SANDBOX_TRY[-2:] == ("--", "true") and "--unshare-all" in gtkenv.SANDBOX_TRY
+    # a /proc and a /dev of its own, as WebKit's own launch of bubblewrap mounts them
+    tried = " ".join(gtkenv.SANDBOX_TRY)
+    assert "--proc /proc" in tried and "--dev /dev" in tried, tried
     assert gtkenv.bubblewrap_runs(str(tmp_path / "no-bwrap")) is False
     fake = tmp_path / "bwrap"
-    fake.write_text('#!/bin/sh\n[ "$1" = --unshare-all ] && [ "$#" = 7 ]\n', encoding="ascii")
+    fake.write_text('#!/bin/sh\n[ "$1" = --unshare-all ] && [ "$#" = 11 ]\n', encoding="ascii")
     fake.chmod(0o755)
     assert gtkenv.bubblewrap_runs(str(fake)) is True
 
