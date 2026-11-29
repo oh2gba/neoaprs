@@ -21,6 +21,10 @@ _HW = re.compile(r"^(?:plug)?hw:(?:CARD=)?(?P<card>[^,=]+)(?:,(?:DEV=)?(?P<dev>\
 PROC = Path("/proc")
 
 
+def _on_linux() -> bool:
+    return sys.platform == "linux"
+
+
 @dataclass(frozen=True)
 class Holder:
     pid: int
@@ -29,7 +33,7 @@ class Holder:
 
 def card_state(setting: str) -> Holder | str:
     """Return who else holds the setting's devices, FREE, or NOT_KNOWN. Blocks."""
-    if sys.platform != "linux":
+    if not _on_linux():
         return NOT_KNOWN
     capture, playback = endpoints(setting)
     found = [_device_state(capture, "c"), _device_state(playback, "p")]
@@ -48,7 +52,7 @@ def still_open(setting: str, threads: frozenset[int]) -> bool:
 
 
 def _all_owners(setting: str) -> list[int]:
-    if sys.platform != "linux":
+    if not _on_linux():
         return []
     capture, playback = endpoints(setting)
     return [

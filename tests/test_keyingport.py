@@ -3,6 +3,7 @@ speed 0 opens a tty with RTS and DTR low on Linux, and a modem that sets no spee
 """
 
 import ctypes
+import importlib
 import ctypes.util
 import logging
 import os
@@ -20,8 +21,7 @@ from tests.support.ptyline import posix_only
 linux_only = pytest.mark.skipif(sys.platform != "linux", reason="the park runs on Linux only")
 pytestmark = posix_only
 
-if sys.platform != "win32":
-    import termios
+termios: Any = importlib.import_module("termios") if sys.platform != "win32" else None
 
 
 @pytest.fixture(autouse=True)
@@ -29,9 +29,12 @@ def _nothing_told(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(keyingport, "_told", set())
 
 
+FLAGS = os.O_RDWR | getattr(os, "O_NOCTTY", 0) | getattr(os, "O_NONBLOCK", 0)
+
+
 def at_9600(path: str) -> list[Any]:
     """Give the port 9600 baud, as the kernel's default or another program leaves it."""
-    fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    fd = os.open(path, FLAGS)
     try:
         attributes = termios.tcgetattr(fd)
         attributes[4] = attributes[5] = termios.B9600
@@ -42,7 +45,7 @@ def at_9600(path: str) -> list[Any]:
 
 
 def attributes_of(path: str) -> list[Any]:
-    fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    fd = os.open(path, FLAGS)
     try:
         return termios.tcgetattr(fd)
     finally:
@@ -141,7 +144,7 @@ def test_a_parked_port_keeps_speed_0_through_a_round_trip_as_mercury_makes_it(pt
     at_9600(path)
     assert park(path)
     libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
-    fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    fd = os.open(path, FLAGS)
     try:
         mode = Termios()
         assert libc.tcgetattr(fd, ctypes.byref(mode)) == 0
