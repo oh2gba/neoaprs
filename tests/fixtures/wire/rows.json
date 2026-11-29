@@ -2163,6 +2163,7 @@
    "position": 1,
    "problem": null,
    "removed": false,
+   "rig": null,
    "state": "connected",
    "stats": {
     "bytes_in": 1234,
@@ -2267,6 +2268,17 @@
     }
    },
    "removed": false,
+   "rig": {
+    "dial": true,
+    "held": "",
+    "hz": 14107030,
+    "kind": "dummy",
+    "mode": "PKTUSB",
+    "mode_warns": false,
+    "pending_hz": 7054100,
+    "stale": false,
+    "state": "answers"
+   },
    "state": "stopped",
    "stats": {
     "bytes_in": 0,
@@ -2360,6 +2372,7 @@
     }
    },
    "removed": false,
+   "rig": null,
    "state": "waiting",
    "stats": {
     "bytes_in": 0,
@@ -2441,6 +2454,7 @@
    "position": 4,
    "problem": null,
    "removed": true,
+   "rig": null,
    "state": "stopped",
    "stats": {
     "bytes_in": 0,
