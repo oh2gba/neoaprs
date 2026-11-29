@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs import cardbusy, keyingport, mercurymodem, mercuryruns
+from neoaprs import cardbusy, keyingport, mercurymodem, mercuryruns, modemstart
 from neoaprs.config import Config
 from neoaprs.mercury import Keying
 from neoaprs.mercuryhelper import PortsTaken
@@ -343,3 +343,21 @@ async def test_a_stop_that_cancels_the_end_of_a_run_without_keying_still_stops_i
         await ending
     await m.stop()
     assert line.stops == 2, "the stop finds the line and stops it"
+
+
+async def test_a_run_without_keying_whose_control_port_never_answers_is_ended_and_tried_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(modemstart, "PROBE_LIMIT_SEC", 1.0)
+    parks(monkeypatch)
+    silent = [sys.executable, "-c", "import time; time.sleep(600)"]
+    programs = iter([fakemercury.program(audio_error=True), silent])
+    m = modem(tmp_path, finder=lambda: next(programs, fakemercury.program()))
+    m.pause = Pauses(FixedClock())
+    argvs = runs_of(m)
+    await m.start(HF)
+    try:
+        await until_started(lambda: len(argvs) >= 4 and m.running)
+        assert [keyed_by(argv) for argv in argvs] == ["serial", "none", "none", "serial"]
+    finally:
+        await m.stop()

@@ -16,6 +16,7 @@ from .tasks import TaskSet
 
 CARD_WAIT_SEC = 2.0  # how often a held card is read again
 PROBE_SEC = 3.0  # a run without keying that is up this long with no audio error shows the card opens
+PROBE_LIMIT_SEC = 30.0  # a run without keying not up by then (loop time) is ended and tried again after the back-off
 CLOSE_WAIT_SEC, CLOSE_POLL_SEC = 2.0, 0.1
 CARD_IN_USE = "the sound card is in use by another program"
 CARD_IN_USE_REASON = "sound_card_in_use"
@@ -48,6 +49,10 @@ class StartGuard:
 
         def _set(self, state: str, problem: str, reason: str = "", quiet: bool = False) -> None: ...
 
+        def _stop_run_later(self, name: str) -> None: ...
+
+        def _gone(self, problem: str, reason: str) -> None: ...
+
         async def _launch(self) -> None: ...
 
         async def _end_probe(self) -> None:
@@ -57,6 +62,7 @@ class StartGuard:
         self.pause: Callable[[float], Awaitable[None]] = asyncio.sleep  # a test gives its own clock
         self.probe_needed = False  # a start failed on the sound card: the next runs key nothing
         self.probing = False  # the run now is one without keying
+        self._probe_came = False  # the run without keying is up
         self._told: set[str] = set()  # what this wait said in the log already
 
     def _guard_fresh(self) -> None:
@@ -125,10 +131,25 @@ class StartGuard:
             "%s is started without keying until its sound card opens",
             self.PROGRAM,
         )
+        self._probe_came = False
+        self._tasks.spawn(self._probe_limit(self._generation, self._waits), f"{self.PROGRAM.lower()}-probe-limit")
         return Keying("vox")
+
+    async def _probe_limit(self, generation: int, wait: int) -> None:
+        await asyncio.sleep(PROBE_LIMIT_SEC)
+        if self._probe_stale(generation, wait) or not self.probing or self._probe_came:
+            return
+        self.LOG.info(
+            "%s's run without keying did not come up within %g s: it is ended and tried again later",
+            self.PROGRAM,
+            PROBE_LIMIT_SEC,
+        )
+        self._stop_run_later(f"{self.PROGRAM.lower()}-probe-stop")
+        self._gone(f"{self.PROGRAM} did not come up", "not_started")
 
     def _probe_up(self) -> None:
         """The run without keying is up: unless its audio fails within PROBE_SEC, the real start follows."""
+        self._probe_came = True
         self._tasks.spawn(self._probe_over(self._generation, self._waits), f"{self.PROGRAM.lower()}-probe")
 
     async def _probe_over(self, generation: int, wait: int) -> None:
