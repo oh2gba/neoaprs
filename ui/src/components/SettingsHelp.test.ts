@@ -109,7 +109,7 @@ describe("the Help group", () => {
   });
 
   it("puts the focus into the window while the check runs, closes on Escape then, and gives the focus to the row's group, Check being off", async () => {
-    const { wrapper } = make();
+    make();
     check().focus();
     check().click();
     await flushPromises();
@@ -121,7 +121,11 @@ describe("the Help group", () => {
     expect(doctor()).toBeNull();
     const now = document.activeElement as HTMLElement;
     expect(now).not.toBe(check());
-    expect(wrapper.element.contains(now) && !now.matches(":disabled")).toBe(true);
+    expect([now === document.body, now.matches(":disabled"), now.closest(".help-logs") !== null]).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
   it("says No answer in the window when the check ends without a result, and Check asks again", async () => {
