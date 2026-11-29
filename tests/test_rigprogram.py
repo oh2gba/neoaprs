@@ -58,7 +58,7 @@ async def test_a_listener_of_another_program_beside_ours_on_the_port_makes_it_ta
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     beside = socket.socket()
-    beside.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_REUSEPORT"), 1)  # (Linux only)
+    beside.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)  # type: ignore[attr-defined,unused-ignore]
     beside.bind(("127.0.0.1", 0))
     beside.listen()
     taken = int(beside.getsockname()[1])
