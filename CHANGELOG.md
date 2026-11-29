@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.29.0
+
 - **Changed:** the Linux and Mac window is the system's own web view: the AppImage is 50 MB, was 165; the Mac app 41 MB.
 - **Changed:** on a desktop without WebKitGTK, such as KDE, NeoAPRS opens in the browser until its packages are installed; `neoaprs doctor` names them.
 - **Changed:** the Linux window needs WebKitGTK 2.40 or newer, which Ubuntu 22.04 has with its updates.
