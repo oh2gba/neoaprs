@@ -781,6 +781,10 @@ QUIT_SEC = 60.0
 MOUNTS_SEC = 30.0
 # What an update may write into the home folder that is NeoAPRS's: data, sign-in start, menus.
 OUR_FILE = re.compile(r"neoaprs|autostart|\.desktop$", re.IGNORECASE)
+# The menu entry and icon an AppImage of the web window writes at each start for its own file; a Qt AppImage
+# wrote none, so the first start after Update now from one writes them (`check_menu_entry`).
+MENU_ENTRY = ".local/share/applications/neoaprs.desktop"
+MENU_FILES = (MENU_ENTRY, ".local/share/icons/hicolor/256x256/apps/neoaprs.png")
 
 
 @dataclass(frozen=True)
@@ -1012,8 +1016,20 @@ class AppImageAppInstall(AppImageInstall):
         """Hold the home folder to what is NeoAPRS's alone; Qt and Chromium also write caches
         there."""
         found = super().outside()
-        found["the home folder"] = [p for p in self.home_files() if OUR_FILE.search(p)]
+        found["the home folder"] = [p for p in self.home_files() if OUR_FILE.search(p) and p not in MENU_FILES]
         return found
+
+    def check_menu_entry(self) -> None:
+        """The AppImage's menu entry, if the new version wrote one, starts the file updated in its place."""
+        entry = self.home / MENU_ENTRY
+        if not entry.exists():
+            return
+        lines = entry.read_text(encoding="utf-8").splitlines()
+        if f"TryExec={self.file}" not in lines:
+            raise Failure(
+                f"the menu entry does not start {self.file}: {[l for l in lines if l.startswith('TryExec=')]}"
+            )
+        say(f"the menu entry starts the updated file {self.file.name}")
 
     def app_log(self) -> str:
         return read_proc(self.data / APP_LOG).decode("utf-8", errors="replace")
@@ -1571,6 +1587,8 @@ def run(args: argparse.Namespace) -> None:
         if tnc.url not in (got := get_port(install, data)):
             raise Failure(f"the FM radio's port ({port_key} before the update) is {got!r} after it, not {tnc.url!r}")
         say(f"the settings are still there: the FM radio's port, {', '.join(settings)}")
+        if isinstance(install, AppImageAppInstall):
+            install.check_menu_entry()
         before = install.before
         if (later := install.outside()) != before:
             changed = [name for name in before if before[name] != later.get(name)]

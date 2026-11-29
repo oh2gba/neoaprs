@@ -571,3 +571,28 @@ def test_a_version_with_a_suffix_is_read_by_its_numbers_when_the_signature_is_de
     assert 'int(n) for n in old_version.split(".")' not in (ROOT / "scripts" / "update-e2e.py").read_text(
         encoding="utf-8"
     )
+
+
+def test_the_menu_entry_the_new_appimage_writes_is_no_change_of_the_home_folder_and_must_name_the_updated_file(
+    tmp_path: Path,
+) -> None:
+    """An AppImage of the web window writes its menu entry and icon at each start (neoaprs/desktop/entry.py); the
+    first start after Update now from a Qt AppImage writes them for the first time, for the file updated in its
+    place."""
+    e2e = update_e2e()
+    install = app_install(tmp_path, e2e, False)
+    install.folder.mkdir(parents=True)
+    quiet = install.outside()
+    entry = install.home / ".local/share/applications/neoaprs.desktop"
+    icon = install.home / ".local/share/icons/hicolor/256x256/apps/neoaprs.png"
+    for path in (entry, icon):
+        path.parent.mkdir(parents=True, exist_ok=True)
+    entry.write_text(f"[Desktop Entry]\nTryExec={install.file}\nX-NeoAPRS-AppImage=true\n", encoding="utf-8")
+    icon.write_bytes(b"png")
+    assert install.outside() == quiet
+    install.check_menu_entry()
+    entry.write_text(
+        "[Desktop Entry]\nTryExec=/elsewhere/NeoAPRS.AppImage\nX-NeoAPRS-AppImage=true\n", encoding="utf-8"
+    )
+    with pytest.raises(e2e.Failure, match="menu entry"):
+        install.check_menu_entry()
