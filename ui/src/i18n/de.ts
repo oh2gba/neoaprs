@@ -2037,6 +2037,12 @@ export const de: Catalogue = {
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Rufzeichen",
   "settings.explain.close": "Schließen",
+  "settings.pair.line.none": "Noch nichts übergeben",
+  "settings.pair.line.count": {
+    one: "{n} Paket übergeben · zuletzt vor {span}",
+    other: "{n} Pakete übergeben · zuletzt vor {span}",
+  },
+  "settings.pair.line.rx_only": "Nur RX: nichts wird übergeben",
   "settings.pair.explain.label": "Wie das Gateway zwischen {first} und {second} arbeitet",
   "settings.pair.explain.title": "Das Gateway zwischen {first} und {second}",
   "settings.pair.explain.picture":

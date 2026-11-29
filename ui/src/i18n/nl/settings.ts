@@ -489,6 +489,12 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Roepnaam",
   "settings.explain.close": "Sluiten",
+  "settings.pair.line.none": "Nog niets doorgegeven",
+  "settings.pair.line.count": {
+    one: "{n} pakket doorgegeven · laatste {span} geleden",
+    other: "{n} pakketten doorgegeven · laatste {span} geleden",
+  },
+  "settings.pair.line.rx_only": "Alleen RX: er wordt niets doorgegeven",
   "settings.pair.explain.label": "Hoe de gateway tussen {first} en {second} werkt",
   "settings.pair.explain.title": "De gateway tussen {first} en {second}",
   "settings.pair.explain.picture":

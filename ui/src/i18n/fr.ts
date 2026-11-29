@@ -1968,6 +1968,12 @@ export const fr: Catalogue = {
   "settings.pair.name": "Passerelle",
   "settings.pair.call": "Indicatif",
   "settings.explain.close": "Fermer",
+  "settings.pair.line.none": "Rien passé pour l'instant",
+  "settings.pair.line.count": {
+    one: "{n} paquet passé · dernier il y a {span}",
+    other: "{n} paquets passés · dernier il y a {span}",
+  },
+  "settings.pair.line.rx_only": "RX seul : rien n'est passé",
   "settings.pair.explain.label": "Comment fonctionne la passerelle entre {first} et {second}",
   "settings.pair.explain.title": "La passerelle entre {first} et {second}",
   "settings.pair.explain.picture":

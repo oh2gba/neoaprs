@@ -256,7 +256,7 @@ describe("a gateway", () => {
     expect(fields[1]?.find("input, select, button").exists()).toBe(false);
     const fold = box(made).find(".statusfold");
     expect(fields[1]?.element.compareDocumentPosition(fold.element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(fold.find(".tncstatus").text()).toBe("None repeated yet");
+    expect(fold.find(".tncstatus").text()).toBe("None passed yet");
   });
 
   it("sends the call chosen, and shows the daemon's refusal under the Call", async () => {
@@ -314,7 +314,7 @@ describe("the status row of a gateway", () => {
     );
     const made = make(ON, { radios, status: status() });
     expect(row(made)?.querySelector(".statetext")?.textContent).toBe("on");
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("3 packets repeated · last 2 min ago");
+    expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("3 packets passed · last 2 min ago");
     expect([...(row(made)?.querySelectorAll(".igatefold") ?? [])].map((p) => p.textContent)).toEqual([
       expect.stringMatching(/^Counted since /),
       "1 to Packet radio · 2 to Mercury radio",
@@ -325,11 +325,11 @@ describe("the status row of a gateway", () => {
 
   it("says none passed yet, and off while RX only is on", () => {
     expect(row(make(ON, { radios: pairOf([], []) }))?.querySelector(".tncstatus")?.textContent).toBe(
-      "None repeated yet",
+      "None passed yet",
     );
     const made = make({ ...ON, "station/transmit": "false" }, { radios: pairOf([], []) });
     expect(row(made)?.querySelector(".statetext")?.textContent).toBe("off");
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("RX only: nothing is repeated");
+    expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("RX only: nothing is passed");
   });
 
   it("keeps its one line when a count changes, and follows the topic radios after the page is drawn", async () => {
@@ -337,9 +337,9 @@ describe("the status row of a gateway", () => {
     const shape = () =>
       [...(row(made)?.querySelectorAll("summary *, .statushead *") ?? [])].map((e) => e.tagName).join(" ");
     const before = shape();
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toMatch(/^1 packet repeated/);
+    expect(row(made)?.querySelector(".tncstatus")?.textContent).toMatch(/^1 packet passed/);
     await tell(made.daemon, { radios: pairOf([], onto(1, { sent: 1234, sent_at: ago(5) })) });
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toMatch(/^1234 packets repeated/);
+    expect(row(made)?.querySelector(".tncstatus")?.textContent).toMatch(/^1234 packets passed/);
     expect(shape()).toBe(before);
   });
 });

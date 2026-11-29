@@ -475,6 +475,12 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.name": "Yhdyskäytävä",
   "settings.pair.call": "Kutsu",
   "settings.explain.close": "Sulje",
+  "settings.pair.line.none": "Ei vielä välitettyjä",
+  "settings.pair.line.count": {
+    one: "{n} paketti välitetty · viimeisin {span} sitten",
+    other: "{n} pakettia välitetty · viimeisin {span} sitten",
+  },
+  "settings.pair.line.rx_only": "Vain RX: mitään ei välitetä",
   "settings.pair.explain.label": "Miten yhdyskäytävä radioiden {first} ja {second} välillä toimii",
   "settings.pair.explain.title": "Yhdyskäytävä radioiden {first} ja {second} välillä",
   "settings.pair.explain.picture":

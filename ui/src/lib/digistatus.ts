@@ -133,10 +133,10 @@ export function pairLook(pair: PairLink, startedAt: string | null, nowMs: number
     ),
   };
   if (rxOnly)
-    return { state: t("settings.digi.off"), tone: "tnc-waiting", line: t("settings.digi.line.rx_only"), ...behind };
+    return { state: t("settings.digi.off"), tone: "tnc-waiting", line: t("settings.pair.line.rx_only"), ...behind };
   const line =
     sent === 0 || latest === null
-      ? t("settings.digi.line.none")
-      : t("settings.digi.line.count", { n: sent, span: ageText(latest, nowMs) });
+      ? t("settings.pair.line.none")
+      : t("settings.pair.line.count", { n: sent, span: ageText(latest, nowMs) });
   return { state: t("settings.digi.on"), tone: "tnc-connected", line, ...behind };
 }
