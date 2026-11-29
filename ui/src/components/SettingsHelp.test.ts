@@ -108,6 +108,22 @@ describe("the Help group", () => {
     expect(document.activeElement).toBe(check());
   });
 
+  it("puts the focus into the window while the check runs, closes on Escape then, and gives the focus to the row's group, Check being off", async () => {
+    const { wrapper } = make();
+    check().focus();
+    check().click();
+    await flushPromises();
+    expect(check().disabled).toBe(true);
+    expect(doctor()?.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.textContent?.trim()).toBe("Close");
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flushPromises();
+    expect(doctor()).toBeNull();
+    const now = document.activeElement as HTMLElement;
+    expect(now).not.toBe(check());
+    expect(wrapper.element.contains(now) && !now.matches(":disabled")).toBe(true);
+  });
+
   it("goes from the window to Send feedback / logs: this window closes and the page's feedback window opens", async () => {
     const { daemon, feedback } = make();
     check().click();

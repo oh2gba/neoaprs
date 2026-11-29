@@ -1,14 +1,24 @@
 // Keyboard handling of a dialog over a dimmed page: focus goes into it on open (to `first`, else
-// the dialog) and back on close (to `back`, else where it was); Tab and Shift+Tab stay inside;
-// Escape closes it. `onKey` handles these keys. An Escape it takes is marked handled, so it does
+// the dialog) and back on close (to `back`, else where it was; the nearest control around it while
+// that is off); Tab and Shift+Tab stay inside; Escape closes it. `onKey` handles these keys. An Escape it takes is marked handled, so it does
 // not also close what the dialog was opened from. The keys reach the dialog on top also while the
-// focus fell out of it (a button that was pressed turned off).
+// focus fell out of it or stays on a button that turned off.
 import { nextTick, onBeforeUnmount, onMounted, type Ref } from "vue";
 
 /** The dialogs open, the one on top last. */
 const open: object[] = [];
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex='-1'])";
+
+/** `target`, or while it is off the nearest control around it (in its row, else its group). */
+function usable(target: Element | null): Element | null {
+  if (!(target instanceof HTMLElement) || !target.matches(":disabled")) return target;
+  for (let around = target.parentElement; around !== null; around = around.parentElement) {
+    const found = around.querySelector(FOCUSABLE);
+    if (found) return found;
+  }
+  return target;
+}
 
 export interface DialogFocus {
   first?: () => HTMLElement | null;
@@ -52,7 +62,8 @@ export function useDialogFocus(
   const self = {};
   function lost(event: KeyboardEvent): void {
     const focused = document.activeElement;
-    if (open.at(-1) === self && (focused === null || focused === document.body)) onKey(event);
+    const gone = focused === null || focused === document.body || focused.matches(":disabled");
+    if (open.at(-1) === self && gone && !dialog.value?.contains(focused)) onKey(event);
   }
 
   onMounted(async () => {
@@ -65,7 +76,7 @@ export function useDialogFocus(
   onBeforeUnmount(() => {
     document.removeEventListener("keydown", lost);
     open.splice(open.indexOf(self), 1);
-    const target = back() ?? before;
+    const target = usable(back() ?? before);
     if (target instanceof HTMLElement && target.isConnected) target.focus();
   });
   return { onKey };

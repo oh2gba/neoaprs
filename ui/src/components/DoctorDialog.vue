@@ -30,7 +30,10 @@ const emit = defineEmits<{ close: []; feedback: [] }>();
 const titleId = useId();
 const dialog = ref<HTMLElement | null>(null);
 const keys = useDialogFocus(dialog, () => emit("close"), {
-  first: () => dialog.value?.querySelector<HTMLElement>(".logsdialog-foot button") ?? null,
+  first: () =>
+    dialog.value?.querySelector<HTMLElement>(
+      props.report === null ? ".logsdialog-foot .btn.primary" : ".logsdialog-foot button",
+    ) ?? null,
   back: () => props.opener,
 });
 openTip.value = null;
