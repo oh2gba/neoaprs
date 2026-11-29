@@ -1514,6 +1514,10 @@ export interface RadioCan {
   transmit: boolean;
   /** its receive level is shown in its box (its modem's `rx_level`) */
   rx_level: boolean;
+  /** its box has Radio control (`radio/<id>/rig`, `rig_port`, `rig_speed`): a radio model, or the operator's rigctld or flrig */
+  rig_control: boolean;
+  /** its mark shows its frequency and the menu of frequencies (`radio/<id>/dial`) */
+  dial: boolean;
 }
 
 /** Changes what is given of the radio and nothing else: its `name` (empty: none), its `type` (one of its own kind), its Enable (`enabled`) or its place in the list (`position`, from 1; the others keep theirs, a tie goes by id). Stored, then in force; the radio is restarted when its type or its Enable changed what runs. Answered by the row, or an `error`: `radio.unknown`, `radio.last_enabled` (the last radio that is on is not switched off), `radio.name_form`, `radio.name_taken`, `radio.name_label`, `radio.type_kind`, `radio.unknown_type`, `setting.not_stored`. */

@@ -42,6 +42,8 @@ const OWN_WORDS: Record<string, string> = {
 const ALLOWED: Record<string, Record<string, string>> = {
   "*": {
     "error.setting.status_source": "off, text and rig are the setting's own values, written so in the settings file",
+    "error.setting.not_keying":
+      "rig, rig:rts and rig:dtr are the setting's own values, written so in the settings file",
     "help.update.container.run": "docker run is the name of the command the operator typed",
   },
   de: {

@@ -13,6 +13,7 @@ import pytest
 from neoaprs import direwolf, mercury, mercurychannel, mercurymodem, rigkeyer, rigptt
 from neoaprs.claims import Claims
 from neoaprs.mercuryclaims import keying_claim
+from neoaprs.radiotype import HF_ID
 from neoaprs.rigkeyer import RIG_SILENT
 from neoaprs.source import Backoff
 from tests.support import fakemercury
@@ -20,6 +21,7 @@ from tests.support.env import remember_stop, until, until_started
 from tests.support.fakemercury import Air, of_radio
 from tests.support.fakerig import FakeFlrig, FakeRig, FakeRigctld, end_left
 from tests.support.modemports import own_ports
+from tests.support.radioconfig import with_radio
 from tests.test_mercury_modem import HF
 
 FAKES = pytest.mark.parametrize("fake_kind", [FakeFlrig, FakeRigctld], ids=["flrig", "rigctld"])
@@ -91,7 +93,8 @@ async def started(tmp_path: Path, fake: FakeRig, air: Air) -> tuple[mercurymodem
     m.ports = lambda: []
     remember_stop(m.stop)
     remember_stop(end_left)
-    await m.start(replace(HF, mercury_keying=f"{kind}:127.0.0.1:{fake.port}"), attach=station.url)
+    config = with_radio(replace(HF, mercury_keying="rig"), HF_ID, rig=f"{kind}:127.0.0.1:{fake.port}")
+    await m.start(config, attach=station.url)
     await until_started(lambda: m.state == "running" and m.frame_hold() == "")
     return m, station
 
@@ -164,7 +167,7 @@ async def test_a_mercury_the_daemon_starts_for_flrig_gets_no_keying_of_its_own(t
     )
     m.ports = lambda: []
     remember_stop(m.stop)
-    await m.start(replace(HF, mercury_keying=f"flrig:127.0.0.1:{fake.port}"))
+    await m.start(with_radio(replace(HF, mercury_keying="rig"), HF_ID, rig=f"flrig:127.0.0.1:{fake.port}"))
     await until_started(lambda: m.state == "running")
     ini = (m.home / mercurymodem.INI_FILE).read_text()
     assert f"tx_delay_ms = {mercury.RIG_TX_DELAY_MS}" in ini and m.keying.rig

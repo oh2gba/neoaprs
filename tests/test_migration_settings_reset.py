@@ -148,6 +148,14 @@ def rows_of(db: sqlite3.Connection) -> dict[str, tuple[str, int]]:
 # settings in force
 RADIOS = [key for key in KEYS if key not in STATION_KEYS]
 STATE = ["beacon/last_sent_at", "status/last_sent_at", "status/last_text"]
+# what migration 39 takes over: no radio on can have status/rigctld as its control (the TNC has none, the Mercury radio is
+# off), so it goes and the status falls back to its text
+TAKEN_39 = {"status/rigctld", "status/source"}
+AFTER_39 = {"status/source": ("text", 2)}
+
+
+def without_39(rows: dict[str, object]) -> dict[str, object]:
+    return {key: value for key, value in rows.items() if key not in TAKEN_39}
 
 
 @pytest.mark.slow("runs the migrations on database files of old versions")
@@ -157,9 +165,10 @@ def test_the_settings_off_the_page_go_back_to_the_defaults_and_the_removed_rows_
         assert not set(RESET) & found.keys() and not set(REMOVED) & found.keys(), (
             "the rows are deleted, the default is in force"
         )
-        assert station_rows(db) == {key: (value, 1) for key, value in KEPT.items() if key in STATION_KEYS}, (
-            "every row of the station is as it was, revision included"
-        )
+        assert without_39(station_rows(db)) == without_39(
+            {key: (value, 1) for key, value in KEPT.items() if key in STATION_KEYS}
+        ), "every row of the station is as it was, revision included"
+        assert {key: found.get(key) for key in TAKEN_39} == {"status/rigctld": None, **AFTER_39}
         assert {key: config.to_data()[key] for key in RADIOS} == {key: KEPT[key] for key in RADIOS}, (
             "and so is every setting of the radios, read through the radios"
         )
@@ -177,7 +186,7 @@ def test_the_settings_off_the_page_go_back_to_the_defaults_and_the_removed_rows_
         # radios send
         step_34 = {key for key in found if key in ("objects/send_on", "bulletins/send_on")} if radios else set()
         assert found.keys() - step_34 == {
-            STATE_31.get(key, key) if radios else key for key in KEPT if key not in gone
+            STATE_31.get(key, key) if radios else key for key in KEPT if key not in gone and key != "status/rigctld"
         }, "nothing else is in the table, and nothing of it is lost"
         assert config.tnc_profile == "kenwood-tnc2", "the type that was chosen stands, whatever tnc/enter_kiss said"
     for attr in ("map_maxzoom", "map_source", "update_url", "serial_pattern", "serial_skip"):
@@ -190,12 +199,14 @@ def test_every_setting_that_is_not_reset_is_kept(tmp_path: Path) -> None:
     assert set(KEYS) - set(RESET) <= KEPT.keys(), "the test holds an odd value for every setting that stays"
     stored = {key: KEPT[key] for key in KEYS if key in KEPT}
     with migrate(tmp_path, stored) as db:
-        assert {key: value for key, (value, _) in station_rows(db).items()} == {
-            key: value for key, value in stored.items() if key in STATION_KEYS
-        }
-        assert {key: value for key, value in stored_config(db).to_data().items() if key in stored} == stored, (
+        assert without_39({key: value for key, (value, _) in station_rows(db).items()}) == without_39(
+            {key: value for key, value in stored.items() if key in STATION_KEYS}
+        )
+        in_force = {key: value for key, value in stored_config(db).to_data().items() if key in stored}
+        assert without_39(in_force) == without_39(stored), (
             "the station's and the radios' alike are in force as they were stored"
         )
+        assert in_force["status/source"] == AFTER_39["status/source"][0]
 
 
 @pytest.mark.slow("runs the migrations on database files of old versions")

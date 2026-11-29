@@ -8,14 +8,16 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import datetime
 
-from .config import Config
+from .config import Config, SettingError
 from .pairsetting import without_radio
 from .radiodriver import RunOverrides
+from .radiohealth import same_port
 from .radiospec import FM_ID, KIND_WORDS, RadioError, RadioId, RadioSpec, check_name, enabled, log_name
 from .radiosql import CHANGEABLE
 from .radioregistry import unavailable_types
 from .radiotypes import BY_KEY, type_of
 from .radiotype import RadioTypeError
+from .rigchecks import settled
 from .sendonrule import Kept, kept_in_force
 from .store import RadioWrite
 
@@ -241,9 +243,13 @@ def with_settings(config: Config, id: RadioId, values: Mapping[str, str]) -> Rad
     Raise RadioError naming `radio/<id>/<key>` for the first wrong one.
     """
     spec = live_radio(config, id)
-    return replace(
+    after = replace(
         spec, settings={**spec.settings, **{key: Config.check_radio(spec, key, text) for key, text in values.items()}}
     )
+    try:
+        return settled(spec, after, same_port)
+    except SettingError as e:
+        raise RadioError(str(e), e.code, **e.params) from None
 
 
 def removable(config: Config, id: RadioId) -> RadioSpec:

@@ -125,13 +125,20 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.comment_too_long":
     "{length} merkkiä on enemmän kuin PHG-laajennuksen kanssa sallitut {limit} (tyhjennä beacon/power_w, jos et halua lähettää sitä)",
   "error.setting.call_of_pair": "{call} on radiopariesi kutsu",
+  "error.setting.keying_model_no_ptt": "mallia {model} ei voi avaintaa sen ohjauksella",
+  "error.setting.keying_needs_control": "'{value}' tarvitsee radion ohjauksen, joka avaintaa näin",
+  "error.setting.keying_on_cat_port": "{value} on radion CAT-portti eikä voi avaintaa sitä",
+  "error.setting.keying_on_handshake": "CAT-portin RTS on mallin {model} kättelylinja",
+  "error.setting.rig_model": "'{value}' ei ole NeoAPRS:n tuntema radiomalli, rigctld eikä flrig",
+  "error.setting.rig_port_without_model": "{value} on CAT-portti, joka on vain radiomallilla",
+  "error.setting.rig_speed": "'{value}' ei ole nopeus, jonka radion ohjaus hyväksyy",
   "error.setting.local_only": "tämän voi tehdä vain sivulta NeoAPRS-tietokoneella",
   "error.setting.not_access_key":
     "se ei ole pääsyavain (kolme neljän numeron ja kirjaimen ryhmää, kuten k7m2-x9pq-4hrt)",
   "error.setting.not_ascii": "siinä on merkkejä, jotka eivät ole tulostettavaa ASCII-merkkiä",
   "error.setting.not_boolean": "'{value}' ei ole true eikä false",
   "error.setting.not_keying":
-    "'{value}' ei ole tapa avaintaa radiota: vox, cm108, rts:PORTTI, dtr:PORTTI, flrig tai rigctld",
+    "'{value}' ei ole tapa avaintaa radiota: vox, cm108, rts:PORTTI, dtr:PORTTI, rig, rig:rts tai rig:dtr",
   "error.setting.not_among": "{value} ei ole mikään näistä: {choices}",
   "error.setting.not_direction": "'{value}' ei ole omni eikä mikään näistä: N NE E SE S SW W NW",
   "error.setting.not_globs":
@@ -141,7 +148,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.not_receiver": "'{value}' ei ole vastaanottimen osoite",
   "error.setting.not_key": "Tämä ei ole palvelun antama avain",
   "error.setting.not_server": "'{value}' ei ole muotoa palvelin:portti",
-  "error.setting.not_dial": "'{value}' ei ole viritystaajuus muotoa 28.1800 MHz USB",
   "error.setting.not_passcode": "kutsusi pääsykoodi on luku väliltä 0–{max}",
   "error.setting.passcode_read_only": "-1 on pelkän lukemisen pääsykoodi; iGate tarvitsee kutsunsa pääsykoodin",
   "error.setting.not_map_source": "'{value}' ei ole verkko-osoite eikä PMTiles-tiedoston polku",
@@ -158,7 +164,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.profile_port":
     "{profile} yhdistää TCP:n kautta (tcp/host ja tcp/port), ei sarjaporttiin {port}: tyhjennä serial/port tai valitse sarjaportin TNC",
   "error.setting.range": "{value} ei ole välillä {min}–{max}",
-  "error.setting.status_needs_rigctld": "radio tarvitsee asetuksen status/rigctld (rigctld:n palvelin:portti)",
+  "error.setting.status_needs_rigctld":
+    "radio tarvitsee asetuksen status/rigctld (rigctld:n palvelin:portti) tai radion, jolla on ohjaus",
   "error.setting.status_source":
     "'{value}' ei ole off, text eikä rig (tyhjä: kuten status/rigctld ja station/status sanovat)",
   "error.setting.template_field": "{{{field}}} ei ole mallin kenttä (kentät ovat {{freq}} ja {{mode}})",

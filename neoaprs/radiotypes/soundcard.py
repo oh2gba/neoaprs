@@ -4,10 +4,20 @@ The daemon starts Direwolf with the radio's sound card and keying and reaches it
 The "direwolf" driver; offered only where the installation carries Direwolf.
 """
 
+from dataclasses import replace
+
 from neoaprs.configtypes import int_in
 from neoaprs.direwolf import PROFILE, PROFILE_300, TX_GAIN_MAX_DB, TX_GAIN_MIN_DB
 from neoaprs.radiotype import Allowed, Band, Can, Field, Limits, RadioType
-from neoaprs.radiotypes.common import FM_ALLOWED, FM_LIMITS, SLOW_PACKET_ALLOWED, SLOW_PACKET_LIMITS, fields_of
+from neoaprs.radiotypes.common import (
+    DIAL,
+    FM_ALLOWED,
+    FM_LIMITS,
+    RIG_FIELDS,
+    SLOW_PACKET_ALLOWED,
+    SLOW_PACKET_LIMITS,
+    fields_of,
+)
 from neoaprs.radiotypes.mercury import KEYING, RX_CARD, SOUND_CARD, TX_CARD
 from neoaprs.tncprofile import Profile
 
@@ -29,10 +39,13 @@ SOUND_CARD_CAN = Can(
     tx_gain=True,
     frequencies=False,
     rx_level=True,
+    rig_control=True,
 )
 
 
 def _sound_card(profile: Profile, limits: Limits, allowed: Allowed, band: Band) -> RadioType:
+    # on HF the frequency is chosen on the radio's mark; a Packet radio's is not changed per session
+    dial = band == "hf"
     return RadioType(
         profile.key,
         "fm",
@@ -41,10 +54,10 @@ def _sound_card(profile: Profile, limits: Limits, allowed: Allowed, band: Band) 
         profile.transport,
         "direwolf",
         profile.key,
-        fields_of((SOUND_CARD, KEYING, TX_GAIN, TX_CARD, RX_CARD), allowed),
+        fields_of((SOUND_CARD, *RIG_FIELDS, KEYING, TX_GAIN, TX_CARD, RX_CARD, *((DIAL,) if dial else ())), allowed),
         limits,
         allowed,
-        SOUND_CARD_CAN,
+        replace(SOUND_CARD_CAN, dial=dial),
         dummy=False,
         systems=frozenset({"linux", "win32"}),
         band=band,

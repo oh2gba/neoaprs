@@ -1,6 +1,6 @@
 # PSK Reporter: what NeoAPRS sends and the rules it keeps
 
-A Mercury radio with `radio/<id>/psk_report` ticked and a `radio/<id>/psk_dial` reports every station it hears directly to
+A Mercury radio with `radio/<id>/psk_report` ticked and a `radio/<id>/dial` (in Hz) reports every station it hears directly to
 [PSK Reporter](https://pskreporter.info). The datagrams are made in `neoaprs/pskreport.py` (pure code), the queue, the pace and the
 socket are `neoaprs/services/pskreporter.py`. The protocol is the one of https://pskreporter.info/pskdev.html (read on 26 November
 2026); its complete example datagram is `tests/fixtures/pskreporter/example-datagram.txt`, which `tests/test_pskreport.py` makes byte
@@ -14,7 +14,7 @@ for byte.
 | receiverCallsign | the station's call without its SSID | the same |
 | senderLocator | the 6-character locator of the frame's position; else of the station's last position heard on a radio; else left out (a template without it) | "highly desirable" (pskdev.html, senderLocator); a position from the internet is not what the radio heard |
 | receiverLocator | the station's position as a 6-character locator; without one nothing is sent | a receiver without a place means nothing on the map |
-| frequency | the dial in Hz (`28.1800 MHz USB` is 28180000) | VarAC reports the dial, not the audio offset |
+| frequency | the dial in Hz (`radio/<id>/dial`, 28180000 for 28.1800 MHz) | VarAC reports the dial, not the audio offset |
 | sNR | Mercury's SNR of the frame, rounded and held to -128..127; left out when unknown | one signed byte |
 | mode | `NEOAPRS` | the map's mode list fills itself from what is sent; at most 8 characters are seen there, and the name is ours alone so that our spots can be told |
 | informationSource | 1, "automatically extracted" | "must be set to the value 1 ... in order for the record to be considered" |

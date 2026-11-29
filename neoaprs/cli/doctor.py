@@ -259,7 +259,7 @@ def _rig_keying(spec: RadioSpec) -> Keying | None:
     if kind_field(spec.kind, "keying") is None or not (text := str(spec.settings.get("keying", ""))):
         return None
     try:
-        keying = keying_of(text)
+        keying = keying_of(str(spec.settings.get("rig", "")) if text == "rig" else text)  # the operator's program
     except ValueError:
         return None
     return keying if keying.rig else None

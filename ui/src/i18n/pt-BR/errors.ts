@@ -124,13 +124,20 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.comment_too_long":
     "{length} caracteres são mais que os {limit} permitidos com a extensão PHG (apague beacon/power_w para não enviar)",
   "error.setting.call_of_pair": "{call} é o indicativo de um par dos seus rádios",
+  "error.setting.keying_model_no_ptt": "o {model} não pode ser chaveado pelo seu controle",
+  "error.setting.keying_needs_control": "'{value}' precisa de um controle do rádio que chaveie assim",
+  "error.setting.keying_on_cat_port": "{value} é a porta CAT do rádio e não pode chaveá-lo",
+  "error.setting.keying_on_handshake": "RTS da porta CAT é a linha de controle de fluxo do {model}",
+  "error.setting.rig_model": "'{value}' não é um modelo de rádio que o NeoAPRS conheça, nem rigctld nem flrig",
+  "error.setting.rig_port_without_model": "{value} é uma porta CAT, que só um modelo de rádio tem",
+  "error.setting.rig_speed": "'{value}' não é uma velocidade que o controle do rádio aceite",
   "error.setting.local_only": "só uma página no computador do NeoAPRS pode fazer isso",
   "error.setting.not_access_key":
     "não é uma chave de acesso (três grupos de quatro dígitos e letras, como k7m2-x9pq-4hrt)",
   "error.setting.not_ascii": "tem caracteres que não são ASCII imprimível",
   "error.setting.not_boolean": "'{value}' não é true nem false",
   "error.setting.not_keying":
-    "'{value}' não é um modo de chavear o rádio: vox, cm108, rts:PORTA, dtr:PORTA, flrig ou rigctld",
+    "'{value}' não é um modo de chavear o rádio: vox, cm108, rts:PORTA, dtr:PORTA, rig, rig:rts ou rig:dtr",
   "error.setting.not_among": "{value} não é um de {choices}",
   "error.setting.not_direction": "'{value}' não é omni nem um de N NE E SE S SW W NW",
   "error.setting.not_globs":
@@ -140,7 +147,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.not_receiver": "'{value}' não é o endereço de um receptor",
   "error.setting.not_key": "Isso não é uma chave que o serviço dá",
   "error.setting.not_server": "'{value}' não é host:porta",
-  "error.setting.not_dial": "'{value}' não é um dial como 28.1800 MHz USB",
   "error.setting.not_passcode": "o código do seu indicativo é um número de 0 a {max}",
   "error.setting.passcode_read_only": "-1 é o código somente de leitura; um iGate precisa do código do seu indicativo",
   "error.setting.not_map_source": "'{value}' não é um endereço web nem o caminho de um arquivo PMTiles",
@@ -157,7 +163,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.profile_port":
     "{profile} conecta por TCP (tcp/host e tcp/port), não pela porta serial {port}: apague serial/port ou escolha um TNC serial",
   "error.setting.range": "{value} não está entre {min} e {max}",
-  "error.setting.status_needs_rigctld": "o rádio precisa de status/rigctld (host:porta de um rigctld)",
+  "error.setting.status_needs_rigctld":
+    "o rádio precisa de status/rigctld (host:porta de um rigctld) ou de um rádio com controle",
   "error.setting.status_source":
     "'{value}' não é off, text nem rig (vazio: como dizem status/rigctld e station/status)",
   "error.setting.template_field": "{{{field}}} não é um campo do modelo (os campos são {{freq}} e {{mode}})",

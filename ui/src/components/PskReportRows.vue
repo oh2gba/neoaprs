@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A Mercury radio's reports to PSK Reporter, a box of its own (SettingsBox) at the end of its box: Enable (`radio/<id>/psk_report`) and the
-// dial the radio is tuned to (`radio/<id>/psk_dial`), chosen as the HF tests form chooses one
+// dial the radio is tuned to (`radio/<id>/dial`, in Hz), chosen as the HF tests form chooses one
 // (DialChoice: a suggested dial of the box, or Other and the number). Empty until one is chosen;
 // while the tick is off the dial is greyed and keeps its place. What the box shows is what is stored:
 // a choice at once, Other with no number yet or a number that is no dial (below LIMITS.radio.dialMinMhz
@@ -22,10 +22,13 @@ import { LIMITS } from "@/protocol/lists";
 const props = defineProps<{ radio: PageRadio; settings: Settings; form: SettingsFormState }>();
 const ids = boxIds();
 const tickKey = computed(() => `radio/${props.radio.id}/psk_report`);
-const dialKey = computed(() => `radio/${props.radio.id}/psk_dial`);
+const dialKey = computed(() => `radio/${props.radio.id}/dial`);
 const on = computed(() => (props.settings.draft[tickKey.value] ?? "") === "true");
 const frequencies = computed(() => props.radio.row.modem?.frequencies ?? []);
-const stored = computed(() => props.settings.draft[dialKey.value] ?? "");
+/** A dial in Hz as the suggested frequencies write it (`28.1800 MHz USB`), and back. */
+const dialOfHz = (hz: string): string => (hz === "" ? "" : `${(Number(hz) / 1e6).toFixed(4)} MHz USB`);
+const hzOfDial = (dial: string): string => (dial === "" ? "" : String(Math.round(parseFloat(dial) * 1e6)));
+const stored = computed(() => dialOfHz(props.settings.draft[dialKey.value] ?? ""));
 /** The number being typed after Other was chosen; null while the box shows the stored dial. */
 const typing = ref<string | null>(null);
 const typed = computed(
@@ -42,7 +45,7 @@ const tickInfo = computed<FieldInfo>(() => ({
 
 const least = LIMITS.radio.dialMinMhz;
 function store(value: string): void {
-  if (value !== stored.value) props.form.choose({ [dialKey.value]: value });
+  if (value !== stored.value) props.form.choose({ [dialKey.value]: hzOfDial(value) });
 }
 function choose(value: string): void {
   if (value !== OTHER_DIAL) {

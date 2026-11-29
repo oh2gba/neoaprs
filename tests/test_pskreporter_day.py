@@ -14,8 +14,8 @@ from tests.support.fakemercury import Air, FakeMercury
 from tests.support.pskstandin import PskStandIn
 from tests.support.wsclient import WsClient
 
-TEN = "28.1800 MHz USB"
-FORTY = "7.0541 MHz USB"
+TEN = "28180000"
+FORTY = "7054100"
 QUIET_SEC = 0.3  # the reporter's tick is 10 ms here: this is thirty of its looks
 
 
@@ -64,7 +64,7 @@ async def test_a_mercury_radio_reports_the_stations_it_hears_directly_once_each_
 
         # ---- 2. on 10 m: one direct with a position, one direct without, one through a
         # digipeater, our own call, and the first again within five minutes
-        await set_radio(page, e, psk_dial=TEN)
+        await set_radio(page, e, dial=TEN)
         heard_at = int(e.now().timestamp())
         await hear(e, radio, "OH2ABC-7", b"!6010.20N/02456.40E-direct, placed", snr=6.4)
         await hear(e, radio, "OH2DEF", b">direct, no position", snr=-3.0)
@@ -103,7 +103,7 @@ async def test_a_mercury_radio_reports_the_stations_it_hears_directly_once_each_
         # same call within five minutes is reported on 40 m
         await hear(e, radio, "OH2ABC-7", b"!6010.20N/02456.40E-on 10 m again")
         await hear(e, radio, "OH2ABC-7", b"!6010.20N/02456.40E-twice on 10 m")
-        await set_radio(page, e, psk_dial=FORTY)
+        await set_radio(page, e, dial=FORTY)
         await hear(e, radio, "OH2ABC-7", b"!6010.20N/02456.40E-on 40 m")
         e.now.advance(331)  # type: ignore[attr-defined]
         await until(lambda: len(standin.datagrams) == 2, 10.0)

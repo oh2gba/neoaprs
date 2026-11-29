@@ -17,9 +17,11 @@ from neoaprs.configlayers import MASK, MASKED_KEYS
 from neoaprs.configradios import flat_moved
 from neoaprs.mercurycards import stable_alsa_id
 from neoaprs.mercuryhelper import alsa_card_names
+from neoaprs.radiohealth import same_port
 from neoaprs.radiospec import RadioError, RadioId, RadioSpec, log_name
 from neoaprs.radiotype import ResourceKind
 from neoaprs.radiotypes import kind_field
+from neoaprs.rigchecks import settled
 from neoaprs.serialprobe import claim_value
 
 from .access import LOCAL_ONLY
@@ -121,7 +123,8 @@ def with_radio_values(base: Config, values: Mapping[str, str]) -> Config:
             # A value equal to the one in force is not written, so a default stays default.
             own.setdefault(id, {})[field] = value
     radios = tuple(
-        replace(spec, settings={**spec.settings, **own[spec.id]}) if spec.id in own else spec for spec in base.radios
+        settled(spec, replace(spec, settings={**spec.settings, **own[spec.id]}), same_port) if spec.id in own else spec
+        for spec in base.radios
     )
     return replace(base, radios=radios)
 

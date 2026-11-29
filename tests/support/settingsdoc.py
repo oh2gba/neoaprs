@@ -436,9 +436,21 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "Settings tab, Radio (Sound card)",
         "the sound card of the radio's modem (the Mercury modem, Direwolf), as the list offers it (an id such as `plughw:1,0` on Linux, the device's name on Windows); one card is one radio's. The page stores the daemon's proposal here when it is empty (the one USB sound card that is both playback and capture, else the system's default device) and never offers the empty choice; a radio that has it empty runs on the daemon's own choice ([radio.md](radio.md#the-mercury-modem))",
     ),
+    "rig": (
+        "Settings tab, Radio (Radio control)",
+        "the radio's control, which reads the radio's frequency and mode and may key it: empty for none; `hamlib:<model>` (a radio model of the list, by its number: NeoAPRS runs the rigctld it carries for it on `rig_port`); or `rigctld` or `flrig`, a program you run yourself, this computer on its usual port (4532, 12345) or `rigctld:HOST:PORT`. A change restarts the radio. Two radios never have one rigctld or flrig",
+    ),
+    "rig_port": (
+        "Settings tab, Radio (CAT port)",
+        "the serial port of the radio's CAT, as the list offers it (`/dev/ttyUSB0`, `COM4`); set only with a radio model as the control, and kept when the control changes (it holds its device only while a model is the control). It is one radio's, and no keying line of that radio may be on it. A change restarts the radio",
+    ),
+    "rig_speed": (
+        "Settings tab, Radio (Speed)",
+        "the speed of the CAT port in baud, one of the standard rates within the model's own; empty: the model's default. A change of the control clears a speed the new model does not take. A change restarts the radio",
+    ),
     "keying": (
         "Settings tab, Radio (Keying)",
-        "how the radio's modem keys the transmitter: `vox` (the radio keys itself: VOX, or its own data mode), `cm108` (the GPIO pin of a CM108 sound chip), `rts:PORT` or `dtr:PORT` (that line of the serial port named, `rts:/dev/ttyUSB0`, `dtr:COM3`: a DigiRig and most interfaces), `flrig` or `rigctld` (the radio's own commands through the operator's flrig or Hamlib rigctld, this computer on the program's own port, or `rigctld:HOST:PORT`; the daemon never chooses these). The page stores the daemon's proposal here when it is empty (RTS of the one USB serial port of a radio or an interface when the sound card is a USB one, else VOX) and never offers the empty choice; a radio that has it empty runs on the daemon's own choice",
+        "how the radio is keyed: `vox` (the radio keys itself: VOX, or its own data mode), `cm108` (the GPIO pin of a CM108 sound chip), `rts:PORT` or `dtr:PORT` (that line of the serial port named, `rts:/dev/ttyUSB0`, `dtr:COM3`: a DigiRig and most interfaces; never the radio's own CAT port), or by the radio's control: `rig` (its own commands; not for a model that cannot be keyed so), `rig:rts` or `rig:dtr` (that line of the CAT port, with a radio model only; `rig:rts` not for a model whose CAT port has a hardware handshake). The modem keys nothing itself when the control keys; a control set to none clears a keying by it. The page stores the daemon's proposal here when it is empty (RTS of the one USB serial port of a radio or an interface when the sound card is a USB one, else VOX) and never offers the empty choice; a radio that has it empty runs on the daemon's own choice",
     ),
     "tx_gain_db": (
         "Settings tab, Radio (Transmit level)",
@@ -454,11 +466,11 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "psk_report": (
         "Settings tab, Radio (PSK Reporter: Enable)",
-        "`true`: every station this radio hears directly (no digipeater between, not passed on from the internet) is reported to pskreporter.info, where it shows on the map under the mode NEOAPRS, once every five minutes at most and only while `psk_dial` is set and the station has a position ([radio.md](radio.md#psk-reporter))",
+        "`true`: every station this radio hears directly (no digipeater between, not passed on from the internet) is reported to pskreporter.info, where it shows on the map under the mode NEOAPRS, once every five minutes at most and only while the radio has a frequency (`dial`) and the station has a position ([radio.md](radio.md#psk-reporter))",
     ),
-    "psk_dial": (
-        "Settings tab, Radio (PSK Reporter: Frequency)",
-        "the dial the radio is tuned to, written as `28.1800 MHz USB` (USB, at least 0.1 MHz): one of the suggested frequencies, or Other and the number typed; Other with no number yet, or one that is no dial, is empty. Empty: nothing is reported. Greyed while `psk_report` is `false`",
+    "dial": (
+        "the radio's mark in the top bar; Settings tab, Radio (PSK Reporter: Frequency)",
+        "the frequency last chosen for the radio, in Hz (`14107000`), a whole number from 1 up; empty: none chosen. With a radio's control the frequency the radio reports is the one in force, and a choice is sent to the radio; without one it is the radio's frequency for PSK Reporter and the status. A change restarts nothing",
     ),
 }
 

@@ -86,7 +86,10 @@ NOT_YET_ON_THE_PAGE = {
     "local_info": "a radio's own tick of Local info's Send on (Objects, with no flat key): unticked by default, the request goes on the radios ticked",
     "tx_card": "the sound card's own playback level, the Transmit level row's slider where the card has that control (with no flat key): empty by default, the card stays as the system has it",
     "psk_report": "a Mercury radio's own Enable of PSK Reporter, in its box of PSK Reporter (with no flat key): unticked by default, nothing is reported",
-    "psk_dial": "a Mercury radio's own dial for PSK Reporter, in its box (with no flat key): empty by default, nothing is reported",
+    "dial": "a radio's own frequency, last chosen on its mark or in its box of PSK Reporter (with no flat key): empty by default, nothing is reported",
+    "rig": "a radio's own control (with no flat key), which the page offers from 0.32.0 on: empty by default, the radio has none and works as before",
+    "rig_port": "a radio's own CAT port, with a radio model as the control only (with no flat key): empty by default",
+    "rig_speed": "a radio's own CAT port's speed (with no flat key): empty by default, the model's own",
     "on_hf": "a KISS TNC's own tick On HF, in its box (with no flat key): unticked by default; ticked, the radio sends less often and repeats nothing, which blocks nothing the page offers",
     "rx_card": "the sound card's own capture level, the Receive level row's slider where the card has that control (with no flat key): empty by default, the card stays as the system has it",
 }

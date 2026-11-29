@@ -243,13 +243,20 @@ export const fr: Catalogue = {
   "error.setting.call_of_pair": "{call} est l'indicatif d'une paire de vos radios",
   "error.setting.comment_too_long":
     "{length} caractères, c'est plus que les {limit} permis avec l'extension PHG (videz beacon/power_w pour ne pas en émettre)",
+  "error.setting.keying_model_no_ptt": "le {model} ne peut pas être commuté par son contrôle",
+  "error.setting.keying_needs_control": "« {value} » demande un contrôle de la radio qui commute ainsi",
+  "error.setting.keying_on_cat_port": "{value} est le port CAT de la radio et ne peut pas la commuter",
+  "error.setting.keying_on_handshake": "RTS du port CAT est la ligne de contrôle de flux matériel du {model}",
+  "error.setting.rig_model": "« {value} » n'est ni un modèle de radio que NeoAPRS connaît, ni rigctld, ni flrig",
+  "error.setting.rig_port_without_model": "{value} est un port CAT, que seul un modèle de radio a",
+  "error.setting.rig_speed": "« {value} » n'est pas une vitesse que le contrôle de la radio accepte",
   "error.setting.local_only": "seule une page sur l'ordinateur de NeoAPRS peut faire cela",
   "error.setting.not_access_key":
     "ce n'est pas une clé d'accès (trois groupes de quatre chiffres et lettres, comme k7m2-x9pq-4hrt)",
   "error.setting.not_ascii": "il contient des caractères qui ne sont pas de l'ASCII imprimable",
   "error.setting.not_boolean": "« {value} » n'est ni true ni false",
   "error.setting.not_keying":
-    "« {value} » n'est pas une façon de commuter la radio : vox, cm108, rts:PORT, dtr:PORT, flrig ou rigctld",
+    "« {value} » n'est pas une façon de commuter la radio : vox, cm108, rts:PORT, dtr:PORT, rig, rig:rts ou rig:dtr",
   "error.setting.not_among": "{value} n'est pas l'une des valeurs {choices}",
   "error.setting.not_direction": "« {value} » n'est ni omni ni l'un de N NE E SE S SW W NW",
   "error.setting.not_globs":
@@ -259,7 +266,6 @@ export const fr: Catalogue = {
   "error.setting.not_receiver": "« {value} » n'est pas l'adresse d'un récepteur",
   "error.setting.not_key": "Ce n'est pas une clé que le service donne",
   "error.setting.not_server": "« {value} » n'est pas hôte:port",
-  "error.setting.not_dial": "« {value} » n'est pas une fréquence affichée comme 28.1800 MHz USB",
   "error.setting.not_passcode": "le code de votre indicatif est un nombre de 0 à {max}",
   "error.setting.passcode_read_only": "-1 est le code en lecture seule ; un iGate a besoin du code de son indicatif",
   "error.setting.not_map_source": "« {value} » n'est ni une adresse web ni le chemin d'un fichier PMTiles",
@@ -277,7 +283,8 @@ export const fr: Catalogue = {
   "error.setting.profile_port":
     "{profile} se connecte par TCP (tcp/host et tcp/port), pas au port série {port} : videz serial/port ou choisissez un TNC série",
   "error.setting.range": "{value} n'est pas compris entre {min} et {max}",
-  "error.setting.status_needs_rigctld": "la radio exige status/rigctld (hôte:port d'un rigctld)",
+  "error.setting.status_needs_rigctld":
+    "la radio exige status/rigctld (hôte:port d'un rigctld) ou une radio avec un contrôle",
   "error.setting.status_source":
     "« {value} » n'est ni off, ni text, ni rig (vide : comme le disent status/rigctld et station/status)",
   "error.setting.template_field": "{{{field}}} n'est pas un champ du modèle (les champs sont {{freq}} et {{mode}})",

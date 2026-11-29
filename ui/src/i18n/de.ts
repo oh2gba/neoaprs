@@ -240,13 +240,20 @@ export const de: Catalogue = {
   "error.setting.call_of_pair": "{call} ist das Rufzeichen eines Paares deiner Funkgeräte",
   "error.setting.comment_too_long":
     "{length} Zeichen sind mehr als die {limit}, die mit der PHG-Erweiterung erlaubt sind (beacon/power_w leeren, um keine zu senden)",
+  "error.setting.keying_model_no_ptt": "das {model} lässt sich nicht über seine Steuerung tasten",
+  "error.setting.keying_needs_control": "„{value}“ braucht eine Steuerung des Funkgeräts, die so tastet",
+  "error.setting.keying_on_cat_port": "{value} ist der CAT-Port des Funkgeräts und kann es nicht tasten",
+  "error.setting.keying_on_handshake": "RTS des CAT-Ports ist die Handshake-Leitung des {model}",
+  "error.setting.rig_model": "„{value}“ ist kein Funkgerätemodell, das NeoAPRS kennt, und weder rigctld noch flrig",
+  "error.setting.rig_port_without_model": "{value} ist ein CAT-Port, den nur ein Funkgerätemodell hat",
+  "error.setting.rig_speed": "„{value}“ ist keine Geschwindigkeit, die die Steuerung des Funkgeräts annimmt",
   "error.setting.local_only": "das geht nur auf einer Seite am NeoAPRS-Computer",
   "error.setting.not_access_key":
     "das ist kein Zugangsschlüssel (drei Gruppen aus vier Ziffern und Buchstaben, etwa k7m2-x9pq-4hrt)",
   "error.setting.not_ascii": "es enthält Zeichen, die kein druckbares ASCII sind",
   "error.setting.not_boolean": "„{value}“ ist weder true noch false",
   "error.setting.not_keying":
-    "„{value}“ ist keine Art, das Funkgerät zu tasten: vox, cm108, rts:PORT, dtr:PORT, flrig oder rigctld",
+    "„{value}“ ist keine Art, das Funkgerät zu tasten: vox, cm108, rts:PORT, dtr:PORT, rig, rig:rts oder rig:dtr",
   "error.setting.not_among": "{value} ist keiner der Werte {choices}",
   "error.setting.not_direction": "„{value}“ ist weder omni noch eines von N NE E SE S SW W NW",
   "error.setting.not_globs":
@@ -256,7 +263,6 @@ export const de: Catalogue = {
   "error.setting.not_receiver": "„{value}“ ist nicht die Adresse eines Empfängers",
   "error.setting.not_key": "Das ist kein Schlüssel, wie ihn der Dienst ausgibt",
   "error.setting.not_server": "„{value}“ ist nicht Host:Port",
-  "error.setting.not_dial": "„{value}“ ist keine Dial-Frequenz wie 28.1800 MHz USB",
   "error.setting.not_passcode": "der Passcode deines Rufzeichens ist eine Zahl von 0 bis {max}",
   "error.setting.passcode_read_only":
     "-1 ist der Passcode nur zum Lesen; ein iGate braucht den Passcode seines Rufzeichens",
@@ -275,7 +281,8 @@ export const de: Catalogue = {
   "error.setting.profile_port":
     "{profile} verbindet über TCP (tcp/host und tcp/port), nicht mit dem seriellen Port {port}: serial/port leeren oder ein serielles TNC wählen",
   "error.setting.range": "{value} liegt nicht zwischen {min} und {max}",
-  "error.setting.status_needs_rigctld": "das Funkgerät braucht status/rigctld (Host:Port eines rigctld)",
+  "error.setting.status_needs_rigctld":
+    "das Funkgerät braucht status/rigctld (Host:Port eines rigctld) oder ein Funkgerät mit Steuerung",
   "error.setting.status_source":
     "„{value}“ ist weder off noch text noch rig (leer: wie status/rigctld und station/status es sagen)",
   "error.setting.template_field": "{{{field}}} ist kein Feld der Vorlage (die Felder sind {{freq}} und {{mode}})",

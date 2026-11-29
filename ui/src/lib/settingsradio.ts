@@ -70,8 +70,21 @@ export const flatKeyOf = (field: string, kind?: PageRadio["kind"]): string | nul
 /** The per-radio "Send on" ticks: beacon, status, ask and local info. */
 const SEND_ON = ["beacon", "status", "ask", "local_info"];
 
-/** Radio fields not drawn as fields of the box: Send on ticks, path, digipeater, levels and PSK Reporter. */
-const ELSEWHERE = [...SEND_ON, "path", "digipeat", "tx_gain_db", "tx_card", "rx_card", "psk_report", "psk_dial"];
+/** The radio's control: drawn as one group of its own, never as fields of the box. */
+const RIG_CONTROL = ["rig", "rig_port", "rig_speed"];
+
+/** Radio fields not drawn as fields of the box: Send on ticks, path, digipeater, levels, PSK Reporter, the control and the dial. */
+const ELSEWHERE = [
+  ...SEND_ON,
+  "path",
+  "digipeat",
+  "tx_gain_db",
+  "tx_card",
+  "rx_card",
+  "psk_report",
+  "dial",
+  ...RIG_CONTROL,
+];
 
 /** The keys of the fields shown in a radio's status box. */
 export function boxKeys(radio: Pick<PageRadio, "id" | "type">): string[] {

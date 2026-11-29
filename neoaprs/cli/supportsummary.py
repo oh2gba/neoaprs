@@ -278,7 +278,8 @@ def _psk_reporter(spec: RadioSpec, m: dict[str, Any]) -> list[tuple[str, str]]:
     if not spec.value("psk_report"):
         return [("PSK Reporter", "off")]
     sent = f"{m.get('psk_reports_sent', 0)} reports sent, the last {m.get('psk_last_sent') or 'never'}"
-    return [("PSK Reporter", f"on, {spec.value('psk_dial') or 'no dial'}, {sent}")]
+    dial = f"{hz / 1_000_000:.4f} MHz" if (hz := spec.value("dial")) is not None else "no dial"
+    return [("PSK Reporter", f"on, {dial}, {sent}")]
 
 
 def _layers(f: Facts) -> list[tuple[str, str]]:

@@ -78,7 +78,10 @@ DIAL_TEXT = dict(SUGGESTED)[f"{DIAL_BAND} m"]
 
 # keyed by a rig program the operator runs; an address may follow: `rigctld:192.168.1.5:4532`
 RIG_KINDS = ("flrig", "rigctld")
-PTT_KINDS = ("vox", "cm108", "rts", "dtr", *RIG_KINDS)
+# keyed by the radio's control (rigsetting.py): its own commands, or RTS or DTR of its CAT port
+CONTROL = "rig"
+CONTROL_LINES = ("", "rts", "dtr")
+PTT_KINDS = ("vox", "cm108", "rts", "dtr", CONTROL, *RIG_KINDS)
 # these name a port after a colon: `rts:/dev/ttyUSB0`
 PTT_WITH_DEVICE = ("rts", "dtr")
 # where each rig program listens unless the keying names an address
@@ -136,6 +139,11 @@ class Keying:
         return self.kind in RIG_KINDS
 
     @property
+    def by_control(self) -> bool:
+        """Whether the radio's control keys the radio, so that the modem keys nothing itself."""
+        return self.kind == CONTROL or self.rig
+
+    @property
     def address(self) -> tuple[str, int]:
         """Return the rig program's host and port: the keying's own or the program's default."""
         if not self.device:
@@ -163,7 +171,7 @@ def _address_ok(text: str) -> bool:
 
 
 def keying_of(text: str) -> Keying:
-    """Return the keying named by a setting: `vox`, `cm108`, `rts:PORT`, `dtr:PORT`, `flrig[:HOST:PORT]`, `rigctld[:HOST:PORT]`.
+    """Return the keying a modem is given: `vox`, `cm108`, `rts:PORT`, `dtr:PORT`, `rig`, `rig:rts`, `rig:dtr`, `flrig[:HOST:PORT]`, `rigctld[:HOST:PORT]`.
 
     Raise CodedError (`setting.not_keying`) for anything else, including the empty setting; `setting.not_hostport`
     for a rig program's address that is not one."""
@@ -171,12 +179,15 @@ def keying_of(text: str) -> Keying:
     kind, _, device = value.partition(":")
     kind, device = kind.strip().lower(), device.strip()
     # a port is one word, so it cannot add a line to a configuration
+    if kind == CONTROL and device.lower() in CONTROL_LINES:
+        return Keying(kind, device.lower())
     if kind in RIG_KINDS and 0 < len(device) <= 255 and device.isprintable() and not any(c.isspace() for c in device):
         if not _address_ok(device):
             raise CodedError(f"{device!r} is not host:port", "setting.not_hostport", value=device)
         return Keying(kind, device)
     if (
         kind not in PTT_KINDS
+        or kind == CONTROL
         or (kind in PTT_WITH_DEVICE) != bool(device)
         or (kind in RIG_KINDS and bool(device))
         or len(device) > 255
@@ -184,7 +195,7 @@ def keying_of(text: str) -> Keying:
         or any(c.isspace() for c in device)
     ):
         raise CodedError(
-            f"{text!r} is not a way of keying the radio: vox, cm108, rts:PORT, dtr:PORT, flrig or rigctld",
+            f"{text!r} is not a way of keying the radio: vox, cm108, rts:PORT, dtr:PORT, rig, rig:rts or rig:dtr",
             "setting.not_keying",
             value=text,
         )
@@ -238,7 +249,7 @@ def command(
         argv += ["-i", capture]
     if playback:
         argv += ["-o", playback]
-    if keying.kind == "vox" or keying.rig:
+    if keying.kind == "vox" or keying.by_control:
         argv += ["-P", "none"]
     elif keying.kind == "cm108":
         argv += ["-P", "cm108"]
@@ -254,7 +265,7 @@ def ini_text(keying: Keying, tx_gain_db: int = 0, ui_port: int = 0) -> str:
         f"tx_leadin_ms = {LEADIN_MS}\n"
         if keying.kind == "vox"
         else f"tx_delay_ms = {RIG_TX_DELAY_MS}\n"
-        if keying.rig
+        if keying.by_control
         else ""
     )
     ui = f"[main]\nui_enabled = true\nui_port = {ui_port}\nwaterfall_enabled = false\n" if ui_port else ""

@@ -18,6 +18,7 @@ from .mercury import BROADCAST_PORT, HOST
 from .mercurymodem import Mercury
 from .radiodriver import RunOverrides
 from .radiospec import RadioSpec
+from .rigsetting import keying_in_force, restart_values
 from .soundmixer import Mixer
 from .tnc import Tnc
 from .tncprofile import HF_BY_KEY, LINE_SPEED, MERCURY, MERCURY_OWN, Profile, tcp_url
@@ -55,7 +56,7 @@ def modem_settings(
     return ModemSettings(
         attached or ("" if no_line else tcp_url(HOST, modem_port)),
         profile,
-        (spec.value("sound_card"), spec.value("keying")),
+        (spec.value("sound_card"), keying_in_force(spec.value("keying"), spec.value("rig"))),
     )
 
 
@@ -151,6 +152,7 @@ class MercuryDriver:
         return (
             modem_settings(spec, run, self._modem.broadcast_port),
             None if self._modem.live_gain else spec.value("tx_gain_db"),
+            restart_values(spec.settings),
         )
 
     def made_explicit(self, before: RadioSpec, after: RadioSpec) -> RadioSpec:

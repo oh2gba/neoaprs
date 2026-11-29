@@ -17,6 +17,7 @@ from .mercurystale import end_stale
 from .mercury import BROADCAST_PORT, CONTROL_OFFSET, PTT_WITH_DEVICE, Keying
 from .mercuryspeaker import CAPTURE_FIFO, PLAYBACK_FIFO
 from .radiotype import RadioId, ResourceKind
+from .rigsetting import rig_claim
 from .signal import Signal
 from .soundserver import Node
 from .source import os_error_text
@@ -37,8 +38,7 @@ def keying_claim(keying: Keying, device: str | None, windows: bool = sys.platfor
     at a time keys through a rig program, so that no radio's key-up ends another's frame.
     """
     if keying.rig:
-        host, port = keying.address
-        return f"rig {host.lower()}:{port}"
+        return rig_claim(keying.text)
     if device and keying.kind in PTT_WITH_DEVICE:
         return device
     return "cm108" if keying.kind == "cm108" and windows else None

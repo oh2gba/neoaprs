@@ -479,6 +479,8 @@ RADIO: dict[str, Any] = {
         "frequencies": False,
         "transmit": True,
         "rx_level": False,
+        "rig_control": False,
+        "dial": False,
     },
     "choices": {"beacon": True, "status": True, "ask": True, "local_info": False, "path": "", "digipeat": False},
     "beacon": {"last_sent": NOW, "next_due": "2026-10-21T12:30:00Z", "interval_min": 30, "problem": None},
@@ -531,6 +533,8 @@ SOUND_CARD_RADIO: dict[str, Any] = {
         "frequencies": False,
         "transmit": True,
         "rx_level": True,
+        "rig_control": True,
+        "dial": False,
     },
     "modem": {
         "state": "running",

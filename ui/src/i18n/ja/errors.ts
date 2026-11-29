@@ -128,12 +128,19 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.comment_too_long":
     "{length}文字は、PHG拡張を付けるときの上限{limit}文字を超えています(送らない場合は beacon/power_w を空にしてください)",
   "error.setting.call_of_pair": "{call}は無線機の組のコールサインです",
+  "error.setting.keying_model_no_ptt": "{model}は制御で送信切替できません",
+  "error.setting.keying_needs_control": "「{value}」にはその方法で送信切替する無線機制御が必要です",
+  "error.setting.keying_on_cat_port": "{value}は無線機のCATポートなので送信切替に使えません",
+  "error.setting.keying_on_handshake": "CATポートのRTSは{model}のハードウェアフロー制御線です",
+  "error.setting.rig_model": "「{value}」はNeoAPRSが知っている無線機の機種でも、rigctldでもflrigでもありません",
+  "error.setting.rig_port_without_model": "{value}はCATポートで、無線機の機種を選んだときだけ使えます",
+  "error.setting.rig_speed": "「{value}」は無線機制御が受け付ける速度ではありません",
   "error.setting.local_only": "これはNeoAPRSのパソコン上のページからのみ行えます",
   "error.setting.not_access_key": "アクセスキーではありません(英数字4文字の3つの組、例: k7m2-x9pq-4hrt)",
   "error.setting.not_ascii": "表示可能なASCII以外の文字があります",
   "error.setting.not_boolean": "「{value}」は true でも false でもありません",
   "error.setting.not_keying":
-    "'{value}'は無線機の送信切替の方法ではありません：vox、cm108、rts:PORT、dtr:PORT、flrig、rigctld",
+    "'{value}'は無線機の送信切替の方法ではありません：vox、cm108、rts:PORT、dtr:PORT、rig、rig:rts、rig:dtr",
   "error.setting.not_among": "{value} は {choices} のいずれでもありません",
   "error.setting.not_direction": "「{value}」は omni でも N NE E SE S SW W NW のいずれでもありません",
   "error.setting.not_globs":
@@ -143,7 +150,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.not_key": "サービスが発行するキーではありません",
   "error.setting.not_hostport": "「{value}」は ホスト:ポート ではありません",
   "error.setting.not_server": "「{value}」は ホスト:ポート ではありません",
-  "error.setting.not_dial": "「{value}」は 28.1800 MHz USB のようなダイヤルではありません",
   "error.setting.not_passcode": "コールサインのパスコードは0〜{max}の数字です",
   "error.setting.passcode_read_only": "-1は読み取り専用のパスコードです。iGateにはコールサインのパスコードが必要です",
   "error.setting.not_map_source": "「{value}」はWebアドレスでもPMTilesファイルのパスでもありません",
@@ -160,7 +166,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.profile_port":
     "{profile} はTCP(tcp/host と tcp/port)で接続し、シリアルポート{port}は使いません。serial/port を空にするか、シリアルTNCを選んでください",
   "error.setting.range": "{value} は {min}〜{max} の範囲外です",
-  "error.setting.status_needs_rigctld": "無線機のステータスには status/rigctld(rigctldの ホスト:ポート)が必要です",
+  "error.setting.status_needs_rigctld":
+    "無線機のステータスには status/rigctld(rigctldの ホスト:ポート)か、制御のある無線機が必要です",
   "error.setting.status_source":
     "「{value}」は off でも text でも rig でもありません(空の場合は status/rigctld と station/status に従います)",
   "error.setting.template_field":

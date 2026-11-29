@@ -1159,3 +1159,23 @@ async def test_a_port_that_another_program_holds_is_not_there_either_and_nobody_
         await until(lambda: e.tnc.state is Source.State.WAITING and "trying again" in lines_of(e.tnc))
         assert f"{device}: No such file or directory" in lines_of(e.tnc) and "held by" not in lines_of(e.tnc)
     assert os.path.realpath(device) not in doors.opened and e.tnc.stats.opens == 0
+
+
+@pytest.mark.usefixtures("under_the_switch")
+def test_under_the_switch_the_carried_rigctld_starts_for_the_dummy_model_alone(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO, "neoaprs.nodevices")
+    assert nodevices.rig_model_refused(1040) and not nodevices.rig_model_refused(1)
+    with pytest.raises(FileNotFoundError):
+        nodevices.check_rig_model(2037)
+    nodevices.check_rig_model(1)
+    assert [r.getMessage() for r in caplog.records] == [
+        "NEOAPRS_NO_DEVICES is set: no rigctld is started for the radio model 1040, only for the Dummy",
+        "NEOAPRS_NO_DEVICES is set: no rigctld is started for the radio model 2037, only for the Dummy",
+    ]
+
+
+def test_without_the_switch_rigctld_starts_for_any_model() -> None:
+    assert not nodevices.rig_model_refused(1040)
+    nodevices.check_rig_model(2037)

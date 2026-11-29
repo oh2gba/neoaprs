@@ -104,8 +104,8 @@ def gain_percent(gain_db: int) -> int:
 
 
 def ptt_line(keying: Keying) -> str:
-    """Return the PTT line ("" for VOX and a rig program); raise ValueError for a device that could inject a line."""
-    if keying.kind == "vox" or keying.rig:
+    """Return the PTT line ("" for VOX and the radio's control); raise ValueError for a device that could inject a line."""
+    if keying.kind == "vox" or keying.by_control:
         return ""
     if keying.kind == "cm108":
         return "PTT CM108\n"
@@ -150,7 +150,7 @@ def conf_text(device: str, keying: Keying, kiss_port: int, baud: int = 1200) -> 
         "CHANNEL 0\n"
         f"{_MODEM_LINES[baud]}\n"
         f"TXTAIL {TXTAIL_MS // 10}\n"
-        f"{f'TXDELAY {RIG_TXDELAY_MS // 10}\n' if keying.rig else ''}"
+        f"{f'TXDELAY {RIG_TXDELAY_MS // 10}\n' if keying.by_control else ''}"
         f"{ptt_line(keying)}"
         "KISSPORT 0\n"
         f"KISSPORT {kiss_port}\n"

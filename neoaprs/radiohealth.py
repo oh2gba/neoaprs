@@ -11,6 +11,7 @@ from typing import Protocol
 from .claims import PORT_KINDS, Claims
 from .radiospec import RadioSpec, log_name
 from .radiotype import RadioId, RadioTypeError, ResourceKind
+from .rigsetting import rig_claim
 from .serialprobe import claim_value, keying_device
 from .source import Source
 from .tnc import Tnc
@@ -52,10 +53,20 @@ def radio_health(spec: RadioSpec, specs: Sequence[RadioSpec], radio: RadioLine |
 
 
 def claimed_value(kind: str, text: str) -> str:
-    """Return the value a setting holds in the resource table (claims.py); "" for none."""
+    """Return the value a setting holds in the resource table (claims.py); "" for none.
+
+    The operator's rigctld or flrig is held as `rig HOST:PORT` (rigsetting.Rig.claim)."""
+    if kind == "keying" and (rig := rig_claim(text)):
+        return rig
     return (
         (claim_value(keying_device(text) if kind == "keying" else text) or "") if kind in PORT_KINDS else text.strip()
     )
+
+
+def same_port(a: str, b: str) -> bool:
+    """Return whether two names are one serial device (rigchecks.settled)."""
+    found = claim_value(a)
+    return found is not None and found == claim_value(b)
 
 
 def devices(spec: RadioSpec) -> list[tuple[str, ResourceKind, str]]:
@@ -64,9 +75,8 @@ def devices(spec: RadioSpec) -> list[tuple[str, ResourceKind, str]]:
         fields = spec.rtype.fields
     except RadioTypeError:
         return []
-    found = (
-        (f.key, f.claims, claimed_value(f.claims, spec.settings.get(f.key, f.default))) for f in fields if f.claims
-    )
+    claiming = ((f, f.claims_in(spec.settings)) for f in fields)
+    found = ((f.key, kind, claimed_value(kind, spec.settings.get(f.key, f.default))) for f, kind in claiming if kind)
     return [(key, kind, value) for key, kind, value in found if kind is not None and value]
 
 

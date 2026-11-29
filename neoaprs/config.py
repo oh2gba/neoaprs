@@ -153,7 +153,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("hf_profile", "hf/profile", hf_profile),
     # As `mercury -z` names it (plughw:1,0).
     Setting("mercury_sound_card", "mercury/sound_card", text_of(200)),
-    # vox, cm108, rts:PORT, dtr:PORT, flrig or rigctld.
+    # vox, cm108, rts:PORT, dtr:PORT, or by the radio's control: rig, rig:rts, rig:dtr.
     Setting("mercury_keying", "mercury/keying", mercury_keying),
     # dB; 0 is the modem's own level (frames peak at -6 dBFS).
     Setting("mercury_tx_gain_db", "mercury/tx_gain_db", int_in(*RANGES["mercury/tx_gain_db"])),
@@ -361,6 +361,11 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
         return "rig" if self.status_rigctld else "text" if self.station_status else "off"
 
     @property
+    def status_has_rig(self) -> bool:
+        """Whether the status may take its frequency from a radio: status/rigctld, or a radio that is on has a control."""
+        return bool(self.status_rigctld) or any(spec.settings.get("rig", "") for spec in self.enabled_radios)
+
+    @property
     def status_rig_address(self) -> tuple[str, int] | None:
         """Return status/rigctld as (host, port), or None if empty or not the status source."""
         return _host_port(self.status_rigctld) if self.status_choice == "rig" else None
@@ -422,12 +427,12 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
         config = replace(cls.from_data(rows, radios=base.radios), pairs=base.pairs, **flat)
         if COMMENT_KEYS & parsed.keys() and (refusal := config.comment_refusal()):
             raise refusal
-        if STATUS_KEYS & parsed.keys() and config.status_source == "rig" and not config.status_rigctld:
+        if STATUS_KEYS & parsed.keys() and config.status_source == "rig" and not config.status_has_rig:
             raise SettingError(
                 "status/source",
                 "setting.status_needs_rigctld",
                 {},
-                "status/source: the radio needs status/rigctld (host:port of a rigctld)",
+                "status/source: the radio needs status/rigctld (host:port of a rigctld) or a radio with a control",
             )
         if (set_now := [key for key in ("fm/enabled", "hf/enabled") if key in parsed]) and (
             refusal := config.radio_refusal(set_now[0])

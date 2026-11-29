@@ -6017,6 +6017,14 @@
         "rx_level": {
           "description": "its receive level is shown in its box (its modem's `rx_level`)",
           "type": "boolean"
+        },
+        "rig_control": {
+          "description": "its box has Radio control (`radio/<id>/rig`, `rig_port`, `rig_speed`): a radio model, or the operator's rigctld or flrig",
+          "type": "boolean"
+        },
+        "dial": {
+          "description": "its mark shows its frequency and the menu of frequencies (`radio/<id>/dial`)",
+          "type": "boolean"
         }
       },
       "required": [
@@ -6028,7 +6036,9 @@
         "tx_gain",
         "frequencies",
         "transmit",
-        "rx_level"
+        "rx_level",
+        "rig_control",
+        "dial"
       ],
       "title": "RadioCan",
       "type": "object"

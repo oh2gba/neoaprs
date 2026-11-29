@@ -682,7 +682,7 @@ copy of a real data folder) that run on a machine whose radios are on the desk a
 may name the serial port, sound card and keying line of a radio and the operator's APRS-IS login.
 Under the switch every door out of the program is shut, each by one call into this module where it
 would open: serial and Bluetooth ports (`check_port`, `refused`), the Mercury modem and its sound
-cards, every connection that leaves this computer (APRS-IS, a KISS TCP server, gpsd, rigctld, a
+cards, the carried rigctld for any radio model but the Dummy (`check_rig_model`), every connection that leaves this computer (APRS-IS, a KISS TCP server, gpsd, rigctld, a
 remote Mercury, the update check, suggested frequencies, the sked board, Send logs, Update now and
 the map), the default alert command and the Dummy HF radio's audio.
 
@@ -877,6 +877,18 @@ its list of heard packets (a wait of 2 s, not measured; a LoRa frame takes 1 to 
 
 The table is pruned only once it has grown past its limit (2000 keys, more than a channel carries in
 the 30 s window), so a busy channel costs bounded memory and a quiet one costs no pruning.
+
+## neoaprs/rigchecks.py
+
+A radio's control (`rig`), its CAT port and speed and its keying are checked together on every save, because each is
+meaningful only with the others: a keying by the control needs a control that keys that way (a model that cannot key
+by its commands, about two in five of the list, offers only the lines of its CAT port; RTS is not offered where it is the
+model's hardware handshake line), and a keying line on the radio's own CAT port would key it whenever rigctld opens it.
+What the operator sets that does not fit is refused; what a change of the control leaves without meaning (a keying by it,
+a speed the new model does not take) is cleared, so that no stored value the page cannot show keys the radio. The CAT port
+is kept across a change of the control and claims its device only while a model is the control, so that choosing rigctld
+for a while and going back to the model does not lose it, and a port kept that way blocks no other radio. The operator's
+rigctld or flrig is claimed by its address with the usual port filled in, so two radios never drive one rig.
 
 ## neoaprs/rigkeyer.py
 

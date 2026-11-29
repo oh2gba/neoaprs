@@ -4,11 +4,12 @@ The limits and allowed controls of each kind and the shared sets (`NOTHING_ALLOW
 `TERMINAL_ONLY`, `LISTENS`) are here; the numbers are explained in the developer notes.
 """
 
+from collections.abc import Mapping
 from dataclasses import replace
 from functools import cache
 
-from neoaprs.configtypes import boolean
-from neoaprs.configvalues import digipeater_path
+from neoaprs.configtypes import boolean, optional_int
+from neoaprs.configvalues import digipeater_path, port_address
 from neoaprs.radiotype import (
     FM_BEACON_JITTER_SEC,
     FM_BEACON_MIN_MIN,
@@ -27,6 +28,7 @@ from neoaprs.radiotype import (
     Limits,
     RadioType,
 )
+from neoaprs.rigsetting import HAMLIB, MAX_DIAL_HZ, rig_setting, speed_setting
 from neoaprs.tnc2line import MAX_TEXT
 
 # the beacon goes out on this radio (Send on)
@@ -43,6 +45,25 @@ PATH = Field("path", "path", digipeater_path, "", text="radio.field.path")
 # the fill-in digipeater repeats what this radio hears
 DIGIPEAT = Field("digipeat", "bool", boolean, "false", text="radio.field.digipeat")
 COMMON_FIELDS: tuple[Field, ...] = (*SEND_ON, PATH, DIGIPEAT)
+
+# the radio's control (rigsetting.py): none, a model NeoAPRS runs rigctld for, or the operator's rigctld or flrig;
+# its claim is the operator's program at its address
+RIG = Field("rig", "text", rig_setting, "", text="radio.field.rig", claims="keying")
+
+
+def _by_model(settings: Mapping[str, str]) -> bool:
+    return settings.get("rig", "").startswith(f"{HAMLIB}:")
+
+
+# the radio's CAT port, held while a model is the control
+RIG_PORT = Field(
+    "rig_port", "port", port_address, "", text="radio.field.rig_port", claims="serial", claims_when=_by_model
+)
+# the CAT port's speed; empty: the model's own
+RIG_SPEED = Field("rig_speed", "int", speed_setting, "", text="radio.field.rig_speed")
+RIG_FIELDS = (RIG, RIG_PORT, RIG_SPEED)
+# the frequency the operator last chose for the radio, in Hz; empty: none chosen
+DIAL = Field("dial", "int", optional_int(1, MAX_DIAL_HZ), "", range=(1, MAX_DIAL_HZ), text="radio.field.dial")
 
 # no path, digipeater, SmartBeaconing, gateway or shared channel of ours
 NOTHING_ALLOWED = Allowed(paths=False, digipeat=False, smart_beacon=False, gateway_heard=False, shared_channel=False)

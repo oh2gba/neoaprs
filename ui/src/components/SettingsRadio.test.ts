@@ -583,15 +583,14 @@ describe("a Mercury radio's reports to PSK Reporter", () => {
     send.mock.calls.filter(([c]) => c.cmd === "set_config").map(([c]) => (c as { values: unknown }).values);
   const tick = (group: ReturnType<typeof make>["group"]) =>
     hfFold(group).find<HTMLInputElement>("#set-radio-2-psk_report");
-  const dial = (group: ReturnType<typeof make>["group"]) =>
-    hfFold(group).find<HTMLSelectElement>("#set-radio-2-psk_dial");
+  const dial = (group: ReturnType<typeof make>["group"]) => hfFold(group).find<HTMLSelectElement>("#set-radio-2-dial");
   const number = (group: ReturnType<typeof make>["group"]) =>
-    hfFold(group).find<HTMLInputElement>("#set-radio-2-psk_dial-number");
+    hfFold(group).find<HTMLInputElement>("#set-radio-2-dial-number");
   const reporting = (more: Record<string, string> = {}) =>
-    hfValues({ "radio/2/psk_report": "true", "radio/2/psk_dial": "", ...more });
+    hfValues({ "radio/2/psk_report": "true", "radio/2/dial": "", ...more });
 
   it("has its Enable's (i), with no hover text", async () => {
-    const { group } = make({}, BOTH, hfValues({ "radio/2/psk_report": "false", "radio/2/psk_dial": "" }));
+    const { group } = make({}, BOTH, hfValues({ "radio/2/psk_report": "false", "radio/2/dial": "" }));
     const row = tick(group).element.closest(".field") as HTMLElement;
     const info = row.querySelector<HTMLButtonElement>("button.info-toggle") as HTMLButtonElement;
     expect(info.getAttribute("aria-label")).toBe("About PSK Reporter");
@@ -604,7 +603,7 @@ describe("a Mercury radio's reports to PSK Reporter", () => {
   });
 
   it("is a box of its own, last in the radio's box: Enable and the HF tests form's Frequency, after the suggested frequencies", () => {
-    const { group } = make({}, BOTH, hfValues({ "radio/2/psk_report": "false", "radio/2/psk_dial": "" }));
+    const { group } = make({}, BOTH, hfValues({ "radio/2/psk_report": "false", "radio/2/dial": "" }));
     const box = tick(group).element.closest("fieldset.subbox");
     expect(box?.querySelector("legend")?.textContent?.trim()).toBe("PSK Reporter");
     expect(box?.contains([...hfFold(group).element.querySelectorAll(".field")].at(-1) ?? null)).toBe(true);
@@ -637,7 +636,7 @@ describe("a Mercury radio's reports to PSK Reporter", () => {
   });
 
   it("greys the frequency while the tick is off and keeps its place, and stores the tick at once", async () => {
-    const { group, send } = make({}, BOTH, hfValues({ "radio/2/psk_report": "false", "radio/2/psk_dial": "" }));
+    const { group, send } = make({}, BOTH, hfValues({ "radio/2/psk_report": "false", "radio/2/dial": "" }));
     expect(dial(group).element.disabled).toBe(true);
     expect(dial(group).element.closest(".field")?.classList.contains("disabled")).toBe(true);
     expect(number(group).element.disabled).toBe(true);
@@ -650,13 +649,13 @@ describe("a Mercury radio's reports to PSK Reporter", () => {
   it("stores a suggested dial when it is chosen", async () => {
     const { group, send } = make({}, BOTH, reporting());
     await dial(group).setValue("28.1800 MHz USB");
-    expect(sets(send)).toEqual([{ "radio/2/psk_dial": "28.1800 MHz USB" }]);
+    expect(sets(send)).toEqual([{ "radio/2/dial": "28180000" }]);
   });
 
   it("stores what it shows: Other with no number is an empty dial, a number a dial once finished, a wrong one empty", async () => {
-    const ten = reporting({ "radio/2/psk_dial": "28.1800 MHz USB" });
+    const ten = reporting({ "radio/2/dial": "28180000" });
     const { group, send, daemon } = make({}, BOTH, ten);
-    const answer = (dial: string) => tell(daemon, { config: configValues({}, { ...ten, "radio/2/psk_dial": dial }) });
+    const answer = (dial: string) => tell(daemon, { config: configValues({}, { ...ten, "radio/2/dial": dial }) });
     const rows = () => hfFold(group).findAll(".field").length;
     const before = rows();
     expect(number(group).element.disabled).toBe(true);
@@ -664,17 +663,17 @@ describe("a Mercury radio's reports to PSK Reporter", () => {
     await dial(group).setValue("other");
     expect(rows()).toBe(before);
     expect(number(group).element.disabled).toBe(false);
-    expect(sets(send)).toEqual([{ "radio/2/psk_dial": "" }]);
+    expect(sets(send)).toEqual([{ "radio/2/dial": "" }]);
     await answer("");
     expect(dial(group).element.value).toBe("other");
     expect(number(group).element.nextElementSibling?.outerHTML).toBe('<span class="unit muted">MHz USB</span>');
     await number(group).setValue("28,2");
     await number(group).trigger("keydown", { key: "Enter", isComposing: true });
     await number(group).trigger("keydown", { key: "Enter", keyCode: 229 });
-    expect(sets(send), "the Enter that ends an IME composition commits nothing").toEqual([{ "radio/2/psk_dial": "" }]);
+    expect(sets(send), "the Enter that ends an IME composition commits nothing").toEqual([{ "radio/2/dial": "" }]);
     await number(group).trigger("keydown", { key: "Enter" });
-    expect(sets(send).at(-1)).toEqual({ "radio/2/psk_dial": "28.2000 MHz USB" });
-    await answer("28.2000 MHz USB");
+    expect(sets(send).at(-1)).toEqual({ "radio/2/dial": "28200000" });
+    await answer("28200000");
     expect(number(group).element.value).toBe("28.2000");
     for (const wrong of ["2a8", "0"]) {
       await number(group).setValue(wrong);
@@ -682,12 +681,12 @@ describe("a Mercury radio's reports to PSK Reporter", () => {
       expect(number(group).classes(), wrong).toContain("invalid");
       expect(number(group).exists() && dial(group).element.value, "the row stays").toBe("other");
     }
-    expect(sets(send).at(-1)).toEqual({ "radio/2/psk_dial": "" });
+    expect(sets(send).at(-1)).toEqual({ "radio/2/dial": "" });
     expect(rows()).toBe(before);
   });
 
   it("shows a stored dial the list does not have as Other with its number", () => {
-    const { group } = make({}, BOTH, reporting({ "radio/2/psk_dial": "21.1000 MHz USB" }));
+    const { group } = make({}, BOTH, reporting({ "radio/2/dial": "21100000" }));
     expect(dial(group).element.value).toBe("other");
     expect(number(group).element.value).toBe("21.1000");
   });

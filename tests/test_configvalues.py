@@ -192,14 +192,11 @@ def test_the_keying_is_empty_for_auto_or_one_the_modem_knows() -> None:
     assert values.mercury_keying("  ") == "" and values.mercury_keying("vox") == "vox"
     assert values.mercury_keying("rts:/dev/ttyUSB0") == "rts:/dev/ttyUSB0"
     assert refused(values.mercury_keying, "zz").code == "setting.not_keying"
-
-
-def test_a_dial_is_empty_or_upper_sideband_from_a_tenth_of_a_megahertz() -> None:
-    assert values.dial_or_empty(" ") == ""
-    assert values.dial_or_empty(" 28.1800 MHz USB ") == "28.1800 MHz USB"
-    assert values.dial_or_empty("0.1000 MHz USB") == "0.1000 MHz USB"
-    for bad in ("28.1800 MHz LSB", "0.0900 MHz USB", "28.18", "USB"):
-        refused_as_shown(values.dial_or_empty, bad, "setting.not_dial", value=bad.strip())
+    assert [values.mercury_keying(k) for k in ("rig", " RIG:RTS ", "rig:dtr")] == ["rig", "rig:rts", "rig:dtr"]
+    for program in ("flrig", "rigctld", "rigctld:192.168.1.5:4533", "rig:cts"):
+        assert refused(values.mercury_keying, program).code == "setting.not_keying", (
+            "the operator's flrig or rigctld is the radio's control, not a keying"
+        )
 
 
 def test_the_aprs_is_server_is_host_and_port() -> None:

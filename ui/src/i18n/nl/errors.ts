@@ -126,13 +126,20 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.comment_too_long":
     "{length} tekens is meer dan de {limit} die met de PHG-uitbreiding zijn toegestaan (maak beacon/power_w leeg om geen PHG te verzenden)",
   "error.setting.call_of_pair": "{call} is de roepnaam van een radiopaar van jou",
+  "error.setting.keying_model_no_ptt": "de PTT van de {model} kan niet via zijn besturing worden bediend",
+  "error.setting.keying_needs_control": "‘{value}’ vraagt een besturing van de radio die de PTT zo bedient",
+  "error.setting.keying_on_cat_port": "{value} is de CAT-poort van de radio en kan de PTT niet bedienen",
+  "error.setting.keying_on_handshake": "RTS van de CAT-poort is de handshakelijn van de {model}",
+  "error.setting.rig_model": "‘{value}’ is geen radiomodel dat NeoAPRS kent, en ook geen rigctld of flrig",
+  "error.setting.rig_port_without_model": "{value} is een CAT-poort, die alleen een radiomodel heeft",
+  "error.setting.rig_speed": "‘{value}’ is geen snelheid die de besturing van de radio aanneemt",
   "error.setting.local_only": "dit kan alleen vanaf een pagina op de computer waarop NeoAPRS draait",
   "error.setting.not_access_key":
     "het is geen toegangssleutel (drie groepen van vier cijfers en letters, zoals k7m2-x9pq-4hrt)",
   "error.setting.not_ascii": "het bevat tekens die geen afdrukbare ASCII zijn",
   "error.setting.not_boolean": "‘{value}’ is niet true of false",
   "error.setting.not_keying":
-    "‘{value}’ is geen manier om de PTT te bedienen: vox, cm108, rts:POORT, dtr:POORT, flrig of rigctld",
+    "‘{value}’ is geen manier om de PTT te bedienen: vox, cm108, rts:POORT, dtr:POORT, rig, rig:rts of rig:dtr",
   "error.setting.not_among": "{value} hoort niet bij {choices}",
   "error.setting.not_direction": "‘{value}’ is niet omni of een van N NE E SE S SW W NW",
   "error.setting.not_globs":
@@ -142,7 +149,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.not_receiver": "‘{value}’ is niet het adres van een ontvanger",
   "error.setting.not_key": "Dat is geen sleutel die de dienst uitgeeft",
   "error.setting.not_server": "‘{value}’ is geen host:poort",
-  "error.setting.not_dial": "‘{value}’ is geen afstemfrequentie zoals 28.1800 MHz USB",
   "error.setting.not_passcode": "de passcode van je roepnaam is een getal van 0 tot {max}",
   "error.setting.passcode_read_only":
     "-1 is de passcode om alleen te lezen; een iGate heeft de passcode van zijn roepnaam nodig",
@@ -161,7 +167,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.profile_port":
     "{profile} verbindt via TCP (tcp/host en tcp/port), niet met de seriële poort {port}: maak serial/port leeg of kies een seriële TNC",
   "error.setting.range": "{value} ligt niet tussen {min} en {max}",
-  "error.setting.status_needs_rigctld": "de radio heeft status/rigctld nodig (host:poort van een rigctld)",
+  "error.setting.status_needs_rigctld":
+    "de radio heeft status/rigctld nodig (host:poort van een rigctld) of een radio met besturing",
   "error.setting.status_source":
     "‘{value}’ is niet off, text of rig (leeg: zoals status/rigctld en station/status zeggen)",
   "error.setting.template_field": "{{{field}}} is geen veld van het sjabloon (de velden zijn {{freq}} en {{mode}})",

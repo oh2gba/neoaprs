@@ -1,6 +1,6 @@
 """Report the stations a Mercury radio hears directly to PSK Reporter, as its map's mode NEOAPRS.
 
-Only a radio with `psk_report` ticked and a `psk_dial` reports; the pace and the rules of the
+Only a radio with `psk_report` ticked and a `dial` reports; the pace and the rules of the
 datagrams are pskdev.html's (docs/pskreporter.md). Nothing raises into the radio path.
 """
 
@@ -64,14 +64,6 @@ def band_of(hz: int) -> str:
     return next((name for low, high, name in BANDS if low <= hz <= high), f"{hz} Hz")
 
 
-def dial_hz(dial: str) -> int | None:
-    """Return the dial `28.1800 MHz USB` in Hz, None for empty text or a dial of another form."""
-    try:
-        return round(float(dial.split()[0]) * 1_000_000) if dial.strip() else None
-    except ValueError:
-        return None
-
-
 def base_of(call: str) -> str | None:
     """Return the call without its SSID if it is an amateur call we may report, else None."""
     if call_problem(call):
@@ -79,6 +71,14 @@ def base_of(call: str) -> str | None:
     try:
         return parse_call(call)[0]
     except CallsignError:
+        return None
+
+
+def dial_hz(dial: str) -> int | None:
+    """Return the dial `28.1800 MHz USB` in Hz, None for empty text or a dial of another form."""
+    try:
+        return round(float(dial.split()[0]) * 1_000_000) if dial.strip() else None
+    except ValueError:
         return None
 
 
@@ -92,7 +92,8 @@ def reporting_dial(spec: RadioSpec | None) -> int | None:
         or not spec.value("psk_report")
     ):
         return None
-    return dial_hz(str(spec.value("psk_dial")))
+    hz = spec.value("dial")
+    return int(hz) if hz is not None else None
 
 
 def heard_directly(packet: Packet) -> bool:

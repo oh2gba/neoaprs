@@ -299,6 +299,9 @@ def test_the_type_is_an_fm_radio_on_a_sound_card_offered_where_direwolf_is_carri
     )
     assert [f.key for f in t.fields] == [
         "sound_card",
+        "rig",
+        "rig_port",
+        "rig_speed",
         "keying",
         "tx_gain_db",
         "tx_card",

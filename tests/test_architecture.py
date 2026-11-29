@@ -134,6 +134,7 @@ LAYERS: dict[str, list[str]] = {
         "satelliteview",
         "bthenum",
         "openfailure",
+        "rigmodels",
     ],
     "domain": [
         "alertcommand",
@@ -161,6 +162,8 @@ LAYERS: dict[str, list[str]] = {
         "claims",
         "stationchoices",
         "pairsetting",
+        "rigsetting",
+        "rigchecks",
     ],
     "adapters": [
         "source",
@@ -289,6 +292,7 @@ LAYERS: dict[str, list[str]] = {
         "migrationsteps36",
         "migrationsteps37",
         "migrationsteps38",
+        "migrationsteps39",
     ],
     "services": [],
     "app": ["controller", "app", "wiring", "radioregistry", "radioedits", "radioflows", "radiohealth"],
@@ -598,6 +602,7 @@ SQL_HOMES: dict[str, str] = {
     "neoaprs/migrationsteps36.py": "migration 36, how long a bulletin of ours is sent, frozen: migration code",
     "neoaprs/migrationsteps37.py": "migration 37, the iGate's own tick for a station that gated, frozen: migration code",
     "neoaprs/migrationsteps38.py": "migration 38, when each radio last heard a station direct, frozen: migration code",
+    "neoaprs/migrationsteps39.py": "migration 39, a radio's control: the dial in hertz, the operator's rigctld or flrig and status/rigctld as a radio's control, frozen: migration code",
     "neoaprs/migrationsteps31.py": "migration 31, the radios as rows, frozen beside migrations.py: migration code",
     "neoaprs/migrationsteps32.py": "migrations 32 and 33, frozen: the air rows' radio as an id, the stations' history and paths by radio, the objects' radios",
     "neoaprs/migrationsteps34.py": "migration 34, frozen: no main radio, the ticks it stood for written, a bulletin's radios",

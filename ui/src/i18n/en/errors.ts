@@ -125,13 +125,20 @@ export const errors = {
   "error.setting.comment_too_long":
     "{length} characters is more than the {limit} allowed with the PHG extension (clear beacon/power_w to send none)",
   "error.setting.call_of_pair": "{call} is the call of a pair of your radios",
+  "error.setting.keying_model_no_ptt": "the {model} cannot be keyed by its control",
+  "error.setting.keying_needs_control": "'{value}' needs a radio's control that keys it so",
+  "error.setting.keying_on_cat_port": "{value} is the radio's CAT port and cannot key it",
+  "error.setting.keying_on_handshake": "RTS of the CAT port is the handshake line of the {model}",
+  "error.setting.rig_model": "'{value}' is not a radio model NeoAPRS knows, rigctld or flrig",
+  "error.setting.rig_port_without_model": "{value} is a CAT port, which only a radio model has",
+  "error.setting.rig_speed": "'{value}' is not a speed the radio's control takes",
   "error.setting.local_only": "only a page on the computer NeoAPRS runs on can do this",
   "error.setting.not_access_key":
     "it is not an access key (three groups of four digits and letters, such as k7m2-x9pq-4hrt)",
   "error.setting.not_ascii": "it has characters that are not printable ASCII",
   "error.setting.not_boolean": "'{value}' is not true or false",
   "error.setting.not_keying":
-    "'{value}' is not a way of keying the radio: vox, cm108, rts:PORT, dtr:PORT, flrig or rigctld",
+    "'{value}' is not a way of keying the radio: vox, cm108, rts:PORT, dtr:PORT, rig, rig:rts or rig:dtr",
   "error.setting.not_among": "{value} is not one of {choices}",
   "error.setting.not_direction": "'{value}' is not omni or one of N NE E SE S SW W NW",
   "error.setting.not_globs":
@@ -141,7 +148,6 @@ export const errors = {
   "error.setting.not_receiver": "'{value}' is not the address of a receiver",
   "error.setting.not_key": "That is not a key the service gives",
   "error.setting.not_server": "'{value}' is not host:port",
-  "error.setting.not_dial": "'{value}' is not a dial such as 28.1800 MHz USB",
   "error.setting.not_passcode": "the passcode of your call is a number from 0 to {max}",
   "error.setting.passcode_read_only": "-1 is the passcode for reading only; an iGate needs the passcode of its call",
   "error.setting.not_map_source": "'{value}' is not a web address or the path of a PMTiles file",
@@ -158,7 +164,8 @@ export const errors = {
   "error.setting.profile_port":
     "{profile} connects over TCP (tcp/host and tcp/port), not to the serial port {port}: clear serial/port, or choose a serial TNC",
   "error.setting.range": "{value} is not between {min} and {max}",
-  "error.setting.status_needs_rigctld": "the radio needs status/rigctld (host:port of a rigctld)",
+  "error.setting.status_needs_rigctld":
+    "the radio needs status/rigctld (host:port of a rigctld) or a radio with a control",
   "error.setting.status_source": "'{value}' is not off, text or rig (empty: as status/rigctld and station/status say)",
   "error.setting.template_field": "{{{field}}} is not a field of the template (the fields are {{freq}} and {{mode}})",
   "error.setting.template_long": "{length} characters with a long frequency and mode is more than the {max} allowed",

@@ -15,9 +15,7 @@ import pytest
 
 from neoaprs import VERSION, ax25, nodevices, pskreport
 from neoaprs.cli.supportsummary import _psk_reporter
-from neoaprs.coded import CodedError
 from neoaprs.config import DEFAULTS, Config
-from neoaprs.configvalues import dial_or_empty
 from neoaprs.packet import IS, Packet
 from neoaprs.radiospec import FM_ID, HF_ID
 from neoaprs.reading import Reading
@@ -33,13 +31,13 @@ from tests.support.pskstandin import PskStandIn
 from tests.support.radioconfig import with_radio
 
 HOME = (60.17, 24.94)  # KP20le
-DIAL = "28.1800 MHz USB"
+DIAL = "28180000"
 QUIET_SEC = 0.1  # the reporter looks every 5 ms here: twenty of its looks
 STARTED = int(FixedClock().now.timestamp())
 
 
 def settings(report: bool = True, dial: str = DIAL, type: str = "mercury", call: str = "OH2GBA-10") -> Config:
-    config = with_radio(replace(DEFAULTS, station_call=call), HF_ID, type, True, psk_report=report, psk_dial=dial)
+    config = with_radio(replace(DEFAULTS, station_call=call), HF_ID, type, True, psk_report=report, dial=dial)
     return with_radio(config, FM_ID, "kiss", True)
 
 
@@ -168,7 +166,7 @@ def test_a_call_is_reported_once_in_five_minutes_on_a_band_and_again_on_another(
     rig.advance(60)
     rig.hear("OH2ABC-9>APRS:>another SSID of the same call, within five minutes")
     assert [r.heard_at for r in rig.queued()] == [STARTED], "the first stays as it was"
-    rig.config = settings(dial="7.0541 MHz USB")
+    rig.config = settings(dial="7054100")
     rig.hear("OH2ABC>APRS:>on 40 m")
     assert [r.frequency_hz for r in rig.queued()] == [28180000, 7054100]
     rig.advance(240)
@@ -280,10 +278,10 @@ def receiver_of(datagram: Datagram) -> pskreport.Receiver:
     [
         (settings(report=False), True),
         (settings(dial=""), True),
-        (settings(dial="7.0541 MHz USB"), True),
+        (settings(dial="7054100"), True),
         (with_radio(settings(), HF_ID, enabled=False), True),
         (settings(report=False), False),
-        (settings(dial="7.0541 MHz USB"), False),
+        (settings(dial="7054100"), False),
     ],
 )
 async def test_a_report_waiting_goes_with_the_permission_of_its_radio_and_dial(
@@ -370,14 +368,6 @@ async def test_a_socket_the_network_refuses_is_made_anew_and_a_failed_send_count
     assert len([r for r in caplog.records if "could not be sent" in r.getMessage()]) == 1
 
 
-@pytest.mark.parametrize("dial", ["0.0000 MHz USB", "0.0999 MHz USB", "7.0541 MHz LSB", "7.0541"])
-def test_a_dial_to_report_on_is_usb_and_above_zero(dial: str) -> None:
-    with pytest.raises(CodedError) as refused:
-        dial_or_empty(dial)
-    assert refused.value.code == "setting.not_dial"
-    assert dial_or_empty("0.1000 MHz USB") == "0.1000 MHz USB" and dial_or_empty(" ") == ""
-
-
 def test_the_queue_keeps_the_newest_500_and_says_it_dropped_the_oldest_once(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.WARNING, "neoaprs.pskreporter")
     rig = Rig()
@@ -437,7 +427,7 @@ def test_the_support_summary_says_whether_the_radio_reports_on_which_dial_and_ho
     assert spec is not None
     sent = {"psk_reports_sent": 12, "psk_last_sent": "2026-11-26T20:15:00+00:00"}
     assert _psk_reporter(spec, sent) == [
-        ("PSK Reporter", "on, 28.1800 MHz USB, 12 reports sent, the last 2026-11-26T20:15:00+00:00")
+        ("PSK Reporter", "on, 28.1800 MHz, 12 reports sent, the last 2026-11-26T20:15:00+00:00")
     ]
     off = settings(report=False).radio(HF_ID)
     assert off is not None and _psk_reporter(off, sent) == [("PSK Reporter", "off")]

@@ -5,7 +5,7 @@ The FM Dummy uses the "tnc" driver (dummyscene.py), the HF Dummy the "mercury" d
 """
 
 from neoaprs.radiotype import Can, RadioType
-from neoaprs.radiotypes.common import FM_ALLOWED, FM_LIMITS, HF_ALLOWED, HF_LIMITS, fields_of
+from neoaprs.radiotypes.common import DIAL, FM_ALLOWED, FM_LIMITS, HF_ALLOWED, HF_LIMITS, fields_of
 from neoaprs.tncprofile import DUMMY, DUMMY_HF
 
 # the Terminal shows the made-up traffic
@@ -34,11 +34,20 @@ TYPES: tuple[RadioType, ...] = (
         DUMMY_HF.transport,
         "mercury",
         DUMMY_HF.key,
-        fields_of((), HF_ALLOWED),
+        fields_of((DIAL,), HF_ALLOWED),
         HF_LIMITS,
         HF_ALLOWED,
-        # no spectrum: the suggested dials only
-        Can(find=False, terminal=True, tune=False, key_test=False, scope=False, tx_gain=False, frequencies=True),
+        # no spectrum: the suggested dials only; its frequency is a made-up radio's (no Radio control field)
+        Can(
+            find=False,
+            terminal=True,
+            tune=False,
+            key_test=False,
+            scope=False,
+            tx_gain=False,
+            frequencies=True,
+            dial=True,
+        ),
         dummy=True,
     ),
 )

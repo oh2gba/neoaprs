@@ -472,12 +472,14 @@ def test_a_modem_driver_points_its_line_at_the_modems_port_and_its_key_has_the_g
         "",
     ), "the Mercury of the run: the benches'"
     assert (
-        driver.restart_key(hf, config, run) == (hf_line(config, "socket://127.0.0.1:18100"), 3) and not modem.live_gain
+        driver.restart_key(hf, config, run) == (hf_line(config, "socket://127.0.0.1:18100"), 3, ("", "", ""))
+        and not modem.live_gain
     )
     modem._ui = type("Up", (), {"connected": True})()  # type: ignore[assignment]
     assert modem.live_gain and driver.restart_key(hf, config, run) == (
         hf_line(config, "socket://127.0.0.1:18100"),
         None,
+        ("", "", ""),
     ), "with the link open the gain is sent and is no reason to restart"
     modem._ui = None
     assert (

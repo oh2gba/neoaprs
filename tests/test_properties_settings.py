@@ -40,7 +40,6 @@ PARSERS: dict[str, Callable[[str], Any]] = {
         "tnc_profile",
         "hf_profile",
         "mercury_keying",
-        "dial_or_empty",
         "aprsis_server",
         "passcode",
     )

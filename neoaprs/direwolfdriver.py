@@ -20,6 +20,7 @@ from .mercurydriver import chosen_as_set
 from .mercurychoice import left_out
 from .radiodriver import RunOverrides
 from .radiospec import RadioSpec
+from .rigsetting import keying_in_force, restart_values
 from .soundmixer import Mixer
 from .tnc import Tnc
 from .tncprofile import LINE_SPEED, tcp_url
@@ -37,7 +38,8 @@ class DirewolfSettings(NamedTuple):
 
 
 def direwolf_settings(spec: RadioSpec) -> DirewolfSettings:
-    return DirewolfSettings((spec.value("sound_card"), spec.value("keying")), modem_baud(spec.rtype.profile))
+    keying = keying_in_force(spec.value("keying"), spec.value("rig"))
+    return DirewolfSettings((spec.value("sound_card"), keying), modem_baud(spec.rtype.profile))
 
 
 def direwolf_words(spec: RadioSpec) -> str:
@@ -109,7 +111,7 @@ class DirewolfDriver:
 
     def restart_key(self, spec: RadioSpec, station: Config, run: RunOverrides) -> tuple[object, ...]:
         """Return the sound card, keying and speed; the transmit level and card levels are applied live."""
-        return (direwolf_settings(spec),)
+        return (direwolf_settings(spec), restart_values(spec.settings))
 
     def made_explicit(self, before: RadioSpec, after: RadioSpec) -> RadioSpec:
         """Return `before` with the modem's card and keying marked set where `after` has them."""
@@ -122,8 +124,7 @@ class DirewolfDriver:
         spec = self._spec
         try:
             await self._modem.start(
-                spec.value("sound_card"),
-                spec.value("keying"),
+                *direwolf_settings(spec).modem,
                 spec.value("tx_gain_db"),
                 left_out(self._station, spec.id),
                 baud=direwolf_settings(spec).baud,

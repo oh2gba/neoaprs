@@ -2211,6 +2211,8 @@ What the radio's type can do (neoaprs/radiotype.py `Can`): the controls of its b
 | `frequencies` | boolean |  | the station's suggested frequencies are shown in its box |
 | `transmit` | boolean |  | it can send: false for a receive-only type, which is never a message's, the beacon's, an object's, a bulletin's or the email radio, and whose line is never written to |
 | `rx_level` | boolean |  | its receive level is shown in its box (its modem's `rx_level`) |
+| `rig_control` | boolean |  | its box has Radio control (`radio/<id>/rig`, `rig_port`, `rig_speed`): a radio model, or the operator's rigctld or flrig |
+| `dial` | boolean |  | its mark shows its frequency and the menu of frequencies (`radio/<id>/dial`) |
 
 ### RadioChoices
 

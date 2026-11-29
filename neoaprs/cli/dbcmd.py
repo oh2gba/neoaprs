@@ -60,8 +60,10 @@ from neoaprs.config import (
 )
 from neoaprs.configradios import FLAT_HOMES, FLAT_KINDS, flat_moved, flat_now, radio_key_of
 from neoaprs.configtypes import boolean
+from neoaprs.radiohealth import same_port
 from neoaprs.radiospec import KIND_WORDS, RadioSpec
 from neoaprs.radiotypes import BY_KEY as TYPES
+from neoaprs.rigchecks import settled
 from neoaprs.db import READ_WAIT_MS, Db
 from neoaprs.dberror import DbClosed, SqlError, StoreError
 from neoaprs.dbopen import open_connection
@@ -312,10 +314,12 @@ async def store_radio_setting(store: Store, key: str, value: str) -> int:
         text = Config.check_radio(spec, own, value)
         if own == "port" and (problem := port_problem(replace(spec, settings={**spec.settings, own: text}))):
             raise ValueError(f"{key}: {problem}")
+        after = settled(spec, replace(spec, settings={**spec.settings, own: text}), same_port)
     except ValueError as e:
         say(f"{PROG}: {e}")
         return 2
-    if not await store.put_radio_settings(id, {own: text}):
+    written = {k: v for k, v in after.settings.items() if k == own or spec.settings.get(k, "") != v}
+    if not await store.put_radio_settings(id, written):
         say(f"{PROG}: {key} could not be stored")
         return 1
     print(f"{key} = {text}")

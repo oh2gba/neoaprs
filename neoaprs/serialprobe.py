@@ -226,17 +226,17 @@ def keying_device(text: str) -> str:
 
 
 def device_claims(spec: RadioSpec) -> list[Claim]:
-    """Return the claims for the serial devices the radio's settings name (port and keying line)."""
+    """Return the claims for the serial devices the radio's settings name (port, keying line, CAT port)."""
     try:
         fields = spec.rtype.fields
     except RadioTypeError:
         return []
     found = []
     for f in fields:
-        if f.claims in PORT_KINDS:
+        if (kind := f.claims_in(spec.settings)) in PORT_KINDS:
             text = str(spec.settings.get(f.key, f.default))
-            if (value := claim_value(keying_device(text) if f.claims == "keying" else text)) is not None:
-                found.append(Claim(f.claims, value, spec.id))
+            if (value := claim_value(keying_device(text) if kind == "keying" else text)) is not None:
+                found.append(Claim(kind, value, spec.id))
     return found
 
 

@@ -128,13 +128,20 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.setting.comment_too_long":
     "{length} caracteres son más de los {limit} que se permiten con la extensión PHG (vacía beacon/power_w para no enviarla)",
   "error.setting.call_of_pair": "{call} es el indicativo de una pareja de tus radios",
+  "error.setting.keying_model_no_ptt": "el {model} no se puede conmutar por su control",
+  "error.setting.keying_needs_control": "“{value}” necesita un control de la radio que conmute así",
+  "error.setting.keying_on_cat_port": "{value} es el puerto CAT de la radio y no puede conmutarla",
+  "error.setting.keying_on_handshake": "RTS del puerto CAT es la línea de control de flujo del {model}",
+  "error.setting.rig_model": "“{value}” no es un modelo de radio que NeoAPRS conozca, ni rigctld ni flrig",
+  "error.setting.rig_port_without_model": "{value} es un puerto CAT, que solo tiene un modelo de radio",
+  "error.setting.rig_speed": "“{value}” no es una velocidad que acepte el control de la radio",
   "error.setting.local_only": "solo una página en el ordenador de NeoAPRS puede hacer esto",
   "error.setting.not_access_key":
     "no es una clave de acceso (tres grupos de cuatro dígitos y letras, como k7m2-x9pq-4hrt)",
   "error.setting.not_ascii": "tiene caracteres que no son ASCII imprimible",
   "error.setting.not_boolean": "“{value}” no es true ni false",
   "error.setting.not_keying":
-    "'{value}' no es una forma de conmutar la radio: vox, cm108, rts:PUERTO, dtr:PUERTO, flrig o rigctld",
+    "'{value}' no es una forma de conmutar la radio: vox, cm108, rts:PUERTO, dtr:PUERTO, rig, rig:rts o rig:dtr",
   "error.setting.not_among": "{value} no es ninguno de {choices}",
   "error.setting.not_direction": "“{value}” no es omni ni uno de N NE E SE S SW W NW",
   "error.setting.not_globs":
@@ -144,7 +151,6 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.setting.not_receiver": "“{value}” no es la dirección de un receptor",
   "error.setting.not_key": "Eso no es una clave que dé el servicio",
   "error.setting.not_server": "“{value}” no es host:puerto",
-  "error.setting.not_dial": "“{value}” no es un dial como 28.1800 MHz USB",
   "error.setting.not_passcode": "el código de tu indicativo es un número de 0 a {max}",
   "error.setting.passcode_read_only": "-1 es el código de solo lectura; un iGate necesita el código de su indicativo",
   "error.setting.not_map_source": "“{value}” no es una dirección web ni la ruta de un archivo PMTiles",
@@ -162,7 +168,8 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.setting.profile_port":
     "{profile} se conecta por TCP (tcp/host y tcp/port), no al puerto serie {port}: vacía serial/port o elige un TNC serie",
   "error.setting.range": "{value} no está entre {min} y {max}",
-  "error.setting.status_needs_rigctld": "la radio necesita status/rigctld (host:puerto de un rigctld)",
+  "error.setting.status_needs_rigctld":
+    "la radio necesita status/rigctld (host:puerto de un rigctld) o una radio con control",
   "error.setting.status_source": "“{value}” no es off, text ni rig (vacío: como dicen status/rigctld y station/status)",
   "error.setting.template_field": "{{{field}}} no es un campo de la plantilla (los campos son {{freq}} y {{mode}})",
   "error.setting.template_long":

@@ -272,6 +272,10 @@ class RadioCan(_Model):
         description="it can send: false for a receive-only type, which is never a message's, the beacon's, an object's, a bulletin's or the email radio, and whose line is never written to"
     )
     rx_level: bool = Field(description="its receive level is shown in its box (its modem's `rx_level`)")
+    rig_control: bool = Field(
+        description="its box has Radio control (`radio/<id>/rig`, `rig_port`, `rig_speed`): a radio model, or the operator's rigctld or flrig"
+    )
+    dial: bool = Field(description="its mark shows its frequency and the menu of frequencies (`radio/<id>/dial`)")
 
 
 class RadioChoices(_Model):

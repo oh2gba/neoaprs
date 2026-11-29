@@ -11,6 +11,7 @@ import urllib.request
 from urllib.parse import urlsplit
 
 from . import direwolf, mercury
+from .rigmodels import DUMMY as DUMMY_RIG
 from .tncprofile import names_tcp
 
 log = logging.getLogger("neoaprs.nodevices")
@@ -36,7 +37,7 @@ def on() -> bool:
 def announce() -> None:
     if on():
         log.info(
-            "%s is set: no serial port, Bluetooth device or sound card is opened, the Mercury modem is not started, nothing but this computer is connected to, and the default alert command is not run "
+            "%s is set: no serial port, Bluetooth device or sound card is opened, the Mercury modem and rigctld for a radio model are not started, nothing but this computer is connected to, and the default alert command is not run "
             "(the variable is %r: every value but an empty one and 0 sets it)",
             ENV,
             os.environ.get(ENV, ""),
@@ -135,4 +136,17 @@ def check_port(path: str, level: int = logging.WARNING) -> None:
         if refused(f"the port {port} is not opened", level):
             raise ConnectionRefusedError(errno.ECONNREFUSED, os.strerror(errno.ECONNREFUSED))
     elif refused(f"the serial port {port} is not opened", level):
+        raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT))
+
+
+def rig_model_refused(model: int, level: int = logging.WARNING) -> bool:
+    """Return whether the switch keeps the carried rigctld from starting for this model: only the Dummy may."""
+    return model != DUMMY_RIG and refused(
+        f"no rigctld is started for the radio model {model}, only for the Dummy", level
+    )
+
+
+def check_rig_model(model: int, level: int = logging.WARNING) -> None:
+    """Raise FileNotFoundError when the switch keeps rigctld from starting for this model (its CAT port is a device)."""
+    if rig_model_refused(model, level):
         raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT))

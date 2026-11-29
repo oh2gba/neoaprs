@@ -3,14 +3,19 @@
 Only the shipped rigctld is used, never one from the PATH; scripts/build-hamlib builds it from the pin
 and scripts/gen-rigmodels writes rigmodels.json from what it says."""
 
-import functools
-import json
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 from .bundled import tools_dir
 from .childprogram import Command, found, program_file
+from .rigmodels import DUMMY as DUMMY
+from .rigmodels import MODELS_FILE as MODELS_FILE
+from .rigmodels import STATUSES as STATUSES
+from .rigmodels import Handshake as Handshake
+from .rigmodels import Line as Line
+from .rigmodels import RigModel as RigModel
+from .rigmodels import load as load
+from .rigmodels import model_of as model_of
+from .rigmodels import models as models
 
 VERSION = "4.7.2"
 SOURCE_URL = f"https://github.com/Hamlib/Hamlib/releases/download/{VERSION}/hamlib-{VERSION}.tar.gz"
@@ -20,65 +25,11 @@ PREVIOUS_SHA256 = "d197a08a3d5d936d7571ae573f745bbba619e88998742c8267e3fcb0fb3d5
 
 NAME = "rigctld"
 FOLDER = "hamlib"
-DUMMY = 1
 LOOPBACK = "127.0.0.1"
 # With the cache on, f and t answer the value just set (src/rig.c:827, src/conf.c:140); the poll
 # thread would turn it back on (src/event.c:86). Yaesu's band-stack recall brings the band's stored
 # mode (rigs/yaesu/newcat.c:1384).
 CONF = ("cache_timeout=0", "poll_interval=0", "disable_yaesu_bandselect=1")
-MODELS_FILE = Path(__file__).with_name("rigmodels.json")
-
-Handshake = Literal["none", "xonxoff", "hardware"]
-Line = Literal["", "rts", "dtr"]
-STATUSES = ("Alpha", "Untested", "Beta", "Stable")
-
-
-@dataclass(frozen=True)
-class RigModel:
-    id: int
-    maker: str
-    name: str
-    status: str
-    speeds: tuple[int, int]
-    handshake: Handshake
-    ptt_data: bool
-    ptt: bool = True
-
-
-def model_of(record: dict[str, object]) -> RigModel:
-    """Return the model of one record of rigmodels.json; raise ValueError for a record that is not one."""
-    speeds = record["speeds"]
-    handshake = record["handshake"]
-    if (
-        not isinstance(speeds, list)
-        or len(speeds) != 2
-        or not all(isinstance(speed, int) for speed in speeds)
-        or handshake not in ("none", "xonxoff", "hardware")
-        or record["status"] not in STATUSES
-    ):
-        raise ValueError(f"not a model record: {record}")
-    return RigModel(
-        id=int(str(record["id"])),
-        maker=str(record["maker"]),
-        name=str(record["name"]),
-        status=str(record["status"]),
-        speeds=(speeds[0], speeds[1]),
-        handshake=handshake,
-        ptt_data=record["ptt_data"] is True,
-        ptt=record.get("ptt", True) is True,
-    )
-
-
-def load(path: Path) -> tuple[str, dict[int, RigModel]]:
-    """Return the Hamlib version a model file was made from and its models by id."""
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return str(data["hamlib"]), {model.id: model for model in map(model_of, data["models"])}
-
-
-@functools.cache
-def models() -> dict[int, RigModel]:
-    """Return the models of the shipped rigctld by id, the Dummy (1) among them."""
-    return load(MODELS_FILE)[1]
 
 
 def expected_program(tools: Path | None = None) -> Path:

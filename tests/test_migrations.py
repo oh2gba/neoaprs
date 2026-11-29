@@ -66,6 +66,7 @@ GOLDEN = {
     36: "c6333392c7370fe153b42e6c5de476082f16391e6a914a4f4bc7f1947ff28628",
     37: "40969465acac7d7f520251996c2090206f4fbd4e354f8e452703d9ea5cc5d405",
     38: "d3e76ceb3e32fb6ce6ac47441f40177844c6838b4184ad32b6c2bbda22e1c345",
+    39: "cc0abd0d7399ef408584bd6f3859a236418c69419a147a4a2ba40a145414f5d2",
 }
 
 
@@ -138,6 +139,25 @@ GOLDEN_USED = {
         "_send_on34": "ec73801bcc87125a353b81a23be9e55a7a32f444a892a70783439790facfb612",
         "_state34": "253da4b8487452d064ed8e7fa2bd8988b56b173037c58d308913ea940d422eac",
         "_ticked34": "1bb78afa833160251703082ea641f9e8313c55bc5081c8f663719a3689657fb0",
+    },
+    "_v39": {
+        "_CONTROLLED39": "457f6b31882824d7ea094eaf60b7dbf95e0ae16d997ae16fc1a327bacf5d8fd9",
+        "_HOST39": "8d352c3e04e21e1279fdc962603c22cf5dacdbfbcac3e7ea24782ea7ef298db4",
+        "_MAX_HZ39": "562d4aba4cc1783409cc32796c3b0243bb6768cc55e51c4dd3a7e65cb55c248a",
+        "_PROGRAMS39": "eec29de7b113cc81acf528216482430c77d5741140daf701d36f526e2c72d816",
+        "_RIGCTLD39": "f0087e6d11fe8a82647374b99582beed5480216ca59ca18fc98764a4cb050c2c",
+        "_SOURCE39": "c1e5dec17a9ae183e4de77ea404fcbf80eb509a61cc26c35aadd743deffd2b0c",
+        "_TEXT39": "883d9946e1be4ffeb106fbec5e59a0798a620864634a9811cc5c72ba1323da05",
+        "_address39": "0d60000e24abae3a1d852d7211a77ac7938cded44ed5828e3d6da6078ff5a767",
+        "_dials39": "b0fe74d0aa87e5ae795c308f41426a8d25db12e7ccd900de255995d02e69cccb",
+        "_host_ok39": "9a6351a628fc8f99d0ab1375baf5f5e1b5e6f83ac676fae18eb44f6cee6165f2",
+        "_hz39": "7f8b35c82b8a9d94e1654da128b3eb8a440d29221f2a9e41a30296b24572f197",
+        "_keyings39": "c572ee6045913e14467f36e006e103a23f61f304b961a5c1f60f6a30c7e4854d",
+        "_program39": "7ea2eed4e6039e2cef8e39a21958bca9c53831424ea0384de7a28ea1b8f53226",
+        "_put39": "79ed84f23722f417c73ff76c89b2100985c134f6a7a99ba97801ce0ff0b73163",
+        "_setting39": "dada6b6c41561fd3613c74e6ec0ee29a8ed21e49937e831509564edbe6265fb8",
+        "_status39": "178eb838b73886b7bdc515ef53e2c2b5a1673d943ac881554cc35ffa0a7eec0c",
+        "_where39": "82b1b25c2dcf5e9f2736bd945a23adbc268ce00e86027a43c85a3ad2a70d2f5b",
     },
 }
 
@@ -1004,6 +1024,7 @@ def test_history_records_when_and_what_and_flags_a_migration_that_was_edited_sin
         (36, "_v36", GOLDEN[36], clock.now, ""),
         (37, "_v37", GOLDEN[37], clock.now, ""),
         (38, "_v38", GOLDEN[38], clock.now, ""),
+        (39, "_v39", GOLDEN[39], clock.now, ""),
     ]
     s.close()
     caplog.set_level(logging.WARNING, MIGRATION_LOG)
@@ -1136,7 +1157,8 @@ def test_a_database_of_version_one_gets_the_packet_and_station_tables_and_keeps_
         (36, "_v36"),
         (37, "_v37"),
         (38, "_v38"),
-    ] and [r[2] for r in migrated.history()] == [GOLDEN[n] for n in range(1, 39)]
+        (39, "_v39"),
+    ] and [r[2] for r in migrated.history()] == [GOLDEN[n] for n in range(1, 40)]
     assert (
         migrated.db.execute("SELECT COUNT(*) FROM packet").fetchone()[0] == 0
         and migrated.db.execute("SELECT COUNT(*) FROM station").fetchone()[0] == 0
@@ -1462,6 +1484,7 @@ def test_a_database_of_version_three_gets_station_pref_in_place_of_station_path_
         (36, "_v36", GOLDEN[36]),
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
+        (39, "_v39", GOLDEN[39]),
     ]
     # And the new table takes what the old one could not hold
     say(migrated.db, "OH2NEW", None, 0, STAMP)
@@ -1690,6 +1713,7 @@ def test_a_database_of_version_five_gets_the_route_column_empty_for_every_messag
         (36, "_v36", GOLDEN[36]),
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
+        (39, "_v39", GOLDEN[39]),
     ]
     migrated.db.execute(
         "INSERT INTO message (at, direction, from_call, to_call, text, state, route) VALUES (?, 'in', 'OH2RDG', 'OH2GBA', 'hi', 'received', 'via OH2RCH-1 \u2192 OH2RCH-3')",
@@ -1798,6 +1822,7 @@ def test_a_database_of_version_six_gets_the_empty_bulletin_table_and_keeps_the_r
         (36, "_v36", GOLDEN[36]),
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
+        (39, "_v39", GOLDEN[39]),
     ]
     # And the new table takes what the program produces
     migrated.db.execute(BULLETIN_INSERT, ("OH2XYZ", "BLN3HAMS", "HAMS", "Club net tonight", STAMP, LATER, 3))
@@ -1941,6 +1966,7 @@ def test_a_database_of_version_seven_gets_the_empty_weather_table_and_keeps_the_
         (36, "_v36", GOLDEN[36]),
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
+        (39, "_v39", GOLDEN[39]),
     ]
     # And the new table takes what the program produces
     migrated.db.execute(WEATHER_INSERT, GOOD_WEATHER)
@@ -2175,6 +2201,7 @@ def test_a_database_of_version_nine_takes_unconfirmed_messages_and_keeps_every_m
         (36, "_v36", GOLDEN[36]),
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
+        (39, "_v39", GOLDEN[39]),
     ]
     # And the new table takes the state
     migrated.db.execute(INSERT_MESSAGE, GOOD[:6] + ("unconfirmed",) + GOOD[7:])
@@ -2308,6 +2335,7 @@ def test_a_database_of_version_ten_gets_the_empty_attempt_and_hop_tables_and_kee
         (36, "_v36", GOLDEN[36]),
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
+        (39, "_v39", GOLDEN[39]),
     ]
     for opened_ in (migrated, fresh):
         opened_.close()

@@ -90,6 +90,8 @@ class Can:
     frequencies: bool
     transmit: bool = True
     rx_level: bool = False
+    rig_control: bool = False  # the Radio control field: a model on a CAT port, or the operator's rigctld or flrig
+    dial: bool = False  # the mark has the frequency and its menu
 
 
 @dataclass(frozen=True)
@@ -105,6 +107,12 @@ class Field:
     together: str = ""
     text: str = ""
     claims: ResourceKind | None = None
+    # the claim holds only while the radio's settings (key to text) say so; None: always
+    claims_when: Callable[[Mapping[str, str]], bool] | None = None
+
+    def claims_in(self, settings: Mapping[str, str]) -> ResourceKind | None:
+        """Return the kind this field claims with these settings of its radio, or None."""
+        return self.claims if self.claims_when is None or self.claims_when(settings) else None
 
 
 @dataclass(frozen=True)

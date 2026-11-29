@@ -202,15 +202,15 @@ def test_what_each_type_can_do() -> None:
         "kiss-tcp": tcp,
         "tnc-text": Can(False, True, False, False, False, False, False, transmit=False),
         "dummy": DUMMY_CAN,
-        "mercury": Can(False, True, True, True, True, True, True),
-        "mercury-own": Can(False, True, False, False, False, False, True),
-        "dummy-hf": Can(False, True, False, False, False, False, True),
+        "mercury": Can(False, True, True, True, True, True, True, rig_control=True, dial=True),
+        "mercury-own": Can(False, True, False, False, False, False, True, rig_control=True, dial=True),
+        "dummy-hf": Can(False, True, False, False, False, False, True, dial=True),
         "dummy-lora": DUMMY_CAN,
         "lora-tcp": tcp,
         "lora-serial": tcp,
         "lora-console": replace(tcp, transmit=False),
-        "direwolf": Can(False, True, True, True, False, True, False, rx_level=True),
-        "direwolf-300": Can(False, True, True, True, False, True, False, rx_level=True),
+        "direwolf": Can(False, True, True, True, False, True, False, rx_level=True, rig_control=True),
+        "direwolf-300": Can(False, True, True, True, False, True, False, rx_level=True, rig_control=True, dial=True),
     }, (
         "a LoRa board has its terminal, and no Find: an open may restart one; a text TNC and the iGate's log send nothing"
     )
@@ -258,10 +258,14 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
     ]
     assert keys["direwolf-300"] == [
         "sound_card",
+        "rig",
+        "rig_port",
+        "rig_speed",
         "keying",
         "tx_gain_db",
         "tx_card",
         "rx_card",
+        "dial",
         "beacon",
         "status",
         "ask",
@@ -274,16 +278,19 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
     assert (
         keys["dummy"] == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
         and keys["dummy-lora"] == ["beacon", "status", "ask", "local_info", "path"]
-        and keys["dummy-hf"] == ["beacon", "status", "ask", "local_info", "digipeat"]
+        and keys["dummy-hf"] == ["dial", "beacon", "status", "ask", "local_info", "digipeat"]
     )
     assert keys["mercury"] == [
         "sound_card",
+        "rig",
+        "rig_port",
+        "rig_speed",
         "keying",
         "tx_gain_db",
         "tx_card",
         "rx_card",
         "psk_report",
-        "psk_dial",
+        "dial",
         "beacon",
         "status",
         "ask",
@@ -304,10 +311,14 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
 def test_a_radio_of_a_kind_may_store_the_fields_of_every_type_of_it_each_the_same_field_in_every_type() -> None:
     assert [f.key for f in kind_fields("fm")] == [
         "sound_card",
+        "rig",
+        "rig_port",
+        "rig_speed",
         "keying",
         "tx_gain_db",
         "tx_card",
         "rx_card",
+        "dial",
         "port",
         "baud",
         "on_hf",
@@ -322,12 +333,15 @@ def test_a_radio_of_a_kind_may_store_the_fields_of_every_type_of_it_each_the_sam
     ], "by the kind's list of types, the Sound card's first"
     assert [f.key for f in kind_fields("hf")] == [
         "sound_card",
+        "rig",
+        "rig_port",
+        "rig_speed",
         "keying",
         "tx_gain_db",
         "tx_card",
         "rx_card",
         "psk_report",
-        "psk_dial",
+        "dial",
         "tcp_host",
         "tcp_port",
         "beacon",
@@ -397,7 +411,11 @@ def test_each_field_is_todays_setting_its_default_range_parser_and_claim() -> No
         "port": "serial",
         "sound_card": "sound_card",
         "keying": "keying",
+        "rig": "keying",
+        "rig_port": "serial",
     }
+    assert fields["rig_port"].claims_in({"rig": "hamlib:1040"}) == "serial" and fields["rig_port"].claims_in({}) is None
+    assert fields["rig"].claims_in({}) == "keying", "the operator's rigctld or flrig at its address"
     assert {f.key: f.together for f in fields.values() if f.together} == {"tcp_host": "tcp", "tcp_port": "tcp"}
     assert all(f.text == f"radio.field.{f.key}" for f in fields.values())
 
@@ -435,6 +453,9 @@ def test_the_sound_card_type_and_the_dummy_lora_type_stand_side_by_side_in_the_o
         [f.key for f in sound.fields]
         == [
             "sound_card",
+            "rig",
+            "rig_port",
+            "rig_speed",
             "keying",
             "tx_gain_db",
             "tx_card",
