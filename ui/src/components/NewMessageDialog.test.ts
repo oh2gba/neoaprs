@@ -109,6 +109,12 @@ describe("New conversation", () => {
     expect(sent("station_radio")).toEqual([]);
   });
 
+  it("shows the email radio the email gateway goes by, not Choose", async () => {
+    const dialog = await opened(list(), "EMAIL-2");
+    expect(pick(dialog).element.disabled).toBe(true);
+    expect(pick(dialog).element.selectedOptions[0]?.text).toBe("Packet");
+  });
+
   it("offers only the radios that are on and send, by their names, and asks nothing where one radio sends", async () => {
     const off = radioRow(3, "kiss", { name: "Mobile", enabled: false });
     const listens = radioRow(4, "lora-console", { name: "Listener" });

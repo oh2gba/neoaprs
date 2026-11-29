@@ -64,6 +64,8 @@ const ruled = computed<RadioId | null>(() => {
 const picked = ref<RadioId | null | undefined>(undefined);
 watch(call, () => (picked.value = undefined));
 const radio = computed(() => (fixed.value ? null : picked.value === undefined ? ruled.value : picked.value));
+/** What the list shows: the radio chosen, or the one the email gateway goes by. */
+const shownRadio = computed(() => (isGateway(call.value) ? ruled.value : radio.value));
 const listed = computed(() => senders.value.length > 1);
 const ready = computed(() => writable.value && (!listed.value || fixed.value || radio.value !== null));
 
@@ -138,7 +140,7 @@ function press(event: PointerEvent): void {
             <select
               id="msg-new-radio"
               class="input"
-              :value="internet ? 'internet' : radio === null ? '' : String(radio)"
+              :value="internet ? 'internet' : shownRadio === null ? '' : String(shownRadio)"
               :disabled="fixed"
               @change="pick"
             >
