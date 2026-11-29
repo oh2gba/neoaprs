@@ -3,7 +3,7 @@ within ten minutes."""
 
 from datetime import datetime, timedelta
 
-from neoaprs.services.passback import PASS_BACK_SEC, PASSED_KEEP_MAX, Passed, PassedMessages
+from neoaprs.services.passback import PASS_BACK_SEC, PASSED_KEEP_MAX, WAYS_KEEP_MAX, Passed, PassedMessages, Ways
 from tests.support.clock import FixedClock
 
 
@@ -62,3 +62,30 @@ def test_the_oldest_messages_go_first_when_too_many_are_kept() -> None:
     assert book.answer("OH2XYZ-1", "OH3ABC-9", "0", 2, clock.now) is None
     assert book.answer("OH2XYZ-1", "OH3ABC-9", "1", 2, clock.now) is not None
     assert book.answer("OH2XYZ-1", "OH3ABC-9", str(PASSED_KEEP_MAX), 2, clock.now) is not None
+
+
+# ---- the way a station's passed packet came
+
+
+def test_a_way_is_found_for_the_station_and_the_direction_it_crossed_within_ten_minutes() -> None:
+    clock = FixedClock()
+    ways = Ways()
+    ways.note("oh2dpn", 1, 2, ("OH2RDK-7", "OH2RCH-2"), clock.now)
+    assert ways.way("OH2DPN-0", 1, 2, clock.now + timedelta(seconds=PASS_BACK_SEC - 1)) == ("OH2RDK-7", "OH2RCH-2")
+    assert ways.way("OH2DPN", 2, 1, clock.now) is None, "the other direction"
+    assert ways.way("OH2DPN-1", 1, 2, clock.now) is None
+    assert ways.way("OH2DPN", 1, 2, clock.now + timedelta(seconds=PASS_BACK_SEC)) is None
+    assert ways.way("OH2DPN", 1, 2, clock.now) is None, "an old way is dropped when it is looked for"
+
+
+def test_a_later_crossing_replaces_the_way_and_the_oldest_ways_go_first_when_too_many_are_kept() -> None:
+    clock = FixedClock()
+    ways = Ways()
+    ways.note("OH2DPN", 1, 2, ("OH2RCH-2",), clock.now)
+    for n in range(WAYS_KEEP_MAX - 1):
+        ways.note(f"OH3A{n}", 1, 2, (), clock.now)
+    ways.note("OH2DPN", 1, 2, ("OH2RCH-3",), clock.now)
+    ways.note("OH3NEW", 1, 2, (), clock.now)
+    assert ways.way("OH2DPN", 1, 2, clock.now) == ("OH2RCH-3",), "noted again, it is the newest"
+    assert ways.way("OH3A0", 1, 2, clock.now) is None and ways.way("OH3A1", 1, 2, clock.now) == ()
+    assert len(ways) == WAYS_KEEP_MAX

@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from neoaprs import ax25
 from neoaprs.bulletin import board_slot
-from neoaprs.callsign import CallsignError, parse_call
+from neoaprs.callsign import CallsignError, format_call, parse_call
 from neoaprs.message import is_query, is_telemetry_definition, same_call
 from neoaprs.packet import Message, Packet
 from neoaprs.radiotype import Limits
@@ -115,6 +115,26 @@ def shortened(path: Sequence[str]) -> tuple[str, ...] | None:
     if len(hops) <= 2:
         return None
     return (hops[0], REPLY_WIDE, *(hop for hop in path if is_marker(hop)))
+
+
+def came_by(frame: ax25.Frame) -> tuple[str, ...]:
+    """Return the used hops before the frame's first unused one."""
+    at = first_unused(frame)
+    return tuple(format_call(hop.call, hop.ssid) for hop in frame.path[:at])
+
+
+def retraced(frame: ax25.Frame, came: Sequence[str], ours: Collection[str]) -> ax25.Frame | None:
+    """Return the frame with its unused hops, when none is a call, replaced by the way back of `came`.
+
+    Markers stay after it. None where a call is named, or the path would be too long."""
+    at = max((i for i, hop in enumerate(frame.path) if hop.repeated), default=-1)
+    rest = [format_call(hop.call, hop.ssid) for hop in frame.path[at + 1 :]]
+    if any(not is_marker(hop) and parse_alias(hop) is None for hop in rest):
+        return None
+    hops = (*way_back(came, ours), *(hop for hop in rest if is_marker(hop)))
+    if at + 1 + len(hops) > ax25.MAX_PATH:
+        return None
+    return replace(frame, path=frame.path[: at + 1] + tuple(ax25.Address.parse(hop) for hop in hops))
 
 
 def back_path(path: Sequence[ax25.Address], call: tuple[str, int]) -> tuple[ax25.Address, ...]:

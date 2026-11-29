@@ -14,7 +14,7 @@ from neoaprs import ax25
 from neoaprs.callsign import parse_call
 from neoaprs.clock import Clock, utcnow
 from neoaprs.config import Config
-from neoaprs.crossrule import back_path, cross, message_id, not_to_pass, slow_channel, spliced
+from neoaprs.crossrule import back_path, came_by, cross, message_id, not_to_pass, retraced, slow_channel, spliced
 from neoaprs.interlock import Interlock
 from neoaprs.packet import DuplicateKey, Message, Packet, duplicate_key
 from neoaprs.pairsetting import PairSpec, may_pair, own_calls
@@ -23,7 +23,7 @@ from neoaprs.radiotype import RadioId
 from neoaprs.recent import Recent
 from neoaprs.route import INTERNET_MARKERS
 from neoaprs.services.common import ConfigSource
-from neoaprs.services.passback import Passed, PassedMessages
+from neoaprs.services.passback import Passed, PassedMessages, Ways
 from neoaprs.services.passlimits import SLOW_HANDOVER_SEC, Burst, SlowBudget, pass_kind
 from neoaprs.services.radioset import AirRadio, RadioPick
 from neoaprs.signal import Signal
@@ -56,7 +56,8 @@ class PairRow:
 
 @dataclass(frozen=True)
 class _Offer:
-    """A frame a row would send, with its source packet, duplicate key and original path."""
+    """A frame a row would send, with its source packet, duplicate key, original path and the used
+    hops it came by."""
 
     row: PairRow
     frame: ax25.Frame
@@ -64,6 +65,7 @@ class _Offer:
     packet: Packet
     key: DuplicateKey
     was: str
+    came: tuple[str, ...] = ()
 
 
 def _passes(pair: PairSpec, config: Config, on: Collection[RadioId], own_ssid: int, ssids: Counter[int | None]) -> bool:
@@ -140,6 +142,7 @@ class Passer:
         self._waiting: dict[RadioId, _Offer] = {}
         self._budgets: dict[RadioId, tuple[int, SlowBudget]] = {}
         self._passed = PassedMessages()
+        self._ways = Ways()
         # (heard, sent, reason) already logged at INFO.
         self._told: set[tuple[RadioId, RadioId, str]] = set()
 
@@ -187,12 +190,29 @@ class Passer:
     def _request(self, heard_on: RadioId, frame: ax25.Frame, raw: bytes, packet: Packet, now: datetime) -> bool:
         """Offer the frame to the row whose call is its first unused hop; return if one did."""
         config = self._config()
-        ours = _calls(own_calls(config.station_call, config.pairs))
+        own = own_calls(config.station_call, config.pairs)
         for row in rows_in_force(config, self._radios.senders()):
-            if row.heard == heard_on and (out := cross(frame, row.call, ours)) is not None:
-                self._offer(_Offer(row, out, spliced(raw, frame, out), packet, _key(packet), frame.path_text), now)
+            if row.heard == heard_on and (out := cross(frame, row.call, _calls(own))) is not None:
+                out = self._way_back(row, out, packet, own, now)
+                raw = spliced(raw, frame, out)
+                self._offer(_Offer(row, out, raw, packet, _key(packet), frame.path_text, came_by(frame)), now)
                 return True
         return False
+
+    def _way_back(
+        self, row: PairRow, out: ax25.Frame, packet: Packet, own: Collection[str], now: datetime
+    ) -> ax25.Frame:
+        """Return the frame with the way back to its addressee, from a radio that carries no path to one
+        that does, if the addressee's packet crossed the other way lately."""
+        heard, target, decoded = self._radios.get(row.heard), self._radios.get(row.sent), packet.decoded
+        if heard is None or target is None or heard.allowed.paths or not target.allowed.paths:
+            return out
+        if (
+            not isinstance(decoded, Message)
+            or (came := self._ways.way(decoded.addressee, row.sent, row.heard, now)) is None
+        ):
+            return out
+        return retraced(out, came, own) or out
 
     def _back(self, heard_on: RadioId, heard: ax25.Frame, packet: Packet, now: datetime) -> None:
         """Send an ack or rej for a passed message back once to the radio it came from."""
@@ -229,11 +249,12 @@ class Passer:
                 ax25.MAX_PATH,
             )
             return
-        out = replace(heard, path=path)
+        own = own_calls(config.station_call, config.pairs)
+        out = self._way_back(row, replace(heard, path=path), packet, own, now)
         # With no path the source carried the end-of-address mark, which must not stay.
         raw = spliced(packet.raw, heard, out) if heard.path else ax25.encode(out)
         self._passed.forget(passed)
-        self._offer(_Offer(row, out, raw, packet, _key(packet), heard.path_text), now)
+        self._offer(_Offer(row, out, raw, packet, _key(packet), heard.path_text, came_by(heard)), now)
 
     def _offer(self, offer: _Offer, now: datetime) -> None:
         """Check an offer, then send, wait or hold it."""
@@ -383,8 +404,10 @@ class Passer:
         self.sent_on(target, offer.frame, offer.raw, packet)
 
     def _remember(self, offer: _Offer, now: datetime) -> None:
-        """Keep a passed message for its ack; a passed ack or rej uses up the entry."""
+        """Keep the way the packet came, and a passed message for its ack; a passed ack or rej uses up
+        the entry."""
         packet, decoded = offer.packet, offer.packet.decoded
+        self._ways.note(packet.source, offer.row.heard, offer.row.sent, offer.came, now)
         if not isinstance(decoded, Message):
             return
         if (msg_id := message_id(packet)) is not None:
