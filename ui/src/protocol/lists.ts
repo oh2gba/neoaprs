@@ -123,8 +123,8 @@ export const SHIP_SOURCES = ["none", "fintraffic", "aisstream", "receiver"] as c
 
 /** The Packet types of the flat list of before, in the order Find my radio tries those it can ask (PROFILES of neoaprs/tncprofile.py; the page lists the types in the order of RADIO_TYPES): how each is reached (`serial` or `tcp`), its speed and whether the daemon can ask it if it is there. */
 export const TNC_PROFILES = [
-  {"key": "kenwood-tnc2", "name": "Kenwood TH-D7, TM-D700, TNC-2", "transport": "serial", "baud": 9600, "probe": true},
-  {"key": "kenwood-d710", "name": "Kenwood TM-D710 / TH-D72", "transport": "serial", "baud": 9600, "probe": true},
+  {"key": "kenwood-tnc2", "name": "TH-D7, TM-D700, TNC-2", "transport": "serial", "baud": 9600, "probe": true},
+  {"key": "kenwood-d710", "name": "TM-D710, TH-D72", "transport": "serial", "baud": 9600, "probe": true},
   {"key": "kantronics", "name": "Kantronics KPC-3+", "transport": "serial", "baud": 9600, "probe": true},
   {"key": "kiss", "name": "KISS TNC", "transport": "serial", "baud": 9600, "probe": false},
   {"key": "kiss-tcp", "name": "Direwolf", "transport": "tcp", "baud": null, "probe": false},
