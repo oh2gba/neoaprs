@@ -84,13 +84,7 @@ describe("groupKeys", () => {
       ["beacon", "Antenna", 4],
       ["beacon", "Advanced", 1],
     ]);
-    expect(groups[2]?.keys).toEqual([
-      "status/source",
-      "status/interval_min",
-      "station/status",
-      "status/rigctld",
-      "status/template",
-    ]);
+    expect(groups[2]?.keys).toEqual(["status/source", "status/interval_min", "station/status", "status/template"]);
   });
   it("has no Mobile group: the position choice and what it needs are in the Station group, Travelling in the Beacon group, and the old keys are gone", () => {
     const groups = groupKeys([...CONFIG_KEYS].reverse(), "beacon");

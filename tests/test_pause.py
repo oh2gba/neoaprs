@@ -13,7 +13,7 @@ from neoaprs.ownlog import OwnLog
 from neoaprs.ownobject import OwnObject
 from neoaprs.radiospec import FM_ID, HF_ID
 from neoaprs.radiotypes.common import FM_LIMITS, HF_LIMITS, LORA_LIMITS
-from neoaprs.rigctld import Reading, RigError
+from neoaprs.radiodial import Dial
 from neoaprs.services.beacon import Beacon
 from neoaprs.services.beaconframe import BeaconFrames
 from neoaprs.services.ownbulletins import END_MARGIN_SEC, OwnBulletins
@@ -194,16 +194,16 @@ async def test_beacons_of_two_stations_with_the_same_clock_and_last_send_go_at_d
 
 
 class StatusRig(ServiceRig):
-    """The status on radio 1 (FM, `tnc`) and radio 2 (HF, `hf`), by the station's text unless a
-    reader is given; its timer is looked at by the test (`tick`), its poll too."""
+    """The status on radio 1 (FM, `tnc`) and radio 2 (HF, `hf`), by the station's text unless the
+    source is the radio and the dials are given; its timer is looked at by the test (`tick`), its poll too."""
 
-    def __init__(self, both: bool = False, read: object = None, **changes: object) -> None:
+    def __init__(self, both: bool = False, dial: object = None, **changes: object) -> None:
         super().__init__(**{"beacon_interval_min": 30, "station_status": "QRV", "hf_enabled": both, **changes})
         if both:
             self.config = with_radio(with_radio(self.config, FM_ID, status=True), HF_ID, status=True)
         self.hf = StubTnc(max_frame=123)
         radios = RegistryShape([radio_of(self.config, FM_ID, self.tnc), radio_of(self.config, HF_ID, self.hf)])
-        options = {} if read is None else {"read": read}
+        options = {} if dial is None else {"dial": dial}
         frames = BeaconFrames(lambda: self.config, None, self.clock)
         self.status = RigStatus(radios, lambda: self.config, frames, self.clock, poll_sec=30, **options)  # type: ignore[arg-type]
         self.status.tick_sec = 3600.0
@@ -216,7 +216,7 @@ class StatusRig(ServiceRig):
         self.status.poll_sec = 3600.0
         await self.status.start()
         self.status.poll_sec = 30.0
-        await until(lambda: self.status._text_at is not None)
+        await until(lambda: bool(self.status._slots))  # the first poll has planned the reports
         return self
 
     def run(self, seconds: int) -> None:
@@ -293,34 +293,20 @@ async def test_the_status_is_checked_every_second_so_the_fm_pause_counts() -> No
     await until(lambda: rig.at(rig.tnc) == [17])
 
 
-async def test_a_status_turned_off_or_a_radio_gone_away_is_not_sent_from_the_last_poll() -> None:
-    answers: list[Reading | None] = [Reading(14074000, "USB")]
-
-    async def read(host: str, port: int) -> Reading:
-        if (reading := answers[-1]) is None:
-            raise RigError("no answer")
-        return reading
-
-    rig = StatusRig(read=read, status_source="rig", status_rigctld="localhost:4532").watch()
+async def test_the_timer_sends_the_dial_of_the_moment_it_sends_and_nothing_once_the_status_is_off() -> None:
+    dials = {FM_ID: Dial(14074000, "USB", False, "rig")}
+    rig = StatusRig(dial=dials.get, status_source="rig").watch()
     await rig.started(Draws(1.0))
+    dials[FM_ID] = Dial(7074000, "USB", False, "rig")
     rig.run(40)
-    assert rig.at(rig.tnc) == [30], "the timer sends the reading of the poll before"
-    rig.run(1700 - 40)
-    await rig.poll()
-    rig.run(140)
-    assert rig.at(rig.tnc) == [30], "due at 1830: a reading older than two polls is not sent"
-    answers.append(None)
-    await rig.poll()
-    rig.run(40)
-    assert rig.at(rig.tnc) == [30], "the radio went away: nothing from the reading before"
-    answers.append(Reading(14074000, "USB"))
-    await rig.poll()
-    assert rig.at(rig.tnc) == [30, 1880], "the poll that finds it again sends"
-    rig.run(3700 - 1880)
-    await rig.poll()
-    rig.set(status_rigctld="")
-    rig.run(20)
-    assert rig.at(rig.tnc) == [30, 1880], "due at 3710: the rig's address cleared"
+    assert rig.at(rig.tnc) == [30] and rig.tnc.sent[-1].info.endswith(b"QRV 7.074 MHz USB"), (
+        "the dial when the report goes, not the one of the poll before"
+    )
+    rig.run(1800)
+    assert rig.at(rig.tnc) == [30, 1830]
+    rig.set(status_source="off")
+    rig.run(1840)
+    assert rig.at(rig.tnc) == [30, 1830], "the status turned off"
     text = await StatusRig().watch().started(Draws(1.0))
     text.set(station_status="")
     text.run(40)

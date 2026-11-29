@@ -281,8 +281,6 @@ export const de: Catalogue = {
   "error.setting.profile_port":
     "{profile} verbindet über TCP (tcp/host und tcp/port), nicht mit dem seriellen Port {port}: serial/port leeren oder ein serielles TNC wählen",
   "error.setting.range": "{value} liegt nicht zwischen {min} und {max}",
-  "error.setting.status_needs_rigctld":
-    "das Funkgerät braucht status/rigctld (Host:Port eines rigctld) oder ein Funkgerät mit Steuerung",
   "error.setting.status_source":
     "„{value}“ ist weder off noch text noch rig (leer: wie status/rigctld und station/status es sagen)",
   "error.setting.template_field": "{{{field}}} ist kein Feld der Vorlage (die Felder sind {{freq}} und {{mode}})",
@@ -300,10 +298,8 @@ export const de: Catalogue = {
   "error.unknown_command": "unbekannter Befehl „{name}“",
   "error.status.too_long": "der Status hat {length} Zeichen, mehr als die {max}, die hinter seine Zeit passen",
   "error.status.too_long_for_radio": "der Status ist zu lang für das Funkgerät {name}",
-  "error.status.rig_away": "das Funkgerät antwortet nicht",
   "error.status.off": "der Status ist aus",
   "error.status.no_text": "es gibt keinen Statustext",
-  "error.status.no_rig": "der Status hat kein Funkgerät, von dem er kommt: lege Rigctld fest",
   "error.station.email_rf_only": "{call} kann nicht Nur Funk sein: das E-Mail-Gateway ist im Internet",
   "error.radio.transmitting": "das Funkgerät sendet gerade",
   "error.radio.text_lines": "das Board sendet Textzeilen: auf KISS umstellen",

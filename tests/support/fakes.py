@@ -75,7 +75,7 @@ class FakeRigctld(FakeLineServer):
 
     @property
     def address(self) -> str:
-        """The setting status/rigctld that reaches this server."""
+        """host:port of this server."""
         return f"127.0.0.1:{self.port}"
 
     async def start(self) -> "FakeRigctld":

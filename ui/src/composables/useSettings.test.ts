@@ -348,18 +348,6 @@ describe("useSettings: linked rules", () => {
     );
     expect(settings.errors["station/comment"]).toContain("more than the 36 allowed");
   });
-
-  it("shows the radio without a rigctld under the rigctld that was cleared", async () => {
-    const { settings, refuse } = setUp({ "status/source": "rig", "status/rigctld": "127.0.0.1:4532" });
-    settings.edit("status/rigctld", "");
-    settings.commit(["status/rigctld"]);
-    await refuse(
-      "set_config: status/source: the radio needs status/rigctld (host:port of a rigctld, 127.0.0.1:4532)",
-      "setting.status_needs_rigctld",
-    );
-    expect(settings.errors["status/rigctld"]).toContain("needs status/rigctld");
-    expect(settings.errors["status/source"]).toBeUndefined();
-  });
 });
 
 describe("useSettings: no toast", () => {

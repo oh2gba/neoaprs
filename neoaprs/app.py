@@ -232,7 +232,9 @@ class Services:
         self.gps = Gps(self.gps_feed, lambda: self.config, clock, claims=self.radios.claims)
         self.beacon_frames = BeaconFrames(lambda: self.config, self.gps, clock)
         self.radios.sync(self.config)
-        self.rigstatus = RigStatus(self.radios, lambda: self.config, self.beacon_frames, clock, memory=self.store)
+        self.rigstatus = RigStatus(
+            self.radios, lambda: self.config, self.beacon_frames, clock, memory=self.store, dial=self.dials.on
+        )
         self.alerts = Alerts(lambda: self.config, clock)  # Runs the alert command for a message to us.
 
     def _make_logs(self, clock: Clock) -> None:

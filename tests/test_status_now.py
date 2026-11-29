@@ -14,8 +14,7 @@ from neoaprs.source import Source
 from tests.support.air import said
 from tests.support.env import Env
 from neoaprs.coded import code_of
-from tests.support.fakes import rigctld
-from tests.test_rigstatus import FIRST, Rig
+from tests.test_rigstatus import FIRST, Rig, Turned
 
 TEXT = "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:>211200zQRV 145.500"
 
@@ -23,23 +22,18 @@ TEXT = "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:>211200zQRV 145.500"
 # ---- the setting ---------------------------------------------------------------------------------
 
 
-def test_while_the_source_is_empty_it_follows_the_radio_then_the_text_then_nothing() -> None:
+def test_while_the_source_is_empty_it_follows_the_text_then_nothing() -> None:
     assert DEFAULTS.status_source == "" and DEFAULTS.status_choice == "off"
     assert replace(DEFAULTS, station_status="QRV").status_choice == "text"
-    assert replace(DEFAULTS, station_status="QRV", status_rigctld="127.0.0.1:4532").status_choice == "rig"
-    assert (
-        Config.from_data({"status/rigctld": "127.0.0.1:4532", "status/template": "QRV {freq}"}).status_choice == "rig"
-    ), "an installation from before the choice does what it did"
 
 
-def test_a_source_that_is_set_wins_and_the_radio_is_only_used_for_rig() -> None:
-    both = replace(DEFAULTS, station_status="QRV", status_rigctld="127.0.0.1:4532")
-    assert (
-        replace(both, status_source="text").status_rig_address is None
-        and replace(both, status_source="off").status_choice == "off"
-    )
-    assert replace(both, status_source="rig").status_rig_address == ("127.0.0.1", 4532)
-    assert replace(DEFAULTS, status_source="rig").status_rig_address is None
+def test_a_source_that_is_set_wins() -> None:
+    text = replace(DEFAULTS, station_status="QRV")
+    assert [replace(text, status_source=source).status_choice for source in ("off", "text", "rig")] == [
+        "off",
+        "text",
+        "rig",
+    ]
 
 
 def test_the_source_is_off_text_rig_or_empty() -> None:
@@ -48,22 +42,18 @@ def test_the_source_is_off_text_rig_or_empty() -> None:
         Config.check("status/source", "radio")
 
 
-def test_a_save_that_chooses_the_radio_without_an_address_is_refused_with_the_reason() -> None:
-    with pytest.raises(ValueError, match=r"status/source: the radio needs status/rigctld"):
-        Config.checked(DEFAULTS, {"status/source": "rig"})
-    assert Config.checked(DEFAULTS, {"status/source": "rig", "status/rigctld": "127.0.0.1:4532"}).status_choice == "rig"
-    with pytest.raises(ValueError, match=r"status/source"):
-        Config.checked(replace(DEFAULTS, status_source="rig", status_rigctld="127.0.0.1:4532"), {"status/rigctld": ""})
+def test_a_save_that_chooses_the_radio_is_taken_whatever_the_radios_have() -> None:
+    assert Config.checked(DEFAULTS, {"status/source": "rig"}).status_choice == "rig"
 
 
 # ---- the timer follows the choice ----------------------------------------------------------------
 
 
 async def test_the_timer_sends_the_text_while_the_radio_is_set_but_not_chosen_and_nothing_while_off() -> None:
-    rig = Rig(await rigctld(), station_status="QRV 145.500", status_source="text")
+    rig = Rig(Turned(), station_status="QRV 145.500", status_source="text")
     await rig.status.poll()
     assert rig.status.rig_state == "unused" and rig.tnc.lines() == [TEXT]
-    off = Rig(await rigctld(), station_status="QRV 145.500", status_source="off")
+    off = Rig(Turned(), station_status="QRV 145.500", status_source="off")
     await off.status.poll()
     assert off.tnc.sent == [] and off.status.rig_state == "unused"
 
@@ -82,10 +72,10 @@ async def test_send_now_sends_the_text_inside_the_interval_and_again_although_it
 
 
 async def test_send_now_counts_the_interval_from_itself() -> None:
-    rigd = await rigctld()
-    rig = Rig(rigd)
+    dial = Turned()
+    rig = Rig(dial)
     assert await rig.status.send_now() == "" and rig.tnc.lines() == [FIRST]
-    rigd.hz = 7074000
+    dial.hz = 7074000
     rig.clock.advance(29 * 60)
     await rig.status.poll()
     assert len(rig.tnc.sent) == 1, "the timer waits the whole interval after a status that was asked for"
@@ -94,17 +84,12 @@ async def test_send_now_counts_the_interval_from_itself() -> None:
     assert rig.tnc.sent[-1].info.endswith(b"QRV 7.074 MHz USB")
 
 
-async def test_send_now_reads_the_radio_and_says_when_it_is_away() -> None:
-    rigd = await rigctld()
-    rig = Rig(rigd)
-    rigd.radio_on = False
-    away = await rig.status.send_now()
-    assert (
-        (away, code_of(away)[0]) == ("the radio does not answer", "status.rig_away")
-        and rig.status._rig_problem.endswith("rigctld answered RPRT -5")
-        and rig.tnc.sent == []
-    ), "the page is told the code; the log has rigctld's words"
-    rigd.radio_on = True
+async def test_send_now_with_a_radio_without_a_dial_sends_the_template_without_a_frequency() -> None:
+    dial = Turned()
+    dial.on = False
+    rig = Rig(dial)
+    assert await rig.status.send_now() == "" and rig.tnc.sent[0].info == b">211200zQRV"
+    dial.on = True
     assert await rig.status.send_now() == "" and rig.status.rig_state == "on"
 
 
@@ -112,9 +97,11 @@ async def test_send_now_says_why_it_sends_nothing() -> None:
     assert await Rig(None).status.send_now() == "the status is off"
     assert await Rig(None, station_status="QRV", status_source="off").status.send_now() == "the status is off"
     assert await Rig(None, status_source="text").status.send_now() == "there is no status text"
-    assert code_of(await Rig(None, status_source="rig").status.send_now())[0] == "status.no_rig"
+    assert code_of(await Rig(None, status_source="rig", status_template="{freq}").status.send_now())[0] == (
+        "status.no_text"
+    )
     assert "more than the 55" in await Rig(None, station_status="x" * 56).status.send_now()
-    assert await Rig(await rigctld(), status_template="").status.send_now() == "there is no status text"
+    assert await Rig(Turned(), status_template="").status.send_now() == "there is no status text"
 
 
 async def test_send_now_obeys_the_tnc() -> None:

@@ -167,8 +167,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.profile_port":
     "{profile} verbindt via TCP (tcp/host en tcp/port), niet met de seriële poort {port}: maak serial/port leeg of kies een seriële TNC",
   "error.setting.range": "{value} ligt niet tussen {min} en {max}",
-  "error.setting.status_needs_rigctld":
-    "de radio heeft status/rigctld nodig (host:poort van een rigctld) of een radio met besturing",
   "error.setting.status_source":
     "‘{value}’ is niet off, text of rig (leeg: zoals status/rigctld en station/status zeggen)",
   "error.setting.template_field": "{{{field}}} is geen veld van het sjabloon (de velden zijn {{freq}} en {{mode}})",
@@ -184,10 +182,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.unknown_command": "onbekend commando ‘{name}’",
   "error.status.too_long": "de status is {length} tekens, meer dan de {max} die achter de tijd passen",
   "error.status.too_long_for_radio": "de status is te lang voor radio {name}",
-  "error.status.rig_away": "de radio antwoordt niet",
   "error.status.off": "de status staat uit",
   "error.status.no_text": "er is geen statustekst",
-  "error.status.no_rig": "de status heeft geen radio om van te komen: stel Rigctld in",
   "error.station.email_rf_only": "{call} kan niet alleen radio zijn: de e-mailgateway zit op internet",
   "error.radio.transmitting": "de radio zendt",
   "error.radio.text_lines": "het board stuurt tekstregels: zet het op KISS",

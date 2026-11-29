@@ -164,8 +164,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.profile_port":
     "{profile} yhdistää TCP:n kautta (tcp/host ja tcp/port), ei sarjaporttiin {port}: tyhjennä serial/port tai valitse sarjaportin TNC",
   "error.setting.range": "{value} ei ole välillä {min}–{max}",
-  "error.setting.status_needs_rigctld":
-    "radio tarvitsee asetuksen status/rigctld (rigctld:n palvelin:portti) tai radion, jolla on ohjaus",
   "error.setting.status_source":
     "'{value}' ei ole off, text eikä rig (tyhjä: kuten status/rigctld ja station/status sanovat)",
   "error.setting.template_field": "{{{field}}} ei ole mallin kenttä (kentät ovat {{freq}} ja {{mode}})",
@@ -181,10 +179,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.unknown_command": "tuntematon komento '{name}'",
   "error.status.too_long": "tilaviesti on {length} merkkiä, enemmän kuin sen ajan perään mahtuvat {max}",
   "error.status.too_long_for_radio": "tilaviesti on liian pitkä radiolle {name}",
-  "error.status.rig_away": "radio ei vastaa",
   "error.status.off": "tilaviesti on pois päältä",
   "error.status.no_text": "tilaviestin tekstiä ei ole",
-  "error.status.no_rig": "tilaviestillä ei ole radiota, josta se tulisi: aseta Rigctld",
   "error.station.email_rf_only": "{call} ei voi olla vain radio: sähköpostiyhdyskäytävä on internetissä",
   "error.radio.transmitting": "radio lähettää",
   "error.radio.text_lines": "kortti lähettää tekstirivejä: aseta se KISS-tilaan",

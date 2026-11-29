@@ -116,7 +116,6 @@ RANGES: dict[str, tuple[int, int]] = {
 }
 # by-id first, so the device's stable name is kept
 DEFAULT_SERIAL_PATTERN = "/dev/serial/by-id/* /dev/ttyUSB* /dev/ttyACM*"
-STATUS_KEYS = frozenset({"status/source", "status/rigctld"})
 COMMENT_KEYS = frozenset({"station/comment", "beacon/power_w"})
 PORT_KEYS = frozenset({"tnc/profile", "serial/port"})
 GPS_SOURCES = ("off", "gpsd", "serial")
@@ -199,7 +198,6 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("messages_alert_command", "messages/alert_command", text_of(MAX_ALERT_COMMAND)),
     # off, text or rig. Empty: see Config.status_choice.
     Setting("status_source", "status/source", status_source),
-    Setting("status_rigctld", "status/rigctld", hostport),
     Setting(
         "status_interval_min", "status/interval_min", int_in(*RANGES["status/interval_min"]), MIN_STATUS_INTERVAL_MIN
     ),
@@ -277,7 +275,6 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
     messages_alert: bool = True
     messages_alert_command: str = DEFAULT_ALERT_COMMAND
     status_source: str = ""
-    status_rigctld: str = ""
     status_interval_min: int = 30
     status_template: str = DEFAULT_STATUS_TEMPLATE
     map_radius_km: int = 150
@@ -355,20 +352,10 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
 
     @property
     def status_choice(self) -> str:
-        """Return status/source, else rig if status/rigctld is set, else text if there is one."""
+        """Return status/source, else text if there is one."""
         if self.status_source:
             return self.status_source
-        return "rig" if self.status_rigctld else "text" if self.station_status else "off"
-
-    @property
-    def status_has_rig(self) -> bool:
-        """Whether the status may take its frequency from a radio: status/rigctld, or a radio that is on has a control."""
-        return bool(self.status_rigctld) or any(spec.settings.get("rig", "") for spec in self.enabled_radios)
-
-    @property
-    def status_rig_address(self) -> tuple[str, int] | None:
-        """Return status/rigctld as (host, port), or None if empty or not the status source."""
-        return _host_port(self.status_rigctld) if self.status_choice == "rig" else None
+        return "text" if self.station_status else "off"
 
     @property
     def igate_address(self) -> tuple[str, int] | None:
@@ -427,13 +414,6 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
         config = replace(cls.from_data(rows, radios=base.radios), pairs=base.pairs, **flat)
         if COMMENT_KEYS & parsed.keys() and (refusal := config.comment_refusal()):
             raise refusal
-        if STATUS_KEYS & parsed.keys() and config.status_source == "rig" and not config.status_has_rig:
-            raise SettingError(
-                "status/source",
-                "setting.status_needs_rigctld",
-                {},
-                "status/source: the radio needs status/rigctld (host:port of a rigctld) or a radio with a control",
-            )
         if (set_now := [key for key in ("fm/enabled", "hf/enabled") if key in parsed]) and (
             refusal := config.radio_refusal(set_now[0])
         ):

@@ -127,11 +127,7 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "status/source": (
         "My station tab, Status",
-        "where the status comes from: `off`, `text` (`station/status`) or `rig` (the frequency and mode of the radio, from `status/rigctld` and `status/template`). Empty follows the other settings: `rig` while `status/rigctld` is set, else `text` while `station/status` is not empty, else `off`. A save of `rig` without `status/rigctld` is refused",
-    ),
-    "status/rigctld": (
-        "My station tab, Status",
-        "`host:port` of a Hamlib rigctld (its default is `127.0.0.1:4532`) whose frequency and mode make the status. Ignored for `text` and `off`",
+        "where the status comes from: `off`, `text` (`station/status`) or `rig` (`status/template` filled with the frequency and mode of each radio it goes on, as the radio's control reads them, else its `dial`). Empty: `text` while `station/status` is not empty, else `off`",
     ),
     "status/interval_min": (
         "My station tab, Status",
@@ -139,7 +135,7 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "status/template": (
         "My station tab, Status",
-        "the text of a status made from the radio. `{{freq}}` is `14.074 MHz` (megahertz with three decimals), `{{mode}}` is the mode as rigctld names it (`USB`, `LSB`, `CW`, `FM` ...). No other field in braces, printable ASCII without `|` and `~`, and at most {status} characters with the widest values (`1296.000 MHz`, `PKTUSB`)",
+        "the text of a status made from the radio. `{{freq}}` is `14.074 MHz` (megahertz with three decimals), `{{mode}}` is the mode as the radio's control names it (`USB`, `PKTUSB`, `FM` ...), `USB` for a radio without one; both are empty, and the spaces they leave folded, for a radio without a frequency. No other field in braces, printable ASCII without `|` and `~`, and at most {status} characters with the widest values (`1296.000 MHz`, `PKTUSB`)",
     ),
     "serial/last_port": (
         DAEMON_MEMORY,
@@ -466,7 +462,7 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "psk_report": (
         "Settings tab, Radio (PSK Reporter: Enable)",
-        "`true`: every station this radio hears directly (no digipeater between, not passed on from the internet) is reported to pskreporter.info, where it shows on the map under the mode NEOAPRS, once every five minutes at most and only while the radio has a frequency (`dial`) and the station has a position ([radio.md](radio.md#psk-reporter))",
+        "`true`: every station this radio hears directly (no digipeater between, not passed on from the internet) is reported to pskreporter.info, where it shows on the map under the mode NEOAPRS, once every five minutes at most, on the frequency the radio was on when it heard the station, and only while the radio has a frequency (its control's reading, else `dial`) and the station has a position ([radio.md](radio.md#psk-reporter))",
     ),
     "dial": (
         "the radio's mark in the top bar; Settings tab, Radio (PSK Reporter: Frequency)",

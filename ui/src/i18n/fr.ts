@@ -283,8 +283,6 @@ export const fr: Catalogue = {
   "error.setting.profile_port":
     "{profile} se connecte par TCP (tcp/host et tcp/port), pas au port série {port} : videz serial/port ou choisissez un TNC série",
   "error.setting.range": "{value} n'est pas compris entre {min} et {max}",
-  "error.setting.status_needs_rigctld":
-    "la radio exige status/rigctld (hôte:port d'un rigctld) ou une radio avec un contrôle",
   "error.setting.status_source":
     "« {value} » n'est ni off, ni text, ni rig (vide : comme le disent status/rigctld et station/status)",
   "error.setting.template_field": "{{{field}}} n'est pas un champ du modèle (les champs sont {{freq}} et {{mode}})",
@@ -302,10 +300,8 @@ export const fr: Catalogue = {
   "error.unknown_command": "commande inconnue « {name} »",
   "error.status.too_long": "le statut fait {length} caractères, plus que les {max} qui tiennent après son heure",
   "error.status.too_long_for_radio": "le statut est trop long pour la radio {name}",
-  "error.status.rig_away": "la radio ne répond pas",
   "error.status.off": "le statut est désactivé",
   "error.status.no_text": "il n'y a pas de texte de statut",
-  "error.status.no_rig": "le statut n'a pas de radio d'où venir : indiquez Rigctld",
   "error.station.email_rf_only": "{call} ne peut pas être en radio seulement : la passerelle e-mail est sur internet",
   "error.radio.transmitting": "la radio est en émission",
   "error.radio.text_lines": "la carte envoie des lignes de texte : réglez-la sur KISS",

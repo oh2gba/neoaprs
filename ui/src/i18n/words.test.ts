@@ -98,7 +98,6 @@ const WIDEST_TYPE = 42;
 /** The refusals and reasons that name a field or a switch of the page, and the labels they name. */
 const NAMED_LABELS: Record<string, string[]> = {
   "error.beacon.not_on_radio": ["radio.send_on"],
-  "error.status.no_rig": ["settings.status_rigctld.label"],
   "error.map.no_position": ["settings.lat.label", "settings.lon.label"],
   "settings.map.problem.no_position": ["settings.lat.label", "settings.lon.label"],
   "error.station.email_rf_only": ["route.rf_only"],

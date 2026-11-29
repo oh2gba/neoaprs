@@ -76,7 +76,6 @@ def test_the_defaults_are_the_ones_of_the_brief() -> None:
         "messages/alert_command": DEFAULT_ALERT_COMMAND,
         "messages/chat_alert": "true",
         "status/source": "",
-        "status/rigctld": "",
         "status/interval_min": "30",
         "status/template": "QRV {freq} {mode}",
         "map/radius_km": "150",
@@ -185,7 +184,6 @@ def test_nothing_in_the_database_is_the_defaults_and_what_is_written_is_read_bac
         messages_alert=False,
         messages_alert_command="echo $NEOAPRS_FROM",
         status_source="rig",
-        status_rigctld="localhost:4532",
         status_interval_min=1440,
         status_template="{mode} {freq}",
     )
@@ -276,11 +274,6 @@ def test_a_call_is_checked_and_written_in_capitals() -> None:
         ("messages/alert", "loud"),
         ("messages/alert_command", "x" * 1001),
         ("messages/alert_command", "two\nlines"),
-        ("status/rigctld", "localhost"),
-        ("status/rigctld", "localhost:0"),
-        ("status/rigctld", "localhost:70000"),
-        ("status/rigctld", ":4532"),
-        ("status/rigctld", "two words:4532"),
         ("status/interval_min", "0"),
         ("status/interval_min", "1441"),
         ("status/interval_min", "often"),
@@ -550,7 +543,7 @@ def test_the_alert_and_status_settings_have_their_defaults_and_are_read_back() -
         and DEFAULTS.messages_alert_command == DEFAULT_ALERT_COMMAND
         and "NEOAPRS_TITLE" in DEFAULTS.messages_alert_command
     )
-    assert (DEFAULTS.status_rigctld, DEFAULTS.status_interval_min, DEFAULTS.status_template) == (
+    assert (DEFAULTS.status_source, DEFAULTS.status_interval_min, DEFAULTS.status_template) == (
         "",
         30,
         "QRV {freq} {mode}",
@@ -562,14 +555,10 @@ def test_the_alert_and_status_settings_have_their_defaults_and_are_read_back() -
     assert Config.check("status/interval_min", " 15 ") == "15" and Config.check("status/interval_min", "1440") == "1440"
 
 
-def test_the_rigctld_is_a_host_and_a_port_or_nothing() -> None:
-    assert DEFAULTS.status_rig_address is None and Config.check("status/rigctld", "  ") == ""
-    assert Config(status_rigctld=Config.check("status/rigctld", " 127.0.0.1:4532 ")).status_rig_address == (
-        "127.0.0.1",
-        4532,
-    )
-    assert Config(status_rigctld=Config.check("status/rigctld", "[::1]:4532")).status_rig_address == ("::1", 4532)
-    assert Config(status_rigctld="shack:65535").status_rig_address == ("shack", 65535)
+def test_the_status_has_no_rigctld_of_its_own_and_a_row_of_one_left_in_the_database_is_ignored() -> None:
+    assert "status/rigctld" not in {setting.key for setting in SETTINGS}
+    assert Config.from_data({"status/rigctld": "127.0.0.1:4532", "status/source": "rig"}).status_choice == "rig"
+    assert Config.from_data({"status/rigctld": "127.0.0.1:4532"}) == Config.from_data({})
 
 
 def test_the_template_names_only_freq_and_mode_and_must_fit_with_the_widest_values() -> None:

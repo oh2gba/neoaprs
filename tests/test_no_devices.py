@@ -939,14 +939,11 @@ async def test_a_daemon_whose_settings_name_real_devices_comes_up_and_opens_none
             "igate/password": "12345",
             "gps/source": "serial",
             "gps/device": port["gps"],
-            "status/source": "rig",
-            "status/rigctld": f"{ELSEWHERE}:4532",
             "messages/alert": "true",
         }
     )
     looked_for: list[str] = []
     e.mercury._finder = lambda: looked_for.append("Mercury") or fake_mercury()  # type: ignore[func-returns-value]   # a Mercury that is there and would start
-    e.ctl.rigstatus.poll_sec = 0.02
     await e.start()
 
     # every part waits as it does for a device that is not there
@@ -970,8 +967,6 @@ async def test_a_daemon_whose_settings_name_real_devices_comes_up_and_opens_none
     assert (e.ctl.igate.state, e.ctl.igate.problem) == ("connecting", f"rotate.aprs2.net:14580: {REFUSED}")
     await until(lambda: e.ctl.gps_feed.state is Source.State.WAITING)
     assert e.ctl.gps_feed.problem == f"{port['gps']}: No such file or directory"
-    await until(lambda: e.ctl.rigstatus.rig_state == "off")
-    assert e.ctl.rigstatus._rig_problem == f"rigctld at {ELSEWHERE}:4532: connection refused"
 
     # the page is served and says the same; what it asks for lists nothing and reaches a server of
     # this computer only
@@ -1012,7 +1007,6 @@ async def test_a_daemon_whose_settings_name_real_devices_comes_up_and_opens_none
             "the Mercury modem program is not started and its sound cards are not listed",
             "the Mercury radio has no line to a Mercury: none is started, and none was given for this run (--hf-port)",
             "no connection to rotate.aprs2.net (APRS-IS)",
-            f"no connection to {ELSEWHERE} (rigctld)",
             f"no connection to {ELSEWHERE}",
         )
     }
@@ -1061,7 +1055,7 @@ async def test_the_daemon_as_a_process_inherits_the_switch_says_so_in_its_log_an
     tmp_path: Path, ptys: Ptys
 ) -> None:
     """`python -m neoaprs` on a data folder whose settings name the radio's port and the GPS
-    receiver's (pseudo-terminals that are there), an iGate and a rigctld on another address: started
+    receiver's (pseudo-terminals that are there) and an iGate on another address: started
     with nothing but the environment of the suite, it runs under the switch. (No Mercury here: a
     process cannot be given a made-up one, and a clone may hold the real one.)"""
     (radio, radio_port), (gps, gps_port) = ptys(), ptys()
@@ -1078,8 +1072,6 @@ async def test_the_daemon_as_a_process_inherits_the_switch_says_so_in_its_log_an
             "igate/enabled": "true",
             "igate/server": f"{ELSEWHERE}:14580",
             "igate/password": "12345",
-            "status/source": "rig",
-            "status/rigctld": f"{ELSEWHERE}:4532",
         }
     )
     assert await store.add_radio("fm", "kenwood-tnc2", "", True, 1, settings={"port": radio_port}) == 1
@@ -1108,7 +1100,6 @@ async def test_the_daemon_as_a_process_inherits_the_switch_says_so_in_its_log_an
             f"the serial port {radio_port} is not opened",
             f"the serial port {gps_port} is not opened",
             f"no connection to {ELSEWHERE} (APRS-IS)",
-            f"no connection to {ELSEWHERE} (rigctld)",
         )
         await until(
             lambda: (

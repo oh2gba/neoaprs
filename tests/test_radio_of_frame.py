@@ -428,8 +428,8 @@ def test_the_status_report_is_built_for_the_radio_it_goes_on() -> None:
     rig = Rig()
     # The FM radio off: the HF radio is the one that sends
     rig.radios.enabled, rig.pick.on = {"hf"}, {HF_ID}
-    rig.set(fm_enabled=False)
-    assert rig.status._try("QRV 14.074 MHz USB") == ""
+    rig.set(fm_enabled=False, station_status="QRV 14.074 MHz USB", status_source="text")
+    assert rig.status._try(rig.config) == ""
     [frame] = rig.radios.hf.sent
     assert frame.path == () and len(ax25.encode(frame)) <= 60 and rig.radios.fm.sent == []
 

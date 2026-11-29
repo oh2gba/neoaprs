@@ -163,8 +163,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.profile_port":
     "{profile} conecta por TCP (tcp/host e tcp/port), não pela porta serial {port}: apague serial/port ou escolha um TNC serial",
   "error.setting.range": "{value} não está entre {min} e {max}",
-  "error.setting.status_needs_rigctld":
-    "o rádio precisa de status/rigctld (host:porta de um rigctld) ou de um rádio com controle",
   "error.setting.status_source":
     "'{value}' não é off, text nem rig (vazio: como dizem status/rigctld e station/status)",
   "error.setting.template_field": "{{{field}}} não é um campo do modelo (os campos são {{freq}} e {{mode}})",
@@ -181,10 +179,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.unknown_command": "comando desconhecido '{name}'",
   "error.status.too_long": "o status tem {length} caracteres, mais que os {max} que cabem depois da hora",
   "error.status.too_long_for_radio": "o status é longo demais para o rádio {name}",
-  "error.status.rig_away": "o rádio não responde",
   "error.status.off": "o status está desligado",
   "error.status.no_text": "não há texto de status",
-  "error.status.no_rig": "o status não tem um rádio de onde vir: defina o Rigctld",
   "error.station.email_rf_only": "{call} não pode ser só rádio: o gateway de e-mail está na internet",
   "error.radio.transmitting": "o rádio está transmitindo",
   "error.radio.text_lines": "a placa envia linhas de texto: configure-a para KISS",

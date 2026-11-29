@@ -168,8 +168,6 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.setting.profile_port":
     "{profile} se conecta por TCP (tcp/host y tcp/port), no al puerto serie {port}: vacía serial/port o elige un TNC serie",
   "error.setting.range": "{value} no está entre {min} y {max}",
-  "error.setting.status_needs_rigctld":
-    "la radio necesita status/rigctld (host:puerto de un rigctld) o una radio con control",
   "error.setting.status_source": "“{value}” no es off, text ni rig (vacío: como dicen status/rigctld y station/status)",
   "error.setting.template_field": "{{{field}}} no es un campo de la plantilla (los campos son {{freq}} y {{mode}})",
   "error.setting.template_long":
@@ -185,10 +183,8 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.unknown_command": "comando desconocido “{name}”",
   "error.status.too_long": "el estado tiene {length} caracteres, más de los {max} que caben tras su hora",
   "error.status.too_long_for_radio": "el estado es demasiado largo para la radio {name}",
-  "error.status.rig_away": "la radio no responde",
   "error.status.off": "el estado está desactivado",
   "error.status.no_text": "no hay texto de estado",
-  "error.status.no_rig": "el estado no tiene ninguna radio de la que venir: indica Rigctld",
   "error.station.email_rf_only": "{call} no puede ser solo radio: la pasarela de correo está en internet",
   "error.radio.transmitting": "la radio está transmitiendo",
   "error.radio.text_lines": "la placa envía líneas de texto: ponla en KISS",

@@ -1,11 +1,12 @@
 """Our status report: when it is sent, and what it says.
 
-The text comes from the radio through Hamlib rigctld (`status/source` `rig`) or from `station/status`
-(`text`). A report goes out per radio in its interval's slot, after the radio's random pause.
+The text is `status/template` filled with the dial of the radio it goes on (`status/source` `rig`), or
+`station/status` (`text`). A report goes out per radio in its interval's slot, after the radio's random pause.
 """
 
 import logging
-from collections.abc import Awaitable, Callable
+import re
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -17,8 +18,8 @@ from neoaprs.config import STATUS_SENT, STATUS_TEXT, Config, radio_state_key
 from neoaprs.configstatus import MAX_STATUS, fill_template
 from neoaprs.configtypes import over_the_air_problem
 from neoaprs.interlock import Interlock
+from neoaprs.radiodial import Dial, mhz_text
 from neoaprs.radiospec import RadioId, live
-from neoaprs.rigctld import Reading, RigError, read_rig
 from neoaprs.services.beacon import Beacon
 from neoaprs.services.beaconframe import BeaconError, BeaconFrames, air_of
 from neoaprs.services.common import ConfigSource, Radio, is_pick
@@ -32,7 +33,12 @@ POLL_SEC = 30.0
 TICK_SEC = 1.0
 NO_TEXT = Reason("there is no status text", "status.no_text")
 RigState = Literal["off", "on", "unused"]
-Reader = Callable[[str, int], Awaitable[Reading]]
+DialOn = Callable[[RadioId], Dial | None]
+_SPACES = re.compile(" {2,}")
+
+
+def no_dial(radio: RadioId) -> Dial | None:
+    return None
 
 
 def memory_key_of(radio: RadioId) -> str:
@@ -42,8 +48,15 @@ def memory_key_of(radio: RadioId) -> str:
 
 def freq_text(hz: int) -> str:
     """Return the frequency as `14.074 MHz`, rounded to the kHz."""
-    khz = (hz + 500) // 1000
-    return f"{khz // 1000}.{khz % 1000:03d} MHz"
+    return f"{mhz_text(hz)} MHz"
+
+
+def rig_text(template: str, dial: Dial | None) -> str:
+    """Return the template filled with the dial; without one {freq} and {mode} are empty and the spaces
+    they leave folded."""
+    freq, mode = ("", "") if dial is None else (freq_text(dial.hz), dial.mode)
+    text = fill_template(template, freq, mode)
+    return _SPACES.sub(" ", text).strip() if not (freq and mode) else text
 
 
 def clipped(text: str, max_length: int = MAX_STATUS) -> str:
@@ -59,9 +72,9 @@ class RigStatus:
         frames: BeaconFrames | Beacon,
         clock: Clock = utcnow,
         poll_sec: float = POLL_SEC,
-        read: Reader = read_rig,
         memory: Memory | None = None,
         tick_sec: float = TICK_SEC,
+        dial: DialOn = no_dial,
     ) -> None:
         self._radios = radios
         self._config = config
@@ -71,7 +84,7 @@ class RigStatus:
         self.clock = clock
         self.poll_sec = poll_sec
         self.tick_sec = tick_sec
-        self._read = read
+        self._dial = dial
         self.jitter: pause.Draw = pause.draw
         self._started: datetime | None = None
         self._steps = StepWatch()
@@ -83,22 +96,18 @@ class RigStatus:
         self._slots: dict[RadioId, tuple[datetime, float]] = {}
         self._anchors: dict[RadioId, datetime] = {}
         self._retry_at: dict[RadioId, datetime] = {}
-        # the text of the latest poll, and when it was read
-        self._text: str | None = None
-        self._text_at: datetime | None = None
         # when the latest report went out, restored after a restart
         self.last_sent_at: datetime | None = None
         # what it said; empty until one has gone
         self.last_text = ""
-        self.rig_state: RigState = "unused"
+        # what the latest report on each radio said, for ?APRSS there
+        self._said: dict[RadioId, str] = {}
         # when the latest report went out on each radio, restored after a restart
         self.sent_on: dict[RadioId, datetime] = {}
         # radio with no send yet: the station's latest report when it joined; counted from there
         self._joined: dict[RadioId, datetime | None] = {}
         # last logged reason a report was not sent on each radio (NO_RADIO under 0)
         self._told: dict[RadioId, str] = {}
-        # why the radio gave no reading last time
-        self._rig_problem = ""
         self._remembered = Remembered(memory)
         self._tasks = TaskSet(log, "status")
 
@@ -204,34 +213,30 @@ class RigStatus:
 
     # ---- one poll
     async def poll(self) -> None:
-        """Read the radio or take the static text, and send a report when due."""
-        c = self._config()
-        text = await self._current(c)
-        self._text, self._text_at = text, self.clock()
-        if text:
-            self._offer(text, c)
+        """Send a report on each radio whose time has come."""
+        self._offer(self._config())
 
     def _tick(self) -> None:
-        """Send what is due with the text of the latest poll; the radio is not read."""
+        """Send what is due between polls."""
         c = self._config()
-        if c.beacon_on and (text := self._cached(c)):
-            self._offer(text, c, ticked=True)
+        if c.beacon_on:
+            self._offer(c, ticked=True)
 
-    def _cached(self, c: Config) -> str | None:
-        """Return the status text without reading the radio; None for none or a reading too old."""
-        if c.status_rig_address is None:
-            return c.station_status if c.status_choice == "text" else None
-        if self._text_at is None or self.clock() - self._text_at > timedelta(seconds=2 * self.poll_sec):
-            return None
-        return self._text
+    def text_on(self, c: Config, radio: RadioId) -> str:
+        """Return the status text for the radio; empty for none (off, or no text)."""
+        if c.status_choice == "text":
+            return c.station_status
+        if c.status_choice != "rig":
+            return ""
+        return clipped(rig_text(c.status_template, self._dial(radio)))
 
-    async def _current(self, c: Config) -> str | None:
-        """Return the current status text, or None for no status (off, or the radio is away)."""
-        address = c.status_rig_address
-        if address is not None:
-            return await self._from_rig(c, address)
-        self._set_state("unused", "")
-        return c.station_status if c.status_choice == "text" else None
+    @property
+    def rig_state(self) -> RigState:
+        """Whether the status is made from the radios' dials, and whether one it goes on has a dial."""
+        c = self._config()
+        if c.status_choice != "rig":
+            return "unused"
+        return "on" if any(self._dial(id) is not None for id, _, _ in self._targets(c)) else "off"
 
     async def send_now(self) -> str:
         """Send the status now, ignoring the interval; return "" when sent, else the Reason."""
@@ -240,38 +245,13 @@ class RigStatus:
             return Reason("the status is off", "status.off")
         if reason := self._interlock.refused("status"):
             return reason
-        text = await self._current(c)
-        if text is None:
-            return (
-                Reason("the radio does not answer", "status.rig_away")
-                if self._rig_problem
-                else Reason("the status has no radio to come from: set Rigctld", "status.no_rig")
-            )
-        if not text:
+        if c.status_choice == "text" and not c.station_status:
             return NO_TEXT
-        return self._try(text)
+        return self._try(c)
 
-    async def _from_rig(self, c: Config, address: tuple[str, int]) -> str | None:
-        where = f"rigctld at {address[0]}:{address[1]}"
-        try:
-            reading = await self._read(*address)
-        except RigError as e:
-            self._rig_problem = f"{where}: {e}"
-            self._set_state("off", f"{self._rig_problem}: no status while it is away")
-            return None
-        self._set_state("on", f"{where}: the radio answers ({freq_text(reading.hz)} {reading.mode})")
-        return clipped(fill_template(c.status_template, freq_text(reading.hz), reading.mode))
-
-    def _set_state(self, state: RigState, words: str) -> None:
-        """Record the rig state; log it once per change (a warning when the radio goes away)."""
-        if state != self.rig_state:
-            self.rig_state = state
-            if words:
-                (log.warning if state == "off" else log.info)("%s", words)
-
-    def _offer(self, text: str, c: Config, ticked: bool = False) -> None:
+    def _offer(self, c: Config, ticked: bool = False) -> None:
         """Send the report on the radios whose time has come; the timer skips a radio that refused it lately."""
-        if not c.beacon_on:
+        if not c.beacon_on or c.status_choice == "off":
             # beacon off means no automatic status; send_now still sends
             return
         now, targets = self.clock(), self._targets(c)
@@ -283,27 +263,31 @@ class RigStatus:
         due = [
             (id, radio)
             for id, radio, minutes in targets
-            if not (ticked and now < self._retry_at.get(id, now)) and now >= self._due_at(id, radio, minutes)
+            if self.text_on(c, id)
+            and not (ticked and now < self._retry_at.get(id, now))
+            and now >= self._due_at(id, radio, minutes)
         ]
         if due:
-            self._try(text, due, timed=True)
+            self._try(c, due, timed=True)
 
-    def _try(self, text: str, targets: list[tuple[RadioId, AirRadio | None]] | None = None, timed: bool = False) -> str:
-        """Send the status on each target (all targets if none given).
+    def _try(self, c: Config, targets: list[tuple[RadioId, AirRadio | None]] | None = None, timed: bool = False) -> str:
+        """Send the status on each target (all targets if none given), each with its own text.
 
         Return "" if it went out on a radio, else the reason; each is logged once per radio."""
         if reason := self._interlock.refused("status"):
             return reason
         if targets is None:
-            targets = [(id, radio) for id, radio, _ in self._targets(self._config())]
+            targets = [(id, radio) for id, radio, _ in self._targets(c)]
         if not targets:
             self._tell(0, NO_RADIO)
             return NO_RADIO
-        reasons = [self._send_on(id, radio, text, timed) for id, radio in targets]
+        reasons = [self._send_on(id, radio, self.text_on(c, id), timed) for id, radio in targets]
         return "" if "" in reasons else reasons[0]
 
     def _send_on(self, id: RadioId, radio: AirRadio | None, text: str, timed: bool = False) -> str:
         """Send the status on one radio; return "" when sent, else the reason (logged once)."""
+        if not text:
+            return self._held(id, NO_TEXT, timed)
         if radio is None:
             self._tell(id, NO_RADIO)
             return NO_RADIO
@@ -324,7 +308,7 @@ class RigStatus:
             self._tell(id, reason, warn=True)
             return self._held(id, reason, timed)
         now = self.clock()
-        self.last_sent_at, self.last_text, self.sent_on[id] = now, text, now
+        self.last_sent_at, self.last_text, self.sent_on[id], self._said[id] = now, text, now, text
         self._anchors[id] = pause.anchor(self._slots.pop(id, None) if timed else None, now)
         self._shares.pop(id, None)
         self._retry_at.pop(id, None)
@@ -361,4 +345,4 @@ class RigStatus:
         target = self._radio() if radio is None else air_of(radio, self._config, old=self._old)
         if target is None:
             raise BeaconError.of(NO_RADIO)
-        return self._frames.status(self.last_text, target)
+        return self._frames.status(self._said.get(target.id, self.last_text), target)

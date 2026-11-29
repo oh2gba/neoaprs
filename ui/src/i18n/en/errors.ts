@@ -164,9 +164,8 @@ export const errors = {
   "error.setting.profile_port":
     "{profile} connects over TCP (tcp/host and tcp/port), not to the serial port {port}: clear serial/port, or choose a serial TNC",
   "error.setting.range": "{value} is not between {min} and {max}",
-  "error.setting.status_needs_rigctld":
-    "the radio needs status/rigctld (host:port of a rigctld) or a radio with a control",
-  "error.setting.status_source": "'{value}' is not off, text or rig (empty: as status/rigctld and station/status say)",
+  "error.setting.status_source":
+    "'{value}' is not off, text or rig (empty: text when station/status has one, else off)",
   "error.setting.template_field": "{{{field}}} is not a field of the template (the fields are {{freq}} and {{mode}})",
   "error.setting.template_long": "{length} characters with a long frequency and mode is more than the {max} allowed",
   "error.setting.tnc_char": "'{char}' is a character a TNC takes for a command and may not be in it",
@@ -180,10 +179,8 @@ export const errors = {
   "error.unknown_command": "unknown command '{name}'",
   "error.status.too_long": "the status is {length} characters, more than the {max} that fit after its time",
   "error.status.too_long_for_radio": "the status is too long for radio {name}",
-  "error.status.rig_away": "the radio does not answer",
   "error.status.off": "the status is off",
   "error.status.no_text": "there is no status text",
-  "error.status.no_rig": "the status has no radio to come from: set Rigctld",
   "error.station.email_rf_only": "{call} cannot be Radio only: the email gateway is on the internet",
   "error.radio.transmitting": "the radio is transmitting",
   "error.radio.text_lines": "the board sends text lines: set it to KISS",

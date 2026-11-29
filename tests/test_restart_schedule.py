@@ -22,7 +22,7 @@ from neoaprs.config import (
     Config,
 )
 from neoaprs.configradios import radio_state_key
-from neoaprs.rigctld import read_rig
+from neoaprs.radiodial import Dial
 from neoaprs.radiospec import FM_ID, HF_ID
 from neoaprs.services.beacon import Beacon, memory_key_of
 from neoaprs.services.rigstatus import RigStatus
@@ -30,7 +30,6 @@ from neoaprs.store import Store
 from tests.support.stubtnc import StubTnc
 from tests.support.clock import FixedClock
 from tests.support.env import Env, idle_for, ON_AIR, remember_stop, until
-from tests.support.fakes import FakeRigctld, rigctld
 from tests.support.storedb import store_at
 
 # The beacons here are made without the station's maker of frames, and keep beacon/last_sent_at
@@ -42,7 +41,7 @@ class Daemon:
     """One run of the daemon's beacon and status: made again on the same Store and clock after a
     stop."""
 
-    def __init__(self, store: Store, clock: FixedClock, **changes: object) -> None:
+    def __init__(self, store: Store, clock: FixedClock, dial: list[int] | None = None, **changes: object) -> None:
         self.config: Config = replace(ON_AIR, **{"beacon_interval_min": 30, **changes})  # type: ignore[arg-type]   # on: the defaults are a beacon that is off
         self.tnc = StubTnc()
         self.beacon = Beacon(self.tnc, lambda: self.config, clock, first_delay_sec=30.0, tick_sec=0.01, memory=store)
@@ -52,8 +51,8 @@ class Daemon:
             self.beacon,
             clock,
             poll_sec=0.01,
-            read=lambda host, port: read_rig(host, port, 0.3),
             memory=store,
+            dial=lambda radio: None if dial is None else Dial(dial[0], "USB", False, "rig"),
         )
         remember_stop(self.beacon.stop)
         remember_stop(self.status.stop)
@@ -188,9 +187,9 @@ async def test_a_beacon_with_the_interval_at_zero_stays_off_whatever_is_stored(t
 # ---- the status ----------------------------------------------------------------------------------
 
 
-async def first_run(store: Store, clock: FixedClock, **changes: object) -> Daemon:
+async def first_run(store: Store, clock: FixedClock, dial: list[int] | None = None, **changes: object) -> Daemon:
     """A run that sends its status and is stopped, so that the rows are written."""
-    d = Daemon(store, clock, **changes)
+    d = Daemon(store, clock, dial, **changes)
     await d.status.start()
     await until(lambda: len(d.reports()) == 1)
     await d.stop()
@@ -260,18 +259,18 @@ async def test_a_radio_status_after_a_restart_goes_out_once_the_interval_has_pas
     tmp_path: Path,
 ) -> None:
     store, clock = await kept(tmp_path)
-    rigd: FakeRigctld = await rigctld()
-    await first_run(store, clock, status_rigctld=rigd.address, status_interval_min=30)
+    dial = [14074000]
+    await first_run(store, clock, dial, status_source="rig", status_interval_min=30)
     assert await store.setting(TEXT_ROW) == "QRV 14.074 MHz USB"
     clock.advance(10 * 60)
-    inside = Daemon(store, clock, status_rigctld=rigd.address, status_interval_min=30)
+    inside = Daemon(store, clock, dial, status_source="rig", status_interval_min=30)
     await inside.status.start()
     await quiet()
     assert inside.tnc.sent == [], "inside the interval"
     await inside.stop()
     clock.advance(21 * 60)
-    rigd.hz = 7074000
-    moved = Daemon(store, clock, status_rigctld=rigd.address, status_interval_min=30)
+    dial[0] = 7074000
+    moved = Daemon(store, clock, dial, status_source="rig", status_interval_min=30)
     await moved.status.start()
     await until(lambda: len(moved.reports()) == 1)
     assert moved.reports()[0].endswith(b"QRV 7.074 MHz USB")

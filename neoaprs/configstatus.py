@@ -1,4 +1,4 @@
-"""Status report settings: the text, the rigctld address, the source and the template."""
+"""Status report settings: the text, the source and the template."""
 
 import re
 from collections.abc import Callable
@@ -9,7 +9,7 @@ from .configtypes import over_the_air_refusal
 # 62 characters by the spec, less the 7-byte day-hour-minute time.
 MAX_STATUS = 55
 DEFAULT_STATUS_TEMPLATE = "QRV {freq} {mode}"
-# Nowhere, station/status, or the radio (status/rigctld, status/template).
+# Nowhere, station/status, or the dial of the radio it goes on (status/template).
 STATUS_SOURCES = ("off", "text", "rig")
 STATUS_FIELDS = ("freq", "mode")  # names status/template may use in braces
 # Widest values, to check a template fits MAX_STATUS (also the page's LIMITS.status).
@@ -38,7 +38,7 @@ def status_text(max_length: int) -> Callable[[str], str]:
 
 
 def hostport(text: str) -> str:
-    """Return a rigctld "host:port" (port 1 to 65535, IPv6 in brackets allowed), or "" for none."""
+    """Return a "host:port" (port 1 to 65535, IPv6 in brackets allowed), or "" for none."""
     value = text.strip()
     if value == "":
         return ""
@@ -72,7 +72,7 @@ def status_source(text: str) -> str:
     value = text.strip().lower()
     if value and value not in STATUS_SOURCES:
         raise CodedError(
-            f"{text!r} is not off, text or rig (empty: as status/rigctld and station/status say)",
+            f"{text!r} is not off, text or rig (empty: text when station/status has one, else off)",
             "setting.status_source",
             value=text,
         )

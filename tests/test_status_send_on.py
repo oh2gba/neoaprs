@@ -10,7 +10,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -354,28 +353,24 @@ async def test_why_send_status_now_sent_nothing_is_a_code_with_its_values_never_
     assert await why(placeholder) == ("call.placeholder", {"call": "N0CALL"})
 
 
-async def test_the_status_of_my_radio_says_the_same_frequency_on_every_radio() -> None:
-    readings = iter([(14074000, "USB"), (7074000, "LSB")])
+async def test_the_status_of_each_radio_says_that_radios_own_frequency() -> None:
+    from neoaprs.radiodial import Dial
 
-    async def read(host: str, port: int) -> Any:
-        from neoaprs.rigctld import Reading
-
-        hz, mode = next(readings)
-        return Reading(hz, mode)
-
-    station = Station(ticked(FM), ticked(HF), status_source="rig", status_rigctld="127.0.0.1:4532")
+    dials = {1: Dial(144_800_000, "FM", False, "rig"), 2: Dial(7_074_000, "LSB", False, "rig")}
+    station = Station(ticked(FM), ticked(HF), status_source="rig")
     station.status = RigStatus(
         Registry(station),
         lambda: station.config,
         BeaconFrames(lambda: station.config, None, station.clock),
         station.clock,
         poll_sec=0.01,
-        read=read,
+        dial=dials.get,
     )
     await station.status.poll()
-    assert [f.info[8:] for f in (*station.lines[1].sent, *station.lines[2].sent)] == [b"QRV 14.074 MHz USB"] * 2, (
-        "read once, sent on both"
-    )
+    assert [f.info[8:] for f in (*station.lines[1].sent, *station.lines[2].sent)] == [
+        b"QRV 144.800 MHz FM",
+        b"QRV 7.074 MHz LSB",
+    ]
 
 
 async def test_each_radio_keeps_its_last_report_in_its_own_row(tmp_path: Path) -> None:

@@ -90,7 +90,6 @@ export const CONFIG_KEYS = [
   "messages/alert",
   "messages/alert_command",
   "status/source",
-  "status/rigctld",
   "status/interval_min",
   "status/template",
   "map/radius_km",

@@ -197,7 +197,7 @@ def test_the_settings_off_the_page_go_back_to_the_defaults_and_the_removed_rows_
 @pytest.mark.slow("runs the migrations on database files of old versions")
 def test_every_setting_that_is_not_reset_is_kept(tmp_path: Path) -> None:
     assert set(KEYS) - set(RESET) <= KEPT.keys(), "the test holds an odd value for every setting that stays"
-    stored = {key: KEPT[key] for key in KEYS if key in KEPT}
+    stored = {key: KEPT[key] for key in KEYS if key in KEPT} | {"status/rigctld": KEPT["status/rigctld"]}
     with migrate(tmp_path, stored) as db:
         assert without_39({key: value for key, (value, _) in station_rows(db).items()}) == without_39(
             {key: value for key, value in stored.items() if key in STATION_KEYS}

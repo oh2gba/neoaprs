@@ -166,8 +166,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.profile_port":
     "{profile} はTCP(tcp/host と tcp/port)で接続し、シリアルポート{port}は使いません。serial/port を空にするか、シリアルTNCを選んでください",
   "error.setting.range": "{value} は {min}〜{max} の範囲外です",
-  "error.setting.status_needs_rigctld":
-    "無線機のステータスには status/rigctld(rigctldの ホスト:ポート)か、制御のある無線機が必要です",
   "error.setting.status_source":
     "「{value}」は off でも text でも rig でもありません(空の場合は status/rigctld と station/status に従います)",
   "error.setting.template_field":
@@ -184,10 +182,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.unknown_command": "不明なコマンド「{name}」",
   "error.status.too_long": "ステータスが{length}文字で、時刻の後ろに入る{max}文字を超えています",
   "error.status.too_long_for_radio": "ステータスは無線機「{name}」には長すぎます",
-  "error.status.rig_away": "無線機が応答しません",
   "error.status.off": "ステータスはオフです",
   "error.status.no_text": "ステータスのテキストがありません",
-  "error.status.no_rig": "ステータスの元になる無線機がありません: Rigctldを設定してください",
   "error.station.email_rf_only": "{call}は「無線のみ」にできません: メールゲートウェイはインターネット上にあります",
   "error.radio.transmitting": "無線機が送信中です",
   "error.radio.text_lines": "ボードがテキスト行を送っています: KISSに設定してください",

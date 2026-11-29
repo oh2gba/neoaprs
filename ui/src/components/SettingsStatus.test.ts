@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import SettingsForm from "@/components/SettingsForm.vue";
 import { fakeDaemon, tell, withDaemon } from "@/test/context";
 import { cssRule, mediaRule } from "@/test/css";
-import { configValues, toastOf } from "@/test/fixtures";
+import { configValues } from "@/test/fixtures";
 
 function make(extra: Record<string, string> = {}) {
   const daemon = fakeDaemon({ config: configValues(extra) });
@@ -104,23 +104,6 @@ describe("the Status group", () => {
       cmd: "set_config",
       values: { "status/source": "rig", "status/rigctld": "127.0.0.1:4532" },
     });
-  });
-
-  it("shows the daemon's refusal of the radio without an address under the rigctld that was cleared", async () => {
-    const { wrapper, daemon } = make({ "status/source": "rig", "status/rigctld": "127.0.0.1:4532" });
-    await wrapper.find("#set-status-rigctld").setValue("");
-    await wrapper.find("#set-status-rigctld").trigger("blur");
-    await tell(daemon, {
-      lastError: toastOf(
-        "set_config: status/source: the radio needs status/rigctld (host:port of a rigctld, 127.0.0.1:4532)",
-        "setting.status_needs_rigctld",
-      ),
-    });
-    expect(
-      wrapper.find("#set-status-rigctld").element.closest(".field")?.querySelector(".field-error")?.textContent,
-    ).toContain("needs status/rigctld");
-    expect(wrapper.find("#set-status-source").element.closest(".field")?.querySelector(".field-error")).toBeNull();
-    expect(wrapper.find<HTMLInputElement>("#set-status-rigctld").element.value).toBe("");
   });
 });
 

@@ -65,7 +65,7 @@ def test_a_setting_that_is_wrong_is_a_setting_error_with_its_key_a_code_and_the_
         and refused("status/template", "{x}").code == "setting.template_field"
     )
     assert (
-        refused("status/rigctld", "nope").code == "setting.not_hostport"
+        refused("gps/host", "nope").code == "setting.not_hostport"
         and refused("web/key", "abc").code == "setting.not_access_key"
     )
     assert (
@@ -86,9 +86,6 @@ def test_the_rules_between_settings_name_the_setting_that_is_held_up() -> None:
         "setting.comment_too_long",
         {"length": 40, "limit": 36},
     )
-    with pytest.raises(SettingError) as e:
-        Config.checked(DEFAULTS, {"status/source": "rig"})
-    assert (e.value.key, e.value.code) == ("status/source", "setting.status_needs_rigctld")
     with pytest.raises(SettingError) as e:
         Config.checked(DEFAULTS, {"tnc/profile": "kiss-tcp", "serial/port": "/dev/ttyUSB0"})
     assert (e.value.key, e.value.code) == ("tnc/profile", "setting.profile_port") and e.value.params[

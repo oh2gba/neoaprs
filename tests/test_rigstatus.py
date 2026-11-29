@@ -1,11 +1,9 @@
 """The status report (neoaprs/services/rigstatus.py) on stub radios, the station's frame maker, a
-fake rigctld and a held clock: the first report after the first poll, nothing inside the interval,
+dial the test turns and a held clock: the first report after the first poll, nothing inside the interval,
 the same status each interval.
 """
 
 import logging
-import socket
-import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -13,17 +11,18 @@ import pytest
 
 from neoaprs import ax25
 from neoaprs.config import RECEIVE_ONLY
-from neoaprs.radiospec import FM_ID, HF_ID
+from neoaprs.radiodial import Dial
+from neoaprs.radiospec import FM_ID, HF_ID, RadioId
 from neoaprs.rigctld import RigError, read_rig
 from neoaprs.services.beacon import Beacon
 from neoaprs.services.beaconframe import BeaconFrames
 from neoaprs.services.radioset import NO_RADIO
-from neoaprs.services.rigstatus import RigStatus, clipped, freq_text
+from neoaprs.services.rigstatus import RigStatus, clipped, freq_text, no_dial
 from neoaprs.source import Source
 from tests.support.rig import ServiceRig
 from tests.support.air import on_air
 from tests.support.env import Env, remember_stop, until
-from tests.support.fakes import FakeRigctld, rigctld
+from tests.support.fakes import rigctld
 from tests.support.seamshapes import RegistryShape
 from tests.support.stubtnc import StubTnc
 from tests.test_beaconframe import radio_of
@@ -31,11 +30,21 @@ from tests.test_beaconframe import radio_of
 FIRST = "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:>211200zQRV 14.074 MHz USB"
 
 
+class Turned:
+    """The dial of every radio, as its control reads it while `on`; none while not."""
+
+    def __init__(self, hz: int = 14074000, mode: str = "USB") -> None:
+        self.hz, self.mode, self.on = hz, mode, True
+
+    def __call__(self, radio: RadioId) -> Dial | None:
+        return Dial(self.hz, self.mode, False, "rig") if self.on else None
+
+
 class Rig(ServiceRig):
-    def __init__(self, rigd: FakeRigctld | None, **changes: object) -> None:
+    def __init__(self, dial: Turned | None, **changes: object) -> None:
         # The beacon is on: no status goes out while it is off
-        super().__init__(**{"beacon_interval_min": 30, **({"status_rigctld": rigd.address} if rigd else {}), **changes})
-        self.rigd = rigd
+        super().__init__(**{"beacon_interval_min": 30, **({"status_source": "rig"} if dial else {}), **changes})
+        self.dial = dial
         # Radio 2's line: the HF radio, off unless the changes switch it on
         self.hf = StubTnc(max_frame=123)
         self.radios = RegistryShape([radio_of(self.config, FM_ID, self.tnc), radio_of(self.config, HF_ID, self.hf)])
@@ -46,7 +55,7 @@ class Rig(ServiceRig):
             self.frames,
             self.clock,
             poll_sec=0.01,
-            read=lambda host, port: read_rig(host, port, 0.3),
+            dial=dial if dial is not None else no_dial,
         )
         remember_stop(self.status.stop)
 
@@ -55,8 +64,8 @@ class Rig(ServiceRig):
 
 
 async def test_the_first_status_goes_out_after_the_first_poll_with_the_frequency_and_the_mode() -> None:
-    rig = Rig(await rigctld())
-    assert rig.status.rig_state == "unused" and rig.status.last_text == "" and rig.status.last_sent_at is None
+    rig = Rig(Turned())
+    assert rig.status.rig_state == "on" and rig.status.last_text == "" and rig.status.last_sent_at is None
     await rig.status.poll()
     assert rig.tnc.lines() == [FIRST]
     assert (
@@ -68,24 +77,24 @@ async def test_the_first_status_goes_out_after_the_first_poll_with_the_frequency
 
 
 async def test_a_changed_frequency_inside_the_interval_sends_nothing() -> None:
-    rigd = await rigctld()
-    rig = Rig(rigd)
+    dial = Turned()
+    rig = Rig(dial)
     await rig.status.poll()
-    rigd.hz = 7074000
+    dial.hz = 7074000
     rig.clock.advance(29 * 60 + 59)
     await rig.status.poll()
     assert rig.tnc.lines() == [FIRST]
 
 
 async def test_after_the_interval_a_changed_frequency_or_mode_sends() -> None:
-    rigd = await rigctld()
-    rig = Rig(rigd)
+    dial = Turned()
+    rig = Rig(dial)
     await rig.status.poll()
-    rigd.hz = 7074000
+    dial.hz = 7074000
     rig.clock.advance(30 * 60)
     await rig.status.poll()
     assert rig.tnc.lines() == [FIRST, "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:>211230zQRV 7.074 MHz USB"]
-    rigd.mode = "CW"  # (the mode alone is a change too)
+    dial.mode = "CW"  # (the mode alone is a change too)
     rig.clock.advance(30 * 60)
     await rig.status.poll()
     assert rig.tnc.lines()[-1] == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:>211300zQRV 7.074 MHz CW"
@@ -94,13 +103,13 @@ async def test_after_the_interval_a_changed_frequency_or_mode_sends() -> None:
 async def test_after_the_interval_the_same_status_goes_out_again_and_a_dial_that_moved_inside_it_makes_no_difference() -> (
     None
 ):
-    rigd = await rigctld()
-    rig = Rig(rigd)
+    dial = Turned()
+    rig = Rig(dial)
     await rig.status.poll()
     rig.clock.advance(3 * 3600)
     await rig.status.poll()
     assert rig.tnc.lines() == [FIRST, FIRST.replace("211200z", "211500z")]
-    rigd.hz = 14075000
+    dial.hz = 14075000
     await rig.status.poll()
     assert len(rig.tnc.sent) == 2, "the interval counts from the report that went out"
     rig.clock.advance(30 * 60)
@@ -109,10 +118,10 @@ async def test_after_the_interval_the_same_status_goes_out_again_and_a_dial_that
 
 
 async def test_the_interval_is_the_setting_and_counts_from_the_status_that_went_out() -> None:
-    rigd = await rigctld()
-    rig = Rig(rigd, status_interval_min=5)
+    dial = Turned()
+    rig = Rig(dial, status_interval_min=5)
     await rig.status.poll()
-    rigd.hz = 7074000
+    dial.hz = 7074000
     rig.clock.advance(299)
     await rig.status.poll()
     assert len(rig.tnc.sent) == 1
@@ -121,69 +130,26 @@ async def test_the_interval_is_the_setting_and_counts_from_the_status_that_went_
     assert len(rig.tnc.sent) == 2
 
 
-async def test_a_radio_that_is_off_sends_nothing_and_the_log_says_so_once(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, "neoaprs.status")
-    rigd = await rigctld()
-    rigd.radio_on = False
-    rig = Rig(rigd)
-    for _ in range(4):
-        await rig.status.poll()
-        rig.clock.advance(3600)
-    assert rig.tnc.sent == [] and rig.status.rig_state == "off"
-    told = [r for r in caplog.records if r.levelno == logging.WARNING]
-    assert (
-        len(told) == 1
-        and told[0].getMessage() == f"rigctld at {rigd.address}: rigctld answered RPRT -5: no status while it is away"
-    )
-    # The radio is switched on: a status at the next poll, one line for that
-    rigd.radio_on = True
+async def test_a_radio_without_a_dial_sends_the_template_without_frequency_and_mode() -> None:
+    dial = Turned()
+    dial.on = False
+    rig = Rig(dial, status_template="QRV {freq} {mode} here")
     await rig.status.poll()
-    assert rig.status.rig_state == "on" and rig.tnc.lines() == [FIRST.replace("211200z", "211600z")]
-    assert [r.getMessage() for r in caplog.records if "answers" in r.getMessage()] == [
-        f"rigctld at {rigd.address}: the radio answers (14.074 MHz USB)"
-    ]
-    rigd.radio_on = False
+    assert rig.status.rig_state == "off" and rig.tnc.lines() == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1:>211200zQRV here"]
+    dial.on = True
+    rig.clock.advance(30 * 60)
     await rig.status.poll()
-    assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 2, "told again when it goes away again"
+    assert rig.status.rig_state == "on" and rig.tnc.lines()[-1].endswith(">211230zQRV 14.074 MHz USB here")
 
 
-async def test_a_refused_connection_is_off_too_and_says_why(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, "neoaprs.status")
-    # (bound and not listening: a connection is refused, and the port cannot go to another test
-    # meanwhile,
-    held = socket.socket()
-    # Whose own radio or rigctld would then get this test's questions)
-    held.bind(("127.0.0.1", 0))
-    address = f"127.0.0.1:{held.getsockname()[1]}"
-    rig = Rig(None, status_rigctld=address)
-    try:
-        await rig.status.poll()
-        await rig.status.poll()
-    finally:
-        held.close()
-    assert rig.tnc.sent == [] and rig.status.rig_state == "off"
-    # Windows takes about two seconds to refuse a connection: longer than rigctld is given
-    why = "no answer in time" if sys.platform == "win32" else "connection refused"
-    assert [r.getMessage() for r in caplog.records] == [f"rigctld at {address}: {why}: no status while it is away"]
-
-
-async def test_a_rigctld_that_does_not_answer_is_off_and_a_nonsense_answer_too() -> None:
-    rigd = await rigctld()
-    rigd.responder = lambda line: b""
-    rig = Rig(rigd)
+async def test_a_reading_without_a_mode_leaves_no_double_space() -> None:
+    rig = Rig(Turned(14074000, ""), status_template="{mode} QRV {freq}")
     await rig.status.poll()
-    assert rig.status.rig_state == "off" and rig.tnc.sent == []
-    rigd.responder = lambda line: b"hello\n"
-    await rig.status.poll()
-    assert rig.status.rig_state == "off"
-    rigd.responder = lambda line: b"0\nUSB\n" if line == "f" else b"USB\n"
-    await rig.status.poll()
-    assert rig.status.rig_state == "off", "a frequency of 0 is no frequency"
+    assert rig.tnc.sent[0].info == b">211200zQRV 14.074 MHz"
 
 
 async def test_the_template_is_filled_in_and_cut_to_the_55_characters() -> None:
-    rigd = await rigctld(hz=145500000, mode="FM")
-    rig = Rig(rigd, status_template="{mode} on {freq}, OK")
+    rig = Rig(Turned(145500000, "FM"), status_template="{mode} on {freq}, OK")
     await rig.status.poll()
     assert rig.tnc.sent[0].info == b">211200zFM on 145.500 MHz, OK"
     assert (
@@ -196,8 +162,7 @@ async def test_the_template_is_filled_in_and_cut_to_the_55_characters() -> None:
 
 async def test_what_a_radio_names_its_mode_with_is_made_printable_ascii_without_the_tnc_switch_characters() -> None:
     assert clipped("PKT|USB~å") == "PKT?USB??"
-    rigd = await rigctld(hz=145500000, mode="PKT~FM")
-    rig = Rig(rigd)
+    rig = Rig(Turned(145500000, "PKT~FM"))
     await rig.status.poll()
     assert rig.tnc.sent[0].info == b">211200zQRV 145.500 MHz PKT?FM"
 
@@ -220,7 +185,7 @@ async def test_a_static_status_that_is_too_long_or_not_ascii_makes_no_frame_and_
 
 
 async def test_an_empty_template_sends_nothing() -> None:
-    rig = Rig(await rigctld(), status_template="")
+    rig = Rig(Turned(), status_template="")
     await rig.status.poll()
     assert rig.tnc.sent == [] and rig.status.rig_state == "on"
 
@@ -260,12 +225,11 @@ async def test_an_empty_static_text_sends_nothing() -> None:
     assert rig.tnc.sent == [] and rig.status.last_text == "" and rig.status.status_frame() is None
 
 
-async def test_the_radio_is_used_once_the_setting_is_set_and_unused_when_it_is_cleared() -> None:
-    rig = Rig(await rigctld(), station_status="static")
+async def test_the_radio_is_used_while_the_source_is_the_radio_and_unused_for_the_text() -> None:
+    rig = Rig(Turned(), station_status="static")
     await rig.status.poll()
     assert rig.status.rig_state == "on" and rig.status.last_text == "QRV 14.074 MHz USB"
-    rig.set(status_rigctld="")
-    await rig.status.poll()
+    rig.set(status_source="text")
     assert rig.status.rig_state == "unused"
 
 
@@ -276,7 +240,7 @@ async def test_no_status_goes_out_while_the_beacon_is_off_and_the_held_back_one_
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.INFO)
-    rig = Rig(await rigctld(), beacon_interval_min=0)
+    rig = Rig(Turned(), beacon_interval_min=0)
     for _ in range(3):
         await rig.status.poll()
         rig.clock.advance(3 * 3600)
@@ -334,7 +298,7 @@ async def test_a_status_waits_while_the_radio_is_silent_and_is_sent_when_it_answ
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.INFO, "neoaprs.status")
-    rig = Rig(await rigctld())
+    rig = Rig(Turned())
     rig.tnc.state = Source.State.SILENT
     await rig.status.poll()
     await rig.status.poll()
@@ -349,8 +313,8 @@ async def test_a_status_waits_for_the_tnc_and_is_sent_at_the_next_poll_that_find
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.INFO, "neoaprs.status")
-    rigd = await rigctld()
-    rig = Rig(rigd)
+    dial = Turned()
+    rig = Rig(dial)
     rig.tnc.state = Source.State.WAITING
     await rig.status.poll()
     await rig.status.poll()
@@ -361,7 +325,7 @@ async def test_a_status_waits_for_the_tnc_and_is_sent_at_the_next_poll_that_find
     assert rig.tnc.lines() == [FIRST]
     rig.tnc.takes = False
     rig.clock.advance(3600)
-    rigd.hz = 7074000
+    dial.hz = 7074000
     await rig.status.poll()
     assert len(rig.tnc.sent) == 1 and rig.status.last_sent_at != rig.clock(), (
         "a frame the Tnc would not take is not counted as sent"
@@ -372,7 +336,7 @@ async def test_a_status_waits_for_the_tnc_and_is_sent_at_the_next_poll_that_find
 
 
 async def test_settings_that_make_no_frame_send_nothing_and_do_not_stop_the_timer() -> None:
-    rig = Rig(await rigctld(), station_call="TOOLONGCALL")
+    rig = Rig(Turned(), station_call="TOOLONGCALL")
     await rig.status.start()
     await until(lambda: rig.status.rig_state == "on")
     assert rig.tnc.sent == []
@@ -422,11 +386,11 @@ async def test_the_old_call_with_a_line_and_a_beacon_sends_the_same_on_that_line
 
 
 async def test_aprss_answers_with_the_text_last_sent_stamped_with_the_time_of_the_answer() -> None:
-    rigd = await rigctld()
-    rig = Rig(rigd)
+    dial = Turned()
+    rig = Rig(dial)
     assert rig.status.status_frame() is None
     await rig.status.poll()
-    rigd.hz = 7074000
+    dial.hz = 7074000
     rig.clock.advance(120)
     frame = rig.status.status_frame()
     assert frame is not None and frame.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:>211202zQRV 14.074 MHz USB", (
@@ -435,7 +399,7 @@ async def test_aprss_answers_with_the_text_last_sent_stamped_with_the_time_of_th
 
 
 async def test_the_timer_polls_by_itself_and_stops() -> None:
-    rig = Rig(await rigctld())
+    rig = Rig(Turned())
     await rig.status.start()
     await rig.status.start()  # (a second start does nothing)
     await until(lambda: rig.tnc.sent != [])
@@ -444,7 +408,6 @@ async def test_the_timer_polls_by_itself_and_stops() -> None:
 
 
 async def test_the_daemon_tells_the_page_the_status_and_the_state_of_the_radio(tmp_path: Path) -> None:
-    rigd = await rigctld()
     e = Env(tmp_path, web=True)
     e.ctl.rigstatus.poll_sec = 0.02
     await e.start()
@@ -454,16 +417,11 @@ async def test_the_daemon_tells_the_page_the_status_and_the_state_of_the_radio(t
     page = await e.ws()
     first = await page.expect("status")
     assert first["station_status"] == "" and first["rig_state"] == "unused"
-    assert await e.ctl.save_config(replace(e.ctl.config, status_rigctld=rigd.address, beacon_interval_min=30))
-    await until(lambda: e.ctl.rigstatus.last_text == "QRV 14.074 MHz USB")
+    assert await e.ctl.save_config(replace(e.ctl.config, status_source="rig", beacon_interval_min=30))
+    await until(lambda: e.ctl.rigstatus.last_text == "QRV")
     await page.send({"cmd": "status"})
-    await page.until(lambda: page.of("status")[-1]["station_status"] == "QRV 14.074 MHz USB")
-    assert page.of("status")[-1]["rig_state"] == "on"
-    rigd.radio_on = False
-    await until(lambda: e.ctl.rigstatus.rig_state == "off")
-    await page.send({"cmd": "status"})
-    await page.until(lambda: page.of("status")[-1]["rig_state"] == "off")
-    assert page.of("status")[-1]["station_status"] == "QRV 14.074 MHz USB", "what was last sent stays"
+    await page.until(lambda: page.of("status")[-1]["station_status"] == "QRV")
+    assert page.of("status")[-1]["rig_state"] == "off", "the radio it goes on has no frequency"
     await e.stop()
 
 
