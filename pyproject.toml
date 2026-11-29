@@ -129,6 +129,7 @@ markers = [
     "safety: guards the data: storage, migrations, the database actor and everything under tests/safety (run alone with -m safety)",
     "expects_errors: the test makes the code log an ERROR on purpose (any other test that does fails, see tests/support/guards.py)",
     "real_direwolf: the test runs the Direwolf of this installation, on ALSA's null card (any other test that starts a shipped modem program fails, see tests/support/guards.py)",
+    "realrig: the test runs the shipped rigctld on Hamlib's Dummy, as everything under tests/realrig (any other test that starts a rigctld fails, see tests/support/guards.py)",
     "slow(reason): the test takes over 2 s and says why (tests/support/timebudget.py)",
     "nightly(reason): left out of the gate and CI, run each night by .github/workflows/nightly.yml (tests/support/timebudget.py)",
 ]

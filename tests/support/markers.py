@@ -1,6 +1,6 @@
-"""The markers of the suite (unit, integration, safety), given to every test by what it is.
+"""The markers of the suite (unit, integration, safety, realrig), given to every test by what it is.
 
-Every test is exactly one of unit, integration or safety.
+Every test is exactly one of unit or integration; safety and realrig come on top.
 """
 
 import inspect
@@ -12,7 +12,7 @@ import pytest
 
 KINDS = ("unit", "integration")
 # Plus "expects_errors", which a test sets itself (tests/support/guards.py)
-EXTRA = ("safety",)
+EXTRA = ("safety", "realrig")
 # Where integration starts: what a test module imports from here, or names in a test function, is
 # the daemon or a fake service.
 INTEGRATION_ORIGINS = ("tests.support.env", "neoaprs.controller", "neoaprs.web.server")
@@ -49,7 +49,11 @@ def kind_of(item: pytest.Item) -> str:
 
 
 def extras_of(item: pytest.Item) -> list[str]:
-    return ["safety"] if item.path.stem in SAFETY_MODULES else []
+    # tests/realrig start the shipped rigctld on Hamlib's Dummy (tests/support/guards.py rigctld_refusal)
+    return [
+        *(["safety"] if item.path.stem in SAFETY_MODULES else []),
+        *(["realrig"] if "realrig" in item.path.parent.parts else []),
+    ]
 
 
 def apply(items: Iterable[pytest.Item]) -> None:
