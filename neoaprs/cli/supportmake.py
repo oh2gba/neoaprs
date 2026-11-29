@@ -103,6 +103,7 @@ def collect(
     by: str,
     journal: Callable[[], str | None],
     call: str,
+    window: bool = True,
 ) -> tuple[list[Member], list[str], str]:
     """Return the members, the secret values to keep out of the file, and the call.
 
@@ -119,7 +120,7 @@ def collect(
     col.step("settings.json", settings)
     daemon_logs, app_logs = gather.log_files(data)
     col.step("logs", lambda: _logs(col, [*app_logs, *daemon_logs]))
-    col.step("doctor.txt", lambda: gather.doctor_text(data))
+    col.step("doctor.txt", lambda: gather.doctor_text(data, window))
     facts: list[DbFacts] = []
     col.step("database.txt", lambda: _database(data, facts))
     col.step(
@@ -197,11 +198,13 @@ def make_bundle(
     now: Clock = utcnow,
     journal: Callable[[], str | None] | None = None,
     call: str = "",
+    window: bool = True,
 ) -> Made:
-    """Write the bundle of the data folder into `out_dir` (created if missing); blocking."""
+    """Write the bundle of the data folder into `out_dir` (created if missing); blocking. `window=False` leaves the
+    doctor's window checks out, for a bundle made inside the daemon."""
     made_at = now()
     members, secrets, call = collect(
-        data, made_at, live, page, page_errors, install, running, by, journal or gather.journal_text, call
+        data, made_at, live, page, page_errors, install, running, by, journal or gather.journal_text, call, window
     )
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / bundle_name(call, made_at)

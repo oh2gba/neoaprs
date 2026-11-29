@@ -1072,7 +1072,7 @@ def test_a_missing_app_log_is_just_not_there(tmp_path: Path) -> None:
 def test_a_gatherer_that_raises_is_an_error_file_and_the_rest_is_made(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def broken(_data: Path) -> str:
+    def broken(_data: Path, _window: bool) -> str:
         raise RuntimeError("the doctor fell over")
 
     monkeypatch.setattr(supportgather, "doctor_text", broken)

@@ -75,6 +75,7 @@ class Bundler:
                         by="the running daemon, asked by the page",
                         now=ctl.clock,
                         call=ctl.config.station_call,
+                        window=False,
                     )
                     return made.path.name, made.path.read_bytes()
 

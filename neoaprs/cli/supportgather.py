@@ -222,9 +222,9 @@ def journal_text(
 # ---- the doctor
 
 
-def doctor_text(data: Path) -> str:
-    """Return what `neoaprs doctor` prints for this data folder."""
-    findings = doctor.diagnose(data)
+def doctor_text(data: Path, window: bool = True) -> str:
+    """Return what `neoaprs doctor` prints for this data folder (`window` as for doctor.diagnose)."""
+    findings = doctor.diagnose(data, window=window)
     failed = sum(f.status == "fail" for f in findings)
     warned = sum(f.status == "warn" for f in findings)
     tail = f"{failed} to fix, {warned} to look at" if failed or warned else "all is well"

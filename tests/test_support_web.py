@@ -512,3 +512,14 @@ async def test_an_empty_value_and_a_long_one_are_shown_as_such(
         await page.send({"cmd": "set_config", "values": {"station/status": ""}})
         await until(lambda: any(r.getMessage().startswith("settings: station/status") for r in caplog.records))
     assert "settings: station/status = (empty) (was was here)" in [r.getMessage() for r in caplog.records]
+
+
+async def test_the_bundle_the_page_asks_for_leaves_the_window_checks_out_of_its_doctor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    windows: list[bool] = []
+    monkeypatch.setattr("neoaprs.cli.doctor.diagnose", lambda data, window=True: windows.append(window) or [])
+    e = await served(tmp_path)
+    code, _, members = await bundle(e)
+    assert code == 200 and "doctor.txt" in members
+    assert windows == [False], "the daemon never loads the display's libraries"
