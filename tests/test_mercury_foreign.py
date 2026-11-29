@@ -258,8 +258,8 @@ async def test_another_mercury_on_mercurys_own_ports_on_every_address_is_never_s
     m = modem(tmp_path)
     try:
         with kiss, control:
-            await m.start(HF)
-            with caplog.at_level(logging.WARNING, "neoaprs.mercury"):
+            with caplog.at_level(logging.INFO, "neoaprs.mercury"):
+                await m.start(HF)
                 await until_started(lambda: m.reason == "ports_taken")
             assert m.problem == PORTS_TAKEN and m.starts == 0 and m.pid is None
             assert f"{port} on 0.0.0.0" in caplog.text, "the log says where"
