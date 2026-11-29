@@ -6,7 +6,7 @@ a slow radio's repeat waits a random pause and shares the pairs' budget (passrow
 
 import logging
 import random
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime
 
@@ -66,7 +66,12 @@ def repeat(frame: ax25.Frame, ours: tuple[str, int]) -> ax25.Frame | None:
 
 class Digipeater:
     def __init__(
-        self, radios: RadioPick, config: ConfigSource, clock: Clock = utcnow, draws: random.Random | None = None
+        self,
+        radios: RadioPick,
+        config: ConfigSource,
+        clock: Clock = utcnow,
+        draws: random.Random | None = None,
+        band: Callable[[RadioId], str | None] = lambda radio: None,
     ) -> None:
         self._radios = radios
         self._config = config
@@ -79,7 +84,7 @@ class Digipeater:
         self.counted: Signal[[RadioId]] = Signal("digipeater.counted")
         self.digi_log = DigiLog()
         self.passer = Passer(
-            radios, config, self._interlock, self.burst, self.counted, lambda: self.clock(), self.digi_log
+            radios, config, self._interlock, self.burst, self.counted, lambda: self.clock(), self.digi_log, band
         )
         self.tasks = TaskSet(log, "digipeater")  # pragma: no mutate
 

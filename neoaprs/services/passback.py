@@ -1,7 +1,9 @@
 """Recently passed messages, so an ack heard on the far radio goes back once; the way each
 station's passed packet came, so an answer to it goes back the same way; and which way each
-answer last went, so its retry takes the other."""
+answer last went, so its retry takes the other. Each holds only while the radio the packet came on
+is still on the band it came on (`since`: station.BandSince)."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -12,6 +14,16 @@ from neoaprs.services.passlimits import source_name
 PASS_BACK_SEC = 600.0  # longer than our own retry schedule of about 6 minutes
 PASSED_KEEP_MAX = 200  # the oldest go first
 WAYS_KEEP_MAX = 200  # the oldest go first
+Since = Callable[[RadioId], datetime | None]
+
+
+def always(radio: RadioId) -> datetime | None:
+    return None
+
+
+def _before(at: datetime, radio: RadioId, since: Since) -> bool:
+    """Whether `at` is before the radio came onto the band it is on."""
+    return (back := since(radio)) is not None and at < back
 
 
 @dataclass(frozen=True)
@@ -45,7 +57,14 @@ class PassedMessages:
             del self._passed[next(iter(self._passed))]
 
     def answer(
-        self, sender: str, addressee: str, msg_id: str, heard_on: RadioId, now: datetime, take: bool = True
+        self,
+        sender: str,
+        addressee: str,
+        msg_id: str,
+        heard_on: RadioId,
+        now: datetime,
+        take: bool = True,
+        since: Since = always,
     ) -> Passed | None:
         """Return the passed message an ack or rej answers (sent on `heard_on`), or None.
 
@@ -54,7 +73,7 @@ class PassedMessages:
         passed = self._passed.get(key)
         if passed is None:
             return None
-        if (now - passed.at).total_seconds() >= PASS_BACK_SEC:
+        if (now - passed.at).total_seconds() >= PASS_BACK_SEC or _before(passed.at, passed.heard_on, since):
             del self._passed[key]
             return None
         if passed.sent_on != heard_on:
@@ -85,13 +104,15 @@ class Ways:
         while len(self._ways) > WAYS_KEEP_MAX:
             del self._ways[next(iter(self._ways))]
 
-    def way(self, station: str, heard_on: RadioId, sent_on: RadioId, now: datetime) -> tuple[str, ...] | None:
+    def way(
+        self, station: str, heard_on: RadioId, sent_on: RadioId, now: datetime, since: Since = always
+    ) -> tuple[str, ...] | None:
         """Return the hops the station's packet came by within PASS_BACK_SEC, else None."""
         key = (source_name(station), heard_on, sent_on)
         found = self._ways.get(key)
         if found is None:
             return None
-        if (now - found[1]).total_seconds() >= PASS_BACK_SEC:
+        if (now - found[1]).total_seconds() >= PASS_BACK_SEC or _before(found[1], heard_on, since):
             del self._ways[key]
             return None
         return found[0]

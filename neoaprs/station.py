@@ -330,3 +330,19 @@ def _placeless(station: Station) -> Station:
         storm=None,
         sign=None,
     )
+
+
+class BandSince:
+    """Since when each radio's dial is on the band it is on now, as far as this run has seen it: what was heard
+    on a radio before then was heard on another band."""
+
+    def __init__(self) -> None:
+        self._bands: dict[RadioId, tuple[str, datetime | None]] = {}
+
+    def note(self, radio: RadioId, band: str | None, at: datetime) -> datetime | None:
+        """Note the radio's band at `at` and return since when it is on it; None: since before anything noted.
+        An unknown band changes nothing."""
+        was = self._bands.get(radio)
+        if band is not None and (was is None or was[0] != band):
+            self._bands[radio] = (band, None if was is None else at)
+        return self._bands[radio][1] if radio in self._bands else None

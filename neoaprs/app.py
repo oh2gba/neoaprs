@@ -171,7 +171,7 @@ class Services:
         )
         self._make_messaging(clock)
         self._make_map_and_update(data_dir, install, auto_map, clock)
-        self.digipeater = Digipeater(self.radios, lambda: self.config, clock)
+        self.digipeater = Digipeater(self.radios, lambda: self.config, clock, band=self.dials.band)
         # The stations a Mercury radio hears directly, to PSK Reporter's map.
         self.pskreporter = PskReporter(
             lambda: self.config, lambda: self.stationbook.me_position, self.stationbook.get, clock, dial=self.dials.of

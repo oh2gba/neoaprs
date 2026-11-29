@@ -6,7 +6,7 @@ radio's own repeats share its budget and its one waiting place with the pairs.""
 
 import logging
 from collections import Counter
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Literal
@@ -38,6 +38,7 @@ from neoaprs.route import INTERNET_MARKERS
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.passback import Passed, PassedMessages, Turns, Ways, turn_of
 from neoaprs.services.passlimits import SLOW_HANDOVER_SEC, Burst, SlowBudget, pass_kind
+from neoaprs.station import BandSince
 from neoaprs.services.radioset import AirRadio, RadioPick
 from neoaprs.signal import Signal
 from neoaprs.tnc2line import text_of
@@ -161,8 +162,10 @@ class Passer:
         counted: Signal[[RadioId]],
         clock: Clock = utcnow,
         digi_log: DigiLog | None = None,
+        band: Callable[[RadioId], str | None] = lambda radio: None,
     ) -> None:
         self._radios = radios
+        self._band, self._bands = band, BandSince()
         self._config = config
         self._interlock = interlock
         self._burst = burst
@@ -196,6 +199,7 @@ class Passer:
         if not packet.on_air or packet.radio_id is None:
             return
         now = self._clock()
+        self._since(packet.radio_id)
         self.table(packet.radio_id).note(_key(packet), now)
         if packet.direction == "out":
             self._handed[packet.radio_id] = now
@@ -242,10 +246,15 @@ class Passer:
         del self._waiting[radio]
         log.debug("a repeat of %s is dropped: another station's copy was heard", packet.source)
 
+    def _since(self, radio: RadioId) -> datetime | None:
+        """Return since when the radio is on the band its dial is on now (None: as far back as is known)."""
+        return self._bands.note(radio, self._band(radio), self._clock())
+
     def sent_on(self, radio: AirRadio, frame: ax25.Frame, raw: bytes, packet: Packet) -> None:
         """Offer a frame sent on the radio to its rows as if heard there."""
         # A packet from the internet was never on air, so nothing of it crosses.
         if packet.on_air:
+            self._since(radio.id)
             self._request(radio.id, frame, raw, packet, self._clock())
 
     def tick(self) -> None:
@@ -286,7 +295,7 @@ class Passer:
             return out, None
         if (
             not isinstance(decoded, Message)
-            or (came := self._ways.way(decoded.addressee, row.sent, row.heard, now)) is None
+            or (came := self._ways.way(decoded.addressee, row.sent, row.heard, now, self._since)) is None
             or (back := retraced(out, came, own, decoded.addressee)) is None
         ):
             return out, None
@@ -301,7 +310,9 @@ class Passer:
         if not isinstance(decoded, Message) or answered is None:
             return
         # Not taken yet: only a copy that goes uses the entry up.
-        passed = self._passed.answer(packet.source, decoded.addressee, answered, heard_on, now, take=False)
+        passed = self._passed.answer(
+            packet.source, decoded.addressee, answered, heard_on, now, take=False, since=self._since
+        )
         if passed is None:
             return
         config = self._config()
@@ -530,7 +541,7 @@ class Passer:
         if (msg_id := message_id(packet)) is not None:
             self._passed.note(Passed(packet.source, decoded.addressee, msg_id, offer.row.heard, offer.row.sent, now))
         elif (answered := _answered(packet)) is not None:
-            self._passed.answer(packet.source, decoded.addressee, answered, offer.row.heard, now)
+            self._passed.answer(packet.source, decoded.addressee, answered, offer.row.heard, now, since=self._since)
 
     def _hold(self, offer: _Offer, target: AirRadio, now: datetime, reason: str, words: str = "") -> None:
         """Count a frame left unsent; log the first of each reason per direction at INFO."""
