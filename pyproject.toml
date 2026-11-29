@@ -230,6 +230,7 @@ extend-include = [
     "scripts/doc-arch",
     "scripts/doc-settings",
     "scripts/flaky",
+    "scripts/make-fonts",
     "scripts/mutants",
     "scripts/mercury-bench",
     "scripts/site-sounds",
