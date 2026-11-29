@@ -46,6 +46,7 @@ export const shell: Record<keyof typeof source, Message> = {
   "pill.radios": "無線機",
   "pill.radios_waiting": "無線機: 待機中…",
   "pill.radios_trouble": { other: "無線機: {n}台未接続" },
+  "pill.radios_trouble_short": { other: "無線機: {n}台未接続" },
   "header.no_call": "コールサイン未設定",
   "header.no_call_title": "コールサインを設定するまで何も送信されません。設定を開きます",
   "header.unread_open": {

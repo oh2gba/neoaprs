@@ -46,6 +46,7 @@ export const shell: Record<keyof typeof source, Message> = {
   "pill.radios": "Radiot",
   "pill.radios_waiting": "Radiot: odotetaan…",
   "pill.radios_trouble": { one: "Radiot: {n} ei yhteyttä", other: "Radiot: {n} ei yhteyttä" },
+  "pill.radios_trouble_short": { one: "Radiot: {n} poissa", other: "Radiot: {n} poissa" },
   "header.no_call": "kutsua ei asetettu",
   "header.no_call_title": "Mitään ei lähetetä ennen kuin kutsu on asetettu: avaa käyttöönotto",
   "header.unread_open": {

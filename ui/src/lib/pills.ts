@@ -22,6 +22,8 @@ export interface HeaderPill {
   id: "update" | "daemon" | "radio" | `radio-${RadioId}` | "radios" | "beacon_off" | "internet" | "gps" | "map";
   text: MessageId;
   textValues?: Params;
+  /** The whole sentence a screen reader says where the text is cut short, with the text's values. */
+  label?: MessageId;
   title: MessageId;
   /** Values for the title text (the newer version). */
   titleValues?: Params;
@@ -170,8 +172,8 @@ function radioPill(
 
 /**
  * The one mark for three or more radios: "Radios" while all are connected (dashed when all are
- * Dummies), else the radio in trouble ("20 m: not connected") or the count ("Radios: 2 not
- * connected"). Its title lists each radio's state; it leads to the first radio in trouble, else the
+ * Dummies), else the radio in trouble ("20 m: not connected") or the count ("Radios: 2 offline",
+ * its label "Radios: 2 not connected"). Its title lists each radio's state; it leads to the first radio in trouble, else the
  * first box.
  */
 function radiosPill(link: Link, on: readonly PageRadio[], first: PageRadio | undefined): HeaderPill {
@@ -206,8 +208,9 @@ function radiosPill(link: Link, on: readonly PageRadio[], first: PageRadio | und
     return { ...radioPill(link, one.line, "radios", radioFocus(one.radio), one.radio.name), ...title };
   return {
     ...base,
-    text: "pill.radios_trouble",
+    text: "pill.radios_trouble_short",
     textValues: { n: trouble.length },
+    label: "pill.radios_trouble",
     tone: "warn",
     ...title,
     focus: radioFocus(one.radio),

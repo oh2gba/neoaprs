@@ -46,6 +46,7 @@ export const shell: Record<keyof typeof source, Message> = {
   "pill.radios": "Radio's",
   "pill.radios_waiting": "Radio's: wacht…",
   "pill.radios_trouble": { one: "Radio's: {n} niet verbonden", other: "Radio's: {n} niet verbonden" },
+  "pill.radios_trouble_short": { one: "Radio's: {n} offline", other: "Radio's: {n} offline" },
   "header.no_call": "geen roepnaam",
   "header.no_call_title": "Zolang er geen roepnaam is, wordt er niets verzonden: stel NeoAPRS eerst in",
   "header.unread_open": {

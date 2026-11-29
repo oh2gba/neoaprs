@@ -257,6 +257,14 @@ describe("the header with any number of radios", () => {
     expect(wrapper.emitted("open")).toEqual([["settings", "set-radio-4-enabled"]]);
   });
 
+  it("counts two radios in trouble in a few words, the whole sentence its label", () => {
+    const down = { state: "waiting", problem: { code: "radio.not_connected", params: {} } } as const;
+    const rows = [SIX[0], radioRow(2, "mercury", down), SIX[2], radioRow(5, "kantronics", { ...down, number: 3 })];
+    const wrapper = header({ pills: marksOf(rows) });
+    const mark = wrapper.find(".pill-radios");
+    expect([mark.text(), mark.attributes("aria-label")]).toEqual(["Radios: 2 offline", "Radios: 2 not connected"]);
+  });
+
   it("has two marks by name for two radios, and one by name for one", () => {
     const two = header({ pills: marksOf(SIX.slice(0, 2)) });
     expect(two.findAll(".headpill").map((mark) => mark.text())).toEqual(["Packet", "Mercury"]);

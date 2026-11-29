@@ -47,6 +47,7 @@ export const fr: Catalogue = {
   "pill.radios": "Radios",
   "pill.radios_waiting": "Radios : en attente…",
   "pill.radios_trouble": { one: "Radios : {n} non connectée", other: "Radios : {n} non connectées" },
+  "pill.radios_trouble_short": { one: "Radios : {n} hors ligne", other: "Radios : {n} hors ligne" },
   "header.no_call": "pas d'indicatif",
   "header.no_call_title": "Rien n'est émis tant qu'un indicatif n'est pas défini : ouvrir la configuration",
   "header.unread_open": {

@@ -48,6 +48,7 @@ export const de: Catalogue = {
   "pill.radios": "Funkgeräte",
   "pill.radios_waiting": "Funkgeräte: warte…",
   "pill.radios_trouble": { one: "Funkgeräte: {n} nicht verbunden", other: "Funkgeräte: {n} nicht verbunden" },
+  "pill.radios_trouble_short": { one: "Funkgeräte: {n} offline", other: "Funkgeräte: {n} offline" },
   "header.no_call": "kein Rufzeichen",
   "header.no_call_title": "Ohne Rufzeichen wird nichts gesendet: Einrichtung öffnen",
   "header.unread_open": {

@@ -1,6 +1,7 @@
 """The keying of a Sound card radio of either kind: no choice of it moves anything, the Address row of a
 rig program has its room kept under every other keying, a wrong address only marks its field, and the
-closed choice shows its whole words in every language at both widths."""
+closed choice shows its whole words in every language at both widths. With the two Sound card radios not
+connected, the header's Radios mark shows its whole words on a phone."""
 
 from collections.abc import Iterator
 from functools import partial
@@ -114,3 +115,24 @@ def test_on_a_phone_no_label_of_a_radio_runs_into_its_control_and_no_info_stands
         drive.settle(page)
         found = page.evaluate(CRAMPED)
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(dict.fromkeys(found))
+
+
+# The header's Radios mark: its words, their width and the mark's, and what it says to a screen reader
+RADIOS_MARK = """() => { const m = document.querySelector('.appheader .pill-radios'); if (!m) return null;
+  const r = document.createRange(); r.selectNodeContents(m);
+  return { text: m.textContent.trim(), label: m.getAttribute('aria-label'), words: r.getBoundingClientRect().width,
+    box: m.clientWidth, cut: m.scrollWidth > m.clientWidth + 1 }; }"""
+
+
+@pytest.mark.parametrize("width", drive.PHONE_WIDTHS)
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_on_a_phone_the_radios_mark_shows_its_whole_words_and_says_the_whole_sentence(
+    browser: Any, sound_demo: Demo, faults: Any, language: str, width: int
+) -> None:
+    with drive.opened(browser, sound_demo.url, faults, language=language, width=width, tab="settings") as page:
+        page.wait_for_function("() => /2/.test(document.querySelector('.appheader .pill-radios')?.textContent ?? '')")
+        drive.settle(page)
+        mark = page.evaluate(RADIOS_MARK)
+        found = page.evaluate("a => NeoChecks.clipped(...a)", [".appheader", None])
+    assert not mark["cut"] and not found, f"{language} at {width} px: {mark}\n  " + "\n  ".join(found)
+    assert mark["label"] and "2" in mark["label"], "the whole sentence is its label"

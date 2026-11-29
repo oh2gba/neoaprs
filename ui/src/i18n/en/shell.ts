@@ -42,6 +42,7 @@ export const shell = {
   "pill.radios": "Radios",
   "pill.radios_waiting": "Radios: waiting…",
   "pill.radios_trouble": { one: "Radios: {n} not connected", other: "Radios: {n} not connected" },
+  "pill.radios_trouble_short": { one: "Radios: {n} offline", other: "Radios: {n} offline" },
   "header.no_call": "no call set",
   "header.no_call_title": "Nothing is transmitted until a call is set: open the setup",
   "header.unread_open": {

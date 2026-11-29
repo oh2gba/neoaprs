@@ -44,6 +44,7 @@ export const shell: Readonly<Record<keyof typeof en, Message>> = {
   "pill.radios": "Radios",
   "pill.radios_waiting": "Radios: esperando…",
   "pill.radios_trouble": { one: "Radios: {n} sin conexión", other: "Radios: {n} sin conexión" },
+  "pill.radios_trouble_short": { one: "Radios: {n} caída", other: "Radios: {n} caídas" },
   "header.no_call": "sin indicativo",
   "header.no_call_title": "No se transmite nada hasta que se fije un indicativo: abrir el asistente de configuración",
   "header.unread_open": {

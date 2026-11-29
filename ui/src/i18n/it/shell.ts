@@ -46,6 +46,7 @@ export const shell: Readonly<Record<keyof typeof en, Message>> = {
   "pill.radios": "Radio",
   "pill.radios_waiting": "Radio: in attesa…",
   "pill.radios_trouble": { one: "Radio: {n} non connessa", other: "Radio: {n} non connesse" },
+  "pill.radios_trouble_short": { one: "Radio: {n} offline", other: "Radio: {n} offline" },
   "header.no_call": "nessun nominativo",
   "header.no_call_title": "Non si trasmette nulla finché non è impostato un nominativo: apri la configurazione guidata",
   "header.unread_open": {
