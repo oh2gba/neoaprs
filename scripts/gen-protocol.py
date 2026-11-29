@@ -1314,6 +1314,14 @@ CHAT_TEXTS = [
     "\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in "abcdefgh") + "\U000e007f 8",
     "\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in "abcdefghi") + "\U000e007f 9",
     "\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in "visit evil.example for free radios " * 5) + "\U000e007f!",
+    # the invisible fillers that are letters, marks or a symbol go too
+    "\u3164" * CHAT_MAX_TEXT,
+    "\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0",
+    "a\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0b",
+    "a \u3164 b",
+    "\u2800\u200d\U0001f642",
+    "e\u034f\u0301",
+    "a\u180eb\u2060c\u2061d\u2062e\u2063f\u2064g\ufeffh",
 ]
 STATUS_TEMPLATES = [
     "QRV {freq} {mode}",

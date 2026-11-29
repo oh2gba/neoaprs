@@ -17,6 +17,8 @@ const SPACES        = '/[\x{0009}-\x{000D}\x{0020}\x{0085}\x{00A0}\x{1680}\x{200
 // What a line keeps of the invisible characters inside an emoji (neoaprs/chat.py `clean_text`): a joiner
 // between two pictographs (the nearest non-mark before it So or Sk, the next So), and the 1 to 8 tags after a
 // black flag that end with the cancel tag (a longer run would carry hidden text).
+// Blank letters and marks, and the braille blank, which a line loses first (neoaprs/chat.py FILLERS).
+const CHAT_FILLERS  = '\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{2800}\x{3164}\x{FFA0}';
 const EMOJI_KEPT    = '[\p{So}\p{Sk}]\p{M}*\x{200D}(?=\p{So})|\x{1F3F4}[\x{E0020}-\x{E007E}]{1,8}\x{E007F}';
 
 /** Answers the JSON and ends. */
@@ -191,13 +193,14 @@ function neo_is_blocked(string $call, array $blocked): bool
 }
 
 /**
- * One line of text: the white space of Unicode becomes one space, every character outside `kept` (a
- * character class) is removed but inside a match of `whole` (a pattern), runs of spaces become one,
- * cut to `max` characters. Null when not UTF-8 text.
+ * One line of text: the characters of `dropped` (a character class) go, the white space of Unicode becomes
+ * one space, every character outside `kept` (a character class) is removed but inside a match of `whole`
+ * (a pattern), runs of spaces become one, cut to `max` characters. Null when not UTF-8 text.
  */
-function neo_line(mixed $value, int $max, string $kept, string $whole = ''): ?string
+function neo_line(mixed $value, int $max, string $kept, string $whole = '', string $dropped = ''): ?string
 {
     if (!is_string($value) || !preg_match('//u', $value)) return null;
+    if ($dropped !== '') $value = (string) preg_replace('/[' . $dropped . ']/u', '', $value);
     $spaced = (string) preg_replace(SPACES, ' ', $value);
     $left = neo_kept($spaced, $kept, $whole);
     $left = (string) preg_replace('/(\p{M}{3})\p{M}+/u', '$1', $left);  // a longer run of marks paints over the lines beside it

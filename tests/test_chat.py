@@ -130,6 +130,27 @@ def test_a_flag_keeps_at_most_eight_tags_and_a_longer_run_is_dropped_whole() -> 
     assert {i: texts.get(i) for i in expected} == expected, "the vectors hold every case for the page and the server"
 
 
+# the blank letters and marks that are not of the class the rule drops, and the braille blank
+FILLERS = "\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0"
+
+
+def test_the_invisible_fillers_go_and_a_line_of_them_alone_is_empty() -> None:
+    vectors = json.loads((ROOT / "ui" / "src" / "protocol" / "vectors.json").read_text(encoding="utf-8"))
+    texts = {c["input"]: c["text"] for c in vectors["chat_texts"]}
+    expected = {
+        "\u3164" * 200: "",
+        FILLERS: "",
+        f"a{FILLERS}b": "ab",
+        "a \u3164 b": "a b",
+        "\u2800\u200d\U0001f642": "\U0001f642",
+        "e\u034f\u0301": "e\u0301",
+        # what the rule removed already: format characters
+        "a\u180eb\u2060c\u2061d\u2062e\u2063f\u2064g\ufeffh": "abcdefgh",
+    }
+    assert {i: clean_text(i) for i in expected} == expected
+    assert {i: texts.get(i) for i in expected} == expected, "the vectors hold every case for the page and the server"
+
+
 def hostile_lines() -> dict[str, Any]:
     bad: dict[str, Any] = {}
     for name, ident in {"zero": 0, "negative": -1, "text id": "1", "bool": True, "float": 1.5, "huge": 2**60}.items():

@@ -140,7 +140,7 @@ def test_what_is_no_line_is_refused_with_the_boards_codes_and_nothing_is_written
     for over in ({"token": "A" * 32}, {"token": "a" * 31}, {"call": "N0CALL"}, {"call": "OH2GBA/P"}, {"call": 7}):
         body = {"action": "say", "token": token(), "call": "OH2GBA", "text": "hi", **over}
         assert endpoint.post(body) == (400, {"ok": False, "reason": "bad_request"}), over
-    for text in ("", "   ", "\u200b\u2060", None, 5, ["hi"]):
+    for text in ("", "   ", "\u200b\u2060", "\u3164" * 200, "\u2800", None, 5, ["hi"]):
         assert endpoint.say(text) == (400, {"ok": False, "reason": "bad_request"}), text
     assert not endpoint.chat.exists(), "nothing is written for a refusal"
 
@@ -159,11 +159,23 @@ def test_the_text_the_daemon_makes_is_the_text_the_server_makes(endpoint: Endpoi
 
 # the pieces of emoji sequences and what lies beside them: a letter, a pictograph, a skin tone (Sk), a
 # mark, the joiner, the black flag, a tag, the cancel tag and a space
-EMOJI_PIECES = ["a", "\U0001f642", "\U0001f3fd", "\ufe0f", "\u200d", "\U0001f3f4", "\U000e0067", "\U000e007f", " "]
+EMOJI_PIECES = [
+    "a",
+    "\U0001f642",
+    "\U0001f3fd",
+    "\ufe0f",
+    "\u200d",
+    "\U0001f3f4",
+    "\U000e0067",
+    "\U000e007f",
+    " ",
+    "\u2800",
+    "\u3164",
+]
 NEO_LINES = """<?php
 require $argv[1];
 $out = [];
-foreach (json_decode(stream_get_contents(STDIN), true) as $text) $out[] = neo_line($text, 200, '\\P{C}', EMOJI_KEPT);
+foreach (json_decode(stream_get_contents(STDIN), true) as $text) $out[] = neo_line($text, 200, '\\P{C}', EMOJI_KEPT, CHAT_FILLERS);
 echo json_encode($out);
 """
 

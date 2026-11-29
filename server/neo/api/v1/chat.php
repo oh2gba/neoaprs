@@ -118,7 +118,7 @@ function chat_say(string $dir, array $in, int $now): never
     if (is_file("$dir/closed")) neo_refuse(403, 'closed');
     $hash = neo_token_hash($in['token'] ?? null);
     $call = neo_call($in['call'] ?? null);
-    $text = neo_line($in['text'] ?? null, MAX_TEXT, TEXT_KEPT, EMOJI_KEPT);
+    $text = neo_line($in['text'] ?? null, MAX_TEXT, TEXT_KEPT, EMOJI_KEPT, CHAT_FILLERS);
     if ($hash === null || $call === null || $text === null || $text === '') neo_refuse(400, 'bad_request');
     if (neo_is_blocked($call, neo_blocked())) neo_refuse(403, 'closed');
     if (!neo_allowed($dir, neo_address(), $now, 'rate.json', RATE_PER_ADDRESS, RATE_IN_ALL, RATE_WINDOW_SEC)) {

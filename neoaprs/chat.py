@@ -49,6 +49,8 @@ ZWJ = "\u200d"
 TAG_BASE = "\U0001f3f4"
 TAG_END = "\U000e007f"
 MAX_TAGS = 8  # a real subdivision flag has 5 or 6; a longer run would carry hidden text
+# blank letters and marks, and the braille blank, which the rule of the classes keeps: removed first
+FILLERS = dict.fromkeys(map(ord, "\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0"))
 
 
 def _tag(c: str) -> bool:
@@ -105,11 +107,11 @@ def _few_marks(text: str) -> str:
 
 
 def clean_text(text: str) -> str:
-    """Make a line of the chat as the server does: white space becomes one space, control and
+    """Make a line of the chat as the server does: the fillers go, white space becomes one space, control and
     invisible characters go but inside an emoji, cut to MAX_TEXT characters.
 
     The cut may break an emoji sequence; what is left of it goes as it would anywhere else."""
-    kept = _few_marks(_visible(NOTE_SPACE.sub(" ", text)))
+    kept = _few_marks(_visible(NOTE_SPACE.sub(" ", text.translate(FILLERS))))
     return _visible(re.sub(" {2,}", " ", kept).strip(" ")[:MAX_TEXT]).strip(" ")
 
 
