@@ -48,3 +48,24 @@ def test_no_serious_finding_of_axe_on_any_tab(browser: Any, demo: Any, faults: A
             found += [f"{tab if view == 'panel' else 'map'}, {theme}: {line}" for line in findings(page)]
     found = list(dict.fromkeys(found))
     assert not found, f"at {width} px:\n  " + "\n  ".join(found[:40])
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_no_serious_finding_of_axe_in_the_feedback_window_and_the_doctor_window(
+    browser: Any, demo: Any, faults: Any, width: int
+) -> None:
+    found: list[str] = []
+    for theme in ("light", "dark"):
+        with drive.opened(browser, demo.url, faults, width=width, theme=theme) as page:
+            page.locator(".appheader .headfeedback").click()
+            page.wait_for_selector(".logsdialog textarea")
+            drive.settle(page)
+            found += [f"feedback window, {theme}: {line}" for line in findings(page)]
+            page.keyboard.press("Escape")
+            drive.show_tab(page, "settings")
+            page.locator("#set-help-check").click()
+            page.wait_for_function("() => document.querySelectorAll('.doctordialog .doctordialog-whole').length === 2")
+            drive.settle(page)
+            found += [f"doctor window, {theme}: {line}" for line in findings(page)]
+    found = list(dict.fromkeys(found))
+    assert not found, f"at {width} px:\n  " + "\n  ".join(found[:40])

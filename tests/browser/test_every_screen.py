@@ -80,3 +80,58 @@ def test_the_map_in_both_themes_and_the_settings_in_the_dark_hold_together(
         with drive.opened(browser, demo.url, faults, language=language, width=width, theme=theme, view="map") as page:
             found += [f"map, {theme}: {line}" for line in findings(page, language)]
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])
+
+
+# The top bar at the narrowest phone: what stands in it, by its own box (the count of messages is drawn
+# by the page itself when there is one, as wide as the count of a station that has messages waiting).
+TOP_BAR = """() => {
+  const bar = document.querySelector('.appheader');
+  const box = (e) => e.getBoundingClientRect();
+  const parts = [...bar.children].filter((e) => e.checkVisibility() && box(e).width >= 1
+    && !e.matches('.headpills-copy, .sr-only'));
+  const shown = [...bar.querySelectorAll('.headpills .headpill')].map((m) => m.className);
+  return {
+    names: parts.map((e) => e.className || e.tagName),
+    rows: [...new Set(parts.map((e) => Math.round(box(e).top + box(e).height / 2)))].length,
+    radio: shown.some((c) => /pill-radio/.test(c)),
+    inside: parts.every((e) => box(e).right <= box(bar).right + 0.5 && box(e).left >= box(bar).left - 0.5),
+  };
+}"""
+# A count of unseen messages put in the bar as the page draws one (the suite's station has none).
+UNREAD = """() => {
+  const bar = document.querySelector('.appheader');
+  const mark = document.createElement('span');
+  mark.className = 'tag tag-accent badge headmail';
+  mark.innerHTML = '<svg class="msgglyph" width="16" height="16" viewBox="0 0 16 16"></svg> 3';
+  bar.insertBefore(mark, bar.querySelector('.headfeedback'));
+}"""
+
+
+def doctor_result(page: Any) -> None:
+    """Settings → Help → Check, and the doctor window with the check's result in it."""
+    drive.show_tab(page, "settings")
+    page.locator("#set-help-check").click()
+    page.wait_for_function("() => document.querySelectorAll('.doctordialog .doctordialog-whole').length === 2")
+    drive.settle(page)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_top_bar_at_360_px_holds_the_title_the_radio_the_count_feedback_and_rx_only_on_one_row(
+    browser: Any, demo: Any, faults: Any, language: str
+) -> None:
+    with drive.opened(browser, demo.url, faults, language=language, width=360, height=780) as page:
+        page.evaluate(UNREAD)
+        drive.settle(page)
+        bar = page.evaluate(TOP_BAR)
+        found = [f"top bar: {line}" for line in findings(page, language)]
+        page.locator(".appheader .headfeedback").click()
+        page.wait_for_selector(".logsdialog textarea")
+        drive.settle(page)
+        found += [f"feedback window: {line}" for line in findings(page, language)]
+        page.keyboard.press("Escape")
+        doctor_result(page)
+        found += [f"doctor window: {line}" for line in findings(page, language)]
+    assert bar["rows"] == 1 and bar["radio"] and bar["inside"], f"{language}: {bar}"
+    last = [next((k for k in ("headmail", "headfeedback", "rxswitch") if k in n.split()), n) for n in bar["names"][-3:]]
+    assert bar["names"][0] == "H1" and last == ["headmail", "headfeedback", "rxswitch"], f"{language}: {bar['names']}"
+    assert not found, f"{language} at 360 px:\n  " + "\n  ".join(found[:40])
