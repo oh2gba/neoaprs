@@ -116,6 +116,16 @@ def test_the_watchdog_of_an_app_that_ends_by_itself_ends_quietly_at_once(tmp_pat
     assert text.endswith(": it ended by itself (exit 0)"), f"the watchdog said: {text}"
 
 
+def test_a_watchdog_ended_by_the_exec_restart_can_be_started_again() -> None:
+    app = child(
+        "started = []\nrecord = lambda argv, **k: started.append(argv)\n"
+        "print(endafter.watch(60.0, popen=record), endafter.watch(60.0, popen=record), len(started))\n"
+        "print(endafter.watch_again(60.0, popen=record), len(started), flush=True)"
+    )
+    out, _ = app.communicate(timeout=60)
+    assert out.split("\n")[:2] == ["True True 1", "True 2"]
+
+
 def test_quit_starts_the_watchdog_once_whatever_way_quit_comes(no_watchdog_of_the_test_process: list[float]) -> None:
     frame = webshell.WebFrame(with_window=False)
     frame.quit()

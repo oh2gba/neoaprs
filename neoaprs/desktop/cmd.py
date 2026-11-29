@@ -186,11 +186,19 @@ def start_again(
     launch: Launch, app_file: renew.AppFile, args: argparse.Namespace, start: Callable[[list[str]], None] | None = None
 ) -> int:
     """Replace this process with the new version; return only if that failed (the daemon stops)."""
+    from . import endafter  # an AppImage's path only
+
     assert launch.ctx is not None
     session = launch.ctx.session
     renew.end_helpers()
-    (start or renew.start_again)(renew.argv(app_file.path, session.data, args.encryption, args.debug))
-    say("app: the new version of NeoAPRS could not be started; NeoAPRS stops")
+    why = ""
+    try:
+        (start or renew.start_again)(renew.argv(app_file.path, session.data, args.encryption, args.debug))
+    except Exception as e:
+        why = f" ({e})"
+    # the watchdog of the Quit was ended for the exec: this end is watched again
+    endafter.watch_again(endafter.END_SEC)
+    say(f"app: the new version of NeoAPRS could not be started{why}; NeoAPRS stops")
     stop_owned(session, launch.ctx.daemon)
     return 1
 

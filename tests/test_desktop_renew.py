@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from neoaprs import selfreplace, stopfile
-from neoaprs.desktop import cmd, renew, splash
+from neoaprs.desktop import cmd, endafter, renew, splash
 from neoaprs.desktop.menu import QUIT, KEEPS_RUNNING
 from neoaprs.desktop.session import DaemonWatch, Session, open_session
 from neoaprs.desktop.shell import Launch
@@ -296,8 +296,8 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
     return World(tmp_path, monkeypatch)
 
 
-class Started(Exception):
-    """The exec: nothing after it runs in this process."""
+class Started(BaseException):
+    """The exec: nothing after it runs in this process (not an Exception, which a failed exec is)."""
 
 
 @pytest.fixture
@@ -379,6 +379,27 @@ def test_when_the_new_file_cannot_be_started_the_daemon_no_app_owns_now_is_stopp
     fakeshell.STEPS.append(lambda frame: launches[0].ctx.actions.renew())  # type: ignore[union-attr]
     assert world.run() == 1
     assert len(started) == 2 and stopped == [Session(world.data, PAGE, True)]
+    assert any("could not be started" in line for line in world.said)
+
+
+def broken_exec(argv: list[str]) -> None:
+    raise RuntimeError("the AppImage's mount went away")
+
+
+@pytest.mark.parametrize("start", [lambda argv: None, broken_exec], ids=["returns", "raises"])
+def test_an_exec_that_fails_watches_the_end_again_before_the_daemon_is_stopped(
+    renewing: tuple[World, Path, list[Launch], list[tuple[list[str], bool]]],
+    monkeypatch: pytest.MonkeyPatch,
+    start: Any,
+) -> None:
+    world, _, launches, _ = renewing
+    monkeypatch.setattr(renew, "start_again", start)
+    steps: list[str] = []
+    monkeypatch.setattr(endafter, "watch_again", lambda seconds: steps.append(f"watched {seconds}") or True)
+    monkeypatch.setattr(cmd, "stop_owned", lambda session, daemon=None: steps.append("stopped") or True)
+    fakeshell.STEPS.append(lambda frame: launches[0].ctx.actions.renew())  # type: ignore[union-attr]
+    assert world.run() == 1
+    assert steps == [f"watched {endafter.END_SEC}", "stopped"]
     assert any("could not be started" in line for line in world.said)
 
 

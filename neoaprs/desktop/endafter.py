@@ -69,6 +69,13 @@ def watch(seconds: float, popen: Callable[..., Any] = subprocess.Popen) -> bool:
     return True
 
 
+def watch_again(seconds: float, popen: Callable[..., Any] = subprocess.Popen) -> bool:
+    """Start a new watchdog after the one `watch` started was ended, as the exec restart of Linux does."""
+    if _started.locked():
+        _started.release()
+    return watch(seconds, popen)
+
+
 def _kernel32() -> Any:
     windows: Any = ctypes  # WinDLL is Windows only
     k = windows.WinDLL("kernel32", use_last_error=True)
