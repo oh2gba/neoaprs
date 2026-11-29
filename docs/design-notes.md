@@ -1912,6 +1912,13 @@ $NEOAPRS_BUILD_CACHE. The link of `_gi` and of each carried library is checked w
 must be glibc, GLib, girepository-1.0, libffi, GTK 3 and its stack, or each other, which any desktop with
 WebKitGTK has. The build runs on the container's Python 3.10 and for x86_64 only, as the AppImage does.
 
+The container is `ubuntu:22.04` by its digest, and apt reads Ubuntu's snapshot of the archive at one moment
+(`UBUNTU_SNAPSHOT`), so a build next year carries the same files. The carried packages are installed at the
+versions the script names, and the build refuses another; exact versions alone would not do, because
+jammy-updates keeps only its newest version and an older pin could no longer be installed. A carried typelib
+newer than the system's library does no harm: GI looks a function's symbol up when it is called, and the 4.1
+library only adds functions. A call the library lacks fails the same way with the system's own typelib.
+
 ## scripts/build-mercury
 
 Mercury is built from the pinned source (pins in neoaprs/mercury.py only) for Linux, macOS or, cross-compiled

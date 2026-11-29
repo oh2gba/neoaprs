@@ -46,7 +46,6 @@ def test_pygobject_is_the_pinned_3_50_2_and_meson_a_fixed_version(build: ModuleT
     assert build.MESON_SHA256 == "" or build.pinned(build.MESON_SHA256), (
         "Meson's pin is a whole digest, or not there yet (and then the build refuses to run)"
     )
-    assert build.IMAGE == "ubuntu:22.04", "the glibc of the AppImage's floor, as Mercury's build"
 
 
 def test_the_build_takes_the_carried_libraries_from_gtkenv_and_the_cpython_from_the_appimages_build(
@@ -182,3 +181,69 @@ def test_the_source_archive_already_in_the_build_cache_is_taken_where_it_is(
     cached.write_bytes(b"the archive")
     assert build.in_docker(tmp_path / "out", cached) == 0, "the cache's own file is not copied onto itself"
     assert "--source /cache/pygobject-3.50.2.tar.gz" in seen[0][-1] and cached.read_bytes() == b"the archive"
+
+
+def test_the_carried_files_come_from_an_image_pinned_by_digest_and_a_dated_snapshot_of_the_archive(
+    build: ModuleType,
+) -> None:
+    name, _, digest = build.IMAGE.partition("@sha256:")
+    assert name == "ubuntu:22.04" and build.pinned(digest), "the glibc of the AppImage's floor, as Mercury's build"
+    assert re.fullmatch(r"\d{8}T\d{6}Z", build.UBUNTU_SNAPSHOT)
+    assert set(build.CARRIED_PACKAGES) >= {"gir1.2-webkit2-4.1", "gir1.2-javascriptcoregtk-4.1", "gir1.2-soup-3.0"}
+    for package, version in build.CARRIED_PACKAGES.items():
+        assert re.fullmatch(r"[0-9][\w.+~:-]*", version), f"{package} has an exact version"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the Docker build runs on Linux only")
+def test_the_container_installs_the_carried_packages_at_their_versions_from_the_snapshot(
+    build: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    seen: list[list[str]] = []
+    monkeypatch.setattr(build.shutil, "which", lambda name: "/usr/bin/docker")
+    monkeypatch.setattr(build, "cache_dir", lambda: tmp_path / "cache")
+    monkeypatch.setattr(
+        build.subprocess,
+        "run",
+        lambda command, check=False: seen.append(command) or subprocess.CompletedProcess(command, 0),
+    )
+    assert build.in_docker(tmp_path / "out", None) == 0
+    assert build.IMAGE in seen[0]
+    script = seen[0][-1]
+    source = f"https://snapshot.ubuntu.com/ubuntu/{build.UBUNTU_SNAPSHOT}"
+    for pocket in ("jammy", "jammy-updates", "jammy-security"):
+        assert f"deb {source} {pocket} main universe" in script
+    install = script.rsplit("apt-get install", 1)[1].split(";", 1)[0].split()
+    for package, version in build.CARRIED_PACKAGES.items():
+        assert f"{package}={version}" in install and package not in install
+    assert script.index(source) < script.rindex("apt-get update") < script.rindex("apt-get install")
+
+
+@pytest.mark.parametrize("off", [False, True])
+def test_the_versions_beside_the_carried_files_are_the_pinned_ones_and_another_is_refused(
+    build: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, off: bool
+) -> None:
+    lib, doc, gi, tree = tmp_path / "lib", tmp_path / "doc", tmp_path / "gi", tmp_path / "pygobject"
+    for folder in (lib / "girepository-1.0", gi, tree):
+        folder.mkdir(parents=True)
+    (tree / "COPYING").write_text("LGPL", encoding="utf-8")
+    for name in (*gtkenv.LIBRARIES, *(f"girepository-1.0/{t}" for t in build.TRAY_TYPELIBS + build.WEBKIT_TYPELIBS)):
+        (lib / name).write_bytes(b"\x7fELF")
+    for package in build.CARRIED_PACKAGES:
+        (doc / package).mkdir(parents=True)
+        (doc / package / "copyright").write_text(f"{package} copyright", encoding="utf-8")
+    versions = dict(build.CARRIED_PACKAGES) | ({"gir1.2-webkit2-4.1": "2.99.0-0ubuntu1"} if off else {})
+    monkeypatch.setattr(build, "SYSTEM_LIB", lib)
+    monkeypatch.setattr(build, "SYSTEM_TYPELIBS", lib / "girepository-1.0")
+    monkeypatch.setattr(build, "SYSTEM_DOC", doc)
+    monkeypatch.setattr(build, "dpkg_version", lambda package: versions[package])
+    if off:
+        with pytest.raises(build.BuildError, match=r"gir1\.2-webkit2-4\.1 is 2\.99\.0-0ubuntu1, not "):
+            build.stage(gi, tree, tmp_path / "out", gtkenv.LIBRARIES)
+        return
+    folder = build.stage(gi, tree, tmp_path / "out", gtkenv.LIBRARIES)
+    written = (folder / "NOTICES" / "VERSIONS.txt").read_text(encoding="utf-8").splitlines()
+    assert f"taken from {build.IMAGE}, Ubuntu's archive as of {build.UBUNTU_SNAPSHOT}:" in written
+    for package, version in build.CARRIED_PACKAGES.items():
+        assert f"  {package} {version}" in written
+        assert (folder / "NOTICES" / f"{package}.copyright").is_file()
+    assert sorted(p.name for p in (folder / "girepository-webkit").iterdir()) == sorted(build.WEBKIT_TYPELIBS)
