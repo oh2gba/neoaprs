@@ -76,7 +76,7 @@ const downloadLabel = computed(() =>
       </button>
       <span role="status"
         ><template v-if="logs.saved.value !== null">
-          · {{ t("settings.help.saved", { file: logs.saved.value }) }}</template
+          · {{ t("settings.help.ready", { file: logs.saved.value }) }}</template
         ><template v-else-if="logs.problem.value">
           · <span class="field-error">{{ logs.problem.value }}</span></template
         ></span

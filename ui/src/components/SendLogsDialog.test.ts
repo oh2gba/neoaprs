@@ -536,7 +536,7 @@ describe("the file's row", () => {
       { href: "blob:support", download: MADE },
       { href: "blob:support", download: MADE },
     ]);
-    expect(statusLine().textContent?.trim()).toBe(`Saved ${MADE}.`);
+    expect(statusLine().textContent?.trim()).toBe(`Ready: ${MADE}.`);
     expect(statusLine().querySelector(".field-error")).toBeNull();
     expect(dialog()).not.toBeNull();
     about.unmount();
@@ -560,7 +560,7 @@ describe("the file's row", () => {
     await flushPromises();
     expect(fileName().disabled).toBe(false);
     expect(button("Send").disabled).toBe(false);
-    expect(statusLine().textContent?.trim()).toBe(`Saved ${MADE}.`);
+    expect(statusLine().textContent?.trim()).toBe(`Ready: ${MADE}.`);
   });
 
   it("has Send name the file that was downloaded, so that the daemon sends that very one", async () => {
@@ -584,7 +584,7 @@ describe("the file's row", () => {
     await typeAndSend("x");
     await open();
     // the file that goes is still the one that was saved
-    expect(statusLine().textContent?.trim()).toBe(`Saved ${MADE}.`);
+    expect(statusLine().textContent?.trim()).toBe(`Ready: ${MADE}.`);
     fetcher.mockImplementation(() => json({ ok: true, ref: REF }));
     await press(button("Send"));
     expect(asked(fetcher.mock.calls[2]).body.file).toBe(MADE);
@@ -601,14 +601,14 @@ describe("the file's row", () => {
       () => dialog()?.parentElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
     ],
   ])(
-    "forgets the downloaded file when it is closed by %s with nothing sent: the next opening does not say Saved, and Send sends the logs as they are then",
+    "forgets the downloaded file when it is closed by %s with nothing sent: the next opening does not name it, and Send sends the logs as they are then",
     async (_name, close) => {
       const fetcher = daemonRoutes();
       make();
       await open();
       await write("words that stay");
       await press(fileName());
-      expect(statusLine().textContent?.trim()).toBe(`Saved ${MADE}.`);
+      expect(statusLine().textContent?.trim()).toBe(`Ready: ${MADE}.`);
       close();
       await flushPromises();
       expect(dialog()).toBeNull();
@@ -644,7 +644,7 @@ describe("the file's row", () => {
     expect(statusLine().textContent?.trim()).toBe("Collecting…");
     finish(await zip());
     await flushPromises();
-    expect(statusLine().textContent?.trim()).toBe(`Saved ${MADE}.`);
+    expect(statusLine().textContent?.trim()).toBe(`Ready: ${MADE}.`);
     fetcher.mockImplementation(() => json({ ok: true, ref: REF }));
     await typeAndSend("I looked inside.");
     expect(asked(fetcher.mock.calls[2]).body.file).toBe(MADE);

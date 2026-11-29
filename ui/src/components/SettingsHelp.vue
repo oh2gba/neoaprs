@@ -44,7 +44,7 @@ watch(
 const sendButton = ref<HTMLElement | null>(null);
 
 /**
- * Open the dialog. It says Saved only for the file Send will name; earlier failures and downloads
+ * Open the dialog. It names only the file Send will name; earlier failures and downloads
  * ending while closed are not repeated.
  */
 function ask(): void {

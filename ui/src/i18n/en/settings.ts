@@ -610,7 +610,7 @@ export const settings = {
   "settings.help.tip_label": "About the logs",
   "settings.help.tip":
     "The log, the settings, the packets heard and sent. They can be saved as a file or sent to the project.",
-  "settings.help.saved": "Saved {file}.",
+  "settings.help.ready": "Ready: {file}.",
   "settings.help.sent": "Sent. Reference {ref}.",
   "settings.help.problem.access": "No access: reload the page, enter the access key and try again.",
   "settings.help.problem.busy": "Another file is being made. Try again in a minute.",

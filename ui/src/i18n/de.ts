@@ -2142,7 +2142,7 @@ export const de: Catalogue = {
   "settings.help.tip_label": "Über die Protokolle",
   "settings.help.tip":
     "Das Protokoll, die Einstellungen, die empfangenen und gesendeten Pakete. Als Datei speichern oder ans Projekt senden.",
-  "settings.help.saved": "Gespeichert: {file}.",
+  "settings.help.ready": "Bereit: {file}.",
   "settings.help.sent": "Gesendet. Referenz {ref}.",
   "settings.help.problem.access":
     "Kein Zugriff: Lade die Seite neu, gib den Zugangsschlüssel ein und versuche es noch einmal.",

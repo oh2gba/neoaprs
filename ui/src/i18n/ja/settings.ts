@@ -585,7 +585,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.help.tip_label": "ログについて",
   "settings.help.tip":
     "ログ、設定、受信・送信したパケット。ファイルに保存することも、プロジェクトに送ることもできます。",
-  "settings.help.saved": "{file} を保存しました。",
+  "settings.help.ready": "{file} を用意しました。",
   "settings.help.sent": "送信しました。参照番号 {ref}。",
   "settings.help.problem.access":
     "アクセスできません。ページを再読み込みし、アクセスキーを入力してもう一度お試しください。",

@@ -148,7 +148,7 @@ function press(event: PointerEvent): void {
       <p class="logsdialog-status" role="status">
         <template v-if="download.running.value">{{ t("settings.help.collecting") }}</template>
         <template v-else-if="download.saved.value !== null">{{
-          t("settings.help.saved", { file: download.saved.value })
+          t("settings.help.ready", { file: download.saved.value })
         }}</template>
         <span v-else-if="download.problem.value" class="field-error">{{ download.problem.value }}</span>
       </p>

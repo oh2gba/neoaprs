@@ -627,7 +627,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.help.tip_label": "Over de logs",
   "settings.help.tip":
     "Het log, de instellingen, gehoorde en verzonden pakketten. Je kunt ze als bestand opslaan of naar het project verzenden.",
-  "settings.help.saved": "{file} opgeslagen.",
+  "settings.help.ready": "Klaar: {file}.",
   "settings.help.sent": "Verzonden. Referentie {ref}.",
   "settings.help.problem.access":
     "Geen toegang: laad de pagina opnieuw, voer de toegangssleutel in en probeer het nog eens.",

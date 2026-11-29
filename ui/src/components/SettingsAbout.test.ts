@@ -253,15 +253,17 @@ describe("Download logs, the last line", () => {
     expect(String(body.page["time"])).toMatch(/Z$/);
   });
 
-  it("saves the zip under the daemon's name and says so quietly on the same line", async () => {
+  it("hands the zip to the browser's download under the daemon's name and names it quietly on the same line, never as saved", async () => {
     daemonSays(() => Promise.resolve(new Response("PK", { status: 200, headers: ZIP })));
     const wrapper = make();
     await wrapper.get("#set-help-logs").trigger("click");
     await flushPromises();
     expect(downloads).toEqual([{ href: "blob:support", download: "neoaprs-support-OH2GBA-20261021-123456Z.zip" }]);
     expect(wrapper.get(".about-download").text()).toBe(
-      "Download logs · Saved neoaprs-support-OH2GBA-20261021-123456Z.zip.",
+      "Download logs · Ready: neoaprs-support-OH2GBA-20261021-123456Z.zip.",
     );
+    // (the browser's save dialog may still be cancelled, which the page cannot know)
+    expect(wrapper.text()).not.toMatch(/saved/i);
     expect(wrapper.find(".about-download .field-error").exists()).toBe(false);
   });
 
@@ -299,6 +301,6 @@ describe("Download logs, the last line", () => {
     await wrapper.get("#set-help-logs").trigger("click");
     await flushPromises();
     expect(wrapper.find(".field-error").exists()).toBe(false);
-    expect(wrapper.get(".about-download").text()).toContain("Saved");
+    expect(wrapper.get(".about-download").text()).toContain("Ready:");
   });
 });
