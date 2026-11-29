@@ -367,6 +367,30 @@ async def test_the_program_that_exits_on_the_key_down_ends_with_a_crash_status(t
             await process.wait()
 
 
+async def test_a_program_started_again_after_a_crash_finds_the_radio_keyed_and_each_notes_what_it_read(
+    tmp_path: Path,
+) -> None:
+    for behaviour, line in ((Behaviour.EXITS, "T 1"), (Behaviour.ANSWERS, "t")):
+        port = chosen_port()
+        process = await run(tmp_path, fakerig.program(behaviour), "-m", "1", "-T", "127.0.0.1", "-t", str(port))
+        try:
+            rig = await connected(port)
+            if behaviour is Behaviour.EXITS:
+                rig.send(line)
+                assert await rig.until_closed() == b"" and await ended(process) == fakerig.CRASH_STATUS
+            else:
+                assert await rig.ask(line) == ["1"], "the radio stayed keyed"
+                assert await rig.ask("T 0") == ["RPRT 0"] and await rig.ask("t") == ["0"]
+                rig.close()
+        finally:
+            if process.returncode is None:
+                process.kill()
+                await process.wait()
+    read = fakerig.heard(tmp_path)
+    first, second = dict.fromkeys(pid for pid, _ in read)
+    assert read == [(first, "T 1"), (second, "t"), (second, "T 0"), (second, "t")]
+
+
 async def test_the_program_on_a_port_another_listens_on_or_without_a_port_ends_as_rigctld_does_when_it_cannot_listen(
     tmp_path: Path,
 ) -> None:

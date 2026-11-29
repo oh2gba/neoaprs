@@ -920,6 +920,7 @@ How the daemon knows that the chat changed: Apache serves `chat.json` with a fin
   the captured frames and streams of the radio and the parser's cases. `tests/realmodems/` runs five daemons with the real modems on virtual cables, in
   `.github/workflows/realmodems.yml` only (`docs/realmodems.md`). `tests/browser/` is the browser suite, collected only by
   `scripts/check --stage browser` ([The browser suite](#the-browser-suite)).
+  `tests/realrig/` starts the shipped rigctld on Hamlib's Dummy (marker `realrig`), skipped where it was not built.
 - `scripts/`: the tools (the table above).
 - `docs/`: the documents (`docs/README.md` is the index): `docs/manual/` the manual for the person who runs NeoAPRS, `docs/RADIOS.md` the radio guide, this
   file, `docs/daemon.md`, `docs/ARCHITECTURE.md`, `docs/MAINTAINING.md`, `docs/mercury.md` (where every number NeoAPRS fixes for the Mercury modem comes from), and `docs/screenshots/` the pictures of the front page.

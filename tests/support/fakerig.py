@@ -486,6 +486,34 @@ def runs(folder: Path) -> list[list[str]]:
     return [line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()] if path.is_file() else []
 
 
+HEARD_FILE = "fake-rigctld-heard.txt"
+PTT_FILE = "fake-rigctld-ptt.txt"
+
+
+@dataclass
+class ProgramRig(FakeRigctld):
+    """The process's rig: what it reads goes to HEARD_FILE (its pid, the line), the PTT lives in PTT_FILE, so
+    that a test reads both and a restarted program finds the radio as the last one left it."""
+
+    def _heard(self, raw: bytes, connection: int) -> str:
+        text = super()._heard(raw, connection)
+        with open(HEARD_FILE, "a", encoding="utf-8") as f:
+            f.write(f"{os.getpid()}\t{text}\n")
+        return text
+
+    def _set(self, on: int) -> bool:
+        refused = super()._set(on)
+        Path(PTT_FILE).write_text(str(self.ptt), encoding="utf-8")
+        return refused
+
+
+def heard(folder: Path) -> list[tuple[int, str]]:
+    """What the stand-in processes of this working folder read, as (pid, line), in order."""
+    path = folder / HEARD_FILE
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    return [(int(pid), text) for pid, _, text in (line.partition("\t") for line in lines)]
+
+
 def _fake_options(argv: list[str]) -> tuple[dict[str, str], list[str]]:
     own: dict[str, str] = {}
     rest: list[str] = []
@@ -508,7 +536,9 @@ async def _run_program(own: dict[str, str], rig: list[str]) -> int:
     if "-t" not in options:
         print("fake rigctld: no -t; it never takes rigctld's usual port", flush=True)
         return BIND_FAILED
-    fake = FakeRigctld(
+    left = Path(PTT_FILE)
+    fake = ProgramRig(
+        ptt=int(left.read_text(encoding="utf-8")) if left.is_file() else 0,
         behaviour=Behaviour(own["--fake-behaviour"]),
         pathname=options.get("-r", ""),
         host="::1" if options.get("-T") == "::1" else "127.0.0.1",
