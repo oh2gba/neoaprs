@@ -89,6 +89,7 @@ KEPT = {
     "map/ships_host": "ais.local:2000",
     "map/ships_key": "0123456789abcdef0123456789abcdef01234567",
     "units/non_metric": "true",
+    "units/utc": "true",
     "digi/enabled": "true",
     "igate/enabled": "true",
     "igate/gate": "true",
