@@ -1,6 +1,7 @@
 """The database of every release, made by that release's own code (scripts/make-release-db), opened
 by today's: each is migrated and keeps what was put in, as the manifest says it was put in."""
 
+import hashlib
 import json
 import lzma
 import re
@@ -53,8 +54,6 @@ def released() -> list[str]:
 
 
 def test_every_release_before_this_version_has_its_database_and_each_file_is_the_manifests() -> None:
-    import hashlib
-
     missing = [tag for tag in released() if tag not in MANIFEST and version_of(tag) < version_of(VERSION)]
     assert not missing, f"scripts/make-release-db {' '.join(missing)} (docs/MAINTAINING.md)"
     for name, row in MANIFEST.items():
