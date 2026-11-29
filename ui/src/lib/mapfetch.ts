@@ -1,7 +1,7 @@
 // The Settings tab's Map group in words: sizes, the day the map was downloaded, what the running
 // job is doing, and which parts of the daemon's `map` state the button and the map may rely on.
-import { monthShort, t } from "@/i18n";
-import { bytesText } from "@/lib/format";
+import { t } from "@/i18n";
+import { bytesText, monthShort } from "@/lib/format";
 
 import type { MessageId } from "@/i18n/catalogue";
 import type { MapSizeEstimate, MapState } from "@/protocol/protocol";

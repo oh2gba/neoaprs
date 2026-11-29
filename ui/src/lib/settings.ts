@@ -17,7 +17,7 @@ import { GROUP_ORDER, rank } from "@/lib/settingsorder";
 import type { PageRadio } from "@/lib/radios";
 import { flatKeyOf, isRadioKey, radioFieldOf, typeChoices, typeText } from "@/lib/settingsradio";
 import { pairField } from "@/lib/settingspair";
-import { UNITS_KEY } from "@/lib/units";
+import { ABOVE_THE_GROUPS, TOP_SPECS } from "@/lib/topsettings";
 import { keyingChoices } from "@/lib/mercury";
 import {
   beaconChoices,
@@ -286,12 +286,7 @@ const SPECS: Record<string, FieldSpec> = {
     kind: "choice",
     choices: stationHoursChoices,
   },
-  [UNITS_KEY]: {
-    name: "settings.units.name",
-    label: "settings.units.label",
-    kind: "bool",
-    tip: ["settings.units.tip1", "settings.units.tip2"],
-  },
+  ...TOP_SPECS,
   ...LAYER_SPECS,
   "digi/enabled": {
     name: "settings.digipeater.name",
@@ -528,8 +523,6 @@ export const RX_ONLY_KEY = "station/transmit";
  * in Stations.
  */
 const IN_ANOTHER_TAB: readonly string[] = [STATION_HOURS_KEY];
-/** Settings in a row of their own above the groups, beside the language. */
-const ABOVE_THE_GROUPS: readonly string[] = [UNITS_KEY];
 /** Settings in the header, on every tab: RX only. */
 const IN_THE_HEADER: readonly string[] = [RX_ONLY_KEY];
 

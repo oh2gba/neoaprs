@@ -600,6 +600,7 @@ export function configValues(extra: Record<string, string> = {}, radios: Record<
     "gps/baud": "4800",
     "beacon/travel": "car",
     "units/non_metric": "false",
+    "units/utc": "false",
     ...extra,
   };
   const radioValues = { ...radioValuesOf(), ...radios };

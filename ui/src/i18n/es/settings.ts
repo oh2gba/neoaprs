@@ -251,6 +251,10 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.units.tip1":
     "Millas, pies, mph, °F, inHg y pulgadas en todas las páginas de esta estación. Aeronaves en pies y nudos, barcos en nudos.",
   "settings.units.tip2": "Lo que escribes sigue en métrico, y nada de lo que se envía por el aire cambia.",
+  "settings.utc.label": "Usar UTC",
+  "settings.utc.name": "Hora",
+  "settings.utc.tip1": "Todas las horas de cada página de esta estación en UTC, también las de las pruebas HF.",
+  "settings.utc.tip2": "Sin marcar, cada página muestra la hora del dispositivo en que está abierta.",
   "settings.radius.label": "Radio",
   "settings.radius.tip_label": "Acerca del radio",
   "settings.radius.tip1":

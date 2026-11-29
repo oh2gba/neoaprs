@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { clockText, dateTimeText } from "@/lib/format";
-import { packetsFileName, packetsText, zoneText } from "@/lib/packetstext";
+import { clockText, takeClock } from "@/lib/format";
+import { packetsFileName, packetsText } from "@/lib/packetstext";
 import { pageRadios } from "@/lib/radios";
 import { packet, radioRow, radiosTopic } from "@/test/fixtures";
 
 const radios = pageRadios(radiosTopic(radioRow(1, "kenwood-tnc2")), null);
-const at = new Date(2026, 10, 29, 14, 5, 9);
+const at = new Date("2026-11-29T12:05:09Z");
 const newestFirst = [
   packet(3, { direction: "out", route: "", tnc2: "OH2GBA>APZNEO:>on the air" }),
   packet(2, { via: "is", route: "", source: "OH2ABC", tnc2: "OH2ABC>APRS,TCPIP*,qAC,T2FINLAND:>x" }),
@@ -13,9 +13,14 @@ const newestFirst = [
 ];
 
 describe("packetsText", () => {
-  it("heads the file with the version, the time and its zone, then the filter, or none", () => {
+  it("heads the file with the version, the time and its zone on the station's clock, then the filter, or none", () => {
     const lines = packetsText(newestFirst, radios, "  ", at, "0.31.0").split("\n");
-    expect(lines[0]).toBe(`NeoAPRS 0.31.0 packets, ${dateTimeText(at.toISOString())} ${zoneText(at)}`);
+    expect(lines[0]).toBe("NeoAPRS 0.31.0 packets, 2026-11-29 14:05:09 UTC+2");
+    takeClock({ "units/utc": "true" });
+    expect(packetsText(newestFirst, radios, "", at, "0.31.0").split("\n")[0]).toBe(
+      "NeoAPRS 0.31.0 packets, 2026-11-29 12:05:09 UTC",
+    );
+    takeClock(undefined);
     expect(lines[1]).toBe("Filter: none");
     expect(packetsText(newestFirst, radios, " oh2 ", at, "0.31.0").split("\n")[1]).toBe("Filter: oh2");
   });
@@ -44,18 +49,10 @@ describe("packetsText", () => {
   });
 });
 
-describe("zoneText", () => {
-  it("says the offset of the viewer's time as UTC+HH:MM", () => {
-    const east = -at.getTimezoneOffset();
-    const sign = east < 0 ? "-" : "+";
-    const hh = String(Math.floor(Math.abs(east) / 60)).padStart(2, "0");
-    const mm = String(Math.abs(east) % 60).padStart(2, "0");
-    expect(zoneText(at)).toBe(`UTC${sign}${hh}:${mm}`);
-  });
-});
-
 describe("packetsFileName", () => {
-  it("is neoaprs-packets-YYYYMMDD-HHMM.txt in the viewer's time", () => {
+  it("is neoaprs-packets-YYYYMMDD-HHMM.txt on the station's clock", () => {
     expect(packetsFileName(at)).toBe("neoaprs-packets-20261129-1405.txt");
+    takeClock({ "units/utc": "true" });
+    expect(packetsFileName(at)).toBe("neoaprs-packets-20261129-1205.txt");
   });
 });

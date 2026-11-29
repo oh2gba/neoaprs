@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The daemon's settings, one field per key in the form's scope (the Settings tab, the My station
 // tab with the keys the beacon sends, or the Digipeater tab with the radios' and pairs' repeating),
-// in groups (SettingsGroup). There is no Save button: a choice
-// applies at once and a typed field on Enter or blur, after the page's check and then the daemon's;
+// in groups (SettingsGroup). There is no Save button: a choice applies at once and a typed field on
+// Enter or blur, after the page's check and then the daemon's;
 // a wrong one shows under its field with the typed text kept. The Undo toast and screen-reader line
 // belong to useSettings, shared with the other tab. Slots: `top` (beacon status above the first
 // group), `status` (the send-status line), and more groups from the page. The alert command has a
@@ -61,8 +61,8 @@ import {
   type Scope,
 } from "@/lib/settings";
 import { layerKey } from "@/lib/layersettings";
+import { ABOVE_THE_GROUPS } from "@/lib/topsettings";
 import { boxedKey, digiPlaces, inputId, radioFieldOf, shownByRadios, shownFor } from "@/lib/settingsradio";
-import { UNITS_KEY } from "@/lib/units";
 import { useRadios } from "@/composables/useRadios";
 import { holderOf } from "@/lib/portchoice";
 import { keyLink } from "@/lib/access";
@@ -236,8 +236,7 @@ function boxesOf(keys: readonly string[]) {
 }
 /** A typed field follows the typing; a choice is made by `choose`. */
 function typed(key: string, text: string): void {
-  const kind = info(key).kind;
-  if (kind !== "bool" && kind !== "choice") settings.edit(key, text);
+  if (!["bool", "choice"].includes(info(key).kind ?? "")) settings.edit(key, text);
 }
 </script>
 
@@ -245,18 +244,19 @@ function typed(key: string, text: string): void {
   <form v-if="config" class="settings" novalidate @submit.prevent>
     <LanguageField v-if="scope === 'settings'" />
     <SettingsField
-      v-if="scope === 'settings'"
-      :id="inputId(UNITS_KEY)"
-      :info="info(UNITS_KEY)"
-      :model-value="valueFor(UNITS_KEY, draft)"
-      :fallback="fallback(UNITS_KEY)"
-      :error="errors[UNITS_KEY] ?? ''"
-      :changed="form.changed(UNITS_KEY)"
+      v-for="key in scope === 'settings' ? ABOVE_THE_GROUPS : []"
+      :id="inputId(key)"
+      :key="key"
+      :info="info(key)"
+      :model-value="valueFor(key, draft)"
+      :fallback="fallback(key)"
+      :error="errors[key] ?? ''"
+      :changed="form.changed(key)"
       :apply="true"
-      @update:model-value="typed(UNITS_KEY, $event)"
-      @choose="form.choose({ [UNITS_KEY]: $event })"
-      @commit="form.finish(UNITS_KEY, $event)"
-      @cancel="settings.cancel(UNITS_KEY)"
+      @update:model-value="typed(key, $event)"
+      @choose="form.choose({ [key]: $event })"
+      @commit="form.finish(key, $event)"
+      @cancel="settings.cancel(key)"
     />
     <p v-if="scope === 'settings'" class="settings-setup">
       <button class="linkbutton setup-open" type="button" @click="emit('setup')">

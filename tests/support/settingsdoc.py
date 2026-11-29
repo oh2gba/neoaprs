@@ -273,6 +273,10 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "Settings tab, at the top (Non-metric units)",
         "whether every page of the station shows distances in miles (short ones in feet), heights in feet, speeds in mph, temperatures in °F, pressure in inHg and rain and snow in inches; aircraft in feet and knots, ships in knots. What you type stays metric, and nothing sent on the air changes",
     ),
+    "units/utc": (
+        "Settings tab, at the top (Use UTC)",
+        "whether every page of the station shows its times, the HF tests' too, in UTC; `false` shows each in the time of the device the page is on. What the station sends and keeps stays in UTC",
+    ),
 }
 
 SHOWN = {"messages/alert_command": "a notification and a sound"}  # a default that is too long for a table

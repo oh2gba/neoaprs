@@ -10,7 +10,7 @@ The tests are kept on a public board on the project's page, neo.oh2gba.eu. Nothi
 
 A test is a call, a start and an end, a dial and a short note. The tab lists the tests to come, the nearest first. A row has:
 
-- the time in UTC, such as "Sat 14 Nov 18:00 to 20:00 UTC", and how long until it starts ("in 3 h", "now" while it runs). Your own time is in the hover text;
+- the time in your own time with its offset from UTC, such as "Sat 14 Nov 20:00 to 22:00 UTC+2", or with **Use UTC** (Settings) in UTC, "Sat 14 Nov 18:00 to 20:00 UTC"; and how long until it starts ("in 3 h", "now" while it runs);
 - the dial, such as `7.0541 MHz USB`;
 - the calls that will be there. Tests with the same times and the same dial are one row that lists their calls;
 - the note, on one line. The whole note is in the hover text.
@@ -23,8 +23,8 @@ NeoAPRS reads the board a minute after it starts and every six hours while it ru
 
 **Plan a test** opens a window with a row for each field (on a phone, the whole screen):
 
-- the **day**, one of the next 30 UTC days, written in the language of the page;
-- the **time**, from and to, in half hours. The label says UTC. A "to" that is not after the "from" is the next day, so a test is never longer than 24 hours;
+- the **day**, one of the next 30 days, written in the language of the page;
+- the **time**, from and to, in half hours, in your own time or with **Use UTC** in UTC; the label says which, "Time (UTC+2)" or "Time (UTC)". A "to" that is not after the "from" is the next day, so a test is never longer than 24 hours. What goes to the board is always UTC;
 - the **frequency**: one of the dials the project suggests, or **Other**, which brings a row to type the dial as a number alone, `28.140` or `28,14`: MHz and USB are fixed;
 - the **note**, one line of at most 80 characters, with the characters it has left. Say there what you will try, such as your power or your antenna.
 

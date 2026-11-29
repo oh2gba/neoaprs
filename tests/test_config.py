@@ -101,6 +101,7 @@ def test_the_defaults_are_the_ones_of_the_brief() -> None:
         "gps/baud": "4800",
         "beacon/travel": "car",
         "units/non_metric": "false",
+        "units/utc": "false",
     }
     assert Config() == DEFAULTS
 

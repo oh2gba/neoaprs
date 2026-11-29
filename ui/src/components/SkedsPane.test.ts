@@ -5,11 +5,14 @@ import type { SkedPast, SkedRow, SkedsState } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
 import { cssRule } from "@/test/css";
 import { setLocale } from "@/i18n";
+import { takeClock } from "@/lib/format";
 import { NOW, sked, skedsState, toastOf } from "@/test/fixtures";
 
 let daemon: FakeDaemon;
+// The station's clock is UTC unless a test says otherwise; the viewer is in Helsinki.
 beforeEach(() => {
   localStorage.clear();
+  takeClock({ "units/utc": "true" });
   daemon = fakeDaemon({ skeds: skedsState() });
 });
 afterEach(() => document.body.replaceChildren());
@@ -56,16 +59,23 @@ describe("SkedsPane", () => {
     expect(bar.find(".info-text").text()).toContain("not sent by radio");
   });
 
-  it("shows a row with the time in UTC, how long until it, the dial and the call; the viewer's own time is the title", () => {
+  it("shows a row with the time on the station's clock, how long until it, the dial and the call, and no title", () => {
     const wrapper = pane([sked("a", { call: "OH2XYZ" })]);
     const [row] = rows(wrapper);
     expect(row?.find(".sked-when strong").text()).toBe("Wed 21 Oct 14:00 to 16:00\u00a0UTC");
     expect(row?.find(".sked-when .muted").text()).toBe("in 2 h");
-    expect(row?.find(".sked-when").attributes("title")).toMatch(
-      /^Your time: Wed 21 Oct \d{2}:\d{2} to (\w{3} \d{1,2} \w{3} )?\d{2}:\d{2}$/,
-    );
+    expect(row?.find(".sked-when").attributes("title")).toBeUndefined();
     expect(row?.find(".sked-dial").text()).toBe("7.0541 MHz USB");
     expect(row?.findAll(".sked-call").map((c) => c.text())).toEqual(["OH2XYZ"]);
+  });
+
+  it("shows the rows in the viewer's time with its zone without the tick, and turns them with it at once", async () => {
+    takeClock(undefined);
+    const wrapper = pane([sked("a", { call: "OH2XYZ" })]);
+    expect(rows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 17:00 to 19:00\u00a0UTC+3");
+    takeClock({ "units/utc": "true" });
+    await flushPromises();
+    expect(rows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 14:00 to 16:00\u00a0UTC");
   });
 
   it("says now while a sked runs, and writes the end with its day when the sked runs over midnight", () => {
@@ -237,7 +247,7 @@ describe("SkedsPane", () => {
       expect(again.find("fieldset.sked-past legend button").attributes("aria-expanded")).toBe("false");
     });
 
-    it("show a test in the board's own row: the time in UTC with the viewer's own in the title, the dial, every call and the note, with no Join", () => {
+    it("show a test in the board's own row: the time on the station's clock, the dial, every call and the note, with no Join", () => {
       const wrapper = pane([], {
         past: [gone("a", { call: "OH2GBA", note: "Mercury, 10 W" }), gone("b", { call: "OH3ABC" })],
       });
@@ -245,7 +255,7 @@ describe("SkedsPane", () => {
       expect(pastRows(wrapper)).toHaveLength(1);
       expect(row?.find(".sked-when strong").text()).toBe("Wed 21 Oct 07:00 to 09:00\u00a0UTC");
       expect(row?.find(".sked-when .muted").exists()).toBe(false);
-      expect(row?.find(".sked-when").attributes("title")).toMatch(/^Your time: /);
+      expect(row?.find(".sked-when").attributes("title")).toBeUndefined();
       expect(row?.find(".sked-dial").text()).toBe("7.0541 MHz USB");
       expect(row?.findAll(".sked-call").map((c) => c.text())).toEqual(["OH2GBA", "OH3ABC"]);
       expect(row?.find(".sked-note").text()).toBe("OH2GBA: Mercury, 10 W");
@@ -629,15 +639,19 @@ describe("Plan a test after a refused post", () => {
 });
 
 describe("a board row on a phone", () => {
-  it("never breaks the time to come, nor UTC from the time before it, in any language", () => {
-    for (const locale of ["en", "fi", "de", "ja"]) {
-      setLocale(locale);
-      const wrapper = pane([sked("a")]);
-      const until = wrapper.find(".sked-when .sked-in");
-      expect(until.text(), locale).not.toBe("");
-      expect(wrapper.find(".sked-when strong").text(), locale).toMatch(/\u00a0UTC$/);
-      wrapper.unmount();
-    }
+  it("never breaks the time to come, nor the zone from the time before it, in any language or clock", () => {
+    for (const utc of ["true", "false"])
+      for (const locale of ["en", "fi", "de", "ja"]) {
+        takeClock({ "units/utc": utc });
+        setLocale(locale);
+        const wrapper = pane([sked("a")]);
+        const until = wrapper.find(".sked-when .sked-in");
+        expect(until.text(), locale).not.toBe("");
+        expect(wrapper.find(".sked-when strong").text(), locale).toMatch(
+          utc === "true" ? /\u00a0UTC$/ : /\u00a0UTC\+3$/,
+        );
+        wrapper.unmount();
+      }
     setLocale("en");
     expect(cssRule(".sked-in")).toMatch(/white-space:\s*nowrap/);
   });

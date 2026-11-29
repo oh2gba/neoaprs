@@ -132,6 +132,7 @@ describe("groupKeys", () => {
             "map/source",
             "map/station_hours",
             "units/non_metric",
+            "units/utc",
             "station/transmit",
           ].includes(key),
       ).sort(),

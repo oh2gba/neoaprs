@@ -247,6 +247,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.units.tip1":
     "Mailit, jalat, mph, °F, inHg ja tuumat tämän aseman jokaisella sivulla. Ilma-alukset jaloina ja solmuina, laivat solmuina.",
   "settings.units.tip2": "Kirjoittamasi arvot pysyvät metrisinä, eikä ilmassa lähetettävä muutu.",
+  "settings.utc.label": "Käytä UTC-aikaa",
+  "settings.utc.name": "Kello",
+  "settings.utc.tip1": "Kaikki ajat tämän aseman jokaisella sivulla UTC-aikana, myös HF-testien.",
+  "settings.utc.tip2": "Ilman rastia jokainen sivu näyttää sen laitteen ajan, jolla se on auki.",
   "settings.radius.label": "Säde",
   "settings.radius.tip_label": "Tietoa: säde",
   "settings.radius.tip1":

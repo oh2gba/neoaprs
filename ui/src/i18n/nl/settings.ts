@@ -257,6 +257,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.units.tip1":
     "Mijl, voet, mph, °F, inHg en inch op elke pagina van dit station. Vliegtuigen in voet en knopen, schepen in knopen.",
   "settings.units.tip2": "Wat je typt blijft metrisch, en wat er via de ether wordt verzonden verandert niet.",
+  "settings.utc.label": "UTC gebruiken",
+  "settings.utc.name": "Klok",
+  "settings.utc.tip1": "Alle tijden op elke pagina van dit station in UTC, ook die van de HF-tests.",
+  "settings.utc.tip2": "Zonder vinkje toont elke pagina de tijd van het apparaat waarop ze open is.",
   "settings.radius.label": "Straal",
   "settings.radius.tip_label": "Over de straal",
   "settings.radius.tip1":

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Plan a test, the dialog of the Skeds tab (opened by its button) over the dimmed
-// page, with useDialogFocus keys: Day (next 30 UTC days), time From and To in half hours (UTC; a To
-// not after From is the next day), Frequency (DialChoice: a suggested dial, or Other and the number
+// page, with useDialogFocus keys: Day (the next 30 days), time From and To in half hours (on the
+// station's clock, its zone in the label; a To not after From is the next day), Frequency (DialChoice: a suggested dial, or Other and the number
 // alone) and a one-line Note with a counter. The values and the post in flight are the pane's
 // (`form`, useSkedForm). Post is on when there is a call, the board
 // can be reached and the form is valid (lib/skeds.ts); RX only does not matter. A sked that has
-// ended marks the To. When the daemon has the sked the note clears and the dialog closes; a refused
+// ended, or would last over 24 hours, marks the To. When the daemon has the sked the note clears and the dialog closes; a refused
 // post leaves it open. Opening it asks for a fresh list of dials (useSkedForm `refresh`). The
 // cross, Cancel, Esc and a press beside it close it. On a phone it is the whole screen.
 import { computed, ref, useId, watch } from "vue";
@@ -19,7 +19,7 @@ import { useSkedForm, type SkedForm } from "@/composables/useSkedForm";
 import { t } from "@/i18n";
 import { leftTitle } from "@/lib/compose";
 import { openTip } from "@/lib/infotip";
-import { NOTE_MAX, draftOk, ended, mayPostAs, timeChoices } from "@/lib/skeds";
+import { NOTE_MAX, draftOk, ended, mayPostAs, timeChoices, timeLabel, tooLong } from "@/lib/skeds";
 import { leftOf, type TextLimit, trimmedCharacters, typedInto } from "@/lib/textlimit";
 
 const props = withDefaults(
@@ -38,7 +38,7 @@ const { draft, days, frequencies, choose, touch, refresh, post, busy, posted } =
 /** The characters of the note; the field takes no more (lib/textlimit.ts). */
 const limit: TextLimit = { max: NOTE_MAX, measure: trimmedCharacters, kind: "characters" };
 const left = computed(() => leftOf(draft.note, limit));
-const over = computed(() => ended(draft, now.value));
+const over = computed(() => ended(draft, now.value) || tooLong(draft));
 const ready = computed(() => skeds.value?.state === "ok" && mayPostAs(call.value) && draftOk(draft, now.value));
 const times = computed(() => timeChoices(draft));
 /** The page's size class, which the dialog put at the end of the page is outside of. */
@@ -104,7 +104,7 @@ function submit(): void {
           </div>
         </div>
         <div class="field">
-          <label for="sked-from">{{ t("skeds.time") }}</label>
+          <label for="sked-from">{{ timeLabel(draft, now) }}</label>
           <div class="field-control">
             <select id="sked-from" v-model="draft.from" class="input mono" :aria-label="t('skeds.from')">
               <option v-for="time in times" :key="time" :value="time">{{ time }}</option>

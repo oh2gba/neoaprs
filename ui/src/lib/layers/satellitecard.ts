@@ -4,8 +4,8 @@
 // card's copyable field, and with a pass a small table gives where to tune at rise, highest point
 // and set. Only what the daemon sent: a frequency, mode or path the list is not sure of never
 // comes. Times in the viewer's own time, the altitude by the page's unit switch.
-import { dayText, formatNumber, t } from "@/i18n";
-import { hourMinuteText, untilText } from "@/lib/format";
+import { formatNumber, t } from "@/i18n";
+import { dayText, hourMinuteText, sameDay, untilText } from "@/lib/format";
 import { rangeText } from "@/lib/units";
 import type { SatelliteCard, SatelliteLookNow, SatelliteTune } from "@/protocol/protocol";
 
@@ -28,13 +28,11 @@ const mhzText = (hz: number): string => `${formatNumber(hz / 1e6, 3)} MHz`;
 
 const degreesText = (deg: number): string => `${formatNumber(Math.round(deg), 0)}°`;
 
-const sameDay = (a: Date, b: Date): boolean => a.toDateString() === b.toDateString();
-
 /** A time of the pass: the hour and minute, with the day when it is not today. */
 function whenText(iso: string, nowMs: number): string {
   const time = hourMinuteText(iso);
   const date = new Date(iso);
-  return sameDay(date, new Date(nowMs)) ? time : t("layers.sat.day_time", { day: dayText(date, false), time });
+  return sameDay(date.getTime(), nowMs) ? time : t("layers.sat.day_time", { day: dayText(date), time });
 }
 
 /** A length of time: seconds under a minute, else whole minutes rounded up. */

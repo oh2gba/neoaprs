@@ -246,6 +246,10 @@ export const settings = {
   "settings.units.tip1":
     "Miles, feet, mph, °F, inHg and inches on every page of this station. Aircraft in feet and knots, ships in knots.",
   "settings.units.tip2": "What you type stays metric, and nothing sent on the air changes.",
+  "settings.utc.label": "Use UTC",
+  "settings.utc.name": "Clock",
+  "settings.utc.tip1": "Every time on every page of this station in UTC, the HF tests' too.",
+  "settings.utc.tip2": "Unticked, each page shows the time of the device it is open on.",
   "settings.radius.label": "Radius",
   "settings.radius.tip_label": "About the radius",
   "settings.radius.tip1":
