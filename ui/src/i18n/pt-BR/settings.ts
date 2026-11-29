@@ -608,15 +608,14 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.bad_answer": "o servidor de atualizações não deu uma resposta utilizável; tente de novo mais tarde",
 
   "settings.help.group": "Ajuda",
-  "settings.help.text": "Feedback, uma ideia ou um problema? Esta é a forma mais rápida de falar com o desenvolvedor.",
-  "settings.help.label": "Feedback",
   "settings.help.download": "Baixar logs",
   "settings.help.collecting": "Coletando…",
   "settings.help.send": "Enviar feedback / logs",
   "settings.help.sending": "Enviando…",
-  "settings.help.tip_label": "Sobre os logs",
-  "settings.help.tip":
-    "O log, os ajustes, os pacotes ouvidos e enviados. Podem ser salvos em um arquivo ou enviados ao projeto.",
+  "settings.help.check_label": "Verificar este computador",
+  "settings.help.check": "Verificar",
+  "settings.help.checking": "Verificando…",
+  "settings.help.doctor.title": "Verificação deste computador",
   "settings.help.ready": "Pronto: {file}.",
   "settings.help.sent": "Enviado. Referência {ref}.",
   "settings.help.problem.access": "Sem acesso: recarregue a página, digite a chave de acesso e tente de novo.",
@@ -646,5 +645,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.modem": "O modem de um rádio Mercury é o {modem}, da Rhizomatica.",
   "settings.about.direwolf": "O modem de um rádio do tipo Placa de som é o {modem}, de John Langner, WB2OSZ.",
   "settings.about.thanks": "Obrigado a todos que testaram e enviaram comentários.",
-  "settings.about.feedback": "Ideias e relatos de erros: {button}, acima.",
+  "settings.about.feedback_bar": "Ideias e relatos de erros: {button} no topo.",
 };

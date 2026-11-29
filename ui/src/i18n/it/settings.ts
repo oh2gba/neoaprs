@@ -616,15 +616,14 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     "il server degli aggiornamenti non ha dato una risposta utilizzabile; riprova più tardi",
 
   "settings.help.group": "Aiuto",
-  "settings.help.text": "Un feedback, un’idea o un problema? È il modo più rapido per raggiungere lo sviluppatore.",
-  "settings.help.label": "Feedback",
   "settings.help.download": "Scarica i log",
   "settings.help.collecting": "Raccolta in corso…",
   "settings.help.send": "Invia feedback / log",
   "settings.help.sending": "Invio…",
-  "settings.help.tip_label": "Informazioni sui log",
-  "settings.help.tip":
-    "Il log, le impostazioni, i pacchetti ricevuti e inviati. Si salvano in un file o si inviano al progetto.",
+  "settings.help.check_label": "Controlla questo computer",
+  "settings.help.check": "Controlla",
+  "settings.help.checking": "Controllo in corso…",
+  "settings.help.doctor.title": "Controllo di questo computer",
   "settings.help.ready": "Pronto: {file}.",
   "settings.help.sent": "Inviato. Riferimento {ref}.",
   "settings.help.problem.access": "Nessun accesso: ricarica la pagina, inserisci la chiave di accesso e riprova.",
@@ -654,5 +653,5 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.about.modem": "Il modem di una radio Mercury è {modem}, di Rhizomatica.",
   "settings.about.direwolf": "Il modem di una radio di tipo Scheda audio è {modem}, di John Langner, WB2OSZ.",
   "settings.about.thanks": "Grazie a tutti quelli che l’hanno provato e hanno mandato i loro riscontri.",
-  "settings.about.feedback": "Idee e segnalazioni di errori: {button}, qui sopra.",
+  "settings.about.feedback_bar": "Idee e segnalazioni di errori: {button} in alto.",
 };

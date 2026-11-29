@@ -577,15 +577,14 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.bad_answer": "更新サーバーから使える応答がありませんでした。あとでもう一度お試しください",
 
   "settings.help.group": "ヘルプ",
-  "settings.help.text": "ご意見、アイデア、問題があれば、これが開発者に届く一番早い方法です。",
-  "settings.help.label": "フィードバック",
   "settings.help.download": "ログをダウンロード",
   "settings.help.collecting": "収集中…",
   "settings.help.send": "フィードバック / ログを送信",
   "settings.help.sending": "送信中…",
-  "settings.help.tip_label": "ログについて",
-  "settings.help.tip":
-    "ログ、設定、受信・送信したパケット。ファイルに保存することも、プロジェクトに送ることもできます。",
+  "settings.help.check_label": "このコンピューターを確認",
+  "settings.help.check": "確認",
+  "settings.help.checking": "確認中…",
+  "settings.help.doctor.title": "このコンピューターの確認",
   "settings.help.ready": "{file} を用意しました。",
   "settings.help.sent": "送信しました。参照番号 {ref}。",
   "settings.help.problem.access":
@@ -617,5 +616,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.modem": "Mercury無線機のモデムは Rhizomatica の {modem} です。",
   "settings.about.direwolf": "種類が「サウンドカード」の無線機のモデムは John Langner (WB2OSZ) の {modem} です。",
   "settings.about.thanks": "試用してご意見をくださったすべての方に感謝します。",
-  "settings.about.feedback": "アイデアや不具合の報告: 上の{button}から。",
+  "settings.about.feedback_bar": "アイデアや不具合の報告: 上部の{button}から。",
 };

@@ -1,6 +1,6 @@
 // The rule of the Settings tab: an action button that is a row of its own (Download map, Check now,
-// Send feedback / logs) sits in the control column of a labelled row, first, with its (i) after it
-// and the quiet lines of its outcome under it.
+// Check) sits in the control column of a labelled row, first, with its (i) after it where it has
+// one, and the quiet lines of its outcome under it.
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import ActionRow from "@/components/ActionRow.vue";
@@ -35,7 +35,6 @@ describe("the action rows of the Settings tab", () => {
   it.each([
     ["Detailed map", "Download map"],
     ["New version", "Check now"],
-    ["Feedback", "Send feedback / logs"],
   ])("%s has its button, %s, first in the control column of its own row, with an (i) after it", (label, button) => {
     const row = form()
       .findAll(".field.action-row")
@@ -49,6 +48,24 @@ describe("the action rows of the Settings tab", () => {
 
   it("has no other button of a row of its own: the rest sit beside the field they belong to (the Test of the command, Refresh of the port)", () => {
     const rows = form().findAll(".field.action-row");
-    expect(rows.map((r) => r.get("label").text())).toEqual(["Detailed map", "New version", "Feedback"]);
+    expect(rows.map((r) => r.get("label").text())).toEqual(["Detailed map", "New version", "Check this computer"]);
+  });
+
+  it("has Check of Check this computer first in its row, with no (i): the button says what it does", () => {
+    const row = form()
+      .findAll(".field.action-row")
+      .find((r) => r.get("label").text() === "Check this computer");
+    const control = row?.get(".field-control").element;
+    expect(shown(control?.firstElementChild ? { element: control.firstElementChild } : undefined)).toBe("Check");
+    expect(control?.children).toHaveLength(1);
+    expect(row?.get("label").attributes("for")).toBe("set-help-check");
+  });
+
+  it("draws no (i) for a row given no tip label", () => {
+    const wrapper = mount(ActionRow, {
+      props: { id: "go", label: "Go" },
+      slots: { default: '<button id="go">Go</button>' },
+    });
+    expect(wrapper.find(".infotip").exists()).toBe(false);
   });
 });

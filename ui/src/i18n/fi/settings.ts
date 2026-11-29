@@ -608,15 +608,14 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.bad_answer": "päivityspalvelin ei antanut käyttökelpoista vastausta; yritä myöhemmin uudelleen",
 
   "settings.help.group": "Ohje",
-  "settings.help.text": "Palautetta, idea tai ongelma? Tämä on nopein tapa tavoittaa kehittäjä.",
-  "settings.help.label": "Palaute",
   "settings.help.download": "Lataa lokit",
   "settings.help.collecting": "Kootaan…",
   "settings.help.send": "Lähetä palaute / lokit",
   "settings.help.sending": "Lähetetään…",
-  "settings.help.tip_label": "Tietoa: lokit",
-  "settings.help.tip":
-    "Loki, asetukset sekä kuullut ja lähetetyt paketit. Ne voi tallentaa tiedostoon tai lähettää projektille.",
+  "settings.help.check_label": "Tarkista tämä tietokone",
+  "settings.help.check": "Tarkista",
+  "settings.help.checking": "Tarkistetaan…",
+  "settings.help.doctor.title": "Tämän tietokoneen tarkistus",
   "settings.help.ready": "Valmis: {file}.",
   "settings.help.sent": "Lähetetty. Viite {ref}.",
   "settings.help.problem.access": "Ei pääsyä: lataa sivu uudelleen, anna pääsyavain ja yritä uudelleen.",
@@ -646,5 +645,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.modem": "Mercury-radion modeemi on Rhizomatican {modem}.",
   "settings.about.direwolf": "Äänikortti-tyypin radion modeemi on John Langnerin (WB2OSZ) {modem}.",
   "settings.about.thanks": "Kiitos kaikille, jotka kokeilivat ohjelmaa ja antoivat palautetta.",
-  "settings.about.feedback": "Ideat ja vikailmoitukset: {button}, yllä.",
+  "settings.about.feedback_bar": "Ideat ja vikailmoitukset: {button} ylhäällä.",
 };

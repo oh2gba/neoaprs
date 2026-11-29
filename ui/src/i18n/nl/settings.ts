@@ -619,15 +619,14 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.bad_answer": "de updateserver gaf geen bruikbaar antwoord; probeer het later opnieuw",
 
   "settings.help.group": "Help",
-  "settings.help.text": "Feedback, een idee of een probleem? Zo bereik je de ontwikkelaar het snelst.",
-  "settings.help.label": "Feedback",
   "settings.help.download": "Logs downloaden",
   "settings.help.collecting": "Verzamelen…",
   "settings.help.send": "Feedback / logs verzenden",
   "settings.help.sending": "Verzenden…",
-  "settings.help.tip_label": "Over de logs",
-  "settings.help.tip":
-    "Het log, de instellingen, gehoorde en verzonden pakketten. Je kunt ze als bestand opslaan of naar het project verzenden.",
+  "settings.help.check_label": "Deze computer controleren",
+  "settings.help.check": "Controleren",
+  "settings.help.checking": "Bezig met controleren…",
+  "settings.help.doctor.title": "Controle van deze computer",
   "settings.help.ready": "Klaar: {file}.",
   "settings.help.sent": "Verzonden. Referentie {ref}.",
   "settings.help.problem.access":
@@ -658,5 +657,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.modem": "Het modem van een Mercury-radio is {modem} van Rhizomatica.",
   "settings.about.direwolf": "Het modem van een radio van het type Geluidskaart is {modem} van John Langner, WB2OSZ.",
   "settings.about.thanks": "Dank aan iedereen die het uitprobeerde en feedback stuurde.",
-  "settings.about.feedback": "Ideeën en bugmeldingen: {button}, hierboven.",
+  "settings.about.feedback_bar": "Ideeën en bugmeldingen: {button} bovenaan.",
 };

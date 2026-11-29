@@ -172,16 +172,23 @@ describe("AppHeader", () => {
     expect(mediaRule("(pointer: coarse)", ".nocall::after")).toContain("inset");
   });
 
-  it("keeps the finger areas of the count and the switch apart on a phone, and shortens no call set before the switch", () => {
+  it("keeps the finger areas of the count, Send feedback / logs and the switch apart on a phone, and shortens no call set before the switch", () => {
     const reach = (selector: string, side: "left" | "right"): number => {
       const insets = [...mediaRule("(pointer: coarse)", selector).matchAll(/inset:\s*([^;]+)/g)];
       const parts = (insets.at(-1)?.[1] ?? "").trim().split(/\s+/);
       const four = [parts[0], parts[1] ?? parts[0], parts[2] ?? parts[0], parts[3] ?? parts[1] ?? parts[0]];
       return -parseFloat(four[side === "left" ? 3 : 1] ?? "0");
     };
-    const between = parseFloat(/gap:\s*(\d+)px/.exec(cssRule(".size-phone .appheader"))?.[1] ?? "0") + 6;
-    expect(cssRule(".headmail ~ .rxswitch")).toMatch(/margin-left:\s*6px/);
-    expect(reach(".headmail::after", "right") + reach(".rxswitch::after", "left")).toBeLessThanOrEqual(between);
+    const gap = parseFloat(/gap:\s*(\d+)px/.exec(cssRule(".size-phone .appheader"))?.[1] ?? "0");
+    // the button between them is 32 px wide to a finger too and reaches only up and down: each
+    // neighbour's area ends at its edge
+    expect(cssRule(".appheader .headmail ~ .headfeedback")).toMatch(/margin-left:\s*0/);
+    expect(cssRule(".appheader .headfeedback ~ .rxswitch")).toMatch(/margin-left:\s*0/);
+    expect(mediaRule("(pointer: coarse)", ".headfeedback::after")).toMatch(/inset:\s*-12px 0;?/);
+    expect(mediaRule("(pointer: coarse)", ".appheader .headfeedback")).toMatch(/min-width:\s*32px/);
+    expect(cssRule(".size-phone .appheader .headpills + .headmail.badge")).toMatch(/margin-left:\s*0/);
+    expect(reach(".headmail::after", "right")).toBeLessThanOrEqual(gap);
+    expect(reach(".rxswitch::after", "left")).toBeLessThanOrEqual(gap);
     expect(cssRule(".nocall")).toMatch(/min-width:\s*0/);
     expect(cssRule(".nocall-text")).toMatch(/text-overflow:\s*ellipsis/);
     expect(header({ call: "" }).find(".nocall .nocall-text").exists()).toBe(true);
@@ -193,14 +200,41 @@ describe("AppHeader", () => {
     const button = wrapper.find("#rx-switch");
     expect(button.element.parentElement).toBe(wrapper.element);
     expect(wrapper.find(".appheader").element.lastElementChild).toBe(button.element);
-    expect(button.element.previousElementSibling?.previousElementSibling?.classList.contains("headmail")).toBe(true);
+    const before = button.element.previousElementSibling?.previousElementSibling;
+    expect(before?.classList.contains("headfeedback")).toBe(true);
+    expect(before?.previousElementSibling?.classList.contains("headmail")).toBe(true);
     expect(wrapper.find(".headpills #rx-switch").exists()).toBe(false);
     expect(cssRule(".rxswitch")).toMatch(/flex:\s*none/);
     expect(cssRule(".headmail ~ .rxswitch")).toMatch(/margin-left:\s*6px/);
+    expect(cssRule(".appheader .headfeedback ~ .rxswitch")).toMatch(/margin-left:\s*0/);
     expect(mediaRule("(pointer: coarse)", ".rxswitch::after")).toContain("inset");
     await button.trigger("click");
     expect(wrapper.emitted("transmit")).toEqual([[false]]);
     expect(header().find("#rx-switch").exists()).toBe(false);
+  });
+
+  it("has Send feedback / logs as a speech bubble after the count and before the switch, named for a screen reader, with no title, and asks for the window with itself to focus back", async () => {
+    const rx = { face: "tx", act: "toggle", title: "header.rx.tx_title", focus: "" } as const;
+    const wrapper = header({ unread: 2, rx });
+    const bubble = wrapper.get(".headfeedback");
+    expect(bubble.element.tagName).toBe("BUTTON");
+    expect(bubble.classes()).toContain("xbtn");
+    expect(bubble.attributes("aria-label")).toBe("Send feedback / logs");
+    expect(bubble.attributes("title")).toBeUndefined();
+    expect(bubble.text()).toBe("");
+    expect(bubble.element.parentElement).toBe(wrapper.element);
+    expect(bubble.element.previousElementSibling?.classList.contains("headmail")).toBe(true);
+    await bubble.trigger("click");
+    expect(wrapper.emitted("feedback")).toEqual([[bubble.element]]);
+    expect(header().find(".headfeedback").exists()).toBe(true);
+  });
+
+  it("never folds Send feedback / logs: it is outside the marks, 32 px and not shrunk, and pushed right when nothing stands before it", () => {
+    expect(cssRule(".xbtn")).toMatch(/flex:\s*none/);
+    expect(cssRule(".xbtn")).toMatch(/min-width:\s*32px/);
+    expect(cssRule(".xbtn")).toMatch(/min-height:\s*32px/);
+    expect(cssRule(".headfeedback")).toMatch(/margin-left:\s*auto/);
+    expect(cssRule(".appheader .headpills ~ .headfeedback")).toMatch(/margin-left:\s*0/);
   });
 
   it("is as high with a badge and a button as without them", () => {
@@ -318,6 +352,15 @@ describe("the marks on a narrow row", () => {
     measured(3 * 80 + 2 * 8);
     await wrapper.setProps({ pills: [DAEMON, GPS_LOST, INTERNET] });
     expect(shown(wrapper)).toEqual(["NeoAPRS", "GPS", "Internet"]);
+  });
+
+  it("fold before Send feedback / logs, which stays however narrow the row", async () => {
+    measured(10);
+    const wrapper = header({ unread: 2, pills: [DAEMON, GPS_OK, INTERNET] });
+    await nextTick();
+    expect(shown(wrapper).length).toBeLessThanOrEqual(1);
+    expect(wrapper.find(".headfeedback").exists()).toBe(true);
+    expect(wrapper.find(".headmail").exists()).toBe(true);
   });
 
   it("measure the marks in a copy that is hidden from the eye and from a screen reader", () => {

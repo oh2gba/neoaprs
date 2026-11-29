@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // The top line: the title link, the "no call set" button, the status marks (lib/pills.ts, each a
-// button that opens where it is set), the count of unseen messages and, last, the RX only switch,
-// which never folds. The call and the version are shown in Settings, not here. The marks keep their
+// button that opens where it is set), the count of unseen messages, Send feedback / logs (a speech
+// bubble that opens the page's feedback window) and, last, the RX only switch; the button and the
+// switch never fold. The call and the version are shown in Settings, not here. The marks keep their
 // order; when the row is too narrow the ones `foldAway` names are not drawn. Their widths come from
 // a hidden copy of the row, measured whenever it or the room changes, before the frame is painted.
 import { PROJECT_URL } from "@/lib/links";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import IconButton from "@/components/IconButton.vue";
 import TagMark from "@/components/TagMark.vue";
 import MessageGlyph from "@/components/MessageGlyph.vue";
 import RxSwitch from "@/components/RxSwitch.vue";
@@ -28,6 +30,8 @@ const emit = defineEmits<{
   setup: [];
   open: [target: PillTarget, focus: string];
   transmit: [on: boolean];
+  /** Send feedback / logs, with the button that gets the focus back. */
+  feedback: [opener: HTMLElement];
 }>();
 
 const row = ref<HTMLElement | null>(null);
@@ -92,6 +96,12 @@ onBeforeUnmount(() => sizes?.disconnect());
     >
       <MessageGlyph :size="16" /> {{ unread }}<span class="sr-only"> {{ unreadText(unread) }}</span>
     </TagMark>
+    <IconButton
+      kind="feedback"
+      class="headfeedback"
+      :label="t('settings.help.send')"
+      @click="emit('feedback', $event.currentTarget as HTMLElement)"
+    />
     <RxSwitch
       v-if="rx"
       :rx="rx"

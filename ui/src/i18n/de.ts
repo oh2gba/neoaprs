@@ -2136,15 +2136,14 @@ export const de: Catalogue = {
   "settings.update.bad_answer": "der Update-Server gab keine brauchbare Antwort; versuche es später noch einmal",
 
   "settings.help.group": "Hilfe",
-  "settings.help.text": "Feedback, eine Idee oder ein Problem? So erreichst du den Entwickler am schnellsten.",
-  "settings.help.label": "Feedback",
   "settings.help.download": "Protokolle herunterladen",
   "settings.help.collecting": "Sammle…",
   "settings.help.send": "Feedback / Protokolle senden",
   "settings.help.sending": "Sende…",
-  "settings.help.tip_label": "Über die Protokolle",
-  "settings.help.tip":
-    "Das Protokoll, die Einstellungen, die empfangenen und gesendeten Pakete. Als Datei speichern oder ans Projekt senden.",
+  "settings.help.check_label": "Diesen Computer prüfen",
+  "settings.help.check": "Prüfen",
+  "settings.help.checking": "Wird geprüft…",
+  "settings.help.doctor.title": "Prüfung dieses Computers",
   "settings.help.ready": "Bereit: {file}.",
   "settings.help.sent": "Gesendet. Referenz {ref}.",
   "settings.help.problem.access":
@@ -2175,7 +2174,7 @@ export const de: Catalogue = {
   "settings.about.modem": "Das Modem eines Mercury-Funkgeräts ist {modem} von Rhizomatica.",
   "settings.about.direwolf": "Das Modem eines Funkgeräts vom Typ Soundkarte ist {modem} von John Langner, WB2OSZ.",
   "settings.about.thanks": "Danke an alle, die es ausprobiert und Rückmeldungen geschickt haben.",
-  "settings.about.feedback": "Ideen und Fehlerberichte: {button}, oben.",
+  "settings.about.feedback_bar": "Ideen und Fehlerberichte: {button} oben.",
 
   // phone
   "phone.code.label": "Auf einem Telefon öffnen",

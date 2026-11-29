@@ -602,15 +602,14 @@ export const settings = {
   "settings.update.bad_answer": "the update server gave no usable answer; try again later",
 
   "settings.help.group": "Help",
-  "settings.help.text": "Feedback, an idea or a problem? This is the fastest way to reach the developer.",
-  "settings.help.label": "Feedback",
   "settings.help.download": "Download logs",
   "settings.help.collecting": "Collecting…",
   "settings.help.send": "Send feedback / logs",
   "settings.help.sending": "Sending…",
-  "settings.help.tip_label": "About the logs",
-  "settings.help.tip":
-    "The log, the settings, the packets heard and sent. They can be saved as a file or sent to the project.",
+  "settings.help.check_label": "Check this computer",
+  "settings.help.check": "Check",
+  "settings.help.checking": "Checking…",
+  "settings.help.doctor.title": "Check of this computer",
   "settings.help.ready": "Ready: {file}.",
   "settings.help.sent": "Sent. Reference {ref}.",
   "settings.help.problem.access": "No access: reload the page, enter the access key and try again.",
@@ -640,5 +639,5 @@ export const settings = {
   "settings.about.modem": "The modem of a Mercury radio is {modem} by Rhizomatica.",
   "settings.about.direwolf": "The modem of a Sound card radio is {modem} by John Langner, WB2OSZ.",
   "settings.about.thanks": "Thanks to everyone who tried it and sent feedback.",
-  "settings.about.feedback": "Ideas and bug reports: {button}, above.",
+  "settings.about.feedback_bar": "Ideas and bug reports: {button} at the top.",
 } as const;

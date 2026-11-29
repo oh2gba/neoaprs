@@ -2033,15 +2033,14 @@ export const fr: Catalogue = {
   "settings.update.bad_answer": "le serveur de mises à jour n'a pas donné de réponse utilisable ; réessayez plus tard",
 
   "settings.help.group": "Aide",
-  "settings.help.text": "Un retour, une idée ou un problème ? C'est le moyen le plus rapide de joindre le développeur.",
-  "settings.help.label": "Retour",
   "settings.help.download": "Télécharger les journaux",
   "settings.help.collecting": "Collecte…",
   "settings.help.send": "Envoyer un retour / les journaux",
   "settings.help.sending": "Envoi…",
-  "settings.help.tip_label": "À propos des journaux",
-  "settings.help.tip":
-    "Le journal, les réglages, les paquets entendus et émis. À enregistrer dans un fichier ou à envoyer au projet.",
+  "settings.help.check_label": "Vérifier cet ordinateur",
+  "settings.help.check": "Vérifier",
+  "settings.help.checking": "Vérification…",
+  "settings.help.doctor.title": "Vérification de cet ordinateur",
   "settings.help.ready": "Prêt : {file}.",
   "settings.help.sent": "Envoyé. Référence {ref}.",
   "settings.help.problem.access": "Pas d'accès : rechargez la page, saisissez la clé d'accès et réessayez.",
@@ -2071,7 +2070,7 @@ export const fr: Catalogue = {
   "settings.about.modem": "Le modem d'une radio Mercury est {modem}, de Rhizomatica.",
   "settings.about.direwolf": "Le modem d'une radio de type Carte son est {modem}, de John Langner, WB2OSZ.",
   "settings.about.thanks": "Merci à toutes celles et ceux qui l'ont essayé et ont envoyé leurs retours.",
-  "settings.about.feedback": "Idées et rapports de bogue : {button}, ci-dessus.",
+  "settings.about.feedback_bar": "Idées et rapports de bogue : {button} en haut.",
 
   // phone
   "phone.code.label": "Ouvrir sur un téléphone",
