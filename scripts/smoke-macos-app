@@ -305,7 +305,9 @@ else
         if sheet_up && [ "$(offered_name)" = "$cert" ] && answer '{"save": ""}' > /dev/null; then
             for ((i = 0; i < 60; i++)); do cmp -s "$HOME/Downloads/$cert" "$work/served.crt" && break; sleep 0.25; done
             [ "$i" -lt 60 ] || problem "the certificate saved over an older file is not the served one: $(head -c 60 "$HOME/Downloads/$cert")"
-            say "saved over an older file of its name, the certificate took its place"
+            parts="$(find "$HOME/Downloads" -name '*.part')"
+            [ -z "$parts" ] || problem "the download left its part behind: $parts"
+            say "saved over an older file of its name, the certificate took its place and left no part"
             no_sheet || problem "the panel for the certificate is still there after Save"
         else
             problem "no save panel came for the certificate again"

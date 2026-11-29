@@ -186,7 +186,9 @@ _mac_judge: list[Judge] = []
 # the download delegate class, made once; each download's delegate (WebKit holds it weakly) and file
 _mac_downloads: list[Any] = []
 _mac_kept: dict[Any, Any] = {}
-_mac_saving: dict[Any, str] = {}
+# the chosen file and the one WebKit writes; the downloads handed no file
+_mac_saving: dict[Any, tuple[str, str]] = {}
+_mac_declined: set[Any] = set()
 
 
 def new_window(view: Any, action: Any, judge: Judge, clicked: bool) -> None:
@@ -275,18 +277,23 @@ def mac_delegate() -> Any:
         def webView_decidePolicyForNavigationResponse_decisionHandler_(
             self, view: Any, response: Any, handler: Any
         ) -> None:
+            told: list[Any] = []
+
+            def tell(policy: Any) -> None:
+                told.append(policy)
+                handler(policy)
+
             try:
-                shown = bool(response.canShowMIMEType())
+                if response.canShowMIMEType():
+                    objc.super(NeoAPRSDelegate, self).webView_decidePolicyForNavigationResponse_decisionHandler_(
+                        view, response, tell
+                    )
+                else:
+                    tell(webkit.WKNavigationResponsePolicyDownload)
             except Exception:
                 log.error("the window's routing failed: the response is not shown", exc_info=True)
-                handler(webkit.WKNavigationResponsePolicyCancel)
-                return
-            if shown:
-                objc.super(NeoAPRSDelegate, self).webView_decidePolicyForNavigationResponse_decisionHandler_(
-                    view, response, handler
-                )
-            else:
-                handler(webkit.WKNavigationResponsePolicyDownload)
+                if not told:
+                    handler(webkit.WKNavigationResponsePolicyCancel)
 
     _mac_delegate.append(NeoAPRSDelegate)
     return NeoAPRSDelegate
@@ -306,48 +313,89 @@ def mac_download(download: Any) -> None:
                     mac_destination(download, str(suggested), handler)
                 except Exception:
                     log.error("the download could not be asked for", exc_info=True)
+                    _mac_declined.add(download)
                     handler(None)
 
             def downloadDidFinish_(self, download: Any) -> None:
                 _mac_kept.pop(download, None)
-                log.info("the download is saved to %s", _mac_saving.pop(download, None))
+                saving = _mac_saving.pop(download, None)
+                if saving is None:
+                    return
+                path, part = saving
+                try:
+                    os.replace(part, path)
+                except OSError as e:
+                    log.warning("the download to %s failed: %s", path, e)
+                    _remove(part)
+                else:
+                    log.info("the download is saved to %s", path)
 
             def download_didFailWithError_resumeData_(self, download: Any, error: Any, data: Any) -> None:
                 _mac_kept.pop(download, None)
-                path = _mac_saving.pop(download, None)
-                if path is not None:  # else cancelled in the panel
-                    log.warning("the download to %s failed: %s", path, error)
+                saving = _mac_saving.pop(download, None)
+                if download in _mac_declined:
+                    _mac_declined.discard(download)
+                elif saving is None:
+                    log.warning("the download failed before its file was chosen: %s", error)
+                else:
+                    log.warning("the download to %s failed: %s", saving[0], error)
+                    _remove(saving[1])
 
         _mac_downloads.append(NeoAPRSDownload)
     delegate = _mac_kept[download] = _mac_downloads[0].alloc().init()
     download.setDelegate_(delegate)
 
 
+def _remove(path: str) -> None:
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(path)
+
+
+def part_of(path: str) -> str:
+    """A name beside `path` that no file has, for the download while it is written."""
+    part, n = f"{path}.part", 1
+    while os.path.lexists(part):
+        part, n = f"{path}.{n}.part", n + 1
+    return part
+
+
 def mac_destination(download: Any, suggested: str, handler: Callable[[Any], None]) -> None:
     """Ask for the download's file in a save panel, a sheet on the window, from the Downloads folder;
-    the panel itself asks before a file is replaced. A cancel hands WebKit no file, which cancels."""
+    the panel itself asks before a file is replaced. A cancel hands WebKit no file, which cancels.
+    WebKit writes to a file of its own beside the chosen one (it never writes over a file), which
+    replaces the chosen one when the download has finished."""
     appkit = importlib.import_module("AppKit")
     foundation = importlib.import_module("Foundation")
     panel = appkit.NSSavePanel.savePanel()
     panel.setDirectoryURL_(foundation.NSURL.fileURLWithPath_(os.path.expanduser("~/Downloads")))
     panel.setNameFieldStringValue_(suggested)
 
-    def answered(response: int) -> None:
-        if response != appkit.NSModalResponseOK:
-            handler(None)
-            return
-        url = panel.URL()
-        path = str(url.path())
-        try:
-            os.remove(path)  # the panel asked before an existing file was chosen
-        except FileNotFoundError:
-            pass
-        except OSError as e:
-            log.warning("the download to %s failed: %s", path, e)
-            handler(None)
-            return
-        _mac_saving[download] = path
+    told: list[bool] = []
+
+    def tell(url: Any) -> None:
+        told.append(True)
+        if url is None:
+            _mac_declined.add(download)
         handler(url)
+
+    def answered(response: int) -> None:
+        try:
+            if response != appkit.NSModalResponseOK:
+                tell(None)
+                return
+            path = str(panel.URL().path())
+            if os.path.isdir(path):
+                log.warning("the download to %s failed: it is a folder", path)
+                tell(None)
+                return
+            part = part_of(path)
+            _mac_saving[download] = (path, part)
+            tell(foundation.NSURL.fileURLWithPath_(part))
+        except Exception:
+            log.error("the download could not be asked for", exc_info=True)
+            if not told:
+                _mac_saving.pop(download, None)
+                tell(None)
 
     view = download.webView()
     window = view.window() if view is not None else None

@@ -686,6 +686,7 @@ def appkit(cocoa: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
     monkeypatch.setattr(webnav, "_mac_downloads", [])
     monkeypatch.setattr(webnav, "_mac_saving", {})
     monkeypatch.setattr(webnav, "_mac_kept", {})
+    monkeypatch.setattr(webnav, "_mac_declined", set())
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     SavePanel.made = []
@@ -717,20 +718,78 @@ def test_a_mac_download_asks_in_a_sheet_on_the_window_from_the_downloads_folder_
         [],
     )
     panel.press(str(tmp_path / "chosen.crt"))
-    assert [url.path() for url in told] == [str(tmp_path / "chosen.crt")]
+    assert [url.path() for url in told] == [str(tmp_path / "chosen.crt.part")]
+    (tmp_path / "chosen.crt.part").write_text("the certificate")
     download.delegate.downloadDidFinish_(download)
+    assert (tmp_path / "chosen.crt").read_text() == "the certificate"
     assert caplog.messages == [f"the download is saved to {tmp_path / 'chosen.crt'}"]
 
 
-def test_a_mac_download_replaces_the_file_the_panel_asked_about_as_webkit_never_writes_over_one(
-    appkit: Any, tmp_path: Any
+def test_a_mac_download_replaces_the_file_the_panel_asked_about_only_when_it_has_finished(
+    appkit: Any, tmp_path: Any, caplog: pytest.LogCaptureFixture
 ) -> None:
+    caplog.set_level(logging.INFO, logger="neoaprs.desktop")
     old = tmp_path / "NeoAPRS-CA.crt"
     old.write_text("an older file of the same name")
     download = WKDownload()
     told = started(webnav.mac_delegate()(), download)
     SavePanel.made[0].press(str(old))
-    assert not old.exists() and [url.path() for url in told] == [str(old)]
+    (part,) = (Path(url.path()) for url in told)
+    assert (part.parent, part.exists(), old.read_text()) == (tmp_path, False, "an older file of the same name")
+    part.write_text("the new certificate")
+    download.delegate.downloadDidFinish_(download)
+    assert old.read_text() == "the new certificate" and sorted(tmp_path.iterdir()) == [old]
+    assert caplog.messages == [f"the download is saved to {old}"]
+
+
+@pytest.mark.parametrize("error", ["The disk is full", "cancelled"])
+def test_a_mac_download_that_fails_or_is_cancelled_by_webkit_leaves_the_old_file_and_no_part_of_the_new(
+    appkit: Any, tmp_path: Any, caplog: pytest.LogCaptureFixture, error: str
+) -> None:
+    old = tmp_path / "notes.txt"
+    old.write_text("the operator's own notes")
+    download = WKDownload()
+    told = started(webnav.mac_delegate()(), download)
+    SavePanel.made[0].press(str(old))
+    Path(told[0].path()).write_text("half of the logs")
+    download.delegate.download_didFailWithError_resumeData_(download, error, None)
+    assert old.read_text() == "the operator's own notes" and sorted(tmp_path.iterdir()) == [old]
+    assert [(r.levelname, r.message) for r in caplog.records] == [("WARNING", f"the download to {old} failed: {error}")]
+
+
+def test_a_mac_download_never_writes_over_a_file_that_has_the_name_of_its_part(appkit: Any, tmp_path: Any) -> None:
+    taken = tmp_path / "x.zip.part"
+    taken.write_text("someone's")
+    download = WKDownload()
+    told = started(webnav.mac_delegate()(), download)
+    SavePanel.made[0].press(str(tmp_path / "x.zip"))
+    part = Path(told[0].path())
+    assert part.parent == tmp_path and part != taken and not part.exists()
+    part.write_text("the logs")
+    download.delegate.downloadDidFinish_(download)
+    assert ((tmp_path / "x.zip").read_text(), taken.read_text()) == ("the logs", "someone's")
+
+
+def test_a_mac_download_onto_a_folder_is_refused_and_the_folder_kept(
+    appkit: Any, tmp_path: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    folder = tmp_path / "logs"
+    folder.mkdir()
+    told = started(webnav.mac_delegate()(), WKDownload())
+    SavePanel.made[0].press(str(folder))
+    assert told == [None] and folder.is_dir()
+    assert [r.levelname for r in caplog.records] == ["WARNING"]
+
+
+def test_a_mac_download_that_fails_before_its_file_is_chosen_is_written_to_the_log(
+    appkit: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    download = WKDownload()
+    webnav.mac_delegate()().webView_navigationResponse_didBecomeDownload_(None, Response(False), download)
+    download.delegate.download_didFailWithError_resumeData_(download, "The server is not reachable", None)
+    assert [(r.levelname, r.message) for r in caplog.records] == [
+        ("WARNING", "the download failed before its file was chosen: The server is not reachable")
+    ]
 
 
 def test_a_cancelled_mac_download_saves_nothing_and_logs_no_failure(
@@ -743,16 +802,6 @@ def test_a_cancelled_mac_download_saves_nothing_and_logs_no_failure(
     assert told == [None]
     download.delegate.download_didFailWithError_resumeData_(download, "cancelled", None)
     assert caplog.messages == []
-
-
-def test_a_mac_download_that_fails_is_written_to_the_log(
-    appkit: Any, tmp_path: Any, caplog: pytest.LogCaptureFixture
-) -> None:
-    download = WKDownload()
-    started(webnav.mac_delegate()(), download)
-    SavePanel.made[0].press(str(tmp_path / "x.zip"))
-    download.delegate.download_didFailWithError_resumeData_(download, "The disk is full", None)
-    assert caplog.messages == [f"the download to {tmp_path / 'x.zip'} failed: The disk is full"]
 
 
 def test_a_mac_window_without_its_window_asks_in_a_panel_of_its_own(appkit: Any, tmp_path: Any) -> None:
@@ -833,3 +882,29 @@ def test_a_fault_in_a_mac_response_decision_cancels_it(appkit: Any, caplog: pyte
     webnav.mac_delegate()().webView_decidePolicyForNavigationResponse_decisionHandler_(None, response, said.append)
     assert said == ["cancel response"]
     assert [r.levelname for r in caplog.records] == ["ERROR"]
+
+
+def test_a_fault_in_pywebviews_response_decision_cancels_it_and_is_logged(
+    appkit: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(PywebviewDelegate, "webView_decidePolicyForNavigationResponse_decisionHandler_", raises)
+    said: list[Any] = []
+    webnav.mac_delegate()().webView_decidePolicyForNavigationResponse_decisionHandler_(
+        None, Response(True), said.append
+    )
+    assert said == ["cancel response"]
+    assert [(r.levelname, r.message) for r in caplog.records] == [
+        ("ERROR", "the window's routing failed: the response is not shown")
+    ]
+
+
+def test_a_fault_in_the_answer_of_the_mac_save_panel_cancels_the_download_and_is_logged(
+    appkit: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    download = WKDownload()
+    told = started(webnav.mac_delegate()(), download)
+    monkeypatch.setattr(SavePanel, "URL", raises)
+    SavePanel.made[0].press("/somewhere/x.zip")
+    assert told == [None]
+    download.delegate.download_didFailWithError_resumeData_(download, "cancelled", None)
+    assert [(r.levelname, r.message) for r in caplog.records] == [("ERROR", "the download could not be asked for")]
