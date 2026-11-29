@@ -269,6 +269,7 @@ class Services:
             self.prefbook.path_for,
             clock,
             budget=answer_budget,
+            short=self.prefbook.short_path,
         )
         self.qruask = QruAsk(self.radios, lambda: self.config, self.prefbook.path_for, clock)
         self.generalask = GeneralAsk(self.radios, lambda: self.config, self.stationbook, clock)
@@ -299,6 +300,7 @@ class Services:
             heard=self.packetlog,
             igate=self.igate,
             budget=answer_budget,
+            short=self.prefbook.short_path,
         )
 
     def _make_map_and_update(self, data_dir: Path, install: InstallInfo, auto_map: bool, clock: Clock) -> None:

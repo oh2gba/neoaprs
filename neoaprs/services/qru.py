@@ -19,7 +19,7 @@ from neoaprs.geo import distance_km
 from neoaprs.ownobject import OwnObject, info_of
 from neoaprs.packet import RF_GATED, Message, Packet
 from neoaprs.services.answers import ANSWER_FRAMES_MAX, Answers, AnswerBudget, as_pick
-from neoaprs.services.common import ConfigSource, Paths, Radio, our_frame
+from neoaprs.services.common import ConfigSource, Paths, Radio, ShortPaths, no_short, our_frame
 from neoaprs.services.radioset import RadioPick, answerable
 from neoaprs.services.pace import SPACING_SEC
 from neoaprs.station import Station
@@ -93,12 +93,13 @@ class Qru:
         spacing_sec: float = SPACING_SEC,
         first_wait_sec: float = FIRST_WAIT_SEC,
         budget: AnswerBudget | None = None,
+        short: ShortPaths = no_short,
     ) -> None:
         self._config = config
         self.first_wait_sec = first_wait_sec
         self._given = radios
         self._answers = Answers(
-            radios, config, paths, spacing_sec, budget if budget is not None else AnswerBudget(clock)
+            radios, config, paths, spacing_sec, budget if budget is not None else AnswerBudget(clock), short
         )
         self._objects = objects
         self._book = book

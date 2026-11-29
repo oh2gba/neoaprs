@@ -19,10 +19,10 @@ from neoaprs.message import MessagingError
 from neoaprs.policy import DIGI_DUPLICATE_SEC
 from neoaprs.recent import Recent
 from neoaprs.route import NO_GATE_MARKERS, rf_only_path
-from neoaprs.services.common import ConfigSource, OldAir, Paths, Radio, our_frame
+from neoaprs.services.common import ConfigSource, OldAir, Paths, Radio, ShortPaths, no_short, our_frame
 from neoaprs.services.common import as_pick as as_pick  # re-exported for the messaging services
 from neoaprs.services.pace import SPACING_SEC
-from neoaprs.services.radioset import NO_RADIO, AirRadio, RadioPick, first_sender, path_on
+from neoaprs.services.radioset import NO_RADIO, AirRadio, RadioPick, first_sender, fit_frame, path_on
 from neoaprs.tasks import TaskSet
 
 log = logging.getLogger("neoaprs.queries")
@@ -89,10 +89,12 @@ class Answers:
         paths: Paths,
         spacing_sec: float = SPACING_SEC,
         budget: AnswerBudget | None = None,
+        short: ShortPaths = no_short,
     ) -> None:
         self._given = radios
         self._config = config
         self._paths = paths
+        self._short = short
         self._spacing = spacing_sec
         self._budget = budget if budget is not None else AnswerBudget()
         self.interlock = Interlock(config)
@@ -242,13 +244,24 @@ class Answers:
             if len(calls) > ax25.MAX_PATH:
                 raise MessagingError(f"path too long for Radio only: {len(calls)} digipeaters")
             path = tuple(ax25.Address.parse(call) for call in calls)
-        except MessagingError as e:
+            out = replace(frame, path=path)
+            if not tnc.allowed.paths and path:
+                out = self._fitted(asker, tnc, out)
+        except (MessagingError, ValueError) as e:
             log.warning("a query of %s is not answered: %s", asker, e)
             return False
-        if not tnc.send_frame(replace(frame, path=path)):
+        if not tnc.send_frame(out):
             log.warning("the answer to %s was not sent: the TNC would not take the frame", asker)
             return False
         return True
+
+    def _fitted(self, asker: str, tnc: AirRadio, frame: ax25.Frame) -> ax25.Frame:
+        """Return the answer on a radio that carries no path: by the shorter path where the way back
+        leaves it no room, its comment cut only if it does not fit even so."""
+        limit = tnc.max_frame
+        if limit is not None and len(ax25.encode(frame)) > limit and (short := self._short(asker, tnc.id)):
+            frame = replace(frame, path=tuple(ax25.Address.parse(call) for call in rf_only_path(short)))
+        return fit_frame(frame, limit, tnc.limits.max_text, tnc.limits.max_kiss)
 
 
 def air_of(radio: AirRadio | Radio, config: ConfigSource) -> AirRadio:

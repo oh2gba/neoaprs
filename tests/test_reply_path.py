@@ -23,6 +23,8 @@ from neoaprs.pairsetting import PairSpec
 from neoaprs.radiospec import RadioSpec
 from neoaprs.radiotype import FM_ID, HF_ID
 from neoaprs.radiotypes import type_of
+from neoaprs.services.answers import Answers
+from neoaprs.services.common import our_frame
 from neoaprs.services.queries import Queries
 from neoaprs.services.radioset import path_on, reply_path_on
 from neoaprs.stationbook import StationBook
@@ -405,3 +407,54 @@ async def test_the_text_room_without_a_path_is_what_the_page_takes_seven_bytes_a
     assert rig.m.text_max(STATION) == room - 3 * 7 == 66
     await rig.prefs.set_rf_only(STATION, True)
     assert rig.m.text_room(STATION) == room and rig.m.text_max(STATION) == room - 4 * 7
+
+
+# ---- an answer to a query of a Radio only station on HF
+
+
+def answers_of(rig: GatewayRig) -> Answers:
+    return Answers(rig.radios, lambda: rig.config, rig.prefs.path_for, short=rig.prefs.short_path)
+
+
+def status_frame(rig: GatewayRig, length: int) -> ax25.Frame:
+    return our_frame(rig.config, (), b">" + b"s" * (length - 1))
+
+
+@pytest.mark.parametrize(
+    ("length", "path", "sent"),
+    [
+        (79, f"{BACK},RFONLY", 79),
+        (80, "OH2GBA-15,WIDE2-1,RFONLY", 80),
+        (86, "OH2GBA-15,WIDE2-1,RFONLY", 86),
+        (87, "OH2GBA-15,WIDE2-1,RFONLY", 86),
+    ],
+)
+async def test_an_answer_with_no_room_on_the_way_back_goes_by_the_gateway_and_one_wide_hop_and_is_cut_only_then(
+    rig: GatewayRig, length: int, path: str, sent: int
+) -> None:
+    await rig.prefs.set_rf_only(STATION, True)
+    rig.hear(CAME)
+    assert answers_of(rig).send(STATION, [status_frame(rig, length)], radio=rig.radios.get(HF_ID))
+    frame = rig.hf.sent[-1]
+    assert (frame.path_text, len(frame.info)) == (path, sent) and len(ax25.encode(frame)) <= 123
+
+
+@pytest.mark.parametrize(("length", "sent"), [(79, 79), (80, 79)])
+async def test_an_answer_by_a_path_set_on_hf_never_falls_back_and_is_cut_to_fit(
+    rig: GatewayRig, length: int, sent: int
+) -> None:
+    await rig.prefs.set_rf_only(STATION, True)
+    rig.hear(CAME)
+    await rig.prefs.set_path(STATION, BACK, HF_ID)
+    assert answers_of(rig).send(STATION, [status_frame(rig, length)], radio=rig.radios.get(HF_ID))
+    frame = rig.hf.sent[-1]
+    assert (frame.path_text, len(frame.info)) == (f"{BACK},RFONLY", sent)
+
+
+async def test_the_app_gives_the_answers_the_shorter_path_of_the_book() -> None:
+    import inspect
+
+    from neoaprs import app
+
+    source = inspect.getsource(app.Services._make_messaging)
+    assert source.count("short=self.prefbook.short_path") == 3, "Qru, Messaging and Queries"

@@ -23,7 +23,7 @@ from neoaprs.ownobject import OwnObject, info_of
 from neoaprs.packet import Message, Other, Packet
 from neoaprs.services.beacon import BeaconError
 from neoaprs.services.answers import ANSWER_FRAMES_MAX, Answers, AnswerBudget, as_pick
-from neoaprs.services.common import ConfigSource, Paths, Radio, our_frame
+from neoaprs.services.common import ConfigSource, Paths, Radio, ShortPaths, no_short, our_frame
 from neoaprs.services.pace import SPACING_SEC
 from neoaprs.services.radioset import AirRadio, RadioPick, answerable
 from neoaprs.station import Station
@@ -208,11 +208,12 @@ class Queries:
         heard: HeardLog | None = None,
         igate: IgateCounts | None = None,
         budget: AnswerBudget | None = None,
+        short: ShortPaths = no_short,
     ) -> None:
         self._config = config
         self._given = radios
         self._answers = Answers(
-            radios, config, paths, spacing_sec, budget if budget is not None else AnswerBudget(clock)
+            radios, config, paths, spacing_sec, budget if budget is not None else AnswerBudget(clock), short
         )
         self._beacon = beacon
         self._status = status
