@@ -164,7 +164,32 @@ async def test_the_cable_pulled_makes_the_tnc_wait_and_the_cable_put_back_makes_
     await e.stop()
 
 
-@pytest.mark.nightly("quarantined 2026-11-28: the stations of the capture were not pruned once, in the final gate")
+async def test_a_prune_cuts_everything_at_the_moment_it_began_however_long_it_takes(tmp_path: Path) -> None:
+    e = Env(tmp_path)
+    held, moved, done = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    weather_prune = e.ctl.weatherlog.prune
+
+    async def slow_weather(keep_days: int, *args: object, **kwargs: object) -> int:
+        if not held.is_set():
+            held.set()
+            await moved.wait()
+            gone = await weather_prune(keep_days, *args, **kwargs)  # type: ignore[arg-type]
+            done.set()
+            return gone
+        return await weather_prune(keep_days, *args, **kwargs)  # type: ignore[arg-type]
+
+    e.ctl.weatherlog.prune = slow_weather  # type: ignore[method-assign]
+    await e.start()
+    await e.play()
+    await held.wait()  # the prune of the start is between its packets and its stations
+    e.now.advance(9 * 86400)  # type: ignore[attr-defined]
+    moved.set()
+    await done.wait()  # its stations are cut as the weather returns, with no wait between
+    count, stations = await e.ctl.prune()
+    assert count == 4 and sorted(stations) == sorted(FIXED_ORDER), "the prune of the start cut at the start"
+    await e.stop()
+
+
 async def test_prune_removes_the_old_packets_and_stations_and_keeps_the_new_and_ours(tmp_path: Path) -> None:
     e = Env(tmp_path)
     await e.start()

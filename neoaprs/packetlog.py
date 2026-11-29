@@ -444,17 +444,15 @@ class PacketLog(DbLog):
         await self.give_back_room()
         return gone
 
-    async def prune(self, keep_days: int, internet_keep_days: int | None = None) -> int:
-        """Delete packets older than `keep_days`, internet ones older than `internet_keep_days`.
+    async def prune(self, keep_days: int, internet_keep_days: int | None = None, now: datetime | None = None) -> int:
+        """Delete packets older than `keep_days`, internet ones older than `internet_keep_days`, before `now`.
 
         Return the count. Slices of PRUNE_SLICE keep the write-ahead log small."""
-        removed = 0
+        removed, now = 0, self.clock() if now is None else now
         for keep, internet in ((keep_days, False), (internet_keep_days, True)):
             if keep is None:
                 continue
-            step = partial(
-                prune_packets_slice, stamp=stamp(self.clock() - days(keep)), rows=PRUNE_SLICE, internet_only=internet
-            )
+            step = partial(prune_packets_slice, stamp=stamp(now - days(keep)), rows=PRUNE_SLICE, internet_only=internet)
             while True:
                 gone = await self._write(step, -1, "the packet log could not be pruned")
                 if gone < 0:
