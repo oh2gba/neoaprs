@@ -88,6 +88,8 @@ class RadioHeard:
     count: int
     last_at: datetime | None
     last_path: tuple[str, ...] = ()
+    # the last packet heard direct: not third-party, no used hop in its path
+    direct_at: datetime | None = None
 
 
 NOT_HEARD = RadioHeard(0, None)

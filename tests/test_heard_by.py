@@ -91,10 +91,10 @@ def test_a_packet_is_counted_for_the_radio_it_came_on_with_its_time_and_its_path
     s = heard(book)
     assert s.heard_by == {
         FM_ID: RadioHeard(2, at(3), ("OH2RDG*",)),
-        HF_ID: RadioHeard(1, at(1), ()),
-        LORA_ID: RadioHeard(2, at(4), ()),
+        HF_ID: RadioHeard(1, at(1), (), at(1)),
+        LORA_ID: RadioHeard(2, at(4), (), at(4)),
     }
-    assert s.heard_on(LORA_ID) == RadioHeard(2, at(4), ()) and s.heard_on(7) == NOT_HEARD, (
+    assert s.heard_on(LORA_ID) == RadioHeard(2, at(4), (), at(4)) and s.heard_on(7) == NOT_HEARD, (
         "a radio that never heard it has no entry"
     )
     assert (s.packets, s.heard_rf) == (5, 5), "the counts by channel are what they were"
@@ -292,7 +292,7 @@ def test_a_station_seeded_with_what_three_radios_heard_keeps_it_and_goes_on_coun
         s.heard_by
         == {
             FM_ID: RadioHeard(3, at(-9), DIGI),
-            HF_ID: RadioHeard(2, at(0), ()),
+            HF_ID: RadioHeard(2, at(0), (), at(0)),
             LORA_ID: RadioHeard(2, at(-5), ("OH2LGW*",)),
         }
         and s.packets == 7

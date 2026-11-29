@@ -101,9 +101,16 @@ def station_row(station: Station) -> Row:
 
 
 def heard_rows(station: Station) -> list[Row]:
-    """Return (call, radio_id, heard, last_at, last_path) per radio that heard the station."""
+    """Return (call, radio_id, heard, last_at, last_path, direct_at) per radio that heard the station."""
     return [
-        (station.call, radio, heard.count, _stamped(heard.last_at), ",".join(heard.last_path))
+        (
+            station.call,
+            radio,
+            heard.count,
+            _stamped(heard.last_at),
+            ",".join(heard.last_path),
+            _stamped(heard.direct_at),
+        )
         for radio, heard in sorted(station.heard_by.items())
         if heard.count > 0
     ]
@@ -111,8 +118,12 @@ def heard_rows(station: Station) -> list[Row]:
 
 def heard_of(row: Row) -> tuple[str, RadioId, RadioHeard]:
     """Return (call, radio, what it heard) of a row. Raise ValueError or TypeError."""
-    call, radio, count, last_at, path = row
-    return str(call), int(radio), RadioHeard(int(count), _parsed(last_at), tuple(str(path).split(",")) if path else ())
+    call, radio, count, last_at, path, direct_at = row
+    return (
+        str(call),
+        int(radio),
+        RadioHeard(int(count), _parsed(last_at), tuple(str(path).split(",")) if path else (), _parsed(direct_at)),
+    )
 
 
 def _stamped(at: datetime | None) -> str | None:

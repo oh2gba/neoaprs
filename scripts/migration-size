@@ -99,6 +99,11 @@ SAME = [
         "SELECT COUNT(*), SUM(heard), COUNT(last_at) FROM station_radio WHERE radio_id = 2",
     ),
     (
+        "the stations heard direct, which a row of before never says",
+        "SELECT 0",
+        "SELECT COUNT(direct_at) FROM station_radio",
+    ),
+    (
         "the stations' last paths",
         "SELECT COUNT(*) FROM station WHERE last_path <> '' AND heard_fm + heard_hf > 0",
         "SELECT COUNT(*) FROM station_radio WHERE last_path <> ''",

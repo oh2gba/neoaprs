@@ -1,10 +1,10 @@
 """The radio a message of ours to a station goes out on (plan rule 3.2). No I/O.
 
-Order: the only sender, the operator's choice, the radio that heard the station recently
-(local kinds first), the one that heard it last, else the first sender.
+Order: the only sender, the operator's choice, the radio the station's latest message to us came on
+(within the reply window), the radios that heard it direct, those that heard it at all, else the first sender.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timedelta
 
 from .policy import MESSAGE_RADIO_RECENT_HOURS
@@ -12,12 +12,22 @@ from .radiospec import NOT_HEARD, RadioHeard, RadioId, RadioSpec, in_force_choic
 from .radiotype import LOCAL_KINDS
 
 RECENT = timedelta(hours=MESSAGE_RADIO_RECENT_HOURS)
+# a reply goes on the radio the station's message came in on for this long after it
+REPLY_WINDOW_SEC = 1800
+
+Entry = tuple[int, RadioSpec, RadioHeard]
 
 
 def message_radio(
-    choice: RadioId | None, heard: Mapping[RadioId, RadioHeard], specs: Iterable[RadioSpec], now: datetime
+    choice: RadioId | None,
+    heard: Mapping[RadioId, RadioHeard],
+    specs: Iterable[RadioSpec],
+    now: datetime,
+    reply: tuple[RadioId | None, datetime | None] = (None, None),
 ) -> RadioId | None:
-    """Return the id of the radio the message goes out on; None if no enabled radio can send."""
+    """Return the id of the radio the message goes out on; None if no enabled radio can send.
+
+    `reply` is the radio the station's latest message to us came on direct, and when."""
     pool = list(specs)
     on = senders(pool)
     # one radio that sends: that one; else the operator's choice while it names one
@@ -28,19 +38,40 @@ def message_radio(
     ]
     if not heard_on:
         return unheard_radio(pool)
-    recent = [entry for entry in heard_on if entry[2].last_at is not None and entry[2].last_at >= now - RECENT]
+    direct = [entry for entry in heard_on if entry[2].direct_at is not None]
+    if direct:
+        replied, at = reply
+        if replied is not None and at is not None and now - at <= timedelta(seconds=REPLY_WINDOW_SEC):
+            if any(entry[1].id == replied for entry in direct):
+                return replied
+        return _recent_first(direct, now, _direct_at)
+    return _recent_first(heard_on, now, _last_at)
+
+
+def _direct_at(found: RadioHeard) -> datetime | None:
+    return found.direct_at
+
+
+def _last_at(found: RadioHeard) -> datetime | None:
+    return found.last_at
+
+
+def _recent_first(entries: list[Entry], now: datetime, at: Callable[[RadioHeard], datetime | None]) -> RadioId:
+    """Return among the radios that heard the station within RECENT a local one, else the latest."""
+    recent = [entry for entry in entries if (when := at(entry[2])) is not None and when >= now - RECENT]
     local = [entry for entry in recent if entry[1].kind in LOCAL_KINDS]
-    return _latest(local or recent or heard_on)
+    return _latest(local or recent or entries, at)
 
 
-def _latest(entries: list[tuple[int, RadioSpec, RadioHeard]]) -> RadioId:
+def _latest(entries: list[Entry], at: Callable[[RadioHeard], datetime | None]) -> RadioId:
     """Return the radio that heard the station last; ties go to a local kind, then position."""
-    return max(entries, key=_when)[1].id
 
+    def when(entry: Entry) -> tuple[float, bool, int]:
+        order, spec, found = entry
+        time = at(found)
+        return (float("-inf") if time is None else time.timestamp(), spec.kind in LOCAL_KINDS, -order)
 
-def _when(entry: tuple[int, RadioSpec, RadioHeard]) -> tuple[float, bool, int]:
-    order, spec, found = entry
-    return (float("-inf") if found.last_at is None else found.last_at.timestamp(), spec.kind in LOCAL_KINDS, -order)
+    return max(entries, key=when)[1].id
 
 
 def stood_in(

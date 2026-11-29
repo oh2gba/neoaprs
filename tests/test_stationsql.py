@@ -60,18 +60,20 @@ async def opened(tmp_path: Path) -> tuple[MessageLog, FixedClock]:
 def test_what_a_radio_heard_of_a_station_is_kept_replaced_and_read_back_by_station_and_radio(tmp_path: Path) -> None:
     db = database(tmp_path)
     assert station_radio_rows(db) == []
-    upsert_station_radio(db, "OH2RDG", 2, 1, LATER, "")
+    upsert_station_radio(db, "OH2RDG", 2, 1, LATER, "", LATER)
     upsert_station_radio(db, "OH2RDG", 1, 3, STAMP, "OH2RCH-2*,WIDE2-1")
     upsert_station_radio(db, "OH2AAA", 1, 1, None, "")
     assert station_radio_rows(db) == [
-        ("OH2AAA", 1, 1, None, ""),
-        ("OH2RDG", 1, 3, STAMP, "OH2RCH-2*,WIDE2-1"),
-        ("OH2RDG", 2, 1, LATER, ""),
+        ("OH2AAA", 1, 1, None, "", None),
+        ("OH2RDG", 1, 3, STAMP, "OH2RCH-2*,WIDE2-1", None),
+        ("OH2RDG", 2, 1, LATER, "", LATER),
     ]
-    upsert_station_radio(db, "OH2RDG", 1, 4, LATER, "WIDE1-1")
-    assert station_radio_rows(db)[1] == ("OH2RDG", 1, 4, LATER, "WIDE1-1"), "one row for a station and a radio"
+    upsert_station_radio(db, "OH2RDG", 1, 4, LATER, "WIDE1-1", STAMP)
+    assert station_radio_rows(db)[1] == ("OH2RDG", 1, 4, LATER, "WIDE1-1", STAMP), "one row for a station and a radio"
     with pytest.raises(sqlite3.IntegrityError, match="station_radio_heard_count"):
         upsert_station_radio(db, "OH2RDG", 1, -1, LATER, "")
+    with pytest.raises(sqlite3.IntegrityError, match="station_radio_direct_at_form"):
+        upsert_station_radio(db, "OH2RDG", 1, 4, LATER, "", "yesterday")
     db.close()
 
 
@@ -80,14 +82,14 @@ def test_the_rows_of_a_station_are_put_as_they_are_now_and_the_row_of_a_radio_no
     tmp_path: Path,
 ) -> None:
     db = database(tmp_path)
-    put_station_radios(db, "OH2RDG", [("OH2RDG", 1, 3, STAMP, "WIDE1-1"), ("OH2RDG", 2, 1, LATER, "")])
-    put_station_radios(db, "OH2AAA", [("OH2AAA", 2, 7, LATER, "")])
-    put_station_radios(db, "OH2RDG", [("OH2RDG", 1, 4, LATER, "")])
-    assert station_radio_rows(db) == [("OH2AAA", 2, 7, LATER, ""), ("OH2RDG", 1, 4, LATER, "")], (
+    put_station_radios(db, "OH2RDG", [("OH2RDG", 1, 3, STAMP, "WIDE1-1", None), ("OH2RDG", 2, 1, LATER, "", LATER)])
+    put_station_radios(db, "OH2AAA", [("OH2AAA", 2, 7, LATER, "", STAMP)])
+    put_station_radios(db, "OH2RDG", [("OH2RDG", 1, 4, LATER, "", LATER)])
+    assert station_radio_rows(db) == [("OH2AAA", 2, 7, LATER, "", STAMP), ("OH2RDG", 1, 4, LATER, "", LATER)], (
         "radio 2 heard OH2RDG no more; the other station's row is not touched"
     )
     put_station_radios(db, "OH2RDG", [])
-    assert station_radio_rows(db) == [("OH2AAA", 2, 7, LATER, "")]
+    assert station_radio_rows(db) == [("OH2AAA", 2, 7, LATER, "", STAMP)]
     db.close()
 
 
@@ -100,9 +102,9 @@ def test_a_station_row_kept_without_what_its_radios_heard_leaves_their_rows_as_t
     row = station_row(
         Station("OH2RDG", first_heard=at, last_heard=at, heard_by={FM_ID: RadioHeard(3, at, ("WIDE1-1",))})
     )
-    upsert_station(db, row, heard=[("OH2RDG", 1, 3, STAMP, "WIDE1-1"), ("OH2RDG", 2, 1, LATER, "")])
+    upsert_station(db, row, heard=[("OH2RDG", 1, 3, STAMP, "WIDE1-1", None), ("OH2RDG", 2, 1, LATER, "", LATER)])
     upsert_station(db, row)
-    assert station_radio_rows(db) == [("OH2RDG", 1, 3, STAMP, "WIDE1-1"), ("OH2RDG", 2, 1, LATER, "")], (
+    assert station_radio_rows(db) == [("OH2RDG", 1, 3, STAMP, "WIDE1-1", None), ("OH2RDG", 2, 1, LATER, "", LATER)], (
         "the old call wipes nothing"
     )
     upsert_station(db, row, heard=[])
@@ -114,7 +116,7 @@ def test_a_station_row_kept_without_what_its_radios_heard_leaves_their_rows_as_t
 def test_what_the_radios_heard_is_deleted_with_a_station_and_with_all_but_one(tmp_path: Path) -> None:
     db = database(tmp_path)
     for call in ("OH2GBA", "OH2AAA", "OH2BBB"):
-        put_station_radios(db, call, [(call, 1, 1, STAMP, ""), (call, 2, 1, STAMP, "")])
+        put_station_radios(db, call, [(call, 1, 1, STAMP, "", STAMP), (call, 2, 1, STAMP, "", None)])
     assert delete_station_radios(db, "OH2AAA") == 2 and delete_station_radios(db, "NOBODY") == 0
     assert [row[:2] for row in station_radio_rows(db)] == [("OH2BBB", 1), ("OH2BBB", 2), ("OH2GBA", 1), ("OH2GBA", 2)]
     assert delete_station_radios_but(db, "OH2GBA") == 2 and [row[:2] for row in station_radio_rows(db)] == [

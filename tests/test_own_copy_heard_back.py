@@ -63,7 +63,7 @@ def test_our_own_copy_heard_back_on_fm_is_no_hearing_of_the_station_there(path: 
     book.take(packet(HF_ID, 0, ()))
     book.take(packet(FM_ID, 1, path))
     s = heard(book)
-    assert s.heard_by == {HF_ID: RadioHeard(1, at(0), ())}, (
+    assert s.heard_by == {HF_ID: RadioHeard(1, at(0), (), at(0))}, (
         "no FM entry: the copy proves our pass, not that FM hears the station"
     )
     assert FM_ID not in s.routes and s.deliveries.by_route == {} and s.heard_rf == 1
@@ -84,7 +84,7 @@ def test_a_packet_digipeated_by_another_station_or_asking_for_our_pair_still_cou
     book.take(packet(FM_ID, 0, ("OH2RCH-2*",)))
     book.take(packet(FM_ID, 1, ("OH2GBA-12", "WIDE2-1")))
     s = heard(book)
-    assert s.heard_by[FM_ID] == RadioHeard(2, at(1), ("OH2GBA-12", "WIDE2-1")), (
+    assert s.heard_by[FM_ID] == RadioHeard(2, at(1), ("OH2GBA-12", "WIDE2-1"), at(1)), (
         "a hop of ours not yet used is a request, heard direct"
     )
     assert s.routes[FM_ID].by_route == {("OH2RCH-2",): 1} and s.routes[FM_ID].direct == 1
@@ -95,7 +95,7 @@ def test_the_station_heard_direct_right_after_its_copy_came_back_counts_at_once(
     book.take(packet(FM_ID, 0, ("OH2GBA-12*", "OH2RCH-2*")))
     book.take(packet(FM_ID, 0.1, ()))
     s = heard(book)
-    assert s.heard_by == {FM_ID: RadioHeard(1, at(0.1), ())} and s.routes[FM_ID].direct == 1
+    assert s.heard_by == {FM_ID: RadioHeard(1, at(0.1), (), at(0.1))} and s.routes[FM_ID].direct == 1
 
 
 def test_a_call_of_another_ssid_or_a_pair_that_is_not_ours_is_no_copy_of_ours() -> None:

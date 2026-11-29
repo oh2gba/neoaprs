@@ -6,6 +6,7 @@
 - **Changed:** on a busy Mercury channel your frames wait less: a frame's length at least, 12 s at most.
 - **Fixed:** on Linux a radio keyed by RTS or DTR is no longer keyed for a moment when its modem starts.
 - **Fixed:** a modem whose sound card another program holds waits until the card is free and says so, instead of being started again and again.
+- **Fixed:** a message goes on the radio that heard the station itself, not on one that heard only a copy through an iGate.
 
 ## 0.30.0
 

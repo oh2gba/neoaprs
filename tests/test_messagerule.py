@@ -1,5 +1,6 @@
 """The radio a message of ours goes out on (neoaprs/messagerule.py), as a table: the operator's
-choice while its radio is on, the radio heard most recently within six hours, and the fallbacks.
+choice while its radio is on, the radio of the station's latest message to us, the radios that heard
+it direct, the radio heard most recently within six hours, and the fallbacks.
 """
 
 from datetime import datetime, timedelta
@@ -7,7 +8,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from neoaprs.clock import utc
-from neoaprs.messagerule import message_radio, stood_in
+from neoaprs.messagerule import REPLY_WINDOW_SEC, message_radio, stood_in
 from neoaprs.policy import MESSAGE_RADIO_RECENT_HOURS
 from neoaprs.radiospec import FM_ID, HF_ID, RadioHeard, RadioId, RadioSpec, unheard_radio
 
@@ -210,3 +211,53 @@ def test_a_radio_that_only_stood_in_for_the_stations_own(
     """The radio a message was given an hour ago (messagerule.stood_in), from what each radio heard
     of the station and when the station was first in the book."""
     assert stood_in(radio, choice, seen, known, ago(1)) is expected, case
+
+
+def direct(hours: float, relayed: float | None = None) -> RadioHeard:
+    """Heard direct `hours` ago; last heard `relayed` hours ago by a copy that was not direct."""
+    return RadioHeard(3, ago(hours if relayed is None else relayed), (), ago(hours))
+
+
+def test_a_radio_that_heard_the_station_direct_comes_before_one_that_heard_it_later_through_others() -> None:
+    """Tier 1 against tier 2: a radio with no direct hearing loses to one with any."""
+    seen = {FM_ID: RadioHeard(3, ago(0.1), ("OH2RCH-2*",)), HF_ID: direct(0.2)}
+    assert pick(None, seen, FM_HF) == HF_ID, "direct on Mercury beats a later relayed copy on Packet"
+    assert pick(None, {FM_ID: RadioHeard(3, ago(0.1)), HF_ID: direct(8)}, FM_HF) == HF_ID, (
+        "direct long ago is still direct: tier 1 is never left for tier 2"
+    )
+
+
+def test_among_the_radios_that_heard_it_direct_a_recent_local_one_comes_first_then_the_latest() -> None:
+    assert pick(None, {FM_ID: direct(3), HF_ID: direct(0.5)}, FM_HF) == FM_ID, "local first within six hours"
+    assert pick(None, {FM_ID: direct(7), HF_ID: direct(0.5)}, FM_HF) == HF_ID, "only Mercury recent"
+    assert pick(None, {FM_ID: direct(9), HF_ID: direct(7)}, FM_HF) == HF_ID, "none recent: the latest direct one"
+    assert pick(None, {FM_ID: direct(7, relayed=0.1), HF_ID: direct(0.5)}, FM_HF) == HF_ID, (
+        "the time of the direct hearing counts, not of the last packet"
+    )
+
+
+def test_with_no_direct_hearing_the_rule_is_that_of_the_last_packet_and_with_no_hearing_the_first_sender() -> None:
+    assert pick(None, {FM_ID: RadioHeard(3, ago(0.1)), HF_ID: RadioHeard(3, ago(0.05))}, FM_HF) == FM_ID
+    assert pick(None, {FM_ID: RadioHeard(3, ago(7)), HF_ID: RadioHeard(3, ago(0.05))}, FM_HF) == HF_ID
+    assert pick(None, {}, radios(FM2, LORA, order=(HF_ID, FM_ID, FM2, LORA))) == HF_ID, "tier 3: unheard_radio"
+
+
+def test_a_reply_goes_on_the_radio_the_message_came_in_on_before_local_first_but_not_before_the_choice() -> None:
+    seen = {FM_ID: direct(0.2), HF_ID: direct(0.3)}
+    within = NOW - timedelta(seconds=REPLY_WINDOW_SEC)
+    assert pick(None, seen, FM_HF) == FM_ID, "without a message: local first"
+    assert message_radio(None, seen, FM_HF, NOW, (HF_ID, within)) == HF_ID, "the reply window beats local first"
+    assert message_radio(FM_ID, seen, FM_HF, NOW, (HF_ID, within)) == FM_ID, "the operator's choice beats it"
+    assert message_radio(None, seen, radios(HF_ID), NOW, (HF_ID, within)) == FM_ID, (
+        "a radio that is off is no reply radio"
+    )
+
+
+def test_outside_the_reply_window_the_message_radio_does_not_count() -> None:
+    seen = {FM_ID: direct(0.2), HF_ID: direct(0.6)}
+    late = NOW - timedelta(seconds=REPLY_WINDOW_SEC + 1)
+    assert REPLY_WINDOW_SEC == 1800
+    assert message_radio(None, seen, FM_HF, NOW, (HF_ID, late)) == FM_ID
+    assert message_radio(None, {FM_ID: direct(0.2)}, FM_HF, NOW, (HF_ID, NOW)) == FM_ID, (
+        "a radio that never heard it direct is no reply radio"
+    )

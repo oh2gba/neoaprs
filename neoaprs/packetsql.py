@@ -311,5 +311,5 @@ def all_stations(db: sqlite3.Connection) -> list[Row]:
 
 
 def heard_by_radio(db: sqlite3.Connection) -> list[Row]:
-    """Return (call, radio_id, heard, last_at, last_path) for each station and radio hearing it."""
+    """Return (call, radio_id, heard, last_at, last_path, direct_at) for each station and radio hearing it."""
     return stationsql.station_radio_rows(db)

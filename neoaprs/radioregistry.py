@@ -308,9 +308,15 @@ class RadioRegistry(StationChoices, Generic[B]):
     def for_station(self, call: str) -> LiveRadio[B] | None:
         """Return the radio a message to the station goes out on."""
         config, station = self._config(), self._book.get(call)
+        if station is None:
+            return self._of(messagerule.message_radio(self.choice(call), {}, config.radios, self._clock()))
         return self._of(
             messagerule.message_radio(
-                self.choice(call), station.heard_by if station is not None else {}, config.radios, self._clock()
+                self.choice(call),
+                station.heard_by,
+                config.radios,
+                self._clock(),
+                (station.reply_radio, station.reply_at),
             )
         )
 
