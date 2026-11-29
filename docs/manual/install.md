@@ -181,6 +181,50 @@ docker pull ghcr.io/oh2gba/neoaprs:latest          # with docker run: then remov
 docker rm -f neoaprs                                # and start it again with the same line
 ```
 
+### Updating by itself (Watchtower)
+
+To have the container take a new NeoAPRS without you, run Watchtower beside it. Once a day it looks for a newer image, fetches it and starts the container again with the same options; the volume keeps everything. Watchtower is a project of its own, not part of NeoAPRS. The original, `containrrr/watchtower`, is no longer maintained; the lines here use its maintained successor, `nickfedor/watchtower`.
+
+First mark the NeoAPRS container, so that Watchtower updates it and nothing else on the machine: add this to its run line and start it again once.
+
+```bash
+--label com.centurylinklabs.watchtower.enable=true
+```
+
+Then start Watchtower:
+
+```bash
+docker run -d --name watchtower --restart unless-stopped \
+  -v /var/run/docker.sock:/var/run/docker.sock -e TZ=Europe/Helsinki \
+  nickfedor/watchtower --label-enable --cleanup --schedule "0 4 * * *"
+```
+
+- `--label-enable` updates only the containers that carry the label.
+- `--schedule "0 4 * * *"` looks at four in the morning, by the clock of `TZ`. Without it Watchtower looks every 24 hours from its own start.
+- `--cleanup` removes the old image after an update.
+
+With a compose file, both go in `compose.yaml`:
+
+```yaml
+services:
+  neoaprs:
+    # ... as above, and:
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+  watchtower:
+    image: nickfedor/watchtower
+    container_name: watchtower
+    restart: unless-stopped
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    environment:
+      TZ: Europe/Helsinki
+    command: --label-enable --cleanup --schedule "0 4 * * *"
+```
+
+Two things to know. NeoAPRS is off the air for about a minute while it is started again, so choose an hour when that does not matter. And Watchtower gets the machine's Docker socket, which lets it control every container there; that is how it works, and it is why the label keeps its work to NeoAPRS. A NeoAPRS pinned to one release (`:<version>` in place of `:latest`) is never updated this way.
+
+With Podman, use Podman's own auto-update in place of Watchtower.
+
 ### Podman
 
 The same lines work with `podman`. Rootless, `--group-add keep-groups` gives the container your own groups, and a NeoAPRS of the machine is at `host.containers.internal`. On a host with SELinux, devices also need `--security-opt label=disable`.
@@ -234,7 +278,7 @@ The window shows the steps for this copy, each file as a button and each command
 | macOS app | download `NeoAPRS-<version>-arm64.dmg`, quit NeoAPRS, open the file and drag NeoAPRS to Applications in the place of the old one, then start it from Applications again. If a launchd agent runs the daemon, restart it (the window shows the command) |
 | .deb (Raspberry Pi, Debian, Ubuntu) | download the package for your computer (`neoaprs_<version>_arm64.deb` on a Raspberry Pi, `_amd64.deb` on a PC; the window picks the right one) and run `sudo apt install ./neoaprs_<version>_arm64.deb` in the folder you downloaded it to. It replaces `/opt/neoaprs` and restarts a running service; if the service still runs the old version, `systemctl --user restart neoaprs` |
 | the install line or the wheel of an older release | releases before 0.16 offered an install line and a wheel; a copy installed that way is sent to the release page: install the AppImage or the .deb (or the Windows installer), which find the data folder as it is, and remove the old copy (`uv tool uninstall neoaprs`, or `pip uninstall neoaprs`) |
-| Docker image | a new image in the place of the old one: `docker compose pull && docker compose up -d`, or `docker pull` and the same run line again ([Docker](#updating-the-image)); there is no Update now |
+| Docker image | a new image in the place of the old one: `docker compose pull && docker compose up -d`, or `docker pull` and the same run line again ([Docker](#updating-the-image)); there is no Update now, but [Watchtower](#updating-by-itself-watchtower) can do it for you |
 | a clone of the repository | `git pull`, `uv sync`, then `systemctl --user restart neoaprs` for a service, else quit and start it again |
 
 **Open pages follow by themselves.** NeoAPRS serves the page it started with, so a page and the NeoAPRS it talks to always go together, and a page left open when NeoAPRS is updated or restarted loads the new one by itself, once, in a browser tab and in the desktop app's window alike. It does so for the next update too. If a page still does not go with NeoAPRS after that (an old copy that the browser kept), it says "This page and NeoAPRS do not match" with a **Reload** button: reload it, and if the message stays, restart NeoAPRS.
