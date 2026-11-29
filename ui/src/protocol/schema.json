@@ -4100,7 +4100,7 @@
           "type": "array"
         },
         "keying": {
-          "description": "how it keys the radio (`mercury/keying`, or the daemon's choice while that is empty): `vox`, `cm108`, `rts:PORT`, `dtr:PORT`, or through a rig program the operator runs, `flrig` or `rigctld`, each with `:HOST:PORT` after it unless it is this computer on the program's default port (12345, 4532)",
+          "description": "how it keys the radio (`radio/<id>/keying`, or the daemon's choice while that is empty): `vox`, `cm108`, `rts:PORT`, `dtr:PORT`, or through the radio's control (`rig` its CAT command, `rig:rts` and `rig:dtr` a line of its CAT port)",
           "type": "string"
         },
         "scope": {
@@ -6171,6 +6171,34 @@
       "title": "RadioChoices",
       "type": "object"
     },
+    "RadioDial": {
+      "additionalProperties": false,
+      "description": "Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio\nwait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the\nradio wins. Only the frequency is sent, never a mode. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`),\n`dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits).",
+      "properties": {
+        "cmd": {
+          "const": "radio_dial",
+          "type": "string"
+        },
+        "radio": {
+          "description": "the radio's id, the `id` of its row in the topic `radios`",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "hz": {
+          "description": "the frequency in Hz, a whole number",
+          "maximum": 999999999999,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cmd",
+        "radio",
+        "hz"
+      ],
+      "title": "RadioDialCommand",
+      "type": "object"
+    },
     "RadioHold": {
       "additionalProperties": false,
       "description": "A device the radio holds now in the station's table of resources: no other radio, and not the GPS receiver, is given it.",
@@ -6315,7 +6343,7 @@
       "description": "Why a radio, or its beacon, does not do what it is set to, as a code the page puts in its own words, with the values its sentence is made of (the English of the log is not told).",
       "properties": {
         "code": {
-          "description": "`radio.not_connected` its line is not open (`name`: the radio's name in the log); `radio.searching` the daemon looks for its port; `radio.silent` its line is open and the radio does not answer (`since`: when the latest byte came, UTC); `radio.text_lines` its line is open and the LoRa board on it sends text lines, not KISS: nothing is sent until it is set to KISS; `radio.incoming_port` its port is the computer's incoming Bluetooth port (Windows), which reaches no device (`port`); `radio.port_in_use` another program has its port; `radio.no_answer` its Bluetooth device does not answer (switched off, asleep or out of range); `radio.not_paired` its Bluetooth device is not paired with this computer; `radio.refused` its Bluetooth device refused the connection; `radio.open_failed` its Bluetooth port could not be opened for another reason (the log says Windows' words); `radio.sends_text` its line is open and the KISS device on it sends text lines (monitor text, GPS sentences, KISS written as text) and no KISS frame; `radio.write_timeout` the last write to its port timed out (`seconds`): shown until a write goes through or a byte comes; `radio.resource_held` a device it is set to use is another's (`resource`: `serial`, `sound_card`, `keying`, `modem_ports` or `gps`; `holder`: the name of the radio that holds it, `GPS` for the GPS receiver; `held_by`: its id, 0 for the GPS receiver); `modem.<reason>` its Mercury modem is not running, `reason` as `ModemState.reason` says it; `modem.receive_deaf` its Mercury modem runs and hears nothing (its receive side stalled) and is started again soon; `modem.rig_silent` the rig program it is keyed through (flrig, rigctld) does not answer, refused a key-down or has not confirmed a key-up: its frames wait; `modem.rig_keyed_long` a key-down through the rig program outlasted its frame and the daemon let the radio go, shown until a key-down ends by itself; for its beacon `transmit.off` (RX only) and `beacon.not_sent` (`why`: the code of the reason, whose sentence the page has as the refusal `error.<why>`, and that reason's values)",
+          "description": "`radio.not_connected` its line is not open (`name`: the radio's name in the log); `radio.searching` the daemon looks for its port; `radio.silent` its line is open and the radio does not answer (`since`: when the latest byte came, UTC); `radio.text_lines` its line is open and the LoRa board on it sends text lines, not KISS: nothing is sent until it is set to KISS; `radio.incoming_port` its port is the computer's incoming Bluetooth port (Windows), which reaches no device (`port`); `radio.port_in_use` another program has its port; `radio.no_answer` its Bluetooth device does not answer (switched off, asleep or out of range); `radio.not_paired` its Bluetooth device is not paired with this computer; `radio.refused` its Bluetooth device refused the connection; `radio.open_failed` its Bluetooth port could not be opened for another reason (the log says Windows' words); `radio.sends_text` its line is open and the KISS device on it sends text lines (monitor text, GPS sentences, KISS written as text) and no KISS frame; `radio.write_timeout` the last write to its port timed out (`seconds`): shown until a write goes through or a byte comes; `radio.resource_held` a device it is set to use is another's (`resource`: `serial`, `sound_card`, `keying`, `modem_ports` or `gps`; `holder`: the name of the radio that holds it, `GPS` for the GPS receiver; `held_by`: its id, 0 for the GPS receiver); `modem.<reason>` its Mercury modem is not running, `reason` as `ModemState.reason` says it; `modem.receive_deaf` its Mercury modem runs and hears nothing (its receive side stalled) and is started again soon; `modem.rig_silent` the radio's control it is keyed through does not answer, refused a key-down or has not confirmed a key-up: its frames wait; `modem.rig_keyed_long` a key-down through the radio's control outlasted its frame and the daemon let the radio go, shown until a key-down ends by itself; for its beacon `transmit.off` (RX only) and `beacon.not_sent` (`why`: the code of the reason, whose sentence the page has as the refusal `error.<why>`, and that reason's values)",
           "enum": [
             "radio.not_connected",
             "radio.searching",
@@ -6394,6 +6422,27 @@
         "radio"
       ],
       "title": "RadioRemoveCommand",
+      "type": "object"
+    },
+    "RadioRigTest": {
+      "additionalProperties": false,
+      "description": "Asks the radio's control for the dial and mode now (Test beside Radio control), without changing anything on the radio. Answered to the page that asked with `rig_test`; tests of one radio asked while one is on\nits way share its answer. Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`), `dial.not_controlled` (no control runs for it).",
+      "properties": {
+        "cmd": {
+          "const": "radio_rig_test",
+          "type": "string"
+        },
+        "radio": {
+          "description": "the radio's id, the `id` of its row in the topic `radios`",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cmd",
+        "radio"
+      ],
+      "title": "RadioRigTestCommand",
       "type": "object"
     },
     "RadioRow": {
@@ -6516,6 +6565,17 @@
             "$ref": "#/$defs/RadioHold"
           },
           "type": "array"
+        },
+        "rig": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RigRow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "its control while it runs (`radio/<id>/rig`, or the Dummy Mercury's own); null for a radio without one, and while it is off or removed"
         }
       },
       "required": [
@@ -6540,7 +6600,8 @@
         "status",
         "modem",
         "card",
-        "holds"
+        "holds",
+        "rig"
       ],
       "title": "RadioRow",
       "type": "object"
@@ -6896,6 +6957,230 @@
         "value"
       ],
       "title": "ReplaceOp",
+      "type": "object"
+    },
+    "RigModelRow": {
+      "additionalProperties": false,
+      "description": "A radio model as the carried rigctld knows it.",
+      "properties": {
+        "id": {
+          "description": "the model's number: `radio/<id>/rig` is `hamlib:<id>`",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "maker": {
+          "description": "its maker, as the list names it (`Yaesu`)",
+          "type": "string"
+        },
+        "model": {
+          "description": "its model, as the list names it (`FTX-1`)",
+          "type": "string"
+        },
+        "untested": {
+          "description": "not yet tried: the program's own list marks its support as early or untested",
+          "type": "boolean"
+        },
+        "ptt": {
+          "description": "it can be keyed by its control (Keying `rig`)",
+          "type": "boolean"
+        },
+        "rts": {
+          "description": "its CAT port's RTS may key it (Keying `rig:rts`); false where RTS is the port's handshake line",
+          "type": "boolean"
+        },
+        "speeds": {
+          "description": "the CAT port speeds the Speed choice offers for it, lowest first",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "maker",
+        "model",
+        "untested",
+        "ptt",
+        "rts",
+        "speeds"
+      ],
+      "title": "RigModelRow",
+      "type": "object"
+    },
+    "RigModels": {
+      "additionalProperties": false,
+      "description": "Asks for the radio models NeoAPRS can control with the rigctld it carries (the Radio control list). Answered to the page that asked with `rig_models`.",
+      "properties": {
+        "cmd": {
+          "const": "rig_models",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "title": "RigModelsCommand",
+      "type": "object"
+    },
+    "RigModelsMsg": {
+      "additionalProperties": false,
+      "description": "The answer to `rig_models`: the models by maker, then by model, each in alphabetical order. Empty where this installation carries no rigctld; `rigctld` and `flrig` are offered all the same.",
+      "properties": {
+        "type": {
+          "const": "rig_models",
+          "type": "string"
+        },
+        "hamlib": {
+          "description": "the version of the program the list is of",
+          "type": "string"
+        },
+        "models": {
+          "items": {
+            "$ref": "#/$defs/RigModelRow"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "hamlib",
+        "models"
+      ],
+      "title": "RigModelsMessage",
+      "type": "object"
+    },
+    "RigRow": {
+      "additionalProperties": false,
+      "description": "The radio's control while the radio runs: what it reads of the radio's dial and mode, and the frequency chosen and not yet confirmed. The dial is reported, never judged.",
+      "properties": {
+        "kind": {
+          "description": "what answers for the radio: `hamlib` the rigctld NeoAPRS runs for the model of `radio/<id>/rig`, `rigctld` and `flrig` the operator's own program, `dummy` the Dummy Mercury's made-up dial",
+          "enum": [
+            "hamlib",
+            "rigctld",
+            "flrig",
+            "dummy"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "description": "`starting` before its first answer, `answers` while its readings come, `silent` when it stopped answering (the radio off, its cable out, the program gone): the last reading is kept",
+          "enum": [
+            "starting",
+            "answers",
+            "silent"
+          ],
+          "type": "string"
+        },
+        "hz": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "the dial in Hz: the latest reading, else the operator's last choice (`radio/<id>/dial`); null when there is neither"
+        },
+        "mode": {
+          "description": "the mode the radio reports, as it says it (`PKTUSB`, `USB`, `DATA-U`); empty while unread",
+          "type": "string"
+        },
+        "stale": {
+          "description": "`hz` and `mode` are not a reading of a control that answers now: the mark shows them muted",
+          "type": "boolean"
+        },
+        "pending_hz": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "the frequency chosen (`radio_dial`) and not yet confirmed by a reading; null when none waits. A reading that differs ends it: the radio's dial wins"
+        },
+        "mode_warns": {
+          "description": "the reported mode is not one in which the radio sends the sound card's audio as it is keyed (with the radio's control and `T 1`, plain `USB` is the microphone on many radios); never for an empty mode. Frames go all the same",
+          "type": "boolean"
+        },
+        "held": {
+          "description": "`retuning` while a chosen frequency waits for the radio to be idle and new frames wait for it (at most 30 s); empty otherwise",
+          "enum": [
+            "",
+            "retuning"
+          ],
+          "type": "string"
+        },
+        "dial": {
+          "description": "the mark shows this dial and its menu of frequencies, and `radio_dial` sets it; false for a radio whose frequency is not chosen per session (Sound card at 1200 baud), whose control only keys and fills the status text",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "state",
+        "hz",
+        "mode",
+        "stale",
+        "pending_hz",
+        "mode_warns",
+        "held",
+        "dial"
+      ],
+      "title": "RigRow",
+      "type": "object"
+    },
+    "RigTestMsg": {
+      "additionalProperties": false,
+      "description": "The answer to `radio_rig_test`, to the page that asked.",
+      "properties": {
+        "type": {
+          "const": "rig_test",
+          "type": "string"
+        },
+        "radio": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "code": {
+          "description": "`radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer",
+          "enum": [
+            "radio.rig_answers",
+            "radio.rig_no_answer"
+          ],
+          "type": "string"
+        },
+        "hz": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "the dial in Hz; null when unanswered or not read"
+        },
+        "mode": {
+          "description": "the mode as the radio reports it; empty when unanswered or not read",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "radio",
+        "code",
+        "hz",
+        "mode"
+      ],
+      "title": "RigTestMessage",
       "type": "object"
     },
     "RouteMarkValues": {
@@ -10334,12 +10619,15 @@
           "query": "#/$defs/QueryStation",
           "radio_add": "#/$defs/RadioAdd",
           "radio_change": "#/$defs/RadioChange",
+          "radio_dial": "#/$defs/RadioDial",
           "radio_key_test": "#/$defs/RadioKeyTest",
           "radio_level": "#/$defs/RadioLevel",
           "radio_remove": "#/$defs/RadioRemove",
+          "radio_rig_test": "#/$defs/RadioRigTest",
           "radio_scope": "#/$defs/RadioScope",
           "radio_tune": "#/$defs/RadioTune",
           "release_notes": "#/$defs/ReleaseNotes",
+          "rig_models": "#/$defs/RigModels",
           "satellite_look": "#/$defs/SatelliteLook",
           "send_key": "#/$defs/SendKey",
           "send_message": "#/$defs/SendMessage",
@@ -10558,6 +10846,15 @@
           "$ref": "#/$defs/RadioLevel"
         },
         {
+          "$ref": "#/$defs/RadioDial"
+        },
+        {
+          "$ref": "#/$defs/RadioRigTest"
+        },
+        {
+          "$ref": "#/$defs/RigModels"
+        },
+        {
           "$ref": "#/$defs/StationRadio"
         },
         {
@@ -10601,6 +10898,8 @@
           "radio_level": "#/$defs/RadioLevelMsg",
           "radio_search": "#/$defs/RadioSearchMsg",
           "release_notes": "#/$defs/ReleaseNotesMsg",
+          "rig_models": "#/$defs/RigModelsMsg",
+          "rig_test": "#/$defs/RigTestMsg",
           "satellites": "#/$defs/SatellitesMsg",
           "saved": "#/$defs/Saved",
           "signal_series": "#/$defs/SignalSeriesMsg",
@@ -10687,6 +10986,12 @@
         },
         {
           "$ref": "#/$defs/RadioLevelMsg"
+        },
+        {
+          "$ref": "#/$defs/RigTestMsg"
+        },
+        {
+          "$ref": "#/$defs/RigModelsMsg"
         },
         {
           "$ref": "#/$defs/LayerThingsMsg"

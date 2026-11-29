@@ -815,6 +815,7 @@ export function radioRow(id: number, type: string, extra: Partial<RadioRow> = {}
       type === "direwolf" ? soundCardModem() : known.kind === "hf" && !type.startsWith("dummy") ? modemState() : null,
     card: { tx: null, rx: null, read: true },
     holds: [],
+    rig: null,
     ...extra,
   };
 }

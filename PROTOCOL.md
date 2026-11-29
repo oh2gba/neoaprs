@@ -151,7 +151,7 @@ TypeScript types for both unions are in `ui/src/protocol/protocol.ts`, the JSON 
 
 ## Client to server
 
-70 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
+73 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
 
 ### `ping`
 
@@ -755,6 +755,31 @@ radio that is none (`radio.unknown`) and for one whose type has no receive level
 | `radio` | integer |  | the radio's id, the `id` of its row in the topic `radios` (>= 1) |
 | `on` | boolean |  | true starts the levels for this page, false stops them |
 
+### `radio_dial`
+
+Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio
+wait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the
+radio wins. Only the frequency is sent, never a mode. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`),
+`dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits).
+
+| field | type | | description |
+|---|---|---|---|
+| `radio` | integer |  | the radio's id, the `id` of its row in the topic `radios` (>= 1) |
+| `hz` | integer |  | the frequency in Hz, a whole number (>= 1, <= 999999999999) |
+
+### `radio_rig_test`
+
+Asks the radio's control for the dial and mode now (Test beside Radio control), without changing anything on the radio. Answered to the page that asked with `rig_test`; tests of one radio asked while one is on
+its way share its answer. Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`), `dial.not_controlled` (no control runs for it).
+
+| field | type | | description |
+|---|---|---|---|
+| `radio` | integer |  | the radio's id, the `id` of its row in the topic `radios` (>= 1) |
+
+### `rig_models`
+
+Asks for the radio models NeoAPRS can control with the rigctld it carries (the Radio control list). Answered to the page that asked with `rig_models`.
+
 ### `station_radio`
 
 Chooses the radio messages to a station go out on (`radio`, or null to leave it to the daemon again: plan rule 3.2, the radio that heard it lately, a local one before HF). It holds from the next attempt on, also of a
@@ -820,7 +845,7 @@ the same result. Nothing is changed: the database is read, the serial ports are 
 
 ## Server to client
 
-28 messages, each a JSON object with `"type"`. The first is `hello`. Where a field is `X | null` it is always present, with null.
+30 messages, each a JSON object with `"type"`. The first is `hello`. Where a field is `X | null` it is always present, with null.
 
 ### `hello`
 
@@ -1112,6 +1137,26 @@ A Sound card radio's receive level as it is now, to a page that asked for it (`r
 |---|---|---|---|
 | `radio` | integer |  | (>= 1) |
 | `level` | integer \| null |  | (>= 0) |
+
+### `rig_test`
+
+The answer to `radio_rig_test`, to the page that asked.
+
+| field | type | | description |
+|---|---|---|---|
+| `radio` | integer |  | (>= 1) |
+| `code` | "radio.rig_answers" \| "radio.rig_no_answer" |  | `radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer |
+| `hz` | integer \| null |  | the dial in Hz; null when unanswered or not read (>= 1) |
+| `mode` | string |  | the mode as the radio reports it; empty when unanswered or not read |
+
+### `rig_models`
+
+The answer to `rig_models`: the models by maker, then by model, each in alphabetical order. Empty where this installation carries no rigctld; `rigctld` and `flrig` are offered all the same.
+
+| field | type | | description |
+|---|---|---|---|
+| `hamlib` | string |  | the version of the program the list is of |
+| `models` | RigModelRow[] |  |  |
 
 ### `layer_things`
 
@@ -2016,7 +2061,7 @@ it hears a signal.
 | `max_frame` | integer \| null |  | the longest packet the modem carries whole, in bytes (Mercury 123): a longer message is refused, a longer beacon has its comment cut; null for AX.25's own (Direwolf) (>= 1) |
 | `sound_card` | string |  | the sound card the modem runs with (`mercury/sound_card`, or the daemon's choice while that is empty); empty for the system's default device |
 | `frequencies` | FrequencyRow[] |  | the frequencies the project suggests, one to five, by band, the longest first: the list of the project's file (site/frequencies.json, asked a minute after the start and when a page sends `frequencies`), else the dial the version page names, else the built-in five; the page shows them in the Mercury radio's box as they are, with the words "suggested": they are not read from the radio (max 5 items) |
-| `keying` | string |  | how it keys the radio (`mercury/keying`, or the daemon's choice while that is empty): `vox`, `cm108`, `rts:PORT`, `dtr:PORT`, or through a rig program the operator runs, `flrig` or `rigctld`, each with `:HOST:PORT` after it unless it is this computer on the program's default port (12345, 4532) |
+| `keying` | string |  | how it keys the radio (`radio/<id>/keying`, or the daemon's choice while that is empty): `vox`, `cm108`, `rts:PORT`, `dtr:PORT`, or through the radio's control (`rig` its CAT command, `rig:rts` and `rig:dtr` a line of its CAT port) |
 | `scope` | boolean |  | the daemon reads the modem's UI interface: the spectrum scope can be shown (`radio_scope`) and the transmit gain is set live; false for a modem without the interface (the page shows no scope, and a change of the gain restarts the modem) |
 | `tx_gain_db` | integer |  | the transmit gain the modem runs with, in dB (`mercury/tx_gain_db`); the tune tone follows it (>= -20, <= 20) |
 | `tx_peak_dbfs` | integer \| null |  | the peak of the latest transmission (a frame, or the tune tone) in whole dBFS, as the modem says it; 0 or more clips in the sound card; null before one, and while the interface is not read |
@@ -2252,7 +2297,7 @@ Why a radio, or its beacon, does not do what it is set to, as a code the page pu
 
 | field | type | | description |
 |---|---|---|---|
-| `code` | "radio.not_connected" \| "radio.searching" \| "radio.silent" \| "radio.text_lines" \| "radio.incoming_port" \| "radio.port_in_use" \| "radio.no_answer" \| "radio.not_paired" \| "radio.refused" \| "radio.open_failed" \| "radio.sends_text" \| "radio.write_timeout" \| "radio.resource_held" \| "modem.not_installed" \| "modem.stopped" \| "modem.network" \| "modem.no_port" \| "modem.not_started" \| "modem.sound_card" \| "modem.keying" \| "modem.keying_in_use" \| "modem.keying_missing" \| "modem.ports_taken" \| "modem.receive_stalled" \| "modem.sound_card_in_use" \| "modem.receive_deaf" \| "modem.rig_silent" \| "modem.rig_keyed_long" \| "transmit.off" \| "beacon.not_sent" |  | `radio.not_connected` its line is not open (`name`: the radio's name in the log); `radio.searching` the daemon looks for its port; `radio.silent` its line is open and the radio does not answer (`since`: when the latest byte came, UTC); `radio.text_lines` its line is open and the LoRa board on it sends text lines, not KISS: nothing is sent until it is set to KISS; `radio.incoming_port` its port is the computer's incoming Bluetooth port (Windows), which reaches no device (`port`); `radio.port_in_use` another program has its port; `radio.no_answer` its Bluetooth device does not answer (switched off, asleep or out of range); `radio.not_paired` its Bluetooth device is not paired with this computer; `radio.refused` its Bluetooth device refused the connection; `radio.open_failed` its Bluetooth port could not be opened for another reason (the log says Windows' words); `radio.sends_text` its line is open and the KISS device on it sends text lines (monitor text, GPS sentences, KISS written as text) and no KISS frame; `radio.write_timeout` the last write to its port timed out (`seconds`): shown until a write goes through or a byte comes; `radio.resource_held` a device it is set to use is another's (`resource`: `serial`, `sound_card`, `keying`, `modem_ports` or `gps`; `holder`: the name of the radio that holds it, `GPS` for the GPS receiver; `held_by`: its id, 0 for the GPS receiver); `modem.<reason>` its Mercury modem is not running, `reason` as `ModemState.reason` says it; `modem.receive_deaf` its Mercury modem runs and hears nothing (its receive side stalled) and is started again soon; `modem.rig_silent` the rig program it is keyed through (flrig, rigctld) does not answer, refused a key-down or has not confirmed a key-up: its frames wait; `modem.rig_keyed_long` a key-down through the rig program outlasted its frame and the daemon let the radio go, shown until a key-down ends by itself; for its beacon `transmit.off` (RX only) and `beacon.not_sent` (`why`: the code of the reason, whose sentence the page has as the refusal `error.<why>`, and that reason's values) |
+| `code` | "radio.not_connected" \| "radio.searching" \| "radio.silent" \| "radio.text_lines" \| "radio.incoming_port" \| "radio.port_in_use" \| "radio.no_answer" \| "radio.not_paired" \| "radio.refused" \| "radio.open_failed" \| "radio.sends_text" \| "radio.write_timeout" \| "radio.resource_held" \| "modem.not_installed" \| "modem.stopped" \| "modem.network" \| "modem.no_port" \| "modem.not_started" \| "modem.sound_card" \| "modem.keying" \| "modem.keying_in_use" \| "modem.keying_missing" \| "modem.ports_taken" \| "modem.receive_stalled" \| "modem.sound_card_in_use" \| "modem.receive_deaf" \| "modem.rig_silent" \| "modem.rig_keyed_long" \| "transmit.off" \| "beacon.not_sent" |  | `radio.not_connected` its line is not open (`name`: the radio's name in the log); `radio.searching` the daemon looks for its port; `radio.silent` its line is open and the radio does not answer (`since`: when the latest byte came, UTC); `radio.text_lines` its line is open and the LoRa board on it sends text lines, not KISS: nothing is sent until it is set to KISS; `radio.incoming_port` its port is the computer's incoming Bluetooth port (Windows), which reaches no device (`port`); `radio.port_in_use` another program has its port; `radio.no_answer` its Bluetooth device does not answer (switched off, asleep or out of range); `radio.not_paired` its Bluetooth device is not paired with this computer; `radio.refused` its Bluetooth device refused the connection; `radio.open_failed` its Bluetooth port could not be opened for another reason (the log says Windows' words); `radio.sends_text` its line is open and the KISS device on it sends text lines (monitor text, GPS sentences, KISS written as text) and no KISS frame; `radio.write_timeout` the last write to its port timed out (`seconds`): shown until a write goes through or a byte comes; `radio.resource_held` a device it is set to use is another's (`resource`: `serial`, `sound_card`, `keying`, `modem_ports` or `gps`; `holder`: the name of the radio that holds it, `GPS` for the GPS receiver; `held_by`: its id, 0 for the GPS receiver); `modem.<reason>` its Mercury modem is not running, `reason` as `ModemState.reason` says it; `modem.receive_deaf` its Mercury modem runs and hears nothing (its receive side stalled) and is started again soon; `modem.rig_silent` the radio's control it is keyed through does not answer, refused a key-down or has not confirmed a key-up: its frames wait; `modem.rig_keyed_long` a key-down through the radio's control outlasted its frame and the daemon let the radio go, shown until a key-down ends by itself; for its beacon `transmit.off` (RX only) and `beacon.not_sent` (`why`: the code of the reason, whose sentence the page has as the refusal `error.<why>`, and that reason's values) |
 | `params` | { [key: string]: string \| integer \| number } |  | the values of the sentence, by name; empty for a code that has none |
 
 ### RadioRow
@@ -2285,6 +2330,7 @@ times a second; a change of the settings tells the topic whole.
 | `modem` | ModemState \| null |  | its modem, while its type is one the daemon starts a modem for (Mercury, Sound card); null for every other type and for a removed radio |
 | `card` | CardLevelsRow |  | its sound card's own levels, read every two seconds while it runs and kept as read last while it is stopped or its card cannot be read; both null for a radio without a sound card of its own and before its card was read (`read` says which) |
 | `holds` | RadioHold[] |  | the devices it holds now: a serial port, a sound card, a keying line, a Mercury port pair; empty while it holds none |
+| `rig` | RigRow \| null |  | its control while it runs (`radio/<id>/rig`, or the Dummy Mercury's own); null for a radio without one, and while it is off or removed |
 
 ### RadioSent
 
@@ -2319,6 +2365,36 @@ How a station's latest packet from the internet got there, read from the q-const
 | `kind` | "igate" \| "app" |  | `igate`: an iGate heard it on the radio and put it on the internet (`qAR`, `qAO`); `app`: it was sent from the internet by an app or a program and never was on the air (`TCPIP*`, `qAC`, `qAS`, `qAX`) |
 | `igate` | string |  | the call of the iGate that heard it; empty for `app` |
 | `hops` | string[] |  | the digipeaters that repeated it on the radio before the iGate heard it, in order (`?` for one that put no call in); empty for a packet the iGate heard direct, and for `app` |
+
+### RigModelRow
+
+A radio model as the carried rigctld knows it.
+
+| field | type | | description |
+|---|---|---|---|
+| `id` | integer |  | the model's number: `radio/<id>/rig` is `hamlib:<id>` (>= 1) |
+| `maker` | string |  | its maker, as the list names it (`Yaesu`) |
+| `model` | string |  | its model, as the list names it (`FTX-1`) |
+| `untested` | boolean |  | not yet tried: the program's own list marks its support as early or untested |
+| `ptt` | boolean |  | it can be keyed by its control (Keying `rig`) |
+| `rts` | boolean |  | its CAT port's RTS may key it (Keying `rig:rts`); false where RTS is the port's handshake line |
+| `speeds` | integer[] |  | the CAT port speeds the Speed choice offers for it, lowest first |
+
+### RigRow
+
+The radio's control while the radio runs: what it reads of the radio's dial and mode, and the frequency chosen and not yet confirmed. The dial is reported, never judged.
+
+| field | type | | description |
+|---|---|---|---|
+| `kind` | "hamlib" \| "rigctld" \| "flrig" \| "dummy" |  | what answers for the radio: `hamlib` the rigctld NeoAPRS runs for the model of `radio/<id>/rig`, `rigctld` and `flrig` the operator's own program, `dummy` the Dummy Mercury's made-up dial |
+| `state` | "starting" \| "answers" \| "silent" |  | `starting` before its first answer, `answers` while its readings come, `silent` when it stopped answering (the radio off, its cable out, the program gone): the last reading is kept |
+| `hz` | integer \| null |  | the dial in Hz: the latest reading, else the operator's last choice (`radio/<id>/dial`); null when there is neither (>= 1) |
+| `mode` | string |  | the mode the radio reports, as it says it (`PKTUSB`, `USB`, `DATA-U`); empty while unread |
+| `stale` | boolean |  | `hz` and `mode` are not a reading of a control that answers now: the mark shows them muted |
+| `pending_hz` | integer \| null |  | the frequency chosen (`radio_dial`) and not yet confirmed by a reading; null when none waits. A reading that differs ends it: the radio's dial wins (>= 1) |
+| `mode_warns` | boolean |  | the reported mode is not one in which the radio sends the sound card's audio as it is keyed (with the radio's control and `T 1`, plain `USB` is the microphone on many radios); never for an empty mode. Frames go all the same |
+| `held` | "" \| "retuning" |  | `retuning` while a chosen frequency waits for the radio to be idle and new frames wait for it (at most 30 s); empty otherwise |
+| `dial` | boolean |  | the mark shows this dial and its menu of frequencies, and `radio_dial` sets it; false for a radio whose frequency is not chosen per session (Sound card at 1200 baud), whose control only keys and fills the status text |
 
 ### RouteMarkValues
 

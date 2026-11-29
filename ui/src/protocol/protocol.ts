@@ -1,9 +1,9 @@
 // The types of the wire protocol between the daemon and the page, written from the models of neoaprs/web/protocol.py by scripts/gen-protocol.py: never edited by hand.
 // `Command` is what the page sends (tagged by `cmd`), `Message` what the daemon sends (tagged by `type`), `TopicValues` the value of each topic the page follows.
 
-export type Command = PingCommand | AskStatusCommand | CheckUpdateCommand | ReleaseNotesCommand | SubscribeCommand | UnsubscribeCommand | ForgetStationCommand | ForgetAllStationsCommand | ListPortsCommand | FindRadioCommand | FindRadioCancelCommand | SetConfigCommand | BeaconNowCommand | StatusNowCommand | SendMessageCommand | SendKeyCommand | ForgetStationKeyCommand | NewMessageKeyCommand | QueryStationCommand | AskQruCommand | GeneralQueryCommand | MessageRetryCommand | MessageSendNowCommand | MessageCancelCommand | MessageDeleteCommand | ConversationDeleteCommand | OverheardDeleteCommand | SetStationPathCommand | ClearStationPathCommand | SetStationRfOnlyCommand | SetStationAlertCommand | WeatherSeriesCommand | PacketHistoryCommand | PacketStatsCommand | PositionHistoryCommand | SpeedSeriesCommand | SignalSeriesCommand | StationTrafficCommand | AlertTestCommand | BulletinDeleteCommand | ObjectSetCommand | ObjectKillCommand | BulletinPostCommand | BulletinUnpostCommand | MapEstimateCommand | MapFetchCommand | MapWantedCommand | MapCancelCommand | UpdateNowCommand | UpdateCancelCommand | SkedsWantedCommand | SkedPostCommand | SkedDeleteCommand | SkedPastDeleteCommand | ChatSayCommand | PageErrorCommand | RadioAddCommand | RadioRemoveCommand | RadioChangeCommand | RadioTuneCommand | RadioKeyTestCommand | RadioScopeCommand | RadioLevelCommand | StationRadioCommand | FrequenciesCommand | StationTrackCommand | LayerLookCommand | SatelliteLookCommand | IgateLookCommand | DoctorRunCommand;
+export type Command = PingCommand | AskStatusCommand | CheckUpdateCommand | ReleaseNotesCommand | SubscribeCommand | UnsubscribeCommand | ForgetStationCommand | ForgetAllStationsCommand | ListPortsCommand | FindRadioCommand | FindRadioCancelCommand | SetConfigCommand | BeaconNowCommand | StatusNowCommand | SendMessageCommand | SendKeyCommand | ForgetStationKeyCommand | NewMessageKeyCommand | QueryStationCommand | AskQruCommand | GeneralQueryCommand | MessageRetryCommand | MessageSendNowCommand | MessageCancelCommand | MessageDeleteCommand | ConversationDeleteCommand | OverheardDeleteCommand | SetStationPathCommand | ClearStationPathCommand | SetStationRfOnlyCommand | SetStationAlertCommand | WeatherSeriesCommand | PacketHistoryCommand | PacketStatsCommand | PositionHistoryCommand | SpeedSeriesCommand | SignalSeriesCommand | StationTrafficCommand | AlertTestCommand | BulletinDeleteCommand | ObjectSetCommand | ObjectKillCommand | BulletinPostCommand | BulletinUnpostCommand | MapEstimateCommand | MapFetchCommand | MapWantedCommand | MapCancelCommand | UpdateNowCommand | UpdateCancelCommand | SkedsWantedCommand | SkedPostCommand | SkedDeleteCommand | SkedPastDeleteCommand | ChatSayCommand | PageErrorCommand | RadioAddCommand | RadioRemoveCommand | RadioChangeCommand | RadioTuneCommand | RadioKeyTestCommand | RadioScopeCommand | RadioLevelCommand | RadioDialCommand | RadioRigTestCommand | RigModelsCommand | StationRadioCommand | FrequenciesCommand | StationTrackCommand | LayerLookCommand | SatelliteLookCommand | IgateLookCommand | DoctorRunCommand;
 
-export type Message = HelloMessage | StatusMessage | PongMessage | ErrorMessage | SavedMessage | PortsMessage | StateMessage | PatchMessage | WeatherSeriesMessage | PacketHistoryMessage | PacketStatsMessage | PositionHistoryMessage | SpeedSeriesMessage | SignalSeriesMessage | StationTrafficMessage | AlertResultMessage | UpdateResultMessage | ReleaseNotesMessage | RadioSearchMessage | StationAlertMessage | ChatFreshMessage | RadioAddedMessage | StationTrackMessage | RadioLevelMessage | LayerThingsMessage | SatellitesMessage | IgateSentMessage | DoctorResultMessage;
+export type Message = HelloMessage | StatusMessage | PongMessage | ErrorMessage | SavedMessage | PortsMessage | StateMessage | PatchMessage | WeatherSeriesMessage | PacketHistoryMessage | PacketStatsMessage | PositionHistoryMessage | SpeedSeriesMessage | SignalSeriesMessage | StationTrafficMessage | AlertResultMessage | UpdateResultMessage | ReleaseNotesMessage | RadioSearchMessage | StationAlertMessage | ChatFreshMessage | RadioAddedMessage | StationTrackMessage | RadioLevelMessage | RigTestMessage | RigModelsMessage | LayerThingsMessage | SatellitesMessage | IgateSentMessage | DoctorResultMessage;
 
 /** The answer to `alert_test`, when the command has ended or run out of its 20 s. */
 export interface AlertResultMessage {
@@ -1033,7 +1033,7 @@ export interface ModemState {
   sound_card: string;
   /** the frequencies the project suggests, one to five, by band, the longest first: the list of the project's file (site/frequencies.json, asked a minute after the start and when a page sends `frequencies`), else the dial the version page names, else the built-in five; the page shows them in the Mercury radio's box as they are, with the words "suggested": they are not read from the radio */
   frequencies: FrequencyRow[];
-  /** how it keys the radio (`mercury/keying`, or the daemon's choice while that is empty): `vox`, `cm108`, `rts:PORT`, `dtr:PORT`, or through a rig program the operator runs, `flrig` or `rigctld`, each with `:HOST:PORT` after it unless it is this computer on the program's default port (12345, 4532) */
+  /** how it keys the radio (`radio/<id>/keying`, or the daemon's choice while that is empty): `vox`, `cm108`, `rts:PORT`, `dtr:PORT`, or through the radio's control (`rig` its CAT command, `rig:rts` and `rig:dtr` a line of its CAT port) */
   keying: string;
   /** the daemon reads the modem's UI interface: the spectrum scope can be shown (`radio_scope`) and the transmit gain is set live; false for a modem without the interface (the page shows no scope, and a change of the gain restarts the modem) */
   scope: boolean;
@@ -1551,6 +1551,15 @@ export interface RadioChoices {
   digipeat: boolean | null;
 }
 
+/** Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio wait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the radio wins. Only the frequency is sent, never a mode. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`), `dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits). */
+export interface RadioDialCommand {
+  cmd: "radio_dial";
+  /** the radio's id, the `id` of its row in the topic `radios` */
+  radio: number;
+  /** the frequency in Hz, a whole number */
+  hz: number;
+}
+
 /** A device the radio holds now in the station's table of resources: no other radio, and not the GPS receiver, is given it. */
 export interface RadioHold {
   /** what kind of device: a serial port, a sound card, the keying line's port, the port pair of a Mercury modem */
@@ -1594,7 +1603,7 @@ export interface RadioLimits {
 
 /** Why a radio, or its beacon, does not do what it is set to, as a code the page puts in its own words, with the values its sentence is made of (the English of the log is not told). */
 export interface RadioProblem {
-  /** `radio.not_connected` its line is not open (`name`: the radio's name in the log); `radio.searching` the daemon looks for its port; `radio.silent` its line is open and the radio does not answer (`since`: when the latest byte came, UTC); `radio.text_lines` its line is open and the LoRa board on it sends text lines, not KISS: nothing is sent until it is set to KISS; `radio.incoming_port` its port is the computer's incoming Bluetooth port (Windows), which reaches no device (`port`); `radio.port_in_use` another program has its port; `radio.no_answer` its Bluetooth device does not answer (switched off, asleep or out of range); `radio.not_paired` its Bluetooth device is not paired with this computer; `radio.refused` its Bluetooth device refused the connection; `radio.open_failed` its Bluetooth port could not be opened for another reason (the log says Windows' words); `radio.sends_text` its line is open and the KISS device on it sends text lines (monitor text, GPS sentences, KISS written as text) and no KISS frame; `radio.write_timeout` the last write to its port timed out (`seconds`): shown until a write goes through or a byte comes; `radio.resource_held` a device it is set to use is another's (`resource`: `serial`, `sound_card`, `keying`, `modem_ports` or `gps`; `holder`: the name of the radio that holds it, `GPS` for the GPS receiver; `held_by`: its id, 0 for the GPS receiver); `modem.<reason>` its Mercury modem is not running, `reason` as `ModemState.reason` says it; `modem.receive_deaf` its Mercury modem runs and hears nothing (its receive side stalled) and is started again soon; `modem.rig_silent` the rig program it is keyed through (flrig, rigctld) does not answer, refused a key-down or has not confirmed a key-up: its frames wait; `modem.rig_keyed_long` a key-down through the rig program outlasted its frame and the daemon let the radio go, shown until a key-down ends by itself; for its beacon `transmit.off` (RX only) and `beacon.not_sent` (`why`: the code of the reason, whose sentence the page has as the refusal `error.<why>`, and that reason's values) */
+  /** `radio.not_connected` its line is not open (`name`: the radio's name in the log); `radio.searching` the daemon looks for its port; `radio.silent` its line is open and the radio does not answer (`since`: when the latest byte came, UTC); `radio.text_lines` its line is open and the LoRa board on it sends text lines, not KISS: nothing is sent until it is set to KISS; `radio.incoming_port` its port is the computer's incoming Bluetooth port (Windows), which reaches no device (`port`); `radio.port_in_use` another program has its port; `radio.no_answer` its Bluetooth device does not answer (switched off, asleep or out of range); `radio.not_paired` its Bluetooth device is not paired with this computer; `radio.refused` its Bluetooth device refused the connection; `radio.open_failed` its Bluetooth port could not be opened for another reason (the log says Windows' words); `radio.sends_text` its line is open and the KISS device on it sends text lines (monitor text, GPS sentences, KISS written as text) and no KISS frame; `radio.write_timeout` the last write to its port timed out (`seconds`): shown until a write goes through or a byte comes; `radio.resource_held` a device it is set to use is another's (`resource`: `serial`, `sound_card`, `keying`, `modem_ports` or `gps`; `holder`: the name of the radio that holds it, `GPS` for the GPS receiver; `held_by`: its id, 0 for the GPS receiver); `modem.<reason>` its Mercury modem is not running, `reason` as `ModemState.reason` says it; `modem.receive_deaf` its Mercury modem runs and hears nothing (its receive side stalled) and is started again soon; `modem.rig_silent` the radio's control it is keyed through does not answer, refused a key-down or has not confirmed a key-up: its frames wait; `modem.rig_keyed_long` a key-down through the radio's control outlasted its frame and the daemon let the radio go, shown until a key-down ends by itself; for its beacon `transmit.off` (RX only) and `beacon.not_sent` (`why`: the code of the reason, whose sentence the page has as the refusal `error.<why>`, and that reason's values) */
   code: "radio.not_connected" | "radio.searching" | "radio.silent" | "radio.text_lines" | "radio.incoming_port" | "radio.port_in_use" | "radio.no_answer" | "radio.not_paired" | "radio.refused" | "radio.open_failed" | "radio.sends_text" | "radio.write_timeout" | "radio.resource_held" | "modem.not_installed" | "modem.stopped" | "modem.network" | "modem.no_port" | "modem.not_started" | "modem.sound_card" | "modem.keying" | "modem.keying_in_use" | "modem.keying_missing" | "modem.ports_taken" | "modem.receive_stalled" | "modem.sound_card_in_use" | "modem.receive_deaf" | "modem.rig_silent" | "modem.rig_keyed_long" | "transmit.off" | "beacon.not_sent";
   /** the values of the sentence, by name; empty for a code that has none */
   params: { [key: string]: string | number };
@@ -1603,6 +1612,13 @@ export interface RadioProblem {
 /** Removes the radio: it is stopped for good, and in the same write its id leaves the objects' sets, the stations' choices of it and their paths on it. Its row stays in `radios`, `removed`, so that what came by it keeps its name. Answered by the row, or an `error`: `radio.unknown`, `radio.last_enabled` (the last radio that is on stays), `setting.not_stored`. */
 export interface RadioRemoveCommand {
   cmd: "radio_remove";
+  /** the radio's id, the `id` of its row in the topic `radios` */
+  radio: number;
+}
+
+/** Asks the radio's control for the dial and mode now (Test beside Radio control), without changing anything on the radio. Answered to the page that asked with `rig_test`; tests of one radio asked while one is on its way share its answer. Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`), `dial.not_controlled` (no control runs for it). */
+export interface RadioRigTestCommand {
+  cmd: "radio_rig_test";
   /** the radio's id, the `id` of its row in the topic `radios` */
   radio: number;
 }
@@ -1646,6 +1662,8 @@ export interface RadioRow {
   card: CardLevelsRow;
   /** the devices it holds now: a serial port, a sound card, a keying line, a Mercury port pair; empty while it holds none */
   holds: RadioHold[];
+  /** its control while it runs (`radio/<id>/rig`, or the Dummy Mercury's own); null for a radio without one, and while it is off or removed */
+  rig: RigRow | null;
 }
 
 /** The scope of the radio's modem: with `on`, this page is sent the rows of its waterfall as binary frames that name the radio (*Binary frames*), first the rows kept and then the rows as they come, with `on` false, or when the page closes, no more. Several radios can be looked at at once. Nothing comes while the radio's modem is not running or has no interface (its row's `modem.scope`). Refused, with `on`, for a radio that is none (`radio.unknown`) and for one whose type has no scope (`radio.no_scope`, with its `name`: `can.scope` of its row is false); `on` false is never refused. */
@@ -1753,6 +1771,71 @@ export interface ReleaseNotesMessage {
 export interface ReplaceOp {
   op: "replace";
   value: unknown;
+}
+
+/** A radio model as the carried rigctld knows it. */
+export interface RigModelRow {
+  /** the model's number: `radio/<id>/rig` is `hamlib:<id>` */
+  id: number;
+  /** its maker, as the list names it (`Yaesu`) */
+  maker: string;
+  /** its model, as the list names it (`FTX-1`) */
+  model: string;
+  /** not yet tried: the program's own list marks its support as early or untested */
+  untested: boolean;
+  /** it can be keyed by its control (Keying `rig`) */
+  ptt: boolean;
+  /** its CAT port's RTS may key it (Keying `rig:rts`); false where RTS is the port's handshake line */
+  rts: boolean;
+  /** the CAT port speeds the Speed choice offers for it, lowest first */
+  speeds: number[];
+}
+
+/** Asks for the radio models NeoAPRS can control with the rigctld it carries (the Radio control list). Answered to the page that asked with `rig_models`. */
+export interface RigModelsCommand {
+  cmd: "rig_models";
+}
+
+/** The answer to `rig_models`: the models by maker, then by model, each in alphabetical order. Empty where this installation carries no rigctld; `rigctld` and `flrig` are offered all the same. */
+export interface RigModelsMessage {
+  type: "rig_models";
+  /** the version of the program the list is of */
+  hamlib: string;
+  models: RigModelRow[];
+}
+
+/** The radio's control while the radio runs: what it reads of the radio's dial and mode, and the frequency chosen and not yet confirmed. The dial is reported, never judged. */
+export interface RigRow {
+  /** what answers for the radio: `hamlib` the rigctld NeoAPRS runs for the model of `radio/<id>/rig`, `rigctld` and `flrig` the operator's own program, `dummy` the Dummy Mercury's made-up dial */
+  kind: "hamlib" | "rigctld" | "flrig" | "dummy";
+  /** `starting` before its first answer, `answers` while its readings come, `silent` when it stopped answering (the radio off, its cable out, the program gone): the last reading is kept */
+  state: "starting" | "answers" | "silent";
+  /** the dial in Hz: the latest reading, else the operator's last choice (`radio/<id>/dial`); null when there is neither */
+  hz: number | null;
+  /** the mode the radio reports, as it says it (`PKTUSB`, `USB`, `DATA-U`); empty while unread */
+  mode: string;
+  /** `hz` and `mode` are not a reading of a control that answers now: the mark shows them muted */
+  stale: boolean;
+  /** the frequency chosen (`radio_dial`) and not yet confirmed by a reading; null when none waits. A reading that differs ends it: the radio's dial wins */
+  pending_hz: number | null;
+  /** the reported mode is not one in which the radio sends the sound card's audio as it is keyed (with the radio's control and `T 1`, plain `USB` is the microphone on many radios); never for an empty mode. Frames go all the same */
+  mode_warns: boolean;
+  /** `retuning` while a chosen frequency waits for the radio to be idle and new frames wait for it (at most 30 s); empty otherwise */
+  held: "" | "retuning";
+  /** the mark shows this dial and its menu of frequencies, and `radio_dial` sets it; false for a radio whose frequency is not chosen per session (Sound card at 1200 baud), whose control only keys and fills the status text */
+  dial: boolean;
+}
+
+/** The answer to `radio_rig_test`, to the page that asked. */
+export interface RigTestMessage {
+  type: "rig_test";
+  radio: number;
+  /** `radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer */
+  code: "radio.rig_answers" | "radio.rig_no_answer";
+  /** the dial in Hz; null when unanswered or not read */
+  hz: number | null;
+  /** the mode as the radio reports it; empty when unanswered or not read */
+  mode: string;
 }
 
 /** One route a packet of a station came by, which the map draws (a line, or none for `app` and for a packet heard direct). */

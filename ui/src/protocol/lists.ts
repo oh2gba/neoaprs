@@ -47,6 +47,8 @@ export const MESSAGE_TYPES = [
   "radio_level",
   "radio_search",
   "release_notes",
+  "rig_models",
+  "rig_test",
   "satellites",
   "saved",
   "signal_series",
