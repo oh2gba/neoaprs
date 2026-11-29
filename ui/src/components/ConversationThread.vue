@@ -5,9 +5,9 @@
 // announcements show what they are. A query we sent (no message id) is a small grey line. `peer`
 // is null while a new message is being written. Retry is off while the radio is not connected
 // (`offline`). A message that waits says why in the place of its state (all its texts laid in one
-// cell, so the place keeps its width), and has Send now beside Cancel, its room kept while it is not
-// offered; a press turns it off for 10 s, and a refusal is not shown. Right-click copies the text
-// (CopyMenu).
+// cell, so the place keeps its width, and not read out at each change), and has Send now beside
+// Cancel, its room kept while it is not offered; a press that was sent turns it off for 10 s, and a
+// refusal is not shown. Right-click copies the text (CopyMenu).
 import { computed, inject, onBeforeUnmount, reactive, ref } from "vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import IconButton from "@/components/IconButton.vue";
@@ -146,7 +146,11 @@ const copy = useCopyMenu((bubble) => {
           <span :title="dateTimeText(m.at)">{{ clockText(m.at) }}</span>
           <LockGlyph v-if="encryption && seal" :kind="seal.kind" :title="seal.title" />
           <MessageMark :row="m" />
-          <span v-if="m.direction === 'out'" class="msg-state twowords" :class="`state-${m.state}`"
+          <span
+            v-if="m.direction === 'out'"
+            class="msg-state twowords"
+            :class="`state-${m.state}`"
+            :aria-live="waits ? 'off' : undefined"
             ><span
               v-for="(text, i) in texts"
               :key="text"

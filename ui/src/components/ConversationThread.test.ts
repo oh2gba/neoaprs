@@ -174,6 +174,15 @@ describe("a message of ours that waits", () => {
     expect(sendNow(wrapper)?.element.disabled).toBe(true);
   });
 
+  it("does not have a screen reader tell each change of why it waits, and tells the end", async () => {
+    const waiting = message(1, { state: "sending", attempts: 2, attempts_max: 4, radio_id: 2 });
+    const wrapper = thread([waiting]);
+    expect(wrapper.get(".bubbles").attributes("role")).toBe("log");
+    expect(wrapper.get(".msg-state").attributes("aria-live")).toBe("off");
+    await wrapper.setProps({ thread: [{ ...waiting, state: "acked" }] });
+    expect(wrapper.get(".msg-state").attributes("aria-live")).toBeUndefined();
+  });
+
   it("keeps the room of Send now where it is not offered: over the Internet, with no radio, while the radio is keyed", async () => {
     const rows = [
       message(1, { to_call: "ANSRVR", state: "sending", attempts: 1, radio_now: null, internet_now: true }),
