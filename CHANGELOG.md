@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed:** on Linux a radio keyed by RTS or DTR is no longer keyed for a moment when its modem starts.
+- **Fixed:** a modem whose sound card another program holds waits until the card is free and says so, instead of being started again and again.
 - **Fixed:** HF tests: the chat shows the newest line after a visit to another tab, and the line you send.
 - **Fixed:** HF tests: Join joins a test at once again.
 - **Fixed:** in the Linux window on KDE, text is in your desktop's font again, no longer in a heavier one.
