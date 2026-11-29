@@ -244,6 +244,8 @@ class Rig:
         (self.repo / "tests" / "fixtures" / "kiss" / "thd7-2026-10-21.bin").write_bytes(b"\xc0")
         (self.repo / "tests" / "support").mkdir(parents=True)
         (self.repo / "tests" / "support" / "trayhost.py").write_text("# a stand-in\n", encoding="utf-8")
+        (scripts / "windowprobe").mkdir()
+        (scripts / "windowprobe" / "mapdrawn.py").write_text("# a stand-in\n", encoding="utf-8")
         for name in ("build-mercury", "build-deb", "build-appimage", "build-gi"):
             (scripts / name).write_text(FAKE_BUILD, encoding="utf-8")
             (scripts / name).chmod(0o755)

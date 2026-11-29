@@ -27,6 +27,7 @@ NOT_OUTSIDE = {
     "cli.": "the command line's own options (argparse)",
     "desktop.cmd": "the desktop app's own options (argparse)",
     "desktop.gtkenv": "the environment the app was started with",
+    "desktop.entry": "the menu entry, read only to find the marker and the file of one NeoAPRS wrote",
     "cli.logfile": "our own log files",
     "cli.supportgather": "our own database, read for the support file",
     "storesql": "our own database",

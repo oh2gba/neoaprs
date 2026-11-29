@@ -339,7 +339,7 @@ def test_an_exception_that_ends_a_thread_is_logged_with_its_traceback(caplog: py
 
 
 @pytest.mark.expects_errors
-def test_an_exception_that_ends_the_program_is_logged_and_ctrl_c_is_not(
+def test_an_exception_given_to_the_hook_is_logged_and_chained_and_ctrl_c_is_not(
     caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     printed: list[type] = []
@@ -351,7 +351,8 @@ def test_an_exception_that_ends_the_program_is_logged_and_ctrl_c_is_not(
     finally:
         restore()
     records = [r for r in caplog.records if r.name == "neoaprs.test"]
-    assert [r.levelno for r in records] == [logging.CRITICAL] and "the program ends" in records[0].getMessage()
+    # (called from Python, as a toolkit's main loop calls it: the program goes on; its end: tests/test_cli_small.py)
+    assert [r.levelno for r in records] == [logging.ERROR] and "the program goes on" in records[0].getMessage()
     assert printed == [RuntimeError, KeyboardInterrupt, SystemExit], (
         "chained: Python still prints, and Ctrl+C is left to it alone"
     )

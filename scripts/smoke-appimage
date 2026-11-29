@@ -182,7 +182,8 @@ for _ in $(seq 40); do [ -e "/tmp/.X11-unix/X$display" ] && break; sleep 0.25; d
 [ -e "/tmp/.X11-unix/X$display" ] || { cat "$work/xvfb.out"; fail "Xvfb did not start"; }
 # a session bus of its own, for the app, the tray host and doctor
 bus="$(dbus-daemon --session --fork --nopidfile --print-address=1 --print-pid=1)" || fail "no session bus could be started"
-export DBUS_SESSION_BUS_ADDRESS="$(echo "$bus" | sed -n 1p)"
+DBUS_SESSION_BUS_ADDRESS="$(echo "$bus" | sed -n 1p)"
+export DBUS_SESSION_BUS_ADDRESS
 pids+=("$(echo "$bus" | sed -n 2p)")
 
 say "the desktop app (no arguments) on a session bus of its own, expecting the $expect"
