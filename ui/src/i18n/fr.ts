@@ -789,6 +789,7 @@ export const fr: Catalogue = {
   "station.direct.title": "Entendu en direct",
   "station.heard_direct": "entendu en direct",
   "station.timed_out": "expirée",
+  "station.no_position": "sans position",
 
   "station.card.label": "Station",
   "station.card.qrz_title": "Ouvrir la page QRZ de cet indicatif",
@@ -1103,6 +1104,10 @@ export const fr: Catalogue = {
   "packets.none_match": "Aucun paquet ne correspond.",
   "packets.count": { one: "{shown} sur {n} paquet", other: "{shown} sur {n} paquets" },
   "packets.raw": "Brut",
+  "packets.save": "Enregistrer",
+  "packets.file.head": "NeoAPRS {version} paquets, {at}",
+  "packets.file.filter": "Filtre : {filter}",
+  "packets.file.no_filter": "aucun",
 
   "packets.kind.position": "Rapport de position",
   "packets.kind.message": "Message",

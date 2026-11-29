@@ -11,6 +11,7 @@ export const stations: Readonly<Record<keyof typeof en, Message>> = {
   "station.direct.title": "Ricevuta in diretta",
   "station.heard_direct": "ricevuta in diretta",
   "station.timed_out": "scaduta",
+  "station.no_position": "senza posizione",
 
   "station.card.label": "Stazione",
   "station.card.qrz_title": "Apri la pagina QRZ di questo nominativo",

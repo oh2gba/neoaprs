@@ -12,6 +12,7 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.direct.title": "Direct gehoord",
   "station.heard_direct": "direct gehoord",
   "station.timed_out": "verlopen",
+  "station.no_position": "geen positie",
 
   "station.card.label": "Station",
   "station.card.qrz_title": "QRZ-pagina van deze roepnaam openen",

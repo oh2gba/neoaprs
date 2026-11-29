@@ -10,6 +10,7 @@ export const stations = {
   "station.direct.title": "Heard direct",
   "station.heard_direct": "heard direct",
   "station.timed_out": "timed out",
+  "station.no_position": "no position",
 
   "station.card.label": "Station",
   "station.card.qrz_title": "Open the QRZ page of this call",

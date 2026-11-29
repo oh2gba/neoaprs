@@ -2,8 +2,9 @@
 // The stations heard, as a short table that fits the panel: symbol; call (with a check mark for
 // a station heard direct); how it was heard (one tag per radio by name, "iGate" or "Internet";
 // two radios at most, one in a narrow table, and "+n" for the rest, whose title lists them with
-// times; lib/channels.ts); distance; bearing as a small arrow (north up, "NE, 47°" as its
-// title); and when it was last heard (the newest of anything it sent; the full time is the
+// times; lib/channels.ts); distance, or "no position" over the distance and bearing of a station
+// that has sent none (a hidden row keeps the room for those words, so such a row widens nothing;
+// two lines in a narrow table); bearing as a small arrow (north up, "NE, 47°" as its title); and when it was last heard (the newest of anything it sent; the full time is the
 // title). A click on a column head sorts, again reverses. The filter box (StationsFilters)
 // narrows the rows, our own station is always on top, and the selected row is marked. A click
 // on a row selects the station (the map flies to it; with Ctrl it adds a card). The click,
@@ -50,6 +51,7 @@ import {
   canForget,
   canMessage,
   firstDirection,
+  hasPosition,
   listStations,
   stationRowId,
   rowSymbolName,
@@ -183,7 +185,7 @@ function ariaSort(key: SortKey | null): "ascending" | "descending" | "none" | un
       v-model:rf-only="rfOnly"
     />
     <div class="scroll">
-      <table class="grid stations">
+      <table class="grid stations" :class="{ narrow }">
         <thead>
           <tr>
             <th
@@ -251,8 +253,9 @@ function ariaSort(key: SortKey | null): "ascending" | "descending" | "none" | un
                 >{{ t("objects.qru") }}</TagMark
               >
             </td>
-            <td class="num">{{ distanceText(row.distance_km) }}</td>
-            <td class="bearing" :title="bearingTitle(row.bearing_deg)">
+            <td v-if="hasPosition(row)" class="num distance">{{ distanceText(row.distance_km) }}</td>
+            <td v-else colspan="2" class="num distance muted noposition">{{ t("station.no_position") }}</td>
+            <td v-if="hasPosition(row)" class="bearing" :title="bearingTitle(row.bearing_deg)">
               <BearingArrow v-if="row.bearing_deg !== null" :deg="row.bearing_deg" />
               <span v-if="row.bearing_deg !== null" class="sr-only">{{ bearingTitle(row.bearing_deg) }}</span>
             </td>
@@ -289,6 +292,13 @@ function ariaSort(key: SortKey | null): "ascending" | "descending" | "none" | un
             </td>
           </tr>
         </tbody>
+        <tfoot class="room" aria-hidden="true">
+          <tr>
+            <td colspan="3"></td>
+            <td colspan="2" class="num noposition">{{ t("station.no_position") }}</td>
+            <td colspan="2"></td>
+          </tr>
+        </tfoot>
       </table>
     </div>
     <StationMenu

@@ -308,7 +308,7 @@ class Scene:
         return Actor(call, 300, 12, make, self.digipeaters[1])
 
     def _club(self) -> list[Actor]:
-        home, club = self.call("Q1ABC"), self.call("Q1CLB")
+        home, club, portable = self.call("Q1ABC"), self.call("Q1CLB"), self.call("Q9TRX")
 
         def objects(
             name: str, symbol: str, comment: str, east: float, north: float
@@ -324,4 +324,6 @@ class Scene:
             Actor(club, 600, 23, objects("PARKING", "/P", "Parking, free at weekends", -2.0, 0.2)),
             Actor(club, 1200, 28, text(club, bulletin("BLN1", "Net on Thursday at 20:00 on 145.500 MHz, all welcome"))),
             Actor(home, 900, 21, text(home, status("Listening on 144.800 MHz"))),
+            # a station heard that never sends a position
+            Actor(portable, 600, 8, text(portable, status("Portable, QRV on 145.500 MHz"))),
         ]

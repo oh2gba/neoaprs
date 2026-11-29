@@ -190,9 +190,16 @@ describe("StationCard", () => {
       },
     });
     const rows = rowsOf(wrapper);
-    for (const label of ["Position", "From us", "Speed", "Altitude", "Status", "Comment"])
-      expect(rows, label).not.toContain(label);
+    for (const label of ["From us", "Speed", "Altitude", "Status", "Comment"]) expect(rows, label).not.toContain(label);
     expect(wrapper.findAll("dd").map((dd) => dd.text())).not.toContain("-");
+  });
+  it("says no position, muted, where a station that has sent none would show its position", () => {
+    const wrapper = mount(StationCard, {
+      props: { row: station("X", { lat: null, lon: null, distance_km: null, last_position_at: null }), now: NOW },
+    });
+    expect(fieldsOf(wrapper)["Position"]).toBe("no position");
+    const dd = wrapper.findAll("dt").find((dt) => dt.text() === "Position")?.element.nextElementSibling;
+    expect(dd?.classList.contains("muted")).toBe(true);
   });
   it("says a speed and a course only for a station that moves; an altitude of zero that the station did send is kept", () => {
     const rows = (extra: Parameters<typeof station>[1]) =>

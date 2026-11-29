@@ -25,10 +25,22 @@ from tests.support.clock import FixedClock
 START = utc(2026, 10, 26, 12, 0, 0)
 ME = "OH2GBA"
 HOME = (60.2231, 24.7152)
-# the stations of the Dummy radio as they always were
-FIRST_WORLD = {"Q1ABC", "Q1CLB", "Q8QTH", "Q4CAR-9", "Q5VAN-7", "Q6CAR-1", "Q7WLK-7", "Q2DIG-2", "Q7DIG-1", "Q3WX"}
-# an hour of them, counted and hashed with the scene as it was before it took other seeds
-FIRST_HOUR = (652, "75a1947d3dbd659a31d9276c9b040e4daabfe5c6c7b45f8b45630c539c26d3b0")
+# the stations of the Dummy radio
+FIRST_WORLD = {
+    "Q1ABC",
+    "Q1CLB",
+    "Q8QTH",
+    "Q4CAR-9",
+    "Q5VAN-7",
+    "Q6CAR-1",
+    "Q7WLK-7",
+    "Q2DIG-2",
+    "Q7DIG-1",
+    "Q3WX",
+    "Q9TRX",
+}
+# an hour of them, counted and hashed
+FIRST_HOUR = (659, "b1bad0c6b633ab4e42c9234087b95320f6e453c7bad8e85d4b7ea0393fd37eb7")
 
 
 @pytest.fixture

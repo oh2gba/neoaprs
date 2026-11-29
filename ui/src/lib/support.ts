@@ -9,6 +9,7 @@
 import { endpoint } from "@/lib/access";
 import { pageBuild } from "@/lib/build";
 import { pad2 } from "@/lib/format";
+import { saveFile } from "@/lib/savefile";
 import { sizeOf, type SizeClass } from "@/lib/layout";
 import type { Connection } from "@/lib/hub";
 import type { PageErrorEntry } from "@/lib/pageerrors";
@@ -268,24 +269,4 @@ function sentOf(said: unknown): Sent {
   return { ok: false, problem: reason, status: 200 };
 }
 
-/**
- * Save a file the way a link would: an object URL, a click on a downloading link, the URL
- * revoked a moment later.
- */
-export function saveFile(
-  blob: Blob,
-  filename: string,
-  doc: Document = document,
-  urls: Pick<typeof URL, "createObjectURL" | "revokeObjectURL"> = URL,
-): void {
-  const url = urls.createObjectURL(blob);
-  const link = doc.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.rel = "noopener";
-  link.hidden = true;
-  doc.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => urls.revokeObjectURL(url), 1000);
-}
+export { saveFile };

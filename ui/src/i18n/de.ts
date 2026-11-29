@@ -793,6 +793,7 @@ export const de: Catalogue = {
   "station.direct.title": "Direkt gehört",
   "station.heard_direct": "direkt gehört",
   "station.timed_out": "abgelaufen",
+  "station.no_position": "keine Position",
 
   "station.card.label": "Station",
   "station.card.qrz_title": "Die QRZ-Seite dieses Rufzeichens öffnen",
@@ -1167,6 +1168,10 @@ export const de: Catalogue = {
   "packets.none_match": "Kein passendes Paket.",
   "packets.count": { one: "{shown} von {n} Paket", other: "{shown} von {n} Paketen" },
   "packets.raw": "Roh",
+  "packets.save": "Speichern",
+  "packets.file.head": "NeoAPRS {version} Pakete, {at}",
+  "packets.file.filter": "Filter: {filter}",
+  "packets.file.no_filter": "keiner",
 
   "packets.kind.position": "Positionsmeldung",
   "packets.kind.message": "Nachricht",
