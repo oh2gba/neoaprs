@@ -82,6 +82,18 @@ class MessageWaits:
     def forget(self, number: int) -> None:
         self._pressed.pop(number, None)
 
+    def sweep(self) -> None:
+        """Drop the presses older than SEND_NOW_SEC; a message one left unused is told again (it is back in line)."""
+        now = self._clock()
+        for number, (at, attempts) in list(self._pressed.items()):
+            if within(at, now, SEND_NOW_SEC):
+                continue
+            del self._pressed[number]
+            record = self._host.get(number)
+            if record is not None and record.state == "sending" and record.attempts == attempts:
+                log.info("message %d to %s: Send now lapsed unused after %g s", number, record.to_call, SEND_NOW_SEC)
+                self._host.changed.emit(record)
+
     def send_now(self, number: int) -> MessageRecord:
         """Make the message's next attempt now, or as soon as a busy or keyed channel and the pace let it.
 

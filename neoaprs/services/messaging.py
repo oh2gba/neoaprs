@@ -152,7 +152,9 @@ class Messaging:
             clock,
         )
         self.waits = MessageWaits(self, radios, config, clock)
-        self.retries = Retries(self, radios, config, interlock, clock, lambda: self.tick_sec, self.acks.flush)
+        self.retries = Retries(
+            self, radios, config, interlock, clock, lambda: self.tick_sec, self.acks.flush, self.waits
+        )
         # Messages whose attempt cannot be made, with the reason; logged once, not every tick.
         self._refused: dict[int, str] = {}
         self.delivery = Delivery(messagelog)

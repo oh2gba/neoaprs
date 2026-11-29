@@ -141,8 +141,11 @@ async def test_a_press_lapses_after_ten_seconds_so_a_radio_back_much_later_does_
     await rig.pass_time(12)
     hf.held = CHANNEL_BUSY
     rig.m.waits.send_now(second.id)
+    told: list[int] = []
+    rig.m.changed.connect(lambda record: told.append(record.id))
     hf.held, hf.state = "", Source.State.STOPPED
     await rig.pass_time(SEND_NOW_SEC + 1)
+    assert second.id in told, "the row is told again when the press lapses"
     hf.state = Source.State.CONNECTED
     await rig.pass_time(1)
     assert texts(hf) == ["one{01}"] and rig.m.queued(rig.state(second.id)), "back in the line"
