@@ -18,9 +18,14 @@ const ROOT = join(SRC, "..", "..");
 const tokens = readFileSync(join(SRC, "styles", "tokens.css"), "utf-8");
 const DARK_AT = tokens.indexOf("@media (prefers-color-scheme: dark)");
 
-/** The tokens of one theme: variable to value. */
+/** The tokens of one theme: variable to value (a value the formatter wrapped, on one line). */
 const read = (text: string): Record<string, string> =>
-  Object.fromEntries([...text.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)].map((m) => [m[1] ?? "", (m[2] ?? "").trim()]));
+  Object.fromEntries(
+    [...text.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)].map((m) => [
+      m[1] ?? "",
+      (m[2] ?? "").trim().replace(/\s+/g, " "),
+    ]),
+  );
 const light = read(tokens.slice(0, DARK_AT));
 const dark = read(tokens.slice(DARK_AT));
 const THEMES = [

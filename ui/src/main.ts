@@ -1,3 +1,4 @@
+import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/panel.css";
@@ -24,6 +25,7 @@ import AccessGate from "./AccessGate.vue";
 import { listenForInstall } from "./composables/useInstall";
 import { keepEngineMenuToText } from "./lib/appmenu";
 import { installErrorCapture } from "./lib/pageerrors";
+import { waitForFonts } from "./lib/fontwait";
 import { registerWorker } from "./lib/worker";
 
 keepEngineMenuToText();
@@ -31,4 +33,4 @@ listenForInstall();
 registerWorker();
 const app = createApp(AccessGate);
 installErrorCapture(app);
-app.mount("#app");
+void waitForFonts().then(() => app.mount("#app"));

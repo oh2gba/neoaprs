@@ -14,8 +14,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from tests.browser.rules import FONT
-
 ROOT = Path(__file__).resolve().parents[2]
 PAGE_JS = Path(__file__).with_name("page.js")
 LANGUAGES = ("en", "de", "es", "fi", "fr", "it", "ja", "nl", "pt-BR")
@@ -200,10 +198,11 @@ def opened(
     stored: dict[str, str] | None = None,
     height: int | None = None,
     init: str | None = None,
+    routes: dict[str, Callable[[Any], None]] | None = None,
 ) -> Iterator[Any]:
     """A page of its own (a fresh context): the language, the tab and, on a phone, the panel or the map
     stored before it starts, as the person's earlier choices would be; `init` runs before the page's own
-    script."""
+    script, `routes` answer the requests their patterns match."""
     context = browser.new_context(
         viewport={"width": width, "height": height or HEIGHT.get(width, 900)},
         color_scheme=theme,
@@ -216,9 +215,8 @@ def opened(
     context.add_init_script(path=str(PAGE_JS))
     if init:
         context.add_init_script(init)
-    context.add_init_script(
-        f"document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--font', {FONT!r}));"
-    )
+    for pattern, handler in (routes or {}).items():
+        context.route(pattern, handler)
     page = context.new_page()
     page.set_default_timeout(STEP_MS)
     faults.watch(page)
