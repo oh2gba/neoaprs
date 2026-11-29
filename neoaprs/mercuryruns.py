@@ -192,6 +192,7 @@ class Runs:
                 return
             if not await asyncio.to_thread(childprogram.foreign_listeners, list(ports)):
                 break
+        self._set("starting", "")
         await self._launch()
 
     async def _control_refused(self) -> bool:

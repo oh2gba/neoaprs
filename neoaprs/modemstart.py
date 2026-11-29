@@ -82,6 +82,10 @@ class StartGuard:
     def _stale(self, generation: int, wait: int) -> bool:
         return generation != self._generation or wait != self._waits or self.state != "waiting"
 
+    def _probe_stale(self, generation: int, wait: int) -> bool:
+        """A run without keying may be `starting` (after a wait) or `waiting` (after a failure)."""
+        return generation != self._generation or wait != self._waits or self.state == "stopped"
+
     # ---- the sound card another program holds
     async def _card_free(self) -> bool:
         """Return whether the start may go on; else the modem waits until the card is free."""
@@ -107,6 +111,7 @@ class StartGuard:
                 return
             if not isinstance(await asyncio.to_thread(cardbusy.card_state, self.sound_card), cardbusy.Holder):
                 break
+        self._set("starting", "")
         await self._launch()
 
     # ---- the run without keying
@@ -128,12 +133,12 @@ class StartGuard:
 
     async def _probe_over(self, generation: int, wait: int) -> None:
         await self.pause(PROBE_SEC)
-        if self._stale(generation, wait) or not self.probing:
+        if self._probe_stale(generation, wait) or not self.probing:
             return
         self.LOG.info("%s's sound card opened: it is started with its keying", self.PROGRAM)
         self.probing = self.probe_needed = False
         await self._end_probe()
-        if not self._stale(generation, wait):
+        if not self._probe_stale(generation, wait):
             await self._launch()
 
     # ---- the keying port and the card around a run

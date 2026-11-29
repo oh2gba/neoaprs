@@ -140,9 +140,12 @@ async def test_a_card_another_program_holds_starts_no_mercury_for_a_minute_says_
         assert sum(line.startswith("Mercury program:") for line in said) == 1, "the card is read, nothing more"
         assert not [r for r in caplog.records if r.levelno >= logging.WARNING], "a wait, not a fault"
         write_card(alsa, CLOSED, CLOSED)
+        seen: list[tuple[str, str]] = []
+        m.changed.connect(lambda: seen.append((m.state, m.reason)))
         pauses.go.set()
         await until_started(lambda: m.running)
         assert len(argvs) == 1 and keyed_by(argvs[0]) == "serial" and m.starts == 1 and parked == ["/dev/ttyUSB0"]
+        assert seen[0] == ("starting", ""), "the card is free: the old reason goes as the start begins"
     finally:
         await m.stop()
 
@@ -187,10 +190,14 @@ async def test_ports_another_program_holds_are_said_once_at_info_for_ten_tries_a
     monkeypatch.setattr(mercuryruns.childprogram, "foreign_listeners", lambda ports: [])
     m = modem(tmp_path)
     m.pause = pauses = Pauses(FixedClock())
+    seen: list[tuple[str, str]] = []
+    m.changed.connect(lambda: seen.append((m.state, m.reason)))
     caplog.set_level(logging.DEBUG, "neoaprs.mercury")
     await m.start(HF)
     try:
         await until_started(lambda: m.running)
+        after = seen[len(seen) - seen[::-1].index(("waiting", "ports_taken")) :]
+        assert after[0] == ("starting", ""), "the ports are free: the old reason goes as the start begins"
         lines = [r for r in caplog.records if PORTS_TAKEN in r.getMessage()]
         assert [r.levelno for r in lines if r.levelno >= logging.INFO] == [logging.INFO], [
             r.getMessage() for r in lines
