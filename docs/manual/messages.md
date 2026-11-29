@@ -42,6 +42,19 @@ Messages to different stations do not wait for each other (another SSID is anoth
 
 Your attempts, of any messages, go out one at a time, at least 10 seconds apart. The first goes at once. Messages written together, such as one text to several stations, wait their turn in the order they were written, in the state *sending* with no attempt used. The retries of different messages keep the pause too. Acks and answers to queries are not held back.
 
+### A message that waits
+
+A message of yours that cannot go yet says why in the place of its state:
+
+- **waits for the message before**: an earlier message to the same station is still on the air ([above](#one-message-to-a-station-at-a-time));
+- **waits: the channel is busy**: another station's signal is on the channel ([radio.md](radio.md#the-mercury-radios-box));
+- **waits: the radio is transmitting**: a frame is on the air, of another message or of yours;
+- **waiting for the radio**: its radio is not connected, or no attempt is made yet.
+
+**Send now**, a small button before **Cancel**, makes the next attempt at once. It skips the wait for the message before and the wait before a retry, once, and counts as one of the attempts. It never talks over a busy channel or a frame on the air: the attempt then goes as soon as the channel is free, and a press that could not be used within half a minute lapses, and the message waits its turn again. The 10 seconds between your frames still hold.
+
+Send now is off while the station is RX only, while the radio is not connected and when no attempt is left. After a press it is off for 10 seconds.
+
 ### Unconfirmed
 
 Some stations never ack to you. The email gateway's acks reach you only if an iGate within reach puts them on the air, and a station that is not listening will never answer however often it is told. A message with 1 or 2 attempts that has used them without an ack is not a failure. It becomes *unconfirmed* (a hollow check on the page; the thread says "sent once, no ack" or "sent twice, no ack"). The cross is kept for a message that was given 3 attempts or more. An ack or a reject that comes later still settles it, and Retry sends it again.
@@ -88,7 +101,9 @@ Resize the panel and the layout follows, with the same conversation open.
 
 - The conversations are listed with the newest message first. A row has the call (an overheard pair as "OH2AAA > OH2BBB"), the age, the last text on one line ("You: " before one of yours; "You asked for its status" for a query you sent), the number of messages that came in since you last looked, and a trash can at its right end.
 - The open conversation is the filled row. A conversation with messages not seen that is not the open one has its text in bold and a bar at its left. A row is a button, so Tab walks the list.
-- A chat starts from a station: the **Message** button of its card on the map or in the Stations table opens the conversation, or creates it. For a station you have not heard, press **+** at the top of the list, type its call and press **Write** (or Enter): the conversation opens empty, and its **Route** sets the radio and the path, for example the call of a digipeater or gateway that hears it. Write is off while the call is not one a message can go to, or is your own.
+- A chat starts from a station: the **Message** button of its card on the map or in the Stations table opens the conversation, or creates it.
+- **+** at the top of the list opens the window **New conversation**, for any call: type the **Call**, and while several radios that can send are on, the **Radio** the messages go on. For a station already heard the radio is filled in, the one its messages would go on now. For a call no radio heard the list says **Choose** until you pick one. **Write** (or Enter) opens the conversation; **Cancel**, the cross or Esc close the window.
+- Write is off while the call is not one a message can go to, or is your own, and while no radio is chosen. A radio you choose there is kept for the call, as a choice in its **Route** is; the radio filled in for a station heard is not stored, so the rule [below](#the-radio-of-a-message) goes on choosing. A message to the email gateway goes on the radio of the Email tab, shown in the window and not chosen there.
 - **Show overheard** (with an (i)) at the top of the list is off by default and remembered.
 - **Services** under it starts a message to a service station without remembering its format ([below](#messages-to-services)).
 
@@ -127,7 +142,7 @@ Under a message of yours the thread shows the digipeaters its latest attempt wen
 - A copy of your message that the radio hears again (also one an iGate gated back) is linked to the attempt it belongs to, and each hop of the path that a copy was heard with is marked as used. A hop that is used implies the hops before it, so `OH2RCH-2,OH2RDG*` shows both.
 - A hop heard has a check. A hop not heard is grey with a `?`; its title says "beyond what this station can hear" when that digipeater was never heard direct. A hop seen only in a copy gated back from the internet is blue with `internet`.
 - The recipient at the end is plain on the ack, orange on failure and grey while the message waits.
-- While several radios are on, the chain says the radio of the attempt after the first chip ("sent 12:03 on radio Mercury" is its hover text): `you Mercury → OH2CUB-7`. An attempt on a Mercury radio has no digipeater in it, because nothing repeats it, except the way back to a station heard through a gateway ([how](beacon.md#passing-a-packet-between-two-radios)) and a path you set for the station there.
+- While several radios are on, the chain says the radio of the attempt after the first chip ("sent 12:03 on radio Mercury" is its hover text): `you Mercury → OH2CUB-7`. An attempt on a Mercury radio has no digipeater in it, because nothing repeats it, except the way back to a station heard through a gateway ([how](repeating.md#messages-and-their-answers)) and a path you set for the station there.
 - Acks and copies of other messages are not linked. The chain goes with the message when it or its conversation is deleted, and a retry starts a new chain.
 
 ### One text to several stations
@@ -221,16 +236,16 @@ A path of 8 digipeaters has no room for it. A message to the station is then ref
 With one radio on, every message goes on it and nothing here applies. With several radios on that can send, each conversation has one radio, which the daemon chooses when a message goes:
 
 1. the radio you chose for the station in Route, while it is on;
-2. else, for half an hour after the station's last message to you, the radio that message came in on;
+2. else, for half an hour after the station's last message to you that came direct, the radio that message came in on, so that your reply goes back the way the message came;
 3. else among the radios that heard the station itself (not a copy through a digipeater or an iGate) the one that did in the last six hours, a local one (Packet, LoRa) before a Mercury radio when both did, else the one that did last;
-4. else, for a station heard only through others, the radio that heard it in the last six hours, local first, else the one that heard it last;
+4. else, for a station heard only through others, the radio that heard it in the last six hours, local first, else the one that heard it last. A copy that an iGate put on the air from the internet counts here, never as heard direct;
 5. a call no radio heard goes on a radio that can send, by the order of the boxes in Settings → Radio: the topmost one that is on ([radio.md](radio.md#what-goes-on-which-radio)). So does a text to `CQ`, `ALL` or `QST`, which is no station.
 
 A message keeps the radio of its first attempt for all its retries, after a restart too. It moves when you choose another radio in Route, or when its radio is switched off or removed; a message that went on another radio only because its own was off goes back to its own once that is on again. A message that no longer fits the radio it moves to fails with its reason.
 
 - **Route** starts with the row **Radio**: **Automatic**, which names the radio it gives now ("Automatic: Mercury"), then each radio that is on and can send, by its name. A choice applies from the next attempt and is kept for the call across a restart; forgetting the station forgets it too.
 - **Path and Radio only** under it belong to the radio in force. On a radio that carries no path (Mercury) the line under the path says "Automatic: direct", or for a station heard there through a gateway the way back, "Automatic: via OH2GBA-12,OH2RCH-2". Radio only stays yours to tick there.
-- **A path on Mercury** is for that station only: its messages and acks go by it instead; beacons, objects, the status and Ask around stay without one. From a Mercury radio, to reach a station behind another station's pair, put the pair's call first and then the digipeaters on the far side in the order your message must take them: `OH2GBA-15,OH2RCH-2,OH2RDK-7`. The answer comes back by itself, through the same digipeaters.
+- **A path on Mercury** is for that station only: its messages and acks go by it instead; beacons, objects, the status and Ask around stay without one. From a Mercury radio, to reach a station behind another station's gateway, put the gateway's call first and then the digipeaters on the far side in the order your message must take them: `OH2GBA-15,OH2RCH-2,OH2RDK-7`. The answer comes back by itself, through the same digipeaters.
 - **The bytes left** under the text follow the path as you type it, and a path that leaves no room for any text is orange and not saved. The path you set for a station on one radio is not used on another.
 - **A call that was never heard** has the same Route. Automatic names the radio the message will go on ("Automatic: Packet"), so you see it before Send; the radio and the path you choose are kept for that call and stay once it is heard.
 - **The station panel** of the Stations tab has the same Route, and its questions go on the station's radio. **Trace the route** is greyed on a radio that carries no path.

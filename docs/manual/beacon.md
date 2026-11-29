@@ -1,4 +1,4 @@
-# Beacon, status and digipeater
+# Beacon and status
 
 The My station tab holds what your station says on the air. A setting applies as you change it ([start.md](start.md#how-settings-apply)). From top to bottom:
 
@@ -22,7 +22,7 @@ While the beacon is **Off**:
 
 * **No automatic beacon goes out.** There is no timer and no SmartBeaconing. **Beacon now** still sends, and so does **Send status now**, each with its usual second press: Off is no automatic beacon, not a lock.
 * **No automatic status report goes out** either, because the status is the beacon's companion; a status that came due meanwhile is sent once, at the first poll after you switch the beacon on again.
-* **Everything else goes on as it does.** Messages and emails are sent and acknowledged, queries to your call are answered, your objects and bulletins are sent, and the fill-in digipeater digipeats. Off is not [RX only](#rx-only): your station still takes part, it just does not announce itself by the clock.
+* **Everything else goes on as it does.** Messages and emails are sent and acknowledged, queries to your call are answered, your objects and bulletins are sent, and the digipeater and the gateways go on ([repeating.md](repeating.md)). Off is not [RX only](#rx-only): your station still takes part, it just does not announce itself by the clock.
 * The **state of the beacon** under the Beacon choice reads **off: No automatic beacon · Beacon now still sends** for a fixed station. For a station that follows a GPS it keeps showing the GPS (its state and the fix line) and says the same behind its arrow, so that you can watch the fix while nothing is sent.
 * Only the **timing** is shown **greyed out, with its value kept**: **Travelling** and the status's **Every**. What is sent (the location, the symbol, the comment, the antenna, the path, the status text) stays editable, for **Beacon now** sends it. A header mark **Beacon off** (grey) says so, and opens this tab.
 
@@ -305,76 +305,3 @@ A request for local info is not a query to you; if you keep objects in a categor
 - The same query from the same station within 30 seconds (copies of one transmission by different digipeaters, an impatient asker) is answered once.
 - A query that cannot be answered, because the settings make no frame, is told in the log.
 - Try the queries live with a station that can ask, such as `?APRSP` from another radio or from the message form of aprs.fi.
-
-## The fill-in digipeater
-
-The digipeater is off until you tick its **Enable** in the Settings tab, group Digipeater (with an (i)): the radio's own `radio/<id>/digipeat`. It is a fill-in digipeater for a spot with poor coverage, where nearby stations cannot reach a digipeater of their own. There is nothing else to set.
-
-Each packet radio on VHF or UHF that is on and can send has its own Enable and its own counts; with several radios on, each is in a box named after its radio. A radio repeats only what it heard, on itself. A packet radio on HF, a Mercury or a LoRa radio repeats nothing as a fill-in; a packet reaches one from another radio only through a [pair](#passing-a-packet-between-two-radios).
-
-When it is on, NeoAPRS sends a packet that radio heard again, once, when the first digipeater of the packet's path that is not yet marked as used is:
-
-- `WIDE1-1`. Your call, marked as used, takes its place: `OH2XYZ>APRS,WIDE1-1,WIDE2-1` goes out as `OH2XYZ>APRS,OH2GBA*,WIDE2-1`.
-- your own call with your SSID (a station routing through you on purpose). That hop is marked as used where it stands.
-
-Nothing else is repeated:
-
-- not a path whose first unused hop is anything else (`WIDE2-1`, `WIDE2-2` and the like are for the digipeaters on a high site);
-- not a packet from your own call, or one that already shows your call as used;
-- not a duplicate: the same source, destination (its SSID does not count) and information field heard or sent in the last 30 seconds, whatever the path;
-- not a packet whose path has `TCPIP` or `TCPXX` (it came from the internet). `NOGATE` and `RFONLY` ask iGates only and are repeated. A third-party packet (`}`, which an iGate sends to put a message from the internet on the air) is repeated like any other: only its own path counts.
-
-The frame is the one that was heard, byte for byte, with only the path changed. It goes through the same checks as every transmission: nothing at all while no call is set or the radio is not usable. A fill-in is of use only at once, so it does not wait for the 10 seconds between your scheduled frames. At most 4 digipeated frames go out in any 10 seconds, and the rest are dropped.
-
-A KISS TNC still waits for a free channel by its own rules, a random delay set by its PERSIST and SLOTTIME, before it sends what NeoAPRS hands it. So the repeat comes a moment after the original, not at once as from a digipeater built into a TNC.
-
-Each one is a line in the log (`digipeated OH2XYZ>APRS: the path WIDE1-1,WIDE2-1 is sent as OH2GBA*,WIDE2-1`) and is in the Packets tab as a packet with direction `out`. The radio status of the Settings tab says "digipeated N" once N is more than 0.
-
-## Passing a packet between two radios
-
-Two radios of the station that both send, and are both real radios or both Dummy radios, can be set as a **pair** in the Settings tab, group Digipeater: each pair has its own box, named after its two radios, with an **Enable** and, once it is ticked, the **Call** of the pair. A station with three radios has three pairs, one with four has six. The pair is off until you tick it. The (i) beside the box's title opens a short explanation with pictures, with the pair's own call and radios.
-
-The Call is your call with an SSID of its own, `OH2GBA-12`. On Enable NeoAPRS takes the highest SSID from 15 down that is neither your station's nor another pair's, and the list of the Call offers only the free ones. You tell the call yourself to the stations that want to reach the other radio. A packet whose path does not name the call is not passed.
-
-**What is passed.** A packet a radio of the pair heard goes out once on the other radio, both ways, when the first hop of its path that is not yet marked as used is the pair's call exactly. The frame is the one that was heard, byte for byte, with only the path changed: the pair's call is marked as used where it stands and the rest of the path is left as it was. Nothing crosses without the call: a `WIDE1-1` or `WIDE2-2` path alone, your station's call and another SSID of yours are not requests. It is one crossing: a packet that shows the pair's call as used is not passed again.
-
-**What is never passed.**
-
-- a packet from your own call or from a pair's call;
-- a packet that has `TCPIP` or `TCPXX` in its path, or is a third-party packet (it came from the internet);
-- a duplicate: the same source, destination and information field heard or sent on the other radio in the last 30 seconds;
-- a message, an ack or a query to your station or to a pair's call, and a query to all stations (an information field that starts with `?`);
-- a frame too long for the radio it goes out on: it is dropped and counted, never cut.
-
-A radio that is not connected, not enabled or ticked RX only takes nothing. A pair whose radios no longer fit (one of them only receives) passes nothing and keeps its settings.
-
-**The limits of the radio it goes out on.**
-
-- A packet radio on VHF or UHF takes at most 4 frames sent again in any 10 seconds, the fill-in's frames and the pair's together; the rest are dropped.
-- A radio that sends slowly, an HF radio or a LoRa radio, takes from the pairs at most 4 frames in any 5 minutes. Other packets (positions, status, objects, bulletins, telemetry) take at most 2 of the 4, so that messages and acks always keep the other 2; from one station at most 2 messages in those 5 minutes (its acks do not count in its 2). A packet other than a message or an ack goes at most once in 30 minutes for a station. What is over a limit is dropped, not kept for later.
-- A directed query (`?APRSP` to one station) is not passed onto a radio that carries no path, because its answer goes back without a path and could not cross: HF is one. A query to all stations is passed nowhere.
-- A slow radio is handed one frame at a time: a frame passed while the radio is keyed or the channel is busy, or within 3.8 seconds of the previous frame handed to it, waits for it, one frame for each radio, and is sent when the radio is free if that is within 30 seconds of when the packet was heard; else it is dropped.
-
-**Messages and acks.** An ack of a message that went across comes back across once by itself, when it is heard on the radio the message went out on within 10 minutes. It goes back with the hops it has already been through and the pair's call marked as used; its unused hops are dropped (a Kenwood's `WIDE1-1,WIDE2-1` ack heard direct goes back as `OH2GBA-12*`).
-
-**An answer goes back the way its message came.** This is the one case where the pair changes more of the path than its own call. When the pair passes a message, an ack or a rej from a radio that carries no path (HF) onto one that does, to a station whose packet the pair passed the other way in the last 10 minutes, and the path after the pair's call is empty or only `WIDE1-1`, `WIDE2-1` and the like, those hops are replaced by the digipeaters the station's packet came by, in reverse.
-
-A message of OH2DPN that came `OH2RDK-7,OH2RCH-2*,OH2GBA-12` is answered on 40 m by `OH2GBA-12,WIDE2-1`, and that answer goes out on 2 m as `OH2GBA-12*,OH2RCH-2,OH2RDK-7`. `RFONLY` and `NOGATE` stay after them. A path that names a call after the pair's is sent as it is. A second copy of the same message, ack or rej, a retry, goes as its sender wrote it, and the copies after it take turns, so a way that does not get through costs one try.
-
-A radio that carries no path, HF, sends a message or an ack of ours to a station it heard through a gateway back the way the station's latest packet there came: the gateway's call, then the digipeaters before it in reverse order (`OH2GBA-12,OH2RCH-2,OH2RDK-7`). From a hop that names no digipeater (a `WIDE1` marked used, a call without an SSID) on, `WIDE2-1` stands for the rest. A message, or an answer to a station marked Radio only, too long for that path goes whole by the gateway's call and `WIDE2-1`. A station heard direct gets none.
-
-A path you set for the station on that radio in its Route is used instead ([what to type](messages.md#the-radio-of-a-message)). Beacons, objects and the status on HF stay without a path. What is Radio only (a station marked Radio only, an answer to a query, Ask around, Local info) gets `RFONLY`, after the path where there is one and alone where there is none.
-
-**Counts.** The radio status of the Settings tab, in each pair's box, says how many frames were passed and how long ago the latest went, and behind the arrow how many went each way, how many were held back by a limit and how many were too long. A passed frame is in the Packets tab as a packet of the radio it went out on, direction `out`, with the pair's call marked as used in its path, and a line of the log (`passed OH2XYZ>APRS from <radio> to <radio>: the path OH2GBA-12,WIDE1-1 is sent as OH2GBA-12*,WIDE1-1`).
-
-**What to tell a sender.** To have OH2GBA pass your packet between 2 m and 40 m, put **OH2GBA-12** in your path: `OH2GBA-12` if you reach OH2GBA direct, `WIDE1-1,OH2GBA-12` if you need a digipeater first. Your packet goes out once on the other band, with OH2GBA-12 marked as used.
-
-- Messages and acks go each time, up to four frames in five minutes onto 40 m, two messages of them yours.
-- A position, status or object goes onto 40 m at most once in 30 minutes, and at most two of the four frames are of that kind.
-- A query to a station is not passed onto 40 m, and a query to all stations is not passed.
-- A packet too long for 40 m (about 90 characters after the path) is not sent.
-- To reply, put the same call in your path. A WIDE path alone is never passed across.
-- A reply from 40 m that names the call alone, or with `WIDE2-1`, goes out on 2 m through the digipeaters your packet came by, in reverse, for 10 minutes after the pair passed your packet; a retry of it goes as it was sent, and the copies after it take turns.
-- A sender who wants two crossings in a row names both pair calls in turn; a reply from a NeoAPRS on a radio that carries no path comes back across both.
-
-The words 2 m, 40 m and the call are the example; the call is the one you set in the pair's box, and you tell it to the stations yourself.

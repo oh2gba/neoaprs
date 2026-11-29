@@ -46,13 +46,15 @@ It checks:
 - **The database**: readable, and its version against the one this NeoAPRS uses. A file of a newer NeoAPRS fails; an older one is migrated at the next start.
 - **The call**: `station/call`. It says "set your call on the page" while it is empty or cannot transmit.
 - **The radios**: each by its name (`Packet`, `Mercury`, `LoRa`, `Packet 2`, or the one you gave it), with its type and its port, server or sound card and keying, or that it is off. It warns when no radio is on, and fails when the radios cannot be read from the database.
+- **Keying on a CP2105** (Linux and Windows): a radio keyed by RTS or DTR on the Enhanced COM Port of a CP2105, the CAT port of Yaesu radios and others, is warned of, with the radio's Standard COM Port named, where the keying usually is.
 - **The serial ports** the system lists, with the description and the USB `VID:PID` of each. That is also what to paste into a bug report. A virtual COM port on Windows that only the registry knows shows by its name, with `n/a` and `VID:PID -`.
 - **On Linux**, whether you are in the group that owns the serial devices (`dialout`, `uucp` on Arch), and whether **brltty** or **ModemManager** are installed. They take USB serial adapters: brltty makes a CH340, CP210x or FTDI port vanish as it is plugged in, and ModemManager probes new ports as modems. It gives the way to remove or stop them.
 - **On Linux with KDE**, whether Firefox is a Flatpak whose notifications can go missing. It prints the two `flatpak override` commands and never runs them ([notifications.md](notifications.md#notifications-do-not-appear)).
 - Whether a daemon holds the data folder, where its page is, and whether it answers.
 - With the secure connection on, the names and addresses the page answers to that its certificate leaves out, and how to have them ([network.md](network.md#the-secure-connection-https)).
 - The base map files and their sizes.
-- Whether the service is set up.
+- Whether the service is set up, and then whether it starts NeoAPRS at login (`service set up, not enabled: it does not start at login`) and runs. A service that starts another NeoAPRS than this one is a warning.
+- In the AppImage, whether the app's window and tray icon can be shown. This one is only made on the command line; the page's **Check this computer** makes the others ([support.md](support.md#check-this-computer)).
 
 ## When something does not work
 
@@ -63,6 +65,7 @@ Start with `neoaprs doctor`, then look at the status line of each radio's box in
 - **The port vanishes a moment after plugging in:** brltty. **The port is held:** ModemManager. `doctor` says how to remove or stop them; so does [`docs/RADIOS.md`](../RADIOS.md#permissions-on-linux).
 - **The radio is silent:** the line is open and the radio does not answer. Check the cable, the speed and that the radio is on. A radio switched on again is found within a minute ([radio.md](radio.md#is-the-radio-there)).
 - **Nothing is transmitted:** the call must be set, and not `N0CALL`, `NOCALL` or `MYCALL` ([start.md](start.md#the-setup-guide)). The radio must be usable, and must be one that can send (a radio that only receives sends nothing). A beacon that is due waits for it. The Beacon choice must not be Off for an automatic beacon ([beacon.md](beacon.md#beacon-off)), and `station/transmit` must not be `false` ([beacon.md](beacon.md#rx-only)).
+- **A modem radio waits with *Sound card in use by another program*:** a sound program, a second Direwolf or a Mercury of your own has the card. Close it; the radio starts by itself ([radio.md](radio.md#sound-card)).
 - **Garbage or nothing on a serial port:** the wrong speed or port. The radio guide lists the speed of each radio ([`docs/RADIOS.md`](../RADIOS.md#not-working)).
 - **The search finds the wrong device, or skips yours:** [radio.md](radio.md#finding-the-radio).
 - **A moving station sends nothing:** it has no fresh fix, or the Beacon choice is Off. The beacon status at the top of the My station tab says which, and why there is no fix ([beacon.md](beacon.md#mobile-operation)).
