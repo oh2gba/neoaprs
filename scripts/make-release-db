@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Make the database of a release by that release's own code, for tests/fixtures/releases/.
+
+  scripts/make-release-db TAG [TAG ...]       one release each (v0.28.0)
+  scripts/make-release-db --all               every tag v* not yet in the manifest
+  scripts/make-release-db --large TAG         the large database (some 50,000 packets) of TAG
+
+For each tag: `git archive` of it into build/release-db/TAG, its own locked environment
+(`uv sync --frozen --no-install-project` from that tag's uv.lock, kept in
+$NEOAPRS_BUILD_CACHE/release-db/TAG, by default ~/.cache/neoaprs-build), then
+scripts/release-db-fill.py run there with that environment: the release's daemon, built as its
+own tests build it, changes settings, adds radios, hears a capture, takes in and sends messages and
+bulletins. The file goes to tests/fixtures/releases/TAG.sqlite.xz (large-TAG.sqlite.xz), compressed
+since a database is mostly empty pages, and its row, with what was put in and the SHA-256 of the
+compressed file, to manifest.json there.
+"""
+
+import argparse
+import hashlib
+import json
+import lzma
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURES = ROOT / "tests" / "fixtures" / "releases"
+MANIFEST = FIXTURES / "manifest.json"
+FILL = ROOT / "scripts" / "release-db-fill.py"
+WORK = ROOT / "build" / "release-db"
+LARGE_PACKETS = 50_000
+
+
+def cache() -> Path:
+    base = os.environ.get("NEOAPRS_BUILD_CACHE") or str(
+        Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "neoaprs-build"
+    )
+    return Path(base) / "release-db"
+
+
+def tags() -> list[str]:
+    out = subprocess.run(["git", "-C", str(ROOT), "tag", "-l", "v*"], capture_output=True, text=True, check=True)
+    return sorted(out.stdout.split(), key=lambda t: tuple(int(n) for n in t.lstrip("v").split(".")))
+
+
+def tree_of(tag: str) -> Path:
+    tree = WORK / tag
+    if (tree / "pyproject.toml").is_file():
+        return tree
+    shutil.rmtree(tree, ignore_errors=True)
+    tree.mkdir(parents=True)
+    archive = subprocess.run(["git", "-C", str(ROOT), "archive", tag], capture_output=True, check=True).stdout
+    tar = WORK / f"{tag}.tar"
+    tar.write_bytes(archive)
+    with tarfile.open(tar) as t:
+        t.extractall(tree, filter="data")
+    tar.unlink()
+    return tree
+
+
+def environment_of(tag: str, tree: Path) -> tuple[Path, float]:
+    """The release's Python; how long its environment took to make (0 when it was there)."""
+    venv = cache() / tag
+    python = venv / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    if python.is_file() and (venv / ".synced").is_file():
+        return python, 0.0
+    began = time.monotonic()
+    environ = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(venv)}
+    subprocess.run(
+        ["uv", "sync", "--frozen", "--no-install-project", "--python", "3.13"], cwd=tree, env=environ, check=True
+    )
+    (venv / ".synced").write_text(tag, encoding="utf-8")
+    return python, time.monotonic() - began
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load() -> dict[str, dict[str, object]]:
+    if MANIFEST.is_file():
+        return dict(json.loads(MANIFEST.read_text(encoding="utf-8")))
+    return {}
+
+
+def save(manifest: dict[str, dict[str, object]]) -> None:
+    ordered = dict(sorted(manifest.items(), key=lambda kv: (kv[0].startswith("large-"), _order(kv[0]))))
+    MANIFEST.write_text(json.dumps(ordered, indent=1, sort_keys=False) + "\n", encoding="utf-8")
+
+
+def _order(name: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in name.removeprefix("large-").lstrip("v").split("."))
+
+
+def make(tag: str, packets: int) -> dict[str, object]:
+    tree = tree_of(tag)
+    python, built = environment_of(tag, tree)
+    data = WORK / f"data-{tag}{'-large' if packets else ''}"
+    shutil.rmtree(data, ignore_errors=True)
+    expect = WORK / f"expect-{tag}.json"
+    began = time.monotonic()
+    environ = {k: v for k, v in os.environ.items() if not k.startswith(("VIRTUAL_ENV", "PYTHONPATH"))}
+    environ.update({"NEOAPRS_UPDATE_CHECK": "0", "PYTHONDONTWRITEBYTECODE": "1"})
+    command = [str(python), str(FILL), str(data), str(expect), *(["--packets", str(packets)] if packets else [])]
+    subprocess.run(command, cwd=tree, env=environ, check=True, timeout=1800)
+    put = json.loads(expect.read_text(encoding="utf-8"))
+    made = data / str(put.pop("file"))
+    FIXTURES.mkdir(parents=True, exist_ok=True)
+    target = FIXTURES / f"{'large-' if packets else ''}{tag}.sqlite.xz"
+    target.write_bytes(lzma.compress(made.read_bytes(), preset=9 | lzma.PRESET_EXTREME))
+    print(
+        f"{tag}: {target.name}, {target.stat().st_size} bytes, environment {built:.1f} s, filled in {time.monotonic() - began:.1f} s"
+    )
+    return {"tag": tag, "file": target.name, "made_by": "the release's own code", "sha256": sha256(target), **put}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("tags", nargs="*")
+    parser.add_argument("--all", action="store_true", help="every tag v* not yet in the manifest")
+    parser.add_argument("--large", action="store_true", help=f"the large database ({LARGE_PACKETS} packets)")
+    args = parser.parse_args()
+    manifest = load()
+    wanted = args.tags or ([t for t in tags() if t not in manifest] if args.all else [])
+    if not wanted:
+        parser.error("name a tag or --all")
+    unknown = sorted(set(wanted) - set(tags()))
+    if unknown:
+        parser.error(f"no such tag: {', '.join(unknown)}")
+    failed = []
+    for tag in wanted:
+        try:
+            row = make(tag, LARGE_PACKETS if args.large else 0)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+            print(f"{tag}: not made: {e}", file=sys.stderr)
+            failed.append(tag)
+            continue
+        manifest[f"large-{tag}" if args.large else tag] = row
+        save(manifest)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

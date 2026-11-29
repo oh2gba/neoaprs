@@ -1,0 +1,8652 @@
+{
+ "v0.1.0": {
+  "tag": "v0.1.0",
+  "file": "v0.1.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "189c693b12be2d95a098fa065cc20f49874c4972d82b921a86d5943fa9db12f5",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "packets": 13,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 12,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "log/keep_days": "21",
+   "map/hide_after_min": "90",
+   "messages/attempts": "4",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.2.0": {
+  "tag": "v0.2.0",
+  "file": "v0.2.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "fb39bfbc9bdb80b773da90b4baa5f8d2e906a4113ce5e6d2b401362a74951354",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 13,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 13,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "log/keep_days": "21",
+   "map/hide_after_min": "90",
+   "messages/attempts": "4",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.3.0": {
+  "tag": "v0.3.0",
+  "file": "v0.3.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "fb39bfbc9bdb80b773da90b4baa5f8d2e906a4113ce5e6d2b401362a74951354",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 13,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 13,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "log/keep_days": "21",
+   "map/hide_after_min": "90",
+   "messages/attempts": "4",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.4.0": {
+  "tag": "v0.4.0",
+  "file": "v0.4.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "b293e1469815fee0beb2cf763feade5f42931dbb47d1d2a082ac9d9e5e03904d",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 13,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "log/keep_days": "21",
+   "map/hide_after_min": "90",
+   "messages/attempts": "4",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.5.0": {
+  "tag": "v0.5.0",
+  "file": "v0.5.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "378be502b1f92ab2d7045232e66ab0d7179e6ef0d9901d52390c06cbc3bce493",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 13,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "map/hide_after_min": "90",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.6.0": {
+  "tag": "v0.6.0",
+  "file": "v0.6.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "6037b507edb44186fa2b18debc749ccdb72d12d3b26801e4cacdadf9c1971949",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 13,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.6.5": {
+  "tag": "v0.6.5",
+  "file": "v0.6.5.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "6037b507edb44186fa2b18debc749ccdb72d12d3b26801e4cacdadf9c1971949",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 13,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.7.0": {
+  "tag": "v0.7.0",
+  "file": "v0.7.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "3f9dabf2e29e50df0adbc1c21a41b708b1111ea8cdab06330c589bed929c5ef1",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 16,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.8.0": {
+  "tag": "v0.8.0",
+  "file": "v0.8.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "6c65dc8b1a99fe58de9eaec040b3672a1e8c92d19b2486ff602be4be01ddb6ae",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 17,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.8.1": {
+  "tag": "v0.8.1",
+  "file": "v0.8.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "6c65dc8b1a99fe58de9eaec040b3672a1e8c92d19b2486ff602be4be01ddb6ae",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 17,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.8.2": {
+  "tag": "v0.8.2",
+  "file": "v0.8.2.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "4a94e5b4214ce0203030837f3e7a80698843511d1587fb940533778514c716c4",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 18,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.9.0": {
+  "tag": "v0.9.0",
+  "file": "v0.9.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "11b2652d21c2f8de0fec9c1dedeadaced62af7c7f239a5fd918cb76d6fa2545a",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 20,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.9.1": {
+  "tag": "v0.9.1",
+  "file": "v0.9.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "11b2652d21c2f8de0fec9c1dedeadaced62af7c7f239a5fd918cb76d6fa2545a",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 20,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.10.0": {
+  "tag": "v0.10.0",
+  "file": "v0.10.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "fa9939c9ad612907c18b7852fd78f30afe65b5431bc333de2de2192fe6e67bfd",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 21,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.10.1": {
+  "tag": "v0.10.1",
+  "file": "v0.10.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "d9d9bf494ad0bbf1bd9dec6e86ae61a5799809811bb2224343da047fbd97c0a2",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 21,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.10.2": {
+  "tag": "v0.10.2",
+  "file": "v0.10.2.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "d9d9bf494ad0bbf1bd9dec6e86ae61a5799809811bb2224343da047fbd97c0a2",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 21,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.11.0": {
+  "tag": "v0.11.0",
+  "file": "v0.11.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "2be0aedf74ace98fca42d7d7480b7d9a901a37cf438e2159fc63cc6b0ec656d1",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 21,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.12.0": {
+  "tag": "v0.12.0",
+  "file": "v0.12.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "2be0aedf74ace98fca42d7d7480b7d9a901a37cf438e2159fc63cc6b0ec656d1",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 21,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.13.0": {
+  "tag": "v0.13.0",
+  "file": "v0.13.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "12e72d6770b7adfdeb1cd1578471202edf1db0e27960da8b37bac353b0dcf955",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 22,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.14.0": {
+  "tag": "v0.14.0",
+  "file": "v0.14.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "47b5ad33735ffef4cd8ed5cfc4c265f759811ab1038c33c93506975200b16d49",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 15,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 22,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.14.5": {
+  "tag": "v0.14.5",
+  "file": "v0.14.5.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "17f5bd8e69e2a7703932576a15e0807d3aade64fb1cebe5e03ab45212fe5a310",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 23,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.15.0": {
+  "tag": "v0.15.0",
+  "file": "v0.15.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "17f5bd8e69e2a7703932576a15e0807d3aade64fb1cebe5e03ab45212fe5a310",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   }
+  ],
+  "schema_version": 23,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.16.0": {
+  "tag": "v0.16.0",
+  "file": "v0.16.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "705f9820a63915c651e0685350711cec4ba8a00ba1b038bfa667f2d7d9e2ad5f",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.16.1": {
+  "tag": "v0.16.1",
+  "file": "v0.16.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "ae73aed928e01d9310d5b7e1732c6b4b7d2307a3c5c4dfdcd8a2fa562004495d",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.16.2": {
+  "tag": "v0.16.2",
+  "file": "v0.16.2.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "705f9820a63915c651e0685350711cec4ba8a00ba1b038bfa667f2d7d9e2ad5f",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.16.3": {
+  "tag": "v0.16.3",
+  "file": "v0.16.3.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "705f9820a63915c651e0685350711cec4ba8a00ba1b038bfa667f2d7d9e2ad5f",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.17.1": {
+  "tag": "v0.17.1",
+  "file": "v0.17.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "043f7939398d7c0a2f2e0ef153f208ceec9e864013d72d93b6e6bced2febf602",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.17.2": {
+  "tag": "v0.17.2",
+  "file": "v0.17.2.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "19902a031e4a0b0771eed46eebca8f7433eba8a307b0f159b341be8082a0bea3",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.17.3": {
+  "tag": "v0.17.3",
+  "file": "v0.17.3.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "705f9820a63915c651e0685350711cec4ba8a00ba1b038bfa667f2d7d9e2ad5f",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.17.4": {
+  "tag": "v0.17.4",
+  "file": "v0.17.4.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "705f9820a63915c651e0685350711cec4ba8a00ba1b038bfa667f2d7d9e2ad5f",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.18.0": {
+  "tag": "v0.18.0",
+  "file": "v0.18.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "705f9820a63915c651e0685350711cec4ba8a00ba1b038bfa667f2d7d9e2ad5f",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.18.1": {
+  "tag": "v0.18.1",
+  "file": "v0.18.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "705f9820a63915c651e0685350711cec4ba8a00ba1b038bfa667f2d7d9e2ad5f",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.18.2": {
+  "tag": "v0.18.2",
+  "file": "v0.18.2.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "705f9820a63915c651e0685350711cec4ba8a00ba1b038bfa667f2d7d9e2ad5f",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "v0.20.0": {
+  "tag": "v0.20.0",
+  "file": "v0.20.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "26d257e98366150f20d3d342074e3359be4f1ca8500ba17925e02ac27f46bcd4",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 33,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.20.1": {
+  "tag": "v0.20.1",
+  "file": "v0.20.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "26d257e98366150f20d3d342074e3359be4f1ca8500ba17925e02ac27f46bcd4",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 33,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.20.2": {
+  "tag": "v0.20.2",
+  "file": "v0.20.2.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "918747f2564e97f9c203526edc97ddf956c93ecbaf64c12151944643dcb6fcf4",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 34,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.20.3": {
+  "tag": "v0.20.3",
+  "file": "v0.20.3.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "918747f2564e97f9c203526edc97ddf956c93ecbaf64c12151944643dcb6fcf4",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 34,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.20.4": {
+  "tag": "v0.20.4",
+  "file": "v0.20.4.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "918747f2564e97f9c203526edc97ddf956c93ecbaf64c12151944643dcb6fcf4",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 34,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.21.0": {
+  "tag": "v0.21.0",
+  "file": "v0.21.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "dfb7fd7fc4a9b275dc3def87a10eeaf9102df61b127d2481454b8db48d1e38ac",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 35,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.21.1": {
+  "tag": "v0.21.1",
+  "file": "v0.21.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "4194b2921997a7eb01d2a2223f8db241788c0a4cb2e52484017880ddc39b9841",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 35,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.21.2": {
+  "tag": "v0.21.2",
+  "file": "v0.21.2.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "4194b2921997a7eb01d2a2223f8db241788c0a4cb2e52484017880ddc39b9841",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 35,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.22.0": {
+  "tag": "v0.22.0",
+  "file": "v0.22.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "4194b2921997a7eb01d2a2223f8db241788c0a4cb2e52484017880ddc39b9841",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 35,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.23.0": {
+  "tag": "v0.23.0",
+  "file": "v0.23.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "bfb5ec13385ef217136ad2b44e68050e9af140378344718996d65cc896276c3c",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 36,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.23.1": {
+  "tag": "v0.23.1",
+  "file": "v0.23.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "6acbcbea418e488f738343d0ce956d76c5f7d23b9b20455c0e017ce11a6c6bad",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 36,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.23.2": {
+  "tag": "v0.23.2",
+  "file": "v0.23.2.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "bfb5ec13385ef217136ad2b44e68050e9af140378344718996d65cc896276c3c",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 36,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.23.3": {
+  "tag": "v0.23.3",
+  "file": "v0.23.3.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "bfb5ec13385ef217136ad2b44e68050e9af140378344718996d65cc896276c3c",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 36,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.23.4": {
+  "tag": "v0.23.4",
+  "file": "v0.23.4.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "bfb5ec13385ef217136ad2b44e68050e9af140378344718996d65cc896276c3c",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 36,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.24.0": {
+  "tag": "v0.24.0",
+  "file": "v0.24.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "bfb5ec13385ef217136ad2b44e68050e9af140378344718996d65cc896276c3c",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 36,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.24.1": {
+  "tag": "v0.24.1",
+  "file": "v0.24.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "b842d6826c30659ebae8377ab6bf024a8f9c3d0b5c1d4a7570d07f8c7cb459bb",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 36,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.24.2": {
+  "tag": "v0.24.2",
+  "file": "v0.24.2.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "d49d9892e7ac4821812bc170e6cd60da91d82148dd2acccda79d29d5c725a253",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 36,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.25.0": {
+  "tag": "v0.25.0",
+  "file": "v0.25.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "c770cf701e6a106b82d23f8bad69d7cf60d312790d883215bf1e422cc151f4c5",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 36,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.26.0": {
+  "tag": "v0.26.0",
+  "file": "v0.26.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "220ad4d2307ffb9e4ad97bc5e045a93d9efae7e8b7a2128854e329ea9ac0cb34",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 37,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.26.1": {
+  "tag": "v0.26.1",
+  "file": "v0.26.1.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "220ad4d2307ffb9e4ad97bc5e045a93d9efae7e8b7a2128854e329ea9ac0cb34",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 37,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.27.0": {
+  "tag": "v0.27.0",
+  "file": "v0.27.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "220ad4d2307ffb9e4ad97bc5e045a93d9efae7e8b7a2128854e329ea9ac0cb34",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 37,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "v0.28.0": {
+  "tag": "v0.28.0",
+  "file": "v0.28.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "220ad4d2307ffb9e4ad97bc5e045a93d9efae7e8b7a2128854e329ea9ac0cb34",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 37,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
+ "large-v0.18.2": {
+  "tag": "v0.18.2",
+  "file": "large-v0.18.2.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "3d55de4deaf0123a09db753e54f41afd00360c48a405bf16acc3f9a4c8bd7c0a",
+  "bulk_packets": 50000,
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN2",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 50027,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "type": "dummy-hf"
+   }
+  ],
+  "schema_version": 26,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH0B00",
+   "OH0B01",
+   "OH0B02",
+   "OH0B03",
+   "OH0B04",
+   "OH0B05",
+   "OH0B06",
+   "OH0B07",
+   "OH0B08",
+   "OH0B09",
+   "OH0B10",
+   "OH0B11",
+   "OH0B12",
+   "OH0B13",
+   "OH0B14",
+   "OH0B15",
+   "OH0B16",
+   "OH0B17",
+   "OH0B18",
+   "OH0B19",
+   "OH0B20",
+   "OH0B21",
+   "OH0B22",
+   "OH0B23",
+   "OH0B24",
+   "OH0B25",
+   "OH0B26",
+   "OH0B27",
+   "OH0B28",
+   "OH0B29",
+   "OH0B30",
+   "OH0B31",
+   "OH0B32",
+   "OH0B33",
+   "OH0B34",
+   "OH0B35",
+   "OH0B36",
+   "OH0B37",
+   "OH0B38",
+   "OH0B39",
+   "OH0B40",
+   "OH0B41",
+   "OH0B42",
+   "OH0B43",
+   "OH0B44",
+   "OH0B45",
+   "OH0B46",
+   "OH0B47",
+   "OH0B48",
+   "OH0B49",
+   "OH0B50",
+   "OH0B51",
+   "OH0B52",
+   "OH0B53",
+   "OH0B54",
+   "OH0B55",
+   "OH0B56",
+   "OH0B57",
+   "OH0B58",
+   "OH0B59",
+   "OH0B60",
+   "OH0B61",
+   "OH0B62",
+   "OH0B63",
+   "OH0B64",
+   "OH0B65",
+   "OH0B66",
+   "OH0B67",
+   "OH0B68",
+   "OH0B69",
+   "OH0B70",
+   "OH0B71",
+   "OH0B72",
+   "OH0B73",
+   "OH0B74",
+   "OH0B75",
+   "OH0B76",
+   "OH0B77",
+   "OH0B78",
+   "OH0B79",
+   "OH0B80",
+   "OH0B81",
+   "OH0B82",
+   "OH0B83",
+   "OH0B84",
+   "OH0B85",
+   "OH0B86",
+   "OH0B87",
+   "OH0B88",
+   "OH0B89",
+   "OH0B90",
+   "OH0B91",
+   "OH0B92",
+   "OH0B93",
+   "OH0B94",
+   "OH0B95",
+   "OH0B96",
+   "OH0B97",
+   "OH0B98",
+   "OH0B99",
+   "OH1B00",
+   "OH1B01",
+   "OH1B02",
+   "OH1B03",
+   "OH1B04",
+   "OH1B05",
+   "OH1B06",
+   "OH1B07",
+   "OH1B08",
+   "OH1B09",
+   "OH1B10",
+   "OH1B11",
+   "OH1B12",
+   "OH1B13",
+   "OH1B14",
+   "OH1B15",
+   "OH1B16",
+   "OH1B17",
+   "OH1B18",
+   "OH1B19",
+   "OH1B20",
+   "OH1B21",
+   "OH1B22",
+   "OH1B23",
+   "OH1B24",
+   "OH1B25",
+   "OH1B26",
+   "OH1B27",
+   "OH1B28",
+   "OH1B29",
+   "OH1B30",
+   "OH1B31",
+   "OH1B32",
+   "OH1B33",
+   "OH1B34",
+   "OH1B35",
+   "OH1B36",
+   "OH1B37",
+   "OH1B38",
+   "OH1B39",
+   "OH1B40",
+   "OH1B41",
+   "OH1B42",
+   "OH1B43",
+   "OH1B44",
+   "OH1B45",
+   "OH1B46",
+   "OH1B47",
+   "OH1B48",
+   "OH1B49",
+   "OH1B50",
+   "OH1B51",
+   "OH1B52",
+   "OH1B53",
+   "OH1B54",
+   "OH1B55",
+   "OH1B56",
+   "OH1B57",
+   "OH1B58",
+   "OH1B59",
+   "OH1B60",
+   "OH1B61",
+   "OH1B62",
+   "OH1B63",
+   "OH1B64",
+   "OH1B65",
+   "OH1B66",
+   "OH1B67",
+   "OH1B68",
+   "OH1B69",
+   "OH1B70",
+   "OH1B71",
+   "OH1B72",
+   "OH1B73",
+   "OH1B74",
+   "OH1B75",
+   "OH1B76",
+   "OH1B77",
+   "OH1B78",
+   "OH1B79",
+   "OH1B80",
+   "OH1B81",
+   "OH1B82",
+   "OH1B83",
+   "OH1B84",
+   "OH1B85",
+   "OH1B86",
+   "OH1B87",
+   "OH1B88",
+   "OH1B89",
+   "OH1B90",
+   "OH1B91",
+   "OH1B92",
+   "OH1B93",
+   "OH1B94",
+   "OH1B95",
+   "OH1B96",
+   "OH1B97",
+   "OH1B98",
+   "OH1B99",
+   "OH2ACK",
+   "OH2B00",
+   "OH2B01",
+   "OH2B02",
+   "OH2B03",
+   "OH2B04",
+   "OH2B05",
+   "OH2B06",
+   "OH2B07",
+   "OH2B08",
+   "OH2B09",
+   "OH2B10",
+   "OH2B11",
+   "OH2B12",
+   "OH2B13",
+   "OH2B14",
+   "OH2B15",
+   "OH2B16",
+   "OH2B17",
+   "OH2B18",
+   "OH2B19",
+   "OH2B20",
+   "OH2B21",
+   "OH2B22",
+   "OH2B23",
+   "OH2B24",
+   "OH2B25",
+   "OH2B26",
+   "OH2B27",
+   "OH2B28",
+   "OH2B29",
+   "OH2B30",
+   "OH2B31",
+   "OH2B32",
+   "OH2B33",
+   "OH2B34",
+   "OH2B35",
+   "OH2B36",
+   "OH2B37",
+   "OH2B38",
+   "OH2B39",
+   "OH2B40",
+   "OH2B41",
+   "OH2B42",
+   "OH2B43",
+   "OH2B44",
+   "OH2B45",
+   "OH2B46",
+   "OH2B47",
+   "OH2B48",
+   "OH2B49",
+   "OH2B50",
+   "OH2B51",
+   "OH2B52",
+   "OH2B53",
+   "OH2B54",
+   "OH2B55",
+   "OH2B56",
+   "OH2B57",
+   "OH2B58",
+   "OH2B59",
+   "OH2B60",
+   "OH2B61",
+   "OH2B62",
+   "OH2B63",
+   "OH2B64",
+   "OH2B65",
+   "OH2B66",
+   "OH2B67",
+   "OH2B68",
+   "OH2B69",
+   "OH2B70",
+   "OH2B71",
+   "OH2B72",
+   "OH2B73",
+   "OH2B74",
+   "OH2B75",
+   "OH2B76",
+   "OH2B77",
+   "OH2B78",
+   "OH2B79",
+   "OH2B80",
+   "OH2B81",
+   "OH2B82",
+   "OH2B83",
+   "OH2B84",
+   "OH2B85",
+   "OH2B86",
+   "OH2B87",
+   "OH2B88",
+   "OH2B89",
+   "OH2B90",
+   "OH2B91",
+   "OH2B92",
+   "OH2B93",
+   "OH2B94",
+   "OH2B95",
+   "OH2B96",
+   "OH2B97",
+   "OH2B98",
+   "OH2B99",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX",
+   "OH3B00",
+   "OH3B01",
+   "OH3B02",
+   "OH3B03",
+   "OH3B04",
+   "OH3B05",
+   "OH3B06",
+   "OH3B07",
+   "OH3B08",
+   "OH3B09",
+   "OH3B10",
+   "OH3B11",
+   "OH3B12",
+   "OH3B13",
+   "OH3B14",
+   "OH3B15",
+   "OH3B16",
+   "OH3B17",
+   "OH3B18",
+   "OH3B19",
+   "OH3B20",
+   "OH3B21",
+   "OH3B22",
+   "OH3B23",
+   "OH3B24",
+   "OH3B25",
+   "OH3B26",
+   "OH3B27",
+   "OH3B28",
+   "OH3B29",
+   "OH3B30",
+   "OH3B31",
+   "OH3B32",
+   "OH3B33",
+   "OH3B34",
+   "OH3B35",
+   "OH3B36",
+   "OH3B37",
+   "OH3B38",
+   "OH3B39",
+   "OH3B40",
+   "OH3B41",
+   "OH3B42",
+   "OH3B43",
+   "OH3B44",
+   "OH3B45",
+   "OH3B46",
+   "OH3B47",
+   "OH3B48",
+   "OH3B49",
+   "OH3B50",
+   "OH3B51",
+   "OH3B52",
+   "OH3B53",
+   "OH3B54",
+   "OH3B55",
+   "OH3B56",
+   "OH3B57",
+   "OH3B58",
+   "OH3B59",
+   "OH3B60",
+   "OH3B61",
+   "OH3B62",
+   "OH3B63",
+   "OH3B64",
+   "OH3B65",
+   "OH3B66",
+   "OH3B67",
+   "OH3B68",
+   "OH3B69",
+   "OH3B70",
+   "OH3B71",
+   "OH3B72",
+   "OH3B73",
+   "OH3B74",
+   "OH3B75",
+   "OH3B76",
+   "OH3B77",
+   "OH3B78",
+   "OH3B79",
+   "OH3B80",
+   "OH3B81",
+   "OH3B82",
+   "OH3B83",
+   "OH3B84",
+   "OH3B85",
+   "OH3B86",
+   "OH3B87",
+   "OH3B88",
+   "OH3B89",
+   "OH3B90",
+   "OH3B91",
+   "OH3B92",
+   "OH3B93",
+   "OH3B94",
+   "OH3B95",
+   "OH3B96",
+   "OH3B97",
+   "OH3B98",
+   "OH3B99",
+   "OH4B00",
+   "OH4B01",
+   "OH4B02",
+   "OH4B03",
+   "OH4B04",
+   "OH4B05",
+   "OH4B06",
+   "OH4B07",
+   "OH4B08",
+   "OH4B09",
+   "OH4B10",
+   "OH4B11",
+   "OH4B12",
+   "OH4B13",
+   "OH4B14",
+   "OH4B15",
+   "OH4B16",
+   "OH4B17",
+   "OH4B18",
+   "OH4B19",
+   "OH4B20",
+   "OH4B21",
+   "OH4B22",
+   "OH4B23",
+   "OH4B24",
+   "OH4B25",
+   "OH4B26",
+   "OH4B27",
+   "OH4B28",
+   "OH4B29",
+   "OH4B30",
+   "OH4B31",
+   "OH4B32",
+   "OH4B33",
+   "OH4B34",
+   "OH4B35",
+   "OH4B36",
+   "OH4B37",
+   "OH4B38",
+   "OH4B39",
+   "OH4B40",
+   "OH4B41",
+   "OH4B42",
+   "OH4B43",
+   "OH4B44",
+   "OH4B45",
+   "OH4B46",
+   "OH4B47",
+   "OH4B48",
+   "OH4B49",
+   "OH4B50",
+   "OH4B51",
+   "OH4B52",
+   "OH4B53",
+   "OH4B54",
+   "OH4B55",
+   "OH4B56",
+   "OH4B57",
+   "OH4B58",
+   "OH4B59",
+   "OH4B60",
+   "OH4B61",
+   "OH4B62",
+   "OH4B63",
+   "OH4B64",
+   "OH4B65",
+   "OH4B66",
+   "OH4B67",
+   "OH4B68",
+   "OH4B69",
+   "OH4B70",
+   "OH4B71",
+   "OH4B72",
+   "OH4B73",
+   "OH4B74",
+   "OH4B75",
+   "OH4B76",
+   "OH4B77",
+   "OH4B78",
+   "OH4B79",
+   "OH4B80",
+   "OH4B81",
+   "OH4B82",
+   "OH4B83",
+   "OH4B84",
+   "OH4B85",
+   "OH4B86",
+   "OH4B87",
+   "OH4B88",
+   "OH4B89",
+   "OH4B90",
+   "OH4B91",
+   "OH4B92",
+   "OH4B93",
+   "OH4B94",
+   "OH4B95",
+   "OH4B96",
+   "OH4B97",
+   "OH4B98",
+   "OH4B99",
+   "OH5B00",
+   "OH5B01",
+   "OH5B02",
+   "OH5B03",
+   "OH5B04",
+   "OH5B05",
+   "OH5B06",
+   "OH5B07",
+   "OH5B08",
+   "OH5B09",
+   "OH5B10",
+   "OH5B11",
+   "OH5B12",
+   "OH5B13",
+   "OH5B14",
+   "OH5B15",
+   "OH5B16",
+   "OH5B17",
+   "OH5B18",
+   "OH5B19",
+   "OH5B20",
+   "OH5B21",
+   "OH5B22",
+   "OH5B23",
+   "OH5B24",
+   "OH5B25",
+   "OH5B26",
+   "OH5B27",
+   "OH5B28",
+   "OH5B29",
+   "OH5B30",
+   "OH5B31",
+   "OH5B32",
+   "OH5B33",
+   "OH5B34",
+   "OH5B35",
+   "OH5B36",
+   "OH5B37",
+   "OH5B38",
+   "OH5B39",
+   "OH5B40",
+   "OH5B41",
+   "OH5B42",
+   "OH5B43",
+   "OH5B44",
+   "OH5B45",
+   "OH5B46",
+   "OH5B47",
+   "OH5B48",
+   "OH5B49",
+   "OH5B50",
+   "OH5B51",
+   "OH5B52",
+   "OH5B53",
+   "OH5B54",
+   "OH5B55",
+   "OH5B56",
+   "OH5B57",
+   "OH5B58",
+   "OH5B59",
+   "OH5B60",
+   "OH5B61",
+   "OH5B62",
+   "OH5B63",
+   "OH5B64",
+   "OH5B65",
+   "OH5B66",
+   "OH5B67",
+   "OH5B68",
+   "OH5B69",
+   "OH5B70",
+   "OH5B71",
+   "OH5B72",
+   "OH5B73",
+   "OH5B74",
+   "OH5B75",
+   "OH5B76",
+   "OH5B77",
+   "OH5B78",
+   "OH5B79",
+   "OH5B80",
+   "OH5B81",
+   "OH5B82",
+   "OH5B83",
+   "OH5B84",
+   "OH5B85",
+   "OH5B86",
+   "OH5B87",
+   "OH5B88",
+   "OH5B89",
+   "OH5B90",
+   "OH5B91",
+   "OH5B92",
+   "OH5B93",
+   "OH5B94",
+   "OH5B95",
+   "OH5B96",
+   "OH5B97",
+   "OH5B98",
+   "OH5B99",
+   "OH6B00",
+   "OH6B01",
+   "OH6B02",
+   "OH6B03",
+   "OH6B04",
+   "OH6B05",
+   "OH6B06",
+   "OH6B07",
+   "OH6B08",
+   "OH6B09",
+   "OH6B10",
+   "OH6B11",
+   "OH6B12",
+   "OH6B13",
+   "OH6B14",
+   "OH6B15",
+   "OH6B16",
+   "OH6B17",
+   "OH6B18",
+   "OH6B19",
+   "OH6B20",
+   "OH6B21",
+   "OH6B22",
+   "OH6B23",
+   "OH6B24",
+   "OH6B25",
+   "OH6B26",
+   "OH6B27",
+   "OH6B28",
+   "OH6B29",
+   "OH6B30",
+   "OH6B31",
+   "OH6B32",
+   "OH6B33",
+   "OH6B34",
+   "OH6B35",
+   "OH6B36",
+   "OH6B37",
+   "OH6B38",
+   "OH6B39",
+   "OH6B40",
+   "OH6B41",
+   "OH6B42",
+   "OH6B43",
+   "OH6B44",
+   "OH6B45",
+   "OH6B46",
+   "OH6B47",
+   "OH6B48",
+   "OH6B49",
+   "OH6B50",
+   "OH6B51",
+   "OH6B52",
+   "OH6B53",
+   "OH6B54",
+   "OH6B55",
+   "OH6B56",
+   "OH6B57",
+   "OH6B58",
+   "OH6B59",
+   "OH6B60",
+   "OH6B61",
+   "OH6B62",
+   "OH6B63",
+   "OH6B64",
+   "OH6B65",
+   "OH6B66",
+   "OH6B67",
+   "OH6B68",
+   "OH6B69",
+   "OH6B70",
+   "OH6B71",
+   "OH6B72",
+   "OH6B73",
+   "OH6B74",
+   "OH6B75",
+   "OH6B76",
+   "OH6B77",
+   "OH6B78",
+   "OH6B79",
+   "OH6B80",
+   "OH6B81",
+   "OH6B82",
+   "OH6B83",
+   "OH6B84",
+   "OH6B85",
+   "OH6B86",
+   "OH6B87",
+   "OH6B88",
+   "OH6B89",
+   "OH6B90",
+   "OH6B91",
+   "OH6B92",
+   "OH6B93",
+   "OH6B94",
+   "OH6B95",
+   "OH6B96",
+   "OH6B97",
+   "OH6B98",
+   "OH6B99",
+   "OH7B00",
+   "OH7B01",
+   "OH7B02",
+   "OH7B03",
+   "OH7B04",
+   "OH7B05",
+   "OH7B06",
+   "OH7B07",
+   "OH7B08",
+   "OH7B09",
+   "OH7B10",
+   "OH7B11",
+   "OH7B12",
+   "OH7B13",
+   "OH7B14",
+   "OH7B15",
+   "OH7B16",
+   "OH7B17",
+   "OH7B18",
+   "OH7B19",
+   "OH7B20",
+   "OH7B21",
+   "OH7B22",
+   "OH7B23",
+   "OH7B24",
+   "OH7B25",
+   "OH7B26",
+   "OH7B27",
+   "OH7B28",
+   "OH7B29",
+   "OH7B30",
+   "OH7B31",
+   "OH7B32",
+   "OH7B33",
+   "OH7B34",
+   "OH7B35",
+   "OH7B36",
+   "OH7B37",
+   "OH7B38",
+   "OH7B39",
+   "OH7B40",
+   "OH7B41",
+   "OH7B42",
+   "OH7B43",
+   "OH7B44",
+   "OH7B45",
+   "OH7B46",
+   "OH7B47",
+   "OH7B48",
+   "OH7B49",
+   "OH7B50",
+   "OH7B51",
+   "OH7B52",
+   "OH7B53",
+   "OH7B54",
+   "OH7B55",
+   "OH7B56",
+   "OH7B57",
+   "OH7B58",
+   "OH7B59",
+   "OH7B60",
+   "OH7B61",
+   "OH7B62",
+   "OH7B63",
+   "OH7B64",
+   "OH7B65",
+   "OH7B66",
+   "OH7B67",
+   "OH7B68",
+   "OH7B69",
+   "OH7B70",
+   "OH7B71",
+   "OH7B72",
+   "OH7B73",
+   "OH7B74",
+   "OH7B75",
+   "OH7B76",
+   "OH7B77",
+   "OH7B78",
+   "OH7B79",
+   "OH7B80",
+   "OH7B81",
+   "OH7B82",
+   "OH7B83",
+   "OH7B84",
+   "OH7B85",
+   "OH7B86",
+   "OH7B87",
+   "OH7B88",
+   "OH7B89",
+   "OH7B90",
+   "OH7B91",
+   "OH7B92",
+   "OH7B93",
+   "OH7B94",
+   "OH7B95",
+   "OH7B96",
+   "OH7B97",
+   "OH7B98",
+   "OH7B99",
+   "OH8B00",
+   "OH8B01",
+   "OH8B02",
+   "OH8B03",
+   "OH8B04",
+   "OH8B05",
+   "OH8B06",
+   "OH8B07",
+   "OH8B08",
+   "OH8B09",
+   "OH8B10",
+   "OH8B11",
+   "OH8B12",
+   "OH8B13",
+   "OH8B14",
+   "OH8B15",
+   "OH8B16",
+   "OH8B17",
+   "OH8B18",
+   "OH8B19",
+   "OH8B20",
+   "OH8B21",
+   "OH8B22",
+   "OH8B23",
+   "OH8B24",
+   "OH8B25",
+   "OH8B26",
+   "OH8B27",
+   "OH8B28",
+   "OH8B29",
+   "OH8B30",
+   "OH8B31",
+   "OH8B32",
+   "OH8B33",
+   "OH8B34",
+   "OH8B35",
+   "OH8B36",
+   "OH8B37",
+   "OH8B38",
+   "OH8B39",
+   "OH8B40",
+   "OH8B41",
+   "OH8B42",
+   "OH8B43",
+   "OH8B44",
+   "OH8B45",
+   "OH8B46",
+   "OH8B47",
+   "OH8B48",
+   "OH8B49",
+   "OH8B50",
+   "OH8B51",
+   "OH8B52",
+   "OH8B53",
+   "OH8B54",
+   "OH8B55",
+   "OH8B56",
+   "OH8B57",
+   "OH8B58",
+   "OH8B59",
+   "OH8B60",
+   "OH8B61",
+   "OH8B62",
+   "OH8B63",
+   "OH8B64",
+   "OH8B65",
+   "OH8B66",
+   "OH8B67",
+   "OH8B68",
+   "OH8B69",
+   "OH8B70",
+   "OH8B71",
+   "OH8B72",
+   "OH8B73",
+   "OH8B74",
+   "OH8B75",
+   "OH8B76",
+   "OH8B77",
+   "OH8B78",
+   "OH8B79",
+   "OH8B80",
+   "OH8B81",
+   "OH8B82",
+   "OH8B83",
+   "OH8B84",
+   "OH8B85",
+   "OH8B86",
+   "OH8B87",
+   "OH8B88",
+   "OH8B89",
+   "OH8B90",
+   "OH8B91",
+   "OH8B92",
+   "OH8B93",
+   "OH8B94",
+   "OH8B95",
+   "OH8B96",
+   "OH8B97",
+   "OH8B98",
+   "OH8B99",
+   "OH9B00",
+   "OH9B01",
+   "OH9B02",
+   "OH9B03",
+   "OH9B04",
+   "OH9B05",
+   "OH9B06",
+   "OH9B07",
+   "OH9B08",
+   "OH9B09",
+   "OH9B10",
+   "OH9B11",
+   "OH9B12",
+   "OH9B13",
+   "OH9B14",
+   "OH9B15",
+   "OH9B16",
+   "OH9B17",
+   "OH9B18",
+   "OH9B19",
+   "OH9B20",
+   "OH9B21",
+   "OH9B22",
+   "OH9B23",
+   "OH9B24",
+   "OH9B25",
+   "OH9B26",
+   "OH9B27",
+   "OH9B28",
+   "OH9B29",
+   "OH9B30",
+   "OH9B31",
+   "OH9B32",
+   "OH9B33",
+   "OH9B34",
+   "OH9B35",
+   "OH9B36",
+   "OH9B37",
+   "OH9B38",
+   "OH9B39",
+   "OH9B40",
+   "OH9B41",
+   "OH9B42",
+   "OH9B43",
+   "OH9B44",
+   "OH9B45",
+   "OH9B46",
+   "OH9B47",
+   "OH9B48",
+   "OH9B49",
+   "OH9B50",
+   "OH9B51",
+   "OH9B52",
+   "OH9B53",
+   "OH9B54",
+   "OH9B55",
+   "OH9B56",
+   "OH9B57",
+   "OH9B58",
+   "OH9B59",
+   "OH9B60",
+   "OH9B61",
+   "OH9B62",
+   "OH9B63",
+   "OH9B64",
+   "OH9B65",
+   "OH9B66",
+   "OH9B67",
+   "OH9B68",
+   "OH9B69",
+   "OH9B70",
+   "OH9B71",
+   "OH9B72",
+   "OH9B73",
+   "OH9B74",
+   "OH9B75",
+   "OH9B76",
+   "OH9B77",
+   "OH9B78",
+   "OH9B79",
+   "OH9B80",
+   "OH9B81",
+   "OH9B82",
+   "OH9B83",
+   "OH9B84",
+   "OH9B85",
+   "OH9B86",
+   "OH9B87",
+   "OH9B88",
+   "OH9B89",
+   "OH9B90",
+   "OH9B91",
+   "OH9B92",
+   "OH9B93",
+   "OH9B94",
+   "OH9B95",
+   "OH9B96",
+   "OH9B97",
+   "OH9B98",
+   "OH9B99"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_pref",
+   "weather"
+  ]
+ },
+ "large-v0.28.0": {
+  "tag": "v0.28.0",
+  "file": "large-v0.28.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "f4795100b2c38648c287a6dce31888b8575c13cde25560aea28be72a21b9bfce",
+  "bulk_packets": 50000,
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 50028,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 37,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH0B00",
+   "OH0B01",
+   "OH0B02",
+   "OH0B03",
+   "OH0B04",
+   "OH0B05",
+   "OH0B06",
+   "OH0B07",
+   "OH0B08",
+   "OH0B09",
+   "OH0B10",
+   "OH0B11",
+   "OH0B12",
+   "OH0B13",
+   "OH0B14",
+   "OH0B15",
+   "OH0B16",
+   "OH0B17",
+   "OH0B18",
+   "OH0B19",
+   "OH0B20",
+   "OH0B21",
+   "OH0B22",
+   "OH0B23",
+   "OH0B24",
+   "OH0B25",
+   "OH0B26",
+   "OH0B27",
+   "OH0B28",
+   "OH0B29",
+   "OH0B30",
+   "OH0B31",
+   "OH0B32",
+   "OH0B33",
+   "OH0B34",
+   "OH0B35",
+   "OH0B36",
+   "OH0B37",
+   "OH0B38",
+   "OH0B39",
+   "OH0B40",
+   "OH0B41",
+   "OH0B42",
+   "OH0B43",
+   "OH0B44",
+   "OH0B45",
+   "OH0B46",
+   "OH0B47",
+   "OH0B48",
+   "OH0B49",
+   "OH0B50",
+   "OH0B51",
+   "OH0B52",
+   "OH0B53",
+   "OH0B54",
+   "OH0B55",
+   "OH0B56",
+   "OH0B57",
+   "OH0B58",
+   "OH0B59",
+   "OH0B60",
+   "OH0B61",
+   "OH0B62",
+   "OH0B63",
+   "OH0B64",
+   "OH0B65",
+   "OH0B66",
+   "OH0B67",
+   "OH0B68",
+   "OH0B69",
+   "OH0B70",
+   "OH0B71",
+   "OH0B72",
+   "OH0B73",
+   "OH0B74",
+   "OH0B75",
+   "OH0B76",
+   "OH0B77",
+   "OH0B78",
+   "OH0B79",
+   "OH0B80",
+   "OH0B81",
+   "OH0B82",
+   "OH0B83",
+   "OH0B84",
+   "OH0B85",
+   "OH0B86",
+   "OH0B87",
+   "OH0B88",
+   "OH0B89",
+   "OH0B90",
+   "OH0B91",
+   "OH0B92",
+   "OH0B93",
+   "OH0B94",
+   "OH0B95",
+   "OH0B96",
+   "OH0B97",
+   "OH0B98",
+   "OH0B99",
+   "OH1B00",
+   "OH1B01",
+   "OH1B02",
+   "OH1B03",
+   "OH1B04",
+   "OH1B05",
+   "OH1B06",
+   "OH1B07",
+   "OH1B08",
+   "OH1B09",
+   "OH1B10",
+   "OH1B11",
+   "OH1B12",
+   "OH1B13",
+   "OH1B14",
+   "OH1B15",
+   "OH1B16",
+   "OH1B17",
+   "OH1B18",
+   "OH1B19",
+   "OH1B20",
+   "OH1B21",
+   "OH1B22",
+   "OH1B23",
+   "OH1B24",
+   "OH1B25",
+   "OH1B26",
+   "OH1B27",
+   "OH1B28",
+   "OH1B29",
+   "OH1B30",
+   "OH1B31",
+   "OH1B32",
+   "OH1B33",
+   "OH1B34",
+   "OH1B35",
+   "OH1B36",
+   "OH1B37",
+   "OH1B38",
+   "OH1B39",
+   "OH1B40",
+   "OH1B41",
+   "OH1B42",
+   "OH1B43",
+   "OH1B44",
+   "OH1B45",
+   "OH1B46",
+   "OH1B47",
+   "OH1B48",
+   "OH1B49",
+   "OH1B50",
+   "OH1B51",
+   "OH1B52",
+   "OH1B53",
+   "OH1B54",
+   "OH1B55",
+   "OH1B56",
+   "OH1B57",
+   "OH1B58",
+   "OH1B59",
+   "OH1B60",
+   "OH1B61",
+   "OH1B62",
+   "OH1B63",
+   "OH1B64",
+   "OH1B65",
+   "OH1B66",
+   "OH1B67",
+   "OH1B68",
+   "OH1B69",
+   "OH1B70",
+   "OH1B71",
+   "OH1B72",
+   "OH1B73",
+   "OH1B74",
+   "OH1B75",
+   "OH1B76",
+   "OH1B77",
+   "OH1B78",
+   "OH1B79",
+   "OH1B80",
+   "OH1B81",
+   "OH1B82",
+   "OH1B83",
+   "OH1B84",
+   "OH1B85",
+   "OH1B86",
+   "OH1B87",
+   "OH1B88",
+   "OH1B89",
+   "OH1B90",
+   "OH1B91",
+   "OH1B92",
+   "OH1B93",
+   "OH1B94",
+   "OH1B95",
+   "OH1B96",
+   "OH1B97",
+   "OH1B98",
+   "OH1B99",
+   "OH2ACK",
+   "OH2B00",
+   "OH2B01",
+   "OH2B02",
+   "OH2B03",
+   "OH2B04",
+   "OH2B05",
+   "OH2B06",
+   "OH2B07",
+   "OH2B08",
+   "OH2B09",
+   "OH2B10",
+   "OH2B11",
+   "OH2B12",
+   "OH2B13",
+   "OH2B14",
+   "OH2B15",
+   "OH2B16",
+   "OH2B17",
+   "OH2B18",
+   "OH2B19",
+   "OH2B20",
+   "OH2B21",
+   "OH2B22",
+   "OH2B23",
+   "OH2B24",
+   "OH2B25",
+   "OH2B26",
+   "OH2B27",
+   "OH2B28",
+   "OH2B29",
+   "OH2B30",
+   "OH2B31",
+   "OH2B32",
+   "OH2B33",
+   "OH2B34",
+   "OH2B35",
+   "OH2B36",
+   "OH2B37",
+   "OH2B38",
+   "OH2B39",
+   "OH2B40",
+   "OH2B41",
+   "OH2B42",
+   "OH2B43",
+   "OH2B44",
+   "OH2B45",
+   "OH2B46",
+   "OH2B47",
+   "OH2B48",
+   "OH2B49",
+   "OH2B50",
+   "OH2B51",
+   "OH2B52",
+   "OH2B53",
+   "OH2B54",
+   "OH2B55",
+   "OH2B56",
+   "OH2B57",
+   "OH2B58",
+   "OH2B59",
+   "OH2B60",
+   "OH2B61",
+   "OH2B62",
+   "OH2B63",
+   "OH2B64",
+   "OH2B65",
+   "OH2B66",
+   "OH2B67",
+   "OH2B68",
+   "OH2B69",
+   "OH2B70",
+   "OH2B71",
+   "OH2B72",
+   "OH2B73",
+   "OH2B74",
+   "OH2B75",
+   "OH2B76",
+   "OH2B77",
+   "OH2B78",
+   "OH2B79",
+   "OH2B80",
+   "OH2B81",
+   "OH2B82",
+   "OH2B83",
+   "OH2B84",
+   "OH2B85",
+   "OH2B86",
+   "OH2B87",
+   "OH2B88",
+   "OH2B89",
+   "OH2B90",
+   "OH2B91",
+   "OH2B92",
+   "OH2B93",
+   "OH2B94",
+   "OH2B95",
+   "OH2B96",
+   "OH2B97",
+   "OH2B98",
+   "OH2B99",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX",
+   "OH3B00",
+   "OH3B01",
+   "OH3B02",
+   "OH3B03",
+   "OH3B04",
+   "OH3B05",
+   "OH3B06",
+   "OH3B07",
+   "OH3B08",
+   "OH3B09",
+   "OH3B10",
+   "OH3B11",
+   "OH3B12",
+   "OH3B13",
+   "OH3B14",
+   "OH3B15",
+   "OH3B16",
+   "OH3B17",
+   "OH3B18",
+   "OH3B19",
+   "OH3B20",
+   "OH3B21",
+   "OH3B22",
+   "OH3B23",
+   "OH3B24",
+   "OH3B25",
+   "OH3B26",
+   "OH3B27",
+   "OH3B28",
+   "OH3B29",
+   "OH3B30",
+   "OH3B31",
+   "OH3B32",
+   "OH3B33",
+   "OH3B34",
+   "OH3B35",
+   "OH3B36",
+   "OH3B37",
+   "OH3B38",
+   "OH3B39",
+   "OH3B40",
+   "OH3B41",
+   "OH3B42",
+   "OH3B43",
+   "OH3B44",
+   "OH3B45",
+   "OH3B46",
+   "OH3B47",
+   "OH3B48",
+   "OH3B49",
+   "OH3B50",
+   "OH3B51",
+   "OH3B52",
+   "OH3B53",
+   "OH3B54",
+   "OH3B55",
+   "OH3B56",
+   "OH3B57",
+   "OH3B58",
+   "OH3B59",
+   "OH3B60",
+   "OH3B61",
+   "OH3B62",
+   "OH3B63",
+   "OH3B64",
+   "OH3B65",
+   "OH3B66",
+   "OH3B67",
+   "OH3B68",
+   "OH3B69",
+   "OH3B70",
+   "OH3B71",
+   "OH3B72",
+   "OH3B73",
+   "OH3B74",
+   "OH3B75",
+   "OH3B76",
+   "OH3B77",
+   "OH3B78",
+   "OH3B79",
+   "OH3B80",
+   "OH3B81",
+   "OH3B82",
+   "OH3B83",
+   "OH3B84",
+   "OH3B85",
+   "OH3B86",
+   "OH3B87",
+   "OH3B88",
+   "OH3B89",
+   "OH3B90",
+   "OH3B91",
+   "OH3B92",
+   "OH3B93",
+   "OH3B94",
+   "OH3B95",
+   "OH3B96",
+   "OH3B97",
+   "OH3B98",
+   "OH3B99",
+   "OH4B00",
+   "OH4B01",
+   "OH4B02",
+   "OH4B03",
+   "OH4B04",
+   "OH4B05",
+   "OH4B06",
+   "OH4B07",
+   "OH4B08",
+   "OH4B09",
+   "OH4B10",
+   "OH4B11",
+   "OH4B12",
+   "OH4B13",
+   "OH4B14",
+   "OH4B15",
+   "OH4B16",
+   "OH4B17",
+   "OH4B18",
+   "OH4B19",
+   "OH4B20",
+   "OH4B21",
+   "OH4B22",
+   "OH4B23",
+   "OH4B24",
+   "OH4B25",
+   "OH4B26",
+   "OH4B27",
+   "OH4B28",
+   "OH4B29",
+   "OH4B30",
+   "OH4B31",
+   "OH4B32",
+   "OH4B33",
+   "OH4B34",
+   "OH4B35",
+   "OH4B36",
+   "OH4B37",
+   "OH4B38",
+   "OH4B39",
+   "OH4B40",
+   "OH4B41",
+   "OH4B42",
+   "OH4B43",
+   "OH4B44",
+   "OH4B45",
+   "OH4B46",
+   "OH4B47",
+   "OH4B48",
+   "OH4B49",
+   "OH4B50",
+   "OH4B51",
+   "OH4B52",
+   "OH4B53",
+   "OH4B54",
+   "OH4B55",
+   "OH4B56",
+   "OH4B57",
+   "OH4B58",
+   "OH4B59",
+   "OH4B60",
+   "OH4B61",
+   "OH4B62",
+   "OH4B63",
+   "OH4B64",
+   "OH4B65",
+   "OH4B66",
+   "OH4B67",
+   "OH4B68",
+   "OH4B69",
+   "OH4B70",
+   "OH4B71",
+   "OH4B72",
+   "OH4B73",
+   "OH4B74",
+   "OH4B75",
+   "OH4B76",
+   "OH4B77",
+   "OH4B78",
+   "OH4B79",
+   "OH4B80",
+   "OH4B81",
+   "OH4B82",
+   "OH4B83",
+   "OH4B84",
+   "OH4B85",
+   "OH4B86",
+   "OH4B87",
+   "OH4B88",
+   "OH4B89",
+   "OH4B90",
+   "OH4B91",
+   "OH4B92",
+   "OH4B93",
+   "OH4B94",
+   "OH4B95",
+   "OH4B96",
+   "OH4B97",
+   "OH4B98",
+   "OH4B99",
+   "OH5B00",
+   "OH5B01",
+   "OH5B02",
+   "OH5B03",
+   "OH5B04",
+   "OH5B05",
+   "OH5B06",
+   "OH5B07",
+   "OH5B08",
+   "OH5B09",
+   "OH5B10",
+   "OH5B11",
+   "OH5B12",
+   "OH5B13",
+   "OH5B14",
+   "OH5B15",
+   "OH5B16",
+   "OH5B17",
+   "OH5B18",
+   "OH5B19",
+   "OH5B20",
+   "OH5B21",
+   "OH5B22",
+   "OH5B23",
+   "OH5B24",
+   "OH5B25",
+   "OH5B26",
+   "OH5B27",
+   "OH5B28",
+   "OH5B29",
+   "OH5B30",
+   "OH5B31",
+   "OH5B32",
+   "OH5B33",
+   "OH5B34",
+   "OH5B35",
+   "OH5B36",
+   "OH5B37",
+   "OH5B38",
+   "OH5B39",
+   "OH5B40",
+   "OH5B41",
+   "OH5B42",
+   "OH5B43",
+   "OH5B44",
+   "OH5B45",
+   "OH5B46",
+   "OH5B47",
+   "OH5B48",
+   "OH5B49",
+   "OH5B50",
+   "OH5B51",
+   "OH5B52",
+   "OH5B53",
+   "OH5B54",
+   "OH5B55",
+   "OH5B56",
+   "OH5B57",
+   "OH5B58",
+   "OH5B59",
+   "OH5B60",
+   "OH5B61",
+   "OH5B62",
+   "OH5B63",
+   "OH5B64",
+   "OH5B65",
+   "OH5B66",
+   "OH5B67",
+   "OH5B68",
+   "OH5B69",
+   "OH5B70",
+   "OH5B71",
+   "OH5B72",
+   "OH5B73",
+   "OH5B74",
+   "OH5B75",
+   "OH5B76",
+   "OH5B77",
+   "OH5B78",
+   "OH5B79",
+   "OH5B80",
+   "OH5B81",
+   "OH5B82",
+   "OH5B83",
+   "OH5B84",
+   "OH5B85",
+   "OH5B86",
+   "OH5B87",
+   "OH5B88",
+   "OH5B89",
+   "OH5B90",
+   "OH5B91",
+   "OH5B92",
+   "OH5B93",
+   "OH5B94",
+   "OH5B95",
+   "OH5B96",
+   "OH5B97",
+   "OH5B98",
+   "OH5B99",
+   "OH6B00",
+   "OH6B01",
+   "OH6B02",
+   "OH6B03",
+   "OH6B04",
+   "OH6B05",
+   "OH6B06",
+   "OH6B07",
+   "OH6B08",
+   "OH6B09",
+   "OH6B10",
+   "OH6B11",
+   "OH6B12",
+   "OH6B13",
+   "OH6B14",
+   "OH6B15",
+   "OH6B16",
+   "OH6B17",
+   "OH6B18",
+   "OH6B19",
+   "OH6B20",
+   "OH6B21",
+   "OH6B22",
+   "OH6B23",
+   "OH6B24",
+   "OH6B25",
+   "OH6B26",
+   "OH6B27",
+   "OH6B28",
+   "OH6B29",
+   "OH6B30",
+   "OH6B31",
+   "OH6B32",
+   "OH6B33",
+   "OH6B34",
+   "OH6B35",
+   "OH6B36",
+   "OH6B37",
+   "OH6B38",
+   "OH6B39",
+   "OH6B40",
+   "OH6B41",
+   "OH6B42",
+   "OH6B43",
+   "OH6B44",
+   "OH6B45",
+   "OH6B46",
+   "OH6B47",
+   "OH6B48",
+   "OH6B49",
+   "OH6B50",
+   "OH6B51",
+   "OH6B52",
+   "OH6B53",
+   "OH6B54",
+   "OH6B55",
+   "OH6B56",
+   "OH6B57",
+   "OH6B58",
+   "OH6B59",
+   "OH6B60",
+   "OH6B61",
+   "OH6B62",
+   "OH6B63",
+   "OH6B64",
+   "OH6B65",
+   "OH6B66",
+   "OH6B67",
+   "OH6B68",
+   "OH6B69",
+   "OH6B70",
+   "OH6B71",
+   "OH6B72",
+   "OH6B73",
+   "OH6B74",
+   "OH6B75",
+   "OH6B76",
+   "OH6B77",
+   "OH6B78",
+   "OH6B79",
+   "OH6B80",
+   "OH6B81",
+   "OH6B82",
+   "OH6B83",
+   "OH6B84",
+   "OH6B85",
+   "OH6B86",
+   "OH6B87",
+   "OH6B88",
+   "OH6B89",
+   "OH6B90",
+   "OH6B91",
+   "OH6B92",
+   "OH6B93",
+   "OH6B94",
+   "OH6B95",
+   "OH6B96",
+   "OH6B97",
+   "OH6B98",
+   "OH6B99",
+   "OH7B00",
+   "OH7B01",
+   "OH7B02",
+   "OH7B03",
+   "OH7B04",
+   "OH7B05",
+   "OH7B06",
+   "OH7B07",
+   "OH7B08",
+   "OH7B09",
+   "OH7B10",
+   "OH7B11",
+   "OH7B12",
+   "OH7B13",
+   "OH7B14",
+   "OH7B15",
+   "OH7B16",
+   "OH7B17",
+   "OH7B18",
+   "OH7B19",
+   "OH7B20",
+   "OH7B21",
+   "OH7B22",
+   "OH7B23",
+   "OH7B24",
+   "OH7B25",
+   "OH7B26",
+   "OH7B27",
+   "OH7B28",
+   "OH7B29",
+   "OH7B30",
+   "OH7B31",
+   "OH7B32",
+   "OH7B33",
+   "OH7B34",
+   "OH7B35",
+   "OH7B36",
+   "OH7B37",
+   "OH7B38",
+   "OH7B39",
+   "OH7B40",
+   "OH7B41",
+   "OH7B42",
+   "OH7B43",
+   "OH7B44",
+   "OH7B45",
+   "OH7B46",
+   "OH7B47",
+   "OH7B48",
+   "OH7B49",
+   "OH7B50",
+   "OH7B51",
+   "OH7B52",
+   "OH7B53",
+   "OH7B54",
+   "OH7B55",
+   "OH7B56",
+   "OH7B57",
+   "OH7B58",
+   "OH7B59",
+   "OH7B60",
+   "OH7B61",
+   "OH7B62",
+   "OH7B63",
+   "OH7B64",
+   "OH7B65",
+   "OH7B66",
+   "OH7B67",
+   "OH7B68",
+   "OH7B69",
+   "OH7B70",
+   "OH7B71",
+   "OH7B72",
+   "OH7B73",
+   "OH7B74",
+   "OH7B75",
+   "OH7B76",
+   "OH7B77",
+   "OH7B78",
+   "OH7B79",
+   "OH7B80",
+   "OH7B81",
+   "OH7B82",
+   "OH7B83",
+   "OH7B84",
+   "OH7B85",
+   "OH7B86",
+   "OH7B87",
+   "OH7B88",
+   "OH7B89",
+   "OH7B90",
+   "OH7B91",
+   "OH7B92",
+   "OH7B93",
+   "OH7B94",
+   "OH7B95",
+   "OH7B96",
+   "OH7B97",
+   "OH7B98",
+   "OH7B99",
+   "OH8B00",
+   "OH8B01",
+   "OH8B02",
+   "OH8B03",
+   "OH8B04",
+   "OH8B05",
+   "OH8B06",
+   "OH8B07",
+   "OH8B08",
+   "OH8B09",
+   "OH8B10",
+   "OH8B11",
+   "OH8B12",
+   "OH8B13",
+   "OH8B14",
+   "OH8B15",
+   "OH8B16",
+   "OH8B17",
+   "OH8B18",
+   "OH8B19",
+   "OH8B20",
+   "OH8B21",
+   "OH8B22",
+   "OH8B23",
+   "OH8B24",
+   "OH8B25",
+   "OH8B26",
+   "OH8B27",
+   "OH8B28",
+   "OH8B29",
+   "OH8B30",
+   "OH8B31",
+   "OH8B32",
+   "OH8B33",
+   "OH8B34",
+   "OH8B35",
+   "OH8B36",
+   "OH8B37",
+   "OH8B38",
+   "OH8B39",
+   "OH8B40",
+   "OH8B41",
+   "OH8B42",
+   "OH8B43",
+   "OH8B44",
+   "OH8B45",
+   "OH8B46",
+   "OH8B47",
+   "OH8B48",
+   "OH8B49",
+   "OH8B50",
+   "OH8B51",
+   "OH8B52",
+   "OH8B53",
+   "OH8B54",
+   "OH8B55",
+   "OH8B56",
+   "OH8B57",
+   "OH8B58",
+   "OH8B59",
+   "OH8B60",
+   "OH8B61",
+   "OH8B62",
+   "OH8B63",
+   "OH8B64",
+   "OH8B65",
+   "OH8B66",
+   "OH8B67",
+   "OH8B68",
+   "OH8B69",
+   "OH8B70",
+   "OH8B71",
+   "OH8B72",
+   "OH8B73",
+   "OH8B74",
+   "OH8B75",
+   "OH8B76",
+   "OH8B77",
+   "OH8B78",
+   "OH8B79",
+   "OH8B80",
+   "OH8B81",
+   "OH8B82",
+   "OH8B83",
+   "OH8B84",
+   "OH8B85",
+   "OH8B86",
+   "OH8B87",
+   "OH8B88",
+   "OH8B89",
+   "OH8B90",
+   "OH8B91",
+   "OH8B92",
+   "OH8B93",
+   "OH8B94",
+   "OH8B95",
+   "OH8B96",
+   "OH8B97",
+   "OH8B98",
+   "OH8B99",
+   "OH9B00",
+   "OH9B01",
+   "OH9B02",
+   "OH9B03",
+   "OH9B04",
+   "OH9B05",
+   "OH9B06",
+   "OH9B07",
+   "OH9B08",
+   "OH9B09",
+   "OH9B10",
+   "OH9B11",
+   "OH9B12",
+   "OH9B13",
+   "OH9B14",
+   "OH9B15",
+   "OH9B16",
+   "OH9B17",
+   "OH9B18",
+   "OH9B19",
+   "OH9B20",
+   "OH9B21",
+   "OH9B22",
+   "OH9B23",
+   "OH9B24",
+   "OH9B25",
+   "OH9B26",
+   "OH9B27",
+   "OH9B28",
+   "OH9B29",
+   "OH9B30",
+   "OH9B31",
+   "OH9B32",
+   "OH9B33",
+   "OH9B34",
+   "OH9B35",
+   "OH9B36",
+   "OH9B37",
+   "OH9B38",
+   "OH9B39",
+   "OH9B40",
+   "OH9B41",
+   "OH9B42",
+   "OH9B43",
+   "OH9B44",
+   "OH9B45",
+   "OH9B46",
+   "OH9B47",
+   "OH9B48",
+   "OH9B49",
+   "OH9B50",
+   "OH9B51",
+   "OH9B52",
+   "OH9B53",
+   "OH9B54",
+   "OH9B55",
+   "OH9B56",
+   "OH9B57",
+   "OH9B58",
+   "OH9B59",
+   "OH9B60",
+   "OH9B61",
+   "OH9B62",
+   "OH9B63",
+   "OH9B64",
+   "OH9B65",
+   "OH9B66",
+   "OH9B67",
+   "OH9B68",
+   "OH9B69",
+   "OH9B70",
+   "OH9B71",
+   "OH9B72",
+   "OH9B73",
+   "OH9B74",
+   "OH9B75",
+   "OH9B76",
+   "OH9B77",
+   "OH9B78",
+   "OH9B79",
+   "OH9B80",
+   "OH9B81",
+   "OH9B82",
+   "OH9B83",
+   "OH9B84",
+   "OH9B85",
+   "OH9B86",
+   "OH9B87",
+   "OH9B88",
+   "OH9B89",
+   "OH9B90",
+   "OH9B91",
+   "OH9B92",
+   "OH9B93",
+   "OH9B94",
+   "OH9B95",
+   "OH9B96",
+   "OH9B97",
+   "OH9B98",
+   "OH9B99"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ }
+}
