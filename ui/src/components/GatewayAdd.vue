@@ -82,8 +82,10 @@ function add(): void {
 .gateway-add .field-control {
   flex-wrap: wrap;
 }
+/* each choice as wide as a radio's name needs: side by side where there is room, one under the
+   other on a phone */
 .gateway-add .input {
-  flex: 1 1 8em;
+  flex: 1 1 12em;
   min-width: 0;
 }
 </style>

@@ -15,7 +15,7 @@ import { t } from "@/i18n";
 import { radioTag } from "@/lib/channels";
 import { digiReason, digiWhat } from "@/lib/digireason";
 import { clockText } from "@/lib/format";
-import { PACKETS_TABLE } from "@/lib/layout";
+import { DIGILOG_TABLE } from "@/lib/layout";
 import type { DigiLogRow } from "@/protocol/protocol";
 
 const { digiLog } = useDaemonContext();
@@ -23,7 +23,7 @@ const radios = useRadios();
 const root = ref<HTMLElement | null>(null);
 const body = ref<HTMLElement | null>(null);
 const width = useElementWidth(root);
-const stacked = computed(() => width.value > 0 && width.value < PACKETS_TABLE);
+const stacked = computed(() => width.value > 0 && width.value < DIGILOG_TABLE);
 
 type Entry = [string, DigiLogRow];
 const newestFirst = (log: ReadonlyMap<string, DigiLogRow> | null): Entry[] =>
@@ -105,7 +105,7 @@ const rows = computed(() =>
           <td class="mono nowrap time">{{ row.time }}</td>
           <td class="call source">{{ row.source }}</td>
           <td class="what">{{ row.what }}</td>
-          <td class="nowrap radios">
+          <td class="radios">
             <template v-for="(part, i) in row.parts" :key="i">
               <TagMark v-if="part === '{heard}' && row.heard" :tone="row.heard.tone" :title="row.heard.title">{{
                 row.heard.label
@@ -113,7 +113,7 @@ const rows = computed(() =>
               <TagMark v-else-if="part === '{sent}' && row.sent" :tone="row.sent.tone" :title="row.sent.title">{{
                 row.sent.label
               }}</TagMark>
-              <span v-else-if="part === '{gateway}'" class="mono digilog-gateway">{{ row.gateway }}</span>
+              <span v-else-if="part === '{gateway}'" class="mono nowrap digilog-gateway">{{ row.gateway }}</span>
               <span v-else-if="!['{heard}', '{sent}'].includes(part)" class="digilog-between">{{ part }}</span>
             </template>
           </td>
@@ -148,7 +148,7 @@ const rows = computed(() =>
   cursor: auto;
 }
 .digilog-between {
-  white-space: pre;
+  white-space: pre-wrap;
 }
 .digilog tr.digilog-filtered td {
   color: var(--muted);
@@ -187,7 +187,6 @@ const rows = computed(() =>
 }
 .digilog.stacked td.radios {
   grid-area: radios;
-  white-space: normal;
 }
 .digilog.stacked td.path-in {
   grid-area: in;
@@ -196,6 +195,7 @@ const rows = computed(() =>
   grid-area: out;
 }
 .digilog-reason {
+  display: block;
   color: var(--muted);
 }
 .digilog-label {

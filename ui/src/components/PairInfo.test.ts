@@ -79,7 +79,7 @@ describe("the (i) of a gateway (PairInfo)", () => {
     expect(document.getElementById(dialog()?.getAttribute("aria-labelledby") ?? "")?.textContent).toBe(
       "The gateway between Packet and Kenwood TM-D710",
     );
-    expect(dialog()?.querySelector("svg.pairpic")?.textContent).toContain("Kenwood TM…");
+    expect(dialog()?.querySelector("svg.pairpic")?.textContent).toContain("Kenwood TM-D7…");
   });
 
   it("closes on Esc and on the cross, and gives the focus back to the (i)", async () => {

@@ -7,7 +7,7 @@ import DigiLog from "@/components/DigiLog.vue";
 import { setLocale } from "@/i18n";
 import { digiReason } from "@/lib/digireason";
 import { clockText } from "@/lib/format";
-import { PACKETS_TABLE } from "@/lib/layout";
+import { DIGILOG_TABLE } from "@/lib/layout";
 import type { DigiLogRow } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
 import { radioRow, radiosTopic } from "@/test/fixtures";
@@ -196,14 +196,14 @@ describe("the list of what was repeated and passed", () => {
     expect(cells(wrapper, "source")).toEqual(["OH2X3", "OH2X2", "OH2X1"]);
   });
 
-  it("is one block per packet where the list is narrower than the Packets table, each path with its name", async () => {
-    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: log(entry(1)) }), PACKETS_TABLE - 1);
+  it("is one block per packet where the list is narrower than its table needs, each path with its name", async () => {
+    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: log(entry(1)) }), DIGILOG_TABLE - 1);
     await wrapper.vm.$nextTick();
     expect(wrapper.find("table").classes()).toContain("stacked");
     expect(wrapper.find("thead").classes()).toContain("sr-only");
     expect(wrapper.find("td.path-in .digilog-label").text()).toBe("Path heard");
     expect(wrapper.find("td.path-out .digilog-label").text()).toBe("Path sent");
-    width?.set(PACKETS_TABLE);
+    width?.set(DIGILOG_TABLE);
     await wrapper.vm.$nextTick();
     expect(wrapper.find("table").classes()).not.toContain("stacked");
     expect(wrapper.find(".digilog-label").exists()).toBe(false);
