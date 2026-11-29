@@ -295,8 +295,11 @@ ROUTE = {"MessageRow.route", "PacketRow.route", "StationRow.best_route", "Statio
 # The English of a refusal, for the log and the support bundle: the page says a refusal by its
 # `code` (ui/src/i18n/errortext.ts) and never shows this.
 LOG = {"Error.text"}
+# What `neoaprs doctor` prints, for the one window of the page that shows it unchanged: English with the
+# ports and paths of this computer.
+DOCTOR = {"DoctorResultMsg.header", "DoctorLine.text", "DoctorLine.fix", "DoctorResultMsg.summary"}
 
-KINDS = {"own": OWN, "name": NAME, "device": DEVICE, "route": ROUTE, "log": LOG}
+KINDS = {"own": OWN, "name": NAME, "device": DEVICE, "route": ROUTE, "log": LOG, "doctor": DOCTOR}
 
 
 def _is_time(annotation: Any) -> bool:
@@ -365,4 +368,7 @@ def test_every_text_declared_is_on_the_wire_and_of_one_kind() -> None:
     assert len(declared) == len(set(declared)), "a field declared as two kinds"
     assert LOG == {"Error.text"}, (
         "the English of the log travels only as the text of a refusal, which the page does not show"
+    )
+    assert {field.split(".")[0] for field in DOCTOR} == {"DoctorResultMsg", "DoctorLine"}, (
+        "the doctor's English travels only in its own result"
     )

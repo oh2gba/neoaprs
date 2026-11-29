@@ -31,6 +31,7 @@ export const TOPIC_NAMES = [
 export const MESSAGE_TYPES = [
   "alert_result",
   "chat_fresh",
+  "doctor_result",
   "error",
   "hello",
   "igate_sent",

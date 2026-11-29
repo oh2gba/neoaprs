@@ -957,6 +957,17 @@ MESSAGE_EXAMPLES: dict[str, list[dict[str, Any]]] = {
         },
         {"type": "station_track", "call": "OH2RDG", "points": []},
     ],
+    "doctor_result": [
+        {
+            "type": "doctor_result",
+            "header": "NeoAPRS 0.31.0 on Linux 6.12.118+deb13-amd64 (x86_64)",
+            "lines": [
+                {"status": "ok", "text": "Python 3.13.5 (/usr/bin/python3)", "fix": ""},
+                {"status": "warn", "text": "no base map yet: the page shows no map", "fix": "make it on the page"},
+            ],
+            "summary": "0 to fix, 1 to look at",
+        }
+    ],
     "alert_result": [
         {"type": "alert_result", "ok": True, "outcome": "ran", "status": 0, "seconds": 20, "line": ""},
         {"type": "alert_result", "ok": False, "outcome": "exit", "status": 3, "seconds": 20, "line": "no display"},
@@ -1257,6 +1268,7 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "layer_look": {"cmd": "layer_look", "layer": "ships", "on": True},
     "satellite_look": {"cmd": "satellite_look", "on": True, "cards": [25544]},
     "igate_look": {"cmd": "igate_look", "on": True},
+    "doctor_run": {"cmd": "doctor_run"},
     "map_estimate": {"cmd": "map_estimate"},
     "map_fetch": {"cmd": "map_fetch"},
     "map_wanted": {"cmd": "map_wanted"},

@@ -489,3 +489,104 @@ def test_the_plan_finds_the_clone_it_runs_from_and_the_windowless_programs() -> 
         and plan.clone == ROOT
     )
     assert plan.linger is False
+
+
+# ---- what each backend says of the service for the doctor (installed_state) ----------------------
+
+
+def test_systemd_status_says_disabled_although_systemctl_ends_with_1_for_it(
+    linux: Linux, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert linux.run("install") == 0
+    linux.tools.folder.joinpath("systemctl").write_text(
+        '#!/bin/sh\ncase "$*" in\n    *is-enabled*) echo disabled; exit 1 ;;\n    *is-active*) echo inactive; exit 3 ;;\nesac\n'
+    )
+    capsys.readouterr()
+    assert linux.run("status") == 1 and "systemd: inactive, disabled" in capsys.readouterr().out
+
+
+def test_systemd_tells_the_program_and_the_data_folder_of_the_unit_also_with_spaces_and_percent_signs(
+    linux: Linux,
+) -> None:
+    plan = servicecmd.Plan("/home/Jo Doe/100% apps/python", Path("/home/Jo Doe/APRS data"))
+    unit = servicesystemd.render(plan)
+    assert servicesystemd.started(unit) == ("/home/Jo Doe/100% apps/python", "/home/Jo Doe/APRS data")
+    appimage = servicesystemd.render(
+        servicecmd.Plan("/run/mount_x/usr/bin/python3", plan.data, appimage="/opt/NeoAPRS.AppImage")
+    )
+    assert servicesystemd.started(appimage) == ("/opt/NeoAPRS.AppImage", "/home/Jo Doe/APRS data")
+    assert servicesystemd.started("[Service]\nType=simple\n") == (None, None)
+    assert linux.run("install") == 0
+    state = servicesystemd.installed_state(
+        servicecmd.Plan("/x/python", linux.clone / "data", appimage="/opt/N.AppImage")
+    )
+    assert (state.set_up, state.enabled, state.running, state.data, state.expected) == (
+        True,
+        True,
+        True,
+        str(linux.clone / "data"),
+        "/opt/N.AppImage",
+    ), "what the AppImage would start is the AppImage"
+    assert state.program == os.path.abspath(sys.executable), "the program that `service install` wrote"
+
+
+def test_windows_tells_an_entry_turned_off_in_task_manager_and_what_it_starts(windows: Windows) -> None:
+    assert servicewindows.installed_state(windows.plan) == servicecmd.ServiceState(
+        False, "no Run entry", expected=windows.gui
+    )
+    assert servicewindows.install(windows.plan) == 0
+    state = servicewindows.installed_state(windows.plan)
+    assert (state.set_up, state.enabled, state.running, state.program, state.data, state.expected) == (
+        True,
+        True,
+        None,
+        windows.gui,
+        str(windows.data),
+        windows.gui,
+    ), "no record of Startup apps: on; whether it runs is not the entry's to say"
+    approved: dict[str, bytes] = {}
+    module = sys.modules["winreg"]
+    run_key = module.OpenKey
+
+    def open_key(root: str, path: str, *rest: object) -> object:
+        return FakeKey(approved) if path == servicewindows.APPROVED_KEY else run_key(root, path, *rest)  # type: ignore[arg-type]
+
+    def query(opened: FakeKey, name: str) -> tuple[object, int]:
+        if name not in opened.values:
+            raise FileNotFoundError(name)
+        return opened.values[name], 3
+
+    module.OpenKey, module.QueryValueEx = open_key, query  # type: ignore[attr-defined]
+    approved["NeoAPRS"] = bytes([3]) + bytes(11)
+    assert servicewindows.installed_state(windows.plan).enabled is False
+    approved["NeoAPRS"] = bytes([2]) + bytes(11)
+    assert servicewindows.installed_state(windows.plan).enabled is True
+    assert servicewindows.started(r'"C:\Program Files\NeoAPRS\neoaprsw.exe" run --data "C:\Users\Jo\APRS data"') == (
+        r"C:\Program Files\NeoAPRS\neoaprsw.exe",
+        r"C:\Users\Jo\APRS data",
+    )
+
+
+def test_launchd_tells_a_disabled_agent_and_whether_it_runs_from_launchctls_listings() -> None:
+    label = servicelaunchd.LABEL
+    assert servicelaunchd.enabled_in(f'disabled services = {{\n\t"{label}" => disabled\n}}') is False
+    assert servicelaunchd.enabled_in(f'disabled services = {{\n\t"{label}" => true\n}}') is False, "before macOS 13"
+    assert servicelaunchd.enabled_in(f'disabled services = {{\n\t"{label}" => enabled\n}}') is True
+    assert servicelaunchd.enabled_in('disabled services = {\n\t"com.other" => disabled\n}') is True
+    assert servicelaunchd.enabled_in(None) is None
+    assert servicelaunchd.running_in("gui/501/eu.oh2gba.neoaprs = {\n\tstate = running\n}") is True
+    assert servicelaunchd.running_in("gui/501/eu.oh2gba.neoaprs = {\n\tstate = not running\n}") is False
+    assert servicelaunchd.running_in(None) is False, "not loaded"
+    assert servicelaunchd.running_in("something else") is None
+
+
+def test_macos_tells_what_the_agent_starts(mac: Linux) -> None:
+    data = mac.clone / "data"
+    assert servicecmd.main(["install", "--data", str(data)], platform="darwin") == 0
+    state = servicelaunchd.installed_state(servicecmd.Plan(sys.executable, data))
+    assert (state.set_up, state.program, state.data, state.expected) == (
+        True,
+        sys.executable,
+        str(data),
+        sys.executable,
+    )

@@ -1,0 +1,32 @@
+"""The doctor's service line: whether the service is set up, enabled and running, and what it starts."""
+
+import os
+from pathlib import Path
+
+from .servicecmd import ServiceState
+
+INSTALL_FIX = "neoaprs service install"
+
+
+def _same(a: str, b: str) -> bool:
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def service_finding(state: ServiceState, data: Path) -> tuple[str, str, str]:
+    """Return the line (status, text, fix) of a service that is set up (`state.set_up`)."""
+    program = state.program or "a program it does not name"
+    other_program = state.program is not None and not _same(state.program, state.expected)
+    other_data = state.data is not None and not _same(state.data, str(data))
+    starts = (
+        f"{program}{f' on {state.data}' if other_data else ''}, not {state.expected}{f' on {data}' if other_data else ''}"
+        if other_program or other_data
+        else program
+    )
+    if state.enabled is False:
+        return ("ok", f"service set up, not enabled: it does not start at login (starts {starts})", "")
+    if other_program or other_data:
+        return ("warn", f"service set up but it starts another NeoAPRS: {starts}", INSTALL_FIX)
+    facts = ["enabled" if state.enabled else "enabled: unknown"]
+    if state.running is not None:
+        facts.append("running" if state.running else "not running")
+    return ("ok", f"service set up, {', '.join(facts)}: starts {program}", "")

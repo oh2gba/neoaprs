@@ -28,17 +28,22 @@ from neoaprs.stopfile import MIGRATING_FRESH_SEC, MIGRATING_NAME
 from tests.support.httpthread import serve
 from tests.support.migrated import opened
 from tests.support.migrated31 import at_thirty
+from tests.support.ptyline import posix_only
+from tests.test_doctor_keying import station  # noqa: F401  (the fixture)
+
+# the system's own backend, before the fixture puts the stand-in in its place
+SYSTEM_BACKEND = servicecmd.backend_for
 
 
 class Service:
-    """The start at sign-in as the doctor asks for it (servicecmd.backend_for(...).installed(plan)):
+    """The start at sign-in as the doctor asks for it (servicecmd.backend_for(...).installed_state(plan)):
     what a test says it is, and the plans it was asked about."""
 
     def __init__(self, set_up: bool, what: str) -> None:
-        self.answer: tuple[bool, str] = (set_up, what)
+        self.answer = servicecmd.ServiceState(set_up, what)
         self.asked: list[servicecmd.Plan] = []
 
-    def installed(self, plan: servicecmd.Plan) -> tuple[bool, str]:
+    def installed_state(self, plan: servicecmd.Plan) -> servicecmd.ServiceState:
         self.asked.append(plan)
         return self.answer
 
@@ -106,14 +111,16 @@ def test_a_data_folder_with_a_database_a_call_and_a_map_is_all_ok(
     set_up(data, "kiss", station_call="OH2GBA")
     (data / "basemap.pmtiles").write_bytes(b"x" * 3_000_000)
     (data / "basemap-world.pmtiles").write_bytes(b"x" * 1_000_000)
-    this_computer.answer = (True, "the user unit /x/neoaprs.service")
+    this_computer.answer = servicecmd.ServiceState(
+        True, "the user unit /x/neoaprs.service", True, True, "/x/python", str(data.resolve()), "/x/python"
+    )
     code, out = run(data, capsys)
     assert code == 0, out
     assert f"database neoaprs.sqlite, version {SCHEMA_VERSION}" in out and "call OH2GBA" in out
     assert "data folder" in out and "(writable)" in out
     assert (
         "base map: basemap.pmtiles 3 MB, basemap-world.pmtiles 1 MB" in out
-        and "service set up: the user unit /x/neoaprs.service" in out
+        and "ok    service set up, enabled, running: starts /x/python" in out
     )
     assert not lines_of(out, "warn") and out.rstrip().splitlines()[-1] == "all is well"
     assert [plan.data for plan in this_computer.asked] == [data.resolve()], (
@@ -860,3 +867,133 @@ def test_with_no_display_the_doctor_says_so_and_not_that_the_window_opens() -> N
         host=False,
     )
     assert len(lines) == 2 and lines[0].startswith("warn") and "no display" in lines[0], lines
+
+
+# ---- the service, as systemd says it: a unit written by `service install`, a stand-in systemctl
+
+
+FAKE_SYSTEMCTL = """#!/bin/sh
+echo "$*" >> "$FAKE_CALLS"
+case "$*" in
+    *is-enabled*) echo "$FAKE_ENABLED"; [ "$FAKE_ENABLED" = enabled ] ;;
+    *is-active*) echo "$FAKE_ACTIVE"; [ "$FAKE_ACTIVE" = active ] ;;
+    *) exit 1 ;;
+esac
+"""
+
+
+class Systemd:
+    """A HOME with its user units and a systemctl first on the PATH that says what the test sets."""
+
+    def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        bin_dir, self.calls = tmp_path / "bin", tmp_path / "calls"
+        bin_dir.mkdir()
+        (bin_dir / "systemctl").write_text(FAKE_SYSTEMCTL, encoding="utf-8")
+        (bin_dir / "systemctl").chmod(0o755)
+        self.calls.touch()
+        self.monkeypatch = monkeypatch
+        monkeypatch.setattr(doctor.servicecmd, "backend_for", SYSTEM_BACKEND)
+        monkeypatch.setattr(doctor.sys, "platform", "linux")
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+        monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+        monkeypatch.setenv("FAKE_CALLS", str(self.calls))
+        monkeypatch.delenv("APPIMAGE", raising=False)
+        self.data = tmp_path / "data"
+        self.program = os.path.abspath(sys.executable)
+
+    def unit(self, program: str, data: Path, enabled: str = "enabled", active: str = "active") -> None:
+        from neoaprs.cli import servicesystemd
+
+        path = servicesystemd.unit_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(servicesystemd.render(servicecmd.Plan(program, data)), encoding="utf-8")
+        self.monkeypatch.setenv("FAKE_ENABLED", enabled)
+        self.monkeypatch.setenv("FAKE_ACTIVE", active)
+
+    def asked(self) -> list[str]:
+        return self.calls.read_text(encoding="utf-8").splitlines()
+
+
+@pytest.fixture
+def systemd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Systemd:
+    return Systemd(tmp_path, monkeypatch)
+
+
+@posix_only
+def test_a_unit_that_is_enabled_and_running_says_so_with_what_it_starts(systemd: Systemd) -> None:
+    systemd.unit(systemd.program, systemd.data)
+    assert doctor.check_service(systemd.data, "wheel") == doctor.Finding(
+        "ok", f"service set up, enabled, running: starts {systemd.program}"
+    )
+    assert systemd.asked() == ["--user is-enabled neoaprs.service", "--user is-active neoaprs.service"], (
+        "only asked, nothing changed"
+    )
+
+
+@posix_only
+def test_a_disabled_unit_is_said_to_start_nothing_at_login_and_is_no_warning(systemd: Systemd) -> None:
+    systemd.unit(systemd.program, systemd.data, enabled="disabled", active="inactive")
+    assert doctor.check_service(systemd.data, "wheel") == doctor.Finding(
+        "ok", f"service set up, not enabled: it does not start at login (starts {systemd.program})"
+    )
+    systemd.unit("/home/op/neoaprs/.venv/bin/python", systemd.data, enabled="disabled", active="inactive")
+    assert doctor.check_service(systemd.data, "wheel") == doctor.Finding(
+        "ok",
+        "service set up, not enabled: it does not start at login (starts /home/op/neoaprs/.venv/bin/python,"
+        f" not {systemd.program})",
+    ), "the owner's own case: a disabled unit of the clone while the AppImage runs"
+
+
+@posix_only
+def test_a_unit_that_starts_another_neoaprs_is_a_warning_with_the_install_as_its_fix(systemd: Systemd) -> None:
+    systemd.unit("/home/op/neoaprs/.venv/bin/python", systemd.data)
+    assert doctor.check_service(systemd.data, "wheel") == doctor.Finding(
+        "warn",
+        f"service set up but it starts another NeoAPRS: /home/op/neoaprs/.venv/bin/python, not {systemd.program}",
+        "neoaprs service install",
+    )
+    systemd.unit(systemd.program, systemd.data.parent / "old data")
+    assert doctor.check_service(systemd.data, "wheel") == doctor.Finding(
+        "warn",
+        f"service set up but it starts another NeoAPRS: {systemd.program} on {systemd.data.parent / 'old data'},"
+        f" not {systemd.program} on {systemd.data}",
+        "neoaprs service install",
+    ), "the same program on another data folder"
+
+
+@posix_only
+def test_a_unit_that_is_not_there_is_not_set_up_as_before_and_systemd_is_not_asked(systemd: Systemd) -> None:
+    assert doctor.check_service(systemd.data, "wheel") == doctor.Finding(
+        "warn",
+        "the service is not set up (no user unit): NeoAPRS runs only while you run it",
+        "neoaprs service install",
+    )
+    assert systemd.asked() == []
+
+
+@posix_only
+def test_what_systemd_cannot_tell_is_unknown_never_fine(systemd: Systemd) -> None:
+    systemd.unit(systemd.program, systemd.data, enabled="", active="")
+    assert doctor.check_service(systemd.data, "wheel") == doctor.Finding(
+        "ok", f"service set up, enabled: unknown: starts {systemd.program}"
+    )
+    systemd.unit(systemd.program, systemd.data, active="activating")
+    assert doctor.check_service(systemd.data, "wheel").text == (
+        f"service set up, enabled, not running: starts {systemd.program}"
+    )
+
+
+@posix_only
+def test_the_doctor_warns_of_keying_on_the_enhanced_port_of_a_cp2105(
+    station: Path,  # noqa: F811
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = radios_of(tmp_path / "data", station_call="OH2GBA", hf_enabled="true", mercury_keying="rts:/dev/ttyUSB4")
+    code, out = run(data, capsys)
+    assert code == 0, out
+    assert (
+        "warn  radio Mercury keys by RTS on /dev/ttyUSB4, the Enhanced COM Port of a CP2105 (the CAT port of Yaesu"
+        " and other radios): keying is usually on its Standard COM Port, /dev/ttyUSB5\n"
+        "      fix: choose /dev/ttyUSB5 as the radio's keying port\n"
+    ) in out

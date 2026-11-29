@@ -5,12 +5,13 @@ reason kept for `status`. A plist at that path that is not this agent's is never
 
 import os
 import plistlib
+import re
 import subprocess
 from pathlib import Path
 
 from .daemonstate import describe, page_address
 from .logfile import LOG_NAME
-from .servicecmd import Plan
+from .servicecmd import Plan, ServiceState
 
 LABEL = "eu.oh2gba.neoaprs"
 RESTART_AFTER_SEC = 30
@@ -109,6 +110,52 @@ def loaded() -> bool:
         )
     except FileNotFoundError:
         return False
+
+
+def said(*args: str) -> str | None:
+    """Return what `launchctl ARGS` prints, None when it cannot run or fails."""
+    try:
+        done = subprocess.run(["launchctl", *args], capture_output=True, text=True, check=False)  # noqa: S607
+    except OSError:
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def enabled_in(listing: str | None) -> bool | None:
+    """Whether `launchctl print-disabled` leaves the agent on: `=> disabled` (`=> true` before macOS 13) turns it off."""
+    if listing is None:
+        return None
+    found = re.search(rf'"{re.escape(LABEL)}"\s*=>\s*(\w+)', listing)
+    return True if found is None else found.group(1) in ("enabled", "false")
+
+
+def running_in(listing: str | None) -> bool | None:
+    """Whether `launchctl print` of the agent says it runs; an agent that is not loaded is not running."""
+    if listing is None:
+        return False
+    found = re.search(r"^\s*state = (\S+)", listing, re.MULTILINE)
+    return None if found is None else found.group(1) == "running"
+
+
+def installed_state(plan: Plan) -> ServiceState:
+    is_set, what = installed(plan)
+    if not is_set:
+        return ServiceState(False, what, expected=plan.python)
+    try:
+        words = plistlib.loads(plist_path().read_bytes()).get("ProgramArguments") or []
+    except (OSError, plistlib.InvalidFileException, ValueError):
+        words = []
+    words = [str(w) for w in words]
+    data = words[words.index("--data") + 1] if "--data" in words[:-1] else None
+    return ServiceState(
+        True,
+        what,
+        enabled_in(said("print-disabled", domain())),
+        running_in(said("print", f"{domain()}/{LABEL}")),
+        words[0] if words else None,
+        data,
+        plan.python,
+    )
 
 
 def install(plan: Plan) -> int:

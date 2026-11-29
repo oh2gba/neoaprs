@@ -49,6 +49,8 @@ from neoaprs.web.secureside import FOLDER as TLS_FOLDER
 from .logfile import LOG_NAME
 from . import installkind, servicecmd
 from .daemonstate import describe
+from .doctorkeying import check_keying_ports
+from .doctorservice import service_finding
 from .hostcheck import brltty_installed, firefox_flatpak, modemmanager_installed, serial_group_check
 from .radiosettings import RADIO_ROWS_FROM, in_force, radio_tables, reached
 
@@ -490,13 +492,14 @@ APP_START_FIX = "tick Start at sign-in in the menu of NeoAPRS's icon in the noti
 
 
 def check_service(data: Path, kind: str | None = None) -> Finding:
-    is_set, what = servicecmd.backend_for(sys.platform).installed(servicecmd.Plan(sys.executable, data))
-    if is_set:
-        return Finding("ok", f"service set up: {what}")
+    plan = servicecmd.make_plan(argparse.Namespace(data=str(data), clone=None, linger=False))
+    state = servicecmd.backend_for(sys.platform).installed_state(plan)
+    if state.set_up:
+        return Finding(*service_finding(state, data))
     kind = kind if kind is not None else installkind.detect_here(data).kind
     return Finding(
         "warn",
-        f"the service is not set up ({what}): NeoAPRS runs only while you run it",
+        f"the service is not set up ({state.what}): NeoAPRS runs only while you run it",
         APP_START_FIX if kind == "windows-installer" else "neoaprs service install",
     )
 
@@ -559,6 +562,7 @@ def diagnose(data: Path) -> list[Finding]:
         check_call(config),
         *check_radios(config, data / DB_NAME, unread, older),
         *(check_rig_programs(config) if not unread and not older else []),
+        *(Finding(*f) for f in (check_keying_ports(config) if not unread and not older else [])),
         check_ports(),
         check_group(),
         *check_grabbers(),
