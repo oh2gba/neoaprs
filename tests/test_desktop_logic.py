@@ -820,6 +820,20 @@ def test_with_no_display_it_is_the_browser_only_and_no_window_or_tray_is_tried(
     assert "pystray" not in tried, "no tray that could only die is made"
 
 
+@pytest.mark.parametrize(
+    "missing, typelibs",
+    [({"gi", "pystray"}, GTK), (set(), set()), (set(), {("Gtk", "3.0")})],
+    ids=["no gi", "no GTK", "no WebKitGTK"],
+)
+def test_with_no_display_and_no_window_libraries_it_is_the_browser_only_with_no_advice_to_install_them(
+    ground: list[int], missing: set[str], typelibs: set[tuple[str, str]]
+) -> None:
+    choice = shell.choose("linux", gtk_importer(missing, typelibs), environ={})
+    assert (choice.module, choice.window, choice.tray, choice.display) == (None, False, False, False), choice
+    assert choice.describe().startswith("no display: no window and no tray icon"), choice.describe()
+    assert (choice.lacks, choice.fix) == ("a display", ""), choice
+
+
 def test_a_tray_backend_the_operator_set_is_kept(ground: list[int]) -> None:
     environ = {**WEB, "PYSTRAY_BACKEND": "xorg"}
     shell.choose("linux", gtk_importer(set(), GTK), environ=environ)

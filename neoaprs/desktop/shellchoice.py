@@ -114,11 +114,18 @@ def _lacking(lacks: str, error: Exception, names: tuple[str, str]) -> Missing:
     return Missing(f"no {lacks}: {type(error).__name__}: {error} (the window needs the system's; {fix})", lacks, fix)
 
 
+def none_named(environ: Mapping[str, str]) -> Missing | None:
+    """Return Missing when the environment names no display (an SSH session, a service), else None."""
+    if environ.get("WAYLAND_DISPLAY") or environ.get("DISPLAY"):
+        return None
+    return Missing("no display: neither DISPLAY nor WAYLAND_DISPLAY is set", "a display", display=False)
+
+
 def no_display(gtk: Any, environ: Mapping[str, str]) -> Missing | None:
     """Return why GTK has no display to draw on (an SSH session, a service), or None."""
     named = environ.get("WAYLAND_DISPLAY") or environ.get("DISPLAY")
     if not named:
-        return Missing("no display: neither DISPLAY nor WAYLAND_DISPLAY is set", "a display", display=False)
+        return none_named(environ)
     opened = gtk.init_check()
     if not (opened[0] if isinstance(opened, tuple) else opened):
         return Missing(f"no display: GTK cannot open {named}", "a display", display=False)
@@ -200,8 +207,10 @@ def choose_web(platform: str, importer: Importer, environ: Any) -> Choice:
         window_problem = _can_import(importer, "webview", "WebKit")
         tray_problem = _can_import(importer, "pystray", "PIL.Image", "PyObjCTools.AppHelper")
     else:
-        say_ground(lay_ground(environ, platform))
-        missing = gtk_window_problem(importer, environ)
+        missing = none_named(environ)
+        if missing is None:
+            say_ground(lay_ground(environ, platform))
+            missing = gtk_window_problem(importer, environ)
         if missing is not None and not missing.display:
             return Choice(None, False, (missing.text,), tray=False, lacks=missing.lacks, display=False)
         window_problem = None if missing is None else missing.text
