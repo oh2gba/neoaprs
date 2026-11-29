@@ -105,6 +105,7 @@ const PROBLEM_WORDS: Partial<Record<RadioProblem["code"], MessageId>> = {
   "modem.keying_missing": "settings.tnc.hf.keying_missing",
   "modem.ports_taken": "settings.tnc.hf.ports_taken",
   "modem.receive_stalled": "settings.tnc.hf.receive_stalled",
+  "modem.sound_card_in_use": "settings.tnc.hf.sound_card_in_use",
   "modem.receive_deaf": "settings.tnc.hf.receive_deaf",
   "modem.rig_silent": "settings.tnc.hf.rig_silent",
   "modem.rig_keyed_long": "settings.tnc.hf.rig_keyed_long",

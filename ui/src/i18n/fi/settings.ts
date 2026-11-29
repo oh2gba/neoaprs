@@ -520,6 +520,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tnc.hf.sound_card": "Äänikorttia ei voitu avata: valitse toinen",
   "settings.tnc.hf.keying": "Avainnuslaitetta ei voitu avata: valitse toinen avainnustapa",
   "settings.tnc.hf.keying_in_use": "Toinen ohjelma käyttää avainnusporttia",
+  "settings.tnc.hf.sound_card_in_use": "Toinen ohjelma käyttää äänikorttia",
   "settings.tnc.hf.keying_missing": "Avainnusporttia ei löydy",
   "settings.tnc.hf.ports_taken": "Toinen ohjelma käyttää jo modeemin portteja",
   "settings.tnc.counts": {

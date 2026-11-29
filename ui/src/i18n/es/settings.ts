@@ -527,6 +527,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.tnc.hf.sound_card": "No se pudo abrir la tarjeta de sonido: elija otra",
   "settings.tnc.hf.keying": "No se pudo abrir el dispositivo de conmutación: elige otra forma de conmutar",
   "settings.tnc.hf.keying_in_use": "Otro programa está usando el puerto de conmutación",
+  "settings.tnc.hf.sound_card_in_use": "Otro programa está usando la tarjeta de sonido",
   "settings.tnc.hf.keying_missing": "El puerto de conmutación no existe",
   "settings.tnc.hf.ports_taken": "Otro programa ya está usando los puertos del módem",
   "settings.tnc.counts": {
