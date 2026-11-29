@@ -357,7 +357,13 @@ A radio that is not connected, not enabled or ticked RX only takes nothing. A pa
 
 **Messages and acks.** An ack of a message that went across comes back across once by itself, when it is heard on the radio the message went out on within 10 minutes. It goes back with the hops it has already been through and the pair's call marked as used; its unused hops are dropped (a Kenwood's `WIDE1-1,WIDE2-1` ack heard direct goes back as `OH2GBA-12*`).
 
-A radio that carries no path, HF, sends a message or an ack of ours to a station it heard through a gateway with the reply path of that station's latest packet there: the gateway's call, and `WIDE2-1` after it when the station reached the gateway through a digipeater of another call. A station heard direct gets none. Beacons, objects and the status on HF stay without a path. What is Radio only (a station marked Radio only, an answer to a query, Ask around, Local info) gets `RFONLY`, after the gateway's call where there is one and alone where there is none.
+**An answer goes back the way its message came.** This is the one case where the pair changes more of the path than its own call. When the pair passes a message, an ack or a rej from a radio that carries no path (HF) onto one that does, to a station whose packet the pair passed the other way in the last 10 minutes, and the path after the pair's call is empty or only `WIDE1-1`, `WIDE2-1` and the like, those hops are replaced by the digipeaters the station's packet came by, in reverse.
+
+A message of OH2DPN that came `OH2RDK-7,OH2RCH-2*,OH2GBA-12` is answered on 40 m by `OH2GBA-12,WIDE2-1`, and that answer goes out on 2 m as `OH2GBA-12*,OH2RCH-2,OH2RDK-7`. `RFONLY` and `NOGATE` stay after them. A path that names a call after the pair's is sent as it is.
+
+A radio that carries no path, HF, sends a message or an ack of ours to a station it heard through a gateway back the way the station's latest packet there came: the gateway's call, then the digipeaters before it in reverse order (`OH2GBA-12,OH2RCH-2,OH2RDK-7`). From a hop that names no digipeater (a `WIDE1` marked used, a call without an SSID) on, `WIDE2-1` stands for the rest. A message too long for that path goes whole by the gateway's call and `WIDE2-1`. A station heard direct gets none.
+
+A path you set for the station on that radio in its Route is used instead. Beacons, objects and the status on HF stay without a path. What is Radio only (a station marked Radio only, an answer to a query, Ask around, Local info) gets `RFONLY`, after the path where there is one and alone where there is none.
 
 **Counts.** The radio status of the Settings tab, in each pair's box, says how many frames were passed and how long ago the latest went, and behind the arrow how many went each way, how many were held back by a limit and how many were too long. A passed frame is in the Packets tab as a packet of the radio it went out on, direction `out`, with the pair's call marked as used in its path, and a line of the log (`passed OH2XYZ>APRS from <radio> to <radio>: the path OH2GBA-12,WIDE1-1 is sent as OH2GBA-12*,WIDE1-1`).
 
@@ -368,6 +374,7 @@ A radio that carries no path, HF, sends a message or an ack of ours to a station
 - A query to a station is not passed onto 40 m, and a query to all stations is not passed.
 - A packet too long for 40 m (about 90 characters after the path) is not sent.
 - To reply, put the same call in your path. A WIDE path alone is never passed across.
-- A sender who wants two crossings in a row names both pair calls in turn; a reply comes back across one pair, the one named last.
+- A reply from 40 m that names the call alone, or with `WIDE2-1`, goes out on 2 m through the digipeaters your packet came by, in reverse, for 10 minutes after the pair passed your packet.
+- A sender who wants two crossings in a row names both pair calls in turn; a reply from a NeoAPRS on a radio that carries no path comes back across both.
 
 The words 2 m, 40 m and the call are the example; the call is the one you set in the pair's box, and you tell it to the stations yourself.

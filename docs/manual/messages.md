@@ -127,7 +127,7 @@ Under a message of yours the thread shows the digipeaters its latest attempt wen
 - A copy of your message that the radio hears again (also one an iGate gated back) is linked to the attempt it belongs to, and each hop of the path that a copy was heard with is marked as used. A hop that is used implies the hops before it, so `OH2RCH-2,OH2RDG*` shows both.
 - A hop heard has a check. A hop not heard is grey with a `?`; its title says "beyond what this station can hear" when that digipeater was never heard direct. A hop seen only in a copy gated back from the internet is blue with `internet`.
 - The recipient at the end is plain on the ack, orange on failure and grey while the message waits.
-- While several radios are on, the chain says the radio of the attempt after the first chip ("sent 12:03 on radio Mercury" is its hover text): `you Mercury → OH2CUB-7`. An attempt on a Mercury radio has no digipeater in it, because nothing repeats it, except the gateway a station heard through one is answered by ([how](beacon.md#passing-a-packet-between-two-radios)).
+- While several radios are on, the chain says the radio of the attempt after the first chip ("sent 12:03 on radio Mercury" is its hover text): `you Mercury → OH2CUB-7`. An attempt on a Mercury radio has no digipeater in it, because nothing repeats it, except the way back to a station heard through a gateway ([how](beacon.md#passing-a-packet-between-two-radios)) and a path you set for the station there.
 - Acks and copies of other messages are not linked. The chain goes with the message when it or its conversation is deleted, and a retry starts a new chain.
 
 ### One text to several stations
@@ -210,7 +210,7 @@ The path is checked as the field checks it (for Ask around and Local info, which
 
 The APRS-IS rules say that an iGate does not put on the internet a packet whose path holds `NOGATE` or `RFONLY`. An iGate may honour that; it is not required to.
 
-A station marked **Radio only** (the tickbox beside the path, under **Route** in the header of a conversation) gets `RFONLY` as the last element of the path of every frame you send to it: each attempt of a message, each ack of one of its messages and each answer to one of its queries. On a radio that carries no path (Mercury) `RFONLY` is the frame's only path entry, or comes after the gateway's call; no digipeater repeats it there. A path that holds `RFONLY` or `NOGATE` already gets no second one.
+A station marked **Radio only** (the tickbox beside the path, under **Route** in the header of a conversation) gets `RFONLY` as the last element of the path of every frame you send to it: each attempt of a message, each ack of one of its messages and each answer to one of its queries. On a radio that carries no path (Mercury) `RFONLY` is the frame's only path entry, or comes after the path to the gateway; no digipeater repeats it there. A path that holds `RFONLY` or `NOGATE` already gets no second one.
 
 A message that came to you with `RFONLY` or `NOGATE` in its path is acked with `RFONLY` too.
 
@@ -228,12 +228,13 @@ With one radio on, every message goes on it and nothing here applies. With sever
 A message keeps the radio of its first attempt for all its retries, after a restart too. It moves when you choose another radio in Route, or when its radio is switched off or removed; a message that went on another radio only because its own was off goes back to its own once that is on again. A message that no longer fits the radio it moves to fails with its reason.
 
 - **Route** starts with the row **Radio**: **Automatic**, which names the radio it gives now ("Automatic: Mercury"), then each radio that is on and can send, by its name. A choice applies from the next attempt and is kept for the call across a restart; forgetting the station forgets it too.
-- **Path and Radio only** under it belong to the radio in force. On a radio that carries no path (Mercury) the path is greyed with its value kept, its hover text says "Mercury: no path", and the line under it says "Automatic: direct". For a station heard there through a gateway the line names it, "Automatic: via OH2GBA-12". Radio only stays yours to tick there. The path you set for a station on one radio is not used on another.
+- **Path and Radio only** under it belong to the radio in force. On a radio that carries no path (Mercury) the line under the path says "Automatic: direct", or for a station heard there through a gateway the way back, "Automatic: via OH2GBA-12,OH2RCH-2". Radio only stays yours to tick there.
+- **A path on Mercury** is for that station only: its messages and acks go by it instead, for a station behind another station's pair, say (`OH2GBA-12,OH2RCH-2,OH2RDK-7`); beacons, objects, the status and Ask around stay without one. The bytes left under the text follow the path as you type it, and a path that leaves no room for any text is orange and not saved. The path you set for a station on one radio is not used on another.
 - **A call that was never heard** has the same Route. Automatic names the radio the message will go on ("Automatic: Packet"), so you see it before Send; the radio and the path you choose are kept for that call and stay once it is heard.
 - **The station panel** of the Stations tab has the same Route, and its questions go on the station's radio. **Trace the route** is greyed on a radio that carries no path.
 - **An ack or an answer** goes back on the radio the message came in on, whatever the conversation's radio is. A message heard only on a radio that receives, or on one switched off or removed since, is acked on the radio a message to that station would take; a query heard only there is not answered.
 - **Email** (`EMAIL-2`) goes on the one radio chosen in the Email tab ([email.md](email.md#which-radio)). The Route of the gateway shows that radio greyed: it is chosen there and nowhere else.
-- **The length.** Every message of 67 characters fits a Mercury frame. A message that does not fit the frame of its radio fails at once, and its state reads "too long for the radio" in place of the attempts; **Retry** says by how many characters to shorten it.
+- **The length.** Every message of 67 characters fits a Mercury frame by the automatic path; a path you set there takes 7 bytes a call from it. A message that does not fit the frame of its radio fails at once, and its state reads "too long for the radio" in place of the attempts; **Retry** says by how many characters to shorten it.
 
 ## Encrypted messages
 

@@ -785,7 +785,10 @@ The numbers of the kinds (radiotypes/common.py makes the `Limits` and `Allowed` 
 - Packet (`fm`) on VHF and UHF: paths and the fill-in digipeater of the VHF network, SmartBeaconing for a moving station,
   beacons from 20 minutes (the net cycle of a 2-hop path), AX.25's own frame limit.
 - HF (Mercury): no path, because every station hears every frame direct and a path costs bytes of
-  a 123-byte frame. No digipeater, because a repeat only fills a channel every station already
+  a 123-byte frame. The exception is a message or an ack to one station heard through a gateway (a
+  pair): it goes back by the gateway and the digipeaters the station's packet came by, or by a path
+  the operator set for that station, because the gateway passes it on to a radio where the path
+  counts. Beacons, status, objects, bulletins and the queries to all stations stay without. No digipeater, because a repeat only fills a channel every station already
   hears. No SmartBeaconing, because a report every few tens of seconds would take the channel from
   everyone. The station's one beacon interval has a floor of 30 minutes (a 3.8 s frame on a shared
   channel). A random pause of up to 300 s comes in each slot of the interval, because fixed stations with stable
@@ -1341,7 +1344,13 @@ at PTT ON.
 A packet heard on one radio of a pair goes out once on the other when its path names the pair's
 call. Each radio has its own table of what it heard and sent, the limits of the target radio apply,
 one frame may wait for a slow radio, the ack of a passed message goes back once, and counts are kept
-per pair and direction in the radio's stats. A pair passes only while it is enabled, both radios
+per pair and direction in the radio's stats.
+
+A station that answers from a radio without paths names the pair's call and a WIDE alias at most,
+which reaches one digipeater; the sender may be several away. So the rows keep, for ten minutes and
+at most 200 stations, the used hops each station's passed packet came by, and a message, ack or rej
+to it from a radio without paths onto one with paths gets those hops in reverse in place of unused
+aliases. Hops the sender named are its own choice and stay. A pair passes only while it is enabled, both radios
 are senders and may pair (both transmit, both Dummy or both real), the station call parses and the
 pair's call is neither the station call nor another enabled pair's. Nothing is logged at WARNING,
 as the operator cannot act on a held frame; the first of each reason per direction is logged at
@@ -1361,7 +1370,10 @@ and can never be Radio only.
 
 A path is set per radio. The entry's own path is radio 1's; the paths of other radios are kept
 through a separate path log, and without one they cannot be set. A radio whose type has no path
-setting gets the gateway's reply path instead. Forgetting an entry forgets radio 1's path, never
+setting gets the station's path set there, else the reply path (crossrule.py `reply_path`): the
+gateway, then the digipeaters before it in reverse while each is a call with an SSID, WIDE2-1 for
+the rest. A message whose frame would leave no room for a reply-ack by that path goes by the gateway
+and WIDE2-1 (`short_path`), and the text room counts that shorter path, so nothing is cut. Forgetting an entry forgets radio 1's path, never
 the paths of the other radios.
 
 The path for a message is, in order: the station's own path on that radio; for early attempts the
