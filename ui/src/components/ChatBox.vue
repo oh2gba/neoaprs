@@ -97,14 +97,15 @@ function pick(name: string): void {
   void nextTick(() => box.setSelectionRange(put.caret, put.caret));
 }
 
-/** Up and Down move in the open list, Enter or Tab take the call, Esc closes it. */
+/** Up and Down move in the open list, Enter or Tab take the call, Esc closes it; none of them
+ * while an IME composes. */
 function keydown(event: KeyboardEvent): void {
-  if (!listed.value || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!confirms(event) || !listed.value || event.altKey || event.ctrlKey || event.metaKey) return;
   const n = offered.value.length;
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     event.preventDefault();
     active.value = (active.value + (event.key === "ArrowDown" ? 1 : n - 1)) % n;
-  } else if ((event.key === "Enter" && confirms(event)) || (event.key === "Tab" && !event.shiftKey)) {
+  } else if (event.key === "Enter" || (event.key === "Tab" && !event.shiftKey)) {
     event.preventDefault();
     const chosen = offered.value[Math.min(active.value, n - 1)];
     if (chosen) pick(chosen);
