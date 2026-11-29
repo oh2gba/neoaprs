@@ -1,5 +1,6 @@
-"""Recently passed messages, so an ack heard on the far radio goes back once, and the way each
-station's passed packet came, so an answer to it goes back the same way."""
+"""Recently passed messages, so an ack heard on the far radio goes back once; the way each
+station's passed packet came, so an answer to it goes back the same way; and which way each
+answer last went, so its retry takes the other."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -92,4 +93,39 @@ class Ways:
         if (now - found[1]).total_seconds() >= PASS_BACK_SEC:
             del self._ways[key]
             return None
+        return found[0]
+
+
+Turn = tuple[str, str, str]
+
+
+def turn_of(source: str, addressee: str, kind: str, id: str) -> Turn:
+    """Return the key of a message (kind "msg"), ack or rej by its source, addressee and id."""
+    return source_name(source), source_name(addressee), f"{kind}{id}"
+
+
+class Turns:
+    """Whether each message, ack or rej last went by the way back, by `turn_of`; at most
+    WAYS_KEEP_MAX, the oldest first."""
+
+    def __init__(self) -> None:
+        self._turns: dict[Turn, tuple[bool, datetime]] = {}
+
+    def __len__(self) -> int:
+        return len(self._turns)
+
+    def note(self, turn: Turn, retraced: bool, at: datetime) -> None:
+        self._turns.pop(turn, None)
+        self._turns[turn] = (retraced, at)
+        while len(self._turns) > WAYS_KEEP_MAX:
+            del self._turns[next(iter(self._turns))]
+
+    def retraced(self, turn: Turn, now: datetime) -> bool:
+        """Return whether the last copy, within PASS_BACK_SEC, went by the way back."""
+        found = self._turns.get(turn)
+        if found is None:
+            return False
+        if (now - found[1]).total_seconds() >= PASS_BACK_SEC:
+            del self._turns[turn]
+            return False
         return found[0]

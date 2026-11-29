@@ -6,6 +6,7 @@ import logging
 import pytest
 
 from neoaprs.pairsetting import PairSpec
+from neoaprs.policy import DIGI_DUPLICATE_SEC
 from neoaprs.radiotype import FM_ID, HF_ID
 from neoaprs.services.passback import PASS_BACK_SEC
 from neoaprs.tnc2line import frame_of
@@ -137,3 +138,56 @@ def test_an_ack_with_no_path_that_goes_back_by_the_passed_message_takes_the_way_
     crossed(rig)
     rig.hear(frame_of(b"HG7WHD>APZNEO::OH2DPN   :ackBX"), radio_id=HF_ID)
     assert rig.tnc.lines() == ["HG7WHD>APZNEO,OH2GBA-15*,OH2RCH-2,OH2RDK-7::OH2DPN   :ackBX"]
+
+
+# A stranger's frame with OH2DPN's call and made-up used hops: its way back leads nowhere.
+FORGED = b"OH2DPN>APRS,OH2ZZZ-1*,OH2ZZY-2*,OH2GBA-15:>x"
+
+
+@pytest.mark.parametrize(
+    ("frame", "retraced", "written"),
+    [
+        (REPLY, "OH2GBA-15*,OH2ZZY-2,OH2ZZZ-1::OH2DPN   :ACK :){08}BX", "OH2GBA-15*,WIDE2-1::OH2DPN   :ACK :){08}BX"),
+        (ACK, "OH2GBA-15*,OH2ZZY-2,OH2ZZZ-1,RFONLY::OH2DPN   :ackBX}", "OH2GBA-15*,WIDE2-1,RFONLY::OH2DPN   :ackBX}"),
+    ],
+    ids=["message", "ack"],
+)
+def test_a_retry_goes_as_its_sender_wrote_it_and_the_next_by_the_way_back_again(
+    frame: bytes, retraced: str, written: str
+) -> None:
+    rig = pair_rig()
+    crossed(rig)
+    rig.hear(frame_of(FORGED))
+    for _ in range(3):
+        rig.clock.advance(DIGI_DUPLICATE_SEC + 1)
+        rig.hear(frame_of(frame), radio_id=HF_ID)
+    assert [line.split(">", 1)[1] for line in rig.tnc.lines()] == [
+        f"APZNEO,{retraced}",
+        f"APZNEO,{written}",
+        f"APZNEO,{retraced}",
+    ]
+
+
+def test_another_message_of_the_station_starts_by_the_way_back() -> None:
+    rig = pair_rig()
+    crossed(rig)
+    for frame in (REPLY, REPLY.replace(b"{08}", b"{09}"), REPLY):
+        rig.clock.advance(DIGI_DUPLICATE_SEC + 1)
+        rig.hear(frame_of(frame), radio_id=HF_ID)
+    assert rig.tnc.lines() == [
+        "HG7WHD>APZNEO,OH2GBA-15*,OH2RCH-2,OH2RDK-7::OH2DPN   :ACK :){08}BX",
+        "HG7WHD>APZNEO,OH2GBA-15*,OH2RCH-2,OH2RDK-7::OH2DPN   :ACK :){09}BX",
+        "HG7WHD>APZNEO,OH2GBA-15*,WIDE2-1::OH2DPN   :ACK :){08}BX",
+    ]
+
+
+def test_a_copy_within_the_duplicate_time_is_not_passed_and_does_not_count_as_a_try() -> None:
+    rig = pair_rig()
+    crossed(rig)
+    for wait in (0, DIGI_DUPLICATE_SEC - 1, DIGI_DUPLICATE_SEC + 1):
+        rig.clock.advance(wait)
+        rig.hear(frame_of(REPLY), radio_id=HF_ID)
+    assert [line.split(":")[0] for line in rig.tnc.lines()] == [
+        "HG7WHD>APZNEO,OH2GBA-15*,OH2RCH-2,OH2RDK-7",
+        "HG7WHD>APZNEO,OH2GBA-15*,WIDE2-1",
+    ]
