@@ -574,3 +574,49 @@ def test_the_smoke_test_is_a_script_that_says_what_it_is_and_the_free_ports_are_
         ).returncode
         == 1
     )
+
+
+# The POSIX open of the pinned radio_io/serial_ptt.c, as far as the build's check reads it
+SERIAL_PTT = """#else
+int serial_ptt_open(const ptt_config_t *config)
+{
+    g_serial_fd = open(g_cfg.device, O_RDWR | O_NOCTTY | O_NONBLOCK);
+    struct termios tio;
+    if (tcgetattr(g_serial_fd, &tio) == 0)
+    {
+        cfmakeraw(&tio);
+        (void)tcsetattr(g_serial_fd, TCSANOW, &tio);
+    }
+}
+#endif
+"""
+
+
+@pytest.mark.parametrize(
+    ("change", "refused"),
+    [
+        (lambda text: text, ""),
+        (
+            lambda text: text.replace("cfmakeraw(&tio);", "cfmakeraw(&tio);\n        cfsetospeed(&tio, B9600);"),
+            "sets a speed",
+        ),
+        (lambda text: text.replace("cfmakeraw(&tio);", "cfsetspeed(&tio, B9600);"), "sets a speed"),
+        (lambda text: text.replace(" | O_NONBLOCK", ""), "O_NONBLOCK"),
+    ],
+    ids=["as-pinned", "cfsetospeed", "cfsetspeed", "blocking-open"],
+)
+def test_a_mercury_whose_serial_keying_sets_a_speed_or_opens_blocking_fails_the_build_by_name(
+    build: types.ModuleType, tmp_path: Path, change: Callable[[str], str], refused: str
+) -> None:
+    """NeoAPRS's park of the keying port at speed 0 holds only while Mercury sets none (docs/mercury.md)."""
+    (tmp_path / "radio_io").mkdir()
+    (tmp_path / build.KEYING_FILE).write_text(change(SERIAL_PTT), encoding="utf-8")
+    if not refused:
+        build.check_keying(tmp_path)
+        return
+    with pytest.raises(build.BuildError, match=refused) as raised:
+        build.check_keying(tmp_path)
+    assert "radio_io/serial_ptt.c" in str(raised.value) and "docs/mercury.md" in str(raised.value)
+    if refused == "sets a speed":
+        assert "parking at B0 no longer keeps the radio from being keyed at a start" in str(raised.value)
+    assert "check_keying(tree)" in SCRIPT.read_text(encoding="utf-8")

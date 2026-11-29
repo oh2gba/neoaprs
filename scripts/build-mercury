@@ -78,6 +78,12 @@ SIGBREAK_FILE, SIGBREAK_HANDLER = "main.c", "signal(SIGBREAK, handle_termination
 # The stop the initfail patch sets when the keying cannot be set up, so that the program ends.
 INITFAIL_FILE = "common/mercury_engine.c"
 INITFAIL_STOP = 'HLOGE("engine", "Radio init failed: the engine is exiting");\n        mercury_stop = true;'
+# NeoAPRS parks the keying port at speed 0 before each start (neoaprs/keyingport.py), which holds only
+# while Mercury sets no speed and opens the port without waiting for a carrier.
+KEYING_FILE = "radio_io/serial_ptt.c"
+SPEED_CALLS = ("cfsetospeed", "cfsetispeed", "cfsetspeed")
+KEYING_OPEN = re.compile(r"\bopen\s*\(\s*g_cfg\.device\s*,[^;]*O_NONBLOCK")
+SPEED_SET = "the modem now sets a speed on the keying port: parking at B0 no longer keeps the radio from being keyed at a start (docs/mercury.md)"
 # The two TCP listeners the loopback patch changes; no INADDR_ANY may remain.
 LISTENERS_FILE = "data_interfaces/tcp_interfaces.c"
 # The third bind: the UI interface, which the loopback patch also confines to 127.0.0.1.
@@ -211,6 +217,7 @@ def apply_patches(tree: Path, windows: bool = False) -> None:
         raise BuildError(f"{SIGBREAK_FILE} has no {SIGBREAK_HANDLER} after {SIGBREAK_PATCH.name}")
     if INITFAIL_STOP not in (tree / INITFAIL_FILE).read_text(encoding="utf-8"):
         raise BuildError(f"{INITFAIL_FILE} does not stop the engine on a failed radio init after {INITFAIL_PATCH.name}")
+    check_keying(tree)
     listeners = (tree / LISTENERS_FILE).read_text(encoding="utf-8")
     if "INADDR_ANY" in listeners or listeners.count("htonl(INADDR_LOOPBACK)") != 2:
         raise BuildError(f"{LISTENERS_FILE} still binds a listener on every interface after {LOOPBACK_PATCH.name}")
@@ -220,6 +227,15 @@ def apply_patches(tree: Path, windows: bool = False) -> None:
         if not STUB.is_file():
             raise BuildError(f"{STUB} is missing")
         shutil.copyfile(STUB, tree / "audioio" / "ffaudio" / "ffaudio" / "pulse.c")
+
+
+def check_keying(tree: Path) -> None:
+    """Refuse a source whose serial keying sets a speed or opens its port blocking."""
+    text = (tree / KEYING_FILE).read_text(encoding="utf-8")
+    if any(call in text for call in SPEED_CALLS):
+        raise BuildError(f"{KEYING_FILE}: {SPEED_SET}")
+    if not KEYING_OPEN.search(text):
+        raise BuildError(f"{KEYING_FILE} no longer opens the keying port with O_NONBLOCK (docs/mercury.md)")
 
 
 def make_commands(windows: bool = False) -> list[list[str]]:
