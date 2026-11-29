@@ -12,6 +12,7 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.direct.title": "Kuultu suoraan",
   "station.heard_direct": "kuultu suoraan",
   "station.timed_out": "vanhentunut",
+  "station.no_position": "ei sijaintia",
 
   "station.card.label": "Asema",
   "station.card.qrz_title": "Avaa tämän kutsun QRZ-sivu",

@@ -12,6 +12,7 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.direct.title": "直接受信",
   "station.heard_direct": "直接受信",
   "station.timed_out": "時間切れ",
+  "station.no_position": "位置なし",
 
   "station.card.label": "局",
   "station.card.qrz_title": "このコールサインのQRZページを開く",
