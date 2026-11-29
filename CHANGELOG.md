@@ -26,7 +26,7 @@
 - **Fixed:** a message goes on the radio that heard the station itself, not on one that heard only a copy through an iGate.
 - **Fixed:** `neoaprs doctor` and `neoaprs service status` say whether the service is enabled and what it starts.
 - **Fixed:** HF tests: in the chat, emoji made of several, such as a family or a flag, arrive whole.
-- **Fixed:** a radio on a Bluetooth COM port is no longer given up while its data still arrives.
+- **Fixed:** a radio on a Bluetooth COM port is no longer given up while its data still arrives, nor while the channel is quiet.
 - **Fixed:** a Bluetooth radio whose serial port is busy is no longer connected to its hands-free service instead.
 
 ## 0.30.0
