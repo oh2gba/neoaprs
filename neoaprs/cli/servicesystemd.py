@@ -121,12 +121,16 @@ def started(unit: str) -> tuple[str | None, str | None]:
     return words[0].lstrip("-@:+!"), data
 
 
+# a query that has not answered by then is unknown
+QUERY_SEC = 5
+
+
 def answer(*command: str) -> str:
     """Return a command's first line of output whatever its exit code ('' if it cannot run): `is-enabled`
     says `disabled` with exit code 1."""
     try:
-        done = subprocess.run(command, capture_output=True, text=True, check=False)
-    except OSError:
+        done = subprocess.run(command, capture_output=True, text=True, check=False, timeout=QUERY_SEC)
+    except (OSError, subprocess.TimeoutExpired):
         return ""
     return (done.stdout.strip().splitlines() or [""])[0]
 
