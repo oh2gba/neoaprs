@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Changed:** the Linux and Mac window is the system's own web view: the AppImage is about 48 MB, down from 173.
+- **Changed:** the Linux and Mac window is the system's own web view: the AppImage is about 50 MB, down from 165, and the Mac app about 45 MB.
 - **Changed:** on KDE desktops the Linux window needs one package, `libwebkit2gtk-4.1-0` (Fedora: `webkit2gtk4.1`); until then NeoAPRS opens in the browser with its tray icon.
 - **Changed:** the window starts once with the page's own choices fresh: language, panels and map view.
 - **Changed:** on Linux and the Mac a click on the tray icon opens its menu.

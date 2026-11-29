@@ -630,7 +630,7 @@ Only the daemon switches it on (`Controller(auto_map=True)` in `neoaprs/daemon.p
 `scripts/build-appimage` builds it from the wheel: the relocatable CPython of python-build-standalone, the locked dependencies of the extras `app` and `ble`
 (`uv export`), the wheel, the tarball of `scripts/build-gi`, and appimagetool with its static runtime, each tool pinned by version and SHA-256 at the top of the
 script. The window is pywebview on the system's WebKitGTK, and the file carries neither WebKitGTK nor GTK: a WebKitGTK inside would have to match the computer's
-graphics drivers, and the paths of its helper programs are compiled into it. That is what keeps the file at about 48 MB. The tarball brings what a desktop with
+graphics drivers, and the paths of its helper programs are compiled into it. That is what keeps the file at about 50 MB. The tarball brings what a desktop with
 WebKitGTK may still lack: `gi` (PyGObject 3.50.2, the last release that builds against girepository-1.0, which Debian 12 and Ubuntu 22.04 have; without pycairo),
 the tray's AppIndicator library with what it needs and its typelib, and the WebKitGTK 4.1 typelibs, with each package's version and copyright in its `NOTICES`
 folder (`usr/lib/neoaprs-gtk`). `neoaprs/desktop/gtkenv.py` loads them only where the system lacks them, without `LD_LIBRARY_PATH`, and turns WebKit's sandbox

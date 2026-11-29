@@ -37,8 +37,8 @@ A radio on a serial cable or USB is a COM port. The page lists the ports of the 
 
 ## Linux AppImage
 
-`NeoAPRS-<version>-x86_64.AppImage` is one file with Python, NeoAPRS and the Mercury modem inside (about 48 MB). Nothing is installed. The window is the system's own web view, WebKitGTK.
-<!-- SIZE: the AppImage's size (48 MB) is that of the build before the release; put the measured number of this release here --> It runs on x86_64 Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and newer) and the usual desktop libraries.
+`NeoAPRS-<version>-x86_64.AppImage` is one file with Python, NeoAPRS and the Mercury modem inside (about 50 MB). Nothing is installed. The window is the system's own web view, WebKitGTK.
+<!-- SIZE: the AppImage's size (50 MB) is that of the release workflow's test build before the release; put the measured number of this release here --> It runs on x86_64 Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and newer) and the usual desktop libraries.
 
 ```bash
 chmod +x NeoAPRS-<version>-x86_64.AppImage
