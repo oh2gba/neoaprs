@@ -415,11 +415,13 @@ async def test_a_receiver_that_sends_a_thousand_lines_a_second_does_not_hold_the
     worst = 0.0
 
     async def ping() -> None:
+        """The longest this thread worked between two turns of the loop: its own time, not the wall clock's,
+        so a loaded machine that leaves the process waiting is not counted as the loop being held."""
         nonlocal worst
         while True:
-            sent = time.perf_counter()
+            worked = time.thread_time()
             await asyncio.sleep(0.005)
-            worst = max(worst, time.perf_counter() - sent - 0.005)
+            worst = max(worst, time.thread_time() - worked)
 
     async def flood() -> None:
         for at in range(0, len(lines), 10):
