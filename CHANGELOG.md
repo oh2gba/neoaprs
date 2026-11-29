@@ -13,7 +13,7 @@
 - **New:** `neoaprs doctor` says whether the AppImage's window and tray icon can show, and which package gives each.
 - **New:** started with no display, as in an SSH session, the app prints the page's address.
 - **New:** with neither a window nor a tray icon, the log and `doctor` say so, and starting NeoAPRS again opens the page.
-- **Fixed:** in the Linux and Mac window Download certificate and Download logs save a file where you choose it; on Linux you are asked before a file is replaced.
+- **Fixed:** in the Linux and Mac window, Download certificate and Download logs save where you choose; Linux asks before replacing a file.
 - **Fixed:** on Windows a radio's frequency and mode are read from a rigctld named `localhost`.
 
 ## 0.28.0
