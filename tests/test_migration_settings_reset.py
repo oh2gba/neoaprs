@@ -166,7 +166,11 @@ def test_the_settings_off_the_page_go_back_to_the_defaults_and_the_removed_rows_
         assert {key: state_row(db, key) for key in STATE} == {key: (KEPT[key], 1) for key in STATE} and found[
             "web/bind"
         ] == ("0.0.0.0", 1), "the daemon's own rows and the row of an older version too"
-        assert {key: flat_row(db, key) for key in OWN_31} == {key: (KEPT[key], 1) for key in OWN_31}, (
+        # (migration 39 made the digipeater's tick its choice: true is Fill-in, one revision on)
+        kept = {
+            key: ("fillin", 2) if key == "digi/enabled" and has_table(db, "radio") else (KEPT[key], 1) for key in OWN_31
+        }
+        assert {key: flat_row(db, key) for key in OWN_31} == kept, (
             "each radio's own setting with the revision it had, wherever it is kept"
         )
         radios = has_table(db, "radio")

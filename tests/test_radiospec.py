@@ -129,7 +129,7 @@ def test_a_name_is_stripped_short_printable_ascii_and_unique_among_the_live_radi
 def test_a_radios_value_is_parsed_by_its_field_and_a_missing_or_wrong_one_is_the_default(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    spec = radio(1, port="/dev/ttyUSB0", baud="19200", digipeat="yes", tcp_port="0")
+    spec = radio(1, port="/dev/ttyUSB0", baud="19200", digipeat="WIDE", tcp_port="0")
     assert spec.rtype is type_of("kiss") and not spec.removed and radio(4, removed=True).removed
     assert (
         spec.value("port"),
@@ -137,7 +137,7 @@ def test_a_radios_value_is_parsed_by_its_field_and_a_missing_or_wrong_one_is_the
         spec.value("digipeat"),
         spec.value("beacon"),
         spec.value("tcp_host"),
-    ) == ("/dev/ttyUSB0", 19200, True, True, "127.0.0.1")
+    ) == ("/dev/ttyUSB0", 19200, "wide", True, "127.0.0.1")
     with caplog.at_level(logging.WARNING, "neoaprs.radiospec"):
         assert spec.value("tcp_port") == 8001
     assert "radio/1/tcp_port" in caplog.text and "the default 8001 is used" in caplog.text

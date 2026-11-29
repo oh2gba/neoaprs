@@ -390,21 +390,29 @@
  "digi_log": {
   "1": {
    "at": "2026-10-21T12:00:00Z",
+   "gateway": "",
    "heard_on": 2,
    "kind": "repeated",
+   "params": {},
    "path_in": "WIDE1-1",
    "path_out": "OH2GBA*",
+   "reason": null,
    "sent_on": 2,
-   "source": "OH2XYZ-9"
+   "source": "OH2XYZ-9",
+   "what": "other"
   },
   "2": {
    "at": "2026-10-21T12:00:00Z",
+   "gateway": "",
    "heard_on": 1,
    "kind": "passed",
+   "params": {},
    "path_in": "OH2RCH-2*,OH2GBA-12,WIDE2-1",
    "path_out": "OH2RCH-2,OH2GBA-12*,WIDE2-1",
+   "reason": null,
    "sent_on": 2,
-   "source": "OH3ABC"
+   "source": "OH3ABC",
+   "what": "other"
   }
  },
  "gps": [

@@ -11,7 +11,7 @@ import type { FieldSpec } from "@/lib/settings";
 import type { PassStats, RadioRow, TncStats } from "@/protocol/protocol";
 
 /** What a radio's digipeater repeats (`radio/<id>/digipeat`), each with its words. */
-export const DIGIPEAT_CHOICES: readonly { value: "off" | "fillin" | "wide"; readonly label: string }[] = [
+const DIGIPEAT_CHOICES: readonly { value: "off" | "fillin" | "wide"; readonly label: string }[] = [
   lazyText({ value: "off" as const }, { label: () => t("settings.digipeater.off") }),
   lazyText({ value: "fillin" as const }, { label: () => t("settings.digipeater.fillin") }),
   lazyText({ value: "wide" as const }, { label: () => t("settings.digipeater.wide") }),
