@@ -1,10 +1,14 @@
 """Tests for the AppImage's menu entry and icon in the user's folders (neoaprs/desktop/entry.py)."""
 
+import sys
 from pathlib import Path
 
 import pytest
 
 from neoaprs.desktop import entry
+
+# (the menu entry is the Linux AppImage's: its paths are POSIX paths)
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="the AppImage's menu entry is Linux's")
 
 IMAGE = "/home/oh2gba/Apps/NeoAPRS x86_64.AppImage"
 
