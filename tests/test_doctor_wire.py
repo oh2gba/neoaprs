@@ -102,8 +102,9 @@ async def test_the_result_is_what_the_doctor_prints_and_goes_to_the_asking_page_
 
 
 async def test_pages_that_ask_while_a_run_goes_on_get_its_result_and_the_next_ask_runs_again(
-    tmp_path: Path, checks: Doctor
+    tmp_path: Path, checks: Doctor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(doctorhandlers, "AGAIN_AFTER_SEC", 0.0)
     checks.gate.clear()
     e, page = await started(tmp_path)
     try:
@@ -122,10 +123,31 @@ async def test_pages_that_ask_while_a_run_goes_on_get_its_result_and_the_next_as
         await e.stop()
 
 
+async def test_a_page_that_asks_again_as_soon_as_the_result_came_is_given_that_result(
+    tmp_path: Path, checks: Doctor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = [1000.0]
+    monkeypatch.setattr(doctorhandlers, "now", lambda: clock[0])
+    e, page = await started(tmp_path)
+    try:
+        for _ in range(3):
+            await page.send({"cmd": "doctor_run"})
+            await page.expect("doctor_result")
+        assert len(checks.asked) == 1 and doctorhandlers.AGAIN_AFTER_SEC == 2.0
+        assert page.of("doctor_result")[0] == page.of("doctor_result")[2]
+        clock[0] += doctorhandlers.AGAIN_AFTER_SEC
+        await page.send({"cmd": "doctor_run"})
+        await page.until(lambda: len(page.of("doctor_result")) == 4)
+        assert len(checks.asked) == 2, "the next ask after the pause runs again"
+    finally:
+        await e.stop()
+
+
 async def test_a_run_that_does_not_end_in_time_is_answered_with_what_it_has_and_that_the_check_stopped(
     tmp_path: Path, checks: Doctor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(doctorhandlers, "LIMIT_SEC", 0.2)
+    monkeypatch.setattr(doctorhandlers, "AGAIN_AFTER_SEC", 0.0)
     checks.gate.clear()
     checks.before_gate = FINDINGS[:1]
     e, page = await started(tmp_path)

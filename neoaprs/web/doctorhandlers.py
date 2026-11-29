@@ -6,6 +6,7 @@ Importing this module registers it; handlers.py imports it.
 import asyncio
 import logging
 import platform
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from weakref import WeakKeyDictionary
@@ -25,6 +26,11 @@ log = logging.getLogger("neoaprs.web")
 _runs: "WeakKeyDictionary[Controller, asyncio.Task[dict[str, Any]]]" = WeakKeyDictionary()
 # the checks' thread of each daemon with what it has found so far; one at a time, also after the limit
 _threads: "WeakKeyDictionary[Controller, tuple[asyncio.Future[list[Finding]], list[Finding]]]" = WeakKeyDictionary()
+
+# the last answer of each daemon and when it came; a page that asks again sooner is given it
+_last: "WeakKeyDictionary[Controller, tuple[float, dict[str, Any]]]" = WeakKeyDictionary()
+AGAIN_AFTER_SEC = 2.0
+now = time.monotonic
 
 # after this the page is answered with what the checks have found and a line that says the check stopped
 LIMIT_SEC = 60.0
@@ -80,10 +86,20 @@ async def result(data: Path, ctl: Controller | None = None) -> dict[str, Any]:
     }
 
 
+async def _run(ctl: Controller) -> dict[str, Any]:
+    answer = await result(ctl.data_dir, ctl)
+    _last[ctl] = (now(), answer)
+    return answer
+
+
 @command(DoctorRun)
 async def doctor_run(ctx: Ctx, cmd: DoctorRun) -> None:
     # Never refused: what the doctor says is for the operator wherever the page is.
     run = _runs.get(ctx.ctl)
     if run is None or run.done():
-        run = _runs[ctx.ctl] = asyncio.create_task(result(ctx.ctl.data_dir, ctx.ctl))
+        ended, answer = _last.get(ctx.ctl, (float("-inf"), None))
+        if answer is not None and now() - ended < AGAIN_AFTER_SEC:
+            ctx.conn.send(answer)
+            return
+        run = _runs[ctx.ctl] = asyncio.create_task(_run(ctx.ctl))
     ctx.conn.send(await asyncio.shield(run))
