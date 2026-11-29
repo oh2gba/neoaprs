@@ -38,6 +38,11 @@ def packet(info: bytes, source: str = "OH2XYZ", path: str = "WIDE1-1", clock: Fi
     return packet_of("in", ax25.encode(f), f, (clock or FixedClock())(), radio_id=1)
 
 
+def named(n: int) -> bytes:
+    """A frame no time rule holds before another of its kind: an object of a name of its own."""
+    return b";N%-8d*211500z6010.20N/02456.40E>" % n
+
+
 class Bench:
     def __init__(self) -> None:
         self.clock = FixedClock()
@@ -73,6 +78,12 @@ class Bench:
         (b":OH2GAX   :?APRSP", ("query", "")),
         (b"?APRS?", ("query", "")),
         (b"!garbage", ("unreadable", "")),
+        (b"!!0000005D00000000000000000000000000000000", ("weather", "")),
+        (b"$ULTW0000000001FF000427C70002CCD30001026E003A050F00040000", ("weather", "")),
+        (b"T#garbage", ("telemetry", "")),
+        (b"$GPRMC,garbage", ("other", "nmea")),
+        (b"{{user", ("other", "user-defined")),
+        (b"Zsomething", ("other", "")),
     ],
 )
 def test_what_a_packet_is_to_the_filters(info: bytes, what: tuple[str, str]) -> None:
@@ -136,6 +147,34 @@ def test_one_of_each_kind_per_station_in_fifteen_minutes(info: bytes, kind: str)
     assert bench.go(info) is None
 
 
+@pytest.mark.parametrize(
+    ("info", "kind"),
+    [
+        (b"!!0000005D00000000000000000000000000000000", "weather"),
+        (b"T#garbage", "telemetry"),
+        (b"$GPRMC,garbage", "other"),
+        (b"{{user", "other"),
+        (b"Zsomething", "other"),
+    ],
+)
+def test_what_did_not_decode_is_under_the_rule_of_its_kind_and_what_has_none_under_one_of_its_own(
+    info: bytes, kind: str
+) -> None:
+    """An Ultimeter sends its raw weather every few seconds."""
+    bench = Bench()
+    assert bench.go(info) is None
+    bench.later(5)
+    assert bench.go(info) == ("kind_soon", {"kind": kind, "min": 0, "every": 15})
+    bench.later(REPEAT_KIND_SEC - 5)
+    assert bench.go(info) is None
+
+
+def test_two_kinds_that_did_not_decode_are_each_their_own() -> None:
+    bench = Bench()
+    assert bench.go(b"{{user") is None and bench.go(b",test") is None and bench.go(b"$GPRMC,garbage") is None
+    assert bench.go(b"{{other") is not None
+
+
 def test_an_object_or_item_is_kept_by_its_name_and_a_kill_always_goes() -> None:
     bench = Bench()
     assert bench.go(b";LEADER   *211500z6010.20N/02456.40E>") is None
@@ -157,7 +196,7 @@ def test_messages_acks_rejects_bulletins_and_queries_are_held_by_no_time_rule(in
 
 def test_a_station_has_ten_frames_at_once_and_one_more_every_thirty_seconds() -> None:
     bench = Bench()
-    others = [b"{{user%d" % n for n in range(REPEAT_BUCKET + 2)]
+    others = [named(n) for n in range(REPEAT_BUCKET + 2)]
     assert [bench.go(info) for info in others[:REPEAT_BUCKET]] == [None] * REPEAT_BUCKET
     assert bench.go(others[REPEAT_BUCKET]) == ("station_full", {"call": "OH2XYZ"})
     assert bench.go(others[REPEAT_BUCKET], source="OH2ABC") is None, "each station has its own"
@@ -173,7 +212,7 @@ def test_messages_have_a_bucket_three_times_as_large() -> None:
     texts = [b":OH2GAX   :hello{%d" % n for n in range(REPEAT_MESSAGE_BUCKET + 1)]
     assert [bench.go(t) for t in texts[:REPEAT_MESSAGE_BUCKET]] == [None] * REPEAT_MESSAGE_BUCKET
     assert bench.go(texts[-1]) == ("station_full", {"call": "OH2XYZ"})
-    assert bench.go(b"{{user") is None, "and the other kinds keep theirs"
+    assert bench.go(named(0)) is None, "and the other kinds keep theirs"
 
 
 def test_a_held_packet_takes_nothing_of_the_bucket() -> None:
@@ -181,7 +220,7 @@ def test_a_held_packet_takes_nothing_of_the_bucket() -> None:
     bench.go(HERE)
     for _ in range(3 * REPEAT_BUCKET):
         assert bench.go(HERE) is not None
-    assert [bench.go(b"{{user%d" % n) for n in range(REPEAT_BUCKET - 1)] == [None] * (REPEAT_BUCKET - 1)
+    assert [bench.go(named(n)) for n in range(REPEAT_BUCKET - 1)] == [None] * (REPEAT_BUCKET - 1)
 
 
 def test_after_a_message_of_a_station_its_next_position_goes_once_whatever_the_time() -> None:
@@ -225,12 +264,12 @@ def test_the_memory_keeps_the_stations_seen_last() -> None:
 def test_a_clock_set_back_an_hour_blocks_no_station() -> None:
     bench = Bench()
     for n in range(REPEAT_BUCKET):
-        bench.go(b"{{user%d" % n)
+        bench.go(named(n))
     bench.go(HERE)
     bench.go(b">QRV")
     bench.later(-3600)
     assert bench.go(NEAR) is None, "a last position stamped later than now is none"
-    assert bench.go(b">QRV") is None and bench.go(b"{{after") is None
+    assert bench.go(b">QRV") is None and bench.go(named(99)) is None
 
 
 def test_the_duplicate_rule_says_how_long_ago_and_ignores_trailing_spaces() -> None:

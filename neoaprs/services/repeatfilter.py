@@ -74,7 +74,7 @@ What = Literal[
 # never held by the time rules: under the duplicate rule, the bucket and the radio's limits only
 EXEMPT: frozenset[What] = frozenset({"message", "ack", "reject", "bulletin", "query"})
 MESSAGES: frozenset[What] = frozenset({"message", "ack", "reject", "bulletin"})
-TIMED_KINDS: frozenset[What] = frozenset({"weather", "status", "telemetry", "object", "item"})
+TIMED_KINDS: frozenset[What] = frozenset({"weather", "status", "telemetry", "object", "item", "other"})
 # the reasons not counted as held: another station's copy did the job, or the station answers itself
 UNCOUNTED: frozenset[str] = frozenset({"duplicate", "heard_again", "for_us", "query"})
 
@@ -113,9 +113,19 @@ def what_of(packet: Packet) -> tuple[What, str]:
         case Telemetry():
             return "telemetry", ""
         case Other():
-            return ("weather" if d.weather is not None else "other"), ""
+            return _other_kind(d)
         case Undecoded():
             return "unreadable", ""
+
+
+def _other_kind(d: Other) -> tuple[What, str]:
+    """A packet that did not decode fully is under the rule of its kind; the others are kept by the decoder's
+    word for them, and one it has no word for under the word ""."""
+    if d.weather is not None or d.kind == "weather":
+        return "weather", ""
+    if d.kind == "telemetry":
+        return "telemetry", ""
+    return "other", "" if d.kind == "unknown" else d.kind
 
 
 def _message_kind(m: Message) -> tuple[What, str]:

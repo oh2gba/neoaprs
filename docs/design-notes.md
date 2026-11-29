@@ -1175,7 +1175,9 @@ a slow one, a gateway onto a slow radio too (WB4APR's proportional pathing: a mo
 minute through one digipeater; the owner's 5 minutes for the slow channel); one that moved less than
 REPEAT_MOVED_M from the last one sent goes on only after REPEAT_STILL_SEC (15 minutes); one weather
 report, status, telemetry (each definition by its word) and object or item of each name per
-REPEAT_KIND_SEC. A position becomes the station's last one when it is sent, not when it is heard, so
+REPEAT_KIND_SEC; a packet that did not decode fully is under the rule of its kind (an Ultimeter's raw
+weather, a telemetry not read), any other kind under the decoder's word for it (`other`, one with no
+word under a word of its own). A position becomes the station's last one when it is sent, not when it is heard, so
 one that was held does not count. Messages, acks, rejects, bulletins and announcements and queries
 are under no time rule, nor is the kill of an object or item. After a message of a station went
 through, its next position goes whatever the time says (Dire Wolf's IGMSP); after a directed query to
