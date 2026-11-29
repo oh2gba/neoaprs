@@ -7,6 +7,7 @@ import os
 import plistlib
 import re
 import subprocess
+from subprocess import TimeoutExpired
 from pathlib import Path
 
 from .daemonstate import describe, page_address
@@ -112,11 +113,15 @@ def loaded() -> bool:
         return False
 
 
+# a query that has not answered by then is unknown
+QUERY_SEC = 5
+
+
 def said(*args: str) -> str | None:
     """Return what `launchctl ARGS` prints, None when it cannot run or fails."""
     try:
-        done = subprocess.run(["launchctl", *args], capture_output=True, text=True, check=False)  # noqa: S607
-    except OSError:
+        done = subprocess.run(["launchctl", *args], capture_output=True, text=True, check=False, timeout=QUERY_SEC)  # noqa: S607
+    except (OSError, TimeoutExpired):
         return None
     return done.stdout if done.returncode == 0 else None
 

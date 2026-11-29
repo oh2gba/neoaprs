@@ -48,6 +48,19 @@ EMPTY = Chat(False, ())
 ZWJ = "\u200d"
 TAG_BASE = "\U0001f3f4"
 TAG_END = "\U000e007f"
+MAX_TAGS = 8  # a real subdivision flag has 5 or 6; a longer run would carry hidden text
+# blank letters and marks, and the braille blank, which the rule of the classes keeps: removed first
+FILLERS = dict.fromkeys(map(ord, "\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0"))
+
+
+# the blocks of emoji, Mahjong Tiles to Symbols and Pictographs Extended-A (Unicode's Blocks.txt)
+EMOJI_BLOCKS = ("\U0001f000", "\U0001faff")
+
+
+def _category(c: str) -> str:
+    """The character's category; a code point of the emoji blocks this Python does not know is a newer emoji."""
+    category = unicodedata.category(c)
+    return "So" if category == "Cn" and EMOJI_BLOCKS[0] <= c <= EMOJI_BLOCKS[1] else category
 
 
 def _tag(c: str) -> bool:
@@ -60,19 +73,16 @@ def _joins(text: str, i: int) -> bool:
     k = i - 1
     while k >= 0 and unicodedata.category(text[k])[0] == "M":
         k -= 1
-    return (
-        k >= 0
-        and unicodedata.category(text[k]) in ("So", "Sk")
-        and unicodedata.category(text[i + 1 : i + 2] or " ") == "So"
-    )
+    return k >= 0 and _category(text[k]) in ("So", "Sk") and _category(text[i + 1 : i + 2] or " ") == "So"
 
 
 def _tags_end(text: str, i: int) -> int:
-    """The end of the tag run after the black flag at `i` when it closes with TAG_END, else 0."""
+    """The end of the tag run after the black flag at `i` when it has 1 to MAX_TAGS tags and closes with TAG_END,
+    else 0."""
     j = i + 1
     while j < len(text) and _tag(text[j]):
         j += 1
-    return j + 1 if j > i + 1 and text[j : j + 1] == TAG_END else 0
+    return j + 1 if 0 < j - i - 1 <= MAX_TAGS and text[j : j + 1] == TAG_END else 0
 
 
 def _visible(text: str) -> str:
@@ -85,7 +95,7 @@ def _visible(text: str) -> str:
             out.append(text[i:end])
             i = end
             continue
-        if (c == ZWJ and _joins(text, i)) or unicodedata.category(c)[0] != "C":
+        if (c == ZWJ and _joins(text, i)) or _category(c)[0] != "C":
             out.append(c)
         i += 1
     return "".join(out)
@@ -103,11 +113,11 @@ def _few_marks(text: str) -> str:
 
 
 def clean_text(text: str) -> str:
-    """Make a line of the chat as the server does: white space becomes one space, control and
+    """Make a line of the chat as the server does: the fillers go, white space becomes one space, control and
     invisible characters go but inside an emoji, cut to MAX_TEXT characters.
 
     The cut may break an emoji sequence; what is left of it goes as it would anywhere else."""
-    kept = _few_marks(_visible(NOTE_SPACE.sub(" ", text)))
+    kept = _few_marks(_visible(NOTE_SPACE.sub(" ", text.translate(FILLERS))))
     return _visible(re.sub(" {2,}", " ", kept).strip(" ")[:MAX_TEXT]).strip(" ")
 
 

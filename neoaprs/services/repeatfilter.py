@@ -33,7 +33,7 @@ from neoaprs.recent import Recent
 from neoaprs.route import INTERNET_MARKERS, is_q_construct
 from neoaprs.services.passlimits import source_name
 
-# the stations remembered per radio; the least recently seen go first
+# the stations remembered per radio; the one sent on longest ago goes first
 STATIONS_KEPT = 500
 
 HeldCode = Literal[
@@ -74,7 +74,7 @@ What = Literal[
 # never held by the time rules: under the duplicate rule, the bucket and the radio's limits only
 EXEMPT: frozenset[What] = frozenset({"message", "ack", "reject", "bulletin", "query"})
 MESSAGES: frozenset[What] = frozenset({"message", "ack", "reject", "bulletin"})
-TIMED_KINDS: frozenset[What] = frozenset({"weather", "status", "telemetry", "object", "item"})
+TIMED_KINDS: frozenset[What] = frozenset({"weather", "status", "telemetry", "object", "item", "other"})
 # the reasons not counted as held: another station's copy did the job, or the station answers itself
 UNCOUNTED: frozenset[str] = frozenset({"duplicate", "heard_again", "for_us", "query"})
 
@@ -113,9 +113,19 @@ def what_of(packet: Packet) -> tuple[What, str]:
         case Telemetry():
             return "telemetry", ""
         case Other():
-            return ("weather" if d.weather is not None else "other"), ""
+            return _other_kind(d)
         case Undecoded():
             return "unreadable", ""
+
+
+def _other_kind(d: Other) -> tuple[What, str]:
+    """A packet that did not decode fully is under the rule of its kind; the others are kept by the decoder's
+    word for them, and one it has no word for under the word ""."""
+    if d.weather is not None or d.kind == "weather":
+        return "weather", ""
+    if d.kind == "telemetry":
+        return "telemetry", ""
+    return "other", "" if d.kind == "unknown" else d.kind
 
 
 def _message_kind(m: Message) -> tuple[What, str]:
@@ -196,6 +206,7 @@ class _Station:
     messages: _Bucket = field(default_factory=lambda: _Bucket(REPEAT_MESSAGE_BUCKET))
     messaged_at: datetime | None = None
     asked_at: datetime | None = None
+    passed_at: datetime | None = None  # when one of those last let a packet through
 
 
 def _fresh(at: datetime | None, now: datetime) -> bool:
@@ -227,6 +238,12 @@ class Filters:
         stations.move_to_end(name)
         return found
 
+    def _seen(self, radio: RadioId, call: str) -> _Station:
+        """The station as remembered, or a new one that is not kept: a check records nothing."""
+        stations = self._radios.get(radio)
+        found = None if stations is None else stations.get(source_name(call))
+        return _Station() if found is None else found
+
     def __len__(self) -> int:
         return sum(len(stations) for stations in self._radios.values())
 
@@ -235,7 +252,7 @@ class Filters:
         if not packet.on_air:
             return held("internet")
         what, name = what_of(packet)
-        station = self._station(radio, packet.source)
+        station = self._seen(radio, packet.source)
         found = None if what in EXEMPT else self._timed(station, what, name, packet, slow, now)
         if found is not None:
             return found
@@ -248,11 +265,11 @@ class Filters:
     def _timed(
         self, station: _Station, what: What, name: str, packet: Packet, slow: bool, now: datetime
     ) -> Held | None:
-        if _fresh(station.asked_at, now):
-            return None
+        every = REPEAT_POSITION_SLOW_SEC if slow else REPEAT_POSITION_SEC
+        waived = _passes(station, what, now) and ((age := _age(station.passed_at, now)) is None or age >= every)
         if what == "position":
-            return None if _fresh(station.messaged_at, now) else _position(station, packet, slow, now)
-        if what not in TIMED_KINDS or _killed(packet):
+            return _position(station, packet, every, waived, now)
+        if what not in TIMED_KINDS or _killed(packet) or waived:
             return None
         age = _age(station.kinds.get((what, name)), now)
         if age is None or age >= REPEAT_KIND_SEC:
@@ -272,16 +289,31 @@ class Filters:
             station.bucket.take(REPEAT_BUCKET, REPEAT_BUCKET_EVERY_SEC, now)
         decoded = packet.decoded
         if what not in EXEMPT:
+            if _passes(station, what, now):
+                station.passed_at = now
             station.asked_at = None
         if what == "position" and isinstance(decoded, Position):
             station.position = (decoded.lat, decoded.lon, now)
             station.messaged_at = None
         elif what in TIMED_KINDS:
+            station.kinds = {
+                k: at for k, at in station.kinds.items() if (age := _age(at, now)) is not None and age < REPEAT_KIND_SEC
+            }
             station.kinds[(what, name)] = now
         elif what == "message":
             station.messaged_at = now
-        elif what == "query" and isinstance(decoded, Message):
+        elif (
+            what == "query"
+            and isinstance(decoded, Message)
+            and source_name(decoded.addressee) != source_name(packet.source)
+        ):
             self._station(radio, decoded.addressee).asked_at = now
+
+
+def _passes(station: _Station, what: What, now: datetime) -> bool:
+    """Whether a message of the station (for its next position) or a query to it (for its next packet) lately
+    went through: that packet is not held by the fifteen minutes, once in the time between two positions."""
+    return (what == "position" and _fresh(station.messaged_at, now)) or _fresh(station.asked_at, now)
 
 
 def _killed(packet: Packet) -> bool:
@@ -289,16 +321,19 @@ def _killed(packet: Packet) -> bool:
     return isinstance(decoded, (ObjectReport, ItemReport)) and not decoded.alive
 
 
-def _position(station: _Station, packet: Packet, slow: bool, now: datetime) -> Held | None:
+def _position(station: _Station, packet: Packet, every: int, waived: bool, now: datetime) -> Held | None:
     decoded = packet.decoded
     if station.position is None or not isinstance(decoded, Position):
         return None
     lat, lon, at = station.position
     if (age := _age(at, now)) is None:
         return None
-    every = REPEAT_POSITION_SLOW_SEC if slow else REPEAT_POSITION_SEC
     if age < every:
         return held("position_soon", min=_minutes(age), every=every // 60)
-    if age < REPEAT_STILL_SEC and distance_km(lat, lon, decoded.lat, decoded.lon) * 1000 < REPEAT_MOVED_M:
+    if (
+        not waived
+        and age < REPEAT_STILL_SEC
+        and distance_km(lat, lon, decoded.lat, decoded.lon) * 1000 < REPEAT_MOVED_M
+    ):
         return held("position_still", min=_minutes(age), every=REPEAT_STILL_SEC // 60, m=REPEAT_MOVED_M)
     return None

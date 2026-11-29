@@ -10,19 +10,22 @@ const SPACES = /[\t-\r \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000
 /**
  * What a line loses: the control, format, private-use, surrogate and unassigned characters, but for
  * those of an emoji (the first group, kept): a joiner between two pictographs (the nearest non-mark
- * before it So or Sk, the next So) and the tags after a black flag that end with the cancel tag.
+ * before it So or Sk, the next So) and the 1 to 8 tags after a black flag that end with the cancel tag (a
+ * longer run would carry hidden text).
  */
-const DROPPED = /([\p{So}\p{Sk}]\p{M}*\u200D(?=\p{So})|\u{1F3F4}[\u{E0020}-\u{E007E}]+\u{E007F})|\p{C}/gu;
+const DROPPED = /([\p{So}\p{Sk}]\p{M}*\u200D(?=\p{So})|\u{1F3F4}[\u{E0020}-\u{E007E}]{1,8}\u{E007F})|\p{C}/gu;
 
 function visible(text: string): string {
   return text.replace(DROPPED, (_, kept: string | undefined) => kept ?? "");
 }
+/** Blank letters and marks, and the braille blank, which a line loses first (neoaprs/chat.py FILLERS). */
+const FILLERS = /\u034F|\u115F|\u1160|\u17B4|\u17B5|\u2800|\u3164|\uFFA0/gu;
 /** A run of combining marks past the third, which would paint over the lines beside it. */
 const MARKS = /(\p{M}{3})\p{M}+/gu;
 
 /** The line as the daemon and the server make it: one line, at most LIMITS.chat.textMax characters. */
 export function chatText(text: string): string {
-  const kept = visible(text.replace(SPACES, " "))
+  const kept = visible(text.replace(FILLERS, "").replace(SPACES, " "))
     .replace(MARKS, "$1")
     .replace(/ {2,}/g, " ")
     .replace(/^ +| +$/g, "");

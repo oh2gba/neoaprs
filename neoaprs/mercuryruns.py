@@ -88,6 +88,7 @@ class Runs:
     keying: Keying
     _program: Program
     _control: ControlLine | None
+    _dropped: set[ControlLine]
     _generation: int
     probing: bool
 
@@ -192,6 +193,7 @@ class Runs:
                 return
             if not await asyncio.to_thread(childprogram.foreign_listeners, list(ports)):
                 break
+        self._set("starting", "")
         await self._launch()
 
     async def _control_refused(self) -> bool:
@@ -225,7 +227,9 @@ class Runs:
     async def _end_probe(self) -> None:
         control, self._control = self._control, None
         if control is not None:
+            self._dropped.add(control)  # a stop meanwhile cancels this and stops the line itself
             await control.stop()
+            self._dropped.discard(control)
         await asyncio.to_thread(self._program.stop)
         self._clear_channel()
 

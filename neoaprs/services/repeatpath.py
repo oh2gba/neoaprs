@@ -40,7 +40,7 @@ def repeat_path(frame: ax25.Frame, ours: tuple[str, int], mode: str) -> Repeat |
     if (hop.call, hop.ssid) in (FILL_IN_HOP, ours):
         return Repeat(replace(frame, path=_put(path, at, used)))
     found = _WIDE_N.fullmatch(hop.call)
-    if mode != WIDE or found is None or not 1 <= hop.ssid <= 7:
+    if mode != WIDE or found is None or hop.ssid < 1:
         return None
     n, left = int(found[1]), hop.ssid
     if n > WIDE_HOPS_MAX or left > n:

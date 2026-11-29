@@ -990,8 +990,9 @@ A Windows Bluetooth COM port is open while no device is connected to it (the inc
 is); measured, the device's port has DSR and CD on while the device is there and the incoming one has
 CTS, DSR and CD off. So such a port with all three off is not connected: once after the open, and
 every LINES_EVERY_SEC by the reader thread, which loses the line with `radio.no_answer` only when the
-three are off at two checks in a row with no byte between (`LinesWatch`): a Microsoft Bluetooth COM
-port may read its lines off while the link is up, and a port whose bytes arrive is connected. An unplug is still found by the read or write error. USB
+three are off at every check for LINES_QUIET_SEC (30 s) with no byte in that time (`LinesWatch`): a
+Microsoft Bluetooth COM port may read its lines off while the link is up, a port whose bytes arrive is
+connected, and an idle radio on a quiet channel sends nothing for a while. An unplug is still found by the read or write error. USB
 serial ports are never judged by their lines, which mean other things there.
 
 ## neoaprs/serialprobe.py
@@ -1174,18 +1175,22 @@ a slow one, a gateway onto a slow radio too (WB4APR's proportional pathing: a mo
 minute through one digipeater; the owner's 5 minutes for the slow channel); one that moved less than
 REPEAT_MOVED_M from the last one sent goes on only after REPEAT_STILL_SEC (15 minutes); one weather
 report, status, telemetry (each definition by its word) and object or item of each name per
-REPEAT_KIND_SEC. A position becomes the station's last one when it is sent, not when it is heard, so
+REPEAT_KIND_SEC; a packet that did not decode fully is under the rule of its kind (an Ultimeter's raw
+weather, a telemetry not read), any other kind under the decoder's word for it (`other`, one with no
+word under a word of its own). A position becomes the station's last one when it is sent, not when it is heard, so
 one that was held does not count. Messages, acks, rejects, bulletins and announcements and queries
 are under no time rule, nor is the kill of an object or item. After a message of a station went
-through, its next position goes whatever the time says (Dire Wolf's IGMSP); after a directed query to
-a station went through, its next packet does (the answer). Both only within REPEAT_FOLLOW_SEC, the
-reading that transmits less.
+through, its next position goes whatever the fifteen minutes say (Dire Wolf's IGMSP); after a directed
+query to another station went through, that station's next packet does (the answer). Both only within
+REPEAT_FOLLOW_SEC, never past the time between two positions, and at most one such pass a station in
+that time, the reading that transmits less: a message every minute carries no position every minute.
 
 The bucket: REPEAT_BUCKET frames at once and one more every REPEAT_BUCKET_EVERY_SEC; messages, acks,
 rejects and bulletins have their own, three times as large (aprx's per-source rate limit as a token
 bucket; Dire Wolf gives messages three times the allowance). A packet a filter stops takes nothing of
-it. The memory is in memory only, at most STATIONS_KEPT stations per radio, the least recently seen
-first to go; a time stamped later than now (the clock was set back) counts as none, so that no
+it. The memory is in memory only, at most STATIONS_KEPT stations per radio, the one sent on longest
+ago first to go, and only what is sent on writes it (a check reads it alone, so packets of made-up
+calls push no station out); a time stamped later than now (the clock was set back) counts as none, so that no
 station is blocked until the clock catches up.
 
 A packet left unsent makes one entry of the repeating log, kind `filtered` with the reason's code

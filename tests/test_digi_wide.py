@@ -72,7 +72,8 @@ def test_a_full_path_is_counted_down_without_our_call() -> None:
 
 
 @pytest.mark.parametrize(
-    ("path", "hops"), [("WIDE4-4", 4), ("WIDE7-7", 7), ("WIDE5-2", 5), ("WIDE2-3", 3), ("WIDE1-2", 2)]
+    ("path", "hops"),
+    [("WIDE4-4", 4), ("WIDE7-7", 7), ("WIDE5-2", 5), ("WIDE2-3", 3), ("WIDE1-2", 2), ("WIDE2-9", 9), ("WIDE3-15", 15)],
 )
 def test_a_wide_n_n_asking_too_many_hops_is_sent_on_once_with_our_call_and_used_up(
     path: str, hops: int, caplog: pytest.LogCaptureFixture
@@ -99,7 +100,6 @@ def test_a_wide_n_n_asking_too_many_hops_is_sent_on_once_with_our_call_and_used_
         "WIDE2",
         "SS2-2",
         "WIDE8-1",
-        "WIDE2-9",
         "WIDE0-1",
         "WIDE2-1*",
         "OH2RCH-2",
@@ -111,7 +111,7 @@ def test_neither_kind_answers_trace_relay_a_bare_wide_a_state_alias_or_a_hop_tha
         assert rig.tnc.sent == [] and rig.digi.digi_log.entries() == []
 
 
-@pytest.mark.parametrize("path", ["WIDE2-2", "WIDE2-1", "OH2RCH*,WIDE2-1", "WIDE4-4"])
+@pytest.mark.parametrize("path", ["WIDE2-2", "WIDE2-1", "OH2RCH*,WIDE2-1", "WIDE4-4", "WIDE2-9"])
 def test_a_fill_in_answers_no_wide_n_n_but_wide1_1(path: str) -> None:
     rig = Rig()
     rig.hear(frame(path))
@@ -245,10 +245,10 @@ def test_a_gateway_passes_a_position_onto_a_slow_radio_once_in_five_minutes(capl
     ) in caplog.messages
 
 
-def test_a_gateway_passes_a_message_and_then_the_senders_position_whatever_the_time() -> None:
+def test_a_gateway_passes_a_message_and_then_the_senders_position_whatever_the_fifteen_minutes_say() -> None:
     rig = hf_rig(PAIR)
     rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>"), radio_id=HF_ID)
-    rig.clock.advance(60)
+    rig.clock.advance(REPEAT_POSITION_SEC)
     rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>a"), radio_id=HF_ID)
     rig.hear(frame("OH2GBA-12", info=b":OH2GAX   :hello{7"), radio_id=HF_ID)
     rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>b"), radio_id=HF_ID)
@@ -283,3 +283,13 @@ def test_on_mercury_a_repeat_waiting_when_the_clock_goes_back_an_hour_is_dropped
     rig.hear(frame("WIDE1-1", source="OH2ABC", info=b">b"), radio_id=HF_ID)
     ticks(rig, 3 * FRAME_SEC + 1)
     assert [f.source.call for f in rig.hf.sent] == ["OH2ABC"] and rig.hf.stats.digipeat_held == 0
+
+
+@pytest.mark.parametrize(("path", "sent"), [("WIDE2-2", 0), ("WIDE1-1", 1)])
+def test_on_mercury_a_waiting_repeat_goes_only_while_the_choice_still_answers_its_hop(path: str, sent: int) -> None:
+    rig = with_mode(hf_rig(slot=3), "wide", radio=HF_ID)
+    rig.hear(frame(path), radio_id=HF_ID)
+    ticks(rig, FRAME_SEC)
+    with_mode(rig, "fillin", radio=HF_ID)
+    ticks(rig, 3 * FRAME_SEC)
+    assert len(rig.hf.sent) == sent, "a fill-in answers WIDE1-1, not WIDE2-2"

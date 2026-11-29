@@ -4,6 +4,7 @@ to remove, and a daemon that refuses to start under launchd, which stays stopped
 """
 
 import plistlib
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -187,3 +188,15 @@ async def test_a_crash_under_launchd_is_still_a_failure_that_launchd_restarts(
     with pytest.raises(RuntimeError):
         await InProcess(tmp_path / "data").ended()
     assert not (tmp_path / "data" / servicelaunchd.REFUSAL_NAME).exists()
+
+
+def test_a_launchctl_that_does_not_answer_in_time_is_unknown(mac: Launchctl, monkeypatch: pytest.MonkeyPatch) -> None:
+    limits: list[object] = []
+
+    def hung(argv: list[str], **kwargs: object) -> object:
+        limits.append(kwargs.get("timeout"))
+        raise subprocess.TimeoutExpired(argv, 5)
+
+    monkeypatch.setattr(servicelaunchd, "subprocess", SimpleNamespace(run=hung))
+    assert servicelaunchd.said("print-disabled", "gui/501") is None
+    assert limits == [servicelaunchd.QUERY_SEC] and 0 < servicelaunchd.QUERY_SEC <= 10

@@ -17,7 +17,7 @@ import platform
 import socket
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -47,7 +47,7 @@ from neoaprs.web.headers import ENV_ALLOWED_HOSTS, host_name
 from neoaprs.web.secureside import FOLDER as TLS_FOLDER
 
 from .logfile import LOG_NAME
-from . import installkind, servicecmd
+from . import doctorwindow, installkind, servicecmd
 from .daemonstate import describe
 from .doctorkeying import check_keying_ports
 from .doctorservice import service_finding
@@ -382,81 +382,13 @@ def check_firefox_flatpak() -> Finding | None:
     )
 
 
-def window_choice() -> "Choice":
-    """What the app would choose here: the same probe, with the AppImage's carried pieces in place."""
-    from neoaprs.desktop import shellchoice
-
-    return shellchoice.choose("linux")
-
-
-def desktop_shows_tray() -> bool:
-    from neoaprs.desktop import shellchoice
-
-    return shellchoice.tray_host("linux")
-
-
-# what the tray takes from the system as the window does (pystray's backends are GTK's)
-TRAY_SHARES = ("gi", "GObject introspection", "GTK 3")
-
-
 def check_window(
     kind: str,
     program: str = "",
-    choose: Callable[[], "Choice"] = window_choice,
-    host: Callable[[], bool] = desktop_shows_tray,
+    choose: Callable[[], "Choice"] = doctorwindow.window_choice,
+    host: Callable[[], bool] = doctorwindow.desktop_shows_tray,
 ) -> list[Finding]:
-    """The AppImage's window and tray icon as the app would find them, with the package that gives each."""
-    if kind != "appimage":
-        return []
-    from neoaprs.desktop.appstate import LOG_NAME
-    from neoaprs.desktop.gtkenv import TRAY_HOST_PACKAGE
-
-    choice = choose()
-    if not choice.display:
-        return [
-            Finding(
-                "warn",
-                "no display here: the app shows no window and no tray icon here, only the page's address",
-                "run doctor in a terminal of the desktop to see whether the window opens there",
-            )
-        ]
-    found: list[Finding] = []
-    install = f"install {choice.fix}" if choice.fix else "; ".join(choice.why)
-    if choice.window:
-        found.append(Finding("ok", "the desktop window: GTK and the system's WebKitGTK load"))
-    else:
-        found.append(Finding("warn", f"the desktop window cannot open: it needs {choice.lacks}", install))
-    shows = choice.tray and host()
-    if not choice.tray and choice.lacks in TRAY_SHARES:
-        found.append(Finding("warn", f"the tray icon cannot be made: it needs {choice.lacks}", install))
-    elif not choice.tray:
-        found.append(
-            Finding(
-                "warn",
-                "the tray icon cannot be made: its own library does not load",
-                f"the app's log, {LOG_NAME}, says why",
-            )
-        )
-    elif shows:
-        found.append(Finding("ok", "the tray icon: this desktop shows it"))
-    else:
-        quits = "; until then closing the window quits NeoAPRS" if choice.window else ""
-        found.append(
-            Finding(
-                "warn",
-                "this desktop shows no tray icons",
-                f"on GNOME install {TRAY_HOST_PACKAGE} and turn it on in Extensions{quits}",
-            )
-        )
-    if not choice.window and not shows:
-        found.append(
-            Finding(
-                "warn",
-                "neither a window nor a tray icon: each start of NeoAPRS opens the page in the browser",
-                f"`{program or 'neoaprs'} app --quit` ends it",
-            )
-        )
-    return found
+    return [Finding(*f) for f in doctorwindow.check_window(kind, program, choose, host)]
 
 
 def check_daemon(data: Path) -> Finding:
@@ -553,28 +485,37 @@ def check_appimage_window() -> list[Finding]:
     return check_window("appimage", Path(file).name) if file else []
 
 
-def diagnose(data: Path) -> list[Finding]:
+def checks(data: Path, window: bool) -> Iterator[Finding | None]:
     database, config, unread, older = check_database(data)
-    findings = [
-        check_python(),
-        check_data_folder(data),
-        database,
-        check_call(config),
-        *check_radios(config, data / DB_NAME, unread, older),
-        *(check_rig_programs(config) if not unread and not older else []),
-        *(Finding(*f) for f in (check_keying_ports(config) if not unread and not older else [])),
-        check_ports(),
-        check_group(),
-        *check_grabbers(),
-        check_firefox_flatpak(),
-        *(check_appimage_window() if sys.platform.startswith("linux") else []),
-        check_daemon(data),
-        check_proxy(data, config),
-        check_certificate(data, config),
-        check_map(data),
-        check_service(data),
-    ]
-    return [f for f in findings if f is not None]
+    yield check_python()
+    yield check_data_folder(data)
+    yield database
+    yield check_call(config)
+    yield from check_radios(config, data / DB_NAME, unread, older)
+    if not unread and not older:
+        yield from check_rig_programs(config)
+        yield from (Finding(*f) for f in check_keying_ports(config))
+    yield check_ports()
+    yield check_group()
+    yield from check_grabbers()
+    yield check_firefox_flatpak()
+    if window and sys.platform.startswith("linux"):
+        yield from check_appimage_window()
+    yield check_daemon(data)
+    yield check_proxy(data, config)
+    yield check_certificate(data, config)
+    yield check_map(data)
+    yield check_service(data)
+
+
+def diagnose(data: Path, window: bool = True, found: list[Finding] | None = None) -> list[Finding]:
+    """All the checks; `window=False` leaves out the window's, which load the display's libraries and change the
+    process's environment (for a run inside the daemon). Each finding is added to `found` as it is made."""
+    found = [] if found is None else found
+    for finding in checks(data, window):
+        if finding is not None:
+            found.append(finding)
+    return found
 
 
 def format_findings(findings: list[Finding]) -> list[str]:

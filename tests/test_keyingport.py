@@ -154,3 +154,24 @@ def test_a_parked_port_keeps_speed_0_through_a_round_trip_as_mercury_makes_it(pt
     finally:
         os.close(fd)
     assert attributes_of(path)[5] == termios.B0
+
+
+@linux_only
+@pytest.mark.parametrize("ours", [False, True])
+def test_a_port_another_program_holds_is_not_parked_and_the_log_names_it_once(
+    ptys: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, ours: bool
+) -> None:
+    """A CAT program on the keying port would lose its link at every modem start; a modem we started does not count."""
+    from neoaprs import cardbusy, serialholders
+
+    _, path = ptys()
+    at_9600(path)
+    monkeypatch.setattr(serialholders, "holders", lambda device: [4242] if device == path else [])
+    monkeypatch.setattr(serialholders, "_process_name", lambda pid: "rigctld")
+    monkeypatch.setattr(cardbusy, "ours", lambda pid: ours)
+    caplog.set_level(logging.INFO, "neoaprs.keyingport")
+    assert park(path) is ours and park(path) is ours
+    assert (attributes_of(path)[5] == termios.B0) is ours
+    said = [r.getMessage() for r in caplog.records if r.name == "neoaprs.keyingport"]
+    if not ours:
+        assert said == [f"the keying port {path} is not parked: held by rigctld (pid 4242)"]

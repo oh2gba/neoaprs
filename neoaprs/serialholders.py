@@ -84,7 +84,10 @@ def _process_name(pid: int) -> str:
 
 def held_by(path: str) -> str:
     """Return "held by NAME (pid N)", comma-joined for several holders, or "" if none is known."""
-    pids = holders(path)
+    return named(holders(path))
+
+
+def named(pids: list[int]) -> str:
     return "held by " + ", ".join(f"{_process_name(pid)} (pid {pid})" for pid in pids) if pids else ""
 
 

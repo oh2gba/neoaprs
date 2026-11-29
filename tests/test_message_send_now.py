@@ -3,6 +3,7 @@ once, skipping the line behind another message to the station and the retry wait
 for a busy or keyed channel and for the radio's pace, lapses unused after 30 s, and is refused where it would make
 no frame or come too soon."""
 
+import logging
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -132,6 +133,28 @@ async def test_within_ten_seconds_of_a_press_or_inside_the_pace_gives_too_soon(t
     assert refused(lambda: rig.m.waits.send_now(first.id)) == "message.too_soon"
     await rig.pass_time(1)
     assert rig.m.waits.send_now(first.id).attempts == 3 and len(rig.tnc.sent) == 3
+
+
+async def test_a_press_whose_attempt_failed_neither_blocks_the_next_press_nor_stays_live(tmp_path: Path) -> None:
+    rig, _ = await on_air(tmp_path)
+    first = await rig.m.send("OH2RDG", "one")
+    await rig.pass_time(SPACING_SEC)
+    rig.tnc.takes = False
+    assert rig.m.waits.send_now(first.id).attempts == 1, "the write failed"
+    assert not rig.m.waits.now_once(rig.state(first.id)), "nothing waits on the press"
+    rig.tnc.takes = True
+    assert rig.m.waits.send_now(first.id).attempts == 2, "pressed again at once, it goes"
+
+
+async def test_a_refused_press_is_no_line_of_the_log_at_info(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    rig, _ = await on_air(tmp_path)
+    first = await rig.m.send("OH2RDG", "one")
+    caplog.set_level(logging.INFO, logger="neoaprs")
+    caplog.clear()
+    assert refused(lambda: rig.m.waits.send_now(first.id)) == "message.too_soon"
+    rig.set(station_transmit=False)
+    assert refused(lambda: rig.m.waits.send_now(first.id)) == "message.not_waiting"
+    assert [r.getMessage() for r in caplog.records if r.levelno >= logging.INFO] == []
 
 
 async def test_a_press_lapses_after_thirty_seconds_so_a_radio_back_much_later_does_not_send(tmp_path: Path) -> None:

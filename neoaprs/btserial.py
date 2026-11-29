@@ -62,23 +62,28 @@ def new_rfcomm_socket() -> socket.socket:
 
 
 def listed_channels(address: str) -> list[int]:
-    """Return the serial channels the device lists; raise OSError if it cannot be reached (Linux)."""
+    """Return the serial channels the device lists; raise OSError if it cannot be reached or its list not read."""
     if _on_windows():
         from . import winbluetooth
 
-        for asking in ("asked once more", "the usual channels are tried without it"):
+        asks = 2
+        for ask in range(1, asks + 1):
             try:
                 return winbluetooth.serial_channels(address, winbluetooth.ws2_32())
             except TimeoutError:
                 raise  # a device that does not answer: no connect waits its own time after this
             except OSError as e:
-                log.info("%s: %s; %s", address, e.strerror or e, asking)
-        return []
+                if ask == asks:
+                    raise btsdp.LookupFailed(
+                        f"the device's list of services could not be read: {e.strerror or e}"
+                    ) from e
+                log.info("%s: %s; asked once more", address, e.strerror or e)
     return btsdp.serial_channels(address)
 
 
 def channels_for(address: str) -> tuple[list[int], list[int]]:
-    """Return the device's listed serial channels, or with none listed the fallback ones to try blind."""
+    """Return the device's listed serial channels, or with a clean answer that lists none the fallback ones to try
+    blind (a failed lookup raises: channel 1 may be the device's hands-free service)."""
     listed = listed_channels(address)
     return (listed, []) if listed else ([], list(FALLBACK_CHANNELS))
 

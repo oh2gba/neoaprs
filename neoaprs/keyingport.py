@@ -9,7 +9,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import nodevices
+from . import cardbusy, nodevices, serialholders
 from .mercury import Keying
 from .source import os_error_text
 
@@ -35,8 +35,13 @@ def driver_of(device: str) -> str:
 
 
 def park(device: str) -> bool:
-    """Leave the port at output speed B0, every other bit as it was; return whether it is at B0. Blocks."""
+    """Leave the port at output speed B0, every other bit as it was; return whether it is at B0. Blocks.
+
+    A port another program holds (a CAT program on the same port) is left as it is."""
     if not _on_linux() or nodevices.refused("the keying port is not parked"):
+        return False
+    if held := serialholders.named([pid for pid in serialholders.holders(device) if not cardbusy.ours(pid)]):
+        _say(f"{device} held", logging.INFO, "the keying port %s is not parked: %s", device, held)
         return False
     return _park(device)
 
@@ -88,7 +93,7 @@ else:
         return False
 
 
-def _say(device: str, level: int, text: str, *args: object) -> None:
-    if device not in _told:
-        _told.add(device)
+def _say(key: str, level: int, text: str, *args: object) -> None:
+    if key not in _told:
+        _told.add(key)
         log.log(level, text, *args)

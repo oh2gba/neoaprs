@@ -140,7 +140,7 @@ def test_what_is_no_line_is_refused_with_the_boards_codes_and_nothing_is_written
     for over in ({"token": "A" * 32}, {"token": "a" * 31}, {"call": "N0CALL"}, {"call": "OH2GBA/P"}, {"call": 7}):
         body = {"action": "say", "token": token(), "call": "OH2GBA", "text": "hi", **over}
         assert endpoint.post(body) == (400, {"ok": False, "reason": "bad_request"}), over
-    for text in ("", "   ", "\u200b\u2060", None, 5, ["hi"]):
+    for text in ("", "   ", "\u200b\u2060", "\u3164" * 200, "\u2800", None, 5, ["hi"]):
         assert endpoint.say(text) == (400, {"ok": False, "reason": "bad_request"}), text
     assert not endpoint.chat.exists(), "nothing is written for a refusal"
 
@@ -159,11 +159,24 @@ def test_the_text_the_daemon_makes_is_the_text_the_server_makes(endpoint: Endpoi
 
 # the pieces of emoji sequences and what lies beside them: a letter, a pictograph, a skin tone (Sk), a
 # mark, the joiner, the black flag, a tag, the cancel tag and a space
-EMOJI_PIECES = ["a", "\U0001f642", "\U0001f3fd", "\ufe0f", "\u200d", "\U0001f3f4", "\U000e0067", "\U000e007f", " "]
+EMOJI_PIECES = [
+    "a",
+    "\U0001f642",
+    "\U0001f3fd",
+    "\ufe0f",
+    "\u200d",
+    "\U0001f3f4",
+    "\U000e0067",
+    "\U000e007f",
+    " ",
+    "\u2800",
+    "\u3164",
+    "\U0001fae9",
+]
 NEO_LINES = """<?php
 require $argv[1];
 $out = [];
-foreach (json_decode(stream_get_contents(STDIN), true) as $text) $out[] = neo_line($text, 200, '\\P{C}', EMOJI_KEPT);
+foreach (json_decode(stream_get_contents(STDIN), true) as $text) $out[] = neo_line($text, 200, '\\P{C}', EMOJI_KEPT, CHAT_FILLERS);
 echo json_encode($out);
 """
 
@@ -184,6 +197,24 @@ def test_the_server_keeps_the_joiner_and_the_tags_exactly_where_the_daemon_does(
     made = dict(zip(texts, json.loads(done.stdout), strict=True))
     assert {t: made[t] for t in texts if made[t] != clean_text(t)} == {}
     assert made["\U0001f642\ufe0f\u200d\U0001f642"] == "\U0001f642\ufe0f\u200d\U0001f642"
+
+
+def test_the_server_keeps_a_flags_tags_up_to_eight_as_the_daemon_does(tmp_path: Path) -> None:
+    assert PHP is not None
+    flags = ["\U0001f3f4" + "\U000e0061" * n + "\U000e007f x" for n in (*range(13), 190)]
+    script = tmp_path / "lines.php"
+    script.write_text(NEO_LINES, encoding="utf-8")
+    done = subprocess.run(
+        [PHP, str(script), str(ROOT / "server" / "neo" / "private" / "endpoint.php")],
+        input=json.dumps(flags),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    made = json.loads(done.stdout)
+    assert made == [clean_text(t) for t in flags]
+    assert [len(t) for t in made] == [3] + [n + 4 for n in range(1, 9)] + [3] * 5
 
 
 def test_the_history_is_the_newest_hundred_lines_whatever_their_age(endpoint: Endpoint) -> None:

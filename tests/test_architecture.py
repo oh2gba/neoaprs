@@ -432,6 +432,8 @@ ADAPTER_SIBLINGS: set[tuple[str, str]] = {
     ("neoaprs.mercurymodem", "neoaprs.modemstart"),
     ("neoaprs.modemstart", "neoaprs.cardbusy"),
     ("neoaprs.modemstart", "neoaprs.keyingport"),
+    ("neoaprs.keyingport", "neoaprs.serialholders"),
+    ("neoaprs.keyingport", "neoaprs.cardbusy"),
     ("neoaprs.cardbusy", "neoaprs.mercuryhelper"),
     ("neoaprs.direwolfmodem", "neoaprs.winmm"),
     ("neoaprs.direwolfmodem", "neoaprs.mercuryclaims"),
