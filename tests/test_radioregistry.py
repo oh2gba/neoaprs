@@ -118,7 +118,7 @@ def test_the_radios_are_in_the_order_of_their_positions_and_a_radio_reads_the_se
                     replace(THREE[0], position=9),
                     THREE[1],
                     replace(
-                        THREE[2], name="Shack", settings={"port": "/dev/ttyUSB3", "path": "WIDE2-2", "digipeat": "true"}
+                        THREE[2], name="Shack", settings={"port": "/dev/ttyUSB3", "path": "WIDE2-2", "digipeat": "fillin"}
                     ),
                 ],
             )
@@ -132,7 +132,7 @@ def test_the_radios_are_in_the_order_of_their_positions_and_a_radio_reads_the_se
         third.choice("path"),
         third.choice("digipeat"),
         third.choice("beacon"),
-    ) == ("Shack", "Shack (radio 3)", "WIDE2-2", True, True), (
+    ) == ("Shack", "Shack (radio 3)", "WIDE2-2", "fillin", True), (
         "a name, a place and a choice restart nothing and are in force at once"
     )
     assert (

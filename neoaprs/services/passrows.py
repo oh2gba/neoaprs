@@ -33,6 +33,7 @@ from neoaprs.pairsetting import PairSpec, may_pair, own_calls
 from neoaprs.policy import DIGI_DUPLICATE_SEC
 from neoaprs.radiospec import RadioError
 from neoaprs.radiotype import RadioId
+from neoaprs.radiotypes.common import DIGIPEAT_CHOICES, DIGIPEAT_OFF
 from neoaprs.recent import Recent
 from neoaprs.route import INTERNET_MARKERS
 from neoaprs.services.common import ConfigSource
@@ -88,14 +89,20 @@ class _Offer:
     due: datetime | None = None
 
 
-def repeats(radio: AirRadio) -> bool:
-    """Whether the radio's type may digipeat and its `digipeat` setting is on."""
+def digipeat_mode(radio: AirRadio) -> str:
+    """Return what the radio's digipeater repeats (`off`, `fillin`, `wide`); `off` for a type that may not."""
     if not radio.allowed.digipeat:
-        return False
+        return DIGIPEAT_OFF
     try:
-        return bool(radio.choice("digipeat"))
+        mode = radio.choice("digipeat")
     except RadioError:
-        return False
+        return DIGIPEAT_OFF
+    return mode if mode in DIGIPEAT_CHOICES else DIGIPEAT_OFF
+
+
+def repeats(radio: AirRadio) -> bool:
+    """Whether the radio's type may digipeat and its `digipeat` setting is not Disabled."""
+    return digipeat_mode(radio) != DIGIPEAT_OFF
 
 
 def _passes(pair: PairSpec, config: Config, on: Collection[RadioId], own_ssid: int, ssids: Counter[int | None]) -> bool:

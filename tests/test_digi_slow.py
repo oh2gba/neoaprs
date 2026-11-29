@@ -222,7 +222,7 @@ def test_a_frame_that_fills_mercurys_payload_is_repeated_as_long_as_it_came() ->
 def test_with_the_tick_off_during_the_wait_the_repeat_is_dropped_uncounted() -> None:
     rig = hf_rig(slot=2)
     rig.hear(frame("WIDE1-1"), radio_id=HF_ID)
-    rig.set(radios=tuple(replace(r, settings={**r.settings, "digipeat": "false"}) for r in rig.config.radios))
+    rig.set(radios=tuple(replace(r, settings={**r.settings, "digipeat": "off"}) for r in rig.config.radios))
     ticks(rig, 10)
     assert rig.hf.sent == [] and rig.hf.stats.digipeat_held == 0
 

@@ -292,7 +292,9 @@ class RadioChoices(_Model):
     path: str | None = Field(
         description="the digipeaters of its frames as the setting holds them (empty: the recommended path of the station's symbol, `DIRECT`: none); null for a kind that has no path"
     )
-    digipeat: bool | None = Field(description="its digipeater is on; null for a kind that may not repeat")
+    digipeat: Literal["off", "fillin", "wide"] | None = Field(
+        description="what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide); null for a kind that may not repeat"
+    )
 
 
 class RadioBeaconState(_Model):

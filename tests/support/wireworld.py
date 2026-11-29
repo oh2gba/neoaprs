@@ -556,7 +556,7 @@ class FakeRadio:
 
 RADIOS = (
     RadioSpec(
-        1, "fm", "kiss", "Mobile", True, 1, settings={"port": "/dev/ttyUSB0", "path": "WIDE1-1", "digipeat": "true"}
+        1, "fm", "kiss", "Mobile", True, 1, settings={"port": "/dev/ttyUSB0", "path": "WIDE1-1", "digipeat": "fillin"}
     ),
     RadioSpec(2, "hf", "dummy-hf", "", True, 2, settings={"beacon": "false"}),
     RadioSpec(3, "fm", "kiss", "", True, 3, settings={"port": "/dev/ttyUSB0"}),

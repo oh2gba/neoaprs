@@ -7,7 +7,7 @@ The limits and allowed controls of each kind and the shared sets (`NOTHING_ALLOW
 from dataclasses import replace
 from functools import cache
 
-from neoaprs.configtypes import boolean
+from neoaprs.configtypes import boolean, word_among
 from neoaprs.configvalues import digipeater_path
 from neoaprs.radiotype import (
     FM_BEACON_JITTER_SEC,
@@ -40,8 +40,17 @@ LOCAL_INFO = Field("local_info", "bool", boolean, "false", text="radio.field.loc
 SEND_ON = (BEACON, STATUS, ASK, LOCAL_INFO)
 # the digipeaters of our frames: empty is the symbol's recommended path, DIRECT none
 PATH = Field("path", "path", digipeater_path, "", text="radio.field.path")
-# the fill-in digipeater repeats what this radio hears
-DIGIPEAT = Field("digipeat", "bool", boolean, "false", text="radio.field.digipeat")
+# what the digipeater repeats of what this radio hears: nothing, WIDE1-1 and our call, or WIDEn-N too
+DIGIPEAT_OFF, FILL_IN, WIDE = "off", "fillin", "wide"
+DIGIPEAT_CHOICES = (DIGIPEAT_OFF, FILL_IN, WIDE)
+DIGIPEAT = Field(
+    "digipeat",
+    "choice",
+    word_among(DIGIPEAT_CHOICES),
+    DIGIPEAT_OFF,
+    choices=DIGIPEAT_CHOICES,
+    text="radio.field.digipeat",
+)
 COMMON_FIELDS: tuple[Field, ...] = (*SEND_ON, PATH, DIGIPEAT)
 
 # no path, digipeater, SmartBeaconing, gateway or shared channel of ours

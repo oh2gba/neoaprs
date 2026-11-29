@@ -109,7 +109,7 @@ def hf_rig(*pairs: PairSpec, slot: int | None = 1, **changes: object) -> Rig:
     pause is `slot` frame-times (None: drawn as the daemon draws it)."""
     rig = Rig(**changes)
     radios = tuple(
-        replace(r, settings={**r.settings, "digipeat": "true"}) if r.id == HF_ID else r for r in rig.config.radios
+        replace(r, settings={**r.settings, "digipeat": "fillin"}) if r.id == HF_ID else r for r in rig.config.radios
     )
     rig.set(radios=radios, pairs=pairs, digi_enabled=False)
     if slot is not None:
@@ -243,17 +243,17 @@ def test_what_the_hf_radio_hears_takes_nothing_of_the_fm_radios_burst_or_its_tab
     assert len(rig.tnc.sent) == BURST_MAX and rig.stats.digipeat_held == 0
 
 
-@pytest.mark.parametrize("second", ["true", "false"])
+@pytest.mark.parametrize("second", ["fillin", "off"])
 def test_a_second_radio_that_may_repeat_repeats_on_itself_while_its_own_digipeater_is_on(second: str) -> None:
     specs = (
-        RadioSpec(FM_ID, "fm", "kiss", "", True, 1, settings={"digipeat": "true"}),
+        RadioSpec(FM_ID, "fm", "kiss", "", True, 1, settings={"digipeat": "fillin"}),
         RadioSpec(HF_ID, "fm", "kiss", "", True, 2, settings={"digipeat": second}),
     )
     rig = Rig(specs)
     # (radio 2, here of an FM type that is allowed a digipeater)
     rig.hear(frame("WIDE1-1"), radio_id=HF_ID)
     assert rig.tnc.sent == [], "what radio 2 hears is never sent on radio 1 (no row from one radio to another)"
-    assert len(rig.hf.sent) == (1 if second == "true" else 0), (
+    assert len(rig.hf.sent) == (1 if second == "fillin" else 0), (
         "radio 2 repeats on itself while its own digipeater is on (rule 3.4)"
     )
     assert rig.hf.stats.digipeated == len(rig.hf.sent) and rig.stats.digipeated == 0, "each radio counts its own"  # type: ignore[attr-defined]
@@ -263,8 +263,8 @@ def test_a_second_radio_that_may_repeat_repeats_on_itself_while_its_own_digipeat
 
 def test_two_radios_that_repeat_each_keep_their_own_duplicate_table_and_burst() -> None:
     specs = (
-        RadioSpec(FM_ID, "fm", "kiss", "", True, 1, settings={"digipeat": "true"}),
-        RadioSpec(HF_ID, "fm", "kiss", "", True, 2, settings={"digipeat": "true"}),
+        RadioSpec(FM_ID, "fm", "kiss", "", True, 1, settings={"digipeat": "fillin"}),
+        RadioSpec(HF_ID, "fm", "kiss", "", True, 2, settings={"digipeat": "fillin"}),
     )
     rig = Rig(specs)
     rig.hear(frame("WIDE1-1"))
@@ -483,7 +483,7 @@ def mercury(tick: bool = True) -> Rig:
     rig = hf_rig()
     rig.set(digi_enabled=True)
     if not tick:
-        rig.set(radios=tuple(replace(r, settings={**r.settings, "digipeat": "false"}) for r in rig.config.radios))
+        rig.set(radios=tuple(replace(r, settings={**r.settings, "digipeat": "off"}) for r in rig.config.radios))
     return rig
 
 

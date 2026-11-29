@@ -76,6 +76,7 @@ def migrate(folder: Path) -> sqlite3.Connection:
         (36, "_v36", GOLDEN[36]),
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
+        (39, "_v39", GOLDEN[39]),
     ]
     fresh.close()
     return migrated.db

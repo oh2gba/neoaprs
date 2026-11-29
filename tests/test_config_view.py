@@ -43,7 +43,7 @@ async def test_the_config_topic_tells_the_stations_settings_and_each_radios_own_
     fm = e.ctl.config.radio(FM_ID)
     assert fm is not None and (fm.type, dict(fm.settings)) == (
         "kenwood-tnc2",
-        {"baud": "1200", "digipeat": "true", "path": "WIDE1-1,WIDE2-1"},
+        {"baud": "1200", "digipeat": "fillin", "path": "WIDE1-1,WIDE2-1"},
     )
     assert (
         sorted(config["values"]) == sorted(CONFIG_KEYS)
@@ -54,7 +54,7 @@ async def test_the_config_topic_tells_the_stations_settings_and_each_radios_own_
         config["radio_values"]["radio/1/baud"],
         config["radio_values"]["radio/1/digipeat"],
         config["radio_values"]["radio/1/path"],
-    ) == ("1200", "true", "WIDE1-1,WIDE2-1")
+    ) == ("1200", "fillin", "WIDE1-1,WIDE2-1")
     await e.stop()
 
 

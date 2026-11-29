@@ -234,7 +234,7 @@ async def test_the_daemons_line_to_it_is_opened_once_though_it_says_ready_again_
             "tx_gain_db": "0",
             "beacon": "true",
             "path": "",
-            "digipeat": "false",
+            "digipeat": "off",
         },
     )
     await _opened_once(tmp_path / ("a-data-folder-with-a-long-name-" * 4), radio, caplog)

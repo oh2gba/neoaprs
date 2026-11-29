@@ -19,7 +19,7 @@ from tests.support.env import ON_AIR
 from tests.support.seamshapes import FrozenAir, LiveShape, RegistryShape, frozen_air
 from tests.support.stubtnc import StubTnc
 
-ON, OFF = {"digipeat": "true"}, {"digipeat": "false"}
+ON, OFF = {"digipeat": "fillin"}, {"digipeat": "off"}
 
 
 def radio(

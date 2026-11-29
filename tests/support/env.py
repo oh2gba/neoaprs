@@ -26,6 +26,7 @@ from neoaprs.radioregistry import LiveRadio
 from neoaprs.radiospec import FM_ID, HF_ID, RadioId
 from neoaprs.radiotype import Kind
 from neoaprs.radiotypes import BY_KEY as TYPES, DEFAULT_TYPE
+from neoaprs.radiotypes.common import DIGIPEAT_CHOICES
 from neoaprs.sendonrule import kept_in_force
 from neoaprs.services.beacon import Beacon
 from neoaprs.packet import Packet
@@ -109,6 +110,9 @@ def first_radios(rows: dict[str, str], hf: bool) -> list[tuple[Kind, str, bool, 
             on = boolean(found.pop("enabled")) if "enabled" in found else RADIO_ON[id]
         except ValueError:
             on = RADIO_ON[id]
+        if "digipeat" in found and found["digipeat"] not in DIGIPEAT_CHOICES:
+            # (the flat tick `digi/enabled`: on is Fill-in, as migration 39 reads it)
+            found["digipeat"] = "fillin" if found["digipeat"].strip().lower() in ("1", "true", "yes", "on") else "off"
         made.append((kind, rtype.key if rtype is not None and rtype.kind == kind else DEFAULT_TYPE[kind], on, found))
     return made
 
