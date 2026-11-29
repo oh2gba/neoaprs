@@ -1,4 +1,4 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import { fakeDaemon, tell, withDaemon, type Given } from "@/test/context";
@@ -205,6 +205,40 @@ describe("the row that makes a gateway", () => {
       lastError: toastOf("set_config: pair/1/2/enabled: every SSID from 1 to 15 is taken", "pair.no_free_call"),
     });
     expect(made.wrapper.find(".gateway-add .field-error").text()).toBe("every SSID from 1 to 15 is taken");
+  });
+});
+
+describe("a refusal of Add or Remove", () => {
+  const refuse = (made: Made, key: string) =>
+    tell(made.daemon, {
+      lastError: toastOf(`set_config: ${key}: every SSID from 1 to 15 is taken`, "pair.no_free_call"),
+    });
+
+  it("goes from the add row when a choice changes, and when another gateway is added", async () => {
+    const made = make(OFFERED, { radios: THREE });
+    await made.wrapper.find("#gateway-add-first").setValue("1");
+    await made.wrapper.find("#gateway-add-second").setValue("2");
+    await made.wrapper.find("#gateway-add").trigger("click");
+    await refuse(made, "pair/1/2/enabled");
+    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(true);
+    await made.wrapper.find("#gateway-add-first").setValue("3");
+    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(false);
+    await made.wrapper.find("#gateway-add-first").setValue("1");
+    await made.wrapper.find("#gateway-add-second").setValue("2");
+    await made.wrapper.find("#gateway-add").trigger("click");
+    await refuse(made, "pair/1/2/enabled");
+    await made.wrapper.find("#gateway-add-first").setValue("1");
+    await made.wrapper.find("#gateway-add-second").setValue("3");
+    await made.wrapper.find("#gateway-add").trigger("click");
+    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(false);
+  });
+
+  it("of a Remove shows in the gateway's own box", async () => {
+    const made = make({ ...OFFERED, "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" }, { radios: THREE });
+    await made.wrapper.find("fieldset.gateway legend .xbtn").trigger("click");
+    await refuse(made, "pair/1/2/enabled");
+    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(false);
+    expect(made.wrapper.find("fieldset.gateway .field-error").text()).toBe("every SSID from 1 to 15 is taken");
   });
 });
 

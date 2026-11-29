@@ -2,7 +2,8 @@
 // A gateway that is on, in the Gateways group of the Repeating tab: a box with its two radios in
 // the legend, the (i) that shows how it works (PairInfo) and the button that removes it; its Call
 // (a choice of free calls), the path a sender puts in (the call, as text to select) and its status
-// row. Removing asks nothing: the daemon keeps the call for when it is added again.
+// row. Removing asks nothing: the daemon keeps the call for when it is added again; a refusal of it
+// shows at the top of the box.
 import { computed } from "vue";
 import DigipeaterStatus from "@/components/DigipeaterStatus.vue";
 import IconButton from "@/components/IconButton.vue";
@@ -40,6 +41,7 @@ const remove = (): void => settings.change({ [props.gateway.enabled]: "false" })
         @click="remove"
       />
     </template>
+    <p v-if="errors[gateway.enabled]" class="field-error" role="alert">{{ errors[gateway.enabled] }}</p>
     <SettingsField
       :id="inputId(ssid)"
       :info="fieldFor(ssid, draft)"
