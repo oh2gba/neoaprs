@@ -88,6 +88,7 @@ def migrate(folder: Path, stored: dict[str, str]) -> tuple[dict[str, tuple[str, 
         (35, "_v35", GOLDEN[35]),
         (36, "_v36", GOLDEN[36]),
         (37, "_v37", GOLDEN[37]),
+        (38, "_v38", GOLDEN[38]),
     ]
     found = {str(k): (str(v), int(rev)) for k, v, rev in migrated.db.execute("SELECT key, value, rev FROM settings")}
     radios = [

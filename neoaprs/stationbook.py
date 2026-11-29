@@ -17,7 +17,7 @@ from .device import packet_device
 from .geo import bearing_deg, distance_km
 from .message import same_call
 from .ownobject import OwnObject
-from .packet import IS, ItemReport, ObjectReport, Other, Packet, Position, Status
+from .packet import IS, ItemReport, Message, ObjectReport, Other, Packet, Position, Status
 from .radiospec import FM_ID, RadioId, RadioSpec
 from .radiotype import RadioTypeError
 from .route import route_of
@@ -392,6 +392,16 @@ class StationBook:
             about = self._named(packet, decoded)
         return about
 
+    def _to_us(self, packet: Packet) -> bool:
+        """Return whether the packet is a message (not an ack or reject) to one of our calls."""
+        message = packet.decoded
+        return (
+            isinstance(message, Message)
+            and message.ack_id is None
+            and message.rej_id is None
+            and any(same_call(message.addressee, call) for call in (self._me, *self._own_calls()) if call)
+        )
+
     def _ours_back(self, packet: Packet) -> bool:
         """Return whether the packet is a frame we sent, heard after a digipeater or a gate.
 
@@ -413,7 +423,7 @@ class StationBook:
         # An object heard under this call before gives way to the station that transmits under it.
         if station is None or station.kind != "station":
             station = self._stations[call] = Station(call, first_heard=packet.heard_at, last_heard=packet.heard_at)
-        note_heard(station, packet, carries_path=self._carries_path, ours=self._own_calls())
+        note_heard(station, packet, carries_path=self._carries_path, ours=self._own_calls(), to_us=self._to_us(packet))
         return station
 
     def _place(self, station: Station, position: Position, packet: Packet) -> None:

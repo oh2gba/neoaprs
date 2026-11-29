@@ -12,20 +12,28 @@ from .dberror import Row, rows
 
 # ---- what each radio heard of a station
 def station_radio_rows(db: sqlite3.Connection) -> list[Row]:
-    """Return (call, radio_id, heard, last_at, last_path) for every station and radio."""
+    """Return (call, radio_id, heard, last_at, last_path, direct_at) for every station and radio."""
     return rows(
-        db.execute("SELECT call, radio_id, heard, last_at, last_path FROM station_radio ORDER BY call, radio_id")
+        db.execute(
+            "SELECT call, radio_id, heard, last_at, last_path, direct_at FROM station_radio ORDER BY call, radio_id"
+        )
     )
 
 
 def upsert_station_radio(
-    db: sqlite3.Connection, call: str, radio_id: int, heard: int, last_at: str | None, last_path: str
+    db: sqlite3.Connection,
+    call: str,
+    radio_id: int,
+    heard: int,
+    last_at: str | None,
+    last_path: str,
+    direct_at: str | None = None,
 ) -> None:
     """Store what the radio heard of the station, replacing the old row."""
     db.execute(
-        "INSERT INTO station_radio (call, radio_id, heard, last_at, last_path) VALUES (?1, ?2, ?3, ?4, ?5) "
-        "ON CONFLICT(call, radio_id) DO UPDATE SET heard = ?3, last_at = ?4, last_path = ?5",
-        (call, radio_id, heard, last_at, last_path),
+        "INSERT INTO station_radio (call, radio_id, heard, last_at, last_path, direct_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) "
+        "ON CONFLICT(call, radio_id) DO UPDATE SET heard = ?3, last_at = ?4, last_path = ?5, direct_at = ?6",
+        (call, radio_id, heard, last_at, last_path, direct_at),
     )
 
 
@@ -36,9 +44,15 @@ def put_station_radios(db: sqlite3.Connection, call: str, heard: Sequence[Sequen
         f"DELETE FROM station_radio WHERE call = ? AND radio_id NOT IN ({', '.join('?' * len(radios))})",
         (call, *radios),
     )
-    for _, radio_id, count, last_at, last_path in heard:
+    for _, radio_id, count, last_at, last_path, direct_at in heard:
         upsert_station_radio(
-            db, call, int(str(radio_id)), int(str(count)), None if last_at is None else str(last_at), str(last_path)
+            db,
+            call,
+            int(str(radio_id)),
+            int(str(count)),
+            None if last_at is None else str(last_at),
+            str(last_path),
+            None if direct_at is None else str(direct_at),
         )
 
 

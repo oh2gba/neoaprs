@@ -8,6 +8,7 @@
 - **Fixed:** on Linux the window opens also where the tray icon cannot be shown.
 - **Fixed:** an answer across a pair of radios goes back through the digipeaters the message came by, not just one hop.
 - **New:** a message's Route can have a path on a Mercury radio too, for a station behind another station's pair.
+- **Fixed:** a message goes on the radio that heard the station itself, not on one that heard only a copy through an iGate.
 
 ## 0.29.0
 

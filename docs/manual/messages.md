@@ -221,9 +221,10 @@ A path of 8 digipeaters has no room for it. A message to the station is then ref
 With one radio on, every message goes on it and nothing here applies. With several radios on that can send, each conversation has one radio, which the daemon chooses when a message goes:
 
 1. the radio you chose for the station in Route, while it is on;
-2. else the radio that heard the station in the last six hours, a local one (Packet, LoRa) before a Mercury radio when both did;
-3. else the radio that heard it last;
-4. a call no radio heard goes on a radio that can send, by the order of the boxes in Settings → Radio: the topmost one that is on ([radio.md](radio.md#what-goes-on-which-radio)). So does a text to `CQ`, `ALL` or `QST`, which is no station.
+2. else, for half an hour after the station's last message to you, the radio that message came in on;
+3. else among the radios that heard the station itself (not a copy through a digipeater or an iGate) the one that did in the last six hours, a local one (Packet, LoRa) before a Mercury radio when both did, else the one that did last;
+4. else, for a station heard only through others, the radio that heard it in the last six hours, local first, else the one that heard it last;
+5. a call no radio heard goes on a radio that can send, by the order of the boxes in Settings → Radio: the topmost one that is on ([radio.md](radio.md#what-goes-on-which-radio)). So does a text to `CQ`, `ALL` or `QST`, which is no station.
 
 A message keeps the radio of its first attempt for all its retries, after a restart too. It moves when you choose another radio in Route, or when its radio is switched off or removed; a message that went on another radio only because its own was off goes back to its own once that is on again. A message that no longer fits the radio it moves to fails with its reason.
 

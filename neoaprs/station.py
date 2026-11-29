@@ -121,6 +121,9 @@ class Station:
     # where the packets heard on the air put it (not the internet's, not a gateway's), once a gateway
     # put it on the air too
     on_air: RadioPlace | None = field(default=None, repr=False, compare=False)
+    # the radio its latest message to us came on direct, and when; not stored
+    reply_radio: RadioId | None = field(default=None, repr=False, compare=False)
+    reply_at: datetime | None = field(default=None, repr=False, compare=False)
     sent_message: bool = False
     # whether its latest position says it takes messages; None until a position is heard
     position_messaging: bool | None = None
@@ -156,8 +159,10 @@ class Station:
                 found, latest = radio, at
         return found
 
-    def note_on(self, radio: RadioId, at: datetime, path: tuple[str, ...]) -> None:
-        self.heard_by[radio] = RadioHeard(self.heard_on(radio).count + 1, at, path)
+    def note_on(self, radio: RadioId, at: datetime, path: tuple[str, ...], *, direct: bool = False) -> None:
+        """Count a packet on the radio; `direct` (no used hop, not third-party) also dates it as heard direct."""
+        before = self.heard_on(radio)
+        self.heard_by[radio] = RadioHeard(before.count + 1, at, path, at if direct else before.direct_at)
 
     def note_route(
         self,

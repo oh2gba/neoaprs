@@ -77,7 +77,7 @@ def everything(path: Path) -> dict[str, list[tuple[Any, ...]]]:
 
 def run_the_runner(path: Path) -> None:
     found = opened(path, FixedClock())
-    assert found.version() == SCHEMA_VERSION == 37 and [(n, name) for n, name, *_ in found.history()][-7:] == [
+    assert found.version() == SCHEMA_VERSION == 38 and [(n, name) for n, name, *_ in found.history()][-8:] == [
         (31, "_v31"),
         (32, "_v32"),
         (33, "_v33"),
@@ -85,6 +85,7 @@ def run_the_runner(path: Path) -> None:
         (35, "_v35"),
         (36, "_v36"),
         (37, "_v37"),
+        (38, "_v38"),
     ]
     found.close()
 
@@ -213,6 +214,9 @@ async def test_a_database_whose_only_trace_of_hf_is_a_station_heard_on_it_comes_
     assert [(s.call, s.heard_by) for s in await PacketLog(store.db, clock).stations()] == [
         ("OH2HF", {2: RadioHeard(5, parse_stamp(LATEST), ())})
     ]
+    assert await sql(store, "SELECT call, radio_id, direct_at FROM station_radio") == [("OH2HF", 2, None)], (
+        "a row kept before migration 38 has no time of a direct hearing"
+    )
 
 
 @pytest.mark.slow("runs the migrations on database files of old versions")

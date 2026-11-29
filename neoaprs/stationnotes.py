@@ -41,11 +41,12 @@ def note_heard(
     *,
     carries_path: Callable[[RadioId], bool] = every_radio_carries_path,
     ours: Collection[str] = (),
+    to_us: bool = False,
 ) -> None:
     """Record a received packet: counts and times per channel, and `last_heard`.
 
-    Counted for the packet's radio (none: radio 1); with `route` also its route.
-    """
+    Counted for the packet's radio (none: radio 1); with `route` also its route. A message `to_us`
+    heard direct marks its radio as the one to answer on."""
     station.packets += 1
     station.last_heard = packet.heard_at
     station.hour.note(packet.heard_at)
@@ -59,7 +60,10 @@ def note_heard(
     if came_back(packet.path, ours):
         return
     radio = FM_ID if packet.radio_id is None else packet.radio_id
-    station.note_on(radio, packet.heard_at, packet.path)
+    direct = route_of(packet.path, packet.gate).direct
+    station.note_on(radio, packet.heard_at, packet.path, direct=direct)
+    if to_us and direct:
+        station.reply_radio, station.reply_at = radio, packet.heard_at
     if packet.via == RF_GATED:
         station.heard_rf_gated, station.last_rf_gated_at = station.heard_rf_gated + 1, packet.heard_at
     elif packet.via == DUMMY:

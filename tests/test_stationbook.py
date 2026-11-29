@@ -452,7 +452,7 @@ def test_a_packet_heard_over_hf_is_hfs_route_and_no_route_for_a_message_by_fm() 
     assert station.last_direct_at is None and station.best_route == Route(("OH2RCH-2",), "OH2RCH-2", False), (
         "heard direct only over HF: not direct for the station's routes"
     )
-    assert station.heard_by == {FM_ID: RadioHeard(1, T0, ("OH2RCH-2*",)), HF_ID: RadioHeard(1, T0, ())}, (
+    assert station.heard_by == {FM_ID: RadioHeard(1, T0, ("OH2RCH-2*",)), HF_ID: RadioHeard(1, T0, (), T0)}, (
         "a packet made without a radio is radio 1's; each radio keeps the path it heard the station by"
     )
 
@@ -461,7 +461,7 @@ def test_a_packet_that_names_no_radio_is_counted_as_radio_1s() -> None:
     book = StationBook()
     for radio_id in (FM_ID, HF_ID, None):
         book.take(replace(packet(Status("x"), path=()), radio_id=radio_id))
-    assert book.get("OH2AAA").heard_by == {FM_ID: RadioHeard(2, T0, ()), HF_ID: RadioHeard(1, T0, ())}  # type: ignore[union-attr]
+    assert book.get("OH2AAA").heard_by == {FM_ID: RadioHeard(2, T0, (), T0), HF_ID: RadioHeard(1, T0, (), T0)}  # type: ignore[union-attr]
 
 
 def test_every_packet_of_a_station_counts_the_route_it_came_by() -> None:
@@ -1079,3 +1079,65 @@ def test_an_object_or_a_kill_under_our_own_call_leaves_our_station_alone() -> No
     assert book.me is me and me.is_me and (me.lat, me.lon) == (60.17, 24.94) and me.kind == "station"
     assert book.take(packet(ItemReport("OH2GBA", False, position()), source="OH2AAA")) is None
     assert book.me is me and heard.removed == []
+
+
+# ---- the radio a message to the station goes on
+
+
+def test_the_time_heard_direct_comes_only_from_a_packet_with_no_used_hop_that_is_not_third_party() -> None:
+    book = StationBook()
+    book.take(packet(Status("x"), at=T0, path=("WIDE1-1", "WIDE2-1")))
+    book.take(packet(Status("x"), at=T0 + timedelta(minutes=1), path=("OH2RCH-2*", "WIDE2-1")))
+    book.take(packet(Status("x"), at=T0 + timedelta(minutes=2), path=("WIDE1*",)))
+    book.take(replace(gated(Status("x"), inner="OH2AAA", at=T0 + timedelta(minutes=3)), radio_id=HF_ID))
+    station = book.get("OH2AAA")
+    assert station is not None and station.heard_on(FM_ID) == RadioHeard(
+        3, T0 + timedelta(minutes=2), ("WIDE1*",), T0
+    ), "an unused path is direct; a used hop, named or not, is a relayed copy"
+    assert station.heard_on(HF_ID) == RadioHeard(1, T0 + timedelta(minutes=3), ("OH2RCH-3*",), None), (
+        "a third-party copy is no direct hearing"
+    )
+
+
+def test_a_third_party_copy_counts_and_keeps_the_direct_time_and_the_route_to_send_by() -> None:
+    book = StationBook()
+    book.take(packet(Status("x"), at=T0, path=()))
+    book.take(packet(Status("x"), at=T0 + timedelta(minutes=1), path=("OH2RCH-2*",)))
+    station = book.get("OH2AAA")
+    assert station is not None
+    best = station.deliveries.best()
+    book.take(gated(Status("x"), inner="OH2AAA", at=T0 + timedelta(minutes=2)))
+    assert station.heard_on(FM_ID) == RadioHeard(3, T0 + timedelta(minutes=2), ("OH2RCH-3*",), T0), (
+        "the path is the copy's, which the last route shows with its iGate"
+    )
+    assert (station.packets, station.heard_rf, station.heard_rf_gated) == (3, 2, 1), "the counts are as before"
+    assert best is not None and station.deliveries.best() == best, "the copy is no route to send by"
+
+
+def to_us(addressee: str = "OH2GBA", **kw: object) -> Message:
+    return Message(addressee, "hello", "1", **kw)  # type: ignore[arg-type]
+
+
+def test_a_message_to_us_heard_direct_marks_its_radio_and_nothing_else_does() -> None:
+    book = StationBook(own_calls=lambda: ("OH2GBA", "OH2GBA-12"))
+    later = T0 + timedelta(minutes=1)
+    book.take(replace(packet(to_us(), at=T0, path=()), radio_id=HF_ID))
+    station = book.get("OH2AAA")
+    assert station is not None and (station.reply_radio, station.reply_at) == (HF_ID, T0)
+    for other in (
+        packet(Message("OH2GBA", "", ack_id="1"), at=later, path=()),
+        packet(Message("OH2GBA", "", rej_id="1"), at=later, path=()),
+        packet(to_us(), at=later, path=("OH2RCH-2*",)),
+        gated(to_us(), inner="OH2AAA", at=later),
+        packet(to_us("OH2XYZ"), at=later, path=()),
+        packet(Status("x"), at=later, path=()),
+    ):
+        book.take(other)
+        assert (station.reply_radio, station.reply_at) == (HF_ID, T0), other
+    book.take(packet(to_us("oh2gba-12"), at=later, path=("WIDE1-1",)))
+    assert (station.reply_radio, station.reply_at) == (FM_ID, later), "a pair's call is ours too"
+
+
+def test_the_message_radio_is_kept_in_memory_only() -> None:
+    station = Station("OH2AAA", first_heard=T0, last_heard=T0, reply_radio=HF_ID, reply_at=T0)
+    assert station == Station("OH2AAA", first_heard=T0, last_heard=T0)

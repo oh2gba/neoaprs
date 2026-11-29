@@ -816,7 +816,7 @@ def test_a_station_gives_its_row_and_what_each_radio_heard_and_they_give_the_sta
             packets=2,
             heard_rf=2,
             last_rf_at=later,
-            heard_by={HF_ID: RadioHeard(2, later)},
+            heard_by={HF_ID: RadioHeard(2, later, (), T0)},
         ),
         Station(
             "OH2BOTH",
@@ -825,7 +825,7 @@ def test_a_station_gives_its_row_and_what_each_radio_heard_and_they_give_the_sta
             packets=5,
             heard_rf=5,
             last_rf_at=later,
-            heard_by={FM_ID: RadioHeard(3, T0), HF_ID: RadioHeard(2, later, ("WIDE1-1",))},
+            heard_by={FM_ID: RadioHeard(3, T0, (), T0), HF_ID: RadioHeard(2, later, ("WIDE1-1",))},
         ),
         Station(
             "OH2TIE",
@@ -845,9 +845,10 @@ def test_a_station_gives_its_row_and_what_each_radio_heard_and_they_give_the_sta
         "OH2BOTH", first_heard=T0, last_heard=later, heard_by={FM_ID: RadioHeard(3, T0), HF_ID: RadioHeard(2, later)}
     )
     both.last_path = ("WIDE1-1",)
-    assert heard_rows(both) == [("OH2BOTH", 1, 3, stamp(T0), ""), ("OH2BOTH", 2, 2, stamp(later), "WIDE1-1")], (
-        "the path is the one of the radio that heard the station last"
-    )
+    assert heard_rows(both) == [
+        ("OH2BOTH", 1, 3, stamp(T0), "", None),
+        ("OH2BOTH", 2, 2, stamp(later), "WIDE1-1", None),
+    ], "the path is the one of the radio that heard the station last"
     tie = Station(
         "OH2TIE", first_heard=T0, last_heard=T0, heard_by={FM_ID: RadioHeard(1, T0), HF_ID: RadioHeard(1, T0)}
     )
@@ -858,7 +859,9 @@ def test_a_station_gives_its_row_and_what_each_radio_heard_and_they_give_the_sta
     )
     told = Station("OH2ONE", first_heard=T0, last_heard=T0, heard_by={3: RadioHeard(1, T0, ())})
     told.heard_by[4] = RadioHeard(0, None, ())
-    assert heard_rows(told) == [("OH2ONE", 3, 1, stamp(T0), "")], "nor one whose entry was put into heard_by by hand"
+    assert heard_rows(told) == [("OH2ONE", 3, 1, stamp(T0), "", None)], (
+        "nor one whose entry was put into heard_by by hand"
+    )
 
 
 @NEW
@@ -969,7 +972,7 @@ async def test_what_each_radio_heard_of_a_station_is_a_row_of_its_own_and_the_ro
         packets=5,
         heard_rf=5,
         last_rf_at=later,
-        heard_by={FM_ID: RadioHeard(3, T0), HF_ID: RadioHeard(2, later, ("OH2RCH-2*",))},
+        heard_by={FM_ID: RadioHeard(3, T0, (), T0), HF_ID: RadioHeard(2, later, ("OH2RCH-2*",))},
     )
     log.save_station(station)
     log.save_station(Station("OH2NET", first_heard=T0, last_heard=T0, packets=4, heard_is=4, last_is_at=T0))
@@ -978,8 +981,10 @@ async def test_what_each_radio_heard_of_a_station_is_a_row_of_its_own_and_the_ro
         Station("OH2NET", first_heard=T0, last_heard=T0, packets=4, heard_is=4, last_is_at=T0),
     ]
     assert await sql(
-        store, "SELECT call, radio_id, heard, last_at, last_path FROM station_radio ORDER BY call, radio_id"
-    ) == [("OH2AAA", 1, 3, stamp(T0), ""), ("OH2AAA", 2, 2, stamp(later), "OH2RCH-2*")]
+        store, "SELECT call, radio_id, heard, last_at, last_path, direct_at FROM station_radio ORDER BY call, radio_id"
+    ) == [("OH2AAA", 1, 3, stamp(T0), "", stamp(T0)), ("OH2AAA", 2, 2, stamp(later), "OH2RCH-2*", None)], (
+        "the time a radio last heard the station direct is kept, and none where it never did"
+    )
     assert {c[1] for c in await sql(store, "PRAGMA table_info(station)")} == set(station_columns()), (
         "the station's row is what the code writes: what each radio heard is the table's of its own"
     )
