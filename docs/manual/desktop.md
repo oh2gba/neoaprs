@@ -57,8 +57,9 @@ The app chooses what the computer can run and says what it chose, and why, in `n
 
 - **The window and the tray** when the computer has the web engine. On Windows that is the WebView2 runtime, which Windows 11 and every current Windows 10 have; on Linux WebKitGTK, which a KDE desktop may need installed ([AppImage](install.md#linux-appimage)); a Mac always has it.
 - **The tray and the page in the browser** without the web engine (*Open NeoAPRS* is the browser then).
-- **The page in the browser and nothing else** without any toolkit, with the daemon left running and the way to end it (`neoaprs stop`) printed.
-- A window that cannot start at all (no display) is the same fallback, with exit code 1.
+- **The page in the browser and nothing else** without any toolkit, with the daemon left running and the way to end it (`neoaprs stop`) printed. A window whose toolkit fails to start is the same fallback, with exit code 1.
+- **Neither a window nor a tray icon** on Linux without WebKitGTK on a desktop that shows no tray icons. The app runs on and opens the page in the browser (at sign-in after waiting a minute for the tray). A second start opens the page again; `neoaprs app --quit` ends it. The log and `doctor` say so, and name what gives the window and what gives the tray.
+- **No display** at all (an SSH session, a service): no window and no tray icon are tried. The app prints the page's address and leaves the daemon running (`neoaprs stop` ends it).
 - A desktop with no system tray (GNOME without its extension) gets the window, and closing it quits, there being nothing to bring it back from. At sign-in the tray is waited for for a minute, since the panel may start after the app.
 
 ## Which toolkit

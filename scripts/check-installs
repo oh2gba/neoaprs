@@ -29,7 +29,8 @@ to this build, each in a container with nothing of NeoAPRS.
 
 The files come from the build scripts the release workflow runs, on this tree. The AppImage's check
 runs scripts/smoke-appimage in the image of scripts/check-in-container, then its desktop part in each
-container of DESKTOPS: the window where the system has WebKitGTK, the tray and the browser where not.
+container of DESKTOPS, each as it comes and with what the manual says to install: the window where
+the system has WebKitGTK, the tray and the browser where not, the browser alone with no tray host.
 
 Exit code 0 when every check passed, 1 when one failed or could not run, 2 when docker or uv is
 missing or does not answer, or an argument is wrong. Needs Linux, docker, uv, curl, dpkg-deb, and
@@ -75,6 +76,7 @@ PROBE_FILES = (
     Path("scripts") / "smoke.py",
     Path("scripts") / "install-probe.py",
     Path("scripts") / "smoke-appimage",
+    Path("tests") / "support" / "trayhost.py",
     Path("neoaprs") / "mercury.py",
     FIXTURE,
 )
@@ -95,27 +97,77 @@ uv pip install --python "$venv/bin/python" /work/dist/*.whl
 /work/probe/scripts/smoke-appimage /work/dist-appimage/NeoAPRS-*.AppImage --python "$venv/bin/python" $SMOKE_APPIMAGE_ARGS
 """
 
-# The desktops: what one has (GTK 3, an X server, a session bus, Mesa) plus the case's WebKitGTK.
-# {install} is the system's installer, {packages} the case's.
-APT = "export DEBIAN_FRONTEND=noninteractive; apt-get update -qq && apt-get install -y -qq --no-install-recommends xvfb xauth dbus curl ca-certificates gir1.2-gtk-3.0 libgirepository-1.0-1 {packages} > /dev/null"
-DNF = "dnf install -y -q xorg-x11-server-Xvfb dbus-daemon dbus-tools curl gtk3 gobject-introspection {packages} > /dev/null"
-WEB_GL = {"apt": "libgl1-mesa-dri", "dnf": "mesa-dri-drivers"}
-# Image, installer, WebKitGTK packages, expected outcome.
+# The desktops: what every desktop has (an X server, a session bus, GTK 3 with its typelib,
+# girepository-1.0 and Mesa: docs/manual/install.md), what this one has out of the box beyond it
+# (aprs-reference/window-plan.md, section 3), and what the manual tells its user to install.
+# {packages} are the case's.
+APT = "export DEBIAN_FRONTEND=noninteractive; apt-get update -qq && apt-get install -y -qq --no-install-recommends xvfb xauth dbus curl ca-certificates gir1.2-gtk-3.0 libgirepository-1.0-1 libgl1-mesa-dri {packages} > /dev/null"
+DNF = "dnf install -y -q xorg-x11-server-Xvfb dbus-daemon dbus-tools curl gtk3 gobject-introspection mesa-dri-drivers {packages} > /dev/null"
+# What the manual's AppImage section says to install for the window.
+MANUAL = {"apt": "libwebkit2gtk-4.1-0", "dnf": "webkit2gtk4.1"}
+AYATANA = "libayatana-appindicator3-1"
+
+
+@dataclass(frozen=True)
+class Desktop:
+    """A desktop as it comes (`stock`), with what the manual says to install or not (`manual`), and what the app
+    must give: the window, the tray (a tray host on the desktop) and the browser, or nothing but the browser."""
+
+    name: str
+    image: str
+    installer: str
+    stock: str
+    expect: str
+    manual: bool = False
+
+    def packages(self) -> str:
+        return " ".join(filter(None, [self.stock, MANUAL[self.installer] if self.manual else ""]))
+
+    def says(self) -> str:
+        given = f" with {MANUAL[self.installer]}, as the manual says" if self.manual else ", out of the box"
+        return f"{self.name}{given}: {EXPECTED[self.expect]}"
+
+
+EXPECTED = {"window": "the window", "tray": "the tray and the browser", "nothing": "the browser alone"}
+KDE = (
+    ("Kubuntu 22.04", "ubuntu:22.04", ""),
+    ("Kubuntu 24.04", "ubuntu:24.04", ""),
+    ("Kubuntu 26.04", "ubuntu:26.04", AYATANA),
+    ("Debian 12 KDE", "debian:bookworm", ""),
+    ("Debian 13 KDE", "debian:trixie", ""),
+)
 DESKTOPS = (
-    ("debian:bookworm", "apt", "libwebkit2gtk-4.1-0", "window"),
-    ("debian:trixie", "apt", "libwebkit2gtk-4.1-0", "window"),
-    ("ubuntu:22.04", "apt", "libwebkit2gtk-4.1-0", "window"),
-    ("ubuntu:24.04", "apt", "libwebkit2gtk-4.1-0", "window"),
-    ("ubuntu:26.04", "apt", "libwebkit2gtk-4.1-0", "window"),
-    ("fedora:latest", "dnf", "webkit2gtk4.1", "window"),
-    # The 4.0 API only, as Ubuntu 22.04's desktop has it.
-    ("ubuntu:22.04", "apt", "libwebkit2gtk-4.0-37 gir1.2-webkit2-4.0", "window"),
-    ("debian:bookworm", "apt", "", "tray"),
-    ("debian:trixie", "apt", "", "tray"),
-    ("ubuntu:22.04", "apt", "", "tray"),
-    ("ubuntu:24.04", "apt", "", "tray"),
-    ("ubuntu:26.04", "apt", "", "tray"),
-    ("fedora:latest", "dnf", "", "tray"),
+    Desktop(
+        "Debian 12 GNOME",
+        "debian:bookworm",
+        "apt",
+        f"libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 libwebkit2gtk-4.0-37 gir1.2-webkit2-4.0 {AYATANA}",
+        "window",
+    ),
+    Desktop(
+        "Debian 12 Xfce",
+        "debian:bookworm",
+        "apt",
+        f"libwebkit2gtk-4.1-0 libwebkit2gtk-4.0-37 gir1.2-webkit2-4.0 {AYATANA}",
+        "window",
+    ),
+    Desktop("Debian 13 GNOME", "debian:trixie", "apt", "libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1", "window"),
+    Desktop("Debian 13 Xfce", "debian:trixie", "apt", f"libwebkit2gtk-4.1-0 {AYATANA}", "window"),
+    # The 4.0 API only.
+    Desktop("Ubuntu 22.04", "ubuntu:22.04", "apt", f"libwebkit2gtk-4.0-37 gir1.2-webkit2-4.0 {AYATANA}", "window"),
+    Desktop("Ubuntu 24.04", "ubuntu:24.04", "apt", f"libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 {AYATANA}", "window"),
+    Desktop("Ubuntu 26.04", "ubuntu:26.04", "apt", f"libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 {AYATANA}", "window"),
+    *(
+        Desktop(name, image, "apt", stock, expect, manual)
+        for name, image, stock in KDE
+        for expect, manual in (("tray", False), ("window", True))
+    ),
+    # (Fedora's images were not read: its KDE edition as the KDE ones above)
+    Desktop("Fedora KDE", "fedora:latest", "dnf", "", "tray"),
+    Desktop("Fedora KDE", "fedora:latest", "dnf", "", "window", manual=True),
+    # An Xfce without its tray plugin, a window manager alone
+    Desktop("Debian 13 without a tray host", "debian:trixie", "apt", "", "nothing"),
+    Desktop("Fedora without a tray host", "fedora:latest", "dnf", "", "nothing"),
 )
 DESKTOP = """set -eu
 {install}
@@ -123,10 +175,10 @@ bash /work/probe/scripts/smoke-appimage /work/dist-appimage/NeoAPRS-*-x86_64.App
 """
 
 
-def desktop_script(installer: str, packages: str, expect: str) -> str:
-    """Return the script of one desktop: install the packages, then the smoke test's desktop part."""
-    wanted = " ".join(filter(None, [packages, WEB_GL[installer] if expect == "window" else ""]))
-    return DESKTOP.format(install=(APT if installer == "apt" else DNF).format(packages=wanted), expect=expect)
+def desktop_script(desktop: Desktop) -> str:
+    """Return the script of one desktop: install its packages, then the smoke test's desktop part."""
+    install = (APT if desktop.installer == "apt" else DNF).format(packages=desktop.packages())
+    return DESKTOP.format(install=install, expect=desktop.expect)
 
 
 # The .deb as the release workflow's job `deb` checks it: install, command and Python, the daemon
@@ -583,20 +635,18 @@ def run_desktops(work: Path, started: float, first: Result) -> Result:
     lines = [f"{'ok  ' if first.ok else 'FAIL'} the smoke test in the runner's image (appimage.log)"]
     lines.extend(f"    {line}" for line in first.output.splitlines())
     ok = first.ok
-    for number, (image, installer, packages, expect) in enumerate(DESKTOPS, 1):
+    for number, desktop in enumerate(DESKTOPS, 1):
         log = work / "logs" / f"appimage-desktop-{number:02d}.log"
         with log.open("wb") as out:
             done = subprocess.run(
-                docker_run(image, desktop_script(installer, packages, expect), work, shm=True),
+                docker_run(desktop.image, desktop_script(desktop), work, shm=True),
                 stdout=out,
                 stderr=subprocess.STDOUT,
                 stdin=subprocess.DEVNULL,
                 check=False,
             )
         said = log.read_text(encoding="utf-8", errors="replace").splitlines()
-        lines.append(
-            f"{'ok  ' if done.returncode == 0 else 'FAIL'} {image} {packages or 'no WebKitGTK'}: the {expect} ({log.name})"
-        )
+        lines.append(f"{'ok  ' if done.returncode == 0 else 'FAIL'} {desktop.says()} ({log.name})")
         if done.returncode != 0:
             lines.extend(f"    {line}" for line in said[-TAIL_LINES:])
         ok = ok and done.returncode == 0
