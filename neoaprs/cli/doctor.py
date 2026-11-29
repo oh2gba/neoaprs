@@ -553,7 +553,9 @@ def check_appimage_window() -> list[Finding]:
     return check_window("appimage", Path(file).name) if file else []
 
 
-def diagnose(data: Path) -> list[Finding]:
+def diagnose(data: Path, window: bool = True) -> list[Finding]:
+    """All the checks; `window=False` leaves out the window's, which load the display's libraries and change the
+    process's environment (for a run inside the daemon)."""
     database, config, unread, older = check_database(data)
     findings = [
         check_python(),
@@ -567,7 +569,7 @@ def diagnose(data: Path) -> list[Finding]:
         check_group(),
         *check_grabbers(),
         check_firefox_flatpak(),
-        *(check_appimage_window() if sys.platform.startswith("linux") else []),
+        *(check_appimage_window() if window and sys.platform.startswith("linux") else []),
         check_daemon(data),
         check_proxy(data, config),
         check_certificate(data, config),

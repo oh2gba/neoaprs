@@ -40,7 +40,7 @@ async def result(data: Path) -> dict[str, Any]:
     from neoaprs.cli import doctor
 
     try:
-        findings = await asyncio.to_thread(doctor.diagnose, data)
+        findings = await asyncio.to_thread(doctor.diagnose, data, window=False)
     except Exception as e:
         log.exception("doctor: the check stopped")
         findings = [doctor.Finding("fail", f"the check stopped: {type(e).__name__}: {e}", "the log says where")]
