@@ -307,6 +307,15 @@ def test_a_check_records_nothing_so_packets_of_made_up_calls_push_no_station_out
     assert bench.go(HERE, source="OH3AAA") is not None, "its last position is remembered"
 
 
+def test_a_station_of_ever_new_object_names_keeps_only_those_of_the_last_fifteen_minutes() -> None:
+    bench = Bench()
+    for n in range(100):
+        assert bench.go(named(n)) is None
+        bench.later(REPEAT_BUCKET_EVERY_SEC)
+    kinds = bench.filters._radios[1]["OH2XYZ"].kinds
+    assert len(kinds) <= REPEAT_KIND_SEC // REPEAT_BUCKET_EVERY_SEC + 1 and ("object", "N99") in kinds
+
+
 def test_a_clock_set_back_an_hour_blocks_no_station() -> None:
     bench = Bench()
     for n in range(REPEAT_BUCKET):

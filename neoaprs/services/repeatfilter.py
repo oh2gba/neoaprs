@@ -295,6 +295,9 @@ class Filters:
             station.position = (decoded.lat, decoded.lon, now)
             station.messaged_at = None
         elif what in TIMED_KINDS:
+            station.kinds = {
+                k: at for k, at in station.kinds.items() if (age := _age(at, now)) is not None and age < REPEAT_KIND_SEC
+            }
             station.kinds[(what, name)] = now
         elif what == "message":
             station.messaged_at = now
