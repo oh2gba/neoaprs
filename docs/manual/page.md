@@ -127,7 +127,7 @@ The tab has no Save button ([start.md](start.md#how-settings-apply)). Each group
 - **Notifications**, in two boxes: **On the NeoAPRS computer** and **In this browser**, in the app's own window **On this computer** and **In this window** ([notifications.md](notifications.md));
 - **Map**: the **Radius**, on the row under it **Detailed map** with the **Download map** button ([The base map](#the-base-map)), and the rows **Aircraft** and **Ships**, where those on the map come from ([Layers](#layers));
 - **Update check**: **Check now** ([install.md](install.md#the-update-check));
-- **Help**: one line, and the row **Feedback** with **Send feedback / logs** and an (i) beside it, which sends your words and the logs to the project ([support.md](support.md));
+- **Help**: **Check this computer**, whose **Check** looks at what NeoAPRS needs and shows the result in a window ([support.md](support.md#check-this-computer)). **Send feedback / logs** is the speech bubble at the top of the page ([below](#the-header));
 - **About**: what NeoAPRS is, the version, who made it, the licence and the source code as links, the modems that come inside (Mercury, Dire Wolf) and their versions, a thanks, the other ways to reach the project, and as the last line **Download logs**, which saves the same file ([support.md](support.md#saving-the-file)).
 
 What the station says on the air, the call and the position are on the My station tab. [settings.md](settings.md) lists every setting and where it is.
@@ -362,9 +362,9 @@ At the right, before the count of messages, are marks that say how things stand.
 - **GPS**, only when a GPS is the position source: mint with a fix, lime without;
 - **Internet** (blue) while either tick of Settings → Internet (APRS-IS) is on and connected; pointed at, it says which; lime when the server does not take what your radios hear ([igate.md](igate.md)).
 
-After the count is the switch **RX + TX** / **RX only** ([beacon.md](beacon.md#rx-only)), on every tab. It is lime and reads **RX only** while the station sends nothing, and **sure?** after the first press back. While the page is not connected to NeoAPRS it does not react.
+After the count is a speech bubble, **Send feedback / logs**, which opens the window that sends your words and the logs to the project ([support.md](support.md#send-feedback--logs)), and then the switch **RX + TX** / **RX only** ([beacon.md](beacon.md#rx-only)), both on every tab. The switch is lime and reads **RX only** while the station sends nothing, and **sure?** after the first press back. While the page is not connected to NeoAPRS it does not react.
 
-The marks keep their places whatever they say. On a narrow screen the ones that do not fit are left out, and the count and the switch stay: first **NeoAPRS** while the page is connected, then the others, the marks in trouble last, and among those alike the last in the row first. On a phone with one radio, the radio's name stays. Your call is not in the header; it is in the Settings tab and in every message you send.
+The marks keep their places whatever they say. On a narrow screen the ones that do not fit are left out, and the count, the speech bubble and the switch stay: first **NeoAPRS** while the page is connected, then the others, the marks in trouble last, and among those alike the last in the row first. On a phone with one radio, the radio's name stays. Your call is not in the header; it is in the Settings tab and in every message you send.
 
 The state of the radio in words after its name, when it is not connected (here for a radio named Packet):
 

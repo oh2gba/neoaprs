@@ -11,13 +11,19 @@ It helps most to say:
 
 ## Send feedback / logs
 
-Open the **Settings** tab and scroll down to the group **Help**, above About. Press **Send feedback / logs**. A small window opens with one text, **Your message**, the field **Email for a reply**, and under them the logs file that goes with your words, by its name. Give your email address there if you want an answer, or leave it empty.
+Press the speech bubble in the top bar of the page, beside the **RX + TX** switch: it is **Send feedback / logs**, on every tab and on a phone too. A small window opens with one text, **Your message**, the field **Email for a reply**, and under them the logs file that goes with your words, by its name. Give your email address there if you want an answer, or leave it empty.
 
 Press the name to download the file and look inside: while the window stays open, what you downloaded is what **Send** sends (for an hour). The **×** beside the name takes the file off, so that only your message goes (write something first); **Attach** puts it back. The (i) beside the button says what the file holds.
 
 **Send** sends your words, and the file unless you took it off, with the email address if you gave one, your call, the version and the kind of system, over a secure connection to the project's server. The server keeps them for the developer and tells him that something has come; it does not keep your network address. **Cancel** closes the window and keeps what you wrote for the next time.
 
 While it is sent the button reads "Sending…". Then the page says "Sent" with a short reference such as NEO-20261103-1015-7F3A; quote it if you write about the problem. If it could not be sent, the page says why: there is no internet connection, the server refused it, or too many came from your connection in the last hour (five at most, with or without the file). Saving the file and e-mailing it still works then.
+
+## Check this computer
+
+When a radio is not found or the page behaves oddly, let NeoAPRS look at the computer it runs on first. The **Help** group of the Settings tab has the row **Check this computer**: press **Check**. It reads "Checking…" for a moment, then a window shows the result, one line for each thing NeoAPRS needs, marked `ok`, `warn` or `FAIL`, with the step that cures it under each line that is not ok. A warning stands on a plate and a failure is orange.
+
+**Copy** puts the whole text on the clipboard, for an e-mail or a forum. **Send feedback / logs** opens the window above, so that you can send it with your words; the logs carry the same check. **Close**, the cross or Esc close the window. The check changes nothing. It is the one of `neoaprs doctor` ([commands.md](commands.md#neoaprs-doctor)), without the desktop app's window, which only the command line looks at.
 
 ## Saving the file
 
@@ -50,7 +56,7 @@ The zip holds plain text files. `README.txt` inside it says the same as here. Op
 | `README.txt` | what the file is and what to do with it |
 | `summary.txt` | one screen: the version, the system, the station, every radio (with a Mercury radio's frames, its stalls and restarts and what it said of its sound devices; the sound cards with the chosen one first, many combinations of one virtual mixer as one line), the GPS, the map layers' sources, the web page, the database, and the warnings and errors of the log, each message once with how many times and when last |
 | `logs/` | the log of the program, the rotated ones too, the log of the desktop app when there is one, and on Linux what the system's journal has of the service |
-| `settings.json` | every setting with its value, every radio and every pair of radios (its call, and whether its radios may pair now); the access key is only said to be set |
+| `settings.json` | every setting with its value, every radio and every gateway (its call, and whether its two radios can make one now); the access key is only said to be set |
 | `state.json` | what the running daemon knows now: every radio, the GPS, the beacon, the base map, the update, the serial ports and who holds them |
 | `doctor.txt` | the checks of `neoaprs doctor` ([commands.md](commands.md#neoaprs-doctor)) |
 | `database.txt` | the version of the database, the number of rows in each table, the sizes of the files and whether the file is sound |
@@ -69,7 +75,7 @@ Know what is in it before you send it; Send feedback / logs sends exactly this f
 
 ## Feedback
 
-Feedback and ideas: the button **Send feedback / logs** first (the page points to it at the end of Settings → About), then [GitHub issues](https://github.com/oh2gba/neoaprs/issues) or <neo@oh2gba.eu>.
+Feedback and ideas: the speech bubble **Send feedback / logs** at the top first (the end of Settings → About points to it), then [GitHub issues](https://github.com/oh2gba/neoaprs/issues) or <neo@oh2gba.eu>.
 
 ## Other ways
 
