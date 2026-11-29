@@ -3,8 +3,11 @@
 The claims half of `Mercury`. Without the claims table a modem holds nothing and probes for ports.
 """
 
+import asyncio
+import ipaddress
 import logging
 import os
+import socket
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -30,15 +33,62 @@ RADIOS_FOLDER = "radios"  # per-radio folders in the data folder
 MODEM_KINDS: frozenset[ResourceKind] = frozenset({"sound_card", "keying", "modem_ports"})
 
 
-def keying_claim(keying: Keying, device: str | None, windows: bool = sys.platform == "win32") -> str | None:
+RIG_LOOKUP_SEC = 2.0
+
+
+def _loopback(address: str) -> bool:
+    try:
+        return ipaddress.ip_address(address.split("%", 1)[0]).is_loopback
+    except ValueError:
+        return False
+
+
+def rig_host(host: str, addresses: Sequence[str] = ()) -> str:
+    """Return how a rig program's claim names its host: `loopback` for this computer's loopback, by an
+    address of it, `localhost` or a name whose addresses all are of it; else the host in lower case."""
+    name = host.lower().rstrip(".")
+    if (
+        _loopback(host)
+        or name == "localhost"
+        or name.endswith(".localhost")
+        or (addresses and all(_loopback(a) for a in addresses))
+    ):
+        return "loopback"
+    return name
+
+
+async def rig_addresses(keying: Keying) -> tuple[str, ...]:
+    """Return the addresses of the host name of a rig program's keying, for its claim; none for an address, a
+    keying of another kind or a name not looked up in RIG_LOOKUP_SEC."""
+    if not keying.rig:
+        return ()
+    host, port = keying.address
+    try:
+        ipaddress.ip_address(host.split("%", 1)[0])
+        return ()
+    except ValueError:
+        pass
+    try:
+        async with asyncio.timeout(RIG_LOOKUP_SEC):
+            infos = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except (OSError, TimeoutError) as e:
+        log.debug("the rig program's host %s was not looked up for its claim: %s", host, e)
+        return ()
+    return tuple(str(info[4][0]) for info in infos)
+
+
+def keying_claim(
+    keying: Keying, device: str | None, windows: bool = sys.platform == "win32", addresses: Sequence[str] = ()
+) -> str | None:
     """Return what a modem's keying holds: a serial port, a rig program, or "cm108" for the station on Windows.
 
     On Windows Direwolf keys the last of several CM108 chips, so one radio at a time may use it; one radio
-    at a time keys through a rig program, so that no radio's key-up ends another's frame.
+    at a time keys through a rig program, so that no radio's key-up ends another's frame. A rig program on this
+    computer's loopback is one, by whatever name or address (`addresses`: the host name's, `rig_addresses`).
     """
     if keying.rig:
         host, port = keying.address
-        return f"rig {host.lower()}:{port}"
+        return f"rig {rig_host(host, addresses)}:{port}"
     if device and keying.kind in PTT_WITH_DEVICE:
         return device
     return "cm108" if keying.kind == "cm108" and windows else None

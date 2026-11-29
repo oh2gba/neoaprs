@@ -4,6 +4,7 @@ its own limit (stand-ins: tests/support/fakemercury.py, tests/support/fakerig.py
 
 import asyncio
 import contextlib
+import socket
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -12,7 +13,7 @@ import pytest
 
 from neoaprs import direwolf, mercury, mercurychannel, mercurymodem, rigkeyer, rigptt
 from neoaprs.claims import Claims
-from neoaprs.mercuryclaims import keying_claim
+from neoaprs.mercuryclaims import keying_claim, rig_addresses, rig_host
 from neoaprs.rigkeyer import RIG_SILENT
 from neoaprs.source import Backoff
 from tests.support import fakemercury
@@ -50,9 +51,46 @@ def test_the_rig_kinds_are_read_with_or_without_an_address_and_claim_no_serial_p
         with pytest.raises(ValueError, match="not a way of keying"):
             mercury.keying_of(wrong)
     assert keying_claim(remote, None) == "rig 192.168.1.5:4533" and keying_claim(mercury.Keying("flrig"), None) == (
-        "rig 127.0.0.1:12345"
+        "rig loopback:12345"
     )
     assert keying_claim(mercury.Keying("rts", "COM3"), "COM3") == "COM3"
+
+
+def test_a_rig_program_on_the_loopback_is_one_claim_by_any_name_or_address_of_it() -> None:
+    loopback = [
+        ("localhost", ()),
+        ("LocalHost.", ()),
+        ("rig.localhost", ()),
+        ("127.0.0.1", ()),
+        ("127.0.1.1", ()),
+        ("::1", ()),
+        ("mypc", ("127.0.1.1",)),
+        ("mypc", ("::1", "127.0.0.1")),
+    ]
+    for host, addresses in loopback:
+        assert rig_host(host, addresses) == "loopback", host
+    assert rig_host("RigPC", ("192.168.1.5",)) == "rigpc" and rig_host("mixed", ("127.0.0.1", "192.168.1.5")) == "mixed"
+    assert rig_host("FE80::1%eth0") == "fe80::1%eth0" and rig_host("rig.local") == "rig.local", "none looked up"
+    assert (
+        keying_claim(mercury.keying_of("rigctld:localhost:4532"), None)
+        == keying_claim(mercury.keying_of("rigctld:[::1]:4532"), None)
+        == keying_claim(mercury.keying_of("rigctld:mypc:4532"), None, addresses=("127.0.1.1",))
+        == "rig loopback:4532"
+    )
+
+
+async def test_the_addresses_of_a_rig_programs_name_are_looked_up_for_its_claim_and_none_for_an_address(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert await rig_addresses(mercury.keying_of("rigctld:127.0.0.1:4532")) == ()
+    assert await rig_addresses(mercury.Keying("vox")) == ()
+    assert set(await rig_addresses(mercury.keying_of("rigctld:localhost:4532"))) <= {"127.0.0.1", "::1"}
+
+    async def fails(host: str, port: int, **kwargs: object) -> list[object]:
+        raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", fails)
+    assert await rig_addresses(mercury.keying_of("rigctld:rigpc:4532")) == (), "claimed by its name"
 
 
 def test_the_daemons_own_choice_never_keys_through_a_rig_program() -> None:
@@ -169,7 +207,7 @@ async def test_a_mercury_the_daemon_starts_for_flrig_gets_no_keying_of_its_own(t
     ini = (m.home / mercurymodem.INI_FILE).read_text()
     assert f"tx_delay_ms = {mercury.RIG_TX_DELAY_MS}" in ini and m.keying.rig
     assert m.claims is not None
-    assert [c.value for c in m.claims.all() if c.kind == "keying"] == [f"rig 127.0.0.1:{fake.port}"], "no serial port"
+    assert [c.value for c in m.claims.all() if c.kind == "keying"] == [f"rig loopback:{fake.port}"], "no serial port"
     await until(lambda: m.rig is not None and m.rig.answering)
     await m.stop()
     assert fake.keyed == [], "no key-up of a key-down it never sent"

@@ -34,7 +34,7 @@ from .mercury import (
 )
 from .mercurycontrol import ControlLine
 from .mercurytune import Tuning
-from .mercuryclaims import INI_FILE, PID_FILE, HeldPorts, Holding, keying_claim, take_folder
+from .mercuryclaims import INI_FILE, PID_FILE, HeldPorts, Holding, keying_claim, rig_addresses, take_folder
 from .mercuryhelper import Command, PortsTaken, Program, audio_lost, choose_setup, expected_program, find
 from .mercuryhelper import first_pair, foreign_listeners, free_ports, is_shipped, list_sound_cards, next_modem_ports
 from .mercurychoice import left_out, own_choice, system_serial_ports
@@ -264,8 +264,14 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, ModemLife, Runs, Sou
             held_cards,
             key=claim_value,
         )
+        addresses = await rig_addresses(self.keying)
         return self._hold_setup(
-            self.sound_card, keying_claim(self.keying, claim_value(self.keying.device) if self.keying.device else None)
+            self.sound_card,
+            keying_claim(
+                self.keying,
+                claim_value(self.keying.device) if self.keying.device else None,
+                addresses=addresses,
+            ),
         )
 
     async def _run(self, program: Command, audio: list[str], pid_file: Path) -> None:

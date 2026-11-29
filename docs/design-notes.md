@@ -845,7 +845,8 @@ waits for it, shielded from cancellation; a key-up not confirmed in time goes on
 started later on the same address takes that over. A keyer sends no key-up it does not owe, so a restart never
 cuts another program's transmission on the same rig: what an ended run may have left keyed is in a file of
 the radio's folder, and the next run keys that up. One radio at a time may name a rig program's address (the
-claims table, as a keying line). The modems send the key-up before their program is stopped. The modem's own
+claims table, as a keying line); a program on this computer's loopback is one claim, `rig loopback:PORT`,
+whether it is named `localhost`, `127.0.0.1`, `::1` or a name that resolves only to the loopback. The modems send the key-up before their program is stopped. The modem's own
 hold (`KEYED_MAX_SEC`) is about believing PTT ON for the frame path, a different question.
 
 Frames are held while the program does not answer, not refused: the radio's line stays open and what it

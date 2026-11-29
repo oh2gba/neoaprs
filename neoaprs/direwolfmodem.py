@@ -47,7 +47,7 @@ from .direwolf import (
 )
 from .direwolftune import Tuning, clamp
 from .mercury import CONTROL_OFFSET, Keying, SerialPort, SoundCard, keying_of, propose_sound_card
-from .mercuryclaims import MODEM_KINDS, HeldPorts, card_claims, held_card, keying_claim
+from .mercuryclaims import MODEM_KINDS, HeldPorts, card_claims, held_card, keying_claim, rig_addresses
 from .mercuryhelper import Command, alsa_card_names, foreign_listeners, free_ports, list_sound_cards, next_modem_ports
 from .mercuryhelper import find as mercury_program
 from .mercurychoice import system_serial_ports
@@ -241,7 +241,15 @@ class DirewolfModem(RigFollow, Tuning, ModemLife, SoundServing):
                 self.keying.text,
                 "" if keying_set else " (chosen by NeoAPRS)",
             )
-            other = hold_setup(self.claims, self.holder, self.sound_card, self.keying, self.windows, self.nodes)
+            other = hold_setup(
+                self.claims,
+                self.holder,
+                self.sound_card,
+                self.keying,
+                self.windows,
+                self.nodes,
+                await rig_addresses(self.keying),
+            )
             if other is None:
                 return "", "", names
             if card_set if other.kind == "sound_card" else keying_set:
@@ -546,14 +554,22 @@ def proposal(
 
 
 def hold_setup(
-    claims: Claims | None, holder: RadioId, sound_card: str, keying: Keying, windows: bool, nodes: Sequence[Node] = ()
+    claims: Claims | None,
+    holder: RadioId,
+    sound_card: str,
+    keying: Keying,
+    windows: bool,
+    nodes: Sequence[Node] = (),
+    addresses: Sequence[str] = (),
 ) -> Claim | None:
-    """Hold the sound card and keying for the radio; return the claim that blocks it, if any."""
+    """Hold the sound card and keying for the radio; return the claim that blocks it, if any.
+
+    `addresses`: those of the host name of a rig program's keying (mercuryclaims.rig_addresses)."""
     if claims is None:
         return None
     claims.release(holder, "sound_card")
     claims.release(holder, "keying")
-    line = keying_claim(keying, claim_value(keying.device) if keying.device else None, windows)
+    line = keying_claim(keying, claim_value(keying.device) if keying.device else None, windows, addresses)
     for claim in (*card_claims(sound_card, holder, nodes), *([Claim("keying", line, holder)] if line else [])):
         if (other := claims.hold(claim)) is not None:
             claims.release(holder, "sound_card")

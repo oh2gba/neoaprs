@@ -169,3 +169,22 @@ async def test_a_key_down_an_ended_run_left_is_keyed_up_even_when_the_start_fail
     await until(lambda: fake.ptt == 0 and not (b.home / MARKER_FILE).exists())
     await b.stop()
     await a.stop()
+
+
+async def test_localhost_and_127_0_0_1_are_one_rig_program_and_a_second_radio_set_to_it_by_the_other_name_is_refused(
+    tmp_path: Path,
+) -> None:
+    fake = await FakeRigctld().start()
+    claims = Claims()
+    a, b = modem(tmp_path, claims=claims, holder=3), modem(tmp_path, claims=claims, holder=4)
+    await a.start(CARD, f"rigctld:localhost:{fake.port}", 0)
+    await running(a)
+    assert [c.value for c in claims.all() if c.kind == "keying"] == [f"rig loopback:{fake.port}"]
+    await b.start("plughw:CARD=Device,DEV=0", f"rigctld:127.0.0.1:{fake.port}", 0)
+    assert (b.state, b.reason, b.problem) == (
+        "waiting",
+        "not_started",
+        f"the keying rigctld:127.0.0.1:{fake.port} is held by radio 3",
+    )
+    await b.stop()
+    await a.stop()
