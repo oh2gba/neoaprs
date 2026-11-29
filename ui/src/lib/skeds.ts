@@ -117,10 +117,7 @@ export function timeChoices(draft: SkedDraft): string[] {
 /** The draft's two instants in ms since 1970, its day and times read on the clock of `zone` (the
  * station's unless said); To at or before From is the next day. Null if the day or a time is not
  * one. */
-export function instants(
-  draft: SkedDraft,
-  zone: string | undefined = clockZone(),
-): { from: number; to: number } | null {
+export function instants(draft: SkedDraft, zone: string = clockZone()): { from: number; to: number } | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.day) || !CLOCK.test(draft.from) || !CLOCK.test(draft.to)) return null;
   const from = momentOf(draft.day, draft.from, zone);
   const sameDay = momentOf(draft.day, draft.to, zone);
@@ -129,7 +126,7 @@ export function instants(
 }
 
 /** The draft, read on the clock of zone `was`, moved to the station's clock: the same instants. */
-export function draftOn(draft: SkedDraft, was: string | undefined): SkedDraft {
+export function draftOn(draft: SkedDraft, was: string): SkedDraft {
   const at = instants(draft, was);
   return at === null
     ? draft
