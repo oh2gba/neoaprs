@@ -83,7 +83,7 @@ A new installation has no radio. Each radio is added with its type: in **Add rad
 
 Then **Port** and, only when the TNC's manual says so, **Speed** (a NinoTNC needs 57600). On Linux the Port may stay *find automatically*. On Windows and macOS pick the port from the list, or press **Find my radio** ([below](#find-my-radio)).
 
-**On HF**: tick it when the TNC is on an HF radio (classic APRS at 300 baud). The radio is then held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message, no digipeater and no SmartBeaconing. Every type above has it, and so has *Direwolf* below.
+**On HF**: tick it when the TNC is on an HF radio (classic APRS at 300 baud). The radio is then held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; it has no digipeater and no SmartBeaconing. Every type above has it, and so has *Direwolf* below.
 
 **When it works:** the status line says *connected* and "Last packet 2 min ago". A TNC in KISS says nothing until it hears a packet, so on a quiet channel the first packet may take a while.
 
@@ -115,7 +115,7 @@ Each transmission is the same for every keying: from the moment the radio is key
 
 **When it starts.** On Linux a radio keyed by RTS or DTR is not keyed while its modem starts: NeoAPRS holds the keying line off first. When another program holds the sound card, the status line says *Sound card in use by another program* and the modem waits; it starts by itself once the card is free. A sound card that does not open is tried again without keying, so the radio is not keyed at every try.
 
-**On HF** (*Sound card, 300 (HF)*) Direwolf runs its 300 baud modem, the tones 1600 and 1800 Hz with seven decoders 30 Hz apart, so that a station up to about 100 Hz off the dial is still decoded; the status line says *AFSK300*. A packet takes seconds on the channel there, so the radio is held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message, no digipeater and no SmartBeaconing.
+**On HF** (*Sound card, 300 (HF)*) Direwolf runs its 300 baud modem, the tones 1600 and 1800 Hz with seven decoders 30 Hz apart, so that a station up to about 100 Hz off the dial is still decoded; the status line says *AFSK300*. A packet takes seconds on the channel there, so the radio is held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; it has no digipeater and no SmartBeaconing.
 
 **When it works:** the status line says *connected*, and a packet Direwolf decodes is on the map a moment later.
 

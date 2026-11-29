@@ -410,7 +410,7 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "on_hf": (
         "Settings tab, Radio (On HF)",
-        "`true`: the TNC is on an HF radio, and the radio is held as a Mercury radio is: the beacon every {hf_min} minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message, no fill-in digipeater and no SmartBeaconing ([radio.md](radio.md#a-tnc-on-a-serial-port)). `false` by default",
+        "`true`: the TNC is on an HF radio, and the radio is held as a Mercury radio is: the beacon every {hf_min} minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; it has no digipeater and no SmartBeaconing ([radio.md](radio.md#a-tnc-on-a-serial-port)). `false` by default",
     ),
     "beacon": (
         DB_ONLY,
