@@ -226,6 +226,15 @@ when a typelib is missing, so any import failure means no tray. The program name
 before GTK starts so the desktop finds the window's icon by the name neoaprs.desktop. Without
 WebKitGTK, the one thing the AppImage cannot carry, the log names the package to install.
 
+## neoaprs/desktop/shellchoice.py
+
+The choice of shell that `shell.py` names, kept apart so that `doctor` can ask the same question
+without importing the shells. Each library of the window's chain (girepository, GTK 3, WebKitGTK
+with its Soup) is called once, since gi loads a typelib's library only at its first call: a typelib
+without its library is found here, not in the window. A WebKitGTK older than 2.40 counts as none:
+pywebview runs its scripts by `evaluate_javascript`, new in 2.40. No display (neither variable set,
+or GTK cannot open it) is browser only, with the page's address printed.
+
 ## neoaprs/desktop/single.py
 
 A second app finds the lock taken, reads the port from the port file and sends `show`; `quit`
