@@ -7,7 +7,7 @@ import asyncio
 import logging
 import sys
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -18,10 +18,12 @@ from .mercury import Keying
 from .mercurycontrol import ControlLine
 from .mercuryhelper import Program
 from .source import MODEM_NOT_RUNNING as NOT_RUNNING
+from .tasks import TaskSet
 
 log = logging.getLogger("neoaprs.mercury")
 
 STARTS_KEPT = 10
+PORTS_WAIT_SEC = 5.0  # how often taken ports are looked at again
 # Why the state is `waiting`, as a code for the page.
 REASONS = (
     "",
@@ -36,6 +38,7 @@ REASONS = (
     "keying_missing",
     "ports_taken",
     "receive_stalled",
+    "sound_card_in_use",
 )
 PORTS_TAKEN = "another program is already using Mercury's ports: NeoAPRS does not start a second Mercury beside it"
 KEYING_WORDS = {
@@ -86,6 +89,7 @@ class Runs:
     _program: Program
     _control: ControlLine | None
     _generation: int
+    probing: bool
 
     def _stop_run_later(self, name: str) -> None:
         raise NotImplementedError
@@ -105,8 +109,23 @@ class Runs:
     def _forget_test(self) -> None:
         raise NotImplementedError
 
-    def _set(self, state: str, problem: str, reason: str = "") -> None:
+    def _set(self, state: str, problem: str, reason: str = "", quiet: bool = False) -> None:
         raise NotImplementedError
+
+    async def _launch(self) -> None:
+        raise NotImplementedError
+
+    def _first(self, what: str) -> bool:
+        raise NotImplementedError
+
+    def _next_wait(self) -> int:
+        raise NotImplementedError
+
+    def _stale(self, generation: int, wait: int) -> bool:
+        raise NotImplementedError
+
+    pause: Callable[[float], Awaitable[None]]
+    _tasks: TaskSet
 
     def _init_runs(self) -> None:
         self.start_log: deque[StartEnd] = deque(maxlen=STARTS_KEPT)
@@ -155,6 +174,26 @@ class Runs:
         self._stop_run_later("mercury-keying-stop")
         self._gone(problem, reason)
 
+    def _ports_taken(self, ports: Sequence[int]) -> None:
+        """Another program listens on the ports the start would take: wait, saying so once, until they are free."""
+        first = self._first("ports")
+        log.log(
+            logging.INFO if first else logging.DEBUG, "Mercury is not started: %s; %s", PORTS_TAKEN, owners_of(ports)
+        )
+        if first:
+            self._start_ended("ports_taken", attempt=True)
+        self._set("waiting", PORTS_TAKEN, "ports_taken", quiet=True)
+        self._tasks.spawn(self._ports_wait(tuple(ports), self._generation, self._next_wait()), "mercury-ports-wait")
+
+    async def _ports_wait(self, ports: tuple[int, ...], generation: int, wait: int) -> None:
+        while True:
+            await self.pause(PORTS_WAIT_SEC)
+            if self._stale(generation, wait):
+                return
+            if not await asyncio.to_thread(childprogram.foreign_listeners, list(ports)):
+                break
+        await self._launch()
+
     async def _control_refused(self) -> bool:
         """Asked before each connect of the control line: another program on the ports is not talked to."""
         if not (others := await asyncio.to_thread(self.others_on_ports)):
@@ -177,10 +216,18 @@ class Runs:
         if control is not None:
             await control.stop()
         await asyncio.to_thread(self._program.stop)
+        self.probing = False
         self._clear_channel()
         self._forget_test()
         self._start_ended(reason)
         self._set("waiting", problem, reason)
+
+    async def _end_probe(self) -> None:
+        control, self._control = self._control, None
+        if control is not None:
+            await control.stop()
+        await asyncio.to_thread(self._program.stop)
+        self._clear_channel()
 
     def refuses_line(self) -> Reason | str:
         """Return why the radio's KISS line may not be opened now, else "": ours runs on its ports."""
