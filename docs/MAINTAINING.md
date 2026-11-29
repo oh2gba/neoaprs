@@ -127,6 +127,10 @@ Each step says in one line what it does, and every one is skipped when it is don
 (`tests/test_release_script.py`): the order of the steps, the dry run, the resume after a failure at each step and the refusals; the step sign and `--verify` with a fake `bws` and a key the test makes
 (`tests/test_release_sign.py`).
 
+**After the tag**, the release's own database for the upgrade tests: `scripts/make-release-db v<version>` (outside a sandbox
+that keeps uv from its cache; a minute at most), then commit `tests/fixtures/releases/` ([Every release's
+database](development.md#every-releases-database)). The next release's check stops while one is missing.
+
 Around the script, by hand: the project page and the screenshots brought up to date (above), the screenshots retaken only when the page changed since they were last taken (they show no version: `update.png` alone names
 one, the made-up next version and the installed one in its dialog, so a release with no change to the page leaves them as they are), the download links of the README, the project page and the announcement tried once, and
 the announcement post.
