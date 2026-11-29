@@ -11,6 +11,7 @@ from pydantic import Field, TypeAdapter
 from .beaconwire import BeaconNow, StatusNow
 from .bulletinwire import BulletinDelete, BulletinRow
 from .configwire import ConfigValues, SetConfig
+from .doctorwire import DoctorResultMsg, DoctorRun
 from .generalwire import GeneralQuery, GeneralState
 from .gpswire import GpsState
 from .igatewire import IgateLook, IgateSentMsg, IgateState
@@ -155,6 +156,7 @@ AnyCommand = Union[
     LayerLook,
     SatelliteLook,
     IgateLook,
+    DoctorRun,
 ]
 Command = Annotated[AnyCommand, Field(discriminator="cmd")]
 """Every command the page may send."""
@@ -281,6 +283,7 @@ AnyMessage = Union[
     LayerThingsMsg,
     SatellitesMsg,
     IgateSentMsg,
+    DoctorResultMsg,
 ]
 Message = Annotated[AnyMessage, Field(discriminator="type")]
 """Every message the daemon sends."""
