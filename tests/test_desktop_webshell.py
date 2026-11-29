@@ -1042,6 +1042,29 @@ def test_the_real_pystray_and_its_windows_backend_run_without_pillow() -> None:
 # desktop's scheme and the screens are stood in for here; their own calls of gi further down.
 
 
+class FakeFonts:
+    """gi's Gtk and Pango as far as the font name goes: Pango reads KDE's `Noto Sans,  10` as Noto Sans
+    at 10 and writes it back as `Noto Sans 10`."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, name: str | None, fails: bool = False) -> None:
+        self.props = types.SimpleNamespace(gtk_font_name=name)
+        settings = types.SimpleNamespace(props=self.props)
+        gtk = types.ModuleType("gi.repository.Gtk")
+        gtk.Settings = types.SimpleNamespace(get_default=lambda: None if fails else settings)  # type: ignore[attr-defined]
+        pango = types.ModuleType("gi.repository.Pango")
+        pango.FontDescription = types.SimpleNamespace(from_string=self.parse)  # type: ignore[attr-defined]
+        gi = types.ModuleType("gi")
+        gi.require_version = lambda name, version: None  # type: ignore[attr-defined]
+        for module_name, module in (("gi", gi), ("gi.repository.Gtk", gtk), ("gi.repository.Pango", pango)):
+            monkeypatch.setitem(sys.modules, module_name, module)
+
+    @staticmethod
+    def parse(text: str) -> Any:
+        family, _, size = text.rpartition(" ")
+        plain = f"{family.strip().rstrip(',').strip()} {size}"
+        return types.SimpleNamespace(to_string=lambda: plain)
+
+
 class Desk:
     """What a Linux desktop answers the shell: whether a tray host is there, whether the remembered
     place is on a screen, and where the first monitor is (GDK's); GLib's idle calls are made at
@@ -1070,6 +1093,7 @@ class Desk:
         glib.idle_add = lambda call: call()  # type: ignore[attr-defined]
         monkeypatch.setitem(sys.modules, "gi.repository.Gdk", gdk)
         monkeypatch.setitem(sys.modules, "gi.repository.GLib", glib)
+        self.fonts = FakeFonts(monkeypatch, "Noto Sans,  10")
         monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
         monkeypatch.setattr("neoaprs.desktop.sizekeep.SAVE_AFTER_SEC", 0.05)
 
@@ -1609,6 +1633,59 @@ def test_the_macos_scheme_is_the_users_interface_style(monkeypatch: pytest.Monke
     monkeypatch.delitem(sys.modules, "Foundation")
     monkeypatch.setattr(webdesk.importlib, "import_module", lambda name: (_ for _ in ()).throw(ImportError(name)))
     assert webdesk.mac_dark() is False
+
+
+def test_on_linux_the_desktops_font_name_is_given_to_the_web_view_in_the_form_it_reads_before_the_window_is_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    desk = Desk(monkeypatch)
+    rig = Rig(tmp_path, monkeypatch, system="linux")
+    made: list[str | None] = []
+    create = rig.toolkits.create_window
+
+    def creating(*args: Any, **kwargs: Any) -> FakeWindow:
+        made.append(desk.fonts.props.gtk_font_name)
+        return create(*args, **kwargs)
+
+    monkeypatch.setattr(sys.modules["webview"], "create_window", creating)
+    thread = launch(rig)
+    assert made == ["Noto Sans 10"], "KDE's `Noto Sans,  10` is a family no font has for WebKitGTK"
+    quit_through_the_menu(rig, thread)
+
+
+@pytest.mark.parametrize("name", ["Noto Sans 10", "Cantarell 11", "", None])
+def test_a_font_name_webkit_reads_already_or_none_is_left_as_it_is(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, name: str | None
+) -> None:
+    fonts = FakeFonts(monkeypatch, name)
+    with caplog.at_level(logging.DEBUG, logger="neoaprs.desktop"):
+        webdesk.plain_font_name()
+    assert fonts.props.gtk_font_name == name
+    assert [r for r in caplog.records if r.levelno >= logging.INFO] == []
+
+
+def test_the_comma_form_is_rewritten_with_one_line_in_the_log(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    fonts = FakeFonts(monkeypatch, "Noto Sans,  10")
+    with caplog.at_level(logging.DEBUG, logger="neoaprs.desktop"):
+        webdesk.plain_font_name()
+    assert fonts.props.gtk_font_name == "Noto Sans 10"
+    assert [r.getMessage() for r in caplog.records if r.levelno == logging.INFO] == [
+        "the desktop's font name 'Noto Sans,  10' is given to the web view as 'Noto Sans 10'"
+    ]
+
+
+def test_when_the_font_name_cannot_be_read_the_window_opens_all_the_same(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    FakeFonts(monkeypatch, "Noto Sans,  10", fails=True)
+    with caplog.at_level(logging.DEBUG, logger="neoaprs.desktop"):
+        webdesk.plain_font_name()
+    monkeypatch.setitem(sys.modules, "gi.repository.Pango", None)
+    with caplog.at_level(logging.DEBUG, logger="neoaprs.desktop"):
+        webdesk.plain_font_name()
+    assert [r.levelno for r in caplog.records] == [logging.DEBUG, logging.DEBUG]
 
 
 def test_a_place_is_on_a_screen_when_gdks_nearest_monitor_holds_its_title_bar(monkeypatch: pytest.MonkeyPatch) -> None:

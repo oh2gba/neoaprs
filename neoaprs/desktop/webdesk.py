@@ -77,6 +77,28 @@ def mac_dark() -> bool:
         return False
 
 
+def plain_font_name() -> None:
+    """Give GTK's font name to WebKitGTK in the form it reads, before the web view is made (Linux).
+
+    KDE writes `Noto Sans,  10`: Pango reads it as Noto Sans, WebKitGTK asks for the family `Noto Sans, `,
+    which no font has, so the page's system-ui is not the desktop's font."""
+    try:
+        gi = importlib.import_module("gi")
+        gi.require_version("Pango", "1.0")
+        settings = importlib.import_module("gi.repository.Gtk").Settings.get_default()
+        name = settings.props.gtk_font_name
+        if not name:
+            return
+        plain = importlib.import_module("gi.repository.Pango").FontDescription.from_string(name).to_string()
+        if plain == name:
+            return
+        settings.props.gtk_font_name = plain
+    except Exception:
+        log.debug("the desktop's font name is left as it is", exc_info=True)
+        return
+    log.info("the desktop's font name %r is given to the web view as %r", name, plain)
+
+
 def on_a_screen(system: str, x: int, y: int) -> bool:
     """Return whether the title bar of a frame at (x, y) is on a screen (only Linux checks)."""
     if system != "linux":
