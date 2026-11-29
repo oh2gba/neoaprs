@@ -89,7 +89,7 @@ One radio sold under these names (the GA-5WB too). It has a KISS TNC that is rea
 1. **KISS on:** Menu, General Settings, *KISS TNC*: switch it on and save (the UV-PRO's menu; the VR-N76's names may differ slightly).
 2. **Pair:** on the radio Menu, *Pairing*, OK (it stays discoverable about two minutes); then pair it with the computer as in "Bluetooth" below. The device is named `UV-PRO` or `VR-N76`. If a code is asked for, try `0000` or `1234`.
 3. **Disconnect the radio's own app** (the phone app) first. A Bluetooth serial link serves one program at a time; the vendors do not say so, it is the rule for the others.
-4. **NeoAPRS:** Radio type *KISS TNC*, **Port**: the radio, `bt://AA:BB:CC:DD:EE:FF`. Reports give RFCOMM channel 1 (a user who bound it by hand says another number did not work); NeoAPRS asks the radio which channel its serial port is on (only if it lists none are 1 to 3 tried), and the log (`neoaprs.log`) says which channel connected. If it is not the right one, write it: `bt://AA:BB:CC:DD:EE:FF/1` with *Other...*.
+4. **NeoAPRS:** Radio type *KISS TNC*, **Port**: the radio, `bt://AA:BB:CC:DD:EE:FF`. Reports give RFCOMM channel 1 (a user who bound it by hand says another number did not work); NeoAPRS uses the channel the radio lists ([which channel](#which-channel)), and the log (`neoaprs.log`) says which channel connected. If it is not the right one, write it: `bt://AA:BB:CC:DD:EE:FF/1` with *Other...*.
 5. The radio shows a small telephone icon beside the power level when the link is up. A silent line is normal until it hears a packet.
 6. Bluetooth LE: address the radio as `ble://AA:BB:CC:DD:EE:FF` (its address is in `bluetoothctl devices` or a scan, "Bluetooth LE" below). Nothing here has been tried with this radio's LE.
 
@@ -103,7 +103,7 @@ DB1NTO's pocket APRS device (VHF, 0.5 or 1 W, GPS, a KISS TNC). **Status: untest
 
 1. **Mode:** device mode *TNC*, then choose *Bluetooth* (not *Bluetooth LE*). Bluetooth works only in TNC mode and switches on with it.
 2. **Pair:** the PicoAPRS is visible for 4 minutes after TNC mode is switched on and then switches Bluetooth off to save power; the Bluetooth icon in its main menu switches it on again. Pair it with the computer as in "Bluetooth" below, in that time: it is named `PicoAPRS`, both sides show a PIN, and the **right-hand button (Confirm)** on the device confirms it.
-3. **NeoAPRS:** Radio type *KISS TNC*, **Port**: `bt://AA:BB:CC:DD:EE:FF` as listed under its name. The channel is looked up on the device; if that fails, 1 to 3 are tried, and the log says which one connected (name it with `/1` if need be).
+3. **NeoAPRS:** Radio type *KISS TNC*, **Port**: `bt://AA:BB:CC:DD:EE:FF` as listed under its name. NeoAPRS uses the channel the device lists ([which channel](#which-channel)), and the log says which one connected (name it with `/1` if need be).
 4. The Bluetooth LE mode needs no pairing and does not appear among the paired devices; it is reached as `ble://AA:BB:CC:DD:EE:FF` ("Bluetooth LE" below; the specification of KISS over LE lists the PicoAPRS V4, the manual does not say which service it uses). The USB-C port (a virtual COM port, 115200, ignored by the device) is the other way.
 
 ## NinoTNC
@@ -302,19 +302,27 @@ NeoAPRS uses two kinds of Bluetooth. **Classic Bluetooth serial** (the Serial Po
 
 2. In NeoAPRS, **Settings** tab, **Radio** group, **Port**: choose the radio, listed by its name as `bt://AA:BB:CC:DD:EE:FF` (Refresh if it is new). The setup guide's radio step lists it too.
 
-The list is the system's own (BlueZ, which KDE's Bluedevil and the other desktops use), so a radio paired in any of them appears. NeoAPRS opens the Bluetooth link itself: no `rfcomm bind`, no root, no dialout group. The serial channel is looked up on the radio when the port is opened (the TH-D74/D75 use 2, Mobilinkd 1); if the radio lists none, channels 1 to 3 are tried in turn; one it lists that refuses is tried again later, never another channel; the log says which connected and how it was found. To name it, write it after the address, `bt://AA:BB:CC:DD:EE:FF/2`, with *Other...* in the list. The link is made when NeoAPRS opens the port and drops when the radio sleeps or goes out of range; NeoAPRS opens it again. The list holds the paired devices that have a serial port (a device the system has not yet looked into is listed too). It is read from BlueZ's records and no device is connected to for it. The search for the radio does not look at Bluetooth devices: a `bt://` port is used only when it is chosen. A radio keeps one connection at a time: close the phone app or the other program first. If the open fails with "Connection refused", the channel is wrong (name it); "Host is down" or "no answer" means the radio is off or out of range or its Bluetooth is off.
+The list is the system's own (BlueZ, which KDE's Bluedevil and the other desktops use), so a radio paired in any of them appears. NeoAPRS opens the Bluetooth link itself: no `rfcomm bind`, no root, no dialout group. The serial channel is read from the radio when the port is opened ([which channel](#which-channel)). To name it, write it after the address, `bt://AA:BB:CC:DD:EE:FF/2`, with *Other...* in the list. The link is made when NeoAPRS opens the port and drops when the radio sleeps or goes out of range; NeoAPRS opens it again. The list holds the paired devices that have a serial port (a device the system has not yet looked into is listed too). It is read from BlueZ's records and no device is connected to for it. The search for the radio does not look at Bluetooth devices: a `bt://` port is used only when it is chosen. A radio keeps one connection at a time: close the phone app or the other program first. If the open fails with "Connection refused", the channel is wrong (name it); "Host is down" or "no answer" means the radio is off or out of range or its Bluetooth is off.
 
 The older way still works as a fallback, when a program of the system has to share the link or your Python has no Bluetooth sockets: `sudo rfcomm bind /dev/rfcomm0 AA:BB:CC:DD:EE:FF 2` (the last number is the channel; `sdptool browse AA:BB:CC:DD:EE:FF` lists them), then the port is `/dev/rfcomm0`. `rfcomm` is deprecated in BlueZ but still works.
 
 **Windows**
 
 1. Settings, Bluetooth & devices, add the radio or TNC and pair it. An older PC may ask for the PIN `0000` (some trackers use `1234`).
-2. In NeoAPRS, **Port**: choose the device by its name, *Bluetooth: NAME* (Refresh if it is new). NeoAPRS connects to it directly, as on Linux: the serial channel is asked of the device, a refused channel is followed by the next one, and the two COM ports Windows made for it are not offered beside it. A device without a COM port of its own has no serial port and is not listed.
-3. A radio already set to the device's *Outgoing* COM port keeps working. The port is called connected only while Windows says the device is there on it (its DSR and CD lines); the *Incoming* port reaches no device and is not offered.
+2. In NeoAPRS, **Port**: choose the device by its name, *Bluetooth: NAME* (Refresh if it is new). NeoAPRS connects to it directly, on the channel the device lists, as on Linux ([which channel](#which-channel)), and the two COM ports Windows made for it are not offered beside it. A device without a COM port of its own has no serial port and is not listed.
+3. A radio already set to the device's *Outgoing* COM port keeps working. The port is called connected while Windows says the device is there on it (its DSR and CD lines) or bytes come in; it is given up when the lines read off for 30 seconds with no byte. The *Incoming* port reaches no device and is not offered.
 
 The status line says *Another program has the port* (close it), *The device does not answer* (switched off, asleep or out of range), *The device is not paired with this computer* or *The device refused the connection* (a phone app or another program has its serial port); the log keeps Windows' own error number. A KISS device that sends text instead (a tracker set to monitor text, GPS sentences or KISS written as hex) is connected and says *The device sends text, not KISS: set it to KISS*: set its Bluetooth output to KISS (on the Venus X1C5 trackers: *KISS Hex*).
 
 **macOS:** pair the radio in System Settings, Bluetooth; the serial port is the `/dev/cu.*` one named after it.
+
+### Which channel
+
+A Bluetooth radio lists its serial channels, and NeoAPRS uses the channel the radio lists and no other (the TH-D74/D75 list 2, the Mobilinkd 1). Another channel may be the radio's hands-free service, so it is never tried in its place. Only a radio that answers with an empty list is tried on channels 1 to 3 in turn.
+
+When the list cannot be read (the radio is off, asleep or out of range) or the channel refuses, the port is not opened, and NeoAPRS tries again later, as for a link that dropped. A channel you name after the address is used as it is.
+
+The log says which channel connected and how it was found (`connected on RFCOMM channel 2 (from the service directory)`). A link that is lost says how: `the other end closed the link`, or `the link was reset or failed:` with the system's words, then how long it was open, when the last byte came and how many came in.
 
 ### Bluetooth LE
 
