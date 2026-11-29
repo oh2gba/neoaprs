@@ -84,8 +84,7 @@ def test_the_map_in_both_themes_and_the_settings_in_the_dark_hold_together(
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])
 
 
-# The top bar at the narrowest phone: what stands in it, by its own box (the count of messages is drawn
-# by the page itself when there is one, as wide as the count of a station that has messages waiting).
+# The top bar at the narrowest phone: what stands in it, by its own box.
 TOP_BAR = """() => {
   const bar = document.querySelector('.appheader');
   const box = (e) => e.getBoundingClientRect();
@@ -99,14 +98,40 @@ TOP_BAR = """() => {
     inside: parts.every((e) => box(e).right <= box(bar).right + 0.5 && box(e).left >= box(bar).left - 0.5),
   };
 }"""
-# A count of unseen messages put in the bar as the page draws one (the suite's station has none).
-UNREAD = """() => {
-  const bar = document.querySelector('.appheader');
-  const mark = document.createElement('span');
-  mark.className = 'tag tag-accent badge headmail';
-  mark.innerHTML = '<svg class="msgglyph" width="16" height="16" viewBox="0 0 16 16"></svg> 3';
-  bar.insertBefore(mark, bar.querySelector('.headfeedback'));
-}"""
+# The counts the tab bar shows, on its tabs and on More
+BAR_COUNTS = (
+    "() => [...document.querySelectorAll('.tabbar > :not(.tabs-probe) .badge')].map((b) => b.textContent.trim())"
+)
+
+
+def unseen(n: int) -> dict[str, Any]:
+    """`n` messages that came in and are not seen yet, as the daemon's rows say them."""
+    return {
+        str(i): {
+            "id": i,
+            "at": f"2026-11-29T12:{i:02d}:00Z",
+            "direction": "in",
+            "from_call": "OH2XYZ",
+            "to_call": drive.CALL,
+            "text": f"test {i}",
+            "msg_id": str(i),
+            "radio_id": None,
+            "internet_now": False,
+            "radio_now": None,
+            "state": "received",
+            "failure": None,
+            "attempts": 0,
+            "attempts_max": 0,
+            "last_attempt_at": None,
+            "acked_at": None,
+            "attempts_detail": [],
+            "snr": None,
+            "rssi": None,
+            "route": "",
+            "seal": "",
+        }
+        for i in range(1, n + 1)
+    }
 
 
 def doctor_result(page: Any) -> None:
@@ -118,13 +143,17 @@ def doctor_result(page: Any) -> None:
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_the_top_bar_at_360_px_holds_the_title_the_radio_the_count_feedback_and_rx_only_on_one_row(
+def test_the_top_bar_at_360_px_holds_the_title_the_radio_feedback_and_rx_only_on_one_row_the_count_in_the_tab_bar(
     browser: Any, demo: Any, faults: Any, language: str
 ) -> None:
+    from tests.browser.test_lists import state
+
     with drive.opened(browser, demo.url, faults, language=language, width=360, height=780) as page:
-        page.evaluate(UNREAD)
+        state(page, "messages", unseen(12))
+        page.wait_for_function("() => document.querySelectorAll('.tabbar > :not(.tabs-probe) .badge').length > 0")
         drive.settle(page)
         bar = page.evaluate(TOP_BAR)
+        counts = page.evaluate(BAR_COUNTS)
         found = [f"top bar: {line}" for line in findings(page, language)]
         page.locator(".appheader .headfeedback").click()
         page.wait_for_selector(".logsdialog textarea")
@@ -134,8 +163,10 @@ def test_the_top_bar_at_360_px_holds_the_title_the_radio_the_count_feedback_and_
         doctor_result(page)
         found += [f"doctor window: {line}" for line in findings(page, language)]
     assert bar["rows"] == 1 and bar["radio"] and bar["inside"], f"{language}: {bar}"
-    last = [next((k for k in ("headmail", "headfeedback", "rxswitch") if k in n.split()), n) for n in bar["names"][-3:]]
-    assert bar["names"][0] == "H1" and last == ["headmail", "headfeedback", "rxswitch"], f"{language}: {bar['names']}"
+    last = [next((k for k in ("headfeedback", "rxswitch") if k in n.split()), n) for n in bar["names"][-2:]]
+    assert bar["names"][0] == "H1" and last == ["headfeedback", "rxswitch"], f"{language}: {bar['names']}"
+    assert not any("headmail" in n for n in bar["names"]), "the count is the tab bar's on a phone"
+    assert "12" in counts, f"the tab bar carries the count: {counts}"
     assert not found, f"{language} at 360 px:\n  " + "\n  ".join(found[:40])
 
 

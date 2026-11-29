@@ -119,15 +119,12 @@ button,
 
 /* phone: one view at a time. The panel is the tab bar and, in its turn, the open tab under it; the
    map is the rest of the screen */
-/* the header's gaps are narrower on a phone, and the count stands at the gap from the marks, so that
-   the radio's mark keeps its words beside the count, Send feedback / logs and the switch */
+/* the header's gaps are narrower on a phone, so that the radio's mark keeps its words beside Send
+   feedback / logs and the switch (the count is the tab bar's there) */
 .size-phone .appheader {
   gap: 8px;
   padding-right: 10px;
   padding-left: 10px;
-}
-.size-phone .appheader .headpills + .headmail.badge {
-  margin-left: 0;
 }
 /* the HF tests tab on a phone is one scrolling column (the board, the past tests, Plan a test, the
    chat): with the chat at its own height under a board that scrolled by itself, the board was a
