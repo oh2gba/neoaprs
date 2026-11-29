@@ -1,9 +1,8 @@
 """Links and downloads of the web window on Linux and macOS, decided by the web view itself.
 
-pywebview's script bridge is built with `new Function`, which the page's Content-Security-Policy
-refuses, so nothing of ours runs in the page there: the window has no script API, every navigation
-and new window is judged here with `links.route`, and a download is the web view's own (a save
-dialog). Windows keeps the script of links.py. The toolkits are imported inside the functions."""
+Nothing of ours runs in the page there (its CSP refuses pywebview's script bridge): every navigation
+and new window is judged here with `links.in_window`, a download is the web view's own with a save
+dialog. Windows keeps the script of links.py. The toolkits are imported inside the functions."""
 
 import importlib
 import logging
@@ -11,11 +10,13 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
-from .links import Route, open_external, route
+from .links import Route, in_window, open_external, outward
 
 log = logging.getLogger("neoaprs.desktop")
 
 PageUrl = Callable[[], str]
+# the title of the save dialog, as pywebview's own (its localization key)
+SAVE_TITLE = "global.saveFile"
 
 
 class Judge:
@@ -32,15 +33,18 @@ class Judge:
             if self._first:
                 self._first = False
                 return "window"
-        return route(url, self.page_url())
+        return in_window(url, self.page_url())
 
-    def elsewhere(self, url: str, where: Route) -> None:
-        """Hand an address that does not stay in the window to the browser, or leave it."""
-        if where == "browser":
-            if not open_external(url, self.page_url()):
-                log.warning("no browser could be started for %s", url)
-        else:
+    def elsewhere(self, url: str, where: Route, clicked: bool) -> None:
+        """Hand an address that does not stay in the window to the browser when the operator clicked it,
+        else leave it."""
+        target = outward(url) if where == "browser" else None
+        if target is None:
             log.info("not opened: %s", url)
+        elif not clicked:
+            log.info("not opened, no click of the operator: %s", url)
+        elif not open_external(target, self.page_url()):
+            log.warning("no browser could be started for %s", target)
 
 
 def gtk_policy(judge: Judge) -> Callable[[Any, Any, Any], bool]:
@@ -50,66 +54,135 @@ def gtk_policy(judge: Judge) -> Callable[[Any, Any, Any], bool]:
     def decide(view: Any, decision: Any, kind: Any) -> bool:
         if kind == webkit.PolicyDecisionType.RESPONSE:
             return False  # WebKit's own: shown, or a download when it cannot be shown
-        url = str(decision.get_navigation_action().get_request().get_uri())
+        action = decision.get_navigation_action()
+        url = str(action.get_request().get_uri())
+        clicked = bool(action.is_user_gesture())
         if kind == webkit.PolicyDecisionType.NEW_WINDOW_ACTION:
             decision.ignore()
-            where = route(url, judge.page_url())
+            where = in_window(url, judge.page_url())
             if where == "window":
                 view.load_uri(url)  # the page itself in a new window: this window shows it
             else:
-                judge.elsewhere(url, where)
+                judge.elsewhere(url, where, clicked)
+            return True
+        if action.get_navigation_type() == webkit.NavigationType.BACK_FORWARD:
+            decision.ignore()  # the window has no history to go back in: its first entry is the loading page
+            log.info("not followed: back or forward to %s", url)
             return True
         where = judge.navigation(url)
         if where == "window":
             return False  # WebKit's own: loaded, or a download for a link with `download`
         decision.ignore()
-        judge.elsewhere(url, where)
+        judge.elsewhere(url, where, clicked)
         return True
 
     return decide
 
 
-def gtk_take_over(window: Any, judge: Judge) -> None:
-    """Put the routing in place of pywebview's navigation handler; runs in GTK's thread before the
-    window is shown (pywebview's `before_show`)."""
+# the routing pywebview's GTK view connects, made by `gtk_take_over`
+_gtk_routing: list[Callable[..., bool]] = []
+
+
+def gtk_take_over(judge: Judge) -> None:
+    """Make pywebview's GTK view connect the routing as its `decide-policy` handler, and save its
+    downloads with `save_dialog`; before the window is made. Raises if the view is not as expected."""
     gtk = importlib.import_module("webview.platforms.gtk")
-    browser = gtk.BrowserView.instances[window.uid]
-    browser.webview.disconnect_by_func(browser.on_navigation)
-    browser.webview.connect("decide-policy", gtk_policy(judge))
-    # (looked up at each download, so the instance's own takes the place of pywebview's)
-    browser.on_download_decide_destination = save_dialog(browser, gtk.FileDialog.SAVE)
+    webkit = importlib.import_module("gi.repository.WebKit2")
+    view = gtk.BrowserView
+    for name in ("on_navigation", "on_download_decide_destination", "instances"):
+        if not hasattr(view, name):
+            raise RuntimeError(f"pywebview's GTK view has no {name}")
+    decisions, navigations = webkit.PolicyDecisionType, webkit.NavigationType
+    for names, name in (
+        (decisions, "NAVIGATION_ACTION"),
+        (decisions, "NEW_WINDOW_ACTION"),
+        (navigations, "BACK_FORWARD"),
+    ):
+        getattr(names, name)
+    policy = gtk_policy(judge)
+
+    def on_navigation(browser: Any, webview: Any, decision: Any, kind: Any) -> bool:
+        return policy(webview, decision, kind)
+
+    def on_download_decide_destination(browser: Any, download: Any, suggested: str) -> bool:
+        return save_dialog(browser)(download, suggested)
+
+    view.on_navigation = on_navigation
+    view.on_download_decide_destination = on_download_decide_destination
+    _gtk_routing[:] = [on_navigation]
 
 
-def save_dialog(browser: Any, save: Any) -> Callable[[Any, str], bool]:
-    """Return the download's `decide-destination` handler: pywebview's save dialog, opened in the
-    Downloads folder, or the home folder where the desktop names none; a cancel cancels the download."""
+def gtk_check(window: Any) -> None:
+    """Raise unless the window's web view has the routing connected; in GTK's thread before the page
+    loads (pywebview's `before_show`)."""
+    browser = importlib.import_module("webview.platforms.gtk").BrowserView.instances[window.uid]
+    handler = browser.on_navigation
+    if not _gtk_routing or getattr(handler, "__func__", None) is not _gtk_routing[0]:
+        raise RuntimeError("pywebview's GTK view has another navigation handler")
+    browser.webview.handler_block_by_func(handler)  # TypeError when it is not connected
+    browser.webview.handler_unblock_by_func(handler)
+
+
+def save_dialog(browser: Any) -> Callable[[Any, str], bool]:
+    """Return the download's `decide-destination` handler: a save dialog in the Downloads folder, or the
+    home folder where the desktop names none, that asks before replacing a file; a cancel cancels."""
     glib = importlib.import_module("gi.repository.GLib")
 
     def decide(download: Any, suggested: str) -> bool:
         folder = glib.get_user_special_dir(glib.UserDirectory.DIRECTORY_DOWNLOAD) or glib.get_home_dir()
-        chosen = browser.create_file_dialog(save, folder, False, suggested, ())
-        if chosen:
-            download.set_destination(glib.filename_to_uri(chosen[0]))
-        else:
+        chosen = choose_file(browser, folder, suggested)
+        if chosen is None:
             download.cancel()
+            return True
+        download.connect("failed", _failed)
+        download.set_allow_overwrite(True)  # the dialog asked before an existing file was chosen
+        download.set_destination(glib.filename_to_uri(chosen))
         return True
 
     return decide
 
+
+def choose_file(browser: Any, folder: str, suggested: str) -> str | None:
+    """Return the file chosen in a GTK save dialog over the window, or None when it is cancelled."""
+    gtk = importlib.import_module("gi.repository.Gtk")
+    dialog = gtk.FileChooserDialog(
+        title=browser.localization.get(SAVE_TITLE, "Save file"),
+        transient_for=browser.window,
+        action=gtk.FileChooserAction.SAVE,
+    )
+    dialog.add_buttons(gtk.STOCK_CANCEL, gtk.ResponseType.CANCEL, gtk.STOCK_SAVE, gtk.ResponseType.OK)
+    dialog.set_do_overwrite_confirmation(True)
+    dialog.set_current_folder(folder)
+    dialog.set_current_name(suggested)
+    try:
+        if dialog.run() != gtk.ResponseType.OK:
+            return None
+        chosen = dialog.get_filename()
+        return str(chosen) if chosen else None
+    finally:
+        dialog.destroy()
+
+
+def _failed(download: Any, error: Any) -> None:
+    log.warning("the download to %s failed: %s", download.get_destination(), getattr(error, "message", error))
+
+
+# The Mac window's routing: WKWebView's navigation delegate. Kept apart from the GTK part above.
 
 _mac_delegate: list[Any] = []
 # the judge of the Mac window: the one made last (one window per app)
 _mac_judge: list[Judge] = []
 
 
-def new_window(view: Any, request: Any, judge: Judge) -> None:
+def new_window(view: Any, action: Any, judge: Judge, clicked: bool) -> None:
     """A new window asked for: the page itself is shown in this window, any other address is not."""
+    request = action.request()
     url = str(request.URL().absoluteString())
-    where = route(url, judge.page_url())
+    where = in_window(url, judge.page_url())
     if where == "window":
         view.loadRequest_(request)
     else:
-        judge.elsewhere(url, where)
+        judge.elsewhere(url, where, clicked)
 
 
 def judge_of_mac() -> Judge | None:
@@ -124,22 +197,34 @@ def mac_delegate() -> Any:
     webkit = importlib.import_module("WebKit")
     base = importlib.import_module("webview.platforms.cocoa").BrowserView.BrowserDelegate
     cancel = getattr(webkit, "WKNavigationActionPolicyCancel", 0)
+    link = getattr(webkit, "WKNavigationTypeLinkActivated", 0)
+    back_forward = getattr(webkit, "WKNavigationTypeBackForward", 2)
+
+    def clicked(action: Any) -> bool:
+        frame = action.targetFrame()
+        return bool(action.navigationType() == link and (frame is None or frame.isMainFrame()))
 
     class NeoAPRSDelegate(base):  # type: ignore[misc, valid-type]
         def webView_decidePolicyForNavigationAction_decisionHandler_(
             self, view: Any, action: Any, handler: Any
         ) -> None:
             judge = judge_of_mac()
-            if judge is not None and not action.shouldPerformDownload():
+            if judge is not None:
                 if action.targetFrame() is None:
                     handler(cancel)
-                    new_window(view, action.request(), judge)
+                    new_window(view, action, judge, clicked(action))
                     return
                 url = str(action.request().URL().absoluteString())
-                where = judge.navigation(url)
+                if action.navigationType() == back_forward:
+                    handler(cancel)
+                    log.info("not followed: back or forward to %s", url)
+                    return
+                where = (
+                    judge.navigation(url) if action.targetFrame().isMainFrame() else in_window(url, judge.page_url())
+                )
                 if where != "window":
                     handler(cancel)
-                    judge.elsewhere(url, where)
+                    judge.elsewhere(url, where, clicked(action))
                     return
             # pywebview's: a download for a link with `download`, else the page is let in
             objc.super(NeoAPRSDelegate, self).webView_decidePolicyForNavigationAction_decisionHandler_(
@@ -151,7 +236,7 @@ def mac_delegate() -> Any:
         ) -> Any:
             judge = judge_of_mac()
             if judge is not None:
-                new_window(view, action.request(), judge)
+                new_window(view, action, judge, clicked(action))
             return None
 
     _mac_delegate.append(NeoAPRSDelegate)

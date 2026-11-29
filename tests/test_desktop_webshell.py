@@ -144,6 +144,7 @@ class FakeWindow:
         self.evaluated: list[str] = []  # through evaluate_js, which wraps the script in eval()
         self.loaded: list[str] = []
         self.shown = True
+        self.hidden = False  # (pywebview's attribute: show hides the window again when it is set)
         self.destroyed = threading.Event()
         self.user32 = user32
         # where the frame is, title bar and all (GTK's get_position)
@@ -305,8 +306,10 @@ class Rig:
         real user32 is never called with a fake window, and no real WebView2 is started. `system`:
         the system the shell runs as."""
         monkeypatch.setattr(webshell, "SYSTEM", system)
-        # (pywebview's Cocoa view is not among the stand-ins: its routing has tests of its own)
+        # (pywebview's GTK and Cocoa views are not among the stand-ins: their routing has tests of its own)
         monkeypatch.setattr(webnav, "mac_take_over", lambda judge: None)
+        monkeypatch.setattr(webnav, "gtk_take_over", lambda judge: None)
+        monkeypatch.setattr(webnav, "gtk_check", lambda window: None)
         # whether the tray's toolkit loaded (Launch.tray)
         self.tray = True
         self.toolkits = Toolkits(monkeypatch, start_fails, user32, system)
@@ -1764,16 +1767,18 @@ def test_on_linux_and_macos_the_page_gets_no_script_and_the_window_no_script_api
     for system in ("linux", "darwin"):
         Desk(monkeypatch)
         rig = Rig(tmp_path / system, monkeypatch, system=system)
-        monkeypatch.setattr(webnav, "gtk_take_over", lambda window, judge: taken.append(("gtk", judge)))
+        monkeypatch.setattr(webnav, "gtk_take_over", lambda judge: taken.append(("gtk", judge)))
+        monkeypatch.setattr(webnav, "gtk_check", lambda window: taken.append(("checked", window)))
         monkeypatch.setattr(webnav, "mac_take_over", lambda judge: taken.append(("mac", judge)))
         thread = launch(rig)
         (window,) = rig.toolkits.windows
         assert window.kwargs["js_api"] is None and window.events.loaded.handlers == []
+        where, judge = taken[0]
+        assert where == ("gtk" if system == "linux" else "mac"), "the routing is in place before the window is made"
         if system == "linux":
-            assert taken == [], "GTK's view is there only once pywebview has made it"
+            assert len(taken) == 1, "GTK's view is checked once pywebview has made it"
             handler(window.events.before_show)()
-        ((where, judge),) = taken
-        assert where == ("gtk" if system == "linux" else "mac")
+            assert taken[1] == ("checked", window) and not window.hidden
         assert judge.navigation("file:///loading/") == "window" and judge.navigation(PAGE) == "window"
         assert judge.navigation("https://www.qrz.com/db/OH2GBA") == "browser"
         for call in list(helper.queued):
@@ -1782,17 +1787,70 @@ def test_on_linux_and_macos_the_page_gets_no_script_and_the_window_no_script_api
         taken.clear()
 
 
-@pytest.mark.expects_errors
-def test_a_routing_that_cannot_be_put_in_place_leaves_pywebviews_and_says_so(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("system", ["linux", "darwin"])
+def test_a_routing_that_cannot_be_put_in_place_makes_no_window_and_the_app_goes_on_in_the_tray_with_the_browser(
+    system: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    def fails(window: Any, judge: Any) -> None:
+    def fails(judge: Any) -> None:
+        raise AttributeError("BrowserView")
+
+    Desk(monkeypatch)
+    monkeypatch.setattr(webdesk, "mac_dark", lambda: False)
+    helper = FakeAppHelper()
+    monkeypatch.setitem(sys.modules, "PyObjCTools", types.ModuleType("PyObjCTools"))
+    monkeypatch.setitem(sys.modules, "PyObjCTools.AppHelper", helper)
+    monkeypatch.setattr(webdesk, "tray_loop", lambda system, frame: frame.done.wait(60))
+    rig = Rig(tmp_path, monkeypatch, system=system)
+    monkeypatch.setattr(webnav, "gtk_take_over" if system == "linux" else "mac_take_over", fails)
+    thread = launch(rig)
+    until(lambda: rig.browser == [PAGE])
+    assert rig.toolkits.windows == [] and rig.toolkits.started == [], "pywebview's own handling is never left in charge"
+    assert [r.message for r in caplog.records if r.levelno == logging.ERROR] == [
+        "the window's links cannot be routed: no window, the page in the browser"
+    ]
+    item = menu_item(rig, "Open NeoAPRS")
+    item.action(rig.toolkits.icons[0], item)
+    assert rig.browser == [PAGE, PAGE], "Open is the browser"
+    quit_through_the_menu(rig, thread)
+
+
+@pytest.mark.expects_errors
+def test_a_routing_that_cannot_be_put_in_place_with_no_tray_is_the_shells_failure_which_opens_the_browser(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fails(judge: Any) -> None:
         raise AttributeError("BrowserView")
 
     Desk(monkeypatch)
     rig = linux_rig(tmp_path, monkeypatch)
+    rig.tray = False
     monkeypatch.setattr(webnav, "gtk_take_over", fails)
+    with pytest.raises(RuntimeError, match="nothing to show"):
+        rig.run()
+    assert rig.toolkits.windows == [] and rig.toolkits.started == []
+    rig.ctx.close()
+
+
+@pytest.mark.expects_errors
+def test_a_gtk_view_that_has_another_handler_than_the_routing_is_never_shown_and_the_page_goes_to_the_browser(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def other(window: Any) -> None:
+        raise RuntimeError("pywebview's GTK view has another navigation handler")
+
+    Desk(monkeypatch)
+    rig = linux_rig(tmp_path, monkeypatch)
+    monkeypatch.setattr(webnav, "gtk_check", other)
+    start = rig.toolkits.start
+
+    def made_then_started(func: Any = None, **kwargs: Any) -> None:
+        handler(rig.toolkits.windows[0].events.before_show)()  # (GTK's view is made as the loop starts)
+        start(func, **kwargs)
+
+    monkeypatch.setattr(sys.modules["webview"], "start", made_then_started)
     thread = launch(rig)
-    handler(rig.toolkits.windows[0].events.before_show)()
-    assert any("links are left to pywebview" in m for m in caplog.messages)
+    (window,) = rig.toolkits.windows
+    assert window.hidden is True, "pywebview's show hides a hidden window at once"
+    until(lambda: rig.browser == [PAGE])
+    assert window.loaded == [], "the page is never loaded in a window whose links are not routed"
     quit_through_the_menu(rig, thread)

@@ -623,7 +623,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.help.tip_label": "Sobre los registros",
   "settings.help.tip":
     "El registro, los ajustes, los paquetes oídos y enviados. Se guardan en un archivo o se envían al proyecto.",
-  "settings.help.saved": "Guardado {file}.",
+  "settings.help.ready": "Listo: {file}.",
   "settings.help.sent": "Enviado. Referencia {ref}.",
   "settings.help.problem.access": "Sin acceso: recarga la página, introduce la clave de acceso e inténtalo de nuevo.",
   "settings.help.problem.busy": "Se está creando otro archivo. Inténtalo de nuevo en un minuto.",

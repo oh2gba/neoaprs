@@ -1,16 +1,23 @@
 """Decide which addresses stay in the app's window.
 
 Everything but the daemon's own page opens in the system browser, because the window has no
-address bar. Link clicks and new windows are routed with `route`; script navigation is not."""
+address bar. Windows routes link clicks with `route`; the Linux and Mac window every navigation with
+`in_window`."""
 
 import webbrowser
 from typing import Literal
-from urllib.parse import urldefrag, urlsplit
+from urllib.parse import unquote, urldefrag, urlsplit
 
 Route = Literal["window", "browser", "block"]
 INSIDE = ("about:blank", "about:srcdoc")
 EXTERNAL_SCHEMES = ("http", "https", "mailto")
 DEFAULT_PORTS = {"http": 80, "https": 443}
+# What the page downloads from its own address besides blob: (ui/src/lib/httpshelp.ts CERT_PATH)
+PAGE_DOWNLOADS = ("/neoaprs-ca.crt",)
+# The fields of a mail link the mail program is given (RFC 6068); `attach` and the rest are dropped
+MAILTO_FIELDS = ("subject", "body")
+# Longer mail links are not opened: a common limit of URL handlers and of a command line's argument
+MAILTO_MAX = 2000
 
 
 # Address fragment telling the page (ui/src/lib/shell.ts) it runs inside the app,
@@ -56,6 +63,34 @@ def route(url: str, page: str) -> Route:
     except ValueError:
         return "block"
     return "browser" if scheme == "mailto" or (scheme in EXTERNAL_SCHEMES and there is not None) else "block"
+
+
+def in_window(url: str, page: str) -> Route:
+    """Return where a navigation of the Linux and Mac window goes: `window` only for the page itself
+    (its path, with any query and fragment) and its downloads; any other address of the daemon is `block`."""
+    where = route(url, page)
+    if where != "window" or url.startswith("blob:"):
+        return where
+    if url in INSIDE:
+        return "block"
+    parts = urlsplit(url)
+    if parts.username is not None or parts.password is not None:
+        return "block"
+    path = parts.path or "/"
+    return "window" if path == (urlsplit(page).path or "/") or path in PAGE_DOWNLOADS else "block"
+
+
+def outward(url: str) -> str | None:
+    """Return the address the browser or mail program is given: a mail link with its addresses, subject
+    and body only, or None when that is longer than MAILTO_MAX; any other address as it is."""
+    scheme, _, rest = url.partition(":")
+    if scheme.lower() != "mailto":
+        return url
+    rest = rest.partition("#")[0]
+    to, _, query = rest.partition("?")
+    kept = [field for field in query.split("&") if unquote(field.partition("=")[0]).lower() in MAILTO_FIELDS]
+    mail = "mailto:" + to + ("?" + "&".join(kept) if kept else "")
+    return mail if len(mail) <= MAILTO_MAX else None
 
 
 def open_external(url: str, page: str) -> bool:

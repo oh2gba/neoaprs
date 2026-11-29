@@ -48,10 +48,67 @@ PAGE = "http://127.0.0.1:7303/"
         ("", "block"),
         ("http://[::1", "block"),
         ("http://127.0.0.1:notaport/", "block"),
+        ("http://127.0.0.1:7303@evil/", "browser"),
+        ("http://127.0.0.1:7303.evil.example/", "block"),
     ],
 )
 def test_links_stay_in_the_window_only_when_they_are_the_daemons_page(url: str, where: str) -> None:
     assert links.route(url, PAGE) == where
+
+
+@pytest.mark.parametrize(
+    "url, where",
+    [
+        (PAGE, "window"),
+        (PAGE + "#app", "window"),
+        ("http://127.0.0.1:7303/?lang=fi#app", "window"),
+        ("http://127.0.0.1:7303", "window"),
+        ("http://127.0.0.1:7303/neoaprs-ca.crt", "window"),
+        ("blob:http://127.0.0.1:7303/3f6a", "window"),
+        ("http://127.0.0.1:7303/ws", "block"),
+        ("http://127.0.0.1:7303/api/v1/support", "block"),
+        ("http://127.0.0.1:7303/assets/index-3f6a.js", "block"),
+        ("http://127.0.0.1:7303/index.html", "block"),
+        ("http://evil@127.0.0.1:7303/", "block"),
+        ("about:blank", "block"),
+        ("about:srcdoc", "block"),
+        ("http://127.0.0.1:7303@evil/", "browser"),
+        ("http://127.0.0.1:7303.evil.example/", "block"),
+        ("https://www.qrz.com/db/OH2GBA", "browser"),
+        ("blob:https://evil.example/3f6a", "block"),
+        ("file:///etc/passwd", "block"),
+    ],
+)
+def test_the_linux_and_mac_window_keeps_only_the_page_itself_and_its_downloads(url: str, where: str) -> None:
+    assert links.in_window(url, PAGE) == where
+
+
+def test_the_page_found_under_a_path_is_kept_at_that_path() -> None:
+    page = "http://192.168.1.20:7303/neo/"
+    assert links.in_window("http://192.168.1.20:7303/neo/#app", page) == "window"
+    assert links.in_window("http://192.168.1.20:7303/", page) == "block"
+
+
+@pytest.mark.parametrize(
+    "url, given",
+    [
+        ("mailto:neo@oh2gba.eu", "mailto:neo@oh2gba.eu"),
+        (
+            "mailto:neo@oh2gba.eu?subject=NeoAPRS%200.29&body=Hello",
+            "mailto:neo@oh2gba.eu?subject=NeoAPRS%200.29&body=Hello",
+        ),
+        ("mailto:neo@oh2gba.eu?attach=/home/oh2gba/.ssh/id_ed25519&Subject=x", "mailto:neo@oh2gba.eu?Subject=x"),
+        ("mailto:neo@oh2gba.eu?cc=a@example.org&bcc=b@example.org&to=c@example.org", "mailto:neo@oh2gba.eu"),
+        ("mailto:neo@oh2gba.eu?body=a+b#frag", "mailto:neo@oh2gba.eu?body=a+b"),
+        ("MAILTO:neo@oh2gba.eu", "mailto:neo@oh2gba.eu"),
+        ("mailto:neo@oh2gba.eu?body=" + "x" * 2000, None),
+        ("https://www.qrz.com/db/OH2GBA", "https://www.qrz.com/db/OH2GBA"),
+    ],
+)
+def test_a_mail_link_reaches_the_opener_with_its_address_subject_and_body_only_and_never_too_long(
+    url: str, given: str | None
+) -> None:
+    assert links.outward(url) == given
 
 
 def test_the_window_loads_the_page_with_the_mark_that_says_it_is_the_app_and_it_still_stays_in_the_window() -> None:

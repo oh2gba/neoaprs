@@ -2039,7 +2039,7 @@ export const fr: Catalogue = {
   "settings.help.tip_label": "À propos des journaux",
   "settings.help.tip":
     "Le journal, les réglages, les paquets entendus et émis. À enregistrer dans un fichier ou à envoyer au projet.",
-  "settings.help.saved": "Enregistré : {file}.",
+  "settings.help.ready": "Prêt : {file}.",
   "settings.help.sent": "Envoyé. Référence {ref}.",
   "settings.help.problem.access": "Pas d'accès : rechargez la page, saisissez la clé d'accès et réessayez.",
   "settings.help.problem.busy": "Un autre fichier est en cours de création. Réessayez dans une minute.",

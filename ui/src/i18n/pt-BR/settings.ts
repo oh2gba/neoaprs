@@ -616,7 +616,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.help.tip_label": "Sobre os logs",
   "settings.help.tip":
     "O log, os ajustes, os pacotes ouvidos e enviados. Podem ser salvos em um arquivo ou enviados ao projeto.",
-  "settings.help.saved": "Salvo: {file}.",
+  "settings.help.ready": "Pronto: {file}.",
   "settings.help.sent": "Enviado. Referência {ref}.",
   "settings.help.problem.access": "Sem acesso: recarregue a página, digite a chave de acesso e tente de novo.",
   "settings.help.problem.busy": "Outro arquivo está sendo criado. Tente de novo em um minuto.",

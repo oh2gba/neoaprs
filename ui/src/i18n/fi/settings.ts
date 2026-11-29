@@ -616,7 +616,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.help.tip_label": "Tietoa: lokit",
   "settings.help.tip":
     "Loki, asetukset sekä kuullut ja lähetetyt paketit. Ne voi tallentaa tiedostoon tai lähettää projektille.",
-  "settings.help.saved": "Tallennettu: {file}.",
+  "settings.help.ready": "Valmis: {file}.",
   "settings.help.sent": "Lähetetty. Viite {ref}.",
   "settings.help.problem.access": "Ei pääsyä: lataa sivu uudelleen, anna pääsyavain ja yritä uudelleen.",
   "settings.help.problem.busy": "Toista tiedostoa tehdään. Yritä minuutin kuluttua uudelleen.",

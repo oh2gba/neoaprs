@@ -260,14 +260,19 @@ loop runs until Quit has stopped the daemon.
 pywebview's script bridge is built with `new Function`, which the page's Content-Security-Policy
 refuses, so on Linux and macOS nothing of ours runs in the page and the window has no script API.
 Links are judged where the web view decides its navigation instead: WebKitGTK's `decide-policy`
-in place of pywebview's handler, and on macOS a subclass of pywebview's WKWebView delegate. The
-first navigation (the loading page) stays; every later one is routed by `links.route` against the
-page's address at that moment. A new window is never made: the page itself is loaded into this
-window, any other address goes to the browser or is dropped. A download is the web view's own,
-saved where the save dialog says; on Linux the dialog opens in the Downloads folder, or the home
-folder where the desktop names none, and a cancel cancels the download. If the routing cannot be
-put in place, pywebview's own stays, which sends links with a target to the browser. Windows
-keeps the script of links.py.
+(pywebview's GTK view is made to connect ours in place of its own, before the window exists), and
+on macOS a subclass of pywebview's WKWebView delegate. The first navigation (the loading page)
+stays; after it only the page itself (its path, any query or fragment), its certificate and its
+`blob:` downloads stay in the window (`links.in_window`), and back and forward do nothing, since the
+window has no address bar to come back from another address of the daemon. Another site goes to the
+browser only when the operator clicked it (a user gesture in the main frame); a mail link loses
+every field but subject and body and is not opened past 2000 characters. A new window is never
+made: the page itself is loaded into this window. A download is the web view's own; on Linux the
+save dialog is ours, so that it asks before replacing a file (WebKit refuses an existing file unless
+told it may), opens in the Downloads folder or the home folder where the desktop names none, and a
+failed download is logged. If the routing cannot be put in place, or GTK's view turns out to have
+another handler, no window is shown: the app goes on in the tray with the page in the browser, or
+the shell fails and the page opens in the browser. Windows keeps the script of links.py.
 
 ## neoaprs/desktop/webshell.py
 

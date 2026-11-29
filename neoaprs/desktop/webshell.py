@@ -235,7 +235,8 @@ def new_icon(frame: WebFrame, launch: Launch) -> Any:
 
 
 def make_window(frame: WebFrame, launch: Launch) -> Any:
-    """Create the pywebview window showing the loading page, hidden when the app starts in the tray.
+    """Create the pywebview window showing the loading page, hidden when the app starts in the tray; None
+    when its links cannot be routed (Linux and macOS).
 
     On Windows the saved placement is also passed as a first guess, so the form does not centre."""
     webview = importlib.import_module("webview")
@@ -273,8 +274,9 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
             state.maximized,
         )
     judge = webnav.Judge(lambda: frame.api.page_url)
-    if SYSTEM == "darwin":
-        _routed("the Mac window", lambda: webnav.mac_take_over(judge))
+    take_over = webnav.mac_take_over if SYSTEM == "darwin" else webnav.gtk_take_over
+    if SYSTEM != "win32" and not _routed(lambda: take_over(judge)):
+        return None
     window = webview.create_window(
         "NeoAPRS",
         html=loading.HTML,
@@ -296,16 +298,28 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
     if SYSTEM == "win32":
         window.events.loaded += lambda: window.evaluate_js(LINK_SCRIPT)
     elif SYSTEM == "linux":
-        window.events.before_show += lambda: _routed("the window", lambda: webnav.gtk_take_over(window, judge))
+        window.events.before_show += lambda: _checked(frame, window)
     return window
 
 
-def _routed(what: str, take_over: Callable[[], None]) -> None:
-    """Put the link routing in place; if it cannot be, pywebview's own stays (new windows to the browser)."""
+def _routed(take_over: Callable[[], None]) -> bool:
+    """Put the link routing in place before the window is made; False if it cannot be: then no window."""
     try:
         take_over()
     except Exception:
-        log.exception("%s: links are left to pywebview (links with a target go to the browser)", what)
+        log.exception("the window's links cannot be routed: no window, the page in the browser")
+        return False
+    return True
+
+
+def _checked(frame: WebFrame, window: Any) -> None:
+    """GTK's view is made: if the routing is not its handler, the window is never shown and the app goes on
+    without it."""
+    if _routed(lambda: webnav.gtk_check(window)):
+        return
+    window.hidden = True  # pywebview's show hides it again at once
+    windowless(frame)
+    frame.stop_loop = window.destroy  # Quit ends the window loop that holds it
 
 
 def keep_placement(frame: WebFrame, window: Any, keeper: WindowKeeper) -> None:
@@ -548,6 +562,27 @@ def _leave_after_quit(frame: WebFrame, launch: Launch, failed: list[NoPage], ret
     HARD_EXIT(1 if failed else 0)
 
 
+def tray_only(frame: WebFrame, launch: Launch, icon: Any) -> int:
+    """Run the tray with the page in the browser until Quit."""
+    splash.done()
+    try:
+        ctx = launch.context(launch.opening.result())
+    except NoPage as e:
+        return launch.no_page(e)
+    log.info("no window: the tray, and the page in the browser")
+    actions = attach(frame, ctx)
+    if actions is None:
+        frame.done.wait()
+        return 0
+    if not ctx.hidden:
+        webbrowser.open(ctx.session.url)
+    ctx.ready(actions)
+    icon.run_detached()
+    log.info("the web shell runs (tray only)")
+    webdesk.tray_loop(SYSTEM, frame)
+    return 0
+
+
 def run(launch: Launch) -> int:
     frame = WebFrame(launch.window)
     icon = new_icon(frame, launch)
@@ -564,30 +599,17 @@ def run(launch: Launch) -> int:
     _LEAVING.append((leaving, frame, returned))
     leaving.start()
     try:
-        if launch.window and not frame.quitting.is_set():
-            make_window(frame, launch)
+        if launch.window and not frame.quitting.is_set() and make_window(frame, launch) is not None:
             if icon is not None:
                 icon.run_detached()
             run_window(frame, launch, failed)
-        elif launch.window:
+        elif launch.window and frame.quitting.is_set():
             pass  # Quit before anything was made
+        elif icon is None:
+            raise RuntimeError("no tray icon and the window cannot be shown: there is nothing to show")
         else:
-            splash.done()
-            try:
-                ctx = launch.context(launch.opening.result())
-            except NoPage as e:
-                return launch.no_page(e)
-            log.info("no window: the tray, and the page in the browser")
-            actions = attach(frame, ctx)
-            if actions is None:
-                frame.done.wait()
-                return 0
-            if not ctx.hidden:
-                webbrowser.open(ctx.session.url)
-            ctx.ready(actions)
-            icon.run_detached()
-            log.info("the web shell runs (tray only)")
-            webdesk.tray_loop(SYSTEM, frame)
+            frame.has_window = False
+            return tray_only(frame, launch, icon)
     finally:
         returned.set()
         if icon is not None:
