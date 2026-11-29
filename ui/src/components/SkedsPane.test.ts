@@ -145,33 +145,18 @@ describe("SkedsPane", () => {
       expect(sent("sked_delete")).toEqual([{ cmd: "sked_delete", id: "mine" }]);
     });
 
-    it("has Join on a row of others, which opens Plan a test filled with that test's day, times and frequency, and posts nothing", async () => {
+    it("has Join on a row of others, which posts that test at once with no dialog", async () => {
       const wrapper = pane([
-        sked("a", { call: "OH2XYZ", note: "Mercury", dial: "14.1070 MHz USB", from: at(26), to: at(28) }),
+        sked("a", { call: "OH2XYZ", note: "Mercury", dial: "10.1470 MHz USB", from: at(26), to: at(28) }),
       ]);
       const join = wrapper.find(".sked-actions .btn");
       expect(join.text()).toBe("Join");
       expect(join.attributes("aria-label")).toContain("OH2XYZ");
       await join.trigger("click");
-      expect(sent("sked_post")).toEqual([]);
-      expect(dialog()?.querySelector("h2")?.textContent).toBe("Plan a test");
-      expect(
-        ["sked-day", "sked-from", "sked-to", "sked-frequency"].map((id) => field<HTMLSelectElement>(id)?.value),
-      ).toEqual(["2026-10-22", "14:00", "16:00", "14.1070 MHz USB"]);
-      expect(field<HTMLInputElement>("sked-note")?.value).toBe("");
-      await post();
       expect(sent("sked_post")).toEqual([
-        { cmd: "sked_post", from: at(26), to: at(28), dial: "14.1070 MHz USB", note: "" },
+        { cmd: "sked_post", from: at(26), to: at(28), dial: "10.1470 MHz USB", note: "" },
       ]);
-    });
-
-    it("fills a dial the project does not suggest as Other with its number", async () => {
-      const wrapper = pane([sked("a", { dial: "10.1470 MHz USB" })]);
-      await wrapper.find(".sked-actions .btn").trigger("click");
-      expect([field<HTMLSelectElement>("sked-frequency")?.value, field<HTMLInputElement>("sked-dial")?.value]).toEqual([
-        "other",
-        "10.1470",
-      ]);
+      expect(dialog()).toBeNull();
     });
 
     it("has no Join on a row that has our call already, and Delete only for the sked that is ours", () => {
@@ -486,15 +471,17 @@ describe("Plan a test", () => {
 
 describe("Join", () => {
   const iso = (text: string) => `${text}:00Z`;
-  const values = () => ["sked-day", "sked-from", "sked-to"].map((id) => field<HTMLSelectElement>(id)?.value);
-  const postOn = () => dialog()?.querySelector<HTMLButtonElement>("button[type='submit']")?.disabled === false;
+  const join = (wrapper: ReturnType<typeof pane>) => wrapper.find(".sked-actions .btn");
 
-  it("of a test at odd minutes gives a form that posts exactly that test's times", async () => {
-    const wrapper = pane([sked("a", { from: iso("2026-10-21T18:15"), to: iso("2026-10-21T19:45") })]);
-    await wrapper.find(".sked-actions .btn").trigger("click");
-    expect(values()).toEqual(["2026-10-21", "18:15", "19:45"]);
-    expect(postOn()).toBe(true);
-    await post();
+  it("posts exactly the test's times, at odd minutes and across UTC midnight alike", async () => {
+    const wrapper = pane([
+      sked("a", { from: iso("2026-10-21T18:15"), to: iso("2026-10-21T19:45") }),
+      sked("b", { call: "OH2ABC", from: iso("2026-10-21T23:30"), to: iso("2026-10-22T00:30") }),
+    ]);
+    const [first, second] = wrapper.findAll(".sked-actions .btn");
+    await first?.trigger("click");
+    await tell(daemon, { lastError: toastOf("sked_post: the board said no", "other") });
+    await second?.trigger("click");
     expect(sent("sked_post")).toEqual([
       {
         cmd: "sked_post",
@@ -503,36 +490,51 @@ describe("Join", () => {
         dial: "7.0541 MHz USB",
         note: "",
       },
+      {
+        cmd: "sked_post",
+        from: iso("2026-10-21T23:30"),
+        to: iso("2026-10-22T00:30"),
+        dial: "7.0541 MHz USB",
+        note: "",
+      },
     ]);
   });
 
-  it("of a test from 23:30 to 00:30 UTC gives its own day and the end on the next", async () => {
-    const wrapper = pane([sked("a", { from: iso("2026-10-21T23:30"), to: iso("2026-10-22T00:30") })]);
-    await wrapper.find(".sked-actions .btn").trigger("click");
-    expect(values()).toEqual(["2026-10-21", "23:30", "00:30"]);
-    await post();
-    expect(sent("sked_post")).toMatchObject([{ from: iso("2026-10-21T23:30"), to: iso("2026-10-22T00:30") }]);
+  it("is off in its place while the post waits, sends nothing on a second press, and the row is ours once the daemon has it", async () => {
+    const wrapper = pane([sked("a", { call: "OH2XYZ" })]);
+    await join(wrapper).trigger("click");
+    expect(join(wrapper).attributes("disabled")).toBeDefined();
+    await join(wrapper).trigger("click");
+    expect(sent("sked_post")).toHaveLength(1);
+    await tell(daemon, { skeds: skedsState([sked("a", { call: "OH2XYZ" }), sked("y", { ours: true })]) });
+    expect(wrapper.find(".sked-actions .btn").exists()).toBe(false);
+    expect(wrapper.find(".sked.mine .xbtn").exists()).toBe(true);
+    expect(dialog()).toBeNull();
   });
 
-  it("of a test that starts tomorrow by UTC, which may be today on the viewer's clock, gives the UTC day", async () => {
-    const wrapper = pane([sked("a", { from: iso("2026-10-22T00:15"), to: iso("2026-10-22T01:00") })]);
-    await wrapper.find(".sked-actions .btn").trigger("click");
-    expect(values()).toEqual(["2026-10-22", "00:15", "01:00"]);
-    await post();
-    expect(sent("sked_post")).toMatchObject([{ from: iso("2026-10-22T00:15"), to: iso("2026-10-22T01:00") }]);
+  it("is on again after the daemon refused the post, so it can be pressed again", async () => {
+    const wrapper = pane([sked("a", { call: "OH2XYZ" })]);
+    await join(wrapper).trigger("click");
+    await tell(daemon, { lastError: toastOf("sked_post: the board said no", "other") });
+    expect(join(wrapper).attributes("disabled")).toBeUndefined();
+    await join(wrapper).trigger("click");
+    expect(sent("sked_post")).toHaveLength(2);
   });
 
-  it("of a test that began before UTC midnight and still runs keeps its day, also while the dialog stays open", async () => {
-    daemon.now.value = Date.parse(iso("2026-10-22T00:30"));
-    const wrapper = pane([sked("a", { from: iso("2026-10-21T23:07"), to: iso("2026-10-22T01:53") })]);
-    await wrapper.find(".sked-actions .btn").trigger("click");
-    expect(values()).toEqual(["2026-10-21", "23:07", "01:53"]);
-    expect(field("sked-day")?.selectedOptions[0]?.value).toBe("2026-10-21");
-    daemon.now.value = Date.parse(iso("2026-10-22T00:45"));
+  it("leaves Plan a test with the operator's own values", async () => {
+    const wrapper = pane([sked("a", { from: at(26), to: at(28), dial: "14.1070 MHz USB" })]);
+    await plan(wrapper).trigger("click");
+    await setField("sked-from", "18:30");
+    await setField("sked-note", "my own");
+    dialog()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await flushPromises();
-    expect(values()).toEqual(["2026-10-21", "23:07", "01:53"]);
-    await post();
-    expect(sent("sked_post")).toMatchObject([{ from: iso("2026-10-21T23:07"), to: iso("2026-10-22T01:53") }]);
+    await join(wrapper).trigger("click");
+    await plan(wrapper).trigger("click");
+    expect([field("sked-day")?.value, field("sked-from")?.value, field("sked-note")?.value]).toEqual([
+      "2026-10-21",
+      "18:30",
+      "my own",
+    ]);
   });
 });
 
@@ -567,27 +569,6 @@ describe("Plan a test, opened again", () => {
       "19:30",
       "FT8 first",
     ]);
-  });
-
-  it("by its button after a Join closed unposted has the operator's own values, and a Join has an empty note", async () => {
-    const wrapper = pane([sked("a", { from: at(26), to: at(28), dial: "14.1070 MHz USB" })]);
-    await plan(wrapper).trigger("click");
-    await setField("sked-from", "18:30");
-    await setField("sked-note", "my own");
-    await escape();
-    await wrapper.find(".sked-actions .btn").trigger("click");
-    expect([field("sked-from")?.value, field("sked-note")?.value]).toEqual(["14:00", ""]);
-    await setField("sked-note", "for the join");
-    await escape();
-    await plan(wrapper).trigger("click");
-    expect([field("sked-day")?.value, field("sked-from")?.value, field("sked-note")?.value]).toEqual([
-      "2026-10-21",
-      "18:30",
-      "my own",
-    ]);
-    await escape();
-    await wrapper.find(".sked-actions .btn").trigger("click");
-    expect(field("sked-note")?.value).toBe("");
   });
 
   it("never opens by itself when the board comes back from closed", async () => {

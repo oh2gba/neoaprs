@@ -34,7 +34,7 @@ The window first opens on today, from the next half hour for an hour, on the fir
 
 ## Joining a test
 
-A row of another station has **Join**. It opens **Plan a test** with the same day, times and dial and an empty note, so that the other station sees that someone will come once you post it. Its times are taken as they are, also when they are not on a half hour. Closed without posting, the next **Plan a test** has your own values again. **Join** is off while posting is not possible.
+A row of another station has **Join**. It posts a test of yours with the same times and the same dial at once, with no note, so that the other station sees that someone will come. **Join** is off while posting is not possible and while the post is on its way; if the board refuses it, the page says why.
 
 ## Deleting a test
 

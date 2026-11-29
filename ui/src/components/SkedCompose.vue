@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// Plan a test, the dialog of the Skeds tab (opened by its button or a row's Join) over the dimmed
+// Plan a test, the dialog of the Skeds tab (opened by its button) over the dimmed
 // page, with useDialogFocus keys: Day (next 30 UTC days), time From and To in half hours (UTC; a To
 // not after From is the next day), Frequency (DialChoice: a suggested dial, or Other and the number
 // alone) and a one-line Note with a counter. The values and the post in flight are the pane's
-// (`form`, useSkedForm: what it opens with by the button and by Join). Post is on when there is a call, the board
+// (`form`, useSkedForm). Post is on when there is a call, the board
 // can be reached and the form is valid (lib/skeds.ts); RX only does not matter. A sked that has
 // ended marks the To. When the daemon has the sked the note clears and the dialog closes; a refused
 // post leaves it open. Opening it asks for a fresh list of dials (useSkedForm `refresh`). The

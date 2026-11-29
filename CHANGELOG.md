@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed:** HF tests: Join joins a test at once again.
+
 ## 0.29.0
 
 - **Changed:** the Linux and Mac window is the system's own web view: the AppImage is 50 MB, was 165; the Mac app 41 MB.

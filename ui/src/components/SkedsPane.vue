@@ -2,9 +2,9 @@
 // The Skeds tab: the board of when stations will be on the air (the project's board, read by the
 // daemon: topic `skeds`), nearest first, and under it the past tests, newest first, in a group that
 // folds as a Settings group does, folded until opened (kept in this browser). Skeds with the same times and dial are one row (lib/skeds.ts, SkedItem).
-// A row with a sked of ours has Delete (two presses); other rows have Join, which opens Plan a test
-// filled with the same day, times and dial. That column keeps its width and Join is off, not gone,
-// while a post is not possible. A past test has the trash there (two presses), which takes it off this installation's
+// A row with a sked of ours has Delete (two presses); other rows have Join, which posts a sked with
+// the same times and dial. That column keeps its width and Join is off, not gone, while a post is not
+// possible or one waits; a refusal is the page's toast. A past test has the trash there (two presses), which takes it off this installation's
 // list only (`sked_past_delete`). The past tests are the last thing of the scrolling pane, so
 // nothing moves when they come or change. An unreachable board shows the skeds and past tests last
 // read; a closed board shows them without Plan a test, its room kept. At the top, under the about
@@ -19,6 +19,7 @@ import SkedCompose from "@/components/SkedCompose.vue";
 import SkedItem from "@/components/SkedItem.vue";
 import TabHelp from "@/components/TabHelp.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
+import { useCommandInFlight } from "@/composables/useInFlight";
 import { useSkedForm } from "@/composables/useSkedForm";
 import { useSure } from "@/composables/useSure";
 import { t } from "@/i18n";
@@ -41,25 +42,20 @@ const removePast = (g: SkedGroup): void => void send({ cmd: "sked_past_delete", 
 /** The daemon takes off what it tells as past: a board row this device's clock already ended waits for it. */
 const toldPast = computed(() => new Set((skeds.value?.past ?? []).map((row) => row.id)));
 const deletable = (g: SkedGroup): boolean => g.rows.every((row) => toldPast.value.has(row.id));
+const joining = useCommandInFlight("sked_post", () => skeds.value?.rows);
+const join = (g: SkedGroup): boolean =>
+  joining.run(() => send({ cmd: "sked_post", from: g.from, to: g.to, dial: g.dial, note: "" }));
 const form = useSkedForm();
 const planning = ref(false);
-/** What opened the dialog, which gets the focus back: the button, or the row's Join. */
+/** The button that opened the dialog, which gets the focus back. */
 const opener = ref<HTMLElement | null>(null);
-function open(event: Event): void {
+function plan(event: Event): void {
+  form.openOwn();
   opener.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
   planning.value = true;
 }
-function plan(event: Event): void {
-  form.openOwn();
-  open(event);
-}
-function join(g: SkedGroup, event: Event): void {
-  form.fill(g);
-  open(event);
-}
 function closed(): void {
   planning.value = false;
-  form.close();
 }
 watch(state, (now) => now === "closed" && closed());
 </script>
@@ -89,12 +85,12 @@ watch(state, (now) => now === "closed" && closed());
             v-else-if="state !== 'closed' && !hasCall(g, call)"
             type="button"
             class="btn small"
-            :disabled="!canPost"
+            :disabled="!canPost || joining.busy.value"
             :title="t('skeds.join_title')"
             :aria-label="
               t('skeds.join_label', { calls: g.rows.map((r) => r.call).join(', '), when: whenText(g.from, g.to) })
             "
-            @click="join(g, $event)"
+            @click="join(g)"
           >
             {{ t("skeds.join") }}
           </button>

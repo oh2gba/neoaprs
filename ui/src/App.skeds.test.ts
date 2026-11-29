@@ -123,16 +123,27 @@ describe("App: the Skeds tab", () => {
     expect(cmds(socket, "sked_delete")).toEqual([{ cmd: "sked_delete", id: "m" }]);
   });
 
-  it("joins the sked of another station from Plan a test filled with its times and dial", async () => {
+  it("joins the test of another station at once, and shows the board's refusal of it", async () => {
     const { wrapper, socket } = await open();
     await sayBoard(socket);
     await tabButton(wrapper, "HF tests")?.trigger("click");
-    await wrapper.find("#pane-skeds .sked-actions .btn").trigger("click");
-    expect(cmds(socket, "sked_post")).toEqual([]);
-    await new DOMWrapper(document.querySelector<HTMLElement>(".skeddialog .sked-compose")).trigger("submit");
+    const join = () => wrapper.find("#pane-skeds .sked-actions .btn");
+    await join().trigger("click");
     expect(cmds(socket, "sked_post")).toEqual([
       { cmd: "sked_post", from: at(2), to: at(4), dial: "7.0541 MHz USB", note: "" },
     ]);
+    expect(document.querySelector(".skeddialog")).toBeNull();
+    socket.say({
+      type: "error",
+      cmd: "sked_post",
+      key: null,
+      text: "sked_post: the board has no room for another test now",
+      code: "sked.full",
+      params: {},
+    });
+    await flushPromises();
+    expect(wrapper.find(".toast").text()).toContain("the board has no room for another test now");
+    expect(join().attributes("disabled")).toBeUndefined();
   });
 
   it("shows the board without Plan a test for a closed board, and says nothing for one that cannot be reached", async () => {
