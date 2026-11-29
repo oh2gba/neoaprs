@@ -1158,6 +1158,7 @@ The value of each topic (`state` carries it, a `replace` op brings a new one).
 | `skeds` | SkedsState | the sked board (the page calls it HF tests): when people will be on the air, as the project's server keeps it, the dials the project suggests, and whether it can be reached or is closed; told whole as it changes |
 | `chat` | ChatState | the chat of the HF tests tab, as the project's server keeps it: whether it can be read and takes lines; told whole as it changes |
 | `chat_lines` | { [key: string]: ChatLineRow } | the lines of the chat by id (as text), the newest 100 the server keeps, all of them sent with the first `state`: a line read or said is a `set` of its row, one the server no longer has a `del`. Read every 15 seconds while the daemon runs |
+| `digi_log` | { [key: string]: DigiLogRow } | the latest 50 packets this station repeated or passed, by a running number (as text) that grows by one with each, in memory only: one sent again is a `set` of its row, the oldest beyond 50 a `del` |
 | `general` | GeneralState | asking around: the last general query of each kind sent from here (?APRS?, ?IGATE?, ?WX?) and the stations heard after it that had been quiet before it; told whole as it changes |
 | `call_routes` | { [key: string]: CallRoute } | how messages go to each call the station book does not hold that has a radio chosen (`station_radio`) or a path set on a radio (`set_station_path`), by call in its normal form: `station_radio` and `set_station_path` for such a call give a `set` of its entry, and a `del` once nothing is left or the station is heard (its row says it then) |
 
@@ -1650,6 +1651,20 @@ The strength of a signal heard by a direction finder (`DFS2360`) with the height
 | `height_m` | number |  |  |
 | `gain_db` | integer |  |  |
 | `direction_deg` | integer \| null |  |  |
+
+### DigiLogRow
+
+A packet this station sent again: repeated by a radio's digipeater on the radio that heard it, or passed by a pair from one radio to the other.
+
+| field | type | | description |
+|---|---|---|---|
+| `at` | time |  | when it was sent |
+| `kind` | "repeated" \| "passed" |  | `repeated`: the radio's digipeater sent it again on the radio it was heard on (`heard_on` and `sent_on` are the same). `passed`: a pair sent it from `heard_on` to `sent_on` |
+| `heard_on` | integer |  | the radio it was heard on, by id (>= 1) |
+| `sent_on` | integer |  | the radio it was sent on, by id (>= 1) |
+| `source` | string |  | the station whose packet it is, as its frame says it (`OH2XYZ-9`) (max 64 chars, min 1 chars) |
+| `path_in` | string |  | the path as heard, as TNC2 text: the last used hop marked with `*` (`OH2RCH-2*,WIDE1-1`); empty for none (max 256 chars) |
+| `path_out` | string |  | the path as sent (`OH2GBA*,WIDE2-1`) (max 256 chars) |
 
 ### ExtensionValues
 

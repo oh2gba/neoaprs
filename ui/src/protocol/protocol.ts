@@ -407,6 +407,24 @@ export interface DfsValues {
   direction_deg: number | null;
 }
 
+/** A packet this station sent again: repeated by a radio's digipeater on the radio that heard it, or passed by a pair from one radio to the other. */
+export interface DigiLogRow {
+  /** when it was sent */
+  at: string;
+  /** `repeated`: the radio's digipeater sent it again on the radio it was heard on (`heard_on` and `sent_on` are the same). `passed`: a pair sent it from `heard_on` to `sent_on` */
+  kind: "repeated" | "passed";
+  /** the radio it was heard on, by id */
+  heard_on: number;
+  /** the radio it was sent on, by id */
+  sent_on: number;
+  /** the station whose packet it is, as its frame says it (`OH2XYZ-9`) */
+  source: string;
+  /** the path as heard, as TNC2 text: the last used hop marked with `*` (`OH2RCH-2*,WIDE1-1`); empty for none */
+  path_in: string;
+  /** the path as sent (`OH2GBA*,WIDE2-1`) */
+  path_out: string;
+}
+
 /** A command that could not be done. A frame the daemon could not understand is answered the same way, naming the command, the field and the problem; nothing was changed. A page goes by `cmd`, `key` and `code` (with the sentence of `why` for a refusal that passes another's on); `text` is the English sentence for the log, which the page never shows: a code it has no sentence for is said with its plain words of a failure. */
 export interface ErrorMessage {
   type: "error";
@@ -2432,6 +2450,8 @@ export interface TopicValues {
   chat: ChatState;
   /** the lines of the chat by id (as text), the newest 100 the server keeps, all of them sent with the first `state`: a line read or said is a `set` of its row, one the server no longer has a `del`. Read every 15 seconds while the daemon runs */
   chat_lines: { [key: string]: ChatLineRow };
+  /** the latest 50 packets this station repeated or passed, by a running number (as text) that grows by one with each, in memory only: one sent again is a `set` of its row, the oldest beyond 50 a `del` */
+  digi_log: { [key: string]: DigiLogRow };
   /** asking around: the last general query of each kind sent from here (?APRS?, ?IGATE?, ?WX?) and the stations heard after it that had been quiet before it; told whole as it changes */
   general: GeneralState;
   /** how messages go to each call the station book does not hold that has a radio chosen (`station_radio`) or a path set on a radio (`set_station_path`), by call in its normal form: `station_radio` and `set_station_path` for such a call give a `set` of its entry, and a `del` once nothing is left or the station is heard (its row says it then) */

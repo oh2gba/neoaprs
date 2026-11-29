@@ -1641,6 +1641,62 @@
       "title": "DfsValues",
       "type": "object"
     },
+    "DigiLogRow": {
+      "additionalProperties": false,
+      "description": "A packet this station sent again: repeated by a radio's digipeater on the radio that heard it, or passed by a pair from one radio to the other.",
+      "properties": {
+        "at": {
+          "description": "when it was sent",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+          "type": "string"
+        },
+        "kind": {
+          "description": "`repeated`: the radio's digipeater sent it again on the radio it was heard on (`heard_on` and `sent_on` are the same). `passed`: a pair sent it from `heard_on` to `sent_on`",
+          "enum": [
+            "repeated",
+            "passed"
+          ],
+          "type": "string"
+        },
+        "heard_on": {
+          "description": "the radio it was heard on, by id",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "sent_on": {
+          "description": "the radio it was sent on, by id",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "source": {
+          "description": "the station whose packet it is, as its frame says it (`OH2XYZ-9`)",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "path_in": {
+          "description": "the path as heard, as TNC2 text: the last used hop marked with `*` (`OH2RCH-2*,WIDE1-1`); empty for none",
+          "maxLength": 256,
+          "type": "string"
+        },
+        "path_out": {
+          "description": "the path as sent (`OH2GBA*,WIDE2-1`)",
+          "maxLength": 256,
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "kind",
+        "heard_on",
+        "sent_on",
+        "source",
+        "path_in",
+        "path_out"
+      ],
+      "title": "DigiLogRow",
+      "type": "object"
+    },
     "Error": {
       "additionalProperties": false,
       "description": "A command that could not be done. A frame the daemon could not understand is answered the same way, naming the command, the field and the problem; nothing was changed. A page goes by `cmd`, `key`\nand `code` (with the sentence of `why` for a refusal that passes another's on); `text` is the English sentence for the log, which the page never shows: a code it has no sentence for is said with its plain\nwords of a failure.",
@@ -9596,6 +9652,13 @@
           "description": "the lines of the chat by id (as text), the newest 100 the server keeps, all of them sent with the first `state`: a line read or said is a `set` of its row, one the server no longer has a `del`. Read every 15 seconds while the daemon runs",
           "type": "object"
         },
+        "digi_log": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DigiLogRow"
+          },
+          "description": "the latest 50 packets this station repeated or passed, by a running number (as text) that grows by one with each, in memory only: one sent again is a `set` of its row, the oldest beyond 50 a `del`",
+          "type": "object"
+        },
         "general": {
           "$ref": "#/$defs/GeneralState",
           "description": "asking around: the last general query of each kind sent from here (?APRS?, ?IGATE?, ?WX?) and the stations heard after it that had been quiet before it; told whole as it changes"
@@ -9627,6 +9690,7 @@
         "skeds",
         "chat",
         "chat_lines",
+        "digi_log",
         "general",
         "call_routes"
       ],
