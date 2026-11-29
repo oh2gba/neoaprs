@@ -661,6 +661,7 @@ def gtk_importer(
     named: list[str] | None = None,
     display: bool = True,
     broken: dict[str, Exception] | None = None,
+    webkit: tuple[int, int] = (2, 50),
 ) -> Any:
     """`importer` with a `gi` whose require_version knows the namespaces and versions of `typelibs`
     (a ValueError for any other, as gi says it) and, as gi does, keeps the first version required of
@@ -694,7 +695,8 @@ def gtk_importer(
             module.init_check = lambda: (display, [])  # type: ignore[attr-defined]
             module.get_major_version = lambda: 3  # type: ignore[attr-defined]
         elif name == "gi.repository.WebKit2":
-            module.get_major_version = lambda: 2  # type: ignore[attr-defined]
+            module.get_major_version = lambda: webkit[0]  # type: ignore[attr-defined]
+            module.get_minor_version = lambda: webkit[1]  # type: ignore[attr-defined]
         return module
 
     return load
@@ -742,6 +744,17 @@ def test_webkit_4_1_without_its_soup_3_typelib_takes_the_4_0_api_that_is_there(g
     typelibs = {("Gtk", "3.0"), ("WebKit2", "4.1"), ("WebKit2", "4.0"), ("Soup", "2.4")}
     choice = shell.choose("linux", gtk_importer(set(), typelibs), environ=dict(WEB))
     assert (choice.module, choice.window) == ("neoaprs.desktop.webshell", True), choice.describe()
+
+
+def test_a_webkitgtk_older_than_2_40_is_no_window_since_pywebview_runs_scripts_by_its_newer_call(
+    ground: list[int],
+) -> None:
+    # pywebview's GTK backend calls WebKitWebView.evaluate_javascript, new in 2.40 (Ubuntu 22.04 as released: 2.36)
+    choice = shell.choose("linux", gtk_importer(set(), GTK, webkit=(2, 36)), environ=dict(WEB))
+    assert (choice.module, choice.window, choice.tray) == ("neoaprs.desktop.webshell", False, True)
+    assert "WebKitGTK 2.36 is older than 2.40" in choice.describe()
+    choice = shell.choose("linux", gtk_importer(set(), GTK, webkit=(2, 40)), environ=dict(WEB))
+    assert choice.window
 
 
 def test_without_webkitgtk_it_is_the_tray_and_the_browser_and_the_log_names_the_package(

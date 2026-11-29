@@ -125,6 +125,9 @@ def no_display(gtk: Any, environ: Mapping[str, str]) -> Missing | None:
     return None
 
 
+OLDEST_WEBKIT = (2, 40)
+
+
 def gtk_window_problem(importer: Importer, environ: Mapping[str, str] = os.environ) -> Missing | None:
     """Return None if gi, GTK 3, WebKitGTK, pywebview and a display are there, else what is missing; sets GLib's
     program name. Each library is called once: gi loads a typelib's library only at its first call."""
@@ -149,11 +152,21 @@ def gtk_window_problem(importer: Importer, environ: Mapping[str, str] = os.envir
             webkit, soup = webkit_api(gi)
             gi.require_version("Soup", soup)
             gi.require_version("WebKit2", webkit)
-            importer("gi.repository.WebKit2").get_major_version()
+            webkit2 = importer("gi.repository.WebKit2")
+            version = (webkit2.get_major_version(), webkit2.get_minor_version())
         except Exception as e:
             # (the AppImage carries the typelib and uses it where the system has the library)
             names = gtkenv.WEBKIT_PACKAGES if gtkenv.CARRIED.is_dir() else gtkenv.WEBKIT_TYPELIB_PACKAGES
             return _lacking("WebKitGTK", e, names)
+        if version < OLDEST_WEBKIT:
+            # pywebview runs its scripts by WebKitWebView.evaluate_javascript, new in 2.40
+            fix = gtkenv.packages(gtkenv.WEBKIT_PACKAGES)
+            return Missing(
+                f"WebKitGTK {version[0]}.{version[1]} is older than {OLDEST_WEBKIT[0]}.{OLDEST_WEBKIT[1]}, which the"
+                f" window needs (the system's updates bring it; {fix})",
+                "WebKitGTK",
+                fix,
+            )
     problem = _can_import(importer, "webview")
     if problem is not None:
         return Missing(problem, "pywebview")
