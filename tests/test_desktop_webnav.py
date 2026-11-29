@@ -679,6 +679,7 @@ def appkit(cocoa: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
     foundation = types.ModuleType("Foundation")
     foundation.NSURL = FileURL  # type: ignore[attr-defined]
     sys.modules["WebKit"].WKNavigationResponsePolicyDownload = "download"  # type: ignore[attr-defined]
+    sys.modules["WebKit"].WKNavigationResponsePolicyCancel = "cancel response"  # type: ignore[attr-defined]
     for name, m in (("AppKit", kit), ("Foundation", foundation)):
         monkeypatch.setitem(sys.modules, name, m)
     monkeypatch.setattr(webnav, "_mac_downloads", [])
@@ -776,3 +777,57 @@ def test_a_response_the_mac_window_cannot_show_is_a_download_of_its_own_and_one_
     assert said == ["download"]
     delegate.webView_decidePolicyForNavigationResponse_decisionHandler_(None, Response(True), said.append)
     assert said == ["download", "shown by pywebview"]
+
+
+class Broken(Exception):
+    pass
+
+
+def raises(*args: Any) -> Any:
+    raise Broken("a step of the routing failed")
+
+
+def test_a_fault_in_the_gtk_routing_blocks_the_navigation_and_is_logged_once(
+    webkit: None, opened: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    decide = webnav.gtk_policy(loaded_once())
+    decision = Decision("https://neo.oh2gba.eu/")
+    decision.get_navigation_action = raises  # type: ignore[method-assign]
+    assert decide(View(), decision, Kind.NAVIGATION_ACTION) is True
+    assert decision.ignored and opened == []
+    assert [(r.levelname, r.message) for r in caplog.records] == [
+        ("ERROR", "the window's routing failed: the navigation is blocked")
+    ]
+
+
+def test_a_fault_in_the_mac_routing_cancels_the_navigation_and_is_logged_once(
+    cocoa: Any, opened: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    delegate = cocoa.BrowserView.BrowserDelegate()
+    view = MacView()
+    decided(delegate, view, Action("file:///Applications/NeoAPRS.app/"))
+    action = Action("https://neo.oh2gba.eu/")
+    action.request = raises  # type: ignore[method-assign]
+    assert decided(delegate, view, action) == ["cancel"]
+    assert opened == [] and view.requests == []
+    assert [(r.levelname, r.message) for r in caplog.records] == [
+        ("ERROR", "the window's routing failed: the navigation is blocked")
+    ]
+
+
+def test_a_fault_in_a_mac_download_cancels_it_and_is_logged(
+    appkit: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(SavePanel, "savePanel", raises)
+    told = started(webnav.mac_delegate()(), WKDownload())
+    assert told == [None]
+    assert [(r.levelname, r.message) for r in caplog.records] == [("ERROR", "the download could not be asked for")]
+
+
+def test_a_fault_in_a_mac_response_decision_cancels_it(appkit: Any, caplog: pytest.LogCaptureFixture) -> None:
+    response = Response(False)
+    response.canShowMIMEType = raises  # type: ignore[method-assign]
+    said: list[Any] = []
+    webnav.mac_delegate()().webView_decidePolicyForNavigationResponse_decisionHandler_(None, response, said.append)
+    assert said == ["cancel response"]
+    assert [r.levelname for r in caplog.records] == ["ERROR"]

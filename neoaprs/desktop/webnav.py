@@ -4,6 +4,7 @@ Nothing of ours runs in the page there (its CSP refuses pywebview's script bridg
 and new window is judged here with `links.in_window`, a download is the web view's own with a save
 dialog. Windows keeps the script of links.py. The toolkits are imported inside the functions."""
 
+import contextlib
 import importlib
 import logging
 import os
@@ -53,6 +54,15 @@ def gtk_policy(judge: Judge) -> Callable[[Any, Any, Any], bool]:
     webkit = importlib.import_module("gi.repository.WebKit2")
 
     def decide(view: Any, decision: Any, kind: Any) -> bool:
+        try:
+            return route(view, decision, kind)
+        except Exception:
+            log.error("the window's routing failed: the navigation is blocked", exc_info=True)
+            with contextlib.suppress(Exception):
+                decision.ignore()
+            return True
+
+    def route(view: Any, decision: Any, kind: Any) -> bool:
         if kind == webkit.PolicyDecisionType.RESPONSE:
             return False  # WebKit's own: shown, or a download when it cannot be shown
         action = decision.get_navigation_action()
@@ -209,32 +219,44 @@ def mac_delegate() -> Any:
         frame = action.targetFrame()
         return bool(action.navigationType() == link and (frame is None or frame.isMainFrame()))
 
+    def route(self: Any, view: Any, action: Any, handler: Any) -> None:
+        judge = judge_of_mac()
+        if judge is not None:
+            if action.targetFrame() is None:
+                handler(cancel)
+                new_window(view, action, judge, clicked(action))
+                return
+            url = str(action.request().URL().absoluteString())
+            if action.navigationType() == back_forward:
+                handler(cancel)
+                log.info("not followed: back or forward to %s", url)
+                return
+            where = judge.navigation(url) if action.targetFrame().isMainFrame() else in_window(url, judge.page_url())
+            if where != "window":
+                handler(cancel)
+                judge.elsewhere(url, where, clicked(action))
+                return
+        # pywebview's: a download for a link with `download`, else the page is let in
+        objc.super(NeoAPRSDelegate, self).webView_decidePolicyForNavigationAction_decisionHandler_(
+            view, action, handler
+        )
+
     class NeoAPRSDelegate(base):  # type: ignore[misc, valid-type]
         def webView_decidePolicyForNavigationAction_decisionHandler_(
             self, view: Any, action: Any, handler: Any
         ) -> None:
-            judge = judge_of_mac()
-            if judge is not None:
-                if action.targetFrame() is None:
+            told: list[Any] = []
+
+            def tell(policy: Any) -> None:
+                told.append(policy)
+                handler(policy)
+
+            try:
+                route(self, view, action, tell)
+            except Exception:
+                log.error("the window's routing failed: the navigation is blocked", exc_info=True)
+                if not told:
                     handler(cancel)
-                    new_window(view, action, judge, clicked(action))
-                    return
-                url = str(action.request().URL().absoluteString())
-                if action.navigationType() == back_forward:
-                    handler(cancel)
-                    log.info("not followed: back or forward to %s", url)
-                    return
-                where = (
-                    judge.navigation(url) if action.targetFrame().isMainFrame() else in_window(url, judge.page_url())
-                )
-                if where != "window":
-                    handler(cancel)
-                    judge.elsewhere(url, where, clicked(action))
-                    return
-            # pywebview's: a download for a link with `download`, else the page is let in
-            objc.super(NeoAPRSDelegate, self).webView_decidePolicyForNavigationAction_decisionHandler_(
-                view, action, handler
-            )
 
         def webView_createWebViewWithConfiguration_forNavigationAction_windowFeatures_(
             self, view: Any, config: Any, action: Any, features: Any
@@ -253,7 +275,13 @@ def mac_delegate() -> Any:
         def webView_decidePolicyForNavigationResponse_decisionHandler_(
             self, view: Any, response: Any, handler: Any
         ) -> None:
-            if response.canShowMIMEType():
+            try:
+                shown = bool(response.canShowMIMEType())
+            except Exception:
+                log.error("the window's routing failed: the response is not shown", exc_info=True)
+                handler(webkit.WKNavigationResponsePolicyCancel)
+                return
+            if shown:
                 objc.super(NeoAPRSDelegate, self).webView_decidePolicyForNavigationResponse_decisionHandler_(
                     view, response, handler
                 )
@@ -274,7 +302,11 @@ def mac_download(download: Any) -> None:
             def download_decideDestinationUsingResponse_suggestedFilename_completionHandler_(
                 self, download: Any, response: Any, suggested: str, handler: Any
             ) -> None:
-                mac_destination(download, str(suggested), handler)
+                try:
+                    mac_destination(download, str(suggested), handler)
+                except Exception:
+                    log.error("the download could not be asked for", exc_info=True)
+                    handler(None)
 
             def downloadDidFinish_(self, download: Any) -> None:
                 _mac_kept.pop(download, None)
