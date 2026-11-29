@@ -162,8 +162,11 @@ A GTK window on Wayland gets its icon from the desktop entry named as its progra
 writes `neoaprs.desktop` and the icon into the user's data folder at each start, pointing at the
 file that runs. TryExec names the file, so a menu hides the entry as soon as the file is moved or
 deleted, and the next start of an app that is no AppImage removes an entry of ours whose file is
-gone. An entry is ours by its own key; another program's `neoaprs.desktop` is never touched. A
-folder that cannot be written is a line in the log, never an error for the operator.
+gone. An entry is ours by its own key; another program's `neoaprs.desktop`, and a symbolic link in
+its place, is never touched. TryExec and Exec are escaped by the specification's rules; a path with
+a control character or one that is no UTF-8 gets no entry. GLib hides an entry whose path holds a
+`%`, because it looks for Exec's program before it undoes `%%`. The entry is written in a thread of
+its own, and whatever fails there is a line in the log, never an error for the operator.
 
 ## neoaprs/desktop/gtkenv.py
 
@@ -1913,6 +1916,13 @@ Every download is pinned by version and SHA-256 (the pin is the trust, not the s
 $NEOAPRS_BUILD_CACHE. The link of `_gi` and of each carried library is checked with readelf: what they need
 must be glibc, GLib, girepository-1.0, libffi, GTK 3 and its stack, or each other, which any desktop with
 WebKitGTK has. The build runs on the container's Python 3.10 and for x86_64 only, as the AppImage does.
+
+The container is `ubuntu:22.04` by its digest, and apt reads Ubuntu's snapshot of the archive at one moment
+(`UBUNTU_SNAPSHOT`), so a build next year carries the same files. The carried packages are installed at the
+versions the script names, and the build refuses another; exact versions alone would not do, because
+jammy-updates keeps only its newest version and an older pin could no longer be installed. A carried typelib
+newer than the system's library does no harm: GI looks a function's symbol up when it is called, and the 4.1
+library only adds functions. A call the library lacks fails the same way with the system's own typelib.
 
 ## scripts/build-mercury
 

@@ -28,7 +28,12 @@ PYGOBJECT_SHA256 = "ece6b860aab77cb649fdfc6e88d8a83765e7a62f7ffd39a628d6e2a0d397
 MESON_URL = "https://files.pythonhosted.org/packages/d2/f3/9d53c24a7113e08879b14117f83e7105251e6ecf7e03bb7c04926888db9c/meson-1.6.1-py3-none-any.whl"
 # The sha256 PyPI gives for the wheel; the build refuses to run without it.
 MESON_SHA256 = "3f41f6b03df56bb76836cc33c94e1a404c3584d48b3259540794a60a21fad1f9"
-IMAGE = "ubuntu:22.04"
+# The image by its digest as the registry served it at 20261129T011616Z, and Ubuntu's snapshot of the
+# archive at a moment after it: the carried files are the same at each build. Move both together and
+# then the versions below, which the build installs and refuses to differ from.
+IMAGE = "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb"
+UBUNTU_SNAPSHOT = "20261129T000000Z"
+APT_POCKETS = ("jammy", "jammy-updates", "jammy-security")
 APT_PACKAGES = (
     "python3",
     "ca-certificates",
@@ -39,22 +44,20 @@ APT_PACKAGES = (
     "libgirepository1.0-dev",
     "libglib2.0-dev",
     "libffi-dev",
-    "libayatana-appindicator3-1",
-    "gir1.2-ayatanaappindicator3-0.1",
-    "gir1.2-webkit2-4.1",
 )
-# Packages whose files are carried, for the versions and copyright files in NOTICES/.
-CARRIED_PACKAGES = (
-    "libayatana-appindicator3-1",
-    "libayatana-indicator3-7",
-    "libayatana-ido3-0.4-0",
-    "libdbusmenu-gtk3-4",
-    "libdbusmenu-glib4",
-    "gir1.2-ayatanaappindicator3-0.1",
-    "gir1.2-webkit2-4.1",
-    "gir1.2-javascriptcoregtk-4.1",
-    "gir1.2-soup-3.0",
-)
+# Packages whose files are carried, at the snapshot's versions; NOTICES/ has their versions and copyright files.
+CARRIED_PACKAGES = {
+    "libayatana-appindicator3-1": "0.5.90-7ubuntu2",
+    "libayatana-indicator3-7": "0.9.1-1",
+    "libayatana-ido3-0.4-0": "0.9.1-1",
+    "libdbusmenu-gtk3-4": "16.04.1+18.10.20180917-0ubuntu8",
+    "libdbusmenu-glib4": "16.04.1+18.10.20180917-0ubuntu8",
+    "gir1.2-ayatanaappindicator3-0.1": "0.5.90-7ubuntu2",
+    "gir1.2-webkit2-4.1": "2.50.4-0ubuntu0.22.04.1",
+    "gir1.2-javascriptcoregtk-4.1": "2.50.4-0ubuntu0.22.04.1",
+    "gir1.2-soup-3.0": "3.0.7-0ubuntu1",
+}
+SYSTEM_DOC = Path("/usr/share/doc")
 SYSTEM_LIB = Path("/usr/lib/x86_64-linux-gnu")
 SYSTEM_TYPELIBS = SYSTEM_LIB / "girepository-1.0"
 TRAY_TYPELIBS = ("AyatanaAppIndicator3-0.1.typelib",)
@@ -233,7 +236,7 @@ def stage(gi: Path, source_tree: Path, out: Path, carried: tuple[str, ...]) -> P
     for name in carried:
         found = SYSTEM_LIB / name
         if not found.exists():
-            raise BuildError(f"{found} is not there (is {' '.join(CARRIED_PACKAGES[:5])} installed?)")
+            raise BuildError(f"{found} is not there (is {' '.join(list(CARRIED_PACKAGES)[:5])} installed?)")
         shutil.copy2(found.resolve(), folder / "lib" / name)
     for sub, names in (("girepository-tray", TRAY_TYPELIBS), ("girepository-webkit", WEBKIT_TYPELIBS)):
         (folder / sub).mkdir()
@@ -244,10 +247,15 @@ def stage(gi: Path, source_tree: Path, out: Path, carried: tuple[str, ...]) -> P
     notices = folder / "NOTICES"
     notices.mkdir()
     shutil.copy2(source_tree / "COPYING", notices / "PyGObject.COPYING")
-    versions = [f"PyGObject {GI_VERSION} (LGPL-2.1-or-later), built from {PYGOBJECT_URL}", f"taken from {IMAGE}:"]
-    for package in CARRIED_PACKAGES:
-        versions.append(f"  {package} {dpkg_version(package)}")
-        copyright_file = Path("/usr/share/doc") / package / "copyright"
+    versions = [
+        f"PyGObject {GI_VERSION} (LGPL-2.1-or-later), built from {PYGOBJECT_URL}",
+        f"taken from {IMAGE}, Ubuntu's archive as of {UBUNTU_SNAPSHOT}:",
+    ]
+    for package, wanted in CARRIED_PACKAGES.items():
+        if (version := dpkg_version(package)) != wanted:
+            raise BuildError(f"{package} is {version}, not {wanted} (build with --docker)")
+        versions.append(f"  {package} {version}")
+        copyright_file = SYSTEM_DOC / package / "copyright"
         if not copyright_file.is_file():
             raise BuildError(f"{copyright_file} is not there")
         shutil.copy2(copyright_file, notices / f"{package}.copyright")
@@ -281,6 +289,22 @@ def make_tarball(folder: Path, out: Path) -> Path:
     return target
 
 
+def apt_install() -> list[str]:
+    return [*APT_PACKAGES, *(f"{package}={version}" for package, version in CARRIED_PACKAGES.items())]
+
+
+def apt_snapshot() -> str:
+    """Return the shell lines that point apt at the snapshot, served over https only: the image
+    has no certificates, so they come first from the archive as it is today (none is carried)."""
+    source = f"https://snapshot.ubuntu.com/ubuntu/{UBUNTU_SNAPSHOT}"
+    lines = "\\n".join(f"deb {source} {pocket} main universe" for pocket in APT_POCKETS)
+    return (
+        "apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates >/dev/null; "
+        f"printf '{lines}\\n' > /etc/apt/sources.list; "
+        "echo 'APT::Get::Always-Include-Phased-Updates \"true\";' > /etc/apt/apt.conf.d/99-phased-updates; "
+    )
+
+
 def in_docker(out: Path, source: Path | None) -> int:
     """Run this script again in a fresh IMAGE container; the output is chowned to this user."""
     if shutil.which("docker") is None:
@@ -295,8 +319,9 @@ def in_docker(out: Path, source: Path | None) -> int:
     if source is not None and source.resolve() != (cache / source.name).resolve():
         shutil.copy2(source, cache / source.name)
     script = (
-        f"set -e; trap 'chown -R {os.getuid()}:{os.getgid()} /out' EXIT; export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; "
-        f"apt-get install -y -qq --no-install-recommends {' '.join(APT_PACKAGES)} >/dev/null; {' '.join(inner)}"
+        f"set -e; trap 'chown -R {os.getuid()}:{os.getgid()} /out' EXIT; export DEBIAN_FRONTEND=noninteractive; "
+        f"{apt_snapshot()}apt-get update -qq; "
+        f"apt-get install -y -qq --no-install-recommends {' '.join(apt_install())} >/dev/null; {' '.join(inner)}"
     )
     command = [
         "docker",
@@ -346,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
     for tool in ("gcc", "ninja", "pkg-config", "readelf", "dpkg-query"):
         if shutil.which(tool) is None:
             print(
-                f"build-gi: {tool} is not installed (run it with --docker, or install {' '.join(APT_PACKAGES)})",
+                f"build-gi: {tool} is not installed (run it with --docker, or install {' '.join(apt_install())})",
                 file=sys.stderr,
             )
             return 1

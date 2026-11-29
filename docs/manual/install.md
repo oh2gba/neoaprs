@@ -53,7 +53,7 @@ chmod +x NeoAPRS-<version>-x86_64.AppImage
 - **The window** needs WebKitGTK, which GNOME, Ubuntu and Xfce desktops have. KDE desktops (Kubuntu, Debian with KDE) usually do not: there the AppImage starts with the tray icon and opens the page in the browser. The window comes once one package is installed: `sudo apt install libwebkit2gtk-4.1-0` on Debian and Ubuntu, `sudo dnf install webkit2gtk4.1` on Fedora. `doctor` and the app's log name the package too.
 - **The window's sandbox.** The page runs in WebKit's sandbox where the system allows user namespaces and has bubblewrap. Where it refuses them (the AppArmor of Ubuntu 24.04) the page runs without it, which is safe because the window shows only NeoAPRS's own page: every other address opens in the browser.
 - **A blank window**, or one that draws wrongly (seen with some NVIDIA drivers): start the file as `WEBKIT_DISABLE_DMABUF_RENDERER=1 ./NeoAPRS-<version>-x86_64.AppImage`.
-- **The menu entry.** At each start the AppImage puts NeoAPRS into the desktop's application menu, pointing at the file. Moved or deleted, the file drops out of the menu, and the next start writes the entry for its new place.
+- **The menu entry.** At each start the AppImage puts NeoAPRS into the desktop's application menu, pointing at the file. Moved or deleted, the file drops out of the menu, and the next start writes the entry for its new place. With two AppImages side by side, the entry follows the one started last.
 
 ## macOS
 

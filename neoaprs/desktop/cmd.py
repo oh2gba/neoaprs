@@ -133,7 +133,7 @@ def run(args: argparse.Namespace) -> int:
             single.tell_the_other("show")
         return 0
     if sys.platform.startswith("linux"):
-        entry.keep_here()
+        entry.keep_beside()
     app_file = renew.AppFile.of(appimage_file())
     opening = Opening(
         data, lambda: open_session(data, timeout=args.timeout, encryption=args.encryption, owns=args.owns_daemon)

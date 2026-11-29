@@ -60,7 +60,9 @@ def test_the_test_names_the_apps_files_flags_and_log_lines_as_the_program_has_th
         "this tree's app takes the flag: it is after LAST_WITHOUT_RENEW"
     )
     webshell = (ROOT / "neoaprs" / "desktop" / "webshell.py").read_text(encoding="utf-8")
-    assert 'log.info("the web' + e2e.SHELL_RUNS in webshell and "the Qt" + e2e.SHELL_RUNS == "the Qt shell runs ("
+    assert 'log.info("the web' + e2e.SHELL_RUNS in webshell
+    # The line the Qt window of 0.27.0 and before logs (their neoaprs/desktop/qtshell.py), which an old app writes.
+    assert e2e.SHELL_RUNS in "the Qt shell runs (window and tray)" and e2e.SHELL_RUNS in "the Qt shell runs (tray only)"
     assert "the web shell runs (window" in (ROOT / "scripts" / "smoke-appimage").read_text(encoding="utf-8")
     caplog.set_level(logging.INFO, logger="neoaprs.desktop")
     for owned in (True, False):
