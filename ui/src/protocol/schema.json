@@ -1641,6 +1641,84 @@
       "title": "DfsValues",
       "type": "object"
     },
+    "DoctorLine": {
+      "additionalProperties": false,
+      "description": "One finding of the check, as the doctor prints it.",
+      "properties": {
+        "status": {
+          "description": "`ok`, `warn` (to look at) or `fail` (to fix)",
+          "enum": [
+            "ok",
+            "warn",
+            "fail"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "description": "the finding, in English with the ports and paths of this computer (the doctor's own text)",
+          "type": "string"
+        },
+        "fix": {
+          "description": "what to do about it, in English; empty for a line that is `ok`",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "text",
+        "fix"
+      ],
+      "title": "DoctorLine",
+      "type": "object"
+    },
+    "DoctorResultMsg": {
+      "additionalProperties": false,
+      "description": "The answer to `doctor_run`: what `neoaprs doctor` prints, for the page to show as it is (English, the one text of the daemon a page shows unchanged).",
+      "properties": {
+        "type": {
+          "const": "doctor_result",
+          "type": "string"
+        },
+        "header": {
+          "description": "the first line: the program, its version and the system (`NeoAPRS 0.31.0 on Linux 6.12 (x86_64)`)",
+          "type": "string"
+        },
+        "lines": {
+          "description": "every finding in the doctor's order",
+          "items": {
+            "$ref": "#/$defs/DoctorLine"
+          },
+          "type": "array"
+        },
+        "summary": {
+          "description": "the last line: `1 to fix, 2 to look at`, or `all is well`",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "header",
+        "lines",
+        "summary"
+      ],
+      "title": "DoctorResultMessage",
+      "type": "object"
+    },
+    "DoctorRun": {
+      "additionalProperties": false,
+      "description": "Runs `neoaprs doctor` on the daemon's data folder, as the command line would, and answers the page that asked with `doctor_result`. While a run goes on, a second `doctor_run`, from any page, gets\nthe same result. Nothing is changed: the database is read, the serial ports are listed and none is opened. Never refused, also from a page of another device.",
+      "properties": {
+        "cmd": {
+          "const": "doctor_run",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "title": "DoctorRunCommand",
+      "type": "object"
+    },
     "Error": {
       "additionalProperties": false,
       "description": "A command that could not be done. A frame the daemon could not understand is answered the same way, naming the command, the field and the problem; nothing was changed. A page goes by `cmd`, `key`\nand `code` (with the sentence of `why` for a refusal that passes another's on); `text` is the English sentence for the log, which the page never shows: a code it has no sentence for is said with its plain\nwords of a failure.",
@@ -10127,6 +10205,7 @@
           "chat_say": "#/$defs/ChatSay",
           "clear_station_path": "#/$defs/ClearStationPath",
           "conversation_delete": "#/$defs/ConversationDelete",
+          "doctor_run": "#/$defs/DoctorRun",
           "find_radio": "#/$defs/FindRadio",
           "find_radio_cancel": "#/$defs/FindRadioCancel",
           "forget_all_stations": "#/$defs/ForgetAllStations",
@@ -10394,6 +10473,9 @@
         },
         {
           "$ref": "#/$defs/IgateLook"
+        },
+        {
+          "$ref": "#/$defs/DoctorRun"
         }
       ],
       "title": "Command"
@@ -10403,6 +10485,7 @@
         "mapping": {
           "alert_result": "#/$defs/AlertResultMsg",
           "chat_fresh": "#/$defs/ChatFreshMsg",
+          "doctor_result": "#/$defs/DoctorResultMsg",
           "error": "#/$defs/Error",
           "hello": "#/$defs/Hello",
           "igate_sent": "#/$defs/IgateSentMsg",
@@ -10512,6 +10595,9 @@
         },
         {
           "$ref": "#/$defs/IgateSentMsg"
+        },
+        {
+          "$ref": "#/$defs/DoctorResultMsg"
         }
       ],
       "title": "Message"

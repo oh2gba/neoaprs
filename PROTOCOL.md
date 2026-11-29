@@ -151,7 +151,7 @@ TypeScript types for both unions are in `ui/src/protocol/protocol.ts`, the JSON 
 
 ## Client to server
 
-68 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
+69 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
 
 ### `ping`
 
@@ -805,9 +805,14 @@ sent. With `on` false, or when the page closes, no more. Never refused.
 |---|---|---|---|
 | `on` | boolean |  |  |
 
+### `doctor_run`
+
+Runs `neoaprs doctor` on the daemon's data folder, as the command line would, and answers the page that asked with `doctor_result`. While a run goes on, a second `doctor_run`, from any page, gets
+the same result. Nothing is changed: the database is read, the serial ports are listed and none is opened. Never refused, also from a page of another device.
+
 ## Server to client
 
-27 messages, each a JSON object with `"type"`. The first is `hello`. Where a field is `X | null` it is always present, with null.
+28 messages, each a JSON object with `"type"`. The first is `hello`. Where a field is `X | null` it is always present, with null.
 
 ### `hello`
 
@@ -1133,6 +1138,16 @@ The lines put on APRS-IS, to a page that looks (`igate_look`): `whole` true repl
 |---|---|---|---|
 | `whole` | boolean |  |  |
 | `lines` | IgateSentLine[] |  | (max 200 items) |
+
+### `doctor_result`
+
+The answer to `doctor_run`: what `neoaprs doctor` prints, for the page to show as it is (English, the one text of the daemon a page shows unchanged).
+
+| field | type | | description |
+|---|---|---|---|
+| `header` | string |  | the first line: the program, its version and the system (`NeoAPRS 0.31.0 on Linux 6.12 (x86_64)`) |
+| `lines` | DoctorLine[] |  | every finding in the doctor's order |
+| `summary` | string |  | the last line: `1 to fix, 2 to look at`, or `all is well` |
 
 ## Topics
 
@@ -1650,6 +1665,16 @@ The strength of a signal heard by a direction finder (`DFS2360`) with the height
 | `height_m` | number |  |  |
 | `gain_db` | integer |  |  |
 | `direction_deg` | integer \| null |  |  |
+
+### DoctorLine
+
+One finding of the check, as the doctor prints it.
+
+| field | type | | description |
+|---|---|---|---|
+| `status` | "ok" \| "warn" \| "fail" |  | `ok`, `warn` (to look at) or `fail` (to fix) |
+| `text` | string |  | the finding, in English with the ports and paths of this computer (the doctor's own text) |
+| `fix` | string |  | what to do about it, in English; empty for a line that is `ok` |
 
 ### ExtensionValues
 
