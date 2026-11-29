@@ -1,15 +1,17 @@
 # What proves a modem update
 
-NeoAPRS carries two programs of other projects: Rhizomatica's Mercury (the HF modem) and WB2OSZ's Direwolf (the sound-card
-modem for 1200 and 300 baud). Their pins are the constants at the head of `neoaprs/mercury.py` and `neoaprs/direwolf.py`;
-[MAINTAINING.md](MAINTAINING.md) has the steps of moving one. This page says which runs prove a new version, and what is still
+NeoAPRS carries three programs of other projects: Rhizomatica's Mercury (the HF modem), WB2OSZ's Direwolf (the sound-card
+modem for 1200 and 300 baud) and Hamlib's rigctld (the radio's control by a radio model). Their pins are the constants at the
+head of `neoaprs/mercury.py`, `neoaprs/direwolf.py` and `neoaprs/hamlib.py`; [MAINTAINING.md](MAINTAINING.md) has the steps of
+moving the modems' pins, and [Taking a Hamlib update](#taking-a-hamlib-update) below those of Hamlib's. This page says which runs prove a new version, and what is still
 proven by hand or not at all, so that an update is a change of the pins and a green run of these workflows:
 
-- `ci.yml`: the suite on Linux and Windows, and the job `sim` (the HF net of `scripts/mercury-sim` on the real Mercury);
+- `ci.yml`: the suite on Linux and Windows, the job `sim` (the HF net of `scripts/mercury-sim` on the real Mercury) and the job
+  `rig` (the pinned rigctld built, the model list checked against it, `tests/realrig` on Hamlib's Dummy rig);
 - `realmodems.yml`: on every push to master, every night and by hand; the release waits for it (`scripts/release`, step
   `realmodems`). Linux: the stations on virtual cables ([realmodems.md](realmodems.md)), the program tests of
   `tests/realmodems/test_mercury_program.py`, the suite's tests of the real programs; Windows: `tests/realmodems/test_windows.py`
-  on the builds for Windows;
+  on the builds for Windows, and `tests/realrig` on the rigctld built for Windows;
 - `release.yml`: the builds for every system, and the smoke tests of the installed programs.
 
 ## The table
@@ -31,6 +33,11 @@ Direwolf on macOS.
 | Direwolf | the pinned version against the previous | the pinned build decodes audio made by Direwolf 1.8.1 (`tests/fixtures/audio/`), exact counts | the same, on Windows | — | no |
 | Direwolf | the patches hold | loopback, quit, rxlevel and confpath: `tests/test_direwolf_real.py`; txlevel and flush: the build reads the source | the build reads the source; `-h` names `-Q`, `-G`, `-R` | — | the build |
 | Direwolf | the lines NeoAPRS reads still appear | partly: `test_direwolf_real` (ready, level), realmodems (`Channel 0: 300 baud`, no `Line N:` complaint) | no | — | no |
+| Hamlib | builds from the pinned archive, the library inside, nothing the system lacks | ci (`rig`), release (`hamlib`: libc and libm alone, the newest glibc) | realmodems (`windows-builds`), release (`hamlib-windows`: the import table, Windows DLLs alone) | release (`macos`: `otool -L`, the system's libraries alone) | release (`hamlib`) |
+| Hamlib | the pinned version answers as the Dummy rig on 127.0.0.1 alone | ci (`rig`: the build's check); release: `smoke_hamlib.py` in the AppImage, the .deb, a bare Debian 12 and the container image | release: `smoke_hamlib.py` in the app folder and the installed app (with `netstat -ano`); realmodems | release: `smoke_hamlib.py` in the app | release: the build's check, `smoke_hamlib.py` in the .deb |
+| Hamlib | NeoAPRS finds it where it looks | release: the .deb's Python, the AppImage's doctor | release: the frozen app's doctor | release: the app's doctor | release: the .deb's Python |
+| Hamlib | the text protocol NeoAPRS speaks | ci (`rig`): `tests/realrig` (the identity line, every `-C` token read back, `F` and `f`, `T` and `t`, a rigctld killed while keyed) | realmodems: `tests/realrig` | no | no |
+| Hamlib | the model list is the program's | ci (`rig`): `scripts/gen-rigmodels --check` | — | — | — |
 
 ## What is still by hand, or not proven
 
@@ -50,6 +57,42 @@ Direwolf on macOS.
   the new modulator heard by an old demodulator (there is one pinned Direwolf; Direwolf has had no release since 1.8.1).
 - **The measured figures** of [mercury.md](mercury.md) (`scripts/mercury-measure`) are measured again by hand when a new
   Mercury changes the waveform, the busy detector or the gain.
+- **Hamlib on a real radio.** The Dummy rig proves the program and the text protocol, not a back-end: a radio's CAT, the line
+  states on a real port and the band change of a Yaesu are a hand check on one real radio. On macOS rigctld runs only in the
+  release's smoke test: no workflow but the release has a Mac, so `tests/realrig` does not run there.
+
+## Taking a Hamlib update
+
+Every Hamlib 4.7 release is taken, proven by the runs above; Hamlib 5 the same way once `tests/realrig` shows the text protocol
+unchanged (its README warns of incompatibilities; NeoAPRS speaks rigctld's text protocol, not the C API). The steps, in one
+commit:
+
+1. In `neoaprs/hamlib.py`, the values of `VERSION` and `SOURCE_SHA256` move to `PREVIOUS_VERSION` and `PREVIOUS_SHA256`, and
+   `VERSION` becomes the new release; `SOURCE_URL` is made from it (the release asset `hamlib-<version>.tar.gz`, a configured
+   tarball). `SOURCE_SHA256` is the SHA-256 of that file: `curl -L -o hamlib.tar.gz <SOURCE_URL>`, then `sha256sum hamlib.tar.gz`.
+2. `.venv/bin/python scripts/build-hamlib --source hamlib.tar.gz --install` builds it into `.venv/tools/hamlib` with the options
+   of `CONFIGURE` (no libusb, no readline, no C++ binding, no INDI, no XML-RPC, the library linked in); it stops when the
+   archive is not the one with the SHA-256 given, when the program needs a library beyond the system's C library, and when
+   `--version` or the Dummy rig's listener on 127.0.0.1 is not what it must be. A new back-end that needs libusb shows as a
+   model fewer than Hamlib's own list: `docs/hamlib.md` says how the two lists were compared.
+3. `scripts/gen-rigmodels --source hamlib.tar.gz` writes `neoaprs/rigmodels.json` again, and its diff is read: a model renamed
+   keeps its id and only changes the page's list; a model renumbered or dropped is a migration of the settings that name it
+   (`radio/<id>/rig` = `hamlib:<id>`); a status that drops to Alpha or Untested gives its name the word "not yet tried".
+4. `.venv/bin/python -m pytest -m realrig tests/realrig` here, then the runs on the branch: `ci.yml` (its job `rig` builds
+   the pin, checks the model list and runs `tests/realrig`), `realmodems.yml` (the build for Windows and `tests/realrig` on
+   it) and a build for testing of `release.yml` (the jobs `hamlib`, `hamlib-windows` and `macos` build it for every system,
+   with the link checks; every package's smoke test starts it): `gh workflow run ci.yml --ref <branch>`, the same for
+   `realmodems.yml` and `release.yml`.
+5. The hand check on one real radio when the release notes touch the Yaesu, Icom or Kenwood back-ends, or rigctld itself
+   (`tests/rigctld.c`, `tests/rigctl_parse.c`): Test, a frequency chosen and read back, a band change, keying by the radio's
+   control.
+6. `grep -rn` for the old version: the tarball names in `tests/test_hamlib_build.py` and `tests/test_hamlib_packaging.py`
+   and `docs/hamlib.md`. `packaging/deb/copyright` and the source offer (`SOURCE.txt`, written by the build) name no version.
+
+The Windows build is a cross build on Linux (`scripts/build-hamlib --windows`, MinGW-w64: `gcc-mingw-w64-x86-64
+g++-mingw-w64-x86-64 mingw-w64-x86-64-dev mingw-w64-common pkg-config` on Debian), linked with `-all-static`, so that neither
+winpthread nor the compiler's runtime travels as a DLL; the build reads the import table and refuses any DLL that does not
+come with Windows. The clean Windows 11 N VM checks the installed program (`scripts/check-windows`, step `hamlib`).
 
 ## The recordings
 
