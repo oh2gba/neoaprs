@@ -8,11 +8,13 @@ import pytest
 from neoaprs import ax25
 from neoaprs.crossrule import (
     back_path,
+    came_by,
     cross,
     first_unused,
     message_id,
     not_to_pass,
     reply_path,
+    retraced,
     shortened,
     slow_channel,
     spliced,
@@ -246,3 +248,39 @@ def test_the_hops_used_stay_the_call_is_marked_used_and_the_unused_are_dropped()
     path = frame("WIDE1*,OH2RCH-2*,WIDE2-1,OH2ABC-1").path
     assert [str(a) for a in back_path(path, PAIR)] == ["WIDE1*", "OH2RCH-2*", "OH2GBA-12*"]
     assert [str(a) for a in back_path(frame("WIDE1-1,WIDE2-1").path, PAIR)] == ["OH2GBA-12*"]
+
+
+def test_a_gateway_that_is_no_call_gives_no_reply_path() -> None:
+    assert reply_path(("OH2RCH-2*", "OH2GBA-99*"), {"OH2ABC"}) == ()
+
+
+def test_the_way_a_frame_came_is_its_hops_before_the_first_unused_one() -> None:
+    assert came_by(frame("OH2RDK-7*,OH2RCH-2*,OH2GBA-12,RFONLY")) == ("OH2RDK-7", "OH2RCH-2")
+    assert came_by(frame("OH2GBA-12,WIDE2-1")) == ()
+    assert came_by(frame("OH2RCH-2*")) == ("OH2RCH-2",), "every hop used"
+
+
+@pytest.mark.parametrize(
+    "path, sent",
+    [
+        ("OH2GBA-12*,WIDE2-1,RFONLY", "OH2GBA-12*,OH2RCH-2,OH2RDK-7,RFONLY"),
+        ("OH2GBA-12*", "OH2GBA-12*,OH2RCH-2,OH2RDK-7"),
+        ("OH2RCH-9*,OH2GBA-12*,WIDE1-1,WIDE2-2", "OH2RCH-9,OH2GBA-12*,OH2RCH-2,OH2RDK-7"),
+        ("WIDE2-1,RFONLY", "OH2RCH-2,OH2RDK-7,RFONLY"),
+        ("OH2GBA-12*,OH2RCH-3", None),
+        ("OH2GBA-12*,WIDE2-1,OH2RCH-3", None),
+    ],
+)
+def test_the_unused_aliases_after_the_last_used_hop_are_replaced_by_the_way_back(path: str, sent: str | None) -> None:
+    out = retraced(frame(path), ("OH2RDK-7", "OH2RCH-2"), {"OH2GBA"})
+    assert (None if out is None else out.path_text) == sent
+    if out is not None:
+        assert [hop.repeated for hop in out.path[path.count("*") :]] == [False] * (len(out.path) - path.count("*"))
+
+
+def test_a_way_back_is_cut_at_a_hop_of_ours_and_never_makes_a_path_longer_than_eight() -> None:
+    out = retraced(frame("OH2GBA-12*,WIDE2-1"), ("OH2RDK-7", "OH2GBA-3", "OH2RCH-2"), {"OH2GBA-3"})
+    assert out is not None and out.path_text == "OH2GBA-12*,OH2RCH-2,WIDE2-1"
+    seven = tuple(f"OH2RC{n}-2" for n in range(7))
+    assert retraced(frame("OH2GBA-12*,NOGATE"), seven, set()) is None
+    assert retraced(frame("OH2GBA-12*"), seven, set()) is not None

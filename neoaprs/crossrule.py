@@ -104,7 +104,7 @@ def reply_path(last_path: Sequence[str], ours: Collection[str]) -> tuple[str, ..
     if not used or not _is_call(used[-1]) or any(same_call(used[-1], call) for call in ours):
         return ()
     gateway = used[-1]
-    path = (gateway, *way_back(used[:-1], ours)) if used[:-1] else (gateway,)
+    path = (gateway, *way_back(used[:-1], ours))
     # one address is left for RFONLY
     return path if len(path) < ax25.MAX_PATH else (gateway, REPLY_WIDE)
 
