@@ -7,7 +7,7 @@
 // days up to the week the daemon keeps.
 import { t } from "@/i18n";
 import { eastOf, wrapLon } from "@/lib/dateline";
-import { pad2, timeOfDay } from "@/lib/format";
+import { clockText, monthDayText, sameDay } from "@/lib/format";
 import { fadingLines, type TrackCollection } from "@/lib/tracks";
 import { STATION_HOURS, trailOpacity } from "@/lib/aging";
 import { LIMITS } from "@/protocol/lists";
@@ -146,13 +146,10 @@ export function trailLines(data: ReplayData, t: number): TrackCollection {
 export const CLOCK_NONE = "--:--:--";
 
 /**
- * The bar's clock in the viewer's time: HH:MM:SS, with MM-DD before it when the span crosses
+ * The bar's clock on the station's clock: HH:MM:SS, with MM-DD before it when the span crosses
  * midnight.
  */
 export function replayClock(t: number, start: number, end: number): string {
-  const d = new Date(t);
-  const time = timeOfDay(d);
-  return new Date(start).toDateString() === new Date(end).toDateString()
-    ? time
-    : `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${time}`;
+  const time = clockText(t);
+  return sameDay(start, end) ? time : `${monthDayText(t)} ${time}`;
 }

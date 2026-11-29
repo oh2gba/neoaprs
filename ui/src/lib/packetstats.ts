@@ -10,7 +10,7 @@
 import { formatNumber, t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
 import type { Point } from "@/lib/chart";
-import { HOUR_MS, pad2 } from "@/lib/format";
+import { HOUR_MS, pad2, wallOf } from "@/lib/format";
 import { senders, type PageRadio } from "@/lib/radios";
 import type { StatLine } from "@/lib/stats";
 import type { PacketStatsMessage, RadioSent } from "@/protocol/protocol";
@@ -181,9 +181,9 @@ export function throughLines(
 const hourSpan = (hour: number): string =>
   t("stats.hour_span", { from: `${pad2(hour)}:00`, to: `${pad2((hour + 1) % 24)}:00` });
 
-/** The busiest and quietest hour in the viewer's time, by packets heard per hour on average over
+/** The busiest and quietest hour on the station's clock, by packets heard per hour on average over
  * the hours that are over; null until a whole day is counted. The daemon's hours are whole UTC
- * hours: in a zone with a fractional offset, the span is the local hour the UTC hour starts in. */
+ * hours: in a zone with a fractional offset, the span is the hour of the clock the UTC hour starts in. */
 export function dayHours(stats: PacketStatsMessage): { busiest: number; quietest: number } | null {
   const whole = stats.hours - 1;
   if (whole < 24) return null;
@@ -191,7 +191,7 @@ export function dayHours(stats: PacketStatsMessage): { busiest: number; quietest
   const sums = Array.from({ length: 24 }, () => 0);
   const seen = Array.from({ length: 24 }, () => 0);
   for (let i = 0; i < whole; i++) {
-    const hour = new Date(start + i * HOUR_MS).getHours();
+    const hour = wallOf(start + i * HOUR_MS).hour;
     sums[hour] = (sums[hour] ?? 0) + stats.heard.reduce((n, channel) => n + (channel.counts[i] ?? 0), 0);
     seen[hour] = (seen[hour] ?? 0) + 1;
   }

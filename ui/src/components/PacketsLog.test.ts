@@ -514,7 +514,7 @@ describe("PacketsLog Save", () => {
     expect(name).toMatch(/^neoaprs-packets-\d{8}-\d{4}\.txt$/);
     expect(blob?.type).toBe("text/plain;charset=utf-8");
     const lines = ((await blob?.text()) ?? "").split("\n");
-    expect(lines[0]).toMatch(/^NeoAPRS 0\.31\.0 packets, \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC[+-]\d\d:\d\d$/);
+    expect(lines[0]).toMatch(/^NeoAPRS 0\.31\.0 packets, \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC\+[23]$/);
     expect(lines[1]).toBe("Filter: oh2");
     const shown = ["OH2RDG>APN391,OH2RCH-2*:", "OH2PU-9>APOTC1:>on air", "OH2GBA>APZNEO:"];
     expect(lines.slice(2)).toHaveLength(4);

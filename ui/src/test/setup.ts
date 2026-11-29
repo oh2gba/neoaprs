@@ -1,6 +1,7 @@
 import { enableAutoUnmount } from "@vue/test-utils";
 import { afterEach } from "vitest";
 import { setLocale } from "@/i18n";
+import { setViewerZone, takeClock } from "@/lib/format";
 import { takeUnits } from "@/lib/units";
 
 // No network in a test: a fetch a test has not replaced fails.
@@ -12,6 +13,10 @@ setLocale("en");
 afterEach(() => setLocale("en"));
 // The units are the station's: metric until a test gives a config that says otherwise.
 afterEach(() => takeUnits(undefined));
+// The viewer is in Helsinki, as in the browser suite, whatever zone the machine is in; the clock is
+// theirs until a test gives a config with `units/utc`.
+setViewerZone("Europe/Helsinki");
+afterEach(() => takeClock(undefined));
 
 // A real socket is never opened either: a running page would reach the machine's daemon. Tests that
 // need a socket use FakeSocket.

@@ -248,6 +248,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.units.tip1":
     "Milhas, pés, mph, °F, inHg e polegadas em todas as páginas desta estação. Aeronaves em pés e nós, navios em nós.",
   "settings.units.tip2": "O que você digita continua métrico, e nada enviado pelo ar muda.",
+  "settings.utc.label": "Usar UTC",
+  "settings.utc.name": "Horário",
+  "settings.utc.tip1": "Todos os horários de cada página desta estação em UTC, também os dos testes HF.",
+  "settings.utc.tip2": "Desmarcado, cada página mostra o horário do dispositivo em que está aberta.",
   "settings.radius.label": "Raio",
   "settings.radius.tip_label": "Sobre o raio",
   "settings.radius.tip1":

@@ -4,7 +4,7 @@
 // (which may be the sender's local time).
 import { formatNumber, t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
-import { bearingTitle, dateTimeText, pad2, positionText } from "@/lib/format";
+import { bearingTitle, carriedText, dateTimeText, positionText } from "@/lib/format";
 import { distanceWithUnit, heightText, rangeText, speedText, stormPressureText } from "@/lib/units";
 import type {
   AreaValues,
@@ -224,8 +224,5 @@ export function sentTimeText(row: PacketRow): string | null {
   const sent = carried(row);
   if (sent === null) return null;
   if (!sent.local) return dateTimeText(sent.at);
-  const d = new Date(sent.at);
-  return t("station.sent_local", {
-    time: `${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`,
-  });
+  return t("station.sent_local", { time: carriedText(sent.at) });
 }

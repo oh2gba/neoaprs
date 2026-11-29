@@ -243,3 +243,40 @@ describe("App: the units", () => {
     expect(head().some((text) => text.startsWith("km"))).toBe(true);
   });
 });
+
+describe("App: the clock", () => {
+  const utcBox = (wrapper: VueWrapper) => wrapper.find<HTMLInputElement>("#pane-settings #set-units-utc");
+  const times = (wrapper: VueWrapper) => wrapper.findAll("#pane-packets td.time").map((cell) => cell.text());
+
+  it("has Use UTC right under Non-metric units, unticked, in the same form", async () => {
+    const { wrapper } = await open();
+    await tabButton(wrapper, "Settings")?.trigger("click");
+    const rows = [...(wrapper.find("#pane-settings form.settings").element.children as HTMLCollectionOf<HTMLElement>)];
+    const units = rows.findIndex((row) => row.querySelector("#set-units-non_metric") !== null);
+    expect(rows[units + 1]?.querySelector("#set-units-utc")).not.toBeNull();
+    expect(rows[units + 1]?.querySelector("label")?.textContent).toBe("Use UTC");
+    expect(rows[units + 1]?.className).toBe(rows[units]?.className);
+    expect(wrapper.find("#pane-settings fieldset #set-units-utc").exists()).toBe(false);
+    expect(utcBox(wrapper).element.checked).toBe(false);
+  });
+
+  it("sends the tick to the daemon, and every time of the page turns to UTC when the daemon tells it, with no reload", async () => {
+    const { wrapper, socket } = await open();
+    await tabButton(wrapper, "Settings")?.trigger("click");
+    await utcBox(wrapper).setValue(true);
+    expect(socket.sent).toContainEqual({ cmd: "set_config", values: { "units/utc": "true" } });
+    await tabButton(wrapper, "Packets")?.trigger("click");
+    const local = times(wrapper);
+    expect(local.length).toBeGreaterThan(0);
+    socket.say({ type: "state", topic: "config", rev: 1, value: configValues({ "units/utc": "true" }) });
+    await flushPromises();
+    const utc = times(wrapper);
+    expect(utc.map((time) => (Number(time.slice(0, 2)) + 3) % 24)).toEqual(
+      local.map((time) => Number(time.slice(0, 2))),
+    );
+    expect(utc.map((time) => time.slice(2))).toEqual(local.map((time) => time.slice(2)));
+    socket.say({ type: "state", topic: "config", rev: 2, value: configValues() });
+    await flushPromises();
+    expect(times(wrapper)).toEqual(local);
+  });
+});

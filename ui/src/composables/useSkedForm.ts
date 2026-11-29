@@ -5,8 +5,8 @@
 import { computed, reactive, ref, watch } from "vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useCommandInFlight } from "@/composables/useInFlight";
-import { dayText } from "@/i18n";
-import { OTHER_DIAL, dayChoices, postCommand, startDraft, utcDay, type SkedDraft } from "@/lib/skeds";
+import { calendarDayText, clockZone, dayOf, useUtc } from "@/lib/format";
+import { OTHER_DIAL, dayChoices, draftOn, postCommand, startDraft, type SkedDraft } from "@/lib/skeds";
 
 const ASK_EVERY_MS = 60_000;
 
@@ -37,17 +37,23 @@ export function useSkedForm() {
   const { skeds, now, send } = useDaemonContext();
   const frequencies = computed(() => skeds.value?.frequencies ?? []);
   const draft = reactive(startDraft(now.value, frequencies.value));
+  function show(values: SkedDraft): void {
+    Object.assign(draft, values);
+  }
   /** Whether the operator changed the own values: until then they are made again at each open. */
   let changed = false;
   /** Whether a dial was chosen or filled: the first suggested one stands in until then. */
   let chosen = false;
-  /** The day the draft holds stays a choice while it is before today (the UTC day turned meanwhile). */
+  /** The day the draft holds stays a choice while it is before today (the day turned meanwhile). */
   const days = computed(() => {
     const list = dayChoices(now.value);
     if (list[0] !== undefined && draft.day < list[0].value && /^\d{4}-\d{2}-\d{2}$/.test(draft.day))
-      list.unshift({ value: draft.day, label: dayText(new Date(`${draft.day}T00:00:00Z`), true) });
+      list.unshift({ value: draft.day, label: calendarDayText(draft.day) });
     return list;
   });
+
+  // The clock turned between UTC and the viewer's time: the same instants, written on the new one.
+  watch(useUtc, (_, was) => show(draftOn(draft, clockZone(was))));
 
   watch(frequencies, (list) => {
     if (chosen || list[0] === undefined) return;
@@ -67,13 +73,9 @@ export function useSkedForm() {
     draft.dial = value === OTHER_DIAL ? "" : value;
   }
 
-  function show(values: SkedDraft): void {
-    Object.assign(draft, values);
-  }
-
   /** Before the dialog opens by its button: the own values, a past day moved to today. */
   function openOwn(): void {
-    const today = utcDay(now.value);
+    const today = dayOf(now.value);
     if (!changed) {
       const fresh = startDraft(now.value, frequencies.value);
       show(chosen ? { ...fresh, dial: draft.dial, typed: draft.typed } : fresh);

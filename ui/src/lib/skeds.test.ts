@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { setLocale } from "@/i18n";
+import { takeClock } from "@/lib/format";
 import {
   DAYS,
   NOTE_MAX,
@@ -7,6 +8,7 @@ import {
   timeChoices,
   callsOf,
   dayChoices,
+  draftOn,
   DIAL,
   dialOfNumber,
   draftOk,
@@ -15,19 +17,23 @@ import {
   pastGroups,
   hasCall,
   instants,
-  localText,
   mayPostAs,
   newCount,
   noteOf,
   postCommand,
   startDraft,
+  timeLabel,
   tooFar,
+  tooLong,
   whenText,
   type SkedDraft,
 } from "@/lib/skeds";
 import { NOW, sked, skedsState } from "@/test/fixtures";
 
-// The fixtures' time is Wednesday 21 October 2026, 12:00 UTC.
+// The fixtures' time is Wednesday 21 October 2026, 12:00 UTC. The station's clock is UTC unless a
+// test says otherwise; the viewer is in Helsinki (src/test/setup.ts).
+const UTC = { "units/utc": "true" };
+beforeEach(() => takeClock(UTC));
 const FREQUENCIES = skedsState().frequencies;
 const draft = (extra: Partial<SkedDraft> = {}): SkedDraft => ({
   day: "2026-10-22",
@@ -342,7 +348,7 @@ describe("the rows of the board", () => {
 });
 
 describe("the words of a row", () => {
-  it("write the time in UTC, the end with its day when it is another", () => {
+  it("write the time in UTC with the tick, the end with its day when it is another", () => {
     setLocale("en");
     expect(whenText("2026-11-14T18:00:00Z", "2026-11-14T20:00:00Z")).toBe("Sat 14 Nov 18:00 to 20:00\u00a0UTC");
     expect(whenText("2026-11-14T22:00:00Z", "2026-11-15T02:00:00Z")).toBe(
@@ -350,9 +356,87 @@ describe("the words of a row", () => {
     );
   });
 
-  it("write the viewer's own time for the title", () => {
-    const text = localText("2026-11-14T18:00:00Z", "2026-11-14T20:00:00Z");
-    expect(text).toMatch(/^Your time: \w{3} \d{1,2} \w{3} \d{2}:\d{2} to (\w{3} \d{1,2} \w{3} )?\d{2}:\d{2}$/);
+  it("write the viewer's own time without it, with the zone's offset, and the day as the viewer has it", () => {
+    takeClock(undefined);
+    expect(whenText("2026-11-14T18:00:00Z", "2026-11-14T20:00:00Z")).toBe("Sat 14 Nov 20:00 to 22:00\u00a0UTC+2");
+    expect(whenText("2026-11-14T21:00:00Z", "2026-11-14T23:00:00Z")).toBe(
+      "Sat 14 Nov 23:00 to Sun 15 Nov 01:00\u00a0UTC+2",
+    );
+    setLocale("ja");
+    expect(whenText("2026-11-14T18:00:00Z", "2026-11-14T20:00:00Z")).toMatch(/20:00〜22:00\u00a0UTC\+2$/);
+  });
+
+  it("give the start its own zone when the clock changes during the test", () => {
+    takeClock(undefined);
+    expect(whenText("2026-10-24T23:00:00Z", "2026-10-25T03:00:00Z")).toBe("Sun 25 Oct 02:00 UTC+3 to 05:00\u00a0UTC+2");
+  });
+
+  it("label the form's times with the clock's zone at the start", () => {
+    expect(timeLabel(draft(), NOW)).toBe("Time (UTC)");
+    takeClock(undefined);
+    expect(timeLabel(draft(), NOW)).toBe("Time (UTC+3)");
+    expect(timeLabel(draft({ day: "2026-11-02" }), NOW)).toBe("Time (UTC+2)");
+    expect(timeLabel(draft({ day: "" }), NOW)).toBe("Time (UTC+3)");
+  });
+});
+
+describe("the form on the viewer's clock", () => {
+  beforeEach(() => takeClock(undefined));
+
+  it("reads the day and times in the viewer's time and posts the same moment in UTC", () => {
+    expect(instants(draft({ from: "21:00", to: "23:00" }))).toEqual({
+      from: Date.parse("2026-10-22T18:00:00Z"),
+      to: Date.parse("2026-10-22T20:00:00Z"),
+    });
+    expect(postCommand(draft({ from: "21:00", to: "23:00" }), NOW)).toMatchObject({
+      from: "2026-10-22T18:00:00Z",
+      to: "2026-10-22T20:00:00Z",
+    });
+  });
+
+  it("turns the UTC day near midnight: a test after midnight here is the evening before in UTC", () => {
+    expect(postCommand(draft({ day: "2026-10-23", from: "00:30", to: "02:00" }), NOW)).toMatchObject({
+      from: "2026-10-22T21:30:00Z",
+      to: "2026-10-22T23:00:00Z",
+    });
+    expect(postCommand(draft({ day: "2026-10-22", from: "23:00", to: "01:00" }), NOW)).toMatchObject({
+      from: "2026-10-22T20:00:00Z",
+      to: "2026-10-22T22:00:00Z",
+    });
+  });
+
+  it("counts the hours over a change of summer time as they are", () => {
+    // Helsinki leaves summer time on 25 October 2026 at 04:00: 02:00 to 06:00 is five hours.
+    const at = instants(draft({ day: "2026-10-25", from: "02:00", to: "06:00" }));
+    expect(at).toEqual({ from: Date.parse("2026-10-24T23:00:00Z"), to: Date.parse("2026-10-25T04:00:00Z") });
+    // To before From is the next day on the clock, which that night is 25 hours later.
+    const over = instants(draft({ day: "2026-10-24", from: "23:00", to: "23:00" }));
+    expect(over).toEqual({ from: Date.parse("2026-10-24T20:00:00Z"), to: Date.parse("2026-10-25T21:00:00Z") });
+    // The board takes 24 hours at most: that one is not posted, a day later it is.
+    expect(tooLong(draft({ day: "2026-10-24", from: "23:00", to: "23:00" }))).toBe(true);
+    expect(postCommand(draft({ day: "2026-10-24", from: "23:00", to: "23:00" }), NOW - 86_400_000)).toBeNull();
+    expect(tooLong(draft({ day: "2026-10-25", from: "23:00", to: "23:00" }))).toBe(false);
+  });
+
+  it("offers the viewer's days and opens at the next half hour of the viewer's clock", () => {
+    expect(dayChoices(Date.parse("2026-10-21T21:30:00Z"))[0]?.value).toBe("2026-10-22");
+    expect(dayChoices(Date.parse("2026-10-21T20:59:00Z"))[0]?.value).toBe("2026-10-21");
+    expect(startDraft(Date.parse("2026-10-21T20:40:00Z"), FREQUENCIES)).toMatchObject({
+      day: "2026-10-22",
+      from: "00:00",
+      to: "01:00",
+    });
+    expect(startDraft(NOW, FREQUENCIES)).toMatchObject({ day: "2026-10-21", from: "15:00", to: "16:00" });
+  });
+
+  it("keeps the same moments when the clock turns, the day included", () => {
+    const utc = draft({ day: "2026-10-22", from: "22:00", to: "23:30" });
+    const local = draftOn(utc, "UTC");
+    expect(local).toMatchObject({ day: "2026-10-23", from: "01:00", to: "02:30" });
+    expect(instants(local)).toEqual(instants(utc, "UTC"));
+    takeClock(UTC);
+    expect(draftOn(local, "Europe/Helsinki")).toMatchObject({ day: "2026-10-22", from: "22:00", to: "23:30" });
+    expect(draftOn(draft({ day: "" }), "UTC")).toMatchObject({ day: "" });
   });
 });
 

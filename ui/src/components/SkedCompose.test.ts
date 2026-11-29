@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import SkedCompose from "@/components/SkedCompose.vue";
+import { takeClock } from "@/lib/format";
 import { DIAL } from "@/lib/skeds";
 import type { SkedsState } from "@/protocol/protocol";
 import { configValues } from "@/test/fixtures";
@@ -9,9 +10,14 @@ import { NOW, sked, skedsState } from "@/test/fixtures";
 import { cssRule } from "@/test/css";
 
 // The fixtures' time is Wednesday 21 October 2026, 12:00 UTC: the form opens on that day, from
-// 12:00 to 13:00, on 3.5850 MHz USB (80 m, the first of the list).
+// 12:00 to 13:00, on 3.5850 MHz USB (80 m, the first of the list). The station's clock is UTC
+// unless a test says otherwise; the viewer is in Helsinki, three hours ahead that day.
+const UTC = { "units/utc": "true" };
 let daemon: FakeDaemon;
-beforeEach(() => (daemon = fakeDaemon({ skeds: skedsState() })));
+beforeEach(() => {
+  takeClock(UTC);
+  daemon = fakeDaemon({ skeds: skedsState() });
+});
 const sent = (cmd: string) =>
   daemon.send.mock.calls.map(([command]) => command).filter((command) => command.cmd === cmd);
 
@@ -377,5 +383,44 @@ describe("SkedCompose on a phone", () => {
       Object.assign(window, { innerWidth: before[0], innerHeight: before[1] });
     }
     expect(form().find(".skeddialog-backdrop").classes()).not.toContain("size-phone");
+  });
+});
+
+describe("SkedCompose on the viewer's clock", () => {
+  beforeEach(() => takeClock(undefined));
+
+  it("labels the times with the viewer's zone and opens at the next half hour of the viewer's clock", () => {
+    const wrapper = form();
+    expect(wrapper.findAll("label").map((l) => l.text())).toContain("Time (UTC+3)");
+    expect(select(wrapper, "sked-day").element.value).toBe("2026-10-21");
+    expect(select(wrapper, "sked-from").element.value).toBe("15:00");
+    expect(select(wrapper, "sked-to").element.value).toBe("16:00");
+  });
+
+  it("posts the times typed in the viewer's time as the same moment in UTC, over midnight too", async () => {
+    const wrapper = form();
+    await select(wrapper, "sked-day").setValue("2026-10-24");
+    await select(wrapper, "sked-from").setValue("23:30");
+    await select(wrapper, "sked-to").setValue("01:00");
+    await wrapper.find("form").trigger("submit");
+    expect(sent("sked_post")).toMatchObject([{ from: "2026-10-24T20:30:00Z", to: "2026-10-24T22:00:00Z" }]);
+  });
+
+  it("keeps the moment when the tick turns while it is open: the same command either way", async () => {
+    const wrapper = form();
+    await select(wrapper, "sked-day").setValue("2026-10-22");
+    await select(wrapper, "sked-from").setValue("01:00");
+    await select(wrapper, "sked-to").setValue("02:30");
+    takeClock(UTC);
+    await flushPromises();
+    expect(wrapper.findAll("label").map((l) => l.text())).toContain("Time (UTC)");
+    expect(select(wrapper, "sked-day").element.value).toBe("2026-10-21");
+    expect(select(wrapper, "sked-from").element.value).toBe("22:00");
+    expect(select(wrapper, "sked-to").element.value).toBe("23:30");
+    await wrapper.find("form").trigger("submit");
+    takeClock(undefined);
+    await flushPromises();
+    expect(select(wrapper, "sked-from").element.value).toBe("01:00");
+    expect(sent("sked_post")).toMatchObject([{ from: "2026-10-21T22:00:00Z", to: "2026-10-21T23:30:00Z" }]);
   });
 });
