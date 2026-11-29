@@ -217,7 +217,7 @@ class MessageCancel(_Command):
 
 
 class MessageSendNow(_Command):
-    """Makes the next attempt of a message of ours that is being sent (`sending` or `queued`) now: it skips the line behind another message to the same station and the wait before a retry, once, and counts as an attempt. It still waits, at most 10 s, for a busy or keyed channel and for the radio's pause between frames; a press not used in 10 s lapses. Answered by its row, or by an `error`: `message.not_waiting` when it is not being sent, has no attempt left, goes over the Internet connection or its radio cannot send (receive only, off, not running); `message.too_soon` when Send now was pressed for it in the last 10 s or its last attempt is younger than the radio's pause."""
+    """Makes the next attempt of a message of ours that is being sent (`sending` or `queued`) now: it skips the line behind another message to the same station and the wait before a retry, once, and counts as an attempt. It still waits, at most 30 s, for a busy or keyed channel and for the radio's pause between frames; a press not used in 30 s lapses. Answered by its row, or by an `error`: `message.not_waiting` when it is not being sent, has no attempt left, goes over the Internet connection or its radio cannot send (receive only, off, not running); `message.too_soon` when Send now was pressed for it in the last 10 s or its last attempt is younger than the radio's pause."""
 
     cmd: Literal["message_send_now"]
     id: int = Field(ge=1)

@@ -20,8 +20,10 @@ from neoaprs.signal import Signal
 
 log = logging.getLogger("neoaprs.messaging")
 
-# A press lapses unused after this, and another press for the same message waits as long.
+# Another press for the same message waits this long.
 SEND_NOW_SEC = 10.0
+# A press lapses unused after this: longer than a busy hold (12 s) and the pace between frames (10 s) together.
+SEND_NOW_LAPSE_SEC = 30.0
 # What holds a frame for seconds only: Send now waits for these instead of being refused.
 CHANNEL_HOLDS = frozenset({"radio.transmitting", "radio.channel_busy"})
 
@@ -76,22 +78,24 @@ class MessageWaits:
             pressed is not None
             and record.state == "sending"
             and pressed[1] == record.attempts
-            and within(pressed[0], self._clock(), SEND_NOW_SEC)
+            and within(pressed[0], self._clock(), SEND_NOW_LAPSE_SEC)
         )
 
     def forget(self, number: int) -> None:
         self._pressed.pop(number, None)
 
     def sweep(self) -> None:
-        """Drop the presses older than SEND_NOW_SEC; a message one left unused is told again (it is back in line)."""
+        """Drop the presses older than SEND_NOW_LAPSE_SEC; a message one left unused is told again (it is back in line)."""
         now = self._clock()
         for number, (at, attempts) in list(self._pressed.items()):
-            if within(at, now, SEND_NOW_SEC):
+            if within(at, now, SEND_NOW_LAPSE_SEC):
                 continue
             del self._pressed[number]
             record = self._host.get(number)
             if record is not None and record.state == "sending" and record.attempts == attempts:
-                log.info("message %d to %s: Send now lapsed unused after %g s", number, record.to_call, SEND_NOW_SEC)
+                log.info(
+                    "message %d to %s: Send now lapsed unused after %g s", number, record.to_call, SEND_NOW_LAPSE_SEC
+                )
                 self._host.changed.emit(record)
 
     def send_now(self, number: int) -> MessageRecord:

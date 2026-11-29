@@ -1,6 +1,6 @@
 """Send now (services/messagewaits.py, the command `message_send_now`): the next attempt of one message made at
 once, skipping the line behind another message to the station and the retry wait. It counts as an attempt, waits
-for a busy or keyed channel and for the radio's pace, lapses unused after 10 s, and is refused where it would make
+for a busy or keyed channel and for the radio's pace, lapses unused after 30 s, and is refused where it would make
 no frame or come too soon."""
 
 from collections.abc import Callable
@@ -15,7 +15,7 @@ from neoaprs.mercurychannel import CHANNEL_BUSY, TRANSMITTING
 from neoaprs.message import MessageRecord, MessagingError
 from neoaprs.messagelog import MessageLog
 from neoaprs.radiotype import HF_ID
-from neoaprs.services.messagewaits import SEND_NOW_SEC
+from neoaprs.services.messagewaits import SEND_NOW_LAPSE_SEC, SEND_NOW_SEC
 from neoaprs.services.pace import SPACING_SEC
 from neoaprs.source import Source
 from tests.support.clock import FixedClock
@@ -134,7 +134,7 @@ async def test_within_ten_seconds_of_a_press_or_inside_the_pace_gives_too_soon(t
     assert rig.m.waits.send_now(first.id).attempts == 3 and len(rig.tnc.sent) == 3
 
 
-async def test_a_press_lapses_after_ten_seconds_so_a_radio_back_much_later_does_not_send(tmp_path: Path) -> None:
+async def test_a_press_lapses_after_thirty_seconds_so_a_radio_back_much_later_does_not_send(tmp_path: Path) -> None:
     rig, hf = await on_air(tmp_path)
     first = await rig.m.send("HG7WHD", "one")
     second = await rig.m.send("HG7WHD", "two")
@@ -144,12 +144,45 @@ async def test_a_press_lapses_after_ten_seconds_so_a_radio_back_much_later_does_
     told: list[int] = []
     rig.m.changed.connect(lambda record: told.append(record.id))
     hf.held, hf.state = "", Source.State.STOPPED
-    await rig.pass_time(SEND_NOW_SEC + 1)
+    await rig.pass_time(SEND_NOW_LAPSE_SEC + 1)
     assert second.id in told, "the row is told again when the press lapses"
     hf.state = Source.State.CONNECTED
     await rig.pass_time(1)
     assert texts(hf) == ["one{01}"] and rig.m.queued(rig.state(second.id)), "back in the line"
     assert rig.state(first.id).attempts == 1
+
+
+async def test_a_press_on_a_channel_busy_for_a_whole_busy_hold_still_sends_when_it_clears(tmp_path: Path) -> None:
+    rig, hf = await on_air(tmp_path)
+    await rig.m.send("HG7WHD", "one")
+    second = await rig.m.send("HG7WHD", "two")
+    await rig.pass_time(12)
+    hf.held = CHANNEL_BUSY
+    rig.m.waits.send_now(second.id)
+    await rig.pass_time(12)
+    assert texts(hf) == ["one{01}"], "nothing over the busy channel"
+    hf.held = ""
+    await rig.pass_time(1)
+    assert texts(hf)[-1] == "two{02}" and rig.state(second.id).attempts == 1
+
+
+async def test_a_press_on_a_channel_busy_for_longer_than_thirty_seconds_lapses(tmp_path: Path) -> None:
+    rig, hf = await on_air(tmp_path)
+    first = await rig.m.send("HG7WHD", "one")
+    second = await rig.m.send("HG7WHD", "two")
+    await rig.pass_time(12)
+    hf.held = CHANNEL_BUSY
+    rig.m.waits.send_now(second.id)
+    told: list[int] = []
+    rig.m.changed.connect(lambda record: told.append(record.id))
+    await rig.pass_time(SEND_NOW_LAPSE_SEC - 1)
+    assert second.id not in told and rig.m.waits.now_once(rig.state(second.id)), "still pressed"
+    await rig.pass_time(2)
+    assert second.id in told and not rig.m.waits.now_once(rig.state(second.id)), "lapsed"
+    hf.held = ""
+    await rig.pass_time(1)
+    assert "two{02}" not in texts(hf) and rig.m.queued(rig.state(second.id)), "back in the line"
+    assert rig.state(first.id).state == "sending"
 
 
 @pytest.mark.slow("five minutes of the clock on Mercury, the ticker looking every 5 s")
