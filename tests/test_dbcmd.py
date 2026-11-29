@@ -365,7 +365,7 @@ def test_set_refuses_a_station_call_that_is_the_call_of_an_enabled_pair_with_the
     store.close()
     capsys.readouterr()
     assert db("set", "station/call", "OH2GBA-15", data=data) == 2
-    assert "OH2GBA-15 is the call of a pair of your radios" in capsys.readouterr().err
+    assert "OH2GBA-15 is the call of one of your gateways" in capsys.readouterr().err
     assert db("get", "station/call", data=data) == 0 and capsys.readouterr().out.strip() == "OH2GBA", (
         "and nothing was stored"
     )
