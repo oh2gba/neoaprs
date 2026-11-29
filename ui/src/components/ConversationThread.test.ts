@@ -1,7 +1,13 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ConversationThread from "@/components/ConversationThread.vue";
-import { message } from "@/test/fixtures";
+import { refusedAtField } from "@/lib/settinglinks";
+import type { MessageRow, RadioRow } from "@/protocol/protocol";
+import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
+import { message, modemState, radioRow, radiosTopic } from "@/test/fixtures";
+import { shown } from "@/test/shown";
 
 describe("a queued message in the conversation", () => {
   it("is a quiet bubble that says it waits for the message before, with a clock and Cancel but no Retry, while the one before it is sent", () => {
@@ -13,9 +19,9 @@ describe("a queued message in the conversation", () => {
     const [sending, queued] = wrapper.findAll(".bubble");
     expect(sending?.classes()).not.toContain("queued");
     expect(queued?.classes()).toContain("queued");
-    expect(queued?.find(".msg-state").text()).toBe("waits for the message before");
+    expect(shown(queued?.find(".msg-state"))).toBe("waits for the message before");
     expect(queued?.find(".mark").attributes("data-mark")).toBe("clock");
-    expect(queued?.findAll("button").map((b) => b.text())).toEqual(["Cancel"]);
+    expect(queued?.findAll("button:not(.msg-acts-off)").map((b) => b.text())).toEqual(["Cancel"]);
   });
 });
 
@@ -94,5 +100,122 @@ describe("encrypted messages and keys in the conversation", () => {
     expect(wrapper.find("[data-mark='lock']").exists()).toBe(false);
     expect(wrapper.find("[data-mark='key']").exists()).toBe(false);
     expect(wrapper.find(".bubble-text").classes()).not.toContain("sealed");
+  });
+});
+
+describe("a message of ours that waits", () => {
+  const PACKET = radioRow(1, "kenwood-tnc2");
+  const mercury = (modem: Partial<RadioRow["modem"]> = {}, extra: Partial<RadioRow> = {}) =>
+    radioRow(2, "mercury", { modem: modemState(modem ?? {}), ...extra });
+  let daemon: FakeDaemon;
+  const sent = () => daemon.send.mock.calls.map(([c]) => c).filter((c) => c.cmd === "message_send_now");
+
+  function thread(rows: MessageRow[], radios: RadioRow[] = [PACKET, mercury()], receiveOnly = false) {
+    daemon = fakeDaemon({ radios: radiosTopic(...radios), receiveOnly });
+    return mount(ConversationThread, { props: { thread: rows, peer: "HG7WHD" }, global: withDaemon(daemon) });
+  }
+  const states = (wrapper: ReturnType<typeof thread>) => wrapper.findAll(".msg-state").map((s) => shown(s));
+  const sendNow = (wrapper: ReturnType<typeof thread>, i = 0) =>
+    wrapper.findAll(".bubble")[i]?.find<HTMLButtonElement>(".msg-sendnow");
+  const offered = (wrapper: ReturnType<typeof thread>, i = 0) => !sendNow(wrapper, i)?.classes("msg-acts-off");
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("says why it waits from its row and its radio's state: behind another, the channel busy, the radio keyed, no radio", async () => {
+    const rows = [
+      message(1, { state: "sending", attempts: 2, attempts_max: 4, radio_id: 2 }),
+      message(2, { state: "queued", attempts: 0, attempts_max: 4, radio_id: 2 }),
+      message(3, { state: "sending", attempts: 0, attempts_max: 4, radio_id: 2 }),
+    ];
+    const wrapper = thread(rows);
+    expect(states(wrapper)).toEqual([
+      "sending, attempt 2 of 4",
+      "waits for the message before",
+      "waiting for the radio",
+    ]);
+    await tell(daemon, { radios: radiosTopic(PACKET, mercury({ busy: true })) });
+    expect(states(wrapper)).toEqual([
+      "waits: the channel is busy",
+      "waits for the message before",
+      "waits: the channel is busy",
+    ]);
+    await tell(daemon, { radios: radiosTopic(PACKET, mercury({ busy: true, keyed: true })) });
+    expect(states(wrapper)[0]).toBe("waits: the radio is transmitting");
+    await tell(daemon, { radios: radiosTopic(PACKET, mercury({}, { state: "waiting" })) });
+    expect(states(wrapper)[0]).toBe("waiting for the radio");
+    await wrapper.setProps({ thread: [message(4, { state: "sending", attempts: 1, radio_id: null })] });
+    expect(states(wrapper)).toEqual(["waiting for the radio"]);
+  });
+
+  it("has Send now beside Cancel, sends it once and is off for 10 s after a press", async () => {
+    const wrapper = thread([message(1, { state: "queued", attempts: 0, attempts_max: 4, radio_id: 2 })]);
+    const button = sendNow(wrapper);
+    expect(wrapper.findAll(".msg-acts button").map((b) => b.text())).toEqual(["Send now", "Cancel"]);
+    expect([offered(wrapper), button?.element.disabled, button?.attributes("title")]).toEqual([true, false, undefined]);
+    await button?.trigger("click");
+    await button?.trigger("click");
+    expect(sent()).toEqual([{ cmd: "message_send_now", id: 1 }]);
+    expect(button?.element.disabled).toBe(true);
+    await vi.advanceTimersByTimeAsync(9_900);
+    expect(button?.element.disabled).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(button?.element.disabled).toBe(false);
+  });
+
+  it("keeps the room of Send now where it is not offered: over the Internet, with no radio, while the radio is keyed", async () => {
+    const rows = [
+      message(1, { to_call: "ANSRVR", state: "sending", attempts: 1, radio_now: null, internet_now: true }),
+      message(2, { state: "sending", attempts: 1, radio_id: null }),
+      message(3, { state: "sending", attempts: 1, radio_id: 2 }),
+    ];
+    const wrapper = thread(rows, [PACKET, mercury({ keyed: true })]);
+    expect([0, 1, 2].map((i) => offered(wrapper, i))).toEqual([false, false, false]);
+    for (const i of [0, 1, 2]) {
+      const off = sendNow(wrapper, i);
+      expect([off?.exists(), off?.attributes("aria-hidden"), off?.attributes("tabindex")]).toEqual([
+        true,
+        "true",
+        "-1",
+      ]);
+    }
+    await tell(daemon, { radios: radiosTopic(PACKET, mercury()) });
+    expect([0, 1, 2].map((i) => offered(wrapper, i))).toEqual([false, false, true]);
+    const css = readFileSync(resolve(__dirname, "../styles/messages.css"), "utf8");
+    expect(css).toMatch(/\.msg-acts > \.msg-acts-off \{\s*visibility: hidden;/);
+  });
+
+  it("is off where the daemon would refuse it: no attempt left, receive only, its radio not connected", () => {
+    const last = message(1, { state: "sending", attempts: 4, attempts_max: 4, radio_id: 1 });
+    expect(sendNow(thread([last]))?.element.disabled).toBe(true);
+    const fresh = message(2, { state: "sending", attempts: 1, attempts_max: 4, radio_id: 1 });
+    expect(sendNow(thread([fresh], undefined, true))?.element.disabled).toBe(true);
+    const down = { ...PACKET, state: "waiting" as const };
+    expect(sendNow(thread([fresh], [down, mercury()]))?.element.disabled).toBe(true);
+    expect(sendNow(thread([fresh]))?.element.disabled).toBe(false);
+  });
+
+  it("shows no error when Send now is refused: the row says what became of the message", () => {
+    expect(refusedAtField({ cmd: "message_send_now" })).toBe(true);
+    expect(refusedAtField({ cmd: "message_retry" })).toBe(false);
+  });
+
+  it("lays every text its state can say in one cell, the one shown first, so the buttons after it keep their place", () => {
+    const wrapper = thread([message(1, { state: "sending", attempts: 1, attempts_max: 4, radio_id: 2 })]);
+    const state = wrapper.find(".msg-state");
+    expect(state.classes()).toContain("twowords");
+    expect(state.findAll("span").map((s) => [s.text(), s.classes("twowords-off")])).toEqual([
+      ["sending, attempt 1 of 4", false],
+      ["waits for the message before", true],
+      ["waiting for the radio", true],
+      ["waits: the channel is busy", true],
+      ["waits: the radio is transmitting", true],
+      ["sending, attempt 4 of 4", true],
+    ]);
+    expect(wrapper.find(".bubble-meta").element.lastElementChild?.classList.contains("msg-acts")).toBe(true);
+    const css = readFileSync(resolve(__dirname, "../styles/messages.css"), "utf8");
+    expect(css).toMatch(/\.msg-state\.twowords \{\s*white-space: nowrap;/);
+    const done = thread([message(2, { state: "acked", attempts: 1 })]);
+    expect([done.findAll(".msg-state span").length, done.find(".msg-acts").exists()]).toEqual([1, false]);
   });
 });

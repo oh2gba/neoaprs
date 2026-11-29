@@ -6,6 +6,8 @@
 - **New:** `neoaprs doctor` warns when a radio is keyed on the CP2105's Enhanced COM Port (a Yaesu's CAT port) and names its Standard COM Port.
 - **New:** a Mercury radio can digipeat: tick it, and it repeats WIDE1-1 and your call after a short random wait.
 - **New:** a waiting message can be sent now, without cancelling it or the message before it; it still waits for a busy channel.
+- **New:** the + in Messages asks for the call and the radio; for a station already heard the radio is filled in.
+- **New:** a waiting message says why it waits: behind another message, a busy channel, the radio transmitting.
 - **Changed:** on a busy Mercury channel your frames wait less: a frame's length at least, 12 s at most.
 - **Changed:** the log says why a Bluetooth or serial line was lost, and how a Bluetooth radio's channel was found.
 - **Changed:** NeoAPRS brings its own font, Atkinson Hyperlegible, so the page looks the same on every system; Japanese text uses your system's font.

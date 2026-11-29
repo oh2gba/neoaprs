@@ -126,7 +126,8 @@ def test_a_path_typed_in_route_on_a_radio_without_paths_moves_nothing(
     with drive.opened(browser, fresh_demo.url, faults, width=width, tab="messages") as page:
         page.locator(".convlist-add").click()
         page.locator("#msg-new-call").fill("OH3NEW")
-        page.locator(".convlist-new button[type=submit]").click()
+        page.locator("#msg-new-radio").select_option(str(fresh_demo.radios["dummy"]))
+        page.locator(".newmsg button[type=submit]").click()
         page.locator(".route-button").click()
         page.locator(".route-radio select").select_option(str(fresh_demo.radios["dummy-hf"]))
         page.wait_for_function("() => document.querySelector('.convo-radio .tag')?.textContent?.trim() !== ''")
@@ -142,3 +143,92 @@ def test_a_path_typed_in_route_on_a_radio_without_paths_moves_nothing(
             "the bytes left follow the path typed"
         )
     assert not found, f"at {width} px:\n  " + "\n  ".join(found[:30])
+
+
+def waiting_message(number: int, state: str, attempts: int, radio: int) -> dict[str, Any]:
+    """A message of ours to HG7WHD that waits, as the daemon's row says it."""
+    return {
+        "id": number,
+        "at": "2026-11-29T12:06:50Z",
+        "direction": "out",
+        "from_call": drive.CALL,
+        "to_call": "HG7WHD",
+        "text": f"test {number} on Mercury",
+        "msg_id": str(number % 100),
+        "radio_id": None,
+        "internet_now": False,
+        "radio_now": radio,
+        "state": state,
+        "failure": None,
+        "attempts": attempts,
+        "attempts_max": 4,
+        "last_attempt_at": "2026-11-29T12:06:50Z" if attempts else None,
+        "acked_at": None,
+        "attempts_detail": [],
+        "snr": None,
+        "rssi": None,
+        "route": "",
+        "seal": "",
+    }
+
+
+def told(page: Any, topic: str, value: Any) -> None:
+    """The topic's state as the daemon would send it, kept until the test tells another: the daemon's own
+    patches of it come with older revisions and are dropped."""
+    from tests.browser.test_lists import state
+
+    state(page, topic, value)
+    drive.settle(page)
+
+
+def with_modem(page: Any, radio: int, **modem: bool) -> dict[str, Any]:
+    """The radios as the page was told them last, the modem of `radio` running, clear but for `modem`'s lines."""
+    radios: dict[str, Any] = page.evaluate("() => structuredClone(window.__neoSocket.last.radios)")
+    row = radios[str(radio)]
+    running = {"state": "running", "reason": "", "mode": "DATAC3", "test": "", "snr": None, "frames_keyed": 0}
+    lines = {"keyed": False, "busy": False, **modem}
+    row["modem"] = {**running, "max_frame": 123, "frequencies": [], "scope": False, **(row.get("modem") or {}), **lines}
+    return radios
+
+
+@pytest.mark.parametrize("width", (360, 1280))
+@pytest.mark.parametrize("language", ("en", *LONGEST))
+def test_send_now_and_why_a_message_waits_move_nothing(
+    browser: Any, own_demo: Any, faults: Any, language: str, width: int
+) -> None:
+    """A message behind another and one on a busy channel say why they wait in the place of their state, and
+    Cancel keeps its place while the reason changes, Send now comes and goes, and is pressed."""
+    hf = own_demo.radios["dummy-hf"]
+    rows = {"1031": waiting_message(1031, "sending", 3, hf), "1033": waiting_message(1033, "queued", 0, hf)}
+    places = """() => [...document.querySelectorAll('#pane-messages .bubble.out')].map(b => [
+        b.querySelector('.msg-acts button:last-child').getBoundingClientRect().toJSON(),
+        b.querySelector('.msg-state').getBoundingClientRect().toJSON()])"""
+    texts = "() => [...document.querySelectorAll('#pane-messages .msg-state > span:not(.twowords-off)')].map(s => s.textContent)"
+    offered = "() => [...document.querySelectorAll('#pane-messages .msg-sendnow')].map(b => b.checkVisibility({visibilityProperty: true}))"
+    with drive.opened(browser, own_demo.url, faults, language=language, width=width, tab="messages") as page:
+        told(page, "radios", with_modem(page, hf))
+        told(page, "messages", rows)
+        page.locator(".conv[data-call=HG7WHD]").click()
+        page.locator("#pane-messages .bubble.out .msg-acts").nth(1).wait_for()
+        drive.settle(page)
+        before, first = page.evaluate(places), page.evaluate(texts)
+        assert page.evaluate(offered) == [True, True]
+        steps = (
+            ("busy", lambda: told(page, "radios", with_modem(page, hf, busy=True))),
+            ("keyed", lambda: told(page, "radios", with_modem(page, hf, busy=True, keyed=True))),
+            ("clear", lambda: told(page, "radios", with_modem(page, hf))),
+            ("pressed", lambda: page.locator("#pane-messages .bubble.out").nth(1).locator(".msg-sendnow").click()),
+            ("sent", lambda: told(page, "messages", {**rows, "1033": waiting_message(1033, "sending", 1, hf)})),
+        )
+        found, seen = [], {}
+        for name, step in steps:
+            step()
+            drive.settle(page)
+            seen[name] = (page.evaluate(texts), page.evaluate(offered))
+            if page.evaluate(places) != before:
+                found.append(f"{name}: {before} -> {page.evaluate(places)}")
+        assert page.locator(".toast").count() == 0, "a refused Send now says nothing"
+        assert page.locator("#pane-messages .bubble.out").nth(1).locator(".msg-sendnow").is_disabled()
+    assert not found, f"{language} at {width} px, Cancel or the state moved:\n  " + "\n  ".join(found)
+    assert seen["busy"][0] != first and seen["keyed"][0] != seen["busy"][0], seen
+    assert seen["keyed"][1] == [False, False] and seen["clear"][1] == [True, True], seen

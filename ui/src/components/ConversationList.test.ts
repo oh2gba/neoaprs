@@ -49,6 +49,7 @@ describe("ConversationList", () => {
     ]);
     expect(wrapper.find(".convlist-head .convlist-services button").text()).toBe("Write");
     expect(wrapper.find(".convlist-head .info-toggle").exists()).toBe(true);
+    expect(wrapper.findAll(".convlist-head input").map((i) => i.attributes("type"))).toEqual(["checkbox"]);
   });
 
   it("marks the selected row, and only that one", () => {
