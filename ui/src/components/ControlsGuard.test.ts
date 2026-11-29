@@ -1,4 +1,4 @@
-// The rule for the Settings tab, the My station tab, the Objects form and a station's Route (the
+// The rule for the Settings tab, the My station tab, the Repeating tab, the Objects form and a station's Route (the
 // station panel's group and the box under a conversation's header): every on/off is a tickbox,
 // never a dropdown with two choices or an On/Off word; a dropdown is a real choice of three values
 // or more; and a state is quiet text in a group, never a tag (the tags of state are the top bar's).
@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ref, shallowRef } from "vue";
 import BrowserAlerts from "@/components/BrowserAlerts.vue";
 import ConversationView from "@/components/ConversationView.vue";
+import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import ObjectForm from "@/components/ObjectForm.vue";
 import SettingsForm from "@/components/SettingsForm.vue";
 import StationPanel from "@/components/StationPanel.vue";
@@ -50,7 +51,6 @@ function surfaces() {
       { "radio/1/digipeat": "fillin" },
       FM_ALONE,
     ],
-    ["digipeater", {}, { "radio/1/digipeat": "fillin" }, FM_ALONE],
     [
       "settings",
       {},
@@ -72,6 +72,9 @@ function surfaces() {
       global: withDaemon(fakeDaemon({ config: configValues(extra, own), igate: igateState(), radios })),
     }),
   );
+  const repeating = mount(DigipeaterPane, {
+    global: withDaemon(fakeDaemon({ config: configValues({}, { "radio/1/digipeat": "fillin" }), radios: FM_ALONE })),
+  });
   const objects = mount(ObjectForm, {
     props: {
       form: useOwnObjects(new Map([["LEADER", ownObject("LEADER")]]), () => true, {
@@ -82,10 +85,15 @@ function surfaces() {
     },
   });
   const alerts = mount(BrowserAlerts, { props: { alerts: useBrowserAlerts(() => undefined) } });
-  return [...settings.map((w) => w.element as Element), objects.element as Element, alerts.element as Element];
+  return [
+    ...settings.map((w) => w.element as Element),
+    repeating.element as Element,
+    objects.element as Element,
+    alerts.element as Element,
+  ];
 }
 
-describe("the controls of the Settings tab, the My station tab, the Digipeater tab and the Objects form", () => {
+describe("the controls of the Settings tab, the My station tab, the Repeating tab and the Objects form", () => {
   it("have no dropdown that is an on/off: a dropdown offers a real choice of three values or more, or is a list of what is found or of kinds (a port, a path, a radio type)", () => {
     for (const root of surfaces()) {
       for (const { id, values } of dropdowns(root)) {
@@ -128,7 +136,7 @@ describe("the controls of the Settings tab, the My station tab, the Digipeater t
     }
     const digi = surfaces()
       .flatMap((root) => [...root.querySelectorAll("fieldset")])
-      .find((f) => f.querySelector("legend")?.textContent?.trim() === "Digipeater");
+      .find((f) => f.querySelector("legend")?.textContent?.replace(/\s*i$/, "").trim() === "Digipeater");
     expect(
       digi?.querySelector(".field select")?.id,
       "the digipeater is a choice of three: Disabled, Fill-in, Wide",

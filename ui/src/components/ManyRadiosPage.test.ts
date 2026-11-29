@@ -1,4 +1,4 @@
-// The Radio group of the Settings tab and the Digipeater tab's group with any number of radios: a box
+// The Radio group of the Settings tab and the Repeating tab's Digipeater group with any number of radios: a box
 // per radio with its Enable, Name and Remove (while the station has several), status and, behind
 // the arrow, its type and fields, each sent by its radio's id; Add radio right after the last
 // box; one Digipeater Enable per radio that may repeat. A station of six radios with the page
@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import SettingsForm from "@/components/SettingsForm.vue";
 import type { Scope } from "@/lib/settings";
 import { refusedAtField } from "@/lib/settinglinks";
@@ -778,28 +779,37 @@ describe("Add radio", () => {
   });
 });
 
-describe("the Digipeater group (the Digipeater tab) of a station of several radios that may repeat", () => {
-  const digi = (wrapper: ReturnType<typeof make>["wrapper"]) =>
-    wrapper.findAll("form > fieldset").find((f) => f.find("legend").text() === "Digipeater");
+describe("the Digipeater group (the Repeating tab) of a station of several radios that may repeat", () => {
+  function repeating(more: Given = {}) {
+    const daemon = fakeDaemon({ config: sixSettings(), radios: sixRadios(), status: status(), ...more });
+    const wrapper = mount(DigipeaterPane, { global: withDaemon(daemon), attachTo: document.body });
+    return { wrapper, send: daemon.send };
+  }
+  const digi = (wrapper: ReturnType<typeof repeating>["wrapper"]) =>
+    wrapper.findAll("form > fieldset").find((f) => f.find("legend").text() === "Digipeater i");
+  const labels = (wrapper: ReturnType<typeof repeating>["wrapper"]) =>
+    digi(wrapper)
+      ?.findAll(".field label")
+      .map((l) => l.text());
 
-  it("has an Enable for each radio that may repeat and is on, each in a box with the radio's legend, with its own counts", () => {
+  it("has one row for each radio that may repeat and is on, labelled with the radio's name, each with its own counts", () => {
     const counted = {
       stats: lineStats({
         digipeated: 4,
         digipeated_at: new Date(Date.parse("2026-10-21T12:00:00Z") - 120_000).toISOString(),
       }),
     };
-    const { wrapper } = make({ radios: sixRadios({ 5: counted }) }, {}, "digipeater");
-    const group = digi(wrapper);
-    expect(group?.findAll("fieldset.subbox:not(.pskbox) > legend").map((l) => l.text())).toEqual([
-      "Packet radio",
-      "Mercury radio",
-      "Mobile",
-      "20 m",
-      "Packet radio 3",
-      "WWWWWWWW",
-    ]);
-    expect(group?.findAll("select").map((i) => i.attributes("id"))).toEqual([
+    const { wrapper } = repeating({
+      radios: sixRadios({ 5: counted }),
+      config: sixSettings({}, { "radio/5/digipeat": "wide" }),
+    });
+    expect(labels(wrapper)).toEqual(["Packet radio", "Mercury radio", "Mobile", "20 m", "Packet radio 3", "WWWWWWWW"]);
+    expect(digi(wrapper)?.findAll("fieldset.subbox")).toHaveLength(0);
+    expect(
+      digi(wrapper)
+        ?.findAll("select")
+        .map((i) => i.attributes("id")),
+    ).toEqual([
       "set-radio-1-digipeat",
       "set-radio-2-digipeat",
       "set-radio-3-digipeat",
@@ -807,36 +817,29 @@ describe("the Digipeater group (the Digipeater tab) of a station of several radi
       "set-radio-5-digipeat",
       "set-radio-6-digipeat",
     ]);
-    const third = group?.findAll("fieldset.subbox").find((b) => b.find("legend").text() === "Packet radio 3");
-    expect(third?.find(".tncstatus").text()).toBe("4 packets repeated · last 2 min ago");
-    const mobile = group?.findAll("fieldset.subbox").find((b) => b.find("legend").text() === "Mobile");
-    expect(mobile?.find(".statusfold").exists()).toBe(false); // (its digipeater is off)
+    // the one status row is the repeating radio's, under its row
+    const rows = digi(wrapper)?.findAll(".field, .statusfold") ?? [];
+    const status = rows.findIndex((row) => row.classes("statusfold"));
+    expect([rows[status - 1]?.find("label").text(), rows[status]?.find(".tncstatus").text()]).toEqual([
+      "Packet radio 3",
+      "4 packets repeated · last 2 min ago",
+    ]);
+    expect(digi(wrapper)?.findAll(".statusfold")).toHaveLength(1);
   });
 
-  it("sends a radio's own Enable as its setting", async () => {
-    const { wrapper, send } = make({}, {}, "digipeater");
+  it("sends a radio's own choice as its setting", async () => {
+    const { wrapper, send } = repeating();
     await wrapper.find("#set-radio-3-digipeat").setValue("fillin");
     expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/3/digipeat": "fillin" } });
   });
 
-  it("says the radio of its one Enable while several radios are on, and is the one plain Enable while that radio is the only one on", () => {
-    // one Digipeater Enable per radio that may repeat, each with the radio's name when there are
-    // several
+  it("names the radio of its one row also while that radio is the only one on", () => {
     const off = { enabled: false, state: "stopped" } as const;
-    const several = make({ radios: sixRadios({ 1: off, 2: off, 5: off, 6: off }) }, {}, "digipeater");
-    expect(
-      digi(several.wrapper)
-        ?.findAll("fieldset.subbox:not(.pskbox) > legend")
-        .map((l) => l.text()),
-    ).toEqual(["Mobile", "20 m"]);
-    expect(
-      digi(several.wrapper)
-        ?.findAll("select")
-        .map((i) => i.attributes("id")),
-    ).toEqual(["set-radio-3-digipeat", "set-radio-4-digipeat"]);
+    const several = repeating({ radios: sixRadios({ 1: off, 2: off, 5: off, 6: off }) });
+    expect(labels(several.wrapper)).toEqual(["Mobile", "20 m"]);
     several.wrapper.unmount();
-    const alone = make({ radios: sixRadios({ 1: off, 2: off, 4: off, 5: off, 6: off }) }, {}, "digipeater");
-    expect(digi(alone.wrapper)?.findAll("fieldset.subbox").length).toBe(0);
+    const alone = repeating({ radios: sixRadios({ 1: off, 2: off, 4: off, 5: off, 6: off }) });
+    expect(labels(alone.wrapper)).toEqual(["Mobile"]);
     expect(
       digi(alone.wrapper)
         ?.findAll("select")

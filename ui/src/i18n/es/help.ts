@@ -36,7 +36,7 @@ export const help: Readonly<Record<keyof typeof en, Message>> = {
   "help.picture.position":
     "Una estación fija que se queda en su sitio, y una estación con GPS que se mueve, con sus balizas a lo largo del recorrido.",
   "help.picture.digipeater":
-    "Un coche que no alcanza directamente el digipeater de área amplia es repetido por tu estación, que pasa su paquete.",
+    "Un coche que no alcanza directamente el digipeater de área amplia pide WIDE1-1 y tu estación lo repite; el digipeater de área amplia toma el WIDE2-1 que queda.",
   "help.picture.logs": "Un archivo de registro que va adjunto en un correo.",
   "help.picture.beaconoff":
     "Con la baliza apagada el reloj no envía nada, las balizas de la línea de tiempo están vacías; pulsar el botón envía una de todos modos.",

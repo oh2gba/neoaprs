@@ -111,9 +111,9 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.speed": "速度 {value} は 0〜{max} km/h の範囲外です",
   "error.object.symbol": "シンボル「{table}」「{symbol}」は、テーブル(/ \\ A-Z 0-9)と表示可能な1文字ではありません",
   "error.pair.receive_only": "無線機{name}は受信のみです",
-  "error.pair.dummy_and_real": "Dummy無線機と実機では組になりません",
+  "error.pair.dummy_and_real": "Dummy無線機と実機ではゲートウェイになりません",
   "error.pair.call_is_station": "{call}は自局のコールサインです",
-  "error.pair.call_taken": "{call}は別の組のコールサインです",
+  "error.pair.call_taken": "{call}は別のゲートウェイのコールサインです",
   "error.pair.no_free_call": "SSID 1から15まですべて使われています",
   "error.path.too_long": "デジピーター{count}個は、パスに入れられる最大{max}個を超えています",
   "error.path.too_long_rf_only":
@@ -127,7 +127,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.path.direct_alone": "{word}はデジピーターではありません。単独で書くとデジピーターなしを意味します",
   "error.setting.comment_too_long":
     "{length}文字は、PHG拡張を付けるときの上限{limit}文字を超えています(送らない場合は beacon/power_w を空にしてください)",
-  "error.setting.call_of_pair": "{call}は無線機の組のコールサインです",
+  "error.setting.call_of_pair": "{call}はあなたのゲートウェイのコールサインです",
   "error.setting.local_only": "これはNeoAPRSのパソコン上のページからのみ行えます",
   "error.setting.not_access_key": "アクセスキーではありません(英数字4文字の3つの組、例: k7m2-x9pq-4hrt)",
   "error.setting.not_ascii": "表示可能なASCII以外の文字があります",

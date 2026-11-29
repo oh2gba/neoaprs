@@ -1,9 +1,10 @@
-// The Packets and Monitor cards are sized by their edges and corners and by Ctrl and Alt with
+// The Packets, repeating and Monitor cards are sized by their edges and corners and by Ctrl and Alt with
 // the arrow keys (composables/useCardSize.ts, CardSizer.vue), within the least size the content
 // can be read at and the map's room. The size is kept with the position, and a smaller window
 // brings the card back inside. The statistics card has no handles.
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import DigiLogCard from "@/components/DigiLogCard.vue";
 import MonitorCard from "@/components/MonitorCard.vue";
 import PacketsCard from "@/components/PacketsCard.vue";
 import StatsCard from "@/components/StatsCard.vue";
@@ -33,6 +34,8 @@ const packets = (movable = true) =>
     global: withDaemon(fakeDaemon()),
     attachTo: document.body,
   });
+const repeating = (movable = true) =>
+  mount(DigiLogCard, { props: { movable }, global: withDaemon(fakeDaemon()), attachTo: document.body });
 const monitor = (movable = true) =>
   mount(MonitorCard, { props: { movable }, global: withDaemon(fakeDaemon()), attachTo: document.body });
 const pointer = (target: Element, type: string, x: number, y: number) =>
@@ -54,6 +57,14 @@ describe.each([
     selector: ".packetscard",
     sizeKey: "NeoAPRS.packetssize",
     placeKey: "NeoAPRS.packetsplace",
+    least: [380, 240],
+  },
+  {
+    name: "card of what was repeated and passed",
+    make: repeating,
+    selector: ".digilogcard",
+    sizeKey: "NeoAPRS.repeatingsize",
+    placeKey: "NeoAPRS.repeatingplace",
     least: [380, 240],
   },
   {

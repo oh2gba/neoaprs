@@ -5,6 +5,7 @@
 import AppHeader from "@/components/AppHeader.vue";
 import BeaconPane from "@/components/BeaconPane.vue";
 import BulletinsPane from "@/components/BulletinsPane.vue";
+import DigiLogCard from "@/components/DigiLogCard.vue";
 import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import EmailPane from "@/components/EmailPane.vue";
 import FeedbackHost from "@/components/FeedbackHost.vue";
@@ -58,9 +59,11 @@ const {
   statsOpen,
   packetsOpen,
   monitorOpen,
+  repeatingOpen,
   statsShown,
   packetsShown,
   monitorShown,
+  repeatingShown,
   mapwrap,
   replayOpen,
   guide,
@@ -72,7 +75,7 @@ const {
 const feedback = provideFeedback();
 
 const goTo = (target: PillTarget, control: string): void => openSetting(panel, target, control);
-const cardsOpen = { stats: statsOpen, packets: packetsOpen, monitor: monitorOpen };
+const cardsOpen = { stats: statsOpen, packets: packetsOpen, monitor: monitorOpen, repeating: repeatingOpen };
 const openCard = (name: MapCard): void => void (cardsOpen[name].value = true);
 const { send, ownObjects, ownBulletins, bulletins, packets, lastError, mismatch } = daemon;
 const { stationPick, pickingTab } = picks;
@@ -129,6 +132,7 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
           @close="packetsOpen = false"
         />
         <MonitorCard v-if="monitorShown" :movable="!layout.phone.value" @close="monitorOpen = false" />
+        <DigiLogCard v-if="repeatingShown" :movable="!layout.phone.value" @close="repeatingOpen = false" />
         <SetupGuide />
         <MapPickBar v-if="layout.phone.value && pickingTab" @cancel="picks.cancel" />
         <StationCards

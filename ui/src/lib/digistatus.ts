@@ -1,5 +1,5 @@
-// What the Digipeater group says in plain words, for a radio's own digipeater (`digiLook`) and for
-// a pair of radios (`pairLook`) (components/DigipeaterStatus.vue), in the words and colours of the
+// What the Repeating tab says in plain words, for a radio's own digipeater (`digiLook`) and for
+// a gateway (`pairLook`) (components/DigipeaterStatus.vue), in the words and colours of the
 // radio's status row (components/StatusFold.vue): "on" with how many packets were repeated and when
 // the last went ("12 packets repeated · last 3 min ago", "None repeated yet"), or "off" in the warn
 // colour while RX only is on. Behind the arrow: since when it counts and, if the burst limit

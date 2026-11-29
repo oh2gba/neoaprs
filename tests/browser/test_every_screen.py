@@ -176,34 +176,62 @@ def digi_tell(page: Any, topic: str, value: Any) -> None:
     page.evaluate("m => window.__neoTell(m)", {"type": "state", "topic": topic, "rev": DIGI_REV[0], "value": value})
 
 
+WHATS = ("position", "message", "ack", "weather", "status", "telemetry", "object", "item", "bulletin", "query")
+
+
 def digi_log(packet: int, mercury: int, first: int, last: int) -> dict[str, Any]:
-    """Entries of the topic `digi_log`: repeats on the Packet radio and on the Mercury radio, and passes
-    from one to the other, the long paths of a WIDE7-7 among them; the newest last."""
+    """Entries of the topic `digi_log`: repeats on the Packet radio and on the Mercury radio, passes from one
+    to the other through the gateway OH2TST-12, and packets left unsent by the digipeater and by the gateway
+    with their reasons, the long paths of a WIDE7-7 among them; the newest last."""
     long_in = "OH2RCH-2*,OH2RDK-7*,OH3RCJ-11*,WIDE3-1,OH2GBA-12"
-    return {
-        str(n): {
+
+    def one(n: int) -> dict[str, Any]:
+        kind = "filtered" if n % 5 == 0 else "passed" if n % 3 == 0 else "repeated"
+        across = kind == "passed" or (kind == "filtered" and n % 2 == 0)
+        heard = packet if n % 2 else mercury
+        reasons = (
+            ("duplicate", {"sec": 12}),
+            ("station_full", {"call": f"OH{n % 9}XYZ"}),
+            ("position_soon", {"min": 3, "every": 15}),
+        )
+        reason, params = (
+            reasons[n % 3] if kind == "filtered" else ("trapped", {"hops": 7}) if n % 11 == 0 else (None, {})
+        )
+        return {
             "at": iso(utcnow()),
-            "kind": "passed" if n % 3 == 0 else "repeated",
-            "heard_on": packet if n % 2 else mercury,
-            "sent_on": (mercury if n % 2 else packet) if n % 3 == 0 else (packet if n % 2 else mercury),
+            "kind": kind,
+            "heard_on": heard,
+            "sent_on": (mercury if heard == packet else packet) if across else heard,
             "source": f"OH{n % 9}XYZ-{n % 16}",
-            "path_in": "" if n % 7 == 0 else long_in if n % 5 == 0 else "WIDE1-1,WIDE2-1",
-            "path_out": "OH2GBA-12*,WIDE2-1" if n % 3 == 0 else "OH2GBA*,WIDE2-1",
+            "path_in": ""
+            if n % 7 == 0
+            else long_in
+            if n % 4 == 0
+            else "OH2TST-12,WIDE2-1"
+            if across
+            else "WIDE1-1,WIDE2-1",
+            "path_out": "" if kind == "filtered" else "OH2TST-12*,WIDE2-1" if across else "OH2TST*,WIDE2-1",
+            "what": WHATS[n % len(WHATS)],
+            "gateway": "OH2TST-12" if across else "",
+            "reason": reason,
+            "params": params,
         }
-        for n in range(first, last + 1)
-    }
+
+    return {str(n): one(n) for n in range(first, last + 1)}
 
 
-def pair_on(page: Any, low: int, high: int) -> None:
-    """The page told a pair of radios is on, with its call: the shared daemon keeps its settings."""
+def pair_on(page: Any, *pairs: tuple[int, int]) -> None:
+    """The page told these gateways are on, each with its call: the shared daemon keeps its settings."""
     config = page.evaluate("window.__neoSocket.last.config")
-    config["radio_values"].update({f"pair/{low}/{high}/enabled": "true", f"pair/{low}/{high}/ssid": "12"})
+    for n, (a, b) in enumerate(pairs):
+        low, high = min(a, b), max(a, b)
+        config["radio_values"].update({f"pair/{low}/{high}/enabled": "true", f"pair/{low}/{high}/ssid": str(12 - n)})
     digi_tell(page, "config", config)
 
 
 @pytest.mark.parametrize("width", (360, *WIDTHS))
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_the_digipeater_tab_holds_together_empty_and_with_its_list_and_its_name_fits_the_bar_and_more(
+def test_the_repeating_tab_holds_together_empty_and_with_two_gateways_and_its_list_and_its_name_fits_the_bar_and_more(
     browser: Any, demo: Any, faults: Any, language: str, width: int
 ) -> None:
     packet, mercury = demo.radios["dummy"], demo.radios["dummy-hf"]
@@ -220,12 +248,15 @@ def test_the_digipeater_tab_holds_together_empty_and_with_its_list_and_its_name_
         found += [f"the bar: {line}" for line in findings(page, language)]
         assert page.locator("#pane-digipeater td.empty").count() == 1, "the empty list says so"
         found += [f"empty: {line}" for line in findings(page, language)]
-        pair_on(page, min(packet, mercury), max(packet, mercury))
-        digi_tell(page, "digi_log", digi_log(packet, mercury, 1, 50))
-        page.locator("#pane-digipeater tr.digilog-row").nth(49).wait_for()
+        pair_on(page, (packet, mercury), (mercury, demo.radios["dummy-lora"]))
+        digi_tell(page, "digi_log", digi_log(packet, mercury, 1, 200))
+        page.locator("#pane-digipeater tr.digilog-row").nth(199).wait_for()
         drive.settle(page)
-        assert page.locator("#pane-digipeater .sender-path").count() == 1, "the pair that is on has its path"
-        found += [f"with the list: {line}" for line in findings(page, language)]
+        assert page.locator("#pane-digipeater fieldset.gateway .sender-path").count() == 2, (
+            "two gateways, each its path"
+        )
+        assert page.locator("#pane-digipeater tr.digilog-filtered").count() > 0, "the rows left unsent are there"
+        found += [f"two gateways and 200 rows: {line}" for line in findings(page, language)]
         open_everything(page, "digipeater")
         found += [f"all open: {line}" for line in findings(page, language)]
     found = list(dict.fromkeys(found))

@@ -43,7 +43,7 @@ const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\
 const ENGLISH = Object.entries(en as Record<string, Message>)
   .filter(([id]) => /^(settings|beacon|setup|help|digipeater)\./.test(id))
   .flatMap(([, message]) => texts(message))
-  .filter((text) => text.replace(/\{\w+\}/g, "").trim().length >= 3)
+  .filter((text) => text.replace(/\{\w+\}/g, "").replace(/[^\p{L}]/gu, "").length >= 3)
   .map(
     (text) =>
       new RegExp(

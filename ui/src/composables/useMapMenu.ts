@@ -5,7 +5,7 @@ import { ref, type Ref } from "vue";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useLongPress } from "@/composables/useLongPress";
 
-export type MapCard = "stats" | "packets" | "monitor";
+export type MapCard = "stats" | "packets" | "monitor" | "repeating";
 
 export interface MapMenuState {
   lat: number;

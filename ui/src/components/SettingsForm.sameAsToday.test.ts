@@ -1,4 +1,4 @@
-// Baseline: with the Packet radio alone, the Settings tab groups other than Radio, the Digipeater
+// Baseline: with the Packet radio alone, the Settings tab groups other than Radio, the Repeating
 // tab (which has the Digipeater group the Settings tab had) and the My station tab draw the same
 // ids and fields as with a single radio, and the header marks stay
 // the same. Do not edit the expectations to make a change pass. What the radios' own settings
@@ -7,6 +7,7 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import AppHeader from "@/components/AppHeader.vue";
+import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import SettingsForm from "@/components/SettingsForm.vue";
 import { headerPills, type Link } from "@/lib/pills";
 import type { Scope } from "@/lib/settings";
@@ -29,12 +30,15 @@ interface Box {
  * What each group other than Radio draws: its legends, the ids inside it (generated `v-N` ids and
  * the group body's own are left out) and the number of fields.
  */
-function drawn(extra: Record<string, string>, scope: Scope, more: Given = {}): Record<string, Box> {
+function drawn(extra: Record<string, string>, scope: Scope | "repeating", more: Given = {}): Record<string, Box> {
   localStorage.setItem("NeoAPRS.alert.mode", "both");
   const own = (radio: boolean) =>
     Object.fromEntries(Object.entries(extra).filter(([key]) => key.startsWith("radio/") === radio));
   const daemon = fakeDaemon({ config: configValues(own(false), own(true)), ...more });
-  const wrapper = mount(SettingsForm, { props: { scope }, global: withDaemon(daemon) });
+  const wrapper =
+    scope === "repeating"
+      ? mount(DigipeaterPane, { global: withDaemon(daemon) })
+      : mount(SettingsForm, { props: { scope }, global: withDaemon(daemon) });
   const out: Record<string, Box> = {};
   for (const group of wrapper.findAll("form > fieldset")) {
     const title = group.find("legend").text();
@@ -87,7 +91,12 @@ const SETTINGS_TAB = {
   Help: box(["set-help-check"], 1, ["Help"]),
   About: box(["set-help-logs"], 0, ["About"]),
 };
-const DIGIPEATER_TAB = { Digipeater: only("Digipeater", ["set-radio-1-digipeat"]) };
+// the Repeating tab (29 Nov 2026): the (i) of the Digipeater group is in its legend, and the list
+// of what was repeated and passed is a group of the tab
+const DIGIPEATER_TAB = {
+  "Digipeater i": only("Digipeater i", ["set-radio-1-digipeat"]),
+  "Repeated and passed": box([], 0, ["Repeated and passed"]),
+};
 const STATION = [
   "set-station-call",
   "set-station-call-ssid",
@@ -99,7 +108,7 @@ const STATION = [
 describe("the Settings tab and the My station tab with the Packet radio alone", () => {
   it("draw the groups other than Radio as they were before the Mercury radio", () => {
     expect(drawn({}, "settings")).toEqual(SETTINGS_TAB);
-    expect(drawn({}, "digipeater")).toEqual(DIGIPEATER_TAB);
+    expect(drawn({}, "repeating")).toEqual(DIGIPEATER_TAB);
   });
 
   it("draw them so with the Digipeater, the iGate and the network on, and the radio's states told", () => {
@@ -115,7 +124,7 @@ describe("the Settings tab and the My station tab with the Packet radio alone", 
       ...SETTINGS_TAB,
       "Web page": box(["set-web-network", "set-web-key", "set-web-https"], 3, ["Web page"]),
     });
-    expect(drawn(busy, "digipeater", { igate: igateState() })).toEqual(DIGIPEATER_TAB);
+    expect(drawn(busy, "repeating", { igate: igateState() })).toEqual(DIGIPEATER_TAB);
   });
 
   it("draw the My station tab as before", () => {

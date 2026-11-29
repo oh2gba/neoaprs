@@ -1,12 +1,25 @@
-// The Digipeater tab: the path for a sender under a pair, and the list of what was repeated or passed.
+// The Repeating tab: the gateways (the add row, the path for a sender under a gateway), and the list
+// of what was repeated or passed, also a card on the map.
 export const digipeater = {
+  "digipeater.gateways.title": "Gateways",
+  "digipeater.gateways.add_label": "New gateway",
+  "digipeater.gateways.first": "First radio",
+  "digipeater.gateways.second": "Second radio",
+  "digipeater.gateways.add": "Add",
+  "digipeater.gateways.remove": "Remove the gateway between {first} and {second}",
   "digipeater.sender_path": "Path for a sender",
   "digipeater.log.title": "Repeated and passed",
+  "digipeater.log.card_label": "Repeated and passed card",
   "digipeater.log.empty": "Nothing repeated or passed yet.",
   "digipeater.log.time": "Time",
   "digipeater.log.source": "Station",
+  "digipeater.log.what": "Kind",
   "digipeater.log.radios": "Radios",
   "digipeater.log.radios_value": "{heard} → {sent}",
+  "digipeater.log.radios_gateway": "{heard} → {gateway} → {sent}",
+  "digipeater.what.ack": "Ack",
+  "digipeater.what.reject": "Reject",
+  "digipeater.what.bulletin": "Bulletin",
   "digipeater.log.path_in": "Path heard",
   "digipeater.log.path_out": "Path sent",
   "digipeater.reason.trapped": "Its path asked for {hops} hops: sent on once, the rest used up",

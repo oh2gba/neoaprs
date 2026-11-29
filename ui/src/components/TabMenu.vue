@@ -108,6 +108,7 @@ function menuKey(event: KeyboardEvent): void {
           role="menuitem"
           class="tabmenu-item"
           tabindex="-1"
+          :data-tab="id"
           @click="pick(id)"
         >
           {{ tabTitle(id) }}

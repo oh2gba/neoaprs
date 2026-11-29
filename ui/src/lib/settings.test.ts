@@ -16,8 +16,6 @@ import {
 import {
   boxKeys,
   boxTitle,
-  digiOffered,
-  digiPlaces,
   fieldOfKey,
   inputId,
   isRadioKey,
@@ -54,10 +52,6 @@ describe("groupKeys", () => {
       "map/ships_host",
       "map/ships_key",
     ]);
-  });
-  it("gives the Digipeater tab the Digipeater group alone, whose fields are the radios' radio/<id>/digipeat and the pairs' (the form draws them)", () => {
-    const groups = groupKeys([...CONFIG_KEYS].reverse(), "digipeater");
-    expect(groups.map((g) => [g.id, g.title, g.keys])).toEqual([["digi", "Digipeater", []]]);
   });
   it("gives the My station tab the station keys first (the call, the place, the symbol), then how often and what the beacon says, the antenna and the path, and the status keys", () => {
     const groups = groupKeys([...CONFIG_KEYS].reverse(), "beacon");
@@ -138,8 +132,8 @@ describe("groupKeys", () => {
       ).sort(),
     );
   });
-  it("has RX only in no group of the Settings, My station and Digipeater tabs, and no field for it: it is the switch at the top right", () => {
-    for (const scope of ["settings", "beacon", "digipeater"] as const)
+  it("has RX only in no group of the Settings and My station tabs, and no field for it: it is the switch at the top right", () => {
+    for (const scope of ["settings", "beacon"] as const)
       expect(groupKeys(CONFIG_KEYS, scope).flatMap((g) => g.keys)).not.toContain(RX_ONLY_KEY);
     expect(FIELDS[RX_ONLY_KEY]).toBeUndefined();
   });
@@ -732,139 +726,9 @@ describe("the keys of a radio's box", () => {
       "Packet",
     ]);
   });
-
-  it("put a Digipeater Enable for each radio that may repeat and is on, with a legend while several radios are on", () => {
-    const radios = [
-      radioOf(1, "kiss"),
-      radioOf(2, "mercury"),
-      radioOf(3, "kiss", { name: "Mobile" }),
-      radioOf(4, "dummy", { enabled: false }),
-    ];
-    const both = digiPlaces(radios, { "radio/1/digipeat": "off", "radio/3/digipeat": "fillin" });
-    expect(both.keys).toEqual(["radio/1/digipeat", "radio/2/digipeat", "radio/3/digipeat"]);
-    expect(Object.values(both.boxes).map((b) => b.text)).toEqual(["Packet radio", "Mercury radio", "Mobile"]);
-    // The status row only under an Enable that is on
-    expect(both.status).toEqual({ "radio/3/digipeat": { tnc: radios[2]?.row } });
-    // Radio 3 the only radio on
-    const one = digiPlaces(
-      [radioOf(1, "kiss", { enabled: false }), radioOf(2, "mercury", { enabled: false }), radios[2]],
-      {},
-    );
-    expect([one.keys, one.boxes, one.status]).toEqual([["radio/3/digipeat"], {}, {}]);
-    // A radio that may repeat, beside another radio that is on, shows its radio name.
-    const other = digiPlaces(
-      [radioOf(1, "kiss", { enabled: false }), radios[2], radioOf(4, "dummy-hf", { kind: "hf", number: 2 })],
-      {},
-    );
-    expect([other.keys, Object.values(other.boxes).map((b) => b.text)]).toEqual([
-      ["radio/3/digipeat", "radio/4/digipeat"],
-      ["Mobile", "Mercury radio 2"],
-    ]);
-  });
 });
 
-describe("the pairs of radios of the Digipeater group", () => {
-  const radioOf = (id: number, type: string, extra: Partial<RadioRow> = {}) => pageRadio(radioRow(id, type, extra));
-  /** The daemon's values of the pairs of these radio ids, every pair off. */
-  const told = (...pairs: [number, number][]) =>
-    Object.fromEntries(pairs.map(([low, high]) => [`pair/${low}/${high}/enabled`, "false"]));
-  const pairKeys = (places: ReturnType<typeof digiPlaces>) => places.keys.filter((key) => key.startsWith("pair/"));
-  const FM = radioOf(1, "kiss");
-  const HF = radioOf(2, "mercury");
-
-  it("give two radios that can send one box, named by both, with its Enable", () => {
-    const places = digiPlaces([FM, HF], told([1, 2]));
-    expect(pairKeys(places)).toEqual(["pair/1/2/enabled"]);
-    expect(places.boxes["pair/1/2/enabled"]).toEqual({
-      text: "Packet radio and Mercury radio",
-      title: "",
-      tipLabel: "",
-      tip: [],
-    });
-    expect(places.status).toEqual({});
-  });
-
-  it("give three radios three boxes and four radios six, in the order of the radios' boxes", () => {
-    const LORA = radioOf(3, "lora-tcp");
-    expect(pairKeys(digiPlaces([FM, HF, LORA], told([1, 2], [1, 3], [2, 3])))).toEqual([
-      "pair/1/2/enabled",
-      "pair/1/3/enabled",
-      "pair/2/3/enabled",
-    ]);
-    const four = [radioOf(4, "kiss", { position: 0, number: 2 }), FM, HF, LORA];
-    const all = told([1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]);
-    expect(pairKeys(digiPlaces(four, all))).toEqual([
-      "pair/1/4/enabled",
-      "pair/2/4/enabled",
-      "pair/3/4/enabled",
-      "pair/1/2/enabled",
-      "pair/1/3/enabled",
-      "pair/2/3/enabled",
-    ]);
-    // The first is the radio whose box comes first
-    expect(digiPlaces(four, all).boxes["pair/1/4/enabled"]?.text).toBe("Packet radio 2 and Packet radio");
-  });
-
-  it("give none for a radio that only receives, a Dummy beside a real one, a radio that is off or removed, and a pair the daemon did not tell", () => {
-    const values = told([1, 2], [1, 3], [1, 4], [1, 5], [2, 3]);
-    expect(pairKeys(digiPlaces([FM, radioOf(2, "tnc-text")], values))).toEqual([]);
-    expect(pairKeys(digiPlaces([FM, radioOf(3, "dummy-hf")], values))).toEqual([]);
-    expect(pairKeys(digiPlaces([FM, radioOf(4, "mercury", { enabled: false })], values))).toEqual([]);
-    expect(pairKeys(digiPlaces([FM, radioOf(5, "mercury", { removed: true })], values))).toEqual([]);
-    expect(pairKeys(digiPlaces([FM, radioOf(6, "mercury")], values))).toEqual([]);
-    // Two Dummy radios are a pair
-    expect(pairKeys(digiPlaces([radioOf(2, "dummy"), radioOf(3, "dummy-hf")], values))).toEqual(["pair/2/3/enabled"]);
-  });
-
-  it("leave the boxes of the radios' own digipeaters as they are, before the pairs", () => {
-    const radios = [FM, HF, radioOf(3, "kiss", { name: "Mobile" })];
-    const values = { "radio/1/digipeat": "fillin", "radio/3/digipeat": "off" };
-    const without = digiPlaces(radios, values);
-    const withPairs = digiPlaces(radios, { ...values, ...told([1, 2], [1, 3], [2, 3]) });
-    expect(withPairs.keys.slice(0, 3)).toEqual(without.keys);
-    expect(Object.entries(withPairs.boxes).slice(0, 3)).toEqual(Object.entries(without.boxes));
-    expect(withPairs.status).toEqual(without.status);
-  });
-
-  it("have the Call after the Enable and the status row under the Call only while the pair is on", () => {
-    const off = digiPlaces([FM, HF], { "pair/1/2/enabled": "false", "pair/1/2/ssid": "12" });
-    expect([pairKeys(off), Object.keys(off.status)]).toEqual([["pair/1/2/enabled"], []]);
-    const on = digiPlaces([FM, HF], { "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" });
-    expect(pairKeys(on)).toEqual(["pair/1/2/enabled", "pair/1/2/ssid"]);
-    expect(Object.keys(on.status)).toEqual(["pair/1/2/ssid"]);
-    const link = on.status["pair/1/2/ssid"];
-    expect(
-      link !== undefined && "pair" in link
-        ? [link.pair.first.id, link.pair.first.name, link.pair.second.id, link.pair.second.name]
-        : null,
-    ).toEqual([1, "Packet radio", 2, "Mercury radio"]);
-    expect(link !== undefined && "pair" in link ? link.pair.second.stats : null).toEqual(HF.row.stats);
-  });
-
-  it("have the path to tell a sender under the Call of each pair that is on: the pair's call alone", () => {
-    const values = {
-      "station/call": "OH2GBA-9",
-      "pair/1/2/enabled": "true",
-      "pair/1/2/ssid": "12",
-      "pair/1/3/enabled": "false",
-      "pair/1/3/ssid": "11",
-    };
-    const places = digiPlaces([FM, HF, radioOf(3, "kiss", { name: "Mobile" })], values);
-    expect(places.senders).toEqual({ "pair/1/2/ssid": "OH2GBA-12" });
-  });
-
-  it("offer the Digipeater tab while a radio that is on may repeat or a pair is offered, and not for a LoRa radio or one that is off alone", () => {
-    expect(digiOffered([FM], {})).toBe(true);
-    expect(digiOffered([HF], {})).toBe(true);
-    expect(digiOffered([], {})).toBe(false);
-    expect(digiOffered([radioOf(3, "lora-tcp")], {})).toBe(false);
-    expect(digiOffered([radioOf(1, "kiss", { enabled: false })], {})).toBe(false);
-    // two LoRa radios that can send: no repeating of their own, but a pair
-    const lora = [radioOf(3, "lora-tcp"), radioOf(4, "lora-tcp", { number: 2 })];
-    expect(digiOffered(lora, {})).toBe(false);
-    expect(digiOffered(lora, told([3, 4]))).toBe(true);
-  });
-
+describe("the keys of the pairs of radios", () => {
   it("are the radios' keys, in no group of the form", () => {
     expect([isRadioKey("pair/1/2/enabled"), isRadioKey("pair/1/2/ssid")]).toEqual([true, true]);
     expect(
@@ -877,7 +741,7 @@ describe("the pairs of radios of the Digipeater group", () => {
   it("say what lib/settingspair.ts says of them", () => {
     const values = { "station/call": "OH2GBA", "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
     expect(fieldFor("pair/1/2/enabled", values)).toEqual(
-      expect.objectContaining({ label: "Enable", kind: "bool", name: "Pair of radios" }),
+      expect.objectContaining({ label: "Enable", kind: "bool", name: "Gateway" }),
     );
     expect(fieldFor("pair/1/2/ssid", values)).toEqual(expect.objectContaining({ label: "Call", kind: "choice" }));
     expect(fieldFor("pair/2/1/ssid", values)).toEqual({ label: "pair/2/1/ssid" });

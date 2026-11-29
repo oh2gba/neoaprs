@@ -118,8 +118,8 @@ def neoaprs_db(data: Path, *words: str) -> str:
 
 @dataclass
 class Demo:
-    """scripts/demo-daemon on a folder of its own: a call, a place, the three Dummy radios, the made-up
-    aircraft, ships and satellites, on ports the system hands out."""
+    """scripts/demo-daemon on a folder of its own: a call, a place, the three Dummy radios (or the radios
+    `kinds` names), the made-up aircraft, ships and satellites, on ports the system hands out."""
 
     folder: Path
     call: str = CALL
@@ -128,8 +128,9 @@ class Demo:
     ships_address: str = ""
     process: subprocess.Popen[bytes] | None = None
     output: Path = field(init=False)
-    radios: dict[str, int] = field(default_factory=dict)  # the id of each radio, by its type
-    more: tuple[str, ...] = ()  # radio types added after the three Dummy radios
+    radios: dict[str, int] = field(default_factory=dict)  # the id of each radio, by its type (the last of a type)
+    more: tuple[str, ...] = ()  # radio types added after the first ones
+    kinds: tuple[str, ...] = RADIOS  # the first radios' types: the three Dummy radios
 
     def __post_init__(self) -> None:
         self.output = self.folder.parent / f"{self.folder.name}-demo-daemon.log"
@@ -142,7 +143,7 @@ class Demo:
         for key, value in {**place, **self.settings}.items():
             if value:
                 neoaprs_db(self.folder, "set", key, value)
-        for kind in (*RADIOS, *self.more):
+        for kind in (*self.kinds, *self.more):
             said = re.match(r"radio (\d+) ", neoaprs_db(self.folder, "radios", "add", kind))
             assert said is not None, f"radios add {kind}: no radio said"
             self.radios[kind] = int(said.group(1))
@@ -269,13 +270,13 @@ LIVE = (
 
 
 def show_tab(page: Any, tab: str) -> None:
-    """Choose a tab as a person does: its button, or on a phone the More menu when it is not in the bar."""
-    in_bar = page.evaluate("tabs => tabs.filter(t => document.getElementById('tab-' + t))", list(TABS))
-    if tab in in_bar:
+    """Choose a tab as a person does: its button, or on a phone the More menu's entry of that tab when it is
+    not in the bar (found by its name among the tabs the station offers, whichever those are)."""
+    if page.locator(f"#tab-{tab}").count() == 1:
         page.locator(f"#tab-{tab}").click()
     else:
         page.locator("#tabmenu-button").click()
-        page.locator(".tabmenu-item").nth([t for t in TABS if t not in in_bar].index(tab)).click()
+        page.locator(f'.tabmenu-item[data-tab="{tab}"]').click()
     page.wait_for_function(
         "t => { const p = document.getElementById('pane-' + t); return p && p.checkVisibility(); }", arg=tab
     )

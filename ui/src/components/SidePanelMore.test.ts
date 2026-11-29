@@ -47,10 +47,10 @@ afterEach(() => {
 });
 
 type Wrapper = Awaited<ReturnType<typeof make>>;
-/** The radios of a station with the HF radio on beside the Packet radio (both may repeat: the Digipeater tab is there). */
+/** The radios of a station with the HF radio on beside the Packet radio (both may repeat: the Repeating tab is there). */
 const WITH_HF = () => radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury"));
 const slots = { messages: "<p>messages pane</p>", stations: "<p>stations pane</p>" };
-/** The panel of a station with the HF radio on, which has all eleven tabs ("the HF tests tab" and "the Digipeater tab" below). */
+/** The panel of a station with the HF radio on, which has all eleven tabs ("the HF tests tab" and "the Repeating tab" below). */
 async function make(room: number, extra: Record<string, unknown> = {}, size: SizeClass = "tablet") {
   width = stubWidth(room);
   const wrapper = mount(SidePanel, {
@@ -149,7 +149,7 @@ describe("the tab on show", () => {
     expect(wrapper.find("#tab-packets").classes()).toContain("active");
     expect(button(wrapper).classes()).not.toContain("active");
     await opened(wrapper);
-    expect(listed(wrapper)).toEqual(["Bulletins", "HF tests", "Objects", "My station", "Digipeater", "Settings"]);
+    expect(listed(wrapper)).toEqual(["Bulletins", "HF tests", "Objects", "My station", "Repeating", "Settings"]);
   });
 
   it("is brought into the row when it is picked from the menu, the row keeping its order otherwise", async () => {
@@ -196,7 +196,7 @@ describe("the More button", () => {
       "Objects",
       "My station",
       "Packets",
-      "Digipeater",
+      "Repeating",
       "Settings",
     ]);
     expect(items(wrapper)[1]?.find(".badge").attributes("title")).toBe("2 new bulletins");
@@ -322,7 +322,7 @@ describe("on a phone", () => {
     try {
       const narrow = await make(637, {}, "phone");
       expect(narrow.find(".tabmenu").exists()).toBe(true); // 637 - 40 - 6 - 1 = 590 < 630
-      // 590 - 50 = 540: 80 + 70 + 60 + 50 + 70 + 50 + 50 + 50 + 50 = 530, the Digipeater makes 580
+      // 590 - 50 = 540: 80 + 70 + 60 + 50 + 70 + 50 + 50 + 50 + 50 = 530, the Repeating tab makes 580
       expect(row(narrow)).toEqual(TAB_IDS.slice(0, 9));
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, "offsetWidth", original);
@@ -408,7 +408,7 @@ describe("the HF tests tab, there with or without an HF radio", () => {
   });
 });
 
-describe("the Digipeater tab, there while a radio may repeat or a pair of radios is offered", () => {
+describe("the Repeating tab, there while a radio may repeat or a gateway is offered", () => {
   async function within(daemon: FakeDaemon, extra: Record<string, unknown> = {}) {
     width = stubWidth(1000);
     const wrapper = mount(SidePanel, {

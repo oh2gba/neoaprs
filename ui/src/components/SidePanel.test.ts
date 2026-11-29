@@ -6,7 +6,7 @@ import { fakeDaemon, withDaemon } from "@/test/context";
 import { radioRow, radiosTopic } from "@/test/fixtures";
 
 /**
- * A station with the HF radio on beside the Packet radio, which has all eleven tabs (the Digipeater
+ * A station with the HF radio on beside the Packet radio, which has all eleven tabs (the Repeating
  * tab only while a radio may repeat: SidePanelMore.test.ts).
  */
 const global = () =>
@@ -59,7 +59,7 @@ describe("SidePanel", () => {
       "Objects",
       "My station",
       "Packets",
-      "Digipeater",
+      "Repeating",
       "Settings",
     ]);
     expect(wrapper.find("[aria-selected='true']").text()).toBe("Packets");

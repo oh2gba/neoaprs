@@ -7,7 +7,7 @@ import { errorReason } from "@/i18n/errortext";
 import { outcomeOf } from "@/composables/useUpdateCheck";
 import { outcomeText } from "@/composables/useAlertTest";
 import { areaWords } from "@/lib/details";
-import { digiReason } from "@/lib/digireason";
+import { digiReason, digiWhat } from "@/lib/digireason";
 import { gpsProblem } from "@/lib/gpsstatus";
 import { reasonText } from "@/lib/httpshelp";
 import { igateLook } from "@/lib/igatestatus";
@@ -167,6 +167,11 @@ const SAID: Record<string, { codes: () => string[]; say: (code: string) => strin
         },
       });
     },
+    plain: () => "",
+  },
+  "DigiLogRow.what": {
+    codes: () => codes("DigiLogRow", "what"),
+    say: (c) => digiWhat(c ?? ""),
     plain: () => "",
   },
   "AreaValues.shape": {

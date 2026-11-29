@@ -27,7 +27,7 @@ import {
   type SizeClass,
   type TabId,
 } from "@/lib/layout";
-import { digiOffered } from "@/lib/settingsradio";
+import { digiOffered } from "@/lib/gateways";
 import { unreadText } from "@/lib/unread";
 
 const props = withDefaults(

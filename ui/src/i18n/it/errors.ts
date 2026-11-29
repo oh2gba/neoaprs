@@ -113,9 +113,9 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.object.speed": "la velocità {value} non è compresa tra 0 e {max} km/h",
   "error.object.symbol": "il simbolo “{table}” “{symbol}” non è una tabella (/ \\ A-Z 0-9) e un carattere stampabile",
   "error.pair.receive_only": "la radio {name} riceve soltanto",
-  "error.pair.dummy_and_real": "una radio Dummy e una vera non fanno una coppia",
+  "error.pair.dummy_and_real": "una radio Dummy e una vera non fanno un gateway",
   "error.pair.call_is_station": "{call} è il nominativo della stazione",
-  "error.pair.call_taken": "{call} è il nominativo di un’altra coppia",
+  "error.pair.call_taken": "{call} è il nominativo di un altro gateway",
   "error.pair.no_free_call": "tutti gli SSID da 1 a 15 sono occupati",
   "error.path.too_long": "{count} digipeater sono più dei {max} che un percorso può avere",
   "error.path.too_long_rf_only":
@@ -129,7 +129,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.path.direct_alone": "{word} non è un digipeater: scritto da solo significa nessun digipeater",
   "error.setting.comment_too_long":
     "{length} caratteri sono più dei {limit} consentiti con l’estensione PHG (svuota beacon/power_w per non inviarla)",
-  "error.setting.call_of_pair": "{call} è il nominativo di una coppia delle tue radio",
+  "error.setting.call_of_pair": "{call} è il nominativo di uno dei tuoi gateway",
   "error.setting.local_only": "solo una pagina sul computer di NeoAPRS può farlo",
   "error.setting.not_access_key":
     "non è una chiave di accesso (tre gruppi di quattro cifre e lettere, come k7m2-x9pq-4hrt)",

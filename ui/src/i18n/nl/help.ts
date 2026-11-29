@@ -37,7 +37,7 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.position":
     "Een vast station dat op zijn plek blijft, en een station met GPS dat beweegt, met zijn bakens langs het spoor.",
   "help.picture.digipeater":
-    "Een auto die de wide-digipeater niet direct bereikt, wordt herhaald door je station, dat zijn pakket doorgeeft.",
+    "Een auto die de wide-digipeater niet direct bereikt, vraagt om WIDE1-1 en wordt herhaald door je station; de wide-digipeater neemt de WIDE2-1 die overblijft.",
   "help.picture.logs": "Een logbestand dat als bijlage met een e-mail meegaat.",
   "help.picture.beaconoff":
     "Met het baken uit verzendt de klok niets, de bakens op de tijdlijn zijn leeg; een druk op de knop verzendt er toch een.",

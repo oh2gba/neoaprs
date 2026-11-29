@@ -65,6 +65,12 @@ export const MESSAGES_WIDE = 600;
 export const PACKETS_TABLE = 520;
 
 /**
+ * The list of what was repeated and passed (the Repeating tab and its card) is a six-column table
+ * while it is at least this wide; below it each packet is one block, as in the Packets tab.
+ */
+export const DIGILOG_TABLE = 640;
+
+/**
  * With several radios on, "Heard on" in the Stations table shows the tags of the two radios that
  * heard a station last while the table is at least this wide, else one, each with "+n" for the
  * rest. On a phone (375 to 430 px) there is room for one eight-letter name and "+n".

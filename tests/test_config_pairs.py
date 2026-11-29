@@ -223,7 +223,7 @@ def test_an_ssid_that_is_no_value_the_stations_own_or_another_pairs_is_refused_u
         "pair/1/2/ssid",
         "pair.call_taken",
         {"call": "OH2GBA-12"},
-        "pair/1/2/ssid: OH2GBA-12 is the call of another pair",
+        "pair/1/2/ssid: OH2GBA-12 is the call of another gateway",
     )
     assert put({"pair/1/2/ssid": "12"}, (PairSpec(3, 4, True, 12),)) == (
         PairSpec(1, 2, False, 12),
@@ -263,7 +263,7 @@ def test_a_pair_of_a_radio_that_only_receives_or_of_a_dummy_and_a_real_radio_is_
         "pair/1/3/ssid",
         "pair.dummy_and_real",
         {},
-        "pair/1/3/ssid: a Dummy radio and a real one make no pair",
+        "pair/1/3/ssid: a Dummy radio and a real one make no gateway",
     )
 
 
@@ -339,7 +339,7 @@ def test_a_station_call_that_takes_an_enabled_pairs_ssid_is_refused_under_statio
         "station/call",
         "setting.call_of_pair",
         {"call": "OH2GBA-12"},
-        "station/call: OH2GBA-12 is the call of a pair of your radios",
+        "station/call: OH2GBA-12 is the call of one of your gateways",
     )
     assert (
         call_refusal("OH2GBA-11", pairs) is None

@@ -260,8 +260,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeateri",
   "settings.digipeater.tip_label": "Mitä digipeateri tekee",
   "settings.digipeater.tip1":
-    "Toistaa lähiasemien paketit, jotka eivät yllä digipeaterille: WIDE1-1 tai kutsusi kautta lähetetyt.",
-  "settings.digipeater.tip2": "Pidä pois päältä, ellet ole paikassa, jossa kuuluvuus on heikko.",
+    "Täydentäjä toistaa paketin, joka pyytää WIDE1-1:tä tai kutsuasi: lähiasemille, jotka eivät yllä digipeaterille.",
+  "settings.digipeater.tip2":
+    "Laaja toistaa myös WIDE2-1:n ja sitä seuraavat hypyt. Pidä se pois käytöstä, ellei paikallasi ole heikko kuuluvuus.",
   "settings.digipeater.off": "Pois käytöstä",
   "settings.digipeater.fillin": "Täydentäjä",
   "settings.digipeater.wide": "Laaja",
@@ -471,22 +472,20 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} kehystä pidätetty: liian monta kerralla",
   },
   "settings.pair.legend": "{first} ja {second}",
-  "settings.pair.name": "Radioparin toisto",
+  "settings.pair.name": "Yhdyskäytävä",
   "settings.pair.call": "Kutsu",
   "settings.explain.close": "Sulje",
-  "settings.pair.explain.label": "Miten toisto radioiden {first} ja {second} välillä toimii",
-  "settings.pair.explain.title": "Radioiden {first} ja {second} välillä",
-  "settings.pair.explain.station": "asema",
-  "settings.pair.explain.you": "oma asemasi",
-  "settings.pair.explain.stations": "asemat",
+  "settings.pair.explain.label": "Miten yhdyskäytävä radioiden {first} ja {second} välillä toimii",
+  "settings.pair.explain.title": "Yhdyskäytävä radioiden {first} ja {second} välillä",
   "settings.pair.explain.picture":
-    "Asema radiolla {first} laittaa kutsun {call} polkuunsa, ja asemasi lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
-  "settings.pair.explain.picture_stop": "Ilman kutsua {call} polussa paketti pysähtyy asemallesi.",
+    "Asema radiolla {first} lähettää kutsu {call} polussaan: yhdyskäytävä {call} lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
+  "settings.pair.explain.picture_stop":
+    "Asema radiolla {first} lähettää ilman kutsua {call} polussaan: paketti jää radiolle {first}.",
   "settings.pair.explain.line1":
-    "Kun asema laittaa kutsun {call} polkuunsa, paketti lähetetään kerran toisella radiolla. Se toimii kumpaankin suuntaan.",
+    "Paketti, jonka polku nimeää kutsun {call}, menee kerran toiselle radiolle. Se toimii kumpaankin suuntaan.",
   "settings.pair.explain.line2": "Sijainti, tila, viesti tai kuittaus menee yli.",
   "settings.pair.explain.line3":
-    "Ilman kutsua {call} polussa mikään ei mene yli, ja sinulle osoitettu viesti jää sinulle.",
+    "Paketti, jonka polku ei nimeä kutsua {call}, jää omalle radiolleen, ja sinulle osoitettu viesti jää sinulle.",
   "settings.pair.explain.slow": {
     one: "Radiolle {radio} enintään {n} paketti {min} minuutissa.",
     other: "Radiolle {radio} enintään {n} pakettia {min} minuutissa.",

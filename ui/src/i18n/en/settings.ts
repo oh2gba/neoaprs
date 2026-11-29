@@ -259,8 +259,9 @@ export const settings = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "What the digipeater does",
   "settings.digipeater.tip1":
-    "Repeats packets of nearby stations that cannot reach a digipeater: WIDE1-1, or sent through your call.",
-  "settings.digipeater.tip2": "Leave it off unless you are in a spot with poor coverage.",
+    "Fill-in repeats a packet that asks for WIDE1-1 or for your call: for nearby stations that cannot reach a digipeater.",
+  "settings.digipeater.tip2":
+    "Wide repeats WIDE2-1 and the later hops too. Leave it disabled unless your spot has poor coverage.",
   "settings.digipeater.off": "Disabled",
   "settings.digipeater.fillin": "Fill-in",
   "settings.digipeater.wide": "Wide",
@@ -472,22 +473,20 @@ export const settings = {
     other: "{n} frames held back: too many in a burst",
   },
   "settings.pair.legend": "{first} and {second}",
-  "settings.pair.name": "Pair of radios",
+  "settings.pair.name": "Gateway",
   "settings.pair.call": "Call",
   "settings.explain.close": "Close",
-  "settings.pair.explain.label": "How passing between {first} and {second} works",
-  "settings.pair.explain.title": "Between {first} and {second}",
-  "settings.pair.explain.station": "a station",
-  "settings.pair.explain.you": "your station",
-  "settings.pair.explain.stations": "stations",
+  "settings.pair.explain.label": "How the gateway between {first} and {second} works",
+  "settings.pair.explain.title": "The gateway between {first} and {second}",
   "settings.pair.explain.picture":
-    "A station on {first} puts {call} in its path, and your station sends the packet on once on {second} with {call} marked used.",
-  "settings.pair.explain.picture_stop": "Without {call} in its path, a packet stops at your station.",
+    "A station on {first} sends with {call} in its path: the gateway {call} sends the packet on once on {second}, with {call} marked used.",
+  "settings.pair.explain.picture_stop":
+    "A station on {first} sends without {call} in its path: the packet stays on {first}.",
   "settings.pair.explain.line1":
-    "A station that puts {call} in its path is sent on once on the other radio. It works both ways.",
+    "A packet whose path names {call} crosses to the other radio, once. It works both ways.",
   "settings.pair.explain.line2": "A position, a status, a message or an ack crosses.",
   "settings.pair.explain.line3":
-    "Nothing crosses without {call} in the path, and a message addressed to you stays with you.",
+    "A packet whose path does not name {call} stays on its radio, and a message addressed to you stays with you.",
   "settings.pair.explain.slow": {
     one: "Onto {radio}, at most {n} packet in {min} minutes.",
     other: "Onto {radio}, at most {n} packets in {min} minutes.",
