@@ -120,10 +120,21 @@ class MessageWaits:
             record.attempts + 1,
             record.attempts_max,
         )
-        after = self._host.attempt(record)
+        try:
+            after = self._host.attempt(record)
+        except BaseException:
+            self._pressed.pop(number, None)
+            raise
+        if after.attempts == record.attempts and not self._held(record):
+            self._pressed.pop(number, None)
         if after is record:
             self._host.changed.emit(record)
         return after
+
+    def _held(self, record: MessageRecord) -> bool:
+        """Whether the attempt waits for a busy or keyed channel, which the press outlasts; else it was made or failed."""
+        radio = self._host.radio_now(record)
+        return radio is not None and not radio.usable and code_of(radio.why_unusable())[0] in CHANNEL_HOLDS
 
     def _not_waiting(self, record: MessageRecord) -> str:
         if record.state != "sending":
