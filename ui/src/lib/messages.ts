@@ -225,9 +225,11 @@ export function radioNow(radio: { connected: boolean; row: { modem: ModemState |
 }
 
 /** Why a message being sent waits, where the page knows its radio (`radio`: undefined, not known;
- * null, none): no radio to go on, the radio keyed, the channel busy; null for none of these. */
+ * null, none): no radio to go on, the radio keyed, the channel busy; null for none of these, and
+ * for a message with no attempts left, which waits only for its ack. */
 function waitReason(row: MessageRow, radio: RadioNow | null | undefined): string | null {
   if (radio === undefined || row.internet_now === true) return null;
+  if (row.attempts > 0 && row.attempts >= row.attempts_max) return null;
   if (radio === null || !radio.connected) return t("messages.state.waiting");
   if (radio.keyed) return t("messages.waits.transmitting");
   if (radio.busy) return t("messages.waits.busy");

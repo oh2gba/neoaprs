@@ -228,6 +228,14 @@ describe("messages: the state", () => {
     expect(stateText(message(5, { state: "acked", attempts: 1 }), busy)).toBe("acked, sent once");
   });
 
+  it("gives a message with no attempts left its attempts, whatever its radio's state", () => {
+    const last = message(1, { state: "sending", attempts: 4, attempts_max: 4, radio_id: 2 });
+    const busy: RadioNow = { connected: true, keyed: false, busy: true };
+    expect(stateText(last, busy)).toBe("sending, attempt 4 of 4");
+    expect(stateText(last, { ...busy, keyed: true })).toBe("sending, attempt 4 of 4");
+    expect(stateText(last, null)).toBe("sending, attempt 4 of 4");
+  });
+
   it("gives every text the state of a waiting message can say, and none for one that does not wait", () => {
     expect(waitTexts(message(1, { state: "sending", attempts: 1, attempts_max: 4 }))).toEqual([
       "waits for the message before",
