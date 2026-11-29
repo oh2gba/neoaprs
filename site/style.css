@@ -1,7 +1,21 @@
-/* The project page: one stylesheet, a system font stack, no external file. The app's shapes (ui/src/styles/tokens.css: 4-px controls, 6-px groups,
+/* The project page: one stylesheet and the app's own fonts (fonts/, made by scripts/make-fonts), no external file. The app's shapes (ui/src/styles/tokens.css: 4-px controls, 6-px groups,
    small tags) in the colours of a product page John chose (Vaisala's): petrol, white and grey, mint, sky and lime, and orange for the stamp; no colour
    that is not on that page (a rule or a shadow is one of them at a lower alpha). Calm full-width bands with light headings, a strip of numbers and line
    icons; the dark bands (.night: the opening, HF) are petrol whatever the system's theme, and the app sits in a laptop on a mint panel. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("fonts/atkinson-hyperlegible-mono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+}
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
@@ -20,8 +34,8 @@
   --shadow: 0 2px 8px rgba(10, 42, 61, 0.12);
   --radius: 4px;
   --radius-box: 6px;
-  --font: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans", Ubuntu, Cantarell, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  --font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans", Ubuntu, Cantarell, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
   --wrap: 1800px;
   --gutter: clamp(16px, 3vw, 48px);
 }

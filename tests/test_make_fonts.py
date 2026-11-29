@@ -5,6 +5,7 @@ what the script builds from the pinned upstream fonts is `scripts/make-fonts --c
 
 import importlib.machinery
 import importlib.util
+import re
 from pathlib import Path
 from types import ModuleType
 
@@ -62,3 +63,34 @@ def test_the_licence_travels_with_the_fonts(fonts: ModuleType) -> None:
     assert "The Atkinson Hyperlegible Mono Project Authors" in licence
     assert "SIL OPEN FONT LICENSE Version 1.1" in licence
     assert sorted(p.name for p in fonts.OUT.iterdir()) == sorted([*fonts.FONTS, "OFL.txt"])
+
+
+SITE = ROOT / "site"
+
+
+def test_the_site_has_the_same_files_and_names_them_as_the_page_does(fonts: ModuleType) -> None:
+    for name in [*fonts.FONTS, "OFL.txt"]:
+        assert (SITE / "fonts" / name).read_bytes() == (fonts.OUT / name).read_bytes(), f"site/fonts/{name}"
+    style = (SITE / "style.css").read_text(encoding="utf-8")
+    page = (ROOT / "ui" / "src" / "styles" / "fonts.css").read_text(encoding="utf-8")
+    faces = re.findall(r"@font-face\s*{[^}]*}", page)
+    assert len(faces) == 2 and all(face.replace("../assets/fonts/", "fonts/") in style for face in faces)
+    assert re.search(r'--font: "Atkinson Hyperlegible Next", system-ui,', style)
+    assert re.search(r'--mono: "Atkinson Hyperlegible Mono", ui-monospace,', style)
+
+
+def test_every_page_of_the_site_may_load_the_font_and_asks_for_it_first() -> None:
+    policy = re.compile(r"Content-Security-Policy\"? (?:content=)?\"([^\"]+)\"")
+    htaccess = (ROOT / "server" / "neo" / ".htaccess").read_text(encoding="utf-8")
+    assert "font-src 'self'" in policy.findall(htaccess)[0]
+    assert "AddType font/woff2 .woff2" in htaccess
+    versions = set()
+    for page in sorted(SITE.glob("*.html")):
+        html = page.read_text(encoding="utf-8")
+        assert all("font-src 'self'" in p for p in policy.findall(html)), page.name
+        assert (
+            '<link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>'
+            in html
+        ), page.name
+        versions |= set(re.findall(r'href="style\.css\?v=(\d+)"', html))
+    assert len(versions) == 1, f"every page names the same style sheet: {versions}"

@@ -3,7 +3,7 @@
 @font-face {
   font-family: "Atkinson Hyperlegible Next";
   src: url("../assets/fonts/atkinson-hyperlegible-next.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 300 800;
   font-style: normal;
   font-display: block;
 }

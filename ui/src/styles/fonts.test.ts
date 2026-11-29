@@ -66,7 +66,7 @@ describe("fonts.css", () => {
   });
 
   it("gives the weights the files hold, so 600 is the font's own and not a synthetic bold", () => {
-    expect(faces.map((body) => descriptor(body, "font-weight"))).toEqual(["400 800", "400 700"]);
+    expect(faces.map((body) => descriptor(body, "font-weight"))).toEqual(["300 800", "400 700"]);
   });
 
   it("puts the system's stacks in place when the fonts came late", () => {

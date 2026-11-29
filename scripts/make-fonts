@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the page's font files in ui/src/assets/fonts/ from the pinned upstream Atkinson Hyperlegible fonts.
+"""Make the font files of the page (ui/src/assets/fonts/) and the site (site/fonts/) from the pinned Atkinson Hyperlegible.
 
 scripts/make-fonts            fetch the pinned fonts into the build cache once and write the WOFF2 subsets
 scripts/make-fonts --check    exit 1 when the committed files are not what this builds, or the page writes a
@@ -18,6 +18,7 @@ from buildtool import BuildError  # noqa: E402
 
 PAGE = ROOT / "ui" / "src"
 OUT = PAGE / "assets" / "fonts"
+OUTS = (OUT, ROOT / "site" / "fonts")  # the site has no build: it is uploaded as committed
 NEXT = "7925f50f649b3813257faf2f4c0b381011f434f1"  # googlefonts/atkinson-hyperlegible-next, as Google Fonts ships it
 MONO = "154d50362016cc3e873eb21d242cd0772384c8f9"  # googlefonts/atkinson-hyperlegible-next-mono, likewise
 RAW = "https://raw.githubusercontent.com/googlefonts"
@@ -39,9 +40,9 @@ SOURCES = {
         "1ebb31cf7393164f20d10c1d48406cddb5314feff8465531cf1e4ba37e9dd740",
     ),
 }
-# Each file, its source and the weights kept: the page's 400, 600 and 700, and the 800 of the own station's map label.
+# Each file, its source and the weights kept: the page's 400 to 800 and the site's light headings (300).
 FONTS = {
-    "atkinson-hyperlegible-next.woff2": ("next.ttf", (400, 800)),
+    "atkinson-hyperlegible-next.woff2": ("next.ttf", (300, 800)),
     "atkinson-hyperlegible-mono.woff2": ("mono.ttf", (400, 700)),
 }
 # Every Latin letter a station may send, and the punctuation of the languages; the page's own characters are added.
@@ -165,10 +166,10 @@ def build() -> dict[str, bytes]:
     return files
 
 
-def stale(files: dict[str, bytes]) -> list[str]:
-    """Return the names of OUT whose committed bytes are not `files`', and the names OUT has beyond them."""
-    names = sorted({p.name for p in OUT.iterdir()} | set(files)) if OUT.is_dir() else sorted(files)
-    return [n for n in names if n not in files or not (OUT / n).is_file() or (OUT / n).read_bytes() != files[n]]
+def stale(files: dict[str, bytes], out: Path) -> list[str]:
+    """Return the names of `out` whose committed bytes are not `files`', and the names it has beyond them."""
+    names = sorted({p.name for p in out.iterdir()} | set(files)) if out.is_dir() else sorted(files)
+    return [n for n in names if n not in files or not (out / n).is_file() or (out / n).read_bytes() != files[n]]
 
 
 def check() -> int:
@@ -177,7 +178,12 @@ def check() -> int:
         "name it in SYSTEM_GLYPHS of scripts/make-fonts"
         for char, files in uncovered(page_characters(), committed_cmaps()).items()
     ]
-    problems += [f"{name}: not what scripts/make-fonts builds (run it)" for name in stale(build())]
+    files = build()
+    problems += [
+        f"{(out / name).relative_to(ROOT).as_posix()}: not what scripts/make-fonts builds (run it)"
+        for out in OUTS
+        for name in stale(files, out)
+    ]
     for line in problems:
         print(f"make-fonts: {line}", file=sys.stderr)
     return 1 if problems else 0
@@ -194,14 +200,15 @@ def main(argv: list[str] | None = None) -> int:
     except BuildError as error:
         print(f"make-fonts: {error}", file=sys.stderr)
         return 1
-    OUT.mkdir(parents=True, exist_ok=True)
-    for name in stale(files):
-        if name in files:
-            (OUT / name).write_bytes(files[name])
-        else:
-            (OUT / name).unlink()
+    for out in OUTS:
+        out.mkdir(parents=True, exist_ok=True)
+        for name in stale(files, out):
+            if name in files:
+                (out / name).write_bytes(files[name])
+            else:
+                (out / name).unlink()
     for name, data in files.items():
-        print(f"{OUT.relative_to(ROOT) / name}: {len(data)} bytes")
+        print(f"{name}: {len(data)} bytes, in {' and '.join(out.relative_to(ROOT).as_posix() for out in OUTS)}")
     return 0
 
 
