@@ -73,6 +73,8 @@ DESKTOP = {"width": 1440, "height": 900}
 PHONE = {"width": 390, "height": 844}
 TABLET = {"width": 1024, "height": 768}
 LIMIT_KB = 480
+# Headless Chromium plays through the machine's default sound device, which may be a radio's sound card
+NO_SOUND = ("--mute-audio", "--disable-audio-output")
 README_SHOTS = ("map", "weather", "messages", "beacon", "objects", "bulletins", "setup", "layers")
 SETTINGS = {
     "station/call": "OH2GBA",
@@ -1672,6 +1674,13 @@ def docs_folder(out: Path, docs: Path) -> Path:
     )
 
 
+def browser_options(args: argparse.Namespace) -> dict[str, Any]:
+    options: dict[str, Any] = {"args": [*NO_SOUND, *(["--no-sandbox"] if args.no_sandbox else [])]}
+    if args.chromium:
+        options["executable_path"] = args.chromium
+    return options
+
+
 async def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
@@ -1864,10 +1873,7 @@ async def take(args: argparse.Namespace, chosen: list[str], run: Run) -> None:
                     {name: f"its daemon did not come up: {e}" for name in EXTRA_DAEMONS[key] if name in chosen}
                 )
         async with async_playwright() as p:
-            options: dict[str, Any] = {"args": ["--no-sandbox"] if args.no_sandbox else []}
-            if args.chromium:
-                options["executable_path"] = args.chromium
-            browser = await p.chromium.launch(**options)
+            browser = await p.chromium.launch(**browser_options(args))
             shots = Shots(browser, url, args.out)
             shots.update_url, shots.receive_url, shots.moving_url = (
                 urls.get("updating", ""),

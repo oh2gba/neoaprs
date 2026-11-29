@@ -77,17 +77,21 @@ def installed_chromium(folder: Path) -> Path | None:
     return None
 
 
+# Headless Chromium plays through the machine's default sound device, which may be a radio's sound card
+NO_SOUND = ("--mute-audio", "--disable-audio-output")
+
+
 def launch(playwright: Any) -> Any:
     """Chromium: the build this Playwright wants, else the newest one installed; None when there is none.
 
     Never downloads one: `playwright install chromium` does that, asked for."""
     try:
-        return playwright.chromium.launch()
+        return playwright.chromium.launch(args=list(NO_SOUND))
     except Exception as e:
         if "Executable doesn't exist" not in str(e):
             raise
     other = installed_chromium(browsers_folder())
-    return None if other is None else playwright.chromium.launch(executable_path=str(other))
+    return None if other is None else playwright.chromium.launch(executable_path=str(other), args=list(NO_SOUND))
 
 
 def neoaprs_db(data: Path, *words: str) -> str:
