@@ -1,0 +1,374 @@
+#!/usr/bin/env python3
+"""Build the pinned Hamlib's rigctld, with the library linked in, as the folder `hamlib/` that NeoAPRS ships.
+
+  scripts/build-hamlib [--windows] [--out DIR] [--tar] [--install] [--source FILE] [--previous]
+Options: see --help. The pins are in neoaprs/hamlib.py."""
+
+import argparse
+import datetime
+import os
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import buildtool  # noqa: E402  (scripts/buildtool.py, shared build helpers)
+from buildtool import BuildError, folder_size, megabytes, sha256  # noqa: E402
+
+PIN_NAMES = ("VERSION", "SOURCE_URL", "SOURCE_SHA256", "PREVIOUS_VERSION", "PREVIOUS_SHA256")
+
+
+def pins() -> dict[str, str]:
+    """Read the pins out of neoaprs/hamlib.py as text; the build's Python 3.10 cannot import it."""
+    found: dict[str, str] = {}
+    for line in (ROOT / "neoaprs" / "hamlib.py").read_text(encoding="utf-8").splitlines():
+        m = re.match(rf'^({"|".join(PIN_NAMES)}) = (f?"[^"]*")', line)
+        if m:
+            found[m.group(1)] = eval(m.group(2), {}, dict(found))  # noqa: S307  (a string literal of this file)
+    missing = set(PIN_NAMES) - found.keys()
+    if missing:
+        raise SystemExit(f"build-hamlib: neoaprs/hamlib.py has no pin {', '.join(sorted(missing))}")
+    return found
+
+
+_PINS = pins()
+VERSION, SOURCE_URL, SOURCE_SHA256 = _PINS["VERSION"], _PINS["SOURCE_URL"], _PINS["SOURCE_SHA256"]
+
+CONFIGURE = (
+    "--without-libusb",
+    "--without-cxx-binding",
+    "--without-readline",
+    "--without-indi",
+    "--without-xml-support",
+    "--disable-shared",
+    "--enable-static",
+)
+MINGW = "x86_64-w64-mingw32"
+# libtool takes -all-static and hands -static to the compiler, so that neither winpthread nor
+# libgcc is a DLL beside the program.
+WINDOWS_MAKE = ("LDFLAGS=-all-static",)
+MACOS = sys.platform == "darwin"
+# The oldest macOS the app runs on (MIN_OS of scripts/build-macos-app).
+MACOS_MIN = "14.0"
+MACOS_NEEDED_OK = ("/System/Library/Frameworks/", "/usr/lib/")
+NEEDED_OK = re.compile(r"^(linux-vdso|ld-linux|libc\.|libm\.|libpthread\.|libdl\.|librt\.|libgcc_s\.)")
+NEEDED_NEVER = ("libhamlib", "libusb", "libreadline", "libindi", "libxml", "libstdc++")
+SHIPPED = ("COPYING", "COPYING.LIB", "LICENSE", "AUTHORS")
+JOBS = 4
+LISTEN_WAIT_SEC = 10.0
+STOP_WAIT_SEC = 5.0
+DUMMY = "1"
+TOOLS = ("gcc", "g++", "make", "pkg-config", "readelf", "strip")
+MACOS_TOOLS = ("cc", "c++", "make", "pkg-config", "otool", "strip")
+WINDOWS_TOOLS = ("make", "pkg-config", f"{MINGW}-gcc", f"{MINGW}-g++", f"{MINGW}-strip")
+DEFAULT_WORK = ROOT / "build" / "hamlib"
+ENV_DROPPED = ("CFLAGS", "CPPFLAGS", "CXXFLAGS", "LDFLAGS", "LIBS", "LD_LIBRARY_PATH")
+PREVIOUS_TOOL = "hamlib-previous"
+_previous = False
+
+
+def system_name(system: str = sys.platform) -> str:
+    return {"darwin": "macos", "win32": "windows"}.get(system, "linux")
+
+
+def tarball_name(machine: str | None = None, system: str = sys.platform) -> str:
+    return f"hamlib-{VERSION}-{system_name(system)}-{buildtool.machine_name(machine, system)}.tar.gz"
+
+
+def program_name(windows: bool = False) -> str:
+    return "rigctld.exe" if windows else "rigctld"
+
+
+def use_previous() -> None:
+    """Build the Hamlib pinned before from here on: its version and archive."""
+    global VERSION, SOURCE_URL, SOURCE_SHA256, _previous
+    VERSION, SOURCE_SHA256 = _PINS["PREVIOUS_VERSION"], _PINS["PREVIOUS_SHA256"]
+    SOURCE_URL = _PINS["SOURCE_URL"].replace(_PINS["VERSION"], VERSION)
+    _previous = True
+
+
+def fetch_source() -> Path:
+    return buildtool.fetch_source(SOURCE_URL, SOURCE_SHA256, f"hamlib-{VERSION}.tar.gz", "neoaprs-build-hamlib")
+
+
+def checked_source(archive: Path) -> Path:
+    """Return the archive when it is the pinned one; raise BuildError otherwise."""
+    if not re.fullmatch(r"[0-9a-f]{64}", SOURCE_SHA256) or not archive.is_file() or sha256(archive) != SOURCE_SHA256:
+        raise BuildError(f"{archive} is not the file with the pinned SHA-256 {SOURCE_SHA256 or '(none pinned yet)'}")
+    return archive
+
+
+def configure_line(windows: bool = False) -> list[str]:
+    return ["./configure", *([f"--host={MINGW}"] if windows else []), *CONFIGURE]
+
+
+def environment(windows: bool = False) -> dict[str, str]:
+    env = {key: value for key, value in os.environ.items() if key not in ENV_DROPPED}
+    if MACOS and not windows:
+        env["MACOSX_DEPLOYMENT_TARGET"] = MACOS_MIN
+        env["CFLAGS"] = f"-O2 -mmacosx-version-min={MACOS_MIN}"
+    return env
+
+
+def commands(windows: bool = False, jobs: int = JOBS) -> list[list[str]]:
+    """Return the configure and make commands, run in the source tree."""
+    return [configure_line(windows), ["make", f"-j{jobs}", *(WINDOWS_MAKE if windows else ())]]
+
+
+def build(tree: Path, windows: bool = False, jobs: int = JOBS) -> Path:
+    """Configure and make the tree; return the built rigctld."""
+    env = environment(windows)
+    for command in commands(windows, jobs):
+        print("+ " + " ".join(command), flush=True)
+        done = subprocess.run(
+            command, cwd=tree, env=env, check=False, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+        )
+        (tree / f"neoaprs-{command[0].lstrip('./')}.log").write_text(done.stdout, encoding="utf-8")
+        if done.returncode != 0:
+            raise BuildError(
+                f"{command[0]} failed with {done.returncode}; the end of its output:\n"
+                + "\n".join(done.stdout.splitlines()[-40:])
+            )
+    program = tree / "tests" / program_name(windows)
+    if not program.is_file():
+        raise BuildError(f"the build left no tests/{program.name}")
+    if not windows and program.read_bytes()[:4] not in (b"\x7fELF", b"\xcf\xfa\xed\xfe"):
+        raise BuildError(f"tests/{program.name} is not a program but a wrapper: the library is not linked in")
+    return program
+
+
+def needed_of(readelf_dynamic: str) -> list[str]:
+    """Return the NEEDED libraries of `readelf -d` output."""
+    return re.findall(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", readelf_dynamic)
+
+
+def check_needed(names: list[str], text: str) -> str:
+    """Raise BuildError unless only glibc and libgcc_s are needed; return a line that lists them."""
+    for name in names:
+        if any(name.startswith(never) for never in NEEDED_NEVER) or not NEEDED_OK.match(name):
+            raise BuildError(f"rigctld needs {name}, which is not the system's C library:\n{text}")
+    return "needs: " + ", ".join(names)
+
+
+def check_mac_links(otool_text: str) -> str:
+    """Raise BuildError for a library outside the system's; return the otool -L output."""
+    for line in otool_text.splitlines()[1:]:
+        name = line.strip().split(" (")[0]
+        if any(never in name for never in NEEDED_NEVER) or not name.startswith(MACOS_NEEDED_OK):
+            raise BuildError(f"rigctld loads {name}, which is not the system's:\n{otool_text}")
+    return otool_text
+
+
+def check_windows(program: Path) -> str:
+    """Check a program that cannot be run here: x86-64, the pinned version's bytes, system DLLs only."""
+    machine, names = buildtool.pe_imports(program)
+    if machine != buildtool.PE_MACHINE_X64:
+        raise BuildError(f"{program.name} is for the machine {machine:#x}, not for x86-64 Windows")
+    if f"Hamlib {VERSION}".encode("ascii") not in program.read_bytes():
+        raise BuildError(f"{program.name} does not hold the words Hamlib {VERSION}")
+    buildtool.check_imports(program, names)
+    return "imports: " + ", ".join(sorted(names, key=str.lower))
+
+
+def check_version(text: str) -> str:
+    if f"Hamlib {VERSION}" not in text:
+        raise BuildError(f"rigctld --version does not say Hamlib {VERSION}:\n{text}")
+    return text.strip().splitlines()[0]
+
+
+def free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+def check_listen(program: Path, work: Path) -> str:
+    """Start the Dummy rig (model 1, no device) on a port of the loopback and read the kernel's table."""
+    port = free_port()
+    with tempfile.TemporaryDirectory(prefix="rigctld-dummy-", dir=work) as folder:
+        child = subprocess.Popen(
+            [str(program), "-m", DUMMY, "-T", "127.0.0.1", "-t", str(port)],
+            cwd=folder,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        try:
+            deadline = time.monotonic() + LISTEN_WAIT_SEC
+            while port not in buildtool.listeners({port}) and time.monotonic() < deadline and child.poll() is None:
+                time.sleep(0.1)
+            bound = buildtool.listeners({port})
+            if child.poll() is None:
+                child.send_signal(signal.SIGTERM)
+            output = child.communicate(timeout=STOP_WAIT_SEC)[0]
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+    if bound.get(port) != {buildtool.LOOPBACK}:
+        raise BuildError(
+            f"the Dummy rig's rigctld does not listen on 127.0.0.1 alone (port {port}: {bound}):\n{output}"
+        )
+    return f"the Dummy rig listens on 127.0.0.1 alone; ended by SIGTERM with {child.returncode}"
+
+
+def check(folder: Path, work: Path, windows: bool = False) -> None:
+    """Check the built folder: links, version and, on Linux, the listener of the Dummy rig."""
+    program = folder / program_name(windows)
+    print(f"check: {folder}")
+    if windows:
+        print("  " + check_windows(program))
+        return
+    if MACOS:
+        print("  " + check_mac_links(buildtool.run(["otool", "-L", str(program)])).replace("\n", "\n  ").rstrip())
+    else:
+        dynamic = buildtool.run(["readelf", "-d", str(program)])
+        print("  " + check_needed(needed_of(dynamic), dynamic))
+        print(f"  newest glibc needed: {buildtool.glibc_needed(program)}")
+    shown = subprocess.run([str(program), "--version"], check=False, text=True, capture_output=True, timeout=60)
+    print("  " + check_version(shown.stdout + shown.stderr))
+    if not MACOS:
+        print("  " + check_listen(program, work))
+
+
+def source_offer(windows: bool) -> str:
+    """Return SOURCE.txt: where the source is, its digest, how it was built."""
+    how = (
+        f"cross-compiled on Linux with the MinGW-w64 compilers ({MINGW}-gcc), make {' '.join(WINDOWS_MAKE)}: the C runtime's thread library and the compiler's runtime are linked in"
+        if windows
+        else f"clang, MACOSX_DEPLOYMENT_TARGET={MACOS_MIN}"
+        if MACOS
+        else "gcc"
+    )
+    return (
+        f"Hamlib {VERSION}: rigctld with the Hamlib library linked in (the library LGPL-2.1-or-later, see COPYING.LIB; the program GPL-2.0-or-later, see COPYING and LICENSE), built by NeoAPRS (scripts/build-hamlib).\n"
+        f"Source: {SOURCE_URL}\n"
+        f"SHA-256 of the source archive: {SOURCE_SHA256}\n"
+        f"Built: {' '.join(configure_line(windows))}; make; tests/{program_name(windows)}, stripped; {how}.\n"
+        "No patches: the source is built as released.\n"
+        f"Date: {datetime.date.today().isoformat()}\n"
+    )
+
+
+def stage(tree: Path, program: Path, out: Path, windows: bool = False) -> Path:
+    """Lay out OUT/hamlib/: rigctld, stripped, its licences and SOURCE.txt."""
+    folder = out / "hamlib"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    target = folder / program_name(windows)
+    shutil.copyfile(program, target)
+    target.chmod(0o755)
+    buildtool.run([f"{MINGW}-strip" if windows else "strip", str(target)])
+    for name in SHIPPED:
+        if not (tree / name).is_file():
+            raise BuildError(f"the source has no {name}, which travels with the program")
+        shutil.copyfile(tree / name, folder / name)
+    (folder / "SOURCE.txt").write_text(source_offer(windows), encoding="utf-8")
+    return folder
+
+
+def install(folder: Path) -> Path:
+    """Copy the folder to <sys.prefix>/tools/hamlib, replacing what was there."""
+    if sys.prefix == sys.base_prefix:
+        raise BuildError(
+            "--install needs the virtual environment's Python: .venv/bin/python scripts/build-hamlib --install"
+        )
+    target = Path(sys.prefix) / "tools" / (PREVIOUS_TOOL if _previous else "hamlib")
+    shutil.rmtree(target, ignore_errors=True)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(folder, target, symlinks=True)
+    return target
+
+
+def parser() -> argparse.ArgumentParser:
+    made = argparse.ArgumentParser(
+        prog="build-hamlib",
+        description="Builds the pinned Hamlib for Linux, macOS or (cross-compiled on Linux) Windows and lays out its rigctld as the folder hamlib/ that NeoAPRS ships.",
+    )
+    made.add_argument(
+        "--windows",
+        action="store_true",
+        help=f"cross-compile rigctld.exe for 64-bit Windows with MinGW-w64 ({MINGW}-gcc), on Linux; the tarball {tarball_name(system='win32')}",
+    )
+    made.add_argument("--out", type=Path, help="the folder in which hamlib/ is made (default build/hamlib/dist)")
+    made.add_argument("--tar", action="store_true", help=f"also make {tarball_name()} in it")
+    made.add_argument(
+        "--install",
+        action="store_true",
+        help="copy the folder to <sys.prefix>/tools/hamlib of the virtual environment (the default when neither --out nor --tar is given)",
+    )
+    made.add_argument("--source", type=Path, help="the pinned source archive at hand, instead of the download")
+    made.add_argument(
+        "--previous",
+        action="store_true",
+        help=f"build the Hamlib pinned before ({_PINS['PREVIOUS_VERSION']}) for this system, installed as <sys.prefix>/tools/{PREVIOUS_TOOL}",
+    )
+    made.add_argument("--work", type=Path, help="the folder the source is unpacked and built in (default build/hamlib)")
+    made.add_argument("--jobs", type=int, default=JOBS, help=f"make's jobs (default {JOBS})")
+    return made
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    windows = args.windows
+    if args.previous and (windows or args.tar):
+        print("build-hamlib: --previous is for the tests of this system: not with --windows or --tar", file=sys.stderr)
+        return 1
+    if args.previous:
+        use_previous()
+    if sys.platform not in ("linux", "darwin") or (windows and sys.platform != "linux"):
+        print("build-hamlib: this builds for Linux and macOS, and for Windows on Linux only", file=sys.stderr)
+        return 1
+    if windows and args.install:
+        print(
+            "build-hamlib: --install is for the program of this system; a program for Windows is no use to a checkout here",
+            file=sys.stderr,
+        )
+        return 1
+    for tool in WINDOWS_TOOLS if windows else MACOS_TOOLS if MACOS else TOOLS:
+        if shutil.which(tool) is None:
+            print(f"build-hamlib: {tool} is not installed", file=sys.stderr)
+            return 1
+    do_install = not windows and (args.install or (args.out is None and not args.tar))
+    work = (args.work or DEFAULT_WORK).resolve()
+    kind = ("previous-" if _previous else "") + ("windows" if windows else "native")
+    out = (args.out or work / ("dist-windows" if windows else "dist-previous" if _previous else "dist")).resolve()
+    started = time.monotonic()
+    try:
+        archive = checked_source(args.source.resolve() if args.source else fetch_source())
+        tree = buildtool.unpack(archive, work / f"work-{kind}", "configure", "Hamlib")
+        program = build(tree, windows, args.jobs)
+        out.mkdir(parents=True, exist_ok=True)
+        folder = stage(tree, program, out, windows)
+        check(folder, work, windows)
+        tarball = (
+            buildtool.make_tarball(folder, out / tarball_name(system="win32" if windows else sys.platform), "hamlib")
+            if args.tar
+            else None
+        )
+        installed = install(folder) if do_install else None
+        if installed is not None:
+            check(installed, work)
+    except BuildError as error:
+        print(f"build-hamlib: {error}", file=sys.stderr)
+        return 1
+    print(f"build-hamlib: {folder}, {megabytes(folder_size(folder))}")
+    print(f"build-hamlib: {program_name(windows)}, {megabytes((folder / program_name(windows)).stat().st_size)}")
+    if tarball is not None:
+        print(f"build-hamlib: {tarball}, {megabytes(tarball.stat().st_size)}")
+    if installed is not None:
+        print(f"build-hamlib: installed at {installed}")
+    print(f"build-hamlib: done in {time.monotonic() - started:.0f} s")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

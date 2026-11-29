@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Write neoaprs/rigmodels.json, the radio models of the shipped rigctld, from the pinned build.
+
+  scripts/gen-rigmodels [--program PATH] [--source FILE] [--check]
+Ids from `rigctld -l`, the rest from `rigctld -m ID -u`, the PTT type from the pinned source."""
+
+import argparse
+import io
+import json
+import re
+import subprocess
+import sys
+import tarfile
+from collections.abc import Callable
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import buildtool  # noqa: E402  (scripts/buildtool.py)
+
+from neoaprs import hamlib  # noqa: E402
+
+Run = Callable[[list[str]], str]
+RUN_SEC = 30.0
+HANDSHAKES = {"NONE": "none", "XONXOFF": "xonxoff", "CTS/RTS": "hardware"}
+PTT_BY_RIG = ("RIG_PTT_RIG", "RIG_PTT_RIG_MICDATA")
+SERIAL = re.compile(r"^Serial speed: (\d+)\.\.(\d+) baud, \w+, ctrl=(NONE|XONXOFF|CTS/RTS)$", re.M)
+CAPS = re.compile(r"struct\s+rig_caps\s+\w+\s*=\s*\{(.*?)\n\s*\};", re.S)
+CAPS_MODEL = re.compile(r"RIG_MODEL\(\s*(RIG_MODEL_\w+)\s*\)")
+CAPS_PTT = re.compile(r"\.ptt_type\s*=\s*(\w+)")
+
+
+class GenError(Exception):
+    pass
+
+
+def model_ids(listing: str) -> list[tuple[int, str]]:
+    """Return the id and macro name of each model `rigctld -l` lists; the macro is the line's last word."""
+    found = []
+    for line in listing.splitlines()[1:]:
+        if line.startswith("Do not use"):
+            raise GenError(f"rigctld -l ended its list early: {line}")
+        if not line.strip():
+            continue
+        m = re.match(r"^\s*(\d+)\s.*\b(RIG_MODEL_\w+)\s*$", line)
+        if not m:
+            raise GenError(f"not a line of rigctld -l: {line!r}")
+        found.append((int(m.group(1)), m.group(2)))
+    if not found:
+        raise GenError("rigctld -l listed no model")
+    return found
+
+
+def ptt_types(sources: dict[str, str]) -> dict[str, str]:
+    """Return the PTT type of each model's caps in the backends' sources (file name -> text).
+
+    rigctld writes its -P value over the caps before -u prints them (tests/rigctld.c:562), so the
+    dump's "PTT type" says None for every model."""
+    found: dict[str, str] = {}
+    for name, text in sorted(sources.items()):
+        for block in CAPS.findall(text):
+            models, ptts = CAPS_MODEL.findall(block), CAPS_PTT.findall(block)
+            if len(models) != 1 or len(ptts) > 1 or not all(ptt.startswith("RIG_PTT_") for ptt in ptts):
+                raise GenError(f"{name}: a rig_caps with the models {models} and the PTT types {ptts}")
+            ptt = ptts[0] if ptts else "RIG_PTT_NONE"
+            if found.setdefault(models[0], ptt) != ptt:
+                raise GenError(f"{models[0]} has the PTT types {found[models[0]]} and {ptt}")
+    return found
+
+
+def sources_of(archive: Path) -> dict[str, str]:
+    """Return the backends' C files and headers of the pinned source archive, unread from disk."""
+    if buildtool.sha256(archive) != hamlib.SOURCE_SHA256:
+        raise GenError(f"{archive} is not the source archive with the pinned SHA-256 {hamlib.SOURCE_SHA256}")
+    found = {}
+    with tarfile.open(archive) as tar:
+        for member in tar:
+            parts = member.name.split("/")
+            if member.isfile() and len(parts) > 2 and parts[1] == "rigs" and member.name.endswith((".c", ".h")):
+                handle = tar.extractfile(member)
+                assert handle is not None
+                found[member.name] = io.TextIOWrapper(handle, encoding="latin-1").read()
+    if not found:
+        raise GenError(f"{archive} holds no rigs/ folder")
+    return found
+
+
+def caps_of(dump: str) -> dict[str, str]:
+    """Return the `Name:<tab>value` lines of `rigctld -u`."""
+    found = {}
+    for line in dump.splitlines():
+        name, tab, value = line.partition(":\t")
+        if tab:
+            found.setdefault(name, value.strip())
+    return found
+
+
+def record_of(model_id: int, dump: str, ptt_type: str) -> dict[str, object] | None:
+    """Return the record of one model, or None for one NeoAPRS does not offer."""
+    if not re.search(rf"^Caps dump for model: {model_id}$", dump, re.M):
+        raise GenError(f"rigctld -m {model_id} -u dumped another model:\n{dump[:200]}")
+    caps = caps_of(dump)
+    for needed in ("Model name", "Mfg name", "Backend status", "Port type", "Can set Frequency", "Can get Frequency"):
+        if needed not in caps:
+            raise GenError(f"rigctld -m {model_id} -u has no line {needed!r}")
+    status = caps["Backend status"]
+    if status not in (*hamlib.STATUSES, "Buggy"):
+        raise GenError(f"model {model_id} has the status {status!r}, which is not one Hamlib gives")
+    dummy = model_id == hamlib.DUMMY
+    if not dummy and (
+        caps["Port type"] != "RS-232"
+        or caps["Can set Frequency"] != "Y"
+        or caps["Can get Frequency"] != "Y"
+        or status == "Buggy"
+    ):
+        return None
+    speeds, handshake = (0, 0), "none"
+    if caps["Port type"] == "RS-232":
+        serial = SERIAL.search(dump)
+        if not serial:
+            raise GenError(f"rigctld -m {model_id} -u has no serial speed line")
+        speeds, handshake = (int(serial.group(1)), int(serial.group(2))), HANDSHAKES[serial.group(3)]
+    return {
+        "id": model_id,
+        "maker": caps["Mfg name"],
+        "name": caps["Model name"],
+        "status": status,
+        "speeds": list(speeds),
+        "handshake": handshake,
+        "ptt_data": ptt_type == "RIG_PTT_RIG_MICDATA",
+        "ptt": caps.get("Can set PTT") == "Y" and ptt_type in PTT_BY_RIG,
+    }
+
+
+def version_of(text: str) -> str:
+    m = re.search(r"\bHamlib (\d+\.\d+\.\d+)\b", text)
+    if not m:
+        raise GenError(f"rigctld --version names no Hamlib version: {text!r}")
+    if m.group(1) != hamlib.VERSION:
+        raise GenError(f"the program is Hamlib {m.group(1)}, the pin is {hamlib.VERSION}")
+    return m.group(1)
+
+
+def document(version: str, records: list[dict[str, object]]) -> str:
+    """Return the file's text: the version, then one model a line, by id."""
+    ordered = sorted(records, key=lambda record: int(str(record["id"])))
+    lines = ",\n".join("    " + json.dumps(record, ensure_ascii=False) for record in ordered)
+    return f'{{\n  "hamlib": {json.dumps(version)},\n  "models": [\n{lines}\n  ]\n}}\n'
+
+
+def generate(program: list[str], run: Run, sources: dict[str, str]) -> str:
+    """Return the text of rigmodels.json for the program."""
+    version = version_of(run([*program, "--version"]))
+    ptt = ptt_types(sources)
+    records = []
+    for model_id, macro in model_ids(run([*program, "-l"])):
+        if macro not in ptt:
+            raise GenError(f"model {model_id} ({macro}) has no rig_caps in the source")
+        record = record_of(model_id, run([*program, "-m", str(model_id), "-u"]), ptt[macro])
+        if record is not None:
+            records.append(record)
+    return document(version, records)
+
+
+def run_program(argv: list[str]) -> str:
+    """Return what the program printed; only --version, -l and -m ID -u are asked, none opens a port."""
+    done = subprocess.run(
+        argv, check=False, text=True, stdin=subprocess.DEVNULL, capture_output=True, timeout=RUN_SEC, cwd=ROOT
+    )
+    if done.returncode != 0:
+        raise GenError(f"{' '.join(argv)} exited with {done.returncode}:\n{done.stdout}{done.stderr}")
+    return done.stdout
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="gen-rigmodels",
+        description="Writes neoaprs/rigmodels.json, the radio models the shipped rigctld knows, from the pinned build (scripts/build-hamlib --install) and source.",
+    )
+    parser.add_argument(
+        "--program", type=Path, help="the rigctld to ask (default the one in <sys.prefix>/tools/hamlib)"
+    )
+    parser.add_argument(
+        "--source",
+        type=Path,
+        help=f"the pinned source archive (default hamlib-{hamlib.VERSION}.tar.gz in the build cache, downloaded if not there)",
+    )
+    parser.add_argument(
+        "--check", action="store_true", help="write nothing; exit 1 when the file is not what it would be"
+    )
+    args = parser.parse_args(argv)
+    program = [str(args.program)] if args.program else hamlib.find()
+    if not program:
+        print("gen-rigmodels: no rigctld: run scripts/build-hamlib --install, or give --program", file=sys.stderr)
+        return 1
+    try:
+        archive = args.source or buildtool.fetch_source(
+            hamlib.SOURCE_URL, hamlib.SOURCE_SHA256, f"hamlib-{hamlib.VERSION}.tar.gz", "neoaprs-gen-rigmodels"
+        )
+        text = generate(program, run_program, sources_of(archive))
+    except (GenError, buildtool.BuildError, subprocess.TimeoutExpired) as error:
+        print(f"gen-rigmodels: {error}", file=sys.stderr)
+        return 1
+    target = hamlib.MODELS_FILE
+    count = text.count('"id": ')
+    if args.check:
+        if not target.is_file() or target.read_text(encoding="utf-8") != text:
+            print(
+                f"gen-rigmodels: {target.relative_to(ROOT)} is not what the build says: run scripts/gen-rigmodels",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"gen-rigmodels: {target.relative_to(ROOT)} is current, {count} models")
+        return 0
+    target.write_text(text, encoding="utf-8")
+    print(f"gen-rigmodels: {target.relative_to(ROOT)}, {count} models")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

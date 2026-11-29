@@ -50,7 +50,11 @@ RELEASE_FILES = (
     "scripts/build-macos-app",
     "scripts/check-windows",
 )
-MODEM_FILES = {"Rhizomatica/mercury": "neoaprs/mercury.py", "wb2osz/direwolf": "neoaprs/direwolf.py"}
+MODEM_FILES = {
+    "Rhizomatica/mercury": "neoaprs/mercury.py",
+    "wb2osz/direwolf": "neoaprs/direwolf.py",
+    "Hamlib/Hamlib": "neoaprs/hamlib.py",
+}
 UV_REPO = "astral-sh/uv"
 INNO_REPO = "jrsoftware/issrc"  # its tags are is-6_7_1
 _NODE_PIN = re.compile(r"^ARG NODE_VERSION=(\d+\.\d+\.\d+)$", re.M)

@@ -221,6 +221,7 @@ extend-exclude = ["ui", "neoaprs/page"]
 extend-include = [
     "scripts/build-direwolf",
     "scripts/build-gi",
+    "scripts/build-hamlib",
     "scripts/build-mercury",
     "scripts/check-in-container",
     "scripts/check-container",
@@ -229,6 +230,7 @@ extend-include = [
     "scripts/demo-daemon",
     "scripts/doc-arch",
     "scripts/doc-settings",
+    "scripts/gen-rigmodels",
     "scripts/flaky",
     "scripts/make-fonts",
     "scripts/mutants",
