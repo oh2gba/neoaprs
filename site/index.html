@@ -137,7 +137,7 @@
       <ol class="dl-steps docker">
         <li>On a Linux server, a NAS or a Raspberry Pi with Docker, start NeoAPRS.<div class="cmd"><code>docker run -d --name neoaprs --init --restart unless-stopped -p 7303:7303 -v neoaprs-data:/data ghcr.io/oh2gba/neoaprs:latest</code><button class="copy" type="button" data-text="docker run -d --name neoaprs --init --restart unless-stopped -p 7303:7303 -v neoaprs-data:/data ghcr.io/oh2gba/neoaprs:latest" hidden>Copy</button></div><span class="dl-note">ghcr.io/oh2gba/neoaprs · amd64 and arm64 · Docker or Podman on Linux</span></li>
         <li>Show the key the other computer or phone will ask for.<div class="cmd"><code>docker logs neoaprs 2&gt;&amp;1 | grep 'access key'</code><button class="copy" type="button" data-text="docker logs neoaprs 2&gt;&amp;1 | grep 'access key'" hidden>Copy</button></div></li>
-        <li>On the other computer or phone, open <code>http://NAME.local:7303</code> with the machine's name in place of NAME. If it does not open, use its address instead, such as <code>http://192.168.1.20:7303</code>. Type the key. NeoAPRS asks for your call, your position and your radio. No radio at hand: choose a Dummy radio.</li>
+        <li>On another computer or a phone, open the machine's address with <code>:7303</code> after it, such as <code>http://192.168.1.20:7303</code>. Type the key. NeoAPRS asks for your call, your position and your radio. No radio at hand: choose a Dummy radio.</li>
         <li>A USB TNC or a sound card radio needs one more line in the command: <a href="https://github.com/oh2gba/neoaprs/blob/master/docs/manual/install.md#docker-linux">Docker in the manual</a>.</li>
       </ol>
     </div>
