@@ -146,6 +146,21 @@ async def test_the_same_number_on_a_usb_port_proves_nothing_and_keeps_windows_wo
     assert why == "COM3: The semaphore timeout period has expired (Windows error 121)"
 
 
+async def test_a_remote_system_not_available_on_a_bluetooth_port_is_a_device_that_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Measured: the outgoing port of a radio whose serial service is listed but not served gives 1256 in about 1 s."""
+    com_port(
+        monkeypatch,
+        LinesSer("could not open port 'COM3': OSError(22, 'The remote system is not available.', None, 1256)"),
+    )
+    why = (await refusal("COM3")).args[0]
+    assert code_of(why) == ("radio.refused", {})
+    assert why == (
+        "COM3: the device refused the connection (its serial port is busy or not offered) (Windows error 1256)"
+    )
+
+
 async def test_any_other_number_on_a_bluetooth_port_is_a_port_that_could_not_be_opened(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
