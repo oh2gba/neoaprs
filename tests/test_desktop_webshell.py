@@ -1827,7 +1827,11 @@ def test_the_window_calls_the_program_by_its_one_name_in_every_word_it_shows() -
     shown = [
         a.value
         for node in ast.walk(tree)
-        if isinstance(node, ast.Call) and getattr(node.func, "attr", "") in ("create_window", "Icon", "notify")
+        if isinstance(node, ast.Call)
+        and (
+            getattr(node.func, "attr", "") in ("create_window", "Icon", "notify")
+            or getattr(getattr(node.func, "func", None), "id", "") == "icon_class"
+        )
         for a in node.args
         if isinstance(a, ast.Constant) and isinstance(a.value, str)
     ]
@@ -1938,3 +1942,57 @@ def test_a_gtk_view_that_has_another_handler_than_the_routing_is_never_shown_and
     until(lambda: rig.browser == [PAGE])
     assert window.loaded == [], "the page is never loaded in a window whose links are not routed"
     quit_through_the_menu(rig, thread)
+
+
+class NoNotificationService:
+    """pystray's notify_dbus.Notifier on a desktop with no notification service: each call fails."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def notify(self, title: str, message: str, icon: str) -> None:
+        self.calls.append("notify")
+        raise RuntimeError("GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: no Notifications")
+
+    def hide(self) -> None:
+        self.calls.append("hide")
+        raise RuntimeError("GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: no Notifications")
+
+
+class GtkLikeIcon:
+    """pystray's GtkIcon in the parts that matter: `_initialize` makes the notifier; `_finalize`, which
+    pystray registers with atexit after `run_detached`, hides the notification."""
+
+    def __init__(self, name: str, image: Any, title: str, menu: Any) -> None:
+        self._notifier: Any = None
+
+    def _initialize(self) -> None:
+        self._notifier = NoNotificationService()
+
+    def _finalize(self) -> None:
+        self._notifier.hide()
+
+    def notify(self, message: str, title: str | None = None) -> None:
+        self._notifier.notify(title or "NeoAPRS", message, "icon.png")
+
+
+def test_with_no_notification_service_the_tray_s_notice_and_its_end_say_one_debug_line_each_and_print_nothing(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pystray = types.ModuleType("pystray")
+    pystray.Icon = GtkLikeIcon  # type: ignore[attr-defined]
+    pystray.Menu = lambda *items: list(items)  # type: ignore[attr-defined]
+    pystray.MenuItem = lambda *args, **kwargs: (args, kwargs)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pystray", pystray)
+    monkeypatch.setattr(webshell, "SYSTEM", "linux")
+    monkeypatch.setattr(webshell, "tray_image", lambda: None)
+    caplog.set_level(logging.DEBUG, logger="neoaprs")
+    icon = webshell.make_icon(webshell.WebFrame(True))
+    icon._initialize()
+    icon.notify("a message came")
+    icon._finalize()
+    assert icon._notifier._notifier.calls == ["notify", "hide"]
+    lines = [(r.levelno, r.getMessage()) for r in caplog.records if r.name.startswith("neoaprs")]
+    assert [level for level, _ in lines] == [logging.DEBUG, logging.DEBUG]
+    assert all("no notification service" in text for _, text in lines)
+    assert capsys.readouterr() == ("", "")

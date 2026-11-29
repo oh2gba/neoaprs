@@ -214,9 +214,45 @@ def tray_image() -> Any:
     return importlib.import_module("PIL.Image").open(icon_path())
 
 
+class QuietNotifier:
+    """pystray's desktop notifier, whose calls fail where no notification service runs (pystray's own exit
+    hides the notice through it and prints the error): each failure is a debug line."""
+
+    def __init__(self, notifier: Any) -> None:
+        self._notifier = notifier
+
+    def notify(self, *args: Any) -> None:
+        try:
+            self._notifier.notify(*args)
+        except Exception as e:
+            log.debug("tray: no notification service, the notice is not shown: %s", e)
+
+    def hide(self) -> None:
+        try:
+            self._notifier.hide()
+        except Exception as e:
+            log.debug("tray: no notification service, nothing to hide: %s", e)
+
+
+def icon_class(pystray: Any) -> Any:
+    """pystray's Icon; on Linux one whose notifier is a `QuietNotifier`."""
+    base = pystray.Icon
+    if SYSTEM != "linux" or not isinstance(base, type) or not hasattr(base, "_initialize"):
+        return base
+
+    class Icon(base):  # type: ignore[misc, valid-type]
+        def _initialize(self) -> None:
+            super()._initialize()
+            notifier = getattr(self, "_notifier", None)
+            if notifier is not None:
+                object.__setattr__(self, "_notifier", QuietNotifier(notifier))
+
+    return Icon
+
+
 def make_icon(frame: WebFrame) -> Any:
     pystray = importlib.import_module("pystray")
-    icon = pystray.Icon("NeoAPRS", tray_image(), "NeoAPRS", tray_menu(pystray, frame))
+    icon = icon_class(pystray)("NeoAPRS", tray_image(), "NeoAPRS", tray_menu(pystray, frame))
     frame.icon = icon
     return icon
 
