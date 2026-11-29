@@ -443,4 +443,6 @@ The aircraft's shapes are from tar1090 by Matthias Wirth (<https://github.com/wi
 
 The places of the airports on an aircraft's card are from OurAirports (<https://ourairports.com/data/>), public domain.
 
+The page's fonts are Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono by the Braille Institute (<https://github.com/googlefonts/atkinson-hyperlegible-next>, <https://github.com/googlefonts/atkinson-hyperlegible-next-mono>), licensed under the SIL Open Font License 1.1; the page carries a part of each, the Latin letters and signs, with the licence beside them. Japanese text, and the few signs they lack, are in your system's fonts.
+
 The symbols are the aprs.fi high-resolution symbol set by Heikki Hannikainen, OH7LZB (<https://github.com/hessu/aprs-symbols/>). The set is released to the APRS community for use by any APRS application, for free, with a request to give a pointer to the source, which is done in the (i) on the map and in a file beside the sheets. Where each symbol comes from and under what terms (many public domain or CC BY-SA, the old APRS set's originals without licence information, three company logos) is in a file beside the sheets. The sheets are unchanged.
