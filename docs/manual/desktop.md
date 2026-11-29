@@ -4,7 +4,7 @@
 
 The window is not a second program. It is the same page that the daemon serves, in the system's own web engine, so anything the page does in a browser it does here.
 
-The Windows installer and the AppImage have it inside; the .deb, made for a machine without a screen, does not. A clone of the repository needs the extra `app` (`uv sync --extra app`).
+The Windows installer, the AppImage and the Mac app have it inside; the .deb, made for a machine without a screen, does not. A clone of the repository needs the extra `app` (`uv sync --extra app`).
 
 ## Attach or start
 
@@ -24,14 +24,14 @@ The Windows installer and the AppImage have it inside; the .deb, made for a mach
 - What the page keeps belongs to the page's address, `127.0.0.1` and the port. A page that moves to another port (7303 was taken) starts with a clean slate there. After Update now, and after any other restart of NeoAPRS by itself, the page is on the port it was on; if that one cannot be had, the window follows NeoAPRS to the new one.
 - On Linux and macOS that store is new with the system's web view. After the update to it the page's own choices (the language, the panels, the map's view) start fresh once, and the messages already there are not shown as unread. The old window's folder `webview/` stays in the data folder for now; a later version removes it.
 - Closing the window **hides** it. NeoAPRS goes on listening in the tray. With no tray, closing it quits ([When there is no window](#when-there-is-no-window)).
-- A right-click shows the page's own menus (the map's, a station's). The web engine's own menu is not there: in a text field cut, copy and paste are Ctrl+X, Ctrl+C and Ctrl+V (on a Mac ⌘X, ⌘C and ⌘V).
+- A right-click shows the page's own menus (the map's, a station's). In the Linux window the web engine's own menu is not there: in a text field cut, copy and paste are Ctrl+X, Ctrl+C and Ctrl+V.
 - After **Update now** of an AppImage the app that started NeoAPRS starts again as the new version, the window and the tray icon too ([Updating](install.md#updating)). On Windows the installer does it.
 - A link to another site (the QRZ page of a call, the credits of the map) and a link that asks for a new tab open in the system's browser and never in the window. `file:` and `javascript:` addresses are dropped.
 - **Download certificate** in the guide to the secure connection and **Download logs** open a save dialog for the file.
 
 ## The tray menu
 
-- *Open NeoAPRS* shows the window. On Windows a click on the icon does the same; on Linux and macOS a click on the icon opens this menu.
+- *Open NeoAPRS* shows the window. On Windows a click on the icon does the same; on Linux a click on the icon opens this menu.
 - *Open in browser* shows the page in the browser.
 - *Start at sign-in* is a checkbox.
 - *Stop and quit* stops the daemon if the app started it and ends the app. For an attached daemon the last item reads *Quit (NeoAPRS keeps running as a service)* and only ends the app.
@@ -64,7 +64,7 @@ The app chooses what the computer can run and says what it chose, and why, in `n
 
 ## Which toolkit
 
-- **Linux and macOS:** pywebview on the system's own web view (WebKitGTK on Linux, WKWebView on macOS) and pystray for the tray icon, as on Windows. The AppImage carries everything but WebKitGTK and GTK, which come from the system.
+- **Linux and macOS:** pywebview on the system's own web view (WebKitGTK on Linux, WKWebView on macOS) and pystray for the tray icon, as on Windows. The AppImage carries everything but WebKitGTK, GTK and GObject introspection's library, which come from the system.
 - **Windows:** pywebview, which uses the Edge engine that is already on the computer, and pystray for the tray icon: about 9 MB of wheels, with the Pillow that pystray asks for. The installed app carries no browser and no Pillow.
 
 ## Files in the data folder

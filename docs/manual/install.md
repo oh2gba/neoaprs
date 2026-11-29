@@ -37,8 +37,7 @@ A radio on a serial cable or USB is a COM port. The page lists the ports of the 
 
 ## Linux AppImage
 
-`NeoAPRS-<version>-x86_64.AppImage` is one file with Python, NeoAPRS and the Mercury modem inside (about 50 MB). Nothing is installed. The window is the system's own web view, WebKitGTK.
-<!-- SIZE: the AppImage's size (50 MB) is that of the release workflow's test build before the release; put the measured number of this release here --> It runs on x86_64 Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and newer) and the usual desktop libraries.
+`NeoAPRS-<version>-x86_64.AppImage` is one file with Python, NeoAPRS and the Mercury modem inside (about 50 MB). Nothing is installed. The window is the system's own web view, WebKitGTK. It runs on x86_64 Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and newer) and the usual desktop libraries.
 
 ```bash
 chmod +x NeoAPRS-<version>-x86_64.AppImage
@@ -50,7 +49,8 @@ chmod +x NeoAPRS-<version>-x86_64.AppImage
 - **The radio's port** needs the group that owns serial devices: `sudo usermod -aG dialout $USER` (`uucp` on Arch), then log out and in. `doctor` says so.
 - **FUSE.** The file mounts itself with `fusermount`, which the `fuse3` (or `fuse`) package provides; `libfuse2` is not needed. Without FUSE (a container, a minimal install) start it with `--appimage-extract-and-run` as the first argument, which unpacks it into a temporary folder at every start. Or run `--appimage-extract` once and start `squashfs-root/AppRun`.
 - **Start at login.** `./NeoAPRS-<version>-x86_64.AppImage service install` writes a user service that starts the AppImage file. The tray menu's *Start at sign-in* writes the same file into the autostart entry. Move the file where you want it first, then run the command from there; after an update by hand run it again from the new file (**Update now** keeps the file's name, so there is nothing to do).
-- **The window** needs WebKitGTK, which GNOME, Ubuntu and Xfce desktops have. KDE desktops (Kubuntu, Debian with KDE) usually do not: there the AppImage starts with the tray icon and opens the page in the browser. The window comes once one package is installed: `sudo apt install libwebkit2gtk-4.1-0` on Debian and Ubuntu, `sudo dnf install webkit2gtk4.1` on Fedora. `doctor` and the app's log name what is missing and its package; on a system without GTK's own parts, which every desktop has, that is `gir1.2-gtk-3.0` or `libgirepository-1.0-1` (Fedora: `gtk3`, `gobject-introspection`).
+- **The window** needs WebKitGTK, GTK 3's introspection files and GObject introspection's library, which GNOME, Ubuntu and Xfce desktops have. KDE desktops (Kubuntu, Debian with KDE) usually lack WebKitGTK and can lack the other two: there the AppImage starts with the tray icon and opens the page in the browser.
+- **The window's packages** on Debian and Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 gir1.2-gtk-3.0 libgirepository-1.0-1`; on Fedora: `sudo dnf install webkit2gtk4.1 gtk3 gobject-introspection`. `doctor` and the app's log name the first one missing, for example `install libwebkit2gtk-4.1-0 (Debian, Ubuntu) or webkit2gtk4.1 (Fedora)`.
 - **WebKitGTK 2.40 or newer** is what the window needs: Ubuntu 22.04 has it with its updates, not as first released.
 - **No window and no tray icon.** A desktop that shows no tray icons (GNOME without `gnome-shell-extension-appindicator` turned on in Extensions, a window manager alone) and has no WebKitGTK gets neither. NeoAPRS runs all the same and opens the page in the browser. Start the file again to open the page again; `./NeoAPRS-<version>-x86_64.AppImage app --quit` ends NeoAPRS. With no display at all (an SSH session) the app shows nothing, prints the page's address and leaves NeoAPRS running: `./NeoAPRS-<version>-x86_64.AppImage stop` ends it.
 - **The window's sandbox.** The page runs in WebKit's sandbox where the system allows user namespaces and has bubblewrap. Where it refuses them (the AppArmor of Ubuntu 24.04) the page runs without it, which is safe because the window shows only NeoAPRS's own page: every other address opens in the browser.
@@ -74,8 +74,7 @@ The app is not signed by Apple, so the first start takes a right-click on **NeoA
 
 `neoaprs_<version>_arm64.deb` is for a Raspberry Pi with 64-bit Raspberry Pi OS, `neoaprs_<version>_amd64.deb` for a PC with Debian or Ubuntu. It is meant for a machine without a screen. Debian 12, Ubuntu 22.04 and Raspberry Pi OS (Bookworm) and newer are supported. The 32-bit Raspberry Pi OS is not supported: there is no package for it, and the AppImage is for x86_64 only.
 
-NeoAPRS needs Python 3.13, which Raspberry Pi OS and Debian 12 do not have, so the package brings its own Python and libraries, and the Mercury modem (about 30 MB to download, about 100 MB installed).
-<!-- SIZE: the .deb's sizes (30 MB, 100 MB) are those of the release before; put the measured numbers of this release here --> It uses nothing of the system's Python and does not include the desktop app.
+NeoAPRS needs Python 3.13, which Raspberry Pi OS and Debian 12 do not have, so the package brings its own Python and libraries, and the Mercury modem (about 30 MB to download). It uses nothing of the system's Python and does not include the desktop app.
 
 ```bash
 sudo apt install ./neoaprs_<version>_arm64.deb      # apt, not dpkg -i; the file name must start with ./

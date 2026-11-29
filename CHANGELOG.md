@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-- **Changed:** the Linux and Mac window is the system's own web view: the AppImage is 50 MB, was 165; the Mac app 45 MB.
-- **Changed:** on KDE desktops the Linux window needs one package, `libwebkit2gtk-4.1-0` (Fedora: `webkit2gtk4.1`); until then NeoAPRS opens in the browser with its tray icon.
+- **Changed:** the Linux and Mac window is the system's own web view: the AppImage is 50 MB, was 165; the Mac app 41 MB.
+- **Changed:** on KDE the Linux window needs WebKitGTK and on some GTK 3's parts, which `neoaprs doctor` names; until then NeoAPRS uses the browser.
 - **Changed:** the Linux window needs WebKitGTK 2.40 or newer, which Ubuntu 22.04 has with its updates.
-- **Changed:** the window starts once with the page's own choices fresh: language, panels and map view.
+- **Changed:** on Linux and the Mac the window starts once with the page's own choices fresh: language, panels and map view.
 - **Changed:** on Linux a click on the tray icon opens its menu.
 - **Changed:** in the Linux window a right-click in a text field shows no menu: cut, copy and paste are on the keys.
 - **Changed:** Download logs gives the name of the file it made.
