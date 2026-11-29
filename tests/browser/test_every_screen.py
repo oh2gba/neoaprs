@@ -135,3 +135,33 @@ def test_the_top_bar_at_360_px_holds_the_title_the_radio_the_count_feedback_and_
     last = [next((k for k in ("headmail", "headfeedback", "rxswitch") if k in n.split()), n) for n in bar["names"][-3:]]
     assert bar["names"][0] == "H1" and last == ["headmail", "headfeedback", "rxswitch"], f"{language}: {bar['names']}"
     assert not found, f"{language} at 360 px:\n  " + "\n  ".join(found[:40])
+
+
+def heard_on_two(page: Any, call: str, radios: tuple[int, int]) -> dict[str, Any]:
+    """The stations as the daemon said them last, with `call` heard on both radios, the second the one it goes on."""
+    stations: dict[str, Any] = page.evaluate("() => structuredClone(window.__neoSocket.last.stations)")
+    row = {**next(iter(stations.values())), "call": call, "can_message": True, "radio_choice": None}
+    at = row.get("last_at") or "2026-11-29T11:03:18Z"
+    row["heard"] = {str(radio): {"count": 2, "last_at": at} for radio in radios}
+    row["radio_now"] = radios[1]
+    return {**stations, call: row}
+
+
+@pytest.mark.parametrize("width", (360, 1280))
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_new_conversation_window_holds_together(
+    browser: Any, demo: Any, faults: Any, language: str, width: int
+) -> None:
+    from tests.browser.test_lists import state
+
+    found = []
+    with drive.opened(browser, demo.url, faults, language=language, width=width, tab="messages") as page:
+        state(page, "stations", heard_on_two(page, "OH2CUB", (demo.radios["dummy"], demo.radios["dummy-hf"])))
+        for call in ("HG7WHD", "OH2CUB"):
+            page.locator(".convlist-add").click()
+            page.locator("#msg-new-call").fill(call)
+            drive.settle(page)
+            found += [f"{call}: {line}" for line in findings(page, language)]
+            page.keyboard.press("Escape")
+            page.locator(".newmsg").wait_for(state="detached")
+    assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])

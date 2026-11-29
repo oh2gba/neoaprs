@@ -8,6 +8,8 @@
 - **New:** a waiting message can be sent now, without cancelling it or the message before it; it still waits for a busy channel.
 - **New:** Packets: Save writes the list as shown, with its filter, to a text file.
 - **New:** Settings, Help: Check this computer shows what `neoaprs doctor` finds, in a window you can copy from.
+- **New:** the + in Messages asks for the call and the radio; for a station already heard the radio is filled in.
+- **New:** a waiting message says why it waits: behind another message, a busy channel, the radio transmitting.
 - **Changed:** Stations: a station heard that has sent no position says "no position", in the list and on its card.
 - **Changed:** Send feedback / logs is the speech bubble in the top bar; its window says the reference and stays open until you close it.
 - **Changed:** on a busy Mercury channel your frames wait less: a frame's length at least, 12 s at most.

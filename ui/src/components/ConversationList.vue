@@ -2,27 +2,25 @@
 // The Messages tab's conversation list, newest first: call (or overheard pair), age, last text
 // and unseen count. The trash button deletes the whole conversation after "sure?"; a single
 // message has no button. Right-click copies the call (CopyMenu). The head has Show overheard, the
-// + that opens a conversation with a call typed (one no radio heard too; Write is on while the
-// call is one the daemon takes and not ours), and Services (MessageServices).
-import { nextTick, ref } from "vue";
+// + that asks for the call and the radio of a new conversation (NewMessageDialog), and Services
+// (MessageServices).
+import { ref } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import IconButton from "@/components/IconButton.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import MessageServices from "@/components/MessageServices.vue";
+import NewMessageDialog from "@/components/NewMessageDialog.vue";
 import TabHelp from "@/components/TabHelp.vue";
 import { t } from "@/i18n";
 import { useCopyMenu } from "@/composables/useCopyMenu";
 import { useSure } from "@/composables/useSure";
-import { boardKind } from "@/lib/bulletins";
-import { normalizeCall, validName } from "@/lib/calls";
-import { isAlias } from "@/lib/chain";
 import { ageText } from "@/lib/format";
 import { shownText } from "@/lib/lock";
 import { askedNote, conversationName, isHighlighted, overheardPair, type Conversation } from "@/lib/messages";
 import { unreadText } from "@/lib/unread";
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     conversations: readonly Conversation[];
     selected: string | null;
@@ -45,27 +43,16 @@ const emit = defineEmits<{
 
 const sure = useSure<string>();
 
-/** The + was pressed: the call field shows until a conversation is opened, + again or Esc. */
+/** The + that opened the dialog of a new conversation; null while it is closed. */
+const opener = ref<HTMLElement | null>(null);
 const adding = ref(false);
-const typed = ref("");
-const field = ref<HTMLInputElement | null>(null);
-/** Whether the typed call is one a message may go to: a station's name, not our own call, not a
- * name of the board (BLN1, QST) or of a path (WIDE1-1). */
-function writable(text: string): boolean {
-  const call = normalizeCall(text);
-  return validName(call) && call !== normalizeCall(props.ours ?? "") && boardKind(call) === null && !isAlias(call);
+function add(event: MouseEvent): void {
+  opener.value = event.currentTarget as HTMLElement;
+  adding.value = true;
 }
-async function toggleAdding(): Promise<void> {
-  adding.value = !adding.value;
-  typed.value = "";
-  await nextTick();
-  field.value?.focus();
-}
-function openTyped(): void {
-  if (!writable(typed.value)) return;
-  emit("write", normalizeCall(typed.value), "");
+function written(call: string): void {
   adding.value = false;
-  typed.value = "";
+  emit("write", call, "");
 }
 /** The copy menu of a row: its call, or both calls of an overheard pair. */
 const copy = useCopyMenu((row) => {
@@ -107,36 +94,13 @@ function remove(call: string): void {
           {{ t("messages.show_overheard") }}</label
         >
         <InfoTip :label="t('messages.overheard_help_label')">{{ t("messages.overheard_help") }}</InfoTip>
-        <IconButton kind="add" class="convlist-add" :label="t('messages.new_label')" @click="toggleAdding" />
+        <IconButton kind="add" class="convlist-add" :label="t('messages.new_label')" @click="add" />
       </div>
-      <div class="convlist-slot">
-        <form
-          v-if="adding"
-          class="convlist-services convlist-new"
-          @submit.prevent="openTyped"
-          @keydown.esc.stop="adding = false"
-        >
-          <label for="msg-new-call">{{ t("messages.new_call") }}</label>
-          <input
-            id="msg-new-call"
-            ref="field"
-            v-model="typed"
-            class="input"
-            :class="{ invalid: typed.trim() !== '' && !writable(typed) }"
-            :aria-invalid="typed.trim() !== '' && !writable(typed)"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <button type="submit" class="btn" :disabled="!writable(typed)">{{ t("messages.service_write") }}</button>
-        </form>
-        <MessageServices
-          :class="{ held: adding }"
-          :inert="adding || undefined"
-          @write="(to, text) => emit('write', to, text)"
-        />
-      </div>
+      <MessageServices @write="(to, text) => emit('write', to, text)" />
     </div>
+    <Teleport v-if="adding" to="body">
+      <NewMessageDialog :ours="ours" :opener="opener" @write="written" @close="adding = false" />
+    </Teleport>
     <ul class="convs">
       <li v-for="c in conversations" :key="c.call" class="conv-item" :class="{ open: c.call === selected }">
         <button

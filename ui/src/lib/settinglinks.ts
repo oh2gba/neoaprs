@@ -44,10 +44,11 @@ export function togetherOf(key: string): readonly string[] {
 /**
  * Whether the daemon's error is shown where it belongs, not in a toast: a setting under its field
  * (useSettingsAnswers), a local-info request in its section (ObjectsQru.vue), a general query in
- * Ask around (NearbyAsk.vue), a radio change under its field (RadioBox.vue).
+ * Ask around (NearbyAsk.vue), a radio change under its field (RadioBox.vue). A refused Send now is
+ * not shown at all: its message's row says what became of it.
  */
 export const refusedAtField = (error: { cmd: string } | null): boolean =>
-  error !== null && ["set_config", "qru_ask", "general_query", "radio_change"].includes(error.cmd);
+  error !== null && ["set_config", "qru_ask", "general_query", "radio_change", "message_send_now"].includes(error.cmd);
 
 /**
  * Values that must be sent with the change of `key` to `text` so it is valid at once (a rigctld for

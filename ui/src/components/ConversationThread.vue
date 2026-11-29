@@ -4,8 +4,11 @@
 // incoming ones the route and SNR. Encrypted messages carry a padlock; unreadable ones and key
 // announcements show what they are. A query we sent (no message id) is a small grey line. `peer`
 // is null while a new message is being written. Retry is off while the radio is not connected
-// (`offline`). Right-click copies the text (CopyMenu).
-import { computed, ref } from "vue";
+// (`offline`). A message that waits says why in the place of its state (all its texts laid in one
+// cell, so the place keeps its width), and has Send now beside Cancel, its room kept while it is not
+// offered; a press turns it off for 10 s, and a refusal is not shown. Right-click copies the text
+// (CopyMenu).
+import { computed, inject, onBeforeUnmount, reactive, ref } from "vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import IconButton from "@/components/IconButton.vue";
 import LockGlyph from "@/components/LockGlyph.vue";
@@ -14,6 +17,8 @@ import MessageMark from "@/components/MessageMark.vue";
 import TagMark from "@/components/TagMark.vue";
 import { t } from "@/i18n";
 import { useCopyMenu } from "@/composables/useCopyMenu";
+import { DAEMON_KEY } from "@/composables/useDaemonContext";
+import { useRadios } from "@/composables/useRadios";
 import { useCameOn } from "@/composables/useStationRadio";
 import { useSure } from "@/composables/useSure";
 import { useToNewest } from "@/composables/useToNewest";
@@ -21,7 +26,18 @@ import { clockText, dateTimeText } from "@/lib/format";
 import { markOf as sealMarkOf, shownText } from "@/lib/lock";
 import { readingText } from "@/lib/signal";
 import { routeWords } from "@/lib/routes";
-import { askedNote, canCancel, canDelete, canRetry, stateText } from "@/lib/messages";
+import {
+  askedNote,
+  canCancel,
+  canDelete,
+  canRetry,
+  offersSendNow,
+  radioNow,
+  sendNowRefused,
+  stateText,
+  waitTexts,
+  type RadioNow,
+} from "@/lib/messages";
 import type { MessageRow } from "@/protocol/protocol";
 
 const props = withDefaults(
@@ -41,11 +57,54 @@ const sure = useSure<number>();
 
 const log = ref<HTMLElement | null>(null);
 const cameOn = useCameOn();
-/** Each message with the note of its query if it is one, its mark (padlock, key) and its radio
- * tag where radios are named. */
+const context = inject(DAEMON_KEY, null);
+const radios = useRadios();
+
+/** The radio a message of ours goes on as the page knows it; undefined before the radios are told. */
+function radioOf(m: MessageRow): RadioNow | null | undefined {
+  if (!radios.told.value) return undefined;
+  return radioNow(m.radio_now === null ? null : (radios.byId(m.radio_now) ?? null));
+}
+
+/** The state's texts of a message, the one shown first: all of a waiting one, laid in one cell. */
+function states(m: MessageRow, radio: RadioNow | null | undefined): string[] {
+  const shown = stateText(m, radio);
+  return [shown, ...waitTexts(m).filter((text) => text !== shown)];
+}
+
+/** How long Send now stays off after a press: the daemon refuses another press as too soon. */
+const PRESS_REST_MS = 10_000;
+const pressed = reactive(new Set<number>());
+const rests = new Set<ReturnType<typeof setTimeout>>();
+function sendNow(id: number): void {
+  if (pressed.has(id)) return;
+  pressed.add(id);
+  context?.send({ cmd: "message_send_now", id });
+  const rest = setTimeout(() => {
+    pressed.delete(id);
+    rests.delete(rest);
+  }, PRESS_REST_MS);
+  rests.add(rest);
+}
+onBeforeUnmount(() => rests.forEach(clearTimeout));
+
+/** Each message with the note of its query if it is one, its mark (padlock, key), its radio tag
+ * where radios are named, and for one of ours that waits its state's texts and Send now. */
 const encryption = __ENCRYPTION__;
 const items = computed(() =>
-  props.thread.map((m) => ({ m, asked: askedNote(m), seal: encryption ? sealMarkOf(m) : null, on: cameOn(m) })),
+  props.thread.map((m) => {
+    const radio = radioOf(m);
+    return {
+      m,
+      asked: askedNote(m),
+      seal: encryption ? sealMarkOf(m) : null,
+      on: cameOn(m),
+      texts: m.direction === "out" ? states(m, radio) : [],
+      waits: canCancel(m),
+      now: offersSendNow(m, radio),
+      refused: sendNowRefused(m, radio, context?.receiveOnly.value ?? false),
+    };
+  }),
 );
 
 /** What the radio measured of an incoming message ("SNR −3 dB"); null for ours or when it gave
@@ -68,7 +127,7 @@ const copy = useCopyMenu((bubble) => {
     :aria-label="peer === null ? t('messages.thread') : t('messages.thread_with', { peer })"
   >
     <p v-if="peer !== null && thread.length === 0" class="empty">{{ t("messages.thread_empty", { peer }) }}</p>
-    <template v-for="{ m, asked, seal, on } in items" :key="m.id">
+    <template v-for="{ m, asked, seal, on, texts, waits, now, refused } in items" :key="m.id">
       <p v-if="asked" class="asked muted" data-asked>
         <span>{{ asked }}</span>
         <span :title="dateTimeText(m.at)">{{ clockText(m.at) }}</span>
@@ -88,7 +147,31 @@ const copy = useCopyMenu((bubble) => {
           <span :title="dateTimeText(m.at)">{{ clockText(m.at) }}</span>
           <LockGlyph v-if="encryption && seal" :kind="seal.kind" :title="seal.title" />
           <MessageMark :row="m" />
-          <span v-if="m.direction === 'out'" class="msg-state" :class="`state-${m.state}`">{{ stateText(m) }}</span>
+          <span v-if="m.direction === 'out'" class="msg-state twowords" :class="`state-${m.state}`"
+            ><span
+              v-for="(text, i) in texts"
+              :key="text"
+              :class="{ 'twowords-off': i > 0 }"
+              :aria-hidden="i > 0 || undefined"
+              >{{ text }}</span
+            ></span
+          >
+          <span v-if="waits" class="msg-acts">
+            <button
+              type="button"
+              class="btn small msg-sendnow"
+              :class="{ 'msg-acts-off': !now }"
+              :aria-hidden="!now || undefined"
+              :tabindex="now ? undefined : -1"
+              :disabled="!now || refused || pressed.has(m.id)"
+              @click="sendNow(m.id)"
+            >
+              {{ t("messages.send_now") }}
+            </button>
+            <button type="button" class="btn small" @click="emit('cancel', m.id)">
+              {{ t("messages.cancel") }}
+            </button>
+          </span>
           <button
             v-if="canRetry(m)"
             type="button"
@@ -98,9 +181,6 @@ const copy = useCopyMenu((bubble) => {
             @click="emit('retry', m.id)"
           >
             {{ t("messages.retry") }}
-          </button>
-          <button v-if="canCancel(m)" type="button" class="btn small" @click="emit('cancel', m.id)">
-            {{ t("messages.cancel") }}
           </button>
           <IconButton
             v-if="canDelete(m)"

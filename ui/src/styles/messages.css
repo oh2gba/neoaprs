@@ -54,21 +54,6 @@
   flex: 1 0 auto;
   max-width: 100%;
 }
-/* the + row stands in the cell of Services while it is open, so the list below keeps its place */
-.convlist-slot {
-  display: grid;
-  min-width: 0;
-}
-.convlist-slot > * {
-  grid-area: 1 / 1;
-}
-.convlist-services.held {
-  visibility: hidden;
-}
-.convlist-new input {
-  flex: 1 1 0;
-  min-width: 0;
-}
 .convs {
   flex: 1;
   min-height: 0;
@@ -414,6 +399,22 @@
   padding: 8px 10px;
   overflow-y: auto;
 }
+/* the state of a message that waits: every text it can say laid in one cell (.twowords), on one
+   line, so that the place is as wide as the longest and the buttons after it stay put */
+.msg-state.twowords {
+  white-space: nowrap;
+}
+.msg-state.twowords > span {
+  text-align: end;
+}
+/* Send now and Cancel of a message that waits, the room of Send now kept while it is not offered */
+.msg-acts {
+  display: inline-flex;
+  gap: 6px;
+}
+.msg-acts > .msg-acts-off {
+  visibility: hidden;
+}
 .msg-state.state-acked {
   color: var(--ok);
 }
@@ -524,8 +525,12 @@
 .convlist-add {
   margin-left: auto;
 }
-.convlist-new input {
-  flex: 1 1 8em;
-  min-width: 0;
+/* the call of a new conversation (NewMessageDialog), in capitals as it will be */
+.newmsg #msg-new-call {
   text-transform: uppercase;
+}
+.newmsg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }

@@ -1,14 +1,15 @@
-// A conversation with a call no radio heard: the + in the head of the conversation list takes the
-// call and opens an empty conversation with it, and there Route chooses the radio and sets the path
+// A conversation with a call no radio heard: the + in the head of the conversation list asks for the
+// call (NewMessageDialog) and opens an empty conversation with it, and there Route chooses the radio and sets the path
 // as for a station heard, the daemon saying them back in the topic `call_routes`. The box to write
 // in counts the room the radio's frame leaves (a station row's `text_max`).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { shallowRef } from "vue";
+import { nextTick, shallowRef } from "vue";
 import ConversationList from "@/components/ConversationList.vue";
 import ConversationView from "@/components/ConversationView.vue";
+import NewMessageDialog from "@/components/NewMessageDialog.vue";
 import type { CallRoute } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon, type Given } from "@/test/context";
 import { radioRow, radiosTopic, station, status } from "@/test/fixtures";
@@ -42,36 +43,44 @@ const routes = (entries: Record<string, CallRoute>) => shallowRef(new Map(Object
 
 describe("the + of the conversation list", () => {
   function list(ours: string | null = "OH2GBA") {
+    daemon = fakeDaemon({ radios: THREE, status: status({ unheard_radio: 1 }) });
     return mount(ConversationList, {
       props: { conversations: [], selected: null, now: 0, showOverheard: false, ours },
+      global: withDaemon(daemon),
       attachTo: document.body,
     });
   }
+  async function opened(wrapper: VueWrapper) {
+    await wrapper.find("button.convlist-add").trigger("click");
+    const dialog = wrapper.findComponent(NewMessageDialog);
+    await dialog.find("#msg-new-radio").setValue("1");
+    return dialog;
+  }
 
-  it("is a button named for what it does, with no field until it is pressed", async () => {
+  it("is a button named for what it does, with no field and no dialog until it is pressed", async () => {
     const wrapper = list();
     const add = wrapper.find(".convlist-head button.convlist-add");
-    expect([add.attributes("aria-label"), wrapper.find("#msg-new-call").exists()]).toEqual(["New conversation", false]);
+    expect([add.attributes("aria-label"), document.querySelector("#msg-new-call")]).toEqual(["New conversation", null]);
     await add.trigger("click");
+    await nextTick();
     expect(document.activeElement?.id).toBe("msg-new-call");
-    expect(wrapper.find(".convlist-new label").text()).toBe("Call");
-    expect(wrapper.find(".convlist-new p").exists()).toBe(false);
+    expect(document.activeElement?.closest("[role='dialog']")).not.toBeNull();
   });
 
   it("opens the conversation with the call typed, in capitals, and closes", async () => {
     const wrapper = list();
-    await wrapper.find("button.convlist-add").trigger("click");
-    await wrapper.find("#msg-new-call").setValue(" ea8ee-2 ");
-    await wrapper.find(".convlist-new").trigger("submit");
+    const dialog = await opened(wrapper);
+    await dialog.find("#msg-new-call").setValue(" ea8ee-2 ");
+    await dialog.find("form").trigger("submit");
     expect(wrapper.emitted("write")).toEqual([[NEW, ""]]);
-    expect(wrapper.find("#msg-new-call").exists()).toBe(false);
+    expect(document.querySelector("#msg-new-call")).toBeNull();
   });
 
   it("takes a call as the daemon does and marks one it would refuse, Write off, and our own call too", async () => {
     const wrapper = list();
-    await wrapper.find("button.convlist-add").trigger("click");
-    const field = wrapper.find("#msg-new-call");
-    const write = wrapper.find<HTMLButtonElement>(".convlist-new button[type='submit']");
+    const dialog = await opened(wrapper);
+    const field = dialog.find("#msg-new-call");
+    const write = dialog.find<HTMLButtonElement>("button[type='submit']");
     for (const [typed, ok] of [
       ["OH2DPN", true],
       ["WINLINK", true],
@@ -86,15 +95,14 @@ describe("the + of the conversation list", () => {
     }
     await field.setValue("");
     expect([write.element.disabled, field.classes("invalid")]).toEqual([true, false]);
-    await wrapper.find(".convlist-new").trigger("submit");
+    await dialog.find("form").trigger("submit");
     expect(wrapper.emitted("write")).toBeUndefined();
   });
 
   it("marks at once a name the daemon takes for the board or a path, Write off", async () => {
-    const wrapper = list();
-    await wrapper.find("button.convlist-add").trigger("click");
-    const field = wrapper.find("#msg-new-call");
-    const write = wrapper.find<HTMLButtonElement>(".convlist-new button[type='submit']");
+    const dialog = await opened(list());
+    const field = dialog.find("#msg-new-call");
+    const write = dialog.find<HTMLButtonElement>("button[type='submit']");
     for (const typed of ["BLN1", "bln1", "BLNA", "BLN3HAMS", "ALL", "CQ", "QST", "NWS-WARN", "SKYABC", "CWA"]) {
       await field.setValue(typed);
       expect([typed, write.element.disabled, field.classes("invalid")]).toEqual([typed, true, true]);
@@ -109,29 +117,19 @@ describe("the + of the conversation list", () => {
     }
   });
 
-  it("takes the place of Services while it is open, in one cell that keeps its room, and gives it back", async () => {
+  it("has no field of its own in the head: Services stays as it is while the dialog is open", async () => {
     const wrapper = list();
-    const services = () => wrapper.find(".convlist-slot > .convlist-services:not(.convlist-new)");
-    expect([services().exists(), services().attributes("inert")]).toEqual([true, undefined]);
     await wrapper.find("button.convlist-add").trigger("click");
-    expect(wrapper.find(".convlist-slot > form.convlist-new").exists()).toBe(true);
-    expect([services().exists(), services().classes("held"), services().attributes("inert")]).toEqual([true, true, ""]);
+    expect(wrapper.find(".convlist-head #msg-new-call").exists()).toBe(false);
+    expect(wrapper.find(".convlist-head form").exists()).toBe(false);
+    const services = wrapper.find(".convlist-head > .convlist-services");
+    expect([services.exists(), services.classes("held"), services.attributes("inert")]).toEqual([
+      true,
+      false,
+      undefined,
+    ]);
     const css = readFileSync(resolve(__dirname, "../styles/messages.css"), "utf8");
-    expect(css).toMatch(/\.convlist-slot > \* \{\s*grid-area: 1 \/ 1;/);
-    expect(css).toMatch(/\.convlist-services\.held \{\s*visibility: hidden;/);
-    expect(css).toMatch(/\.convlist-new input \{\s*flex: 1 1 0;\s*min-width: 0;/);
-    await wrapper.find("#msg-new-call").trigger("keydown", { key: "Escape" });
-    expect([services().classes("held"), services().attributes("inert")]).toEqual([false, undefined]);
-  });
-
-  it("closes on Esc and on a second press", async () => {
-    const wrapper = list();
-    await wrapper.find("button.convlist-add").trigger("click");
-    await wrapper.find("#msg-new-call").trigger("keydown", { key: "Escape" });
-    expect(wrapper.find("#msg-new-call").exists()).toBe(false);
-    await wrapper.find("button.convlist-add").trigger("click");
-    await wrapper.find("button.convlist-add").trigger("click");
-    expect(wrapper.find("#msg-new-call").exists()).toBe(false);
+    expect(css).not.toMatch(/convlist-new|convlist-slot|convlist-services\.held/);
   });
 });
 

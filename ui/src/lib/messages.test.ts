@@ -21,6 +21,10 @@ import {
   replyTo,
   overheardPair,
   stateText,
+  offersSendNow,
+  sendNowRefused,
+  waitTexts,
+  type RadioNow,
   textBytes,
   threadOf,
   threadUnread,
@@ -191,6 +195,65 @@ describe("messages: the state", () => {
 
   it("says a message that waits for the one before it to the same station is queued, with no attempt told", () => {
     expect(stateText(message(2, { state: "queued", attempts: 0 }))).toBe("waits for the message before");
+  });
+
+  it("says why a message being sent waits from its radio's state: no radio, the radio keyed, the channel busy", () => {
+    const clear: RadioNow = { connected: true, keyed: false, busy: false };
+    const between = message(1, { state: "sending", attempts: 2, attempts_max: 4, radio_id: 2 });
+    const first = message(2, { state: "sending", attempts: 0, attempts_max: 4, radio_id: 2 });
+    const queued = message(3, { state: "queued", attempts: 0, attempts_max: 4, radio_id: 2 });
+    expect([between, first, queued].map((m) => stateText(m, clear))).toEqual([
+      "sending, attempt 2 of 4",
+      "waiting for the radio",
+      "waits for the message before",
+    ]);
+    const busy = { ...clear, busy: true };
+    expect([between, first, queued].map((m) => stateText(m, busy))).toEqual([
+      "waits: the channel is busy",
+      "waits: the channel is busy",
+      "waits for the message before",
+    ]);
+    expect(stateText(between, { ...busy, keyed: true })).toBe("waits: the radio is transmitting");
+    expect(stateText(between, { ...busy, connected: false })).toBe("waiting for the radio");
+    expect(stateText(between, null)).toBe("waiting for the radio");
+    expect(stateText(between)).toBe("sending, attempt 2 of 4");
+    const internet = message(4, {
+      state: "sending",
+      attempts: 1,
+      attempts_max: 4,
+      radio_now: null,
+      internet_now: true,
+    });
+    expect(stateText(internet, null)).toBe("sending, attempt 1 of 4");
+    expect(stateText(message(5, { state: "acked", attempts: 1 }), busy)).toBe("acked, sent once");
+  });
+
+  it("gives every text the state of a waiting message can say, and none for one that does not wait", () => {
+    expect(waitTexts(message(1, { state: "sending", attempts: 1, attempts_max: 4 }))).toEqual([
+      "waits for the message before",
+      "waiting for the radio",
+      "waits: the channel is busy",
+      "waits: the radio is transmitting",
+      "sending, attempt 4 of 4",
+    ]);
+    expect(waitTexts(message(1, { state: "acked" }))).toEqual([]);
+    expect(waitTexts(incoming(1, "A"))).toEqual([]);
+  });
+
+  it("offers Send now for a waiting message on a radio that is not keyed, and knows when it would be refused", () => {
+    const clear: RadioNow = { connected: true, keyed: false, busy: true };
+    const waiting = message(1, { state: "sending", attempts: 1, attempts_max: 4, radio_id: 2 });
+    expect(offersSendNow(waiting, clear)).toBe(true);
+    expect(offersSendNow(message(2, { state: "queued", attempts: 0, radio_id: 2 }), clear)).toBe(true);
+    expect(offersSendNow(waiting, { ...clear, keyed: true })).toBe(false);
+    expect(offersSendNow({ ...waiting, radio_now: null, internet_now: true }, null)).toBe(false);
+    expect(offersSendNow({ ...waiting, radio_now: null }, null)).toBe(false);
+    expect(offersSendNow(message(3, { state: "failed", radio_id: 2 }), clear)).toBe(false);
+    expect(sendNowRefused(waiting, clear, false)).toBe(false);
+    expect(sendNowRefused(waiting, clear, true)).toBe(true);
+    expect(sendNowRefused({ ...waiting, attempts: 4 }, clear, false)).toBe(true);
+    expect(sendNowRefused(waiting, { ...clear, connected: false }, false)).toBe(true);
+    expect(sendNowRefused(waiting, undefined, false)).toBe(false);
   });
 
   it("offers Cancel and not Retry for a queued message: the daemon stops it as it does one being sent", () => {
