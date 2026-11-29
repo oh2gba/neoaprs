@@ -645,6 +645,10 @@ export const de: Catalogue = {
   "skeds.chat_send": "Senden",
   "skeds.chat_empty": "Noch nichts gesagt.",
   "skeds.chat_closed": "Der Chat ist geschlossen.",
+  "skeds.chat_connected": "Verbunden",
+  "skeds.chat_offline": "Nicht verbunden",
+  "skeds.chat_grip": "Höhe des Chats",
+  "skeds.chat_mentions": "Rufzeichen im Chat",
   "skeds.chat_popup": "Chat der KW-Tests: {call}",
   "skeds.chat_popup_more": {
     one: "Chat der KW-Tests: {n} neue Zeile, von {call}",

@@ -1,0 +1,168 @@
+"""The chat of the HF tests tab as one uses it: the list dragged taller or shorter on a desktop and the height
+kept across a reload, none of it on a phone, the calls offered after an @ over the page and taken by the keys,
+and a line with emoji that keeps the height of a line. The demo daemon has no chat: the page is told the
+daemon's frames, and a line said is kept here."""
+
+from typing import Any
+
+import pytest
+
+from tests.browser import drive
+from tests.browser.test_lists import chat_lines, newest_in_view, state
+
+FAMILY = "\U0001f468‍\U0001f469‍\U0001f467"
+SAID = """() => { const s = window.__neoSocket.current; window.__neoKept = []; const send = s.send.bind(s);
+    s.send = (d) => JSON.parse(d).cmd === "chat_say" ? window.__neoKept.push(JSON.parse(d)) : send(d); }"""
+# (the list's height, the board's, the field's bottom and the viewport's height)
+HEIGHTS = """() => ({ lines: document.querySelector('.chat-lines').getBoundingClientRect().height,
+    board: document.querySelector('#pane-skeds .boardpane').getBoundingClientRect().height,
+    field: document.querySelector('#chat-text').getBoundingClientRect().bottom, view: innerHeight })"""
+
+
+def chat_of(page: Any, first: int = 1, last: int = 40) -> None:
+    state(page, "chat", {"state": "ok"})
+    state(page, "chat_lines", chat_lines(first, last))
+    drive.settle(page)
+
+
+def heights(page: Any) -> dict[str, float]:
+    return dict(page.evaluate(HEIGHTS))
+
+
+def drag_grip(page: Any, dy: float) -> None:
+    grip = page.locator(".chat-grip").bounding_box()
+    assert grip is not None
+    x, y = grip["x"] + grip["width"] / 2, grip["y"] + grip["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    for n in range(1, 6):
+        page.mouse.move(x, y + dy * n / 5)
+    page.mouse.up()
+    drive.settle(page)
+
+
+def test_the_chat_dragged_taller_keeps_its_height_after_a_reload_and_shows_the_newest_line(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    with drive.opened(browser, demo.url, faults, tab="skeds") as page:
+        chat_of(page)
+        was = heights(page)
+        drag_grip(page, 120)
+        now = heights(page)
+        assert abs(now["lines"] - was["lines"] - 120) <= 1, f"the list follows the grip: {was} -> {now}"
+        assert abs(now["board"] - was["board"] + 120) <= 1, "the board gives the room"
+        assert abs(now["field"] - was["field"]) <= 0.5, "the field stays at the bottom"
+        assert newest_in_view(page), "the newest line is in view"
+        stored = page.evaluate("localStorage.getItem('NeoAPRS.chatheight')")
+        assert stored == str(round(now["lines"]))
+        page.reload()
+        drive.ready(page)
+        chat_of(page)
+        assert abs(heights(page)["lines"] - now["lines"]) <= 1, "the height is kept"
+        assert newest_in_view(page)
+        drag_grip(page, -400)
+        assert abs(heights(page)["lines"] - 6 * 16) <= 1, "never less than six rem"
+
+
+def test_the_chat_dragged_past_the_tab_stops_at_the_room_the_tab_has(browser: Any, demo: Any, faults: Any) -> None:
+    with drive.opened(browser, demo.url, faults, tab="skeds") as page:
+        chat_of(page)
+        drag_grip(page, 2000)
+        now = heights(page)
+        assert now["field"] <= now["view"] + 0.5, f"the field and Send stay on the screen: {now}"
+        assert now["board"] <= 15, "the list took the board's room"
+        assert newest_in_view(page)
+
+
+def test_the_chat_is_a_rem_taller_by_ctrl_alt_down_on_its_grip(browser: Any, demo: Any, faults: Any) -> None:
+    with drive.opened(browser, demo.url, faults, tab="skeds") as page:
+        chat_of(page)
+        was = heights(page)["lines"]
+        page.locator(".chat-grip").focus()
+        page.keyboard.press("Control+Alt+ArrowDown")
+        drive.settle(page)
+        assert abs(heights(page)["lines"] - was - 16) <= 1
+        assert page.evaluate("localStorage.getItem('NeoAPRS.chatheight')") == str(round(was + 16))
+
+
+def test_on_a_phone_the_chat_has_no_grip_and_a_height_kept_on_a_desktop_is_not_used(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    stored = {"chatheight": "600"}
+    with drive.opened(browser, demo.url, faults, width=360, height=740, tab="skeds", stored=stored) as page:
+        chat_of(page)
+        assert page.locator(".chat-grip").count() == 0
+        assert page.locator(".chat-lines").evaluate("e => e.style.height") == ""
+
+
+# (where the list of calls stands, whether it is on top at its first option, and whether it is cut by the screen)
+OFFERED = """() => { const l = document.querySelector('#chat-mentions'); const r = l.getBoundingClientRect();
+    const o = l.querySelector('[role=option]').getBoundingClientRect();
+    const top = document.elementFromPoint(o.left + o.width / 2, o.top + o.height / 2);
+    return { box: [r.left, r.top, r.right, r.bottom], onTop: l.contains(top), field: document.querySelector('#chat-text').getBoundingClientRect().top }; }"""
+
+
+@pytest.mark.parametrize(("width", "height"), [(360, 740), (1280, 900)])
+def test_an_at_offers_the_calls_of_the_chat_over_the_page_moving_nothing_and_the_keys_take_one(
+    browser: Any, demo: Any, faults: Any, width: int, height: int
+) -> None:
+    with drive.opened(browser, demo.url, faults, width=width, height=height, tab="skeds") as page:
+        chat_of(page)
+        page.evaluate(SAID)
+        field = page.locator("#chat-text")
+        field.scroll_into_view_if_needed()
+        field.click()
+        drive.settle(page)
+        moved, came = drive.changes(page, "#pane-skeds", "#chat-text", lambda: field.press("@"))
+        assert [str(c) for c in moved if c.now is not None and "chat-mentions" not in c.name] == [], (
+            "the list moves nothing"
+        )
+        assert page.locator("#chat-mentions").is_visible()
+        options = page.locator("#chat-mentions [role=option]").all_inner_texts()
+        assert options == ["OH2XYZ", "DL1ABC-10", "SM5ABC"], "newest first, each once, ours left out"
+        found = page.evaluate(OFFERED)
+        left, top, right, bottom = found["box"]
+        assert found["onTop"] and top >= 0 and left >= 0 and right <= width + 0.5 and bottom <= found["field"] + 0.5
+        field.press("s")
+        assert page.locator("#chat-mentions [role=option]").all_inner_texts() == ["SM5ABC"]
+        field.press("Backspace")
+        field.press("ArrowDown")
+        assert field.get_attribute("aria-activedescendant") == "chat-mention-1"
+        field.press("Enter")
+        assert field.input_value() == "@DL1ABC-10 "
+        assert not page.locator("#chat-mentions").is_visible()
+        assert page.evaluate("window.__neoKept") == [], "Enter took the call and sent nothing"
+        field.press_sequentially("hi")
+        field.press("Enter")
+        assert page.evaluate("window.__neoKept") == [{"cmd": "chat_say", "text": "@DL1ABC-10 hi"}]
+
+
+@pytest.mark.parametrize("width", drive.WIDTHS)
+def test_a_line_with_emoji_keeps_the_height_of_a_line_and_moves_nothing_and_one_is_sent_whole(
+    browser: Any, demo: Any, faults: Any, width: int
+) -> None:
+    with drive.opened(browser, demo.url, faults, width=width, tab="skeds") as page:
+        lines = chat_lines(1, 3)
+        for n in lines:
+            lines[n]["text"] = "QRV"
+        chat_of(page, 1, 0)
+        state(page, "chat_lines", lines)
+        drive.settle(page)
+        plain = page.locator(".chat-line").last.evaluate("e => e.getBoundingClientRect().height")
+        emoji = chat_lines(4, 4)
+        emoji["4"]["text"] = (
+            f"QRV {FAMILY} \U0001f44d\U0001f3fd 1️⃣ \U0001f3f4\U000e0067\U000e0062\U000e0073\U000e0063\U000e0074\U000e007f"
+        )
+        moved, _ = drive.changes(
+            page, "#pane-skeds", ".chat-line:last-child", lambda: state(page, "chat_lines", {**lines, **emoji})
+        )
+        assert [str(c) for c in moved if c.now is not None and "li.chat-line" not in c.name] == [], (
+            "a line coming moves nothing outside the list"
+        )
+        got = page.locator(".chat-line").last
+        assert got.locator(".chat-text").inner_text() == emoji["4"]["text"], "the emoji are whole"
+        assert abs(got.evaluate("e => e.getBoundingClientRect().height") - plain) <= 0.5, "a line of emoji is a line"
+        page.evaluate(SAID)
+        page.locator("#chat-text").fill(f"73 {FAMILY}")
+        page.locator("#chat-text").press("Enter")
+        assert page.evaluate("window.__neoKept") == [{"cmd": "chat_say", "text": f"73 {FAMILY}"}]

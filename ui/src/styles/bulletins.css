@@ -259,6 +259,7 @@
 /* the chat of the HF tests tab (ChatBox): a list of its own height, so that a line that comes
    moves nothing outside it; long words wrap */
 .boardwrap > fieldset.chat {
+  position: relative;
   min-width: 0;
   margin: 4px 10px 8px;
   padding: 4px 10px 8px;
@@ -296,4 +297,53 @@
   min-height: 1.4em;
   margin: 2px 0;
   font-size: 12px;
+}
+/* the head: the title and the connection mark, both words of the mark in one cell sized to the
+   longer, the one not meant unseen, so that the head keeps its size in every state */
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chat-mark {
+  display: inline-grid;
+}
+.chat-mark > .tag {
+  grid-area: 1 / 1;
+}
+.chat-mark > .unseen {
+  visibility: hidden;
+}
+/* the grip on the list's lower edge (desktop): a strip over the edge, as the sized cards' bottom
+   handle, that takes no room of its own (at its place in the flow, under the list) */
+.chat-grip {
+  position: absolute;
+  right: 24px;
+  left: 24px;
+  z-index: 1;
+  height: 8px;
+  margin-top: -4px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.chat-grip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* the field and the calls offered over the lines while an @ is typed */
+.chat-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.chat-field .input {
+  flex: 1;
+}
+.chat-mentions .suggestion-pick {
+  display: flex;
+  align-items: center;
+}
+.chat-mentions .suggestion-pick[aria-selected="true"] {
+  background: var(--row-selected);
+  color: var(--accent);
 }

@@ -38,6 +38,10 @@ export const skeds: Record<keyof typeof source, Message> = {
   "skeds.chat_send": "Verzenden",
   "skeds.chat_empty": "Nog niets gezegd.",
   "skeds.chat_closed": "De chat is gesloten.",
+  "skeds.chat_connected": "Verbonden",
+  "skeds.chat_offline": "Niet verbonden",
+  "skeds.chat_grip": "Hoogte van de chat",
+  "skeds.chat_mentions": "Roepnamen in de chat",
   "skeds.chat_popup": "Chat van de HF-tests: {call}",
   "skeds.chat_popup_more": {
     one: "Chat van de HF-tests: {n} nieuwe regel, van {call}",

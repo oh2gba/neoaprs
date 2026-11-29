@@ -142,3 +142,23 @@ def test_a_path_typed_in_route_on_a_radio_without_paths_moves_nothing(
             "the bytes left follow the path typed"
         )
     assert not found, f"at {width} px:\n  " + "\n  ".join(found[:30])
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("language", ("en", *LONGEST))
+def test_the_chat_s_connection_mark_moves_nothing_as_the_state_changes(
+    browser: Any, demo: Any, faults: Any, width: int, language: str
+) -> None:
+    from tests.browser.test_lists import chat_lines, state
+
+    with drive.opened(browser, demo.url, faults, language=language, width=width, tab="skeds") as page:
+        state(page, "chat", {"state": "connecting"})
+        state(page, "chat_lines", chat_lines(1, 10))
+        drive.settle(page)
+        found: list[str] = []
+        for now in ("ok", "offline", "connecting", "off", "closed", "ok"):
+            moved, _ = drive.changes(page, "#pane-skeds", ".chat-mark", partial(state, page, "chat", {"state": now}))
+            found += [f"{now}: {c}" for c in moved if c.now is not None]
+            shown = page.locator(".chat-mark .tag:not(.unseen)").count()
+            assert shown == (1 if now in ("ok", "offline", "connecting") else 0), now
+        assert not found, "\n  ".join(found)

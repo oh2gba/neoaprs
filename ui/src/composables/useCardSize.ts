@@ -24,6 +24,11 @@ interface Sizing {
   handle: HTMLElement;
 }
 
+/** The size step of a Ctrl+Alt+arrow keydown (Shift: a big step), or null for any other key. */
+export function sizeKeyStep(event: KeyboardEvent): { dx: number; dy: number } | null {
+  return event.altKey && event.ctrlKey && !event.metaKey ? sizeStep(event.key, event.shiftKey) : null;
+}
+
 function readSize(key: string): CardSize | null {
   const found = /^(\d{1,5}),(\d{1,5})$/.exec(readStored(key) ?? "");
   return found ? { width: Number(found[1]), height: Number(found[2]) } : null;
@@ -101,8 +106,7 @@ export function useCardSize(
   }
 
   function keydown(event: KeyboardEvent): void {
-    if (!enabled() || !event.altKey || !event.ctrlKey || event.metaKey) return;
-    const step = sizeStep(event.key, event.shiftKey);
+    const step = enabled() ? sizeKeyStep(event) : null;
     const from = step ? rect() : null;
     const space = room();
     if (!step || !from || !space) return;
