@@ -11,16 +11,17 @@ import pytest
 from neoaprs import mercury
 from neoaprs.mercurymodem import Mercury
 from neoaprs.services.frequencies import ENV_URL, FREQUENCIES_EVERY_SEC, Frequencies
-from neoaprs.services.updatecheck import ENV_SWITCH
+from neoaprs.config import DEFAULTS
+from neoaprs.services.updatecheck import ENV_SWITCH, UpdateCheck
 from neoaprs.versions import (
     FREQUENCIES_ROW,
     FREQUENCIES_URL,
     MAX_FREQUENCIES,
     Frequency,
+    Update,
     frequencies_text,
     on_this_computer,
     parse_frequencies,
-    suggested,
 )
 from tests.support.env import Env, remember_stop, until
 from tests.support.fakemercury import Air
@@ -152,12 +153,6 @@ def test_a_file_that_is_no_list_or_has_no_good_entry_is_none() -> None:
         b"null",
     ):
         assert parse_frequencies(body) is None, body
-
-
-def test_the_box_shows_the_projects_list_else_the_version_pages_dial_else_the_built_in_five() -> None:
-    assert suggested(TWO, "7.0443 MHz USB", BUILT_IN, "40 m") == TWO
-    assert suggested([], "7.0443 MHz USB", BUILT_IN, "40 m") == [Frequency("40 m", "7.0443 MHz USB")]
-    assert suggested([], "", BUILT_IN, "40 m") == BUILT_IN == TWO
 
 
 def test_the_list_is_kept_as_the_file_has_it_and_comes_back_the_same() -> None:
@@ -366,20 +361,34 @@ async def test_five_frequencies_go_through_the_topics_radios_and_skeds_as_the_wi
     await air.aclose()
 
 
-async def test_the_version_pages_dial_is_what_the_box_suggests_when_the_project_has_no_list(tmp_path: Path) -> None:
-    assert Mercury(tmp_path).frequencies == BUILT_IN
+async def test_the_box_shows_the_projects_list_else_the_built_in_five_whatever_the_version_page_answers(
+    tmp_path: Path,
+) -> None:
+    assert Mercury(tmp_path).frequencies == BUILT_IN == TWO
     air = Air(frame_sec=0.2)
-    station = air.station()
-    e = Env(tmp_path, radio=station, web=True)
+    e = Env(tmp_path, radio=air.station(), web=True)
     await e.start()
-    e.ctl.updatecheck.hf_dial = "7.0443 MHz USB"
-    e.ctl.updatecheck.dial_changed.emit("7.0443 MHz USB")
-    assert e.mercury.frequencies == [Frequency("40 m", "7.0443 MHz USB")]
-    e.ctl.frequencies.listed = TWO
+    one = [Frequency("20 m", "14.1070 MHz USB")]
+    e.ctl.frequencies.listed = one
     e.ctl.frequencies.changed.emit()
-    assert e.mercury.frequencies == TWO, "the project's list wins"
+    assert e.mercury.frequencies == one
     e.ctl.frequencies.listed = []
     e.ctl.frequencies.changed.emit()
-    assert e.mercury.frequencies == [Frequency("40 m", "7.0443 MHz USB")]
+    assert e.mercury.frequencies == BUILT_IN
     await e.stop()
     await air.aclose()
+
+
+async def test_an_answer_of_the_version_page_that_still_names_a_dial_is_read_and_nothing_of_it_is_kept(
+    tmp_path: Path,
+) -> None:
+    store = await store_at(tmp_path / "neoaprs.sqlite")
+    answer = b'{"version": "9.0.0", "url": "https://neo.oh2gba.eu/", "message": "", "hf_dial": "7.0443 MHz USB"}'
+
+    async def page(address: str, version: str, platform: str, install_id: str) -> bytes | None:
+        return answer
+
+    service = UpdateCheck(lambda: DEFAULTS, "0.1.0", "linux", page, environ={}, memory=store)
+    remember_stop(service.stop)
+    assert await service.check() == Update("9.0.0", "https://neo.oh2gba.eu/", "")
+    assert [key for key in (await store.settings()) if key.startswith("update/")] == ["update/install_id"]

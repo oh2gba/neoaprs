@@ -12,7 +12,7 @@ from datetime import timedelta
 from .app import Radio, Services
 from .cardlevels import wanted
 from .config import LAST_PORT, MESSAGE_RADIOS
-from .mercury import DIAL_BAND, SUGGESTED
+from .mercury import SUGGESTED
 from .mercurymodem import Mercury
 from .packet import IS, Packet
 from .packetcodec import tnc2
@@ -21,7 +21,7 @@ from .radiospec import FM_ID
 from .source import Source
 from .stationbook import DETAILS_SEEN, ROUTES_SEEN
 from .tncdriver import TncDriver
-from .versions import Frequency, suggested
+from .versions import Frequency
 
 log = logging.getLogger("neoaprs.wiring")
 packets_log = logging.getLogger("neoaprs.packets")
@@ -94,7 +94,6 @@ def wire(parts: Services) -> None:
     parts.stationbook.removed.connect(parts.radios.forget)
     parts.stationbook.cleared.connect(parts.radios.forget_all)
     # Suggested HF frequencies come from the project's file or the version page.
-    parts.updatecheck.dial_changed.connect(lambda dial: _show_frequencies(parts))
     parts.frequencies.changed.connect(lambda: _show_frequencies(parts))
     parts.config_changed.connect(lambda config: parts.aloha.refresh())
     parts.gps_feed.fixed.connect(parts.gps.take)
@@ -146,11 +145,8 @@ def _tx_gains(parts: Services) -> None:
 
 
 def _show_frequencies(parts: Services) -> None:
-    """Set the suggested HF frequencies: the project's list, else the version page's, else built in."""
-    built_in = [Frequency(band, dial) for band, dial in SUGGESTED]
-    parts.suggested_frequencies = suggested(
-        parts.frequencies.listed, parts.updatecheck.hf_dial, built_in, f"{DIAL_BAND} m"
-    )
+    """Set the suggested HF frequencies: the project's list, else the ones built in."""
+    parts.suggested_frequencies = parts.frequencies.listed or [Frequency(band, dial) for band, dial in SUGGESTED]
     parts.skeds.changed.emit()  # the Skeds tab offers the same dials
     for radio in parts.radios.all():
         if isinstance(modem := radio.driver.modem, Mercury):

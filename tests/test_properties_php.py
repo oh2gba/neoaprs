@@ -740,7 +740,8 @@ def test_the_update_check_is_always_answered_with_a_version_the_daemon_reads(
     assert answer.status == 200 and answer.headers["content-type"] == "application/json; charset=utf-8"
     if method != "HEAD":
         update = parse_update(answer.body)
-        assert update is not None and update.version == "0.26.1" and update.hf_dial == "7.0541 MHz USB"
+        assert update is not None and update.version == "0.26.1"
+        assert sorted(json.loads(answer.body)) == ["message", "url", "version"]
 
 
 @settings(max_examples=100)

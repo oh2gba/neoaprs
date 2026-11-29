@@ -12,12 +12,11 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
-from neoaprs.config import HF_DIAL, INSTALL_ID
+from neoaprs.config import INSTALL_ID
 from neoaprs.configtypes import boolean
 from neoaprs.releasenotes import MAX_BYTES, Section, between, changelog_url, section_of, sections
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.memory import Memory
-from neoaprs.signal import Signal
 from neoaprs.tasks import TaskSet, every
 from neoaprs.updatefetch import fetch_url
 from neoaprs.versions import NOT_COUNTED, Update, compare_versions, parse_update
@@ -87,9 +86,6 @@ class UpdateCheck:
         self.developer = developer
         self._install_id: str | None = None
         self.latest: Update | None = None
-        # the HF dial the page named last; empty: none yet
-        self.hf_dial = ""
-        self.dial_changed: Signal[[str]] = Signal("update.dial_changed")
         self._tasks = TaskSet(log, "update")
         # one question at a time, whoever asks
         self._asking = asyncio.Lock()
@@ -102,17 +98,10 @@ class UpdateCheck:
         if not self._tasks:
             self._tasks.spawn(self._run(), "update-check")
 
-    async def _kept_dial(self) -> None:
-        """Tell the kept HF dial before asking the page."""
-        if self._memory is not None and not self.hf_dial and (kept := await self._memory.setting(HF_DIAL)):
-            self.hf_dial = kept
-            self.dial_changed.emit(kept)
-
     async def stop(self) -> None:
         await self._tasks.cancel_all()
 
     async def _run(self) -> None:
-        await self._kept_dial()
         await every(self._wait, self._round, "the update check", first=self.first_sec)
 
     def _wait(self) -> float:
@@ -173,18 +162,7 @@ class UpdateCheck:
             if answer is None:
                 log.debug("the update check got no usable answer from %s: %s", self._config().update_url, reason)
                 return None
-            await self._take_dial(answer.hf_dial)
             return self._take(answer)
-
-    async def _take_dial(self, dial: str) -> None:
-        """Keep, log and tell the answer's HF dial if it differs from the known one."""
-        if not dial or dial == self.hf_dial:
-            return
-        log.info("the version page names the HF dial %s (was %s)", dial, self.hf_dial or "the built-in one")
-        self.hf_dial = dial
-        if self._memory is not None:
-            await self._memory.put_settings({HF_DIAL: dial})
-        self.dial_changed.emit(dial)
 
     async def release_notes(self, version: str, since: str = "") -> tuple[list[Section], str]:
         """Return (sections newer than `since` up to `version`, newest first; "").
@@ -211,6 +189,5 @@ class UpdateCheck:
             answer, reason = await self._ask()
             if answer is None:
                 return CheckResult("no_answer", reason=reason)
-            await self._take_dial(answer.hf_dial)
             newer = self._take(answer)
             return CheckResult("newer", newer.version) if newer is not None else CheckResult("current", self.version)
