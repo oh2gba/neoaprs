@@ -1,24 +1,37 @@
-"""Digipeating between the two radios of a pair.
+"""Digipeating between the two radios of a pair, and the repeats of a slow radio.
 
 A packet heard on one radio of a pair goes out once on the other when its path names the pair's
-call. The target radio's limits apply and the ack of a passed message goes back once."""
+call. The target radio's limits apply and the ack of a passed message goes back once. A slow
+radio's own repeats share its budget and its one waiting place with the pairs."""
 
 import logging
 from collections import Counter
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from neoaprs import ax25
 from neoaprs.callsign import parse_call
 from neoaprs.clock import Clock, utcnow
 from neoaprs.config import Config
-from neoaprs.crossrule import back_path, came_by, cross, message_id, not_to_pass, retraced, slow_channel, spliced
+from neoaprs.crossrule import (
+    back_path,
+    came_by,
+    cross,
+    first_unused,
+    message_id,
+    not_to_pass,
+    retraced,
+    slow_channel,
+    spliced,
+)
+from neoaprs.digilog import DigiLog
 from neoaprs.interlock import Interlock
 from neoaprs.packet import DuplicateKey, Message, Packet, duplicate_key
 from neoaprs.pairsetting import PairSpec, may_pair, own_calls
 from neoaprs.policy import DIGI_DUPLICATE_SEC
+from neoaprs.radiospec import RadioError
 from neoaprs.radiotype import RadioId
 from neoaprs.recent import Recent
 from neoaprs.route import INTERNET_MARKERS
@@ -35,11 +48,13 @@ log = logging.getLogger("neoaprs.digipeater")
 # Reasons a slow radio takes no frame that a waiting frame sits out.
 WAITS_FOR = frozenset({"radio.transmitting", "radio.channel_busy"})
 HELD_WORDS = {
-    "budget": "the radio took the most frames it takes from the pairs in 5 minutes",
-    "share": "the station's share of messages in 5 minutes went out",
+    "budget": "the radio sent again the most frames it sends again in 5 minutes",
+    "repeats": "the radio repeated the most frames it repeats in 5 minutes",
+    "share": "the station's share of messages or acks in 5 minutes went out",
     "floor": "a packet of the station that is no message went out within the radio's floor",
     "burst": "the most frames the radio sends again in a burst went out",
     "busy": "the radio was keyed or busy for too long, or another frame waits for it",
+    "displaced": "a pair's frame took its place",
 }
 
 Ready = Literal["now", "wait", "no"]
@@ -57,7 +72,8 @@ class PairRow:
 @dataclass(frozen=True)
 class _Offer:
     """A frame a row would send, with its source packet, duplicate key, original path, the used hops
-    it came by, and whether it goes by the way back (None: there was none to choose)."""
+    it came by, and whether it goes by the way back (None: there was none to choose). A repeat's row
+    is its radio to itself; it was offered `at` and waits until `due`."""
 
     row: PairRow
     frame: ax25.Frame
@@ -67,6 +83,19 @@ class _Offer:
     was: str
     came: tuple[str, ...] = ()
     retraced: bool | None = None
+    kind: Literal["repeat", "pass"] = "pass"
+    at: datetime | None = None
+    due: datetime | None = None
+
+
+def repeats(radio: AirRadio) -> bool:
+    """Whether the radio's type may digipeat and its `digipeat` setting is on."""
+    if not radio.allowed.digipeat:
+        return False
+    try:
+        return bool(radio.choice("digipeat"))
+    except RadioError:
+        return False
 
 
 def _passes(pair: PairSpec, config: Config, on: Collection[RadioId], own_ssid: int, ssids: Counter[int | None]) -> bool:
@@ -95,6 +124,10 @@ def rows_in_force(config: Config, senders: Sequence[AirRadio]) -> tuple[PairRow,
 
 def _key(packet: Packet) -> DuplicateKey:
     return duplicate_key(packet.source, packet.destination, packet.info)
+
+
+def log_repeat(source: object, destination: object, was: str, path: str) -> None:
+    log.info("digipeated %s>%s: the path %s is sent as %s", source, destination, was, path)
 
 
 def own_call(call: str) -> tuple[str, int] | None:
@@ -127,6 +160,7 @@ class Passer:
         burst: Burst,
         counted: Signal[[RadioId]],
         clock: Clock = utcnow,
+        digi_log: DigiLog | None = None,
     ) -> None:
         self._radios = radios
         self._config = config
@@ -134,6 +168,7 @@ class Passer:
         self._burst = burst
         self._counted = counted
         self._clock = clock
+        self.digi_log = digi_log if digi_log is not None else DigiLog()
         # Per radio: packets heard and sent lately; packets its limits held lately.
         self._tables: dict[RadioId, Recent[DuplicateKey]] = {}
         self._kept: dict[RadioId, Recent[DuplicateKey]] = {}
@@ -165,12 +200,47 @@ class Passer:
         if packet.direction == "out":
             self._handed[packet.radio_id] = now
             return
+        self._heard_again(packet.radio_id, packet)
         try:
             heard = ax25.decode(packet.raw)
         except ax25.Ax25Error:
             return
         if not self._request(packet.radio_id, heard, packet.raw, packet, now):
             self._back(packet.radio_id, heard, packet, now)
+
+    def offer_repeat(
+        self,
+        radio: AirRadio,
+        heard: ax25.Frame,
+        frame: ax25.Frame,
+        raw: bytes,
+        packet: Packet,
+        now: datetime,
+        pause_sec: float,
+    ) -> None:
+        """Offer our repeat of a packet heard on the slow radio; it goes there after `pause_sec` at the soonest."""
+        if not packet.on_air:
+            return
+        at = first_unused(heard)
+        used = frame.path[at if at is not None else 0]
+        row = PairRow(radio.id, radio.id, (used.call, used.ssid))
+        due = now + timedelta(seconds=pause_sec)
+        self._offer(_Offer(row, frame, raw, packet, _key(packet), heard.path_text, kind="repeat", at=now, due=due), now)
+
+    def _heard_again(self, radio: RadioId, packet: Packet) -> None:
+        """Drop a waiting repeat when another station's copy of its packet is heard after the offer."""
+        waiting = self._waiting.get(radio)
+        if (
+            waiting is None
+            or waiting.kind != "repeat"
+            or waiting.packet is packet
+            or waiting.key != _key(packet)
+            or waiting.at is None
+            or packet.heard_at <= waiting.at
+        ):
+            return
+        del self._waiting[radio]
+        log.debug("a repeat of %s is dropped: another station's copy was heard", packet.source)
 
     def sent_on(self, radio: AirRadio, frame: ax25.Frame, raw: bytes, packet: Packet) -> None:
         """Offer a frame sent on the radio to its rows as if heard there."""
@@ -268,29 +338,14 @@ class Passer:
         self._offer(_Offer(row, out, raw, packet, _key(packet), heard.path_text, came_by(heard), way), now)
 
     def _offer(self, offer: _Offer, now: datetime) -> None:
-        """Check an offer, then send, wait or hold it."""
+        """Check an offer, then send, wait or hold it; a repeat always waits its pause."""
         row, packet = offer.row, offer.packet
         target = self._radios.get(row.sent)
-        if target is None:
-            return
-        config = self._config()
-        if (
-            not_to_pass(packet, own_calls(config.station_call, config.pairs), target.allowed.paths)
-            or self._interlock.refused("digipeat") is not None
-        ):
-            return
-        if self._duplicate(target.id, offer.key, now):
-            return
-        if (why := target.limits.too_long(offer.raw, text_of(offer.frame))) is not None:
-            self._hold(offer, target, now, "too long", f"too long: {why}")
-            return
-        if (reason := self._limit(target, packet, now)) is not None:
-            self._hold(offer, target, now, reason)
-            return
-        if target.id in self._waiting:
-            self._hold(offer, target, now, "busy")
+        if target is None or not self._admits(target, offer, now) or not self._place(target, offer, now):
             return
         ready = self._ready(target, now)
+        if ready == "now" and offer.kind == "repeat":
+            ready = "wait"
         if ready == "now":
             self._go(target, offer, now)
         elif ready == "wait":
@@ -300,7 +355,7 @@ class Passer:
                 target.name,
                 packet.source,
                 self._name(row.heard),
-                target.why_unusable() or "a frame was handed to it a moment ago",
+                target.why_unusable() or "a frame was handed to it a moment ago, or it waits its pause",
             )
         else:
             log.debug(
@@ -311,15 +366,41 @@ class Passer:
                 target.why_unusable(),
             )
 
+    def _admits(self, target: AirRadio, offer: _Offer, now: datetime) -> bool:
+        """Return whether the offer may go on the target: not refused, no duplicate, short enough and
+        within the limits; a frame too long or over a limit is held."""
+        config = self._config()
+        if (
+            not_to_pass(offer.packet, own_calls(config.station_call, config.pairs), target.allowed.paths)
+            or self._interlock.refused("digipeat") is not None
+            or self._duplicate(target.id, offer.key, now)
+        ):
+            return False
+        if (why := target.limits.too_long(offer.raw, text_of(offer.frame))) is not None:
+            self._hold(offer, target, now, "too long", f"too long: {why}")
+            return False
+        if (reason := self._limit(target, offer, now)) is not None:
+            self._hold(offer, target, now, reason)
+            return False
+        return True
+
+    def _place(self, target: AirRadio, offer: _Offer, now: datetime) -> bool:
+        """Return whether the target's waiting place is free for the offer. A pair's frame takes it
+        from a waiting repeat, which is held; any other offer is held while something waits."""
+        waiting = self._waiting.get(target.id)
+        if waiting is None:
+            return True
+        if offer.kind == "repeat" or waiting.kind == "pass":
+            self._hold(offer, target, now, "busy")
+            return False
+        del self._waiting[target.id]
+        self._hold(waiting, target, now, "displaced")
+        return True
+
     def _try(self, radio: RadioId, offer: _Offer, now: datetime) -> None:
         """Handle the waiting frame at a tick: drop it uncounted, hold it, or send it."""
         target, packet = self._radios.get(radio), offer.packet
-        if (
-            target is None
-            or offer.row not in rows_in_force(self._config(), self._radios.senders())
-            or self._interlock.refused("digipeat") is not None
-            or self.table(radio).lately(offer.key, now)
-        ):
+        if target is None or not self._still(target, offer, now) or self._interlock.refused("digipeat") is not None:
             del self._waiting[radio]
             log.debug(
                 "a packet of %s waiting for %s is dropped: its pair, the radio or the station no longer passes it, or the radio heard it",
@@ -331,12 +412,12 @@ class Passer:
             del self._waiting[radio]
             self._hold(offer, target, now, "busy")
             return
-        if (reason := self._limit(target, packet, now)) is not None:
+        if (reason := self._limit(target, offer, now)) is not None:
             del self._waiting[radio]
             self._hold(offer, target, now, reason)
             return
         ready = self._ready(target, now)
-        if ready == "wait":
+        if ready == "wait" or (offer.due is not None and now < offer.due):
             return
         del self._waiting[radio]
         if ready == "now":
@@ -345,6 +426,15 @@ class Passer:
             log.debug(
                 "%s: a packet of %s that waited is not passed: %s", target.name, packet.source, target.why_unusable()
             )
+
+    def _still(self, target: AirRadio, offer: _Offer, now: datetime) -> bool:
+        """Return whether a waiting offer is still wanted: its radio still repeats, or its pair still
+        passes and the radio has not heard the packet since."""
+        if offer.kind == "repeat":
+            return repeats(target)
+        return offer.row in rows_in_force(self._config(), self._radios.senders()) and not self.table(target.id).lately(
+            offer.key, now
+        )
 
     def _duplicate(self, radio: RadioId, key: DuplicateKey, now: datetime) -> bool:
         """Return whether the radio heard, sent, holds or awaits the packet lately."""
@@ -363,10 +453,11 @@ class Passer:
             kept = self._budgets[target.id] = (floor, SlowBudget(floor))
         return kept[1]
 
-    def _limit(self, target: AirRadio, packet: Packet, now: datetime) -> str | None:
-        """Return the limit holding the frame (budget, share, floor, burst), or None."""
+    def _limit(self, target: AirRadio, offer: _Offer, now: datetime) -> str | None:
+        """Return the limit holding the frame (budget, repeats, share, floor, burst), or None."""
+        packet = offer.packet
         if slow_channel(target.limits):
-            return self._budget(target).refusal(packet.source, pass_kind(packet), now)
+            return self._budget(target).refusal(packet.source, pass_kind(packet), now, offer.kind == "repeat")
         return "burst" if self._burst.full(target.id, now) else None
 
     def _ready(self, target: AirRadio, now: datetime) -> Ready:
@@ -392,26 +483,39 @@ class Passer:
             return
         self.table(target.id).note(offer.key, now)
         self._handed[target.id] = now
+        repeat = offer.kind == "repeat"
         if slow_channel(target.limits):
-            self._budget(target).take(packet.source, pass_kind(packet), now)
+            self._budget(target).take(packet.source, pass_kind(packet), now, repeat)
         else:
             self._burst.take(target.id, now)
         target.stats.digipeated += 1
         target.stats.digipeated_at = now
-        count = target.stats.passed.setdefault(offer.row.heard, PassCount())
-        count.sent += 1
-        count.sent_at = now
+        if repeat:
+            log_repeat(packet.source, packet.destination, offer.was, offer.frame.path_text)
+        else:
+            count = target.stats.passed.setdefault(offer.row.heard, PassCount())
+            count.sent += 1
+            count.sent_at = now
+            log.info(
+                "passed %s>%s from %s to %s: the path %s is sent as %s",
+                packet.source,
+                packet.destination,
+                self._name(offer.row.heard),
+                target.name,
+                offer.was,
+                offer.frame.path_text,
+            )
+            self._remember(offer, now)
         self._counted.emit(target.id)
-        log.info(
-            "passed %s>%s from %s to %s: the path %s is sent as %s",
+        self.digi_log.add(
+            now,
+            "repeated" if repeat else "passed",
+            offer.row.heard,
+            target.id,
             packet.source,
-            packet.destination,
-            self._name(offer.row.heard),
-            target.name,
             offer.was,
             offer.frame.path_text,
         )
-        self._remember(offer, now)
         self.sent_on(target, offer.frame, offer.raw, packet)
 
     def _remember(self, offer: _Offer, now: datetime) -> None:
@@ -432,21 +536,24 @@ class Passer:
         """Count a frame left unsent; log the first of each reason per direction at INFO."""
         row = offer.row
         self._held_table(target.id).note(offer.key, now)
-        count = target.stats.passed.setdefault(row.heard, PassCount())
-        if reason == "too long":
-            count.too_long += 1
+        if offer.kind == "repeat":
+            target.stats.digipeat_held += 1
+        elif reason == "too long":
+            target.stats.passed.setdefault(row.heard, PassCount()).too_long += 1
         else:
-            count.held += 1
+            target.stats.passed.setdefault(row.heard, PassCount()).held += 1
         self._counted.emit(target.id)
         told = (row.heard, row.sent, reason)
         level = logging.DEBUG if told in self._told else logging.INFO
         self._told.add(told)
+        came = "" if offer.kind == "repeat" else f" from {self._name(row.heard)}"
         log.log(
             level,
-            "%s: a packet of %s from %s is not passed: %s",
+            "%s: a packet of %s%s is not %s: %s",
             target.name,
             offer.packet.source,
-            self._name(row.heard),
+            came,
+            "repeated" if offer.kind == "repeat" else "passed",
             words or HELD_WORDS[reason],
         )
 

@@ -77,6 +77,7 @@ from .radiowire import (
 from .replaywire import PositionHistory, PositionHistoryMsg
 from .prefwire import ClearStationPath, SetStationAlert, SetStationPath, SetStationRfOnly, StationAlertMsg, StationPref
 from .chatwire import ChatFreshMsg, ChatLineRow, ChatSay, ChatState
+from .digiwire import DigiLogRow
 from .skedwire import SkedDelete, SkedPastDelete, SkedPost, SkedsState, SkedsWanted
 from .stationwire import CallRoute, ForgetAllStations, ForgetStation, StationRow, StationTrack, StationTrackMsg
 from .supportwire import PageError
@@ -226,6 +227,9 @@ class TopicValues(_Model):
     chat_lines: dict[str, ChatLineRow] = Field(
         description="the lines of the chat by id (as text), the newest 100 the server keeps, all of them sent with the first `state`: a line read or said is a `set` of its row, one the server no longer has a `del`. Read every 15 seconds while the daemon runs"
     )
+    digi_log: dict[str, DigiLogRow] = Field(
+        description="the latest 50 packets this station repeated or passed, by a running number (as text) that grows by one with each, in memory only: one sent again is a `set` of its row, the oldest beyond 50 a `del`"
+    )
     general: GeneralState = Field(
         description="asking around: the last general query of each kind sent from here (?APRS?, ?IGATE?, ?WX?) and the stations heard after it that had been quiet before it; told whole as it changes"
     )
@@ -249,6 +253,7 @@ TOPIC_ITEMS: dict[str, "TypeAdapter[Any]"] = {
     "own_objects": TypeAdapter(OwnObjectRow),
     "own_bulletins": TypeAdapter(OwnBulletinRow),
     "chat_lines": TypeAdapter(ChatLineRow),
+    "digi_log": TypeAdapter(DigiLogRow),
     "call_routes": TypeAdapter(CallRoute),
 }
 """A validator for one item of a table topic: the outgoing check looks at the `set` ops with it."""

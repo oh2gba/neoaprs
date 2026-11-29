@@ -102,6 +102,7 @@
     "radio/1/tx_gain_db": "0",
     "radio/2/ask": "false",
     "radio/2/beacon": "true",
+    "radio/2/digipeat": "false",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
     "radio/2/psk_dial": "",
@@ -136,6 +137,7 @@
     "radio/1/tx_gain_db": "0",
     "radio/2/ask": "false",
     "radio/2/beacon": "true",
+    "radio/2/digipeat": "false",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
     "radio/2/psk_dial": "",
@@ -281,6 +283,7 @@
     "radio/1/tx_gain_db": "0",
     "radio/2/ask": "false",
     "radio/2/beacon": "true",
+    "radio/2/digipeat": "false",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
     "radio/2/psk_dial": "",
@@ -315,6 +318,7 @@
     "radio/1/tx_gain_db": "0",
     "radio/2/ask": "false",
     "radio/2/beacon": "true",
+    "radio/2/digipeat": "false",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
     "radio/2/psk_dial": "",
@@ -383,6 +387,26 @@
    }
   }
  ],
+ "digi_log": {
+  "1": {
+   "at": "2026-10-21T12:00:00Z",
+   "heard_on": 2,
+   "kind": "repeated",
+   "path_in": "WIDE1-1",
+   "path_out": "OH2GBA*",
+   "sent_on": 2,
+   "source": "OH2XYZ-9"
+  },
+  "2": {
+   "at": "2026-10-21T12:00:00Z",
+   "heard_on": 1,
+   "kind": "passed",
+   "path_in": "OH2RCH-2*,OH2GBA-12,WIDE2-1",
+   "path_out": "OH2RCH-2,OH2GBA-12*,WIDE2-1",
+   "sent_on": 2,
+   "source": "OH3ABC"
+  }
+ },
  "gps": [
   {
    "altitude_m": null,
@@ -2150,7 +2174,7 @@
   },
   {
    "allowed": {
-    "digipeat": false,
+    "digipeat": true,
     "gateway_heard": false,
     "paths": false,
     "shared_channel": false,
@@ -2184,7 +2208,7 @@
    "choices": {
     "ask": false,
     "beacon": false,
-    "digipeat": null,
+    "digipeat": false,
     "local_info": false,
     "path": null,
     "status": false

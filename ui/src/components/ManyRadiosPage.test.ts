@@ -792,13 +792,19 @@ describe("the Digipeater group of a station of several radios that may repeat", 
     const group = digi(wrapper);
     expect(group?.findAll("fieldset.subbox:not(.pskbox) > legend").map((l) => l.text())).toEqual([
       "Packet radio",
+      "Mercury radio",
       "Mobile",
+      "20 m",
       "Packet radio 3",
+      "WWWWWWWW",
     ]);
     expect(group?.findAll("input[type=checkbox]").map((i) => i.attributes("id"))).toEqual([
       "set-radio-1-digipeat",
+      "set-radio-2-digipeat",
       "set-radio-3-digipeat",
+      "set-radio-4-digipeat",
       "set-radio-5-digipeat",
+      "set-radio-6-digipeat",
     ]);
     const third = group?.findAll("fieldset.subbox").find((b) => b.find("legend").text() === "Packet radio 3");
     expect(third?.find(".tncstatus").text()).toBe("4 packets repeated · last 2 min ago");
@@ -816,17 +822,17 @@ describe("the Digipeater group of a station of several radios that may repeat", 
     // one Digipeater Enable per radio that may repeat, each with the radio's name when there are
     // several
     const off = { enabled: false, state: "stopped" } as const;
-    const several = make({ radios: sixRadios({ 1: off, 5: off }) });
+    const several = make({ radios: sixRadios({ 1: off, 2: off, 5: off, 6: off }) });
     expect(
       digi(several.wrapper)
         ?.findAll("fieldset.subbox:not(.pskbox) > legend")
         .map((l) => l.text()),
-    ).toEqual(["Mobile"]);
+    ).toEqual(["Mobile", "20 m"]);
     expect(
       digi(several.wrapper)
         ?.findAll("input[type=checkbox]")
         .map((i) => i.attributes("id")),
-    ).toEqual(["set-radio-3-digipeat"]);
+    ).toEqual(["set-radio-3-digipeat", "set-radio-4-digipeat"]);
     several.wrapper.unmount();
     const alone = make({ radios: sixRadios({ 1: off, 2: off, 4: off, 5: off, 6: off }) });
     expect(digi(alone.wrapper)?.findAll("fieldset.subbox").length).toBe(0);

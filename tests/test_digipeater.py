@@ -4,6 +4,7 @@ The last tests run the whole daemon against a fake TCP server.
 """
 
 import logging
+import random
 from dataclasses import replace
 from pathlib import Path
 
@@ -12,10 +13,12 @@ import pytest
 from neoaprs import ax25
 from neoaprs.config import Config
 from neoaprs.packet import Packet
+from neoaprs.pairsetting import PairSpec
 from neoaprs.policy import DIGI_DUPLICATE_SEC
 from neoaprs.radiospec import RadioSpec
 from neoaprs.radiotype import FM_ID, HF_ID, RadioId
 from neoaprs.services.digipeater import BURST_MAX, BURST_WINDOW_SEC, Digipeater
+from neoaprs.services.passlimits import REPEAT_SLOTS
 from neoaprs.source import Source
 from neoaprs.tncmode import packet_of
 from neoaprs.tncwatchdog import TncStats
@@ -84,6 +87,41 @@ class Rig(ServiceRig):
         packet = packet_of(direction, ax25.encode(f), f, self.clock(), dummy, radio_id=radio_id)  # type: ignore[arg-type]
         self.digi.on_packet(packet)
         return packet
+
+
+class Slot(random.Random):
+    """Draws the slot given, whatever the seed."""
+
+    def __init__(self, slot: int) -> None:
+        self.slot = slot
+        super().__init__()
+
+    def seed(self, *args: object, **kwargs: object) -> None:
+        pass
+
+    def randint(self, a: int, b: int) -> int:
+        assert (a, b) == (1, REPEAT_SLOTS)
+        return self.slot
+
+
+def hf_rig(*pairs: PairSpec, slot: int | None = 1, **changes: object) -> Rig:
+    """Radio 1 (Packet) without its fill-in and radio 2 (Mercury) with it, the pairs given; the
+    pause is `slot` frame-times (None: drawn as the daemon draws it)."""
+    rig = Rig(**changes)
+    radios = tuple(
+        replace(r, settings={**r.settings, "digipeat": "true"}) if r.id == HF_ID else r for r in rig.config.radios
+    )
+    rig.set(radios=radios, pairs=pairs, digi_enabled=False)
+    if slot is not None:
+        rig.digi.draws = Slot(slot)
+    return rig
+
+
+def ticks(rig: Rig, seconds: float, step: float = 0.1) -> None:
+    """Moves the clock on by `step` and runs the digipeater's timer at each, for `seconds`."""
+    for _ in range(round(seconds / step)):
+        rig.clock.advance(step)
+        rig.digi.passer.tick()
 
 
 def test_wide1_1_becomes_our_call_marked_as_used_and_the_rest_of_the_path_stays() -> None:
@@ -434,3 +472,91 @@ def test_the_table_of_what_was_heard_is_cleared_of_the_old_when_it_grows_too_lar
     # (a packet heard long ago is a new one again)
     rig.hear(frame("WIDE1-1", info=b">0"))
     assert len(rig.tnc.sent) == 1
+
+
+# ---- a Mercury radio with its digipeater ticked: the same rule, the slow channel's care
+
+
+def mercury(tick: bool = True) -> Rig:
+    """Radio 1 (Packet) with its fill-in on and radio 2 (Mercury) with it `tick`, a pause of one
+    frame-time; `send` runs the timer past it."""
+    rig = hf_rig()
+    rig.set(digi_enabled=True)
+    if not tick:
+        rig.set(radios=tuple(replace(r, settings={**r.settings, "digipeat": "false"}) for r in rig.config.radios))
+    return rig
+
+
+def send(rig: Rig) -> None:
+    ticks(rig, 10)
+
+
+@pytest.mark.parametrize(
+    ("path", "out"),
+    [
+        ("WIDE1-1", "OH2GBA*"),
+        ("WIDE1-1,WIDE2-1", "OH2GBA*,WIDE2-1"),
+        ("OH2RCH*,OH2GBA,WIDE2-1", "OH2RCH,OH2GBA*,WIDE2-1"),
+    ],
+)
+def test_on_mercury_wide1_1_and_our_call_are_repeated_with_the_hop_marked_used_byte_for_byte(
+    path: str, out: str
+) -> None:
+    rig = mercury()
+    heard = rig.hear(frame(path), radio_id=HF_ID)
+    send(rig)
+    assert rig.hf.lines() == [f"OH2XYZ>APRS,{out}:{INFO.decode()}"] and rig.tnc.sent == []
+    [raw] = rig.hf.raw
+    assert (
+        len(raw) == len(heard.raw)
+        and raw[:14] == heard.raw[:14]
+        and raw[-len(INFO) - 2 :] == heard.raw[-len(INFO) - 2 :]
+    )
+
+
+def test_on_mercury_with_the_tick_off_nothing_is_repeated() -> None:
+    rig = mercury(tick=False)
+    rig.hear(frame("WIDE1-1"), radio_id=HF_ID)
+    send(rig)
+    assert rig.hf.sent == [] and rig.hf.stats.digipeated == rig.hf.stats.digipeat_held == 0
+
+
+def test_a_third_party_frame_is_not_repeated_on_mercury_and_still_is_on_packet() -> None:
+    rig = mercury()
+    info = b"}OH2XYZ>APRS,TCPIP,OH7JHF-1*::OH2GBA-7 :hi{12"
+    rig.hear(frame("WIDE1-1", source="OH7JHF-1", info=info), radio_id=HF_ID)
+    rig.hear(frame("WIDE1-1", source="OH7JHF-1", info=info))
+    send(rig)
+    assert rig.hf.sent == [] and rig.tnc.lines() == [f"OH7JHF-1>APRS,OH2GBA*:{info.decode()}"]
+
+
+@pytest.mark.parametrize(
+    "info", [b":OH2GBA   :for us{3", b":OH2GBA-12:for our pair{3", b":OH2GAX   :?APRSP", b"?APRS?"]
+)
+def test_a_message_to_us_and_a_query_are_not_repeated_on_mercury_and_still_are_on_packet(info: bytes) -> None:
+    rig = mercury()
+    rig.set(pairs=(PairSpec(FM_ID, HF_ID, True, 12),))
+    rig.hear(frame("WIDE1-1", info=info), radio_id=HF_ID)
+    rig.hear(frame("WIDE1-1", info=info))
+    send(rig)
+    assert rig.hf.sent == [] and len(rig.tnc.sent) == 1 and rig.hf.stats.digipeat_held == 0
+
+
+@pytest.mark.parametrize(
+    ("path", "source"),
+    [("TCPIP*,WIDE1-1", "OH2XYZ"), ("WIDE1-1,TCPXX*", "OH2XYZ"), ("WIDE1-1", "OH2GBA"), ("OH2GBA*,WIDE1-1", "OH2XYZ")],
+)
+def test_on_mercury_internet_packets_our_own_and_a_frame_we_repeated_are_never_repeated(path: str, source: str) -> None:
+    rig = mercury()
+    rig.hear(frame(path, source=source), radio_id=HF_ID)
+    send(rig)
+    assert rig.hf.sent == []
+
+
+def test_on_mercury_a_packet_heard_again_within_thirty_seconds_is_not_repeated_again() -> None:
+    rig = mercury()
+    rig.hear(frame("WIDE1-1"), radio_id=HF_ID)
+    send(rig)
+    rig.hear(frame("WIDE1-1"), radio_id=HF_ID)
+    send(rig)
+    assert len(rig.hf.sent) == 1 and len(rig.digi.seen_on(HF_ID)) == 0, "the Passer's table alone"

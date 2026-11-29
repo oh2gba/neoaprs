@@ -170,7 +170,7 @@ def test_the_stored_radios_are_read_with_the_settings_of_their_kind_and_a_wrong_
             "note": "no setting of any kind",
         },
     )
-    put_radio_settings(db, 2, {"sound_card": "plughw:1,0", "tx_gain_db": "-6", "path": "WIDE2-2", "digipeat": "true"})
+    put_radio_settings(db, 2, {"sound_card": "plughw:1,0", "tx_gain_db": "-6", "path": "WIDE2-2", "on_hf": "true"})
     remove_radio(db, 3, AT)
     with caplog.at_level(logging.WARNING, logger="neoaprs.config"):
         found = radios_from_rows(radio_rows(db), radio_settings(db))
