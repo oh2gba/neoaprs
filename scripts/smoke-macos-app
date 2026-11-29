@@ -170,7 +170,7 @@ export NEOAPRS_DATA_DIR="$app_data"
 # the system's browser is a stand-in that writes down each address it is given (webbrowser reads BROWSER)
 printf '#!/bin/sh\necho "$1" >> "%s"\n' "$work/opened" > "$work/fake-bin/browser"
 chmod +x "$work/fake-bin/browser"
-BROWSER="$work/fake-bin/browser" NEOAPRS_PROBE_SOCK="$work/probe.sock" NEOAPRS_PROBE_RECORD="$ROOT/scripts/windowprobe/record.js" "$run" > "$work/app.out" 2>&1 &
+BROWSER="$work/fake-bin/browser" NEOAPRS_PROBE_SOCK="$work/probe.sock" NEOAPRS_PROBE_TRACE="$work/trace" NEOAPRS_PROBE_RECORD="$ROOT/scripts/windowprobe/record.js" "$run" > "$work/app.out" 2>&1 &
 shell=$!
 pids=("$shell")
 log="$app_data/neoaprs-app.log"
@@ -192,7 +192,7 @@ fi
 
 # the logs so far beside the pictures, for a check below that fails
 [ -z "$screenshot" ] || cp "$log" "$app_data/neoaprs.log" "$(dirname "$screenshot")/"
-say "the window's links go to the browser, its downloads to the file the save panel names"
+say "the window's links go to the browser, its downloads to the file the save panel names; a cancel saves nothing"
 page_js() { ask "{\"js\": $("$python" -c 'import json, sys; print(json.dumps(sys.argv[1]))' "$1")}"; }
 link_js() {  # link_js URL TARGET: a link put into the page and clicked, as the page's own are
     page_js "(() => { const a = document.createElement('a'); a.href = '$1'; if ('$2') a.target = '$2'; a.textContent = 'x'; document.body.append(a); a.click(); a.remove(); return location.href; })()"
@@ -204,26 +204,81 @@ wait_for "$work/opened" neoaprs-smoke-plain 15 || { cat "$work/opened" 2>/dev/nu
 href="$(page_js "location.href")"
 href="${href#\"}"; href="${href%\"}"; href="${href%%#*}"
 [ "${href%/}" = "${url%/}" ] || fail "the window left its page for $href"
-mkdir -p "$work/saved"
+mkdir -p "$work/saved" "$HOME/Downloads"
+# every download is tried; a failure is kept and the test fails after the last, with the routing and
+# download steps the probe traced
+problem() { say "PROBLEM: $*" >&2; echo "$*" >> "$work/problems"; }
 download_js() {  # download_js HREF NAME: a link with `download` put into the page and clicked
     page_js "(() => { const a = document.createElement('a'); a.href = $1; a.download = '$2'; document.body.append(a); a.click(); a.remove(); return true; })()" > /dev/null
 }
-saved() {  # saved NAME: the save panel answered with that file, which then holds the download
+answer() {  # answer REQUEST: the save panel answered, waited for up to 15 s; its answer printed
     local i
-    for ((i = 0; i < 60; i++)); do ask "{\"save\": \"$work/saved/$1\"}" > /dev/null 2> "$work/save.err" && break; sleep 0.25; done
-    [ "$i" -lt 60 ] || { cat "$work/save.err"; tail -n 20 "$log"; fail "no save panel came for $1"; }
-    for ((i = 0; i < 60; i++)); do [ -s "$work/saved/$1" ] && return 0; sleep 0.25; done
-    fail "the download $1 was not saved"
+    for ((i = 0; i < 60; i++)); do ask "$1" 2> "$work/save.err" && return 0; sleep 0.25; done
+    cat "$work/save.err" >&2
+    return 1
 }
+saved() {  # saved NAME [CHOSEN]: the save panel answered with the folder saved/ and NAME (or the name it offers)
+    local i chosen
+    chosen="$(answer "{\"save\": \"$work/saved\"${2:+, \"name\": \"$2\"}}")" || { problem "no save panel came for $1"; return 1; }
+    chosen="${chosen#\"}"; chosen="${chosen%\"}"
+    for ((i = 0; i < 60; i++)); do [ -s "$work/saved/$chosen" ] && { echo "$chosen"; return 0; }; sleep 0.25; done
+    problem "the download $1 was not saved as $chosen"
+    return 1
+}
+say "the app's windows before the first download: $(ask '{"windows": true}')"
 download_js "URL.createObjectURL(new Blob(['neoaprs smoke download']))" smoke.txt
-saved smoke.txt
-[ "$(cat "$work/saved/smoke.txt")" = "neoaprs smoke download" ] || fail "the saved file is not what the page made"
-if [ "$(curl -s -o "$work/served.crt" -w '%{http_code}' "${url%/}/neoaprs-ca.crt")" = 200 ]; then
-    download_js "'/neoaprs-ca.crt'" neoaprs-ca.crt
-    saved neoaprs-ca.crt
-    cmp -s "$work/saved/neoaprs-ca.crt" "$work/served.crt" || fail "the saved certificate is not the one the page serves"
+if saved smoke.txt smoke.txt > /dev/null; then
+    [ "$(cat "$work/saved/smoke.txt")" = "neoaprs smoke download" ] || problem "the saved file is not what the page made"
+fi
+# the page's own controls, in Settings: Download certificate (where the page shows it) and Download logs
+page_js "(() => { const t = document.getElementById('tab-settings'); if (t) { t.click(); return 1; } document.getElementById('tabmenu-button').click(); const b = [...document.querySelectorAll('#tabmenu-list button')].find((b) => b.textContent.trim() === 'Settings'); if (b) b.click(); return 0; })()" > /dev/null
+curl -s -o "$work/served.crt" -w '%{http_code}' "${url%/}/neoaprs-ca.crt" > "$work/cert.code" || true
+if [ "$(cat "$work/cert.code")" = 200 ]; then
+    for ((i = 0; i < 40; i++)); do
+        guide="$(page_js "(() => { const s = [...document.querySelectorAll('summary')].find((e) => e.textContent.includes('Install the certificate')); if (s) s.parentElement.open = true; const a = document.querySelector('.httpsguide a[download]'); if (a) a.click(); return a ? 'yes' : 'no'; })()")"
+        [ "$guide" = '"yes"' ] && break
+        sleep 0.25
+    done
+    [ "$guide" = '"yes"' ] || { say "the page shows no Download certificate here: its link is made as the page's"; download_js "'/neoaprs-ca.crt'" NeoAPRS-CA.crt; }
+    if cert="$(saved "the certificate")"; then
+        [ "$cert" = NeoAPRS-CA.crt ] || problem "the panel offered $cert for the certificate"
+        cmp -s "$work/saved/$cert" "$work/served.crt" || problem "the saved certificate is not the one the page serves"
+        say "the certificate is saved: $cert, $(wc -c < "$work/saved/$cert") bytes, as served"
+    fi
 else
-    say "the station serves no certificate: only the page's own download is tried"
+    say "the station serves no certificate: the certificate download is not tried"
+fi
+logs_button() { page_js "(() => { const b = document.getElementById('set-help-logs'); if (b) b.click(); return b ? 'yes' : 'no'; })()"; }
+for ((i = 0; i < 40; i++)); do [ "$(logs_button)" = '"yes"' ] && break; sleep 0.25; done
+if [ "$i" -ge 40 ]; then
+    problem "no Download logs button in Settings"
+elif zip="$(saved "the logs")"; then
+    case "$zip" in neoaprs-support-*.zip) ;; *) problem "the panel offered $zip for the logs" ;; esac
+    listing="$("$python" -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(" ".join(z.namelist()))' "$work/saved/$zip")" || problem "the saved logs $zip are not a whole zip"
+    grep -q "support bundle made for the page: $zip" "$app_data/neoaprs.log" || problem "the saved logs $zip are not the file the daemon made"
+    said="$(page_js "document.querySelector('.about-download').innerText")"
+    case "$said" in *"Ready: $zip"*) ;; *) problem "the page says $said after the logs download" ;; esac
+    say "the logs are saved: $zip, $(wc -c < "$work/saved/$zip") bytes: $listing"
+fi
+# a cancelled panel: no file, nothing logged as failed
+before="$(ls "$work/saved" | wc -l)"
+logs_button > /dev/null
+if answer '{"cancel": true}' > /dev/null; then
+    sleep 3
+    [ "$(ls "$work/saved" | wc -l)" = "$before" ] || problem "a cancelled download left a file: $(ls "$work/saved")"
+    ! grep -q "download to .* failed" "$log" || problem "a cancelled download is logged as failed"
+else
+    problem "no save panel came for the logs to cancel"
+fi
+ls -la "$work/saved"
+if [ -n "$screenshot" ]; then
+    cp -R "$work/saved" "$(dirname "$screenshot")/saved"
+    cp "$work/trace" "$(dirname "$screenshot")/macos-trace.txt" 2> /dev/null || true
+fi
+if [ -s "$work/problems" ]; then
+    cat "$work/trace" 2> /dev/null || true
+    tail -n 30 "$log"
+    fail "$(wc -l < "$work/problems") download checks failed: $(paste -sd ';' "$work/problems")"
 fi
 kill -0 "$shell" 2>/dev/null || { cat "$work/app.out"; fail "the app ended by itself"; }
 cat "$log"

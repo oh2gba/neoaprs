@@ -5,8 +5,11 @@ With NEOAPRS_PROBE_SOCK set, once pywebview's Cocoa module is imported: record.j
 is added to the web view as a user script at document start, in the page's world, and a unix socket
 at NEOAPRS_PROBE_SOCK takes one line of JSON and answers {"value": ...} or {"error": ...}, on the
 main thread: {"js": SCRIPT} evaluates the script in the window's web view; {"snapshot": PNG} saves
-the web view's own picture of itself (WKWebView takeSnapshot); {"save": PATH} answers the open save
-panel with PATH, as a user who chose that file and pressed Save. The daemon, which never imports
+the web view's own picture of itself (WKWebView takeSnapshot); {"save": FOLDER, "name": NAME} answers
+the open save panel (a sheet or a window) with that folder and name (the name it offers when none is
+given), as a user who chose that file and pressed Save, and says the name; {"cancel": true} presses
+its Cancel; {"windows": true} lists the app's windows. With NEOAPRS_PROBE_TRACE, each routing and
+download step of neoaprs/desktop/webnav.py is written to that file. The daemon, which never imports
 pywebview, is left alone.
 """
 
@@ -21,6 +24,7 @@ import threading
 TARGET = "webview.platforms.cocoa"
 SOCK = os.environ.get("NEOAPRS_PROBE_SOCK")
 RECORD = os.environ.get("NEOAPRS_PROBE_RECORD")
+TRACE = os.environ.get("NEOAPRS_PROBE_TRACE")
 
 
 def evaluate(cocoa, script: str, timeout: float = 15.0) -> dict:
@@ -97,24 +101,80 @@ def snapshot(cocoa, path: str) -> dict:
     return on_main(work)
 
 
-def save(path: str) -> dict:
+def windows() -> str:
     import AppKit
+
+    app = AppKit.NSApp
+    shown = [
+        (str(w.className()), bool(w.isVisible()), w.attachedSheet() and str(w.attachedSheet().className()))
+        for w in app.windows()
+    ]
+    modal = app.modalWindow()
+    return f"active {bool(app.isActive())}, modal window {modal and modal.className()}, windows {shown}"
+
+
+def panel():
+    """The open save panel: a sheet on a window or a window of its own, shown or not."""
+    import AppKit
+
+    for window in AppKit.NSApp.windows():
+        for w in (window.attachedSheet(), window):
+            if w is not None and w.isKindOfClass_(AppKit.NSSavePanel):
+                return w
+    return None
+
+
+def save(folder: str, name: str | None) -> dict:
     import Foundation
 
     def work(done) -> None:
-        for window in AppKit.NSApp.windows():
-            if window.isKindOfClass_(AppKit.NSSavePanel) and window.isVisible():
-                folder, name = os.path.split(path)
-                window.setDirectoryURL_(Foundation.NSURL.fileURLWithPath_(folder))
-                window.setNameFieldStringValue_(name)
-                window.ok_(None)
-                done({"value": "saved"})
-                return
-        modal = AppKit.NSApp.modalWindow()
-        shown = [(str(w.className()), bool(w.isVisible())) for w in AppKit.NSApp.windows()]
-        done({"error": f"no save panel; modal window {modal and modal.className()}, windows {shown}"})
+        found = panel()
+        if found is None:
+            done({"error": f"no save panel; {windows()}"})
+            return
+        found.setDirectoryURL_(Foundation.NSURL.fileURLWithPath_(folder))
+        if name:
+            found.setNameFieldStringValue_(name)
+        chosen = str(found.nameFieldStringValue())
+        found.ok_(None)
+        done({"value": chosen})
 
     return on_main(work)
+
+
+def cancel() -> dict:
+    def work(done) -> None:
+        found = panel()
+        if found is None:
+            done({"error": f"no save panel; {windows()}"})
+            return
+        found.cancel_(None)
+        done({"value": "cancelled"})
+
+    return on_main(work)
+
+
+def trace(line: str) -> None:
+    if TRACE:
+        with open(TRACE, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
+
+def traced(owner, name: str) -> None:
+    """Write each call of owner.name, its arguments and its answer, to the trace file."""
+    original = getattr(owner, name)
+
+    def wrapped(*args, **kwargs):
+        shown = ", ".join(repr(a)[:200] for a in args)
+        try:
+            answer = original(*args, **kwargs)
+        except Exception as e:
+            trace(f"{name}({shown}) raised {type(e).__name__}: {e}")
+            raise
+        trace(f"{name}({shown}) -> {answer!r}"[:600])
+        return answer
+
+    setattr(owner, name, wrapped)
 
 
 def serve(cocoa) -> None:
@@ -139,7 +199,11 @@ def serve(cocoa) -> None:
                 if "snapshot" in asked:
                     reply = snapshot(cocoa, asked["snapshot"])
                 elif "save" in asked:
-                    reply = save(asked["save"])
+                    reply = save(asked["save"], asked.get("name"))
+                elif "cancel" in asked:
+                    reply = cancel()
+                elif "windows" in asked:
+                    reply = on_main(lambda done: done({"value": windows()}))
                 else:
                     reply = evaluate(cocoa, asked["js"])
             except Exception as e:
@@ -169,6 +233,12 @@ def patch(cocoa) -> None:
             return _original(self, *args, **kwargs)
 
         setattr(cocoa.BrowserView, name, wrapped)
+    from neoaprs.desktop import webnav
+
+    for name in ("navigation", "elsewhere"):
+        traced(webnav.Judge, name)
+    for name in ("mac_download", "mac_destination"):
+        traced(webnav, name)
     threading.Thread(target=serve, args=(cocoa,), name="smoke-probe", daemon=True).start()
 
 
