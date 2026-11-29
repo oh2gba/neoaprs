@@ -735,7 +735,7 @@ def test_over_mercury_a_moving_station_sends_its_timed_beacon_at_the_fix_and_the
         and HF_LIMITS.beacon_jitter_sec == 300
         and not HF_ALLOWED.smart_beacon
         and not HF_ALLOWED.paths
-        and not HF_ALLOWED.digipeat
+        and HF_ALLOWED.digipeat
     )
     assert (
         FM_ALLOWED.paths

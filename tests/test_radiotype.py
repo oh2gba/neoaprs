@@ -25,7 +25,7 @@ from neoaprs.radiotypes import (
     types_of,
     unavailable_types,
 )
-from neoaprs.radiotypes.common import LISTENS, NOTHING_ALLOWED, TERMINAL_ONLY
+from neoaprs.radiotypes.common import HF_ALLOWED, LISTENS, NOTHING_ALLOWED, TERMINAL_ONLY
 from neoaprs.tnc import Tnc
 from neoaprs.tncprofile import DEFAULT, DUMMY_HF, EVERY_BY_KEY, HF_DEFAULT, HF_PROFILES, LORA_PROFILES, PROFILES
 
@@ -72,7 +72,7 @@ def test_every_type_is_todays_profile_and_the_rules_of_its_kind_field_by_field()
             }[kind]
         ), f"{t.key}: classic APRS on HF is paced as Mercury, with AX.25's own frames"
         sends = {
-            "hf": (False, False, False),
+            "hf": (False, True, False),
             "lora": (True, False, True),
             "fm": (True, False, False) if slow else (True, True, True),
         }[kind]
@@ -229,7 +229,7 @@ def test_the_types_that_only_receive_share_one_can_and_one_allowed_and_every_lin
     assert (
         LISTENS == replace(TERMINAL_ONLY, transmit=False)
         and type_of("kiss-tcp").can is type_of("lora-tcp").can is TERMINAL_ONLY
-        and type_of("mercury").allowed is NOTHING_ALLOWED
+        and type_of("mercury").allowed is HF_ALLOWED
     )
     for t in TYPES:
         assert (
@@ -274,7 +274,7 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
     assert (
         keys["dummy"] == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
         and keys["dummy-lora"] == ["beacon", "status", "ask", "local_info", "path"]
-        and keys["dummy-hf"] == ["beacon", "status", "ask", "local_info"]
+        and keys["dummy-hf"] == ["beacon", "status", "ask", "local_info", "digipeat"]
     )
     assert keys["mercury"] == [
         "sound_card",
@@ -288,6 +288,7 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
         "status",
         "ask",
         "local_info",
+        "digipeat",
     ]
     assert (keys["lora-tcp"], keys["lora-serial"], keys["lora-console"]) == (
         ["tcp_host", "tcp_port", "beacon", "status", "ask", "local_info", "path"],
@@ -333,6 +334,7 @@ def test_a_radio_of_a_kind_may_store_the_fields_of_every_type_of_it_each_the_sam
         "status",
         "ask",
         "local_info",
+        "digipeat",
     ]
     assert [f.key for f in kind_fields("lora")] == [
         "tcp_host",

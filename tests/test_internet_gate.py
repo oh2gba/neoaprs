@@ -118,8 +118,8 @@ TAKERS = {
     "igate": {"on_packet"},
     "pskreporter": {"on_packet"},
     "digipeater": {"on_packet"},
-    # (the rows between two radios, handed the packet by the digipeater)
-    "digipeater.passer": {"on_packet", "sent_on"},
+    # (the rows between two radios and a slow radio's repeats, handed the packet by the digipeater)
+    "digipeater.passer": {"on_packet", "sent_on", "offer_repeat"},
     # (handed a message by the inbox)
     "qru": {"heard"},
     "bulletins": {"heard"},

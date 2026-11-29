@@ -11,6 +11,7 @@ import type {
   CallRoute,
   ChatLineRow,
   Command,
+  DigiLogRow,
   ErrorMessage,
   HelloMessage,
   IgateSentMessage,
@@ -145,6 +146,7 @@ export interface Store {
   replaceSkeds(value: TopicValues["skeds"]): void;
   replaceChat(value: TopicValues["chat"]): void;
   replaceChatLines(rows: Record<string, ChatLineRow>): void;
+  replaceDigiLog(rows: Record<string, DigiLogRow>): void;
   replaceCallRoutes(rows: Record<string, CallRoute>): void;
   setStation(key: string, row: StationRow): void;
   setPacket(key: string, row: PacketRow): void;
@@ -156,6 +158,7 @@ export interface Store {
   setOwnObject(name: string, row: OwnObjectRow): void;
   setOwnBulletin(slot: string, row: OwnBulletinRow): void;
   setChatLine(key: string, row: ChatLineRow): void;
+  setDigiLog(key: string, row: DigiLogRow): void;
   setCallRoute(call: string, route: CallRoute): void;
   delStation(key: string): void;
   delPacket(key: string): void;
@@ -167,6 +170,7 @@ export interface Store {
   delOwnObject(name: string): void;
   delOwnBulletin(slot: string): void;
   delChatLine(key: string): void;
+  delDigiLog(key: string): void;
   delCallRoute(call: string): void;
 }
 
@@ -191,6 +195,7 @@ const REPLACERS: Record<TopicName, keyof Store> = {
   skeds: "replaceSkeds",
   chat: "replaceChat",
   chat_lines: "replaceChatLines",
+  digi_log: "replaceDigiLog",
   call_routes: "replaceCallRoutes",
 };
 
@@ -469,6 +474,7 @@ export class Hub {
     else if (topic === "own_objects") this.store.setOwnObject(key, value as OwnObjectRow);
     else if (topic === "own_bulletins") this.store.setOwnBulletin(key, value as OwnBulletinRow);
     else if (topic === "chat_lines") this.store.setChatLine(key, value as ChatLineRow);
+    else if (topic === "digi_log") this.store.setDigiLog(key, value as DigiLogRow);
     else if (topic === "call_routes") this.store.setCallRoute(key, value as CallRoute);
   }
 
@@ -483,6 +489,7 @@ export class Hub {
     else if (topic === "own_objects") this.store.delOwnObject(key);
     else if (topic === "own_bulletins") this.store.delOwnBulletin(key);
     else if (topic === "chat_lines") this.store.delChatLine(key);
+    else if (topic === "digi_log") this.store.delDigiLog(key);
     else if (topic === "call_routes") this.store.delCallRoute(key);
   }
 }

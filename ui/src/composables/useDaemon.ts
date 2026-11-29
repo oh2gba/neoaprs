@@ -6,6 +6,7 @@ import type {
   ChatFreshMessage,
   ChatLineRow,
   ChatState,
+  DigiLogRow,
   ConfigValues,
   ErrorMessage,
   GeneralState,
@@ -178,6 +179,17 @@ function useChatTopic() {
   return { refs: { chatLines, chatFresh }, handlers };
 }
 
+/** The topic `digi_log` by running number as text, null until the daemon has sent it; a change makes a new map. */
+function useDigiLogTopic() {
+  const digiLog = shallowRef<ReadonlyMap<string, DigiLogRow> | null>(null);
+  const handlers: Pick<Store, "replaceDigiLog" | "setDigiLog" | "delDigiLog"> = {
+    replaceDigiLog: (rows) => (digiLog.value = new Map(Object.entries(rows))),
+    setDigiLog: (key, row) => (digiLog.value = new Map(digiLog.value ?? []).set(key, row)),
+    delDigiLog: (key) => (digiLog.value = new Map([...(digiLog.value ?? [])].filter(([id]) => id !== key))),
+  };
+  return { refs: { digiLog }, handlers };
+}
+
 function useBulletinTable() {
   return { bulletins: shallowReactive(new Map<string, BulletinRow>()), bulletinsLoaded: ref(false) };
 }
@@ -194,6 +206,7 @@ export function useDaemon(url: () => string = socketUrl) {
   const answers = useAnswers();
   const whole = useWholeTopics();
   const chat = useChatTopic();
+  const digi = useDigiLogTopic();
   const scope = useScopeRows(packets);
   const status = shallowRef<StatusMessage | null>(null);
   const connection = ref<Connection>("connecting");
@@ -223,6 +236,7 @@ export function useDaemon(url: () => string = socketUrl) {
     ...answers.handlers,
     ...whole.handlers,
     ...chat.handlers,
+    ...digi.handlers,
     hfScopeRow: scope.hfScopeRow,
     hfScopeHistory: scope.hfScopeHistory,
     setStation: (key, row) => void stations.set(key, row),
@@ -272,6 +286,7 @@ export function useDaemon(url: () => string = socketUrl) {
     ownBulletins: own.ownBulletins,
     ...whole.refs,
     ...chat.refs,
+    ...digi.refs,
     scopeOf: scope.of,
     status,
     connection,

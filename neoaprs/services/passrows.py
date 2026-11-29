@@ -219,6 +219,8 @@ class Passer:
         pause_sec: float,
     ) -> None:
         """Offer our repeat of a packet heard on the slow radio; it goes there after `pause_sec` at the soonest."""
+        if not packet.on_air:
+            return
         at = first_unused(heard)
         used = frame.path[at if at is not None else 0]
         row = PairRow(radio.id, radio.id, (used.call, used.ssid))

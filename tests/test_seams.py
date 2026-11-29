@@ -153,6 +153,7 @@ def test_the_radios_of_the_settings_are_todays_fm_and_hf_radio_made_of_the_flat_
         "status",
         "ask",
         "local_info",
+        "digipeat",
     }
     today = "fm" if config.fm_enabled else "hf" if config.hf_enabled else None
     assert config.unheard_radio == {"fm": FM_ID, "hf": HF_ID, None: None}[today], (
@@ -377,5 +378,5 @@ def test_a_tnc_is_the_radio_of_its_kind_until_its_driver_says_and_the_modem_keep
     assert RunOverrides() == RunOverrides("", "", "", TNC_CHECK_SEC)
     assert (
         Limits(None, 20, 30, 0) == type_of("kiss").limits
-        and Allowed(False, False, False, False, False) == type_of("dummy-hf").allowed
+        and Allowed(False, True, False, False, False) == type_of("dummy-hf").allowed
     )

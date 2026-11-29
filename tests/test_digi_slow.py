@@ -5,12 +5,14 @@ and shares the radio's budget with the pairs.
 """
 
 import logging
+from datetime import datetime
 from dataclasses import replace
 
 import pytest
 
 from neoaprs.coded import Reason
 from neoaprs.mercury import FRAME_SEC
+from neoaprs.packet import DuplicateKey, Packet, duplicate_key
 from neoaprs.pairsetting import PairSpec
 from neoaprs.policy import DIGI_DUPLICATE_SEC
 from neoaprs.radiotype import FM_ID, HF_ID
@@ -20,6 +22,10 @@ from tests.test_pass_rows import msg
 
 BUSY = Reason("the channel is busy", "radio.channel_busy")
 PAIR = PairSpec(FM_ID, HF_ID, True, 12)
+
+
+def heard(packet: Packet) -> tuple[DuplicateKey, datetime]:
+    return duplicate_key(packet.source, packet.destination, packet.info), packet.heard_at
 
 
 @pytest.mark.parametrize("slot", range(1, REPEAT_SLOTS + 1))
@@ -37,18 +43,18 @@ def test_the_daemons_draw_gives_every_slot_and_no_other_pause() -> None:
     pauses = set()
     for n in range(200):
         packet = rig.hear(frame("", info=f">{n}".encode()), radio_id=HF_ID)
-        pauses.add(rig.digi.pause_sec(("OH2GBA", 0), packet))
+        pauses.add(rig.digi.pause_sec(("OH2GBA", 0), *heard(packet)))
     assert pauses == {k * FRAME_SEC for k in range(1, REPEAT_SLOTS + 1)}
 
 
 def test_two_digipeaters_with_different_calls_draw_apart_for_one_packet_and_each_the_same_again() -> None:
     one, two = hf_rig(slot=None), hf_rig(slot=None, station_call="OH2ABC")
     packets = [one.hear(frame("", info=f">{n}".encode()), radio_id=HF_ID) for n in range(140)]
-    first = [one.digi.pause_sec(("OH2GBA", 0), p) for p in packets]
-    second = [two.digi.pause_sec(("OH2ABC", 0), p) for p in packets]
+    first = [one.digi.pause_sec(("OH2GBA", 0), *heard(p)) for p in packets]
+    second = [two.digi.pause_sec(("OH2ABC", 0), *heard(p)) for p in packets]
     same = sum(a == b for a, b in zip(first, second, strict=True))
     assert 5 <= same <= 40, "they agree about one time in seven, as two draws apart do"
-    assert first == [one.digi.pause_sec(("OH2GBA", 0), p) for p in packets], "the seed alone decides"
+    assert first == [one.digi.pause_sec(("OH2GBA", 0), *heard(p)) for p in packets], "the seed alone decides"
     assert first[0] != second[0]
 
 
@@ -56,7 +62,7 @@ def test_a_retry_of_a_packet_heard_later_draws_anew() -> None:
     rig = hf_rig(slot=None)
     draws = set()
     for _ in range(20):
-        draws.add(rig.digi.pause_sec(("OH2GBA", 0), rig.hear(frame("", info=b">same"), radio_id=HF_ID)))
+        draws.add(rig.digi.pause_sec(("OH2GBA", 0), *heard(rig.hear(frame("", info=b">same"), radio_id=HF_ID))))
         rig.clock.advance(32)
     assert len(draws) > 1
 

@@ -739,8 +739,8 @@ describe("the keys of a radio's box", () => {
       radioOf(4, "dummy", { enabled: false }),
     ];
     const both = digiPlaces(radios, { "radio/1/digipeat": "false", "radio/3/digipeat": "true" });
-    expect(both.keys).toEqual(["radio/1/digipeat", "radio/3/digipeat"]);
-    expect(Object.values(both.boxes).map((b) => b.text)).toEqual(["Packet radio", "Mobile"]);
+    expect(both.keys).toEqual(["radio/1/digipeat", "radio/2/digipeat", "radio/3/digipeat"]);
+    expect(Object.values(both.boxes).map((b) => b.text)).toEqual(["Packet radio", "Mercury radio", "Mobile"]);
     // The status row only under an Enable that is on
     expect(both.status).toEqual({ "radio/3/digipeat": { tnc: radios[2]?.row } });
     // Radio 3 the only radio on
@@ -754,7 +754,10 @@ describe("the keys of a radio's box", () => {
       [radioOf(1, "kiss", { enabled: false }), radios[2], radioOf(4, "dummy-hf", { kind: "hf", number: 2 })],
       {},
     );
-    expect([other.keys, Object.values(other.boxes).map((b) => b.text)]).toEqual([["radio/3/digipeat"], ["Mobile"]]);
+    expect([other.keys, Object.values(other.boxes).map((b) => b.text)]).toEqual([
+      ["radio/3/digipeat", "radio/4/digipeat"],
+      ["Mobile", "Mercury radio 2"],
+    ]);
   });
 });
 
@@ -816,8 +819,8 @@ describe("the pairs of radios of the Digipeater group", () => {
     const values = { "radio/1/digipeat": "true", "radio/3/digipeat": "false" };
     const without = digiPlaces(radios, values);
     const withPairs = digiPlaces(radios, { ...values, ...told([1, 2], [1, 3], [2, 3]) });
-    expect(withPairs.keys.slice(0, 2)).toEqual(without.keys);
-    expect(Object.entries(withPairs.boxes).slice(0, 2)).toEqual(Object.entries(without.boxes));
+    expect(withPairs.keys.slice(0, 3)).toEqual(without.keys);
+    expect(Object.entries(withPairs.boxes).slice(0, 3)).toEqual(Object.entries(without.boxes));
     expect(withPairs.status).toEqual(without.status);
   });
 

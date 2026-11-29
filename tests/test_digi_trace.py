@@ -129,13 +129,13 @@ class Channel:
             for f in sent:
                 assert sum(h.repeated and (h.call, h.ssid) in ours for h in f.path) <= 1, f"{f.tnc2()} came back"
         for call in self.stations:
-            sent = [
+            times: list[tuple[float, bool]] = [
                 (s.at, f"{call}*" in s.line.split(":")[0])
                 for s in self.trace
                 if (s.station, s.radio) == (call, "Mercury")
             ]
-            for at, _ in sent:
-                window = [repeat for t, repeat in sent if at <= t < at + SLOW_PASS_WINDOW_SEC]
+            for at, _ in times:
+                window = [repeat for t, repeat in times if at <= t < at + SLOW_PASS_WINDOW_SEC]
                 assert len(window) <= SLOW_PASS_MAX and sum(window) <= SLOW_REPEAT_MAX, f"{call} went over its budget"
 
 

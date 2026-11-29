@@ -131,16 +131,15 @@ class Digipeater:
             return
         raw = spliced(packet.raw, heard, frame)
         if slow:
-            self.passer.offer_repeat(radio, heard, frame, raw, packet, now, self.pause_sec(ours, packet))
+            self.passer.offer_repeat(radio, heard, frame, raw, packet, now, self.pause_sec(ours, key, packet.heard_at))
         else:
             self._send(radio, heard, frame, raw, packet, now)
 
-    def pause_sec(self, ours: tuple[str, int], packet: Packet) -> float:
+    def pause_sec(self, ours: tuple[str, int], key: DuplicateKey, heard_at: datetime) -> float:
         """Return the pause before a slow radio's repeat: 1 to REPEAT_SLOTS whole frame-times.
 
         Seeded by our call and the packet as heard, so that stations draw apart and a retry draws anew."""
-        key = duplicate_key(packet.source, packet.destination, packet.info)
-        self.draws.seed(f"{ours[0]}-{ours[1]} {packet.heard_at.isoformat()} {key!r}")
+        self.draws.seed(f"{ours[0]}-{ours[1]} {heard_at.isoformat()} {key!r}")
         return self.draws.randint(1, REPEAT_SLOTS) * FRAME_SEC
 
     def _send(
