@@ -361,6 +361,41 @@ async def test_a_radio_whose_type_has_another_driver_gets_it_at_its_restart_on_t
     )
 
 
+class KeyedModem:
+    """The modem of a fake driver: it records the end of its keying in its driver's calls."""
+
+    def __init__(self, calls: list[str]) -> None:
+        self.calls = calls
+
+    async def rig_retire(self) -> None:
+        self.calls.append("rig_retire")
+
+
+async def test_the_keying_of_a_radio_removed_or_given_another_driver_ends_after_its_stop_and_a_restart_keeps_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        radioregistry, "driver_key", lambda made_for: "tcp" if made_for.type == "kiss-tcp" else "serial"
+    )
+    rig = registry_of(with_radios(ON_AIR, THREE))
+    for id in (1, 3):
+        rig.drivers[id].modem = KeyedModem(rig.drivers[id].calls)  # type: ignore[assignment]
+        await rig.registry.restart(id)
+    rig.calls()
+    await rig.registry.restart(1)
+    assert rig.calls()[1] == ["stop", "configure", "start"], "a restart keeps the keying of its radio"
+    assert rig.put(with_radios(ON_AIR, three(type="kiss-tcp"))) == [3]
+    old = rig.drivers[3]
+    await rig.registry.restart(3)
+    assert old.calls == ["stop", "rig_retire"] and rig.calls()[3] == ["configure", "start"], (
+        "the old driver's keying ends before the new driver starts"
+    )
+    rig.drivers[3].modem = KeyedModem(rig.drivers[3].calls)  # type: ignore[assignment]
+    assert rig.put(with_radios(ON_AIR, three(type="kiss-tcp", removed_at=T0))) == [3]
+    await rig.registry.restart(3)
+    assert rig.calls()[3] == ["stop", "rig_retire"], "a removed radio's keying ends after its stop"
+
+
 def test_the_driver_of_a_type_is_its_own_and_the_modems_for_the_dummy_hf_radio(tmp_path: Path) -> None:
     fm, hf = DEFAULTS.radios
     claims = registry_of(DEFAULTS).claims

@@ -1,6 +1,7 @@
 """A Packet radio (Direwolf on a sound card) keyed through flrig or rigctld: Direwolf keys nothing
 itself and sends longer flags first; its `PTT 0 = 1` and `PTT 0 = 0` lines key the rig."""
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,7 @@ from neoaprs.direwolf import conf_text
 from neoaprs.claims import Claims
 from neoaprs.mercury import Keying
 from neoaprs.rigfollow import MARKER_FILE
-from neoaprs.rigkeyer import RIG_SILENT
+from neoaprs.rigkeyer import RIG_SILENT, RigKeyer
 from tests.support import fakedirewolf
 from tests.support.env import remember_stop, until, until_started
 from tests.support.fakerig import FakeFlrig, FakeRigctld, end_left
@@ -188,3 +189,55 @@ async def test_localhost_and_127_0_0_1_are_one_rig_program_and_a_second_radio_se
     )
     await b.stop()
     await a.stop()
+
+
+@pytest.mark.expects_errors
+async def test_a_removed_radio_keys_up_what_it_owes_once_and_its_keyer_then_ends(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake = await FakeRigctld().start()
+    m = modem(tmp_path, claims=Claims(), holder=3)
+    await m.start(CARD, f"rigctld:127.0.0.1:{fake.port}", 0)
+    await running(m)
+    await until(lambda: m.frame_hold() == "")
+    m._line("PTT 0 = 1")
+    await until(lambda: fake.ptt == 1)
+    keyer = m.rig
+    assert keyer is not None
+    fake.mode = "stuck"
+    await m.stop()
+    assert keyer._tasks and rigkeyer._left, "a stopped radio's key-up is asked for until it is confirmed"
+    asked = len(fake.keyed)
+    await m.rig_retire()
+    assert not keyer._tasks and not rigkeyer._left and len(fake.keyed) >= asked
+    assert [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR][-1].endswith(
+        "did not confirm the key-up, and is not asked again as the radio's keying is gone"
+    )
+
+
+@pytest.mark.expects_errors
+async def test_a_radio_keyed_otherwise_ends_the_keyer_its_stop_left_and_one_keyed_the_same_takes_it_over(
+    tmp_path: Path,
+) -> None:
+    fake = await FakeRigctld().start()
+    m = modem(tmp_path, claims=Claims(), holder=3)
+
+    async def stopped_owing_a_key_up() -> RigKeyer:
+        fake.mode = "ok"
+        await m.start(CARD, f"rigctld:127.0.0.1:{fake.port}", 0)
+        await running(m)
+        await until(lambda: m.frame_hold() == "")
+        m._line("PTT 0 = 1")
+        await until(lambda: fake.ptt == 1)
+        assert (keyer := m.rig) is not None
+        fake.mode = "stuck"
+        await m.stop()
+        assert keyer._tasks and keyer.maybe_keyed
+        return keyer
+
+    first = await stopped_owing_a_key_up()
+    second = await stopped_owing_a_key_up()
+    assert first._taken and not first._tasks, "the same keying takes over what the stop left"
+    await m.start(CARD, "vox", 0)
+    assert not second._tasks and not rigkeyer._left and m.rig is None, "the keyer of the keying of before ended"
+    await m.stop()

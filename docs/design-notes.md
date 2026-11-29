@@ -842,7 +842,9 @@ The keyer's own limit (the frame's time and a second) does not trust the modem's
 command that is not answered too; a key-down given up on that way may reach the rig after the key-up that
 follows it, so the rig is keyed up once more a few seconds later. `stop()` leaves the key-up to the driver and
 waits for it, shielded from cancellation; a key-up not confirmed in time goes on being asked for, and a keyer
-started later on the same address takes that over. A keyer sends no key-up it does not owe, so a restart never
+started later on the same address takes that over. When the radio is removed, gets another type or another
+keying, its keyer ends for good (`RigFollow.rig_retire`, `RigKeyer.end`): what it owes is asked for until the
+stop's limit and then given up with an ERROR, so no keyer sends key-ups to an address for ever. A keyer sends no key-up it does not owe, so a restart never
 cuts another program's transmission on the same rig: what an ended run may have left keyed is in a file of
 the radio's folder, and the next run keys that up. One radio at a time may name a rig program's address (the
 claims table, as a keying line); a program on this computer's loopback is one claim, `rig loopback:PORT`,
