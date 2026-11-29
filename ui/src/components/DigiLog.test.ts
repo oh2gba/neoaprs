@@ -196,6 +196,20 @@ describe("the list of what was repeated and passed", () => {
     expect(cells(wrapper, "source")).toEqual(["OH2X3", "OH2X2", "OH2X1"]);
   });
 
+  it("lets the rows that waited in when the list is hidden under a still pointer", async () => {
+    const daemon = fakeDaemon({ radios: RADIOS, digiLog: log(entry(1)) });
+    const wrapper = make(daemon);
+    await wrapper.find("tbody").trigger("pointerenter");
+    await tell(daemon, { digiLog: log(entry(1), entry(2)) });
+    expect(cells(wrapper, "source")).toEqual(["OH2X1"]);
+    width?.set(0);
+    await wrapper.vm.$nextTick();
+    expect(cells(wrapper, "source")).toEqual(["OH2X2", "OH2X1"]);
+    width?.set(700);
+    await tell(daemon, { digiLog: log(entry(1), entry(2), entry(3)) });
+    expect(cells(wrapper, "source")).toEqual(["OH2X3", "OH2X2", "OH2X1"]);
+  });
+
   it("is one block per packet where the list is narrower than its table needs, each path with its name", async () => {
     const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: log(entry(1)) }), DIGILOG_TABLE - 1);
     await wrapper.vm.$nextTick();

@@ -5,11 +5,13 @@
 // them, with a gateway's call between them), the path heard and the path sent. A packet left unsent
 // is a row of the muted kind, in italics, with why in place of the path sent. A table while the list
 // is wide enough, else one block per packet. Rows that come while the pointer is over the list wait
-// until it leaves, and a reader who scrolled keeps the row he looks at where it stands.
+// until it leaves or the list is hidden, and a reader who scrolled keeps the row he looks at where it
+// stands.
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useElementWidth } from "@/composables/useElementWidth";
+import { useResized } from "@/composables/useResized";
 import { useRadios } from "@/composables/useRadios";
 import { t } from "@/i18n";
 import { radioTag } from "@/lib/channels";
@@ -59,6 +61,8 @@ function leave(): void {
   pointed = false;
   if (shown.value !== live.value) void show(live.value);
 }
+// A list hidden under a still pointer (its tab left by a key) has no pointerleave.
+useResized(root, () => root.value?.clientWidth === 0 && leave());
 
 const tagOf = (id: number) => radioTag(id, radios.all.value);
 /** A path's hops, each with its comma, so that a line breaks between hops and never inside a call. */
