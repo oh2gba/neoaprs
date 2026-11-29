@@ -4,7 +4,8 @@
 #
 #   scripts/worktree-setup
 #
-# `uv sync --frozen --all-extras` (from uv's cache when it has everything, else from the net), and
+# `uv sync --frozen --all-extras --python 3.13` (from uv's cache when it has everything, else from the
+# net; 3.13 because `requires-python` would let uv take a newer Python the tests do not run on), and
 # `npm ci` in ui/ (from npm's cache when it has everything, else from the net). An existing
 # ui/node_modules that matches ui/package-lock.json is left alone; a symlink in its place is removed
 # (only the link) and replaced by a real install.
@@ -14,7 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 command -v uv >/dev/null || { echo "worktree-setup: uv is not installed"; exit 1; }
-uv sync --frozen --all-extras --offline 2>/dev/null || uv sync --frozen --all-extras
+uv sync --frozen --all-extras --python 3.13 --offline 2>/dev/null || uv sync --frozen --all-extras --python 3.13
 
 node_ok() { command -v node >/dev/null && node -e 'const [a, b, c] = process.versions.node.split(".").map(Number); process.exit((a * 1000 + b) * 1000 + c >= 22022002 ? 0 : 1)'; }
 if ! node_ok; then
