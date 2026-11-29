@@ -858,13 +858,20 @@ def no_symbol(namespace: str) -> Any:
 
 
 @pytest.mark.parametrize(
-    "typelibs, broken, lacks, debian, fedora",
+    "typelibs, broken, lacks, debian, fedora, what",
     [
-        (GTK, {"gi": NO_GIREPOSITORY}, "GObject introspection", "libgirepository-1.0-1", "gobject-introspection"),
-        (WEBKIT_PARTS, {}, "GTK 3", "gir1.2-gtk-3.0", "gtk3"),
-        (GTK, {"gi.repository.Gtk": NO_GTK_LIBRARY}, "GTK 3", "gir1.2-gtk-3.0", "gtk3"),
-        ({("Gtk", "3.0")}, {}, "WebKitGTK", "gir1.2-webkit2-4.1", "webkit2gtk4.1"),
-        (GTK, {"webkit library": NoLibrary()}, "WebKitGTK", "gir1.2-webkit2-4.1", "webkit2gtk4.1"),
+        (
+            GTK,
+            {"gi": NO_GIREPOSITORY},
+            "GObject introspection",
+            "libgirepository-1.0-1",
+            "gobject-introspection",
+            "GObject introspection's library, libgirepository-1.0",
+        ),
+        (WEBKIT_PARTS, {}, "GTK 3", "gir1.2-gtk-3.0", "gtk3", "GTK 3's GObject introspection files"),
+        (GTK, {"gi.repository.Gtk": NO_GTK_LIBRARY}, "GTK 3", "gir1.2-gtk-3.0", "gtk3", "GTK 3's GObject"),
+        ({("Gtk", "3.0")}, {}, "WebKitGTK", "gir1.2-webkit2-4.1", "webkit2gtk4.1", "WebKitGTK 4.1's GObject"),
+        (GTK, {"webkit library": NoLibrary()}, "WebKitGTK", "gir1.2-webkit2-4.1", "webkit2gtk4.1", "WebKitGTK 4.1's"),
     ],
 )
 def test_each_missing_piece_of_the_window_is_named_with_its_package_and_no_other(
@@ -874,6 +881,7 @@ def test_each_missing_piece_of_the_window_is_named_with_its_package_and_no_other
     lacks: str,
     debian: str,
     fedora: str,
+    what: str,
 ) -> None:
     load = gtk_importer(set(), typelibs, broken={k: v for k, v in broken.items() if k.startswith("gi")})
 
@@ -886,6 +894,7 @@ def test_each_missing_piece_of_the_window_is_named_with_its_package_and_no_other
     choice = shell.choose("linux", importer, environ=dict(WEB))
     assert not choice.window and choice.lacks == lacks, choice
     assert debian in choice.fix and fedora in choice.fix and debian in choice.describe(), choice
+    assert f"elsewhere the package that has {what}" in choice.fix, "another distribution is told what to look for"
     others = {"libgirepository-1.0-1", "gir1.2-gtk-3.0", "libwebkit2gtk-4.1-0", "gir1.2-webkit2-4.1"} - {debian}
     assert not [p for p in others if p in choice.describe()], "only what is missing is named"
 
@@ -895,7 +904,10 @@ def test_in_the_appimage_the_missing_webkit_is_its_library_whose_typelib_the_fil
 ) -> None:
     monkeypatch.setattr("neoaprs.desktop.gtkenv.CARRIED", tmp_path)
     choice = shell.choose("linux", gtk_importer(set(), {("Gtk", "3.0")}), environ=dict(WEB))
-    assert choice.fix == "libwebkit2gtk-4.1-0 (Debian, Ubuntu) or webkit2gtk4.1 (Fedora)", choice.fix
+    assert choice.fix.startswith("libwebkit2gtk-4.1-0 (Debian, Ubuntu) or webkit2gtk4.1 (Fedora); elsewhere"), (
+        choice.fix
+    )
+    assert "WebKitGTK 4.1's library, libwebkit2gtk-4.1" in choice.fix
 
 
 def test_macos_has_the_web_window_on_wkwebview_and_the_tray_in_the_menu_bar(ground: list[int]) -> None:

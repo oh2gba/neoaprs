@@ -107,7 +107,7 @@ def webkit_api(gi: Any) -> tuple[str, str]:
     raise ValueError("no typelibs of WebKit2 4.1 with Soup 3.0, nor of WebKit2 4.0 with Soup 2.4")
 
 
-def _lacking(lacks: str, error: Exception, names: tuple[str, str]) -> Missing:
+def _lacking(lacks: str, error: Exception, names: tuple[str, str, str]) -> Missing:
     from . import gtkenv
 
     fix = gtkenv.packages(names)

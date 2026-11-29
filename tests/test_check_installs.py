@@ -810,7 +810,7 @@ def test_each_desktop_starts_as_it_comes_and_gets_only_what_the_manual_and_docto
     from neoaprs.desktop import gtkenv
 
     manual = (ROOT / "docs" / "manual" / "install.md").read_text(encoding="utf-8")
-    assert (installs.MANUAL["apt"], installs.MANUAL["dnf"]) == gtkenv.WEBKIT_PACKAGES, "what doctor names"
+    assert (installs.MANUAL["apt"], installs.MANUAL["dnf"]) == gtkenv.WEBKIT_PACKAGES[:2], "what doctor names"
     assert (
         f"sudo apt install {installs.MANUAL['apt']}" in manual
         and f"sudo dnf install {installs.MANUAL['dnf']}" in manual

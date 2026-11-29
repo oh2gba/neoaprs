@@ -827,6 +827,33 @@ def test_a_desktop_with_no_tray_host_keeps_the_window_and_says_closing_it_quits(
     )
 
 
+def test_a_tray_that_fails_with_the_window_for_want_of_webkit_is_given_its_own_cause() -> None:
+    choice = Choice(
+        None,
+        False,
+        (*NO_WEBKIT.why, "pystray: ValueError: Namespace AyatanaAppIndicator3 not available"),
+        tray=False,
+        lacks="WebKitGTK",
+        fix=NO_WEBKIT.fix,
+    )
+    lines = window_lines(choice, host=True)
+    [tray] = [line for line in lines if "tray icon cannot" in line]
+    assert "WebKit" not in tray and "its own library does not load" in tray, lines
+    assert "neoaprs-app.log" in lines[lines.index(tray) + 1] and "Namespace" not in "\n".join(lines), lines
+
+
+def test_a_tray_that_fails_for_want_of_gtk_names_gtk_and_its_package() -> None:
+    lines = window_lines(NO_GTK, host=True)
+    [tray] = [line for line in lines if "tray icon cannot" in line]
+    assert "it needs GTK 3" in tray and "gir1.2-gtk-3.0" in lines[lines.index(tray) + 1], lines
+
+
+def test_a_tray_that_fails_beside_a_window_that_opens_never_prints_gis_words() -> None:
+    choice = Choice(WEB_SHELL, True, ("pystray: ValueError: Namespace AyatanaAppIndicator3 not available",), tray=False)
+    lines = window_lines(choice, host=True)
+    assert lines[0].startswith("ok") and "Namespace" not in "\n".join(lines), lines
+
+
 def test_with_no_display_the_doctor_says_so_and_not_that_the_window_opens() -> None:
     lines = window_lines(
         Choice(None, False, ("no display: neither DISPLAY nor WAYLAND_DISPLAY is set",), tray=False, display=False),

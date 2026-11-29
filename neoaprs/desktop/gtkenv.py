@@ -23,12 +23,16 @@ LIBRARIES = (
 TRAY_TYPELIB = "AyatanaAppIndicator3-0.1.typelib"
 WEBKIT_TYPELIB = "WebKit2-4.1.typelib"
 WEBKIT_LIBRARY = "libwebkit2gtk-4.1.so.0"
-# What gives each piece the window takes from the system: (Debian and Ubuntu, Fedora).
-GIREPOSITORY_PACKAGES = ("libgirepository-1.0-1", "gobject-introspection")
-GTK_PACKAGES = ("gir1.2-gtk-3.0", "gtk3")
-WEBKIT_PACKAGES = ("libwebkit2gtk-4.1-0", "webkit2gtk4.1")
+# What gives each piece the window takes from the system: (Debian and Ubuntu, Fedora, what it is elsewhere).
+GIREPOSITORY_PACKAGES = (
+    "libgirepository-1.0-1",
+    "gobject-introspection",
+    "GObject introspection's library, libgirepository-1.0",
+)
+GTK_PACKAGES = ("gir1.2-gtk-3.0", "gtk3", "GTK 3's GObject introspection files")
+WEBKIT_PACKAGES = ("libwebkit2gtk-4.1-0", "webkit2gtk4.1", "WebKitGTK 4.1's library, libwebkit2gtk-4.1")
 # Outside the AppImage, which carries the typelib, the typelib's own package.
-WEBKIT_TYPELIB_PACKAGES = ("gir1.2-webkit2-4.1", "webkit2gtk4.1")
+WEBKIT_TYPELIB_PACKAGES = ("gir1.2-webkit2-4.1", "webkit2gtk4.1", "WebKitGTK 4.1's GObject introspection files")
 # The tray host of GNOME, the desktop that has none of its own.
 TRAY_HOST_PACKAGE = "gnome-shell-extension-appindicator"
 SYSTEM_TYPELIBS = tuple(
@@ -50,8 +54,8 @@ Loader = Callable[[str], object]
 _done: list[str] | None = None
 
 
-def packages(names: tuple[str, str]) -> str:
-    return f"{names[0]} (Debian, Ubuntu) or {names[1]} (Fedora)"
+def packages(names: tuple[str, str, str]) -> str:
+    return f"{names[0]} (Debian, Ubuntu) or {names[1]} (Fedora); elsewhere the package that has {names[2]}"
 
 
 def load_global(name: str) -> object:

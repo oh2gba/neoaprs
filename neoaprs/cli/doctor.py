@@ -393,6 +393,10 @@ def desktop_shows_tray() -> bool:
     return shellchoice.tray_host("linux")
 
 
+# what the tray takes from the system as the window does (pystray's backends are GTK's)
+TRAY_SHARES = ("gi", "GObject introspection", "GTK 3")
+
+
 def check_window(
     kind: str,
     program: str = "",
@@ -402,6 +406,7 @@ def check_window(
     """The AppImage's window and tray icon as the app would find them, with the package that gives each."""
     if kind != "appimage":
         return []
+    from neoaprs.desktop.appstate import LOG_NAME
     from neoaprs.desktop.gtkenv import TRAY_HOST_PACKAGE
 
     choice = choose()
@@ -420,9 +425,15 @@ def check_window(
     else:
         found.append(Finding("warn", f"the desktop window cannot open: it needs {choice.lacks}", install))
     shows = choice.tray and host()
-    if not choice.tray:
+    if not choice.tray and choice.lacks in TRAY_SHARES:
+        found.append(Finding("warn", f"the tray icon cannot be made: it needs {choice.lacks}", install))
+    elif not choice.tray:
         found.append(
-            Finding("warn", f"the tray icon cannot be made: it needs {choice.lacks or 'its library'}", install)
+            Finding(
+                "warn",
+                "the tray icon cannot be made: its own library does not load",
+                f"the app's log, {LOG_NAME}, says why",
+            )
         )
     elif shows:
         found.append(Finding("ok", "the tray icon: this desktop shows it"))
