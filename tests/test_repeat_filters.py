@@ -6,7 +6,7 @@ exemptions, the one rule the other way, the buckets, a bounded memory and a cloc
 import pytest
 
 from neoaprs import ax25
-from neoaprs.packet import Packet
+from neoaprs.packet import Packet, duplicate_key
 from neoaprs.policy import (
     REPEAT_BUCKET,
     REPEAT_BUCKET_EVERY_SEC,
@@ -237,10 +237,10 @@ def test_the_duplicate_rule_says_how_long_ago_and_ignores_trailing_spaces() -> N
     clock = FixedClock()
     table: Recent[object] = Recent(30)
     a, b = packet(b">hello"), packet(b">hello   ", path="OH2RCH*")
-    key_a = (a.source, a.destination, a.info.rstrip(b" "))
+    key_a = duplicate_key(a.source, a.destination, a.info)
     table.note(key_a, clock())
     clock.advance(12)
-    found = duplicate(table, (b.source, b.destination, b.info.rstrip(b" ")), clock())
+    found = duplicate(table, duplicate_key(b.source, b.destination, b.info), clock())
     assert found == held("duplicate", sec=12)
     clock.advance(18)
     assert duplicate(table, key_a, clock()) is None
