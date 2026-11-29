@@ -1212,3 +1212,24 @@ def test_a_thread_a_test_left_running_is_found_and_one_that_ends_soon_or_is_allo
         for thread in (left, soon, allowed):
             thread.join()
     assert guards.threads_left(before, seconds=1.0) == []
+
+
+def test_a_thread_listed_between_its_start_and_its_first_step_is_waited_for_not_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """threading.enumerate() lists a thread from its start() on; until it has taken its first step join() raises."""
+
+    class Starting(threading.Thread):
+        refused = 0
+
+        def join(self, timeout: float | None = None) -> None:
+            if self.refused < 3:
+                self.refused += 1
+                raise RuntimeError("cannot join thread before it is started")
+
+        def is_alive(self) -> bool:
+            return False
+
+    starting = Starting(name="just-started")
+    monkeypatch.setattr(threading, "enumerate", lambda: [starting])
+    assert guards.threads_left(set(), seconds=1.0) == [] and starting.refused == 3
