@@ -17,6 +17,10 @@ trap cleanup EXIT
 export HOME="$work/home"; mkdir -p "$HOME"
 
 { sw_vers; sysctl -n hw.model machdep.cpu.brand_string; system_profiler SPDisplaysDataType; } > "$out/machine.txt" 2>&1
+cp "$ROOT/scripts/windowprobe/webgltest.html" "$work/"
+(cd "$work" && exec "$python" -m http.server --bind 127.0.0.1 8765 > "$out/http.out" 2>&1) &
+pids+=($!)
+test_url=http://127.0.0.1:8765/webgltest.html
 
 copy() {  # copy DMG DEST
     local mnt="$work/mnt-$RANDOM"
@@ -38,15 +42,20 @@ station="$work/station"
 "$work/New.app/Contents/MacOS/NeoAPRS" db --data "$station" set serial/pattern /dev/neoaprs-no-such-port > /dev/null
 "$work/New.app/Contents/MacOS/NeoAPRS" --data "$station" --web-port 0 > "$out/station.out" 2>&1 &
 pids+=($!)
+inner="$work/New.app/Contents/Resources/bin/python3.13"
 if url="$(wait_url "$station/neoaprs.log")"; then
     echo "station at $url"
+    echo "== a plain pywebview window (the app's Python): the WebGL test page, then the map page"
+    "$inner" -I "$ROOT/scripts/windowprobe/mac-window.py" "$test_url" 8 "$out/pywebview-webgltest"
+    "$inner" -I "$ROOT/scripts/windowprobe/mac-window.py" "$url" 20 "$out/pywebview-map"
+    "$python" "$ROOT/scripts/windowprobe/look.py" safari "$test_url" --out "$out/safari-webgltest.jsonl" --limit 6 --shot "$out/safari-webgltest-webdriver.png" --screen "$out/safari-webgltest-screen.png"
     "$python" "$ROOT/scripts/windowprobe/look.py" safari "$url" --out "$out/safari.jsonl" --limit 60 --shot "$out/safari-webdriver.png" --screen "$out/safari-screen.png"
     echo "safari: look exit code $?"
     osascript -e 'quit app "Safari"' 2>/dev/null || true
 else
     echo "the station did not start"; cat "$out/station.out"
 fi
-kill "${pids[0]}" 2>/dev/null; pids=()
+kill "${pids[1]}" 2>/dev/null; pids=("${pids[0]}")
 
 echo "== the Qt window of the released 0.27.0 app"
 copy "$old_dmg" "$work/Old.app"
