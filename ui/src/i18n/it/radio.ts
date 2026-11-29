@@ -16,7 +16,7 @@ export const radio: Readonly<Record<keyof typeof en, Message>> = {
   "radio.listed_band": "{type} ({band})",
   "radio.new": "Nuova radio",
   "radio.remove": "Rimuovi",
-  "radio.remove_sure": "Rimuovere davvero?",
+  "radio.remove_sure": "Rimuovere?",
   "radio.name": "Nome",
   "radio.name.tip_label": "Informazioni sul nome",
   "radio.name.tip1": "Un nome breve per questa radio: la pagina la chiama così ovunque.",

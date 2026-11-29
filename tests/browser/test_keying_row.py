@@ -84,3 +84,33 @@ def test_the_closed_keying_choice_shows_its_whole_words(
             page.evaluate(CHOOSE, [select, "vox"])
             drive.settle(page)
     assert not cut, f"{language} at {width} px:\n  " + "\n  ".join(dict.fromkeys(cut))
+
+
+# The fields of the Settings tab whose label runs past its column into the control, and the (i) that a
+# control's row has no room for, alone on a line of its own under the control it belongs to
+CRAMPED = """() => { const out = [];
+  for (const f of document.querySelectorAll('#pane-settings .field')) {
+    if (!f.checkVisibility()) continue;
+    const label = f.querySelector(':scope > label, :scope > .field-label');
+    const name = label ? label.textContent.trim() : f.id;
+    if (label) { const r = document.createRange(); r.selectNodeContents(label);
+      const over = r.getBoundingClientRect().right - label.getBoundingClientRect().right;
+      if (over > 0.5) out.push(`the label "${name}" runs ${Math.round(over)} px past its column`); }
+    for (const i of f.querySelectorAll(':scope > .field-control > .infotip')) {
+      const before = i.previousElementSibling;
+      if (before && i.getBoundingClientRect().top >= before.getBoundingClientRect().bottom - 1)
+        out.push(`the (i) of "${name}" stands alone under "${before.textContent.trim()}"`); } }
+  return out; }"""
+
+
+@pytest.mark.parametrize("width", drive.PHONE_WIDTHS)
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_on_a_phone_no_label_of_a_radio_runs_into_its_control_and_no_info_stands_alone(
+    browser: Any, sound_demo: Demo, faults: Any, language: str, width: int
+) -> None:
+    with drive.opened(browser, sound_demo.url, faults, language=language, width=width, tab="settings") as page:
+        for kind in KINDS:
+            page.evaluate(CHOOSE, [keying_of(sound_demo, kind), "flrig"])
+        drive.settle(page)
+        found = page.evaluate(CRAMPED)
+    assert not found, f"{language} at {width} px:\n  " + "\n  ".join(dict.fromkeys(found))

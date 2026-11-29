@@ -42,9 +42,12 @@ fieldset.composebox > legend {
   gap: 2px 8px;
   margin: 6px 0;
 }
+/* a long word of a label (German, Finnish) breaks in its column rather than run into the control */
 .field label,
 .field .field-label {
   font-weight: 600;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 /* a field that does not apply now (the beacon is Off, the radio carries no path): the label and
    the control are dimmed, the value stays, the (i) is not dimmed; Route's rows (.pathbox) too */
@@ -583,10 +586,16 @@ fieldset.composebox > legend {
 .updatenotes {
   white-space: nowrap;
 }
-/* the row is one block that wraps (version and answer under the button when the column is narrow),
-   and the (i) stays at its end */
+/* the row wraps: the (i) stays after the button, as in every action row, and the version and the
+   answer go under them when the column is narrow */
 .field-control:has(.updateline) {
   flex-wrap: wrap;
+}
+.field-control:has(.updateline) > .infotip {
+  order: 1;
+}
+.field-control > .updateline {
+  order: 2;
 }
 .statetext.update-current {
   color: var(--ok);
