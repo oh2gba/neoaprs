@@ -20,7 +20,8 @@ from .mercurydriver import chosen_as_set
 from .mercurychoice import left_out
 from .radiodriver import RunOverrides
 from .radiospec import RadioSpec
-from .rigsetting import keying_in_force, restart_values
+from .rigcontrol import ControlSlot, RigControl
+from .rigsetting import restart_values
 from .soundmixer import Mixer
 from .tnc import Tnc
 from .tncprofile import LINE_SPEED, tcp_url
@@ -38,8 +39,7 @@ class DirewolfSettings(NamedTuple):
 
 
 def direwolf_settings(spec: RadioSpec) -> DirewolfSettings:
-    keying = keying_in_force(spec.value("keying"), spec.value("rig"))
-    return DirewolfSettings((spec.value("sound_card"), keying), modem_baud(spec.rtype.profile))
+    return DirewolfSettings((spec.value("sound_card"), spec.value("keying")), modem_baud(spec.rtype.profile))
 
 
 def direwolf_words(spec: RadioSpec) -> str:
@@ -70,6 +70,7 @@ class DirewolfDriver:
         # Only the card this radio holds, never one that another radio holds.
         self._card = CardLevels(lambda: levels_card(self._modem), lambda: self._modem.starts, mixer)
         self._spec, self._station, self._run = spec, DEFAULTS, RunOverrides()
+        self._control = ControlSlot(spec.id, claims, folder)
 
     @property
     def line(self) -> Tnc:
@@ -82,6 +83,11 @@ class DirewolfDriver:
     @property
     def card(self) -> CardLevels:
         return self._card
+
+    @property
+    def control(self) -> RigControl | None:
+        """The radio's control while the radio runs; None for a radio without one."""
+        return self._control.control
 
     def configure(self, spec: RadioSpec, station: Config, run: RunOverrides) -> None:
         self._spec, self._station, self._run = spec, station, run
@@ -122,6 +128,7 @@ class DirewolfDriver:
 
     async def start(self) -> None:
         spec = self._spec
+        await self._control.start(spec, self._modem)  # before the modem: its keyer keys through it
         try:
             await self._modem.start(
                 *direwolf_settings(spec).modem,
@@ -138,7 +145,8 @@ class DirewolfDriver:
     async def stop(self) -> None:
         await self._card.stop()
         await self._line.stop()
-        await self._modem.stop()
+        await self._modem.stop()  # its keyer's key-up is confirmed before the control goes
+        await self._control.stop(self._modem)
 
     def held(self) -> list[Claim]:
         """Return the claims this radio holds: its sound card, keying line and KISS port."""

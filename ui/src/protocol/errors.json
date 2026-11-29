@@ -106,6 +106,8 @@
  "radio.receive_only": {"params": ["name", "radio"], "text": ["radio {name} only receives: nothing can be sent on it", "radio {name} only receives: nothing is written to its line"]},
  "radio.refused": {"params": [], "text": ["the device refused the connection (its serial port is busy or not offered)"]},
  "radio.resource_held": {"params": ["held_by", "holder", "resource"], "text": ["that device is in use by {holder}: choose another", "the device is in use by {*}: choose another"]},
+ "radio.retuning": {"params": [], "text": ["the radio is changing frequency"]},
+ "radio.rig_no_answer": {"params": [], "text": ["the radio does not answer"]},
  "radio.rig_silent": {"params": [], "text": ["the rig program does not answer"]},
  "radio.sends_text": {"params": [], "text": ["the device sends text, not KISS: set it to KISS"]},
  "radio.settling": {"params": [], "text": ["the TNC is restarting into KISS mode"]},

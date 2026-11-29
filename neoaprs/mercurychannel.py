@@ -160,6 +160,9 @@ class Channel:
         self._hold.busy(on, now)
         self.busy = on
 
+    def _frames_handed(self) -> bool:
+        return False  # its frames go to it on its KISS line, which keeps no count of them
+
     def keyed_now(self, now: float) -> bool:
         """Return whether the radio is keyed as far as it is believed (`now` monotonic)."""
         return self.keyed and now - self._keyed_at < KEYED_MAX_SEC

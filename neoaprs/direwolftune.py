@@ -125,6 +125,9 @@ class Tuning:
                 DRAIN_SEC,
             )
 
+    def _frames_handed(self) -> bool:
+        return self._keyed_upto < self._handed
+
     def hold(self) -> str:
         """Return why no frame may go now (a calibration run has the radio), or ""."""
         return TRANSMITTING if self.test else ""

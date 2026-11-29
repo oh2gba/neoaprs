@@ -464,10 +464,12 @@ def program(
     exit_status: int | None = None,
     exit_after_sec: float = 0.0,
     ignore_term: bool = False,
+    reuse_port: bool = False,
 ) -> list[str]:
     """The command of a rigctld stand-in process; rigctld's own options go after it. It listens on -t at -T's
     loopback and answers for the CAT port of -r with `behaviour` (EXITS: ends with CRASH_STATUS); with
-    `exit_status` it listens on nothing and ends with it after `exit_after_sec`."""
+    `exit_status` it listens on nothing and ends with it after `exit_after_sec`; with `reuse_port` it listens beside
+    another listener of the port that allows it (SO_REUSEPORT, as rigctld sets it)."""
     command = [
         sys.executable,
         "-c",
@@ -477,7 +479,7 @@ def program(
     ]
     if exit_status is not None:
         command += ["--fake-exit", str(exit_status), "--fake-exit-after", str(exit_after_sec)]
-    return command + (["--fake-ignore-term"] if ignore_term else [])
+    return command + (["--fake-ignore-term"] if ignore_term else []) + (["--fake-reuse-port"] if reuse_port else [])
 
 
 def runs(folder: Path) -> list[list[str]]:
@@ -519,7 +521,7 @@ def _fake_options(argv: list[str]) -> tuple[dict[str, str], list[str]]:
     rest: list[str] = []
     words = iter(argv)
     for word in words:
-        if word == "--fake-ignore-term":
+        if word in ("--fake-ignore-term", "--fake-reuse-port"):
             own[word] = ""
         elif word.startswith("--fake-"):
             own[word] = next(words)
@@ -545,7 +547,9 @@ async def _run_program(own: dict[str, str], rig: list[str]) -> int:
         port=int(options["-t"]),
     )
     try:
-        fake._server = await asyncio.start_server(fake._client, fake.host, fake.port)
+        fake._server = await asyncio.start_server(
+            fake._client, fake.host, fake.port, reuse_port=True if "--fake-reuse-port" in own else None
+        )
     except OSError as e:
         print(f"fake rigctld: bind: {e.strerror}", flush=True)
         return BIND_FAILED

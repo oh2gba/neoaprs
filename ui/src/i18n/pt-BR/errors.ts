@@ -203,6 +203,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.radio.command_mode": "o TNC está no modo de comando (o KISS ON é enviado de novo)",
   "error.radio.checking": "o TNC está verificando se o rádio está lá",
   "error.radio.channel_busy": "o canal está ocupado",
+  "error.radio.retuning": "o rádio está mudando de frequência",
+  "error.radio.rig_no_answer": "o rádio não responde",
   "error.radio.rig_silent": "o programa do rádio não responde",
   "error.qru.form":
     "'{request}' não é um pedido ao QRU: INFO, NEXT ou um grupo de até {max} letras e dígitos, e uma distância de 1 a {km}",

@@ -202,6 +202,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.radio.command_mode": "TNC on komentotilassa (KISS ON lähetetään uudelleen)",
   "error.radio.checking": "TNC tarkistaa, että radio on paikalla",
   "error.radio.channel_busy": "kanava on varattu",
+  "error.radio.retuning": "radio vaihtaa taajuutta",
+  "error.radio.rig_no_answer": "radio ei vastaa",
   "error.radio.rig_silent": "radion ohjausohjelma ei vastaa",
   "error.qru.form":
     "'{request}' ei ole QRU-pyyntö: INFO, NEXT tai enintään {max} kirjaimen ja numeron ryhmä sekä etäisyys 1–{km}",

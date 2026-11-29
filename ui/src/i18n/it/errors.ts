@@ -210,6 +210,8 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.radio.command_mode": "il TNC è in modalità comandi (KISS ON viene inviato di nuovo)",
   "error.radio.checking": "il TNC sta verificando che la radio ci sia",
   "error.radio.channel_busy": "il canale è occupato",
+  "error.radio.retuning": "la radio sta cambiando frequenza",
+  "error.radio.rig_no_answer": "la radio non risponde",
   "error.radio.rig_silent": "il programma della radio non risponde",
   "error.qru.form":
     "“{request}” non è una richiesta a QRU: INFO, NEXT o un gruppo di al massimo {max} lettere e cifre, e una distanza da 1 a {km}",

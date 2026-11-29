@@ -206,6 +206,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.radio.command_mode": "TNCがコマンドモードです(KISS ONを再送します)",
   "error.radio.checking": "TNCが無線機の接続を確認しています",
   "error.radio.channel_busy": "チャンネルが使用中です",
+  "error.radio.retuning": "無線機が周波数を変更しています",
+  "error.radio.rig_no_answer": "無線機が応答しません",
   "error.radio.rig_silent": "無線機の制御プログラムが応答しません",
   "error.qru.form":
     "「{request}」はQRUへの問い合わせではありません: INFO、NEXT、または{max}文字以内の英数字のグループと1〜{km}の距離です",

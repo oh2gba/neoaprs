@@ -1,0 +1,146 @@
+"""The rigctld NeoAPRS runs for a radio (neoaprs/rigprogram.py), with the fake rigctld as a process of its own:
+a port another program holds, a listener beside ours, the stop, a crash, a run an earlier daemon left behind
+and the no-devices switch."""
+
+import asyncio
+import inspect
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from neoaprs import controller, hamlib, rigprogram
+from neoaprs.riglink import IDENTITY
+from neoaprs.rigmodels import DUMMY, models
+from neoaprs.rigprogram import PID_FILE, RigFailed, RigProgram
+from tests.support import fakerig
+from tests.support.env import remember_stop, until_started
+from tests.support.fakerig import Behaviour
+from tests.support.patience import PATIENCE_SEC
+from tests.test_no_devices import under_the_switch as under_the_switch
+
+CAT = "neoaprs-test/cat"  # a path: a bare name would be a network host to rigctld
+
+
+def program_of(tmp_path: Path, command: list[str], **kwargs: object) -> RigProgram:
+    program = RigProgram(lambda: command, **kwargs)  # type: ignore[arg-type]
+    remember_stop(program.stop)
+    return program
+
+
+def ports_of(folder: Path) -> list[int]:
+    return [int(dict(fakerig.rigctld_options(run))["-t"]) for run in fakerig.runs(folder)]
+
+
+async def test_a_run_that_listens_alone_is_taken_and_its_stop_ends_it_and_its_pid_file(tmp_path: Path) -> None:
+    program = program_of(tmp_path, fakerig.program())
+    port = await program.start(models()[DUMMY], CAT, None, "", tmp_path)
+    assert ports_of(tmp_path) == [port] and program.running and program.port == port
+    assert (tmp_path / PID_FILE).read_text() == str(program.pid)
+    (run,) = fakerig.runs(tmp_path)
+    assert dict(fakerig.rigctld_options(run))["-T"] == "127.0.0.1" and ("-r", CAT) in fakerig.rigctld_options(run)
+    await program.stop()
+    assert not program.running and not (tmp_path / PID_FILE).exists()
+
+
+async def test_a_port_that_is_taken_is_left_for_another_three_times_then_the_start_fails(tmp_path: Path) -> None:
+    program = program_of(tmp_path, fakerig.program(exit_status=fakerig.BIND_FAILED))
+    with pytest.raises(RigFailed, match="3 ports"):
+        await program.start(models()[DUMMY], CAT, None, "", tmp_path)
+    ports = ports_of(tmp_path)
+    assert len(ports) == 3 and len(set(ports)) == 3 and not program.running
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="two listeners of one port: SO_REUSEPORT of Linux")
+async def test_a_listener_of_another_program_beside_ours_on_the_port_makes_it_take_another(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    beside = socket.socket()
+    beside.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_REUSEPORT"), 1)  # (Linux only)
+    beside.bind(("127.0.0.1", 0))
+    beside.listen()
+    taken = int(beside.getsockname()[1])
+    ports = iter([taken])
+    program = program_of(
+        tmp_path, fakerig.program(reuse_port=True), choose_port=lambda: next(ports, 0) or rigprogram.free_port()
+    )
+    try:
+        port = await program.start(models()[DUMMY], CAT, None, "", tmp_path)
+    finally:
+        beside.close()
+    assert port != taken and ports_of(tmp_path)[-1] == port and program.running
+    assert any(f"rigctld on port {taken}: another program listens" in r.getMessage() for r in caplog.records)
+
+
+async def test_a_run_that_ends_by_itself_is_said_with_its_status_and_one_that_is_stopped_is_not(tmp_path: Path) -> None:
+    program = program_of(tmp_path, fakerig.program(Behaviour.EXITS))
+    ended: list[int] = []
+    program.on_ended = ended.append
+    port = await program.start(models()[DUMMY], CAT, None, "", tmp_path)
+    reader, writer = await asyncio.open_connection("127.0.0.1", port)
+    writer.write(f"{IDENTITY}\nT 1\n".encode())
+    assert await reader.readline() == f"rig_pathname={CAT}\n".encode()
+    await until_started(lambda: ended)
+    writer.close()
+    assert ended == [fakerig.CRASH_STATUS]
+    port = await program.start(models()[DUMMY], CAT, None, "", tmp_path)
+    await program.stop()
+    assert ended == [fakerig.CRASH_STATUS]
+
+
+async def test_a_rigctld_an_earlier_daemon_left_is_ended_and_another_program_named_in_its_place_is_not(
+    tmp_path: Path,
+) -> None:
+    left = subprocess.Popen(
+        hamlib.command(fakerig.program(), models()[DUMMY], CAT, None, rigprogram.free_port(), ""),
+        cwd=tmp_path,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    other = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE)
+    try:
+        radios = tmp_path / "radios"
+        for radio, process in (("3", left), ("4", other)):
+            (radios / radio).mkdir(parents=True)
+            (radios / radio / PID_FILE).write_text(str(process.pid))
+        await asyncio.to_thread(rigprogram.end_left_behind, radios)
+        assert left.wait(PATIENCE_SEC) is not None
+        assert other.poll() is None, "only a rigctld NeoAPRS started is ended"
+        assert not list(radios.glob(f"*/{PID_FILE}"))
+    finally:
+        for process in (left, other):
+            process.kill()
+            process.wait()
+
+
+def test_the_daemon_ends_a_left_rigctld_before_it_starts_any_radio_and_so_any_keyer() -> None:
+    source = inspect.getsource(controller.Controller.start)
+    assert 0 < source.index("rigprogram.end_left_behind") < source.index("self.start_tnc()")
+
+
+async def test_under_the_no_devices_switch_only_the_dummy_is_started(tmp_path: Path, under_the_switch: None) -> None:
+    asked: list[int] = []
+
+    def finder() -> list[str]:
+        asked.append(1)
+        return fakerig.program()
+
+    program = RigProgram(finder)
+    remember_stop(program.stop)
+    with pytest.raises(FileNotFoundError):
+        await program.start(models()[1040], "/dev/ttyUSB0", None, "", tmp_path)
+    assert asked == [] and fakerig.runs(tmp_path) == []
+    assert await program.start(models()[DUMMY], CAT, None, "", tmp_path) and asked == [1]
+
+
+async def test_a_cat_port_rigctld_would_take_for_a_network_address_is_refused_before_anything_starts(
+    tmp_path: Path,
+) -> None:
+    program = program_of(tmp_path, fakerig.program())
+    for port in ("radio.local", "10.0.0.2:4532", "[::1]:4532"):
+        with pytest.raises(RigFailed, match="not a serial port"):
+            await program.start(models()[DUMMY], port, None, "", tmp_path)
+    assert fakerig.runs(tmp_path) == []
+    assert all(rigprogram.serial_name(port) for port in ("/dev/ttyUSB0", "COM3", "com12", "\\\\.\\COM10"))

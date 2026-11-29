@@ -1,5 +1,5 @@
-"""A Packet radio (Direwolf on a sound card) keyed through flrig or rigctld: Direwolf keys nothing
-itself and sends longer flags first; its `PTT 0 = 1` and `PTT 0 = 0` lines key the rig."""
+"""A Packet radio (Direwolf on a sound card) keyed by its control, the operator's flrig or rigctld: Direwolf keys
+nothing itself and sends longer flags first; its `PTT 0 = 1` and `PTT 0 = 0` lines key the rig."""
 
 from pathlib import Path
 
@@ -10,10 +10,12 @@ from neoaprs.direwolf import conf_text
 from neoaprs.claims import Claims
 from neoaprs.mercury import Keying
 from neoaprs.rigfollow import MARKER_FILE
+from neoaprs.rigcontrol import ControlSlot, Kind, RigControl, RigSpec
 from neoaprs.rigkeyer import RIG_SILENT
 from tests.support import fakedirewolf
 from tests.support.env import remember_stop, until, until_started
-from tests.support.fakerig import FakeFlrig, FakeRigctld, end_left
+from tests.support.fakedriver import spec
+from tests.support.fakerig import FakeFlrig, FakeRig, FakeRigctld, end_left
 from tests.test_direwolf_modem import (
     CARD,
     _ports_of_this_test as _ports_of_this_test,
@@ -22,6 +24,13 @@ from tests.test_direwolf_modem import (
     modem,
     running,
 )
+
+
+def control_of(fake: FakeRig, radio: int = 3) -> RigControl:
+    """The control of a radio whose Radio control is the operator's flrig or rigctld at the fake (not reading)."""
+    kind: Kind = "flrig" if isinstance(fake, FakeFlrig) else "rigctld"
+    return RigControl(RigSpec(radio, kind, host="127.0.0.1", port=fake.port, by_control=True), Path(), bool, bool, bool)
+
 
 FAKES = pytest.mark.parametrize("fake_kind", [FakeFlrig, FakeRigctld], ids=["flrig", "rigctld"])
 
@@ -54,8 +63,8 @@ def test_a_key_down_may_last_the_flags_the_frames_handed_and_the_tail() -> None:
 async def test_a_frame_handed_to_direwolf_keys_the_rig_and_its_end_lets_it_go(tmp_path: Path, fake_kind: type) -> None:
     fake = await fake_kind().start()
     m = modem(tmp_path)
-    kind = "flrig" if fake_kind is FakeFlrig else "rigctld"
-    await m.start(CARD, f"{kind}:127.0.0.1:{fake.port}", 0)
+    m.control = control_of(fake)
+    await m.start(CARD, "rig", 0)
     await running(m)
     await until(lambda: m.frame_hold() == "")
     assert "PTT" not in (m.home / direwolf.CONF_FILE).read_text()
@@ -69,8 +78,8 @@ async def test_a_frame_handed_to_direwolf_keys_the_rig_and_its_end_lets_it_go(tm
 async def test_a_direwolf_that_dies_keyed_lets_the_rig_go(tmp_path: Path, fake_kind: type) -> None:
     fake = await fake_kind().start()
     m = modem(tmp_path, die_after_sec=1.5)
-    kind = "flrig" if fake_kind is FakeFlrig else "rigctld"
-    await m.start(CARD, f"{kind}:127.0.0.1:{fake.port}", 0)
+    m.control = control_of(fake)
+    await m.start(CARD, "rig", 0)
     await running(m)
     m._line("PTT 0 = 1")  # as Direwolf says it; then it dies
     await until(lambda: fake.ptt == 1)
@@ -86,8 +95,8 @@ async def test_a_rig_program_that_stops_answering_holds_the_frames_of_a_packet_r
 ) -> None:
     fake = await fake_kind().start()
     m = modem(tmp_path)
-    kind = "flrig" if fake_kind is FakeFlrig else "rigctld"
-    await m.start(CARD, f"{kind}:127.0.0.1:{fake.port}", 0)
+    m.control = control_of(fake)
+    await m.start(CARD, "rig", 0)
     await running(m)
     await until(lambda: m.frame_hold() == "")
     await fake.die()
@@ -102,7 +111,8 @@ async def test_the_keying_test_of_a_radio_keyed_through_rigctld_keys_the_rig(
     monkeypatch.setattr(direwolfmodem, "RIG_MARGIN_SEC", 30.0)  # the end of the run lets the rig go, not the limit
     fake = await FakeRigctld().start()
     m = modem(tmp_path)
-    await m.start(CARD, f"rigctld:127.0.0.1:{fake.port}", 0)
+    m.control = control_of(fake)
+    await m.start(CARD, "rig", 0)
     await running(m)
     await until(lambda: m.frame_hold() == "")
     await m.key_test()
@@ -116,8 +126,8 @@ async def test_the_keying_test_of_a_radio_keyed_through_rigctld_keys_the_rig(
 async def test_the_key_up_goes_out_before_direwolf_is_stopped(tmp_path: Path, fake_kind: type) -> None:
     fake = await fake_kind().start()
     m = modem(tmp_path)
-    kind = "flrig" if fake_kind is FakeFlrig else "rigctld"
-    await m.start(CARD, f"{kind}:127.0.0.1:{fake.port}", 0)
+    m.control = control_of(fake)
+    await m.start(CARD, "rig", 0)
     await running(m)
     await until(lambda: m.frame_hold() == "")
     m._line("PTT 0 = 1")
@@ -129,29 +139,35 @@ async def test_the_key_up_goes_out_before_direwolf_is_stopped(tmp_path: Path, fa
     assert at_program_stop == [0]
 
 
-async def test_a_second_radio_on_the_same_rig_program_is_refused_and_never_ends_the_first_ones_frame(
+async def test_a_second_radio_on_the_same_rig_program_gets_no_control_holds_its_frames_and_never_ends_the_first_ones_frame(
     tmp_path: Path,
 ) -> None:
     fake = await FakeRigctld().start()
     claims = Claims()
     a, b = modem(tmp_path, claims=claims, holder=3), modem(tmp_path, claims=claims, holder=4)
-    await a.start(CARD, f"rigctld:127.0.0.1:{fake.port}", 0)
+    first, second = ControlSlot(3, claims, a.home), ControlSlot(4, claims, b.home)
+    rig = f"rigctld:127.0.0.1:{fake.port}"
+    await first.start(spec(3, "fm", type="direwolf", rig=rig, keying="rig"), a)
+    remember_stop(lambda: first.stop(a))
+    await a.start(CARD, "rig", 0)
     await running(a)
     await until(lambda: a.frame_hold() == "")
     a._line("PTT 0 = 1")
     await until(lambda: fake.ptt == 1)
-    await b.start("plughw:CARD=Device,DEV=0", f"rigctld:127.0.0.1:{fake.port}", 0)
-    assert (b.state, b.reason, b.problem) == (
-        "waiting",
-        "not_started",
-        f"the keying rigctld:127.0.0.1:{fake.port} is held by radio 3",
-    )
-    await until(lambda: b.rig is not None and b.rig.answering)
+    await second.start(spec(4, "fm", type="direwolf", rig=rig, keying="rig"), b)
+    assert b.control is None and claims.holder_of("serial", f"rig 127.0.0.1:{fake.port}") == 3
+    await b.start("plughw:CARD=Device,DEV=0", "rig", 0)
+    await running(b)
+    assert b.rig is None and b.frame_hold() == RIG_SILENT, "keyed by a control it has not: its frames wait"
+    b._line("PTT 0 = 1")
+    b._line("PTT 0 = 0")
     assert fake.ptt == 1 and [k.on for k in fake.keyed] == [True]
     await b.stop()
+    await second.stop(b)
     assert fake.ptt == 1
     await a.stop()
-    assert fake.ptt == 0
+    await first.stop(a)
+    assert fake.ptt == 0 and claims.holder_of("serial", f"rig 127.0.0.1:{fake.port}") is None
 
 
 async def test_a_key_down_an_ended_run_left_is_keyed_up_even_when_the_start_fails_before_direwolf_runs(
@@ -164,7 +180,8 @@ async def test_a_key_down_an_ended_run_left_is_keyed_up_even_when_the_start_fail
     await running(a)
     b.home.mkdir(parents=True, exist_ok=True)
     (b.home / MARKER_FILE).write_text(f"127.0.0.1:{fake.port}")
-    await b.start(CARD, f"rigctld:127.0.0.1:{fake.port}", 0)
+    b.control = control_of(fake, 4)
+    await b.start(CARD, "rig", 0)
     assert b.state == "waiting" and b.problem == f"the sound card {CARD} is held by radio 3"
     await until(lambda: fake.ptt == 0 and not (b.home / MARKER_FILE).exists())
     await b.stop()

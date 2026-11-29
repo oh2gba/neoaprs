@@ -206,6 +206,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.radio.command_mode": "de TNC staat in commandomodus (KISS ON wordt opnieuw verzonden)",
   "error.radio.checking": "de TNC controleert of de radio er is",
   "error.radio.channel_busy": "het kanaal is bezet",
+  "error.radio.retuning": "de radio wisselt van frequentie",
+  "error.radio.rig_no_answer": "de radio antwoordt niet",
   "error.radio.rig_silent": "het radioprogramma antwoordt niet",
   "error.qru.form":
     "‘{request}’ is geen verzoek aan QRU: INFO, NEXT of een groep van maximaal {max} letters en cijfers, en een afstand van 1 tot {km}",

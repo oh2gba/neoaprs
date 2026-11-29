@@ -324,6 +324,8 @@ export const fr: Catalogue = {
   "error.radio.command_mode": "le TNC est en mode commande (KISS ON est renvoyé)",
   "error.radio.checking": "le TNC vérifie que la radio est là",
   "error.radio.channel_busy": "le canal est occupé",
+  "error.radio.retuning": "la radio change de fréquence",
+  "error.radio.rig_no_answer": "la radio ne répond pas",
   "error.radio.rig_silent": "le programme de la radio ne répond pas",
   "error.qru.form":
     "« {request} » n'est pas une demande à QRU : INFO, NEXT ou un groupe d'au plus {max} lettres et chiffres, et une distance de 1 à {km}",

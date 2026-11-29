@@ -201,6 +201,8 @@ export const errors = {
   "error.radio.command_mode": "the TNC is in command mode (KISS ON is sent again)",
   "error.radio.checking": "the TNC is checking that the radio is there",
   "error.radio.channel_busy": "the channel is busy",
+  "error.radio.retuning": "the radio is changing frequency",
+  "error.radio.rig_no_answer": "the radio does not answer",
   "error.radio.rig_silent": "the rig program does not answer",
   "error.qru.form":
     "'{request}' is no request to QRU: INFO, NEXT or a group of up to {max} letters and digits, and a distance of 1 to {km}",

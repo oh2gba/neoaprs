@@ -96,14 +96,3 @@ def speed_setting(text: str) -> int | None:
 def restart_values(settings: Mapping[str, str]) -> tuple[str, ...]:
     """Return the settings of the radio's control whose change restarts the radio (its control and modem)."""
     return tuple(str(settings.get(key, "")) for key in RESTARTS)
-
-
-def keying_in_force(keying: str, rig: str) -> str:
-    """Return the keying a modem is started with: `rig` by the operator's rigctld or flrig is that program's."""
-    if keying.strip().lower() != "rig":
-        return keying
-    try:
-        control = rig_of(rig)
-    except ValueError:
-        return keying
-    return control.text if control.program else keying

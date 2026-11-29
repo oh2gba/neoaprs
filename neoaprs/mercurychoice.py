@@ -10,7 +10,6 @@ from .config import Config
 from .mercury import SerialPort, SoundCard, propose_keying, propose_sound_card
 from .radiotype import HF_ID, RadioId
 from .radiotypes import kind_field
-from .rigsetting import keying_in_force
 from .serialprobe import PortInfo, claim_value, named_ports, offered_ports
 
 
@@ -20,14 +19,20 @@ def system_serial_ports() -> list[SerialPort]:
 
 
 def left_out(config: Config, but: RadioId) -> tuple[str, ...]:
-    """Return the serial ports that key no radio of `but` (others', remembered, GPS, skipped)."""
+    """Return the serial ports that key no radio of `but` (others', remembered, GPS, skipped, its own CAT port)."""
     named = tuple(c.value for c in named_ports(config, off_too=True) if c.holder != but)
+    spec = config.radio(but)
+    cat = (
+        str(spec.settings.get("rig_port", ""))
+        if spec is not None and str(spec.settings.get("rig", "")).strip().lower().startswith("hamlib:")
+        else ""
+    )
     return tuple(
         dict.fromkeys(
             v
             for v in (
                 *named,
-                *(claim_value(p) for p in (config.serial_last_port, config.gps_device, *config.serial_skip_paths)),
+                *(claim_value(p) for p in (config.serial_last_port, config.gps_device, *config.serial_skip_paths, cat)),
             )
             if v
         )
@@ -39,8 +44,7 @@ def own_choice(config: Config, holder: RadioId) -> tuple[str, str, int]:
     spec = config.radio(holder)
     if spec is None or spec.removed or kind_field(spec.kind, "sound_card") is None:
         return "", "", 0
-    keying = keying_in_force(str(spec.value("keying")), str(spec.value("rig")))
-    return str(spec.value("sound_card")), keying, int(spec.value("tx_gain_db"))
+    return str(spec.value("sound_card")), str(spec.value("keying")), int(spec.value("tx_gain_db"))
 
 
 def proposal(

@@ -1,4 +1,4 @@
-"""A Mercury radio keyed through flrig or rigctld: Mercury keys nothing itself, waits longer before its
+"""A Mercury radio keyed by its control, the operator's flrig or rigctld: Mercury keys nothing itself, waits longer before its
 audio, and NeoAPRS keys the rig on its PTT ON and lets it go on PTT OFF, a stop, a lost control line and
 its own limit (stand-ins: tests/support/fakemercury.py, tests/support/fakerig.py)."""
 
@@ -22,6 +22,7 @@ from tests.support.fakemercury import Air, of_radio
 from tests.support.fakerig import FakeFlrig, FakeRig, FakeRigctld, end_left
 from tests.support.modemports import own_ports
 from tests.support.radioconfig import with_radio
+from tests.test_direwolf_rig import control_of
 from tests.test_mercury_modem import HF
 
 FAKES = pytest.mark.parametrize("fake_kind", [FakeFlrig, FakeRigctld], ids=["flrig", "rigctld"])
@@ -94,6 +95,7 @@ async def started(tmp_path: Path, fake: FakeRig, air: Air) -> tuple[mercurymodem
     remember_stop(m.stop)
     remember_stop(end_left)
     config = with_radio(replace(HF, mercury_keying="rig"), HF_ID, rig=f"{kind}:127.0.0.1:{fake.port}")
+    m.control = control_of(fake, HF_ID)
     await m.start(config, attach=station.url)
     await until_started(lambda: m.state == "running" and m.frame_hold() == "")
     return m, station
@@ -167,12 +169,13 @@ async def test_a_mercury_the_daemon_starts_for_flrig_gets_no_keying_of_its_own(t
     )
     m.ports = lambda: []
     remember_stop(m.stop)
+    m.control = control_of(fake, HF_ID)
     await m.start(with_radio(replace(HF, mercury_keying="rig"), HF_ID, rig=f"flrig:127.0.0.1:{fake.port}"))
     await until_started(lambda: m.state == "running")
     ini = (m.home / mercurymodem.INI_FILE).read_text()
-    assert f"tx_delay_ms = {mercury.RIG_TX_DELAY_MS}" in ini and m.keying.rig
+    assert f"tx_delay_ms = {mercury.RIG_TX_DELAY_MS}" in ini and m.keying.by_control
     assert m.claims is not None
-    assert [c.value for c in m.claims.all() if c.kind == "keying"] == [f"rig 127.0.0.1:{fake.port}"], "no serial port"
+    assert [c for c in m.claims.all() if c.kind == "keying"] == [], "no serial port: the control holds the program"
     await until(lambda: m.rig is not None and m.rig.answering)
     await m.stop()
     assert fake.keyed == [], "no key-up of a key-down it never sent"

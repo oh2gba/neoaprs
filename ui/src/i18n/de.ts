@@ -322,6 +322,8 @@ export const de: Catalogue = {
   "error.radio.command_mode": "der TNC ist im Befehlsmodus (KISS ON wird erneut gesendet)",
   "error.radio.checking": "der TNC prüft, ob das Funkgerät da ist",
   "error.radio.channel_busy": "der Kanal ist belegt",
+  "error.radio.retuning": "das Funkgerät wechselt die Frequenz",
+  "error.radio.rig_no_answer": "das Funkgerät antwortet nicht",
   "error.radio.rig_silent": "das Rig-Programm antwortet nicht",
   "error.qru.form":
     "„{request}“ ist keine Anfrage an QRU: INFO, NEXT oder eine Gruppe aus bis zu {max} Buchstaben und Ziffern, und eine Entfernung von 1 bis {km}",

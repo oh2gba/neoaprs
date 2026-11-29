@@ -11,12 +11,12 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
-from . import nodevices, pairsetting, radioedits, wiring
+from . import nodevices, pairsetting, radioedits, rigprogram, wiring
 from .app import Frontend, Services
 from .backupfolder import FOLDER_NAME, LITTER_AGE_SEC, sweep
 from .clock import Clock, days, utcnow
 from .config import DEFAULTS, LAST_PORT, STATION_KEYS, Config
-from .mercuryclaims import end_left_behind
+from .mercuryclaims import RADIOS_FOLDER, end_left_behind
 from .message import MessagingError
 from .policy import INTERNET_KEEP_DAYS, LOG_KEEP_DAYS, TNC_CHECK_SEC
 from .dummyworlds import made_up_calls
@@ -129,6 +129,8 @@ class Controller(Services):
         for start in (self.aloha.start, self.messaging.start, self.digipeater.start):
             await start()
         await asyncio.to_thread(end_left_behind, self.data_dir)  # end a Mercury left by an unclean stop
+        # and a rigctld: on Windows it would keep the CAT port from the one through which an owed key-up goes
+        await asyncio.to_thread(rigprogram.end_left_behind, self.data_dir / RADIOS_FOLDER)
         self.start_tnc()  # last: the source starts after its consumers
         await self._start_web()
         await self.mapauto.start()

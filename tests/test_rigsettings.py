@@ -15,7 +15,7 @@ from neoaprs.radiospec import RadioError, RadioSpec
 from neoaprs.radiotypes import BY_KEY, kind_field
 from neoaprs.rigchecks import settled
 from neoaprs.rigmodels import models
-from neoaprs.rigsetting import keying_in_force, restart_values, rig_claim, rig_of
+from neoaprs.rigsetting import restart_values, rig_claim, rig_of
 from neoaprs.serialprobe import named_ports, port_key
 from neoaprs.web.confighandlers import refuse_held
 from tests.support.fakedriver import spec, with_radios
@@ -247,11 +247,7 @@ def test_the_control_restarts_the_radio_and_the_dial_does_not() -> None:
     assert restart_values({**radio.settings, "dial": "7054100"}) == restart_values(radio.settings)
 
 
-def test_a_modem_keyed_by_the_operators_program_is_given_that_program_and_by_a_model_keys_nothing_itself() -> None:
-    assert keying_in_force("rig", "rigctld:10.0.0.2:4532") == "rigctld:10.0.0.2:4532"
-    assert keying_in_force("rig", "flrig") == "flrig"
-    assert keying_in_force("rig", "hamlib:1040") == "rig" and keying_in_force("rig:rts", "hamlib:1040") == "rig:rts"
-    assert keying_in_force("vox", "rigctld") == "vox" and keying_in_force("", "flrig") == ""
+def test_a_modem_keyed_by_the_radios_control_keys_nothing_itself() -> None:
     from neoaprs import direwolf, mercury as modem
 
     for text in ("rig", "rig:rts", "rig:dtr"):

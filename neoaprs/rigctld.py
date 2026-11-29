@@ -1,4 +1,4 @@
-"""Read the frequency and mode of the radio from Hamlib's rigctld, on a fresh short connection.
+"""Read and set the frequency and mode of the radio through Hamlib's rigctld, on a fresh short connection.
 
 A failing command is answered with `RPRT -n`. Everything that goes wrong is a `RigError` whose
 text is ready for the log.
@@ -52,10 +52,8 @@ async def read_rig(host: str, port: int, timeout_sec: float = TIMEOUT_SEC) -> Re
                 writer.write(b"f\nm\n")
                 hz = _hz(_line(await reader.readline()))
                 # the passband that follows is not read
-                mode = _line(await reader.readline())
-                if not mode:
-                    raise RigError("rigctld gave no mode")
-                return Reading(hz, mode)
+                # an empty mode keeps the frequency: the mode is then not known
+                return Reading(hz, _line(await reader.readline()))
             finally:
                 writer.transport.abort()
     except TimeoutError:
@@ -64,3 +62,25 @@ async def read_rig(host: str, port: int, timeout_sec: float = TIMEOUT_SEC) -> Re
         raise RigError("connection refused") from None
     except OSError as e:
         raise RigError(e.strerror or str(e)) from None
+
+
+async def set_freq(host: str, port: int, hz: int, timeout_sec: float = TIMEOUT_SEC) -> None:
+    """Set the dial (`F`, answered `RPRT 0`); raise RigError."""
+    try:
+        nodevices.check_host(host, "rigctld")
+        async with asyncio.timeout(timeout_sec):
+            reader, writer = await rigconnect.connect(host, port, MAX_LINE_BYTES)
+            try:
+                writer.write(f"F {hz}\n".encode())
+                raw = await reader.readline()
+            finally:
+                writer.transport.abort()
+    except TimeoutError:
+        raise RigError("no answer in time") from None
+    except ConnectionRefusedError:
+        raise RigError("connection refused") from None
+    except OSError as e:
+        raise RigError(e.strerror or str(e)) from None
+    answer = raw.decode("latin-1").strip()
+    if answer != "RPRT 0":
+        raise RigError(f"rigctld answered {answer[:40]!r} to F {hz}" if raw else "rigctld hung up")

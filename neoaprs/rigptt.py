@@ -124,6 +124,28 @@ class Flrig:
     async def probe(self) -> None:
         await self._call("main.get_version")
 
+    async def radio(self) -> str:
+        """Return the radio flrig has connected; "" while it has none (it then answers a made-up dial and mode)."""
+        return str(await self._call("rig.get_xcvr") or "").strip()
+
+    async def frequency(self) -> int:
+        value = str(await self._call("rig.get_vfo") or "").strip()
+        try:
+            hz = round(float(value))
+        except (ValueError, OverflowError):
+            raise RigRefused(f"flrig gave {value[:40]!r} for the frequency") from None
+        if hz <= 0:
+            raise RigRefused(f"flrig gave {value[:40]!r} for the frequency")
+        return hz
+
+    async def mode(self) -> str:
+        return str(await self._call("rig.get_mode") or "").strip()
+
+    async def set_frequency(self, hz: int) -> None:
+        """Set the dial and have flrig read it back (`rig.set_verify_frequency`: 1 done, 0 offline)."""
+        if await self._call("rig.set_verify_frequency", float(hz)) != 1:
+            raise RigRefused(f"flrig did not set the frequency {hz}", answered=True)
+
 
 class Rigctld:
     """Hamlib's rigctld: `T 1` / `T 0`, answered `RPRT 0`, then `t` (rigctld(1), set_ptt and get_ptt).

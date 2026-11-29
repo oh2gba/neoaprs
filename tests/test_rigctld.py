@@ -1,4 +1,4 @@
-"""The rig reading (neoaprs/rigctld.py) on a server that answers badly: a hang-up, no mode, an
+"""The rig reading (neoaprs/rigctld.py) on a server that answers badly: a hang-up, an empty mode, an
 unreachable network. Good answers and refusals are in tests/test_rigstatus.py.
 """
 
@@ -47,10 +47,9 @@ async def test_a_rigctld_that_hangs_up_before_it_answers_is_a_rig_error() -> Non
         await read_rig("127.0.0.1", port, 2.0)
 
 
-async def test_a_rigctld_that_gives_an_empty_mode_is_a_rig_error() -> None:
+async def test_a_rigctld_that_gives_an_empty_mode_keeps_the_frequency_with_no_mode() -> None:
     fake = await server(lambda line: b"14074000\n" if line == "f" else b"\n")
-    with pytest.raises(RigError, match="no mode"):
-        await read_rig("127.0.0.1", fake.port, 2.0)
+    assert await read_rig("127.0.0.1", fake.port, 2.0) == Reading(14_074_000, "")
 
 
 async def test_a_network_that_cannot_be_reached_is_said_in_the_words_of_the_system(

@@ -18,7 +18,8 @@ from .mercury import BROADCAST_PORT, HOST
 from .mercurymodem import Mercury
 from .radiodriver import RunOverrides
 from .radiospec import RadioSpec
-from .rigsetting import keying_in_force, restart_values
+from .rigcontrol import ControlSlot, RigControl
+from .rigsetting import restart_values
 from .soundmixer import Mixer
 from .tnc import Tnc
 from .tncprofile import HF_BY_KEY, LINE_SPEED, MERCURY, MERCURY_OWN, Profile, tcp_url
@@ -56,7 +57,7 @@ def modem_settings(
     return ModemSettings(
         attached or ("" if no_line else tcp_url(HOST, modem_port)),
         profile,
-        (spec.value("sound_card"), keying_in_force(spec.value("keying"), spec.value("rig"))),
+        (spec.value("sound_card"), spec.value("keying")),
     )
 
 
@@ -109,6 +110,7 @@ class MercuryDriver:
         self._line.modem = self._modem
         self._spec, self._station, self._run = spec, DEFAULTS, RunOverrides()
         self._card = CardLevels(self._own_card, lambda: self._modem.starts, mixer, own=self._has_card)
+        self._control = ControlSlot(spec.id, claims, folder)
 
     @property
     def line(self) -> Tnc:
@@ -121,6 +123,11 @@ class MercuryDriver:
     @property
     def card(self) -> CardLevels:
         return self._card
+
+    @property
+    def control(self) -> RigControl | None:
+        """The radio's control while the radio runs; None for a radio without one."""
+        return self._control.control
 
     def _own_card(self) -> str:
         """Return the card whose levels belong to the radio; none for the Dummy or an external Mercury."""
@@ -175,6 +182,7 @@ class MercuryDriver:
         )
 
     async def start(self) -> None:
+        await self._control.start(self._spec, self._modem)  # before the modem: its keyer keys through it
         try:
             await self._modem.start(
                 self._modem_config(), _attached(self._spec, self._run), speaker=self._spec.rtype.dummy
@@ -188,7 +196,8 @@ class MercuryDriver:
     async def stop(self) -> None:
         await self._card.stop()
         await self._line.stop()
-        await self._modem.stop()
+        await self._modem.stop()  # its keyer's key-up is confirmed before the control goes
+        await self._control.stop(self._modem)
 
     def held(self) -> list[Claim]:
         """Return the claims the station's table lists for this radio."""

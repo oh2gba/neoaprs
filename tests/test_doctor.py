@@ -718,10 +718,14 @@ def test_a_radio_keyed_through_a_rig_program_says_whether_the_program_answers(
     finally:
         stop()
     assert code == 0, out
-    assert f"ok    radio Mercury keyed through rigctld at 127.0.0.1:{port}: it answers" in out
+    assert f"ok    radio Mercury controlled through rigctld at 127.0.0.1:{port}: it answers" in out
     code, out = run(data, capsys)
-    assert code == 0 and f"warn  radio Mercury keyed through rigctld at 127.0.0.1:{port}: it does not answer" in out
-    assert "fix: start rigctld (it is not started by NeoAPRS), or correct the address in the radio's Keying" in out
+    assert (
+        code == 0 and f"warn  radio Mercury controlled through rigctld at 127.0.0.1:{port}: it does not answer" in out
+    )
+    assert (
+        "fix: start rigctld (it is not started by NeoAPRS), or correct the address in the radio's Radio control" in out
+    )
 
 
 def test_a_rig_program_whose_answer_is_over_every_limit_is_one_that_does_not_answer(
@@ -735,7 +739,9 @@ def test_a_rig_program_whose_answer_is_over_every_limit_is_one_that_does_not_ans
         code, out = run(data, capsys)
     finally:
         stop()
-    assert code == 0 and f"warn  radio Mercury keyed through rigctld at 127.0.0.1:{port}: it does not answer" in out
+    assert (
+        code == 0 and f"warn  radio Mercury controlled through rigctld at 127.0.0.1:{port}: it does not answer" in out
+    )
 
 
 def test_a_page_behind_a_reverse_proxy_that_was_refused_is_said_with_its_fix(tmp_path: Path) -> None:

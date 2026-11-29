@@ -13,6 +13,7 @@ from neoaprs import rigfollow
 from neoaprs.mercury import keying_of
 from neoaprs.rigfollow import MARKER_FILE, RigFollow
 from neoaprs.rigkeyer import RigKeyer
+from neoaprs.rigptt import Flrig, Ptt
 from neoaprs.signal import Signal
 from tests.support.env import until
 from tests.support.rigscript import ScriptedPtt
@@ -67,6 +68,16 @@ async def test_a_mark_that_cannot_be_read_is_keyed_up_and_then_gone(
         await keyer.stop()
 
 
+class FlrigControl:
+    """The control of a radio whose Radio control is flrig (rigcontrol.RigControl's keying side)."""
+
+    def ptt(self) -> Ptt:
+        return Flrig("127.0.0.1", 12345)
+
+    def holds(self) -> str:
+        return ""
+
+
 class Follower(RigFollow):
     def __init__(self, home: Path) -> None:
         self.changed = Signal()
@@ -84,7 +95,8 @@ async def test_a_keyer_that_does_not_start_is_not_the_radios_and_the_next_begin_
 
     monkeypatch.setattr(rigfollow.RigKeyer, "start", fails)
     radio = Follower(tmp_path)
-    keying = keying_of("flrig:127.0.0.1:12345")
+    radio.control = FlrigControl()
+    keying = keying_of("rig")
     with pytest.raises(RuntimeError):
         await radio._rig_begin(keying)
     assert radio.rig is None and radio.rig_problem == ""

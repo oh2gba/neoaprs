@@ -30,6 +30,25 @@ RECHECK_SEC = 5.0
 _left: dict[str, "RigKeyer"] = {}
 
 
+def owed(address: str) -> bool:
+    """Return whether a stopped keyer of `address` still owes the rig a key-up."""
+    keyer = _left.get(address)
+    return keyer is not None and keyer.maybe_keyed
+
+
+async def key_up_waited(address: str, limit_sec: float) -> bool:
+    """Wait up to `limit_sec` until no stopped keyer of `address` owes a key-up; return whether none does."""
+    keyer = _left.get(address)
+    if keyer is None:
+        return True
+    try:
+        async with asyncio.timeout(limit_sec):
+            await keyer._up.wait()
+    except TimeoutError:
+        return False
+    return True
+
+
 def _why(e: BaseException) -> str:
     return str(e) if isinstance(e, RigRefused) else f"{type(e).__name__}: {e}"
 

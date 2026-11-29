@@ -1,0 +1,106 @@
+"""The connection to NeoAPRS's own rigctld (neoaprs/riglink.py) against the scripted fake, on a loop whose timers
+are skipped: the identity line first, the radio off and the cable pulled, and how a key is sent (`T 1`, `T 3`)."""
+
+import asyncio
+from collections.abc import AsyncIterator
+
+import pytest
+
+from neoaprs.riglink import IDENTITY, LinkPtt, RigForeign, RigLink, RigSilent
+from tests.support.env import remember_stop, until
+from tests.support.fakerig import Behaviour, FakeRigctld
+from tests.support.virtualtime import virtual_time
+
+CAT = "/dev/ttyUSB0"
+
+
+@pytest.fixture(autouse=True)
+async def _virtual() -> AsyncIterator[None]:
+    async with virtual_time():
+        yield
+
+
+async def linked(**fields: object) -> tuple[FakeRigctld, RigLink, list[int]]:
+    fake = await FakeRigctld(pathname=CAT, **fields).start()  # type: ignore[arg-type]
+    foreign: list[int] = []
+    link = RigLink(fake.port, CAT, foreign=lambda: foreign.append(1))
+    remember_stop(link.close)
+    return fake, link, foreign
+
+
+async def test_the_identity_line_goes_first_on_each_connection_and_then_the_commands_in_order() -> None:
+    fake, link, _ = await linked()
+    assert await link.ask(["f", "m"]) == ["14074000", "PKTUSB", "3000"]
+    assert await link.ask(["F 7054100"]) == ["RPRT 0"]
+    assert fake.heard() == [IDENTITY, "f", "m", "F 7054100"] and fake.connections == 1 and link.connected
+
+
+async def test_a_program_that_names_another_cat_port_is_told_nothing_else_and_said_to_be_foreign() -> None:
+    fake, link, foreign = await linked(behaviour=Behaviour.FOREIGN)
+    with pytest.raises(RigForeign):
+        await link.ask(["T 1", "t"], urgent=True)
+    assert fake.heard() == [IDENTITY] and foreign == [1] and fake.ptt == 0 and not link.connected
+
+
+async def test_a_radio_that_is_off_is_silent_and_asked_again_with_a_growing_wait() -> None:
+    fake, link, _ = await linked(behaviour=Behaviour.RADIO_OFF)
+    for _ in range(4):
+        with pytest.raises(RigSilent) as e:
+            await link.ask(["f", "m"])
+        assert not e.value.answered and not link.connected
+        await asyncio.sleep(link.backoff.delays_sec[-1])
+    tried = [line.at for line in fake.lines if line.text == IDENTITY]
+    gaps = [b - a for a, b in zip(tried, tried[1:], strict=False)]
+    assert len(tried) == 4 and fake.unanswered == 4 and all(gap >= fake.close_after for gap in gaps)
+
+
+async def test_a_question_while_the_link_waits_to_try_again_is_silent_at_once_and_a_key_command_tries_at_once() -> None:
+    fake, link, _ = await linked(behaviour=Behaviour.RADIO_OFF)
+    with pytest.raises(RigSilent):
+        await link.ask(["f", "m"])
+    loop = asyncio.get_running_loop()
+    asked = loop.time()
+    with pytest.raises(RigSilent):
+        await link.ask(["f", "m"])
+    assert loop.time() - asked < 0.5 and fake.connections == 1, "no connection while the back-off runs"
+    with pytest.raises(RigSilent):
+        await link.ask(["T 0", "t"], urgent=True)
+    assert fake.connections == 2, "a key command does not wait for the back-off"
+
+
+async def test_a_cable_pulled_while_connected_is_silent_and_answers_again_once_it_is_back() -> None:
+    fake, link, _ = await linked(behaviour=Behaviour.CABLE_PULLED)
+    assert await link.ask(["f"]) == ["14074000"]
+    fake.pull()
+    with pytest.raises(RigSilent):
+        await link.ask(["f"])
+    fake.plug_in()
+    await until(lambda: link.backoff.index > 0)
+    for _ in range(10):
+        try:
+            assert await link.ask(["f"]) == ["14074000"]
+            break
+        except RigSilent:
+            await asyncio.sleep(link.backoff.delays_sec[-1])
+    assert link.connected and fake.connections >= 2
+
+
+@pytest.mark.parametrize(("data", "down"), [(False, "T 1"), (True, "T 3")], ids=["plain", "data"])
+async def test_a_key_down_is_t_1_or_t_3_for_a_model_that_keys_data_and_a_key_up_t_0(data: bool, down: str) -> None:
+    fake, link, _ = await linked()
+    ptt = LinkPtt(link, 4, data)
+    await ptt.set(True)
+    assert fake.ptt == int(down[-1])
+    await ptt.set(False)
+    assert fake.heard()[1:] == [down, "t", "T 0", "t"] and fake.ptt == 0 and ptt.address() == "own:4"
+
+
+async def test_a_closed_link_is_silent_and_a_link_to_no_program_keyed_nothing() -> None:
+    _, link, _ = await linked()
+    link.point(0)
+    with pytest.raises(RigSilent) as e:
+        await link.ask(["T 1", "t"], urgent=True)
+    assert e.value.answered, "nothing listens: nothing was keyed"
+    await link.close()
+    with pytest.raises(RigSilent):
+        await link.ask(["t"])
