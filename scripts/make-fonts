@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Make the page's font files in ui/src/assets/fonts/ from the pinned upstream Atkinson Hyperlegible fonts.
+
+scripts/make-fonts            fetch the pinned fonts into the build cache once and write the WOFF2 subsets
+scripts/make-fonts --check    exit 1 when the committed files are not what this builds, or the page writes a
+                              character neither font has and SYSTEM_GLYPHS does not leave to the system's font"""
+
+import argparse
+import io
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import buildtool  # noqa: E402  (scripts/buildtool.py, shared build helpers)
+from buildtool import BuildError  # noqa: E402
+
+PAGE = ROOT / "ui" / "src"
+OUT = PAGE / "assets" / "fonts"
+NEXT = "7925f50f649b3813257faf2f4c0b381011f434f1"  # googlefonts/atkinson-hyperlegible-next, as Google Fonts ships it
+MONO = "154d50362016cc3e873eb21d242cd0772384c8f9"  # googlefonts/atkinson-hyperlegible-next-mono, likewise
+RAW = "https://raw.githubusercontent.com/googlefonts"
+SOURCES = {
+    "next.ttf": (
+        f"{RAW}/atkinson-hyperlegible-next/{NEXT}/fonts/variable/AtkinsonHyperlegibleNext%5Bwght%5D.ttf",
+        "5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745",
+    ),
+    "mono.ttf": (
+        f"{RAW}/atkinson-hyperlegible-next-mono/{MONO}/fonts/variable/AtkinsonHyperlegibleMono%5Bwght%5D.ttf",
+        "5ce8b1698d1ded7dff2178c1a3ad159470085a58ea239e8b2cb88f4fb4a6f646",
+    ),
+    "next-OFL.txt": (
+        f"{RAW}/atkinson-hyperlegible-next/{NEXT}/OFL.txt",
+        "aca6a428580965d2297d1b718042dd427c2a9443ece3b0d02d758e161e0c4030",
+    ),
+    "mono-OFL.txt": (
+        f"{RAW}/atkinson-hyperlegible-next-mono/{MONO}/OFL.txt",
+        "1ebb31cf7393164f20d10c1d48406cddb5314feff8465531cf1e4ba37e9dd740",
+    ),
+}
+# Each file, its source and the weights kept: the page's 400, 600 and 700, and the 800 of the own station's map label.
+FONTS = {
+    "atkinson-hyperlegible-next.woff2": ("next.ttf", (400, 800)),
+    "atkinson-hyperlegible-mono.woff2": ("mono.ttf", (400, 700)),
+}
+# Every Latin letter a station may send, and the punctuation of the languages; the page's own characters are added.
+RANGES = (
+    (0x20, 0x7E),
+    (0xA0, 0x17F),
+    (0x2013, 0x2014),
+    (0x2018, 0x201A),
+    (0x201C, 0x201E),
+    (0x2020, 0x2022),
+    (0x2026, 0x2026),
+    (0x2030, 0x2030),
+    (0x2039, 0x203A),
+    (0x20AC, 0x20AC),
+    (0x2122, 0x2122),
+    (0x2190, 0x2193),
+    (0x2212, 0x2212),
+)
+# Characters the page writes that neither font has: the stack takes them from the system's font.
+SYSTEM_GLYPHS = {
+    "→": "a route, a chain, a version change",
+    "▲": "the sort mark of a column",
+    "▼": "the sort mark of a column",
+    "✓": "a heard hop of a chain",
+    "✗": "a hop of a chain not heard",
+    "✉": "the tab's title, which the browser draws",
+    "🔔": "the tab's title, which the browser draws",
+}
+# Not the page's to cover: the Japanese script (the system's Japanese faces), the pseudo-locale of development.
+JAPANESE = ((0x3000, 0x30FF), (0x3400, 0x4DBF), (0x4E00, 0x9FFF), (0xFF00, 0xFFEF))
+NOT_SHIPPED = ("i18n/pseudo.ts",)
+
+
+def japanese(char: str) -> bool:
+    return any(low <= ord(char) <= high for low, high in JAPANESE)
+
+
+def page_characters(page: Path = PAGE) -> dict[str, list[str]]:
+    """Return every non-ASCII character of the page's sources with the files that write it."""
+    found: dict[str, set[str]] = {}
+    for path in sorted(page.rglob("*")):
+        name = path.relative_to(page).as_posix()
+        if path.suffix not in (".vue", ".ts", ".css", ".html") or name.endswith(".test.ts") or name in NOT_SHIPPED:
+            continue
+        if name.startswith("test/"):
+            continue
+        for char in set(path.read_text(encoding="utf-8")):
+            if ord(char) > 0x7E and not japanese(char) and unicodedata.category(char) not in ("Cc", "Cf"):
+                found.setdefault(char, set()).add(name)
+    return {char: sorted(names) for char, names in sorted(found.items())}
+
+
+def cache_name(url: str) -> str:
+    return url.split("/")[4] + "-" + url.rsplit("/", 1)[1].replace("%5B", "[").replace("%5D", "]")
+
+
+def fetch(name: str) -> Path:
+    url, digest = SOURCES[name]
+    return buildtool.fetch_source(url, digest, cache_name(url), "neoaprs-make-fonts")
+
+
+def cmap(data: bytes) -> set[int]:
+    from fontTools.ttLib import TTFont
+
+    return set(TTFont(io.BytesIO(data)).getBestCmap())
+
+
+def committed_cmaps() -> dict[str, set[int]]:
+    return {name: cmap((OUT / name).read_bytes()) for name in FONTS if (OUT / name).is_file()}
+
+
+def uncovered(used: dict[str, list[str]], cmaps: dict[str, set[int]]) -> dict[str, list[str]]:
+    """Return the characters of `used` that a font lacks and SYSTEM_GLYPHS does not name, with their files."""
+    return {
+        char: files
+        for char, files in used.items()
+        if char not in SYSTEM_GLYPHS and (len(cmaps) < len(FONTS) or any(ord(char) not in c for c in cmaps.values()))
+    }
+
+
+def subset(source: bytes, unicodes: set[int], weights: tuple[int, int]) -> bytes:
+    """Return the WOFF2 of `source` cut to `unicodes` and to the range `weights`, the variable axis kept."""
+    from fontTools import subset as subsetting
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+
+    font = TTFont(io.BytesIO(source), recalcTimestamp=False)
+    options = subsetting.Options()
+    options.layout_features = ["*"]
+    options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]  # the copyright and the licence stay in the file
+    options.notdef_outline = True
+    options.recalc_timestamp = False
+    cutter = subsetting.Subsetter(options)
+    cutter.populate(unicodes=sorted(unicodes))
+    cutter.subset(font)
+    # The axis is narrowed after the subset: the other way round the instancer loses .notdef.
+    font = instancer.instantiateVariableFont(font, {"wght": weights})
+    font.recalcTimestamp = False
+    font.flavor = "woff2"
+    out = io.BytesIO()
+    font.save(out)
+    return out.getvalue()
+
+
+def licence(next_ofl: str, mono_ofl: str) -> str:
+    """Return one OFL.txt for both fonts: their copyright lines, then the licence they share."""
+    first, _, body = next_ofl.partition("\n")
+    second, _, other = mono_ofl.partition("\n")
+    if body != other:
+        raise BuildError("the two fonts' OFL.txt differ past their copyright line")
+    return f"{first}\n{second}\n{body}"
+
+
+def build() -> dict[str, bytes]:
+    """Return the files of OUT as this script makes them."""
+    unicodes = {code for low, high in RANGES for code in range(low, high + 1)}
+    unicodes |= {ord(char) for char in page_characters() if char not in SYSTEM_GLYPHS}
+    files = {name: subset(fetch(source).read_bytes(), unicodes, weights) for name, (source, weights) in FONTS.items()}
+    ofl = (fetch(name).read_text(encoding="utf-8") for name in ("next-OFL.txt", "mono-OFL.txt"))
+    files["OFL.txt"] = licence(*ofl).encode("utf-8")
+    return files
+
+
+def stale(files: dict[str, bytes]) -> list[str]:
+    """Return the names of OUT whose committed bytes are not `files`', and the names OUT has beyond them."""
+    names = sorted({p.name for p in OUT.iterdir()} | set(files)) if OUT.is_dir() else sorted(files)
+    return [n for n in names if n not in files or not (OUT / n).is_file() or (OUT / n).read_bytes() != files[n]]
+
+
+def check() -> int:
+    problems = [
+        f"{char} (U+{ord(char):04X}) in {', '.join(files)}: neither font has it; make the page draw it otherwise or "
+        "name it in SYSTEM_GLYPHS of scripts/make-fonts"
+        for char, files in uncovered(page_characters(), committed_cmaps()).items()
+    ]
+    problems += [f"{name}: not what scripts/make-fonts builds (run it)" for name in stale(build())]
+    for line in problems:
+        print(f"make-fonts: {line}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="make-fonts", description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="exit 1 when the committed files are out of date")
+    args = parser.parse_args(argv)
+    try:
+        if args.check:
+            return check()
+        files = build()
+    except BuildError as error:
+        print(f"make-fonts: {error}", file=sys.stderr)
+        return 1
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name in stale(files):
+        if name in files:
+            (OUT / name).write_bytes(files[name])
+        else:
+            (OUT / name).unlink()
+    for name, data in files.items():
+        print(f"{OUT.relative_to(ROOT) / name}: {len(data)} bytes")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
