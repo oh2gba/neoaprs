@@ -23,11 +23,12 @@ from neoaprs.radiohealth import one_device as one_device
 from neoaprs.radiohealth import removed_name as removed_name
 from neoaprs.radiospec import RadioSpec, number_in_kind
 from neoaprs.radiotype import RadioId, RadioType, RadioTypeError
+from neoaprs.rigcontrol import RigControl
 from neoaprs.tnc import Tnc
 from neoaprs.tnchealth import RadioHealth
 from neoaprs.tncwatchdog import TncStats as LineStats
 
-from .tncwire import RadioProblem, RadioRow, stats_row
+from .tncwire import RadioProblem, RadioRow, RigRow, stats_row
 from .views import LINES_MAX, modem_state
 from .wirebase import plain
 
@@ -105,6 +106,29 @@ def radio_row(
         modem=None if line is None else modem_state(line),
         card=_card(card),
         holds=[{"resource": c.kind, "value": c.value} for c in claims.all() if c.holder == spec.id],
+        rig=rig_row(spec, None if radio is None or spec.removed else getattr(radio.driver, "control", None)),
+    )
+
+
+def rig_row(spec: RadioSpec, control: RigControl | None) -> dict[str, Any] | None:
+    """Return the row of the radio's control; None for a radio without one running."""
+    if control is None:
+        return None
+    rtype = spec.rtype
+    reading = control.reading
+    live = reading is not None and reading.hz is not None and control.state == "answers"
+    typed = spec.value("dial") if rtype.field("dial") is not None else None
+    return RigRow.row(
+        None,
+        kind=control.spec.kind,
+        state=control.state,
+        hz=reading.hz if reading is not None and reading.hz is not None else typed,
+        mode=reading.mode if reading is not None else "",
+        stale=not live,
+        pending_hz=control.pending_hz,
+        mode_warns=control.mode_warns(),
+        held="retuning" if control.retuning else "",
+        dial=rtype.can.dial,
     )
 
 

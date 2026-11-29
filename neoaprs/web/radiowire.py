@@ -1,4 +1,4 @@
-"""Wire models of the radio commands: add, remove, change, tune, scope, level, station radio.
+"""Wire models of the radio commands: add, remove, change, tune, scope, level, station radio, the radio's control.
 
 A radio is named by its id (`radio`, an integer from 1). Its settings travel in `set_config`
 under `radio/<id>/<key>`. A refusal is an `error` with a `radio.*` or `setting.not_stored` code.
@@ -10,8 +10,9 @@ from pydantic import Field
 
 from neoaprs.mercuryscope import HISTORY_SEC
 from neoaprs.radioedits import MAX_POSITION
+from neoaprs.rigsetting import MAX_DIAL_HZ
 
-from .wirebase import Call, _Command, _Message
+from .wirebase import Call, _Command, _Message, _Model
 
 # Room for a typed name; the daemon reports what is wrong with one (at most 8 printable characters).
 RADIO_NAME_ROOM = 64
@@ -121,3 +122,62 @@ class StationRadio(_Command):
     cmd: Literal["station_radio"]
     call: Call
     radio: RadioRef | None
+
+
+class RadioDial(_Command):
+    """Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio
+    wait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the
+    radio wins. Only the frequency is sent, never a mode. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`),
+    `dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits)."""
+
+    cmd: Literal["radio_dial"]
+    radio: RadioRef
+    hz: int = Field(ge=1, le=MAX_DIAL_HZ, description="the frequency in Hz, a whole number")
+
+
+class RadioRigTest(_Command):
+    """Asks the radio's control for the dial and mode now (Test beside Radio control), without changing anything on the radio. Answered to the page that asked with `rig_test`; tests of one radio asked while one is on
+    its way share its answer. Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`), `dial.not_controlled` (no control runs for it)."""
+
+    cmd: Literal["radio_rig_test"]
+    radio: RadioRef
+
+
+class RigTestMsg(_Message):
+    """The answer to `radio_rig_test`, to the page that asked."""
+
+    type: Literal["rig_test"]
+    radio: int = Field(ge=1)
+    code: Literal["radio.rig_answers", "radio.rig_no_answer"] = Field(
+        description="`radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer"
+    )
+    hz: int | None = Field(ge=1, description="the dial in Hz; null when unanswered or not read")
+    mode: str = Field(description="the mode as the radio reports it; empty when unanswered or not read")
+
+
+class RigModels(_Command):
+    """Asks for the radio models NeoAPRS can control with the rigctld it carries (the Radio control list). Answered to the page that asked with `rig_models`."""
+
+    cmd: Literal["rig_models"]
+
+
+class RigModelRow(_Model):
+    """A radio model as the carried rigctld knows it."""
+
+    id: int = Field(ge=1, description="the model's number: `radio/<id>/rig` is `hamlib:<id>`")
+    maker: str = Field(description="its maker, as the list names it (`Yaesu`)")
+    model: str = Field(description="its model, as the list names it (`FTX-1`)")
+    untested: bool = Field(description="not yet tried: the program's own list marks its support as early or untested")
+    ptt: bool = Field(description="it can be keyed by its control (Keying `rig`)")
+    rts: bool = Field(
+        description="its CAT port's RTS may key it (Keying `rig:rts`); false where RTS is the port's handshake line"
+    )
+    speeds: list[int] = Field(description="the CAT port speeds the Speed choice offers for it, lowest first")
+
+
+class RigModelsMsg(_Message):
+    """The answer to `rig_models`: the models by maker, then by model, each in alphabetical order. Empty where this installation carries no rigctld; `rigctld` and `flrig` are offered all the same."""
+
+    type: Literal["rig_models"]
+    hamlib: str = Field(description="the version of the program the list is of")
+    models: list[RigModelRow]

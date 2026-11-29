@@ -3,6 +3,7 @@
 """
 
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -22,6 +23,8 @@ from neoaprs.pref import Pref
 from neoaprs.qrutext import Asked, Server
 from neoaprs.services.qruask import AskedOn
 from neoaprs.radiospec import HF_ID, RadioSpec
+from neoaprs.rigbackends import DummyRig, RigReading
+from neoaprs.rigcontrol import RigControl, RigSpec
 from neoaprs.serialprobe import claim_value
 from neoaprs.smartbeacon import Reason, Sent
 from neoaprs.source import Source
@@ -545,12 +548,29 @@ class NoCard:
 
 
 @dataclass
+class Controlled:
+    """The driver of a radio with a control and no sound card of its own."""
+
+    control: RigControl
+    card: None = None
+
+
+def dummy_control(id: int) -> RigControl:
+    """The Dummy Mercury's control, answering, with a choice made and not yet confirmed."""
+    control = RigControl(
+        RigSpec(id, "dummy"), Path(), lambda: None, lambda: True, lambda: False, backend=DummyRig(id, 14_107_000)
+    )
+    control.state, control.reading, control.pending_hz = "answers", RigReading(14_107_030, "PKTUSB", 0.0), 7_054_100
+    return control
+
+
+@dataclass
 class FakeRadio:
     """A radio at run time as the topic `radios` reads it: its line, its beacon and its driver."""
 
     line: Tnc
     beacon: FakeBeacon
-    driver: NoCard = field(default_factory=NoCard)
+    driver: NoCard | Controlled = field(default_factory=NoCard)
     driver_key: str = "tnc"
 
 
@@ -566,7 +586,7 @@ RADIOS = (
 
 def radio_rows(views: Any) -> list[dict[str, Any]]:
     """The topic `radios`: an FM radio connected with its beacon, the Dummy HF radio with Send on
-    unticked, a second FM radio whose port the first holds, and a removed one."""
+    unticked and its control, a second FM radio whose port the first holds, and a removed one."""
     claims = Claims()
     # As the radio's search and open hold it: the port as this system compares it, in upper case on
     # Windows
@@ -575,7 +595,7 @@ def radio_rows(views: Any) -> list[dict[str, Any]]:
     waiting.state = Source.State.WAITING
     at_work = {
         1: FakeRadio(tnc(), FakeBeacon(T0, T0 + timedelta(minutes=30), 30)),
-        2: FakeRadio(tnc_dummy_hf(), FakeBeacon(problem=RECEIVE_ONLY), driver_key="mercury"),
+        2: FakeRadio(tnc_dummy_hf(), FakeBeacon(problem=RECEIVE_ONLY), Controlled(dummy_control(2)), "mercury"),
         3: FakeRadio(waiting, FakeBeacon(problem=coded.Reason("set your position first", "beacon.no_position"))),
     }
     at_work[1].line.state = Source.State.CONNECTED

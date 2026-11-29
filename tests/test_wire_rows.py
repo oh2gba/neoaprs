@@ -23,6 +23,7 @@ from neoaprs.web.packetwire import PacketRow
 from neoaprs.web.prefwire import StationPref
 from neoaprs.web.qruwire import QruState
 from neoaprs.web.stationwire import StationRow, WeatherValues
+from neoaprs.web.tncwire import RadioRow
 from neoaprs.web.wirebase import _Model
 from tests.support import wireworld
 from tests.support.files import FIXTURES
@@ -41,6 +42,7 @@ MODELS = {
     "igate": IgateState,
     "qru": QruState,
     "digi_log": DigiLogRow,
+    "radios": RadioRow,
 }
 
 
@@ -121,6 +123,7 @@ def test_the_world_has_a_row_of_every_kind() -> None:
     }
     assert {m["state"] for m in rows["messages"].values()} == {"acked", "failed", "sending", "received", "overheard"}
     assert {o["state"] for o in rows["own_objects"].values()} == {"live", "killing"}
+    assert {r["rig"] is None for r in rows["radios"]} == {True, False}, "a radio with a control and one without"
 
 
 def test_a_field_the_model_does_not_have_is_refused_and_a_field_the_object_does_not_have_fails() -> None:

@@ -488,6 +488,7 @@ RADIO: dict[str, Any] = {
     "modem": None,
     "card": {"tx": None, "rx": None, "read": True},
     "holds": [{"resource": "serial", "value": "/dev/ttyUSB0"}],
+    "rig": None,
 }
 REMOVED_RADIO: dict[str, Any] = {
     **RADIO,
@@ -523,6 +524,17 @@ SOUND_CARD_RADIO: dict[str, Any] = {
         {"resource": "sound_card", "value": "plughw:CARD=AIOC,DEV=0"},
         {"resource": "modem_ports", "value": "8002"},
     ],
+    "rig": {
+        "kind": "rigctld",
+        "state": "answers",
+        "hz": 144_800_000,
+        "mode": "FM",
+        "stale": False,
+        "pending_hz": None,
+        "mode_warns": True,
+        "held": "",
+        "dial": False,
+    },
     "can": {
         "find": False,
         "terminal": True,
@@ -868,6 +880,28 @@ MESSAGE_EXAMPLES: dict[str, list[dict[str, Any]]] = {
     "radio_level": [
         {"type": "radio_level", "radio": 3, "level": 48},
         {"type": "radio_level", "radio": 3, "level": None},
+    ],
+    "rig_test": [
+        {"type": "rig_test", "radio": 2, "code": "radio.rig_answers", "hz": 14_107_000, "mode": "PKTUSB"},
+        {"type": "rig_test", "radio": 2, "code": "radio.rig_no_answer", "hz": None, "mode": ""},
+    ],
+    "rig_models": [
+        {
+            "type": "rig_models",
+            "hamlib": "4.7.2",
+            "models": [
+                {
+                    "id": 1051,
+                    "maker": "Yaesu",
+                    "model": "FTX-1",
+                    "untested": False,
+                    "ptt": True,
+                    "rts": True,
+                    "speeds": [4800, 9600, 19200, 38400],
+                }
+            ],
+        },
+        {"type": "rig_models", "hamlib": "4.7.2", "models": []},
     ],
     "layer_things": [
         {
@@ -1330,6 +1364,9 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "radio_key_test": {"cmd": "radio_key_test", "radio": 2},
     "radio_scope": {"cmd": "radio_scope", "radio": 2, "on": False},
     "radio_level": {"cmd": "radio_level", "radio": 3, "on": True},
+    "radio_dial": {"cmd": "radio_dial", "radio": 2, "hz": 14_107_000},
+    "radio_rig_test": {"cmd": "radio_rig_test", "radio": 2},
+    "rig_models": {"cmd": "rig_models"},
     "station_track": {"cmd": "station_track", "call": "OH2XYZ-9"},
     "station_radio": {"cmd": "station_radio", "call": "OH2GAX-2", "radio": 3},
     "frequencies": {"cmd": "frequencies"},

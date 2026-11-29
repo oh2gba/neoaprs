@@ -130,7 +130,7 @@ class ModemState(_Model):
         'five; the page shows them in the Mercury radio\'s box as they are, with the words "suggested": they are not read from the radio',
     )
     keying: str = Field(
-        description="how it keys the radio (`mercury/keying`, or the daemon's choice while that is empty): `vox`, `cm108`, `rts:PORT`, `dtr:PORT`, or through a rig program the operator runs, `flrig` or `rigctld`, each with `:HOST:PORT` after it unless it is this computer on the program's default port (12345, 4532)"
+        description="how it keys the radio (`radio/<id>/keying`, or the daemon's choice while that is empty): `vox`, `cm108`, `rts:PORT`, `dtr:PORT`, or through the radio's control (`rig` its CAT command, `rig:rts` and `rig:dtr` a line of its CAT port)"
     )
     scope: bool = Field(
         description="the daemon reads the modem's UI interface: the spectrum scope can be shown (`radio_scope`) and the transmit gain is set live; false for a modem without the interface (the page shows no scope, and a change of the gain restarts the modem)"
@@ -217,7 +217,7 @@ class RadioProblem(_Model):
     code: RadioProblemCode = Field(
         description="`radio.not_connected` its line is not open (`name`: the radio's name in the log); `radio.searching` the daemon looks for its port; `radio.silent` its line is open and the radio does not answer (`since`: "
         "when the latest byte came, UTC); `radio.text_lines` its line is open and the LoRa board on it sends text lines, not KISS: nothing is sent until it is set to KISS; `radio.incoming_port` its port is the computer's incoming Bluetooth port (Windows), which reaches no device (`port`); `radio.port_in_use` another program has its port; `radio.no_answer` its Bluetooth device does not answer (switched off, asleep or out of range); `radio.not_paired` its Bluetooth device is not paired with this computer; `radio.refused` its Bluetooth device refused the connection; `radio.open_failed` its Bluetooth port could not be opened for another reason (the log says Windows' words); `radio.sends_text` its line is open and the KISS device on it sends text lines (monitor text, GPS sentences, KISS written as text) and no KISS frame; `radio.write_timeout` the last write to its port timed out (`seconds`): shown until a write goes through or a byte comes; `radio.resource_held` a device it is set to use is another's (`resource`: `serial`, `sound_card`, `keying`, `modem_ports` or `gps`; `holder`: the name of the radio that holds it, "
-        "`GPS` for the GPS receiver; `held_by`: its id, 0 for the GPS receiver); `modem.<reason>` its Mercury modem is not running, `reason` as `ModemState.reason` says it; `modem.receive_deaf` its Mercury modem runs and hears nothing (its receive side stalled) and is started again soon; `modem.rig_silent` the rig program it is keyed through (flrig, rigctld) does not answer, refused a key-down or has not confirmed a key-up: its frames wait; `modem.rig_keyed_long` a key-down through the rig program outlasted its frame and the daemon let the radio go, shown until a key-down ends by itself; for its beacon `transmit.off` (RX only) and `beacon.not_sent` (`why`: the code of the reason, whose sentence the page has as the refusal `error.<why>`, "
+        "`GPS` for the GPS receiver; `held_by`: its id, 0 for the GPS receiver); `modem.<reason>` its Mercury modem is not running, `reason` as `ModemState.reason` says it; `modem.receive_deaf` its Mercury modem runs and hears nothing (its receive side stalled) and is started again soon; `modem.rig_silent` the radio's control it is keyed through does not answer, refused a key-down or has not confirmed a key-up: its frames wait; `modem.rig_keyed_long` a key-down through the radio's control outlasted its frame and the daemon let the radio go, shown until a key-down ends by itself; for its beacon `transmit.off` (RX only) and `beacon.not_sent` (`why`: the code of the reason, whose sentence the page has as the refusal `error.<why>`, "
         "and that reason's values)"
     )
     params: dict[str, str | int | float] = Field(
@@ -339,6 +339,40 @@ class RadioHold(_Model):
     )
 
 
+class RigRow(_Model):
+    """The radio's control while the radio runs: what it reads of the radio's dial and mode, and the frequency chosen and not yet confirmed. The dial is reported, never judged."""
+
+    kind: Literal["hamlib", "rigctld", "flrig", "dummy"] = Field(
+        description="what answers for the radio: `hamlib` the rigctld NeoAPRS runs for the model of `radio/<id>/rig`, `rigctld` and `flrig` the operator's own program, `dummy` the Dummy Mercury's made-up dial"
+    )
+    state: Literal["starting", "answers", "silent"] = Field(
+        description="`starting` before its first answer, `answers` while its readings come, `silent` when it stopped answering (the radio off, its cable out, the program gone): the last reading is kept"
+    )
+    hz: int | None = Field(
+        ge=1,
+        description="the dial in Hz: the latest reading, else the operator's last choice (`radio/<id>/dial`); null when there is neither",
+    )
+    mode: str = Field(
+        description="the mode the radio reports, as it says it (`PKTUSB`, `USB`, `DATA-U`); empty while unread"
+    )
+    stale: bool = Field(
+        description="`hz` and `mode` are not a reading of a control that answers now: the mark shows them muted"
+    )
+    pending_hz: int | None = Field(
+        ge=1,
+        description="the frequency chosen (`radio_dial`) and not yet confirmed by a reading; null when none waits. A reading that differs ends it: the radio's dial wins",
+    )
+    mode_warns: bool = Field(
+        description="the reported mode is not one in which the radio sends the sound card's audio as it is keyed (with the radio's control and `T 1`, plain `USB` is the microphone on many radios); never for an empty mode. Frames go all the same"
+    )
+    held: Literal["", "retuning"] = Field(
+        description="`retuning` while a chosen frequency waits for the radio to be idle and new frames wait for it (at most 30 s); empty otherwise"
+    )
+    dial: bool = Field(
+        description="the mark shows this dial and its menu of frequencies, and `radio_dial` sets it; false for a radio whose frequency is not chosen per session (Sound card at 1200 baud), whose control only keys and fills the status text"
+    )
+
+
 class RadioRow(_Model):
     """One radio of the station: what it is, how it is set, and how its line, its beacon and its modem are now. The rows are the values of the topic `radios`, keyed by `id` as text; a removed radio stays, marked,
     so that the packets and messages that name it still have its name. A radio that is added is a `set` of its row; a change of its state, counters, lines, beacon or modem is a `set` of the row, told at most four
@@ -397,4 +431,7 @@ class RadioRow(_Model):
     )
     holds: list[RadioHold] = Field(
         description="the devices it holds now: a serial port, a sound card, a keying line, a Mercury port pair; empty while it holds none"
+    )
+    rig: RigRow | None = Field(
+        description="its control while it runs (`radio/<id>/rig`, or the Dummy Mercury's own); null for a radio without one, and while it is off or removed"
     )

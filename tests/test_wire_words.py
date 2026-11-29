@@ -180,6 +180,10 @@ NAME = {
     "RadioSearchMsg.port",
     "RadioSearchMsg.profile",
     "RadioSearchMsg.radio_type",
+    # The radio models as the carried rigctld lists them, and its version
+    "RigModelRow.maker",
+    "RigModelRow.model",
+    "RigModelsMsg.hamlib",
     "ReachValues.hops",
     "ReachValues.igate",
     "ReleaseNotes.since",
@@ -277,6 +281,9 @@ DEVICE = {
     "PacketRow.tnc2",
     "PortRow.description",
     "PortRow.hwid",
+    # The mode as the radio reports it (`PKTUSB`, `DATA-U`)
+    "RigRow.mode",
+    "RigTestMsg.mode",
     "SoundCardRow.name",
     "StationRow.device",
     "TncLine.text",
