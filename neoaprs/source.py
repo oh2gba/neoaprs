@@ -160,9 +160,9 @@ class Source:
         """Mark the radio silent: the line is open but the keep-alive check got no byte."""
         if self.state is Source.State.CONNECTED:
             self._set_state(Source.State.SILENT)
-            text = f"the radio is silent: nothing heard since {self.last_byte_at or self.now():%H:%M} UTC, no answer to a check{then}"
-            log.warning("%s: %s", self.label, text)
-            self._note(text)
+            since = f"nothing heard since {self.last_byte_at or self.now():%H:%M} UTC, "
+            log.warning("%s: the radio is silent: %sno answer to a check%s", self.label, since, then)
+            self._note(f"the radio is silent: no answer to a check{then}")
 
     def now(self) -> datetime:
         return self.clock()
