@@ -1292,6 +1292,23 @@ CHAT_TEXTS = [
     "e" + "\u0301" * 10,
     "\u0301" * (CHAT_MAX_TEXT + 1),
     "a\u0301\u0302\u0303\u0304b\u0308\u0308",
+    # a joiner and the tag characters only inside an emoji sequence
+    "family \U0001f468\u200d\U0001f469\u200d\U0001f467",
+    "\U0001f469\U0001f3fd\u200d\U0001f52c at work",
+    "press 1\ufe0f\u20e3",
+    "go \U0001f3f4\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f!",
+    "\U0001f3f3\ufe0f\u200d\U0001f308",
+    "a \u200d b",
+    "\u200d",
+    "a\u200db",
+    "\U0001f642\u200db",
+    "a\u200d\U0001f642",
+    "a\U000e0067b",
+    "A\U000e0041",
+    "\U0001f3f4\U000e0067\U000e0062",
+    "\U0001f3f4\U000e007f",
+    "x" * (CHAT_MAX_TEXT - 1) + "\U0001f468\u200d\U0001f469\u200d\U0001f467",
+    "x" * (CHAT_MAX_TEXT - 5) + "\U0001f3f4\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f",
 ]
 STATUS_TEMPLATES = [
     "QRV {freq} {mode}",

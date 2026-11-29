@@ -45,8 +45,50 @@ class Chat:
 EMPTY = Chat(False, ())
 
 
-def _kept(c: str) -> bool:
-    return unicodedata.category(c)[0] != "C"
+ZWJ = "\u200d"
+TAG_BASE = "\U0001f3f4"
+TAG_END = "\U000e007f"
+
+
+def _tag(c: str) -> bool:
+    return "\U000e0020" <= c <= "\U000e007e"
+
+
+def _joins(text: str, i: int) -> bool:
+    """Whether the joiner at `i` stands between two pictographs: the nearest non-mark before it
+    is So or Sk, and the next character So."""
+    k = i - 1
+    while k >= 0 and unicodedata.category(text[k])[0] == "M":
+        k -= 1
+    return (
+        k >= 0
+        and unicodedata.category(text[k]) in ("So", "Sk")
+        and unicodedata.category(text[i + 1 : i + 2] or " ") == "So"
+    )
+
+
+def _tags_end(text: str, i: int) -> int:
+    """The end of the tag run after the black flag at `i` when it closes with TAG_END, else 0."""
+    j = i + 1
+    while j < len(text) and _tag(text[j]):
+        j += 1
+    return j + 1 if j > i + 1 and text[j : j + 1] == TAG_END else 0
+
+
+def _visible(text: str) -> str:
+    """Drop the control, format, private and unassigned characters, but for an emoji's joiner and tags."""
+    out: list[str] = []
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if c == TAG_BASE and (end := _tags_end(text, i)):
+            out.append(text[i:end])
+            i = end
+            continue
+        if (c == ZWJ and _joins(text, i)) or unicodedata.category(c)[0] != "C":
+            out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def _few_marks(text: str) -> str:
@@ -62,9 +104,11 @@ def _few_marks(text: str) -> str:
 
 def clean_text(text: str) -> str:
     """Make a line of the chat as the server does: white space becomes one space, control and
-    invisible characters go, cut to MAX_TEXT characters."""
-    kept = _few_marks("".join(c for c in NOTE_SPACE.sub(" ", text) if _kept(c)))
-    return re.sub(" {2,}", " ", kept).strip(" ")[:MAX_TEXT].strip(" ")
+    invisible characters go but inside an emoji, cut to MAX_TEXT characters.
+
+    The cut may break an emoji sequence; what is left of it goes as it would anywhere else."""
+    kept = _few_marks(_visible(NOTE_SPACE.sub(" ", text)))
+    return _visible(re.sub(" {2,}", " ", kept).strip(" ")[:MAX_TEXT]).strip(" ")
 
 
 def plain_text(text: object) -> bool:

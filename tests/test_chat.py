@@ -75,6 +75,40 @@ def test_the_text_of_a_line_is_cleaned_as_the_vectors_say_and_the_server_holds()
     assert texts["a\u0301\u0302\u0303\u0304b\u0308\u0308"] == "a\u0301\u0302\u0303b\u0308\u0308"
 
 
+ZWJ = "\u200d"
+FAMILY = "\U0001f468" + ZWJ + "\U0001f469" + ZWJ + "\U0001f467"
+SCIENTIST = "\U0001f469\U0001f3fd" + ZWJ + "\U0001f52c"
+KEYCAP = "1\ufe0f\u20e3"
+ENGLAND = "\U0001f3f4\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f"
+RAINBOW = "\U0001f3f3\ufe0f" + ZWJ + "\U0001f308"
+
+
+def test_an_emoji_sequence_keeps_its_joiner_and_its_tags_and_nothing_else_does() -> None:
+    vectors = json.loads((ROOT / "ui" / "src" / "protocol" / "vectors.json").read_text(encoding="utf-8"))
+    texts = {c["input"]: c["text"] for c in vectors["chat_texts"]}
+    expected = {
+        f"family {FAMILY}": f"family {FAMILY}",
+        f"{SCIENTIST} at work": f"{SCIENTIST} at work",
+        f"press {KEYCAP}": f"press {KEYCAP}",
+        f"go {ENGLAND}!": f"go {ENGLAND}!",
+        RAINBOW: RAINBOW,
+        f"a {ZWJ} b": "a b",
+        f"{ZWJ}": "",
+        f"a{ZWJ}b": "ab",
+        f"\U0001f642{ZWJ}b": "\U0001f642b",
+        f"a{ZWJ}\U0001f642": "a\U0001f642",
+        "a\U000e0067b": "ab",
+        "A\U000e0041": "A",
+        "\U0001f3f4\U000e0067\U000e0062": "\U0001f3f4",
+        "\U0001f3f4\U000e007f": "\U0001f3f4",
+        "x" * (MAX_TEXT - 1) + FAMILY: "x" * (MAX_TEXT - 1) + "\U0001f468",
+        "x" * (MAX_TEXT - 5) + ENGLAND: "x" * (MAX_TEXT - 5) + "\U0001f3f4",
+    }
+    assert {i: clean_text(i) for i in expected} == expected
+    assert {i: texts.get(i) for i in expected} == expected, "the vectors hold every case for the page and the server"
+    assert all(clean_text(t) == t for t in expected.values()), "a cleaned line stays as it is"
+
+
 def hostile_lines() -> dict[str, Any]:
     bad: dict[str, Any] = {}
     for name, ident in {"zero": 0, "negative": -1, "text id": "1", "bool": True, "float": 1.5, "huge": 2**60}.items():
@@ -341,6 +375,36 @@ async def test_a_server_that_does_not_answer_is_said_once_in_the_log_and_asked_l
     await room.service.poll()
     assert room.service.state == "ok" and room.service.failures == 0 and room.service.wait_sec() == EVERY_SEC
     assert sum("is read again" in r.getMessage() for r in caplog.records) == 1
+
+
+async def test_the_chat_is_connecting_until_a_read_finishes_and_again_once_the_switch_is_back_on() -> None:
+    server = await chat_server()
+    environ = {ENV_URL: server.url}
+    room = Room(server, environ=environ)
+    told: list[str] = []
+    room.service.changed.connect(lambda: told.append(room.service.state))
+    assert room.service.state == "connecting"
+    server.cut = 20
+    server.add("OH2XYZ", "kept")
+    await room.service.poll()
+    assert room.service.state == "connecting", "a read cut short on its way has not finished"
+    server.cut = 0
+    server.down = True
+    await room.service.poll()
+    assert room.service.state == "offline"
+    server.down = False
+    await room.service.poll()
+    assert room.service.state == "ok" and list(dict.fromkeys(told)) == ["offline", "ok"]
+    environ[ENV_SWITCH] = "0"
+    await room.service.poll()
+    assert room.service.state == "off"
+    del environ[ENV_SWITCH]
+    assert room.service.state == "connecting"
+    await room.service.poll()
+    assert room.service.state == "ok"
+    fresh = Room(server)
+    await fresh.service.say("first")
+    assert fresh.service.state == "ok", "a line said brings the chat back: a read has finished"
 
 
 async def test_the_wait_is_jittered_within_its_share() -> None:

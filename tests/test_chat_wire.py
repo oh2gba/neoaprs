@@ -69,6 +69,20 @@ async def test_the_lines_are_told_to_every_page_a_line_said_is_ours_and_new_line
     await e.stop()
 
 
+async def test_the_chat_is_connecting_until_its_first_read_and_offline_or_ok_after(tmp_path: Path) -> None:
+    server = await chat_server()
+    e = await started(tmp_path, server)
+    page, _ = await lines(e)
+    assert page.topics["chat"] == {"state": "connecting"}
+    server.down = True
+    await e.ctl.chat.poll()
+    await page.until(lambda: page.topics["chat"] == {"state": "offline"})
+    server.down = False
+    await e.ctl.chat.poll()
+    await page.until(lambda: page.topics["chat"] == {"state": "ok"})
+    await e.stop()
+
+
 async def test_the_alert_of_the_chat_is_not_told_while_its_kind_is_off(tmp_path: Path) -> None:
     server = await chat_server()
     e = await started(tmp_path, server, **{"messages/chat_alert": "false"})

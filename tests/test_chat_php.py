@@ -5,6 +5,7 @@ the site without it, and the history is the newest hundred lines.
 
 import datetime
 import hashlib
+import itertools
 import json
 import os
 import secrets
@@ -21,6 +22,7 @@ from typing import Any
 
 import pytest
 
+from neoaprs.chat import clean_text
 from tests.support.phpserver import PHP, PhpServer
 from tests.support.ptyline import posix_only
 
@@ -153,6 +155,35 @@ def test_the_text_the_daemon_makes_is_the_text_the_server_makes(endpoint: Endpoi
             assert code == 200 and answer["chat"]["lines"][-1]["text"] == case["text"], case
         else:
             assert code == 400, case
+
+
+# the pieces of emoji sequences and what lies beside them: a letter, a pictograph, a skin tone (Sk), a
+# mark, the joiner, the black flag, a tag, the cancel tag and a space
+EMOJI_PIECES = ["a", "\U0001f642", "\U0001f3fd", "\ufe0f", "\u200d", "\U0001f3f4", "\U000e0067", "\U000e007f", " "]
+NEO_LINES = """<?php
+require $argv[1];
+$out = [];
+foreach (json_decode(stream_get_contents(STDIN), true) as $text) $out[] = neo_line($text, 200, '\\P{C}', EMOJI_KEPT);
+echo json_encode($out);
+"""
+
+
+def test_the_server_keeps_the_joiner_and_the_tags_exactly_where_the_daemon_does(tmp_path: Path) -> None:
+    assert PHP is not None
+    texts = ["".join(p) for n in range(1, 5) for p in itertools.product(EMOJI_PIECES, repeat=n)]
+    script = tmp_path / "lines.php"
+    script.write_text(NEO_LINES, encoding="utf-8")
+    done = subprocess.run(
+        [PHP, str(script), str(ROOT / "server" / "neo" / "private" / "endpoint.php")],
+        input=json.dumps(texts),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    made = dict(zip(texts, json.loads(done.stdout), strict=True))
+    assert {t: made[t] for t in texts if made[t] != clean_text(t)} == {}
+    assert made["\U0001f642\ufe0f\u200d\U0001f642"] == "\U0001f642\ufe0f\u200d\U0001f642"
 
 
 def test_the_history_is_the_newest_hundred_lines_whatever_their_age(endpoint: Endpoint) -> None:
