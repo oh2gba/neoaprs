@@ -2,6 +2,7 @@
 import type { Catalogue } from "@/i18n/catalogue";
 import { beacon } from "@/i18n/fi/beacon";
 import { bulletins } from "@/i18n/fi/bulletins";
+import { digipeater } from "@/i18n/fi/digipeater";
 import { email } from "@/i18n/fi/email";
 import { errors } from "@/i18n/fi/errors";
 import { help } from "@/i18n/fi/help";
@@ -43,6 +44,7 @@ export const fi: Catalogue = {
   ...layertraffic,
   ...stats,
   ...packets,
+  ...digipeater,
   ...weather,
   ...symbols,
   ...radio,

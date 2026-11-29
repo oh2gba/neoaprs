@@ -1,0 +1,149 @@
+import { mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
+import DigiLog from "@/components/DigiLog.vue";
+import { setLocale } from "@/i18n";
+import { clockText } from "@/lib/format";
+import { PACKETS_TABLE } from "@/lib/layout";
+import type { DigiLogRow } from "@/protocol/protocol";
+import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
+import { radioRow, radiosTopic } from "@/test/fixtures";
+import { stubWidth } from "@/test/width";
+
+const RADIOS = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury"));
+const entry = (n: number, extra: Partial<DigiLogRow> = {}): [string, DigiLogRow] => [
+  String(n),
+  {
+    at: `2026-11-29T10:${String(n % 60).padStart(2, "0")}:00Z`,
+    kind: "repeated",
+    heard_on: 1,
+    sent_on: 1,
+    source: `OH2X${n}`,
+    path_in: "WIDE1-1,WIDE2-1",
+    path_out: "OH2GBA*,WIDE2-1",
+    ...extra,
+  },
+];
+const log = (...entries: [string, DigiLogRow][]) => new Map(entries);
+
+let width: ReturnType<typeof stubWidth> | undefined;
+afterEach(() => {
+  width?.restore();
+  width = undefined;
+  setLocale("en");
+});
+
+function make(daemon: FakeDaemon, room = 700) {
+  width = stubWidth(room);
+  return mount(DigiLog, { global: withDaemon(daemon), attachTo: document.body });
+}
+const cells = (wrapper: ReturnType<typeof make>, name: string) =>
+  wrapper.findAll(`tr.digilog-row td.${name}`).map((td) => td.text());
+
+describe("the list of what was repeated and passed", () => {
+  it("is a group of its own, Repeated and passed, with the columns Time, Station, Radios, Path heard and Path sent", () => {
+    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: log(entry(1)) }));
+    expect(wrapper.find("fieldset > legend").text()).toBe("Repeated and passed");
+    expect(wrapper.findAll("th").map((th) => th.text())).toEqual([
+      "Time",
+      "Station",
+      "Radios",
+      "Path heard",
+      "Path sent",
+    ]);
+  });
+
+  it("lists the newest first, by the running number, with the time, the station and the paths heard and sent in mono", () => {
+    const rows = log(
+      entry(9, { at: "2026-11-29T10:09:00Z" }),
+      entry(10, { at: "2026-11-29T10:10:00Z", path_in: "" }),
+      entry(2, { at: "2026-11-29T10:02:00Z" }),
+    );
+    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: rows }));
+    expect(cells(wrapper, "source")).toEqual(["OH2X10", "OH2X9", "OH2X2"]);
+    expect(cells(wrapper, "time")).toEqual(
+      ["10:10:00Z", "10:09:00Z", "10:02:00Z"].map((at) => clockText(`2026-11-29T${at}`)),
+    );
+    expect(cells(wrapper, "path-in")).toEqual(["", "WIDE1-1,WIDE2-1", "WIDE1-1,WIDE2-1"]);
+    expect(cells(wrapper, "path-out")).toEqual(["OH2GBA*,WIDE2-1", "OH2GBA*,WIDE2-1", "OH2GBA*,WIDE2-1"]);
+    expect(wrapper.findAll("td.path-out .mono")).toHaveLength(3);
+  });
+
+  it("breaks a long path only between its hops, each kept whole with its comma, and reads as it was sent", () => {
+    const path = "OH2RCH-2*,OH2RDK-7*,WIDE3-1,OH2GBA-12";
+    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: log(entry(1, { path_in: path })) }));
+    const cell = wrapper.find("td.path-in");
+    expect(cell.findAll(".nowrap").map((hop) => hop.text())).toEqual([
+      "OH2RCH-2*,",
+      "OH2RDK-7*,",
+      "WIDE3-1,",
+      "OH2GBA-12",
+    ]);
+    expect(cell.findAll("wbr")).toHaveLength(4);
+    expect(cell.text()).toBe(path);
+  });
+
+  it("names the radio heard on and the radio sent on with their tags of the Packets list, a repeat on one radio and a pass across a pair", () => {
+    const rows = log(entry(1), entry(2, { kind: "passed", heard_on: 1, sent_on: 2 }));
+    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: rows }));
+    const radios = wrapper.findAll("td.radios");
+    expect(radios.map((td) => td.findAll(".tag").map((tag) => tag.text()))).toEqual([
+      ["Packet", "Mercury"],
+      ["Packet", "Packet"],
+    ]);
+    expect(radios[0]?.findAll(".tag").map((tag) => tag.classes()[1])).toEqual(["tag-neutral", "tag-hf"]);
+    expect(radios[0]?.text().replace(/\s+/g, " ")).toBe("Packet → Mercury");
+  });
+
+  it("puts the two radios in the order and with the words of the language", () => {
+    setLocale("en-XA");
+    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: log(entry(1, { kind: "passed", sent_on: 2 })) }));
+    const cell = wrapper.find("td.radios");
+    expect(cell.findAll(".tag")).toHaveLength(2);
+    expect(cell.find(".digilog-between").exists()).toBe(true);
+    expect(cell.text()).not.toMatch(/\{heard\}|\{sent\}/);
+  });
+
+  it("says once, quietly, that nothing was repeated or passed yet, before the daemon has told and when it has nothing", async () => {
+    const daemon = fakeDaemon({ radios: RADIOS, digiLog: null });
+    const wrapper = make(daemon);
+    expect(wrapper.findAll("tbody td.empty").map((td) => td.text())).toEqual(["Nothing repeated or passed yet."]);
+    await tell(daemon, { digiLog: new Map() });
+    expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+    expect(wrapper.find("tbody td.empty").attributes("colspan")).toBe("5");
+  });
+
+  it("shows the fifty the daemon keeps, and takes a new one in at the top", async () => {
+    const fifty = log(...Array.from({ length: 50 }, (_, i) => entry(i + 1)));
+    const daemon = fakeDaemon({ radios: RADIOS, digiLog: fifty });
+    const wrapper = make(daemon);
+    expect(wrapper.findAll("tr.digilog-row")).toHaveLength(50);
+    await tell(daemon, { digiLog: log(...Array.from({ length: 50 }, (_, i) => entry(i + 2))) });
+    expect(wrapper.findAll("tr.digilog-row")).toHaveLength(50);
+    expect(cells(wrapper, "source")[0]).toBe("OH2X51");
+  });
+
+  it("keeps the rows under the pointer where they are: one that comes meanwhile waits until the pointer leaves the list", async () => {
+    const daemon = fakeDaemon({ radios: RADIOS, digiLog: log(entry(1)) });
+    const wrapper = make(daemon);
+    await wrapper.find("tbody").trigger("pointerenter");
+    await tell(daemon, { digiLog: log(entry(1), entry(2)) });
+    expect(cells(wrapper, "source")).toEqual(["OH2X1"]);
+    await wrapper.find("tbody").trigger("pointerleave");
+    expect(cells(wrapper, "source")).toEqual(["OH2X2", "OH2X1"]);
+    await tell(daemon, { digiLog: log(entry(1), entry(2), entry(3)) });
+    expect(cells(wrapper, "source")).toEqual(["OH2X3", "OH2X2", "OH2X1"]);
+  });
+
+  it("is one block per packet where the group is narrower than the Packets table, each path with its name", async () => {
+    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: log(entry(1)) }), PACKETS_TABLE - 1);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find("table").classes()).toContain("stacked");
+    expect(wrapper.find("thead").classes()).toContain("sr-only");
+    expect(wrapper.find("td.path-in .digilog-label").text()).toBe("Path heard");
+    expect(wrapper.find("td.path-out .digilog-label").text()).toBe("Path sent");
+    width?.set(PACKETS_TABLE);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find("table").classes()).not.toContain("stacked");
+    expect(wrapper.find(".digilog-label").exists()).toBe(false);
+  });
+});

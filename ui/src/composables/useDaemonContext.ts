@@ -27,6 +27,7 @@ import type {
   Command,
   CallRoute,
   ConfigValues,
+  DigiLogRow,
   GeneralState,
   GpsState,
   InstallInfo,
@@ -81,6 +82,8 @@ export interface DaemonContext {
   chatState: Read<ChatState | null>;
   chatLines: Read<ReadonlyMap<string, ChatLineRow> | null>;
   chatFresh: Read<ChatFreshMessage | null>;
+  /** What the station repeated or passed lately (topic `digi_log`), by running number as text. */
+  digiLog: Read<ReadonlyMap<string, DigiLogRow> | null>;
   /** The chat of the HF tests tab, held by the shell so that a line being written survives a change of tab. */
   chat: ChatModel;
   map: Read<MapState | null>;

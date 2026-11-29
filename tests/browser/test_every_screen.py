@@ -6,6 +6,8 @@ from typing import Any
 
 import pytest
 
+from neoaprs.clock import iso, utcnow
+
 from tests.browser import drive, rules
 from tests.browser.drive import LANGUAGES, TABS, WIDTHS
 
@@ -79,4 +81,68 @@ def test_the_map_in_both_themes_and_the_settings_in_the_dark_hold_together(
     for theme in ("light", "dark"):
         with drive.opened(browser, demo.url, faults, language=language, width=width, theme=theme, view="map") as page:
             found += [f"map, {theme}: {line}" for line in findings(page, language)]
+    assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])
+
+
+DIGI_REV = [2 * 10**6]
+
+
+def digi_tell(page: Any, topic: str, value: Any) -> None:
+    DIGI_REV[0] += 1
+    page.evaluate("m => window.__neoTell(m)", {"type": "state", "topic": topic, "rev": DIGI_REV[0], "value": value})
+
+
+def digi_log(packet: int, mercury: int, first: int, last: int) -> dict[str, Any]:
+    """Entries of the topic `digi_log`: repeats on the Packet radio and on the Mercury radio, and passes
+    from one to the other, the long paths of a WIDE7-7 among them; the newest last."""
+    long_in = "OH2RCH-2*,OH2RDK-7*,OH3RCJ-11*,WIDE3-1,OH2GBA-12"
+    return {
+        str(n): {
+            "at": iso(utcnow()),
+            "kind": "passed" if n % 3 == 0 else "repeated",
+            "heard_on": packet if n % 2 else mercury,
+            "sent_on": (mercury if n % 2 else packet) if n % 3 == 0 else (packet if n % 2 else mercury),
+            "source": f"OH{n % 9}XYZ-{n % 16}",
+            "path_in": "" if n % 7 == 0 else long_in if n % 5 == 0 else "WIDE1-1,WIDE2-1",
+            "path_out": "OH2GBA-12*,WIDE2-1" if n % 3 == 0 else "OH2GBA*,WIDE2-1",
+        }
+        for n in range(first, last + 1)
+    }
+
+
+def pair_on(page: Any, low: int, high: int) -> None:
+    """The page told a pair of radios is on, with its call: the shared daemon keeps its settings."""
+    config = page.evaluate("window.__neoSocket.last.config")
+    config["radio_values"].update({f"pair/{low}/{high}/enabled": "true", f"pair/{low}/{high}/ssid": "12"})
+    digi_tell(page, "config", config)
+
+
+@pytest.mark.parametrize("width", (360, *WIDTHS))
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_digipeater_tab_holds_together_empty_and_with_its_list_and_its_name_fits_the_bar_and_more(
+    browser: Any, demo: Any, faults: Any, language: str, width: int
+) -> None:
+    packet, mercury = demo.radios["dummy"], demo.radios["dummy-hf"]
+    with drive.opened(browser, demo.url, faults, language=language, width=width, tab="messages") as page:
+        if page.locator("#tabmenu-button").count() == 1:
+            page.locator("#tabmenu-button").click()
+            page.locator(".tabmenu").wait_for()
+            drive.settle(page)
+            found = [f"the More menu: {line}" for line in findings(page, language)]
+            page.keyboard.press("Escape")
+        else:
+            found = []
+        drive.show_tab(page, "digipeater")
+        found += [f"the bar: {line}" for line in findings(page, language)]
+        assert page.locator("#pane-digipeater td.empty").count() == 1, "the empty list says so"
+        found += [f"empty: {line}" for line in findings(page, language)]
+        pair_on(page, min(packet, mercury), max(packet, mercury))
+        digi_tell(page, "digi_log", digi_log(packet, mercury, 1, 50))
+        page.locator("#pane-digipeater tr.digilog-row").nth(49).wait_for()
+        drive.settle(page)
+        assert page.locator("#pane-digipeater .sender-path").count() == 1, "the pair that is on has its path"
+        found += [f"with the list: {line}" for line in findings(page, language)]
+        open_everything(page, "digipeater")
+        found += [f"all open: {line}" for line in findings(page, language)]
+    found = list(dict.fromkeys(found))
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])

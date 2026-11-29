@@ -5,6 +5,7 @@
 import AppHeader from "@/components/AppHeader.vue";
 import BeaconPane from "@/components/BeaconPane.vue";
 import BulletinsPane from "@/components/BulletinsPane.vue";
+import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import EmailPane from "@/components/EmailPane.vue";
 import MapPickBar from "@/components/MapPickBar.vue";
 import MessagesPane from "@/components/MessagesPane.vue";
@@ -172,6 +173,9 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
         </template>
         <template #packets>
           <PacketsLog :packets="packets" />
+        </template>
+        <template #digipeater>
+          <DigipeaterPane />
         </template>
         <template #messages>
           <MessagesPane

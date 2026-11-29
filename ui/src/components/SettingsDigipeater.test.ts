@@ -9,13 +9,53 @@ function make(extra: Record<string, string> = {}, more: Given = {}) {
   const own = Object.fromEntries(Object.entries(extra).filter(([key]) => /^(radio|pair)\//.test(key)));
   const station = Object.fromEntries(Object.entries(extra).filter(([key]) => !/^(radio|pair)\//.test(key)));
   const daemon = fakeDaemon({ config: configValues(station, own), ...more });
-  const wrapper = mount(SettingsForm, { props: { scope: "settings" }, global: withDaemon(daemon) });
+  const wrapper = mount(SettingsForm, { props: { scope: "digipeater" }, global: withDaemon(daemon) });
   const group = () => wrapper.findAll("fieldset").find((f) => f.find("legend").text() === "Digipeater");
   return { wrapper, group };
 }
 
 const repeated = (n: number, at: string | null, held = 0) =>
   radiosTopic(fmRow({ stats: lineStats({ digipeated: n, digipeated_at: at, digipeat_held: held }) }));
+
+describe("the Digipeater tab's form", () => {
+  it("has the Digipeater group alone, a plain box, with each radio's Enable and each pair's: Packet and Mercury alike", () => {
+    const radios = radiosTopic(fmRow(), radioRow(2, "mercury"), radioRow(3, "lora-tcp"));
+    const { wrapper } = make({ "pair/1/2/enabled": "false", "pair/1/3/enabled": "false" }, { radios });
+    expect(wrapper.findAll("fieldset > legend").map((l) => l.text())).toEqual([
+      "Digipeater",
+      "Packet radio",
+      "Mercury radio",
+      "Packet radio and Mercury radio i",
+      "Packet radio and LoRa radio i",
+    ]);
+    // the (i) of a pair, which opens its picture, comes with the group
+    expect(wrapper.findAll("fieldset > legend button.info-toggle")).toHaveLength(2);
+    expect(wrapper.find("button.groupfold").exists()).toBe(false);
+    for (const id of [
+      "#set-radio-1-digipeat",
+      "#set-radio-2-digipeat",
+      "#set-pair-1-2-enabled",
+      "#set-pair-1-3-enabled",
+    ])
+      expect(wrapper.find(id).exists()).toBe(true);
+    expect(wrapper.find("#set-radio-3-digipeat").exists()).toBe(false);
+    expect(wrapper.find(".settings-setup").exists()).toBe(false);
+  });
+
+  it("has under the Call of a pair that is on its path for a sender: the pair's call alone, as text to select", () => {
+    const radios = radiosTopic(fmRow(), radioRow(2, "mercury"));
+    const on = { "station/call": "OH2GBA", "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
+    const { wrapper } = make(on, { radios });
+    const box = wrapper.find("#set-pair-1-2-ssid").element.closest("fieldset");
+    const fields = [...(box?.querySelectorAll(".field") ?? [])];
+    const path = fields.find((f) => f.querySelector(".field-label")?.textContent === "Path for a sender");
+    expect(path?.querySelector(".mono")?.textContent).toBe("OH2GBA-12");
+    expect(path?.querySelector("input, select, button")).toBeNull();
+    expect(fields.indexOf(path as Element)).toBe(fields.findIndex((f) => f.querySelector("#set-pair-1-2-ssid")) + 1);
+    const off = make({ ...on, "pair/1/2/enabled": "false" }, { radios }).wrapper;
+    expect(off.text()).not.toContain("Path for a sender");
+  });
+});
 
 describe("the status row of the Digipeater group", () => {
   it("is not there while the tickbox Enable is off", () => {
@@ -110,7 +150,7 @@ describe("the status row of a pair of radios", () => {
       radios: pairOf([], onto(1, { sent: 1, sent_at: ago(60) })),
       status: status(),
     });
-    const wrapper = mount(SettingsForm, { props: { scope: "settings" }, global: withDaemon(daemon) });
+    const wrapper = mount(SettingsForm, { props: { scope: "digipeater" }, global: withDaemon(daemon) });
     const shape = () =>
       [...(row(wrapper)?.querySelectorAll("summary *, .statushead *") ?? [])].map((e) => e.tagName).join(" ");
     const before = shape();

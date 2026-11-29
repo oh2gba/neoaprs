@@ -16,6 +16,7 @@ import {
 import {
   boxKeys,
   boxTitle,
+  digiOffered,
   digiPlaces,
   fieldOfKey,
   inputId,
@@ -36,19 +37,16 @@ import { beaconOff, disabledByValues } from "@/lib/beaconoff";
 import { PORT_OTHER, holderOf, portOptions } from "@/lib/portchoice";
 
 describe("groupKeys", () => {
-  it("gives the Settings tab the serial and TNC, Internet, digipeater, web, notifications and map keys, in the daemon's order", () => {
+  it("gives the Settings tab the serial and TNC, Internet, web, notifications and map keys, in the daemon's order, and no Digipeater group", () => {
     const groups = groupKeys([...CONFIG_KEYS].reverse(), "settings");
-    expect(groups.map((g) => g.id)).toEqual(["serial", "igate", "digi", "web", "notifications", "map"]);
+    expect(groups.map((g) => g.id)).toEqual(["serial", "igate", "web", "notifications", "map"]);
     // The radios' own fields are in their boxes
     expect(groups[0]?.keys).toEqual(["serial/last_port"]);
     expect(groups[1]?.title).toBe("Internet (APRS-IS)");
     expect(groups[1]?.keys).toEqual(["igate/enabled", "igate/gate", "igate/show_gated"]); // Igate/server and igate/password are left to the shell
-    expect(groups[2]?.title).toBe("Digipeater");
-    // Its fields are the radios' radio/<id>/digipeat: the form draws it while a radio may repeat.
-    expect(groups[2]?.keys).toEqual([]);
-    expect(groups[4]?.title).toBe("Notifications");
-    expect(groups[4]?.keys).toEqual(["messages/chat_alert", "messages/alert", "messages/alert_command"]);
-    expect(groups[5]?.keys).toEqual([
+    expect(groups[3]?.title).toBe("Notifications");
+    expect(groups[3]?.keys).toEqual(["messages/chat_alert", "messages/alert", "messages/alert_command"]);
+    expect(groups[4]?.keys).toEqual([
       "map/radius_km",
       "map/aircraft",
       "map/aircraft_host",
@@ -56,6 +54,10 @@ describe("groupKeys", () => {
       "map/ships_host",
       "map/ships_key",
     ]);
+  });
+  it("gives the Digipeater tab the Digipeater group alone, whose fields are the radios' radio/<id>/digipeat and the pairs' (the form draws them)", () => {
+    const groups = groupKeys([...CONFIG_KEYS].reverse(), "digipeater");
+    expect(groups.map((g) => [g.id, g.title, g.keys])).toEqual([["digi", "Digipeater", []]]);
   });
   it("gives the My station tab the station keys first (the call, the place, the symbol), then how often and what the beacon says, the antenna and the path, and the status keys", () => {
     const groups = groupKeys([...CONFIG_KEYS].reverse(), "beacon");
@@ -135,8 +137,8 @@ describe("groupKeys", () => {
       ).sort(),
     );
   });
-  it("has RX only in no group of the Settings and My station tabs, and no field for it: it is the switch at the top right", () => {
-    for (const scope of ["settings", "beacon"] as const)
+  it("has RX only in no group of the Settings, My station and Digipeater tabs, and no field for it: it is the switch at the top right", () => {
+    for (const scope of ["settings", "beacon", "digipeater"] as const)
       expect(groupKeys(CONFIG_KEYS, scope).flatMap((g) => g.keys)).not.toContain(RX_ONLY_KEY);
     expect(FIELDS[RX_ONLY_KEY]).toBeUndefined();
   });
@@ -146,7 +148,6 @@ describe("groupKeys", () => {
   });
   it("shows a key it does not know under Other", () => {
     expect(groupKeys(["web/network", "mystery/key"], "settings").map((g) => [g.id, g.keys])).toEqual([
-      ["digi", []],
       ["web", ["web/network"]],
       ["other", ["mystery/key"]],
     ]);
@@ -183,7 +184,7 @@ describe("groupKeys", () => {
     at(browser);
   });
   it("keeps the radius of the map in a group of its own, and leaves off the page the detail and the source, which stay settings for neoaprs db set", () => {
-    expect(groupKeys(["web/network", "map/radius_km"]).map((g) => g.id)).toEqual(["digi", "web", "map"]);
+    expect(groupKeys(["web/network", "map/radius_km"]).map((g) => g.id)).toEqual(["web", "map"]);
     const keys = groupKeys(CONFIG_KEYS, "settings").flatMap((g) => g.keys);
     for (const key of ["map/maxzoom", "map/source"]) {
       expect(keys).not.toContain(key);
@@ -837,6 +838,30 @@ describe("the pairs of radios of the Digipeater group", () => {
         : null,
     ).toEqual([1, "Packet radio", 2, "Mercury radio"]);
     expect(link !== undefined && "pair" in link ? link.pair.second.stats : null).toEqual(HF.row.stats);
+  });
+
+  it("have the path to tell a sender under the Call of each pair that is on: the pair's call alone", () => {
+    const values = {
+      "station/call": "OH2GBA-9",
+      "pair/1/2/enabled": "true",
+      "pair/1/2/ssid": "12",
+      "pair/1/3/enabled": "false",
+      "pair/1/3/ssid": "11",
+    };
+    const places = digiPlaces([FM, HF, radioOf(3, "kiss", { name: "Mobile" })], values);
+    expect(places.senders).toEqual({ "pair/1/2/ssid": "OH2GBA-12" });
+  });
+
+  it("offer the Digipeater tab while a radio that is on may repeat or a pair is offered, and not for a LoRa radio or one that is off alone", () => {
+    expect(digiOffered([FM], {})).toBe(true);
+    expect(digiOffered([HF], {})).toBe(true);
+    expect(digiOffered([], {})).toBe(false);
+    expect(digiOffered([radioOf(3, "lora-tcp")], {})).toBe(false);
+    expect(digiOffered([radioOf(1, "kiss", { enabled: false })], {})).toBe(false);
+    // two LoRa radios that can send: no repeating of their own, but a pair
+    const lora = [radioOf(3, "lora-tcp"), radioOf(4, "lora-tcp", { number: 2 })];
+    expect(digiOffered(lora, {})).toBe(false);
+    expect(digiOffered(lora, told([3, 4]))).toBe(true);
   });
 
   it("are the radios' keys, in no group of the form", () => {

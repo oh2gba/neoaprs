@@ -50,6 +50,7 @@ function surfaces() {
       { "radio/1/digipeat": "true" },
       FM_ALONE,
     ],
+    ["digipeater", {}, { "radio/1/digipeat": "true" }, FM_ALONE],
     [
       "settings",
       {},
@@ -84,7 +85,7 @@ function surfaces() {
   return [...settings.map((w) => w.element as Element), objects.element as Element, alerts.element as Element];
 }
 
-describe("the controls of the Settings tab, the My station tab and the Objects form", () => {
+describe("the controls of the Settings tab, the My station tab, the Digipeater tab and the Objects form", () => {
   it("have no dropdown that is an on/off: a dropdown offers a real choice of three values or more, or is a list of what is found or of kinds (a port, a path, a radio type)", () => {
     for (const root of surfaces()) {
       for (const { id, values } of dropdowns(root)) {

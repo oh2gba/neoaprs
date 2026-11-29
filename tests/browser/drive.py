@@ -21,7 +21,19 @@ LANGUAGES = ("en", "de", "es", "fi", "fr", "it", "ja", "nl", "pt-BR")
 LONGEST = ("fr", "de")
 WIDTHS = (390, 1280)
 HEIGHT = {390: 844, 1280: 900}
-TABS = ("messages", "stations", "nearby", "email", "bulletins", "skeds", "objects", "beacon", "packets", "settings")
+TABS = (
+    "messages",
+    "stations",
+    "nearby",
+    "email",
+    "bulletins",
+    "skeds",
+    "objects",
+    "beacon",
+    "packets",
+    "digipeater",
+    "settings",
+)
 CALL = "OH2TST"
 HOME = (60.2231, 24.7152)  # the place of the demo's made-up world (scripts/demoscene.py)
 RADIOS = ("dummy", "dummy-hf", "dummy-lora")

@@ -6,10 +6,9 @@ import { fakeDaemon, withDaemon } from "@/test/context";
 import { radioRow, radiosTopic } from "@/test/fixtures";
 
 /**
- * A station with the HF radio on, which has all ten tabs (without one it has no HF tests:
- * SidePanelMore.test.ts).
+ * A station with the HF radio on beside the Packet radio, which has all eleven tabs (the Digipeater
+ * tab only while a radio may repeat: SidePanelMore.test.ts).
  */
-// the HF radio on: every tab
 const global = () =>
   withDaemon(fakeDaemon({ radios: radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury")) }));
 
@@ -44,7 +43,7 @@ describe("SidePanel", () => {
     expect(cssRule(".tab.active")).not.toMatch(/font-weight|padding|width/);
   });
 
-  it("has the ten tabs, the chosen one selected, and shows its pane only", () => {
+  it("has the eleven tabs, the chosen one selected, and shows its pane only", () => {
     const wrapper = mount(SidePanel, {
       props: { tab: "packets", collapsed: false, width: 400 },
       slots,
@@ -60,6 +59,7 @@ describe("SidePanel", () => {
       "Objects",
       "My station",
       "Packets",
+      "Digipeater",
       "Settings",
     ]);
     expect(wrapper.find("[aria-selected='true']").text()).toBe("Packets");
@@ -84,7 +84,7 @@ describe("SidePanel", () => {
       slots,
       global: global(),
     });
-    await wrapper.findAll("[role='tab']")[9]?.trigger("click");
+    await wrapper.findAll("[role='tab']")[10]?.trigger("click");
     expect(wrapper.emitted("update:tab")).toEqual([["settings"]]);
   });
 
@@ -97,6 +97,7 @@ describe("SidePanel", () => {
     const tabs = wrapper.findAll("[role='tab']");
     expect(tabs.map((t) => t.find(".badge").exists())).toEqual([
       true,
+      false,
       false,
       false,
       false,

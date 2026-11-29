@@ -11,7 +11,7 @@ import { stubWidth } from "@/test/width";
 
 // Fake measurements: the width of what the probe holds (the tabs, the More button, and the More
 // button with a count; jsdom lays nothing out) and, by stubWidth, the width of the bar. The tabs
-// add up to 580 px, the More button is 50 px and 74 with a count; the room is the bar's width less
+// add up to 630 px, the More button is 50 px and 74 with a count; the room is the bar's width less
 // the 1 px the page keeps back (and a phone's Map button, whose offsetWidth is 0 here unless a test
 // says otherwise).
 const TABS: Record<TabId, number> = {
@@ -24,6 +24,7 @@ const TABS: Record<TabId, number> = {
   objects: 50,
   beacon: 50,
   packets: 50,
+  digipeater: 50,
   settings: 50,
 };
 const originalRect = Element.prototype.getBoundingClientRect;
@@ -46,10 +47,10 @@ afterEach(() => {
 });
 
 type Wrapper = Awaited<ReturnType<typeof make>>;
-/** The radios of a station with the HF radio on beside the Packet radio. */
+/** The radios of a station with the HF radio on beside the Packet radio (both may repeat: the Digipeater tab is there). */
 const WITH_HF = () => radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury"));
 const slots = { messages: "<p>messages pane</p>", stations: "<p>stations pane</p>" };
-/** The panel of a station with the HF radio on (every station has all ten tabs: "the HF tests tab" below). */
+/** The panel of a station with the HF radio on, which has all eleven tabs ("the HF tests tab" and "the Digipeater tab" below). */
 async function make(room: number, extra: Record<string, unknown> = {}, size: SizeClass = "tablet") {
   width = stubWidth(room);
   const wrapper = mount(SidePanel, {
@@ -75,11 +76,11 @@ const opened = async (wrapper: Wrapper) => {
 };
 
 describe("the tabs in a row, and the ones that do not fit under More", () => {
-  it("has all ten in the row when they fit, to the pixel, and no More button", async () => {
-    const wrapper = await make(581);
+  it("has all eleven in the row when they fit, to the pixel, and no More button", async () => {
+    const wrapper = await make(631);
     expect(wrapper.find(".tabmenu").exists()).toBe(false);
     expect(row(wrapper)).toEqual([...TAB_IDS]);
-    const fewer = await make(580);
+    const fewer = await make(630);
     expect(fewer.find(".tabmenu").exists()).toBe(true);
   });
 
@@ -117,20 +118,20 @@ describe("the tabs in a row, and the ones that do not fit under More", () => {
     width?.set(700);
     await nextTick();
     expect(wrapper.find(".tabmenu").exists()).toBe(false);
-    expect(row(wrapper)).toHaveLength(10);
+    expect(row(wrapper)).toHaveLength(11);
     width?.set(250);
     await nextTick();
     expect(row(wrapper)).toEqual(TAB_IDS.slice(0, 2));
   });
 
   it("goes with the badges: more digits in a tab take room, and one tab goes under More", async () => {
-    const wrapper = await make(591);
-    expect(row(wrapper)).toHaveLength(10);
+    const wrapper = await make(641);
+    expect(row(wrapper)).toHaveLength(11);
     TABS.messages = 110;
     await wrapper.setProps({ badges: { messages: 12 } });
     await flushPromises();
-    // 610 is more than 590: 540 for the tabs and the More button takes 50
-    expect(row(wrapper)).toEqual(TAB_IDS.slice(0, 8));
+    // 660 is more than 640: 590 for the tabs and the More button takes 50
+    expect(row(wrapper)).toEqual(TAB_IDS.slice(0, 9));
   });
 
   it("has the More button in a bar with the padding of the tabs, so that the bar is as high with it as without", () => {
@@ -148,13 +149,13 @@ describe("the tab on show", () => {
     expect(wrapper.find("#tab-packets").classes()).toContain("active");
     expect(button(wrapper).classes()).not.toContain("active");
     await opened(wrapper);
-    expect(listed(wrapper)).toEqual(["Bulletins", "HF tests", "Objects", "My station", "Settings"]);
+    expect(listed(wrapper)).toEqual(["Bulletins", "HF tests", "Objects", "My station", "Digipeater", "Settings"]);
   });
 
   it("is brought into the row when it is picked from the menu, the row keeping its order otherwise", async () => {
     const wrapper = await make(400);
     await opened(wrapper);
-    await items(wrapper)[4]?.trigger("click"); // Settings
+    await items(wrapper)[5]?.trigger("click"); // Settings
     expect(wrapper.emitted("update:tab")).toEqual([["settings"]]);
     await wrapper.setProps({ tab: "settings" });
     expect(row(wrapper)).toEqual(["messages", "stations", "nearby", "email", "settings"]);
@@ -195,6 +196,7 @@ describe("the More button", () => {
       "Objects",
       "My station",
       "Packets",
+      "Digipeater",
       "Settings",
     ]);
     expect(items(wrapper)[1]?.find(".badge").attributes("title")).toBe("2 new bulletins");
@@ -204,7 +206,7 @@ describe("the More button", () => {
   it("picks a tab from the menu, which closes and gives the focus back to the button, and brings the panel on a phone", async () => {
     const wrapper = await make(360, {}, "phone");
     await opened(wrapper);
-    await items(wrapper).at(-2)?.trigger("click");
+    await items(wrapper).at(-3)?.trigger("click");
     expect(wrapper.emitted("update:tab")).toEqual([["packets"]]);
     expect(wrapper.emitted("update:view")).toEqual([["panel"]]);
     expect(wrapper.find("[role='menu']").exists()).toBe(false);
@@ -262,23 +264,23 @@ describe("the More button", () => {
     const focused = () => items(wrapper).findIndex((i) => i.element === document.activeElement);
     await button(wrapper).trigger("keydown", { key: "ArrowDown" });
     await nextTick();
-    expect(items(wrapper)).toHaveLength(5);
+    expect(items(wrapper)).toHaveLength(6);
     expect(focused()).toBe(0);
     await key(wrapper, "[role='menu']", "ArrowDown");
     expect(focused()).toBe(1);
     await key(wrapper, "[role='menu']", "ArrowUp");
     await key(wrapper, "[role='menu']", "ArrowUp");
-    expect(focused()).toBe(4);
+    expect(focused()).toBe(5);
     await key(wrapper, "[role='menu']", "ArrowDown");
     expect(focused()).toBe(0);
     await key(wrapper, "[role='menu']", "End");
-    expect(focused()).toBe(4);
+    expect(focused()).toBe(5);
     await key(wrapper, "[role='menu']", "Home");
     expect(focused()).toBe(0);
     await key(wrapper, "[role='menu']", "Escape");
     await button(wrapper).trigger("keydown", { key: "ArrowUp" });
     await nextTick();
-    expect(focused()).toBe(4);
+    expect(focused()).toBe(5);
   });
 
   it("picks the focused item with Enter, as a button does", async () => {
@@ -312,16 +314,16 @@ describe("on a phone", () => {
   });
 
   it("has the room of the Map button taken from the bar", async () => {
-    const wrapper = await make(587, {}, "phone"); // (581 and the 6 px of margin of the Map button)
+    const wrapper = await make(637, {}, "phone"); // (631 and the 6 px of margin of the Map button)
     expect(wrapper.find(".tabmenu").exists()).toBe(false);
     wrapper.unmount();
     const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
     Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 40 });
     try {
-      const narrow = await make(587, {}, "phone");
-      expect(narrow.find(".tabmenu").exists()).toBe(true); // 587 - 40 - 6 - 1 = 540 < 580
-      // 540 - 50 = 490: 80 + 70 + 60 + 50 + 70 + 50 + 50 + 50 = 480, the packets make 530
-      expect(row(narrow)).toEqual(TAB_IDS.slice(0, 8));
+      const narrow = await make(637, {}, "phone");
+      expect(narrow.find(".tabmenu").exists()).toBe(true); // 637 - 40 - 6 - 1 = 590 < 630
+      // 590 - 50 = 540: 80 + 70 + 60 + 50 + 70 + 50 + 50 + 50 + 50 = 530, the Digipeater makes 580
+      expect(row(narrow)).toEqual(TAB_IDS.slice(0, 9));
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, "offsetWidth", original);
     }
@@ -363,21 +365,25 @@ describe("the HF tests tab, there with or without an HF radio", () => {
   const packetAlone = () => fakeDaemon();
   const withHf = () => fakeDaemon({ radios: WITH_HF() });
 
-  it("is there for a station with no radio, with a Packet radio alone and with a Mercury radio: all ten tabs, in the row and under More", async () => {
-    for (const daemon of [noRadio(), packetAlone(), withHf()]) {
-      expect(row(await within(daemon, 1000))).toEqual([...TAB_IDS]);
+  it("is there for a station with no radio, with a Packet radio alone and with a Mercury radio, in the row and under More", async () => {
+    for (const [daemon, tabs] of [
+      [noRadio(), TAB_IDS.filter((id) => id !== "digipeater")],
+      [packetAlone(), TAB_IDS],
+      [withHf(), TAB_IDS],
+    ] as const) {
+      expect(row(await within(daemon, 1000))).toEqual([...tabs]);
       const narrow = await within(daemon, 300);
       await opened(narrow);
       expect([...row(narrow), ...listed(narrow).map((name) => TAB_IDS.find((id) => t(`tab.${id}`) === name))]).toEqual([
-        ...TAB_IDS,
+        ...tabs,
       ]);
     }
   });
 
-  it("is there before the daemon has told its radios, so the row does not change when they come", async () => {
+  it("is there before the daemon has told its radios, so it keeps its place when they come", async () => {
     const early = fakeDaemon({ radios: null, config: null });
     const wrapper = await within(early, 1000);
-    expect(row(wrapper)).toEqual([...TAB_IDS]);
+    expect(row(wrapper)).toContain("skeds");
     await tell(early, { radios: radiosTopic(radioRow(1, "kenwood-tnc2")), config: configValues() });
     expect(row(wrapper)).toEqual([...TAB_IDS]);
   });
@@ -399,5 +405,55 @@ describe("the HF tests tab, there with or without an HF radio", () => {
     const wrapper = await within(packetAlone(), 300, { badges: { skeds: 123, messages: 2 } });
     expect(row(wrapper)).not.toContain("skeds");
     expect(wrapper.find("[data-more-count] .badge").text()).toBe("888");
+  });
+});
+
+describe("the Digipeater tab, there while a radio may repeat or a pair of radios is offered", () => {
+  async function within(daemon: FakeDaemon, extra: Record<string, unknown> = {}) {
+    width = stubWidth(1000);
+    const wrapper = mount(SidePanel, {
+      props: { tab: "messages" as TabId, collapsed: false, width: 500, size: "tablet" as SizeClass, ...extra },
+      slots,
+      attachTo: document.body,
+      global: withDaemon(daemon),
+    });
+    await nextTick();
+    return wrapper;
+  }
+  const withRadios = (...rows: Parameters<typeof radiosTopic>) => fakeDaemon({ radios: radiosTopic(...rows) });
+
+  it("comes after Packets for a Packet radio and for a Mercury radio, each alone", async () => {
+    for (const type of ["kenwood-tnc2", "mercury", "dummy-hf"]) {
+      const tabs = row(await within(withRadios(radioRow(1, type))));
+      expect(tabs.indexOf("digipeater")).toBe(tabs.indexOf("packets") + 1);
+    }
+  });
+
+  it("is not there with no radio, with a LoRa radio alone, or with a Packet radio that is off", async () => {
+    for (const daemon of [
+      withRadios(),
+      withRadios(radioRow(1, "lora-tcp")),
+      withRadios(radioRow(1, "kenwood-tnc2", { enabled: false, state: "stopped" })),
+    ])
+      expect(row(await within(daemon))).not.toContain("digipeater");
+  });
+
+  it("is there for two LoRa radios once the daemon offers them as a pair", async () => {
+    const lora = radiosTopic(radioRow(1, "lora-tcp"), radioRow(2, "lora-tcp", { number: 2 }));
+    const daemon = fakeDaemon({ radios: lora });
+    const wrapper = await within(daemon);
+    expect(row(wrapper)).not.toContain("digipeater");
+    await tell(daemon, { config: configValues({}, { "pair/1/2/enabled": "false" }) });
+    expect(row(wrapper)).toContain("digipeater");
+  });
+
+  it("stays the tab remembered until the radios are told, then gives way to the first tab where there is none", async () => {
+    const daemon = fakeDaemon({ radios: null, config: null });
+    const wrapper = await within(daemon, { tab: "digipeater" });
+    expect(row(wrapper)).toContain("digipeater");
+    expect(wrapper.emitted("update:tab")).toBeUndefined();
+    await tell(daemon, { radios: radiosTopic(radioRow(1, "lora-tcp")), config: configValues() });
+    expect(wrapper.emitted("update:tab")).toEqual([["messages"]]);
+    expect(row(wrapper)).not.toContain("digipeater");
   });
 });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// The daemon's settings, one field per key in the form's scope (the Settings tab, or the My station
-// tab with the keys the beacon sends), in groups (SettingsGroup). There is no Save button: a choice
+// The daemon's settings, one field per key in the form's scope (the Settings tab, the My station
+// tab with the keys the beacon sends, or the Digipeater tab with the radios' and pairs' repeating),
+// in groups (SettingsGroup). There is no Save button: a choice
 // applies at once and a typed field on Enter or blur, after the page's check and then the daemon's;
 // a wrong one shows under its field with the typed text kept. The Undo toast and screen-reader line
 // belong to useSettings, shared with the other tab. Slots: `top` (beacon status above the first
@@ -18,7 +19,7 @@ import ConfirmRow from "@/components/ConfirmRow.vue";
 import MapFetchButton from "@/components/MapFetchButton.vue";
 import MapFetchNotes from "@/components/MapFetchNotes.vue";
 import ActionRow from "@/components/ActionRow.vue";
-import DigipeaterStatus from "@/components/DigipeaterStatus.vue";
+import DigiKeyAfter from "@/components/DigiKeyAfter.vue";
 import IgateStatus from "@/components/IgateStatus.vue";
 import UpdateRow from "@/components/UpdateRow.vue";
 import { internetStations } from "@/lib/igatestatus";
@@ -166,9 +167,9 @@ const askPorts = () => portsAsks(radios.all.value.map((radio) => radio.row)).for
 /** Who holds a port, for the GPS receiver's: a radio by its name. */
 const gpsHolder = holderOf(0, (id) => radios.byId(id)?.name);
 /**
- * The Digipeater group: an Enable per radio that may repeat and is on (boxed with the radio's
- * legend where there are several, with its counts), then a box per pair of radios with Enable, Call
- * and counts.
+ * The Digipeater group (the Digipeater tab): an Enable per radio that may repeat and is on (boxed
+ * with the radio's legend where there are several, with its counts), then a box per pair of radios
+ * with Enable, Call, the path for a sender and counts.
  */
 const digi = computed(() => digiPlaces(radios.all.value, draft));
 /**
@@ -366,7 +367,7 @@ function typed(key: string, text: string): void {
               </button>
             </template>
           </SettingsField>
-          <DigipeaterStatus v-if="key in digi.status" v-bind="digi.status[key]" />
+          <DigiKeyAfter :places="digi" :field-key="key" />
           <ActionRow
             v-if="key === RADIUS_KEY && map"
             id="set-map-fetch"

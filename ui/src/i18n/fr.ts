@@ -70,6 +70,7 @@ export const fr: Catalogue = {
   "tab.objects": "Objets",
   "tab.beacon": "Ma station",
   "tab.packets": "Paquets",
+  "tab.digipeater": "Digipeater",
   "tab.settings": "Réglages",
   "tab.more": "Plus",
   "tab.menu_new": { one: ", {n} nouveau", other: ", {n} nouveaux" },
@@ -1156,6 +1157,15 @@ export const fr: Catalogue = {
   "packets.says.refuses": "refuse le message {id}",
   "packets.object_down": "{name} (retiré)",
   "packets.report_number": "numéro {number}",
+  "digipeater.sender_path": "Trajet pour un expéditeur",
+  "digipeater.log.title": "Relayés et passés",
+  "digipeater.log.empty": "Rien relayé ni passé pour l'instant.",
+  "digipeater.log.time": "Heure",
+  "digipeater.log.source": "Station",
+  "digipeater.log.radios": "Radios",
+  "digipeater.log.radios_value": "{heard} → {sent}",
+  "digipeater.log.path_in": "Trajet reçu",
+  "digipeater.log.path_out": "Trajet envoyé",
 
   // weather
   "weather.label": "Météo",
