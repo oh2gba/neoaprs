@@ -830,3 +830,19 @@ def test_each_desktop_starts_as_it_comes_and_gets_only_what_the_manual_and_docto
         assert "gir1.2-gtk-3.0 libgirepository-1.0-1" in script or "gtk3 gobject-introspection" in script, (
             "GTK 3 with its typelib and girepository-1.0: on every desktop"
         )
+
+
+def test_the_map_check_counts_the_water_colour_with_no_deprecated_pillow_call() -> None:
+    import warnings
+
+    from PIL import Image
+
+    spec = importlib.util.spec_from_file_location("mapdrawn", ROOT / "scripts" / "windowprobe" / "mapdrawn.py")
+    assert spec and spec.loader
+    mapdrawn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mapdrawn)
+    image = Image.new("RGB", (4, 2), (1, 2, 3))
+    image.paste(mapdrawn.WATER, (0, 0, 2, 1))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert mapdrawn.water_share(image) == 0.25

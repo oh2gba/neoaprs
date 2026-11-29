@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import stat
 import subprocess
@@ -1284,6 +1285,7 @@ class AppImageAppInstall(AppImageInstall):
         drawn = subprocess.run(
             [
                 str(python),
+                "-u",
                 "-I",
                 str(Path(__file__).resolve().parent / "windowprobe" / "mapdrawn.py"),
                 str(shot),
@@ -1297,8 +1299,14 @@ class AppImageAppInstall(AppImageInstall):
             check=False,
         )
         if drawn.returncode != 0:
+            ended = (
+                f"ended by {signal.Signals(-drawn.returncode).name}"
+                if drawn.returncode < 0
+                else f"exit code {drawn.returncode}"
+            )
             raise Failure(
-                f"the new app's window does not show the map ({shot}): {(drawn.stdout + drawn.stderr).strip()}"
+                f"the new app's window does not show the map ({shot}), the check {ended}: "
+                f"{(drawn.stdout + drawn.stderr).strip()}"
             )
         say(f"the new app's window shows the map ({shot.name}): {drawn.stdout.strip().splitlines()[-1:]}")
 

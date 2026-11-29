@@ -619,3 +619,23 @@ def test_the_menu_entry_the_new_appimage_writes_is_no_change_of_the_home_folder_
     entry.unlink()
     with pytest.raises(e2e.Failure, match="no menu entry"):
         install.check_menu_entry()
+
+
+@LINUX
+def test_a_map_check_that_ends_by_a_signal_names_the_signal_and_keeps_what_it_printed(tmp_path: Path) -> None:
+    e2e = update_e2e()
+    install = app_install(tmp_path, e2e, False)
+    install.work.mkdir(parents=True, exist_ok=True)
+    python = tmp_path / "app" / "usr" / "bin" / "python3"
+    python.parent.mkdir(parents=True)
+    python.write_text(
+        # as Python does, its output is written as it is printed only with -u; killed, the rest is lost
+        f"#!{sys.executable}\nimport os, signal, sys\n"
+        "'-u' in sys.argv and sys.stdout.reconfigure(line_buffering=True)\nprint('looked once')\n"
+        "os.kill(os.getpid(), signal.SIGKILL)\n",
+        encoding="utf-8",
+    )
+    python.chmod(0o755)
+    app = e2e.Running(1, 0, "app", (), str(tmp_path / "app"), "", "")
+    with pytest.raises(e2e.Failure, match=r"ended by SIGKILL: looked once"):
+        install.check_map(app)

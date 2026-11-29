@@ -19,7 +19,8 @@ SLACK = 4
 
 
 def water_share(image) -> float:
-    pixels = image.convert("RGB").getdata()
+    rgb = image.convert("RGB")
+    pixels = rgb.get_flattened_data() if hasattr(rgb, "get_flattened_data") else rgb.getdata()
     near = sum(1 for p in pixels if all(abs(c - w) <= SLACK for c, w in zip(p, WATER, strict=True)))
     return near / max(1, len(pixels))
 
