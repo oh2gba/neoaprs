@@ -3,6 +3,7 @@ import { shallowRef } from "vue";
 import type { Store } from "@/lib/hub";
 import type {
   AlertResultMessage,
+  DoctorResultMessage,
   SavedMessage,
   PacketHistoryMessage,
   PacketStatsMessage,
@@ -27,6 +28,7 @@ type AnswerHandlers = Pick<
   | "stationTraffic"
   | "positionHistory"
   | "alertResult"
+  | "doctorResult"
   | "saved"
   | "ports"
   | "radioSearch"
@@ -45,6 +47,7 @@ export function useAnswers() {
   const stationTrafficByCall = shallowRef<ReadonlyMap<string, StationTrafficMessage>>(new Map());
   const positionHistory = shallowRef<PositionHistoryMessage | null>(null);
   const alertResult = shallowRef<AlertResultMessage | null>(null);
+  const doctorResult = shallowRef<DoctorResultMessage | null>(null);
   const saved = shallowRef<SavedMessage | null>(null);
   const ports = shallowRef<PortsMessage | null>(null);
   const portsByRadio = shallowRef<ReadonlyMap<number, PortsMessage>>(new Map());
@@ -68,6 +71,7 @@ export function useAnswers() {
       (stationTrafficByCall.value = new Map(stationTrafficByCall.value).set(message.call, message)),
     positionHistory: (message) => (positionHistory.value = message),
     alertResult: (message) => (alertResult.value = message),
+    doctorResult: (message) => (doctorResult.value = message),
     saved: (message) => (saved.value = message),
     ports: (message) => {
       ports.value = message;
@@ -88,6 +92,7 @@ export function useAnswers() {
     stationTrafficByCall,
     positionHistory,
     alertResult,
+    doctorResult,
     saved,
     ports,
     portsByRadio,

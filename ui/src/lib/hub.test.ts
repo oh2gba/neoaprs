@@ -15,6 +15,7 @@ import { aircraft, layerThings } from "@/test/layerfixtures";
 import type {
   LayerThingsMessage,
   AlertResultMessage,
+  DoctorResultMessage,
   ErrorMessage,
   GpsState,
   IgateState,
@@ -64,6 +65,7 @@ function memory() {
     errors: [] as ErrorMessage[],
     series: [] as WeatherSeriesMessage[],
     alerts: [] as AlertResultMessage[],
+    doctors: [] as DoctorResultMessage[],
     ports: [] as PortsMessage[],
     searches: [] as RadioSearchMessage[],
     added: [] as RadioAddedMessage[],
@@ -109,6 +111,7 @@ function memory() {
     positionHistory: () => undefined,
     weatherSeries: (m) => seen.series.push(m),
     alertResult: (m) => seen.alerts.push(m),
+    doctorResult: (m) => seen.doctors.push(m),
     ports: (m) => seen.ports.push(m),
     radioSearch: (m) => seen.searches.push(m),
     radioAdded: (m) => seen.added.push(m),
@@ -334,6 +337,13 @@ describe("Hub", () => {
     const answer = { type: "alert_result", ok: false, text: "exit code 3: no display" };
     socket.say(answer);
     expect(seen.alerts).toEqual([answer]);
+  });
+
+  it("hands the answer to doctor_run to the store as it is", () => {
+    const { seen, socket } = opened();
+    const answer = { type: "doctor_result", header: "NeoAPRS 0.31.0 on Linux", lines: [], summary: "all is well" };
+    socket.say(answer);
+    expect(seen.doctors).toEqual([answer]);
   });
 
   it("hands the answer to list_ports to the store as it is", () => {

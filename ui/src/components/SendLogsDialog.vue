@@ -1,16 +1,19 @@
 <script setup lang="ts">
-// The dialog of Send feedback / logs (opened by SettingsHelp), with useDialogFocus keys: one text
-// of up to NOTE_MAX characters, an optional address for a reply, the logs file shown as an attachment,
-// Send and Cancel. Send hands the words, the address and whether the file goes to the group, which
-// does the sending, and closes the dialog. The dialog starts from the group's `draft`, `email` and
-// `attached` and reports every change so that what was not sent returns at the next opening. The file's name downloads it (useSupportLogs.collect); the
-// group holds that download so that Send names the very file the person looked at. The × takes the
-// file off (it stays in place, dimmed, and the × becomes Attach); both faces are in the page
-// (TwoWords), so nothing moves. Send is off until there are words, while the download runs and while
-// the address is not one (the field's border says so). The line under the file says what the
-// download did.
+// The window of Send feedback / logs (FeedbackHost), with useDialogFocus keys: one text of up to
+// NOTE_MAX characters, an optional address for a reply, the logs file shown as an attachment, Send
+// and Cancel. Send hands the words, the address and whether the file goes to the host, which does
+// the sending; the window stays open and says in the line under the file what came of it (`result`:
+// the reference, or why it was not sent), Send reads Sending… meanwhile and Cancel becomes Close
+// after a send that worked. The window starts from the host's `draft`, `email` and `attached`,
+// follows them and reports every change so that what was not sent returns at the next opening.
+// The file's name downloads it (useSupportLogs.collect); the host holds that download so that Send
+// names the very file the person looked at. The × takes the file off (it stays in place, dimmed,
+// and the × becomes Attach). Every word that changes has both faces in the page (TwoWords), so
+// nothing moves. Send is off until there are words, while the download or a send runs, after a
+// send that worked until new words, and while the address is not one (the field's border says so).
 import { computed, ref, useId, watch } from "vue";
 import IconButton from "@/components/IconButton.vue";
+import RichMessage from "@/components/RichMessage.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import { useDialogFocus } from "@/composables/useDialogFocus";
 import type { SupportLogs } from "@/composables/useSupportLogs";
@@ -22,8 +25,10 @@ const props = withDefaults(
   defineProps<{
     /** the button that opened the dialog, which gets the focus back */
     opener: HTMLElement | null;
-    /** the download of the file, which the group holds */
+    /** the download of the file, which the host holds */
     download: Pick<SupportLogs, "running" | "saved" | "problem" | "collect">;
+    /** the send, which the host does: whether it runs, the reference answered or why not */
+    result?: Pick<SupportLogs, "sending" | "sentRef" | "problem"> | null;
     /**
      * our call, which names the logs file (neoaprs/cli/supportbundle.py, bundle_name: `nocall`
      * without one)
@@ -36,7 +41,7 @@ const props = withDefaults(
     /** whether the file goes with the words: false when an earlier opening took it off */
     attached?: boolean;
   }>(),
-  { call: null, draft: "", email: "", attached: true },
+  { call: null, result: null, draft: "", email: "", attached: true },
 );
 const emit = defineEmits<{
   send: [note: string, file: boolean, email: string];
@@ -50,19 +55,39 @@ const titleId = useId();
 const noteId = useId();
 const emailId = useId();
 const dialog = ref<HTMLElement | null>(null);
-/** The words written, from the group's draft; the group keeps them until sent. */
+/** The words written, from the host's draft; the host keeps them until sent. */
 const note = ref(props.draft);
 watch(note, (text) => emit("draft", text), { flush: "sync" });
+watch(
+  () => props.draft,
+  (text) => (note.value = text),
+);
 const email = ref(props.email);
 watch(email, (text) => emit("email", text), { flush: "sync" });
+watch(
+  () => props.email,
+  (text) => (email.value = text),
+);
 const address = computed(() => email.value.trim());
 const addressBad = computed(() => address.value !== "" && !replyAddressOk(address.value));
 /** The name the file is shown by. */
 const name = computed(() => `neoaprs-support-${props.call || "nocall"}.zip`);
 const on = ref(props.attached);
 watch(on, (now) => emit("attached", now), { flush: "sync" });
+watch(
+  () => props.attached,
+  (now) => (on.value = now),
+);
+const sending = computed(() => props.result?.sending.value ?? false);
+const sentRef = computed(() => props.result?.sentRef.value ?? null);
+const sendProblem = computed(() => props.result?.problem.value ?? "");
 const sendable = computed(
-  () => !props.download.running.value && !addressBad.value && (on.value || cleanNote(note.value) !== ""),
+  () =>
+    !props.download.running.value &&
+    !sending.value &&
+    sentRef.value === null &&
+    !addressBad.value &&
+    (on.value || cleanNote(note.value) !== ""),
 );
 const keys = useDialogFocus(dialog, () => emit("close"), {
   first: () => dialog.value?.querySelector<HTMLElement>("textarea") ?? null,
@@ -82,7 +107,11 @@ function press(event: PointerEvent): void {
     <section ref="dialog" class="logsdialog" role="dialog" aria-modal="true" :aria-labelledby="titleId" tabindex="-1">
       <header class="updatedialog-head">
         <h2 :id="titleId" class="logsdialog-title">{{ t("settings.help.dialog.title") }}</h2>
-        <IconButton kind="close" :label="t('settings.help.dialog.cancel')" @click="emit('close')" />
+        <IconButton
+          kind="close"
+          :label="t(sentRef === null ? 'settings.help.dialog.cancel' : 'settings.explain.close')"
+          @click="emit('close')"
+        />
       </header>
       <label :for="noteId" class="logsdialog-label">{{ t("settings.help.dialog.label") }}</label>
       <textarea
@@ -146,7 +175,13 @@ function press(event: PointerEvent): void {
         </button>
       </div>
       <p class="logsdialog-status" role="status">
-        <template v-if="download.running.value">{{ t("settings.help.collecting") }}</template>
+        <RichMessage v-if="sentRef !== null" id="settings.help.sent"
+          ><template #ref
+            ><span class="help-ref">{{ sentRef }}</span></template
+          ></RichMessage
+        >
+        <span v-else-if="sendProblem" class="field-error">{{ sendProblem }}</span>
+        <template v-else-if="download.running.value">{{ t("settings.help.collecting") }}</template>
         <template v-else-if="download.saved.value !== null">{{
           t("settings.help.ready", { file: download.saved.value })
         }}</template>
@@ -154,9 +189,17 @@ function press(event: PointerEvent): void {
       </p>
       <footer class="logsdialog-foot">
         <button type="button" class="btn primary" :disabled="!sendable" @click="emit('send', note.trim(), on, address)">
-          {{ t("settings.help.dialog.send") }}
+          <TwoWords :second="sending"
+            ><template #first>{{ t("settings.help.dialog.send") }}</template
+            ><template #second>{{ t("settings.help.sending") }}</template></TwoWords
+          >
         </button>
-        <button type="button" class="btn" @click="emit('close')">{{ t("settings.help.dialog.cancel") }}</button>
+        <button type="button" class="btn" @click="emit('close')">
+          <TwoWords :second="sentRef !== null"
+            ><template #first>{{ t("settings.help.dialog.cancel") }}</template
+            ><template #second>{{ t("settings.explain.close") }}</template></TwoWords
+          >
+        </button>
       </footer>
     </section>
   </div>

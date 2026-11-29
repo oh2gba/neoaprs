@@ -7,7 +7,9 @@
 - **New:** a Mercury radio can digipeat: tick it, and it repeats WIDE1-1 and your call after a short random wait.
 - **New:** a waiting message can be sent now, without cancelling it or the message before it; it still waits for a busy channel.
 - **New:** Packets: Save writes the list as shown, with its filter, to a text file.
+- **New:** Settings, Help: Check this computer shows what `neoaprs doctor` finds, in a window you can copy from.
 - **Changed:** Stations: a station heard that has sent no position says "no position", in the list and on its card.
+- **Changed:** Send feedback / logs is the speech bubble in the top bar; its window says the reference and stays open until you close it.
 - **Changed:** on a busy Mercury channel your frames wait less: a frame's length at least, 12 s at most.
 - **Changed:** the log says why a Bluetooth or serial line was lost, and how a Bluetooth radio's channel was found.
 - **Changed:** NeoAPRS brings its own font, Atkinson Hyperlegible, so the page looks the same on every system; Japanese text uses your system's font.

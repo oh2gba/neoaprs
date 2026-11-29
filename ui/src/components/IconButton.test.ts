@@ -64,12 +64,21 @@ describe("IconButton", () => {
   });
 
   it("asks twice only as a delete: a cross, an envelope, a pin and a path are never two words", () => {
-    for (const kind of ["close", "message", "pin", "path"] as const) {
+    for (const kind of ["close", "message", "pin", "path", "feedback"] as const) {
       const wrapper = mount(IconButton, { props: { kind, label: "x", armed: true } });
       expect(wrapper.find(".twowords").exists(), kind).toBe(false);
       expect(wrapper.classes(), kind).not.toContain("armed");
       expect(wrapper.text(), kind).toBe("");
     }
+  });
+
+  it("is a speech bubble for feedback, named for a screen reader and with no title", () => {
+    const wrapper = mount(IconButton, { props: { kind: "feedback", label: "Send feedback / logs" } });
+    expect(wrapper.attributes("aria-label")).toBe("Send feedback / logs");
+    expect(wrapper.attributes("title")).toBeUndefined();
+    expect(wrapper.find("path").attributes("d")).toBe("M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z");
+    expect(wrapper.attributes("aria-pressed")).toBeUndefined();
+    expect(shown(wrapper)).toBe("");
   });
 
   it("is a plain button, not one that submits a form, and a click on it is the parent's", async () => {

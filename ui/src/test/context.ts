@@ -174,6 +174,7 @@ export function fakeDaemon(over: Given = {}): FakeDaemon {
         () => undefined,
       ),
     alertResult: part(over.alertResult, null),
+    doctorResult: part(over.doctorResult, null),
     updateResult: part(over.updateResult, null),
     releaseNotes: part(over.releaseNotes, null),
     lastError,

@@ -17,6 +17,8 @@ ELLIPSIS: dict[str, str] = {
     ".mail-text": "the text of a mail, in its row of the list",
     ".sked-note": "the note of a sked, in its row of the board",
     ".ask-line": "the line of the latest question to the stations around, one line by design",
+    ".logsdialog-file": "the support file's name in the feedback window, with the station's call in it; its title "
+    "names the whole file",
 }
 
 # Boxes past their container or the screen by design.
@@ -32,7 +34,11 @@ EDGES: dict[str, str] = {}
 SELECTS_CUT: dict[str, str] = {}
 
 # Words that do not fit their box: a known fault that waits for a decision.
-CUT: dict[str, str] = {}
+CUT: dict[str, str] = {
+    'html[lang="de"] .size-phone .appheader .headpill': "at 360 px with a count of messages, the German mark of "
+    "three or more radios, Funkgeräte, is wider than the room left beside the count, Send feedback / logs and the "
+    "switch, and is shortened (the mark's own design): a shorter word or less in the bar waits for the owner",
+}
 
 # Selects that may be narrower than an entry they do not show: never narrower than the one they show.
 # Each is a known fault that waits for a decision.
@@ -90,6 +96,8 @@ NAMES: dict[str, str] = {
 # Elements whose words may hold an address or a path: what the operator types for the computer.
 MAY_SHOW: dict[str, str] = {
     "#set-messages-alert_command": "the example command in the field where the operator writes one for the computer",
+    ".doctordialog-result": "the doctor's own English lines with this computer's ports and paths, the one place of the "
+    "page that shows them (the owner, 29 Nov 2026)",
 }
 
 # A daemon's code (`radio.silent`, `port_busy`) or a catalogue id (`settings.map.title`) shown as text.

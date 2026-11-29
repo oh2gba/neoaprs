@@ -1434,7 +1434,7 @@ describe("SettingsForm", () => {
         "Test notification",
         "Enable notifications…",
         "Check now",
-        "Send feedback / logs",
+        "CheckChecking…", // (Check of Check this computer, its two faces in one place)
       ]);
       expect(
         make({}, "beacon")

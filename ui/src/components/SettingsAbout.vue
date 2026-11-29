@@ -68,7 +68,7 @@ const downloadLabel = computed(() =>
     </p>
     <p class="muted">{{ t("settings.about.thanks") }}</p>
     <p>
-      {{ t("settings.about.feedback", { button: t("settings.help.send") }) }}
+      {{ t("settings.about.feedback_bar", { button: t("settings.help.send") }) }}
     </p>
     <p class="about-download muted">
       <button id="set-help-logs" type="button" class="linkbtn" :disabled="logs.running.value" @click="logs.collect">

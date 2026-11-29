@@ -124,12 +124,13 @@ describe("the About group", () => {
 });
 
 describe("the feedback line", () => {
-  it("sends the reader to the Send feedback / logs button above, as plain text with the button's own label and no link or address, under the thanks line", () => {
+  it("sends the reader to the Send feedback / logs button at the top, as plain text with the button's own label and no link or address, under the thanks line", () => {
     const wrapper = make();
     const paragraphs = wrapper.findAll("p");
     const line = paragraphs[paragraphs.length - 2];
-    expect(line?.text()).toBe(`Ideas and bug reports: ${en["settings.help.send"]}, above.`);
-    expect(line?.text()).toBe("Ideas and bug reports: Send feedback / logs, above.");
+    expect(line?.text()).toBe(`Ideas and bug reports: ${en["settings.help.send"]} at the top.`);
+    expect(line?.text()).toBe("Ideas and bug reports: Send feedback / logs at the top.");
+    expect(Object.keys(en)).not.toContain("settings.about.feedback");
     expect(line?.findAll("a, button")).toHaveLength(0);
     expect(wrapper.html()).not.toMatch(/oh2gba\.eu|mailto:|github\.com\/oh2gba\/neoaprs\/issues/);
     expect(wrapper.get("p.muted").element.nextElementSibling).toBe(line?.element);
@@ -181,7 +182,7 @@ describe("the typography of the group in French and Italian", () => {
   it("French has a no-break space before : ; ? ! and %, never a plain one", () => {
     for (const text of texts("fr")) expect(text).not.toMatch(/ [:;?!%]/);
     const fr = LOCALES.find((l) => l.code === "fr")?.messages as Record<string, string>;
-    expect(fr["settings.help.text"]).toContain("problème\u00a0? ");
+    expect(fr["settings.about.feedback_bar"]).toContain("bogue\u00a0: ");
   });
 
   it("Italian writes its apostrophe curly", () => {

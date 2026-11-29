@@ -6,6 +6,7 @@ import AppHeader from "@/components/AppHeader.vue";
 import BeaconPane from "@/components/BeaconPane.vue";
 import BulletinsPane from "@/components/BulletinsPane.vue";
 import EmailPane from "@/components/EmailPane.vue";
+import FeedbackHost from "@/components/FeedbackHost.vue";
 import MapPickBar from "@/components/MapPickBar.vue";
 import MessagesPane from "@/components/MessagesPane.vue";
 import NearbyPane from "@/components/NearbyPane.vue";
@@ -30,6 +31,7 @@ import UpdateDialog from "@/components/UpdateDialog.vue";
 import VersionMismatch from "@/components/VersionMismatch.vue";
 import WhatsNewLine from "@/components/WhatsNewLine.vue";
 import { useAppShell } from "@/composables/useAppShell";
+import { provideFeedback } from "@/composables/useFeedback";
 import type { MapCard } from "@/composables/useMapMenu";
 
 const {
@@ -66,6 +68,7 @@ const {
   findRadio,
   stationActions,
 } = useAppShell();
+const feedback = provideFeedback();
 
 const goTo = (target: PillTarget, control: string): void => openSetting(panel, target, control);
 const cardsOpen = { stats: statsOpen, packets: packetsOpen, monitor: monitorOpen };
@@ -90,7 +93,9 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
       @setup="guide.show()"
       @open="goTo"
       @transmit="setTransmit"
+      @feedback="feedback.openFeedback"
     />
+    <FeedbackHost />
     <UpdateDialog v-if="updateOpen && newer" :version="newer" @close="updateOpen = false" />
     <UpdateDialog
       v-else-if="whatsNew.open.value"

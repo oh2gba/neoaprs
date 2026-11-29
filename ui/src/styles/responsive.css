@@ -119,10 +119,15 @@ button,
 
 /* phone: one view at a time. The panel is the tab bar and, in its turn, the open tab under it; the
    map is the rest of the screen */
+/* the header's gaps are narrower on a phone, and the count stands at the gap from the marks, so that
+   the radio's mark keeps its words beside the count, Send feedback / logs and the switch */
 .size-phone .appheader {
-  gap: 10px;
+  gap: 8px;
   padding-right: 10px;
   padding-left: 10px;
+}
+.size-phone .appheader .headpills + .headmail.badge {
+  margin-left: 0;
 }
 /* the HF tests tab on a phone is one scrolling column (the board, the past tests, Plan a test, the
    chat): with the chat at its own height under a board that scrolled by itself, the board was a
@@ -523,9 +528,26 @@ button,
     position: absolute;
     inset: -12px -10px;
   }
-  /* the count's area ends where the switch's begins: 6 px of margin and the gap lie between them */
+  /* no area of the header reaches past the gap into its neighbour's: Send feedback / logs between
+     the count and the switch is 40 px wide itself, as every small button */
+  .headmail::after,
+  .nocall::after,
+  .brand::after {
+    inset: -12px -8px;
+  }
   .rxswitch::after {
     inset: -12px -10px -12px -6px;
+  }
+  /* Send feedback / logs keeps its 32 px in the header, as high as the header to a finger */
+  .appheader .headfeedback {
+    position: relative;
+    min-width: 32px;
+    overflow: visible;
+  }
+  .headfeedback::after {
+    content: "";
+    position: absolute;
+    inset: -12px 0;
   }
   .qrz,
   .sheet-grip {

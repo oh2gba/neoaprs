@@ -146,6 +146,16 @@ h4,
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Send feedback / logs (components/AppHeader.vue): after the count and before the RX only switch,
+   never folded, the header's gap on both sides; pushed right itself when nothing stands before it */
+.headfeedback {
+  margin-left: auto;
+}
+.appheader .headpills ~ .headfeedback,
+.appheader .headmail ~ .headfeedback,
+.appheader .headfeedback ~ .rxswitch {
+  margin-left: 0;
+}
 .main {
   display: flex;
   flex: 1;

@@ -615,15 +615,14 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.update.bad_answer": "el servidor de actualizaciones no dio una respuesta útil; inténtalo más tarde",
 
   "settings.help.group": "Ayuda",
-  "settings.help.text": "¿Comentarios, una idea o un problema? Es la forma más rápida de llegar al desarrollador.",
-  "settings.help.label": "Comentarios",
   "settings.help.download": "Descargar registros",
   "settings.help.collecting": "Recopilando…",
   "settings.help.send": "Enviar comentarios / registros",
   "settings.help.sending": "Enviando…",
-  "settings.help.tip_label": "Sobre los registros",
-  "settings.help.tip":
-    "El registro, los ajustes, los paquetes oídos y enviados. Se guardan en un archivo o se envían al proyecto.",
+  "settings.help.check_label": "Comprobar este equipo",
+  "settings.help.check": "Comprobar",
+  "settings.help.checking": "Comprobando…",
+  "settings.help.doctor.title": "Comprobación de este equipo",
   "settings.help.ready": "Listo: {file}.",
   "settings.help.sent": "Enviado. Referencia {ref}.",
   "settings.help.problem.access": "Sin acceso: recarga la página, introduce la clave de acceso e inténtalo de nuevo.",
@@ -653,5 +652,5 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.about.modem": "El módem de una radio Mercury es {modem}, de Rhizomatica.",
   "settings.about.direwolf": "El módem de una radio del tipo Tarjeta de sonido es {modem}, de John Langner, WB2OSZ.",
   "settings.about.thanks": "Gracias a todos los que lo probaron y enviaron sus comentarios.",
-  "settings.about.feedback": "Ideas e informes de errores: {button}, arriba.",
+  "settings.about.feedback_bar": "Ideas e informes de errores: {button}, arriba.",
 };

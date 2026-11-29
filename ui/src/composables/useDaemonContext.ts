@@ -24,6 +24,7 @@ import type { Connection } from "@/lib/hub";
 import type { ScopeMemory } from "@/lib/scopememory";
 import type {
   AlertResultMessage,
+  DoctorResultMessage,
   Command,
   CallRoute,
   ConfigValues,
@@ -89,6 +90,7 @@ export interface DaemonContext {
   portsByRadio: Read<ReadonlyMap<number, PortsMessage>>;
   findRadio: FindRadio;
   alertResult: Read<AlertResultMessage | null>;
+  doctorResult: Read<DoctorResultMessage | null>;
   updateResult: Read<UpdateResultMessage | null>;
   releaseNotes: Read<ReleaseNotesMessage | null>;
   lastError: Read<Toast | null>;

@@ -84,7 +84,7 @@ const SETTINGS_TAB = {
     ["Map", "Aircraft", "Ships"],
   ),
   "Update check": only("Update check", ["set-update-now"]),
-  Help: box(["set-help-send"], 1, ["Help"]),
+  Help: box(["set-help-check"], 1, ["Help"]),
   About: box(["set-help-logs"], 0, ["About"]),
 };
 const STATION = [
