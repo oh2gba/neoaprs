@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **New:** radio control (CAT): choose your radio's model and NeoAPRS reads and sets its frequency, shown and chosen on the radio's mark in the top bar.
+- **New:** radio control (CAT): choose your radio's model; NeoAPRS reads and sets its frequency, shown and chosen on the radio's mark.
 - **New:** a radio can be keyed by its control, or by RTS or DTR of its CAT port.
 - **Changed:** the status report says each radio's own frequency; the Status group's rigctld field is gone.
 - **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
