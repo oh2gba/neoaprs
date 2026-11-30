@@ -38,6 +38,17 @@ def findings(page: Any, language: str) -> list[str]:
     return found
 
 
+def bar_findings(page: Any) -> list[str]:
+    """What the checks find in the top bar alone (the panel's tabs at 768 and 1024 px are not this test's)."""
+    calls = (
+        ("outside", [".appheader", rules.selector({**rules.OUTSIDE, **rules.CUT})]),
+        ("clipped", [".appheader", rules.selector({**rules.ELLIPSIS, **rules.CUT})]),
+        ("overlaps", [".appheader", rules.selector(rules.OVERLAPS)]),
+        ("edges", [".appheader", EDGE_GAP, rules.selector({**rules.EDGES, **rules.ELLIPSIS, **rules.CUT})]),
+    )
+    return [line for check, args in calls for line in page.evaluate(f"a => NeoChecks.{check}(...a)", args)]
+
+
 def open_everything(page: Any, tab: str) -> None:
     """Open every (i) of the tab that opens in place and every disclosure, as a curious person would."""
     page.evaluate(
@@ -220,7 +231,7 @@ def test_the_top_bar_has_feedback_and_the_masterclass_as_words_on_one_row_and_fo
     with drive.opened(browser, demo.url, faults, language=language, width=width, height=900) as page:
         bar = page.evaluate(TOP_BAR)
         words = page.evaluate(WORDS)
-        found = [f"top bar: {line}" for line in findings(page, language)]
+        found = [f"top bar: {line}" for line in bar_findings(page)]
         page.evaluate(
             "() => document.querySelectorAll('.appheader .headword').forEach((e) => { e.style.display = 'none'; })"
         )

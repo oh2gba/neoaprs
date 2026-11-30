@@ -8,7 +8,8 @@
 // list only (`sked_past_delete`). The past tests are the last thing of the pane, at its foot just
 // above the chat, which never covers them: open, they show four tests and scroll inside for more, and
 // a tall chat is shorter while they are open (ChatBox `keep`); the board's skeds scroll inside what is
-// left above them. An unreachable board shows the skeds and past tests last read; a closed board shows them without Plan a test, its room kept. At the top, under the about
+// left above them. A past test that goes or comes while they are open moves nothing above it (the room
+// over them keeps its height until they fold again). An unreachable board shows the skeds and past tests last read; a closed board shows them without Plan a test, its room kept. At the top, under the about
 // line, is the button Plan a test, in the first screen whatever the board holds; it opens the form as
 // a dialog (SkedCompose; its values are kept here, useSkedForm). At the bottom is the chat (ChatBox).
 // The dialog never opens by itself: a board that closes closes it.
@@ -62,6 +63,23 @@ function closed(): void {
 }
 watch(state, (now) => now === "closed" && closed());
 
+/** The room over the past tests, its height kept (null while it fills) from when a past test went or
+ * came while they were open until they fold. */
+const room = ref<HTMLElement | null>(null);
+const roomHeight = ref<number | null>(null);
+watch(
+  () => past.value.map((g) => g.key).join(" "),
+  () => {
+    const list = pastList.value;
+    if (list && list.getClientRects().length > 0 && room.value)
+      roomHeight.value = room.value.getBoundingClientRect().height;
+  },
+  { flush: "pre" },
+);
+function folding(event: Event): void {
+  if (event.target instanceof Element && event.target.closest(".sked-past .groupfold")) roomHeight.value = null;
+}
+
 const PAST_SHOWN = 4;
 const { size } = useViewport();
 const pastGroup = ref<ComponentPublicInstance | null>(null);
@@ -92,7 +110,7 @@ watch([past, size], capPast, { flush: "post" });
     <div class="sked-planbar" :class="{ held: state === 'closed' }" :inert="state === 'closed' || undefined">
       <button type="button" class="btn primary sked-plan" @click="plan">{{ t("skeds.post_label") }}</button>
     </div>
-    <div class="boardpane">
+    <div class="boardpane" @click.capture="folding">
       <p v-if="shown.length === 0 && listed" class="empty">{{ t("skeds.empty") }}</p>
       <ul v-if="shown.length > 0" class="board">
         <SkedItem v-for="g in shown" :key="g.key" :group="g" :now="now">
@@ -119,7 +137,11 @@ watch([past, size], capPast, { flush: "post" });
           </button>
         </SkedItem>
       </ul>
-      <div class="sked-room"></div>
+      <div
+        ref="room"
+        class="sked-room"
+        :style="roomHeight === null ? undefined : { flex: 'none', height: `${roomHeight}px` }"
+      ></div>
       <SettingsGroup
         v-if="listed || past.length > 0"
         id="skeds-past"

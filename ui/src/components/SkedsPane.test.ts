@@ -350,6 +350,22 @@ describe("SkedsPane", () => {
       expect(cssRule(".sked-pastlist")).toMatch(/overflow-y:\s*auto/);
     });
 
+    it("keep the room above them while one goes or comes and they are open, and let it fill again when they fold", async () => {
+      const three = [gone("p1", { from: at(-3), to: at(-2) }), gone("p2"), gone("p3", { from: at(-9), to: at(-8) })];
+      const wrapper = pane([], { past: three });
+      const fold = wrapper.find("fieldset.sked-past legend button");
+      await fold.trigger("click");
+      const room = wrapper.find(".sked-room").element as HTMLElement;
+      room.getBoundingClientRect = () => ({ height: 120 }) as DOMRect;
+      const list = wrapper.find(".sked-pastlist").element as HTMLElement;
+      list.getClientRects = () => [{}] as unknown as DOMRectList;
+      await tell(daemon, { skeds: skedsState([], { past: [three[0], three[2]] }) });
+      expect(room.style.height).toBe("120px");
+      expect(room.style.flexGrow).toBe("0");
+      await fold.trigger("click");
+      expect(room.style.height).toBe("");
+    });
+
     it("stay while the board cannot be reached, and are not there while it is off or not told", () => {
       expect(pastRows(pane([], { state: "offline", past: [gone("a")] }))).toHaveLength(1);
       expect(pane([], { state: "offline" }).find(".sked-past").exists()).toBe(false);
