@@ -83,8 +83,69 @@ describe("the Digipeater group", () => {
 
   it("saves the radio's own digipeat when one is chosen", async () => {
     const { wrapper, send } = make({}, { radios: TWO });
-    await wrapper.find("#set-radio-2-digipeat").setValue("wide");
-    expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "radio/2/digipeat": "wide" } });
+    await wrapper.find("#set-radio-2-digipeat").setValue("fillin");
+    expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "radio/2/digipeat": "fillin" } });
+    expect(document.querySelector(".widecaution")).toBeNull();
+  });
+
+  describe("the caution of Wide", () => {
+    const caution = () => document.querySelector<HTMLElement>(".widecaution");
+    const saved = (send: Made["send"]) =>
+      send.mock.calls
+        .map(([c]) => c)
+        .filter((c) => c.cmd === "set_config")
+        .map((c) => c.values);
+    async function chosen() {
+      const made = make({ "radio/2/digipeat": "off" }, { radios: TWO });
+      await made.wrapper.find("#set-radio-2-digipeat").setValue("wide");
+      await flushPromises();
+      return made;
+    }
+
+    it("opens when Wide is chosen, says what Wide is for, and saves nothing yet", async () => {
+      const { send } = await chosen();
+      expect(caution()?.getAttribute("role")).toBe("alertdialog");
+      expect(caution()?.getAttribute("aria-modal")).toBe("true");
+      const text = caution()?.querySelector("p");
+      expect(text?.textContent).toBe(
+        "Wide is meant for a station with a very good range: a high antenna and a wide view.",
+      );
+      expect(caution()?.getAttribute("aria-labelledby")).toBe(text?.id);
+      expect([...(caution()?.querySelectorAll("button") ?? [])].map((b) => b.textContent?.trim())).toEqual([
+        "Keep Wide",
+        "Back to Fill-in",
+      ]);
+      expect(caution()?.contains(document.activeElement)).toBe(true);
+      expect(saved(send)).toEqual([]);
+    });
+
+    it("saves Wide with Keep Wide, and gives the focus back to the radio's choice", async () => {
+      const { send } = await chosen();
+      caution()?.querySelector<HTMLElement>(".widecaution-keep")?.click();
+      await flushPromises();
+      expect(saved(send)).toEqual([{ "radio/2/digipeat": "wide" }]);
+      expect(caution()).toBeNull();
+      expect(document.activeElement?.id).toBe("set-radio-2-digipeat");
+    });
+
+    it("saves Fill-in with Back to Fill-in, and with Escape", async () => {
+      const back = await chosen();
+      caution()?.querySelector<HTMLElement>(".widecaution-back")?.click();
+      await flushPromises();
+      expect(saved(back.send)).toEqual([{ "radio/2/digipeat": "fillin" }]);
+      expect((back.wrapper.find("#set-radio-2-digipeat").element as HTMLSelectElement).value).toBe("fillin");
+      const escape = await chosen();
+      caution()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await flushPromises();
+      expect(saved(escape.send)).toEqual([{ "radio/2/digipeat": "fillin" }]);
+      expect(caution()).toBeNull();
+    });
+
+    it("does not open when the tab is opened with Wide already set", async () => {
+      make({ "radio/2/digipeat": "wide" }, { radios: TWO });
+      await flushPromises();
+      expect(caution()).toBeNull();
+    });
   });
 });
 

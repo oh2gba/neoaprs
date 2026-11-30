@@ -50,6 +50,15 @@ def test_no_serious_finding_of_axe_on_any_tab(browser: Any, demo: Any, faults: A
     assert not found, f"at {width} px:\n  " + "\n  ".join(found[:40])
 
 
+def open_feedback(page: Any) -> None:
+    """Feedback as a person finds it: in the top bar, or on a phone in the tab bar's More menu."""
+    if page.locator(".appheader .headfeedback").count() == 1:
+        page.locator(".appheader .headfeedback").click()
+    else:
+        page.locator("#tabmenu-button").click()
+        page.locator(".tabmenu-feedback").click()
+
+
 @pytest.mark.parametrize("width", WIDTHS)
 def test_no_serious_finding_of_axe_in_the_feedback_window_and_the_doctor_window(
     browser: Any, demo: Any, faults: Any, width: int
@@ -57,7 +66,7 @@ def test_no_serious_finding_of_axe_in_the_feedback_window_and_the_doctor_window(
     found: list[str] = []
     for theme in ("light", "dark"):
         with drive.opened(browser, demo.url, faults, width=width, theme=theme) as page:
-            page.locator(".appheader .headfeedback").click()
+            open_feedback(page)
             page.wait_for_selector(".logsdialog textarea")
             drive.settle(page)
             found += [f"feedback window, {theme}: {line}" for line in findings(page)]

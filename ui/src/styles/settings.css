@@ -366,6 +366,11 @@ fieldset.composebox > legend {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+/* the count of a radio's damaged frames (RadioStatus): its line is there while there are none */
+.radiodamaged {
+  min-height: 1.4em;
+  line-height: 1.4;
+}
 /* the lines put on APRS-IS (IgateSent.vue): a fixed height, so that a new line moves nothing, and a
    long line wraps inside it */
 .igatesent {

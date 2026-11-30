@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **New:** a Masterclass link in the top bar opens the Masterclass in your language.
+- **Changed:** Feedback in the top bar is a button with the word; on a phone it and the Masterclass are under More.
+- **New:** choosing Wide for a radio's digipeater asks first whether the station has the range for it.
+- **New:** a radio's status says how many damaged frames came from it.
+- **New:** a station card and the Stations list say Fill-in digipeater or Wide digipeater.
 - **Fixed:** HF tests: with a tall chat, Past tests opens whole above it; the chat is shorter while they are open.
 
 ## 0.32.0

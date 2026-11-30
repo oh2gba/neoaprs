@@ -7,6 +7,7 @@ export const de: Catalogue = {
   "common.dismiss": "Ausblenden",
 
   "header.project_title": "Die Projektseite von NeoAPRS",
+  "header.masterclass": "Masterclass",
   "pill.rx": "Nur RX",
   "pill.rx_title_radios": "Es wird nichts gesendet. Einstellungen → Funkgerät",
   "header.rx.tx": "RX + TX",
@@ -836,6 +837,8 @@ export const de: Catalogue = {
   "station.cards.open": "Karte öffnen",
 
   "station.symbol.me": "{name} (unsere Station)",
+  "station.digi.fillin": "Lückenfüller-Digipeater",
+  "station.digi.wide": "Weitbereich-Digipeater",
   "station.symbol.own": "{name} (unser)",
   "symbol.numbered": "{name} {code}",
   "station.marker_label": "{call}: {details}",
@@ -1255,6 +1258,10 @@ export const de: Catalogue = {
   "digipeater.gateways.add": "Hinzufügen",
   "digipeater.gateways.remove": "Das Gateway zwischen {first} und {second} entfernen",
   "digipeater.sender_path": "Pfad für einen Absender",
+  "digipeater.wide.caution":
+    "Weitbereich ist für eine Station mit sehr guter Reichweite gedacht: eine hohe Antenne und weite Sicht.",
+  "digipeater.wide.keep": "Weitbereich behalten",
+  "digipeater.wide.back": "Zurück zu Lückenfüller",
   "digipeater.log.title": "Weitergeleitet und übergeben",
   "digipeater.log.card_label": "Karte Weitergeleitet und übergeben",
   "digipeater.log.empty": "Noch nichts weitergeleitet oder übergeben.",
@@ -2062,6 +2069,7 @@ export const de: Catalogue = {
     one: "{n} Frame zurückgehalten: zu viele auf einmal",
     other: "{n} Frames zurückgehalten: zu viele auf einmal",
   },
+  "settings.radio.damaged": { one: "{n} beschädigter Frame", other: "{n} beschädigte Frames" },
   "settings.pair.legend": "{first} und {second}",
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Rufzeichen",

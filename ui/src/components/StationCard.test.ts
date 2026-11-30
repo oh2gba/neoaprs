@@ -32,6 +32,18 @@ const fieldsOf = (wrapper: ReturnType<typeof mount>) =>
   );
 
 describe("StationCard", () => {
+  it("says a digipeater's kind under its call, where the symbol's name is, and nothing new when it is not known", () => {
+    const digi = (kind: string | null) =>
+      mount(StationCard, {
+        props: { row: { ...station("OH2RCH-2", { symbol_table: "/", symbol_code: "#" }), digi: kind }, now: NOW },
+      })
+        .find(".card-title .muted")
+        .text();
+    expect(digi("wide")).toBe("Wide digipeater");
+    expect(digi("fillin")).toBe("Fill-in digipeater");
+    expect(digi(null)).toBe("Digipeater");
+  });
+
   it("shows the main facts of the row, and the rest under Details", () => {
     const wrapper = mount(StationCard, { props: { row, now: NOW }, global: withDaemon(fakeDaemon()) });
     const text = wrapper.text();

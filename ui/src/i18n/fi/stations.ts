@@ -32,6 +32,8 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.cards.open": "Avaa kortti",
 
   "station.symbol.me": "{name} (oma asemamme)",
+  "station.digi.fillin": "Täydentävä digipeateri",
+  "station.digi.wide": "Laaja digipeateri",
   "station.symbol.own": "{name} (omamme)",
   "symbol.numbered": "{name} {code}",
   "station.marker_label": "{call}: {details}",

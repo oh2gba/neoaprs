@@ -109,6 +109,10 @@ const TABLET_MAX = 1100;
 const SHORT_HEIGHT = 500;
 const SHORT_WIDTH = 1000;
 
+/** Feedback and the Masterclass link are words in the header but on a phone, where they are entries of
+ * the tab bar's More menu. */
+export const wordsInHeader = (size: SizeClass, width: number): boolean => size !== "phone" && width >= PHONE_MAX;
+
 export function sizeOf(width: number, height: number): SizeClass {
   if (width < PHONE_MAX || (height < SHORT_HEIGHT && width < SHORT_WIDTH)) return "phone";
   return width < TABLET_MAX ? "tablet" : "desktop";

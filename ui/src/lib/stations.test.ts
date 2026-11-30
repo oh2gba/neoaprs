@@ -5,6 +5,8 @@ import {
   listStations,
   menuItems,
   panelItems,
+  rowSymbolName,
+  symbolLabel,
   talksTo,
   withOwnSymbol,
   type Sort,
@@ -237,5 +239,29 @@ describe("menuItems and panelItems", () => {
       false,
       false,
     ]);
+  });
+});
+
+describe("what a station is", () => {
+  const digi = (kind: string | null) => ({
+    ...station("OH2RCH-2", { symbol_table: "/", symbol_code: "#" }),
+    digi: kind,
+  });
+
+  it("is its kind of digipeater where the daemon knows it, else the name of its symbol", () => {
+    expect(rowSymbolName(digi("fillin"))).toBe("Fill-in digipeater");
+    expect(rowSymbolName(digi("wide"))).toBe("Wide digipeater");
+    expect(rowSymbolName(digi(null))).toBe("Digipeater");
+    expect(rowSymbolName(station("OH2RCH-2", { symbol_table: "/", symbol_code: "#" }))).toBe("Digipeater");
+    expect(rowSymbolName(digi("other"))).toBe("Digipeater");
+  });
+
+  it("finds a wide digipeater by those words in the filter", () => {
+    const rows = [digi("wide"), station("OH2PU-9")];
+    expect(listStations(rows, { ...base, filter: "wide digi" }).map((r) => r.call)).toEqual(["OH2RCH-2"]);
+  });
+
+  it("says ours after the kind of digipeater as after a symbol", () => {
+    expect(symbolLabel({ ...digi("fillin"), own: true })).toBe("Fill-in digipeater (ours)");
   });
 });

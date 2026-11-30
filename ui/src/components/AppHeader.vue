@@ -1,21 +1,23 @@
 <script setup lang="ts">
 // The top line: the title link, the "no call set" button, the status marks (lib/pills.ts, each a
 // button that opens where it is set), the count of unseen messages (not on a phone, whose tab bar
-// always carries it on the Messages and Email tabs or More), Send feedback / logs (a speech
-// bubble that opens the page's feedback window) and, last, the RX only switch; the button and the
+// always carries it on the Messages and Email tabs or More), Feedback (a button with the word that
+// opens the page's feedback window) and the Masterclass link (on a phone both are in the tab bar's
+// More menu, lib/layout.ts `wordsInHeader`) and, last, the RX only switch; the words and the
 // switch never fold. The call and the version are shown in Settings, not here. The marks keep their
 // order; when the row is too narrow the ones `foldAway` names are not drawn and a radio's mark with its
 // frequency (DialMark) is drawn short. Their widths come from a hidden copy of the row, each form of
 // each mark, measured whenever it or the room changes, before the frame is painted.
 import { PROJECT_URL } from "@/lib/links";
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { masterclassUrl } from "@/lib/masterclass";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import DialMark from "@/components/DialMark.vue";
-import IconButton from "@/components/IconButton.vue";
 import TagMark from "@/components/TagMark.vue";
 import MessageGlyph from "@/components/MessageGlyph.vue";
 import RxSwitch from "@/components/RxSwitch.vue";
 import { useViewport } from "@/composables/useViewport";
-import { t } from "@/i18n";
+import { locale, t } from "@/i18n";
+import { wordsInHeader } from "@/lib/layout";
 import { foldAway, type HeaderPill, type PillTarget } from "@/lib/pills";
 import type { RadioId } from "@/lib/radios";
 import type { RxSwitch as RxSwitchState } from "@/lib/rxswitch";
@@ -35,13 +37,14 @@ const emit = defineEmits<{
   setup: [];
   open: [target: PillTarget, focus: string];
   transmit: [on: boolean];
-  /** Send feedback / logs, with the button that gets the focus back. */
+  /** Feedback, with the button that gets the focus back. */
   feedback: [opener: HTMLElement];
   /** A frequency chosen in a radio's menu, in Hz. */
   dial: [radio: RadioId, hz: number];
 }>();
 
 const { size, width } = useViewport();
+const words = computed(() => wordsInHeader(size.value, width.value));
 /** Under this width a frequency may also be drawn to the 10 kHz. */
 const NARROW = 390;
 const row = ref<HTMLElement | null>(null);
@@ -128,12 +131,18 @@ onBeforeUnmount(() => sizes?.disconnect());
     >
       <MessageGlyph :size="16" /> {{ unread }}<span class="sr-only"> {{ unreadText(unread) }}</span>
     </TagMark>
-    <IconButton
-      kind="feedback"
-      class="headfeedback"
-      :label="t('settings.help.send')"
-      @click="emit('feedback', $event.currentTarget as HTMLElement)"
-    />
+    <template v-if="words">
+      <button
+        type="button"
+        class="btn headword headfeedback"
+        @click="emit('feedback', $event.currentTarget as HTMLElement)"
+      >
+        {{ t("settings.help.label") }}
+      </button>
+      <a class="headword headmasterclass" :href="masterclassUrl(locale)" target="_blank" rel="noopener noreferrer">{{
+        t("header.masterclass")
+      }}</a>
+    </template>
     <RxSwitch
       v-if="rx"
       :rx="rx"

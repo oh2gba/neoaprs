@@ -477,6 +477,7 @@ export const settings: Record<keyof typeof source, Message> = {
     one: "{n} kehys pidätetty: liian monta kerralla",
     other: "{n} kehystä pidätetty: liian monta kerralla",
   },
+  "settings.radio.damaged": { one: "{n} vioittunut kehys", other: "{n} vioittunutta kehystä" },
   "settings.pair.legend": "{first} ja {second}",
   "settings.pair.name": "Yhdyskäytävä",
   "settings.pair.call": "Kutsu",

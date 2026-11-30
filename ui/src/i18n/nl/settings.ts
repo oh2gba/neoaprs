@@ -491,6 +491,7 @@ export const settings: Record<keyof typeof source, Message> = {
     one: "{n} frame tegengehouden: te veel kort na elkaar",
     other: "{n} frames tegengehouden: te veel kort na elkaar",
   },
+  "settings.radio.damaged": { one: "{n} beschadigd frame", other: "{n} beschadigde frames" },
   "settings.pair.legend": "{first} en {second}",
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Roepnaam",

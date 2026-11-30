@@ -459,6 +459,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digi.line.rx_only": "受信のみ: 中継しません",
   "settings.digi.fold.since": "{when}から集計",
   "settings.digi.fold.held": { other: "{n}フレームを保留: 一度に多すぎます" },
+  "settings.radio.damaged": { other: "破損したフレーム{n}件" },
   "settings.pair.legend": "{first}と{second}",
   "settings.pair.name": "ゲートウェイ",
   "settings.pair.call": "コールサイン",

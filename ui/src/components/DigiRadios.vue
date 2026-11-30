@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // The Digipeater group of the Repeating tab: one row a radio that may repeat, its name and its
 // choice (Disabled, Fill-in, Wide), with its status row under it while it repeats. The group's (i)
-// says what each choice repeats, with the picture. Not there while no radio may repeat.
-import { computed } from "vue";
+// says what each choice repeats, with the picture. Not there while no radio may repeat. Choosing Wide
+// asks first (WideCaution): Keep Wide saves it, Back to Fill-in saves Fill-in.
+import { computed, ref } from "vue";
 import DigipeaterStatus from "@/components/DigipeaterStatus.vue";
+import WideCaution from "@/components/WideCaution.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import SettingsField from "@/components/SettingsField.vue";
 import SettingsGroup from "@/components/SettingsGroup.vue";
@@ -24,7 +26,18 @@ const rows = computed(() => repeaters(radios.all.value));
 const about = computed(() => fieldFor("digi/enabled"));
 /** A radio's row: its name as the label, the digipeater's choices. */
 const info = (name: string): FieldInfo => ({ label: name, kind: "choice", choices: about.value.choices ?? [] });
-const choose = (key: string, value: string): void => props.form.choose({ [key]: value });
+/** The radio's key whose Wide waits for the caution's answer. */
+const asking = ref<string | null>(null);
+function choose(key: string, value: string): void {
+  if (value === "wide") asking.value = key;
+  else props.form.choose({ [key]: value });
+}
+function answer(value: "wide" | "fillin"): void {
+  const key = asking.value;
+  asking.value = null;
+  if (key !== null) props.form.choose({ [key]: value });
+}
+const opener = (key: string): HTMLElement | null => document.getElementById(inputId(key));
 </script>
 
 <template>
@@ -51,5 +64,8 @@ const choose = (key: string, value: string): void => props.form.choose({ [key]: 
       />
       <DigipeaterStatus v-if="digipeats(draft[row.key])" :tnc="row.radio.row" />
     </template>
+    <Teleport v-if="asking !== null" to="body">
+      <WideCaution :opener="opener(asking)" @keep="answer('wide')" @back="answer('fillin')" />
+    </Teleport>
   </SettingsGroup>
 </template>

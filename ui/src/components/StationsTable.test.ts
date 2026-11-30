@@ -6,6 +6,7 @@ import { takeUnits } from "@/lib/units";
 import { cssRule } from "@/test/css";
 import { fakeDaemon, withDaemon } from "@/test/context";
 import { ago, station, table } from "@/test/fixtures";
+import type { StationRow } from "@/protocol/protocol";
 
 const rows = table(
   station("OH2GBA", { is_me: true, distance_km: null, bearing_deg: null, last_heard: ago(500), symbol_code: "-" }),
@@ -153,6 +154,14 @@ describe("StationsTable", () => {
     const first = make().findAll("tbody tr")[1]?.findAll("td")[0];
     expect(first?.find(".symicon").exists()).toBe(true);
     expect(first?.attributes("title")).toBe("Car");
+  });
+
+  it("names a digipeater's kind where the symbol is named, when the daemon knows it", () => {
+    const wide = { ...station("OH2RCH-2", { symbol_table: "/", symbol_code: "#" }), digi: "wide" };
+    const symbol = make(null, never, table(wide as StationRow))
+      .findAll("tbody tr")
+      .map((tr) => tr.find("td.symbol").attributes("title"));
+    expect(symbol).toContain("Wide digipeater");
   });
 
   it("makes every row one line, the same height, in a table that fits a narrow panel", () => {

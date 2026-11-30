@@ -10,6 +10,10 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.gateways.add": "Lisää",
   "digipeater.gateways.remove": "Poista yhdyskäytävä radioiden {first} ja {second} väliltä",
   "digipeater.sender_path": "Reitti lähettäjälle",
+  "digipeater.wide.caution":
+    "Laaja on tarkoitettu asemalle, jonka kuuluvuus on erittäin hyvä: korkea antenni ja laaja näkymä.",
+  "digipeater.wide.keep": "Pidä Laaja",
+  "digipeater.wide.back": "Takaisin Täydentävään",
   "digipeater.log.title": "Toistetut ja välitetyt",
   "digipeater.log.card_label": "Toistetut ja välitetyt -kortti",
   "digipeater.log.empty": "Ei vielä toistettuja eikä välitettyjä.",

@@ -311,3 +311,52 @@ def test_the_digipeater_choice_and_the_list_fold_move_nothing_above_them(browser
         fold.click()
         page.locator(ROWS).first.wait_for()
         assert page.evaluate("localStorage.getItem('NeoAPRS.settings.fold.digilog')") == "open"
+
+
+CAUTION = ".widecaution"
+IN_CAUTION = "() => document.querySelector('.widecaution')?.contains(document.activeElement) ?? false"
+
+
+@pytest.mark.parametrize("width", (360, 1280))
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_choosing_wide_asks_first_and_the_answer_is_saved_never_asked_again_when_the_tab_opens(
+    browser: Any, own_demo: Any, faults: Any, language: str, width: int
+) -> None:
+    with drive.opened(browser, own_demo.url, faults, language=language, width=width, tab="messages") as page:
+        drive.show_tab(page, "digipeater")
+        select = page.locator(f"{PANE} select[id$=-digipeat]").first
+        control = select.get_attribute("id")
+        select.select_option("off")
+        drive.settle(page)
+        place = select.bounding_box()
+        select.select_option("wide")
+        page.wait_for_selector(CAUTION)
+        drive.settle(page)
+        found = [f"caution: {line}" for line in findings(page, language)]
+        if language == "en":
+            found += [f"caution, axe: {line}" for line in axe_findings(page)]
+        assert page.evaluate(IN_CAUTION), "the focus is in the caution"
+        assert select.bounding_box() == place, "nothing moves under the pointer"
+        page.locator(".widecaution-keep").click()
+        drive.settle(page)
+        assert page.locator(CAUTION).count() == 0 and select.input_value() == "wide"
+        assert page.evaluate("() => document.activeElement?.id") == control, "the focus is back on the choice"
+        for answer in (lambda: page.locator(".widecaution-back").click(), lambda: page.keyboard.press("Escape")):
+            select.select_option("off")
+            drive.settle(page)
+            select.select_option("wide")
+            page.wait_for_selector(CAUTION)
+            answer()
+            drive.settle(page)
+            assert page.locator(CAUTION).count() == 0 and select.input_value() == "fillin"
+        select.select_option("wide")
+        page.locator(".widecaution-keep").click()
+        drive.settle(page)
+        page.reload()
+        drive.ready(page)
+        drive.show_tab(page, "digipeater")
+        assert page.locator(f"#{control}").input_value() == "wide", "Keep Wide saved it"
+        assert page.locator(CAUTION).count() == 0, "the tab opened with Wide set asks nothing"
+        page.locator(f"#{control}").select_option("off")
+        drive.settle(page)
+    assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])

@@ -50,7 +50,10 @@ describe("the Daemon mark", () => {
     const mail = header.querySelector(".headmail");
     expect(header.lastElementChild?.id).toBe("rx-switch");
     expect(mail?.nextElementSibling?.classList.contains("headfeedback")).toBe(true);
-    expect(mail?.nextElementSibling?.nextElementSibling?.nextElementSibling).toBe(header.lastElementChild);
+    expect(mail?.nextElementSibling?.nextElementSibling?.classList.contains("headmasterclass")).toBe(true);
+    expect(mail?.nextElementSibling?.nextElementSibling?.nextElementSibling?.nextElementSibling).toBe(
+      header.lastElementChild,
+    );
     expect(mail?.previousElementSibling?.classList.contains("headpills")).toBe(true);
   });
 });

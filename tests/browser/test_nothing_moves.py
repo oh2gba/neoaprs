@@ -26,6 +26,15 @@ CHOOSE = """([id, value]) => {
 }"""
 
 
+# Wide asks first (the Repeating tab's caution): the choice is kept, as the person who chose it would
+KEEP_WIDE = "() => document.querySelector('.widecaution-keep')?.click()"
+
+
+def choose(page: Any, control_id: str, value: str) -> None:
+    page.evaluate(CHOOSE, [control_id, value])
+    page.evaluate(KEEP_WIDE)
+
+
 def controls(page: Any, tab: str) -> list[str]:
     ids = page.evaluate(
         """tab => [...document.querySelectorAll(`#pane-${tab} input[type=checkbox], #pane-${tab} select`)]
@@ -73,7 +82,7 @@ def tried(page: Any, tab: str, control_id: str) -> list[str]:
         first = control.input_value()
         for value in [v for v in choices(control) if v != first]:
             for to in (value, first):
-                moved, _ = drive.changes(page, root, selector, partial(page.evaluate, CHOOSE, [control_id, to]))
+                moved, _ = drive.changes(page, root, selector, partial(choose, page, control_id, to))
                 found += [f"{control_id} = {to}: {line}" for line in faults_of(control_id, moved)]
     else:
         for way in ("on", "off"):

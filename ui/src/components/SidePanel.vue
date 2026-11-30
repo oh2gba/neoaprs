@@ -16,6 +16,7 @@ import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import type { PhoneView } from "@/composables/useLayout";
 import { useRadios } from "@/composables/useRadios";
 import { useTabsFit } from "@/composables/useTabsFit";
+import { useViewport } from "@/composables/useViewport";
 import { t } from "@/i18n";
 import {
   PANEL_MIN,
@@ -24,6 +25,7 @@ import {
   tabTitle,
   clampWidth,
   panelMax,
+  wordsInHeader,
   type SizeClass,
   type TabId,
 } from "@/lib/layout";
@@ -85,6 +87,9 @@ watch(
 );
 
 const phone = computed(() => props.size === "phone");
+const viewport = useViewport();
+/** Feedback and the Masterclass link, which the header has not: under More, which then always is. */
+const extras = computed(() => !wordsInHeader(props.size, viewport.width.value));
 /**
  * A phone has no folded panel; a tablet's panel width comes from CSS (responsive.css), a desktop's
  * from the user.
@@ -117,6 +122,7 @@ const { split, measure } = useTabsFit(
   () => props.tab,
   () => props.badges,
   () => offered.value,
+  () => extras.value,
 );
 /**
  * What the More button counts, measured with the right number of digits: all tabs' badges
@@ -238,7 +244,13 @@ function nudge(event: KeyboardEvent): void {
               <TabBadge :tab="id" :count="badges[id]" />
             </button>
           </div>
-          <TabMenu v-if="split.hidden.length > 0" :tabs="split.hidden" :badges="badges" @pick="pick" />
+          <TabMenu
+            v-if="split.hidden.length > 0 || extras"
+            :tabs="split.hidden"
+            :badges="badges"
+            :extras="extras"
+            @pick="pick"
+          />
           <!-- the probe: the tabs and the More button again, out of the way; their widths split -->
           <!-- the row -->
           <div ref="probe" class="tabs-probe" aria-hidden="true" inert>

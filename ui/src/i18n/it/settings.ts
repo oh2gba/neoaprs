@@ -485,6 +485,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     one: "{n} frame trattenuto: troppi in una volta",
     other: "{n} frame trattenuti: troppi in una volta",
   },
+  "settings.radio.damaged": { one: "{n} frame danneggiato", other: "{n} frame danneggiati" },
   "settings.pair.legend": "{first} e {second}",
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Nominativo",

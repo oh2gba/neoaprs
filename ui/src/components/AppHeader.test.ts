@@ -2,7 +2,7 @@ import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import AppHeader from "@/components/AppHeader.vue";
-import { t } from "@/i18n";
+import { setLocale, t } from "@/i18n";
 import { headerPills, type HeaderPill } from "@/lib/pills";
 import { cssRule, mediaRule } from "@/test/css";
 import { pageRadios } from "@/lib/radios";
@@ -183,7 +183,7 @@ describe("AppHeader", () => {
     expect(mediaRule("(pointer: coarse)", ".nocall::after")).toContain("inset");
   });
 
-  it("keeps the finger areas of the count, Send feedback / logs and the switch apart on a phone, and shortens no call set before the switch", () => {
+  it("keeps the finger areas of the count, the words and the switch apart, and shortens no call set before the switch", () => {
     const reach = (selector: string, side: "left" | "right"): number => {
       const insets = [...mediaRule("(pointer: coarse)", selector).matchAll(/inset:\s*([^;]+)/g)];
       const parts = (insets.at(-1)?.[1] ?? "").trim().split(/\s+/);
@@ -191,12 +191,9 @@ describe("AppHeader", () => {
       return -parseFloat(four[side === "left" ? 3 : 1] ?? "0");
     };
     const gap = parseFloat(/gap:\s*(\d+)px/.exec(cssRule(".size-phone .appheader"))?.[1] ?? "0");
-    // the button between them is 32 px wide to a finger too and reaches only up and down: each
-    // neighbour's area ends at its edge
     expect(cssRule(".appheader .headmail ~ .headfeedback")).toMatch(/margin-left:\s*0/);
-    expect(cssRule(".appheader .headfeedback ~ .rxswitch")).toMatch(/margin-left:\s*0/);
-    expect(mediaRule("(pointer: coarse)", ".headfeedback::after")).toMatch(/inset:\s*-12px 0;?/);
-    expect(mediaRule("(pointer: coarse)", ".appheader .headfeedback")).toMatch(/min-width:\s*32px/);
+    expect(cssRule(".appheader .headword ~ .rxswitch")).toMatch(/margin-left:\s*0/);
+    expect(mediaRule("(pointer: coarse)", ".headword::after")).toMatch(/inset:\s*-12px 0;?/);
     expect(reach(".headmail::after", "right")).toBeLessThanOrEqual(gap);
     expect(reach(".rxswitch::after", "left")).toBeLessThanOrEqual(gap);
     expect(cssRule(".nocall")).toMatch(/min-width:\s*0/);
@@ -204,55 +201,80 @@ describe("AppHeader", () => {
     expect(header({ call: "" }).find(".nocall .nocall-text").exists()).toBe(true);
   });
 
-  it("has the RX only switch last, after the count, and outside the marks that fold", async () => {
+  it("has the RX only switch last, after the count and the words, and outside the marks that fold", async () => {
     const rx = { face: "tx", act: "toggle", title: "header.rx.tx_title", focus: "" } as const;
     const wrapper = header({ unread: 2, pills: pills({ "gps/source": "gpsd" }), rx });
     const button = wrapper.find("#rx-switch");
     expect(button.element.parentElement).toBe(wrapper.element);
     expect(wrapper.find(".appheader").element.lastElementChild).toBe(button.element);
+    // (the switch's spoken state stands just before it)
     const before = button.element.previousElementSibling?.previousElementSibling;
-    expect(before?.classList.contains("headfeedback")).toBe(true);
-    expect(before?.previousElementSibling?.classList.contains("headmail")).toBe(true);
+    expect(before?.classList.contains("headmasterclass")).toBe(true);
+    expect(before?.previousElementSibling?.classList.contains("headfeedback")).toBe(true);
+    expect(before?.previousElementSibling?.previousElementSibling?.classList.contains("headmail")).toBe(true);
     expect(wrapper.find(".headpills #rx-switch").exists()).toBe(false);
     expect(cssRule(".rxswitch")).toMatch(/flex:\s*none/);
     expect(cssRule(".headmail ~ .rxswitch")).toMatch(/margin-left:\s*6px/);
-    expect(cssRule(".appheader .headfeedback ~ .rxswitch")).toMatch(/margin-left:\s*0/);
     expect(mediaRule("(pointer: coarse)", ".rxswitch::after")).toContain("inset");
     await button.trigger("click");
     expect(wrapper.emitted("transmit")).toEqual([[false]]);
     expect(header().find("#rx-switch").exists()).toBe(false);
   });
 
-  it("has Send feedback / logs as a speech bubble after the count and before the switch, named for a screen reader, with no title, and asks for the window with itself to focus back", async () => {
-    const rx = { face: "tx", act: "toggle", title: "header.rx.tx_title", focus: "" } as const;
-    const wrapper = header({ unread: 2, rx });
-    const bubble = wrapper.get(".headfeedback");
-    expect(bubble.element.tagName).toBe("BUTTON");
-    expect(bubble.classes()).toContain("xbtn");
-    expect(bubble.attributes("aria-label")).toBe("Send feedback / logs");
-    expect(bubble.attributes("title")).toBeUndefined();
-    expect(bubble.text()).toBe("");
-    expect(bubble.element.parentElement).toBe(wrapper.element);
-    expect(bubble.element.previousElementSibling?.classList.contains("headmail")).toBe(true);
-    await bubble.trigger("click");
-    expect(wrapper.emitted("feedback")).toEqual([[bubble.element]]);
-    expect(header().find(".headfeedback").exists()).toBe(true);
+  it("has Feedback as a button with the word after the count, with no icon and no title, and asks for the window with itself to focus back", async () => {
+    const wrapper = header({ unread: 2 });
+    const button = wrapper.get(".headfeedback");
+    expect(button.element.tagName).toBe("BUTTON");
+    expect(button.classes()).toContain("btn");
+    expect(button.text()).toBe("Feedback");
+    expect(button.find("svg").exists()).toBe(false);
+    expect(button.attributes("title")).toBeUndefined();
+    expect(button.attributes("aria-label")).toBeUndefined();
+    expect(button.element.parentElement).toBe(wrapper.element);
+    expect(button.element.previousElementSibling?.classList.contains("headmail")).toBe(true);
+    await button.trigger("click");
+    expect(wrapper.emitted("feedback")).toEqual([[button.element]]);
   });
 
-  it("never folds Send feedback / logs: it is outside the marks, 32 px and not shrunk, and pushed right when nothing stands before it", () => {
-    expect(cssRule(".xbtn")).toMatch(/flex:\s*none/);
-    expect(cssRule(".xbtn")).toMatch(/min-width:\s*32px/);
-    expect(cssRule(".xbtn")).toMatch(/min-height:\s*32px/);
+  it("has the Masterclass beside Feedback as a link that opens the site's Masterclass in the page's language in the browser", async () => {
+    const link = header().get(".headmasterclass");
+    expect(link.element.tagName).toBe("A");
+    expect(link.text()).toBe("Masterclass");
+    expect(link.attributes()).toMatchObject({
+      href: "https://neo.oh2gba.eu/masterclass/?lang=en",
+      target: "_blank",
+      rel: "noopener noreferrer",
+    });
+    expect(link.attributes("title")).toBeUndefined();
+    setLocale("pt-BR");
+    try {
+      const other = header();
+      await nextTick();
+      expect(other.get(".headmasterclass").attributes("href")).toBe("https://neo.oh2gba.eu/masterclass/?lang=pt-BR");
+      expect(other.get(".headmasterclass").text()).toBe("Masterclass");
+      expect(other.get(".headfeedback").text()).toBe("Feedback");
+    } finally {
+      setLocale("en");
+    }
+  });
+
+  it("never folds the words: outside the marks, not shrunk, as high as the marks, and pushed right when nothing stands before them", () => {
+    expect(cssRule(".headword")).toMatch(/flex:\s*none/);
     expect(cssRule(".headfeedback")).toMatch(/margin-left:\s*auto/);
     expect(cssRule(".appheader .headpills ~ .headfeedback")).toMatch(/margin-left:\s*0/);
+    expect(cssRule(".appheader .headfeedback")).toMatch(/height:\s*var\(--tag-h\)/);
   });
 
-  it("draws Send feedback / logs as high as the marks, in the text's colour, its bubble 24 px in the width of a small button", () => {
-    const rule = cssRule(".appheader .headfeedback");
-    expect(rule).toMatch(/height:\s*var\(--tag-h\)/);
-    expect(rule).toMatch(/padding:\s*0 4px/);
-    expect(rule).toMatch(/color:\s*var\(--text\)/);
-    expect(cssRule(".appheader .headfeedback svg")).toMatch(/width:\s*24px;\s*height:\s*24px/);
+  it("has neither word on a phone, where they are in the tab bar's More menu", () => {
+    const was = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    try {
+      const wrapper = header({ unread: 2 });
+      expect(wrapper.find(".headfeedback").exists()).toBe(false);
+      expect(wrapper.find(".headmasterclass").exists()).toBe(false);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: was });
+    }
   });
 
   it("is as high with a badge and a button as without them", () => {

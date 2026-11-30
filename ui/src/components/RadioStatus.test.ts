@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import RadioStatus from "@/components/RadioStatus.vue";
 import { clockText } from "@/lib/format";
 import { NOW, ago, fmRow, hfRow, radioRow } from "@/test/fixtures";
+import { cssRule } from "@/test/css";
 
 const lines = (...texts: string[]) =>
   texts.map((text, i) => ({ at: new Date(NOW - (texts.length - i) * 1000).toISOString(), text }));
@@ -139,5 +140,26 @@ describe("RadioStatus", () => {
         .exists(),
     ).toBe(false);
     expect(radio(row).find("pre.tnclines").exists()).toBe(true);
+  });
+
+  describe("the count of damaged frames", () => {
+    const damaged = (n: number) => ({ ...fmRow(), damaged: n }) as ReturnType<typeof fmRow>;
+    const line = (wrapper: ReturnType<typeof radio>) => wrapper.find("details.radiostatus .radiodamaged");
+
+    it("is one line in the fold, first, with the number in the language's plural", async () => {
+      const wrapper = radio(damaged(12));
+      expect(line(wrapper).text()).toBe("12 damaged frames");
+      expect(line(wrapper).element.parentElement?.firstElementChild).toBe(line(wrapper).element);
+      await wrapper.setProps({ row: damaged(1) });
+      expect(line(wrapper).text()).toBe("1 damaged frame");
+      expect(wrapper.find("summary").text()).not.toContain("damaged");
+    });
+
+    it("keeps its line empty while there are none, also from a daemon that does not tell them, so that one coming moves nothing", () => {
+      expect(line(radio(damaged(0))).text()).toBe("");
+      expect(line(radio(fmRow())).text()).toBe("");
+      expect(cssRule(".radiodamaged")).toMatch(/min-height:\s*1\.4em/);
+      expect(cssRule(".radiodamaged")).toMatch(/line-height:\s*1\.4/);
+    });
   });
 });
