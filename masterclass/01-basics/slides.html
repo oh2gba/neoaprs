@@ -1137,7 +1137,7 @@ addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)dive(g)}
 addEventListener("keydown",e=>{const g=e.target.closest&&e.target.closest("[data-go]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();dive(g)}});
 slides.forEach((x,i)=>{if(HUB<0||i<=HUB)return;const slot=x.querySelector(".brand>span:last-child");if(!slot)return;
  const b=document.createElement("button");b.className="back";b.setAttribute("aria-label",words("pk.h"));
- b.innerHTML=[1,2,3,4,5].map(n=>`<span class="sq" style="background:var(--c${n})"></span>`).join("");b.onclick=()=>open(HUB);slot.replaceWith(b)});
+ [1,2,3,4,5].forEach(n=>{const q=document.createElement("span");q.className="sq";q.style.background=`var(--c${n})`;b.appendChild(q)});b.onclick=()=>open(HUB);slot.replaceWith(b)});
 $("prev").onclick=()=>open(at-1);$("next").onclick=()=>open(at+1);
 addEventListener("keydown",e=>{if(e.key==="ArrowRight")open(at+1);if(e.key==="ArrowLeft")open(at-1)});
 open(Number(location.hash.slice(1)||1)-1);
