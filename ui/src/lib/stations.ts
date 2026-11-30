@@ -161,6 +161,9 @@ interface ListOptions {
   sort: Sort;
 }
 
+/** The station runs NeoAPRS (the row's `neo`): it has the NeoAPRS mark. */
+export const runsNeo = (row: object): boolean => "neo" in row && row.neo === true;
+
 /** The kind of digipeater the station is, from its beacon or what it was heard to repeat (the row's
  * `digi`); null for none or not known. */
 function digiKind(row: object): "fillin" | "wide" | null {

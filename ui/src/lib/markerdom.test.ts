@@ -127,3 +127,45 @@ describe("the marker of a station in the non-metric units", () => {
     expect(dom.root.getAttribute("aria-label")).toBe("OH2MUI: Weather station, 50 °F");
   });
 });
+
+describe("the NeoAPRS mark on the map", () => {
+  const quiet = { fade: 0, selected: false, direct: false };
+  const neo = (on: boolean | undefined, extra = {}) => ({
+    ...station("OH2NEO", extra),
+    ...(on === undefined ? {} : { neo: on }),
+  });
+
+  it("is at the symbol's corner of a station that runs NeoAPRS, says so to a screen reader, and keeps the call where it was", () => {
+    const dom = buildMarkerDom();
+    paintMarker(dom, neo(true), quiet);
+    expect(dom.neo.hidden).toBe(false);
+    expect(dom.neo.parentElement).toBe(dom.icon);
+    expect(dom.root.getAttribute("aria-label")).toContain("NeoAPRS");
+    expect(dom.label.parentElement).toBe(dom.root);
+    expect(cssRule(".stn-neo")).toMatch(/position:\s*absolute/);
+    expect(cssRule(".stn-neo")).toMatch(/pointer-events:\s*none/);
+    expect(cssRule(".stn-neo")).toMatch(/width:\s*9px/);
+  });
+
+  it("is not there for a station that does not run it or of a daemon that does not tell, and goes when the row says so", () => {
+    for (const on of [false, undefined]) {
+      const dom = buildMarkerDom();
+      paintMarker(dom, neo(on), quiet);
+      expect(dom.neo.hidden).toBe(true);
+      expect(dom.root.getAttribute("aria-label")).not.toContain("NeoAPRS");
+    }
+    const dom = buildMarkerDom();
+    paintMarker(dom, neo(true), quiet);
+    paintMarker(dom, neo(false), quiet);
+    expect(dom.neo.hidden).toBe(true);
+  });
+
+  it("stays when the symbol changes, also on a plain dot, and our own station has it too", () => {
+    const dom = buildMarkerDom();
+    paintMarker(dom, neo(true, { is_me: true }), quiet);
+    paintMarker(dom, neo(true, { is_me: true, symbol_table: "", symbol_code: "" }), quiet);
+    expect(dom.icon.classList.contains("stn-plain")).toBe(true);
+    expect(dom.neo.parentElement).toBe(dom.icon);
+    expect(dom.neo.hidden).toBe(false);
+  });
+});

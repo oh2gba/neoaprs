@@ -156,6 +156,20 @@ describe("StationsTable", () => {
     expect(first?.attributes("title")).toBe("Car");
   });
 
+  it("has the NeoAPRS mark after the call of a station that runs NeoAPRS, and none for the others", () => {
+    const neo = { ...station("OH2NEO"), neo: true } as StationRow;
+    const marks = make(null, never, table(neo, station("OH2PU-9")))
+      .findAll("tbody tr")
+      .map((tr) => [tr.find(".callname").text(), tr.find("td.call .neomark").exists()]);
+    expect(marks).toEqual(
+      expect.arrayContaining([
+        ["OH2NEO", true],
+        ["OH2PU-9", false],
+      ]),
+    );
+    expect(cssRule(".neomark")).toMatch(/width:\s*12px/);
+  });
+
   it("names a digipeater's kind where the symbol is named, when the daemon knows it", () => {
     const wide = { ...station("OH2RCH-2", { symbol_table: "/", symbol_code: "#" }), digi: "wide" };
     const symbol = make(null, never, table(wide as StationRow))

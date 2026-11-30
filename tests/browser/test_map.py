@@ -259,3 +259,37 @@ def test_on_a_phone_a_ships_card_and_five_satellites_stand_in_the_sheet_each_clo
             "view => window.__neoMaps[0].jumpTo({ center: [view.lon, view.lat], zoom: view.zoom })", json.loads(NEAR)
         )
     assert not found, f"at {width}x{height}:\n  " + "\n  ".join(found[:20])
+
+
+# Two made-up stations near ours, one that runs NeoAPRS and one that does not (the wire's `neo`)
+TWO_STATIONS = """() => { const s = structuredClone(window.__neoSocket.last.stations); const me = Object.values(s).find((r) => r.is_me);
+  for (const [call, d, neo] of [['Q7NEO', 0.02, true], ['Q7OLD', -0.02, false]])
+    s[call] = { ...me, call, is_me: false, own: false, neo, lat: me.lat + d, lon: me.lon + 2 * d };
+  return s; }"""
+# Each marker by its call: whether its mark shows, the mark's place to the symbol, the call's to the symbol,
+# and what is under the middle of the symbol
+MARKS = """() => Object.fromEntries([...document.querySelectorAll('.stn')].filter((m) => m.checkVisibility()).map((m) => {
+  const icon = m.querySelector('.stn-icon').getBoundingClientRect(); const mark = m.querySelector('.stn-neo');
+  const box = mark && !mark.hidden ? mark.getBoundingClientRect() : null; const label = m.querySelector('.stn-label').getBoundingClientRect();
+  const hit = document.elementFromPoint(icon.left + icon.width / 2, icon.top + icon.height / 2);
+  return [m.querySelector('.stn-label').textContent, { shown: box !== null && mark.checkVisibility(),
+    corner: box ? [box.right - icon.right, box.bottom - icon.bottom, box.width / icon.width] : null,
+    label: [label.left - icon.left, label.top - icon.bottom], target: hit?.closest('.stn') === m }]; }))"""
+
+
+def test_a_station_that_runs_neoaprs_has_the_mark_at_its_symbol_on_the_map_and_another_none(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    from tests.browser.test_lists import state
+
+    with drive.opened(browser, demo.url, faults, width=1280, tab="stations") as page:
+        page.evaluate(f"() => window.__neoMaps[0].jumpTo({{ center: [{HOME[1]}, {HOME[0]}], zoom: 11 }})")
+        state(page, "stations", page.evaluate(TWO_STATIONS))
+        drive.settle(page)
+        marks = page.evaluate(MARKS)
+    neo, old = marks["Q7NEO"], marks["Q7OLD"]
+    assert neo["shown"] and not old["shown"], marks
+    right, bottom, share = neo["corner"]
+    assert 0 <= right <= 3 and 0 <= bottom <= 3 and 0.25 <= share <= 0.4, f"small, at the lower right: {neo}"
+    assert neo["label"] == old["label"], "the call stands where it does without the mark"
+    assert neo["target"] and old["target"], "the symbol is the marker's target"

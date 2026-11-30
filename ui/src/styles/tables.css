@@ -107,6 +107,23 @@
   padding-bottom: 0;
   white-space: nowrap;
 }
+/* the NeoAPRS mark (NeoMark, and on the map lib/markerdom.ts): the project's logo, small, with a thin
+   light edge so that it reads on any ground */
+.neomark,
+.stn-neo {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' width='64' height='64'%3E%3Crect width='64' height='64' rx='12.8' fill='%230a2a3d'/%3E%3Cpolygon points='22,31.24 42,31.24 32,51.2' fill='%23fff'/%3E%3Ccircle cx='32' cy='26.88' r='10.88' fill='%23fff'/%3E%3Ccircle cx='32' cy='26.88' r='4.57' fill='%230a2a3d'/%3E%3Cg fill='none' stroke-width='3.2'%3E%3Cpath d='M46.22 14.95A18.56 18.56 0 0 1 46.22 38.81M17.78 38.81A18.56 18.56 0 0 1 17.78 14.95' stroke='%23fff'/%3E%3Cpath d='M51.61 10.42A25.6 25.6 0 0 1 51.61 43.34M12.39 43.34A25.6 25.6 0 0 1 12.39 10.42' stroke='%23a6d7d4'/%3E%3C/g%3E%3C/svg%3E")
+    center / contain no-repeat;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--map-ring);
+}
+.neomark {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  vertical-align: -1px;
+}
 .direct-mark {
   margin-left: 4px;
   color: var(--ok);
