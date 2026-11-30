@@ -88,9 +88,12 @@ commit:
    `realmodems.yml` and `release.yml`.
 5. The hand check on one real radio when the release notes touch the Yaesu, Icom or Kenwood back-ends, or rigctld itself
    (Hamlib's `rigctld.c` and `rigctl_parse.c`): Test, a frequency chosen and read back, a band change, keying by the radio's
-   control.
+   control, and with keying by RTS of the CAT port, a watch for a short key at the moment the control opens the port.
 6. `grep -rn` for the old version: the tarball names in `tests/test_hamlib_build.py` and `tests/test_hamlib_packaging.py`,
    and the documents. `packaging/deb/copyright` and the source offer (`SOURCE.txt`, written by the build) name no version.
+
+The source of the carried rigctld is named by `SOURCE.txt` beside it (the release archive's address and SHA-256), as
+Mercury's and Direwolf's are; no source tarball is attached to a release.
 
 The Windows build is a cross build on Linux (`scripts/build-hamlib --windows`, MinGW-w64: `gcc-mingw-w64-x86-64
 g++-mingw-w64-x86-64 mingw-w64-x86-64-dev mingw-w64-common pkg-config` on Debian), linked with `-all-static`, so that neither

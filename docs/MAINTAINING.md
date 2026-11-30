@@ -60,6 +60,10 @@ The Mercury that every release carries is the four constants at the head of `neo
 5. Measure again what [`docs/mercury.md`](mercury.md) quotes (`scripts/mercury-measure` `frame`, `decode`, `busy`, `autobusy`, `vox` and `acks`, the lists under "What 1.9.24 changes for the numbers", "What 1.9.25 changes" and "What 1.9.26 changes" of that document; `beacons` is arithmetic) and move the constants of `neoaprs/mercury.py` and `neoaprs/radiotype.py` and the table of the document when a figure has moved.
 6. The seven patches (`packaging/mercury/loopback.patch`, `packaging/mercury/leadin.patch`, `packaging/mercury/dsound.patch`, `packaging/mercury/flush.patch`, `packaging/mercury/ffcpu.patch`, `packaging/mercury/sigbreak.patch`, `packaging/mercury/initfail.patch`) must still apply, and the Windows build must still link: `scripts/build-mercury --windows` needs the MinGW-w64 cross compiler (`gcc-mingw-w64-x86-64 mingw-w64-x86-64-dev mingw-w64-common` on Debian), and a build for testing (above) runs it as the job `mercury-windows`, together with the Linux build for both architectures; the `windows` job then starts the program and checks that it listens on 127.0.0.1 only.
 
+## Moving the Hamlib pin
+
+The rigctld that every release carries is pinned in `neoaprs/hamlib.py`; the steps of a new Hamlib are in [Taking a Hamlib update](modem-updates.md#taking-a-hamlib-update).
+
 ## Moving the Direwolf pin
 
 The Direwolf that every release carries is the four constants at the head of `neoaprs/direwolf.py`: `VERSION`, `SOURCE_COMMIT`, `SOURCE_URL` and `SOURCE_SHA256`, with `BANNER`, the program's banner as its format string. The same source is built for Linux and Windows. A new Direwolf is a change of them in one commit, with these steps:
