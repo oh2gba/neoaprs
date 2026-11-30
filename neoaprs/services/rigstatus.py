@@ -32,6 +32,7 @@ log = logging.getLogger("neoaprs.status")
 POLL_SEC = 30.0
 TICK_SEC = 1.0
 NO_TEXT = Reason("there is no status text", "status.no_text")
+NO_DIAL = Reason("the radio's frequency is not known", "status.no_dial")
 RigState = Literal["off", "on", "unused"]
 DialOn = Callable[[RadioId], Dial | None]
 _SPACES = re.compile(" {2,}")
@@ -281,13 +282,19 @@ class RigStatus:
         if not targets:
             self._tell(0, NO_RADIO)
             return NO_RADIO
-        reasons = [self._send_on(id, radio, self.text_on(c, id), timed) for id, radio in targets]
+        reasons = [self._send_on(id, radio, self.text_on(c, id), timed, self._empty(c, id)) for id, radio in targets]
         return "" if "" in reasons else reasons[0]
 
-    def _send_on(self, id: RadioId, radio: AirRadio | None, text: str, timed: bool = False) -> str:
+    def _empty(self, c: Config, radio: RadioId) -> Reason:
+        """Why the radio's text is empty: the status is made from a dial the radio does not have, or there is none."""
+        return NO_DIAL if c.status_choice == "rig" and self._dial(radio) is None else NO_TEXT
+
+    def _send_on(
+        self, id: RadioId, radio: AirRadio | None, text: str, timed: bool = False, empty: Reason = NO_TEXT
+    ) -> str:
         """Send the status on one radio; return "" when sent, else the reason (logged once)."""
         if not text:
-            return self._held(id, NO_TEXT, timed)
+            return self._held(id, empty, timed)
         if radio is None:
             self._tell(id, NO_RADIO)
             return NO_RADIO

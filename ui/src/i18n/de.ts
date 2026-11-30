@@ -304,6 +304,7 @@ export const de: Catalogue = {
   "error.status.too_long_for_radio": "der Status ist zu lang für das Funkgerät {name}",
   "error.status.off": "der Status ist aus",
   "error.status.no_text": "es gibt keinen Statustext",
+  "error.status.no_dial": "die Frequenz des Funkgeräts ist nicht bekannt",
   "error.station.email_rf_only": "{call} kann nicht Nur Funk sein: das E-Mail-Gateway ist im Internet",
   "error.radio.transmitting": "das Funkgerät sendet gerade",
   "error.radio.text_lines": "das Board sendet Textzeilen: auf KISS umstellen",

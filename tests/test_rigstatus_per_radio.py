@@ -5,7 +5,7 @@ answers with what went out there."""
 from neoaprs.radiodial import Dial
 from neoaprs.radiospec import FM_ID, HF_ID, RadioId
 from neoaprs.services.beaconframe import BeaconFrames
-from neoaprs.services.rigstatus import RigStatus
+from neoaprs.services.rigstatus import NO_DIAL, RigStatus
 from tests.support.env import remember_stop
 from tests.support.radioconfig import with_radio
 from tests.support.rig import ServiceRig
@@ -83,3 +83,9 @@ async def test_send_now_sends_each_radio_its_own_text() -> None:
     station.dials[HF_ID] = Dial(10_147_300, "USB", False, "rig")
     assert await station.status.send_now() == ""
     assert station.said() == ([b">211200zQRV"], [b">211200zQRV 10.147 MHz USB"])
+
+
+async def test_a_status_from_the_radios_dial_that_no_radio_has_says_so_and_not_that_there_is_no_text() -> None:
+    station = Station(status_template="{freq} {mode}")
+    assert await station.status.send_now() == NO_DIAL
+    assert station.said() == ([], [])

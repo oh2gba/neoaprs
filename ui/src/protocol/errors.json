@@ -175,6 +175,7 @@
  "station.is_object": {"params": ["call"], "text": ["{call} is an object of ours: kill it (object_kill)"]},
  "station.is_own": {"params": ["call"], "text": ["{call} is our own station, which stays"]},
  "station.unknown": {"params": ["call"], "text": ["there is no station '{call}'"]},
+ "status.no_dial": {"params": [], "text": ["the radio's frequency is not known"]},
  "status.no_text": {"params": [], "text": ["there is no status text"]},
  "status.not_sent": {"params": ["why"], "text": ["nothing was sent: {*}"]},
  "status.off": {"params": [], "text": ["the status is off"]},

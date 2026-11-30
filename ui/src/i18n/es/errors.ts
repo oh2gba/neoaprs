@@ -187,6 +187,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.status.too_long_for_radio": "el estado es demasiado largo para la radio {name}",
   "error.status.off": "el estado está desactivado",
   "error.status.no_text": "no hay texto de estado",
+  "error.status.no_dial": "no se conoce la frecuencia de la radio",
   "error.station.email_rf_only": "{call} no puede ser solo radio: la pasarela de correo está en internet",
   "error.radio.transmitting": "la radio está transmitiendo",
   "error.radio.text_lines": "la placa envía líneas de texto: ponla en KISS",

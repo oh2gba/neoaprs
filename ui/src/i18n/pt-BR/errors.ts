@@ -182,6 +182,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.status.too_long_for_radio": "o status é longo demais para o rádio {name}",
   "error.status.off": "o status está desligado",
   "error.status.no_text": "não há texto de status",
+  "error.status.no_dial": "a frequência do rádio não é conhecida",
   "error.station.email_rf_only": "{call} não pode ser só rádio: o gateway de e-mail está na internet",
   "error.radio.transmitting": "o rádio está transmitindo",
   "error.radio.text_lines": "a placa envia linhas de texto: configure-a para KISS",

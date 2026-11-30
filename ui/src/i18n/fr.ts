@@ -306,6 +306,7 @@ export const fr: Catalogue = {
   "error.status.too_long_for_radio": "le statut est trop long pour la radio {name}",
   "error.status.off": "le statut est désactivé",
   "error.status.no_text": "il n'y a pas de texte de statut",
+  "error.status.no_dial": "la fréquence de la radio n'est pas connue",
   "error.station.email_rf_only": "{call} ne peut pas être en radio seulement : la passerelle e-mail est sur internet",
   "error.radio.transmitting": "la radio est en émission",
   "error.radio.text_lines": "la carte envoie des lignes de texte : réglez-la sur KISS",

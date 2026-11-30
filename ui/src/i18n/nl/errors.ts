@@ -185,6 +185,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.status.too_long_for_radio": "de status is te lang voor radio {name}",
   "error.status.off": "de status staat uit",
   "error.status.no_text": "er is geen statustekst",
+  "error.status.no_dial": "de frequentie van de radio is niet bekend",
   "error.station.email_rf_only": "{call} kan niet alleen radio zijn: de e-mailgateway zit op internet",
   "error.radio.transmitting": "de radio zendt",
   "error.radio.text_lines": "het board stuurt tekstregels: zet het op KISS",

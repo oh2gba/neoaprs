@@ -182,6 +182,7 @@ export const errors = {
   "error.status.too_long_for_radio": "the status is too long for radio {name}",
   "error.status.off": "the status is off",
   "error.status.no_text": "there is no status text",
+  "error.status.no_dial": "the radio's frequency is not known",
   "error.station.email_rf_only": "{call} cannot be Radio only: the email gateway is on the internet",
   "error.radio.transmitting": "the radio is transmitting",
   "error.radio.text_lines": "the board sends text lines: set it to KISS",

@@ -182,6 +182,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.status.too_long_for_radio": "tilaviesti on liian pitkä radiolle {name}",
   "error.status.off": "tilaviesti on pois päältä",
   "error.status.no_text": "tilaviestin tekstiä ei ole",
+  "error.status.no_dial": "radion taajuutta ei tiedetä",
   "error.station.email_rf_only": "{call} ei voi olla vain radio: sähköpostiyhdyskäytävä on internetissä",
   "error.radio.transmitting": "radio lähettää",
   "error.radio.text_lines": "kortti lähettää tekstirivejä: aseta se KISS-tilaan",

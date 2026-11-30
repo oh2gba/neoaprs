@@ -185,6 +185,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.status.too_long_for_radio": "ステータスは無線機「{name}」には長すぎます",
   "error.status.off": "ステータスはオフです",
   "error.status.no_text": "ステータスのテキストがありません",
+  "error.status.no_dial": "無線機の周波数がわかりません",
   "error.station.email_rf_only": "{call}は「無線のみ」にできません: メールゲートウェイはインターネット上にあります",
   "error.radio.transmitting": "無線機が送信中です",
   "error.radio.text_lines": "ボードがテキスト行を送っています: KISSに設定してください",
