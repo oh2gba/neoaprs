@@ -1,6 +1,6 @@
-"""The keying of a Sound card radio of either kind: no choice of it moves anything, the Address row of a
-rig program has its room kept under every other keying, a wrong address only marks its field, and the
-closed choice shows its whole words in every language at both widths."""
+"""The keying of a Sound card radio of either kind: no choice of it moves anything, and the closed choice
+shows its whole words in every language at both widths. The keyings of a radio's control are
+test_radio_control.py's."""
 
 from collections.abc import Iterator
 from functools import partial
@@ -13,7 +13,7 @@ from tests.browser.drive import LANGUAGES, LONGEST, WIDTHS, Demo
 from tests.browser.test_nothing_moves import CHOOSE, faults_of
 
 KINDS = ("direwolf", "mercury")
-KEYINGS = ("flrig", "vox", "rigctld", "cm108", "flrig")
+KEYINGS = ("cm108", "vox", "cm108")
 
 
 @pytest.fixture(scope="module")
@@ -33,9 +33,7 @@ def keying_of(demo: Demo, kind: str) -> str:
 
 @pytest.mark.parametrize("width", WIDTHS)
 @pytest.mark.parametrize("language", ("en", *LONGEST))
-def test_no_keying_and_no_wrong_address_moves_anything(
-    browser: Any, sound_demo: Demo, faults: Any, language: str, width: int
-) -> None:
+def test_no_keying_moves_anything(browser: Any, sound_demo: Demo, faults: Any, language: str, width: int) -> None:
     found: list[str] = []
     with drive.opened(browser, sound_demo.url, faults, language=language, width=width, tab="settings") as page:
         for kind in KINDS:
@@ -46,20 +44,6 @@ def test_no_keying_and_no_wrong_address_moves_anything(
                     page, "#pane-settings", f"#{select}", partial(page.evaluate, CHOOSE, [select, value])
                 )
                 found += [f"{kind} {select} = {value}: {line}" for line in faults_of(select, moved)]
-            address = page.locator(f"#{select}-address")
-
-            def wrong(field: Any = address, select: str = select) -> None:
-                field.fill("no such place")
-                field.press("Enter")
-                field.page.wait_for_function(
-                    "id => document.getElementById(id)?.getAttribute('aria-invalid') === 'true'",
-                    arg=f"{select}-address",
-                )
-
-            moved, _ = drive.changes(page, "#pane-settings", f"#{select}-address", wrong)
-            found += [f"{kind} wrong address: {line}" for line in faults_of(select, moved)]
-            if "PORT" in page.locator(f"#{select}").locator("xpath=ancestor::fieldset[1]").inner_text():
-                found.append(f"{kind}: the words of a wrong address name the other keyings")
             page.evaluate(CHOOSE, [select, "vox"])
             drive.settle(page)
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:30])
@@ -75,7 +59,7 @@ def test_the_closed_keying_choice_shows_its_whole_words(
         cut = []
         for kind in KINDS:
             select = keying_of(sound_demo, kind)
-            for value in ("vox", "cm108", "flrig", "rigctld"):
+            for value in ("vox", "cm108"):
                 page.evaluate(CHOOSE, [select, value])
                 drive.settle(page)
                 cut += page.evaluate(

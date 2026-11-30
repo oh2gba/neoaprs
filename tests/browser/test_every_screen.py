@@ -293,3 +293,17 @@ def test_the_repeating_tab_holds_together_empty_and_with_two_gateways_and_its_li
         found += [f"all open: {line}" for line in findings(page, language)]
     found = list(dict.fromkeys(found))
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])
+
+
+@pytest.mark.parametrize("width", (360, 1280))
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_frequency_menu_of_the_radios_mark_holds_together(
+    browser: Any, demo: Any, faults: Any, language: str, width: int
+) -> None:
+    """The top bar's menu of the Dummy Mercury's frequencies (test_radio_control.py chooses in it)."""
+    with drive.opened(browser, demo.url, faults, language=language, width=width) as page:
+        page.locator(".headpills .dialmark").click()
+        page.locator(".dialmenu").wait_for()
+        drive.settle(page)
+        found = [f"the menu: {line}" for line in findings(page, language)]
+    assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])

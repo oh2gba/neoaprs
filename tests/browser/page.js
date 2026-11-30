@@ -16,7 +16,7 @@
   // The page's socket, watched: what came, which topics, and the saves not yet answered. `drop` closes
   // it as a lost connection would (the page then connects again by itself).
   const Native = window.WebSocket;
-  const socket = (window.__neoSocket = { opened: 0, received: 0, topics: [], states: 0, asked: [], answered: [], current: null, sentAt: 0, heardAt: 0, last: {} });
+  const socket = (window.__neoSocket = { opened: 0, received: 0, topics: [], types: [], states: 0, asked: [], answered: [], current: null, sentAt: 0, heardAt: 0, last: {} });
   window.WebSocket = class extends Native {
     constructor(...args) {
       super(...args);
@@ -28,6 +28,7 @@
         if (typeof event.data !== "string") return;
         try {
           const m = JSON.parse(event.data);
+          if (!socket.types.includes(m.type)) socket.types.push(m.type);
           if (m.type === "state") socket.states++;
           if (m.type === "state" && !socket.topics.includes(m.topic)) socket.topics.push(m.topic);
           if (m.type === "state") socket.last[m.topic] = m.value;
