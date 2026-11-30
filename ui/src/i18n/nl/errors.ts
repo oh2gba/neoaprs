@@ -127,7 +127,7 @@ export const errors: Record<keyof typeof source, Message> = {
     "{length} tekens is meer dan de {limit} die met de PHG-uitbreiding zijn toegestaan (maak beacon/power_w leeg om geen PHG te verzenden)",
   "error.setting.call_of_pair": "{call} is de roepnaam van een van je gateways",
   "error.setting.keying_model_no_ptt": "de PTT van de {model} kan niet via zijn besturing worden bediend",
-  "error.setting.keying_needs_control": "‘{value}’ vraagt een besturing van de radio die de PTT zo bedient",
+  "error.setting.keying_needs_control": "‘{value}’ vraagt een radiobesturing die de PTT zo bedient",
   "error.setting.keying_on_cat_port": "{value} is de CAT-poort van de radio en kan de PTT niet bedienen",
   "error.setting.keying_on_handshake": "RTS van de CAT-poort is de handshakelijn van de {model}",
   "error.setting.rig_model": "‘{value}’ is geen radiomodel dat NeoAPRS kent, en ook geen rigctld of flrig",

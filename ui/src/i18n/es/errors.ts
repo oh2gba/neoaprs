@@ -211,7 +211,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.dial.not_controlled": "la radio {name} no tiene un control de radio en marcha",
   "error.radio.rig_no_answer": "la radio no responde",
   "error.radio.rig_silent": "el programa de la radio no responde",
-  "error.radio.no_control": "la radio no tiene control que la active",
+  "error.radio.no_control": "la radio no tiene un control que la conmute",
   "error.qru.form":
     "“{request}” no es una petición a QRU: INFO, NEXT o un grupo de hasta {max} letras y dígitos, y una distancia de 1 a {km}",
   "error.object.unknown": "no hay ningún objeto ni ítem “{name}” nuestro",

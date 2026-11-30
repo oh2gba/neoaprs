@@ -135,7 +135,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.setting.keying_on_cat_port": "{value} è la porta CAT della radio e non può commutarla",
   "error.setting.keying_on_handshake": "RTS della porta CAT è la linea di controllo di flusso del {model}",
   "error.setting.rig_model": "“{value}” non è un modello di radio che NeoAPRS conosce, né rigctld né flrig",
-  "error.setting.rig_port_without_model": "{value} è una porta CAT, che solo un modello di radio ha",
+  "error.setting.rig_port_without_model": "{value} è una porta CAT, che ha solo un modello di radio",
   "error.setting.rig_speed": "“{value}” non è una velocità che il controllo della radio accetta",
   "error.setting.local_only": "solo una pagina sul computer di NeoAPRS può farlo",
   "error.setting.not_access_key":
