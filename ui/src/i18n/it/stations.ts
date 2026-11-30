@@ -250,7 +250,6 @@ export const stations: Readonly<Record<keyof typeof en, Message>> = {
   "channel.title_join": "{first}; {second}",
   "channel.ago": "{channel} {when}",
   "station.table.rf_only": "solo ricevute via radio",
-  "station.table.rf_only_title": "Nascondi le stazioni note solo da internet",
   "station.field.messages": "Messaggi",
   "station.messages_internet_only": "Non possibile: sentita solo da internet, e i messaggi partono via radio",
   "station.hover.via": "Ricevuta da",

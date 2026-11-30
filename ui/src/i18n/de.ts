@@ -1055,7 +1055,6 @@ export const de: Catalogue = {
   "channel.title_join": "{first}; {second}",
   "channel.ago": "{channel} {when}",
   "station.table.rf_only": "nur über Funk gehört",
-  "station.table.rf_only_title": "Stationen ausblenden, die nur aus dem Internet bekannt sind",
   "station.field.messages": "Nachrichten",
   "station.messages_internet_only":
     "Nicht möglich: nur über das Internet gehört, und Nachrichten gehen über Funk hinaus",

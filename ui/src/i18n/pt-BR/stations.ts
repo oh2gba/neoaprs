@@ -250,7 +250,6 @@ export const stations: Record<keyof typeof source, Message> = {
   "channel.title_join": "{first}; {second}",
   "channel.ago": "{channel} {when}",
   "station.table.rf_only": "só ouvidas no rádio",
-  "station.table.rf_only_title": "Oculta as estações conhecidas só pela internet",
   "station.field.messages": "Mensagens",
   "station.messages_internet_only": "Não é possível: só foi ouvida pela internet, e as mensagens saem pelo rádio",
   "station.hover.via": "Ouvida por",

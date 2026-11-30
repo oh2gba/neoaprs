@@ -57,7 +57,7 @@ function clearFilter(event: KeyboardEvent): void {
           ><input v-model="hideTimedOut" type="checkbox" /> {{ t("station.table.hide_timed_out") }}</label
         >
         <label class="check"><input v-model="directOnly" type="checkbox" /> {{ t("station.table.direct_only") }}</label>
-        <label v-if="internetKnown" class="check" :title="t('station.table.rf_only_title')"
+        <label v-if="internetKnown" class="check"
           ><input v-model="rfOnly" type="checkbox" /> {{ t("station.table.rf_only") }}</label
         >
         <label class="check onmap"
