@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from neoaprs import rigkeyer
-from neoaprs.rigbackends import DummyRig, OwnRig, RigReading
+from neoaprs.rigbackends import FOREIGN_TRIES, DummyRig, OwnRig, RigReading
 from neoaprs.rigcontrol import CONFIRM_SEC, NO_ANSWER, READ_SEC, RETUNE_WAIT_SEC, RETUNING, RigControl, RigSpec
 from neoaprs.rigptt import Unless, never
 from neoaprs.rigfollow import MARKER_FILE
@@ -288,3 +288,18 @@ async def test_the_outcome_of_a_choice_is_the_frequency_the_reading_confirmed_or
     air.idle = False
     await control.set_dial(7_054_100)
     assert await asyncio.wait_for(control.settled(), RETUNE_WAIT_SEC + 5.0) is None, "dropped"
+
+
+@pytest.mark.expects_errors
+async def test_a_program_that_names_another_cat_port_run_after_run_is_not_started_again(tmp_path: Path) -> None:
+    fake = await FakeRigctld(pathname=CAT, behaviour=Behaviour.FOREIGN).start()
+    program = StubProgram(fake)
+    backend = OwnRig(3, models()[1040], CAT, None, "", tmp_path, lambda: False, program=program)  # type: ignore[arg-type]
+    control = RigControl(
+        RigSpec(3, "hamlib", 1040, CAT), tmp_path, lambda: None, lambda: True, lambda: False, backend=backend
+    )
+    remember_stop(control.stop)
+    await control.start()
+    await until(lambda: program.starts >= FOREIGN_TRIES, 120.0)
+    await asyncio.sleep(300.0)
+    assert program.starts == FOREIGN_TRIES and control.state == "silent"

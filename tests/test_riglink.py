@@ -143,3 +143,12 @@ async def test_closing_the_link_ends_the_question_on_the_wire() -> None:
         with pytest.raises(RigSilent):
             await asking
     fake.gate.set()
+
+
+async def test_a_cat_port_with_a_letter_outside_ascii_is_known_in_the_answer_of_its_own_rigctld() -> None:
+    port = "/dev/serial/by-id/usb-Jörg_CAT-if00"
+    fake = await FakeRigctld(pathname=port).start()
+    foreign: list[int] = []
+    link = RigLink(fake.port, port, foreign=lambda: foreign.append(1))
+    remember_stop(link.close)
+    assert await link.ask(["f"]) == ["14074000"] and foreign == []

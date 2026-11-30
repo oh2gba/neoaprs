@@ -21,6 +21,7 @@ log = logging.getLogger("neoaprs.rig")
 
 ANSWER_SEC = 2.0  # the operator's program, on a fresh connection
 RESTART_DELAYS_SEC = [1.0, 2.0, 5.0, 10.0, 30.0]
+FOREIGN_TRIES = 3  # runs in a row whose program named another CAT port: it is not started again
 
 
 @dataclass(frozen=True)
@@ -83,7 +84,8 @@ class OwnRig:
         self.ptt_data = model.ptt_data and not line
         self.program = program or RigProgram(finder)
         self._retire = asyncio.Event()
-        self.link = RigLink(0, cat_port, foreign=self._retire.set)
+        self._foreign = 0  # runs in a row that ended because the program named another CAT port
+        self.link = RigLink(0, cat_port, foreign=self._named_another)
         self.program.on_ended = lambda code: self._retire.set()
         self.backoff = Backoff(list(RESTART_DELAYS_SEC))
         self.refused = False  # the no-devices switch keeps it from starting
@@ -91,6 +93,10 @@ class OwnRig:
 
     def describe(self) -> str:
         return f"rigctld for {self.model.maker} {self.model.name} on {self.cat_port}"
+
+    def _named_another(self) -> None:
+        self._foreign += 1
+        self._retire.set()
 
     async def open(self) -> None:
         self._tasks.spawn(self._run(), "rig-program")
@@ -114,12 +120,22 @@ class OwnRig:
                 log.warning("%s: %s", self.describe(), e)
                 port = 0
             if port:
-                began = loop.time()
+                began, identified, foreign = loop.time(), self.link.identified, self._foreign
                 self.backoff.connected()
                 self.link.point(port)
                 await self._retire.wait()
                 self.link.point(0)
                 await self.program.stop()
+                if self._foreign == foreign or self.link.identified > identified:
+                    self._foreign = 0
+                if self._foreign >= FOREIGN_TRIES:
+                    log.error(
+                        "%s: the program on its port named another CAT port %d times in a row: it is not started"
+                        " again until the radio is",
+                        self.describe(),
+                        self._foreign,
+                    )
+                    return
                 if loop.time() - began >= self.backoff.stable_after_sec:
                     at_once = True
             if at_once and self._owed():

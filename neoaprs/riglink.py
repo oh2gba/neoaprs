@@ -9,6 +9,8 @@ import asyncio
 import heapq
 import itertools
 import logging
+import os
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -35,6 +37,12 @@ class RigForeign(RigRefused):
 
     def __init__(self, text: str) -> None:
         super().__init__(text, answered=True)
+
+
+def identity_answer(cat_port: str) -> bytes:
+    """Return the answer of our rigctld to IDENTITY, in the bytes it was given the CAT port in (its argv)."""
+    port = cat_port.encode("ascii", "replace") if sys.platform == "win32" else os.fsencode(cat_port)
+    return b"rig_pathname=" + port
 
 
 def answer_lines(command: str, first: str) -> int:
@@ -70,6 +78,7 @@ class RigLink:
         self._foreign = foreign
         self.connected = False
         self.closed = False
+        self.identified = 0  # connections whose program named our CAT port
         self.backoff = Backoff(list(RETRY_DELAYS_SEC))
         self._next_try = 0.0
         self._streams: tuple[asyncio.StreamReader, asyncio.StreamWriter] | None = None
@@ -185,10 +194,13 @@ class RigLink:
         return answers
 
     async def _line(self, reader: asyncio.StreamReader) -> str:
+        return (await self._raw_line(reader)).decode("latin-1").strip()
+
+    async def _raw_line(self, reader: asyncio.StreamReader) -> bytes:
         raw = await reader.readline()
         if not raw.endswith(b"\n"):
             raise ConnectionError("the connection was closed without an answer")
-        return raw.decode("latin-1").strip()
+        return raw.rstrip(b"\r\n")
 
     async def _connect(self) -> None:
         port = self.port
@@ -197,7 +209,7 @@ class RigLink:
                 reader, writer = await rigconnect.connect(self.host, port, MAX_LINE_BYTES)
                 try:
                     writer.write(f"{IDENTITY}\n".encode())
-                    answer = await self._line(reader)
+                    answer = await self._raw_line(reader)
                 except BaseException:
                     writer.transport.abort()
                     raise
@@ -210,12 +222,12 @@ class RigLink:
         if port != self.port:
             writer.transport.abort()  # the link was pointed at another rigctld meanwhile: this answer is not its
             raise RigSilent(f"{self.describe()} is being started again")
-        if answer != f"rig_pathname={self.cat_port}":
+        if answer.strip() != identity_answer(self.cat_port):
             writer.transport.abort()
             log.warning(
                 "the program on port %d answered %r, not the CAT port %s: it is not NeoAPRS's rigctld and is not talked to",
                 self.port,
-                answer[:80],
+                answer[:80].decode("latin-1"),
                 self.cat_port,
             )
             self._failed()
@@ -223,6 +235,7 @@ class RigLink:
                 self._foreign()
             raise RigForeign(f"the program on port {self.port} is not NeoAPRS's rigctld")
         self._streams = (reader, writer)
+        self.identified += 1
         if not self.connected:
             self.connected = True
             log.info("%s answers", self.describe())
