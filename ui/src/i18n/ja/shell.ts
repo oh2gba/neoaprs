@@ -6,6 +6,7 @@ export const shell: Record<keyof typeof source, Message> = {
   "common.dismiss": "閉じる",
 
   "header.project_title": "NeoAPRSプロジェクトのページ",
+  "header.masterclass": "Masterclass",
   "pill.rx": "受信のみ",
   "pill.rx_title_radios": "何も送信しません。設定 → 無線機",
   "header.rx.tx": "送受信",

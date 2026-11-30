@@ -3,15 +3,21 @@
 // end, which shows the combined badge count of the tabs in it. It opens a menu of those tabs in
 // order, each with its badge; a click picks one and closes the menu (the tab then moves into
 // the row), Esc or a click outside closes it, and Up, Down, Home and End move within it
-// (Down on the button opens it on the first item, Up on the last).
+// (Down on the button opens it on the first item, Up on the last). With `extras` (a phone, where
+// the header has no room for them) Feedback and the Masterclass link follow the tabs.
 import TagMark from "@/components/TagMark.vue";
 import { computed, nextTick, ref } from "vue";
 import TabBadge from "@/components/TabBadge.vue";
 import { usePopup } from "@/composables/usePopup";
-import { t } from "@/i18n";
+import { useFeedback } from "@/composables/useFeedback";
+import { locale, t } from "@/i18n";
 import { tabTitle, type TabId } from "@/lib/layout";
+import { masterclassUrl } from "@/lib/masterclass";
 
-const props = defineProps<{ tabs: readonly TabId[]; badges: Partial<Record<TabId, number>> }>();
+const props = withDefaults(
+  defineProps<{ tabs: readonly TabId[]; badges: Partial<Record<TabId, number>>; extras?: boolean }>(),
+  { extras: false },
+);
 const emit = defineEmits<{ pick: [tab: TabId] }>();
 
 const open = ref(false);
@@ -19,10 +25,11 @@ const root = ref<HTMLElement | null>(null);
 const button = ref<HTMLElement | null>(null);
 const items = ref<HTMLElement[]>([]);
 const total = computed(() => props.tabs.reduce((sum, id) => sum + (props.badges[id] ?? 0), 0));
+const feedback = useFeedback();
+const count = computed(() => props.tabs.length + (props.extras ? 2 : 0));
 
 function focusItem(index: number): void {
-  const count = props.tabs.length;
-  items.value[(index + count) % count]?.focus();
+  items.value[(index + count.value) % count.value]?.focus();
 }
 async function show(index: number): Promise<void> {
   open.value = true;
@@ -42,10 +49,14 @@ function pick(id: TabId): void {
   emit("pick", id);
   close(true);
 }
+function sendFeedback(): void {
+  close(false);
+  feedback?.openFeedback(button.value);
+}
 function buttonKey(event: KeyboardEvent): void {
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
   event.preventDefault();
-  void show(event.key === "ArrowDown" ? 0 : props.tabs.length - 1);
+  void show(event.key === "ArrowDown" ? 0 : count.value - 1);
 }
 const popup = usePopup({
   open,
@@ -62,7 +73,7 @@ function menuKey(event: KeyboardEvent): void {
     ArrowDown: () => focusItem(at + 1),
     ArrowUp: () => focusItem(at - 1),
     Home: () => focusItem(0),
-    End: () => focusItem(props.tabs.length - 1),
+    End: () => focusItem(count.value - 1),
   };
   if (event.key === "Escape") {
     event.preventDefault();
@@ -115,6 +126,33 @@ function menuKey(event: KeyboardEvent): void {
           <TabBadge :tab="id" :count="badges[id]" />
         </button>
       </li>
+      <template v-if="extras">
+        <li role="none" class="tabmenu-extra">
+          <button
+            :ref="(el) => (items[tabs.length] = el as HTMLElement)"
+            type="button"
+            role="menuitem"
+            class="tabmenu-item tabmenu-feedback"
+            tabindex="-1"
+            @click="sendFeedback"
+          >
+            {{ t("settings.help.label") }}
+          </button>
+        </li>
+        <li role="none">
+          <a
+            :ref="(el) => (items[tabs.length + 1] = el as HTMLElement)"
+            role="menuitem"
+            class="tabmenu-item tabmenu-masterclass"
+            tabindex="-1"
+            :href="masterclassUrl(locale)"
+            target="_blank"
+            rel="noopener noreferrer"
+            @click="close(false)"
+            >{{ t("header.masterclass") }}</a
+          >
+        </li>
+      </template>
     </ul>
   </div>
 </template>

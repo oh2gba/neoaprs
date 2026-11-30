@@ -6,6 +6,7 @@ export const shell: Record<keyof typeof source, Message> = {
   "common.dismiss": "Dispensar",
 
   "header.project_title": "A página do projeto NeoAPRS",
+  "header.masterclass": "Masterclass",
   "pill.rx": "Só RX",
   "pill.rx_title_radios": "Nada é enviado. Ajustes → Rádio",
   "header.rx.tx": "RX + TX",

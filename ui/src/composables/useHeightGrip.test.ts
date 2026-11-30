@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, ref } from "vue";
 import { useHeightGrip, type HeightGrip } from "@/composables/useHeightGrip";
 
@@ -143,5 +143,63 @@ describe("useHeightGrip", () => {
     grip.handle.pointermove(pointer("pointermove", 560));
     grip.keydown(key("ArrowDown"));
     expect(localStorage.getItem(KEY)).toBe("250");
+  });
+
+  describe("with a box it leaves room for and its own height", () => {
+    const observed = new Map<Element, ResizeObserverCallback>();
+    class Observer {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(el: Element): void {
+        observed.set(el, this.callback);
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    const resized = (el: Element): void => observed.get(el)?.([], {} as ResizeObserver);
+    const also = document.createElement("div");
+    const Kept = defineComponent({
+      setup() {
+        const el = ref<HTMLElement | null>(null);
+        const room = { el, measure: () => room_, also: ref<Element | null>(also) };
+        grip = useHeightGrip(el, "testheight", 6 * rem, room, () => on, "top", 9 * rem);
+        return () => h("div", { ref: el, style: grip.style.value, class: "box" });
+      },
+    });
+    let room_: number | null = 400;
+    beforeEach(() => {
+      observed.clear();
+      room_ = 400;
+      vi.stubGlobal("ResizeObserver", Observer);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("is shorter while the room is less, and has the height chosen back when the room comes back", async () => {
+      localStorage.setItem(KEY, "300");
+      mount(Kept, { attachTo: document.body });
+      await nextTick();
+      expect(grip.style.value).toEqual({ height: "300px" });
+      room_ = 200;
+      resized(also);
+      expect(grip.style.value).toEqual({ height: "200px" });
+      room_ = 400;
+      resized(also);
+      expect(grip.style.value).toEqual({ height: "300px" });
+      expect(localStorage.getItem(KEY)).toBe("300");
+    });
+
+    it("keeps its own height when none is chosen, and is held to a room that is less, never under the least", async () => {
+      mount(Kept, { attachTo: document.body });
+      await nextTick();
+      expect(grip.style.value).toBeUndefined();
+      room_ = 120;
+      resized(also);
+      expect(grip.style.value).toEqual({ height: "120px" });
+      room_ = 40;
+      resized(also);
+      expect(grip.style.value).toEqual({ height: "96px" });
+      room_ = 500;
+      resized(also);
+      expect(grip.style.value).toBeUndefined();
+    });
   });
 });

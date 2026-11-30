@@ -146,24 +146,22 @@ h4,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Send feedback / logs (components/AppHeader.vue): after the count and before the RX only switch,
-   never folded, the header's gap on both sides; pushed right itself when nothing stands before it */
+/* Feedback and the Masterclass link (components/AppHeader.vue): words after the count and before the RX
+   only switch, never folded, the header's gap between them and on both sides; pushed right themselves
+   when nothing stands before them. Feedback is a button as high as the marks, Masterclass a link */
+.headword {
+  flex: none;
+}
 .headfeedback {
   margin-left: auto;
 }
-/* as high as the marks, in the text's colour, its bubble 24 px in the same 32 px width */
 .appheader .headfeedback {
+  min-height: 0;
   height: var(--tag-h);
-  padding: 0 4px;
-  color: var(--text);
-}
-.appheader .headfeedback svg {
-  width: 24px;
-  height: 24px;
 }
 .appheader .headpills ~ .headfeedback,
 .appheader .headmail ~ .headfeedback,
-.appheader .headfeedback ~ .rxswitch {
+.appheader .headword ~ .rxswitch {
   margin-left: 0;
 }
 .main {

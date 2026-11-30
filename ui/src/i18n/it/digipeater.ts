@@ -9,6 +9,10 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.gateways.add": "Aggiungi",
   "digipeater.gateways.remove": "Rimuovi il gateway tra {first} e {second}",
   "digipeater.sender_path": "Percorso per un mittente",
+  "digipeater.wide.caution":
+    "Ampio è pensato per una stazione con un’ottima portata: un’antenna alta e una vista ampia.",
+  "digipeater.wide.keep": "Mantieni Ampio",
+  "digipeater.wide.back": "Torna a Riempimento",
   "digipeater.log.title": "Ripetuti e passati",
   "digipeater.log.card_label": "Scheda dei ripetuti e passati",
   "digipeater.log.empty": "Ancora nulla ripetuto o passato.",

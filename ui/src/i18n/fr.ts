@@ -7,6 +7,7 @@ export const fr: Catalogue = {
   "common.dismiss": "Masquer",
 
   "header.project_title": "La page du projet NeoAPRS",
+  "header.masterclass": "Masterclass",
   "pill.rx": "RX seul",
   "pill.rx_title_radios": "Rien n'est envoyé. Réglages → Radio",
   "header.rx.tx": "RX + TX",
@@ -832,6 +833,8 @@ export const fr: Catalogue = {
   "station.cards.open": "Ouvrir la fiche",
 
   "station.symbol.me": "{name} (notre station)",
+  "station.digi.fillin": "Digipeater de proximité",
+  "station.digi.wide": "Digipeater large",
   "station.symbol.own": "{name} (le nôtre)",
   "symbol.numbered": "{name} {code}",
   "station.marker_label": "{call} : {details}",
@@ -1191,6 +1194,10 @@ export const fr: Catalogue = {
   "digipeater.gateways.add": "Ajouter",
   "digipeater.gateways.remove": "Retirer la passerelle entre {first} et {second}",
   "digipeater.sender_path": "Chemin pour un expéditeur",
+  "digipeater.wide.caution":
+    "Large est fait pour une station de très bonne portée : une antenne haute et une vue dégagée.",
+  "digipeater.wide.keep": "Garder Large",
+  "digipeater.wide.back": "Revenir à Proximité",
   "digipeater.log.title": "Relayés et passés",
   "digipeater.log.card_label": "Carte des relayés et passés",
   "digipeater.log.empty": "Rien relayé ni passé pour l'instant.",
@@ -1993,6 +2000,7 @@ export const fr: Catalogue = {
     one: "{n} trame retenue : trop de trames d'un coup",
     other: "{n} trames retenues : trop de trames d'un coup",
   },
+  "settings.radio.damaged": { one: "{n} trame endommagée", other: "{n} trames endommagées" },
   "settings.pair.legend": "{first} et {second}",
   "settings.pair.name": "Passerelle",
   "settings.pair.call": "Indicatif",

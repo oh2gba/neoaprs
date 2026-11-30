@@ -245,8 +245,8 @@ def wire(at: datetime) -> str:
     return at.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def board_of(page: Any, planned: bool) -> None:
-    """The board with a test tomorrow or none, three past tests, and the chat's lines."""
+def board_of(page: Any, planned: bool, tests: int = 3) -> None:
+    """The board with a test tomorrow or none, three past tests (or `tests`), and the chat's lines."""
     now = datetime.now(UTC)
     rows = [
         {
@@ -268,7 +268,7 @@ def board_of(page: Any, planned: bool) -> None:
             "dial": "14.1070 MHz USB",
             "note": "",
         }
-        for n in range(3)
+        for n in range(tests)
     ]
     frequencies = [{"band": "40 m", "dial": "7.0541 MHz USB"}]
     skeds = {
@@ -286,11 +286,24 @@ def board_of(page: Any, planned: bool) -> None:
 PAST = """() => ({ past: document.querySelector('.sked-past').getBoundingClientRect().bottom,
     fold: document.querySelector('.sked-past .groupfold').getBoundingClientRect().top,
     chat: document.querySelector('fieldset.chat').getBoundingClientRect().top })"""
+# (the past tests' rows wholly shown in their list and above the chat, the list scrolling, the chat's list height,
+# the head over the lines, the handle's centre and the chat's)
+OPENED = """() => { const list = document.querySelector('.sked-pastlist'); const l = list.getBoundingClientRect();
+    const chat = document.querySelector('fieldset.chat').getBoundingClientRect();
+    const whole = [...list.children].filter((r) => { const b = r.getBoundingClientRect();
+        return b.height > 0 && b.top >= l.top - 0.5 && b.bottom <= l.bottom + 0.5 && b.bottom <= chat.top && b.top >= 0; }).length;
+    const head = document.querySelector('.chat-head').getBoundingClientRect();
+    const lines = document.querySelector('.chat-lines').getBoundingClientRect();
+    const grip = document.querySelector('.chat-grip')?.getBoundingClientRect();
+    return { whole, scrolls: list.scrollHeight > list.clientHeight + 1, lines: lines.height,
+        over: head.bottom - lines.top, chatTop: chat.top,
+        past: document.querySelector('.sked-past').getBoundingClientRect().bottom,
+        centre: grip ? (grip.left + grip.right) / 2 - (chat.left + chat.right) / 2 : 0 }; }"""
 
 
 @pytest.mark.parametrize("planned", (False, True), ids=("none", "planned"))
 @pytest.mark.parametrize(("width", "height"), [(1280, 900), (360, 780)])
-def test_the_past_tests_sit_just_above_the_chat_and_their_fold_moves_nothing(
+def test_the_past_tests_sit_just_above_the_chat_and_open_whole_above_it(
     browser: Any, demo: Any, faults: Any, width: int, height: int, planned: bool
 ) -> None:
     with drive.opened(browser, demo.url, faults, width=width, height=height, tab="skeds") as page:
@@ -299,8 +312,8 @@ def test_the_past_tests_sit_just_above_the_chat_and_their_fold_moves_nothing(
         assert 0 <= was["chat"] - was["past"] <= 16, f"the past tests stand on the chat: {was}"
         page.locator(".sked-past .groupfold").click()
         drive.settle(page)
-        opened = page.evaluate(PAST)
-        assert abs(opened["fold"] - was["fold"]) <= 0.5, f"opening moves nothing: {was} -> {opened}"
+        opened = page.evaluate(OPENED)
+        assert opened["whole"] == 3, f"the three past tests are shown whole above the chat: {opened}"
         page.locator(".sked-past .groupfold").click()
         drive.settle(page)
         again = page.evaluate(PAST)
@@ -309,3 +322,37 @@ def test_the_past_tests_sit_just_above_the_chat_and_their_fold_moves_nothing(
             drag_grip(page, -100)
             dragged = page.evaluate(PAST)
             assert 0 <= dragged["chat"] - dragged["past"] <= 16, f"and follows the chat's edge: {dragged}"
+
+
+@pytest.mark.parametrize(("width", "height"), [(1280, 900), (360, 780)])
+def test_a_tall_chat_is_shorter_while_the_past_tests_are_open_and_has_its_height_back_when_they_close(
+    browser: Any, demo: Any, faults: Any, width: int, height: int
+) -> None:
+    with drive.opened(browser, demo.url, faults, width=width, height=height, tab="skeds") as page:
+        board_of(page, True, tests=7)
+        if width > 360:
+            drag_grip(page, -2000)
+        stored = page.evaluate("localStorage.getItem('NeoAPRS.chatheight')")
+        was = page.evaluate(PAST)
+        tall = heights(page)["lines"]
+        assert 0 <= was["chat"] - was["past"] <= 16 and was["fold"] >= 0, f"the past tests' fold is not covered: {was}"
+        page.locator(".sked-past .groupfold").click()
+        drive.settle(page)
+        opened = page.evaluate(OPENED)
+        assert opened["whole"] >= 4, f"at least four past tests are shown whole: {opened}"
+        assert opened["past"] <= opened["chatTop"] + 0.5, f"the chat covers none of them: {opened}"
+        assert opened["over"] <= 0.5, f"the chat's head is over none of its lines: {opened}"
+        assert abs(opened["centre"]) <= 1, f"the handle is in the middle of the chat's edge: {opened}"
+        if width > 360:
+            assert opened["scrolls"], "the past tests past the fourth scroll inside their list"
+            assert opened["lines"] < tall - 100, f"the chat made room: {tall} -> {opened}"
+        page.locator(".sked-past .groupfold").click()
+        drive.settle(page)
+        assert abs(heights(page)["lines"] - tall) <= 1, "the chat has its height back"
+        assert page.evaluate("localStorage.getItem('NeoAPRS.chatheight')") == stored, "the height kept is not changed"
+        first = page.evaluate(
+            """() => { const l = document.querySelector('.chat-lines'); l.scrollTop = 0;
+            const f = l.querySelector('.chat-line').getBoundingClientRect();
+            return [f.top - l.getBoundingClientRect().top, document.querySelector('.chat-head').getBoundingClientRect().bottom - f.top]; }"""
+        )
+        assert first[0] >= 0 and first[1] <= 0, f"the chat's first line is whole under its head: {first}"

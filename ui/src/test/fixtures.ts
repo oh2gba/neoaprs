@@ -1,5 +1,6 @@
 // Rows of the protocol for the tests: every field present, the ones a test cares about given. A
 // field the daemon works out of others is made from them unless the test gives it.
+import schema from "@/protocol/schema.json";
 import type {
   AttemptRow,
   BulletinRow,
@@ -108,8 +109,15 @@ export function heardBy(...entries: readonly (readonly [number, number, (string 
   );
 }
 
+/** The fields the wire gained in 0.33.0, given while the page's wire schema has them: the makers hold to the
+ * protocol before and after the daemon's side of them came. */
+const wired = (row: "StationRow" | "RadioRow", field: string): boolean => field in schema.$defs[row].properties;
+const STATION_033 = (wired("StationRow", "digi") ? { digi: null, neo: false } : {}) as { digi: null; neo: boolean };
+const RADIO_033 = (wired("RadioRow", "damaged") ? { damaged: 0 } : {}) as { damaged: number };
+
 export function station(call: string, extra: Partial<StationRow> = {}): StationRow {
   const row: Omit<StationRow, keyof StationRadios> = {
+    ...STATION_033,
     call,
     kind: "station",
     reported_by: "",
@@ -814,6 +822,7 @@ export function radioRow(id: number, type: string, extra: Partial<RadioRow> = {}
   const known = RADIO_TYPES.find((entry) => entry.key === type);
   if (known === undefined) throw new Error(`no radio type ${type}`);
   return {
+    ...RADIO_033,
     id,
     type,
     kind: known.kind,

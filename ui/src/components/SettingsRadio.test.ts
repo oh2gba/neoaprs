@@ -513,7 +513,7 @@ describe("the Mercury radio's type, Tune and the keying test", () => {
     expect(tune(group).find(".twowords").exists()).toBe(true);
     expect(keyTest(group).element.closest(".field")?.querySelector("#set-radio-2-keying")).not.toBeNull();
     expect(keyTest(group).text()).toBe("Test");
-    expect(hf(group).find("p").exists()).toBe(false);
+    expect(hf(group).find("p:not(.radiodamaged)").exists()).toBe(false);
     await tune(group).trigger("click");
     expect(send).toHaveBeenLastCalledWith({ cmd: "radio_tune", radio: 2, on: true });
     await keyTest(group).trigger("click");

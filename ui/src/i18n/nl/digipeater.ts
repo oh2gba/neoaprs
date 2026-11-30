@@ -10,6 +10,10 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.gateways.add": "Toevoegen",
   "digipeater.gateways.remove": "De gateway tussen {first} en {second} verwijderen",
   "digipeater.sender_path": "Pad voor een afzender",
+  "digipeater.wide.caution":
+    "Breed is bedoeld voor een station met een heel goed bereik: een hoge antenne en een wijds uitzicht.",
+  "digipeater.wide.keep": "Breed houden",
+  "digipeater.wide.back": "Terug naar Opvulling",
   "digipeater.log.title": "Herhaald en doorgegeven",
   "digipeater.log.card_label": "Kaart van herhaald en doorgegeven",
   "digipeater.log.empty": "Nog niets herhaald of doorgegeven.",

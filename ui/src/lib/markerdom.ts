@@ -2,13 +2,14 @@
 // as sprite layers, the call under it, the characters a signpost shows on its sign, classes for our
 // own station and objects, the selected one and how dim it is, a ring for a station heard direct
 // within the hour, and a dotted outline with an italic call for a station known from the internet
-// alone. components/StationMap.vue puts the element at the station's position; styles are in
+// alone, and the NeoAPRS mark at the symbol's corner for a station that runs NeoAPRS (no target of its
+// own, it never moves the call). components/StationMap.vue puts the element at the station's position; styles are in
 // ui/src/styles/map.css.
 import { t } from "@/i18n";
 import type { StationRow } from "@/protocol/protocol";
 import { MARKER_STEPS } from "@/lib/aging";
 import { internetOnly } from "@/lib/channels";
-import { symbolLabel } from "@/lib/stations";
+import { runsNeo, symbolLabel } from "@/lib/stations";
 import { layerStyle, symbolLayers } from "@/lib/symbols";
 import { markerWeather } from "@/lib/weather";
 
@@ -21,6 +22,8 @@ export interface MarkerDom {
    * station. */
   sign: HTMLElement;
   label: HTMLElement;
+  /** The NeoAPRS mark at the symbol's lower right corner; hidden for a station that does not run it. */
+  neo: HTMLElement;
   /** The symbol the icon shows now (null before the first paint), so its layers are rebuilt only on
    * change. */
   symbol: string | null;
@@ -37,8 +40,11 @@ export function buildMarkerDom(): MarkerDom {
   sign.className = "stn-sign";
   const label = document.createElement("span");
   label.className = "stn-label";
+  const neo = document.createElement("span");
+  neo.className = "stn-neo";
+  neo.hidden = true;
   root.append(icon, sign, label);
-  return { root, icon, sign, label, symbol: null };
+  return { root, icon, sign, label, neo, symbol: null };
 }
 
 interface MarkerState {
@@ -64,12 +70,14 @@ function paintSymbol(dom: MarkerDom, table: string, code: string): void {
     }),
   );
   dom.icon.classList.toggle("stn-plain", dom.icon.childElementCount === 0);
+  dom.icon.append(dom.neo);
 }
 
 /** Makes the element show the row: the symbol, the call, the classes. */
 export function paintMarker(dom: MarkerDom, row: StationRow, state: MarkerState): void {
   paintSymbol(dom, row.symbol_table, row.symbol_code);
   if (dom.label.textContent !== row.call) dom.label.textContent = row.call;
+  dom.neo.hidden = !runsNeo(row);
   const sign = row.sign ?? "";
   if (dom.sign.textContent !== sign) dom.sign.textContent = sign;
   dom.root.classList.toggle("stn--sign", sign !== "");
@@ -79,6 +87,7 @@ export function paintMarker(dom: MarkerDom, row: StationRow, state: MarkerState)
     markerWeather(row),
     state.direct ? t("station.heard_direct") : "",
     net ? t("station.marker.internet") : "",
+    runsNeo(row) ? "NeoAPRS" : "",
   ].filter((part) => part !== "");
   dom.root.setAttribute("aria-label", t("station.marker_label", { call: row.call, details: details.join(", ") }));
   dom.root.classList.toggle("stn--me", row.is_me);

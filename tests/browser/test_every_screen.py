@@ -38,6 +38,17 @@ def findings(page: Any, language: str) -> list[str]:
     return found
 
 
+def bar_findings(page: Any) -> list[str]:
+    """What the checks find in the top bar alone (the panel's tabs at 768 and 1024 px are not this test's)."""
+    calls = (
+        ("outside", [".appheader", rules.selector({**rules.OUTSIDE, **rules.CUT})]),
+        ("clipped", [".appheader", rules.selector({**rules.ELLIPSIS, **rules.CUT})]),
+        ("overlaps", [".appheader", rules.selector(rules.OVERLAPS)]),
+        ("edges", [".appheader", EDGE_GAP, rules.selector({**rules.EDGES, **rules.ELLIPSIS, **rules.CUT})]),
+    )
+    return [line for check, args in calls for line in page.evaluate(f"a => NeoChecks.{check}(...a)", args)]
+
+
 def open_everything(page: Any, tab: str) -> None:
     """Open every (i) of the tab that opens in place and every disclosure, as a curious person would."""
     page.evaluate(
@@ -167,7 +178,7 @@ def doctor_result(page: Any) -> None:
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_the_top_bar_at_360_px_holds_the_title_the_radio_feedback_and_rx_only_on_one_row_the_count_in_the_tab_bar(
+def test_the_top_bar_at_360_px_holds_the_title_the_radio_and_rx_only_on_one_row_more_holds_feedback_and_the_masterclass(
     browser: Any, demo: Any, faults: Any, language: str
 ) -> None:
     from tests.browser.test_lists import state
@@ -179,7 +190,11 @@ def test_the_top_bar_at_360_px_holds_the_title_the_radio_feedback_and_rx_only_on
         bar = page.evaluate(TOP_BAR)
         counts = page.evaluate(BAR_COUNTS)
         found = [f"top bar: {line}" for line in findings(page, language)]
-        page.locator(".appheader .headfeedback").click()
+        page.locator("#tabmenu-button").click()
+        drive.settle(page)
+        found += [f"More: {line}" for line in findings(page, language)]
+        extra = page.evaluate(MORE_EXTRAS)
+        page.locator(".tabmenu-feedback").click()
         page.wait_for_selector(".logsdialog textarea")
         drive.settle(page)
         found += [f"feedback window: {line}" for line in findings(page, language)]
@@ -187,12 +202,99 @@ def test_the_top_bar_at_360_px_holds_the_title_the_radio_feedback_and_rx_only_on
         doctor_result(page)
         found += [f"doctor window: {line}" for line in findings(page, language)]
     assert bar["rows"] == 1 and bar["radio"] and bar["inside"], f"{language}: {bar}"
-    last = [next((k for k in ("headfeedback", "rxswitch") if k in n.split()), n) for n in bar["names"][-2:]]
-    assert bar["names"][0] == "H1" and last == ["headfeedback", "rxswitch"], f"{language}: {bar['names']}"
+    assert bar["names"][0] == "H1" and "rxswitch" in bar["names"][-1].split(), f"{language}: {bar['names']}"
+    assert not any("headword" in n for n in bar["names"]), f"Feedback and Masterclass are More's on a phone: {bar}"
     assert not any("headmail" in n for n in bar["names"]), "the count is the tab bar's on a phone"
+    assert extra["last"] == ["tabmenu-feedback", "tabmenu-masterclass"] and extra["tabsBefore"], extra
+    assert extra["href"] == f"https://neo.oh2gba.eu/masterclass/?lang={language}", extra
     # (the shared daemon may have told the page of more unseen ones meanwhile)
     assert any(int(count) >= 12 for count in counts), f"the tab bar carries the count: {counts}"
     assert not found, f"{language} at 360 px:\n  " + "\n  ".join(found[:40])
+
+
+# The last two entries of More, whether tabs come before them, and the Masterclass link's address
+MORE_EXTRAS = """() => { const items = [...document.querySelectorAll('#tabmenu-list [role=menuitem]')];
+  return { last: items.slice(-2).map((e) => [...e.classList].find((c) => c.startsWith('tabmenu-') && c !== 'tabmenu-item')),
+    tabsBefore: items.slice(0, -2).every((e) => e.dataset.tab),
+    href: document.querySelector('#tabmenu-list .tabmenu-masterclass')?.getAttribute('href') }; }"""
+# The words of the top bar, the Masterclass link's address and how many marks are drawn
+WORDS = """() => ({ words: [...document.querySelectorAll('.appheader .headword')].map((e) => e.textContent.trim()),
+  href: document.querySelector('.appheader .headmasterclass')?.getAttribute('href') ?? null,
+  marks: document.querySelectorAll('.appheader .headpills > *').length })"""
+
+
+@pytest.mark.parametrize("width", (768, 1024, 1280))
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_top_bar_has_feedback_and_the_masterclass_as_words_on_one_row_and_folds_no_mark_for_them(
+    browser: Any, demo: Any, faults: Any, language: str, width: int
+) -> None:
+    with drive.opened(browser, demo.url, faults, language=language, width=width, height=900) as page:
+        bar = page.evaluate(TOP_BAR)
+        words = page.evaluate(WORDS)
+        found = [f"top bar: {line}" for line in bar_findings(page)]
+        page.evaluate(
+            "() => document.querySelectorAll('.appheader .headword').forEach((e) => { e.style.display = 'none'; })"
+        )
+        drive.settle(page)
+        alone = page.evaluate(WORDS)["marks"]
+    assert bar["rows"] == 1 and bar["inside"], f"{language} at {width} px: {bar}"
+    assert "rxswitch" in bar["names"][-1].split() and "headmasterclass" in bar["names"][-2].split(), bar["names"]
+    assert len(words["words"]) == 2 and words["words"][1] == "Masterclass" and words["words"][0], words
+    assert words["href"] == f"https://neo.oh2gba.eu/masterclass/?lang={language}", words
+    assert words["marks"] == alone, f"{language} at {width} px: a mark folded for the words: {words} / {alone}"
+    assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])
+
+
+# Every radio's row with damaged frames, and a station heard as a wide digipeater (made-up wire rows)
+DAMAGED = """n => { const r = structuredClone(window.__neoSocket.last.radios);
+  for (const k of Object.keys(r)) r[k].damaged = n; return r; }"""
+WIDE_DIGI = """() => { const s = structuredClone(window.__neoSocket.last.stations);
+  const me = Object.values(s).find((r) => r.is_me);
+  const row = { ...me, call: 'Q7DIG', is_me: false, own: false, symbol_table: '/', symbol_code: '#', digi: 'wide',
+    lat: me.lat + 0.01, lon: me.lon + 0.01 };
+  s[row.call] = row; return [row.call, s]; }"""
+# The kind under the card's call: wholly drawn in its line
+KIND_WHOLE = (
+    "() => { const e = document.querySelector('.card .card-title .muted'); return e.scrollWidth <= e.clientWidth; }"
+)
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_radios_damaged_frames_and_a_wide_digipeaters_card_hold_together(
+    browser: Any, demo: Any, faults: Any, language: str, width: int
+) -> None:
+    from tests.browser.test_lists import state
+
+    with drive.opened(browser, demo.url, faults, language=language, width=width, tab="settings") as page:
+        open_everything(page, "settings")
+        line = "() => document.querySelector('#pane-settings .radiodamaged').getBoundingClientRect().height"
+        empty = page.evaluate(line)
+        moved, _ = drive.changes(
+            page, "#pane-settings", ".radiodamaged", lambda: state(page, "radios", page.evaluate(DAMAGED, 12))
+        )
+        said = page.locator("#pane-settings .radiodamaged").first.inner_text()
+        found = [f"damaged: {line}" for line in findings(page, language)]
+        assert abs(page.evaluate(line) - empty) <= 0.5 and not [str(c) for c in moved if c.now is not None], (
+            f"the count comes in its room: {moved}"
+        )
+        drive.show_tab(page, "stations")
+        call, stations = page.evaluate(WIDE_DIGI)
+        state(page, "stations", stations)
+        drive.settle(page)
+        listed = page.locator(f'#pane-stations tr[data-call="{call}"] td.symbol').get_attribute("title")
+        kind = listed
+        if width > max(drive.PHONE_WIDTHS):
+            page.locator(f'#pane-stations tr[data-call="{call}"]').click()
+            page.wait_for_selector(".card .card-title")
+            drive.settle(page)
+            kind = page.locator(".card .card-title .muted").first.inner_text()
+            assert page.evaluate(KIND_WHOLE), f"{language}: the kind {kind!r} is cut"
+    assert "12" in said, said
+    assert kind == listed and kind != "", (kind, listed)
+    if language == "en":
+        assert (said, kind) == ("12 damaged frames", "Wide digipeater")
+    assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])
 
 
 def heard_on_two(page: Any, call: str, radios: tuple[int, int]) -> dict[str, Any]:

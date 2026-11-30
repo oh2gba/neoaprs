@@ -485,6 +485,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     one: "{n} trama retenida: demasiadas de golpe",
     other: "{n} tramas retenidas: demasiadas de golpe",
   },
+  "settings.radio.damaged": { one: "{n} trama dañada", other: "{n} tramas dañadas" },
   "settings.pair.legend": "{first} y {second}",
   "settings.pair.name": "Pasarela",
   "settings.pair.call": "Indicativo",

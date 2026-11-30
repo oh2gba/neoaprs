@@ -25,6 +25,7 @@ import { computed, ref } from "vue";
 import AlertBell from "@/components/AlertBell.vue";
 import BearingArrow from "@/components/BearingArrow.vue";
 import DirectMark from "@/components/DirectMark.vue";
+import NeoMark from "@/components/NeoMark.vue";
 import IconButton from "@/components/IconButton.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import StationMenu from "@/components/StationMenu.vue";
@@ -55,6 +56,7 @@ import {
   listStations,
   stationRowId,
   rowSymbolName,
+  runsNeo,
   type QueryKind,
   type Sort,
   type SortKey,
@@ -234,7 +236,7 @@ function ariaSort(key: SortKey | null): "ascending" | "descending" | "none" | un
             <td class="mono strong call">
               <span class="callname">{{ row.call }}</span><AlertBell
                 :alert="prefs.alerts.value.get(row.call)"
-              /><DirectMark v-if="heardDirect(row)" />
+              /><DirectMark v-if="heardDirect(row)" /><NeoMark v-if="runsNeo(row)" />
             </td>
             <td class="heard">
               <TagMark

@@ -3,7 +3,8 @@
 // `probe` a hidden copy of the tabs and the More button (styles/panel.css `.tabs-probe`) whose
 // children say by `data-tab="id"`, `data-more` and `data-more-count` how wide each is; `taken`
 // is the width of what else is in the row, `open` the tab on show, `counts` the badges and
-// `offered` the tabs the station has (lib/layout.ts `offeredTabs`). The split is lib/tabsplit.ts.
+// `offered` the tabs the station has (lib/layout.ts `offeredTabs`), `withMore` whether the More
+// button is there whatever fits (it holds more than tabs). The split is lib/tabsplit.ts.
 // Measured again when the bar or the probe changes size; `measure()` is for when what the probe
 // holds changes.
 import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
@@ -28,6 +29,7 @@ export function useTabsFit(
   open: () => TabId,
   counts: () => Partial<Record<TabId, number>>,
   offered: () => readonly TabId[] = () => TAB_IDS,
+  withMore: () => boolean = () => false,
 ) {
   const sizes = ref<TabSizes | null>(null);
   const room = ref(0);
@@ -53,7 +55,7 @@ export function useTabsFit(
   const split = computed<TabSplit>(() =>
     sizes.value === null
       ? { shown: [...offered()], hidden: [] }
-      : splitTabs(sizes.value, room.value, open(), counts(), offered()),
+      : splitTabs(sizes.value, room.value, open(), counts(), offered(), withMore()),
   );
 
   watch(

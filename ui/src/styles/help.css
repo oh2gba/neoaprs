@@ -130,6 +130,13 @@
 .explaindialog p {
   margin: 0;
 }
+/* the caution of Wide (WideCaution): its line, and the two buttons at the right of the foot */
+.widecaution-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .logsdialog-title,
 .explaindialog-title {
   flex: 1;

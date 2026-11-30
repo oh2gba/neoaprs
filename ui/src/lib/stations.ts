@@ -161,10 +161,21 @@ interface ListOptions {
   sort: Sort;
 }
 
-/** The name of the station's symbol in the page's language ("Car"); "unknown" for a station with
- * none. */
+/** The station runs NeoAPRS (the row's `neo`): it has the NeoAPRS mark. */
+export const runsNeo = (row: object): boolean => "neo" in row && row.neo === true;
+
+/** The kind of digipeater the station is, from its beacon or what it was heard to repeat (the row's
+ * `digi`); null for none or not known. */
+function digiKind(row: object): "fillin" | "wide" | null {
+  const digi = "digi" in row ? row.digi : null;
+  return digi === "fillin" || digi === "wide" ? digi : null;
+}
+
+/** What the station is in the page's language: its kind of digipeater ("Wide digipeater") where that
+ * is known, else the name of its symbol ("Car"); "unknown" for a station with none. */
 export function rowSymbolName(row: Pick<StationRow, "symbol_table" | "symbol_code">): string {
-  return symbolText(row.symbol_table, row.symbol_code);
+  const digi = digiKind(row);
+  return digi === null ? symbolText(row.symbol_table, row.symbol_code) : t(`station.digi.${digi}`);
 }
 
 /** The symbol name with its owner: "Car (ours)" for our object or item, and with `me` "Car (our

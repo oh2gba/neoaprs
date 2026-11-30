@@ -7,7 +7,9 @@
 // comes. Nothing but the list's own content grows. The one quiet line above the input is kept, empty
 // or not, so that a closed chat moves nothing. Without a call the line is off, as Post of the tests is.
 // On a desktop a handle on the chat's upper edge makes the list taller or shorter (useHeightGrip), up
-// to the room the tab has; on a phone the list fills what the board leaves. The head marks whether the chat
+// to the room the tab has less the box `keep` (the past tests, open or folded), which the chat never
+// covers: it is shorter while that box needs the room and has its height back when it does not; on a
+// phone the list fills what the board leaves. The head marks whether the chat
 // reaches the server, both words in one cell so that the head keeps its size. An @ typed at the
 // start or after a space offers the calls of the lines (lib/mention.ts) over the lines above.
 import { computed, nextTick, ref } from "vue";
@@ -29,8 +31,10 @@ import { characters, leftOf, type TextLimit, typedInto } from "@/lib/textlimit";
 import { LIMITS } from "@/protocol/lists";
 
 const LEAST_REM = 6;
+const NATURAL_REM = 9;
 const GRIP_KEYS = "Control+Alt+ArrowUp Control+Alt+ArrowDown";
 
+const props = withDefaults(defineProps<{ keep?: HTMLElement | null }>(), { keep: null });
 const { chat, call } = useDaemonContext();
 const socketOpen = useSocketOpen();
 const { size } = useViewport();
@@ -49,8 +53,8 @@ const toNewest = useToNewest(list, () => chat.lines.value.at(-1)?.id, { keepRead
 
 const sizable = computed(() => size.value !== "phone");
 const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-/** The list's height and what the board above it has, which the list may take all of, less what
- * the chat runs past the bottom of the tab (a height kept from a larger window). */
+/** The list's height and what the board above it has, which the list may take all of but `keep`,
+ * less what the chat runs past the bottom of the tab (a height kept from a larger window). */
 function room(): number | null {
   const wrap = root.value?.parentElement;
   const board = wrap?.querySelector<HTMLElement>(".boardpane");
@@ -60,15 +64,19 @@ function room(): number | null {
   const free = board.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   const bottom = wrap.getBoundingClientRect().top + wrap.clientTop + wrap.clientHeight;
   const end = root.value.getBoundingClientRect().bottom + parseFloat(getComputedStyle(root.value).marginBottom);
-  return lines + free - Math.max(0, end - bottom);
+  const kept = props.keep
+    ? props.keep.getBoundingClientRect().height + parseFloat(getComputedStyle(props.keep).marginTop)
+    : 0;
+  return lines + free - kept - Math.max(0, end - bottom);
 }
 const grip = useHeightGrip(
   list,
   "chatheight",
   LEAST_REM * rem(),
-  { el: computed(() => root.value?.parentElement ?? null), measure: room },
+  { el: computed(() => root.value?.parentElement ?? null), measure: room, also: computed(() => props.keep) },
   () => sizable.value,
   "top",
+  NATURAL_REM * rem(),
 );
 
 const mention = ref<Mention | null>(null);
@@ -136,19 +144,21 @@ function submit(): void {
 
 <template>
   <fieldset ref="root" class="board-section chat" :aria-label="t('skeds.chat_title')">
-    <legend class="board-title chat-head">
-      <span>{{ t("skeds.chat_title") }}</span>
-      <span
-        class="chat-mark"
-        role="status"
-        :aria-label="
-          chat.mark.value ? t(chat.mark.value === 'ok' ? 'skeds.chat_connected' : 'skeds.chat_offline') : undefined
-        "
-      >
-        <TagMark tone="ok" :class="{ unseen: chat.mark.value !== 'ok' }">{{ t("skeds.chat_connected") }}</TagMark>
-        <TagMark tone="neutral" :class="{ unseen: chat.mark.value !== 'offline' }">{{
-          t("skeds.chat_offline")
-        }}</TagMark>
+    <legend class="board-title">
+      <span class="chat-head">
+        <span>{{ t("skeds.chat_title") }}</span>
+        <span
+          class="chat-mark"
+          role="status"
+          :aria-label="
+            chat.mark.value ? t(chat.mark.value === 'ok' ? 'skeds.chat_connected' : 'skeds.chat_offline') : undefined
+          "
+        >
+          <TagMark tone="ok" :class="{ unseen: chat.mark.value !== 'ok' }">{{ t("skeds.chat_connected") }}</TagMark>
+          <TagMark tone="neutral" :class="{ unseen: chat.mark.value !== 'offline' }">{{
+            t("skeds.chat_offline")
+          }}</TagMark>
+        </span>
       </span>
     </legend>
     <span

@@ -30,6 +30,8 @@ export const stations = {
   "station.cards.open": "Open the card",
 
   "station.symbol.me": "{name} (our station)",
+  "station.digi.fillin": "Fill-in digipeater",
+  "station.digi.wide": "Wide digipeater",
   "station.symbol.own": "{name} (ours)",
   "symbol.numbered": "{name} {code}",
   "station.marker_label": "{call}: {details}",

@@ -256,17 +256,31 @@
 .sked-planbar.held {
   visibility: hidden;
 }
-/* the HF tests' board: the past tests at its foot, just above the chat (SkedsPane, its room) */
+/* the HF tests' board: the past tests at its foot, just above the chat, which leaves them their room
+   (SkedsPane); the skeds scroll inside what is left above them */
 .skedswrap > .boardpane {
   display: flex;
   flex-direction: column;
   padding-bottom: 0;
 }
+.skedswrap > .boardpane > .board {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 .sked-room {
   flex: 1 0 0;
 }
 .skedswrap .boardpane fieldset.sked-past {
+  flex: none;
   margin-bottom: 0;
+}
+.sked-pastlist {
+  overflow-y: auto;
+}
+.skedswrap > .boardpane > .board > .sked,
+.sked-pastlist > .sked {
+  flex: none;
 }
 /* the chat of the HF tests tab (ChatBox): a list of its own height, so that a line that comes
    moves nothing outside it; long words wrap */

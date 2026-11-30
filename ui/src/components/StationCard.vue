@@ -19,6 +19,7 @@ import { useRadios } from "@/composables/useRadios";
 import IconButton from "@/components/IconButton.vue";
 import MessageGlyph from "@/components/MessageGlyph.vue";
 import DirectMark from "@/components/DirectMark.vue";
+import NeoMark from "@/components/NeoMark.vue";
 import RouteText from "@/components/RouteText.vue";
 import StationDetails from "@/components/StationDetails.vue";
 import StationPackets from "@/components/StationPackets.vue";
@@ -34,7 +35,7 @@ import { qrzUrl } from "@/lib/calls";
 import { heardTimes, internetOnly } from "@/lib/channels";
 import { extensionRows, frequencyText } from "@/lib/details";
 import { heardDirect, internetText, reachedText } from "@/lib/routes";
-import { canForget, canMessage, symbolLabel } from "@/lib/stations";
+import { canForget, canMessage, runsNeo, symbolLabel } from "@/lib/stations";
 import { HOUR_MS, agoWords, bearingText, dateTimeText, positionText } from "@/lib/format";
 import { distanceWithUnit, heightText, speedText } from "@/lib/units";
 import { isWeatherStation, type Ranges } from "@/lib/weather";
@@ -182,6 +183,7 @@ const internet = computed(() => (!props.row.is_me && !props.row.own ? internetTe
         <span class="card-call">
           <strong>{{ row.call }}</strong>
           <DirectMark v-if="heardDirect(row)" />
+          <NeoMark v-if="runsNeo(row)" />
           <a
             v-if="qrz"
             class="qrz"

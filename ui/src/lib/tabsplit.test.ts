@@ -27,6 +27,11 @@ describe("which tabs stay in the row", () => {
     expect(split(2000).hidden).toEqual([]);
   });
 
+  it("leaves the More button its width when it is there in any case (a phone's Feedback and Masterclass)", () => {
+    expect(splitTabs(sizes, 680, "messages", {}, TAB_IDS, true)).toEqual({ shown: [...TAB_IDS], hidden: [] });
+    expect(splitTabs(sizes, 679, "messages", {}, TAB_IDS, true).hidden).toEqual(["digipeater"]);
+  });
+
   it("keeps the ones that fit with the More button, the Repeating tab the first to go and Settings kept, listed in their order", () => {
     // 579 beside the More button: all but the Packets and the Repeating tab
     expect(split(629)).toEqual({ shown: [...TAB_IDS.slice(0, 8), "settings"], hidden: ["packets", "digipeater"] });

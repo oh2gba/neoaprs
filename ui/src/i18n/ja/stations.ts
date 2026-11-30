@@ -32,6 +32,8 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.cards.open": "カードを開く",
 
   "station.symbol.me": "{name}(自局)",
+  "station.digi.fillin": "フィルイン・デジピーター",
+  "station.digi.wide": "ワイド・デジピーター",
   "station.symbol.own": "{name}(自局)",
   "symbol.numbered": "{name} {code}",
   "station.marker_label": "{call}: {details}",

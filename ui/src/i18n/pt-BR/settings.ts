@@ -481,6 +481,7 @@ export const settings: Record<keyof typeof source, Message> = {
     one: "{n} quadro retido: muitos de uma vez",
     other: "{n} quadros retidos: muitos de uma vez",
   },
+  "settings.radio.damaged": { one: "{n} quadro danificado", other: "{n} quadros danificados" },
   "settings.pair.legend": "{first} e {second}",
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Indicativo",

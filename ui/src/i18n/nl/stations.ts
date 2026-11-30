@@ -33,6 +33,8 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.cards.open": "Kaartje openen",
 
   "station.symbol.me": "{name} (ons station)",
+  "station.digi.fillin": "Opvul-digipeater",
+  "station.digi.wide": "Brede digipeater",
   "station.symbol.own": "{name} (van ons)",
   "symbol.numbered": "{name} {code}",
   "station.marker_label": "{call}: {details}",

@@ -8,6 +8,7 @@ import { cssRule } from "@/test/css";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
 import { configValues, radioRow, radiosTopic } from "@/test/fixtures";
 import { stubWidth } from "@/test/width";
+import { FEEDBACK_KEY, makeFeedback } from "@/composables/useFeedback";
 
 // Fake measurements: the width of what the probe holds (the tabs, the More button, and the More
 // button with a count; jsdom lays nothing out) and, by stubWidth, the width of the bar. The tabs
@@ -208,7 +209,7 @@ describe("the More button", () => {
   it("picks a tab from the menu, which closes and gives the focus back to the button, and brings the panel on a phone", async () => {
     const wrapper = await make(360, {}, "phone");
     await opened(wrapper);
-    await items(wrapper).at(-2)?.trigger("click");
+    await wrapper.find('[role="menuitem"][data-tab="packets"]').trigger("click");
     expect(wrapper.emitted("update:tab")).toEqual([["packets"]]);
     expect(wrapper.emitted("update:view")).toEqual([["panel"]]);
     expect(wrapper.find("[role='menu']").exists()).toBe(false);
@@ -315,20 +316,66 @@ describe("on a phone", () => {
     expect(wrapper.emitted("update:view")).toEqual([["map"]]);
   });
 
-  it("has the room of the Map button taken from the bar", async () => {
-    const wrapper = await make(637, {}, "phone"); // (631 and the 6 px of margin of the Map button)
-    expect(wrapper.find(".tabmenu").exists()).toBe(false);
+  it("has the room of the Map button and of More taken from the bar", async () => {
+    const wrapper = await make(687, {}, "phone"); // (631, the 6 px of margin of the Map button and More's 50)
+    expect(row(wrapper)).toEqual([...TAB_IDS]);
+    expect(wrapper.find(".tabmenu").exists()).toBe(true);
     wrapper.unmount();
     const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
     Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 40 });
     try {
-      const narrow = await make(637, {}, "phone");
-      expect(narrow.find(".tabmenu").exists()).toBe(true); // 637 - 40 - 6 - 1 = 590 < 630
-      // 590 - 50 = 540: the nine of 530 with Settings, the Packets tab would make 580
-      expect(row(narrow)).toEqual([...TAB_IDS.slice(0, 8), "settings"]);
+      const narrow = await make(687, {}, "phone");
+      // 687 - 40 - 6 - 1 - 50 = 590: all but the Repeating tab, which would make 630
+      expect(row(narrow)).toEqual(TAB_IDS.filter((id) => id !== "digipeater"));
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, "offsetWidth", original);
     }
+  });
+
+  it("has Feedback and the Masterclass after the tabs in More, also when every tab fits", async () => {
+    const wrapper = await make(687, {}, "phone");
+    await opened(wrapper);
+    expect(listed(wrapper)).toEqual(["Feedback", "Masterclass"]);
+    const masterclass = wrapper.find("a.tabmenu-masterclass");
+    expect(masterclass.attributes()).toMatchObject({
+      href: "https://neo.oh2gba.eu/masterclass/?lang=en",
+      target: "_blank",
+      rel: "noopener noreferrer",
+      role: "menuitem",
+    });
+    wrapper.unmount();
+    const some = await make(300, {}, "phone");
+    await opened(some);
+    expect(listed(some).slice(-2)).toEqual(["Feedback", "Masterclass"]);
+    expect(some.find(".tabmenu-extra").element.previousElementSibling?.querySelector("[data-tab]")).not.toBeNull();
+    await key(some, "[role='menu']", "End");
+    expect(document.activeElement).toBe(some.find("a.tabmenu-masterclass").element);
+  });
+
+  it("opens the feedback window from Feedback, which gives the focus back to More", async () => {
+    width = stubWidth(687);
+    const feedback = makeFeedback();
+    const daemon = withDaemon(fakeDaemon({ radios: WITH_HF() }));
+    const wrapper = mount(SidePanel, {
+      props: { tab: "messages" as TabId, collapsed: false, width: 500, size: "phone" as SizeClass, view: "panel" },
+      slots,
+      attachTo: document.body,
+      global: { provide: { ...daemon.provide, [FEEDBACK_KEY as symbol]: feedback } },
+    });
+    await nextTick();
+    await opened(wrapper);
+    await wrapper.find(".tabmenu-feedback").trigger("click");
+    expect(feedback.open.value).toBe(true);
+    expect(feedback.opener.value).toBe(button(wrapper).element);
+    expect(wrapper.find("[role='menu']").exists()).toBe(false);
+  });
+
+  it("has neither where the header has them", async () => {
+    const wrapper = await make(400);
+    await opened(wrapper);
+    expect(listed(wrapper)).not.toContain("Feedback");
+    expect(wrapper.find(".tabmenu-masterclass").exists()).toBe(false);
+    expect((await make(631)).find(".tabmenu").exists()).toBe(false);
   });
 
   it("has no tab on show while the map has the turn, and the Map button is the one that is active; the tab is still kept in the row", async () => {

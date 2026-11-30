@@ -554,8 +554,7 @@ button,
     position: absolute;
     inset: -12px -10px;
   }
-  /* no area of the header reaches past the gap into its neighbour's: Send feedback / logs between
-     the count and the switch is 40 px wide itself, as every small button */
+  /* no area of the header reaches past the gap into its neighbour's */
   .headmail::after,
   .nocall::after,
   .brand::after {
@@ -564,13 +563,12 @@ button,
   .rxswitch::after {
     inset: -12px -10px -12px -6px;
   }
-  /* Send feedback / logs keeps its 32 px in the header, as high as the header to a finger */
-  .appheader .headfeedback {
+  /* the words of the header are as high as the header to a finger */
+  .headword {
     position: relative;
-    min-width: 32px;
     overflow: visible;
   }
-  .headfeedback::after {
+  .headword::after {
     content: "";
     position: absolute;
     inset: -12px 0;

@@ -1,10 +1,11 @@
 // The height of a box chosen by a grip on its lower edge, or on its upper one with `edge` "top" (the
 // chat's, whose box stands on the tab's foot): dragged, or Ctrl and Alt with Up and Down a rem at a
 // time, the edge going the arrow's way (the keys of the sized cards, useCardSize). The height stays
-// between `least` and the room the page has for it (`room.measure`, again whenever `room.el`
-// changes size; a hidden one keeps the last), is remembered under `key` in pixels when the gesture
-// ends (the pointer up, cancelled or lost; a new pointer takes over from one that never came up),
-// and a remembered one out of bounds is shown clamped.
+// between `least` and the room the page has for it (`room.measure`, again whenever `room.el` or
+// `room.also` changes size; a hidden one keeps the last), is remembered under `key` in pixels when
+// the gesture ends (the pointer up, cancelled or lost; a new pointer takes over from one that never
+// came up), and a remembered one out of bounds is shown clamped, as is the box's own height
+// (`natural`) when the room is less.
 import { computed, onBeforeUnmount, onMounted, ref, type Ref } from "vue";
 import { sizeKeyStep } from "@/composables/useCardSize";
 import { useResized } from "@/composables/useResized";
@@ -24,6 +25,7 @@ function remPx(): number {
 export interface HeightRoom {
   el: Readonly<Ref<Element | null>>;
   measure: () => number | null;
+  also?: Readonly<Ref<Element | null>>;
 }
 
 export function useHeightGrip(
@@ -33,6 +35,7 @@ export function useHeightGrip(
   room: HeightRoom,
   enabled: () => boolean,
   edge: "top" | "bottom" = "bottom",
+  natural: number | null = null,
 ) {
   const way = edge === "top" ? -1 : 1;
   const height = ref<number | null>(readHeight(key));
@@ -42,11 +45,7 @@ export function useHeightGrip(
   let sizing: { pointer: number; from: number; start: number; handle: Element | null } | null = null;
 
   const fit = (value: number): number =>
-    Math.round(
-      space.value !== null && space.value > least
-        ? Math.min(space.value, Math.max(least, value))
-        : Math.max(least, value),
-    );
+    Math.round(Math.max(least, space.value === null ? value : Math.min(space.value, value)));
 
   function measure(): void {
     const now = room.measure();
@@ -113,10 +112,15 @@ export function useHeightGrip(
   }
 
   useResized(room.el, measure);
+  if (room.also) useResized(room.also, measure);
   onMounted(measure);
   onBeforeUnmount(stop);
 
-  const style = computed(() => (enabled() && height.value !== null ? { height: `${fit(height.value)}px` } : undefined));
+  const style = computed(() => {
+    const squeezed = natural !== null && space.value !== null && space.value < natural ? natural : null;
+    const shown = height.value ?? squeezed;
+    return enabled() && shown !== null ? { height: `${fit(shown)}px` } : undefined;
+  });
   /** Where the height stands between the least and the room, 0 to 100 (the grip's aria-valuenow). */
   const share = computed(() => {
     const now = height.value ?? seen.value;

@@ -61,7 +61,7 @@ function fit(tabs: Record<TabId, number>, space: number, open: TabId, order: rea
  * The split of the tabs for a row `room` px wide. All stay when they fit; else the More button
  * takes its width (and its count's, once a tab under it has one) and the rest is filled from the
  * first tab on. The tab on show is always in the row. `order` is the offered tabs (all unless
- * said).
+ * said); with `withMore` the More button is there in any case and takes its width.
  */
 export function splitTabs(
   sizes: TabSizes,
@@ -69,8 +69,10 @@ export function splitTabs(
   open: TabId,
   counts: Partial<Record<TabId, number>>,
   order: readonly TabId[] = TAB_IDS,
+  withMore = false,
 ): TabSplit {
-  if (order.reduce((sum, id) => sum + sizes.tabs[id], 0) <= room) return { shown: [...order], hidden: [] };
+  const all = order.reduce((sum, id) => sum + sizes.tabs[id], 0);
+  if (all <= room - (withMore ? sizes.more : 0)) return { shown: [...order], hidden: [] };
   const plain = fit(sizes.tabs, room - sizes.more, open, order);
   if (!plain.hidden.some((id) => (counts[id] ?? 0) > 0)) return plain;
   return fit(sizes.tabs, room - sizes.more - sizes.moreCount, open, order);

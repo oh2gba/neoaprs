@@ -2,6 +2,7 @@
 // asks each of them (scripts/linkcheck.py reads this file), and lib/links.test.ts holds every other
 // source file of the page to having no address of its own.
 export const PROJECT_URL = "https://neo.oh2gba.eu/";
+export const MASTERCLASS_URL = "https://neo.oh2gba.eu/masterclass/";
 export const RELEASES_URL = "https://github.com/oh2gba/neoaprs/releases";
 export const LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html";
 export const SOURCE_URL = "https://github.com/oh2gba/neoaprs";

@@ -31,6 +31,8 @@ export const stations: Readonly<Record<keyof typeof en, Message>> = {
   "station.cards.open": "Apri la scheda",
 
   "station.symbol.me": "{name} (la nostra stazione)",
+  "station.digi.fillin": "Digipeater di riempimento",
+  "station.digi.wide": "Digipeater ampio",
   "station.symbol.own": "{name} (nostro)",
   "symbol.numbered": "{name} {code}",
   "station.marker_label": "{call}: {details}",

@@ -32,6 +32,26 @@ const fieldsOf = (wrapper: ReturnType<typeof mount>) =>
   );
 
 describe("StationCard", () => {
+  it("has the NeoAPRS mark beside the call of a station that runs NeoAPRS, named and without a title", () => {
+    const card = (neo: boolean) =>
+      mount(StationCard, { props: { row: { ...station("OH2NEO"), neo }, now: NOW } }).find(".card-call .neomark");
+    expect(card(true).attributes()).toMatchObject({ role: "img", "aria-label": "NeoAPRS" });
+    expect(card(true).attributes("title")).toBeUndefined();
+    expect(card(false).exists()).toBe(false);
+  });
+
+  it("says a digipeater's kind under its call, where the symbol's name is, and nothing new when it is not known", () => {
+    const digi = (kind: "fillin" | "wide" | null) =>
+      mount(StationCard, {
+        props: { row: { ...station("OH2RCH-2", { symbol_table: "/", symbol_code: "#" }), digi: kind }, now: NOW },
+      })
+        .find(".card-title .muted")
+        .text();
+    expect(digi("wide")).toBe("Wide digipeater");
+    expect(digi("fillin")).toBe("Fill-in digipeater");
+    expect(digi(null)).toBe("Digipeater");
+  });
+
   it("shows the main facts of the row, and the rest under Details", () => {
     const wrapper = mount(StationCard, { props: { row, now: NOW }, global: withDaemon(fakeDaemon()) });
     const text = wrapper.text();
