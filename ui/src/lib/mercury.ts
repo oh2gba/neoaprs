@@ -132,11 +132,17 @@ export const soundCardWith = (ports: PortsMessage | null, value: string): string
 
 /** A keying in its own words, also one no longer offered (the control it needs has changed). */
 export function keyingWords(value: string): string {
+  const plain = {
+    vox: "settings.keying.vox",
+    cm108: "settings.keying.cm108",
+    rig: "settings.keying.rig",
+    "rig:rts": "settings.keying.rig_rts",
+    "rig:dtr": "settings.keying.rig_dtr",
+  } as const;
+  if (value in plain) return t(plain[value as keyof typeof plain]);
   const [kind, port] = value.split(/:(.*)/s, 2);
-  if (value === "vox" || value === "cm108") return t(`settings.keying.${value}`);
-  if (value === "rig") return t("settings.keying.rig");
-  if (value === "rig:rts" || value === "rig:dtr") return t(`settings.keying.${value.replace(":", "_")}`);
-  if ((LINES as readonly string[]).includes(kind ?? "") && port) return t(`settings.keying.${kind}`, { port });
+  if (kind === "rts" && port) return t("settings.keying.rts", { port });
+  if (kind === "dtr" && port) return t("settings.keying.dtr", { port });
   return value;
 }
 
