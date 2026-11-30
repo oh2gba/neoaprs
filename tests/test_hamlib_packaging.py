@@ -309,6 +309,17 @@ def test_the_smoke_check_asks_the_version_starts_the_dummy_rig_on_the_loopback_a
     assert smoke.main([str(tmp_path / "gone"), hamlib.VERSION]) == 1
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the table of /proc/net")
+@pytest.mark.slow("starts a stand-in rigctld")
+def test_the_smoke_check_on_a_computer_with_no_other_address_reads_the_socket_table(
+    smoke: ModuleType, tmp_path: Path
+) -> None:
+    with pytest.raises(SystemExit, match=r"listens on \['0.0.0.0'\]"):
+        smoke.check_dummy(fake_rigctld(tmp_path, everywhere=True))
+    assert smoke._kernel_address("0100007F") == "127.0.0.1"
+    assert smoke._kernel_address("00000000000000000000000001000000") == "::1"
+
+
 def test_the_smoke_check_gives_rigctld_no_device() -> None:
     source = (ROOT / "packaging" / "windows" / "smoke_hamlib.py").read_text(encoding="utf-8")
     argv = re.search(r"\[str\(program\), \"-m\", DUMMY, [^\]]*\]", source)

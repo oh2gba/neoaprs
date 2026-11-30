@@ -2,9 +2,10 @@
 `smoke_hamlib.py PROGRAM VERSION` asks the program who it is (`--version` must name Hamlib VERSION),
 then starts it once on Hamlib's Dummy rig (model 1, which opens no device) on a loopback port the
 system gives, asks it for the dial, checks that the port does not answer on this computer's other
-addresses (on Windows also that `netstat -ano` shows the process listening on 127.0.0.1 alone, as
-packaging/windows/smoke_mercury.py reads it), and ends it by its handle. No serial port, no sound
-device. Only the standard library is used, so any Python runs it."""
+addresses and that the system's table of sockets shows it listening on 127.0.0.1 alone (`/proc/net/tcp`
+on Linux, `lsof` on macOS, `netstat -ano` on Windows as packaging/windows/smoke_mercury.py reads it), so
+the check holds on a computer with no other address, and ends it by its handle. No serial port, no
+sound device. Only the standard library is used, so any Python runs it."""
 
 import ipaddress
 import socket
@@ -61,6 +62,37 @@ def answers(address: str, port: int, timeout: float = 2.0) -> str:
         return ""
 
 
+def _kernel_address(text: str) -> str:
+    """An address of /proc/net/tcp or tcp6 (hex, each 32-bit word in the host's order, little-endian here)."""
+    raw = bytes.fromhex(text)
+    return str(ipaddress.ip_address(b"".join(raw[i : i + 4][::-1] for i in range(0, len(raw), 4))))
+
+
+def listening(port: int) -> set[str] | None:
+    """Return the addresses the system's table shows listening on PORT; None where it is read otherwise (Windows)."""
+    if sys.platform.startswith("linux"):
+        found: set[str] = set()
+        for name in ("/proc/net/tcp", "/proc/net/tcp6"):
+            try:
+                lines = Path(name).read_text(encoding="ascii").splitlines()[1:]
+            except OSError:
+                continue
+            for line in lines:
+                fields = line.split()
+                if len(fields) < 4 or fields[3] != "0A":  # 0A: LISTEN
+                    continue
+                address, _, hex_port = fields[1].rpartition(":")
+                if int(hex_port, 16) == port:
+                    found.add(_kernel_address(address))
+        return found
+    if sys.platform == "darwin":
+        said = subprocess.run(
+            ["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fn"], capture_output=True, text=True, timeout=RUN_SEC
+        )
+        return {line[1:].rpartition(":")[0].strip("[]") for line in said.stdout.splitlines() if line.startswith("n")}
+    return None
+
+
 def check_version(program: Path, version: str) -> str:
     said = subprocess.run(
         [str(program), "--version"], capture_output=True, text=True, timeout=RUN_SEC, creationflags=NO_WINDOW
@@ -92,6 +124,7 @@ def check_dummy(program: Path) -> str:
                 dial = answers(LOOPBACK, port)
             elsewhere = sorted(address for address in own_addresses() if answers(address, port, 1.0))
             others = sorted(own_addresses())
+            table = listening(port)
             netstat = windows_listeners(child.pid, port) if sys.platform == "win32" else ""
         finally:
             child.terminate()
@@ -107,6 +140,10 @@ def check_dummy(program: Path) -> str:
         raise SystemExit(f"smoke_hamlib: the Dummy rig on {LOOPBACK}:{port} gave no dial ({dial!r}):\n{tail}")
     if elsewhere:
         raise SystemExit(f"smoke_hamlib: the Dummy rig's port {port} answers on {elsewhere}, not on {LOOPBACK} alone")
+    if table is not None and table != {LOOPBACK}:
+        raise SystemExit(
+            f"smoke_hamlib: the Dummy rig's port {port} listens on {sorted(table)}, not on {LOOPBACK} alone"
+        )
     if netstat:
         raise SystemExit(f"smoke_hamlib: {netstat}")
     shut = f"not answering on {', '.join(others)}" if others else "this computer has no other address"
