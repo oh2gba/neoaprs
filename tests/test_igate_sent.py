@@ -166,7 +166,8 @@ async def test_on_the_wire_a_page_gets_the_ring_and_the_new_lines_only_while_it_
         sent = next(m for m in ws.of("igate_sent") if not m["whole"])
         (row,) = sent["lines"]
         assert row["line"].startswith("OH2RDG-7>APRS,WIDE1-1,WIDE2-1,qAO,") and row["line"].endswith(">hello")
-        assert row["line"] in server.packets and isinstance(row["radio"], int) and row["at"].endswith("Z")
+        assert isinstance(row["radio"], int) and row["at"].endswith("Z")
+        await until(lambda: row["line"] in server.packets)  # (written by the daemon, read by the server after)
         await ws.send({"cmd": "igate_look", "on": False})
         await ws.send({"cmd": "ping"})
         await until(lambda: len(ws.of("pong")) == 1)
