@@ -2464,6 +2464,26 @@ def test_what_the_update_to_no_main_radio_does_on_purpose_is_no_fault_of_the_set
     assert len(script.same_settings(was, {**now, "station/call": ("N0CALL", "stored")})) == 1
 
 
+def test_the_settings_that_migrations_40_and_41_take_away_are_no_fault_and_a_new_dial_is_the_new_releases(
+    script: ModuleType,
+) -> None:
+    """0.32 takes away the status's rigctld, each radio's PSK Reporter dial and the version page's dial."""
+    was = {
+        "status/rigctld": ("", "default"),
+        "update/hf_dial": ("7.0541 MHz USB", "stored"),
+        "radio/2/psk_dial": ("", "default"),
+        "radio/1/digipeat": ("off", "default"),
+        "station/call": ("OH2GBA-9", "stored"),
+    }
+    now = {
+        "radio/2/dial": ("", "default"),
+        "radio/1/digipeat": ("off", "default"),
+        "station/call": ("OH2GBA-9", "stored"),
+    }
+    assert script.same_settings(was, now) == []
+    assert len(script.same_settings({**was, "status/source": ("", "default")}, now)) == 1, "any other loss is a fault"
+
+
 def test_a_setting_that_differs_says_which_and_where_a_release_names_it_when_the_change_is_meant(
     script: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
