@@ -280,7 +280,7 @@ async def test_a_change_of_the_serial_port_in_the_settings_restarts_the_tnc(tmp_
     assert e.tnc.stats.opens == opens + 1
     assert await e.ctl.save_config(replace(e.ctl.config, serial_baud=4800))
     await until(lambda: e.tnc.state is Source.State.CONNECTED and e.tnc.baud == 4800 and e.tnc.stats.opens == opens + 2)
-    assert (first_radio.connections, second_radio.connections) == (1, 2)
+    await until(lambda: (first_radio.connections, second_radio.connections) == (1, 2))
     await e.stop()
     again = Env(tmp_path, radio=False)
     await again.start(connected=False)

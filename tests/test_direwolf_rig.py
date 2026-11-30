@@ -240,8 +240,8 @@ async def test_a_radio_keyed_otherwise_ends_the_keyer_its_stop_left_and_one_keye
     m.control = control_of(fake)
 
     async def stopped_owing_a_key_up() -> RigKeyer:
+        await m.start(CARD, "rig", 0)  # the program still stuck: the keyer the stop left cannot end on its own first
         fake.mode = "ok"
-        await m.start(CARD, "rig", 0)
         await running(m)
         await until(lambda: m.frame_hold() == "")
         m._line("PTT 0 = 1")
