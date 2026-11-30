@@ -486,7 +486,12 @@ def test_the_wheel_and_the_sdist_are_named_by_the_pep_440_form_of_the_version_an
         and "dist/neoaprs-$wheel_version.tar.gz" in wheel_job
     )
     assemble = WORKFLOW.split("\n  assemble:\n", 1)[1].split("\n  release:\n", 1)[0]
-    assert "rm -f -- neoaprs-*.whl" not in assemble and "packaging/install.sh.in > install.sh" in assemble, (
+    assert (
+        "rm -f -- neoaprs-*.whl" not in assemble
+        and 'scripts/render-install.py "$version" "neoaprs-$wheel_version-py3-none-any.whl" "$RUNNER_TEMP/install-requirements.txt" > install.sh'
+        in assemble
+        and 'uv export --frozen --no-dev --no-emit-project -q -o "$RUNNER_TEMP/install-requirements.txt"' in assemble
+    ), (
         "the wheel and install.sh stay files of the release: the update of a copy installed with the install line before 0.16 runs it"
     )
     assert (
