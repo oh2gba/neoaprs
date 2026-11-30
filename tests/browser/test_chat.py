@@ -134,6 +134,30 @@ def test_the_chat_has_a_drawn_handle_on_its_upper_edge_that_a_pointer_finds(
         assert page.evaluate(HANDLE)["colour"] != quiet, "stronger under the pointer"
 
 
+EDGES = (
+    """() => { const r = document.querySelector('fieldset.chat').getBoundingClientRect(); return [r.top, r.bottom]; }"""
+)
+
+
+def test_the_chats_upper_edge_follows_the_pointer_and_its_lower_edge_stays(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    with drive.opened(browser, demo.url, faults, tab="skeds") as page:
+        chat_of(page)
+        top, bottom = page.evaluate(EDGES)
+        drag_grip(page, -80)
+        higher, still = page.evaluate(EDGES)
+        assert abs(top - higher - 80) <= 2 and abs(still - bottom) <= 0.5, (
+            f"up by 80: {(top, bottom)} -> {(higher, still)}"
+        )
+        drag_grip(page, 50)
+        lower, still = page.evaluate(EDGES)
+        assert abs(lower - higher - 50) <= 2 and abs(still - bottom) <= 0.5, "down is shorter"
+        assert page.locator(".chat-lines + .chat-grip, .chat-lines ~ .chat-grip").count() == 0, (
+            "no strip under the lines"
+        )
+
+
 def test_on_a_phone_the_chat_has_no_grip_and_a_height_kept_on_a_desktop_is_not_used(
     browser: Any, demo: Any, faults: Any
 ) -> None:
