@@ -199,11 +199,11 @@ const $=id=>document.getElementById(id),ME="Q1ABC-9",DIGI="Q2DIG-2";
 const X=[130,430,730],Y=318;
 // each part: how long, where the packet is (from, to), what it says, who sends, the line under it
 const PARTS=[
- {ms:2600,a:0,b:0,p:`WIDE1-1`,send:0,note:["n.once","WIDE1-1"]},
- {ms:2400,a:0,b:1,p:`WIDE1-1`,send:0,note:["n.once","WIDE1-1"]},
- {ms:2600,a:1,b:1,p:`${DIGI}*`,send:1,note:["n.swap","WIDE1-1"]},
- {ms:2400,a:1,b:2,p:`${DIGI}*`,send:1,note:["n.swap","WIDE1-1"]},
- {ms:5400,a:2,b:2,p:`${DIGI}*`,send:-1,heard:1,note:null}];
+ {ms:1300,a:0,b:0,p:`WIDE1-1`,send:0,note:["n.once","WIDE1-1"]},
+ {ms:1200,a:0,b:1,p:`WIDE1-1`,send:0,note:["n.once","WIDE1-1"]},
+ {ms:1300,a:1,b:1,p:`${DIGI}*`,send:1,note:["n.swap","WIDE1-1"]},
+ {ms:1200,a:1,b:2,p:`${DIGI}*`,send:1,note:["n.swap","WIDE1-1"]},
+ {ms:2700,a:2,b:2,p:`${DIGI}*`,send:-1,heard:1,note:null}];
 // a text that changes fades out, changes and fades back in; the same everywhere
 // the packet goes out at once when the loop starts again, then comes back in at the car
 function vanish(el){if(calm.matches)return;el.style.transition="none";el.classList.add("soft","out");void el.getBoundingClientRect();el.style.transition="";clearTimeout(el._v);el._v=setTimeout(()=>el.classList.remove("out"),450)}
@@ -227,13 +227,13 @@ enter(0);requestAnimationFrame(frame);
 // slide 4: two digipeaters, the count going down
 const D1="Q2DIG-2",D2="Q5DIG-3",X4=[100,320,540,760],S4=$("s4");
 const PARTS4=[
- {ms:2600,a:0,b:0,p:`WIDE2-2`,send:0,n:2,note:["n.twice","WIDE2-2"]},
- {ms:2400,a:0,b:1,p:`WIDE2-2`,send:0,n:2,note:["n.twice","WIDE2-2"]},
- {ms:2600,a:1,b:1,p:`${D1}*,WIDE2-1`,send:1,n:1,note:["n.first",D1+"*"]},
- {ms:2400,a:1,b:2,p:`${D1}*,WIDE2-1`,send:1,n:1,note:["n.first",D1+"*"]},
- {ms:2600,a:2,b:2,p:`${D1},${D2}*`,send:2,n:0,note:["n.second",D2+"*"]},
- {ms:2400,a:2,b:3,p:`${D1},${D2}*`,send:2,n:0,note:["n.second",D2+"*"]},
- {ms:5400,a:3,b:3,p:`${D1},${D2}*`,send:-1,n:0,heard:1,note:null}];
+ {ms:1300,a:0,b:0,p:`WIDE2-2`,send:0,n:2,note:["n.twice","WIDE2-2"]},
+ {ms:1200,a:0,b:1,p:`WIDE2-2`,send:0,n:2,note:["n.twice","WIDE2-2"]},
+ {ms:1300,a:1,b:1,p:`${D1}*,WIDE2-1`,send:1,n:1,note:["n.first",D1+"*"]},
+ {ms:1200,a:1,b:2,p:`${D1}*,WIDE2-1`,send:1,n:1,note:["n.first",D1+"*"]},
+ {ms:1300,a:2,b:2,p:`${D1},${D2}*`,send:2,n:0,note:["n.second",D2+"*"]},
+ {ms:1200,a:2,b:3,p:`${D1},${D2}*`,send:2,n:0,note:["n.second",D2+"*"]},
+ {ms:2700,a:3,b:3,p:`${D1},${D2}*`,send:-1,n:0,heard:1,note:null}];
 let part4=0,began4=0,w4=220;
 function enter4(i,sf){part4=i;began4=performance.now();const s=PARTS4[i];if(i===0&&sf)vanish($("pk4"));
  swap($("note4"),()=>{$("note4").innerHTML=t(...s.note)},sf,JSON.stringify(s.note));
@@ -249,7 +249,7 @@ function frame4(now){if(!S4.hidden){const s=PARTS4[part4],t=Math.min(1,(now-bega
  requestAnimationFrame(frame4)}
 requestAnimationFrame(frame4);
 // slide 3: a short message travels from the car to the house
-const X3=[560,790],S3=$("s3"),P3=[{ms:1400,a:0,b:0,send:1},{ms:2600,a:0,b:1,send:1},{ms:2600,a:1,b:1,send:0,heard:1}];
+const X3=[560,790],S3=$("s3"),P3=[{ms:700,a:0,b:0,send:1},{ms:1300,a:0,b:1,send:1},{ms:1300,a:1,b:1,send:0,heard:1}];
 let part3=0,began3=0;
 function enter3(i){part3=i;began3=performance.now();const q=P3[i];
  $("w3").classList.toggle("on",!!q.send);$("ok3").classList.toggle("on",!!q.heard)}
@@ -261,11 +261,11 @@ function frame3(now){if(!S3.hidden){const q=P3[part3],u=Math.min(1,(now-began3)/
 requestAnimationFrame(frame3);
 // slide 2: the pictures take turns, each with its bullet
 function cycle(i){const sl=slides[at];sl.querySelectorAll(".bul,.pic").forEach(e=>e.classList.toggle("on",Number(e.dataset.i)===i));
- const n=sl.querySelectorAll(".pic").length;ticks.push(setTimeout(()=>cycle((i+1)%n),4500))}
+ const n=sl.querySelectorAll(".pic").length;ticks.push(setTimeout(()=>cycle((i+1)%n),2250))}
 // the packet page keeps lighting its rows one after another
 function spin(i){const sl=slides[at],big=sl.querySelector(".big"),cur=PK[i%PK.length];
  big.classList.add("focus");big.querySelectorAll(".part").forEach(x=>x.classList.toggle("hot",x.id===cur[0]));
- swap($("cap"),()=>{$("cap").textContent=words(cur[1])},true);ticks.push(setTimeout(()=>spin(i+1),2500))}
+ swap($("cap"),()=>{$("cap").textContent=words(cur[1])},true);ticks.push(setTimeout(()=>spin(i+1),1250))}
 const PK=[["qa","p.who"],["qb","p.what"],["qc","p.how"],["qe","p.kind"],["qd","p.says"]];
 // slide 3: one packet at 1200 baud
 const snd=$("snd"),clip=new Audio();clip.preload="none";clip.src="packet-1200.wav";
@@ -291,31 +291,31 @@ function travelPage(cfg){const sl=document.querySelector(cfg.sel).closest("secti
   requestAnimationFrame(frame)}
  requestAnimationFrame(frame);sl.__enter=enter;sl.__ms=cfg.parts.reduce((a,x)=>a+x.ms,0)}
 travelPage({sel:"#ttlb",suf:"_b",X:[130,430,730],waves:["w0","w1"],reach:["r0","r1"],parts:[
- {ms:2600,a:0,b:0,p:"Q2DIG-2",send:0,note:["n.names","Q2DIG-2"]},{ms:2400,a:0,b:1,p:"Q2DIG-2",send:0,note:["n.names","Q2DIG-2"]},
- {ms:2600,a:1,b:1,p:"Q2DIG-2*",send:1,note:["n.repeated","Q2DIG-2*"]},{ms:2400,a:1,b:2,p:"Q2DIG-2*",send:1,note:["n.repeated","Q2DIG-2*"]},
- {ms:5400,a:2,b:2,p:"Q2DIG-2*",send:-1,heard:1,note:null}]});
+ {ms:1300,a:0,b:0,p:"Q2DIG-2",send:0,note:["n.names","Q2DIG-2"]},{ms:1200,a:0,b:1,p:"Q2DIG-2",send:0,note:["n.names","Q2DIG-2"]},
+ {ms:1300,a:1,b:1,p:"Q2DIG-2*",send:1,note:["n.repeated","Q2DIG-2*"]},{ms:1200,a:1,b:2,p:"Q2DIG-2*",send:1,note:["n.repeated","Q2DIG-2*"]},
+ {ms:2700,a:2,b:2,p:"Q2DIG-2*",send:-1,heard:1,note:null}]});
 travelPage({sel:"#ttlc",suf:"_c",X:[100,320,540,760],waves:["w4a","w4b","w4c"],reach:["r4a","r4b","r4c"],parts:[
- {ms:2600,a:0,b:0,p:"Q2DIG-2,Q5DIG-3",send:0,note:["n.names2","Q2DIG-2","Q5DIG-3"]},{ms:2400,a:0,b:1,p:"Q2DIG-2,Q5DIG-3",send:0,note:["n.names2","Q2DIG-2","Q5DIG-3"]},
- {ms:2600,a:1,b:1,p:"Q2DIG-2*,Q5DIG-3",send:1,note:["n.repeated","Q2DIG-2*"]},{ms:2400,a:1,b:2,p:"Q2DIG-2*,Q5DIG-3",send:1,note:["n.repeated","Q2DIG-2*"]},
- {ms:2600,a:2,b:2,p:"Q2DIG-2,Q5DIG-3*",send:2,note:["n.repeated","Q5DIG-3*"]},{ms:2400,a:2,b:3,p:"Q2DIG-2,Q5DIG-3*",send:2,note:["n.repeated","Q5DIG-3*"]},
- {ms:5400,a:3,b:3,p:"Q2DIG-2,Q5DIG-3*",send:-1,heard:1,note:null}]});
+ {ms:1300,a:0,b:0,p:"Q2DIG-2,Q5DIG-3",send:0,note:["n.names2","Q2DIG-2","Q5DIG-3"]},{ms:1200,a:0,b:1,p:"Q2DIG-2,Q5DIG-3",send:0,note:["n.names2","Q2DIG-2","Q5DIG-3"]},
+ {ms:1300,a:1,b:1,p:"Q2DIG-2*,Q5DIG-3",send:1,note:["n.repeated","Q2DIG-2*"]},{ms:1200,a:1,b:2,p:"Q2DIG-2*,Q5DIG-3",send:1,note:["n.repeated","Q2DIG-2*"]},
+ {ms:1300,a:2,b:2,p:"Q2DIG-2,Q5DIG-3*",send:2,note:["n.repeated","Q5DIG-3*"]},{ms:1200,a:2,b:3,p:"Q2DIG-2,Q5DIG-3*",send:2,note:["n.repeated","Q5DIG-3*"]},
+ {ms:2700,a:3,b:3,p:"Q2DIG-2,Q5DIG-3*",send:-1,heard:1,note:null}]});
 travelPage({sel:"#ttld2",suf:"_d",X:[70,270,450,625,790],waves:["w0","w1","w2","w3"],reach:["r0","r1","r2","r3"],parts:[
- {ms:2600,a:0,b:0,p:"Q2DIG-2,WIDE2-2",send:0,note:["n.names2","Q2DIG-2","WIDE2-2"]},{ms:2400,a:0,b:1,p:"Q2DIG-2,WIDE2-2",send:0,note:["n.names2","Q2DIG-2","WIDE2-2"]},
- {ms:2600,a:1,b:1,p:"Q2DIG-2*,WIDE2-2",send:1,note:["n.repeated","Q2DIG-2*"]},{ms:2400,a:1,b:2,p:"Q2DIG-2*,WIDE2-2",send:1,note:["n.repeated","Q2DIG-2*"]},
- {ms:2600,a:2,b:2,p:"Q2DIG-2,Q5DIG-3*,WIDE2-1",send:2,note:["n.repeated","Q5DIG-3*"]},{ms:2400,a:2,b:3,p:"Q2DIG-2,Q5DIG-3*,WIDE2-1",send:2,note:["n.repeated","Q5DIG-3*"]},
- {ms:2600,a:3,b:3,p:"Q2DIG-2,Q5DIG-3,Q6DIG-4*",send:3,note:["n.repeated","Q6DIG-4*"]},{ms:2400,a:3,b:4,p:"Q2DIG-2,Q5DIG-3,Q6DIG-4*",send:3,note:["n.repeated","Q6DIG-4*"]},
- {ms:5400,a:4,b:4,p:"Q2DIG-2,Q5DIG-3,Q6DIG-4*",send:-1,heard:1,note:null}]});
+ {ms:1300,a:0,b:0,p:"Q2DIG-2,WIDE2-2",send:0,note:["n.names2","Q2DIG-2","WIDE2-2"]},{ms:1200,a:0,b:1,p:"Q2DIG-2,WIDE2-2",send:0,note:["n.names2","Q2DIG-2","WIDE2-2"]},
+ {ms:1300,a:1,b:1,p:"Q2DIG-2*,WIDE2-2",send:1,note:["n.repeated","Q2DIG-2*"]},{ms:1200,a:1,b:2,p:"Q2DIG-2*,WIDE2-2",send:1,note:["n.repeated","Q2DIG-2*"]},
+ {ms:1300,a:2,b:2,p:"Q2DIG-2,Q5DIG-3*,WIDE2-1",send:2,note:["n.repeated","Q5DIG-3*"]},{ms:1200,a:2,b:3,p:"Q2DIG-2,Q5DIG-3*,WIDE2-1",send:2,note:["n.repeated","Q5DIG-3*"]},
+ {ms:1300,a:3,b:3,p:"Q2DIG-2,Q5DIG-3,Q6DIG-4*",send:3,note:["n.repeated","Q6DIG-4*"]},{ms:1200,a:3,b:4,p:"Q2DIG-2,Q5DIG-3,Q6DIG-4*",send:3,note:["n.repeated","Q6DIG-4*"]},
+ {ms:2700,a:4,b:4,p:"Q2DIG-2,Q5DIG-3,Q6DIG-4*",send:-1,heard:1,note:null}]});
 // the data type identifier page: one after the other
 const KINDS=[[">","q.1"],["=","q.2"],[":","q.3"],[";","q.4"],["_","q.6"]];let kindTimer;
 function payload(i){const big=$("plbig"),cap=$("plcap");clearTimeout(kindTimer);if(!big||slides[at].querySelector("#plbig")!==big)return;
  if(i===0)big._k=cap._k=undefined;const [c,k]=KINDS[i%KINDS.length];
  swap(big,()=>{big.textContent=c},true,c);swap(cap,()=>{cap.textContent=words(k)},true,k);
- kindTimer=setTimeout(()=>payload(i+1),2400)}
+ kindTimer=setTimeout(()=>payload(i+1),1200)}
 travelPage({sel:"#ttle",suf:"_e",X:[100,320,540,760],waves:["w0","w1","w2"],reach:["r0","r1","r2"],parts:[
- {ms:2600,a:0,b:0,p:"WIDE1-1,WIDE2-1",send:0,note:["n.mix","WIDE1-1","WIDE2-1"]},{ms:2400,a:0,b:1,p:"WIDE1-1,WIDE2-1",send:0,note:["n.mix","WIDE1-1","WIDE2-1"]},
- {ms:2600,a:1,b:1,p:"Q2DIG-2*,WIDE2-1",send:1,note:["n.swap","WIDE1-1"]},{ms:2400,a:1,b:2,p:"Q2DIG-2*,WIDE2-1",send:1,note:["n.swap","WIDE1-1"]},
- {ms:2600,a:2,b:2,p:"Q2DIG-2,Q5DIG-3*",send:2,note:["n.swap","WIDE2-1"]},{ms:2400,a:2,b:3,p:"Q2DIG-2,Q5DIG-3*",send:2,note:["n.swap","WIDE2-1"]},
- {ms:5400,a:3,b:3,p:"Q2DIG-2,Q5DIG-3*",send:-1,heard:1,note:null}]});
+ {ms:1300,a:0,b:0,p:"WIDE1-1,WIDE2-1",send:0,note:["n.mix","WIDE1-1","WIDE2-1"]},{ms:1200,a:0,b:1,p:"WIDE1-1,WIDE2-1",send:0,note:["n.mix","WIDE1-1","WIDE2-1"]},
+ {ms:1300,a:1,b:1,p:"Q2DIG-2*,WIDE2-1",send:1,note:["n.swap","WIDE1-1"]},{ms:1200,a:1,b:2,p:"Q2DIG-2*,WIDE2-1",send:1,note:["n.swap","WIDE1-1"]},
+ {ms:1300,a:2,b:2,p:"Q2DIG-2,Q5DIG-3*",send:2,note:["n.swap","WIDE2-1"]},{ms:1200,a:2,b:3,p:"Q2DIG-2,Q5DIG-3*",send:2,note:["n.swap","WIDE2-1"]},
+ {ms:2700,a:3,b:3,p:"Q2DIG-2,Q5DIG-3*",send:-1,heard:1,note:null}]});
 // a text that is too wide for its page (a long translation) gets a smaller size, never more than it needs
 function fitText(sl){const sv=sl.querySelector('svg[viewBox="0 0 860 400"]');if(!sv)return;const R=sv.getBoundingClientRect();if(!R.width)return;const u=R.width/860;
  sv.querySelectorAll("text").forEach(t=>{if(t.closest("#pk,#pk3,[id^=pk_],#pk4,.fblk,.blk"))return;
@@ -333,8 +333,8 @@ const slides=[...document.querySelectorAll("[data-slide]")];let at=0,ticks=[];
 // Next waits until a page's animation has run once; a page already seen lets go at once
 const sum=l=>l.reduce((a,x)=>a+x.ms,0),seen=new Set();
 function playMs(sl){const at=[...sl.querySelectorAll(".step")].map(x=>Number(x.dataset.at)),big=sl.querySelector(".big");
- return Math.max(at.length?900+1500*Math.max(...at):0,sl.querySelector("#pk")?sum(PARTS):0,sl===S4?sum(PARTS4):0,sl===S3?sum(P3):0,sl.__ms||0,
-  sl.querySelector(".pic")?4500*sl.querySelectorAll(".pic").length:0,big&&big.dataset.loop!==undefined?700+2500*PK.length:0,sl.querySelector("#plbig")?300+2400*KINDS.length:0)}
+ return Math.max(at.length?450+750*Math.max(...at):0,sl.querySelector("#pk")?sum(PARTS):0,sl===S4?sum(PARTS4):0,sl===S3?sum(P3):0,sl.__ms||0,
+  sl.querySelector(".pic")?2250*sl.querySelectorAll(".pic").length:0,big&&big.dataset.loop!==undefined?350+1250*PK.length:0,sl.querySelector("#plbig")?150+1200*KINDS.length:0)}
 function waitNext(){const last=at===slides.length-1,sl=slides[at],b=$("next");b.disabled=last||!seen.has(sl);
  if(!last&&b.disabled)ticks.push(setTimeout(()=>{seen.add(sl);b.disabled=false},playMs(sl)));else seen.add(sl)}
 function open(n){const prev=at;const flipFrom=slides[at].querySelector("#recv")?.getBoundingClientRect(),was={};slides[at].querySelectorAll("[data-blk]").forEach(e=>was[e.dataset.blk]=e.getBoundingClientRect());stopClip();at=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.hidden=i!==at);
@@ -343,9 +343,9 @@ function open(n){const prev=at;const flipFrom=slides[at].querySelector("#recv")?
  const steps=[...slides[at].querySelectorAll(".step")];steps.forEach(s=>s.classList.remove("on","fade"));
  const big=slides[at].querySelector(".big");if(big){big.classList.remove("focus");big.querySelectorAll(".part").forEach(p=>p.classList.remove("hot"))}
  steps.forEach(s=>ticks.push(setTimeout(()=>{s.classList.add("on");if(s.dataset.mk){const m=slides[at].querySelector(".mini");m.querySelectorAll("tspan[data-k]").forEach(x=>x.classList.toggle("on",x.dataset.k===s.dataset.mk))}
-  if(s.dataset.hl){big.classList.add("focus");big.querySelectorAll(".part").forEach(p=>p.classList.toggle("hot",p.id===s.dataset.hl||(!!p.id&&p.id===s.dataset.hl2)))}},300+1500*Number(s.dataset.at))));
- if(big){const end=300+1500*(Math.max(...steps.map(x=>Number(x.dataset.at)))+3);
-  ticks.push(setTimeout(()=>big.dataset.loop!==undefined?0:big.classList.remove("focus"),end));if(big.dataset.loop!==undefined)ticks.push(setTimeout(()=>spin(0),700))}
+  if(s.dataset.hl){big.classList.add("focus");big.querySelectorAll(".part").forEach(p=>p.classList.toggle("hot",p.id===s.dataset.hl||(!!p.id&&p.id===s.dataset.hl2)))}},150+750*Number(s.dataset.at))));
+ if(big){const end=150+750*(Math.max(...steps.map(x=>Number(x.dataset.at)))+3);
+  ticks.push(setTimeout(()=>big.dataset.loop!==undefined?0:big.classList.remove("focus"),end));if(big.dataset.loop!==undefined)ticks.push(setTimeout(()=>spin(0),350))}
  if(slides[at].querySelector("#pk"))enter(0);
  if(slides[at]===S4)enter4(0);
  if(slides[at]===S3)enter3(0);
@@ -362,7 +362,7 @@ function open(n){const prev=at;const flipFrom=slides[at].querySelector("#recv")?
   const u=fb.ownerSVGElement.getBoundingClientRect().width/860,d0=fb.getBoundingClientRect(),dx=(r.left-d0.left)/u,dy=(r.top-d0.top)/u;if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
   fb.style.transform=`translate(${dx}px,${dy}px)`;void fb.getBoundingClientRect();fb.style.transition="transform .9s ease";fb.style.transform=""});
  if(mini){mini.querySelectorAll("tspan[data-k]").forEach(x=>x.classList.toggle("on",x.dataset.k===mini.dataset.hl));}
- if(slides[at].querySelector("#plbig")){["plbig","plcap"].forEach(id=>$(id).classList.add("soft","out"));ticks.push(setTimeout(()=>payload(0),300))}
+ if(slides[at].querySelector("#plbig")){["plbig","plcap"].forEach(id=>$(id).classList.add("soft","out"));ticks.push(setTimeout(()=>payload(0),150))}
  if($("cap")&&slides[at].contains($("cap")))$("cap").classList.add("soft","out");fitText(slides[at]);drawLinks(slides[at])}
 // the list of boxes: a click opens that box's deep dive; every deep-dive page has a way back
 const HUB=slides.findIndex(x=>x.hasAttribute("data-hub"));
