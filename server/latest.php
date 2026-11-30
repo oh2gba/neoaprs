@@ -8,6 +8,19 @@ const MAX_AGE_SEC  = 600;     // a release is noticed within ten minutes (GitHub
 const RETRY_SEC    = 300;     // how soon GitHub is asked again after it did not answer
 const VERSION_RE   = '/^\d+(\.\d+){0,3}([-+][0-9A-Za-z.]+)?$/';
 
+/**
+ * The server's setting NAME from the environment, else DEFAULT. The operator sets these where the site runs; a request's
+ * headers reach the environment only under names that begin with HTTP_, which are refused here, so Psalm is told the
+ * value is clean.
+ *
+ * @psalm-taint-escape input
+ */
+function neoaprs_env(string $name, string $default): string
+{
+    if (strncmp($name, 'HTTP_', 5) === 0) throw new InvalidArgumentException("$name is a request's header");
+    return getenv($name) ?: $default;
+}
+
 // The body of a page, or null: curl where the host has it, else the stream wrapper.
 function neoaprs_get(string $url): ?string
 {
@@ -42,7 +55,7 @@ function neoaprs_get(string $url): ?string
  */
 function neoaprs_latest_version(): string
 {
-    $releases = getenv('RELEASES_URL') ?: 'https://api.github.com/repos/oh2gba/neoaprs/releases/latest';
+    $releases = neoaprs_env('RELEASES_URL', 'https://api.github.com/repos/oh2gba/neoaprs/releases/latest');
     $cache    = __DIR__ . '/log/latest.json';
     $known = json_decode((string)@file_get_contents($cache), true);
     $known = is_array($known) && preg_match(VERSION_RE, (string)($known['version'] ?? '')) ? (string)$known['version'] : '';

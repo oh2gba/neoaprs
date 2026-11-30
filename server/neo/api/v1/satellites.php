@@ -55,6 +55,19 @@ function sats_store(): ?string
     return STORE;
 }
 
+/**
+ * The server's setting NAME from the environment, else DEFAULT. The operator sets these where the site runs; a request's
+ * headers reach the environment only under names that begin with HTTP_, which are refused here, so Psalm is told the
+ * value is clean.
+ *
+ * @psalm-taint-escape input
+ */
+function sats_env(string $name, string $default): string
+{
+    if (strncmp($name, 'HTTP_', 5) === 0) throw new InvalidArgumentException("$name is a request's header");
+    return getenv($name) ?: $default;
+}
+
 /** The elements' CSV, or null: one request, compressed, no redirect followed; curl where the host has it, else the stream wrapper (as latest.php asks GitHub). */
 function sats_download(string $url): ?string
 {
@@ -183,7 +196,7 @@ function sats_refresh(): void
     $failures = $failed > 0 ? max(1, (int) @file_get_contents(STORE . '/failed')) : 0;
     $pause = PAUSES_SEC[min(max($failures, 1), count(PAUSES_SEC)) - 1];
     if ($now - $raw >= MAX_AGE_SEC && $now - $failed >= $pause) {
-        $csv = sats_download(getenv('CELESTRAK_URL') ?: CELESTRAK);
+        $csv = sats_download(sats_env('CELESTRAK_URL', CELESTRAK));
         $last = $raw > 0 ? (string) @file_get_contents(RAW) : '';
         if ($csv !== null && sats_whole($csv, $list, $last) && sats_write(RAW, $csv)) {
             $raw = $now;
