@@ -6,6 +6,7 @@ owns one, stops it at Quit, and ends if something else stops it."""
 import logging
 import subprocess
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +25,7 @@ STOP_TIMEOUT_SEC = 30.0
 WATCH_SEC = 2.0
 # Consecutive polls without a daemon before it counts as gone (one may be a restart).
 GONE_AFTER = 2
+RESTART_POLL_SEC = 0.5
 
 
 class NoPage(Exception):
@@ -52,6 +54,15 @@ class Daemon:
     restarting: Callable[[Path], bool] = stopfile.restarting
     address: Callable[[Path], str | None] = read_page
     network: Callable[[Path], bool] = network_is_on
+    clock: Callable[[], float] = time.monotonic
+    pause: Callable[[float], None] = time.sleep
+
+
+def wait_restarted(data: Path, daemon: Daemon) -> None:
+    """Wait while the note of a restart is fresh: until the new daemon runs, or the note goes stale."""
+    deadline = daemon.clock() + stopfile.RESTART_FRESH_SEC
+    while daemon.restarting(data) and daemon.clock() < deadline:
+        daemon.pause(RESTART_POLL_SEC)
 
 
 def open_session(
@@ -63,13 +74,16 @@ def open_session(
 ) -> Session:
     """Attach to the data folder's daemon, or start one. Raise NoPage if no page comes up.
 
-    `owns`: the app was restarted by an update and owns the daemon it finds."""
+    `owns`: the app was restarted by an update and owns the daemon it finds. While the daemon restarts, the
+    lock is not looked at (the look would hold it a moment, and the new daemon would exit) and the old daemon,
+    which may still serve its page, is not attached to."""
     daemon = daemon or Daemon(start=lambda folder: _start_detached(folder, encryption))
     child = None
+    if owns and daemon.restarting(data):
+        log.info("the daemon on %s is starting again: waiting for it, as its owner", data)
+        wait_restarted(data, daemon)
     if daemon.running(data):
         log.info("a daemon runs on %s: attaching%s", data, " as its owner" if owns else "")
-    elif owns and daemon.restarting(data):
-        log.info("the daemon on %s is starting again: waiting for it, as its owner", data)
     else:
         log.info("no daemon on %s: starting one", data)
         child = daemon.start(data)
@@ -215,7 +229,7 @@ class DaemonWatch:
                 log.info("the daemon on %s has ended: the app ends too", self.session.data)
                 self.gone()
                 return True
-            if up and self._renewed():
+            if (again or up) and self._renewed(restarting=again):
                 return True
         self._follow()
         self._follow_network()
@@ -235,19 +249,17 @@ class DaemonWatch:
             )
             self.network_moved()
 
-    def _renewed(self) -> bool:
-        """Call `renewed` and return True when the app's file is new and the running daemon has no restart pending."""
-        if (
-            self.app_file is None
-            or self.renewed is None
-            or not self.app_file.replaced()
-            or self.daemon.restarting(self.session.data)
-        ):
+    def _renewed(self, restarting: bool) -> bool:
+        """Call `renewed` and return True when the app's file is new and the daemon restarts into it or runs it.
+
+        The note of the restart is written once the new file is in place: one look at the file is enough then."""
+        if self.app_file is None or self.renewed is None or not self.app_file.replaced(at_once=restarting):
             return False
         log.info(
-            "the app's file %s is a new version and the daemon on %s runs it: the app starts again",
+            "the app's file %s is a new version and the daemon on %s %s it: the app starts again",
             self.app_file.path,
             self.session.data,
+            "restarts into" if restarting else "runs",
         )
         self.renewed()
         return True

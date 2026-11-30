@@ -39,7 +39,14 @@ import { usePageErrorReport } from "@/composables/usePageErrorReport";
 import { probe } from "@/lib/access";
 import { sentAfter } from "@/lib/igatesent";
 import { fillTable, Hub, type Connection, type Store } from "@/lib/hub";
-import { describeMismatch, reloadForDaemon, type Mismatch } from "@/lib/reload";
+import {
+  APP_RENEW_WAIT_MS,
+  appStartsAgain,
+  describeMismatch,
+  matches,
+  reloadForDaemon,
+  type Mismatch,
+} from "@/lib/reload";
 import { takeClock } from "@/lib/format";
 import { takeUnits } from "@/lib/units";
 
@@ -159,9 +166,20 @@ function useRadioTopic() {
 
 /**
  * A hello of a daemon the page does not go with, after the reload: set the notice and close the
- * socket for good.
+ * socket for good. While the app starts again as the new version (`renews`), the socket is closed and
+ * the page keeps what it shows; the reload comes only if the window is still there after the wait.
  */
-function refuseMismatch(hello: HelloMessage, mismatch: Ref<Mismatch | null>, close: () => void): void {
+function refuseMismatch(
+  hello: HelloMessage,
+  mismatch: Ref<Mismatch | null>,
+  close: () => void,
+  renews: boolean = false,
+): void {
+  if (renews) {
+    close();
+    setTimeout(() => refuseMismatch(hello, mismatch, close), APP_RENEW_WAIT_MS);
+    return;
+  }
   if (reloadForDaemon(hello) !== "stale") return;
   mismatch.value = describeMismatch(hello);
   close();
@@ -171,16 +189,20 @@ function refuseMismatch(hello: HelloMessage, mismatch: Ref<Mismatch | null>, clo
  * What the daemon's hello says: its version, how it was installed, and whether this page is on its
  * computer.
  */
-function useHello() {
+function useHello(selfUpdate: Ref<UpdateState | null>) {
   const version = ref("");
   const install = shallowRef<InstallInfo | null>(null);
   const local = ref(false);
+  // The window of an app that starts again as the new version keeps what it shows of the old daemon.
+  const renews = (message: HelloMessage): boolean =>
+    appStartsAgain(message.install, selfUpdate.value) && !matches(message);
   const hello = (message: HelloMessage): void => {
+    if (renews(message)) return;
     version.value = message.version;
     install.value = message.install;
     local.value = message.local;
   };
-  return { hello, refs: { version, install, local } };
+  return { hello, renews, refs: { version, install, local } };
 }
 
 /**
@@ -231,7 +253,7 @@ export function useDaemon(url: () => string = socketUrl) {
   const status = shallowRef<StatusMessage | null>(null);
   const connection = ref<Connection>("connecting");
   const lastError = shallowRef<Toast | null>(null);
-  const said = useHello();
+  const said = useHello(whole.refs.selfUpdate);
   // The daemon speaks another protocol or serves another build and a reload did not help.
   const mismatch = shallowRef<Mismatch | null>(null);
   // Each alert is a message of its own, so the same words twice are two alerts.
@@ -271,7 +293,11 @@ export function useDaemon(url: () => string = socketUrl) {
   // A socket that closes before hearing anything may have been refused for want of a login: if
   // the daemon says so, reload and show the key screen.
   const refused = (): void => void probe().then((access) => access === "locked" && location.reload());
-  const hub = new Hub(store, { url, onHello: (hello) => refuseMismatch(hello, mismatch, () => hub.close()), refused });
+  const hub = new Hub(store, {
+    url,
+    onHello: (hello) => refuseMismatch(hello, mismatch, () => hub.close(), said.renews(hello)),
+    refused,
+  });
 
   function send(command: Parameters<Hub["send"]>[0]): boolean {
     const sent = hub.send(command);

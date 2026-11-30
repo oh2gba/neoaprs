@@ -173,13 +173,19 @@ class FakeDaemon(Daemon):
         self.up, self.page, self.child_alive, self.ends, self.served_to_network = up, page, child_alive, stops, network
         self.started: list[Path] = []
         self.stopped: list[Path] = []
+        self.now = 0.0  # its clock: a pause moves it on at once
         super().__init__(
             running=lambda data: self.up,
             start=self._start,
             wait=lambda data, child, seconds: self.page,
             stop=self._stop,
             network=lambda data: self.served_to_network,
+            clock=lambda: self.now,
+            pause=self._pause,
         )
+
+    def _pause(self, seconds: float) -> None:
+        self.now += seconds
 
     def _start(self, data: Path) -> "subprocess.Popen[bytes]":
         self.started.append(data)

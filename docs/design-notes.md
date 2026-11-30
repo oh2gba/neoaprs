@@ -206,11 +206,18 @@ system lacks, a sandbox this system can start, and a choice only pystray reads.
 
 The daemon replaces the AppImage file and restarts itself, but the app is a separate process
 started from the same file and would stay the old version until quit. An app that started its
-daemon therefore watches its own file. Once the file differs from the one the app started from,
-is the same at two looks in a row (so a file still being written is not started), and the daemon
-runs the new version, the app ends as Quit would but leaves the daemon running, releases the data
-folder (lock, port, window size and place) and re-executes the new file in the same process with
-`--owns-daemon`, so its Quit stops that daemon. Only an app that started its daemon does this;
+daemon therefore watches its own file. Once the file differs from the one the app started from
+and the daemon's restart note is there (written after the new file is in place), the app ends as
+Quit would but leaves the daemon running, releases the data folder (lock, port, window size and
+place) and re-executes the new file in the same process with `--owns-daemon`, so its Quit stops
+that daemon. It does so while the daemon restarts, so the window closes once and the new app
+loads the new page: the update is one step. A look that missed the note takes the file once it
+is the same at two looks in a row (so a file still being written is not started) and the daemon
+runs. The window's page does not reload for the new daemon while the app is to start again
+(ui/src/lib/reload.ts `appStartsAgain`), unless the app has not done so after a wait. The
+started app waits while the note is fresh and attaches only then: the old daemon may still serve
+its page. If its exec fails, it waits for the restart too before it stops the daemon, whose new
+start would clear the stop. Only an app that started its daemon does this;
 one attached to a service is left alone. Windows needs none of it: the installer ends and
 restarts the app. If the new file cannot be started, nothing is put back, because the daemon
 already runs the new file; the daemon is stopped as Quit would stop it so none is left without

@@ -5,7 +5,7 @@ Every file is on the [releases page](https://github.com/oh2gba/neoaprs/releases/
 | system | what to get |
 |---|---|
 | Windows | `NeoAPRS-Setup-<version>.exe` ([Windows](#windows)) |
-| Linux with a desktop | `NeoAPRS-<version>-x86_64.AppImage` ([AppImage](#linux-appimage)) |
+| Linux with a desktop | `NeoAPRS-x86_64.AppImage` ([AppImage](#linux-appimage)) |
 | Mac with Apple silicon | `NeoAPRS-<version>-arm64.dmg` ([macOS](#macos)) |
 | Raspberry Pi, Debian, Ubuntu | `neoaprs_<version>_arm64.deb` or `_amd64.deb` ([.deb](#raspberry-pi-debian-ubuntu-deb)) |
 | a Linux server or NAS with Docker | the image `ghcr.io/oh2gba/neoaprs` ([Docker](#docker-linux)) |
@@ -37,24 +37,24 @@ A radio on a serial cable or USB is a COM port. The page lists the ports of the 
 
 ## Linux AppImage
 
-`NeoAPRS-<version>-x86_64.AppImage` is one file with Python, NeoAPRS and the Mercury modem inside (about 50 MB). Nothing is installed. The window is the system's own web view, WebKitGTK. It runs on x86_64 Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and newer) and the usual desktop libraries.
+`NeoAPRS-x86_64.AppImage` is one file with Python, NeoAPRS and the Mercury modem inside (about 50 MB). Nothing is installed. The window is the system's own web view, WebKitGTK. It runs on x86_64 Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and newer) and the usual desktop libraries.
 
 ```bash
-chmod +x NeoAPRS-<version>-x86_64.AppImage
-./NeoAPRS-<version>-x86_64.AppImage                 # no arguments: the desktop app
-./NeoAPRS-<version>-x86_64.AppImage doctor          # arguments: the neoaprs command (--version, open, stop, service install, map ...)
+chmod +x NeoAPRS-x86_64.AppImage
+./NeoAPRS-x86_64.AppImage                 # no arguments: the desktop app
+./NeoAPRS-x86_64.AppImage doctor          # arguments: the neoaprs command (--version, open, stop, service install, map ...)
 ```
 
 - **Data** is where every install keeps it, `~/.local/share/neoaprs` (`$XDG_DATA_HOME/neoaprs`). A newer AppImage in place of the old one finds its settings, messages and map, and the file can be deleted without touching them.
 - **The radio's port** needs the group that owns serial devices: `sudo usermod -aG dialout $USER` (`uucp` on Arch), then log out and in. `doctor` says so.
 - **FUSE.** The file mounts itself with `fusermount`, which the `fuse3` (or `fuse`) package provides; `libfuse2` is not needed. Without FUSE (a container, a minimal install) start it with `--appimage-extract-and-run` as the first argument, which unpacks it into a temporary folder at every start. Or run `--appimage-extract` once and start `squashfs-root/AppRun`.
-- **Start at login.** `./NeoAPRS-<version>-x86_64.AppImage service install` writes a user service that starts the AppImage file. The tray menu's *Start at sign-in* writes the same file into the autostart entry. Move the file where you want it first, then run the command from there; after an update by hand run it again from the new file (**Update now** keeps the file's name, so there is nothing to do).
+- **Start at login.** `./NeoAPRS-x86_64.AppImage service install` writes a user service that starts the AppImage file. The tray menu's *Start at sign-in* writes the same file into the autostart entry. Move the file where you want it first, then run the command from there; after an update by hand run it again from the new file (**Update now** keeps the file's name, so there is nothing to do).
 - **The window** needs WebKitGTK, GTK 3's introspection files and GObject introspection's library, which GNOME, Ubuntu and Xfce desktops have. KDE desktops (Kubuntu, Debian with KDE) usually lack WebKitGTK and can lack the other two: there the AppImage starts with the tray icon and opens the page in the browser.
 - **The window's packages** on Debian and Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 gir1.2-gtk-3.0 libgirepository-1.0-1`; on Fedora: `sudo dnf install webkit2gtk4.1 gtk3 gobject-introspection`. `doctor` and the app's log name the first one missing, for example `install libwebkit2gtk-4.1-0 (Debian, Ubuntu) or webkit2gtk4.1 (Fedora)`.
 - **WebKitGTK 2.40 or newer** is what the window needs: Ubuntu 22.04 has it with its updates, not as first released.
-- **No window and no tray icon.** A desktop that shows no tray icons (GNOME without `gnome-shell-extension-appindicator` turned on in Extensions, a window manager alone) and has no WebKitGTK gets neither. NeoAPRS runs all the same and opens the page in the browser. Start the file again to open the page again; `./NeoAPRS-<version>-x86_64.AppImage app --quit` ends NeoAPRS. With no display at all (an SSH session) the app shows nothing, prints the page's address and leaves NeoAPRS running: `./NeoAPRS-<version>-x86_64.AppImage stop` ends it.
+- **No window and no tray icon.** A desktop that shows no tray icons (GNOME without `gnome-shell-extension-appindicator` turned on in Extensions, a window manager alone) and has no WebKitGTK gets neither. NeoAPRS runs all the same and opens the page in the browser. Start the file again to open the page again; `./NeoAPRS-x86_64.AppImage app --quit` ends NeoAPRS. With no display at all (an SSH session) the app shows nothing, prints the page's address and leaves NeoAPRS running: `./NeoAPRS-x86_64.AppImage stop` ends it.
 - **The window's sandbox.** The page runs in WebKit's sandbox where the system allows user namespaces and has bubblewrap. Where it refuses them (the AppArmor of Ubuntu 24.04) the page runs without it, which is safe because the window shows only NeoAPRS's own page: every other address opens in the browser.
-- **A blank window**, or one that draws wrongly (seen with some NVIDIA drivers): start the file as `WEBKIT_DISABLE_DMABUF_RENDERER=1 ./NeoAPRS-<version>-x86_64.AppImage`.
+- **A blank window**, or one that draws wrongly (seen with some NVIDIA drivers): start the file as `WEBKIT_DISABLE_DMABUF_RENDERER=1 ./NeoAPRS-x86_64.AppImage`.
 - **The menu entry.** At each start the AppImage puts NeoAPRS into the desktop's application menu, pointing at the file. Moved or deleted, the file drops out of the menu, and the next start writes the entry for its new place. With two AppImages side by side, the entry follows the one started last.
 
 ## macOS
@@ -263,7 +263,7 @@ Where NeoAPRS can update itself, the window has an **Update now** button. NeoAPR
 
 **The page stays where it was.** After the restart NeoAPRS serves the page on the port it was on, so a page left open and the app's window find it again by themselves. Only when another program has taken that port in the meantime does the page come back on another one: the app's window follows it there, and a page in a browser has to be opened again (`neoaprs open` shows where).
 
-**The app after an update of the AppImage.** When the app started NeoAPRS itself, it starts again as the new version once NeoAPRS runs again: the window closes and comes back, and so does the tray icon. **Stop and quit** still stops NeoAPRS. An app that only attached to NeoAPRS (a service, one started by hand) goes on as it was until you quit it and start it again.
+**The app after an update of the AppImage.** When the app started NeoAPRS itself, it starts again as the new version while NeoAPRS restarts: the window closes and comes back once, with the new page, and so does the tray icon. The update from an older version still shows the page reloading first. **Stop and quit** still stops NeoAPRS. An app that only attached to NeoAPRS (a service, one started by hand) goes on as it was until you quit it and start it again.
 
 Nothing is downloaded or installed unless you press the button. When something goes wrong the window says so in plain words and offers **Try again**; the steps by hand are under it. An AppImage in a folder you cannot write to has no Update now: the window shows the steps.
 
@@ -274,7 +274,7 @@ The window shows the steps for this copy, each file as a button and each command
 | installed as | the steps |
 |---|---|
 | Windows installer | download `NeoAPRS-Setup-<version>.exe` and run it; it ends the running app and daemon and replaces the program; **Open NeoAPRS now** on its last page starts the app again |
-| AppImage | download `NeoAPRS-<version>-x86_64.AppImage`, make it executable (in its file properties, or `chmod +x`), quit NeoAPRS and start the new file instead of the old one, then delete the old file. If a service starts the AppImage (the service names the old file), run `./NeoAPRS-<version>-x86_64.AppImage service install` once in the folder of the new file |
+| AppImage | download `NeoAPRS-x86_64.AppImage`, make it executable (in its file properties, or `chmod +x`), quit NeoAPRS and start the new file instead of the old one, then delete the old file. If a service starts the AppImage (the service names the old file), run `./NeoAPRS-x86_64.AppImage service install` once in the folder of the new file |
 | macOS app | download `NeoAPRS-<version>-arm64.dmg`, quit NeoAPRS, open the file and drag NeoAPRS to Applications in the place of the old one, then start it from Applications again. If a launchd agent runs the daemon, restart it (the window shows the command) |
 | .deb (Raspberry Pi, Debian, Ubuntu) | download the package for your computer (`neoaprs_<version>_arm64.deb` on a Raspberry Pi, `_amd64.deb` on a PC; the window picks the right one) and run `sudo apt install ./neoaprs_<version>_arm64.deb` in the folder you downloaded it to. It replaces `/opt/neoaprs` and restarts a running service; if the service still runs the old version, `systemctl --user restart neoaprs` |
 | the install line or the wheel of an older release | releases before 0.16 offered an install line and a wheel; a copy installed that way is sent to the release page: install the AppImage or the .deb (or the Windows installer), which find the data folder as it is, and remove the old copy (`uv tool uninstall neoaprs`, or `pip uninstall neoaprs`) |
