@@ -182,6 +182,7 @@ These rows are written by the daemon so that a restart goes on where it stopped.
 - `radio/<id>/beacon_last_sent_at`: when the radio's beacon last went out, so that a restart waits out the rest of the interval.
 - `radio/<id>/status_last_sent_at`: when the status report last went out on the radio, so that a restart waits out the rest of its interval there.
 - `radio/<id>/last_port`: the port radio 1's search found (only radio 1 remembers one), which `serial/last_port` reads.
+- `radio/<id>/dial_read`: the last frequency the radio's control read, in Hz, which the radio shows (muted) after a restart until its control answers.
 - `status/last_sent_at`: when the status report last went out.
 - `status/last_text`: the text of that status report, which ?APRSS answers with and the page shows.
 - `map/auto`: whether the detailed map that was begun by itself is still owed (`wanted`) or settled (`done`).
