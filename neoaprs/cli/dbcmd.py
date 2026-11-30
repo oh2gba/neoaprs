@@ -70,6 +70,7 @@ from neoaprs.pairsetting import call_refusal
 from neoaprs.instancelock import is_file
 from neoaprs.migrations import SCHEMA_VERSION, schema_version
 from neoaprs.migrationlog import MIGRATION_LOG
+from neoaprs.packet import visible
 from neoaprs.packetcodec import tnc2
 from neoaprs.packetlog import PacketLog
 from neoaprs.paths import default_data_dir
@@ -258,7 +259,7 @@ async def show_stations(log: Any) -> int:
     print(f"{'call':<10} {'kind':<8} {'last heard':<21} {'position':<18} {'packets':>7}")
     for s in stations:
         where = f"{s.lat:.4f} {s.lon:.4f}" if s.lat is not None and s.lon is not None else "-"
-        print(f"{s.call:<10} {s.kind:<8} {stamp(s.last_heard):<21} {where:<18} {s.packets:>7}")
+        print(f"{visible(s.call):<10} {visible(s.kind):<8} {stamp(s.last_heard):<21} {where:<18} {s.packets:>7}")
     say(f"{PROG}: {len(stations)} stations")
     return 0
 

@@ -28,7 +28,9 @@ from neoaprs.packet import (
     duplicate_key,
     via_of,
 )
+from neoaprs.cli import dbcmd
 from neoaprs.radiotype import FM_ID, HF_ID
+from neoaprs.station import Station
 from neoaprs.tncmode import packet_of, read_frame
 
 T = datetime(2026, 10, 21, 12, 0, tzinfo=UTC)
@@ -87,6 +89,29 @@ def packet(decoded: object) -> Packet:
 def test_kind_and_summary(decoded: object, kind: str, summary: str) -> None:
     p = packet(decoded)
     assert (p.kind, p.summary) == (kind, summary)
+
+
+@pytest.mark.parametrize(
+    "decoded",
+    [
+        ObjectReport("\x1b[2J", True, POS),
+        ItemReport("A\x1b]0;x", True, POS),
+        Message("\x1b[31mOH2", "hi"),
+        Message("OH2GBA", "", ack_id="1\x1b"),
+    ],
+)
+def test_a_summary_shows_no_control_character_from_the_air(decoded: object) -> None:
+    summary = packet(decoded).summary
+    assert "\x1b" not in summary and "?" in summary
+
+
+async def test_db_stations_prints_no_control_character_of_a_call(capsys: pytest.CaptureFixture[str]) -> None:
+    class Log:
+        async def stations(self) -> list[Station]:
+            return [Station("\x1b[2JOH2", first_heard=T, last_heard=T)]
+
+    assert await dbcmd.show_stations(Log()) == 0
+    assert "\x1b" not in capsys.readouterr().out
 
 
 def test_a_summary_tells_the_frequency_the_storm_and_the_sign() -> None:

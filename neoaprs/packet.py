@@ -133,13 +133,14 @@ _KINDS: dict[type, str] = {
 }
 
 
-def _line(text: str) -> str:
+def visible(text: str) -> str:
+    """Return the text with every character that is not printable (a control character from the air) as `?`."""
     return "".join(c if c.isprintable() else "?" for c in text)
 
 
 def _where(p: Position) -> str:
     weather = f" weather: {weather_text(p.weather)}" if p.weather else ""
-    comment = f"{' -' if weather else ''} {_line(p.comment)}" if p.comment else ""
+    comment = f"{' -' if weather else ''} {visible(p.comment)}" if p.comment else ""
     extensions = f" [{', '.join(extension_lines(p.extensions))}]" if p.extensions else ""
     local = f" (time {p.timestamp:%d %H:%M} local)" if p.timestamp and p.timestamp_local else ""
     locator = f" locator {p.locator.grid}" if p.locator else ""
@@ -161,7 +162,7 @@ def _message_summary(m: Message) -> str:
     if m.rej_id is not None:
         return f"reject {m.rej_id} to {m.addressee}"
     ident = f" {{{m.msg_id}}}" if m.msg_id is not None else ""
-    return f"message to {m.addressee}: {_line(m.text)}{ident}"
+    return f"message to {m.addressee}: {visible(m.text)}{ident}"
 
 
 def _summary_of(d: Decoded) -> str:
@@ -175,13 +176,13 @@ def _summary_of(d: Decoded) -> str:
         case ItemReport():
             return f"item {d.name} {'alive' if d.alive else 'killed'} {_where(d.position)}"
         case Status():
-            return f"status {'locator ' + d.locator.grid + ' ' if d.locator else ''}{'[' + frequency_text(d.frequency) + '] ' if d.frequency else ''}{_line(d.text)}".rstrip()
+            return f"status {'locator ' + d.locator.grid + ' ' if d.locator else ''}{'[' + frequency_text(d.frequency) + '] ' if d.frequency else ''}{visible(d.text)}".rstrip()
         case Telemetry():
-            return f"telemetry #{'MIC' if d.sequence is None else d.sequence}: {' '.join(f'{v:g}' for v in d.analog)} {d.bits}{' ' + _line(d.comment) if d.comment else ''}"
+            return f"telemetry #{'MIC' if d.sequence is None else d.sequence}: {' '.join(f'{v:g}' for v in d.analog)} {d.bits}{' ' + visible(d.comment) if d.comment else ''}"
         case Other():
-            return f"weather: {weather_text(d.weather)}" if d.weather else f"{d.kind}: {_line(d.text)}"
+            return f"weather: {weather_text(d.weather)}" if d.weather else f"{d.kind}: {visible(d.text)}"
         case Undecoded():
-            return f"undecoded ({d.error}): {_line(d.text)}"
+            return f"undecoded ({d.error}): {visible(d.text)}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -286,7 +287,7 @@ class Packet:
 
     @property
     def summary(self) -> str:
-        text = _summary_of(self.decoded)
+        text = visible(_summary_of(self.decoded))
         if self.via == IS:
             return f"{text} (APRS-IS)"
         return text if self.third_party is None else f"{text} via {self.source} (third-party)"
