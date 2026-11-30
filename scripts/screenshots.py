@@ -8,7 +8,10 @@
     python scripts/screenshots.py --chromium /path/to/chrome --no-sandbox
         a browser Playwright did not install, or one that cannot make its sandbox
     python scripts/screenshots.py --check
-        no browser: every shot has its files and every site/ picture its file's size
+        no browser: every shot has its files, every site/ picture its file's size, and the shots
+        were taken from the page as it is built now (docs/screenshots/taken-from.json)
+    python scripts/screenshots.py --still-current REASON
+        the page was built anew in a way no shot shows: the shots count as taken from this build
 
 Nothing touches a radio: they are Dummy ones. The street-level map comes from the PMTiles file
 named by `--basemap` (default `data/basemap.pmtiles`); a full run refuses to start without it. Needs
@@ -18,6 +21,7 @@ it did not write and why; a run with no --only that leaves anything exits 1."""
 import argparse
 import asyncio
 import base64
+import hashlib
 import io
 import json
 import logging
@@ -1483,6 +1487,9 @@ SHOTS.update({f"{name}-dark": in_the_dark(SHOTS[name]) for name in DARK_TOO})
 
 
 SITE = ROOT / "site"
+PAGE = ROOT / "neoaprs" / "page"
+# The build of the page the shots were taken from: written by a whole run, or by --still-current.
+TAKEN_FROM = ROOT / "docs" / "screenshots" / "taken-from.json"
 SITE_URL = "https://neo.oh2gba.eu/"  # where og:image points: its file is site/ under it
 
 
@@ -1707,6 +1714,32 @@ EXTRA_DAEMONS = {
 }
 
 
+def page_build(page: Path = PAGE) -> str:
+    """Return the SHA-256 of the built page: every file's path and bytes."""
+    digest = hashlib.sha256()
+    for file in sorted(p for p in page.rglob("*") if p.is_file()):
+        digest.update(file.relative_to(page).as_posix().encode() + b"\0" + file.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def write_taken_from(how: str, stamp: Path = TAKEN_FROM, page: Path = PAGE) -> None:
+    stamp.write_text(json.dumps({"page": page_build(page), "how": how}, indent=2) + "\n", encoding="utf-8")
+
+
+def stale_shots(stamp: Path = TAKEN_FROM, page: Path = PAGE) -> list[str]:
+    """Return a line when the shots were taken from another build of the page than the one there is."""
+    try:
+        taken = json.loads(stamp.read_text(encoding="utf-8"))["page"]
+    except (OSError, ValueError, KeyError, TypeError):
+        taken = None
+    if taken == page_build(page):
+        return []
+    return [
+        f"the shots were taken from another build of the page than {page.relative_to(ROOT) if page.is_relative_to(ROOT) else page} ({stamp.name}): "
+        "retake them (scripts/screenshots.py), or, when no shot shows what changed, scripts/screenshots.py --still-current REASON"
+    ]
+
+
 def docs_folder(out: Path, docs: Path) -> Path:
     """Return `docs`, or `none` when `out` is the run's own folder and `docs` is the default."""
     return (
@@ -1753,13 +1786,24 @@ async def main(argv: list[str]) -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="take nothing: say what of site/shots/ and docs/screenshots/ is missing and which picture of site/ is declared at another size than its file; exit 1 for any",
+        help="take nothing: say what of site/shots/ and docs/screenshots/ is missing, which picture of site/ is declared at another size than its file, and whether the shots were taken from another build of the page; exit 1 for any",
+    )
+    parser.add_argument(
+        "--still-current",
+        metavar="REASON",
+        help="take nothing: the page was built anew in a way no shot shows, and the shots count as taken from this build",
     )
     args = parser.parse_args(argv)
     args.docs = docs_folder(args.out, args.docs)
     docs = None if args.docs.name == "none" else args.docs
+    if args.still_current is not None:
+        if not args.still_current.strip():
+            parser.error("--still-current needs the reason: what changed, and why no shot shows it")
+        write_taken_from(f"said current: {args.still_current.strip()}")
+        print(f"{TAKEN_FROM.relative_to(ROOT)}: the shots count as taken from this build of the page")
+        return 0
     if args.check:
-        found = [*missing_files(args.out, docs), *wrong_sizes(SITE)]
+        found = [*missing_files(args.out, docs), *wrong_sizes(SITE), *stale_shots()]
         for line in found:
             print(line)
         return 1 if found else 0
@@ -1816,6 +1860,8 @@ async def main(argv: list[str]) -> int:
             print(f"site: {line}")
         run.sizes = wrong_sizes(SITE)
     left = say_what_was_left(run, args.out, docs)
+    if args.only is None and not left and docs == ROOT / "docs" / "screenshots":
+        write_taken_from("taken")
     return 1 if args.only is None and left else 0
 
 

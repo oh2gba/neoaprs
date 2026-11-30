@@ -238,11 +238,12 @@ stage_ui_tests() {
     ui_run env TZ="$UI_TEST_TZ" npx vitest run --maxWorkers "$workers"
 }
 stage_ui_build() { ui_run npx vite build; }
-# page/ (what the daemon serves) must be a fresh build of ui/, and ui/'s font files what scripts/make-fonts
-# makes of the pinned fonts (fetched into the build cache once). The building test is skipped without
-# node or ui/node_modules, which would be an ok line with nothing compared, so the stage asks ui_run
-# first.
-stage_page() { ui_run true && "$python" scripts/make-fonts --check && "$python" -m pytest -q -p no:cacheprovider "${PAGE_TESTS[@]}"; }
+# page/ (what the daemon serves) must be a fresh build of ui/, ui/'s font files what scripts/make-fonts
+# makes of the pinned fonts (fetched into the build cache once), and the screenshots taken from that build
+# of page/ or said to be current for it (scripts/screenshots.py --check). The building test is skipped
+# without node or ui/node_modules, which would be an ok line with nothing compared, so the stage asks
+# ui_run first.
+stage_page() { ui_run true && "$python" scripts/make-fonts --check && "$python" scripts/screenshots.py --check && "$python" -m pytest -q -p no:cacheprovider "${PAGE_TESTS[@]}"; }
 stage_dup() { ui_run npm run --silent dup; }  # jscpd over ui/src against the threshold of ui/.jscpd.json
 stage_dup_py() { ui_run ../scripts/dup-check; }  # jscpd over neoaprs/ and tests/support/ against scripts/dup-baseline.json
 # The security checks of scripts/security-check: with no argument those that ask nobody

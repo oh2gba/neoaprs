@@ -8,6 +8,7 @@ import re
 import select
 import shutil
 import signal
+import json
 import subprocess
 import sys
 import time
@@ -928,10 +929,49 @@ def test_the_site_declares_each_picture_at_the_size_of_its_file_and_every_shot_h
     shots = load_script("screenshots.py")
     assert shots.wrong_sizes(ROOT / "site") == []
     assert shots.missing_files(ROOT / "site" / "shots", ROOT / "docs" / "screenshots") == []
+    assert shots.stale_shots() == [], "the shots are of this build of the page, or said to be current for it"
     assert all(
         shots.image_size(path) == shots.image_size(path.with_suffix(".png"))
         for path in (ROOT / "site" / "shots").glob("*.webp")
     ), "the WebP header is read as the PNG beside it"
+
+
+def test_the_shots_are_old_once_the_page_is_built_anew_until_retaken_or_said_current(tmp_path: Path) -> None:
+    """The page was rebuilt with a larger feedback button and the shots were not retaken: --check
+    fails until a whole run takes them again or --still-current gives the reason no shot shows it."""
+    shots = load_script("screenshots.py")
+    page, stamp = tmp_path / "page", tmp_path / "taken-from.json"
+    (page / "assets").mkdir(parents=True)
+    (page / "index.html").write_text('<script src="assets/index-a.js"></script>', encoding="utf-8")
+    (page / "assets" / "index-a.js").write_text("feedback(16)", encoding="utf-8")
+    assert len(shots.stale_shots(stamp, page)) == 1, "no record of the build the shots were taken from"
+    shots.write_taken_from("taken", stamp, page)
+    assert shots.stale_shots(stamp, page) == []
+    (page / "assets" / "index-a.js").write_text("feedback(24)", encoding="utf-8")
+    (stale,) = shots.stale_shots(stamp, page)
+    assert "retake them (scripts/screenshots.py)" in stale and "--still-current REASON" in stale
+    (page / "assets" / "index-a.js").write_text("feedback(16)", encoding="utf-8")
+    (page / "assets" / "index-b.js").write_text("", encoding="utf-8")
+    assert shots.stale_shots(stamp, page) != [], "a file more is another build"
+    shots.write_taken_from("said current: only a comment", stamp, page)
+    assert shots.stale_shots(stamp, page) == []
+    assert json.loads(stamp.read_text(encoding="utf-8"))["how"] == "said current: only a comment"
+
+
+def test_still_current_needs_its_reason() -> None:
+    done = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "screenshots.py"), "--still-current", " "],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 2 and "--still-current needs the reason" in done.stderr
+
+
+def test_the_gates_page_stage_holds_the_shots_to_the_build_of_the_page() -> None:
+    check = (ROOT / "scripts" / "check").read_text(encoding="utf-8")
+    stage = next(line for line in check.splitlines() if line.startswith("stage_page()"))
+    assert '"$python" scripts/screenshots.py --check' in stage
 
 
 def test_a_picture_declared_at_another_size_is_found_and_written_as_its_file(tmp_path: Path) -> None:
