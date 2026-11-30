@@ -10,14 +10,16 @@ from typing import Any
 
 
 class VirtualTime:
-    def __init__(self, loop: asyncio.AbstractEventLoop) -> None:
+    def __init__(self, loop: asyncio.AbstractEventLoop, real: bool = True) -> None:
         self._loop = loop
         self._real_time: Callable[[], float] = loop.time
+        self._began = loop.time()
+        self._real = real
         self.skipped = 0.0  # seconds of waiting the loop did not do
         self.in_threads = 0  # work handed to the loop's threads that has not come back
 
     def time(self) -> float:
-        return self._real_time() + self.skipped
+        return (self._real_time() if self._real else self._began) + self.skipped
 
     def select(self, real_select: Callable[[float | None], Any], timeout: float | None) -> Any:
         """What the loop's selector does instead: anything ready is returned as it is, else the next
@@ -33,11 +35,12 @@ class VirtualTime:
 
 
 @asynccontextmanager
-async def virtual_time() -> AsyncIterator[VirtualTime]:
+async def virtual_time(real: bool = True) -> AsyncIterator[VirtualTime]:
     """Inside the block the running loop's timers are skipped over (`.skipped` says how much); the
-    loop is as it was afterwards."""
+    loop is as it was afterwards. With `real` false the time that really passes is not counted: the
+    clock moves by the skipped waits alone, so a busy runner cannot move one timer past another."""
     loop = asyncio.get_running_loop()
-    clock = VirtualTime(loop)
+    clock = VirtualTime(loop, real)
     selector = loop._selector  # type: ignore[attr-defined]
     real_select = selector.select
     real_executor = loop.run_in_executor

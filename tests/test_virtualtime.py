@@ -31,6 +31,28 @@ async def test_timers_run_in_their_order() -> None:
     assert seen == ["a", "b", "c"]
 
 
+async def test_without_real_time_a_stall_between_two_waits_cannot_move_the_later_one_past_the_earlier() -> None:
+    """A relative wait (`left = deadline - now`, then `sleep(left)`) read across a stall of the runner."""
+    loop = asyncio.get_running_loop()
+    seen: list[str] = []
+
+    async def relative(deadline: float) -> None:
+        left = deadline - loop.time()
+        time.sleep(0.3)
+        await asyncio.sleep(left)
+        seen.append("relative")
+
+    async def fixed(seconds: float) -> None:
+        await asyncio.sleep(seconds)
+        seen.append("fixed")
+
+    async with virtual_time(real=False) as clock:
+        began = loop.time()
+        await asyncio.gather(relative(began + 60.0), fixed(60.2))
+        assert abs(loop.time() - (began + 60.2)) < 1e-6 and abs(clock.skipped - 60.2) < 1e-6
+    assert seen == ["relative", "fixed"]
+
+
 async def test_the_loop_is_as_it_was_afterwards() -> None:
     loop = asyncio.get_running_loop()
     first = loop.time
