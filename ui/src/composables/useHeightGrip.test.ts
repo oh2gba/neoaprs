@@ -7,12 +7,13 @@ const KEY = "NeoAPRS.testheight";
 let grip: HeightGrip;
 let on = true;
 let room: number | null = 400;
+let edge: "top" | "bottom" = "bottom";
 const rem = 16;
 
 const Box = defineComponent({
   setup() {
     const el = ref<HTMLElement | null>(null);
-    grip = useHeightGrip(el, "testheight", 6 * rem, { el, measure: () => room }, () => on);
+    grip = useHeightGrip(el, "testheight", 6 * rem, { el, measure: () => room }, () => on, edge);
     return () => h("div", { ref: el, style: grip.style.value, class: "box" });
   },
 });
@@ -33,6 +34,7 @@ beforeEach(() => {
   localStorage.clear();
   on = true;
   room = 400;
+  edge = "bottom";
 });
 
 describe("useHeightGrip", () => {
@@ -91,6 +93,25 @@ describe("useHeightGrip", () => {
     expect(grip.style.value).toEqual({ height: "96px" });
     grip.handle.pointermove(pointer("pointermove", 2000));
     expect(grip.style.value).toEqual({ height: "400px" });
+  });
+
+  it("on the upper edge is taller dragged up and by Ctrl+Alt+Up, shorter dragged down and by Down", async () => {
+    edge = "top";
+    sized(144);
+    grip.down(pointer("pointerdown", 500));
+    grip.handle.pointermove(pointer("pointermove", 440));
+    await nextTick();
+    expect(grip.style.value).toEqual({ height: "204px" });
+    grip.handle.pointermove(pointer("pointermove", 520));
+    await nextTick();
+    expect(grip.style.value).toEqual({ height: "124px" });
+    grip.handle.pointerup(pointer("pointerup", 520));
+    expect(localStorage.getItem(KEY)).toBe("124");
+    grip.keydown(key("ArrowUp"));
+    expect(localStorage.getItem(KEY)).toBe("160");
+    grip.keydown(key("ArrowDown"));
+    grip.keydown(key("ArrowDown"));
+    expect(localStorage.getItem(KEY)).toBe("128");
   });
 
   it("is a rem taller or shorter by Ctrl+Alt+Down and Up, and kept at once", () => {

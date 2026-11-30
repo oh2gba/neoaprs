@@ -256,12 +256,24 @@
 .sked-planbar.held {
   visibility: hidden;
 }
+/* the HF tests' board: the past tests at its foot, just above the chat (SkedsPane, its room) */
+.skedswrap > .boardpane {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.sked-room {
+  flex: 1 0 0;
+}
+.skedswrap .boardpane fieldset.sked-past {
+  margin-bottom: 0;
+}
 /* the chat of the HF tests tab (ChatBox): a list of its own height, so that a line that comes
    moves nothing outside it; long words wrap */
 .boardwrap > fieldset.chat {
   position: relative;
   min-width: 0;
-  margin: 4px 10px 8px;
+  margin: 14px 10px 8px;
   padding: 4px 10px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-box);
@@ -314,17 +326,34 @@
 .chat-mark > .unseen {
   visibility: hidden;
 }
-/* the grip on the list's lower edge (desktop): a strip over the edge, as the sized cards' bottom
-   handle, that takes no room of its own (at its place in the flow, under the list) */
+/* the handle on the chat's upper edge (desktop): a strip in the gap above the chat and its head, a
+   short bar in its middle, that takes no room of its own (the fieldset's box begins at the border,
+   half the head's 36 px under the head's top) */
 .chat-grip {
   position: absolute;
+  top: -32px;
   right: 24px;
   left: 24px;
   z-index: 1;
-  height: 8px;
-  margin-top: -4px;
+  height: 14px;
+  border-radius: var(--radius-box);
   cursor: ns-resize;
   touch-action: none;
+}
+.chat-grip::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.chat-grip:hover::before,
+.chat-grip:focus-visible::before {
+  background: var(--muted);
 }
 .chat-grip:focus-visible {
   outline: 2px solid var(--accent);

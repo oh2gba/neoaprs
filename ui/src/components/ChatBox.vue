@@ -6,8 +6,8 @@
 // he reads older ones, also across a visit to another tab; Send takes it to the end, where his line
 // comes. Nothing but the list's own content grows. The one quiet line above the input is kept, empty
 // or not, so that a closed chat moves nothing. Without a call the line is off, as Post of the tests is.
-// On a desktop a grip on the list's lower edge makes it taller or shorter (useHeightGrip), up to the
-// room the tab has; on a phone the list fills what the board leaves. The head marks whether the chat
+// On a desktop a handle on the chat's upper edge makes the list taller or shorter (useHeightGrip), up
+// to the room the tab has; on a phone the list fills what the board leaves. The head marks whether the chat
 // reaches the server, both words in one cell so that the head keeps its size. An @ typed at the
 // start or after a space offers the calls of the lines (lib/mention.ts) over the lines above.
 import { computed, nextTick, ref } from "vue";
@@ -68,6 +68,7 @@ const grip = useHeightGrip(
   LEAST_REM * rem(),
   { el: computed(() => root.value?.parentElement ?? null), measure: room },
   () => sizable.value,
+  "top",
 );
 
 const mention = ref<Mention | null>(null);
@@ -150,18 +151,6 @@ function submit(): void {
         }}</TagMark>
       </span>
     </legend>
-    <ol ref="list" class="chat-lines" tabindex="0" :aria-label="t('skeds.chat_title')" :style="grip.style.value">
-      <li v-if="chat.lines.value.length === 0 && (state === 'ok' || state === 'closed')" class="empty">
-        {{ t("skeds.chat_empty") }}
-      </li>
-      <li v-for="line in chat.lines.value" :key="line.id" class="chat-line" :class="{ ours: line.ours }">
-        <time class="chat-at mono" :datetime="line.at" :title="dateTimeText(line.at)">{{
-          hourMinuteText(line.at)
-        }}</time>
-        <span class="chat-call">{{ line.call }}</span>
-        <span class="chat-text">{{ line.text }}</span>
-      </li>
-    </ol>
     <span
       v-if="sizable"
       class="chat-grip"
@@ -175,6 +164,18 @@ function submit(): void {
       @pointerdown="grip.down"
       @keydown="grip.keydown"
     />
+    <ol ref="list" class="chat-lines" tabindex="0" :aria-label="t('skeds.chat_title')" :style="grip.style.value">
+      <li v-if="chat.lines.value.length === 0 && (state === 'ok' || state === 'closed')" class="empty">
+        {{ t("skeds.chat_empty") }}
+      </li>
+      <li v-for="line in chat.lines.value" :key="line.id" class="chat-line" :class="{ ours: line.ours }">
+        <time class="chat-at mono" :datetime="line.at" :title="dateTimeText(line.at)">{{
+          hourMinuteText(line.at)
+        }}</time>
+        <span class="chat-call">{{ line.call }}</span>
+        <span class="chat-text">{{ line.text }}</span>
+      </li>
+    </ol>
     <p class="chat-state muted">{{ state === "closed" ? t("skeds.chat_closed") : "" }}</p>
     <ComposeBar
       class="chat-compose"

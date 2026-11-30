@@ -1,14 +1,16 @@
-"""The chat of the HF tests tab as one uses it: the list dragged taller or shorter on a desktop and the height
-kept across a reload, none of it on a phone, the calls offered after an @ over the page and taken by the keys,
+"""The chat of the HF tests tab as one uses it: the list dragged taller or shorter by the handle on its upper
+edge on a desktop and the height kept across a reload, none of it on a phone, the calls offered after an @ over the page and taken by the keys,
 and a line with emoji that keeps the height of a line. The demo daemon has no chat: the page is told the
 daemon's frames, and a line said is kept here."""
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 
 from tests.browser import drive
 from tests.browser.test_lists import chat_lines, newest_in_view, state
+
 
 FAMILY = "\U0001f468‍\U0001f469‍\U0001f467"
 SAID = """() => { const s = window.__neoSocket.current; window.__neoKept = []; const send = s.send.bind(s);
@@ -47,7 +49,7 @@ def test_the_chat_dragged_taller_keeps_its_height_after_a_reload_and_shows_the_n
     with drive.opened(browser, demo.url, faults, tab="skeds") as page:
         chat_of(page)
         was = heights(page)
-        drag_grip(page, 120)
+        drag_grip(page, -120)
         now = heights(page)
         assert abs(now["lines"] - was["lines"] - 120) <= 1, f"the list follows the grip: {was} -> {now}"
         assert abs(now["board"] - was["board"] + 120) <= 1, "the board gives the room"
@@ -60,14 +62,14 @@ def test_the_chat_dragged_taller_keeps_its_height_after_a_reload_and_shows_the_n
         chat_of(page)
         assert abs(heights(page)["lines"] - now["lines"]) <= 1, "the height is kept"
         assert newest_in_view(page)
-        drag_grip(page, -400)
+        drag_grip(page, 400)
         assert abs(heights(page)["lines"] - 6 * 16) <= 1, "never less than six rem"
 
 
 def test_the_chat_dragged_past_the_tab_stops_at_the_room_the_tab_has(browser: Any, demo: Any, faults: Any) -> None:
     with drive.opened(browser, demo.url, faults, tab="skeds") as page:
         chat_of(page)
-        drag_grip(page, 2000)
+        drag_grip(page, -2000)
         now = heights(page)
         assert now["field"] <= now["view"] + 0.5, f"the field and Send stay on the screen: {now}"
         assert now["board"] <= 15, "the list took the board's room"
@@ -90,7 +92,7 @@ def test_the_chat_at_its_most_stays_in_the_tab_when_the_window_gets_smaller(
 ) -> None:
     with drive.opened(browser, demo.url, faults, height=900, tab="skeds") as page:
         chat_of(page)
-        drag_grip(page, 2000)
+        drag_grip(page, -2000)
         page.set_viewport_size({"width": 1280, "height": 640})
         drive.settle(page)
         now = heights(page)
@@ -98,15 +100,38 @@ def test_the_chat_at_its_most_stays_in_the_tab_when_the_window_gets_smaller(
         assert now["board"] <= 15, "the list keeps all of the board's room"
 
 
-def test_the_chat_is_a_rem_taller_by_ctrl_alt_down_on_its_grip(browser: Any, demo: Any, faults: Any) -> None:
+def test_the_chat_is_a_rem_taller_by_ctrl_alt_up_on_its_grip(browser: Any, demo: Any, faults: Any) -> None:
     with drive.opened(browser, demo.url, faults, tab="skeds") as page:
         chat_of(page)
         was = heights(page)["lines"]
         page.locator(".chat-grip").focus()
-        page.keyboard.press("Control+Alt+ArrowDown")
+        page.keyboard.press("Control+Alt+ArrowUp")
         drive.settle(page)
         assert abs(heights(page)["lines"] - was - 16) <= 1
         assert page.evaluate("localStorage.getItem('NeoAPRS.chatheight')") == str(round(was + 16))
+
+
+# (the handle's box and its drawn bar: size, colour and opacity)
+HANDLE = """() => { const g = document.querySelector('.chat-grip'); const s = getComputedStyle(g, '::before');
+    const r = g.getBoundingClientRect(); const chat = document.querySelector('fieldset.chat').getBoundingClientRect();
+    return { height: r.height, bottom: r.bottom, chatTop: chat.top, cursor: getComputedStyle(g).cursor,
+        bar: [parseFloat(s.width), parseFloat(s.height)], colour: s.backgroundColor, opacity: s.opacity }; }"""
+
+
+def test_the_chat_has_a_drawn_handle_on_its_upper_edge_that_a_pointer_finds(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    with drive.opened(browser, demo.url, faults, tab="skeds") as page:
+        chat_of(page)
+        handle = page.evaluate(HANDLE)
+        assert handle["height"] >= 12 and handle["cursor"] == "ns-resize", handle
+        assert handle["bottom"] <= handle["chatTop"] + 1, f"it stands on the chat's upper edge: {handle}"
+        assert handle["bar"][0] >= 24 and handle["bar"][1] >= 3, handle
+        assert float(handle["opacity"]) > 0 and handle["colour"] not in ("rgba(0, 0, 0, 0)", "transparent"), handle
+        quiet = handle["colour"]
+        page.locator(".chat-grip").hover()
+        drive.settle(page)
+        assert page.evaluate(HANDLE)["colour"] != quiet, "stronger under the pointer"
 
 
 def test_on_a_phone_the_chat_has_no_grip_and_a_height_kept_on_a_desktop_is_not_used(
@@ -190,3 +215,73 @@ def test_a_line_with_emoji_keeps_the_height_of_a_line_and_moves_nothing_and_one_
         page.locator("#chat-text").fill(f"73 {FAMILY}")
         page.locator("#chat-text").press("Enter")
         assert page.evaluate("window.__neoKept") == [{"cmd": "chat_say", "text": f"73 {FAMILY}"}]
+
+
+def wire(at: datetime) -> str:
+    return at.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def board_of(page: Any, planned: bool) -> None:
+    """The board with a test tomorrow or none, three past tests, and the chat's lines."""
+    now = datetime.now(UTC)
+    rows = [
+        {
+            "id": "a1b2c3d4e5f6",
+            "call": "OH2XYZ",
+            "from": wire(now + timedelta(hours=20)),
+            "to": wire(now + timedelta(hours=22)),
+            "dial": "7.0541 MHz USB",
+            "note": "",
+            "ours": False,
+        }
+    ]
+    past = [
+        {
+            "id": f"00000000000{n}",
+            "call": "SM5ABC",
+            "from": wire(now - timedelta(days=n + 1, hours=2)),
+            "to": wire(now - timedelta(days=n + 1)),
+            "dial": "14.1070 MHz USB",
+            "note": "",
+        }
+        for n in range(3)
+    ]
+    frequencies = [{"band": "40 m", "dial": "7.0541 MHz USB"}]
+    skeds = {
+        "state": "ok",
+        "fetched_at": wire(now),
+        "frequencies": frequencies,
+        "rows": rows if planned else [],
+        "past": past,
+    }
+    state(page, "skeds", skeds)
+    chat_of(page, 1, 12)
+
+
+# (the past tests' bottom edge, their fold's top and the chat's top)
+PAST = """() => ({ past: document.querySelector('.sked-past').getBoundingClientRect().bottom,
+    fold: document.querySelector('.sked-past .groupfold').getBoundingClientRect().top,
+    chat: document.querySelector('fieldset.chat').getBoundingClientRect().top })"""
+
+
+@pytest.mark.parametrize("planned", (False, True), ids=("none", "planned"))
+@pytest.mark.parametrize(("width", "height"), [(1280, 900), (360, 780)])
+def test_the_past_tests_sit_just_above_the_chat_and_their_fold_moves_nothing(
+    browser: Any, demo: Any, faults: Any, width: int, height: int, planned: bool
+) -> None:
+    with drive.opened(browser, demo.url, faults, width=width, height=height, tab="skeds") as page:
+        board_of(page, planned)
+        was = page.evaluate(PAST)
+        assert 0 <= was["chat"] - was["past"] <= 16, f"the past tests stand on the chat: {was}"
+        page.locator(".sked-past .groupfold").click()
+        drive.settle(page)
+        opened = page.evaluate(PAST)
+        assert abs(opened["fold"] - was["fold"]) <= 0.5, f"opening moves nothing: {was} -> {opened}"
+        page.locator(".sked-past .groupfold").click()
+        drive.settle(page)
+        again = page.evaluate(PAST)
+        assert abs(again["fold"] - was["fold"]) <= 0.5 and abs(again["past"] - was["past"]) <= 0.5, (was, again)
+        if width > 360:
+            drag_grip(page, -100)
+            dragged = page.evaluate(PAST)
+            assert 0 <= dragged["chat"] - dragged["past"] <= 16, f"and follows the chat's edge: {dragged}"

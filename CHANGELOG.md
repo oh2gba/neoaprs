@@ -11,6 +11,9 @@
 - **Changed:** shorter radio type names, such as *TM-D710, TH-D72* and *Device on Wi-Fi*.
 - **Changed:** the update check no longer brings an HF frequency: the suggested frequencies are the project's list.
 - **Changed:** on a phone the map's sheet holds several cards, and the Radios mark, long labels and the HF tests chat fit.
+- **Changed:** the feedback button in the top bar is larger, and Settings, Help has it again.
+- **Changed:** HF tests: Past tests sits just above the chat.
+- **Changed:** HF tests: the chat has a visible handle to drag it taller or shorter.
 - **Fixed:** on Linux `neoaprs doctor` knows the app's own start at sign-in and no longer calls the service missing.
 
 ## 0.31.1

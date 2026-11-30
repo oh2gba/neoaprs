@@ -151,16 +151,18 @@ describe("ChatBox", () => {
     }
   });
 
-  it("has a grip on the list's edge, named, without a title, that sizes the list by Ctrl+Alt+Down", async () => {
+  it("has a grip on the chat's upper edge, before the list, named, without a title, that makes the list taller by Ctrl+Alt+Up", async () => {
     const wrapper = box();
     const grip = wrapper.find(".chat-grip");
+    expect(grip.element.previousElementSibling?.tagName).toBe("LEGEND");
+    expect(grip.element.nextElementSibling?.classList.contains("chat-lines")).toBe(true);
     expect(grip.attributes("role")).toBe("separator");
     expect(grip.attributes("aria-label")).toBe("Chat height");
     expect(grip.attributes("title")).toBeUndefined();
     expect(grip.attributes("aria-keyshortcuts")).toBe("Control+Alt+ArrowUp Control+Alt+ArrowDown");
     const lines = wrapper.find(".chat-lines").element as HTMLElement;
     lines.getBoundingClientRect = () => ({ height: 144 }) as DOMRect;
-    await grip.trigger("keydown", { key: "ArrowDown", ctrlKey: true, altKey: true });
+    await grip.trigger("keydown", { key: "ArrowUp", ctrlKey: true, altKey: true });
     expect(lines.style.height).toBe("160px");
     expect(localStorage.getItem("NeoAPRS.chatheight")).toBe("160");
   });

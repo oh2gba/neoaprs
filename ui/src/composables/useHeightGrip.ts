@@ -1,5 +1,6 @@
-// The height of a box chosen by a grip on its lower edge (the chat's list): dragged, or Ctrl and
-// Alt with Up and Down a rem at a time (the keys of the sized cards, useCardSize). The height stays
+// The height of a box chosen by a grip on its lower edge, or on its upper one with `edge` "top" (the
+// chat's, whose box stands on the tab's foot): dragged, or Ctrl and Alt with Up and Down a rem at a
+// time, the edge going the arrow's way (the keys of the sized cards, useCardSize). The height stays
 // between `least` and the room the page has for it (`room.measure`, again whenever `room.el`
 // changes size; a hidden one keeps the last), is remembered under `key` in pixels when the gesture
 // ends (the pointer up, cancelled or lost; a new pointer takes over from one that never came up),
@@ -31,7 +32,9 @@ export function useHeightGrip(
   least: number,
   room: HeightRoom,
   enabled: () => boolean,
+  edge: "top" | "bottom" = "bottom",
 ) {
+  const way = edge === "top" ? -1 : 1;
   const height = ref<number | null>(readHeight(key));
   const space = ref<number | null>(null);
   // the box's height when last measured, before one was chosen
@@ -79,7 +82,7 @@ export function useHeightGrip(
   function move(event: PointerEvent): void {
     if (!sizing || event.pointerId !== sizing.pointer) return;
     event.preventDefault();
-    height.value = fit(sizing.start + event.clientY - sizing.from);
+    height.value = fit(sizing.start + way * (event.clientY - sizing.from));
   }
 
   function up(event: PointerEvent): void {
@@ -105,7 +108,7 @@ export function useHeightGrip(
     if (!step || start === null) return;
     event.preventDefault();
     measure();
-    height.value = fit(start + Math.sign(step.dy) * remPx());
+    height.value = fit(start + way * Math.sign(step.dy) * remPx());
     writeStored(key, String(height.value));
   }
 
