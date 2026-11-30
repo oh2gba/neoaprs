@@ -753,6 +753,10 @@ REACHES_OUT: dict[str, tuple[str, str]] = {
         "a link of the page to somebody else's site goes to the system's browser, after `route` has let only http, https and mailto through",
     ),
     "neoaprs/desktop/menu.py": ("browser", "the tray's Open in browser: the daemon's page, a loopback address"),
+    "neoaprs/desktop/traywords.py": (
+        "program",
+        "on macOS the tray's language: `/usr/bin/defaults read -g AppleLanguages`, a fixed command of the module",
+    ),
     "neoaprs/desktop/webshell.py": (
         "browser",
         "the web shell without a window: the daemon's page, a loopback address, in the system's browser",

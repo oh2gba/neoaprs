@@ -11,7 +11,7 @@ import sys
 import threading
 import webbrowser
 from pathlib import Path
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from . import appstate, endafter, loading, splash, webdesk, webnav
@@ -19,9 +19,10 @@ from .links import LINK_SCRIPT, LinkApi, window_url
 from .sizekeep import SizeKeeper
 from .trayicon import IcoFile, QuietNotifier, icon_path
 from .winplace import WindowKeeper
-from .menu import OPEN, OPEN_LABEL, QUIT, AppActions
+from .menu import OPEN, QUIT, AppActions
 from .session import NoPage, stop_owned
 from .shell import Launch, ShellContext
+from .traywords import ENGLISH
 
 log = logging.getLogger("neoaprs.desktop")
 
@@ -33,7 +34,6 @@ ENGINE_WAIT_SEC = 60.0
 LEAVE_SEC = 5.0
 # A Quit before the engine was up leaves no loop that could end: only this long for `run` to return.
 QUIT_GRACE_SEC = 1.0
-QUIT_LABEL = "Quit"
 HARD_EXIT: Callable[[int], object] = endafter.end_now
 # The last-resort thread of each run, its frame and the event set when the run returned (stop_leaving).
 _LEAVING: list[tuple[threading.Thread, "WebFrame", threading.Event]] = []
@@ -64,6 +64,7 @@ class WebFrame:
         self.sizes: SizeKeeper | None = None  # Linux and macOS: the size keeper
         self.icon: Any = None
         self.actions: AppActions | None = None  # set once the session is there
+        self.words: Mapping[str, str] = ENGLISH  # the tray's, before the session is there
         self.api = LinkApi()
         self.quitting = threading.Event()
         # Set when the app is to end; the main thread waits on it without a window.
@@ -170,10 +171,10 @@ def tray_menu(pystray: Any, frame: WebFrame) -> Any:
     def entries() -> Any:
         actions = frame.actions
         if actions is None:
-            yield pystray.MenuItem(OPEN_LABEL, _show(frame), default=True)
+            yield pystray.MenuItem(frame.words["open"], _show(frame), default=True)
             if (quit_early := frame.quit_early) is not None:
                 yield pystray.Menu.SEPARATOR
-                yield pystray.MenuItem(QUIT_LABEL, lambda _icon, _item: quit_early())
+                yield pystray.MenuItem(frame.words["quit"], lambda _icon, _item: quit_early())
             return
         for item in actions.items():
             if item.separator:
@@ -616,6 +617,7 @@ def tray_only(frame: WebFrame, launch: Launch, icon: Any) -> int:
 
 def run(launch: Launch) -> int:
     frame = WebFrame(launch.window)
+    frame.words = launch.words
     icon = new_icon(frame, launch)
     if icon is None and not launch.window:
         raise RuntimeError("no tray icon and no window: there is nothing to show")

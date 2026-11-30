@@ -307,7 +307,7 @@ def test_the_checkbox_turns_start_at_sign_in_on_and_off_and_a_refusal_is_told() 
     refusing = FakeAutoStart(fail="the Run entry NeoAPRS is not NeoAPRS's")
     actions, frame, *_ = actions_for(owned=True, autostart=refusing)
     actions.run(AUTOSTART)
-    assert not refusing.on and frame.told == ["the Run entry NeoAPRS is not NeoAPRS's"] and frame.refreshed == 1
+    assert not refusing.on and frame.told == ["Start at sign-in could not be changed"] and frame.refreshed == 1
 
 
 def test_stop_and_quit_stops_the_daemon_the_app_started_and_ends_the_app() -> None:

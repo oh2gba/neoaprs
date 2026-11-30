@@ -20,7 +20,7 @@ from neoaprs.cli.output import say
 from neoaprs.cli.servicecmd import appimage_file
 from neoaprs.paths import default_data_dir
 
-from . import appstate, entry, renew, shell, splash
+from . import appstate, entry, renew, shell, splash, traywords
 from .autostart import autostart_for
 from .session import NoPage, Opening, Session, open_session, stop_owned, wait_restarted
 from .shell import Choice, Launch
@@ -162,6 +162,7 @@ def run(args: argparse.Namespace) -> int:
         tray=choice.tray,
         app_file=app_file,
         fix=choice.fix,
+        words=traywords.for_system(),
     )
     try:
         if choice.module is None:

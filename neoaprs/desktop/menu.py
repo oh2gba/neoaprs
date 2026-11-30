@@ -7,7 +7,7 @@ is the same everywhere and testable without a tray.
 import logging
 import threading
 import webbrowser
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Protocol
@@ -16,12 +16,12 @@ from neoaprs.cli.supportmake import Made, make_for_the_user
 
 from .autostart import AutoStart, AutoStartError
 from .session import Daemon, Session, stop_owned
+from .traywords import ENGLISH
 
 log = logging.getLogger("neoaprs.desktop")
 
 OPEN, BROWSER, AUTOSTART, SUPPORT, QUIT = "open", "browser", "autostart", "support", "quit"
 KEEPS_RUNNING = "NeoAPRS keeps running as a service"
-OPEN_LABEL = "Open NeoAPRS"
 
 
 @dataclass(frozen=True)
@@ -56,6 +56,7 @@ class AppActions:
         daemon: Daemon | None = None,
         open_browser: Callable[[str], object] | None = None,
         support: Callable[[Path], Made] = make_for_the_user,
+        words: Mapping[str, str] = ENGLISH,
     ) -> None:
         self.session = session
         self.frame = frame
@@ -63,6 +64,7 @@ class AppActions:
         self.daemon = daemon or Daemon()
         self.open_browser = open_browser or (lambda url: webbrowser.open(url))
         self.support = support
+        self.words = words
         self.quitting = False
         # The app ends to restart as the new version (renew.py); the daemon is left running.
         self.renewing = False
@@ -70,15 +72,15 @@ class AppActions:
         self.support_thread: threading.Thread | None = None
 
     def items(self) -> list[Item]:
-        owned = self.session.owned
-        items = [Item(OPEN, OPEN_LABEL)]
+        words = self.words
+        items = [Item(OPEN, words["open"])]
         if self.frame.has_window and self.daemon.network(self.session.data):
-            items.append(Item(BROWSER, "Open in browser"))
+            items.append(Item(BROWSER, words["browser"]))
         if self.autostart is not None:
-            items.append(Item(AUTOSTART, "Start at sign-in", checked=self.autostart.enabled()))
-        items.append(Item(SUPPORT, "Collect support logs"))
+            items.append(Item(AUTOSTART, words["autostart"], checked=self.autostart.enabled()))
+        items.append(Item(SUPPORT, words["support"]))
         items.append(Item("-", "-", separator=True))
-        items.append(Item(QUIT, "Stop and quit" if owned else f"Quit ({KEEPS_RUNNING})"))
+        items.append(Item(QUIT, words["stop_quit"] if self.session.owned else words["quit_keeps"]))
         return items
 
     def run(self, key: str) -> None:
@@ -111,9 +113,10 @@ class AppActions:
             made = self.support(self.session.data)
         except Exception:
             log.exception("the support bundle could not be made")
-            self.frame.tell("The support file could not be made; see neoaprs-app.log")
+            self.frame.tell(self.words["support_failed"])
             return
-        self.frame.tell(f"Support file saved: {made.path}")
+        log.info("support bundle saved: %s", made.path)
+        self.frame.tell(self.words["support_saved"].format(name=made.path.name))
 
     def toggle_autostart(self) -> None:
         if self.autostart is None:
@@ -122,7 +125,7 @@ class AppActions:
             self.autostart.disable() if self.autostart.enabled() else self.autostart.enable()
         except AutoStartError as e:
             log.warning("start at sign-in: %s", e)
-            self.frame.tell(str(e))
+            self.frame.tell(self.words["autostart_failed"])
         self.frame.refresh()
 
     def quit_now(self) -> None:
@@ -134,7 +137,8 @@ class AppActions:
             if not self.session.owned:
                 log.info("quitting; %s", KEEPS_RUNNING)
             elif not stop_owned(self.session, self.daemon):
-                self.frame.tell("The NeoAPRS daemon did not stop; see neoaprs.log")
+                log.warning("the daemon did not stop")
+                self.frame.tell(self.words["not_stopped"])
         except Exception:
             log.exception("the daemon could not be stopped")
         finally:

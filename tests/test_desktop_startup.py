@@ -15,7 +15,7 @@ import pytest
 
 from neoaprs.cli import opencmd
 from neoaprs.desktop import cmd, loading, session, webshell
-from neoaprs.desktop.menu import OPEN_LABEL
+from neoaprs.desktop.traywords import ENGLISH
 from neoaprs.desktop.session import Daemon, NoPage, Opening, Session
 from neoaprs.desktop.shell import Choice, Launch
 from neoaprs.desktop.single import SingleApp
@@ -284,9 +284,9 @@ def test_the_windows_window_shows_the_loading_page_before_the_daemon_answers_and
     thread = go()
     (window,) = rig.toolkits.windows
     assert window.kwargs["html"] == loading.HTML and window.loaded == [] and not launch.opening.done()
-    assert texts(rig) == [OPEN_LABEL, FakeMenu.SEPARATOR, "Quit"] and rig.toolkits.icons[0].calls == ["run_detached"], (
-        "the tray is there, with Open and a Quit that does not wait for the window"
-    )
+    assert texts(rig) == [ENGLISH["open"], FakeMenu.SEPARATOR, "Quit"] and rig.toolkits.icons[0].calls == [
+        "run_detached"
+    ], "the tray is there, with Open and a Quit that does not wait for the window"
     opening = rig.toolkits.icons[0].menu.items()[0]  # type: ignore[attr-defined]
     opening.action(rig.toolkits.icons[0], opening)
     assert window.calls == ["show", "restore"], "Open shows the window that waits"
@@ -431,7 +431,9 @@ def test_a_window_engine_that_never_comes_up_leaves_the_tray_with_the_page_in_th
     thread = threading.Thread(target=rig.run, daemon=True)
     thread.start()
     until(lambda: rig.browser == [PAGE] and rig.ctx.watch is not None)
-    open_item = next(i for i in rig.toolkits.icons[0].menu.items() if i != FakeMenu.SEPARATOR and i.text == OPEN_LABEL)  # type: ignore[attr-defined]
+    open_item = next(
+        i for i in rig.toolkits.icons[0].menu.items() if i != FakeMenu.SEPARATOR and i.text == ENGLISH["open"]
+    )  # type: ignore[attr-defined]
     open_item.action(rig.toolkits.icons[0], open_item)
     assert rig.browser == [PAGE, PAGE], "Open is the browser now"
     items = rig.toolkits.icons[0].menu.items()  # type: ignore[attr-defined]
@@ -478,7 +480,7 @@ def test_an_engine_that_comes_after_the_fallback_gets_the_page_and_quit_ends_the
     (window,) = rig.toolkits.windows
     up.set()  # at "61 s"
     until(lambda: window.loaded == [PAGE + "#app"])
-    item = tray_item(rig, OPEN_LABEL)
+    item = tray_item(rig, ENGLISH["open"])
     item.action(rig.toolkits.icons[0], item)
     assert "show" in window.calls and rig.browser == [PAGE], "Open shows the window now, not a second tab"
     item = tray_item(rig, "Quit")

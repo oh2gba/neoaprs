@@ -8,6 +8,7 @@
 - **New:** choosing Wide for a radio's digipeater asks first whether the station has the range for it.
 - **Changed:** Feedback in the top bar is a button with the word; on a phone it and the Masterclass are under More.
 - **Changed:** on Linux the AppImage's update shows as one step: the window restarts once.
+- **Changed:** the tray menu and its notices speak your system's language, one of the page's nine.
 - **Fixed:** a frame damaged on its way from the radio (cut short, zeros in its bytes) is no longer a packet: its radio counts it.
 - **Fixed:** the log says a Bluetooth radio is switched off or out of range, not that it lists no serial port.
 - **Fixed:** HF tests: with a tall chat, Past tests opens whole above it; the chat is shorter while they are open.

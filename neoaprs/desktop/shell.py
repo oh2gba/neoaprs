@@ -1,6 +1,7 @@
 """What a shell is given to run (`Launch`, then `ShellContext`); `shellchoice.py` chooses the shell."""
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from .autostart import AutoStart
 from .menu import QUIT, AppActions, Frame
 from .renew import AppFile
 from .session import Daemon, DaemonWatch, NoPage, Opening, Session
+from .traywords import ENGLISH
 from .shellchoice import PROGRAM as PROGRAM
 from .shellchoice import WEB_SHELL as WEB_SHELL
 from .shellchoice import Choice as Choice
@@ -40,9 +42,10 @@ class ShellContext:
     watch: DaemonWatch | None = None
     app_file: AppFile | None = None
     actions: AppActions | None = None
+    words: Mapping[str, str] = field(default_factory=lambda: ENGLISH)
 
     def actions_for(self, frame: Frame) -> AppActions:
-        return AppActions(self.session, frame, self.autostart, self.daemon)
+        return AppActions(self.session, frame, self.autostart, self.daemon, words=self.words)
 
     def ready(self, actions: AppActions) -> None:
         self.actions = actions
@@ -86,6 +89,7 @@ class Launch:
     tray: bool = True
     app_file: AppFile | None = None
     fix: str = ""  # the packages that give the window (Choice.fix)
+    words: Mapping[str, str] = field(default_factory=lambda: ENGLISH)  # the tray's
 
     @classmethod
     def of(cls, ctx: ShellContext) -> "Launch":
@@ -99,6 +103,7 @@ class Launch:
             ctx.single,
             ctx.daemon,
             ctx=ctx,
+            words=ctx.words,
         )
 
     def context(self, session: Session) -> ShellContext:
@@ -111,7 +116,14 @@ class Launch:
                 self.describe,
             )
             self.ctx = ShellContext(
-                session, self.hidden, self.window, self.autostart, self.single, self.daemon, app_file=self.app_file
+                session,
+                self.hidden,
+                self.window,
+                self.autostart,
+                self.single,
+                self.daemon,
+                app_file=self.app_file,
+                words=self.words,
             )
         return self.ctx
 

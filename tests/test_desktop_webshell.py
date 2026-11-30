@@ -21,7 +21,8 @@ from typing import Any
 import pytest
 
 from neoaprs.desktop import appstate, gtkenv, loading, sizekeep, trayicon, webdesk, webnav, webshell, winplace
-from neoaprs.desktop.menu import AUTOSTART, KEEPS_RUNNING, OPEN, OPEN_LABEL, QUIT
+from neoaprs.desktop.menu import AUTOSTART, KEEPS_RUNNING, OPEN, QUIT
+from neoaprs.desktop.traywords import WORDS
 from neoaprs.desktop.session import Opening, Session
 from neoaprs.desktop.shell import Launch, ShellContext
 from neoaprs.desktop.single import SingleApp
@@ -1969,7 +1970,7 @@ def test_the_window_calls_the_program_by_its_one_name_in_every_word_it_shows() -
     assert shown.count("NeoAPRS") >= 3, shown
     page = re.sub(r"<[^>]+>", " ", loading.HTML.split("</style>", 1)[1])
     assert "<title>NeoAPRS</title>" in loading.HTML and "NeoAPRS" in page
-    words = [*shown, page, OPEN_LABEL, KEEPS_RUNNING]
+    words = [*shown, page, KEEPS_RUNNING, *(word for language in WORDS.values() for word in language.values())]
     assert [m for w in words for m in re.findall(r"neo[\s-]*aprs", w, re.I) if m != "NeoAPRS"] == []
     assert [w for w in words if re.search(r"daemon|server", w, re.I)] == []
 
