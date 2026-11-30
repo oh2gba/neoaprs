@@ -8,6 +8,7 @@ and the sound clip. Run it again after the deck changes.
 
     python3 masterclass/tools/build_site.py
 """
+
 import base64
 import pathlib
 import re
@@ -43,8 +44,8 @@ def main():
     s = SRC.read_text()
     css = re.search(r"<style>(.*?)</style>", s, re.S).group(1)
     js = re.search(r"<script>(.*?)</script>", s, re.S).group(1)
-    body = s[s.index("<body"):s.index("<script>")]
-    body = body[body.index(">") + 1:]
+    body = s[s.index("<body") : s.index("<script>")]
+    body = body[body.index(">") + 1 :]
 
     (OUT / "img").mkdir(parents=True, exist_ok=True)
 
@@ -101,7 +102,9 @@ def main():
 </html>
 """
     (OUT / "index.html").write_text(page)
-    print(f"{n} pictures, {len(css)} bytes of style, {len(js)} bytes of script, {sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file())} bytes in all")
+    print(
+        f"{n} pictures, {len(css)} bytes of style, {len(js)} bytes of script, {sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file())} bytes in all"
+    )
 
 
 main()
