@@ -77,7 +77,7 @@ async def test_a_page_of_this_computer_gets_the_bundle_as_a_download(tmp_path: P
         "page.json",
         "page-errors.json",
     } <= set(members)
-    assert json.loads(members["page.json"]) == json.loads(BODY)["page"]
+    assert json.loads(members["page.json"]) == {**json.loads(BODY)["page"], "url": "http://this computer/"}
     assert "running, up" in members["summary.txt"] and "the running daemon" in members["summary.txt"]
 
 
@@ -85,7 +85,12 @@ async def test_the_state_of_the_running_parts_is_in_the_bundle(tmp_path: Path) -
     e = await served(tmp_path)
     state = json.loads((await bundle(e))[2]["state.json"])
     line = state["radios"][0]["tnc"]
-    assert state["radios"][0]["id"] == 1 and line["state"] == "connected" and line["path"] == e.link and "lines" in line
+    assert (
+        state["radios"][0]["id"] == 1
+        and line["state"] == "connected"
+        and line["path"] == e.link.replace("127.0.0.1", "this computer")
+        and "lines" in line
+    )
     assert (
         state["gps"]["state"] == "off"
         and state["beacon"]["interval_min"] == 0
@@ -98,7 +103,7 @@ async def test_the_state_of_the_running_parts_is_in_the_bundle(tmp_path: Path) -
         and state["daemon"]["tasks"] >= 1
         and state["daemon"]["uptime_sec"] >= 0
     )
-    assert state["web"]["port"] == e.port and state["web"]["address"] == "127.0.0.1"
+    assert state["web"]["port"] == e.port and state["web"]["address"] == "this computer"
     assert set(state) >= {
         "made_at",
         "daemon",
@@ -138,7 +143,7 @@ async def test_the_bundle_of_the_daemon_holds_the_errors_the_pages_reported_and_
     assert (
         len(errors) == 1
         and errors[0]["source"] == "vue"
-        and errors[0]["from"] == "127.0.0.1"
+        and "from" not in errors[0]
         and errors[0]["stack"].startswith("at f")
     )
     assert all(KEY not in text and KEY.replace("-", "") not in text for text in members.values()), (
@@ -350,7 +355,7 @@ async def test_the_line_about_the_flood_comes_when_the_minute_ends_though_no_rep
     assert len(warnings(caplog)) == 21, "said once"
 
 
-def test_the_latest_hundred_are_kept_with_the_address_of_the_page(caplog: pytest.LogCaptureFixture) -> None:
+def test_the_latest_hundred_are_kept_without_the_address_of_the_page(caplog: pytest.LogCaptureFixture) -> None:
     errors = PageErrors(FixedClock())
     conn = connection("192.168.1.20")
     for n in range(130):
@@ -358,7 +363,8 @@ def test_the_latest_hundred_are_kept_with_the_address_of_the_page(caplog: pytest
     kept = errors.snapshot()
     assert len(kept) == KEPT == 100 and kept[0]["message"] == "error 30" and kept[-1]["message"] == "error 129"
     assert (
-        kept[-1]["from"] == "192.168.1.20"
+        "from" not in kept[-1]
+        and "192.168.1.20" not in json.dumps(kept)
         and kept[-1]["source"] == "vue"
         and kept[-1]["build"] == "index-abc.js"
         and kept[-1]["received_at"] == "2026-10-21T12:00:00Z"

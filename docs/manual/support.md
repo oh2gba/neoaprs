@@ -71,7 +71,7 @@ The zip holds plain text files. `README.txt` inside it says the same as here. Op
 - **Your messages as the program keeps them,** and **the database file itself.** They are yours, and a fault is found without them. `database.txt` says what is in the database.
 - **The base map.** It is large and a fault is not in it.
 
-Know what is in it before you send it; Send feedback / logs sends exactly this file. The log and `packets.txt` have the packets heard and sent, which on APRS are public, with the texts of messages to and from other stations and their calls. The log also has the addresses of the devices that opened the page, and `settings.json` the position your beacon sends.
+Know what is in it before you send it; Send feedback / logs sends exactly this file. The log and `packets.txt` have the packets heard and sent, which on APRS are public, with the texts of messages to and from other stations and their calls. `settings.json` has the position your beacon sends. No network address is in the file: each device is a tag of its own, such as "device 1", and this computer is "this computer".
 
 ## Feedback
 

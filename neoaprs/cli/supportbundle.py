@@ -1,7 +1,8 @@
 """The support bundle as a file: how a zip of text members is written.
 
 The zip is renamed into place when complete. Secret values are removed from every member as it is
-written (a safety net behind the redaction by name). Logs are cut to a budget."""
+written (a safety net behind the redaction by name), and every network address becomes a tag of its
+own (`device 1`). Logs are cut to a budget."""
 
 import re
 import zipfile
@@ -9,6 +10,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+
+from .redaction import AddressTags
 
 LOG_BUDGET_BYTES = 12 * 1024 * 1024
 # A shorter secret would match inside ordinary words.
@@ -47,6 +50,7 @@ def scrubbed(text: str, secrets: re.Pattern[str] | None) -> str:
 def write_zip(path: Path, members: list[Member], when: datetime, secrets: Iterable[str] = ()) -> int:
     """Write the members in order to `path` (its folder must exist); return the file size."""
     pattern = secret_pattern(secrets)
+    addresses = AddressTags()
     part = path.with_name(path.name + ".part")
     stamp = (when.year, when.month, when.day, when.hour, when.minute, when.second)
     try:
@@ -55,7 +59,7 @@ def write_zip(path: Path, members: list[Member], when: datetime, secrets: Iterab
                 info = zipfile.ZipInfo(member.name, stamp)
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = 0o644 << 16
-                bundle.writestr(info, scrubbed(member.text, pattern).encode("utf-8"))
+                bundle.writestr(info, addresses.sub(scrubbed(member.text, pattern)).encode("utf-8"))
         part.replace(path)
     except BaseException:
         part.unlink(missing_ok=True)

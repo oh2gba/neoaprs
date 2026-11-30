@@ -38,6 +38,10 @@ LEFT_OUT: tuple[tuple[str, str], ...] = (
         "The key and the certificates of the secure connection",
         "the private key is a secret, and nothing is wrong in them that the log does not say.",
     ),
+    (
+        "The addresses of the devices on your network and on the Internet",
+        'each is replaced by a tag of its own, such as "device 1", the same in every file; this computer is "this computer".',
+    ),
     ("Your messages as the program keeps them", "they are yours, and a fault is found without them."),
     (
         "The database file itself",
@@ -79,7 +83,7 @@ def readme_text(members: list[Member], made_at: datetime, version: str, by: str)
         "What is in it that you should know:",
         "",
         "  The log and packets.txt hold the packets the radio heard and sent. On APRS those are public, they went out over the air, and they include the texts of messages to and from other stations, with their calls.",
-        "  The log also has the calls and the addresses of the devices that opened the page, and your station's call.",
+        "  The log also has your station's call.",
         "  settings.json has every setting, the position of your station among them (the one your beacon sends, which is public too).",
         "",
     ]

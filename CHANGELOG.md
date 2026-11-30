@@ -12,6 +12,7 @@
 - **Fixed:** the log says a Bluetooth radio is switched off or out of range, not that it lists no serial port.
 - **Fixed:** HF tests: with a tall chat, Past tests opens whole above it; the chat is shorter while they are open.
 - **Fixed:** on Windows an update keeps the start at sign-in as it was: with its own data folder, or off if you turned it off.
+- **Fixed:** the support file names no network address: each device is a tag such as "device 1".
 
 ## 0.32.0
 
