@@ -210,10 +210,11 @@ async def test_a_return_that_cannot_be_written_ends_the_check_with_the_radio_not
 async def test_a_line_replaced_in_the_middle_of_a_check_ends_it_before_the_next_step(
     gone_at: float, sent: list[bytes], calls: list[str]
 ) -> None:
-    """(`alive` says the line the watch was started for is still the Tnc's.)"""
+    """(`alive` says the line the watch was started for is still the Tnc's. The clock counts no real time: the
+    steps are 0.2 s apart, and a busy runner stalls longer.)"""
     tnc = WatchedTnc()
     dog = Watchdog(tnc, 60.0)
-    async with virtual_time():
+    async with virtual_time(real=False):
         task = await running(dog, tnc)
         await asyncio.sleep(gone_at)
         tnc.alive = False
