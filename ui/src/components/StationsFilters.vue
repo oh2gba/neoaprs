@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The group box over the Stations table that narrows it: the filter box (Esc clears it; when
 // empty Esc goes on to close the newest card), the tickboxes "hide timed out", "direct only"
-// and "heard on RF only" (shown once an internet-only station has been received), and
+// and "heard by radio only" (shown once an internet-only station has been received), and
 // "On map for" [3 h], the daemon's setting for how long a station stays on the map, changed at
 // once with an Undo. Text and tickboxes belong to the table (StationsTable).
 import { computed } from "vue";

@@ -431,9 +431,8 @@ def test_a_window_engine_that_never_comes_up_leaves_the_tray_with_the_page_in_th
     thread = threading.Thread(target=rig.run, daemon=True)
     thread.start()
     until(lambda: rig.browser == [PAGE] and rig.ctx.watch is not None)
-    open_item = next(
-        i for i in rig.toolkits.icons[0].menu.items() if i != FakeMenu.SEPARATOR and i.text == ENGLISH["open"]
-    )  # type: ignore[attr-defined]
+    shown = rig.toolkits.icons[0].menu.items()  # type: ignore[attr-defined]
+    open_item = next(i for i in shown if i != FakeMenu.SEPARATOR and i.text == ENGLISH["open"])
     open_item.action(rig.toolkits.icons[0], open_item)
     assert rig.browser == [PAGE, PAGE], "Open is the browser now"
     items = rig.toolkits.icons[0].menu.items()  # type: ignore[attr-defined]
