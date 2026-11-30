@@ -130,7 +130,7 @@ The tab has no Save button ([start.md](start.md#how-settings-apply)). Each group
 - **Notifications**, in two boxes: **On the NeoAPRS computer** and **In this browser**, in the app's own window **On this computer** and **In this window** ([notifications.md](notifications.md));
 - **Map**: the **Radius**, on the row under it **Detailed map** with the **Download map** button ([The base map](#the-base-map)), and the rows **Aircraft** and **Ships**, where those on the map come from ([Layers](#layers));
 - **Update check**: **Check now** ([install.md](install.md#the-update-check));
-- **Help**: **Check this computer**, whose **Check** looks at what NeoAPRS needs and shows the result in a window ([support.md](support.md#check-this-computer)). **Send feedback / logs** is the speech bubble at the top of the page ([below](#the-header));
+- **Help**: **Feedback**, whose **Send feedback / logs** opens the same window as the speech bubble at the top of the page ([support.md](support.md#send-feedback--logs)), and **Check this computer**, whose **Check** looks at what NeoAPRS needs and shows the result in a window ([support.md](support.md#check-this-computer));
 - **About**: what NeoAPRS is, the version, who made it, the licence and the source code as links, the modems that come inside (Mercury, Dire Wolf) and their versions, a thanks, the other ways to reach the project, and as the last line **Download logs**, which saves the same file ([support.md](support.md#saving-the-file)).
 
 What the station says on the air, the call and the position are on the My station tab. [settings.md](settings.md) lists every setting and where it is.

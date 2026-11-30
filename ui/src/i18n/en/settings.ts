@@ -625,6 +625,7 @@ export const settings = {
   "settings.help.collecting": "Collecting…",
   "settings.help.send": "Send feedback / logs",
   "settings.help.sending": "Sending…",
+  "settings.help.label": "Feedback",
   "settings.help.check_label": "Check this computer",
   "settings.help.check": "Check",
   "settings.help.checking": "Checking…",

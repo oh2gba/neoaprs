@@ -632,6 +632,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.help.collecting": "Coletando…",
   "settings.help.send": "Enviar feedback / logs",
   "settings.help.sending": "Enviando…",
+  "settings.help.label": "Feedback",
   "settings.help.check_label": "Verificar este computador",
   "settings.help.check": "Verificar",
   "settings.help.checking": "Verificando…",

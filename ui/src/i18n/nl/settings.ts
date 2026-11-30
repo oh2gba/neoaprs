@@ -643,6 +643,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.help.collecting": "Verzamelen…",
   "settings.help.send": "Feedback / logs verzenden",
   "settings.help.sending": "Verzenden…",
+  "settings.help.label": "Feedback",
   "settings.help.check_label": "Deze computer controleren",
   "settings.help.check": "Controleren",
   "settings.help.checking": "Bezig met controleren…",

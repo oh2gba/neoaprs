@@ -1,5 +1,5 @@
-// The Help group: Check this computer runs the doctor and opens its result in a window; Send
-// feedback / logs is no longer here (it is the top bar's).
+// The Help group: Send feedback / logs opens the page's one feedback window, as the top bar's button
+// does; Check this computer runs the doctor and opens its result in a window.
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import SettingsForm from "@/components/SettingsForm.vue";
@@ -46,20 +46,33 @@ const check = () => document.getElementById("set-help-check") as HTMLButtonEleme
 const doctor = () => document.body.querySelector<HTMLElement>(".doctordialog");
 
 describe("the Help group", () => {
-  it("is one row, Check this computer, with the one primary button Check and no (i), no text and no Send feedback", () => {
+  it("is two rows, Feedback with the primary button Send feedback / logs and Check this computer with Check, and no (i) and no text", () => {
     const { wrapper } = make();
     expect(wrapper.find("legend").text()).toBe("Help");
     expect(wrapper.findAll("p")).toHaveLength(0);
     const rows = wrapper.findAll(".field.action-row");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.get("label").text()).toBe("Check this computer");
-    expect(rows[0]?.get("label").attributes("for")).toBe("set-help-check");
+    expect(rows.map((row) => row.get("label").text())).toEqual(["Feedback", "Check this computer"]);
+    expect(rows.map((row) => row.get("label").attributes("for"))).toEqual(["set-help-send", "set-help-check"]);
     const buttons = wrapper.findAll("button.btn");
-    expect(buttons.map((b) => shown(b))).toEqual(["Check"]);
-    expect(buttons[0]?.classes()).toEqual(["btn", "primary"]);
+    expect(buttons.map((b) => shown(b))).toEqual(["Send feedback / logs", "Check"]);
+    expect(buttons.map((b) => b.classes())).toEqual([["btn", "primary"], ["btn"]]);
     expect(wrapper.find(".infotip").exists()).toBe(false);
+  });
+
+  it("opens the page's one feedback window from Send feedback / logs, the focus to come back to the button", async () => {
+    const { feedback } = make();
+    const send = document.getElementById("set-help-send") as HTMLButtonElement;
+    send.click();
+    await flushPromises();
+    expect(feedback.open.value).toBe(true);
+    expect(feedback.opener.value).toBe(send);
+    expect(document.body.querySelector(".logsdialog")).toBeNull();
+  });
+
+  it("has no Send feedback / logs in a part mounted without the page's feedback window", () => {
+    wrapper = mount(SettingsHelp, { global: withDaemon(fakeDaemon({ call: "OH2GBA" })), attachTo: document.body });
     expect(wrapper.find("#set-help-send").exists()).toBe(false);
-    expect(wrapper.text()).not.toContain("Send feedback");
+    expect(wrapper.find("#set-help-check").exists()).toBe(true);
   });
 
   it("sends doctor_run on Check, opens the window, and reads Checking… in the same room until the result comes", async () => {
@@ -175,12 +188,13 @@ describe("the Help group in the Settings tab", () => {
 describe("the words of the group in every language", () => {
   const english = en as Record<string, unknown>;
   const ids = Object.keys(english).filter((id) => id.startsWith("settings.help."));
-  const NEW = ["check_label", "check", "checking", "doctor.title"];
+  const NEW = ["label", "check_label", "check", "checking", "doctor.title"];
 
-  it("has the ids of the group in English, the new ones of the check, and not those of the old Feedback row", () => {
+  it("has the ids of the group in English, the Feedback row's label and the check's, and not the old row's text and (i)", () => {
     for (const id of NEW) expect(ids).toContain(`settings.help.${id}`);
-    for (const gone of ["contents", "contents_link", "write", "text", "label", "tip_label", "tip"])
+    for (const gone of ["contents", "contents_link", "write", "text", "tip_label", "tip"])
       expect(ids).not.toContain(`settings.help.${gone}`);
+    expect(english["settings.help.label"]).toBe("Feedback");
     expect(english["settings.help.check_label"]).toBe("Check this computer");
     expect(english["settings.help.check"]).toBe("Check");
     expect(english["settings.help.checking"]).toBe("Checking…");
@@ -194,12 +208,14 @@ describe("the words of the group in every language", () => {
         const text = String(messages[id]);
         const source = String(english[id]);
         expect(text, id).not.toBe("undefined");
-        // Dutch says "Help" too
-        if (!(id === "settings.help.group" && locale.code === "nl")) expect(text, id).not.toBe(source);
+        // Dutch says "Help" too, and German, Italian, Dutch and Portuguese say "Feedback"
+        const same =
+          (id === "settings.help.group" && locale.code === "nl") ||
+          (id === "settings.help.label" && ["de", "it", "nl", "pt-BR"].includes(locale.code));
+        if (!same) expect(text, id).not.toBe(source);
         for (const name of source.match(/\{\w+\}/g) ?? []) expect(text, id).toContain(name);
       }
-      for (const gone of ["text", "label", "tip_label", "tip"])
-        expect(messages).not.toHaveProperty(`settings.help.${gone}`);
+      for (const gone of ["text", "tip_label", "tip"]) expect(messages).not.toHaveProperty(`settings.help.${gone}`);
       expect(messages).not.toHaveProperty("settings.about.feedback");
     });
   }

@@ -247,6 +247,14 @@ describe("AppHeader", () => {
     expect(cssRule(".appheader .headpills ~ .headfeedback")).toMatch(/margin-left:\s*0/);
   });
 
+  it("draws Send feedback / logs as high as the marks, in the text's colour, its bubble 24 px in the width of a small button", () => {
+    const rule = cssRule(".appheader .headfeedback");
+    expect(rule).toMatch(/height:\s*var\(--tag-h\)/);
+    expect(rule).toMatch(/padding:\s*0 4px/);
+    expect(rule).toMatch(/color:\s*var\(--text\)/);
+    expect(cssRule(".appheader .headfeedback svg")).toMatch(/width:\s*24px;\s*height:\s*24px/);
+  });
+
   it("is as high with a badge and a button as without them", () => {
     expect(cssRule(".appheader")).toMatch(/min-height:\s*44px/);
   });

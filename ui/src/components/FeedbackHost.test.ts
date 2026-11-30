@@ -1,6 +1,5 @@
-// The page's one Send feedback / logs window (FeedbackHost in App): opened by the top bar's button
-// and by the doctor window's, the focus going back to where it was opened from; Settings → Help
-// has no button of its own for it.
+// The page's one Send feedback / logs window (FeedbackHost in App): opened by the top bar's button,
+// by Settings → Help's and by the doctor window's, the focus going back to where it was opened from.
 import "@/test/mockmap";
 import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
@@ -32,12 +31,35 @@ describe("the feedback window", () => {
     expect(document.activeElement).toBe(bubble.element);
   });
 
-  it("opens from the doctor window, which closes, and is the same one window: Settings → Help offers no other", async () => {
+  it("opens from Settings → Help's Send feedback / logs as the same one window, with what was written there", async () => {
+    const { wrapper } = await open();
+    await wrapper.get(".appheader .headfeedback").trigger("click");
+    await flushPromises();
+    const words = windowOf()?.querySelector<HTMLTextAreaElement>("textarea");
+    expect(words).not.toBeNull();
+    words!.value = "the bubble's words";
+    words!.dispatchEvent(new Event("input"));
+    await flushPromises();
+    windowOf()?.querySelector<HTMLButtonElement>(".xbtn")?.click();
+    await flushPromises();
+    await tabButton(wrapper, "Settings")?.trigger("click");
+    await flushPromises();
+    const send = wrapper.get("#pane-settings .help-logs #set-help-send");
+    await send.trigger("click");
+    await flushPromises();
+    expect(document.body.querySelectorAll(".logsdialog")).toHaveLength(1);
+    expect(windowOf()?.querySelector<HTMLTextAreaElement>("textarea")?.value).toBe("the bubble's words");
+    windowOf()?.querySelector<HTMLButtonElement>(".xbtn")?.click();
+    await flushPromises();
+    expect(windowOf()).toBeNull();
+    expect(document.activeElement).toBe(send.element);
+  });
+
+  it("opens from the doctor window, which closes, and is the same one window", async () => {
     const { wrapper, socket } = await open();
     await tabButton(wrapper, "Settings")?.trigger("click");
     await flushPromises();
     const help = wrapper.get("#pane-settings .help-logs");
-    expect(help.text()).not.toContain("Send feedback");
     const check = help.get("#set-help-check");
     await check.trigger("click");
     await flushPromises();

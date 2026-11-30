@@ -639,6 +639,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.help.collecting": "Recopilando…",
   "settings.help.send": "Enviar comentarios / registros",
   "settings.help.sending": "Enviando…",
+  "settings.help.label": "Comentarios",
   "settings.help.check_label": "Comprobar este ordenador",
   "settings.help.check": "Comprobar",
   "settings.help.checking": "Comprobando…",

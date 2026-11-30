@@ -2148,6 +2148,7 @@ export const fr: Catalogue = {
   "settings.help.collecting": "Collecte…",
   "settings.help.send": "Envoyer un retour / les journaux",
   "settings.help.sending": "Envoi…",
+  "settings.help.label": "Retour",
   "settings.help.check_label": "Vérifier cet ordinateur",
   "settings.help.check": "Vérifier",
   "settings.help.checking": "Vérification…",

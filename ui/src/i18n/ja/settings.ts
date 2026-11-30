@@ -597,6 +597,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.help.collecting": "収集中…",
   "settings.help.send": "フィードバック / ログを送信",
   "settings.help.sending": "送信中…",
+  "settings.help.label": "フィードバック",
   "settings.help.check_label": "このコンピューターを確認",
   "settings.help.check": "確認",
   "settings.help.checking": "確認中…",

@@ -151,6 +151,16 @@ h4,
 .headfeedback {
   margin-left: auto;
 }
+/* as high as the marks, in the text's colour, its bubble 24 px in the same 32 px width */
+.appheader .headfeedback {
+  height: var(--tag-h);
+  padding: 0 4px;
+  color: var(--text);
+}
+.appheader .headfeedback svg {
+  width: 24px;
+  height: 24px;
+}
 .appheader .headpills ~ .headfeedback,
 .appheader .headmail ~ .headfeedback,
 .appheader .headfeedback ~ .rxswitch {

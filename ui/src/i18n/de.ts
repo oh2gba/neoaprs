@@ -2254,6 +2254,7 @@ export const de: Catalogue = {
   "settings.help.collecting": "Sammle…",
   "settings.help.send": "Feedback / Protokolle senden",
   "settings.help.sending": "Sende…",
+  "settings.help.label": "Feedback",
   "settings.help.check_label": "Diesen Computer prüfen",
   "settings.help.check": "Prüfen",
   "settings.help.checking": "Wird geprüft…",

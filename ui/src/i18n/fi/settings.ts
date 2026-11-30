@@ -631,6 +631,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.help.collecting": "Kootaan…",
   "settings.help.send": "Lähetä palaute / lokit",
   "settings.help.sending": "Lähetetään…",
+  "settings.help.label": "Palaute",
   "settings.help.check_label": "Tarkista tämä tietokone",
   "settings.help.check": "Tarkista",
   "settings.help.checking": "Tarkistetaan…",
