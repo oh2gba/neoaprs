@@ -157,15 +157,15 @@ def kept_note(key: str) -> str:
 
 # The settings `list` and `get` show only by their length: the secrets, named one by one. The page's access
 # key is printed by `get`, which is how a computer with no screen is read for it to log a device in.
-MASKED_SETTINGS = frozenset({"map/ships_key", "igate/password", "web/key"})
 PRINTED_BY_GET = frozenset({"web/key"})
 
 
 def printed(key: str, value: str, by_get: bool = False) -> str:
-    """Return a setting's value as `list` (or `get`) prints it."""
-    if key not in MASKED_SETTINGS or not value or (by_get and key in PRINTED_BY_GET):
+    """Return a setting's value as `list` (or `get`) prints it: as the log and the bundle show it, but an empty
+    one empty and the access key in full to `get`."""
+    if not value or (by_get and key in PRINTED_BY_GET):
         return value
-    return f"(set, {len(value)} characters)"
+    return shown_value(key, value)
 
 
 async def show_settings(store: Any, only: str | None) -> int:

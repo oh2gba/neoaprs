@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Literal
 
 from neoaprs.clock import Clock, utcnow
+from neoaprs.configtypes import masked_query
 from neoaprs.geo import box_around
 from neoaprs.mapstate import Box, Estimate, Job, MapError, MapFile, MapStatus, State, Step
 from neoaprs.pmtilesarchive import latest_build, read_header, url_exists
@@ -288,7 +289,7 @@ class MapFetch:
         chosen = self.config().map_source
         if chosen:
             named = re.search(r"(\d{8})\.pmtiles$", chosen)
-            log.info("the map is cut from %s", chosen)
+            log.info("the map is cut from %s", masked_query(chosen))
             return chosen, named.group(1) if named else ""
         self._set("build")
         found = await latest_build(self.clock(), self._probe)

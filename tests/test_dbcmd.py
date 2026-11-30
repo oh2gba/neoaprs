@@ -14,6 +14,7 @@ import pytest
 from neoaprs import backupfolder
 from neoaprs.cli import dbcmd
 from neoaprs.config import BEACON_SENT, INSTALL_ID
+from neoaprs.configtypes import masked_query
 from neoaprs.dberror import SqlError
 from neoaprs.instancelock import LOCK_NAME, InstanceLock
 from neoaprs.migrations import SCHEMA_VERSION
@@ -879,24 +880,34 @@ def test_list_and_get_show_a_services_key_and_a_passcode_only_by_their_length_an
     assert capsys.readouterr().out.strip() == "k7m2-x9pq-4hrt", "read on a computer with no screen to log a device in"
 
 
-def test_only_the_named_secrets_are_masked_and_update_url_and_ordinary_settings_are_printed_as_they_are(
+def test_the_free_text_settings_that_may_hold_a_secret_are_shown_by_their_length_and_ordinary_ones_as_they_are(
     data: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert dbcmd.MASKED_SETTINGS == {"map/ships_key", "igate/password", "web/key"}
-    plain = {
-        "update/url": "http://127.0.0.1:8123/version.php",
-        "messages/alert_command": "notify-send hello",
-        "station/comment": "a comment",
-        "web/port": "7310",
+    hidden = {
+        "update/url": "https://user:pw@example.org/version.php",
+        "messages/alert_command": "curl -d token=abc https://example.org",
+        "map/source": "https://tiles.example.org/world.pmtiles?key=abc123",
     }
-    for key, value in plain.items():
+    plain = {"station/comment": "a comment", "web/port": "7310"}
+    for key, value in {**hidden, **plain}.items():
         assert db("set", key, value, data=data) == 0
     capsys.readouterr()
     for key, value in plain.items():
         assert db("get", key, data=data) == 0
         assert capsys.readouterr().out.strip() == value, key
+    for key, value in hidden.items():
+        assert db("get", key, data=data) == 0
+        assert capsys.readouterr().out.strip() == f"(set, {len(value)} characters)", key
     assert db("list", data=data) == 0
     listed = capsys.readouterr().out
     assert all(value in listed for value in plain.values())
+    assert not any(value in listed for value in hidden.values())
     assert db("get", "igate/password", data=data) == 0
     assert capsys.readouterr().out.strip() == "", "an empty secret is printed empty, as before"
+
+
+def test_a_map_source_is_logged_with_the_values_of_its_query_masked() -> None:
+    assert (
+        masked_query("https://t.example.org/w.pmtiles?key=abc&v=2") == "https://t.example.org/w.pmtiles?key=***&v=***"
+    )
+    assert masked_query("https://t.example.org/w.pmtiles") == "https://t.example.org/w.pmtiles"

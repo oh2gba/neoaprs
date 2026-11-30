@@ -5,7 +5,7 @@ config.py."""
 
 import re
 from collections.abc import Callable
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .coded import CodedError
 from .message import normal_call
@@ -205,6 +205,9 @@ def access_key(text: str) -> str:
 
 
 SECRET_WORDS = ("key", "secret", "password", "token")
+# free-text settings that may hold a secret: the log, the support bundle and `db list` show them only by their
+# length unless they have their default
+FREE_TEXT_SECRETS = ("messages/alert_command", "update/url", "map/source")
 
 
 def is_secret(key: str) -> bool:
@@ -212,6 +215,18 @@ def is_secret(key: str) -> bool:
 
     `mercury/keying` is not one."""
     return any(word in SECRET_WORDS for word in re.split(r"[^a-z0-9]+", key.lower()))
+
+
+def masked_query(url: str) -> str:
+    """Return the address with each value of its query (where a key may be) as `***`."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return "(an address that cannot be read)"
+    if not parts.query:
+        return url
+    query = urlencode([(name, "***") for name, _ in parse_qsl(parts.query, keep_blank_values=True)], safe="*")
+    return urlunsplit(parts._replace(query=query or "***"))
 
 
 def redacted(key: str, value: str) -> str:

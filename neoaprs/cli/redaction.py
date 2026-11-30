@@ -1,12 +1,10 @@
 """What the log and the support bundle show of a setting's value.
 
-A secret is shown only as `(set, N characters)`. So are two free-text settings that may hold
-one (`messages/alert_command`, `update/url`), unless they have their default."""
+A secret is shown only as `(set, N characters)`. So are the free-text settings that may hold
+one (configtypes.FREE_TEXT_SECRETS), unless they have their default."""
 
 from neoaprs.config import DEFAULTS
-from neoaprs.configtypes import is_secret, redacted
-
-FREE_TEXT_SECRETS = ("messages/alert_command", "update/url")
+from neoaprs.configtypes import FREE_TEXT_SECRETS as FREE_TEXT_SECRETS, is_secret, redacted
 
 
 def hides(key: str, value: str) -> bool:
