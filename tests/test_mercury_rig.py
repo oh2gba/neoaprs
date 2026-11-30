@@ -10,8 +10,14 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import direwolf, mercury, mercurychannel, mercurymodem, rigkeyer, rigptt
+from neoaprs import ax25, direwolf, mercury, mercurychannel, mercurymodem, rigkeyer, rigptt
 from neoaprs.claims import Claims
+from neoaprs.clock import utcnow
+from neoaprs.direwolfdriver import DirewolfDriver
+from neoaprs.mercurydriver import MercuryDriver
+from neoaprs.radiospec import RadioSpec
+from neoaprs.rigcontrol import RETUNING, RigControl, RigSpec
+from neoaprs.tncmode import packet_of
 from neoaprs.mercuryclaims import keying_claim
 from neoaprs.radiotype import HF_ID
 from neoaprs.rigkeyer import RIG_SILENT
@@ -24,6 +30,7 @@ from tests.support.modemports import own_ports
 from tests.support.radioconfig import with_radio
 from tests.test_direwolf_rig import control_of
 from tests.test_mercury_modem import HF
+from tests.test_tnc import ui_frame
 
 FAKES = pytest.mark.parametrize("fake_kind", [FakeFlrig, FakeRigctld], ids=["flrig", "rigctld"])
 
@@ -247,3 +254,89 @@ async def test_a_stop_of_the_radio_cancelled_while_the_rig_program_hangs_still_k
         await stopping
     fake.mode = "ok"
     await until(lambda: fake.ptt == 0)
+
+
+async def test_a_frame_handed_to_mercury_is_on_its_way_to_the_air_until_a_ptt_on_keys_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = await FakeRigctld().start()
+    m, station = await started(tmp_path, fake, Air(frame_sec=0.3))
+    m.frame_handed()
+    assert m.on_air(), "handed and not yet keyed"
+    station.say_control("PTT ON")
+    await until(lambda: m.keyed)
+    station.say_control("PTT OFF")
+    await until(lambda: not m.keyed)
+    assert not m.on_air()
+    monkeypatch.setattr(mercurychannel, "HANDED_MAX_SEC", 0.2)
+    m.frame_handed()
+    assert m.on_air()
+    await asyncio.sleep(0.3)
+    assert not m.on_air(), "a frame Mercury never keys is not waited for"
+
+
+def test_a_frame_the_line_sends_to_mercury_is_counted_as_handed(tmp_path: Path) -> None:
+    driver = MercuryDriver(
+        RadioSpec(2, "hf", "mercury", "", True, 2, settings={"keying": "rig"}), Claims(), tmp_path, utcnow
+    )
+    frame = ui_frame()
+    driver.line.packet.emit(packet_of("in", ax25.encode(frame), frame, utcnow(), radio_id=2))
+    assert not driver.modem.on_air(), "a frame heard is not one handed"
+    driver.line.packet.emit(packet_of("out", ax25.encode(frame), frame, utcnow(), radio_id=2))
+    assert driver.modem.on_air()
+
+
+async def test_a_frequency_chosen_waits_for_the_frame_handed_before_it_and_holds_the_frames_after_it(
+    tmp_path: Path,
+) -> None:
+    fake = await FakeRigctld().start()
+    m, station = await started(tmp_path, fake, Air(frame_sec=0.3))
+    control = RigControl(
+        RigSpec(HF_ID, "rigctld", host="127.0.0.1", port=fake.port, by_control=True),
+        tmp_path,
+        lambda: None,
+        lambda: not m.on_air(),
+        m.on_air,
+    )
+    remember_stop(control.stop)
+    m.control = control
+    await control.start()
+    await until(lambda: control.state == "answers")
+    m.frame_handed()  # written to Mercury before the choice
+    assert await control.set_dial(7_054_100) == ""
+    assert m.frame_hold() == RETUNING, "a frame after the choice waits"
+    await asyncio.sleep(1.0)
+    assert "F 7054100" not in fake.asked, "not before the frame handed is on the air"
+    station.say_control("PTT ON")
+    await until(lambda: fake.ptt == 1)
+    await asyncio.sleep(0.2)
+    station.say_control("PTT OFF")
+    await until(lambda: "F 7054100" in fake.asked)
+    asked = fake.asked
+    assert asked.index("T 1") < asked.index("T 0") < asked.index("F 7054100"), "the old frequency's frame first"
+    await until(lambda: m.frame_hold() == "")
+
+
+@pytest.mark.parametrize("failing", ["_card", "_line", "_modem"])
+@pytest.mark.parametrize("kind", ["mercury", "direwolf"])
+async def test_the_control_of_a_radio_is_stopped_whatever_the_stop_of_its_card_line_or_modem_raises(
+    tmp_path: Path, kind: str, failing: str
+) -> None:
+    driver: MercuryDriver | DirewolfDriver = (
+        MercuryDriver(RadioSpec(2, "hf", "mercury", "", True, 2), Claims(), tmp_path, utcnow)
+        if kind == "mercury"
+        else DirewolfDriver(RadioSpec(3, "fm", "direwolf", "", True, 3), Claims(), tmp_path, utcnow)
+    )
+    stopped: list[object] = []
+
+    async def broken() -> None:
+        raise OSError("it does not stop")
+
+    async def control_stop(modem: object) -> None:
+        stopped.append(modem)
+
+    getattr(driver, failing).stop = broken
+    driver._control.stop = control_stop  # type: ignore[method-assign]
+    with pytest.raises(OSError):
+        await driver.stop()
+    assert stopped == [driver.modem]

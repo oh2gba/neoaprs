@@ -4,6 +4,7 @@ The modem starts first because it chooses the KISS port. Until it has chosen one
 port, so it never connects to another radio's Direwolf. A card or keying change restarts the radio.
 """
 
+import contextlib
 import logging
 from pathlib import Path
 from typing import NamedTuple
@@ -143,10 +144,12 @@ class DirewolfDriver:
         await self._card.start(*wanted(spec))
 
     async def stop(self) -> None:
-        await self._card.stop()
-        await self._line.stop()
-        await self._modem.stop()  # its keyer's key-up is confirmed before the control goes
-        await self._control.stop(self._modem)
+        """Stop the card, the line, the modem and then the control, each whatever the one before raised."""
+        async with contextlib.AsyncExitStack() as stack:
+            stack.push_async_callback(self._control.stop, self._modem)
+            stack.push_async_callback(self._modem.stop)  # its keyer's key-up is confirmed before the control goes
+            stack.push_async_callback(self._line.stop)
+            await self._card.stop()
 
     def held(self) -> list[Claim]:
         """Return the claims this radio holds: its sound card, keying line and KISS port."""

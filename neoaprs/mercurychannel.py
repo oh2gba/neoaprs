@@ -29,6 +29,8 @@ AUTO_STALE_SEC = 1.0
 LEARNT = ": a lasting change of the noise, now taken as the quiet channel"
 # A `PTT ON` without `PTT OFF` for this long is not believed (a choice, not a measurement).
 KEYED_MAX_SEC = 2 * FRAME_SEC + 5.0
+# A frame handed to Mercury and not keyed for this long since the last hand or PTT is not believed waiting.
+HANDED_MAX_SEC = KEYED_MAX_SEC
 
 
 class Channel:
@@ -59,6 +61,8 @@ class Channel:
         self._keyed_since = self._busy_since = 0.0
         self._hold = HoldBudget()
         self._told_long: set[str] = set()
+        self._handed = self._keyed_upto = 0
+        self._handed_at = -math.inf
 
     def _clear_channel(self) -> None:
         """Forget the state the modem reported; the rig is let go."""
@@ -67,6 +71,12 @@ class Channel:
         self._auto_at = -math.inf
         self._reading.clear()
         self._hold = HoldBudget()
+        self._handed = self._keyed_upto = 0
+
+    def frame_handed(self) -> None:
+        """A frame was written to Mercury's KISS line: it is on its way to the air until a PTT ON keys it."""
+        self._handed += 1
+        self._handed_at = time.monotonic()
 
     def _event(self, event: ControlEvent) -> None:
         now = time.monotonic()
@@ -96,6 +106,8 @@ class Channel:
         if on and not self.keyed:
             self.frames_keyed += 1
             self._keyed_since = now
+            if not self.test and self._keyed_upto < self._handed:
+                self._keyed_upto += 1
             self._told_long.discard("keyed")
         elif not on and self.keyed:
             what = {"tune": "the tune tone", "key": "the keying test"}.get(self.test, f"frame {self.frames_keyed}")
@@ -161,7 +173,13 @@ class Channel:
         self.busy = on
 
     def _frames_handed(self) -> bool:
-        return False  # its frames go to it on its KISS line, which keeps no count of them
+        if self._keyed_upto >= self._handed:
+            return False
+        if time.monotonic() - max(self._handed_at, self._keyed_at) < HANDED_MAX_SEC:
+            return True
+        log.info("Mercury: %d frames handed to it were never keyed", self._handed - self._keyed_upto)
+        self._keyed_upto = self._handed
+        return False
 
     def keyed_now(self, now: float) -> bool:
         """Return whether the radio is keyed as far as it is believed (`now` monotonic)."""

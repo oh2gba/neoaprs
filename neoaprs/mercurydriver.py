@@ -3,6 +3,7 @@
 The modem starts before the line because it chooses the ports the line connects to.
 """
 
+import contextlib
 import logging
 from dataclasses import replace
 from pathlib import Path
@@ -16,6 +17,7 @@ from .config import DEFAULTS, Config
 from .dummyline import DUMMY_PATH
 from .mercury import BROADCAST_PORT, HOST
 from .mercurymodem import Mercury
+from .packet import Packet
 from .radiodriver import RunOverrides
 from .radiospec import RadioSpec
 from .rigcontrol import ControlSlot, RigControl
@@ -108,9 +110,14 @@ class MercuryDriver:
         )
         self._line.radio_id = spec.id
         self._line.modem = self._modem
+        self._line.packet.connect(self._sent)
         self._spec, self._station, self._run = spec, DEFAULTS, RunOverrides()
         self._card = CardLevels(self._own_card, lambda: self._modem.starts, mixer, own=self._has_card)
         self._control = ControlSlot(spec.id, claims, folder)
+
+    def _sent(self, packet: Packet) -> None:
+        if packet.direction == "out" and self._line.modem_in_use is self._modem:
+            self._modem.frame_handed()
 
     @property
     def line(self) -> Tnc:
@@ -194,10 +201,12 @@ class MercuryDriver:
         await self._card.start(*wanted(self._spec))
 
     async def stop(self) -> None:
-        await self._card.stop()
-        await self._line.stop()
-        await self._modem.stop()  # its keyer's key-up is confirmed before the control goes
-        await self._control.stop(self._modem)
+        """Stop the card, the line, the modem and then the control, each whatever the one before raised."""
+        async with contextlib.AsyncExitStack() as stack:
+            stack.push_async_callback(self._control.stop, self._modem)
+            stack.push_async_callback(self._modem.stop)  # its keyer's key-up is confirmed before the control goes
+            stack.push_async_callback(self._line.stop)
+            await self._card.stop()
 
     def held(self) -> list[Claim]:
         """Return the claims the station's table lists for this radio."""
