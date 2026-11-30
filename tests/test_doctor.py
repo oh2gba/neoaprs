@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from neoaprs import VERSION
-from neoaprs.cli import dbcmd, doctor, hostcheck, servicecmd
+from neoaprs.cli import dbcmd, doctor, doctorservice, hostcheck, servicecmd
 from neoaprs.config import Config
 from neoaprs.desktop.shell import Choice
 from neoaprs.cli.daemonstate import describe, is_running, page_answers, page_url, tail
@@ -976,6 +976,23 @@ def test_a_unit_that_is_not_there_is_not_set_up_as_before_and_systemd_is_not_ask
         "neoaprs service install",
     )
     assert systemd.asked() == []
+
+
+@posix_only
+def test_with_no_unit_the_apps_own_start_at_sign_in_is_said_and_is_no_warning(systemd: Systemd) -> None:
+    from neoaprs.desktop.autostart import autostart_for
+
+    start = autostart_for(systemd.data, "linux")
+    assert start is not None
+    start.enable()
+    assert doctor.check_service(systemd.data, "wheel") == doctor.Finding(
+        "ok", "the service is not set up (no user unit): the app starts at sign-in"
+    )
+    assert systemd.asked() == []
+    start.disable()
+    assert doctor.check_service(systemd.data, "wheel").status == "warn", "the tick taken off: as before"
+    start.enable()
+    assert not doctorservice.app_starts("darwin") and not doctorservice.app_starts("win32")
 
 
 @posix_only

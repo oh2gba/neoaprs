@@ -76,6 +76,12 @@ def source_tree() -> Path | None:
     return parent if (parent / "pyproject.toml").is_file() and (parent / "neoaprs" / "__init__.py").is_file() else None
 
 
+def autostart_file() -> Path:
+    """Linux: the XDG autostart file of the desktop app's Start at sign-in, in the user's config folder."""
+    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "autostart" / "neoaprs.desktop"
+
+
 def appimage_file() -> str | None:
     """Return the AppImage file this program runs from, or None outside one.
 

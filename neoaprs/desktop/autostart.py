@@ -3,7 +3,6 @@
 It starts `neoaprs-app --tray`: on Windows the `NeoAPRS` Run key value (shared with
 `neoaprs service install`), on Linux the XDG autostart file."""
 
-import os
 import shutil
 import subprocess
 import sys
@@ -16,7 +15,6 @@ from neoaprs.instancelock import is_file
 from neoaprs.paths import default_data_dir
 
 APP_NAME = "neoaprs-app"
-DESKTOP_NAME = "neoaprs.desktop"
 
 
 class AutoStartError(Exception):
@@ -121,8 +119,7 @@ class DesktopFileAutoStart:
 
     def __init__(self, command: list[str]) -> None:
         self.command = command
-        base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-        self.path = Path(base) / "autostart" / DESKTOP_NAME
+        self.path = servicecmd.autostart_file()
 
     def enabled(self) -> bool:
         return is_file(self.path)

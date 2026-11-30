@@ -1,9 +1,13 @@
-"""The doctor's service line: whether the service is set up, enabled and running, and what it starts."""
+"""The doctor's service line: whether the service is set up, enabled and running, and what it starts; with
+none set up, whether the desktop app starts at sign-in by its own entry."""
 
 import os
+import sys
 from pathlib import Path
 
-from .servicecmd import ServiceState
+from neoaprs.instancelock import is_file
+
+from .servicecmd import ServiceState, autostart_file
 
 INSTALL_FIX = "neoaprs service install"
 
@@ -30,3 +34,10 @@ def service_finding(state: ServiceState, data: Path) -> tuple[str, str, str]:
     if state.running is not None:
         facts.append("running" if state.running else "not running")
     return ("ok", f"service set up, {', '.join(facts)}: starts {program}", "")
+
+
+def app_starts(platform: str | None = None) -> bool:
+    """Whether the desktop app starts at sign-in by its own entry (the tray menu's Start at sign-in): on Linux its
+    XDG autostart file. macOS has no such entry; Windows' is the Run entry the service line reads."""
+    platform = sys.platform if platform is None else platform
+    return platform.startswith("linux") and is_file(autostart_file())

@@ -48,7 +48,7 @@ from . import doctorwindow, installkind, servicecmd
 from .daemonstate import describe
 from .doctorkeying import check_keying_ports
 from .doctorrig import check_rig_controls
-from .doctorservice import service_finding
+from .doctorservice import app_starts, service_finding
 from .hostcheck import brltty_installed, firefox_flatpak, modemmanager_installed, serial_group_check
 from .radiosettings import RADIO_ROWS_FROM, in_force, radio_tables, reached
 
@@ -383,6 +383,8 @@ def check_service(data: Path, kind: str | None = None) -> Finding:
     state = servicecmd.backend_for(sys.platform).installed_state(plan)
     if state.set_up:
         return Finding(*service_finding(state, data))
+    if app_starts():
+        return Finding("ok", f"the service is not set up ({state.what}): the app starts at sign-in")
     kind = kind if kind is not None else installkind.detect_here(data).kind
     return Finding(
         "warn",
