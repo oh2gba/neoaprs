@@ -12,6 +12,7 @@ import {
   type Sort,
 } from "@/lib/stations";
 import { ago, station, weather } from "@/test/fixtures";
+import type { StationRow } from "@/protocol/protocol";
 
 const base: { filter: string; sort: Sort } = { filter: "", sort: { key: "call", dir: 1 } };
 
@@ -243,10 +244,9 @@ describe("menuItems and panelItems", () => {
 });
 
 describe("what a station is", () => {
-  const digi = (kind: string | null) => ({
-    ...station("OH2RCH-2", { symbol_table: "/", symbol_code: "#" }),
-    digi: kind,
-  });
+  // (a code this page does not know too: the row's `digi` as the wire might grow it)
+  const digi = (kind: string | null): StationRow =>
+    ({ ...station("OH2RCH-2", { symbol_table: "/", symbol_code: "#" }), digi: kind }) as unknown as StationRow;
 
   it("is its kind of digipeater where the daemon knows it, else the name of its symbol", () => {
     expect(rowSymbolName(digi("fillin"))).toBe("Fill-in digipeater");

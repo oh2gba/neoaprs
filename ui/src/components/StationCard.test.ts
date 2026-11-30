@@ -41,7 +41,7 @@ describe("StationCard", () => {
   });
 
   it("says a digipeater's kind under its call, where the symbol's name is, and nothing new when it is not known", () => {
-    const digi = (kind: string | null) =>
+    const digi = (kind: "fillin" | "wide" | null) =>
       mount(StationCard, {
         props: { row: { ...station("OH2RCH-2", { symbol_table: "/", symbol_code: "#" }), digi: kind }, now: NOW },
       })
