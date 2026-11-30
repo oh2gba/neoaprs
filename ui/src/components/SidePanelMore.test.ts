@@ -84,9 +84,9 @@ describe("the tabs in a row, and the ones that do not fit under More", () => {
     expect(fewer.find(".tabmenu").exists()).toBe(true);
   });
 
-  it("has the first tabs that fit, in order, and the More button at the end of the row, when they do not", async () => {
+  it("has the tabs that fit, Settings among them and the Repeating tab the first to go, in order, and the More button at the end of the row, when they do not", async () => {
     const wrapper = await make(400);
-    expect(row(wrapper)).toEqual(TAB_IDS.slice(0, 5));
+    expect(row(wrapper)).toEqual(["messages", "stations", "nearby", "email", "settings"]);
     expect(button(wrapper).text()).toBe("More ▾");
     expect(wrapper.find(".tabbar").element.lastElementChild).toBe(wrapper.find(".tabs-probe").element);
     expect(wrapper.find(".tabs").element.nextElementSibling).toBe(wrapper.find(".tabmenu").element);
@@ -114,7 +114,7 @@ describe("the tabs in a row, and the ones that do not fit under More", () => {
     expect(row(wrapper)).toEqual(TAB_IDS.slice(0, 3));
     width?.set(400);
     await nextTick();
-    expect(row(wrapper)).toEqual(TAB_IDS.slice(0, 5));
+    expect(row(wrapper)).toEqual(["messages", "stations", "nearby", "email", "settings"]);
     width?.set(700);
     await nextTick();
     expect(wrapper.find(".tabmenu").exists()).toBe(false);
@@ -130,8 +130,9 @@ describe("the tabs in a row, and the ones that do not fit under More", () => {
     TABS.messages = 110;
     await wrapper.setProps({ badges: { messages: 12 } });
     await flushPromises();
-    // 660 is more than 640: 590 for the tabs and the More button takes 50
-    expect(row(wrapper)).toEqual(TAB_IDS.slice(0, 9));
+    // 660 is more than 640: 590 for the tabs and the More button takes 50; the Packets and the
+    // Repeating tab go
+    expect(row(wrapper)).toEqual([...TAB_IDS.slice(0, 8), "settings"]);
   });
 
   it("has the More button in a bar with the padding of the tabs, so that the bar is as high with it as without", () => {
@@ -144,24 +145,25 @@ describe("the tabs in a row, and the ones that do not fit under More", () => {
 describe("the tab on show", () => {
   it("is in the row in the place of the last tab, when it would be under More, and the menu holds the one it displaced", async () => {
     const wrapper = await make(400, { tab: "packets" });
-    expect(row(wrapper)).toEqual(["messages", "stations", "nearby", "email", "packets"]);
+    expect(row(wrapper)).toEqual(["messages", "stations", "nearby", "settings", "packets"]);
     expect(wrapper.find("#tab-packets").attributes("aria-selected")).toBe("true");
     expect(wrapper.find("#tab-packets").classes()).toContain("active");
     expect(button(wrapper).classes()).not.toContain("active");
     await opened(wrapper);
-    expect(listed(wrapper)).toEqual(["Bulletins", "HF tests", "Objects", "My station", "Repeating", "Settings"]);
+    expect(listed(wrapper)).toEqual(["Email", "Bulletins", "HF tests", "Objects", "My station", "Repeating"]);
+    // (Email, the last kept, gave its place to the tab on show)
   });
 
   it("is brought into the row when it is picked from the menu, the row keeping its order otherwise", async () => {
     const wrapper = await make(400);
     await opened(wrapper);
-    await items(wrapper)[5]?.trigger("click"); // Settings
-    expect(wrapper.emitted("update:tab")).toEqual([["settings"]]);
-    await wrapper.setProps({ tab: "settings" });
-    expect(row(wrapper)).toEqual(["messages", "stations", "nearby", "email", "settings"]);
-    expect(wrapper.find("#tab-settings").attributes("aria-selected")).toBe("true");
+    await items(wrapper)[5]?.trigger("click"); // Repeating
+    expect(wrapper.emitted("update:tab")).toEqual([["digipeater"]]);
+    await wrapper.setProps({ tab: "digipeater" });
+    expect(row(wrapper)).toEqual(["messages", "stations", "nearby", "settings", "digipeater"]);
+    expect(wrapper.find("#tab-digipeater").attributes("aria-selected")).toBe("true");
     await wrapper.setProps({ tab: "stations" });
-    expect(row(wrapper)).toEqual(TAB_IDS.slice(0, 5)); // back in the place it has by its importance
+    expect(row(wrapper)).toEqual(["messages", "stations", "nearby", "email", "settings"]); // back in the places they have by their importance
   });
 
   it("is in the row even where there is room for it alone", async () => {
@@ -172,7 +174,7 @@ describe("the tab on show", () => {
 
 describe("the More button", () => {
   it("has the badges of the tabs under it added up, and none when they have none", async () => {
-    const quiet = await make(400, { badges: { messages: 3, email: 1, bulletins: 2 } });
+    const quiet = await make(500, { badges: { messages: 3, email: 1, bulletins: 2 } });
     expect(button(quiet).find(".badge").exists()).toBe(false); // the three are in the row
     quiet.unmount();
     const wrapper = await make(300, { badges: { messages: 3, email: 1, bulletins: 2 } });
@@ -206,7 +208,7 @@ describe("the More button", () => {
   it("picks a tab from the menu, which closes and gives the focus back to the button, and brings the panel on a phone", async () => {
     const wrapper = await make(360, {}, "phone");
     await opened(wrapper);
-    await items(wrapper).at(-3)?.trigger("click");
+    await items(wrapper).at(-2)?.trigger("click");
     expect(wrapper.emitted("update:tab")).toEqual([["packets"]]);
     expect(wrapper.emitted("update:view")).toEqual([["panel"]]);
     expect(wrapper.find("[role='menu']").exists()).toBe(false);
@@ -288,7 +290,7 @@ describe("the More button", () => {
     await button(wrapper).trigger("keydown", { key: "ArrowDown" });
     await nextTick();
     (document.activeElement as HTMLElement).click(); // (a browser clicks the focused button on Enter)
-    expect(wrapper.emitted("update:tab")).toEqual([["skeds"]]);
+    expect(wrapper.emitted("update:tab")).toEqual([["bulletins"]]);
   });
 
   it("is gone, with its menu, when the tabs fit again", async () => {
@@ -322,8 +324,8 @@ describe("on a phone", () => {
     try {
       const narrow = await make(637, {}, "phone");
       expect(narrow.find(".tabmenu").exists()).toBe(true); // 637 - 40 - 6 - 1 = 590 < 630
-      // 590 - 50 = 540: 80 + 70 + 60 + 50 + 70 + 50 + 50 + 50 + 50 = 530, the Repeating tab makes 580
-      expect(row(narrow)).toEqual(TAB_IDS.slice(0, 9));
+      // 590 - 50 = 540: the nine of 530 with Settings, the Packets tab would make 580
+      expect(row(narrow)).toEqual([...TAB_IDS.slice(0, 8), "settings"]);
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, "offsetWidth", original);
     }

@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import SkedCompose from "@/components/SkedCompose.vue";
-import { takeClock } from "@/lib/format";
+import { setViewerZone, takeClock } from "@/lib/format";
 import { DIAL } from "@/lib/skeds";
 import type { SkedsState } from "@/protocol/protocol";
 import { configValues } from "@/test/fixtures";
@@ -422,5 +422,45 @@ describe("SkedCompose on the viewer's clock", () => {
     await flushPromises();
     expect(select(wrapper, "sked-from").element.value).toBe("01:00");
     expect(sent("sked_post")).toMatchObject([{ from: "2026-10-21T22:00:00Z", to: "2026-10-21T23:30:00Z" }]);
+  });
+});
+
+describe("SkedCompose with the viewer's zone as the page has it, the browser's own", () => {
+  const machine = process.env["TZ"];
+  beforeEach(() => {
+    process.env["TZ"] = "America/New_York";
+    setViewerZone(undefined);
+    takeClock(undefined);
+  });
+  afterEach(() => {
+    if (machine === undefined) delete process.env["TZ"];
+    else process.env["TZ"] = machine;
+    setViewerZone("Europe/Helsinki");
+  });
+
+  it("keeps the moments when the tick turns on and off while it is open, and posts them", async () => {
+    const wrapper = form();
+    expect(wrapper.findAll("label").map((l) => l.text())).toContain("Time (UTC-4)");
+    await select(wrapper, "sked-day").setValue("2026-10-22");
+    await select(wrapper, "sked-from").setValue("20:00");
+    await select(wrapper, "sked-to").setValue("22:00");
+    takeClock(UTC);
+    await flushPromises();
+    expect(wrapper.findAll("label").map((l) => l.text())).toContain("Time (UTC)");
+    expect(select(wrapper, "sked-day").element.value).toBe("2026-10-23");
+    expect([select(wrapper, "sked-from").element.value, select(wrapper, "sked-to").element.value]).toEqual([
+      "00:00",
+      "02:00",
+    ]);
+    takeClock(undefined);
+    await flushPromises();
+    expect(select(wrapper, "sked-day").element.value).toBe("2026-10-22");
+    expect([select(wrapper, "sked-from").element.value, select(wrapper, "sked-to").element.value]).toEqual([
+      "20:00",
+      "22:00",
+    ]);
+    await wrapper.find("form").trigger("submit");
+    const posted = { from: "2026-10-23T00:00:00Z", to: "2026-10-23T02:00:00Z" };
+    expect(sent("sked_post")).toMatchObject([posted]);
   });
 });

@@ -457,6 +457,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.name": "ゲートウェイ",
   "settings.pair.call": "コールサイン",
   "settings.explain.close": "閉じる",
+  "settings.pair.line.none": "まだ受け渡しなし",
+  "settings.pair.line.count": { other: "{n}パケット受け渡し · 最終は{span}前" },
+  "settings.pair.line.rx_only": "受信のみ: 受け渡ししません",
   "settings.pair.explain.label": "{first}と{second}の間のゲートウェイのしくみ",
   "settings.pair.explain.title": "{first}と{second}の間のゲートウェイ",
   "settings.pair.explain.picture":

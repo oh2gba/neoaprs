@@ -108,6 +108,44 @@ describe("the Help group", () => {
     expect(document.activeElement).toBe(check());
   });
 
+  it("puts the focus into the window while the check runs, closes on Escape then, and gives the focus to the row's group, Check being off", async () => {
+    make();
+    check().focus();
+    check().click();
+    await flushPromises();
+    expect(check().disabled).toBe(true);
+    expect(doctor()?.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.textContent?.trim()).toBe("Close");
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flushPromises();
+    expect(doctor()).toBeNull();
+    const now = document.activeElement as HTMLElement;
+    expect(now).not.toBe(check());
+    expect([now === document.body, now.matches(":disabled"), now.closest(".help-logs") !== null]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("says No answer in the window when the check ends without a result, and Check asks again", async () => {
+    const { daemon } = make();
+    check().click();
+    await flushPromises();
+    daemon.lastError.value = { cmd: "doctor_run", text: "refused" } as never;
+    await flushPromises();
+    expect(doctor()?.querySelector(".doctordialog-result")?.textContent?.trim()).toBe("No answer from NeoAPRS.");
+    expect(check().disabled).toBe(false);
+    const sent = daemon.send.mock.calls.length;
+    check().click();
+    await flushPromises();
+    expect(daemon.send.mock.calls.length).toBe(sent + 1);
+    expect(doctor()?.querySelector(".doctordialog-result")?.textContent?.trim()).toBe("Checking…");
+    daemon.connection.value = "closed";
+    await flushPromises();
+    expect(doctor()?.querySelector(".doctordialog-result")?.textContent?.trim()).toBe("No answer from NeoAPRS.");
+  });
+
   it("goes from the window to Send feedback / logs: this window closes and the page's feedback window opens", async () => {
     const { daemon, feedback } = make();
     check().click();

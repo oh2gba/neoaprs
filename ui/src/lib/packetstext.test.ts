@@ -44,6 +44,16 @@ describe("packetsText", () => {
     expect(text).toContain("A>B:one two");
   });
 
+  it("gives each line its date as well when the list spans more than one day", () => {
+    const days = [
+      packet(2, { heard_at: "2026-11-29T08:00:00Z", tnc2: "A>B:two" }),
+      packet(1, { heard_at: "2026-11-28T20:00:00Z", tnc2: "A>B:one" }),
+    ];
+    const lines = packetsText(days, radios, "", at, "0.31.0").split("\n").slice(2);
+    expect(lines[0]?.startsWith("2026-11-28 22:00:00  in")).toBe(true);
+    expect(lines[1]?.startsWith("2026-11-29 10:00:00  in")).toBe(true);
+  });
+
   it("writes only the heads for an empty list", () => {
     expect(packetsText([], radios, "zzz", at, "0.31.0").split("\n")).toHaveLength(3);
   });

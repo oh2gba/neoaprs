@@ -74,6 +74,30 @@ def test_the_chat_dragged_past_the_tab_stops_at_the_room_the_tab_has(browser: An
         assert newest_in_view(page)
 
 
+def test_a_kept_height_larger_than_the_tab_is_shown_at_the_room_the_tab_has(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    stored = {"chatheight": "5000"}
+    with drive.opened(browser, demo.url, faults, height=700, tab="skeds", stored=stored) as page:
+        chat_of(page)
+        now = heights(page)
+        assert now["field"] <= now["view"] + 0.5, f"the field and Send are on the screen: {now}"
+        assert now["board"] <= 15, "the list took the board's room"
+
+
+def test_the_chat_at_its_most_stays_in_the_tab_when_the_window_gets_smaller(
+    browser: Any, demo: Any, faults: Any
+) -> None:
+    with drive.opened(browser, demo.url, faults, height=900, tab="skeds") as page:
+        chat_of(page)
+        drag_grip(page, 2000)
+        page.set_viewport_size({"width": 1280, "height": 640})
+        drive.settle(page)
+        now = heights(page)
+        assert now["field"] <= now["view"] + 0.5, f"the field and Send stay on the screen: {now}"
+        assert now["board"] <= 15, "the list keeps all of the board's room"
+
+
 def test_the_chat_is_a_rem_taller_by_ctrl_alt_down_on_its_grip(browser: Any, demo: Any, faults: Any) -> None:
     with drive.opened(browser, demo.url, faults, tab="skeds") as page:
         chat_of(page)

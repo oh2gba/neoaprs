@@ -84,6 +84,13 @@ describe("timeTicks", () => {
     expect(ticks[6]?.label).toBe("Wed 21");
   });
 
+  it("draws an hour the clock shows twice once, on the night it goes back", () => {
+    const labels = timeTicks(Date.parse("2026-10-24T18:00:00Z"), Date.parse("2026-10-25T12:00:00Z")).map(
+      (t) => t.label,
+    );
+    expect(labels).toEqual(["21:00", "00:00", "03:00", "06:00", "09:00", "12:00"]);
+  });
+
   it("uses finer steps for a short span", () => {
     expect(timeTicks(local(21, 10), local(21, 13)).map((t) => t.label)).toEqual(["10:00", "11:00", "12:00", "13:00"]);
   });

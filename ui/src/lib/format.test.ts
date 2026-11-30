@@ -203,13 +203,35 @@ describe("times on the station's clock", () => {
     // Helsinki goes to summer time on 28 March 2027 at 03:00, back on 25 October 2026 at 04:00.
     expect(new Date(momentOf("2027-03-28", "02:30", HELSINKI)).toISOString()).toBe("2027-03-28T00:30:00.000Z");
     expect(new Date(momentOf("2027-03-28", "04:30", HELSINKI)).toISOString()).toBe("2027-03-28T01:30:00.000Z");
-    expect(new Date(momentOf("2027-03-28", "03:30", HELSINKI)).toISOString()).toBe("2027-03-28T01:30:00.000Z");
+    expect(new Date(momentOf("2027-03-28", "03:30", HELSINKI)).toISOString()).toBe("2027-03-28T01:00:00.000Z");
     expect(new Date(momentOf("2026-10-25", "02:30", HELSINKI)).toISOString()).toBe("2026-10-24T23:30:00.000Z");
     expect(new Date(momentOf("2026-10-25", "05:00", HELSINKI)).toISOString()).toBe("2026-10-25T03:00:00.000Z");
     expect(new Date(momentOf("2026-11-29", "05:45", "Asia/Kathmandu")).toISOString()).toBe("2026-11-29T00:00:00.000Z");
     expect(momentOf("2026-11-xx", "00:30", HELSINKI)).toBeNaN();
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(addDays("2027-03-27", 2)).toBe("2027-03-29");
+  });
+
+  it("take a time the clock skips as the moment it jumps to, and a time it shows twice as the first, in any zone", () => {
+    const at = (day: string, clock: string, zone: string) => new Date(momentOf(day, clock, zone)).toISOString();
+    const cases: [string, string, string, string][] = [
+      // New York: 02:00 EST to 03:00 EDT on 14 March 2027, 02:00 EDT back to 01:00 EST on 1 November 2026
+      ["America/New_York", "2027-03-14", "02:30", "2027-03-14T07:00:00.000Z"],
+      ["America/New_York", "2026-11-01", "01:30", "2026-11-01T05:30:00.000Z"],
+      ["America/New_York", "2026-11-29", "20:00", "2026-11-30T01:00:00.000Z"],
+      // Helsinki: 03:00 EET to 04:00 EEST on 28 March 2027, 04:00 EEST back to 03:00 EET on 25 October 2026
+      [HELSINKI, "2027-03-28", "03:30", "2027-03-28T01:00:00.000Z"],
+      [HELSINKI, "2026-10-25", "03:30", "2026-10-25T00:30:00.000Z"],
+      // Kolkata has no change
+      ["Asia/Kolkata", "2026-11-29", "20:00", "2026-11-29T14:30:00.000Z"],
+      // Chatham: 02:45 to 03:45 on 27 September 2026, 03:45 back to 02:45 on 5 April 2026
+      ["Pacific/Chatham", "2026-09-27", "03:00", "2026-09-26T14:00:00.000Z"],
+      ["Pacific/Chatham", "2026-04-05", "03:00", "2026-04-04T13:15:00.000Z"],
+      // Lord Howe changes by half an hour: 02:00 to 02:30 on 4 October 2026, 02:00 back to 01:30 on 5 April 2026
+      ["Australia/Lord_Howe", "2026-10-04", "02:15", "2026-10-03T15:30:00.000Z"],
+      ["Australia/Lord_Howe", "2026-04-05", "01:45", "2026-04-04T14:45:00.000Z"],
+    ];
+    expect(cases.map(([zone, day, clock]) => at(day, clock, zone))).toEqual(cases.map((c) => c[3]));
   });
 
   it("write the moment of the wire back the same, whatever the zone", () => {

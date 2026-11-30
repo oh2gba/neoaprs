@@ -5,9 +5,9 @@
 // announcements show what they are. A query we sent (no message id) is a small grey line. `peer`
 // is null while a new message is being written. Retry is off while the radio is not connected
 // (`offline`). A message that waits says why in the place of its state (all its texts laid in one
-// cell, so the place keeps its width), and has Send now beside Cancel, its room kept while it is not
-// offered; a press turns it off for 10 s, and a refusal is not shown. Right-click copies the text
-// (CopyMenu).
+// cell, so the place keeps its width, and not read out at each change), and has Send now beside
+// Cancel, its room kept while it is not offered; a press that was sent turns it off for 10 s, and a
+// refusal is not shown. Right-click copies the text (CopyMenu).
 import { computed, inject, onBeforeUnmount, reactive, ref } from "vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import IconButton from "@/components/IconButton.vue";
@@ -72,14 +72,13 @@ function states(m: MessageRow, radio: RadioNow | null | undefined): string[] {
   return [shown, ...waitTexts(m).filter((text) => text !== shown)];
 }
 
-/** How long Send now stays off after a press: the daemon refuses another press as too soon. */
+/** How long Send now stays off after a press that was sent: the daemon refuses another as too soon. */
 const PRESS_REST_MS = 10_000;
 const pressed = reactive(new Set<number>());
 const rests = new Set<ReturnType<typeof setTimeout>>();
 function sendNow(id: number): void {
-  if (pressed.has(id)) return;
+  if (pressed.has(id) || context?.send({ cmd: "message_send_now", id }) !== true) return;
   pressed.add(id);
-  context?.send({ cmd: "message_send_now", id });
   const rest = setTimeout(() => {
     pressed.delete(id);
     rests.delete(rest);
@@ -147,7 +146,11 @@ const copy = useCopyMenu((bubble) => {
           <span :title="dateTimeText(m.at)">{{ clockText(m.at) }}</span>
           <LockGlyph v-if="encryption && seal" :kind="seal.kind" :title="seal.title" />
           <MessageMark :row="m" />
-          <span v-if="m.direction === 'out'" class="msg-state twowords" :class="`state-${m.state}`"
+          <span
+            v-if="m.direction === 'out'"
+            class="msg-state twowords"
+            :class="`state-${m.state}`"
+            :aria-live="waits ? 'off' : undefined"
             ><span
               v-for="(text, i) in texts"
               :key="text"

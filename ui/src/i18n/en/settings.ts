@@ -476,6 +476,12 @@ export const settings = {
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Call",
   "settings.explain.close": "Close",
+  "settings.pair.line.none": "None passed yet",
+  "settings.pair.line.count": {
+    one: "{n} packet passed · last {span} ago",
+    other: "{n} packets passed · last {span} ago",
+  },
+  "settings.pair.line.rx_only": "RX only: nothing is passed",
   "settings.pair.explain.label": "How the gateway between {first} and {second} works",
   "settings.pair.explain.title": "The gateway between {first} and {second}",
   "settings.pair.explain.picture":

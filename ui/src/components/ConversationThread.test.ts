@@ -163,6 +163,26 @@ describe("a message of ours that waits", () => {
     expect(button?.element.disabled).toBe(false);
   });
 
+  it("stays on after a press that was not sent", async () => {
+    const wrapper = thread([message(1, { state: "queued", attempts: 0, attempts_max: 4, radio_id: 2 })]);
+    daemon.send.mockReturnValue(false);
+    await sendNow(wrapper)?.trigger("click");
+    expect(sendNow(wrapper)?.element.disabled).toBe(false);
+    daemon.send.mockReturnValue(true);
+    await sendNow(wrapper)?.trigger("click");
+    expect(sent()).toHaveLength(2);
+    expect(sendNow(wrapper)?.element.disabled).toBe(true);
+  });
+
+  it("does not have a screen reader tell each change of why it waits, and tells the end", async () => {
+    const waiting = message(1, { state: "sending", attempts: 2, attempts_max: 4, radio_id: 2 });
+    const wrapper = thread([waiting]);
+    expect(wrapper.get(".bubbles").attributes("role")).toBe("log");
+    expect(wrapper.get(".msg-state").attributes("aria-live")).toBe("off");
+    await wrapper.setProps({ thread: [{ ...waiting, state: "acked" }] });
+    expect(wrapper.get(".msg-state").attributes("aria-live")).toBeUndefined();
+  });
+
   it("keeps the room of Send now where it is not offered: over the Internet, with no radio, while the radio is keyed", async () => {
     const rows = [
       message(1, { to_call: "ANSRVR", state: "sending", attempts: 1, radio_now: null, internet_now: true }),

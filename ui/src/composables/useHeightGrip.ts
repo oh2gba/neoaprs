@@ -2,7 +2,8 @@
 // Alt with Up and Down a rem at a time (the keys of the sized cards, useCardSize). The height stays
 // between `least` and the room the page has for it (`room.measure`, again whenever `room.el`
 // changes size; a hidden one keeps the last), is remembered under `key` in pixels when the gesture
-// ends, and a remembered one out of bounds is shown clamped.
+// ends (the pointer up, cancelled or lost; a new pointer takes over from one that never came up),
+// and a remembered one out of bounds is shown clamped.
 import { computed, onBeforeUnmount, onMounted, ref, type Ref } from "vue";
 import { sizeKeyStep } from "@/composables/useCardSize";
 import { useResized } from "@/composables/useResized";
@@ -62,7 +63,7 @@ export function useHeightGrip(
 
   function down(event: PointerEvent): void {
     const start = current();
-    if (!enabled() || event.button > 0 || sizing || start === null) return;
+    if (!enabled() || event.button > 0 || sizing?.pointer === event.pointerId || start === null) return;
     measure();
     const handle = event.currentTarget instanceof Element ? event.currentTarget : null;
     sizing = { pointer: event.pointerId, from: event.clientY, start, handle };
@@ -88,6 +89,12 @@ export function useHeightGrip(
     } catch {
       // It is released already.
     }
+    lost(event);
+  }
+
+  /** The gesture ends: up, cancelled, or its pointer lost to the page. */
+  function lost(event: PointerEvent): void {
+    if (!sizing || event.pointerId !== sizing.pointer) return;
     if (height.value !== null) writeStored(key, String(height.value));
     stop();
   }
@@ -115,7 +122,7 @@ export function useHeightGrip(
     return Math.round((100 * (fit(now) - least)) / (top - least));
   });
   /** The listeners of the grip (`v-on="handle"`) besides its pointerdown. */
-  const handle = { pointermove: move, pointerup: up, pointercancel: up };
+  const handle = { pointermove: move, pointerup: up, pointercancel: up, lostpointercapture: lost };
 
   return { height, share, style, handle, down, keydown };
 }

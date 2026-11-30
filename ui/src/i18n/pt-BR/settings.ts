@@ -479,6 +479,12 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Indicativo",
   "settings.explain.close": "Fechar",
+  "settings.pair.line.none": "Nada passado ainda",
+  "settings.pair.line.count": {
+    one: "{n} pacote passado · último há {span}",
+    other: "{n} pacotes passados · último há {span}",
+  },
+  "settings.pair.line.rx_only": "Só RX: nada é passado",
   "settings.pair.explain.label": "Como funciona o gateway entre {first} e {second}",
   "settings.pair.explain.title": "O gateway entre {first} e {second}",
   "settings.pair.explain.picture":

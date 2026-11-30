@@ -68,6 +68,22 @@ describe("useHeightGrip", () => {
     expect(localStorage.getItem(KEY)).toBe("204");
   });
 
+  it("ends a drag whose pointer is lost, and takes a new pointer after one that never came up", async () => {
+    sized(144);
+    grip.down(pointer("pointerdown", 500));
+    grip.handle.pointermove(pointer("pointermove", 520));
+    grip.handle.lostpointercapture(pointer("lostpointercapture", 520));
+    expect(document.body.classList.contains("card-sizing")).toBe(false);
+    expect(localStorage.getItem(KEY)).toBe("164");
+    grip.down(pointer("pointerdown", 500));
+    const other = Object.assign(new MouseEvent("pointerdown", { clientY: 500, button: 0 }), { pointerId: 2 });
+    grip.down(other as unknown as PointerEvent);
+    const moved = Object.assign(new MouseEvent("pointermove", { clientY: 540 }), { pointerId: 2 });
+    grip.handle.pointermove(moved as unknown as PointerEvent);
+    await nextTick();
+    expect(grip.style.value).toEqual({ height: "184px" });
+  });
+
   it("stays between the least and the room while dragged", () => {
     sized(144);
     grip.down(pointer("pointerdown", 500));

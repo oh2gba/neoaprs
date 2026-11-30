@@ -81,14 +81,16 @@ export function takeClock(values: Readonly<Record<string, string>> | undefined):
   else writeStored(UTC_KEY, String(utcOn.value));
 }
 
-/** The viewer's own zone; undefined is the browser's. The tests hand theirs in. */
-let viewerZone: string | undefined;
+/** The browser's own zone by its name ("Europe/Helsinki"). */
+const browserZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
+/** The viewer's own zone, always a name; undefined hands in the browser's. The tests hand theirs in. */
+let viewerZone: string = browserZone();
 export function setViewerZone(zone: string | undefined): void {
-  viewerZone = zone;
+  viewerZone = zone ?? browserZone();
 }
 
 /** The zone times are written in: "UTC" with the tick, else the viewer's. */
-export function clockZone(utc: boolean = utcOn.value): string | undefined {
+export function clockZone(utc: boolean = utcOn.value): string {
   return utc ? "UTC" : viewerZone;
 }
 
@@ -103,9 +105,8 @@ export interface Wall {
 }
 
 const wallFormats = new Map<string, Intl.DateTimeFormat>();
-function wallFormat(zone: string | undefined): Intl.DateTimeFormat {
-  const key = zone ?? "";
-  let found = wallFormats.get(key);
+function wallFormat(zone: string): Intl.DateTimeFormat {
+  let found = wallFormats.get(zone);
   if (found === undefined) {
     found = new Intl.DateTimeFormat("en-US", {
       timeZone: zone,
@@ -117,13 +118,13 @@ function wallFormat(zone: string | undefined): Intl.DateTimeFormat {
       minute: "numeric",
       second: "numeric",
     });
-    wallFormats.set(key, found);
+    wallFormats.set(zone, found);
   }
   return found;
 }
 
 /** The wall clock of `ms` in `zone` (the station's clock unless said). */
-export function wallOf(ms: number, zone: string | undefined = clockZone()): Wall {
+export function wallOf(ms: number, zone: string = clockZone()): Wall {
   if (zone === "UTC") {
     const d = new Date(ms);
     return {
@@ -142,7 +143,7 @@ export function wallOf(ms: number, zone: string | undefined = clockZone()): Wall
 }
 
 /** How many minutes `zone` is ahead of UTC at `ms`. */
-function offsetMinutes(ms: number, zone: string | undefined): number {
+function offsetMinutes(ms: number, zone: string): number {
   const w = wallOf(ms, zone);
   const asUtc = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second);
   return Math.round((asUtc - Math.floor(ms / SECOND) * SECOND) / MINUTE);
@@ -150,7 +151,7 @@ function offsetMinutes(ms: number, zone: string | undefined): number {
 
 /** The zone of the station's clock at `ms` as a reader anywhere can take it: "UTC", "UTC+2",
  * "UTC+5:30", "UTC-3". */
-export function zoneText(ms: number, zone: string | undefined = clockZone()): string {
+export function zoneText(ms: number, zone: string = clockZone()): string {
   const east = offsetMinutes(ms, zone);
   if (east === 0) return "UTC";
   const minutes = Math.abs(east) % 60;
@@ -158,7 +159,7 @@ export function zoneText(ms: number, zone: string | undefined = clockZone()): st
 }
 
 /** The day of `ms` on the station's clock, `2026-11-14`. */
-export function dayOf(ms: number, zone: string | undefined = clockZone()): string {
+export function dayOf(ms: number, zone: string = clockZone()): string {
   const w = wallOf(ms, zone);
   return `${w.year}-${pad2(w.month)}-${pad2(w.day)}`;
 }
@@ -173,13 +174,25 @@ export function addDays(day: string, n: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 }
 
-/** The moment a wall clock in `zone` shows `clock` (`18:30`) on `day` (`2026-11-14`); a time that
- * a change to summer time skips is the hour after. NaN if the day or the time is not one. */
-export function momentOf(day: string, clock: string, zone: string | undefined = clockZone()): number {
+/** The moment a wall clock in `zone` shows `clock` (`18:30`) on `day` (`2026-11-14`): a time the clock
+ * skips is the moment it jumps to, a time it shows twice the first. NaN if the day or the time is not one. */
+export function momentOf(day: string, clock: string, zone: string = clockZone()): number {
   const asUtc = Date.parse(`${day}T${clock}:00Z`);
   if (Number.isNaN(asUtc)) return NaN;
-  const first = asUtc - offsetMinutes(asUtc, zone) * MINUTE;
-  return asUtc - offsetMinutes(first, zone) * MINUTE;
+  const before = asUtc - offsetMinutes(asUtc - DAY, zone) * MINUTE;
+  const after = asUtc - offsetMinutes(asUtc + DAY, zone) * MINUTE;
+  const shown = [before, after].filter((ms) => ms + offsetMinutes(ms, zone) * MINUTE === asUtc);
+  if (shown.length > 0) return Math.min(...shown);
+  // Skipped: the first minute between the two readings on the later offset.
+  let low = Math.min(before, after);
+  let high = Math.max(before, after);
+  const late = offsetMinutes(high, zone);
+  while (high - low > MINUTE) {
+    const mid = low + Math.floor((high - low) / 2 / MINUTE) * MINUTE;
+    if (offsetMinutes(mid, zone) === late) high = mid;
+    else low = mid;
+  }
+  return high;
 }
 
 const moment = (at: string | number): number => (typeof at === "number" ? at : Date.parse(at));
@@ -232,8 +245,8 @@ export function carriedText(iso: string): string {
 }
 
 const nameFormats = new Map<string, Intl.DateTimeFormat>();
-function nameFormat(options: Intl.DateTimeFormatOptions, tag: string, zone: string | undefined): Intl.DateTimeFormat {
-  const key = `${tag}|${zone ?? ""}|${Object.keys(options).join(",")}`;
+function nameFormat(options: Intl.DateTimeFormatOptions, tag: string, zone: string): Intl.DateTimeFormat {
+  const key = `${tag}|${zone}|${Object.keys(options).join(",")}`;
   let found = nameFormats.get(key);
   if (found === undefined) {
     found = new Intl.DateTimeFormat(tag, { ...options, timeZone: zone });

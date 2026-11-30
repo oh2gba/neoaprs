@@ -1,4 +1,4 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import { fakeDaemon, tell, withDaemon, type Given } from "@/test/context";
@@ -208,6 +208,76 @@ describe("the row that makes a gateway", () => {
   });
 });
 
+describe("a refusal of Add or Remove", () => {
+  const refuse = (made: Made, key: string) =>
+    tell(made.daemon, {
+      lastError: toastOf(`set_config: ${key}: every SSID from 1 to 15 is taken`, "pair.no_free_call"),
+    });
+
+  it("goes from the add row when a choice changes, and when another gateway is added", async () => {
+    const made = make(OFFERED, { radios: THREE });
+    await made.wrapper.find("#gateway-add-first").setValue("1");
+    await made.wrapper.find("#gateway-add-second").setValue("2");
+    await made.wrapper.find("#gateway-add").trigger("click");
+    await refuse(made, "pair/1/2/enabled");
+    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(true);
+    await made.wrapper.find("#gateway-add-first").setValue("3");
+    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(false);
+    await made.wrapper.find("#gateway-add-first").setValue("1");
+    await made.wrapper.find("#gateway-add-second").setValue("2");
+    await made.wrapper.find("#gateway-add").trigger("click");
+    await refuse(made, "pair/1/2/enabled");
+    await made.wrapper.find("#gateway-add-first").setValue("1");
+    await made.wrapper.find("#gateway-add-second").setValue("3");
+    await made.wrapper.find("#gateway-add").trigger("click");
+    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(false);
+  });
+
+  it("of a Remove shows in the gateway's own box", async () => {
+    const made = make({ ...OFFERED, "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" }, { radios: THREE });
+    await made.wrapper.find("fieldset.gateway legend .xbtn").trigger("click");
+    await refuse(made, "pair/1/2/enabled");
+    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(false);
+    expect(made.wrapper.find("fieldset.gateway .field-error").text()).toBe("every SSID from 1 to 15 is taken");
+  });
+});
+
+describe("the place and the focus around Add and Remove", () => {
+  const TWO_ON = { ...OFFERED, "pair/1/2/enabled": "true", "pair/1/2/ssid": "12", "pair/1/3/enabled": "true" };
+  const boxes = (made: Made) => made.wrapper.findAll("fieldset.gateway");
+
+  it("puts the focus on the new gateway's Call after Add", async () => {
+    const made = make(OFFERED, { radios: THREE });
+    await made.wrapper.find("#gateway-add-first").setValue("1");
+    await made.wrapper.find("#gateway-add-second").setValue("2");
+    await made.wrapper.find("#gateway-add").trigger("click");
+    await flushPromises();
+    expect(document.activeElement?.id).toBe("set-pair-1-2-ssid");
+  });
+
+  it("puts the focus on the add row's first choice after Remove", async () => {
+    const made = make(TWO_ON, { radios: THREE });
+    await boxes(made)[0]?.find("legend .xbtn").trigger("click");
+    await flushPromises();
+    expect(document.activeElement?.id).toBe("gateway-add-first");
+  });
+
+  it("keeps the room of a gateway removed under the pointer, empty, until the pointer leaves the group", async () => {
+    const made = make(TWO_ON, { radios: THREE });
+    const group = made.gateways();
+    await group?.trigger("pointerenter");
+    await boxes(made)[0]?.find("legend .xbtn").trigger("click");
+    await flushPromises();
+    expect(boxes(made).map((b) => [b.attributes("data-gateway"), b.classes().includes("held")])).toEqual([
+      ["pair/1/2/enabled", true],
+      ["pair/1/3/enabled", false],
+    ]);
+    expect(boxes(made)[0]?.attributes("inert")).toBeDefined();
+    await group?.trigger("pointerleave");
+    expect(boxes(made).map((b) => b.attributes("data-gateway"))).toEqual(["pair/1/3/enabled"]);
+  });
+});
+
 describe("a gateway", () => {
   const ON = { "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
   const box = (made: Made) => made.wrapper.find("fieldset.gateway");
@@ -256,7 +326,7 @@ describe("a gateway", () => {
     expect(fields[1]?.find("input, select, button").exists()).toBe(false);
     const fold = box(made).find(".statusfold");
     expect(fields[1]?.element.compareDocumentPosition(fold.element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(fold.find(".tncstatus").text()).toBe("None repeated yet");
+    expect(fold.find(".tncstatus").text()).toBe("None passed yet");
   });
 
   it("sends the call chosen, and shows the daemon's refusal under the Call", async () => {
@@ -314,7 +384,7 @@ describe("the status row of a gateway", () => {
     );
     const made = make(ON, { radios, status: status() });
     expect(row(made)?.querySelector(".statetext")?.textContent).toBe("on");
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("3 packets repeated · last 2 min ago");
+    expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("3 packets passed · last 2 min ago");
     expect([...(row(made)?.querySelectorAll(".igatefold") ?? [])].map((p) => p.textContent)).toEqual([
       expect.stringMatching(/^Counted since /),
       "1 to Packet radio · 2 to Mercury radio",
@@ -324,12 +394,10 @@ describe("the status row of a gateway", () => {
   });
 
   it("says none passed yet, and off while RX only is on", () => {
-    expect(row(make(ON, { radios: pairOf([], []) }))?.querySelector(".tncstatus")?.textContent).toBe(
-      "None repeated yet",
-    );
+    expect(row(make(ON, { radios: pairOf([], []) }))?.querySelector(".tncstatus")?.textContent).toBe("None passed yet");
     const made = make({ ...ON, "station/transmit": "false" }, { radios: pairOf([], []) });
     expect(row(made)?.querySelector(".statetext")?.textContent).toBe("off");
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("RX only: nothing is repeated");
+    expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("RX only: nothing is passed");
   });
 
   it("keeps its one line when a count changes, and follows the topic radios after the page is drawn", async () => {
@@ -337,9 +405,9 @@ describe("the status row of a gateway", () => {
     const shape = () =>
       [...(row(made)?.querySelectorAll("summary *, .statushead *") ?? [])].map((e) => e.tagName).join(" ");
     const before = shape();
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toMatch(/^1 packet repeated/);
+    expect(row(made)?.querySelector(".tncstatus")?.textContent).toMatch(/^1 packet passed/);
     await tell(made.daemon, { radios: pairOf([], onto(1, { sent: 1234, sent_at: ago(5) })) });
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toMatch(/^1234 packets repeated/);
+    expect(row(made)?.querySelector(".tncstatus")?.textContent).toMatch(/^1234 packets passed/);
     expect(shape()).toBe(before);
   });
 });

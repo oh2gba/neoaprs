@@ -97,6 +97,36 @@ describe("New conversation", () => {
     expect([pick(dialog).element.value, write(dialog).element.disabled]).toEqual(["", true]);
   });
 
+  it("forgets the radio picked when the call changes", async () => {
+    const one = station("OH2AAA", { heard: heardBy([2, 1]), radio_now: 2 });
+    const two = station("OH2BBB", { heard: heardBy([2, 1]), radio_now: 2 });
+    const wrapper = list(undefined, {
+      stations: shallowRef(
+        new Map([
+          [one.call, one],
+          [two.call, two],
+        ]),
+      ),
+    });
+    const dialog = await opened(wrapper, "OH2AAA");
+    await pick(dialog).setValue("1");
+    await dialog.find("#msg-new-call").setValue("OH2BBB");
+    expect(pick(dialog).element.value).toBe("2");
+    await dialog.find("form").trigger("submit");
+    expect(sent("station_radio")).toEqual([]);
+  });
+
+  it("shows the email radio the email gateway goes by, not Choose", async () => {
+    const dialog = await opened(list(), "EMAIL-2");
+    expect(pick(dialog).element.disabled).toBe(true);
+    expect(pick(dialog).element.selectedOptions[0]?.text).toBe("Packet");
+  });
+
+  it("names its cross Close, as a label and with no title", async () => {
+    const cross = (await opened(list())).find("header button");
+    expect([cross.attributes("aria-label"), cross.attributes("title")]).toEqual(["Close", undefined]);
+  });
+
   it("offers only the radios that are on and send, by their names, and asks nothing where one radio sends", async () => {
     const off = radioRow(3, "kiss", { name: "Mobile", enabled: false });
     const listens = radioRow(4, "lora-console", { name: "Listener" });

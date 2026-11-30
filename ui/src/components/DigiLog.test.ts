@@ -11,6 +11,7 @@ import { DIGILOG_TABLE } from "@/lib/layout";
 import type { DigiLogRow } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
 import { radioRow, radiosTopic } from "@/test/fixtures";
+import { missingRoles } from "@/test/tableroles";
 import { stubWidth } from "@/test/width";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -174,14 +175,14 @@ describe("the list of what was repeated and passed", () => {
     expect(wrapper.find("tbody td.empty").attributes("colspan")).toBe("6");
   });
 
-  it("shows the fifty the daemon keeps, and takes a new one in at the top", async () => {
-    const fifty = log(...Array.from({ length: 50 }, (_, i) => entry(i + 1)));
-    const daemon = fakeDaemon({ radios: RADIOS, digiLog: fifty });
+  it("shows the 200 the daemon keeps, and takes a new one in at the top", async () => {
+    const kept = log(...Array.from({ length: 200 }, (_, i) => entry(i + 1)));
+    const daemon = fakeDaemon({ radios: RADIOS, digiLog: kept });
     const wrapper = make(daemon);
-    expect(wrapper.findAll("tr.digilog-row")).toHaveLength(50);
-    await tell(daemon, { digiLog: log(...Array.from({ length: 50 }, (_, i) => entry(i + 2))) });
-    expect(wrapper.findAll("tr.digilog-row")).toHaveLength(50);
-    expect(cells(wrapper, "source")[0]).toBe("OH2X51");
+    expect(wrapper.findAll("tr.digilog-row")).toHaveLength(200);
+    await tell(daemon, { digiLog: log(...Array.from({ length: 200 }, (_, i) => entry(i + 2))) });
+    expect(wrapper.findAll("tr.digilog-row")).toHaveLength(200);
+    expect(cells(wrapper, "source")[0]).toBe("OH2X201");
   });
 
   it("keeps the rows under the pointer where they are: one that comes meanwhile waits until the pointer leaves the list", async () => {
@@ -192,6 +193,20 @@ describe("the list of what was repeated and passed", () => {
     expect(cells(wrapper, "source")).toEqual(["OH2X1"]);
     await wrapper.find("tbody").trigger("pointerleave");
     expect(cells(wrapper, "source")).toEqual(["OH2X2", "OH2X1"]);
+    await tell(daemon, { digiLog: log(entry(1), entry(2), entry(3)) });
+    expect(cells(wrapper, "source")).toEqual(["OH2X3", "OH2X2", "OH2X1"]);
+  });
+
+  it("lets the rows that waited in when the list is hidden under a still pointer", async () => {
+    const daemon = fakeDaemon({ radios: RADIOS, digiLog: log(entry(1)) });
+    const wrapper = make(daemon);
+    await wrapper.find("tbody").trigger("pointerenter");
+    await tell(daemon, { digiLog: log(entry(1), entry(2)) });
+    expect(cells(wrapper, "source")).toEqual(["OH2X1"]);
+    width?.set(0);
+    await wrapper.vm.$nextTick();
+    expect(cells(wrapper, "source")).toEqual(["OH2X2", "OH2X1"]);
+    width?.set(700);
     await tell(daemon, { digiLog: log(entry(1), entry(2), entry(3)) });
     expect(cells(wrapper, "source")).toEqual(["OH2X3", "OH2X2", "OH2X1"]);
   });
@@ -207,6 +222,13 @@ describe("the list of what was repeated and passed", () => {
     await wrapper.vm.$nextTick();
     expect(wrapper.find("table").classes()).not.toContain("stacked");
     expect(wrapper.find(".digilog-label").exists()).toBe(false);
+  });
+
+  it("keeps the meaning of a table for a screen reader when it is one block per packet", async () => {
+    const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: log(entry(1)) }), DIGILOG_TABLE - 1);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find("table").classes()).toContain("stacked");
+    expect(missingRoles(wrapper.find("table"))).toEqual([]);
   });
 
   it("says why a packet was left unsent, and that a repeat used its path up, in the column of the path sent", () => {
@@ -232,5 +254,13 @@ describe("the list of what was repeated and passed", () => {
       "Ei välitetty: OH2XYZ on saanut osuutensa toistaiseksi",
     );
     expect(digiReason({ reason: null, params: {} })).toBe("");
+  });
+
+  it("says Not sent on, without figures, for a reason whose values are missing and for a code it does not know", () => {
+    expect(digiReason({ reason: "kind_soon", params: { kind: "weather" } })).toBe("Not sent on");
+    expect(digiReason({ reason: "too_long", params: {} })).toBe("Not sent on");
+    expect(digiReason({ reason: "kind_soon", params: {} })).toBe("Not sent on");
+    expect(digiReason({ reason: "something_new" as DigiLogRow["reason"], params: {} })).toBe("Not sent on");
+    expect(digiReason({ reason: "trapped", params: {} })).toBe("");
   });
 });

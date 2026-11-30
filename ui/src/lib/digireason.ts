@@ -7,20 +7,23 @@ import type { MessageId } from "@/i18n/catalogue";
 import { heightText } from "@/lib/units";
 import type { DigiLogRow } from "@/protocol/protocol";
 
-/** The row's reason in the page's words; empty for none and for a code this page does not know. */
+/** The row's reason in the page's words; empty for none. A reason this page does not know, or one
+ * whose values did not all come, is Not sent on without its figures (a repeat's, nothing). */
 export function digiReason(row: Pick<DigiLogRow, "reason" | "params">): string {
   if (row.reason === null || row.reason === undefined) return "";
   const id =
     row.reason === "kind_soon"
       ? `digipeater.reason.kind_soon_${String(row.params.kind ?? "")}`
       : `digipeater.reason.${row.reason}`;
-  if (!hasMessage(id)) return "";
+  const bare = row.reason === "trapped" ? "" : t("digipeater.reason.not_sent");
+  if (!hasMessage(id)) return bare;
   const { m, min } = row.params;
-  return t(id, {
+  const text = t(id, {
     ...row.params,
     ...(typeof m === "number" ? { distance: heightText(m) } : {}),
     ...(min === undefined ? {} : { minutes: min }),
   });
+  return /\{\w+\}/u.test(text) ? bare : text;
 }
 
 /** The words for what a row's packet is, as the Packets tab says the kinds; one key a code. */

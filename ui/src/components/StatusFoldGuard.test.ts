@@ -120,7 +120,7 @@ describe("every status row", () => {
     const bare = mount(DigipeaterStatus, { props: { pair: pair(0), startedAt: null, now: NOW, rxOnly: false } });
     expect([bare.find("details").exists(), bare.find(".statusfold.statusflat .tncstatus").text()]).toEqual([
       false,
-      "None repeated yet",
+      "None passed yet",
     ]);
     for (const [startedAt, sent] of [
       [ago(3600), 0],

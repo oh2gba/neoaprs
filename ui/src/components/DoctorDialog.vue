@@ -4,7 +4,8 @@
 // under it, and the summary. It is the doctor's own English, with this computer's ports and paths:
 // the one place of the page that shows them. Copy puts the text on the clipboard; Send feedback /
 // logs closes this window and opens that one; Close. The window keeps its size while the check
-// runs and when the result comes; the text scrolls inside it.
+// runs and when the result comes; the text scrolls inside it. A check that ended without a result
+// (no answer in time, the connection lost, the run refused) says No answer.
 import { computed, onBeforeUnmount, ref, useId } from "vue";
 import IconButton from "@/components/IconButton.vue";
 import TwoWords from "@/components/TwoWords.vue";
@@ -30,7 +31,10 @@ const emit = defineEmits<{ close: []; feedback: [] }>();
 const titleId = useId();
 const dialog = ref<HTMLElement | null>(null);
 const keys = useDialogFocus(dialog, () => emit("close"), {
-  first: () => dialog.value?.querySelector<HTMLElement>(".logsdialog-foot button") ?? null,
+  first: () =>
+    dialog.value?.querySelector<HTMLElement>(
+      props.report === null ? ".logsdialog-foot .btn.primary" : ".logsdialog-foot button",
+    ) ?? null,
   back: () => props.opener,
 });
 openTip.value = null;
@@ -78,7 +82,9 @@ function press(event: PointerEvent): void {
         <IconButton kind="close" :label="t('settings.explain.close')" @click="emit('close')" />
       </header>
       <div class="doctordialog-result mono" role="status" tabindex="0">
-        <p v-if="report === null" class="doctordialog-whole">{{ running ? t("settings.help.checking") : "" }}</p>
+        <p v-if="report === null" class="doctordialog-whole">
+          {{ running ? t("settings.help.checking") : t("settings.no_answer") }}
+        </p>
         <template v-else>
           <p class="doctordialog-whole">{{ report.header }}</p>
           <template v-for="(line, n) in findings" :key="n">

@@ -251,5 +251,22 @@ describe("ChatBox", () => {
       expect(daemon.chat.draft.value).toBe("@");
       expect(open(wrapper)).toBe(true);
     });
+
+    it("leaves Up, Down, Tab and Esc to an IME that composes", async () => {
+      const { wrapper, input } = await typing("@");
+      const active = (): string | undefined => input.attributes("aria-activedescendant");
+      const was = active();
+      for (const key of ["ArrowDown", "ArrowUp", "Tab", "Escape"]) {
+        for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
+          const event = new KeyboardEvent("keydown", { key, cancelable: true, ...composing });
+          input.element.dispatchEvent(event);
+          await nextTick();
+          expect(event.defaultPrevented, key).toBe(false);
+        }
+      }
+      expect(active()).toBe(was);
+      expect(daemon.chat.draft.value).toBe("@");
+      expect(open(wrapper)).toBe(true);
+    });
   });
 });

@@ -15,7 +15,7 @@ const props = defineProps<{
   values: Readonly<Record<string, string>>;
   error: string;
 }>();
-const emit = defineEmits<{ add: [gateway: Gateway] }>();
+const emit = defineEmits<{ add: [gateway: Gateway]; choose: [] }>();
 
 const first = ref<RadioId | null>(null);
 const second = ref<RadioId | null>(null);
@@ -31,6 +31,11 @@ const chosen = computed(() => {
   return found === undefined || gatewayOn(found, props.values) ? undefined : found;
 });
 const idOf = (text: string): RadioId | null => (text === "" ? null : Number(text));
+
+function pick(which: "first" | "second", event: Event): void {
+  (which === "first" ? first : second).value = idOf((event.target as HTMLSelectElement).value);
+  emit("choose");
+}
 
 function add(): void {
   if (chosen.value === undefined) return;
@@ -50,7 +55,7 @@ function add(): void {
         :aria-label="t('digipeater.gateways.first')"
         :value="first === null ? '' : String(first)"
         :disabled="firstChoices.length === 0"
-        @change="first = idOf(($event.target as HTMLSelectElement).value)"
+        @change="pick('first', $event)"
       >
         <option value="">{{ t("messages.new_radio_none") }}</option>
         <option v-for="radio in firstChoices" :key="radio.id" :value="String(radio.id)">
@@ -63,7 +68,7 @@ function add(): void {
         :aria-label="t('digipeater.gateways.second')"
         :value="second === null ? '' : String(second)"
         :disabled="secondChoices.length === 0"
-        @change="second = idOf(($event.target as HTMLSelectElement).value)"
+        @change="pick('second', $event)"
       >
         <option value="">{{ t("messages.new_radio_none") }}</option>
         <option v-for="radio in secondChoices" :key="radio.id" :value="String(radio.id)">

@@ -5,11 +5,13 @@
 // them, with a gateway's call between them), the path heard and the path sent. A packet left unsent
 // is a row of the muted kind, in italics, with why in place of the path sent. A table while the list
 // is wide enough, else one block per packet. Rows that come while the pointer is over the list wait
-// until it leaves, and a reader who scrolled keeps the row he looks at where it stands.
+// until it leaves or the list is hidden, and a reader who scrolled keeps the row he looks at where it
+// stands.
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useElementWidth } from "@/composables/useElementWidth";
+import { useResized } from "@/composables/useResized";
 import { useRadios } from "@/composables/useRadios";
 import { t } from "@/i18n";
 import { radioTag } from "@/lib/channels";
@@ -59,6 +61,8 @@ function leave(): void {
   pointed = false;
   if (shown.value !== live.value) void show(live.value);
 }
+// A list hidden under a still pointer (its tab left by a key) has no pointerleave.
+useResized(root, () => root.value?.clientWidth === 0 && leave());
 
 const tagOf = (id: number) => radioTag(id, radios.all.value);
 /** A path's hops, each with its comma, so that a line breaks between hops and never inside a call. */
@@ -89,23 +93,29 @@ const rows = computed(() =>
 
 <template>
   <div ref="root" class="digilog-wrap">
-    <table class="grid digilog" :class="{ stacked }" data-allow-tag>
-      <thead :class="{ 'sr-only': stacked }">
-        <tr>
-          <th>{{ t("digipeater.log.time") }}</th>
-          <th>{{ t("digipeater.log.source") }}</th>
-          <th>{{ t("digipeater.log.what") }}</th>
-          <th>{{ t("digipeater.log.radios") }}</th>
-          <th>{{ t("digipeater.log.path_in") }}</th>
-          <th>{{ t("digipeater.log.path_out") }}</th>
+    <table role="table" class="grid digilog" :class="{ stacked }" data-allow-tag>
+      <thead role="rowgroup" :class="{ 'sr-only': stacked }">
+        <tr role="row">
+          <th role="columnheader">{{ t("digipeater.log.time") }}</th>
+          <th role="columnheader">{{ t("digipeater.log.source") }}</th>
+          <th role="columnheader">{{ t("digipeater.log.what") }}</th>
+          <th role="columnheader">{{ t("digipeater.log.radios") }}</th>
+          <th role="columnheader">{{ t("digipeater.log.path_in") }}</th>
+          <th role="columnheader">{{ t("digipeater.log.path_out") }}</th>
         </tr>
       </thead>
-      <tbody ref="body" @pointerenter="enter" @pointerleave="leave">
-        <tr v-for="row in rows" :key="row.key" class="digilog-row" :class="{ 'digilog-filtered': row.filtered }">
-          <td class="mono nowrap time">{{ row.time }}</td>
-          <td class="call source">{{ row.source }}</td>
-          <td class="what">{{ row.what }}</td>
-          <td class="radios">
+      <tbody ref="body" role="rowgroup" @pointerenter="enter" @pointerleave="leave">
+        <tr
+          v-for="row in rows"
+          :key="row.key"
+          role="row"
+          class="digilog-row"
+          :class="{ 'digilog-filtered': row.filtered }"
+        >
+          <td role="cell" class="mono nowrap time">{{ row.time }}</td>
+          <td role="cell" class="call source">{{ row.source }}</td>
+          <td role="cell" class="what">{{ row.what }}</td>
+          <td role="cell" class="radios">
             <template v-for="(part, i) in row.parts" :key="i">
               <TagMark v-if="part === '{heard}' && row.heard" :tone="row.heard.tone" :title="row.heard.title">{{
                 row.heard.label
@@ -117,14 +127,14 @@ const rows = computed(() =>
               <span v-else-if="!['{heard}', '{sent}'].includes(part)" class="digilog-between">{{ part }}</span>
             </template>
           </td>
-          <td class="path path-in">
+          <td role="cell" class="path path-in">
             <span v-if="stacked" class="digilog-label">{{ t("digipeater.log.path_in") }}</span><span class="mono"
               ><template v-for="(hop, i) in row.pathIn" :key="i"
                 ><span class="nowrap">{{ hop }}</span
                 ><wbr /></template
             ></span>
           </td>
-          <td class="path path-out">
+          <td role="cell" class="path path-out">
             <template v-if="!row.filtered">
               <span v-if="stacked" class="digilog-label">{{ t("digipeater.log.path_out") }}</span><span class="mono"
                 ><template v-for="(hop, i) in row.pathOut" :key="i"
@@ -135,8 +145,8 @@ const rows = computed(() =>
             <span v-if="row.reason" class="digilog-reason">{{ row.reason }}</span>
           </td>
         </tr>
-        <tr v-if="rows.length === 0">
-          <td colspan="6" class="empty">{{ t("digipeater.log.empty") }}</td>
+        <tr v-if="rows.length === 0" role="row">
+          <td role="cell" colspan="6" class="empty">{{ t("digipeater.log.empty") }}</td>
         </tr>
       </tbody>
     </table>

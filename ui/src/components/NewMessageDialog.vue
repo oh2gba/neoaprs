@@ -4,7 +4,7 @@
 // row says messages go on; for a call never heard it is to be chosen. Write opens the conversation,
 // and stores the radio for the call (`station_radio`) only for a call never heard or a radio other
 // than the row's, so that otherwise the daemon's rule goes on deciding. Write is on while the call is
-// one the daemon takes and not ours, and a radio is chosen. Cancel, the cross, Esc and a press
+// one the daemon takes and not ours, and a radio is chosen; a pick for a call is forgotten when it changes. Cancel, the cross, Esc and a press
 // beside it close it.
 import { computed, ref, useId } from "vue";
 import IconButton from "@/components/IconButton.vue";
@@ -60,20 +60,26 @@ const ruled = computed<RadioId | null>(() => {
   if (heard.value) return offered(row.value?.radio_choice ?? row.value?.radio_now);
   return offered(callRoutes.value.get(call.value)?.radio_choice);
 });
-/** The radio picked in the list; undefined until the operator picks one. */
-const picked = ref<RadioId | null | undefined>(undefined);
-const radio = computed(() => (fixed.value ? null : picked.value === undefined ? ruled.value : picked.value));
+/** The radio picked in the list and the call it was picked for; a pick made before a call was typed
+ * holds for the call typed after it, one made for a call is forgotten when the call changes. */
+const picked = ref<{ radio: RadioId | null; call: string } | null>(null);
+const pickHolds = computed(() =>
+  picked.value !== null && (picked.value.call === "" || picked.value.call === call.value) ? picked.value : null,
+);
+const radio = computed(() => (fixed.value ? null : pickHolds.value === null ? ruled.value : pickHolds.value.radio));
+/** What the list shows: the radio chosen, or the one the email gateway goes by. */
+const shownRadio = computed(() => (isGateway(call.value) ? ruled.value : radio.value));
 const listed = computed(() => senders.value.length > 1);
 const ready = computed(() => writable.value && (!listed.value || fixed.value || radio.value !== null));
 
 function pick(event: Event): void {
   const value = (event.target as HTMLSelectElement).value;
-  picked.value = value === "" ? null : Number(value);
+  picked.value = { radio: value === "" ? null : Number(value), call: call.value };
 }
 
 function write(): void {
   if (!ready.value) return;
-  const chosen = radio.value;
+  const chosen = offered(radio.value);
   if (listed.value && chosen !== null && (!heard.value || chosen !== ruled.value))
     send({ cmd: "station_radio", call: call.value, radio: chosen });
   emit("write", call.value);
@@ -113,7 +119,7 @@ function press(event: PointerEvent): void {
     >
       <header class="updatedialog-head">
         <h2 :id="titleId" class="logsdialog-title">{{ t("messages.new_label") }}</h2>
-        <IconButton kind="close" :label="t('messages.new_cancel')" @click="emit('close')" />
+        <IconButton kind="close" :label="t('settings.explain.close')" title="" @click="emit('close')" />
       </header>
       <form class="newmsg-form" :aria-labelledby="titleId" @submit.prevent="write">
         <div class="field" :class="{ invalid }">
@@ -137,7 +143,7 @@ function press(event: PointerEvent): void {
             <select
               id="msg-new-radio"
               class="input"
-              :value="internet ? 'internet' : radio === null ? '' : String(radio)"
+              :value="internet ? 'internet' : shownRadio === null ? '' : String(shownRadio)"
               :disabled="fixed"
               @change="pick"
             >

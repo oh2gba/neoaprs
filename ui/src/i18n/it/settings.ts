@@ -483,6 +483,12 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Nominativo",
   "settings.explain.close": "Chiudi",
+  "settings.pair.line.none": "Ancora nulla passato",
+  "settings.pair.line.count": {
+    one: "{n} pacchetto passato · ultimo {span} fa",
+    other: "{n} pacchetti passati · ultimo {span} fa",
+  },
+  "settings.pair.line.rx_only": "Solo RX: nulla viene passato",
   "settings.pair.explain.label": "Come funziona il gateway tra {first} e {second}",
   "settings.pair.explain.title": "Il gateway tra {first} e {second}",
   "settings.pair.explain.picture":

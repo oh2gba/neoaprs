@@ -50,6 +50,24 @@ def test_a_station_without_a_position_says_so_and_widens_nothing(
         assert without == with_it, "the columns have the same width without the row"
 
 
+@pytest.mark.parametrize("width", WIDTHS)
+def test_the_room_of_no_position_is_a_row_of_no_height_laid_out_the_same_by_every_engine(
+    browser: Any, demo: Any, faults: Any, width: int
+) -> None:
+    with drive.opened(browser, demo.url, faults, width=width, tab="stations") as page:
+        drive.show_tab(page, "stations")
+        page.wait_for_selector(ROW)
+        room = page.evaluate(
+            """() => { const foot = document.querySelector('#pane-stations tfoot.room');
+            const all = [foot, ...foot.querySelectorAll('*')];
+            return { height: foot.getBoundingClientRect().height,
+              collapsed: all.filter((e) => getComputedStyle(e).visibility === 'collapse').length,
+              hidden: all.every((e) => getComputedStyle(e).visibility === 'hidden') }; }"""
+        )
+    # (half of the last row's line is the foot's, the borders being collapsed)
+    assert room["height"] <= 0.5 and room["collapsed"] == 0 and room["hidden"], room
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_no_position_fits_a_phone_in_every_language(browser: Any, demo: Any, faults: Any, language: str) -> None:
     with drive.opened(browser, demo.url, faults, language=language, width=NARROW, tab="stations") as page:

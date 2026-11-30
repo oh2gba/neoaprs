@@ -483,6 +483,12 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.pair.name": "Pasarela",
   "settings.pair.call": "Indicativo",
   "settings.explain.close": "Cerrar",
+  "settings.pair.line.none": "Aún no se ha pasado nada",
+  "settings.pair.line.count": {
+    one: "{n} paquete pasado · último hace {span}",
+    other: "{n} paquetes pasados · último hace {span}",
+  },
+  "settings.pair.line.rx_only": "Solo RX: no se pasa nada",
   "settings.pair.explain.label": "Cómo funciona la pasarela entre {first} y {second}",
   "settings.pair.explain.title": "La pasarela entre {first} y {second}",
   "settings.pair.explain.picture":

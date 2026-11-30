@@ -9,6 +9,7 @@ import type { RadioRow } from "@/protocol/protocol";
 import { fakeDaemon, withDaemon } from "@/test/context";
 import { packet, radioRow, radiosTopic } from "@/test/fixtures";
 import { stubWidth } from "@/test/width";
+import { missingRoles } from "@/test/tableroles";
 
 const packets = new Map([
   ["1", packet(1, { source: "OH2RDG" })],
@@ -311,6 +312,12 @@ describe("PacketsLog on a narrow tab", () => {
     expect(row?.find("td.line").text()).toContain("OH2RDG>APN391");
     expect(row?.find("td.summary").text()).toBe("Position report · 60.12000 N 24.49000 E");
     wrapper.unmount();
+  });
+
+  it("keeps the meaning of a table for a screen reader when it is stacked", async () => {
+    const wrapper = await narrow(PACKETS_TABLE - 1);
+    expect(wrapper.find("table").classes()).toContain("stacked");
+    expect(missingRoles(wrapper.find("table"))).toEqual([]);
   });
 
   it("follows the width of the tab when it is dragged", async () => {

@@ -38,7 +38,7 @@ export function mentionCalls(lines: readonly ChatLineRow[], prefix: string, own:
   return calls;
 }
 
-/** The field with `call` in place of the typed @ and prefix, and where the caret goes. */
+/** The field with `call` in place of the typed @ and the whole word it begins, and where the caret goes. */
 export function putMention(
   text: string,
   mention: Mention,
@@ -47,5 +47,13 @@ export function putMention(
 ): { text: string; caret: number } {
   const put = `@${call} `;
   const head = text.slice(0, mention.start) + put;
-  return { text: head + text.slice(caret).replace(/^ /, ""), caret: head.length };
+  return {
+    text:
+      head +
+      text
+        .slice(caret)
+        .replace(/^[^\s@]*/u, "")
+        .replace(/^ /, ""),
+    caret: head.length,
+  };
 }

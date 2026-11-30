@@ -49,13 +49,18 @@ const toNewest = useToNewest(list, () => chat.lines.value.at(-1)?.id, { keepRead
 
 const sizable = computed(() => size.value !== "phone");
 const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-/** The list's height and what the board above it has, which the list may take all of. */
+/** The list's height and what the board above it has, which the list may take all of, less what
+ * the chat runs past the bottom of the tab (a height kept from a larger window). */
 function room(): number | null {
-  const board = root.value?.parentElement?.querySelector<HTMLElement>(".boardpane");
+  const wrap = root.value?.parentElement;
+  const board = wrap?.querySelector<HTMLElement>(".boardpane");
   const lines = list.value?.getBoundingClientRect().height;
-  if (!board || !lines || board.clientHeight === 0) return null;
+  if (!wrap || !root.value || !board || !lines || wrap.clientHeight === 0) return null;
   const style = getComputedStyle(board);
-  return lines + board.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  const free = board.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  const bottom = wrap.getBoundingClientRect().top + wrap.clientTop + wrap.clientHeight;
+  const end = root.value.getBoundingClientRect().bottom + parseFloat(getComputedStyle(root.value).marginBottom);
+  return lines + free - Math.max(0, end - bottom);
 }
 const grip = useHeightGrip(
   list,
@@ -97,14 +102,15 @@ function pick(name: string): void {
   void nextTick(() => box.setSelectionRange(put.caret, put.caret));
 }
 
-/** Up and Down move in the open list, Enter or Tab take the call, Esc closes it. */
+/** Up and Down move in the open list, Enter or Tab take the call, Esc closes it; none of them
+ * while an IME composes. */
 function keydown(event: KeyboardEvent): void {
-  if (!listed.value || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!confirms(event) || !listed.value || event.altKey || event.ctrlKey || event.metaKey) return;
   const n = offered.value.length;
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     event.preventDefault();
     active.value = (active.value + (event.key === "ArrowDown" ? 1 : n - 1)) % n;
-  } else if ((event.key === "Enter" && confirms(event)) || (event.key === "Tab" && !event.shiftKey)) {
+  } else if (event.key === "Enter" || (event.key === "Tab" && !event.shiftKey)) {
     event.preventDefault();
     const chosen = offered.value[Math.min(active.value, n - 1)];
     if (chosen) pick(chosen);

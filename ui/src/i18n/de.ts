@@ -1273,6 +1273,9 @@ export const de: Catalogue = {
     "Nicht weitergesendet: dieses Objekt ging vor {minutes} min hinaus ({every} min dazwischen)",
   "digipeater.reason.kind_soon_item":
     "Nicht weitergesendet: dieses Item ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.kind_soon_other":
+    "Nicht weitergesendet: sein letztes Paket dieser Art ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.not_sent": "Nicht weitergesendet",
   "digipeater.reason.station_full": "Nicht weitergesendet: {call} hatte vorerst seinen Anteil",
   "digipeater.reason.unreadable": "Nicht weitergesendet: es war nicht lesbar",
   "digipeater.reason.query": "Nicht weitergesendet: eine Anfrage beantwortet die Station, die sie hört",
@@ -2035,6 +2038,12 @@ export const de: Catalogue = {
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Rufzeichen",
   "settings.explain.close": "Schließen",
+  "settings.pair.line.none": "Noch nichts übergeben",
+  "settings.pair.line.count": {
+    one: "{n} Paket übergeben · zuletzt vor {span}",
+    other: "{n} Pakete übergeben · zuletzt vor {span}",
+  },
+  "settings.pair.line.rx_only": "Nur RX: nichts wird übergeben",
   "settings.pair.explain.label": "Wie das Gateway zwischen {first} und {second} arbeitet",
   "settings.pair.explain.title": "Das Gateway zwischen {first} und {second}",
   "settings.pair.explain.picture":

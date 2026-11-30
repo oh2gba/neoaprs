@@ -73,7 +73,7 @@ export function tickDecimals(step: number): number {
 
 /** Ticks on whole hours of the station's clock between two times, in a step of 1, 2, 3, 6, 12 or 24
  * hours that gives at most seven; day steps are labelled with the day ("Mon 19"), the others with
- * the hour ("06:00"). */
+ * the hour ("06:00"); an hour the clock shows twice is drawn once. */
 export function timeTicks(from: number, to: number): TimeTick[] {
   const stepHours = [1, 2, 3, 6, 12, 24].find((s) => (to - from) / (s * HOUR_MS) <= 7.5) ?? 24;
   const start = wallOf(from);
@@ -82,7 +82,8 @@ export function timeTicks(from: number, to: number): TimeTick[] {
   for (let at = first, guard = 0; at <= to && guard < 2000; at += HOUR_MS, guard++) {
     const { hour, minute } = wallOf(at);
     if (at < from || minute !== 0 || hour % (stepHours >= 24 ? 24 : stepHours) !== 0) continue;
-    ticks.push({ at, label: stepHours >= 24 ? weekdayDayText(at) : hourMinuteText(at) });
+    const label = stepHours >= 24 ? weekdayDayText(at) : hourMinuteText(at);
+    if (ticks.at(-1)?.label !== label) ticks.push({ at, label });
   }
   return ticks;
 }

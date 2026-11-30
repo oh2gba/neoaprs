@@ -59,6 +59,17 @@ describe("AppHeader", () => {
     expect(wrapper.emitted("messages")).toHaveLength(1);
   });
 
+  it("leaves the count to the tab bar on a phone, where the Messages and Email tabs or More carry it", () => {
+    const was = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
+    try {
+      expect(header({ unread: 12 }).find(".headmail").exists()).toBe(false);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: was });
+    }
+    expect(header({ unread: 12 }).find(".headmail").exists()).toBe(true);
+  });
+
   it("shows nothing when all are seen", () => {
     expect(header().find(".headmail").exists()).toBe(false);
   });
@@ -186,7 +197,6 @@ describe("AppHeader", () => {
     expect(cssRule(".appheader .headfeedback ~ .rxswitch")).toMatch(/margin-left:\s*0/);
     expect(mediaRule("(pointer: coarse)", ".headfeedback::after")).toMatch(/inset:\s*-12px 0;?/);
     expect(mediaRule("(pointer: coarse)", ".appheader .headfeedback")).toMatch(/min-width:\s*32px/);
-    expect(cssRule(".size-phone .appheader .headpills + .headmail.badge")).toMatch(/margin-left:\s*0/);
     expect(reach(".headmail::after", "right")).toBeLessThanOrEqual(gap);
     expect(reach(".rxswitch::after", "left")).toBeLessThanOrEqual(gap);
     expect(cssRule(".nocall")).toMatch(/min-width:\s*0/);

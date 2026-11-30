@@ -34,11 +34,7 @@ EDGES: dict[str, str] = {}
 SELECTS_CUT: dict[str, str] = {}
 
 # Words that do not fit their box: a known fault that waits for a decision.
-CUT: dict[str, str] = {
-    'html[lang="de"] .size-phone .appheader .headpill': "at 360 px with a count of messages, the German mark of "
-    "three or more radios, Funkgeräte, is wider than the room left beside the count, Send feedback / logs and the "
-    "switch, and is shortened (the mark's own design): a shorter word or less in the bar waits for the owner",
-}
+CUT: dict[str, str] = {}
 
 # Selects that may be narrower than an entry they do not show: never narrower than the one they show.
 # Each is a known fault that waits for a decision.
