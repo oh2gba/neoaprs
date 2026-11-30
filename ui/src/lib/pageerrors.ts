@@ -1,6 +1,6 @@
 // The page's own errors, for fault reports: every error from Vue, the window or an unhandled
 // promise goes into a ring of the last 50 (sent with the logs and in the support file as
-// page-errors.json) and to the daemon as `page_error`. The same message within a minute is counted,
+// page-errors.json) and to the daemon as `page_error`, without the page's origin. The same message within a minute is counted,
 // not resent, and at most 10 are sent a minute. An error raised while reporting is dropped, and
 // nothing here throws. The window library's own line that can run before its bootstrap on macOS is
 // not the page's error and is not kept.
@@ -50,6 +50,15 @@ export function windowBootstrap(message: string, stack: string): boolean {
     .map((line) => line.trim())
     .filter((line) => line !== "");
   return BOOTSTRAP_MESSAGE.test(message) && frames.length === 1 && BOOTSTRAP_FRAME.test(frames[0] ?? "");
+}
+
+const ORIGIN = /\b(?:https?|wss?):\/\/[^/\s)'"<>]+/g;
+
+/** The text without the page's origin (an address or a name and a port): the path and line stay. */
+export function withoutOrigin(text: string): string {
+  return text.replace(ORIGIN, (origin: string, at: number, whole: string) =>
+    whole[at + origin.length] === "/" ? "" : "/",
+  );
 }
 
 /** The words and stack of whatever was thrown: an Error, a string, or any other value. */
@@ -123,7 +132,7 @@ export class PageErrors {
     const now = this.now();
     const described = describeError(thrown);
     if (windowBootstrap(described.message, described.stack)) return;
-    const message = described.message.slice(0, MESSAGE_MAX);
+    const message = withoutOrigin(described.message).slice(0, MESSAGE_MAX);
     const same = this.recent.get(message);
     if (same && now - same.at < SAME_MESSAGE_MS) {
       same.entry.count += 1;
@@ -131,7 +140,7 @@ export class PageErrors {
       return;
     }
     const at = wireTime(now);
-    const stack = described.stack.slice(0, STACK_MAX);
+    const stack = withoutOrigin(described.stack).slice(0, STACK_MAX);
     const entry: PageErrorEntry = { message, stack, source, at, last: at, count: 0, component };
     this.ring.push(entry);
     if (this.ring.length > RING_SIZE) this.ring.shift();
