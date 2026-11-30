@@ -168,7 +168,8 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.setting.profile_port":
     "{profile} se conecta por TCP (tcp/host y tcp/port), no al puerto serie {port}: vacía serial/port o elige un TNC serie",
   "error.setting.range": "{value} no está entre {min} y {max}",
-  "error.setting.status_source": "“{value}” no es off, text ni rig (vacío: como dicen status/rigctld y station/status)",
+  "error.setting.status_source":
+    "“{value}” no es off, text ni rig (vacío: text si station/status tiene uno, si no off)",
   "error.setting.template_field": "{{{field}}} no es un campo de la plantilla (los campos son {{freq}} y {{mode}})",
   "error.setting.template_long":
     "{length} caracteres con una frecuencia y un modo largos son más de los {max} permitidos",

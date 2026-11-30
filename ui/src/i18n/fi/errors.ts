@@ -165,7 +165,7 @@ export const errors: Record<keyof typeof source, Message> = {
     "{profile} yhdistää TCP:n kautta (tcp/host ja tcp/port), ei sarjaporttiin {port}: tyhjennä serial/port tai valitse sarjaportin TNC",
   "error.setting.range": "{value} ei ole välillä {min}–{max}",
   "error.setting.status_source":
-    "'{value}' ei ole off, text eikä rig (tyhjä: kuten status/rigctld ja station/status sanovat)",
+    "'{value}' ei ole off, text eikä rig (tyhjä: text, jos station/status on asetettu, muuten off)",
   "error.setting.template_field": "{{{field}}} ei ole mallin kenttä (kentät ovat {{freq}} ja {{mode}})",
   "error.setting.template_long": "{length} merkkiä pitkällä taajuudella ja tilalla on enemmän kuin sallitut {max}",
   "error.setting.tnc_char": "'{char}' on merkki, jonka TNC tulkitsee komennoksi, eikä sitä saa olla siinä",

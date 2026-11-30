@@ -43,6 +43,8 @@ export const shell: Record<keyof typeof source, Message> = {
   "pill.radio_named_silent": "{radio}: 受信なし",
   "pill.radio_named_waiting": "{radio}: 待機中…",
   "pill.radio_named": "{radio}",
+  "pill.radio_named_dial": "{radio}: {freq}",
+  "pill.radio_named_mode": "{radio}: {mode}",
   "pill.radios": "無線機",
   "pill.radios_waiting": "無線機: 待機中…",
   "pill.radios_trouble": { other: "無線機: {n}台未接続" },

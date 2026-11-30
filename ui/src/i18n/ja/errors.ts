@@ -167,7 +167,7 @@ export const errors: Record<keyof typeof source, Message> = {
     "{profile} はTCP(tcp/host と tcp/port)で接続し、シリアルポート{port}は使いません。serial/port を空にするか、シリアルTNCを選んでください",
   "error.setting.range": "{value} は {min}〜{max} の範囲外です",
   "error.setting.status_source":
-    "「{value}」は off でも text でも rig でもありません(空の場合は status/rigctld と station/status に従います)",
+    "「{value}」は off でも text でも rig でもありません(空の場合は station/status があれば text、なければ off)",
   "error.setting.template_field":
     "{{{field}}} はテンプレートのフィールドではありません(使えるのは {{freq}} と {{mode}} です)",
   "error.setting.template_long": "周波数とモードが長い場合に{length}文字となり、上限の{max}文字を超えます",

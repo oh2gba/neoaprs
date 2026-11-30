@@ -168,7 +168,7 @@ export const errors: Record<keyof typeof source, Message> = {
     "{profile} verbindt via TCP (tcp/host en tcp/port), niet met de seriële poort {port}: maak serial/port leeg of kies een seriële TNC",
   "error.setting.range": "{value} ligt niet tussen {min} en {max}",
   "error.setting.status_source":
-    "‘{value}’ is niet off, text of rig (leeg: zoals status/rigctld en station/status zeggen)",
+    "‘{value}’ is niet off, text of rig (leeg: text als station/status er een heeft, anders off)",
   "error.setting.template_field": "{{{field}}} is geen veld van het sjabloon (de velden zijn {{freq}} en {{mode}})",
   "error.setting.template_long": "{length} tekens met een lange frequentie en mode is meer dan de toegestane {max}",
   "error.setting.tnc_char": "‘{char}’ is een teken dat een TNC als commando opvat en mag er niet in staan",

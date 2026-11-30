@@ -172,7 +172,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
     "{profile} si connette via TCP (tcp/host e tcp/port), non alla porta seriale {port}: svuota serial/port o scegli un TNC seriale",
   "error.setting.range": "{value} non è compreso tra {min} e {max}",
   "error.setting.status_source":
-    "“{value}” non è off, text né rig (vuoto: come indicano status/rigctld e station/status)",
+    "“{value}” non è off, text né rig (vuoto: text se station/status ne ha uno, altrimenti off)",
   "error.setting.template_field": "{{{field}}} non è un campo del modello (i campi sono {{freq}} e {{mode}})",
   "error.setting.template_long": "{length} caratteri con una frequenza e un modo lunghi sono più dei {max} consentiti",
   "error.setting.tnc_char": "“{char}” è un carattere che un TNC scambia per un comando e non può esserci",

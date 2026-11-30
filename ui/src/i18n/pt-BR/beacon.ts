@@ -31,8 +31,8 @@ export const beacon: Record<keyof typeof source, Message> = {
   "beacon.status_now_tip": "Envia o relatório de status na hora. Toque duas vezes para confirmar.",
   "beacon.send_status_now": "Enviar status agora",
   "beacon.really_send": "Enviar mesmo?",
-  "beacon.rigctld_on": "rigctld ligado",
-  "beacon.rigctld_off": "rigctld desligado",
+  "beacon.rig_on": "Frequência do rádio",
+  "beacon.rig_off": "Nenhum rádio informa a frequência",
   "beacon.about_label": "Sobre a aba Minha estação",
   "beacon.about1":
     "O beacon é a sua posição, enviada de tempos em tempos para que as outras estações vejam você no mapa.",

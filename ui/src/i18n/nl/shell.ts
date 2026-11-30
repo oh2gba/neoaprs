@@ -43,6 +43,8 @@ export const shell: Record<keyof typeof source, Message> = {
   "pill.radio_named_silent": "{radio}: stil",
   "pill.radio_named_waiting": "{radio}: wacht…",
   "pill.radio_named": "{radio}",
+  "pill.radio_named_dial": "{radio}: {freq}",
+  "pill.radio_named_mode": "{radio}: {mode}",
   "pill.radios": "Radio's",
   "pill.radios_waiting": "Radio's: wacht…",
   "pill.radios_trouble": { one: "Radio's: {n} niet verbonden", other: "Radio's: {n} niet verbonden" },

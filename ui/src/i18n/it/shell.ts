@@ -43,6 +43,8 @@ export const shell: Readonly<Record<keyof typeof en, Message>> = {
   "pill.radio_named_silent": "{radio}: silenziosa",
   "pill.radio_named_waiting": "{radio}: in attesa…",
   "pill.radio_named": "{radio}",
+  "pill.radio_named_dial": "{radio}: {freq}",
+  "pill.radio_named_mode": "{radio}: {mode}",
   "pill.radios": "Radio",
   "pill.radios_waiting": "Radio: in attesa…",
   "pill.radios_trouble": { one: "Radio: {n} non connessa", other: "Radio: {n} non connesse" },

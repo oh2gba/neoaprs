@@ -164,7 +164,7 @@ export const errors: Record<keyof typeof source, Message> = {
     "{profile} conecta por TCP (tcp/host e tcp/port), não pela porta serial {port}: apague serial/port ou escolha um TNC serial",
   "error.setting.range": "{value} não está entre {min} e {max}",
   "error.setting.status_source":
-    "'{value}' não é off, text nem rig (vazio: como dizem status/rigctld e station/status)",
+    "'{value}' não é off, text nem rig (vazio: text se station/status tiver um, senão off)",
   "error.setting.template_field": "{{{field}}} não é um campo do modelo (os campos são {{freq}} e {{mode}})",
   "error.setting.template_long":
     "{length} caracteres com uma frequência e um modo longos são mais que os {max} permitidos",

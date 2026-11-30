@@ -39,6 +39,8 @@ export const shell = {
   "pill.radio_named_silent": "{radio}: silent",
   "pill.radio_named_waiting": "{radio}: waiting…",
   "pill.radio_named": "{radio}",
+  "pill.radio_named_dial": "{radio}: {freq}",
+  "pill.radio_named_mode": "{radio}: {mode}",
   "pill.radios": "Radios",
   "pill.radios_waiting": "Radios: waiting…",
   "pill.radios_trouble": { one: "Radios: {n} not connected", other: "Radios: {n} not connected" },

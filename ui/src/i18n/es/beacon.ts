@@ -30,8 +30,8 @@ export const beacon: Readonly<Record<keyof typeof en, Message>> = {
   "beacon.status_now_tip": "Envía el informe de estado enseguida. Pulsa dos veces para confirmar.",
   "beacon.send_status_now": "Enviar estado ahora",
   "beacon.really_send": "¿Enviar de verdad?",
-  "beacon.rigctld_on": "rigctld activado",
-  "beacon.rigctld_off": "rigctld desactivado",
+  "beacon.rig_on": "Frecuencia de la radio",
+  "beacon.rig_off": "Ninguna radio da frecuencia",
   "beacon.about_label": "Sobre la pestaña Mi estación",
   "beacon.about1":
     "La baliza es tu posición, enviada cada cierto tiempo para que las demás estaciones te vean en el mapa.",
