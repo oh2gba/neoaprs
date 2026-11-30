@@ -72,9 +72,9 @@ TOOLS: dict[str, Tool] = {
         "osv-scanner",
     ),
     "psalm": Tool(
-        "7.11.0",
-        "https://github.com/vimeo/psalm/releases/download/7.11.0/psalm.phar",
-        "7c87fe6fa6d886737dfcd6f37d40edb96a8d74b970cb6430e52d9c4b0b97051f",
+        "7.24.1",
+        "https://github.com/vimeo/psalm/releases/download/7.24.1/psalm.phar",
+        "521e1949433b40736a3da5cef12acd690b4f90465269e52dbc0be06c70362ef3",
         "psalm.phar",
     ),
 }

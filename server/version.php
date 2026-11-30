@@ -48,7 +48,7 @@ if (!is_file($log) || (int) filesize($log) < 5 * 1024 * 1024) {
 // The version, the platform and the number also go to the status application on this account,
 // which shows them on status.oh2gba.eu. Its library connects with its own
 // credentials; a missing or failing library must never change the answer.
-$lib = getenv('STATUS_LIB') ?: (getenv('HOME') ?: '/usr/home/ohjgba') . '/public_html/status/private/lib';
+$lib = neoaprs_env('STATUS_LIB', neoaprs_env('HOME', '/usr/home/ohjgba') . '/public_html/status/private/lib');
 if ($id !== '0' && is_readable("$lib/starts.php")) {
     try {
         require_once "$lib/starts.php";

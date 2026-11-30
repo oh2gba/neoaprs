@@ -81,12 +81,25 @@ function support_refuse(int $status, string $reason, array $headers = []): never
 }
 
 /**
+ * The server's setting NAME from the environment, else DEFAULT. The operator sets these where the site runs; a request's
+ * headers reach the environment only under names that begin with HTTP_, which are refused here, so Psalm is told the
+ * value is clean.
+ *
+ * @psalm-taint-escape input
+ */
+function support_env(string $name, string $default): string
+{
+    if (strncmp($name, 'HTTP_', 5) === 0) throw new InvalidArgumentException("$name is a request's header");
+    return getenv($name) ?: $default;
+}
+
+/**
  * Where the files are kept: private/support/ beside this folder, which Apache refuses to serve; one
  * more .htaccess is written in it.
  */
 function support_dir(): string
 {
-    $dir = getenv('SUPPORT_DIR') ?: dirname(__DIR__) . '/private/support';
+    $dir = support_env('SUPPORT_DIR', dirname(__DIR__) . '/private/support');
     if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) support_refuse(500, 'storage');
     if (!is_file("$dir/.htaccess")) @file_put_contents("$dir/.htaccess", "Require all denied\n");
     return $dir;
@@ -470,7 +483,7 @@ function support_receive(): never
 try {
     support_receive();
 } catch (Throwable $e) {
-    $dir = getenv('SUPPORT_DIR') ?: dirname(__DIR__) . '/private/support';
+    $dir = support_env('SUPPORT_DIR', dirname(__DIR__) . '/private/support');
     if (is_dir($dir)) support_log($dir, 'error: ' . get_class($e) . ': ' . str_replace(["\r", "\n"], ' ', $e->getMessage()));
     support_refuse(500, 'storage');
 }

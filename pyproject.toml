@@ -69,8 +69,8 @@ dev = [
     "pytest-asyncio==1.5.0",
     "mypy==2.4.1",
     "ruff==0.17.6",
-    "hypothesis==6.170.22",
-    "coverage==7.17.5",
+    "hypothesis==6.170.27",
+    "coverage==7.18.0",
     "pytest-xdist==3.8.0",
     "pytest-randomly==5.1.0",
     # scripts/make-fonts and its check: the page's font files are cut from the upstream fonts with these.
@@ -86,14 +86,14 @@ pyinstaller = [
 # Planted faults for the critical modules (scripts/mutants, the nightly workflow mutants.yml); not
 # installed by default: `uv sync --frozen --group mutants`.
 mutants = [
-    "mutmut==3.8.1",
+    "mutmut==3.9.0",
 ]
 # The browser suite (tests/browser, `scripts/check --stage browser`): Playwright drives Chromium on
 # the built page, and axe-playwright-python carries axe-core's rules. Its own group, installed by
 # that stage, so neither the program nor the other tools carry it.
 browser = [
     "playwright==1.65.2",
-    "axe-playwright-python==0.1.9",
+    "axe-playwright-python==0.1.10",
 ]
 
 # The wheel is the package neoaprs/ with everything in it that is not Python: the built page

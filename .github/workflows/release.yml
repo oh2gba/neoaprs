@@ -227,16 +227,21 @@ jobs:
           build-venv/Scripts/python.exe scripts/smoke.py --command "$(pwd -W)/dist/NeoAPRS/neoaprs.exe"
       - name: The frozen app cuts the map itself (a dry run reads the directories of the latest build and downloads no tiles)
         run: dist/NeoAPRS/neoaprs.exe map --data "$RUNNER_TEMP/mapdata" --lat 60.17 --lon 24.94 --radius 10 --maxzoom 8 --dry-run
-      - name: Inno Setup
+      - name: Inno Setup, the pinned version from its release page (never the runner image's), makes the installer
         shell: pwsh
         run: |
-          # the runner image has Inno Setup; if not, chocolatey installs 6.7.1
-          $find = { Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 }
-          $iscc = & $find
-          if (-not $iscc) { choco install innosetup --version=6.7.1 -y --no-progress; $iscc = & $find }
-          if (-not $iscc) { throw "ISCC.exe was not found after the install" }
-          $iscc.FullName
-          & $iscc.FullName /Qp "/DAppVersion=${{ steps.version.outputs.version }}" packaging\windows\neoaprs.iss
+          $url = "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe"
+          $sha256 = "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0"
+          $setup = "$env:RUNNER_TEMP\innosetup-setup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $setup
+          if ((Get-FileHash -Algorithm SHA256 $setup).Hash.ToLower() -ne $sha256) { throw "$url is not the file with SHA-256 $sha256" }
+          $folder = "$env:RUNNER_TEMP\innosetup"
+          $done = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$folder`"" -Wait -PassThru
+          if ($done.ExitCode -ne 0) { throw "the setup of Inno Setup ended with $($done.ExitCode)" }
+          $iscc = "$folder\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe is not in $folder" }
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+          & $iscc /Qp "/DAppVersion=${{ steps.version.outputs.version }}" packaging\windows\neoaprs.iss
           if ($LASTEXITCODE -ne 0) { throw "iscc failed: $LASTEXITCODE" }
           Get-ChildItem dist-installer | Format-Table Name, Length
       - name: The installer's size, and the folder with Mercury, Direwolf and rigctld in it
@@ -368,7 +373,7 @@ jobs:
           "uninstalled; the data folder is still there"
       # Update now end to end (scripts/update-e2e.py): a second installer of the next version, built
       # from the same build with only its VERSION changed, is served by a fake loopback server; the
-      # installed app's daemon updates itself to it.
+      # installed app's daemon updates itself to it, first that of the previous release, then this one's.
       - name: "Update now: the installer of the next version (VERSION alone changed)"
         id: next
         shell: bash
@@ -387,10 +392,29 @@ jobs:
       - name: "Update now: Inno Setup for the next version"
         shell: pwsh
         run: |
-          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          & $iscc.FullName /Qp "/DAppVersion=${{ steps.next.outputs.version }}" "/DBuildDir=..\..\dist-e2e\NeoAPRS" "/O$PWD\dist-e2e-installer" packaging\windows\neoaprs.iss
+          & $env:ISCC /Qp "/DAppVersion=${{ steps.next.outputs.version }}" "/DBuildDir=..\..\dist-e2e\NeoAPRS" "/O$PWD\dist-e2e-installer" packaging\windows\neoaprs.iss
           if ($LASTEXITCODE -ne 0) { throw "iscc failed: $LASTEXITCODE" }
           Get-ChildItem dist-e2e-installer | Format-Table Name, Length
+      - name: "Update now from the previous release's installer (packaging/ci/old-release.json) to the next version's, end to end; then that install is taken away"
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $old = (Get-Content packaging\ci\old-release.json -Raw | ConvertFrom-Json).version
+          $folder = "$env:RUNNER_TEMP\previous"
+          gh release download "v$old" -R "$env:GITHUB_REPOSITORY" -p "NeoAPRS-Setup-$old.exe" -p SHA256SUMS -D $folder
+          if ($LASTEXITCODE -ne 0) { throw "the installer of $old could not be fetched" }
+          $setup = "$folder\NeoAPRS-Setup-$old.exe"
+          $listed = (Select-String -Path "$folder\SHA256SUMS" -Pattern "^([0-9a-f]{64}) +\*?NeoAPRS-Setup-$([regex]::Escape($old))\.exe$").Matches.Groups[1].Value
+          if (-not $listed -or (Get-FileHash -Algorithm SHA256 $setup).Hash.ToLower() -ne $listed) { throw "NeoAPRS-Setup-$old.exe is not the file the release's SHA256SUMS names" }
+          build-venv\Scripts\python.exe scripts\update-e2e.py windows $setup "dist-e2e-installer\NeoAPRS-Setup-${{ steps.next.outputs.version }}.exe" --work "$env:RUNNER_TEMP\update-e2e\from-previous"
+          if ($LASTEXITCODE -ne 0) { throw "the update from $old failed" }
+          $app = "$env:LOCALAPPDATA\Programs\NeoAPRS"
+          $u = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+          $u.WaitForExit()
+          # the uninstaller hands over to a copy of itself and returns at once: wait for the folder
+          foreach ($i in 1..60) { if (-not (Test-Path "$app\neoaprs.exe")) { break }; Start-Sleep 1 }
+          if (Test-Path "$app\neoaprs.exe") { throw "neoaprs.exe is still in $app" }
       - name: "Update now, end to end: installed, updated by its daemon to the next version, started again on the same data folder"
         run: >-
           build-venv/Scripts/python.exe scripts/update-e2e.py windows
@@ -736,7 +760,8 @@ jobs:
   # Update now of the AppImage end to end (scripts/update-e2e.py) on the newest Ubuntu: the file of
   # the job above runs as the daemon and a fake loopback server serves a second one with only its
   # VERSION changed (scripts/build-appimage --retag). Run once mounted with FUSE and once unpacked
-  # (no FUSE).
+  # (no FUSE); then from the last Qt AppImage's app and from the previous release's AppImage, its
+  # daemon and its app, to that second file.
   appimage-update:
     needs: [wheel, appimage]
     if: ${{ !failure() && !cancelled() }}
@@ -799,6 +824,19 @@ jobs:
           chmod +x "$RUNNER_TEMP/qt/NeoAPRS-0.28.0-x86_64.AppImage"
           new="dist-e2e/NeoAPRS-${{ steps.next.outputs.next }}-x86_64.AppImage"
           xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- "$RUNNER_TEMP/e2e-venv/bin/python" scripts/update-e2e.py appimage "$RUNNER_TEMP/qt/NeoAPRS-0.28.0-x86_64.AppImage" "$new" --app --work "$RUNNER_TEMP/update-e2e/from-qt-app"
+      - name: "Update now from the previous release's AppImage (packaging/ci/old-release.json) to this one: the daemon mounted with FUSE, then the desktop app on an X server and a session bus of its own"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' packaging/ci/old-release.json)"
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download "v$old" -R "$GITHUB_REPOSITORY" -p "NeoAPRS-$old-x86_64.AppImage" -p SHA256SUMS -D "$RUNNER_TEMP/previous"
+          (cd "$RUNNER_TEMP/previous" && sha256sum --check --ignore-missing SHA256SUMS)
+          previous="$RUNNER_TEMP/previous/NeoAPRS-$old-x86_64.AppImage"
+          chmod +x "$previous"
+          new="dist-e2e/NeoAPRS-${{ steps.next.outputs.next }}-x86_64.AppImage"
+          "$RUNNER_TEMP/e2e-venv/bin/python" scripts/update-e2e.py appimage "$previous" "$new" --work "$RUNNER_TEMP/update-e2e/from-previous"
+          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- "$RUNNER_TEMP/e2e-venv/bin/python" scripts/update-e2e.py appimage "$previous" "$new" --app --work "$RUNNER_TEMP/update-e2e/from-previous-app"
       - name: The logs of Update now's test
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -815,7 +853,8 @@ jobs:
   # of its extra app laid out as NeoAPRS.app, with Mercury built on the same runner (CoreAudio only,
   # macOS 14 and newer), everything signed ad hoc, then run as a user would
   # (scripts/smoke-macos-app, the window on the system's WKWebView, with a picture of the screen
-  # kept). macos-26 is Apple silicon; the macOS the app asks for (14) does not depend on the builder.
+  # kept), and the update by hand from the previous release's app on a station of its own. macos-26
+  # is Apple silicon; the macOS the app asks for (14) does not depend on the builder.
   macos:
     needs: [verify, wheel]
     if: ${{ !failure() && !cancelled() }}
@@ -864,6 +903,30 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/smoke-venv/bin/python" dist/*.whl
           mkdir -p screenshots
           scripts/smoke-macos-app dist-macos/NeoAPRS-*.dmg --python "$RUNNER_TEMP/smoke-venv/bin/python" --screenshot "$PWD/screenshots/macos-window.png"
+      - name: "An update by hand from the previous release (packaging/ci/old-release.json): its app makes a station, this app dragged into its place takes the data folder over"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' packaging/ci/old-release.json)"
+          version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/__init__.py)"
+          mkdir -p "$RUNNER_TEMP/previous" "$RUNNER_TEMP/Applications"
+          gh release download "v$old" -R "$GITHUB_REPOSITORY" -p "NeoAPRS-$old-arm64.dmg" -p SHA256SUMS -D "$RUNNER_TEMP/previous"
+          dmg="$RUNNER_TEMP/previous/NeoAPRS-$old-arm64.dmg"
+          listed="$(awk -v f="NeoAPRS-$old-arm64.dmg" '$2 == f || $2 == "*" f {print $1}' "$RUNNER_TEMP/previous/SHA256SUMS")"
+          [ -n "$listed" ] && [ "$(shasum -a 256 "$dmg" | cut -d' ' -f1)" = "$listed" ] || { echo "::error::NeoAPRS-$old-arm64.dmg is not the file the release's SHA256SUMS names"; exit 1; }
+          place="$RUNNER_TEMP/Applications/NeoAPRS.app"
+          put() {
+            mounted="$(mktemp -d)"
+            hdiutil attach -nobrowse -readonly -mountpoint "$mounted" "$1" -quiet
+            rm -rf "$place"
+            ditto "$mounted/NeoAPRS.app" "$place"
+            hdiutil detach "$mounted" -quiet
+          }
+          python="$RUNNER_TEMP/smoke-venv/bin/python"
+          put "$dmg"
+          "$python" scripts/install-probe.py seed --command "$place/Contents/MacOS/NeoAPRS" --data "$RUNNER_TEMP/station" --out "$RUNNER_TEMP/station-seen.json"
+          put "dist-macos/NeoAPRS-$version-arm64.dmg"
+          "$python" scripts/install-probe.py verify --command "$place/Contents/MacOS/NeoAPRS" --data "$RUNNER_TEMP/station" --in "$RUNNER_TEMP/station-seen.json" --version "$version"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
@@ -880,8 +943,8 @@ jobs:
 
   # The Debian package for the Raspberry Pi, Debian and Ubuntu (scripts/build-deb: CPython and the
   # locked dependencies in /opt/neoaprs), one per architecture, each built and tried on its own
-  # runner: apt install, the command, the daemon against a fake TNC, the service unit, an upgrade
-  # over itself and the removal.
+  # runner: apt install, the command, the daemon against a fake TNC, the service unit, an update from
+  # the previous release in containers, an upgrade over itself and the removal.
   deb:
     needs: [verify, wheel, mercury, direwolf, hamlib]
     if: ${{ !failure() && !cancelled() }}
@@ -999,6 +1062,18 @@ jobs:
           cp dist-deb/neoaprs_*.deb context/
           docker build --build-arg VERSION="$version" -f packaging/container/Dockerfile -t neoaprs-check context
           python3 scripts/check-container neoaprs-check "$version"
+      - name: "An update from the previous release (packaging/ci/old-release.json) to this package on Debian 12 and 13 and Ubuntu 22.04 and 24.04, in containers: the old daemon's station is kept and its data migrated"
+        run: |
+          version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/__init__.py)"
+          python3 scripts/check-installs --deb "dist-deb/neoaprs_${version}_${{ matrix.arch }}.deb" --work "$RUNNER_TEMP/installs"
+      - name: The logs of the update from the previous release
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-deb-${{ matrix.arch }}-logs
+          path: ${{ runner.temp }}/installs/logs
+          if-no-files-found: ignore
+          overwrite: true
       - name: A service install writes a unit that starts the Python of the package (a HOME and a systemctl of the test's own)
         run: |
           mkdir -p "$RUNNER_TEMP/home" "$RUNNER_TEMP/fakebin"

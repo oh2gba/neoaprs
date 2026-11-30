@@ -718,6 +718,7 @@ THE_REST += " -p randomly --randomly-seed=7 -m not nightly --durations=30"
 ARCHITECTURE = "python -m pytest -q -p no:cacheprovider tests/test_architecture.py tests/test_size_ratchet.py"
 SUITE = f"python -m pytest -q -n auto --dist loadgroup --maxprocesses=12 {THE_REST}"
 FONTS = "python scripts/make-fonts --check"
+SHOTS = "python scripts/screenshots.py --check"
 PAGE = "python -m pytest -q -p no:cacheprovider tests/test_page_build.py"
 SECURITY = "python scripts/security-check"
 
@@ -742,7 +743,7 @@ def test_the_command_lines_of_the_stages_that_run_at_once_keep_them_apart(gate: 
     done = gate.run(**env)
     assert done.returncode == 0 and results(done) == [("ok", name) for name in STAGES], done.stdout + done.stderr
     assert sorted(gate.calls()) == sorted(
-        [MYPY, MYPY_WINDOWS, ARCHITECTURE, SUITE, FONTS, PAGE, SECURITY, "npx vitest run --maxWorkers 8"]
+        [MYPY, MYPY_WINDOWS, ARCHITECTURE, SUITE, FONTS, SHOTS, PAGE, SECURITY, "npx vitest run --maxWorkers 8"]
     )
     assert [call for call in gate.calls() if "no:cacheprovider" not in call and "pytest" in call] == [SUITE], (
         "one pytest run with the cache plugin"
@@ -782,11 +783,11 @@ def test_beside_the_other_stages_vitest_has_eight_workers_at_most_and_no_more_th
         ),
         (("--stage", "pytest"), {"NEOAPRS_TEST_WORKERS": "0"}, [f"python -m pytest -q {THE_REST}"]),
         (("--stage", "ui-tests"), {}, ["npx vitest run"]),
-        (("--stage", "page"), {}, [FONTS, PAGE]),
+        (("--stage", "page"), {}, [FONTS, SHOTS, PAGE]),
         (("--stage", "security"), {}, [SECURITY]),
         (("--stage", "audit"), {}, [f"{SECURITY} --audit", "python scripts/runner-facts --published --announcements"]),
         (("--stage", "flaky"), {}, ["python scripts/flaky"]),
-        (("--serial",), {}, [MYPY, MYPY_WINDOWS, ARCHITECTURE, SUITE, "npx vitest run", FONTS, PAGE, SECURITY]),
+        (("--serial",), {}, [MYPY, MYPY_WINDOWS, ARCHITECTURE, SUITE, "npx vitest run", FONTS, SHOTS, PAGE, SECURITY]),
     ],
 )
 def test_the_command_line_of_a_stage_that_runs_alone(
@@ -1019,7 +1020,7 @@ def test_the_page_stage_fails_when_the_install_failed_and_does_not_run_a_test_th
     ("also", "word", "events"),
     [
         # by name the stage installs what is missing, as the page's other stages do, and then compares
-        (NODE_IS_THERE, "ok", ["install", FONTS, PAGE]),
+        (NODE_IS_THERE, "ok", ["install", FONTS, SHOTS, PAGE]),
         (NO_NETWORK, "FAIL", ["install"]),
         # without node the test would skip its build too
         ("\nnode_ok() { return 1; }\n", "FAIL", []),

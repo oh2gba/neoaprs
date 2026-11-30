@@ -127,7 +127,7 @@ def test_the_upgrade_proves_this_build_by_its_files_and_its_database_not_by_its_
     assert (
         upgrade.index("install-probe.py seed")
         < upgrade.index("before=")
-        < upgrade.index("/work/dist-deb/neoaprs_${VERSION}_amd64.deb")
+        < upgrade.index("/work/dist-deb/neoaprs_${VERSION}_${ARCH}.deb")
         < upgrade.index("md5sum")
         < upgrade.index("install-probe.py verify")
         < upgrade.index("<<'PY'")
@@ -303,6 +303,14 @@ def rig(tmp_path: Path) -> Rig:
     return Rig(tmp_path)
 
 
+UPGRADE_LOGS = (
+    ("Debian 12", "debian-12"),
+    ("Debian 13", "debian-13"),
+    ("Ubuntu 22.04", "ubuntu-22-04"),
+    ("Ubuntu 24.04", "ubuntu-24-04"),
+)
+
+
 def option(line: list[str], name: str) -> list[str]:
     return [line[index + 1] for index, word in enumerate(line) if word == name and index + 1 < len(line)]
 
@@ -339,15 +347,17 @@ def test_every_check_builds_what_it_needs_and_runs_in_a_container_of_its_own(rig
     assert "--mercury" in appimage and "--no-mercury" not in appimage
     assert f"--gi {rig.work}/dist-gi/gi-3.50.2-linux-x86_64.tar.gz" in appimage
     runs = rig.runs()
-    assert len(runs) == 5 + len(installs.DESKTOPS)
-    desktops, runs = runs[4:-1], [*runs[:4], runs[-1]]
+    systems = len(installs.UPGRADE_SYSTEMS)
+    assert len(runs) == 4 + len(installs.DESKTOPS) + systems
+    desktops, upgrades, runs = runs[4:-systems], runs[-systems:], runs[:4]
     images = [line[line.index("sh") - 1] for line in runs]
     assert (
         images[1:3] == ["debian:bookworm-slim", installs.UBUNTU]
-        and images[4] == installs.UBUNTU
         and images[0] == images[3]
         and images[0].startswith("neoaprs-ci:")
     )
+    assert [line[line.index("sh") - 1] for line in upgrades] == [image for _, image in installs.UPGRADE_SYSTEMS]
+    runs += upgrades
     for line in runs:
         assert (
             option(line, "--volume")[0] == f"{rig.work}:/work:ro"
@@ -377,15 +387,18 @@ def test_every_check_builds_what_it_needs_and_runs_in_a_container_of_its_own(rig
     assert "--shm-size" in runs[3] and "SMOKE_APPIMAGE_ARGS=--no-direwolf --no-hamlib" in option(runs[3], "--env"), (
         "the AppImage is built without Direwolf and rigctld here: its smoke test is told so"
     )
-    upgrade = runs[4]
-    assert (
-        f"{rig.cache}/old-releases:/old:ro" in option(upgrade, "--volume")
-        and "OLD_FILE=neoaprs_0.0.0_amd64.deb" in option(upgrade, "--env")
-        and "OLD_VERSION=0.0.0" in option(upgrade, "--env")
-    )
-    assert "NEW_SCHEMA=3" in option(upgrade, "--env"), (
-        "the version of the database this tree's daemon makes: its number of migrations"
-    )
+    for upgrade in upgrades:
+        assert (
+            f"{rig.cache}/old-releases:/old:ro" in option(upgrade, "--volume")
+            and "OLD_FILE=neoaprs_0.0.0_amd64.deb" in option(upgrade, "--env")
+            and "OLD_VERSION=0.0.0" in option(upgrade, "--env")
+            and "ARCH=amd64" in option(upgrade, "--env")
+        )
+        assert "NEW_SCHEMA=3" in option(upgrade, "--env"), (
+            "the version of the database this tree's daemon makes: its number of migrations"
+        )
+    said = done.stdout.split("upgrade", 1)[1].splitlines()[1:-1]
+    assert said == [f"      | ok   {system} (upgrade-{slug}.log)" for system, slug in UPGRADE_LOGS], said
     assert (
         (rig.work / "probe" / "scripts" / "smoke.py").is_file()
         and (rig.work / "probe" / "tests" / "fixtures" / "kiss" / "thd7-2026-10-21.bin").is_file()
@@ -510,7 +523,8 @@ def test_a_pin_is_written_only_when_the_deb_is_the_one_the_releases_checksums_na
         target.parent.mkdir(parents=True, exist_ok=True)
         if url.endswith("/SHA256SUMS"):
             target.write_text(
-                f"{listed['digest']}  neoaprs_1.2.3_amd64.deb\n{'0' * 64}  other-file\n", encoding="utf-8"
+                f"{listed['digest']}  neoaprs_1.2.3_amd64.deb\n{OLD_SHA}  neoaprs_1.2.3_arm64.deb\n{'0' * 64}  other-file\n",
+                encoding="utf-8",
             )
             return ""
         target.write_bytes(OLD_DEB)
@@ -525,12 +539,16 @@ def test_a_pin_is_written_only_when_the_deb_is_the_one_the_releases_checksums_na
     assert installs.write_pin("1.2.3") == 0
     assert json.loads(installs.PIN.read_text(encoding="utf-8")) == {
         "version": "1.2.3",
-        "amd64": {
-            "url": "https://github.com/oh2gba/neoaprs/releases/download/v1.2.3/neoaprs_1.2.3_amd64.deb",
-            "sha256": OLD_SHA,
+        **{
+            arch: {
+                "url": f"https://github.com/oh2gba/neoaprs/releases/download/v1.2.3/neoaprs_1.2.3_{arch}.deb",
+                "sha256": OLD_SHA,
+            }
+            for arch in ("amd64", "arm64")
         },
     }
     assert installs.load_pin(installs.PIN)["file"] == "neoaprs_1.2.3_amd64.deb"
+    assert installs.load_pin(installs.PIN, "arm64")["file"] == "neoaprs_1.2.3_arm64.deb"
 
 
 def test_an_upgrade_from_a_deb_file_runs_alone_from_that_file_and_needs_no_pin(rig: Rig, tmp_path: Path) -> None:
@@ -539,17 +557,17 @@ def test_an_upgrade_from_a_deb_file_runs_alone_from_that_file_and_needs_no_pin(r
     old.write_bytes(b"an old build")
     done = rig.run("--no-mercury", "--update-from", str(old))
     assert done.returncode == 0, done.stdout + done.stderr
-    assert done.stdout.splitlines()[0].startswith("ok    upgrade") and len(done.stdout.splitlines()) == 2, (
-        "the upgrade alone"
-    )
+    assert done.stdout.splitlines()[0].startswith("ok    upgrade") and len(done.stdout.splitlines()) == 2 + len(
+        UPGRADE_LOGS
+    ), "the upgrade alone, a line for each system"
     assert [line.split()[0] for line in rig.builds()] == ["uv", "build-deb"], "this build's .deb and nothing else"
-    (upgrade,) = rig.runs()
-    assert f"{old.parent}:/old:ro" in option(upgrade, "--volume") and {
-        "OLD_FILE=neoaprs_0.0.0_amd64.deb",
-        "OLD_VERSION=",
-        "VERSION=0.0.1",
-        "NEW_SCHEMA=3",
-    } <= set(option(upgrade, "--env"))
+    for upgrade in rig.runs():
+        assert f"{old.parent}:/old:ro" in option(upgrade, "--volume") and {
+            "OLD_FILE=neoaprs_0.0.0_amd64.deb",
+            "OLD_VERSION=",
+            "VERSION=0.0.1",
+            "NEW_SCHEMA=3",
+        } <= set(option(upgrade, "--env"))
     gone = rig.run("--no-mercury", "--update-from", str(tmp_path / "nothing.deb"))
     assert gone.returncode == 1 and "--update-from" in gone.stdout and "there is no such file" in gone.stdout
     assert rig.run("--update-from", str(old), "--only", "wheel").returncode == 2, "--update-from is the upgrade's"
@@ -577,7 +595,8 @@ def test_an_upgrade_from_a_commit_builds_its_deb_from_its_own_tree_without_mercu
     assert (folder / "tree" / "neoaprs" / "__init__.py").read_text() == 'VERSION = "0.0.0"\n', (
         "the commit's own tree, its own scripts/build-deb"
     )
-    (upgrade,) = rig.runs()
+    upgrade = rig.runs()[0]
+    assert len(rig.runs()) == len(UPGRADE_LOGS)
     assert f"{folder}/dist-deb:/old:ro" in option(upgrade, "--volume") and "OLD_FILE=neoaprs_0.0.1_amd64.deb" in option(
         upgrade, "--env"
     )
@@ -589,17 +608,65 @@ def test_an_upgrade_from_a_commit_builds_its_deb_from_its_own_tree_without_mercu
     assert (
         wrong.returncode == 1
         and "neither a .deb file nor a commit of this repository" in wrong.stdout
-        and len(rig.runs()) == 2
+        and len(rig.runs()) == 2 * len(UPGRADE_LOGS)
     )
+
+
+def test_an_upgrade_that_fails_on_one_system_fails_with_its_log_and_the_other_systems_still_run(rig: Rig) -> None:
+    rig.pin()
+    rig.cached()
+    rig.rules({"image": "debian:trixie-slim", "stdout": "the database is of version 2", "exit": 1})
+    done = rig.run("--no-mercury", "--only", "upgrade")
+    assert done.returncode == 1 and done.stdout.splitlines()[-1] == "failed: upgrade"
+    assert "      | FAIL Debian 13 (upgrade-debian-13.log)" in done.stdout
+    assert "      |     the database is of version 2" in done.stdout
+    assert done.stdout.count("      | ok   ") == len(UPGRADE_LOGS) - 1
+    assert (rig.work / "logs" / "upgrade-ubuntu-22-04.log").read_text() == "proved\n"
+
+
+def test_an_upgrade_to_a_given_deb_builds_nothing_and_takes_the_files_architecture(rig: Rig, tmp_path: Path) -> None:
+    (rig.repo / "packaging" / "ci" / "old-release.json").write_text(
+        json.dumps(
+            {
+                "version": "0.0.0",
+                "amd64": {"url": "https://127.0.0.1:9/neoaprs_0.0.0_amd64.deb", "sha256": "1" * 64},
+                "arm64": {"url": "https://127.0.0.1:9/neoaprs_0.0.0_arm64.deb", "sha256": OLD_SHA},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (rig.cache / "old-releases").mkdir(parents=True)
+    (rig.cache / "old-releases" / "neoaprs_0.0.0_arm64.deb").write_bytes(OLD_DEB)
+    ours = tmp_path / "dist-deb" / "neoaprs_0.0.1_arm64.deb"
+    ours.parent.mkdir()
+    ours.write_bytes(b"this build")
+    without_uv = tmp_path / "no-uv"
+    without_uv.mkdir()
+    shutil.copy(rig.bin / "docker", without_uv / "docker")
+    done = rig.run("--deb", str(ours), env={**rig.env, "PATH": f"{without_uv}{os.pathsep}/usr/bin{os.pathsep}/bin"})
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert rig.builds() == [], "nothing is built: uv is not even asked for"
+    assert (rig.work / "dist-deb" / ours.name).read_bytes() == b"this build"
+    for upgrade in rig.runs():
+        assert {"OLD_FILE=neoaprs_0.0.0_arm64.deb", "ARCH=arm64", "VERSION=0.0.1"} <= set(option(upgrade, "--env"))
+    assert len(rig.runs()) == len(UPGRADE_LOGS)
+    other = tmp_path / "neoaprs_0.0.2_amd64.deb"
+    other.write_bytes(b"another version")
+    wrong = rig.run("--deb", str(other))
+    assert (
+        wrong.returncode == 1 and "not a file named neoaprs_0.0.1_amd64.deb or neoaprs_0.0.1_arm64.deb" in wrong.stdout
+    )
+    assert rig.run("--deb", str(ours), "--only", "wheel").returncode == 2, "--deb is the upgrade's"
 
 
 def test_the_pin_of_the_tree_names_the_release_before_this_one_or_none(installs: ModuleType) -> None:
     pin = json.loads((ROOT / "packaging" / "ci" / "old-release.json").read_text(encoding="utf-8"))
     assert (
-        set(pin) == {"version", "amd64"}
+        set(pin) == {"version", "amd64", "arm64"}
         and pin["amd64"]["url"] == f"{installs.RELEASES}/v{pin['version']}/neoaprs_{pin['version']}_amd64.deb"
+        and pin["arm64"]["url"] == f"{installs.RELEASES}/v{pin['version']}/neoaprs_{pin['version']}_arm64.deb"
     )
-    assert pin["amd64"]["sha256"] == "" or len(pin["amd64"]["sha256"]) == 64
+    assert all(pin[arch]["sha256"] == "" or len(pin[arch]["sha256"]) == 64 for arch in ("amd64", "arm64"))
 
 
 def test_without_docker_or_uv_the_script_says_so(rig: Rig, tmp_path: Path) -> None:
