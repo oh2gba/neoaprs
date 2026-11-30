@@ -3,5 +3,9 @@
   "amd64": {
     "url": "https://github.com/oh2gba/neoaprs/releases/download/v0.32.0/neoaprs_0.32.0_amd64.deb",
     "sha256": "b760f580d07ad4cb75476400348e0189dffdb26e1355f5502df13eea3bf81907"
+  },
+  "arm64": {
+    "url": "https://github.com/oh2gba/neoaprs/releases/download/v0.32.0/neoaprs_0.32.0_arm64.deb",
+    "sha256": "1c1537e833b9bd0580ecb7580f1a8747736ba2db37cdf8214598f86bd153b7e7"
   }
 }

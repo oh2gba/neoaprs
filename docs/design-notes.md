@@ -2140,7 +2140,9 @@ cache and checked against the pinned SHA-256; an unpinned release is a failure, 
 starts its daemon with both radios, a station and a message, installs the new build over it (`--reinstall`
 when the version number is the same, because apt would leave it), and requires the daemon to come up as the
 new version with everything present, every file of the package in place and the database at this build's
-schema version. A Mercury built on a machine with a newer glibc than the container cannot run there; the
+schema version. It runs on Debian 12 and 13 and Ubuntu 22.04 and 24.04, the systems the .deb is for, each a
+container of its own; `--deb` gives it a package built elsewhere, so the release's `deb` job runs it on both
+architectures. A Mercury built on a machine with a newer glibc than the container cannot run there; the
 check then reports one SKIPPED line and the run is not called all green; the release workflow's `deb` job,
 which builds on the older system, proves that part. Daemons run with NEOAPRS_NO_DEVICES=1 and
 NEOAPRS_UPDATE_CHECK=0.

@@ -2,7 +2,8 @@
 """Try the clean installs of a release in Docker before a tag.
 
 The wheel, the .deb (clean Debian and Ubuntu), the AppImage, and an upgrade from the last release
-to this build, each in a container with nothing of NeoAPRS.
+to this build on Debian 12 and 13 and Ubuntu 22.04 and 24.04, each in a container with nothing of
+NeoAPRS.
 
   scripts/check-installs                        every check below, one line each with its time; the
                                                 output of a check that failed follows its line
@@ -19,10 +20,13 @@ to this build, each in a container with nothing of NeoAPRS.
                                                 without Mercury from `git archive` of it (kept in
                                                 the work folder for the next run); with --only, the
                                                 upgrade must be among the checks
+  scripts/check-installs --deb FILE             the upgrade alone, to FILE (this tree's .deb of
+                                                either architecture, as the release workflow's job
+                                                deb built it) instead of a .deb built here
   scripts/check-installs --pin VERSION          writes packaging/ci/old-release.json for that
-                                                release: its .deb is fetched from the project's
-                                                release page and its SHA-256 is written once it
-                                                equals the one in the
+                                                release: its two .deb files (amd64, arm64) are
+                                                fetched from the project's release page and their
+                                                SHA-256 are written once they equal the ones in the
                                                 release's SHA256SUMS (needs the network; run it
                                                 after a release, so that the upgrade starts from the
                                                 newest one)
@@ -62,6 +66,15 @@ DEBIAN, UBUNTU = (
     "debian:bookworm-slim",
     "ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5",
 )
+# Where the upgrade from the old release is tried, each system a container of its own.
+UPGRADE_SYSTEMS = (
+    ("Debian 12", DEBIAN),
+    ("Debian 13", "debian:trixie-slim"),
+    ("Ubuntu 22.04", "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb"),
+    ("Ubuntu 24.04", UBUNTU),
+)
+ARCHITECTURES = ("amd64", "arm64")
+DEB_NAME = re.compile(r"neoaprs_(.+)_(amd64|arm64)\.deb")
 # The address neoaprs/updateasset.py uses.
 RELEASES = "https://github.com/oh2gba/neoaprs/releases/download"
 MAX_DOWNLOAD = 200_000_000
@@ -267,9 +280,9 @@ mkdir -p /tmp/upgrade
 before="$(/opt/neoaprs/bin/python3 -I -c 'import sqlite3, sys; print(sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True).execute("PRAGMA user_version").fetchone()[0])' /tmp/upgrade/data/neoaprs.sqlite)"
 again=""
 [ "$OLD_VERSION" != "$VERSION" ] || again=--reinstall
-apt-get install -y -qq $again /work/dist-deb/neoaprs_${VERSION}_amd64.deb
+apt-get install -y -qq $again /work/dist-deb/neoaprs_${VERSION}_${ARCH}.deb
 [ "$(neoaprs --version)" = "NeoAPRS $VERSION" ]
-dpkg-deb -e /work/dist-deb/neoaprs_${VERSION}_amd64.deb /tmp/upgrade/control
+dpkg-deb -e /work/dist-deb/neoaprs_${VERSION}_${ARCH}.deb /tmp/upgrade/control
 (cd / && grep -v '  usr/share/doc/' /tmp/upgrade/control/md5sums | md5sum --quiet -c -)          # (but the documents: the Docker images' dpkg leaves /usr/share/doc out, the copyright file aside)
 echo "every file of this build is the one installed (its documents aside: the image keeps none)"
 /opt/neoaprs/bin/python3 -I /work/probe/scripts/install-probe.py verify --command /usr/bin/neoaprs --data /tmp/upgrade/data --in /tmp/upgrade/seen.json --version "$VERSION"
@@ -310,10 +323,10 @@ class NotPinned(Exception):
     """The reason, in words for the user, why the old release cannot be used."""
 
 
-def load_pin(pin: Path = PIN) -> dict[str, str]:
+def load_pin(pin: Path = PIN, arch: str = "amd64") -> dict[str, str]:
     try:
         data = json.loads(pin.read_text(encoding="utf-8"))
-        version, url, digest = data["version"], data["amd64"]["url"], data["amd64"]["sha256"]
+        version, url, digest = data["version"], data[arch]["url"], data[arch]["sha256"]
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise NotPinned(
             f"{pin.relative_to(ROOT) if pin.is_relative_to(ROOT) else pin} cannot be read ({error}): scripts/check-installs --pin VERSION writes it"
@@ -366,29 +379,45 @@ def old_release(pin: dict[str, str]) -> Path:
 
 
 def write_pin(version: str) -> int:
-    """Fetch a release's .deb and SHA256SUMS and pin the file once the digests agree."""
-    name = f"neoaprs_{version}_amd64.deb"
-    url = f"{RELEASES}/v{version}/{name}"
+    """Fetch a release's two .deb files and SHA256SUMS and pin the files once the digests agree."""
+    pinned: dict[str, object] = {"version": version}
     try:
-        found = download(url, cache_folder() / name)
         sums = cache_folder() / f"SHA256SUMS-{version}"
         download(f"{RELEASES}/v{version}/SHA256SUMS", sums)
+        listed = {
+            parts[1].lstrip("*"): parts[0]
+            for line in sums.read_text(encoding="utf-8").splitlines()
+            if len(parts := line.split()) == 2
+        }
+        for arch in ARCHITECTURES:
+            name = f"neoaprs_{version}_{arch}.deb"
+            url = f"{RELEASES}/v{version}/{name}"
+            found = download(url, cache_folder() / name)
+            if listed.get(name) != found:
+                say(
+                    f"nothing was pinned: {name} has the SHA-256 {found}, the release's SHA256SUMS says {listed.get(name)}"
+                )
+                return 1
+            pinned[arch] = {"url": url, "sha256": found}
     except (OSError, NotPinned) as error:
         say(f"nothing was pinned: {error}")
         return 1
-    listed = {
-        parts[1].lstrip("*"): parts[0]
-        for line in sums.read_text(encoding="utf-8").splitlines()
-        if len(parts := line.split()) == 2
-    }
-    if listed.get(name) != found:
-        say(f"nothing was pinned: {name} has the SHA-256 {found}, the release's SHA256SUMS says {listed.get(name)}")
-        return 1
-    PIN.write_text(
-        json.dumps({"version": version, "amd64": {"url": url, "sha256": found}}, indent=2) + "\n", encoding="utf-8"
-    )
-    say(f"{PIN.relative_to(ROOT)} pins {name} at {found}")
+    PIN.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+    say(f"{PIN.relative_to(ROOT)} pins the .deb files of {version}")
     return 0
+
+
+def given_deb(file: Path, work: Path) -> str:
+    """Put --deb's file where the containers find this build's .deb; return its architecture."""
+    found = DEB_NAME.fullmatch(file.name)
+    version = tree_value("neoaprs/__init__.py", "VERSION")
+    if not file.is_file() or found is None or found.group(1) != version:
+        raise NotPinned(f"--deb {file}: not a file named neoaprs_{version}_amd64.deb or neoaprs_{version}_arm64.deb")
+    folder = work / "dist-deb"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    shutil.copy2(file, folder / file.name)
+    return found.group(2)
 
 
 def old_build(source: str, work: Path) -> Path:
@@ -586,8 +615,8 @@ def runner_image() -> str:
     return done.stdout.strip()
 
 
-def command_of(name: str, work: Path, with_mercury: bool, update_from: str | None = None) -> list[str]:
-    """Return the docker command of the check `name`; NotPinned if its starting point is missing."""
+def command_of(name: str, work: Path, with_mercury: bool) -> list[str]:
+    """Return the docker command of the check `name` (all but the upgrade)."""
     version, mercury = tree_value("neoaprs/__init__.py", "VERSION"), tree_value("neoaprs/mercury.py", "VERSION")
     deb_environment = [("VERSION", version), ("MERCURY_VERSION", mercury if with_mercury else "")]
     if name == "wheel":
@@ -607,25 +636,27 @@ def command_of(name: str, work: Path, with_mercury: bool, update_from: str | Non
         )
     if name == "deb-debian":
         return docker_run(DEBIAN, DEB, work, environment=deb_environment)
-    if name == "deb-ubuntu":
-        return docker_run(UBUNTU, DEB, work, environment=deb_environment)
+    return docker_run(UBUNTU, DEB, work, environment=deb_environment)
+
+
+def upgrade_commands(work: Path, update_from: str | None, arch: str) -> list[tuple[str, list[str]]]:
+    """Return each system's docker command of the upgrade; NotPinned if its starting point is missing."""
     if update_from is not None:
         old, old_version = old_build(update_from, work), ""
     else:
-        pin = load_pin()
+        pin = load_pin(arch=arch)
         old, old_version = old_release(pin), pin["version"]
-    return docker_run(
-        UBUNTU,
-        UPGRADE,
-        work,
-        mounts=[(old.parent, "/old")],
-        environment=[
-            ("OLD_FILE", old.name),
-            ("OLD_VERSION", old_version),
-            ("VERSION", version),
-            ("NEW_SCHEMA", str(tree_schema())),
-        ],
-    )
+    environment = [
+        ("OLD_FILE", old.name),
+        ("OLD_VERSION", old_version),
+        ("VERSION", tree_value("neoaprs/__init__.py", "VERSION")),
+        ("ARCH", arch),
+        ("NEW_SCHEMA", str(tree_schema())),
+    ]
+    return [
+        (system, docker_run(image, UPGRADE, work, mounts=[(old.parent, "/old")], environment=environment))
+        for system, image in UPGRADE_SYSTEMS
+    ]
 
 
 @dataclass
@@ -661,13 +692,32 @@ def run_desktops(work: Path, started: float, first: Result) -> Result:
     return Result("appimage", ok, time.monotonic() - started, "\n".join(lines), first.skipped)
 
 
-def run_check(name: str, work: Path, built: Built, with_mercury: bool, update_from: str | None = None) -> Result:
+def run_upgrades(work: Path, started: float, commands: list[tuple[str, list[str]]]) -> Result:
+    """The upgrade on each system of UPGRADE_SYSTEMS, a line and a log each."""
+    lines, ok = [], True
+    for system, command in commands:
+        log = work / "logs" / f"upgrade-{re.sub(r'[^a-z0-9]+', '-', system.lower())}.log"
+        with log.open("wb") as out:
+            done = subprocess.run(command, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, check=False)
+        said = log.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines.append(f"{'ok  ' if done.returncode == 0 else 'FAIL'} {system} ({log.name})")
+        if done.returncode != 0:
+            lines.extend(f"    {line}" for line in said[-TAIL_LINES:])
+        ok = ok and done.returncode == 0
+    return Result("upgrade", ok, time.monotonic() - started, "\n".join(lines))
+
+
+def run_check(
+    name: str, work: Path, built: Built, with_mercury: bool, update_from: str | None = None, arch: str = "amd64"
+) -> Result:
     started = time.monotonic()
     need = {"wheel": "wheel", "appimage": "appimage"}.get(name, "deb")
     if need in built.failed:
         return Result(name, False, 0.0, built.failed[need])
     try:
-        command = command_of(name, work, with_mercury, update_from)
+        if name == "upgrade":
+            return run_upgrades(work, started, upgrade_commands(work, update_from, arch))
+        command = command_of(name, work, with_mercury)
     except NotPinned as error:
         return Result(name, False, time.monotonic() - started, str(error))
     log = work / "logs" / f"{name}.log"
@@ -702,6 +752,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--work", type=Path, default=ROOT / "build" / "installs", help="the folder of the built files and the logs"
     )
     parser.add_argument("--pin", metavar="VERSION", help="write packaging/ci/old-release.json for that release")
+    parser.add_argument("--deb", type=Path, metavar="FILE", help="the upgrade alone, to this .deb of this tree")
     parser.add_argument(
         "--update-from",
         metavar="SOURCE",
@@ -710,9 +761,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.update_from is not None and args.only and "upgrade" not in args.only:
         parser.error("--update-from is where the upgrade starts: add --only upgrade, or leave --only out")
+    if args.deb is not None and set(args.only or ["upgrade"]) != {"upgrade"}:
+        parser.error("--deb is where the upgrade ends: add --only upgrade, or leave --only out")
     if args.pin is not None:
         return write_pin(args.pin)
-    for tool in ("docker", "uv"):
+    for tool in ("docker",) if args.deb is not None else ("docker", "uv"):
         if shutil.which(tool) is None:
             say(f"{tool} is not installed")
             return 2
@@ -722,17 +775,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     ):
         say("docker does not answer (is the daemon running, and may this user use it?): nothing was built")
         return 2
-    wanted = set(args.only or (["upgrade"] if args.update_from is not None else CHECKS))
+    wanted = set(args.only or (["upgrade"] if args.update_from is not None or args.deb is not None else CHECKS))
     work = args.work.resolve()
     (work / "logs").mkdir(parents=True, exist_ok=True)
-    built = build(work, wanted, not args.no_mercury)
+    arch = "amd64"
+    if args.deb is not None:
+        built = Built(work, {})
+        try:
+            arch = given_deb(args.deb.resolve(), work)
+        except NotPinned as error:
+            built.failed["deb"] = str(error)
+    else:
+        built = build(work, wanted, not args.no_mercury)
     make_probe(work)
-    results = [run_check(name, work, built, not args.no_mercury, args.update_from) for name in CHECKS if name in wanted]
+    results = [
+        run_check(name, work, built, not args.no_mercury, args.update_from, arch) for name in CHECKS if name in wanted
+    ]
     for result in results:
         print(f"{'ok  ' if result.ok else 'FAIL'}  {result.name:<11} {result.seconds:6.1f}s")
         if result.skipped:
             print(f"      | skipped: {result.skipped}")
-        if not result.ok or result.name == "appimage":
+        if not result.ok or result.name in ("appimage", "upgrade"):
             print("\n".join(f"      | {line}" for line in result.output.splitlines()))
     failed = [result.name for result in results if not result.ok]
     partly = [result.name for result in results if result.skipped]

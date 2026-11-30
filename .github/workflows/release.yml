@@ -884,8 +884,8 @@ jobs:
 
   # The Debian package for the Raspberry Pi, Debian and Ubuntu (scripts/build-deb: CPython and the
   # locked dependencies in /opt/neoaprs), one per architecture, each built and tried on its own
-  # runner: apt install, the command, the daemon against a fake TNC, the service unit, an upgrade
-  # over itself and the removal.
+  # runner: apt install, the command, the daemon against a fake TNC, the service unit, an update from
+  # the previous release in containers, an upgrade over itself and the removal.
   deb:
     needs: [verify, wheel, mercury, direwolf, hamlib]
     if: ${{ !failure() && !cancelled() }}
@@ -1003,6 +1003,18 @@ jobs:
           cp dist-deb/neoaprs_*.deb context/
           docker build --build-arg VERSION="$version" -f packaging/container/Dockerfile -t neoaprs-check context
           python3 scripts/check-container neoaprs-check "$version"
+      - name: "An update from the previous release (packaging/ci/old-release.json) to this package on Debian 12 and 13 and Ubuntu 22.04 and 24.04, in containers: the old daemon's station is kept and its data migrated"
+        run: |
+          version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/__init__.py)"
+          python3 scripts/check-installs --deb "dist-deb/neoaprs_${version}_${{ matrix.arch }}.deb" --work "$RUNNER_TEMP/installs"
+      - name: The logs of the update from the previous release
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-deb-${{ matrix.arch }}-logs
+          path: ${{ runner.temp }}/installs/logs
+          if-no-files-found: ignore
+          overwrite: true
       - name: A service install writes a unit that starts the Python of the package (a HOME and a systemctl of the test's own)
         run: |
           mkdir -p "$RUNNER_TEMP/home" "$RUNNER_TEMP/fakebin"
