@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 import pytest
 
-from neoaprs import nodevices, radioedits
+from neoaprs import radioedits
 from neoaprs.claims import Claim, Claims
 from neoaprs.coded import CodedError
 from neoaprs.config import DEFAULTS, Config, SettingError
@@ -289,14 +289,10 @@ def test_a_cat_port_is_the_name_of_a_serial_device_and_never_an_address() -> Non
         assert (error.code, error.params["value"]) == ("setting.not_serial_port", port), port
 
 
-def test_hamlibs_dummy_is_no_model_a_station_can_have_but_the_tests_made_up_radios_may(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_hamlibs_dummy_is_no_model_a_station_can_have() -> None:
     with pytest.raises(RadioError) as found:
         parse("rig", "hamlib:1")
     assert found.value.code == "setting.rig_model"
-    monkeypatch.setattr(nodevices, "on", lambda: True)  # the switch the tests' daemons run under
-    assert parse("rig", "hamlib:1") == "hamlib:1"
 
 
 def test_a_model_the_carried_hamlib_no_longer_has_reads_as_no_control_and_the_other_saves_still_go() -> None:

@@ -190,6 +190,8 @@ class OtherRigctld:
     async def set_freq(self, hz: int, unless: Unless = never) -> None:
         try:
             await rigctld.set_freq(self.host, self.port, hz, ANSWER_SEC, unless)
+        except rigctld.Busy:
+            raise RigBusy() from None
         except rigctld.RigError as e:
             raise RigRefused(f"rigctld at {self.host}:{self.port}: {e}", answered=True) from None
 

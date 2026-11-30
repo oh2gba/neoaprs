@@ -5,10 +5,10 @@ text is ready for the log.
 """
 
 import asyncio
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import nodevices, rigconnect
-from .rigptt import RigBusy, Unless, never
 from .rigsetting import MAX_DIAL_HZ
 
 TIMEOUT_SEC = 5.0
@@ -17,6 +17,14 @@ MAX_LINE_BYTES = 65536
 
 class RigError(Exception):
     """The radio cannot be read: rigctld is not there, does not answer, or says the radio is off."""
+
+
+class Busy(RigError):
+    """A set was not written: `unless` said the radio is on the air."""
+
+
+def _never() -> bool:
+    return False
 
 
 @dataclass(frozen=True)
@@ -72,15 +80,17 @@ async def read_rig(host: str, port: int, timeout_sec: float = TIMEOUT_SEC) -> Re
         raise RigError("an answer longer than any of rigctld's") from None
 
 
-async def set_freq(host: str, port: int, hz: int, timeout_sec: float = TIMEOUT_SEC, unless: Unless = never) -> None:
-    """Set the dial (`F`, answered `RPRT 0`); raise RigError, or RigBusy when `unless` says so before it is written."""
+async def set_freq(
+    host: str, port: int, hz: int, timeout_sec: float = TIMEOUT_SEC, unless: Callable[[], bool] = _never
+) -> None:
+    """Set the dial (`F`, answered `RPRT 0`); raise RigError, Busy when `unless` says so before it is written."""
     try:
         nodevices.check_host(host, "rigctld")
         async with asyncio.timeout(timeout_sec):
             reader, writer = await rigconnect.connect(host, port, MAX_LINE_BYTES)
             try:
                 if unless():
-                    raise RigBusy()
+                    raise Busy("the radio is on the air")
                 writer.write(f"F {hz}\n".encode())
                 raw = await reader.readline()
             finally:

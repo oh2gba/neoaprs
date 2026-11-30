@@ -8,7 +8,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from . import nodevices
 from .coded import CodedError
 from .mercury import RIG_KINDS, keying_of
 from .rigmodels import DUMMY, STANDARD_SPEEDS, RigModel, models
@@ -65,7 +64,7 @@ def rig_of(text: str) -> Rig:
     kind, _, rest = value.partition(":")
     kind, rest = kind.strip().lower(), rest.strip()
     if kind == HAMLIB and rest.isascii() and rest.isdigit() and int(rest) in models():
-        if int(rest) != DUMMY or nodevices.on():  # Hamlib's Dummy keys nothing: only the tests' made-up radios
+        if int(rest) != DUMMY:  # Hamlib's Dummy keys nothing; the made-up radios have a Dummy control of their own
             return Rig(HAMLIB, model=int(rest))
     if kind in RIG_KINDS:
         try:
