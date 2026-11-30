@@ -43,6 +43,8 @@ import type {
   PacketHistoryMessage,
   PacketStatsMessage,
   PositionHistoryMessage,
+  RigModelsMessage,
+  RigTestMessage,
 } from "@/protocol/protocol";
 import { MESSAGE_TYPES, TOPIC_NAMES } from "@/protocol/lists";
 import type { RadioId } from "@/lib/radios";
@@ -74,6 +76,8 @@ const ANSWERS: Partial<Record<Message["type"], keyof Store>> = {
   radio_search: "radioSearch",
   radio_added: "radioAdded",
   radio_level: "radioLevel",
+  rig_models: "rigModels",
+  rig_test: "rigTest",
   layer_things: "layerThings",
   satellites: "satellites",
   igate_sent: "igateSent",
@@ -109,6 +113,10 @@ export interface Store {
    * A Sound card radio's receive level, ten times a second, to a page that asked (`radio_level`).
    */
   radioLevel(message: RadioLevelMessage): void;
+  /** The radio models the carried rigctld knows, to the page that asked (`rig_models`). */
+  rigModels(message: RigModelsMessage): void;
+  /** The answer of a radio's control to Test, to the page that asked (`radio_rig_test`). */
+  rigTest(message: RigTestMessage): void;
   /**
    * A layer's whole table of aircraft or ships, sent to a page that looks at the layer
    * (`layer_look`).

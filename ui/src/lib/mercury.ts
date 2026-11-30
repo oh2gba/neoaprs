@@ -1,12 +1,12 @@
 // The two settings of the Mercury HF modem as the Radio group shows them: the sound card as a
 // choice among what the daemon found (`sound_cards` of the ports message), and the keying as
 // one choice built from the ports the daemon lists: the radio keys itself (VOX), a CM108 sound
-// chip, the RTS or DTR line of each serial port (`rts:/dev/ttyUSB0`), or a rig program the
-// operator runs (`flrig`, `rigctld:10.0.0.2:4532`), which is how a radio's `keying` is written.
+// chip, the RTS or DTR line of each serial port (`rts:/dev/ttyUSB0`), or the radio's control (`rig`,
+// `rig:rts`, `rig:dtr`), which is how a radio's `keying` is written.
 import { t } from "@/i18n";
 import { heldChoice, type HolderOf } from "@/lib/portchoice";
+import { controlKeyings, type KeyingControl } from "@/lib/rigcontrol";
 import type { Choice } from "@/lib/settingchoices";
-import { LIMITS } from "@/protocol/lists";
 import type { PortsMessage } from "@/protocol/protocol";
 
 const LINES = ["rts", "dtr"] as const;
@@ -132,43 +132,32 @@ export const soundCardWith = (ports: PortsMessage | null, value: string): string
 
 /**
  * The ways of keying: the radio by itself, a CM108 chip, then RTS and DTR of every serial port
- * the daemon lists (a Bluetooth device has no line to key with), those of ports sitting with
- * the radio's sound card first (`group`: the card's `usb_group`). The value in force stays
- * offered when its port is not listed.
+ * the daemon lists (a Bluetooth device has no line to key with) but the radio's own CAT port, those
+ * of ports sitting with the radio's sound card first (`group`: the card's `usb_group`), then what the
+ * radio's control adds (lib/rigcontrol.ts). The value in force stays offered when its port is not
+ * listed.
  */
-export function keyingChoices(ports: PortsMessage | null, current = "", group: string | null = null): Choice[] {
-  const kinds = LIMITS.mercury.pttKinds;
+export function keyingChoices(
+  ports: PortsMessage | null,
+  current = "",
+  group: string | null = null,
+  control: KeyingControl | null = null,
+): Choice[] {
   const plain: Choice[] = [
     { value: "vox", label: t("settings.keying.vox") },
     { value: "cm108", label: t("settings.keying.cm108") },
-  ].filter((c) => (kinds as readonly string[]).includes(c.value));
-  const listed = (ports?.ports ?? []).filter((p) => !/^(bt|ble):\/\//i.test(p.device));
+  ];
+  const cat = control?.kind === "hamlib" ? control.catPort.trim() : "";
+  const listed = (ports?.ports ?? []).filter(
+    (p) => !/^(bt|ble):\/\//i.test(p.device) && (cat === "" || p.device !== cat),
+  );
   const own = (p: (typeof listed)[number]): boolean => group !== null && p.usb_group === group;
   const devices = [...listed.filter(own), ...listed.filter((p) => !own(p))].map((p) => p.device);
   const [kind, device] = current.split(":", 2);
-  if (device && !devices.includes(device) && (LINES as readonly string[]).includes(kind ?? "")) devices.push(device);
+  if (device && device !== cat && !devices.includes(device) && (LINES as readonly string[]).includes(kind ?? ""))
+    devices.push(device);
   const lines = devices.flatMap((d) =>
     LINES.map((line) => ({ value: `${line}:${d}`, label: t(`settings.keying.${line}`, { port: d }) })),
   );
-  const rigs = LIMITS.mercury.rigKinds.map((rig) => ({
-    value: rigKind(current) === rig ? current : rig,
-    label: t(`settings.keying.${rig}`),
-  }));
-  return [...plain, ...lines, ...rigs];
+  return [...plain, ...lines, ...controlKeyings(control)];
 }
-
-/** The rig program a keying names (`flrig`, `rigctld`), "" for any other keying. */
-export function rigKind(keying: string): string {
-  const kind = (keying.split(":", 1)[0] ?? "").trim().toLowerCase();
-  return (LIMITS.mercury.rigKinds as readonly string[]).includes(kind) ? kind : "";
-}
-
-/** The address after a rig program's name, "" for the program's own on this computer. */
-export const rigAddress = (keying: string): string => {
-  const at = keying.indexOf(":");
-  return rigKind(keying) === "" || at < 0 ? "" : keying.slice(at + 1).trim();
-};
-
-/** The keying of a rig program with the address typed; an empty one leaves the program's own. */
-export const withAddress = (kind: string, address: string): string =>
-  address.trim() === "" ? kind : `${kind}:${address.trim()}`;

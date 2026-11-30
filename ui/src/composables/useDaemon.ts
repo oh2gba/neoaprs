@@ -22,6 +22,8 @@ import type {
   QruState,
   RadioAddedMessage,
   RadioRow,
+  RigModelsMessage,
+  RigTestMessage,
   StationAlertMessage,
   StationRow,
   StatusMessage,
@@ -53,6 +55,11 @@ export interface Toast extends Omit<ErrorMessage, "type"> {
   n: number;
 }
 
+/** The answer of a radio's control to Test, with when it came by the page's clock. */
+export interface RigTestAnswer extends RigTestMessage {
+  at: number;
+}
+
 function fill<T>(into: Map<string, T>, rows: Record<string, T>, done?: Ref<boolean>): void {
   fillTable(into, rows);
   if (done) done.value = true;
@@ -69,6 +76,8 @@ function useWholeTopics() {
     radios: radios.radios,
     radioAdded: radios.radioAdded,
     radioLevels: radios.radioLevels,
+    rigModels: radios.rigModels,
+    rigTests: radios.rigTests,
     config: shallowRef<ConfigValues | null>(null),
     map: shallowRef<MapState | null>(null),
     selfUpdate: shallowRef<UpdateState | null>(null),
@@ -96,6 +105,8 @@ function useWholeTopics() {
     | "delRadio"
     | "radioAdded"
     | "radioLevel"
+    | "rigModels"
+    | "rigTest"
     | "layerThings"
     | "satellites"
     | "igateSent"
@@ -129,14 +140,21 @@ function useRadioTopic() {
   const radios = shallowRef<ReadonlyMap<string, RadioRow> | null>(null);
   const radioAdded = shallowRef<RadioAddedMessage | null>(null);
   const radioLevels = shallowRef<ReadonlyMap<number, number | null>>(new Map());
-  const handlers: Pick<Store, "replaceRadios" | "setRadio" | "delRadio" | "radioAdded" | "radioLevel"> = {
+  const rigModels = shallowRef<RigModelsMessage | null>(null);
+  const rigTests = shallowRef<ReadonlyMap<number, RigTestAnswer>>(new Map());
+  const handlers: Pick<
+    Store,
+    "replaceRadios" | "setRadio" | "delRadio" | "radioAdded" | "radioLevel" | "rigModels" | "rigTest"
+  > = {
     replaceRadios: (rows) => (radios.value = new Map(Object.entries(rows))),
     setRadio: (key, row) => (radios.value = new Map(radios.value ?? []).set(key, row)),
     delRadio: (key) => (radios.value = new Map([...(radios.value ?? [])].filter(([id]) => id !== key))),
     radioAdded: (message) => (radioAdded.value = message),
     radioLevel: (message) => (radioLevels.value = new Map(radioLevels.value).set(message.radio, message.level)),
+    rigModels: (message) => (rigModels.value = message),
+    rigTest: (message) => (rigTests.value = new Map(rigTests.value).set(message.radio, { ...message, at: Date.now() })),
   };
-  return { radios, radioAdded, radioLevels, handlers };
+  return { radios, radioAdded, radioLevels, rigModels, rigTests, handlers };
 }
 
 /**

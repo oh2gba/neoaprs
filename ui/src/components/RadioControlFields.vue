@@ -1,0 +1,165 @@
+<script setup lang="ts">
+// A radio's control in its box, after the sound card and before Keying (lib/rigcontrol.ts): Radio
+// control as one list with Test beside it, then the CAT port and Speed of a model, or the Address of
+// the operator's rigctld or flrig (empty: this computer and the program's usual port). The rows keep
+// their room whatever the choice, so that a choice moves nothing, and the answer to Test has its line
+// under them: the frequency and mode the radio reports, or that it does not answer. Each choice is
+// stored at once; the Address when it is left or on Enter. The daemon's refusal is under its field.
+import { computed, ref } from "vue";
+import SettingsField from "@/components/SettingsField.vue";
+import SettingsPort from "@/components/SettingsPort.vue";
+import { useDaemonContext } from "@/composables/useDaemonContext";
+import { useRadios } from "@/composables/useRadios";
+import { useRigModels } from "@/composables/useRigModels";
+import type { Settings } from "@/composables/useSettings";
+import type { SettingsFormState } from "@/composables/useSettingsForm";
+import { t } from "@/i18n";
+import { mhzText } from "@/lib/dial";
+import { holderOf } from "@/lib/portchoice";
+import type { PageRadio } from "@/lib/radios";
+import { rigAddress, rigChoices, rigKind, rigModel, speedChoices, withAddress } from "@/lib/rigcontrol";
+import type { FieldInfo } from "@/lib/settings";
+import { boxIds, inputId } from "@/lib/settingsradio";
+
+const props = defineProps<{ radio: PageRadio; settings: Settings; form: SettingsFormState }>();
+const { send, ports, now, rigTests } = useDaemonContext();
+const { models } = useRigModels();
+const radios = useRadios();
+const ids = boxIds();
+/** How long the answer to Test is shown. */
+const ANSWER_MS = 15_000;
+
+const keyOf = (field: string): string => `radio/${props.radio.id}/${field}`;
+const rigKey = computed(() => keyOf("rig"));
+const portKey = computed(() => keyOf("rig_port"));
+const speedKey = computed(() => keyOf("rig_speed"));
+const rig = computed(() => props.settings.draft[rigKey.value] ?? "");
+const kind = computed(() => rigKind(rig.value));
+const model = computed(() => models.value?.find((one) => one.id === rigModel(rig.value)) ?? null);
+const holder = computed(() => holderOf(props.radio.id, (id) => radios.byId(id)?.name));
+
+const rigInfo = computed<FieldInfo>(() => ({
+  label: t("settings.rig.label"),
+  tipLabel: t("settings.rig.tip_label"),
+  tip: [t("settings.rig.tip1")],
+  kind: "choice",
+  choices: rigChoices(models.value, rig.value),
+  other: () => (models.value === null ? "" : t("settings.sound_card.gone")),
+}));
+const portInfo = computed<FieldInfo>(() => ({ label: t("settings.rig.port") }));
+const speedInfo = computed<FieldInfo>(() => ({
+  label: t("settings.rig.speed"),
+  kind: "choice",
+  choices: speedChoices(model.value),
+}));
+const addressInfo = computed<FieldInfo>(() => ({ label: t("settings.rig.address") }));
+
+/** The address as it is typed; null while the setting's own is shown. */
+const addressDraft = ref<string | null>(null);
+const address = computed(() => addressDraft.value ?? rigAddress(rig.value));
+function commitAddress(): void {
+  const typed = address.value;
+  addressDraft.value = null;
+  if (typed.trim() !== rigAddress(rig.value)) props.form.choose({ [rigKey.value]: withAddress(kind.value, typed) });
+}
+function chooseRig(value: string): void {
+  addressDraft.value = null;
+  props.form.choose({ [rigKey.value]: value });
+}
+/** A refusal of the control's setting: under the Address for a program, else under Radio control. */
+const rigError = computed(() => props.settings.errors[rigKey.value] ?? "");
+const program = computed(() => kind.value === "rigctld" || kind.value === "flrig");
+
+/** The radio's control runs: only then can it be tested. */
+const testable = computed(() => props.radio.enabled && props.radio.row.rig !== null);
+function test(): void {
+  if (testable.value) send({ cmd: "radio_rig_test", radio: props.radio.id });
+}
+const answer = computed(() => {
+  const told = rigTests.value.get(props.radio.id);
+  if (told === undefined || now.value - told.at > ANSWER_MS) return "";
+  if (told.code === "radio.rig_no_answer" || told.hz === null) return t("radio.rig_no_answer");
+  const freq = `${mhzText(told.hz, 4)} ${t("dial.unit")}`;
+  return t("radio.rig_answers", { freq, mode: told.mode }).trim();
+});
+</script>
+
+<template>
+  <SettingsField
+    :id="ids(inputId(rigKey))"
+    :info="rigInfo"
+    :model-value="rig"
+    fallback=""
+    :error="program ? '' : rigError"
+    :changed="form.changed(rigKey)"
+    :apply="true"
+    @choose="chooseRig"
+  >
+    <template #after>
+      <button :id="ids(`${inputId(rigKey)}-test`)" class="btn" type="button" :disabled="!testable" @click="test">
+        {{ t("settings.rig.test") }}
+      </button>
+    </template>
+  </SettingsField>
+  <SettingsPort
+    v-if="kind === 'hamlib'"
+    :id="ids(inputId(portKey))"
+    :info="portInfo"
+    :model-value="settings.draft[portKey] ?? ''"
+    found=""
+    :unset="true"
+    :ports="ports"
+    :holder="holder"
+    :error="settings.errors[portKey] ?? ''"
+    :changed="form.changed(portKey)"
+    @update:model-value="settings.edit(portKey, $event)"
+    @choose="form.choose({ [portKey]: $event })"
+    @commit="settings.commit([portKey])"
+    @cancel="settings.cancel(portKey)"
+    @refresh="send({ cmd: 'list_ports', radio: radio.id })"
+  />
+  <SettingsField
+    v-else-if="program"
+    :id="ids(`${inputId(rigKey)}-address`)"
+    :info="addressInfo"
+    :model-value="address"
+    fallback=""
+    :error="rigError"
+    :changed="addressDraft !== null && addressDraft !== rigAddress(rig)"
+    :apply="true"
+    @update:model-value="addressDraft = $event"
+    @commit="commitAddress"
+    @cancel="addressDraft = null"
+  />
+  <div v-else class="field field-room" aria-hidden="true" inert>
+    <label>{{ t("settings.rig.port") }}</label>
+    <div class="field-control"><select class="input"></select></div>
+  </div>
+  <SettingsField
+    v-if="kind === 'hamlib'"
+    :id="ids(inputId(speedKey))"
+    :info="speedInfo"
+    :model-value="settings.draft[speedKey] ?? ''"
+    fallback=""
+    :error="settings.errors[speedKey] ?? ''"
+    :changed="form.changed(speedKey)"
+    :apply="true"
+    @choose="form.choose({ [speedKey]: $event })"
+  />
+  <div v-else class="field field-room" aria-hidden="true" inert>
+    <label>{{ t("settings.rig.speed") }}</label>
+    <div class="field-control"><select class="input"></select></div>
+  </div>
+  <div class="rigtest muted" role="status">{{ answer }}</div>
+</template>
+
+<style scoped>
+.rigtest {
+  height: 1.5em;
+  margin: 0;
+  overflow: hidden;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+</style>

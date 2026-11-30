@@ -242,7 +242,7 @@ const SPECS: Record<string, FieldSpec> = {
     kind: "choice",
     choices: () => keyingChoices(null),
     tipLabel: "settings.keying.tip_label",
-    tip: ["settings.keying.tip1", "settings.keying.tip2"],
+    tip: ["settings.keying.tip1"],
     picture: "mercury",
   },
   "mercury/tx_gain_db": {
@@ -336,11 +336,6 @@ const SPECS: Record<string, FieldSpec> = {
     choices: () => STATUS_CHOICES,
     tip: ["settings.status_source.tip1"],
     picture: "status",
-  },
-  "status/rigctld": {
-    label: "settings.status_rigctld.label",
-    empty: plain("127.0.0.1:4532"),
-    tip: ["settings.status_rigctld.tip1", "settings.status_rigctld.tip2"],
   },
   "status/interval_min": {
     name: "settings.status_interval.name",

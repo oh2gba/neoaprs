@@ -183,6 +183,8 @@ export function fakeDaemon(over: Given = {}): FakeDaemon {
     scope: scopeOf(over, sender, connection, radios),
     level: over.level ?? useRadioAsks("radio_level", sender, connection, pageVisible(), () => null),
     radioLevels: part(over.radioLevels, new Map()),
+    rigModels: part(over.rigModels, null),
+    rigTests: part(over.rigTests, new Map()),
     version: part(over.version, ""),
     install: part(over.install, null),
     local: part(over.local, true),

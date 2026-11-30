@@ -4,7 +4,7 @@
 // alert. A pane takes page-wide state from here and its own rows as props.
 import type { ChatModel } from "@/composables/useChat";
 import { inject, provide, type InjectionKey, type Ref } from "vue";
-import type { Toast } from "@/composables/useDaemon";
+import type { RigTestAnswer, Toast } from "@/composables/useDaemon";
 import type { BrowserAlerts } from "@/composables/useBrowserAlerts";
 import type { FindRadio } from "@/composables/useFindRadio";
 import type { IgateLook } from "@/composables/useIgateLook";
@@ -44,6 +44,7 @@ import type {
   RadioAddedMessage,
   RadioRow,
   ReleaseNotesMessage,
+  RigModelsMessage,
   SkedsState,
   ChatFreshMessage,
   ChatLineRow,
@@ -70,6 +71,10 @@ export interface DaemonContext {
   scope: ScopeLooks;
   level: RadioAsks;
   radioLevels: Read<ReadonlyMap<RadioId, number | null>>;
+  /** The radio models of the carried rigctld (`rig_models`), null until asked and answered. */
+  rigModels: Read<RigModelsMessage | null>;
+  /** The latest answer of each radio's control to Test, with when it came (the page's clock). */
+  rigTests: Read<ReadonlyMap<RadioId, RigTestAnswer>>;
   traffic: LayerTraffic;
   satellites: SatelliteLayer;
   gps: Read<GpsState | null>;

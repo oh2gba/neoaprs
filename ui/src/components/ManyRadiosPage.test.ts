@@ -896,7 +896,7 @@ describe("ticking a radio moves nothing under the pointer", () => {
     input.checked = true;
     input.dispatchEvent(new Event("change"));
     await flushPromises();
-    expect(daemon.send).toHaveBeenLastCalledWith({ cmd: "radio_change", radio: 2, enabled: true });
+    expect(daemon.send).toHaveBeenCalledWith({ cmd: "radio_change", radio: 2, enabled: true });
     expect(rowsBefore("set-radio-2-enabled")).toEqual(was);
     expect(sameNodes(nodes)).toBe(true);
     expect(addRadioPlace()).toBe("after the last box");

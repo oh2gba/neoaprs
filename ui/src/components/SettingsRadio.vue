@@ -42,9 +42,12 @@ function pending(radio: PageRadio, enabled: boolean | null): void {
   if (enabled === null) ticks.delete(radio.id);
   else ticks.set(radio.id, enabled);
 }
-// a radio whose type has a sound card: ask for its list when it is ticked
+// a radio whose type has a sound card or a control's CAT port: ask for its list when it is ticked
 watch(
-  () => boxes.value.filter((radio) => radio.enabled && radio.row.can.tune).map((radio) => radio.id),
+  () =>
+    boxes.value
+      .filter((radio) => radio.enabled && (radio.row.can.tune || radio.row.can.rig_control))
+      .map((radio) => radio.id),
   (now, before) => {
     for (const id of now) if (!(before ?? []).includes(id)) send({ cmd: "list_ports", radio: id });
   },

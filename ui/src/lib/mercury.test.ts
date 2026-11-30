@@ -1,16 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { portRow, soundCard } from "@/test/fixtures";
-import {
-  keyingChoices,
-  rigAddress,
-  rigKind,
-  soundCardChoices,
-  soundCardHalfChoices,
-  soundCardPick,
-  soundCardWith,
-  withAddress,
-} from "@/lib/mercury";
+import { portRow, rigModelRow, soundCard } from "@/test/fixtures";
+import { keyingChoices, soundCardChoices, soundCardHalfChoices, soundCardPick, soundCardWith } from "@/lib/mercury";
 import { holderOf } from "@/lib/portchoice";
+import type { KeyingControl } from "@/lib/rigcontrol";
 import type { PortsMessage } from "@/protocol/protocol";
 
 const row = (device: string, description: string) => portRow(device, description);
@@ -40,8 +32,6 @@ describe("the keying choices of the Mercury modem", () => {
       "dtr:/dev/ttyUSB0",
       "rts:COM3",
       "dtr:COM3",
-      "flrig",
-      "rigctld",
     ]);
     expect(keyingChoices(ports).map((c) => c.label)).toEqual([
       "The radio keys itself (VOX)",
@@ -50,8 +40,6 @@ describe("the keying choices of the Mercury modem", () => {
       "DTR on /dev/ttyUSB0",
       "RTS on COM3",
       "DTR on COM3",
-      "flrig",
-      "rigctld",
     ]);
   });
 
@@ -62,38 +50,39 @@ describe("the keying choices of the Mercury modem", () => {
         .map((c) => c.value)
         .filter((v) => v === "rts:COM3"),
     ).toHaveLength(1);
-    expect(keyingChoices(null).map((c) => c.value)).toEqual(["vox", "cm108", "flrig", "rigctld"]);
-    expect(keyingChoices(null, "vox").map((c) => c.value)).toEqual(["vox", "cm108", "flrig", "rigctld"]);
+    expect(keyingChoices(null).map((c) => c.value)).toEqual(["vox", "cm108"]);
+    expect(keyingChoices(null, "vox").map((c) => c.value)).toEqual(["vox", "cm108"]);
   });
 });
 
-describe("keying through a rig program the operator runs", () => {
-  it("is offered after the lines, and the choice in force keeps its address", () => {
-    const values = keyingChoices(ports, "rigctld:10.0.0.2:4532").map((c) => c.value);
-    expect(values.slice(-2)).toEqual(["flrig", "rigctld:10.0.0.2:4532"]);
-    expect(
-      keyingChoices(ports, "flrig")
-        .map((c) => c.value)
-        .slice(-2),
-    ).toEqual(["flrig", "rigctld"]);
+describe("keying through the radio's control", () => {
+  const model = (ptt: boolean, rts: boolean) => rigModelRow({ ptt, rts });
+  const values = (control: KeyingControl | null, current = "") =>
+    keyingChoices(ports, current, null, control).map((c) => c.value);
+
+  it("is not offered without a control, and is the control's own commands for the operator's rigctld or flrig", () => {
+    expect(values(null)).not.toContain("rig");
+    expect(values({ kind: "", catPort: "", model: null })).toEqual(values(null));
+    for (const kind of ["rigctld", "flrig"] as const)
+      expect(values({ kind, catPort: "", model: null }).slice(-1)).toEqual(["rig"]);
   });
 
-  it("is told by its kind, its address is what follows, and an empty address is the program's own", () => {
-    expect([rigKind("flrig"), rigKind("RIGCTLD:host:1"), rigKind("rts:COM3"), rigKind("")]).toEqual([
-      "flrig",
-      "rigctld",
-      "",
-      "",
+  it("for a model adds its commands, RTS and DTR of its CAT port, and offers no line of the CAT port itself", () => {
+    const own = values({ kind: "hamlib", catPort: "COM3", model: model(true, true) });
+    expect(own).toEqual(["vox", "cm108", "rts:/dev/ttyUSB0", "dtr:/dev/ttyUSB0", "rig", "rig:rts", "rig:dtr"]);
+    const labels = keyingChoices(ports, "", null, { kind: "hamlib", catPort: "COM3", model: model(true, true) })
+      .slice(-3)
+      .map((c) => c.label);
+    expect(labels).toEqual(["By the radio's control", "RTS of the CAT port", "DTR of the CAT port"]);
+    expect(values({ kind: "hamlib", catPort: "COM3", model: null }, "rts:COM3")).not.toContain("rts:COM3");
+  });
+
+  it("leaves out the commands of a model that cannot be keyed by them, and RTS where it is the handshake line", () => {
+    expect(values({ kind: "hamlib", catPort: "", model: model(false, true) }).slice(-2)).toEqual([
+      "rig:rts",
+      "rig:dtr",
     ]);
-    expect([rigAddress("flrig"), rigAddress("rigctld:10.0.0.2:4532"), rigAddress("flrig:[::1]:12345")]).toEqual([
-      "",
-      "10.0.0.2:4532",
-      "[::1]:12345",
-    ]);
-    expect([withAddress("flrig", " 10.0.0.2:12345 "), withAddress("rigctld", "")]).toEqual([
-      "flrig:10.0.0.2:12345",
-      "rigctld",
-    ]);
+    expect(values({ kind: "hamlib", catPort: "", model: model(true, false) }).slice(-2)).toEqual(["rig", "rig:dtr"]);
   });
 });
 
@@ -120,8 +109,6 @@ describe("the keying choices of a radio whose sound card sits on one USB hub wit
       "dtr:/dev/ttyUSB0",
       "rts:/dev/ttyS0",
       "dtr:/dev/ttyS0",
-      "flrig",
-      "rigctld",
     ]);
     expect(keyingChoices(two, "", "ftx1")[2]?.label).toBe("RTS on /dev/ttyUSB1"); // same words: no heading, no mark
     const plain = keyingChoices(two).map((c) => c.value);

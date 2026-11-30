@@ -1,28 +1,27 @@
 <script setup lang="ts">
 // The fields of one radio, each worked as in the form: a typed field is sent when left or on Enter,
 // a choice at once. Packet radios have TNC type, port, speed or TCP host and port; HF radios have type,
-// sound card and keying with a Test button (useHfTests), and an Address row under a keying through
-// a rig program (flrig, rigctld), whose empty value is the program's own address on this computer; the
-// row's room is kept under every other keying, and a wrong address only marks the field.
+// sound card, the radio's control (RadioControlFields, for a type that has one) and keying with a Test
+// button (useHfTests); the keyings offered follow the control (lib/mercury.ts keyingChoices).
 // Where the daemon lists a sound server's devices, the sound card is two choices, the device recorded
 // from and the one played to, stored as one setting (lib/mercury.ts soundCardJoin).
 // The daemon's proposal for the sound card and keying (`pick`, `keying`) is preselected and stored
 // while the setting is empty. Keys are the radio's own (`radio/3/port`). Sound cards and proposals
 // are read from the answer for this radio only (`portsByRadio`). A proposal the daemon refused is
 // not stored again from the same answer.
-import { computed, ref, watchEffect } from "vue";
+import { computed, watchEffect } from "vue";
 import SettingsField from "@/components/SettingsField.vue";
+import RadioControlFields from "@/components/RadioControlFields.vue";
 import SettingsPort from "@/components/SettingsPort.vue";
 import type { Settings } from "@/composables/useSettings";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useHfTests } from "@/composables/useHfTests";
 import { useRadios } from "@/composables/useRadios";
+import { useRigModels } from "@/composables/useRigModels";
 import type { SettingsFormState } from "@/composables/useSettingsForm";
 import { t } from "@/i18n";
 import {
   keyingChoices,
-  rigAddress,
-  rigKind,
   soundCardChoices,
   soundCardGone,
   soundCardHalfChoices,
@@ -31,11 +30,11 @@ import {
   soundCardPick,
   soundCardSplit,
   soundCardWith,
-  withAddress,
   type SoundHalf,
 } from "@/lib/mercury";
 import { holderOf } from "@/lib/portchoice";
 import { typeOf, type PageRadio } from "@/lib/radios";
+import { rigKind, rigModel, type KeyingControl } from "@/lib/rigcontrol";
 import { fieldFor, type FieldInfo } from "@/lib/settings";
 import { togetherOf } from "@/lib/settinglinks";
 import { boxIds, fieldOfKey, inputId, proposedFrom, proposing, radioFieldOf } from "@/lib/settingsradio";
@@ -124,22 +123,24 @@ const cardGroup = computed<string | null>(() => {
   const [capture] = soundCardHalves(id);
   return own.value?.sound_cards.find((c) => c.id === id || c.id === capture)?.usb_group ?? null;
 });
+/** The radio's type has a control (Radio control in its box). */
+const controlled = computed(() => props.radio?.row.can.rig_control === true);
+const { models } = useRigModels(false);
+/** The control as the form holds it, which the keyings offered follow. */
+const control = computed<KeyingControl | null>(() => {
+  if (!controlled.value || props.radio === null) return null;
+  const rig = props.settings.draft[`radio/${props.radio.id}/rig`] ?? "";
+  return {
+    kind: rigKind(rig),
+    catPort: props.settings.draft[`radio/${props.radio.id}/rig_port`] ?? "",
+    model: models.value?.find((one) => one.id === rigModel(rig)) ?? null,
+  };
+});
 const keyingInfo = computed<FieldInfo>(() => ({
   ...fieldFor(keyingKey.value ?? ""),
   kind: "choice",
-  choices: keyingChoices(ports.value, valueOf(keyingKey.value ?? ""), cardGroup.value),
+  choices: keyingChoices(ports.value, valueOf(keyingKey.value ?? ""), cardGroup.value, control.value),
 }));
-/** The rig program the keying names, "" for a keying by a line, a chip or VOX. */
-const rig = (key: string): string => rigKind(valueOf(key));
-/** The address as it is typed; null while the keying's own is shown. */
-const addressDraft = ref<string | null>(null);
-const addressOf = (key: string): string => addressDraft.value ?? rigAddress(valueOf(key));
-const addressInfo = computed<FieldInfo>(() => ({ label: t("settings.keying.address") }));
-function commitAddress(key: string): void {
-  const typed = addressOf(key);
-  addressDraft.value = null;
-  if (typed.trim() !== rigAddress(valueOf(key))) props.form.choose({ [key]: withAddress(rig(key), typed) });
-}
 /** A field's words: the kind's own where they differ. */
 const wordsOf = (key: string): FieldInfo => fieldFor(key, {}, props.radio?.kind);
 const infoOf = (key: string): FieldInfo =>
@@ -198,6 +199,12 @@ function refresh(key: string): void {
 
 <template>
   <template v-for="key in keys" :key="key">
+    <RadioControlFields
+      v-if="isKeying(key) && controlled && radio !== null"
+      :radio="radio"
+      :settings="settings"
+      :form="form"
+    />
     <SettingsPort
       v-if="isPort(key)"
       :id="ids(inputId(key))"
@@ -246,7 +253,7 @@ function refresh(key: string): void {
       :info="infoOf(key)"
       :model-value="valueOf(key)"
       :fallback="fallback(key)"
-      :error="isKeying(key) && rig(key) !== '' ? '' : (settings.errors[key] ?? '')"
+      :error="settings.errors[key] ?? ''"
       :changed="form.changed(key)"
       :apply="true"
       @update:model-value="typed(key, $event)"
@@ -274,23 +281,11 @@ function refresh(key: string): void {
       <label>{{ t("settings.sound_card.playback") }}</label>
       <div class="field-control"><select class="input"></select></div>
     </div>
-    <SettingsField
-      v-if="isKeying(key) && rig(key) !== ''"
-      :id="ids(`${inputId(key)}-address`)"
-      :info="addressInfo"
-      :model-value="addressOf(key)"
-      fallback=""
-      :error="settings.errors[key] ?? ''"
-      :quiet="true"
-      :changed="false"
-      :apply="true"
-      @update:model-value="addressDraft = $event"
-      @commit="commitAddress(key)"
-      @cancel="addressDraft = null"
-    />
-    <div v-else-if="isKeying(key)" class="field field-room" aria-hidden="true" inert>
-      <label>{{ t("settings.keying.address") }}</label>
-      <div class="field-control"><input class="input" tabindex="-1" /></div>
-    </div>
   </template>
+  <RadioControlFields
+    v-if="controlled && keyingKey === undefined && radio !== null"
+    :radio="radio"
+    :settings="settings"
+    :form="form"
+  />
 </template>

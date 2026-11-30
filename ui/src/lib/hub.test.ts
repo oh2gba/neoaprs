@@ -30,6 +30,8 @@ import type {
   RadioRow,
   RadioAddedMessage,
   RadioLevelMessage,
+  RigModelsMessage,
+  RigTestMessage,
   RadioSearchMessage,
   StationAlertMessage,
   StationKey,
@@ -70,6 +72,7 @@ function memory() {
     searches: [] as RadioSearchMessage[],
     added: [] as RadioAddedMessage[],
     levels: [] as RadioLevelMessage[],
+    rigs: [] as (RigModelsMessage | RigTestMessage)[],
     layerThings: [] as LayerThingsMessage[],
     stationAlerts: [] as StationAlertMessage[],
     rows: [] as ScopeRow[],
@@ -116,6 +119,8 @@ function memory() {
     radioSearch: (m) => seen.searches.push(m),
     radioAdded: (m) => seen.added.push(m),
     radioLevel: (m) => seen.levels.push(m),
+    rigModels: (m) => seen.rigs.push(m),
+    rigTest: (m) => seen.rigs.push(m),
     layerThings: (m) => seen.layerThings.push(m),
     satellites: () => undefined,
     igateSent: () => undefined,
@@ -391,6 +396,16 @@ describe("Hub", () => {
     expect(seen.levels).toEqual([
       { type: "radio_level", radio: 3, level: 48 },
       { type: "radio_level", radio: 3, level: null },
+    ]);
+  });
+
+  it("hands the radio models and a control's answer to Test to the store", () => {
+    const { seen, socket } = opened();
+    socket.say({ type: "rig_models", hamlib: "4.7.2", models: [] });
+    socket.say({ type: "rig_test", radio: 2, code: "radio.rig_answers", hz: 14_074_000, mode: "PKTUSB" });
+    expect(seen.rigs).toEqual([
+      { type: "rig_models", hamlib: "4.7.2", models: [] },
+      { type: "rig_test", radio: 2, code: "radio.rig_answers", hz: 14_074_000, mode: "PKTUSB" },
     ]);
   });
 

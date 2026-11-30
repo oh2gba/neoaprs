@@ -18,6 +18,8 @@ import {
   portRow,
   radioRow,
   radiosTopic,
+  rigModelRow,
+  rigRow,
   soundCard,
   soundCardModem,
   status,
@@ -368,8 +370,6 @@ describe("a Sound card radio's box", () => {
         "dtr:/dev/ttyUSB1",
         "rts:/dev/ttyUSB0",
         "dtr:/dev/ttyUSB0",
-        "flrig",
-        "rigctld",
       ]);
       // no heading: the order alone
       expect(
@@ -378,19 +378,27 @@ describe("a Sound card radio's box", () => {
     },
   );
 
-  it("keyed through rigctld, has an Address row under the keying, empty for the program's own, sent when left, and the Test beside the keying", async () => {
+  /** The box of radio 3 with its control set so and the models the daemon told. */
+  async function controlled(values: Record<string, string>, row: Partial<RadioRow> = {}) {
     const config = configValues({});
-    const values = { ...OWN, "radio/3/keying": "rigctld" };
     const daemon = fakeDaemon({
       config: {
         ...config,
-        radio_values: { ...config.radio_values, ...values },
+        radio_values: { ...config.radio_values, ...OWN, ...values },
         radio_defaults: { ...config.radio_defaults, ...OWN },
       },
-      radios: radios(),
+      radios: radiosTopic(
+        radioRow(1, "kenwood-tnc2"),
+        radioRow(3, "direwolf", { name: "Attic", number: 2, modem: soundCardModem(), ...row }),
+      ),
       ports,
       portsByRadio: new Map([[3, ports]]),
       status: status({ unheard_radio: 1 }),
+      rigModels: {
+        type: "rig_models",
+        hamlib: "4.7.2",
+        models: [rigModelRow({ id: 2037, maker: "Kenwood", model: "TS-590SG" })],
+      },
     });
     const wrapper = mount(SettingsForm, {
       props: { scope: "settings" },
@@ -399,71 +407,92 @@ describe("a Sound card radio's box", () => {
     });
     mounted = wrapper;
     await flushPromises();
-    const address = wrapper.find<HTMLInputElement>("#set-radio-3-keying-address");
-    expect(address.exists()).toBe(true);
+    return { wrapper, daemon };
+  }
+
+  it("has Radio control before the keying: None, the operator's rigctld and flrig, then the models by maker, and Test beside it", async () => {
+    const { wrapper, daemon } = await controlled({}, { rig: rigRow({ kind: "hamlib", dial: false }) });
+    const select = wrapper.find<HTMLSelectElement>("#set-radio-3-rig");
+    const card = wrapper.find("#set-radio-3-sound_card").element;
+    const keying = wrapper.find("#set-radio-3-keying").element;
+    expect(card.compareDocumentPosition(select.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(select.element.compareDocumentPosition(keying) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect([...select.element.options].map((o) => [o.value, o.text])).toEqual([
+      ["", "None"],
+      ["rigctld", "rigctld"],
+      ["flrig", "flrig"],
+      ["hamlib:2037", "TS-590SG"],
+    ]);
+    expect(select.find("optgroup").attributes("label")).toBe("Kenwood");
+    expect(daemon.send).toHaveBeenCalledWith({ cmd: "rig_models" });
+    await wrapper.find("#set-radio-3-rig-test").trigger("click");
+    expect(daemon.send).toHaveBeenLastCalledWith({ cmd: "radio_rig_test", radio: 3 });
+    await tell(daemon, {
+      rigTests: new Map([
+        [3, { type: "rig_test", radio: 3, code: "radio.rig_answers", hz: 144_800_000, mode: "FM", at: Date.now() }],
+      ]),
+    });
+    expect(wrapper.find(".rigtest").text()).toBe("Radio answers: 144.8000 MHz FM");
+    await tell(daemon, {
+      rigTests: new Map([
+        [3, { type: "rig_test", radio: 3, code: "radio.rig_no_answer", hz: null, mode: "", at: Date.now() }],
+      ]),
+    });
+    expect(wrapper.find(".rigtest").text()).toBe("The radio does not answer");
+  });
+
+  it("keeps the room of the CAT port and Speed rows under None, so that a choice moves nothing, and Test waits for a control", async () => {
+    const { wrapper } = await controlled({});
+    const field = wrapper.find("#set-radio-3-rig").element.closest(".field");
+    const rooms = [field?.nextElementSibling, field?.nextElementSibling?.nextElementSibling];
+    expect(rooms.map((room) => room?.classList.contains("field-room"))).toEqual([true, true]);
+    expect(rooms.map((room) => room?.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
+    expect(rooms.every((room) => room?.hasAttribute("inert"))).toBe(true);
+    expect(rooms[1]?.nextElementSibling?.classList.contains("rigtest")).toBe(true);
+    expect(wrapper.find<HTMLButtonElement>("#set-radio-3-rig-test").element.disabled).toBe(true);
+  });
+
+  it("for a model has its CAT port and its speeds, and the keyings of its control, never a line of its CAT port", async () => {
+    const { wrapper, daemon } = await controlled({ "radio/3/rig": "hamlib:2037", "radio/3/rig_port": "/dev/ttyUSB0" });
+    expect(wrapper.find("#set-radio-3-rig_port").exists()).toBe(true);
+    const speeds = [...wrapper.find<HTMLSelectElement>("#set-radio-3-rig_speed").element.options].map((o) => o.text);
+    expect(speeds).toEqual(["(default)", "4800", "9600", "19200", "38400"]);
+    const keyings = [...wrapper.find<HTMLSelectElement>("#set-radio-3-keying").element.options].map((o) => o.value);
+    expect(keyings).toEqual(["vox", "cm108", "rig", "rig:rts", "rig:dtr"]);
+    await wrapper.find("#set-radio-3-rig_speed").setValue("9600");
+    expect(daemon.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/3/rig_speed": "9600" } });
+  });
+
+  it("for the operator's rigctld has an Address row, empty for the program's own, sent when left or on Enter", async () => {
+    const { wrapper, daemon } = await controlled({ "radio/3/rig": "rigctld" });
+    const address = wrapper.find<HTMLInputElement>("#set-radio-3-rig-address");
     expect(address.attributes("placeholder")).toBe(t("settings.default_placeholder"));
     expect(address.element.value).toBe("");
     expect(address.element.closest(".field")?.querySelector("label")?.textContent).toBe("Address");
-    expect(wrapper.find("#set-radio-3-keying-test").exists()).toBe(true);
+    expect([...wrapper.find<HTMLSelectElement>("#set-radio-3-keying").element.options].map((o) => o.value).at(-1)).toBe(
+      "rig",
+    );
     await address.setValue("192.168.1.5:4532");
     await address.trigger("keydown.enter");
     expect(daemon.send).toHaveBeenCalledWith({
       cmd: "set_config",
-      values: { "radio/3/keying": "rigctld:192.168.1.5:4532" },
+      values: { "radio/3/rig": "rigctld:192.168.1.5:4532" },
     });
   });
 
-  it("has no Address field for a keying by a line, a chip or VOX, only its room, so nothing moves when one is chosen", async () => {
-    const { wrapper } = make();
-    mounted = wrapper;
-    await flushPromises();
-    expect(wrapper.find("#set-radio-3-keying-address").exists()).toBe(false);
-    const keying = wrapper.find("#set-radio-3-keying").element.closest(".field");
-    const room = keying?.nextElementSibling;
-    expect(room?.classList.contains("field-room")).toBe(true);
-    expect(room?.getAttribute("aria-hidden")).toBe("true");
-    expect(room?.hasAttribute("inert")).toBe(true);
-    expect(room?.querySelector("label")?.textContent).toBe("Address");
-    expect(room?.querySelector("input")).not.toBeNull();
-  });
-
-  it("marks a wrong address as wrong in its own room, with no words about the other keyings", async () => {
-    const config = configValues({});
-    const values = { ...OWN, "radio/3/keying": "flrig" };
-    const daemon = fakeDaemon({
-      config: {
-        ...config,
-        radio_values: { ...config.radio_values, ...values },
-        radio_defaults: { ...config.radio_defaults, ...OWN },
-      },
-      radios: radios(),
-      ports,
-      portsByRadio: new Map([[3, ports]]),
-      status: status({ unheard_radio: 1 }),
-    });
-    const wrapper = mount(SettingsForm, {
-      props: { scope: "settings" },
-      global: withDaemon(daemon),
-      attachTo: document.body,
-    });
-    mounted = wrapper;
-    await flushPromises();
-    const address = wrapper.find<HTMLInputElement>("#set-radio-3-keying-address");
+  it("puts the daemon's refusal of the address under the Address, not under Radio control", async () => {
+    const { wrapper, daemon } = await controlled({ "radio/3/rig": "flrig" });
+    const address = wrapper.find<HTMLInputElement>("#set-radio-3-rig-address");
     await address.setValue("no such place");
     await address.trigger("keydown.enter");
     await tell(daemon, {
-      lastError: toastOf(
-        "set_config: radio/3/keying: 'flrig:no such place' is not a way of keying the radio: vox, cm108, rts:PORT, dtr:PORT, flrig or rigctld",
-        "setting.not_keying",
-        { value: "flrig:no such place" },
-      ),
+      lastError: toastOf("set_config: radio/3/rig: 'no such place' is not host:port", "setting.not_hostport", {
+        value: "no such place",
+      }),
     });
-    const field = wrapper.find("#set-radio-3-keying-address").element.closest(".field");
-    expect(wrapper.find("#set-radio-3-keying-address").attributes("aria-invalid")).toBe("true");
+    const field = wrapper.find("#set-radio-3-rig-address").element.closest(".field");
     expect(field?.classList.contains("invalid")).toBe(true);
-    expect(wrapper.find("fieldset").text()).not.toContain("PORT");
-    expect(field?.querySelector(".field-error")).toBeNull();
-    expect(wrapper.find("#set-radio-3-keying").element.closest(".field")?.querySelector(".field-error")).toBeNull();
+    expect(wrapper.find("#set-radio-3-rig").element.closest(".field")?.querySelector(".field-error")).toBeNull();
   });
 
   it("says why its modem waits, and has the (i) of its keying, Tune and transmit level, in words of any modem: never Mercury's, the ALC or a steady tone", () => {
@@ -480,12 +509,7 @@ describe("a Sound card radio's box", () => {
       "Sound card could not be opened: choose another",
       "Keying device could not be opened: choose another way of keying",
     ]);
-    const tips = [
-      t("settings.keying.tip1"),
-      t("settings.keying.tip2"),
-      t("settings.tune.tip1"),
-      t("settings.txlevel.tip1"),
-    ];
+    const tips = [t("settings.keying.tip1"), t("settings.tune.tip1"), t("settings.txlevel.tip1")];
     for (const words of [...lines, ...tips]) expect(words).not.toMatch(/Mercury|ALC|steady/);
   });
 
@@ -510,13 +534,7 @@ describe("a Sound card radio's box", () => {
           Date.now(),
         ),
       );
-      return [
-        ...lines,
-        t("settings.keying.tip1"),
-        t("settings.keying.tip2"),
-        t("settings.tune.tip1"),
-        t("settings.txlevel.tip1"),
-      ];
+      return [...lines, t("settings.keying.tip1"), t("settings.tune.tip1"), t("settings.txlevel.tip1")];
     };
     try {
       const wrong = LOCALES.flatMap(({ code }) =>

@@ -19,6 +19,8 @@ import type {
   QruState,
   RadioRow,
   RadioSearchMessage,
+  RigModelRow,
+  RigRow,
   SkedRow,
   SkedsState,
   SoundCardRow,
@@ -576,7 +578,6 @@ export function configValues(extra: Record<string, string> = {}, radios: Record<
     "messages/alert_command":
       '(notify-send -- "APRS message from $NEOAPRS_FROM" "$NEOAPRS_TEXT" 2>/dev/null || kdialog --title "APRS message from $NEOAPRS_FROM" --passivepopup "$NEOAPRS_TEXT" 10); paplay /usr/share/sounds/freedesktop/stereo/message-new-instant.oga',
     "status/source": "",
-    "status/rigctld": "",
     "status/interval_min": "30",
     "status/template": "QRV {freq} {mode}",
     "map/radius_km": "150",
@@ -747,6 +748,32 @@ export const fmRow = (extra: Partial<RadioRow> = {}): RadioRow => radioRow(1, "k
 
 export const hfRow = (extra: Partial<RadioRow> = {}, modem: Partial<ModemState> = {}): RadioRow =>
   radioRow(2, "mercury", { modem: modemState(modem), ...extra });
+
+/** A radio's control that answers, on 14.1070 MHz in PKTUSB. */
+export const rigRow = (extra: Partial<RigRow> = {}): RigRow => ({
+  kind: "hamlib",
+  state: "answers",
+  hz: 14_107_000,
+  mode: "PKTUSB",
+  stale: false,
+  pending_hz: null,
+  mode_warns: false,
+  held: "",
+  dial: true,
+  ...extra,
+});
+
+/** A radio model of the carried rigctld: the FTX-1, keyed by its commands, RTS free. */
+export const rigModelRow = (extra: Partial<RigModelRow> = {}): RigModelRow => ({
+  id: 1051,
+  maker: "Yaesu",
+  model: "FTX-1",
+  untested: false,
+  ptt: true,
+  rts: true,
+  speeds: [4800, 9600, 19200, 38400],
+  ...extra,
+});
 
 export const radiosTopic = (...rows: RadioRow[]): Map<string, RadioRow> =>
   new Map(rows.map((row) => [String(row.id), row]));
