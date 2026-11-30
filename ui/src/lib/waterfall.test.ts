@@ -326,8 +326,8 @@ describe("the ruler", () => {
 
 describe("the time", () => {
   it("is written in the viewer's time, hh:mm:ss, as the page writes the time of a packet, on the first line of every quarter of a minute", () => {
-    expect(timeText(new Date(2026, 10, 13, 9, 5, 7).getTime())).toBe("09:05:07");
-    expect(timeText(new Date(2026, 10, 13, 23, 59, 45, 900).getTime())).toBe("23:59:45");
+    expect(timeText(Date.parse("2026-11-13T09:05:07+02:00"))).toBe("09:05:07");
+    expect(timeText(Date.parse("2026-11-13T23:59:45.900+02:00"))).toBe("23:59:45");
     expect(quarterIn(15_000, 200)).toBe(15_000); // The line from 15.0 to 15.2 s holds the quarter
     expect(quarterIn(14_800, 200)).toBeNull();
     expect(quarterIn(15_200, 200)).toBeNull();
@@ -335,7 +335,7 @@ describe("the time", () => {
   });
 
   it("is written at the Slow speed on the line of two fifths of a second that holds the quarter, as the quarter's own time", () => {
-    const noon = new Date(2026, 10, 13, 12, 0, 0).getTime();
+    const noon = Date.parse("2026-11-13T12:00:00+02:00");
     // 15 000 / 400 is 37.5: every other quarter falls in the middle of a line.
     expect(quarterIn(noon + 14_800, 400)).toBe(noon + 15_000);
     expect(timeText(quarterIn(noon + 14_800, 400) ?? 0)).toBe("12:00:15");
@@ -582,7 +582,7 @@ function fakeCanvas(width: number, height: number): Fake {
 }
 
 describe("the painter", () => {
-  const START = new Date(2026, 10, 13, 12, 0, 0).getTime();
+  const START = Date.parse("2026-11-13T12:00:00+02:00");
   const row = (db: number): Uint8Array => new Uint8Array(BINS).fill(byteOfDb(db));
   const drawn = (calls: string[], name: string): string[] => calls.filter((call) => call.startsWith(`${name}(`));
   const texts = (calls: string[]): string[] =>
@@ -878,7 +878,7 @@ describe("the painter", () => {
 });
 
 describe("the painter at the monitor card's speeds", () => {
-  const START = new Date(2026, 10, 13, 12, 0, 0).getTime();
+  const START = Date.parse("2026-11-13T12:00:00+02:00");
   const row = (db: number): Uint8Array => new Uint8Array(BINS).fill(byteOfDb(db));
   const drawn = (calls: string[], name: string): string[] => calls.filter((call) => call.startsWith(`${name}(`));
   const texts = (calls: string[]): string[] =>

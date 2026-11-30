@@ -156,8 +156,9 @@ describe("the statistics card's counts from the packet log", () => {
       heard: [{ radio: 1, counts: Array.from({ length: 49 }, (_, i) => (i % 24 === 17 ? 50 : i % 24 === 4 ? 0 : 5)) }],
     });
     const hours = dayHours(busy);
-    expect(hours?.busiest).toBe(new Date(Date.parse("2026-10-20T17:00:00Z")).getHours());
-    expect(hours?.quietest).toBe(new Date(Date.parse("2026-10-20T04:00:00Z")).getHours());
+    // 17 and 4 o'clock UTC are 20 and 7 on the viewer's Helsinki clock in October
+    expect(hours?.busiest).toBe(20);
+    expect(hours?.quietest).toBe(7);
     expect(dayHours(answer(24))).toBeNull();
   });
 });

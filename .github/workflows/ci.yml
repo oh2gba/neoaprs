@@ -132,7 +132,7 @@ jobs:
           npm run lint
           npm run format:check
           npm run knip
-          npm test
+          TZ=America/St_Johns npm test  # neither the tests' viewer's zone nor UTC, as scripts/check
       # Duplication ratchets: jscpd over ui/src, and over neoaprs/ and tests/support/ against
       # scripts/dup-baseline.json.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
