@@ -807,6 +807,33 @@ async def test_a_radio_stopped_or_started_again_while_tune_stops_its_direwolf_ge
     await m.stop()
 
 
+async def test_a_radio_stopped_while_tune_readies_its_calibration_run_gets_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    m = modem(tmp_path)
+    await m.start(CARD, "vox", 0)
+    await running(m)
+    reached, go = asyncio.Event(), asyncio.Event()
+    park = m._park
+
+    async def held_park(keying: Keying) -> None:
+        reached.set()
+        await go.wait()
+        await park(keying)
+
+    monkeypatch.setattr(m, "_park", held_park)
+    tune = asyncio.create_task(m.tune())
+    await reached.wait()
+    await m.stop()
+    go.set()
+    await asyncio.gather(tune, return_exceptions=True)
+    await asyncio.sleep(0.5)
+    assert not any("-x" in run for run in fakedirewolf.runs(radio_folder(tmp_path, 3))), (
+        "no calibration run once the radio was stopped: nothing would end its tone"
+    )
+    assert (m.state, m.pid) == ("stopped", None)
+
+
 @pytest.mark.expects_errors
 async def test_a_second_run_started_while_one_is_on_ends_that_one_first(tmp_path: Path) -> None:
     home = radio_folder(tmp_path, 3)
