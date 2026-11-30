@@ -24,7 +24,7 @@ from neoaprs.clock import Clock, StepWatch, utcnow
 from neoaprs.config import Config
 from neoaprs.packet import DUMMY, RF, Packet, Position
 from neoaprs.pskreport import TEMPLATES, Receiver, Report, Template, datagram, fitting
-from neoaprs.radiodial import Dial, band_of, typed_dial
+from neoaprs.radiodial import Dial, band_key, typed_dial
 from neoaprs.radiospec import RadioId, RadioSpec
 from neoaprs.services.updatecheck import ENV_SWITCH
 from neoaprs.station import Station
@@ -41,6 +41,7 @@ SOFTWARE = f"NeoAPRS {VERSION}"
 SEND_EVERY_SEC = 300.0
 JITTER_SEC = 30.0
 CALL_EVERY_SEC = 300.0
+BAND_STEP_HZ = 100_000  # a dial outside the bands, for the once per band: a drift of the rig is the same band
 TEMPLATES_EVERY_SEC = 3600.0
 TEMPLATES_FIRST = 3
 QUEUE_MAX = 500
@@ -227,7 +228,7 @@ class PskReporter:
         if call is None or ours is None or call == ours or not self._has_position(packet.heard_at):
             return
         snr = None if packet.snr is None or not math.isfinite(packet.snr) else round(packet.snr)
-        key = (call, band_of(hz))
+        key = (call, band_key(hz, BAND_STEP_HZ))
         before = self._reported.get(key)
         if before is not None and packet.heard_at - before < timedelta(seconds=CALL_EVERY_SEC):
             return

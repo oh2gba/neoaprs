@@ -183,12 +183,12 @@ def band_of(hz: int) -> str:
     return next((name for low, high, name in BANDS if low <= hz <= high), f"{hz} Hz")
 
 
-def band_key(hz: int) -> str:
-    """Return the dial's band as a plain string: a band of BANDS, else the dial to the MHz, so a small turn
-    outside them is no change of band."""
+def band_key(hz: int, step: int = 1_000_000) -> str:
+    """Return the dial's band as a plain string: a band of BANDS, else the dial rounded to `step` Hz, so a small
+    turn outside them is no change of band."""
     if any(low <= hz <= high for low, high, _ in BANDS):
         return band_of(hz)
-    return f"{(hz + 500_000) // 1_000_000 * 1_000_000} Hz"
+    return f"{(hz + step // 2) // step * step} Hz"
 
 
 def mhz_text(hz: int, decimals: int = 3) -> str:

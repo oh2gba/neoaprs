@@ -168,3 +168,14 @@ def test_without_a_control_the_typed_dial_is_reported_and_the_support_file_says_
     station.hz = None
     assert station.service.state(HF_ID)["psk_dial_hz"] is None
     assert station.service.state(99)["psk_dial_source"] is None
+
+
+def test_a_dial_outside_the_bands_that_drifts_is_still_one_band_for_the_once_per_call() -> None:
+    station = Station(None)
+    station.hz = 4_625_000
+    station.hear("OH2ABC")
+    station.hz = 4_625_010
+    station.hear("OH2ABC")
+    station.hz = 4_900_000
+    station.hear("OH2ABC")
+    assert station.frequencies() == [("OH2ABC", 4_625_000), ("OH2ABC", 4_900_000)]
