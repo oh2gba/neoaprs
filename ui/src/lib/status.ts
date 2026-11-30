@@ -1,9 +1,7 @@
 // Where our status report comes from, as the Status group of the My station tab shows it: nothing,
-// a
-// text of our own, or the frequency and mode of the radio (rigctld). The daemon keeps this in
-// `status/source`; while that is empty it follows the other settings (Config.status_choice in
-// neoaprs/config.py): the radio when `status/rigctld` is set, else the text if there is one, else
-// nothing.
+// a text of our own, or the frequency and mode of each radio it goes out on (that radio's dial). The
+// daemon keeps this in `status/source`; while that is empty it follows the text (Config.status_choice
+// in neoaprs/config.py): the text if there is one, else nothing.
 
 import { t } from "@/i18n";
 import { lazyText } from "@/lib/lazytext";
@@ -22,15 +20,14 @@ export function statusSource(values: Readonly<Record<string, string>>): StatusSo
   const chosen = (values["status/source"] ?? "").trim().toLowerCase();
   const known = STATUS_CHOICES.find((c) => c.value === chosen);
   if (known) return known.value;
-  if ((values["status/rigctld"] ?? "").trim() !== "") return "rig";
   return (values["station/status"] ?? "").trim() !== "" ? "text" : "off";
 }
 
-/** Whether a setting of the Status group is shown for the source: the text for a text, the radio's
- * address and template for a radio, the interval for either. */
+/** Whether a setting of the Status group is shown for the source: the text for a text, the template
+ * for a radio, the interval for either. */
 export function statusShown(key: string, source: StatusSource): boolean {
   if (key === "station/status") return source === "text";
-  if (key === "status/rigctld" || key === "status/template") return source === "rig";
+  if (key === "status/template") return source === "rig";
   if (key === "status/interval_min") return source !== "off";
   return true;
 }

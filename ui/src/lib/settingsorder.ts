@@ -13,7 +13,7 @@ const TNC_ORDER = ["serial/last_port"];
  * The Status group: the choice, then Every (as the Beacon group has the interval with its choice),
  * then what the chosen source needs.
  */
-const STATUS_ORDER = ["status/source", "status/interval_min", "station/status", "status/rigctld", "status/template"];
+const STATUS_ORDER = ["status/source", "status/interval_min", "station/status", "status/template"];
 /**
  * The Beacon group: the Beacon choice (a fixed station's interval, Off or On for a moving one),
  * what it travels as, what it says, then the folds (antenna, path).

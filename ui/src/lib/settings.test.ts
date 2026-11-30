@@ -204,7 +204,6 @@ describe("groupKeys", () => {
       "station/comment",
       "station/status",
       "status/source",
-      "status/rigctld",
       "status/template",
       "status/interval_min",
       "beacon/interval_min",
@@ -244,23 +243,12 @@ describe("groupKeys", () => {
   });
   it("shows the status fields its source needs and the antenna's figures once there is a power", () => {
     const shown = (values: Record<string, string>) =>
-      ["status/source", "status/interval_min", "station/status", "status/rigctld", "status/template"].filter((k) =>
+      ["status/source", "status/interval_min", "station/status", "status/template"].filter((k) =>
         shownByValues(k, values),
       );
     expect(shown({})).toEqual(["status/source"]);
     expect(shown({ "status/source": "text" })).toEqual(["status/source", "status/interval_min", "station/status"]);
-    expect(shown({ "status/source": "rig" })).toEqual([
-      "status/source",
-      "status/interval_min",
-      "status/rigctld",
-      "status/template",
-    ]);
-    expect(shown({ "status/rigctld": "127.0.0.1:4532" })).toEqual([
-      "status/source",
-      "status/interval_min",
-      "status/rigctld",
-      "status/template",
-    ]);
+    expect(shown({ "status/source": "rig" })).toEqual(["status/source", "status/interval_min", "status/template"]);
     expect(shown({ "station/status": "QRV" })).toEqual(["status/source", "status/interval_min", "station/status"]);
     expect(shown({ "status/source": "off", "station/status": "QRV", "status/rigctld": "127.0.0.1:4532" })).toEqual([
       "status/source",

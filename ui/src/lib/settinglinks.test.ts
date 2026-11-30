@@ -1,13 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  TOGETHER,
-  confirmMessage,
-  linkedValues,
-  refusalFor,
-  refusedAtField,
-  remotePage,
-  togetherOf,
-} from "@/lib/settinglinks";
+import { TOGETHER, confirmMessage, refusalFor, refusedAtField, remotePage, togetherOf } from "@/lib/settinglinks";
 import { pairProblems, problemOf, sameValue } from "@/lib/fieldcheck";
 import { reasonOf } from "@/lib/settings";
 import { openedAt, resetSeen } from "@/test/fakealert";
@@ -73,12 +65,6 @@ describe("settinglinks", () => {
     expect(refusedAtField({ cmd: "qru_ask" })).toBe(true);
     expect(refusedAtField({ cmd: "send_message" })).toBe(false);
     expect(refusedAtField(null)).toBe(false);
-  });
-
-  it("links the rigctld to the radio as the status", () => {
-    expect(linkedValues("status/source", "rig", {})).toEqual({ "status/rigctld": "127.0.0.1:4532" });
-    expect(linkedValues("status/source", "rig", { "status/rigctld": "10.0.0.1:4532" })).toEqual({});
-    expect(linkedValues("status/source", "text", {})).toEqual({});
   });
 
   it("puts a refusal under the key that was changed, or the one that explains it", () => {

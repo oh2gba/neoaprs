@@ -14,7 +14,6 @@ import { useSettingsAnswers, type SettingsLink } from "@/composables/useSettings
 import { useSettingsFeedback } from "@/composables/useSettingsFeedback";
 import { useSettingsQueue, type Request } from "@/composables/useSettingsQueue";
 import { pairProblems, problemOf, sameValue } from "@/lib/fieldcheck";
-import { linkedValues } from "@/lib/settinglinks";
 import type { Command, ConfigValues } from "@/protocol/protocol";
 
 export function useSettings(
@@ -80,7 +79,6 @@ export function useSettings(
     Object.assign(errors, incomplete);
     if (problems.length > 0 || Object.keys(incomplete).length > 0) return;
     const sent = differing(keys);
-    for (const [key, text] of Object.entries({ ...sent })) Object.assign(sent, linkedValues(key, text, draft));
     const names = Object.keys(sent);
     for (const key of names) draft[key] = sent[key] ?? "";
     if (names.length > 0) queue.enqueue({ values: sent, keys: names, revert: revert ? names : [] }, first);

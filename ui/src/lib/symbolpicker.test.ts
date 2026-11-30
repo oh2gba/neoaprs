@@ -62,17 +62,16 @@ describe("the status choices", () => {
   it("follow the settings while the choice is empty, as the daemon does", () => {
     expect(statusSource({})).toBe("off");
     expect(statusSource({ "station/status": " QRV " })).toBe("text");
-    expect(statusSource({ "station/status": "QRV", "status/rigctld": "127.0.0.1:4532" })).toBe("rig");
-    expect(statusSource({ "status/source": "", "status/rigctld": "127.0.0.1:4532" })).toBe("rig");
+    expect(statusSource({ "status/source": "", "station/status": "QRV" })).toBe("text");
   });
   it("are what was chosen, whatever else is set", () => {
-    expect(statusSource({ "status/source": "text", "status/rigctld": "127.0.0.1:4532" })).toBe("text");
+    expect(statusSource({ "status/source": "text" })).toBe("text");
     expect(statusSource({ "status/source": "OFF", "station/status": "QRV" })).toBe("off");
     expect(statusSource({ "status/source": "rig" })).toBe("rig");
     expect(statusSource({ "status/source": "nonsense", "station/status": "QRV" })).toBe("text");
   });
   it("show the fields they need", () => {
-    const keys = ["status/source", "station/status", "status/rigctld", "status/template", "status/interval_min"];
+    const keys = ["status/source", "station/status", "status/template", "status/interval_min"];
     expect(keys.filter((k) => statusShown(k, "off"))).toEqual(["status/source"]);
     expect(keys.filter((k) => statusShown(k, "text"))).toEqual([
       "status/source",
@@ -81,7 +80,6 @@ describe("the status choices", () => {
     ]);
     expect(keys.filter((k) => statusShown(k, "rig"))).toEqual([
       "status/source",
-      "status/rigctld",
       "status/template",
       "status/interval_min",
     ]);

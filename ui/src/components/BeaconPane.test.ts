@@ -90,8 +90,8 @@ describe("BeaconPane", () => {
     expect(fields()).toEqual(["Status", "Every", "Text"]);
     expect(sendRow()).toBe(1);
     await wrapper.find("#set-status-source").setValue("rig");
-    expect(fields()).toEqual(["Status", "Every", "Rigctld", "Text"]);
-    expect(wrapper.find("#set-status-rigctld").attributes("placeholder")).toBe("127.0.0.1:4532");
+    expect(fields()).toEqual(["Status", "Every", "Text"]);
+    expect(wrapper.find("#set-status-rigctld").exists()).toBe(false);
     expect(wrapper.find<HTMLSelectElement>("#set-status-interval_min").element.value).toBe("30");
     expect(wrapper.find("#set-status-template").attributes("placeholder")).toBe("QRV {freq} {mode}");
     expect(wrapper.find("#set-station-status").exists()).toBe(false);
@@ -298,12 +298,12 @@ describe("BeaconPane", () => {
       expect(line(text, { station_status: "QRV 14.074 MHz USB", rig_state: "on" })[2]).toEqual([
         "QRV 14.074 MHz USB",
         "Every 30 min",
-        "rigctld on",
+        "Frequency from the radio",
       ]);
       expect(line(text, { station_status: "", rig_state: "off" })).toEqual([
         "on",
         "Not sent yet",
-        ["Every 30 min", "rigctld off"],
+        ["Every 30 min", "No frequency from a radio"],
         "Send status now",
       ]);
     });
@@ -311,7 +311,7 @@ describe("BeaconPane", () => {
     it("is there for a text, and for a radio that was set before the choice existed, and asks twice before it passes the click on", async () => {
       for (const extra of [
         { "station/status": "QRV 145.500" },
-        { "status/rigctld": "127.0.0.1:4532" },
+        { "status/source": "rig" },
         { "status/source": "text" },
       ] as Record<string, string>[]) {
         const { wrapper, send } = pane(extra);
@@ -1345,7 +1345,7 @@ describe("BeaconPane: the comment and the status count what is left, as a messag
   });
 
   it("counts a status made from the radio as the daemon checks it, the frequency and the mode at their widest", async () => {
-    const { wrapper } = pane({ "status/source": "rig", "status/rigctld": "127.0.0.1:4532" });
+    const { wrapper } = pane({ "status/source": "rig" });
     expect(counterOf(wrapper, "#set-status-template")?.textContent).toBe("32 left");
     expect(await typeInto(wrapper, "#set-status-template", "QRV {freq} {mode} " + "x".repeat(40))).toBe(
       "QRV {freq} {mode} " + "x".repeat(31),

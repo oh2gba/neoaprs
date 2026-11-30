@@ -310,15 +310,8 @@ describe("useSettings: the daemon's answer", () => {
 });
 
 describe("useSettings: linked rules", () => {
-  it("fills in the usual rigctld with the choice of the radio as the status, so that the choice is valid at once", () => {
-    const { settings, sets } = setUp();
-    settings.change({ "status/source": "rig" });
-    expect(sets()).toEqual([{ "status/source": "rig", "status/rigctld": "127.0.0.1:4532" }]);
-    expect(settings.draft["status/rigctld"]).toBe("127.0.0.1:4532");
-  });
-
-  it("leaves a rigctld that is there alone", () => {
-    const { settings, sets } = setUp({ "status/rigctld": "10.0.0.2:4533", "status/source": "text" });
+  it("sends the radio as the status alone: each radio's own control gives its frequency", () => {
+    const { settings, sets } = setUp({ "status/source": "text" });
     settings.change({ "status/source": "rig" });
     expect(sets()).toEqual([{ "status/source": "rig" }]);
   });

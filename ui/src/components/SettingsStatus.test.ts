@@ -25,7 +25,7 @@ describe("the Status group", () => {
     expect(select.findAll("option").map((o) => [o.attributes("value"), o.text()])).toEqual([
       ["off", "off"],
       ["text", "a text of my own"],
-      ["rig", "the frequency from my radio (rigctld)"],
+      ["rig", "the frequency from my radio"],
     ]);
   });
 
@@ -44,11 +44,11 @@ describe("the Status group", () => {
     expect(wrapper.find("#set-status-template").exists()).toBe(false);
   });
 
-  it("asks for the rigctld, the text with {freq} and {mode}, and how often when the choice is the radio", async () => {
+  it("asks for the text with {freq} and {mode} and how often when the choice is the radio, and for no program", async () => {
     const { wrapper, labels } = make();
     await wrapper.find("#set-status-source").setValue("rig");
-    expect(labels()).toEqual(["Status", "Every", "Rigctld", "Text"]);
-    expect(wrapper.find("#set-status-rigctld").attributes("placeholder")).toBe("127.0.0.1:4532");
+    expect(labels()).toEqual(["Status", "Every", "Text"]);
+    expect(wrapper.find("#set-status-rigctld").exists()).toBe(false);
     expect(wrapper.find("#set-status-template").attributes("placeholder")).toBe("QRV {freq} {mode}");
     expect(wrapper.find("#set-station-status").exists()).toBe(false);
     const every = wrapper.find<HTMLSelectElement>("#set-status-interval_min");
@@ -57,26 +57,19 @@ describe("the Status group", () => {
     expect(every.element.value).toBe("30");
   });
 
-  it("has the old settings as the right choice, so that an installation keeps doing what it did", () => {
-    const radio = make({ "status/rigctld": "127.0.0.1:4532", "status/template": "QRV {freq} {mode}" });
+  it("has the choice the daemon makes of an empty source as the right one: the text while there is one, else off", () => {
+    const radio = make({ "status/source": "rig", "status/template": "QRV {freq} {mode}" });
     expect(radio.wrapper.find<HTMLSelectElement>("#set-status-source").element.value).toBe("rig");
-    expect(radio.wrapper.find<HTMLInputElement>("#set-status-rigctld").element.value).toBe("127.0.0.1:4532");
     expect(radio.wrapper.find<HTMLInputElement>("#set-status-template").element.value).toBe("QRV {freq} {mode}");
     const text = make({ "station/status": "At the cottage" });
     expect(text.wrapper.find<HTMLSelectElement>("#set-status-source").element.value).toBe("text");
     expect(text.wrapper.find<HTMLInputElement>("#set-station-status").element.value).toBe("At the cottage");
-    const both = make({ "station/status": "At the cottage", "status/rigctld": "127.0.0.1:4532" });
-    expect(both.wrapper.find<HTMLSelectElement>("#set-status-source").element.value).toBe("rig");
-    const chosen = make({
-      "station/status": "At the cottage",
-      "status/rigctld": "127.0.0.1:4532",
-      "status/source": "text",
-    });
-    expect(chosen.wrapper.find<HTMLSelectElement>("#set-status-source").element.value).toBe("text");
+    const chosen = make({ "station/status": "At the cottage", "status/source": "off" });
+    expect(chosen.wrapper.find<HTMLSelectElement>("#set-status-source").element.value).toBe("off");
   });
 
   it("sends nothing for an old installation, applies the choice once it is made, and the text when its field is left", async () => {
-    const { wrapper, send, daemon } = make({ "status/rigctld": "127.0.0.1:4532" });
+    const { wrapper, send, daemon } = make({ "status/source": "rig" });
     expect(wrapper.find(".field.changed").exists()).toBe(false);
     expect(send).not.toHaveBeenCalled();
     await wrapper.find("#set-status-source").setValue("text");
@@ -84,7 +77,7 @@ describe("the Status group", () => {
     await wrapper.find("#set-station-status").setValue("QRV 145.500");
     expect(send).toHaveBeenCalledTimes(1);
     await wrapper.find("#set-station-status").trigger("blur");
-    await tell(daemon, { config: configValues({ "status/rigctld": "127.0.0.1:4532", "status/source": "text" }) });
+    await tell(daemon, { config: configValues({ "status/source": "text" }) });
     expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "station/status": "QRV 145.500" } });
   });
 
@@ -96,14 +89,10 @@ describe("the Status group", () => {
     expect(wrapper.find<HTMLInputElement>("#set-station-status").element.value).toBe("At the cottage");
   });
 
-  it("fills in the usual rigctld with the choice of the radio, so that the choice is not refused", async () => {
+  it("sends the choice of the radio alone: each radio's own control gives its frequency", async () => {
     const { wrapper, send } = make();
     await wrapper.find("#set-status-source").setValue("rig");
-    expect(wrapper.find<HTMLInputElement>("#set-status-rigctld").element.value).toBe("127.0.0.1:4532");
-    expect(send).toHaveBeenCalledWith({
-      cmd: "set_config",
-      values: { "status/source": "rig", "status/rigctld": "127.0.0.1:4532" },
-    });
+    expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "status/source": "rig" } });
   });
 });
 
@@ -182,7 +171,6 @@ describe("the (i) of a field", () => {
       "Path",
       "Status",
       "Every",
-      "Rigctld",
       "Text",
     ]);
     expect(wrapper.find(".info-text").exists()).toBe(false);

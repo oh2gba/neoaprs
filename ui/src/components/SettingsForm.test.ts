@@ -1088,14 +1088,11 @@ describe("SettingsForm", () => {
   });
 
   describe("linked settings", () => {
-    it("fills in the usual rigctld with the radio as the status, so that the choice is valid at once", async () => {
+    it("sends the radio as the status alone, with no program's address", async () => {
       const { wrapper, send } = make({}, "beacon");
       await wrapper.find("#set-status-source").setValue("rig");
-      expect(send).toHaveBeenCalledWith({
-        cmd: "set_config",
-        values: { "status/source": "rig", "status/rigctld": "127.0.0.1:4532" },
-      });
-      expect(wrapper.find<HTMLInputElement>("#set-status-rigctld").element.value).toBe("127.0.0.1:4532");
+      expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "status/source": "rig" } });
+      expect(wrapper.find("#set-status-rigctld").exists()).toBe(false);
     });
 
     it("says on the power that the comment must be shorter first", async () => {
@@ -1686,7 +1683,6 @@ describe("SettingsForm: the beacon Off (My station tab)", () => {
         "beacon/interval_min": "0",
         "beacon/power_w": "5",
         "status/source": "rig",
-        "status/rigctld": "127.0.0.1:4532",
         "radio/1/path": "WIDE2-2",
         ...extra,
       },
@@ -1716,11 +1712,9 @@ describe("SettingsForm: the beacon Off (My station tab)", () => {
     expect(control(wrapper, "set-beacon-power_w").element.value).toBe("5");
   });
 
-  it("leaves the rigctld fields editable too when the status comes from the radio", () => {
+  it("leaves the template editable too when the status comes from the radio", () => {
     const { wrapper } = off();
-    for (const id of ["set-status-rigctld", "set-status-template"])
-      expect(control(wrapper, id).element.disabled, id).toBe(false);
-    expect(control(wrapper, "set-status-rigctld").element.value).toBe("127.0.0.1:4532");
+    expect(control(wrapper, "set-status-template").element.disabled).toBe(false);
   });
 
   it("greys Travelling for a moving station and leaves the comment and the path, and shows no antenna", () => {
