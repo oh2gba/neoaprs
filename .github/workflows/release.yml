@@ -833,7 +833,8 @@ jobs:
   # of its extra app laid out as NeoAPRS.app, with Mercury built on the same runner (CoreAudio only,
   # macOS 14 and newer), everything signed ad hoc, then run as a user would
   # (scripts/smoke-macos-app, the window on the system's WKWebView, with a picture of the screen
-  # kept). macos-26 is Apple silicon; the macOS the app asks for (14) does not depend on the builder.
+  # kept), and the update by hand from the previous release's app on a station of its own. macos-26
+  # is Apple silicon; the macOS the app asks for (14) does not depend on the builder.
   macos:
     needs: [verify, wheel]
     if: ${{ !failure() && !cancelled() }}
@@ -882,6 +883,30 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/smoke-venv/bin/python" dist/*.whl
           mkdir -p screenshots
           scripts/smoke-macos-app dist-macos/NeoAPRS-*.dmg --python "$RUNNER_TEMP/smoke-venv/bin/python" --screenshot "$PWD/screenshots/macos-window.png"
+      - name: "An update by hand from the previous release (packaging/ci/old-release.json): its app makes a station, this app dragged into its place takes the data folder over"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' packaging/ci/old-release.json)"
+          version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/__init__.py)"
+          mkdir -p "$RUNNER_TEMP/previous" "$RUNNER_TEMP/Applications"
+          gh release download "v$old" -R "$GITHUB_REPOSITORY" -p "NeoAPRS-$old-arm64.dmg" -p SHA256SUMS -D "$RUNNER_TEMP/previous"
+          dmg="$RUNNER_TEMP/previous/NeoAPRS-$old-arm64.dmg"
+          listed="$(awk -v f="NeoAPRS-$old-arm64.dmg" '$2 == f || $2 == "*" f {print $1}' "$RUNNER_TEMP/previous/SHA256SUMS")"
+          [ -n "$listed" ] && [ "$(shasum -a 256 "$dmg" | cut -d' ' -f1)" = "$listed" ] || { echo "::error::NeoAPRS-$old-arm64.dmg is not the file the release's SHA256SUMS names"; exit 1; }
+          place="$RUNNER_TEMP/Applications/NeoAPRS.app"
+          put() {
+            mounted="$(mktemp -d)"
+            hdiutil attach -nobrowse -readonly -mountpoint "$mounted" "$1" -quiet
+            rm -rf "$place"
+            ditto "$mounted/NeoAPRS.app" "$place"
+            hdiutil detach "$mounted" -quiet
+          }
+          python="$RUNNER_TEMP/smoke-venv/bin/python"
+          put "$dmg"
+          "$python" scripts/install-probe.py seed --command "$place/Contents/MacOS/NeoAPRS" --data "$RUNNER_TEMP/station" --out "$RUNNER_TEMP/station-seen.json"
+          put "dist-macos/NeoAPRS-$version-arm64.dmg"
+          "$python" scripts/install-probe.py verify --command "$place/Contents/MacOS/NeoAPRS" --data "$RUNNER_TEMP/station" --in "$RUNNER_TEMP/station-seen.json" --version "$version"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
