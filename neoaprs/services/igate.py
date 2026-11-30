@@ -304,11 +304,11 @@ class Igate:
         self._hour_gated += 1
         self.gated_hour.note(now)
         self.last_gated_at = now
-        self._record(now, packet.radio_id, line)
+        self._record(packet.radio_id, line)
         log.debug("igate: gated %s", line.decode("latin-1"))
         self.changed.emit()
 
-    def _record(self, now: datetime, radio: RadioId | None, line: bytes) -> None:
+    def _record(self, radio: RadioId | None, line: bytes) -> None:
         """Hold the line until the link has written it (`written`); one the link dropped is never kept."""
         self._queued.append((radio, line))
 
@@ -334,7 +334,7 @@ class Igate:
         line = f"{self._link.call}>{TOCALL},TCPIP*:".encode("ascii") + info
         if not self._link.send_line(line):
             return False
-        self._record(self.clock(), None, line)
+        self._record(None, line)
         log.debug("igate: sent %s", line.decode("latin-1"))
         return True
 
@@ -377,6 +377,6 @@ class Igate:
         self._position_due = now + timedelta(seconds=self.position_sec)
         if self._link.send_line(line):
             self._position_sent = now
-            self._record(now, None, line)
+            self._record(None, line)
             log.info("igate: our position sent to APRS-IS")
             log.debug("igate: sent %s", line.decode("latin-1"))

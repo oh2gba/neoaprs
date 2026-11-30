@@ -35,8 +35,8 @@ def repeat_floor_sec(limits: Limits) -> int:
     return 60 * own_floor_min(limits.beacon_min_min)
 
 
-def beacon_interval(station_min: int, spec: RadioSpec, specs: Iterable[RadioSpec] = ()) -> int:
-    """Return the beacon interval in force on the radio, in minutes (0: off); `specs` is unused."""
+def beacon_interval(station_min: int, spec: RadioSpec) -> int:
+    """Return the beacon interval in force on the radio, in minutes (0: off)."""
     floor = own_floor_min(floor_of(spec))
     return max(station_min, floor) if station_min and floor else station_min
 

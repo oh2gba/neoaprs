@@ -251,7 +251,7 @@ def test_the_beacon_interval_is_each_radios_own_and_its_radios_are_todays(
     config = replace(DEFAULTS, beacon_interval_min=interval, fm_enabled=fm_on, hf_enabled=hf_on)
     for spec in config.radios:
         own = max(interval, 30) if interval and spec.kind == "hf" else interval
-        assert beacon_interval(interval, spec, config.radios) == own, (
+        assert beacon_interval(interval, spec) == own, (
             "the station's interval, raised on the Mercury radio alone to its 30 minutes (plan rule 3.1: FM at 20 is no longer slowed by HF)"
         )
     assert beacon_radios(config.radios) == tuple(i for i, on in ((FM_ID, fm_on), (HF_ID, hf_on)) if on), (

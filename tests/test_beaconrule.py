@@ -53,7 +53,7 @@ OWN = (spec(1), spec(2, "hf"))
 
 def test_the_fm_radio_at_20_minutes_is_not_slowed_by_the_hf_radio_at_30() -> None:
     config = station(20, *OWN)
-    assert [beacon_interval(20, s, config.radios) for s in config.radios] == [20, 30], "each radio its own floor"
+    assert [beacon_interval(20, s) for s in config.radios] == [20, 30], "each radio its own floor"
     assert station_interval(20, config.radios) == 20 and config.beacon_interval() == 20, (
         "our position goes out every 20 minutes on some radio"
     )

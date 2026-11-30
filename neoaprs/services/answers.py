@@ -267,8 +267,3 @@ class Answers:
 def air_of(radio: AirRadio | Radio, config: ConfigSource) -> AirRadio:
     """Return `radio` as an AirRadio, wrapping a plain Radio in OldAir."""
     return cast(AirRadio, radio) if hasattr(radio, "allowed") else OldAir(radio, config)
-
-
-def radio_word(radio: AirRadio) -> str:
-    """The radio's name for log text."""
-    return radio.name

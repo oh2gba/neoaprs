@@ -235,7 +235,7 @@ class Beacon:
         """The interval in force on this radio; 0 for an unknown radio or one with no beacon."""
         c = self._config()
         spec = c.radio(self._radio.id)
-        return 0 if spec is None or not self.goes_out else beacon_interval(c.beacon_interval_min, spec, c.radios)
+        return 0 if spec is None or not self.goes_out else beacon_interval(c.beacon_interval_min, spec)
 
     def _mobile(self, c: Config) -> bool:
         """Whether the beacon follows the GPS; without SmartBeaconing (HF) the station is fixed."""
