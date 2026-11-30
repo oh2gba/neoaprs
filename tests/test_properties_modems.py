@@ -11,6 +11,7 @@ from hypothesis import strategies as st
 
 from neoaprs import direwolf, mercury, rigctld
 from neoaprs.coded import CodedError
+from neoaprs.rigsetting import MAX_DIAL_HZ
 from neoaprs.tncprofile import tcp_host, tcp_url
 from tests.support.mutation import mutated_bytes, mutated_text
 
@@ -190,9 +191,9 @@ def test_a_device_of_thousands_of_digits_is_passed_over() -> None:
     assert lists.selected is None
 
 
-@given(st.integers(1, 10**12))
+@given(st.integers(1, MAX_DIAL_HZ))
 def test_a_frequency_of_rigctld_reads_back(hz: int) -> None:
-    """A frequency in hertz as rigctld writes it gives the same number."""
+    """A frequency in hertz as rigctld writes it gives the same number, up to what a dial holds."""
     assert rigctld._hz(rigctld._line(f"{hz}\n".encode())) == hz
 
 
