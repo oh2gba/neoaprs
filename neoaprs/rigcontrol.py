@@ -6,9 +6,11 @@ the truth: a dial turned by hand is followed and never put back.
 """
 
 import asyncio
+import ipaddress
 import logging
 import math
-from collections.abc import Callable
+import socket
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
@@ -24,7 +26,7 @@ from .rigfollow import MARKER_FILE, Control
 from .rigkeyer import RIG_SILENT
 from .rigmodels import Line, models
 from .rigptt import Ptt, RigBusy, RigRefused
-from .rigsetting import HAMLIB, rig_of
+from .rigsetting import HAMLIB, program_host, rig_of
 from .serialprobe import claim_value
 from .signal import Signal
 from .tasks import TaskSet
@@ -34,6 +36,7 @@ __all__ = ["ControlSlot", "RigControl", "RigReading", "RigSpec", "spec_of"]
 log = logging.getLogger("neoaprs.rig")
 
 READ_SEC = 2.0
+LOOKUP_SEC = 2.0  # for the addresses of a program's host name, for its claim
 CONFIRM_SEC = 1.0  # the reading that confirms a set is asked at least this long after it
 AFTER_KEY_SEC = 1.0  # no question for this long after a key-up
 KEYED_POLL_SEC = 0.25
@@ -370,12 +373,37 @@ class RigControl:
             self._changed()
 
 
-def control_claim(spec: RigSpec) -> Claim | None:
-    """Return what the control holds in the station's table: its CAT port, or the operator's program."""
+async def program_addresses(spec: RigSpec) -> tuple[str, ...]:
+    """Return the addresses of the host name of the operator's program, for its claim; none for an address, a
+    control of another kind or a name not looked up in LOOKUP_SEC."""
+    if spec.kind not in ("rigctld", "flrig") or _is_address(spec.host) or program_host(spec.host) == "loopback":
+        return ()
+    try:
+        async with asyncio.timeout(LOOKUP_SEC):
+            infos = await asyncio.get_running_loop().getaddrinfo(spec.host, spec.port, type=socket.SOCK_STREAM)
+    except (OSError, TimeoutError) as e:
+        log.debug("the program's host %s was not looked up for its claim: %s", spec.host, e)
+        return ()
+    return tuple(str(info[4][0]) for info in infos)
+
+
+def _is_address(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host.split("%", 1)[0])
+    except ValueError:
+        return False
+    return True
+
+
+def control_claim(spec: RigSpec, addresses: Sequence[str] = ()) -> Claim | None:
+    """Return what the control holds in the station's table: its CAT port, or the operator's program.
+
+    A program on this computer's loopback is one, by whatever name or address (`addresses`: the host name's,
+    `program_addresses`), so that no radio's key-up through it ends another's frame."""
     if spec.kind == "hamlib" and (port := claim_value(spec.cat_port)):
         return Claim("serial", port, spec.radio_id)
     if spec.kind in ("rigctld", "flrig"):
-        return Claim("serial", f"rig {spec.host.lower()}:{spec.port}", spec.radio_id)
+        return Claim("serial", f"rig {program_host(spec.host, addresses)}:{spec.port}", spec.radio_id)
     return None
 
 
@@ -401,7 +429,7 @@ class ControlSlot:
         rig = spec_of(spec)
         if rig is None:
             return
-        claim = control_claim(rig)
+        claim = control_claim(rig, await program_addresses(rig))
         if claim is not None and (other := self.claims.hold(claim)) is not None:
             log.warning(
                 "radio %d has no control: %s is held by %s", self.holder, claim.value, self.claims.words(other.holder)

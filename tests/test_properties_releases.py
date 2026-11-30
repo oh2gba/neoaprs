@@ -109,7 +109,6 @@ REAL_UPDATE = {
     "version": "0.26.1",
     "url": "https://neo.oh2gba.eu/download",
     "message": "New",
-    "hf_dial": "7.0541 MHz USB",
 }
 REAL_FREQUENCIES = {
     "frequencies": [{"band": "40 m", "dial": "7.0541 MHz USB"}, {"band": "20 m", "dial": "14.1070 MHz USB"}]
@@ -118,11 +117,11 @@ REAL_FREQUENCIES = {
 
 @given(st.one_of(mutated_json(REAL_UPDATE, changes=4).map(json_bytes), st.binary(max_size=60)))
 def test_any_answer_of_the_version_page_is_an_update_or_none(body: bytes) -> None:
-    """Any change to a real answer gives an update with an https address or none, a short note and a dial."""
+    """Any change to a real answer gives an update with an https address or none and a short note."""
     update = parse_update(body)
     if update is not None:
         assert update.url == "" or update.url.startswith("https://")
-        assert len(update.message) <= 200 and (update.hf_dial == "" or is_dial(update.hf_dial))
+        assert len(update.message) <= 200
         compare_versions(update.version, "0.26.1")
 
 

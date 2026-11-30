@@ -448,12 +448,12 @@ class Controller(Services):
 
     # ---- the care of the database
     async def prune(self) -> tuple[int, list[str]]:
-        """Remove old packets, stations and weather; return the packets and stations removed."""
-        keep = LOG_KEEP_DAYS
-        packets = await self.packetlog.prune(keep, INTERNET_KEEP_DAYS)
+        """Remove old packets, stations and weather, cut at one moment; return the packets and stations removed."""
+        keep, now = LOG_KEEP_DAYS, self.clock()
+        packets = await self.packetlog.prune(keep, INTERNET_KEEP_DAYS, now=now)
         self.messaging.forget_heard(keep)
-        await self.weatherlog.prune(keep)
-        stations = self.stationbook.prune(self.clock() - days(keep))
+        await self.weatherlog.prune(keep, now=now)
+        stations = self.stationbook.prune(now - days(keep))
         await self._make_returnable()
         if packets or stations:
             log.info("pruned %d packets and %d stations older than %d days", packets, len(stations), keep)

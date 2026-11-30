@@ -2,6 +2,8 @@
 or the operator's rigctld or flrig; `rig_port` and `rig_speed` go with a model; the keying by the control
 goes with a control that keys that way; a CAT port is one radio's; `dial` is a whole number of hertz."""
 
+import asyncio
+import socket
 from collections.abc import Mapping
 
 import pytest
@@ -14,9 +16,9 @@ from neoaprs.radiohealth import devices
 from neoaprs.radiospec import RadioError, RadioSpec
 from neoaprs.radiotypes import BY_KEY, kind_field
 from neoaprs.rigchecks import settled
-from neoaprs.rigcontrol import spec_of
+from neoaprs.rigcontrol import RigSpec, control_claim, program_addresses, spec_of
 from neoaprs.rigmodels import models
-from neoaprs.rigsetting import restart_values, rig_claim, rig_of
+from neoaprs.rigsetting import program_host, restart_values, rig_claim, rig_of
 from neoaprs.serialprobe import named_ports, port_key
 from neoaprs.web.confighandlers import refuse_held
 from neoaprs.web.views import config_values
@@ -93,8 +95,52 @@ def test_a_program_of_the_operator_without_an_address_is_this_computer_on_its_us
     assert rig_of("rigctld").host_port == ("127.0.0.1", 4532) and rig_of("flrig").host_port == ("127.0.0.1", 12345)
     assert rig_of("hamlib:1040").rig_model == models()[FTDX101D] and rig_of("").kind == ""
     assert rig_of("rigctld:Shack.local:4533").claim == "rig shack.local:4533"
-    assert rig_claim("rigctld") == rig_claim("rigctld:127.0.0.1:4532") == "rig 127.0.0.1:4532"
+    assert rig_claim("rigctld") == rig_claim("rigctld:127.0.0.1:4532") == "rig loopback:4532"
     assert rig_claim("hamlib:1040") == rig_claim("") == rig_claim("nonsense") == ""
+
+
+def test_a_program_on_the_loopback_is_one_claim_by_any_name_or_address_of_it() -> None:
+    loopback = [
+        ("localhost", ()),
+        ("LocalHost.", ()),
+        ("rig.localhost", ()),
+        ("127.0.0.1", ()),
+        ("127.0.1.1", ()),
+        ("::1", ()),
+        ("mypc", ("127.0.1.1",)),
+        ("mypc", ("::1", "127.0.0.1")),
+    ]
+    for host, addresses in loopback:
+        assert program_host(host, addresses) == "loopback", host
+    assert program_host("RigPC", ("192.168.1.5",)) == "rigpc"
+    assert program_host("mixed", ("127.0.0.1", "192.168.1.5")) == "mixed"
+    assert program_host("FE80::1%eth0") == "fe80::1%eth0" and program_host("rig.local") == "rig.local", "none looked up"
+    assert rig_claim("rigctld:localhost:4532") == rig_claim("rigctld:[::1]:4532") == "rig loopback:4532"
+    mypc = RigSpec(3, "rigctld", host="mypc", port=4532)
+    assert control_claim(mypc, ("127.0.1.1",)) == Claim("serial", "rig loopback:4532", 3)
+    assert control_claim(mypc) == Claim("serial", "rig mypc:4532", 3)
+
+
+async def test_the_addresses_of_a_programs_name_are_looked_up_for_its_claim_and_none_for_an_address(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert await program_addresses(RigSpec(3, "rigctld", host="127.0.0.1", port=4532)) == ()
+    assert await program_addresses(RigSpec(3, "rigctld", host="localhost", port=4532)) == ()
+    assert await program_addresses(RigSpec(3, "hamlib", model=FTDX101D, cat_port="/dev/ttyUSB0")) == ()
+    seen: list[str] = []
+
+    async def found(host: str, port: int, **kwargs: object) -> list[object]:
+        seen.append(host)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.1.1", port))]
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", found)
+    assert await program_addresses(RigSpec(3, "flrig", host="mypc", port=12345)) == ("127.0.1.1",) and seen == ["mypc"]
+
+    async def fails(host: str, port: int, **kwargs: object) -> list[object]:
+        raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", fails)
+    assert await program_addresses(RigSpec(3, "rigctld", host="rigpc", port=4532)) == (), "claimed by its name"
 
 
 def test_a_speed_is_empty_or_a_standard_rate_and_a_dial_a_whole_number_of_hertz() -> None:

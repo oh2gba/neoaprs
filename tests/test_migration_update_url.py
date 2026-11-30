@@ -52,6 +52,7 @@ def migrate(folder: Path, stored: dict[str, str]) -> dict[str, str]:
         (38, "_v38", GOLDEN[38]),
         (39, "_v39", GOLDEN[39]),
         (40, "_v40", GOLDEN[40]),
+        (41, "_v41", GOLDEN[41]),
     ]
     found = {str(k): str(v) for k, v in migrated.db.execute("SELECT key, value FROM settings")}
     migrated.close()

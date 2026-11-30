@@ -244,7 +244,6 @@ NEW_BULLETIN_HOURS = "bulletins/sent_for_hours"
 # Station state rows; each radio's are RADIO_STATE.
 STATE_KEYS = (STATUS_SENT, STATUS_TEXT, MAP_AUTO, MESSAGE_RADIOS, NEW_OBJECTS, NEW_BULLETINS, NEW_BULLETIN_HOURS)
 INSTALL_ID = "update/install_id"
-HF_DIAL = "update/hf_dial"
 
 
 @accepting_flat

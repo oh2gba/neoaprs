@@ -140,31 +140,52 @@ class RigKeyer:
             self._deadline += seconds
             self._wake.set()
 
-    async def stop(self) -> None:
+    async def stop(self, final: bool = False) -> None:
         """Stop following; key up and wait up to STOP_SEC for the confirmation.
 
-        A cancelled stop goes on in the background; a key-up not confirmed by then is asked for until it is."""
+        A cancelled stop goes on in the background; a key-up not confirmed by then is asked for until it is, or
+        with `final` (the radio is removed or keyed otherwise) given up."""
         if self._finishing is None:
             owed = self.maybe_keyed
             self._stopping, self._modem_on, self.want = True, False, False
             self._stopped_at = self.monotonic()
             self._wake.set()
             _left[self.ptt.address()] = self
-            self._finishing = asyncio.get_running_loop().create_task(self._finish(owed), name="rig-stop")
+            self._finishing = asyncio.get_running_loop().create_task(self._finish(owed, final), name="rig-stop")
         await asyncio.shield(self._finishing)
+        if final:
+            await self._give_up()
 
-    async def _finish(self, owed: bool) -> None:
+    async def end(self) -> None:
+        """End for good a keyer that was stopped: what it still owes after the stop's limit is given up."""
+        await self.stop(final=True)
+
+    async def _finish(self, owed: bool, final: bool) -> None:
         try:
             async with asyncio.timeout(STOP_SEC):
                 await self._up.wait()
         except TimeoutError:
-            log.error(
-                "the radio may still be keyed: %s did not confirm the key-up before the radio stopped; it is asked again",
-                self.describe(),
-            )
+            if not final:
+                log.error(
+                    "the radio may still be keyed: %s did not confirm the key-up before the radio stopped; it is asked again",
+                    self.describe(),
+                )
             return
         if owed and not self._taken:
             log.info("%s: key-up confirmed", self.describe())
+
+    async def _give_up(self) -> None:
+        """Send nothing more: a key-up still owed is given up with an ERROR."""
+        if _left.get(self.ptt.address()) is self:
+            del _left[self.ptt.address()]
+        if self._taken or not self._tasks:
+            return
+        if self.maybe_keyed or self._given_up or self._recheck_at < math.inf:
+            log.error(
+                "the radio may still be keyed: %s did not confirm the key-up, and is not asked again as the radio's keying is gone",
+                self.describe(),
+            )
+        await self._tasks.cancel_all()
 
     def _take_over(self, old: "RigKeyer") -> None:
         """Go on with what a stopped keyer of this address still owes the rig."""

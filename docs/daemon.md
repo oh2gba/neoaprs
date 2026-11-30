@@ -465,6 +465,8 @@ new default, which shows `NEOAPRS_TITLE`, counts, with one INFO line in the log;
 
 **Send what I hear** (migration 37, `neoaprs/migrationsteps37.py`). Gating was `igate/enabled` with a passcode in `igate/password`; it is now its own tick, `igate/gate`, off by default. A station with Internet stations on and a passcode set by hand gets `igate/gate` true, so that it gates as before; every other station gets no row. A row already there is left alone. One INFO line in the log says it.
 
+**No dial of the version page** (migration 41, `neoaprs/migrationsteps41.py`). The version page named one HF dial before the project's list of suggested frequencies existed, and the daemon kept it in `update/hf_dial`. The page no longer sends it and nothing reads the row: the step deletes it, with one INFO line in the log. The box shows the project's list (the last one fetched is kept in `update/frequencies`), else the five built in.
+
 **How long a bulletin is sent** (migration 36, `neoaprs/migrationsteps36.py`). `own_bulletin.lasts_h` is how many hours after its first packet a post of ours is sent, 1 to 168 (the page offers 1, 2, 4, 8 and 12 for a bulletin and a group bulletin, 24, 72 and 168 for an announcement). A post of before gets the time it was sent for then: 4 hours, an announcement (`BLNA` to `BLNZ`) 72. One INFO line in the log gives the counts.
 
 ## What the parser reads

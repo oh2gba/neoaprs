@@ -50,7 +50,6 @@ from neoaprs.cli.redaction import shown_value
 from neoaprs.config import (
     BY_KEY,
     DEFAULTS,
-    HF_DIAL,
     INSTALL_ID,
     LAST_PORT,
     RADIO_STATE,
@@ -142,8 +141,6 @@ def daemon_state(key: str) -> bool:
 def kept_note(key: str) -> str:
     if key in STATE_KEYS or key in STATE_BEFORE_31:
         return "kept by the daemon (when it last sent, how the map stands), not a setting"
-    if key == HF_DIAL:
-        return "kept by the daemon (the HF dial the version page named last), not a setting"
     if key == SKED_TOKEN:
         return "kept by the daemon (the secret that goes with the HF tests of this installation), not a setting"
     if key == NOT_COUNTED:

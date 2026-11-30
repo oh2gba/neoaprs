@@ -141,9 +141,9 @@ class WeatherLog(DbLog):
             else 0
         )
 
-    async def prune(self, keep_days: int) -> int:
-        """Delete observations older than `keep_days` days; return the count."""
-        cutoff = stamp(self.clock() - days(keep_days))
+    async def prune(self, keep_days: int, now: datetime | None = None) -> int:
+        """Delete observations older than `keep_days` days before `now`; return the count."""
+        cutoff = stamp((self.clock() if now is None else now) - days(keep_days))
         gone = await self._write(lambda conn: prune_weather_before(conn, cutoff), 0, "the weather could not be pruned")
         await self.give_back_room()
         return gone

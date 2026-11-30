@@ -33,12 +33,11 @@ _MAC_ARCHITECTURES = {"arm64": "arm64", "aarch64": "arm64"}
 
 @dataclass(frozen=True)
 class Update:
-    """The version page's answer: latest version, where to get it, a note, the HF dial."""
+    """The version page's answer: latest version, where to get it, a note."""
 
     version: str
     url: str  # https, or empty
     message: str
-    hf_dial: str = ""
 
 
 def _parts(version: str) -> list[str]:
@@ -79,15 +78,12 @@ def parse_update(body: bytes | str) -> Update | None:
         return None
     if not isinstance(data, dict):
         return None
-    version, url, message, dial = (
-        text.strip() if isinstance(text := data.get(key), str) else ""
-        for key in ("version", "url", "message", "hf_dial")
+    version, url, message = (
+        text.strip() if isinstance(text := data.get(key), str) else "" for key in ("version", "url", "message")
     )
     if not _VERSION.match(version):
         return None
-    return Update(
-        version, url if url.startswith("https://") else "", message[:MAX_MESSAGE], dial if is_dial(dial) else ""
-    )
+    return Update(version, url if url.startswith("https://") else "", message[:MAX_MESSAGE])
 
 
 def platform_name(system: str, machine: str, appimage: bool, container: bool = False) -> str:
@@ -185,13 +181,6 @@ def parse_frequencies(body: bytes | str) -> list[Frequency] | None:
 
 def frequencies_text(frequencies: list[Frequency]) -> str:
     return json.dumps({"frequencies": [{"band": f.band, "dial": f.dial} for f in frequencies]})
-
-
-def suggested(listed: list[Frequency], hf_dial: str, built_in: list[Frequency], dial_band: str) -> list[Frequency]:
-    """Return what the HF box shows: the project's list, else the page's dial, else built-in."""
-    if listed:
-        return listed
-    return [Frequency(dial_band, hf_dial)] if hf_dial else built_in
 
 
 def on_this_computer(text: str) -> bool:

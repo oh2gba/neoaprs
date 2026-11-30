@@ -1,5 +1,5 @@
 """The suggested HF dials have one source, `site/frequencies.json`: the module the daemon reads, the table of
-the project's page, the manual's table and the dial of the version page's fallback all agree with it."""
+the project's page and the manual's table all agree with it."""
 
 import importlib.util
 import json
@@ -45,10 +45,3 @@ def test_the_manuals_table_has_the_dials_of_the_source_and_no_other() -> None:
     manual = (ROOT / "docs" / "RADIOS.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| (\d+ m) \| ([\d.]+) MHz \|$", manual, re.MULTILINE)
     assert rows == [(band, dial.removesuffix(" MHz USB")) for band, dial in source()]
-
-
-def test_the_version_pages_fallback_dial_is_the_forty_metre_one_of_the_source() -> None:
-    php = (ROOT / "server" / "version.php").read_text(encoding="utf-8")
-    found = re.search(r"const HF_DIAL\s*=\s*'([^']*)';", php)
-    assert found is not None
-    assert found.group(1) == dict(source())[f"{mercury.DIAL_BAND} m"]

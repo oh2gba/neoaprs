@@ -427,3 +427,76 @@ async def test_a_key_down_an_ended_run_left_is_keyed_up_and_one_of_this_run_is_m
     keyer.key(False)
     await until(lambda: keyer.state is False and not marker.exists())
     assert [k.on for k in fake.keyed] == [False, True, False]
+
+
+@pytest.mark.expects_errors
+async def test_a_final_stop_asks_for_the_key_up_until_its_limit_then_says_so_once_and_sends_nothing_more(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    fake = await FakeRigctld().start()
+    keyer, _ = await keyer_on(fake)
+    await until(lambda: keyer.answering)
+    keyer.key(True, 5.0)
+    await until(lambda: keyer.state is True)
+    fake.mode = "stuck"
+    await keyer.stop(final=True)
+    errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
+    assert errors[-1] == (
+        f"the radio may still be keyed: {keyer.describe()} did not confirm the key-up, and is not asked again as "
+        "the radio's keying is gone"
+    ) and not any("before the radio stopped" in e for e in errors), "the stop's limit gives it up, in one line"
+    assert [k.on for k in fake.keyed][:2] == [True, False] and not keyer._tasks and not rigkeyer._left
+    await keyer.end()
+    assert errors == [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR], (
+        "an end after it says nothing more"
+    )
+
+
+@FAKES
+async def test_an_end_after_a_confirmed_key_up_says_nothing_and_one_taken_over_is_left_to_the_new_keyer(
+    fake_kind: type, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake = await fake_kind().start()
+    keyer, _ = await keyer_on(fake)
+    await until(lambda: keyer.answering)
+    keyer.key(True, 5.0)
+    await until(lambda: keyer.state is True)
+    await keyer.end()
+    assert fake.ptt == 0 and not keyer._tasks and not rigkeyer._left
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+    old, _ = await keyer_on(fake)
+    await until(lambda: old.answering)
+    old.key(True, 5.0)
+    await until(lambda: old.state is True)
+    fake.mode = "hang"
+    stopping = asyncio.ensure_future(old.stop())
+    await until(lambda: fake._hanging)
+    stopping.cancel()
+    new, _ = await keyer_on(fake)
+    await old.end()
+    assert old._taken and new.maybe_keyed, "the new keyer owes the key-up, and the old one ended nothing of it"
+    fake.mode = "ok"
+    await until(lambda: fake.ptt == 0 and new.state is False and not new.maybe_keyed)
+
+
+@pytest.mark.expects_errors
+async def test_an_end_after_a_stop_that_left_the_key_up_owed_gives_it_up_and_an_idle_keyer_ends_without_a_word(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    fake = await FakeRigctld().start()
+    idle, _ = await keyer_on(fake)
+    await until(lambda: idle.answering)
+    await idle.end()
+    assert not idle._tasks and not [r for r in caplog.records if r.levelno >= logging.WARNING]
+    keyer, _ = await keyer_on(fake)
+    await until(lambda: keyer.answering)
+    keyer.key(True, 5.0)
+    await until(lambda: keyer.state is True)
+    fake.mode = "stuck"
+    await keyer.stop()
+    assert keyer._tasks and rigkeyer._left, "asked again after a stop"
+    await keyer.end()
+    assert not keyer._tasks and not rigkeyer._left
+    assert [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR][-1].endswith(
+        "is not asked again as the radio's keying is gone"
+    )

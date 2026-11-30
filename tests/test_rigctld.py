@@ -133,3 +133,25 @@ async def test_an_answer_over_the_limit_is_a_rig_error() -> None:
         await read_rig("127.0.0.1", fake.port, 2.0)
     with pytest.raises(RigError):
         await set_freq("127.0.0.1", fake.port, 14_074_000, 2.0)
+
+
+async def test_the_answer_has_the_limit_again_from_the_connection_as_the_keying_has(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = await server(lambda line: b"7054100\n" if line == "f" else b"USB\n2400\n")
+
+    async def slow_answer(writer: asyncio.StreamWriter) -> None:
+        await asyncio.sleep(0.6)
+
+    fake.on_client = slow_answer
+    loop = asyncio.get_running_loop()
+    real_connect = loop.sock_connect
+
+    async def slow_connect(sock: socket.socket, address: Any) -> None:
+        await asyncio.sleep(0.6)
+        await real_connect(sock, address)
+
+    monkeypatch.setattr(loop, "sock_connect", slow_connect)
+    assert await read_rig("127.0.0.1", fake.port, 1.0) == Reading(7054100, "USB"), (
+        "0.6 s to connect and 0.6 s to answer are each inside the limit"
+    )

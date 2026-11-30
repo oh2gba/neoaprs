@@ -3,8 +3,9 @@
 `rig` is "" (none), `hamlib:<model>` (NeoAPRS runs the carried rigctld for that model on `rig_port`),
 or `rigctld[:HOST:PORT]` / `flrig[:HOST:PORT]` (a program the operator runs). No I/O."""
 
+import ipaddress
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -49,11 +50,33 @@ class Rig:
 
     @property
     def claim(self) -> str:
-        """Return what the control holds in the resource table: `rig HOST:PORT` for a program, else ""."""
+        """Return what the control holds in the resource table: `rig HOST:PORT` for a program (`rig loopback:PORT`
+        on this computer), else ""."""
         if not self.program:
             return ""
         host, port = self.host_port
-        return f"rig {host.lower()}:{port}"
+        return f"rig {program_host(host)}:{port}"
+
+
+def _loopback(address: str) -> bool:
+    try:
+        return ipaddress.ip_address(address.split("%", 1)[0]).is_loopback
+    except ValueError:
+        return False
+
+
+def program_host(host: str, addresses: Sequence[str] = ()) -> str:
+    """Return how a program's claim names its host: `loopback` for this computer's loopback, by an address of it,
+    `localhost` or a name whose addresses all are of it; else the host in lower case."""
+    name = host.lower().rstrip(".")
+    if (
+        _loopback(host)
+        or name == "localhost"
+        or name.endswith(".localhost")
+        or (addresses and all(_loopback(a) for a in addresses))
+    ):
+        return "loopback"
+    return name
 
 
 def rig_of(text: str) -> Rig:

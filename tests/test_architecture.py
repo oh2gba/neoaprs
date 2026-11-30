@@ -299,6 +299,7 @@ LAYERS: dict[str, list[str]] = {
         "migrationsteps38",
         "migrationsteps39",
         "migrationsteps40",
+        "migrationsteps41",
     ],
     "services": [],
     "app": ["controller", "app", "wiring", "radioregistry", "radioedits", "radioflows", "radiohealth"],
@@ -632,6 +633,7 @@ SQL_HOMES: dict[str, str] = {
     "neoaprs/migrationsteps38.py": "migration 38, when each radio last heard a station direct, frozen: migration code",
     "neoaprs/migrationsteps39.py": "migration 39, a radio's digipeater as a choice, frozen: migration code",
     "neoaprs/migrationsteps40.py": "migration 40, a radio's control: the dial in hertz, the operator's rigctld or flrig and status/rigctld as a radio's control, frozen: migration code",
+    "neoaprs/migrationsteps41.py": "migration 41, the version page's HF dial no longer kept, frozen: migration code",
     "neoaprs/migrationsteps31.py": "migration 31, the radios as rows, frozen beside migrations.py: migration code",
     "neoaprs/migrationsteps32.py": "migrations 32 and 33, frozen: the air rows' radio as an id, the stations' history and paths by radio, the objects' radios",
     "neoaprs/migrationsteps34.py": "migration 34, frozen: no main radio, the ticks it stood for written, a bulletin's radios",
@@ -882,9 +884,8 @@ LAYER_IMPORTERS = frozenset(
 # code kept for the page and old code that the cleanup removes, "open" is the same kind of thing in
 # other files, and "kept" stays for good (the frozen migration steps read the words stored before).
 TYPE_MODULES = ("neoaprs/radiotype.py", "neoaprs/radiotypes/")
-# The HF dial named by the version page (services/updatecheck.py) and the Dummy HF profile name are
-# not radios.
-NOT_A_RADIO = {"hf_dial", "HF_DIAL", "DUMMY_HF"}
+# The Dummy HF profile name is not a radio.
+NOT_A_RADIO = {"DUMMY_HF"}
 RADIO_WORDS: dict[str, tuple[int, str, str]] = {
     "neoaprs/app.py": (
         4,
@@ -1931,7 +1932,7 @@ def test_a_radio_named_by_fm_or_hf_is_found_in_a_string_an_id_and_a_name_and_not
     tree = {
         "neoaprs/a.py": '"""Sent on the hf radio: prose."""\nfrom .radiotype import FM_ID\nif radio.kind == "hf" and radio.id == FM_ID:\n    ctl.hf_port.close()\n',
         "neoaprs/b.py": "def start_hf(fm, *, fm_count=0):\n    return HfScene, offhand, half, f'{kind} hf', 'HF', HF\n",
-        "neoaprs/c.py": "x = updatecheck.hf_dial or HF_DIAL\n",
+        "neoaprs/c.py": "x = DUMMY_HF\n",
         "neoaprs/radiotypes/dummy.py": "TYPE = ('hf', HF_LIMITS)\n",
         "neoaprs/radiotype.py": "Kind = Literal['fm', 'hf']\n",
     }

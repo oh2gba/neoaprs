@@ -423,8 +423,10 @@ class RadioRegistry(StationChoices, Generic[B]):
         if radio is None:
             return
         await radio.driver.stop()
-        spec, config, run = radio.spec, self._config(), self._run()
+        spec, config, run, was = radio.spec, self._config(), self._run(), radio.driver
         self._of_its_type(radio)
+        if radio.driver is not was and (modem := was.modem) is not None:
+            await modem.rig_retire()
         radio.driver.configure(spec, config, run)
         if spec.enabled:
             log.info("%s is started: %s", radio.told, radio.driver.words(spec, config, run))
@@ -465,6 +467,8 @@ class RadioRegistry(StationChoices, Generic[B]):
         # Wanted again while its line stopped: `sync` took it back.
         if self._leaving.get(id) is not gone:
             return
+        if (modem := gone.driver.modem) is not None:
+            await modem.rig_retire()
         await gone.beacon.stop()
         if self._leaving.get(id) is gone:
             self.claims.release(id)

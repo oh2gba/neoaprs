@@ -57,19 +57,22 @@ def _hz(line: str) -> int:
 
 
 async def read_rig(host: str, port: int, timeout_sec: float = TIMEOUT_SEC) -> Reading:
-    """Return the frequency and the mode (`f` and `m` on one connection); raise RigError."""
+    """Return the frequency and the mode (`f` and `m` on one connection); raise RigError.
+
+    The lookup and the connection have `timeout_sec`, and the answer has it again from the connection."""
     try:
         nodevices.check_host(host, "rigctld")
         async with asyncio.timeout(timeout_sec):
             reader, writer = await rigconnect.connect(host, port, MAX_LINE_BYTES)
-            try:
+        try:
+            async with asyncio.timeout(timeout_sec):
                 writer.write(b"f\nm\n")
                 hz = _hz(_line(await reader.readline()))
                 # the passband that follows is not read; an empty or refused mode keeps the frequency
                 mode = _text(await reader.readline())
                 return Reading(hz, "" if mode.startswith("RPRT") else mode)
-            finally:
-                writer.transport.abort()
+        finally:
+            writer.transport.abort()
     except TimeoutError:
         raise RigError("no answer in time") from None
     except ConnectionRefusedError:
@@ -83,18 +86,21 @@ async def read_rig(host: str, port: int, timeout_sec: float = TIMEOUT_SEC) -> Re
 async def set_freq(
     host: str, port: int, hz: int, timeout_sec: float = TIMEOUT_SEC, unless: Callable[[], bool] = _never
 ) -> None:
-    """Set the dial (`F`, answered `RPRT 0`); raise RigError, Busy when `unless` says so before it is written."""
+    """Set the dial (`F`, answered `RPRT 0`); raise RigError, Busy when `unless` says so before it is written.
+
+    The lookup and the connection have `timeout_sec`, and the answer has it again from the connection."""
     try:
         nodevices.check_host(host, "rigctld")
         async with asyncio.timeout(timeout_sec):
             reader, writer = await rigconnect.connect(host, port, MAX_LINE_BYTES)
-            try:
-                if unless():
-                    raise Busy("the radio is on the air")
+        try:
+            if unless():
+                raise Busy("the radio is on the air")
+            async with asyncio.timeout(timeout_sec):
                 writer.write(f"F {hz}\n".encode())
                 raw = await reader.readline()
-            finally:
-                writer.transport.abort()
+        finally:
+            writer.transport.abort()
     except TimeoutError:
         raise RigError("no answer in time") from None
     except ConnectionRefusedError:
