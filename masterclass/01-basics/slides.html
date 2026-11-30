@@ -1070,7 +1070,7 @@ function travelPage(cfg){const sl=document.querySelector(cfg.sel).closest("secti
  function frame(now){if(!sl.hidden){const s=cfg.parts[T.part],u=Math.min(1,(now-T.began)/s.ms),x=cfg.X[s.a]+(cfg.X[s.b]-cfg.X[s.a])*ease(u);
   $$("pk").setAttribute("transform",`translate(${Math.max(T.w/2+10,Math.min(850-T.w/2,x))} ${Y})`);if(u>=1)enter((T.part+1)%cfg.parts.length,true)}
   requestAnimationFrame(frame)}
- requestAnimationFrame(frame);sl.__enter=enter}
+ requestAnimationFrame(frame);sl.__enter=enter;sl.__ms=cfg.parts.reduce((a,x)=>a+x.ms,0)}
 travelPage({sel:"#ttlb",suf:"_b",X:[130,430,730],waves:["w0","w1"],reach:["r0","r1"],parts:[
  {ms:2600,a:0,b:0,p:"Q2DIG-2",send:0,note:["n.names","Q2DIG-2"]},{ms:2400,a:0,b:1,p:"Q2DIG-2",send:0,note:["n.names","Q2DIG-2"]},
  {ms:2600,a:1,b:1,p:"Q2DIG-2*",send:1,note:["n.repeated","Q2DIG-2*"]},{ms:2400,a:1,b:2,p:"Q2DIG-2*",send:1,note:["n.repeated","Q2DIG-2*"]},
@@ -1106,9 +1106,16 @@ function fitText(sl){const sv=sl.querySelector('svg[viewBox="0 0 860 400"]');if(
   if(avail<=0||w<=avail)return;t.style.fontSize=(parseFloat(getComputedStyle(t).fontSize)*avail/w*.98)+"px"})}
 // the slides
 const slides=[...document.querySelectorAll("[data-slide]")];let at=0,ticks=[];
+// Next waits until a page's animation has run once; a page already seen lets go at once
+const sum=l=>l.reduce((a,x)=>a+x.ms,0),seen=new Set();
+function playMs(sl){const at=[...sl.querySelectorAll(".step")].map(x=>Number(x.dataset.at)),big=sl.querySelector(".big");
+ return Math.max(at.length?900+1500*Math.max(...at):0,sl.querySelector("#pk")?sum(PARTS):0,sl===S4?sum(PARTS4):0,sl===S3?sum(P3):0,sl.__ms||0,
+  sl.querySelector(".pic")?4500*sl.querySelectorAll(".pic").length:0,big&&big.dataset.loop!==undefined?700+2500*PK.length:0,sl.querySelector("#plbig")?300+2400*KINDS.length:0)}
+function waitNext(){const last=at===slides.length-1,sl=slides[at],b=$("next");b.disabled=last||(!seen.has(sl)&&!calm.matches);
+ if(!last&&b.disabled)ticks.push(setTimeout(()=>{seen.add(sl);b.disabled=false},playMs(sl)));else seen.add(sl)}
 function open(n){const prev=at;const flipFrom=slides[at].querySelector("#recv")?.getBoundingClientRect(),was={};slides[at].querySelectorAll("[data-blk]").forEach(e=>was[e.dataset.blk]=e.getBoundingClientRect());stopClip();at=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.hidden=i!==at);
- $("no").textContent=`${at+1} / ${slides.length}`;$("prev").disabled=at===0;$("next").disabled=at===slides.length-1;
- ticks.forEach(clearTimeout);ticks=[];
+ $("no").textContent=`${at+1} / ${slides.length}`;$("prev").disabled=at===0;
+ ticks.forEach(clearTimeout);ticks=[];waitNext();
  const steps=[...slides[at].querySelectorAll(".step")];steps.forEach(s=>s.classList.remove("on","fade"));
  const big=slides[at].querySelector(".big");if(big){big.classList.remove("focus");big.querySelectorAll(".part").forEach(p=>p.classList.remove("hot"))}
  steps.forEach(s=>ticks.push(setTimeout(()=>{s.classList.add("on");if(s.dataset.mk){const m=slides[at].querySelector(".mini");m.querySelectorAll("tspan[data-k]").forEach(x=>x.classList.toggle("on",x.dataset.k===s.dataset.mk))}
@@ -1142,7 +1149,7 @@ slides.forEach((x,i)=>{if(HUB<0||i<=HUB)return;const slot=x.querySelector(".bran
  const b=document.createElement("button");b.className="back";b.setAttribute("aria-label",words("pk.h"));
  [1,2,3,4,5].forEach(n=>{const q=document.createElement("span");q.className="sq";q.style.background=`var(--c${n})`;b.appendChild(q)});b.onclick=()=>open(HUB);slot.replaceWith(b)});
 $("prev").onclick=()=>open(at-1);$("next").onclick=()=>open(at+1);
-addEventListener("keydown",e=>{if(e.key==="ArrowRight")open(at+1);if(e.key==="ArrowLeft")open(at-1)});
+addEventListener("keydown",e=>{if(e.key==="ArrowRight"&&!$("next").disabled)open(at+1);if(e.key==="ArrowLeft")open(at-1)});
 open(Number(location.hash.slice(1)||1)-1);
 </script>
 </body>
