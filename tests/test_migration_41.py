@@ -17,7 +17,7 @@ from tests.test_migrations import GOLDEN, raw
 from tests.test_migrationsteps40 import Radio, version_at
 
 LIST = '{"frequencies": [{"band": "40 m", "dial": "7.0541 MHz USB"}, {"band": "20 m", "dial": "14.1070 MHz USB"}]}'
-# the rows of an installation of 0.31.0 that the version page and the project's list have answered
+# the rows of an installation of 0.31.1 that the version page and the project's list have answered
 STATION = {
     "station/call": "OH2GBA",
     "station/lat": "60.17",
