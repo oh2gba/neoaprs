@@ -441,15 +441,28 @@ describe("a Sound card radio's box", () => {
     expect(wrapper.find(".rigtest").text()).toBe("The radio does not answer");
   });
 
-  it("keeps the room of the CAT port and Speed rows under None, so that a choice moves nothing, and Test waits for a control", async () => {
+  it("keeps the room of the CAT port, the Address and Speed under None, so that a choice moves nothing, and Test waits for a control", async () => {
     const { wrapper } = await controlled({});
     const field = wrapper.find("#set-radio-3-rig").element.closest(".field");
-    const rooms = [field?.nextElementSibling, field?.nextElementSibling?.nextElementSibling];
-    expect(rooms.map((room) => room?.classList.contains("field-room"))).toEqual([true, true]);
-    expect(rooms.map((room) => room?.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
-    expect(rooms.every((room) => room?.hasAttribute("inert"))).toBe(true);
-    expect(rooms[1]?.nextElementSibling?.classList.contains("rigtest")).toBe(true);
+    const slot = field?.nextElementSibling;
+    const rooms = [...(slot?.children ?? []), slot?.nextElementSibling];
+    expect(slot?.classList.contains("rigslot")).toBe(true);
+    expect(rooms.map((room) => room?.querySelector("label")?.textContent)).toEqual(["CAT port", "Address", "Speed"]);
+    expect(rooms.map((room) => room?.classList.contains("field-room"))).toEqual([true, true, true]);
+    expect(rooms.every((room) => room?.getAttribute("aria-hidden") === "true" && room.hasAttribute("inert"))).toBe(
+      true,
+    );
+    expect(rooms[2]?.nextElementSibling?.classList.contains("rigtest")).toBe(true);
     expect(wrapper.find<HTMLButtonElement>("#set-radio-3-rig-test").element.disabled).toBe(true);
+  });
+
+  it("keeps the room of the Address beside a model's CAT port, and of the CAT port beside an Address", async () => {
+    const model = await controlled({ "radio/3/rig": "hamlib:2037" });
+    const slot = model.wrapper.find(".rigslot").element;
+    expect([...slot.children].map((row) => row.classList.contains("field-room"))).toEqual([false, true]);
+    const program = await controlled({ "radio/3/rig": "flrig" });
+    const other = program.wrapper.find(".rigslot").element;
+    expect([...other.children].map((row) => row.classList.contains("field-room"))).toEqual([true, false]);
   });
 
   it("for a model has its CAT port and its speeds, and the keyings of its control, never a line of its CAT port", async () => {
@@ -492,6 +505,7 @@ describe("a Sound card radio's box", () => {
     });
     const field = wrapper.find("#set-radio-3-rig-address").element.closest(".field");
     expect(field?.classList.contains("invalid")).toBe(true);
+    expect(field?.querySelector(".field-error"), "a wrong address only marks its field").toBeNull();
     expect(wrapper.find("#set-radio-3-rig").element.closest(".field")?.querySelector(".field-error")).toBeNull();
   });
 

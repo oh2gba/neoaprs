@@ -4,7 +4,8 @@
 // the operator's rigctld or flrig (empty: this computer and the program's usual port). The rows keep
 // their room whatever the choice, so that a choice moves nothing, and the answer to Test has its line
 // under them: the frequency and mode the radio reports, or that it does not answer. Each choice is
-// stored at once; the Address when it is left or on Enter. The daemon's refusal is under its field.
+// stored at once; the Address when it is left or on Enter. The daemon's refusal is under its field; a
+// wrong address only marks the Address, so that nothing moves.
 import { computed, ref } from "vue";
 import SettingsField from "@/components/SettingsField.vue";
 import SettingsPort from "@/components/SettingsPort.vue";
@@ -101,39 +102,49 @@ const answer = computed(() => {
       </button>
     </template>
   </SettingsField>
-  <SettingsPort
-    v-if="kind === 'hamlib'"
-    :id="ids(inputId(portKey))"
-    :info="portInfo"
-    :model-value="settings.draft[portKey] ?? ''"
-    found=""
-    :unset="true"
-    :ports="ports"
-    :holder="holder"
-    :error="settings.errors[portKey] ?? ''"
-    :changed="form.changed(portKey)"
-    @update:model-value="settings.edit(portKey, $event)"
-    @choose="form.choose({ [portKey]: $event })"
-    @commit="settings.commit([portKey])"
-    @cancel="settings.cancel(portKey)"
-    @refresh="send({ cmd: 'list_ports', radio: radio.id })"
-  />
-  <SettingsField
-    v-else-if="program"
-    :id="ids(`${inputId(rigKey)}-address`)"
-    :info="addressInfo"
-    :model-value="address"
-    fallback=""
-    :error="rigError"
-    :changed="addressDraft !== null && addressDraft !== rigAddress(rig)"
-    :apply="true"
-    @update:model-value="addressDraft = $event"
-    @commit="commitAddress"
-    @cancel="addressDraft = null"
-  />
-  <div v-else class="field field-room" aria-hidden="true" inert>
-    <label>{{ t("settings.rig.port") }}</label>
-    <div class="field-control"><select class="input"></select></div>
+  <div class="rigslot">
+    <SettingsPort
+      v-if="kind === 'hamlib'"
+      :id="ids(inputId(portKey))"
+      :info="portInfo"
+      :model-value="settings.draft[portKey] ?? ''"
+      found=""
+      :unset="true"
+      :ports="ports"
+      :holder="holder"
+      :error="settings.errors[portKey] ?? ''"
+      :changed="form.changed(portKey)"
+      @update:model-value="settings.edit(portKey, $event)"
+      @choose="form.choose({ [portKey]: $event })"
+      @commit="settings.commit([portKey])"
+      @cancel="settings.cancel(portKey)"
+      @refresh="send({ cmd: 'list_ports', radio: radio.id })"
+    />
+    <div v-else class="field field-room" aria-hidden="true" inert>
+      <label>{{ t("settings.rig.port") }}</label>
+      <div class="field-control">
+        <select class="input"></select
+        ><span class="btn">{{ t("settings.port.refresh") }}</span>
+      </div>
+    </div>
+    <SettingsField
+      v-if="program"
+      :id="ids(`${inputId(rigKey)}-address`)"
+      :info="addressInfo"
+      :model-value="address"
+      fallback=""
+      :error="rigError"
+      :quiet="true"
+      :changed="addressDraft !== null && addressDraft !== rigAddress(rig)"
+      :apply="true"
+      @update:model-value="addressDraft = $event"
+      @commit="commitAddress"
+      @cancel="addressDraft = null"
+    />
+    <div v-else class="field field-room" aria-hidden="true" inert>
+      <label>{{ t("settings.rig.address") }}</label>
+      <div class="field-control"><input class="input" tabindex="-1" /></div>
+    </div>
   </div>
   <SettingsField
     v-if="kind === 'hamlib'"
@@ -148,12 +159,26 @@ const answer = computed(() => {
   />
   <div v-else class="field field-room" aria-hidden="true" inert>
     <label>{{ t("settings.rig.speed") }}</label>
-    <div class="field-control"><select class="input"></select></div>
+    <div class="field-control">
+      <select class="input">
+        <option>{{ t("settings.default_placeholder") }}</option>
+      </select>
+    </div>
   </div>
   <div class="rigtest muted" role="status">{{ answer }}</div>
 </template>
 
 <style scoped>
+/* the CAT port and the Address in one place, the one not chosen keeping its room: the row is as high
+   as the higher of the two whatever the choice */
+.rigslot {
+  display: grid;
+  margin: 6px 0;
+}
+.rigslot > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
 .rigtest {
   height: 1.5em;
   margin: 0;
