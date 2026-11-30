@@ -102,7 +102,7 @@ def test_a_failed_tag_run_is_run_again_and_never_retagged() -> None:
         re.split(r"\n      - |\n  \w[\w-]*:\n", block, maxsplit=1)[0]
         for block in re.split(r"uses: actions/upload-artifact@[0-9a-f]{40} # v[\d.]+\n", WORKFLOW)[1:]
     ]
-    assert len(uploads) == 16 and all("overwrite: true" in block for block in uploads), (
+    assert len(uploads) == 17 and all("overwrite: true" in block for block in uploads), (
         f"an attempt that is run again uploads the same names: {uploads}"
     )
     assemble = WORKFLOW.split("\n  assemble:\n", 1)[1].split("\n  release:\n", 1)[0]
@@ -1099,3 +1099,29 @@ def test_the_update_test_holds_that_the_new_appimage_runs_mounted_or_unpacked_as
         runs("0.20.2", True, False, "/", "/proc")
     with pytest.raises(e2e.Failure, match="does not say where it runs from"):
         runs("0.20.2", False, False, "/", "/")
+
+
+def test_each_package_is_updated_from_the_previous_release_the_pin_names_and_checks_its_file_first() -> None:
+    """The Windows installer, the AppImage (its daemon and its app), the macOS app and the .deb of both
+    architectures each start from the release of packaging/ci/old-release.json, fetched from the
+    release page and held to its SHA256SUMS before it runs."""
+    pin = "packaging/ci/old-release.json"
+    windows, appimage, macos, deb = job("windows"), job("appimage-update"), job("macos"), job("deb")
+    assert pin in windows and "-p SHA256SUMS" in windows and "Get-FileHash -Algorithm SHA256 $setup" in windows
+    previous = windows.index("scripts\\update-e2e.py windows $setup")
+    assert (
+        windows.index('"Update now: Inno Setup for the next version"')
+        < previous
+        < windows.index('unins000.exe" -ArgumentList', previous)
+        < windows.index("scripts/update-e2e.py windows\n")
+    ), "the previous release first, its install taken away, then this build's own update"
+    assert pin in appimage and "sha256sum --check --ignore-missing SHA256SUMS" in appimage
+    assert 'update-e2e.py appimage "$previous" "$new" --work' in appimage
+    assert 'xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session' in appimage and (
+        'update-e2e.py appimage "$previous" "$new" --app --work' in appimage
+    )
+    assert pin in macos and 'shasum -a 256 "$dmg"' in macos
+    assert (
+        macos.index("install-probe.py seed") < macos.index('put "dist-macos/') < macos.index("install-probe.py verify")
+    )
+    assert pin in deb and 'scripts/check-installs --deb "dist-deb/neoaprs_${version}_${{ matrix.arch }}.deb"' in deb

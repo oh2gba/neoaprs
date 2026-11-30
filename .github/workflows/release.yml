@@ -373,7 +373,7 @@ jobs:
           "uninstalled; the data folder is still there"
       # Update now end to end (scripts/update-e2e.py): a second installer of the next version, built
       # from the same build with only its VERSION changed, is served by a fake loopback server; the
-      # installed app's daemon updates itself to it.
+      # installed app's daemon updates itself to it, first that of the previous release, then this one's.
       - name: "Update now: the installer of the next version (VERSION alone changed)"
         id: next
         shell: bash
@@ -395,6 +395,26 @@ jobs:
           & $env:ISCC /Qp "/DAppVersion=${{ steps.next.outputs.version }}" "/DBuildDir=..\..\dist-e2e\NeoAPRS" "/O$PWD\dist-e2e-installer" packaging\windows\neoaprs.iss
           if ($LASTEXITCODE -ne 0) { throw "iscc failed: $LASTEXITCODE" }
           Get-ChildItem dist-e2e-installer | Format-Table Name, Length
+      - name: "Update now from the previous release's installer (packaging/ci/old-release.json) to the next version's, end to end; then that install is taken away"
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $old = (Get-Content packaging\ci\old-release.json -Raw | ConvertFrom-Json).version
+          $folder = "$env:RUNNER_TEMP\previous"
+          gh release download "v$old" -R "$env:GITHUB_REPOSITORY" -p "NeoAPRS-Setup-$old.exe" -p SHA256SUMS -D $folder
+          if ($LASTEXITCODE -ne 0) { throw "the installer of $old could not be fetched" }
+          $setup = "$folder\NeoAPRS-Setup-$old.exe"
+          $listed = (Select-String -Path "$folder\SHA256SUMS" -Pattern "^([0-9a-f]{64}) +\*?NeoAPRS-Setup-$([regex]::Escape($old))\.exe$").Matches.Groups[1].Value
+          if (-not $listed -or (Get-FileHash -Algorithm SHA256 $setup).Hash.ToLower() -ne $listed) { throw "NeoAPRS-Setup-$old.exe is not the file the release's SHA256SUMS names" }
+          build-venv\Scripts\python.exe scripts\update-e2e.py windows $setup "dist-e2e-installer\NeoAPRS-Setup-${{ steps.next.outputs.version }}.exe" --work "$env:RUNNER_TEMP\update-e2e\from-previous"
+          if ($LASTEXITCODE -ne 0) { throw "the update from $old failed" }
+          $app = "$env:LOCALAPPDATA\Programs\NeoAPRS"
+          $u = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+          $u.WaitForExit()
+          # the uninstaller hands over to a copy of itself and returns at once: wait for the folder
+          foreach ($i in 1..60) { if (-not (Test-Path "$app\neoaprs.exe")) { break }; Start-Sleep 1 }
+          if (Test-Path "$app\neoaprs.exe") { throw "neoaprs.exe is still in $app" }
       - name: "Update now, end to end: installed, updated by its daemon to the next version, started again on the same data folder"
         run: >-
           build-venv/Scripts/python.exe scripts/update-e2e.py windows
