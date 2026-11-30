@@ -79,6 +79,18 @@ describe("the menu of a radio's mark", () => {
     expect(texts?.slice(5)).toEqual(["10.1470 (OH2AAA)", "21.0950 (OH2BBB)"]);
   });
 
+  it("takes the suggested frequencies of the board for a radio without a modem's list, as the Dummy Mercury", () => {
+    const row = radioRow(5, "dummy-hf", { rig: rigRow({ kind: "dummy", hz: 7_054_100 }) });
+    const lines = radioDial(pageRadio(row), skedsState(), NOW)?.lines;
+    expect(lines?.map((line) => line.text)).toEqual([
+      "3.5850 (80 m)",
+      "7.0541 (40 m)",
+      "14.1070 (20 m)",
+      "28.1800 (10 m)",
+      "50.6200 (6 m)",
+    ]);
+  });
+
   it("leaves out the suggested frequencies for a Sound card radio on HF, whose list they are not", () => {
     const row = radioRow(3, "direwolf-300", { rig: rigRow({ hz: 10_147_300 }) });
     expect(radioDial(pageRadio(row), skedsState(), NOW)?.lines).toEqual([

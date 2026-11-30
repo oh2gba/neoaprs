@@ -4,7 +4,7 @@
 import { t } from "@/i18n";
 import type { PageRadio, RadioId } from "@/lib/radios";
 import { numberOfDial } from "@/lib/skeds";
-import type { SkedsState } from "@/protocol/protocol";
+import type { SkedFrequency, SkedsState } from "@/protocol/protocol";
 
 /** The most a dial holds (neoaprs/rigsetting.py MAX_DIAL_HZ): the number's bound, not a judgement. */
 export const MAX_HZ = 999_999_999_999;
@@ -73,12 +73,18 @@ function skedLines(skeds: SkedsState | null, now: number): DialLine[] {
     }));
 }
 
+/** The suggested frequencies: the radio's modem's, else the board's (the same list; a Dummy has no modem). */
+const suggestedOf = (radio: PageRadio, skeds: SkedsState | null): readonly SkedFrequency[] => {
+  const own = radio.row.modem?.frequencies ?? [];
+  return own.length > 0 ? own : (skeds?.frequencies ?? []);
+};
+
 /** The menu's lines: the suggested frequencies, the skeds of now not listed, and the rig's own when it is none. */
 function linesOf(radio: PageRadio, skeds: SkedsState | null, now: number, reading: number | null): DialLine[] {
   const suggested =
     radio.type === WITHOUT_SUGGESTED
       ? []
-      : (radio.row.modem?.frequencies ?? []).map((f) => ({
+      : suggestedOf(radio, skeds).map((f) => ({
           hz: hzOfDial(f.dial),
           text: `${numberOfDial(f.dial)} (${f.band})`,
           rig: false,
