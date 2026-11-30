@@ -7,7 +7,7 @@ import { numberOfDial } from "@/lib/skeds";
 import type { SkedFrequency, SkedsState } from "@/protocol/protocol";
 
 /** The most a dial holds (neoaprs/rigsetting.py MAX_DIAL_HZ): the number's bound, not a judgement. */
-export const MAX_HZ = 999_999_999_999;
+const MAX_HZ = 999_999_999_999;
 /** A sked starting within this is offered with those on now. */
 const SKED_AHEAD_MS = 30 * 60_000;
 /** The type whose suggested frequencies are not its own (the list is Mercury's). */
@@ -31,13 +31,13 @@ export function hzOfMhz(text: string): number | null {
 }
 
 /** A dial as the board and the suggested frequencies write it (`7.0541 MHz USB`) in Hz. */
-export const hzOfDial = (dial: string): number => Math.round(parseFloat(numberOfDial(dial)) * 1_000_000);
+const hzOfDial = (dial: string): number => Math.round(parseFloat(numberOfDial(dial)) * 1_000_000);
 
 /** A dial to the 100 Hz, which a line of the menu is chosen by. */
 const toLine = (hz: number): number => Math.round(hz / 100) * 100;
 
 /** A line of the menu: a frequency to choose, and whether it is the one the rig is on and no other line has. */
-export interface DialLine {
+interface DialLine {
   hz: number;
   text: string;
   rig: boolean;

@@ -42,7 +42,7 @@ export interface HeaderPill {
 }
 
 /** A radio's frequency on its mark: to the kHz, to the 10 kHz in the narrowest form, "" while unknown. */
-export interface FreqPart {
+interface FreqPart {
   text: string;
   tiny: string;
   muted: boolean;
