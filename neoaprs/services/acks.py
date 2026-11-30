@@ -2,7 +2,7 @@
 
 An ack goes back on the radio the message came on, with RFONLY when the message had RFONLY or NOGATE;
 it is dropped while the interlock is shut and waits (`flush`, ACK_HOLD_MAX_SEC) while the radio is
-briefly unusable.
+briefly unusable. Each radio has an ack budget (AckBudget); an ack over it is not sent.
 """
 
 import logging
@@ -13,8 +13,10 @@ from datetime import datetime, timedelta
 from neoaprs import ax25
 from neoaprs.aprsmessage import MessageError, format_ack
 from neoaprs.clock import Clock, utcnow
+from neoaprs.crossrule import slow_channel
 from neoaprs.interlock import Interlock
 from neoaprs.message import MSG_IDS, MessageRecord, MessagingError, next_msg_id
+from neoaprs.policy import ACK_BUCKET, ACK_BUCKET_EVERY_SEC, ACK_RESERVE, ACK_SLOW_BUCKET, ACK_SLOW_BUCKET_EVERY_SEC
 from neoaprs.radiotype import RadioId
 from neoaprs.route import rf_only_path
 from neoaprs.services.radioset import NO_RADIO, AirRadio, RadioPick, first_sender
@@ -25,6 +27,31 @@ TOLD_FULL_MAX = 100
 
 # The sender's first retry comes 32 s after its message; waiting longer would ack a copy on its way.
 ACK_HOLD_MAX_SEC = 60
+OVER_BUDGET_TOLD_SEC = 60
+
+
+class AckBudget:
+    """The acks of one radio: a token bucket of `most`, one more every `every_sec` seconds."""
+
+    def __init__(self, most: int, every_sec: float) -> None:
+        self.most, self.every_sec = most, every_sec
+        self._tokens = float(most)
+        self._at: datetime | None = None
+
+    def level(self, now: datetime) -> float:
+        if self._at is None:
+            return self._tokens
+        if self._at > now:
+            return float(self.most)
+        return min(float(self.most), self._tokens + (now - self._at).total_seconds() / self.every_sec)
+
+    def take(self, now: datetime, reserve: int) -> bool:
+        """Take one ack if more than `reserve` are left; return whether it was taken."""
+        level = self.level(now)
+        if level < reserve + 1:
+            return False
+        self._tokens, self._at = level - 1, now
+        return True
 
 
 @dataclass(frozen=True)
@@ -44,8 +71,13 @@ class Acks:
         interlock: Interlock,
         frame: Callable[[bytes, str, AirRadio], ax25.Frame],
         clock: Clock = utcnow,
+        written_to: Callable[[str], bool] = lambda call: False,
     ) -> None:
         self._radios = radios
+        self._written_to = written_to
+        self._budgets: dict[RadioId, AckBudget] = {}
+        self._over = 0  # acks over the budget not yet told
+        self._over_told_at: datetime | None = None
         self._interlock = interlock
         self._frame = frame
         self._clock = clock
@@ -81,6 +113,8 @@ class Acks:
         if radio is None:
             log.warning("no ack for message %s from %s: %s", msg_id, to, NO_RADIO)
             return
+        if not self._within_budget(to, radio):
+            return
         if radio.state is Source.State.CONNECTED and not radio.usable:
             # A copy of the message arriving while its ack waits gets that one ack.
             if not any(ack.to == to and ack.msg_id == msg_id for ack in self.waiting):
@@ -92,6 +126,31 @@ class Acks:
                 log.info("the ack of message %s from %s waits: %s", msg_id, to, radio.why_unusable())
             return
         self._transmit(to, msg_id, reply_ack, radio, rf_only)
+
+    def _within_budget(self, to: str, radio: AirRadio) -> bool:
+        """Take one ack of the radio's budget; a station we did not write to leaves the reserve."""
+        now = self._clock()
+        budget = self._budgets.get(radio.id)
+        if budget is None:
+            slow = slow_channel(radio.limits)
+            budget = self._budgets[radio.id] = (
+                AckBudget(ACK_SLOW_BUCKET, ACK_SLOW_BUCKET_EVERY_SEC)
+                if slow
+                else AckBudget(ACK_BUCKET, ACK_BUCKET_EVERY_SEC)
+            )
+        if budget.take(now, ACK_RESERVE) or (self._written_to(to) and budget.take(now, 0)):
+            return True
+        self._over += 1
+        told = self._over_told_at
+        if told is None or not 0 <= (now - told).total_seconds() < OVER_BUDGET_TOLD_SEC:
+            log.warning(
+                "%d ack(s) over the ack budget of %s not sent, the last to %s: their senders send again",
+                self._over,
+                radio.name,
+                to,
+            )
+            self._over, self._over_told_at = 0, now
+        return False
 
     def flush(self) -> None:
         """Send waiting acks whose radio is usable again; drop those older than ACK_HOLD_MAX_SEC."""

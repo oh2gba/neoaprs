@@ -26,6 +26,7 @@ from neoaprs.message import (
     addressed_to,
     attempts_for,
     check_text,
+    same_call,
 )
 from neoaprs.messagelog import MessageLog
 from neoaprs.packet import IS, Message, Packet
@@ -150,6 +151,7 @@ class Messaging:
             interlock,
             lambda info, to, radio: self._frame(info, to, radio=radio),
             clock,
+            self._written_to,
         )
         self.waits = MessageWaits(self, radios, config, clock)
         self.retries = Retries(
@@ -168,6 +170,10 @@ class Messaging:
     def records(self) -> list[MessageRecord]:
         """Return the held messages, oldest first."""
         return sorted(self._records.values(), key=lambda r: r.id)
+
+    def _written_to(self, call: str) -> bool:
+        """Whether a message we wrote to the station is held."""
+        return any(r.direction == "out" and same_call(r.to_call, call) for r in self._records.values())
 
     def get(self, number: int) -> MessageRecord | None:
         return self._records.get(number)

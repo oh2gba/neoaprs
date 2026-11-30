@@ -73,6 +73,15 @@ REPEAT_MESSAGE_BUCKET_EVERY_SEC = 10
 # a station's answer to a directed query, and its next position after a message of it, go on whatever
 # the time rules say if they come within this long
 REPEAT_FOLLOW_SEC = 900
+# the acks a radio sends to messages and queries for us: a token bucket per radio, this many at once and
+# one more every so many seconds; a slow radio's (HF, LoRa) is far smaller, as each ack holds the
+# channel for seconds. The last ACK_RESERVE are only for a station we wrote to; an ack over the budget is
+# not sent (its sender sends the message again)
+ACK_BUCKET = 10
+ACK_BUCKET_EVERY_SEC = 6
+ACK_SLOW_BUCKET = 3
+ACK_SLOW_BUCKET_EVERY_SEC = 60
+ACK_RESERVE = 1
 # a WIDEn-N asking more hops than this is sent on once with our call and used up (trapped)
 WIDE_HOPS_MAX = 3
 # AX.25 carries eight digipeater addresses
