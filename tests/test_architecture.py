@@ -475,6 +475,7 @@ ADAPTER_SIBLINGS: set[tuple[str, str]] = {
     ("neoaprs.rigprogram", "neoaprs.childprogram"),
     ("neoaprs.rigprogram", "neoaprs.hamlib"),
     ("neoaprs.rigprogram", "neoaprs.tcplisten"),
+    ("neoaprs.rigprogram", "neoaprs.keyingport"),
     ("neoaprs.riglink", "neoaprs.rigptt"),
     ("neoaprs.rigbackends", "neoaprs.childprogram"),
     ("neoaprs.rigbackends", "neoaprs.rigctld"),

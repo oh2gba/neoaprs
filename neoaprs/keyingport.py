@@ -1,4 +1,4 @@
-"""The keying port parked at speed 0 before a modem opens it, on Linux (docs/mercury.md).
+"""The keying port parked at speed 0 before a modem or rigctld opens it, on Linux (docs/mercury.md).
 
 Linux raises DTR and RTS when a tty opens at a speed other than B0 and keeps a port's termios
 between opens, so a port left at B0 opens with both lines low and the radio is not keyed.
@@ -80,7 +80,7 @@ if sys.platform == "linux":
         _say(
             device,
             logging.INFO,
-            "the keying port %s (driver %s) is parked at speed 0 before each modem start%s: it opens with RTS and DTR low",
+            "the keying port %s (driver %s) is parked at speed 0 before each start%s: it opens with RTS and DTR low",
             device,
             driver_of(device) or "not known",
             "" if speed == termios.B0 else f" (it was at speed code {speed})",

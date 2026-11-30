@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import childprogram, controller, hamlib, rigprogram
+from neoaprs import childprogram, controller, hamlib, keyingport, rigprogram
 from neoaprs.riglink import IDENTITY
 from neoaprs.rigmodels import DUMMY, models
 from neoaprs.rigprogram import PID_FILE, RigFailed, RigProgram
@@ -103,6 +103,24 @@ async def test_a_run_that_ends_by_itself_is_said_with_its_status_and_one_that_is
     port = await program.start(models()[DUMMY], CAT, None, "", tmp_path)
     await program.stop()
     assert ended == [fakerig.CRASH_STATUS]
+
+
+@pytest.mark.parametrize("line", ["rts", "dtr"])
+async def test_a_cat_port_whose_line_keys_is_parked_before_each_start_and_one_that_does_not_key_is_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, line: str
+) -> None:
+    parks: list[tuple[str, int]] = []
+    monkeypatch.setattr(keyingport, "park", lambda device: parks.append((device, len(fakerig.runs(tmp_path)))) or True)
+    program = program_of(tmp_path, fakerig.program())
+    await program.start(models()[DUMMY], CAT, None, line, tmp_path)  # type: ignore[arg-type]
+    await program.stop()
+    await program.start(models()[DUMMY], CAT, None, line, tmp_path)  # type: ignore[arg-type]
+    await program.stop()
+    assert parks == [(CAT, 0), (CAT, 1)], "parked before the first start and before the restart"
+    parks.clear()
+    await program.start(models()[DUMMY], CAT, None, "", tmp_path)
+    await program.stop()
+    assert parks == []
 
 
 async def test_a_rigctld_an_earlier_daemon_left_is_ended_and_another_program_named_in_its_place_is_not(

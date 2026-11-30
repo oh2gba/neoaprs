@@ -82,7 +82,8 @@ rigctld -m MODEL -r CATPORT [-s SPEED] -T 127.0.0.1 -t PORT [-P RTS|DTR -p CATPO
 - `-s` only for a speed the operator chose. The CAT port must name a serial device (`/dev/...` or `COMn`): Hamlib takes
   anything else without a `/` for a network host, so the setting refuses it.
 
-**Starting.** The child is started with the pid file `rig.pid` in the radio's folder. It is taken only once the listener
+**Starting.** On Linux a CAT port whose RTS or DTR keys (`rig:rts`, `rig:dtr`) is first left at speed 0, as a modem's
+keying port is (docs/mercury.md), so its open raises neither line. The child is started with the pid file `rig.pid` in the radio's folder. It is taken only once the listener
 on its port is the child's alone (polled for up to 5 s; on Windows a listener of the child's own child counts, for the
 venv's launcher). An exit within that time or a foreign listener: another port, three in all, then the control is silent
 and the log says why. On every connection the first line is `\get_conf rig_pathname`, and nothing else goes until the answer
@@ -169,7 +170,7 @@ Icom (IC-7300 or IC-705). Each step: what to do, then what to see.
 14. Pull the CAT USB cable during a beacon keyed by the control: note how long until the radio stops by itself (its time-out).
 15. Kill the daemon hard while idle and start it again: it starts normally and the radio answers.
 16. Linux, nothing else open: switch the radio on, then start NeoAPRS: the radio does not key when its CAT port opens (RTS and DTR stay low).
-17. FTX-1 (its CAT port has no hardware handshake): Keying RTS of the CAT port; watch the radio at the moment the control opens the port (at the radio's start, and after a restart of NeoAPRS): no short key. Then a beacon goes out keyed by that line.
+17. FTX-1 (its CAT port has no hardware handshake): Keying RTS of the CAT port; watch the TX light when the control starts (at the radio's start, after a restart of NeoAPRS and after a change of the radio's settings): no short key. Then a beacon goes out keyed by that line.
 18. With a keying line on the radio's second port, watch the radio when the modem starts (the radio enabled, a Radio control changed): the keying port's line does not key it.
 19. Linux: open WSJT-X on the same CAT port while NeoAPRS controls it: note what happens (both may talk; expected to misbehave).
 20. Windows: steps 1, 4, 9, 10 and 16, with the radio's COM port above COM9 if the machine has one.

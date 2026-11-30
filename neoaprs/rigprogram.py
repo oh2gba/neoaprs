@@ -13,7 +13,7 @@ import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from . import childprogram, hamlib, nodevices, tcplisten
+from . import childprogram, hamlib, keyingport, nodevices, tcplisten
 from .childprogram import Command
 from .rigmodels import Line, RigModel
 from .rigsetting import SERIAL_DEVICE
@@ -142,6 +142,8 @@ class RigProgram:
     async def start(self, model: RigModel, cat_port: str, speed: int | None, line: Line, home: Path) -> int:
         """Start rigctld for `model` on `cat_port` and return its port once it listens there alone.
 
+        A CAT port whose RTS or DTR keys is parked at speed 0 before each start, as a modem's keying port is.
+
         Raise FileNotFoundError when the no-devices switch refuses the model, RigFailed when it cannot be run."""
         nodevices.check_rig_model(model.id)
         if not serial_name(cat_port):
@@ -156,6 +158,8 @@ class RigProgram:
             port = self._choose_port()
             argv = hamlib.command(program, model, cat_port, speed, port, line)
             self._exited, self._code, self._started = asyncio.Event(), None, False
+            if line:
+                await asyncio.to_thread(keyingport.park, cat_port)
             try:
                 self._child.start(argv, home, home / PID_FILE)
             except OSError as e:
