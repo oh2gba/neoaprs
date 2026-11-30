@@ -59,7 +59,7 @@ def this_computer(monkeypatch: pytest.MonkeyPatch) -> Service:
         lambda: [PortInfo("/dev/ttyUSB0", "FT232R USB UART", "USB VID:PID=0403:6001", 0x0403, 0x6001)],
     )
     monkeypatch.setattr(doctor, "serial_group_check", lambda: hostcheck.GroupCheck("ok", "dialout", ""))
-    monkeypatch.setattr(doctor, "brltty_installed", lambda: False)
+    monkeypatch.setattr(doctor, "brltty_grabs", lambda: [])
     monkeypatch.setattr(doctor, "modemmanager_installed", lambda: False)
     monkeypatch.setattr(doctor, "firefox_flatpak", lambda: None)
     service = Service(False, "no user unit")
@@ -232,7 +232,7 @@ def test_no_port_and_the_things_that_grab_one_are_said_with_the_way_out(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(doctor, "available_ports", lambda: [])
-    monkeypatch.setattr(doctor, "brltty_installed", lambda: True)
+    monkeypatch.setattr(doctor, "brltty_grabs", lambda: ["1a86:7523"])
     monkeypatch.setattr(doctor, "modemmanager_installed", lambda: True)
     monkeypatch.setattr(
         doctor,
@@ -248,7 +248,8 @@ def test_no_port_and_the_things_that_grab_one_are_said_with_the_way_out(
         and "a radio of the type Sound card, or your own Direwolf, needs no serial port" in out
     )
     assert "not in the group dialout" in out and "fix: sudo usermod -aG dialout jane" in out
-    assert "brltty is installed" in out and "fix: remove it: sudo apt remove brltty" in out
+    assert "brltty takes the USB serial adapter 1a86:7523" in out
+    assert "fix: if you use no braille display: sudo apt remove brltty" in out
     assert "ModemManager is installed" in out and "sudo systemctl disable --now ModemManager" in out
 
 
@@ -390,7 +391,48 @@ def test_brltty_and_modemmanager_are_found_by_their_programs_or_their_files(
     assert not hostcheck.brltty_installed() and not hostcheck.modemmanager_installed()
 
 
+RULES = """# Device: 1A86:7523
+# Generic (BM)
+ENV{PRODUCT}=="1a86/7523/*", ENV{BRLTTY_BRAILLE_DRIVER}="bm", GOTO="brltty_usb_run"
+# Device: 0403:6001
+# FTDI
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", ENV{BRLTTY_BRAILLE_DRIVER}="at"
+# ENV{PRODUCT}=="10c4/ea60/*" is a comment
+"""
+
+
+def usb(root: Path, *devices: tuple[str, str]) -> None:
+    for vendor, product in devices:
+        device = root / f"1-{vendor}{product}"
+        device.mkdir(parents=True)
+        (device / "idVendor").write_text(vendor + "\n")
+        (device / "idProduct").write_text(product + "\n")
+
+
+def test_brltty_is_told_only_when_its_rules_take_a_usb_adapter_plugged_in_now_and_a_masked_rule_takes_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rules, local, devices = tmp_path / "85-brltty.rules", tmp_path / "etc", tmp_path / "usb"
+    rules.write_text(RULES)
+    local.mkdir()
+    usb(devices, ("10c4", "ea60"), ("1d6b", "0002"))
+    monkeypatch.setattr(hostcheck, "brltty_installed", lambda: True)
+    monkeypatch.setattr(hostcheck, "BRLTTY_RULES", (str(rules),))
+    monkeypatch.setattr(hostcheck, "LOCAL_RULES", str(local))
+    monkeypatch.setattr(hostcheck, "USB_DEVICES", str(devices))
+    assert hostcheck.brltty_claimed((str(rules),), str(local)) == {(0x1A86, 0x7523), (0x0403, 0x6001)}
+    assert hostcheck.brltty_grabs() == [], "a CP210x that brltty's rules do not name, and a hub"
+    usb(devices, ("0403", "6001"))
+    assert hostcheck.brltty_grabs() == ["0403:6001"]
+    (local / rules.name).symlink_to(os.devnull)
+    assert hostcheck.brltty_grabs() == [], "the rule masked in /etc/udev/rules.d"
+    (local / rules.name).unlink()
+    monkeypatch.setattr(hostcheck, "brltty_installed", lambda: False)
+    assert hostcheck.brltty_grabs() == []
+
+
 # ---- Firefox as a Flatpak on KDE ----
+
 
 NO_OVERRIDES = ""
 BOTH_OVERRIDES = "[Session Bus Policy]\norg.freedesktop.Notifications=talk\n\n[Environment]\nNOTIFY_IGNORE_PORTAL=1\n"
