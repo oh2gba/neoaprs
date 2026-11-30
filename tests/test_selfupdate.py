@@ -176,17 +176,19 @@ async def test_a_cancel_ends_the_download_and_leaves_nothing(tmp_path: Path) -> 
     job.begin("0.7.0")
     await until(lambda: job.status().percent == 50)
     job.cancel()
-    assert job.status().state == "idle" and job.status().version == ""
-    with pytest.raises(UpdateNowError) as busy:
-        job.begin("0.7.0")  # (the piece in flight ends first)
-    assert busy.value.code == "update.busy"
+    job.cancel()
+    assert job.status().state == "downloading", "Update now is not offered while the piece in flight ends"
     gate.set()
     await until(lambda: not (tmp_path / f"{NAME}.part").exists() and states == ["downloading", "idle"])
+    assert job.status().state == "idle" and job.status().version == "" and job.status().percent is None
     await asyncio.sleep(0.05)
     assert installer.installed == [] and job.status().state == "idle" and states == ["downloading", "idle"]
     with pytest.raises(UpdateNowError) as none:
         job.cancel()
     assert none.value.code == "update.not_running"
+    job.begin("0.7.0")  # (once idle, Update now starts at once)
+    assert job.status().state == "downloading"
+    await job.stop()
 
 
 class SlowSignature(FakeRelease):

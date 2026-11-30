@@ -93,8 +93,8 @@ async def test_a_download_is_cancelled_from_the_page(tmp_path: Path) -> None:
     await page.send({"cmd": "update_now", "version": "0.7.0"})
     await page.until(lambda: page.topics.get("update", {}).get("percent") == 50)
     await page.send({"cmd": "update_cancel"})
-    await page.until(lambda: page.topics["update"]["state"] == "idle")
     gate.set()
+    await page.until(lambda: page.topics["update"]["state"] == "idle")
     await e.stop()
 
 

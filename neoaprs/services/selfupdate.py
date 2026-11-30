@@ -136,12 +136,15 @@ class SelfUpdate:
         self._tasks.spawn(self._run(version, name, self._cancelled), "update-now")
 
     def cancel(self) -> None:
-        """End the download; raise UpdateNowError if none runs (an install cannot be stopped)."""
+        """End the download; raise UpdateNowError if none runs (an install cannot be stopped).
+
+        The state turns idle once the download has ended its piece in flight, so Update now is offered again only
+        when it can start."""
         if self._job.state not in ("downloading", "verifying"):
             raise UpdateNowError("no download of an update is running", "update.not_running")
-        self._cancelled.set()
-        log.info("Update now: cancelled")
-        self._set(state="idle", version="", percent=None, downloaded=0, total=None)
+        if not self._cancelled.is_set():
+            self._cancelled.set()
+            log.info("Update now: cancelled")
 
     async def stop(self) -> None:
         self._cancelled.set()
@@ -170,6 +173,8 @@ class SelfUpdate:
                 log.warning("%s could not be deleted: %s", part.name, e)
             finally:
                 self._busy = False
+                if cancelled.is_set() and self._job.state in ("downloading", "verifying"):
+                    self._set(state="idle", version="", percent=None, downloaded=0, total=None)
 
     async def _download_and_install(self, version: str, name: str, part: Path, cancelled: threading.Event) -> None:
         assert self.installer is not None
