@@ -1058,8 +1058,8 @@ jobs:
           sh -n install.sh
           for f in "neoaprs-$wheel_version.tar.gz" "neoaprs-$wheel_version-py3-none-any.whl" install.sh "NeoAPRS-Setup-$version.exe" "NeoAPRS-$version-x86_64.AppImage" "NeoAPRS-$version-arm64.dmg" "neoaprs_${version}_amd64.deb" "neoaprs_${version}_arm64.deb"; do [ -f "$f" ] || { echo "::error::$f is missing"; exit 1; }; done
           # the installer, AppImage, macOS app and packages also under names without the version, so
-          # the project page can link releases/latest/download/NAME (the self-update uses the
-          # versioned names)
+          # the project page can link releases/latest/download/NAME; a new AppImage is downloaded by its
+          # name without the version (the self-update of 0.29.0 and later uses the versioned names)
           cp -- "NeoAPRS-Setup-$version.exe" NeoAPRS-Setup.exe
           cp -- "NeoAPRS-$version-x86_64.AppImage" NeoAPRS-x86_64.AppImage
           cp -- "NeoAPRS-$version-arm64.dmg" NeoAPRS-arm64.dmg
@@ -1071,7 +1071,7 @@ jobs:
           cd ..
           if [ "${GITHUB_REF_TYPE}" = tag ]; then notes_for="$version"; else notes_for=""; fi
           python3 scripts/release-notes.py $notes_for > notes.md
-          printf '\nThe files are checked by SHA256SUMS, which is signed (SHA256SUMS.sig, checked by Update now), and carry build provenance (`gh attestation verify FILE --repo oh2gba/neoaprs`). Windows: run NeoAPRS-Setup-%s.exe (SmartScreen may warn about an unsigned installer: More info, Run anyway). Linux: make NeoAPRS-%s-x86_64.AppImage executable and run it. macOS (Apple silicon, macOS 14 or newer): open NeoAPRS-%s-arm64.dmg and drag NeoAPRS to Applications; the first time, right-click it and choose Open (the app is not signed by Apple). Raspberry Pi, Debian, Ubuntu: `sudo apt install ./neoaprs_%s_arm64.deb` (amd64 for a PC), then `neoaprs service install --linger`.\n' "$version" "$version" "$version" "$version" >> notes.md
+          printf '\nThe files are checked by SHA256SUMS, which is signed (SHA256SUMS.sig, checked by Update now), and carry build provenance (`gh attestation verify FILE --repo oh2gba/neoaprs`). Windows: run NeoAPRS-Setup-%s.exe (SmartScreen may warn about an unsigned installer: More info, Run anyway). Linux: make NeoAPRS-x86_64.AppImage executable and run it. macOS (Apple silicon, macOS 14 or newer): open NeoAPRS-%s-arm64.dmg and drag NeoAPRS to Applications; the first time, right-click it and choose Open (the app is not signed by Apple). Raspberry Pi, Debian, Ubuntu: `sudo apt install ./neoaprs_%s_arm64.deb` (amd64 for a PC), then `neoaprs service install --linger`.\n' "$version" "$version" "$version" >> notes.md
           head -c 600 notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -27,14 +27,15 @@ paragraphs, and the paths and names the documents put in backticks.
 
 ## The download names
 
-The README, the project page and the announcement name the files of a release: `NeoAPRS-Setup-<version>.exe`, `NeoAPRS-<version>-x86_64.AppImage`, `NeoAPRS-<version>-arm64.dmg`,
+The README, the project page and the announcement name the files of a release: `NeoAPRS-Setup-<version>.exe`, `NeoAPRS-x86_64.AppImage`, `NeoAPRS-<version>-arm64.dmg`,
 `neoaprs_<version>_arm64.deb` and `neoaprs_<version>_amd64.deb` (also in `ui/src/lib/update.ts`, which links them in the update panel). `SHA256SUMS` and `SHA256SUMS.sig` are beside them, named by Update now (`CHECKSUMS` and `SIGNATURE` of `neoaprs/updateasset.py`), `scripts/release` and the workflow; the source tarball
 `neoaprs-<version>.tar.gz` is on the release page too, unadvertised, for packagers. These are the supported installs since 0.16, the ones that carry Mercury: the install line and the wheel
 of the earlier releases are gone (a copy installed that way is sent to the release page by the update window; the kinds `uv-tool` and `pip` stay recognised). A new name is changed in all of
 them and in `.github/workflows/release.yml`. A pre-release (`0.10.0-rc1`) keeps its version as written in all of them but one: the build names the sdist (and the wheel it builds the
 AppImage and the packages from) in PEP 440, `neoaprs-0.10.0rc1.tar.gz`, which `wheel_version` of `neoaprs/updateasset.py` gives, and the workflow asks it for the name. The .deb's own
 version is `0.10.0~rc1`, so that it sorts before `0.10.0` for apt, while its file name has the version as written. The installer, the AppImage and the macOS app are also attached as `NeoAPRS-Setup.exe`,
-`NeoAPRS-x86_64.AppImage` and `NeoAPRS-arm64.dmg`, which the project page's buttons link to.
+`NeoAPRS-x86_64.AppImage` and `NeoAPRS-arm64.dmg`, which the project page's buttons link to. The AppImage stays attached as `NeoAPRS-<version>-x86_64.AppImage` too: Update now
+of every installed copy since 0.29.0 asks for that name (`asset_name` of `neoaprs/updateasset.py`), and a release without it cannot be installed by them.
 
 ## What the update trusts
 

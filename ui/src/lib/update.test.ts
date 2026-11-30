@@ -41,7 +41,7 @@ describe("the addresses", () => {
       "https://github.com/oh2gba/neoaprs/releases/download/v0.4.0/NeoAPRS-Setup-0.4.0.exe",
     );
     expect(appImageUrl("0.4.0")).toBe(
-      "https://github.com/oh2gba/neoaprs/releases/download/v0.4.0/NeoAPRS-0.4.0-x86_64.AppImage",
+      "https://github.com/oh2gba/neoaprs/releases/download/v0.4.0/NeoAPRS-x86_64.AppImage",
     );
     expect(debName("0.4.0", "arm64")).toBe("neoaprs_0.4.0_arm64.deb");
     expect(debUrl("0.4.0", "amd64")).toBe(
@@ -69,17 +69,23 @@ describe("updateHelp", () => {
       "0.4.0",
     );
     expect(steps[0]?.link?.href).toBe(appImageUrl("0.4.0"));
-    expect(commands(steps)).toEqual(["chmod +x NeoAPRS-0.4.0-x86_64.AppImage", "./NeoAPRS-0.4.0-x86_64.AppImage"]);
+    expect(commands(steps)).toEqual(["chmod +x NeoAPRS-x86_64.AppImage", "./NeoAPRS-x86_64.AppImage"]);
     expect(steps[2]?.text).toBe("Quit NeoAPRS and start the new file instead of the old one");
     expect(steps.at(-1)?.text).toBe("Then delete the old file, NeoAPRS-0.3.0-x86_64.AppImage");
+  });
+
+  it("names no old file to delete when it has the name of the new one", () => {
+    const steps = updateHelp(install("appimage", { appimage: "/home/ham/Apps/NeoAPRS-x86_64.AppImage" }), "0.4.0");
+    expect(steps.map((step) => step.text)).not.toContain("Then delete the old file, NeoAPRS-x86_64.AppImage");
+    expect(steps).toHaveLength(3);
   });
 
   it("adds service install of the new file when a service runs the AppImage", () => {
     const steps = updateHelp(install("appimage", { appimage: "/home/ham/NeoAPRS.AppImage", service: true }), "0.4.0");
     expect(commands(steps)).toEqual([
-      "chmod +x NeoAPRS-0.4.0-x86_64.AppImage",
-      "./NeoAPRS-0.4.0-x86_64.AppImage",
-      "./NeoAPRS-0.4.0-x86_64.AppImage service install",
+      "chmod +x NeoAPRS-x86_64.AppImage",
+      "./NeoAPRS-x86_64.AppImage",
+      "./NeoAPRS-x86_64.AppImage service install",
     ]);
   });
 

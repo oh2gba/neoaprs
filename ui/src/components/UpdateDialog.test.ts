@@ -243,9 +243,9 @@ describe("UpdateDialog", () => {
       install: install("appimage", { appimage: "/home/ham/NeoAPRS-0.3.0-x86_64.AppImage", service: true }),
     }).wrapper;
     expect(image.findAll("code").map((c) => c.text())).toEqual([
-      "chmod +x NeoAPRS-0.4.0-x86_64.AppImage",
-      "./NeoAPRS-0.4.0-x86_64.AppImage",
-      "./NeoAPRS-0.4.0-x86_64.AppImage service install",
+      "chmod +x NeoAPRS-x86_64.AppImage",
+      "./NeoAPRS-x86_64.AppImage",
+      "./NeoAPRS-x86_64.AppImage service install",
     ]);
     expect(image.text()).toContain("Then delete the old file, NeoAPRS-0.3.0-x86_64.AppImage");
     image.unmount();

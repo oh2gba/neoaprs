@@ -25,8 +25,9 @@ export const releaseNotes = (version: string): string => `${RELEASES}/tag/v${ver
 const download = (version: string, name: string): string => `${RELEASES}/download/v${version}/${name}`;
 const installerName = (version: string): string => `NeoAPRS-Setup-${version}.exe`;
 export const installerUrl = (version: string): string => download(version, installerName(version));
-const appImageName = (version: string): string => `NeoAPRS-${version}-x86_64.AppImage`;
-export const appImageUrl = (version: string): string => download(version, appImageName(version));
+// The release has the AppImage under this name too, without the version: a new file keeps it.
+const APPIMAGE_NAME = "NeoAPRS-x86_64.AppImage";
+export const appImageUrl = (version: string): string => download(version, APPIMAGE_NAME);
 export const debName = (version: string, arch: string): string => `neoaprs_${version}_${arch}.deb`;
 export const debUrl = (version: string, arch: string): string => download(version, debName(version, arch));
 const dmgName = (version: string): string => `NeoAPRS-${version}-arm64.dmg`;
@@ -53,14 +54,14 @@ function windowsSteps(version: string): Step[] {
 }
 
 function appImageSteps(install: InstallInfo, version: string): Step[] {
-  const name = appImageName(version);
+  const name = APPIMAGE_NAME;
   const steps: Step[] = [
     { text: t("help.update.appimage.download"), link: { href: appImageUrl(version), label: name } },
     { text: t("help.update.appimage.executable"), command: `chmod +x ${name}` },
     { text: t("help.update.appimage.start"), command: `./${name}` },
   ];
   if (install.service) steps.push({ text: t("help.update.appimage.service"), command: `./${name} service install` });
-  if (install.appimage)
+  if (install.appimage && fileName(install.appimage) !== name)
     steps.push({ text: t("help.update.appimage.delete_old", { name: fileName(install.appimage) }) });
   return steps;
 }
