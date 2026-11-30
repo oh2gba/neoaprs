@@ -85,6 +85,7 @@ class Actor:
     digi: str | None = None
     answers: bool = False  # it takes a message and answers it
     path: str = PATH  # what it asks for when it sends a message
+    tocall: str = "APRS"  # the destination call of its answers
     next_at: datetime | None = None
 
 
@@ -178,13 +179,17 @@ class Scene:
             return
         us = str(frame.source)
         if read.msg_id:
-            self._put(now + timedelta(seconds=ACK_AFTER_SEC), air(talker.call, ack(us, read.msg_id), talker.path))
+            self._put(
+                now + timedelta(seconds=ACK_AFTER_SEC),
+                air(talker.call, ack(us, read.msg_id), talker.path, talker.tocall),
+            )
         key = (talker.call, read.msg_id or read.text)
         if key not in self._answered:
             self._answered.add(key)
             self._ids += 1
             self._put(
-                now + self._after(ANSWER_AFTER_SEC), air(talker.call, message(us, HELLO, str(self._ids)), talker.path)
+                now + self._after(ANSWER_AFTER_SEC),
+                air(talker.call, message(us, HELLO, str(self._ids)), talker.path, talker.tocall),
             )
 
     def _from_club(self, frame: ax25.Frame) -> ax25.Frame:
@@ -214,7 +219,15 @@ class Scene:
 
         home, club, cottage = self.call("Q1ABC"), self.call("Q1CLB"), self.call("Q8QTH")
         return [
-            Actor(home, 420, 4, at(2.1, 1.4, home, "/-", "Home station, 2 m FM", TOCALL), self.digipeaters[0], True),
+            Actor(
+                home,
+                420,
+                4,
+                at(2.1, 1.4, home, "/-", "Home station, 2 m FM", TOCALL),
+                self.digipeaters[0],
+                True,
+                tocall=TOCALL,
+            ),
             Actor(club, 480, 9, at(-1.8, 0.6, club, "/K", "Radio club shack, open on Thursdays"), None, True),
             Actor(cottage, 540, 14, at(5.2, -3.4, cottage, "/-", "Lake cottage"), self.digipeaters[1], True),
         ]
@@ -316,14 +329,14 @@ class Scene:
             lat, lon = self.where(east, north)
             return lambda now: [air(club, object_report(name_of(name, self.seed), now, lat, lon, symbol, comment))]
 
-        def text(call: str, info: bytes) -> Callable[[datetime], list[ax25.Frame]]:
-            return lambda now: [air(call, info)]
+        def text(call: str, info: bytes, tocall: str = "APRS") -> Callable[[datetime], list[ax25.Frame]]:
+            return lambda now: [air(call, info, PATH, tocall)]
 
         return [
             Actor(club, 600, 17, objects("FIELDDAY", "/;", "Field day on Saturday at 10:00", 4.6, 3.9)),
             Actor(club, 600, 23, objects("PARKING", "/P", "Parking, free at weekends", -2.0, 0.2)),
             Actor(club, 1200, 28, text(club, bulletin("BLN1", "Net on Thursday at 20:00 on 145.500 MHz, all welcome"))),
-            Actor(home, 900, 21, text(home, status("Listening on 144.800 MHz"))),
+            Actor(home, 900, 21, text(home, status("Listening on 144.800 MHz"), TOCALL)),
             # a station heard that never sends a position
             Actor(portable, 600, 8, text(portable, status("Portable, QRV on 145.500 MHz"))),
         ]

@@ -8,7 +8,7 @@ from datetime import timedelta
 
 import pytest
 
-from neoaprs import ax25, dummyline, kiss
+from neoaprs import TOCALL, ax25, dummyline, kiss
 from neoaprs.aprsmessage import parse_message
 from neoaprs.clock import utc
 from neoaprs.dummyline import DUMMY_PATH
@@ -40,7 +40,7 @@ FIRST_WORLD = {
     "Q9TRX",
 }
 # an hour of them, counted and hashed
-FIRST_HOUR = (659, "41ddc98d25ae7f519c0460aa6014fe05ea20c26b9c220ca5ddaecce1e953a691")
+FIRST_HOUR = (659, "9b5a4e8dcbba95e47bc619e4071a7c36575c940ac6b786728dfbed7e3c3ae462")
 
 
 @pytest.fixture
@@ -115,6 +115,13 @@ def test_the_first_world_has_its_calls_its_objects_and_its_places() -> None:
     assert scene.where(2.1, 1.4) == around(HOME, 2.1, 1.4) and scene.where(-4.1, -2.2) == around(HOME, -4.1, -2.2), (
         "not turned: to the last digit where it was"
     )
+
+
+def test_the_home_station_runs_neoaprs_in_every_frame_it_sends() -> None:
+    scene = Scene(HOME, START)
+    scene.react(air_from_us(b":Q1ABC    :hello{2"), START)
+    sent = [frame for frame in play(scene, 1300) if str(frame.source) == "Q1ABC"]
+    assert {str(frame.destination) for frame in sent} == {TOCALL} and len(sent) >= 4
 
 
 # ---- another seed is another world
