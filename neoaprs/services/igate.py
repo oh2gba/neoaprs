@@ -323,8 +323,9 @@ class Igate:
                 return
 
     def carries_messages(self) -> bool:
-        """Whether a message to an internet service goes over the connection: Send what I hear on, verified."""
-        return self._config().igate_gate and self._link.verified
+        """Whether a message to an internet service goes over the connection: Send what I hear on, verified,
+        and no Dummy radio on."""
+        return self._config().igate_gate and self._link.verified and not self.made_up()
 
     def send_ours(self, info: bytes) -> bool:
         """Put our own packet with `info` on APRS-IS (`OURCALL>APZNEO,TCPIP*:`); False if the link did not take it."""

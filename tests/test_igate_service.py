@@ -383,6 +383,17 @@ async def test_nothing_of_ours_is_sent_to_the_server_while_the_radio_is_a_dummy_
     )
 
 
+async def test_a_message_of_ours_to_an_internet_service_is_not_put_on_the_server_while_a_dummy_radio_is_on() -> None:
+    server = await fake_aprsis()
+    w = await iworld(server, igate_gate=True)
+    await until(lambda: w.igate.state == "connected")
+    assert w.igate.carries_messages()
+    w.save(tnc_profile="dummy")
+    assert not w.igate.carries_messages() and not w.igate.send_ours(b":EMAIL    :a@b.c test{1")
+    await idle_for(0.1)
+    assert not any("EMAIL" in line for line in server.packets)
+
+
 @pytest.mark.parametrize(
     ("changes", "made_up"),
     [
