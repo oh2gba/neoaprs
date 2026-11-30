@@ -253,3 +253,14 @@ def test_a_station_of_version_38_goes_through_39_and_40(tmp_path: Path) -> None:
         (3, "rig"): "rigctld",
     }
     assert station == {"status/source": "rig", "station/status": "QRV"}
+
+
+@pytest.mark.parametrize("named", ["localhost:4532", "[::1]:4532", "127.0.0.1:4532"])
+@pytest.mark.parametrize("keyed", ["rigctld", "rigctld:localhost:4532", "rigctld:[::1]:4532"])
+def test_a_status_rigctld_on_another_name_of_this_computer_is_the_control_a_radio_keys_through(
+    tmp_path: Path, named: str, keyed: str
+) -> None:
+    radios: list[Radio] = [(2, "hf", "mercury", 1, 1, False), (3, "fm", "direwolf", 1, 2, False)]
+    own, station = migrated(tmp_path / DB_NAME, radios, {(2, "keying"): keyed}, {"status/rigctld": named})
+    assert (3, "rig") not in own, "one control, not two radios on one rig"
+    assert own[(2, "keying")] == "rig" and station == {"status/source": "rig"}

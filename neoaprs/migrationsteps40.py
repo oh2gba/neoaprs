@@ -16,6 +16,7 @@ _CONTROLLED40 = ("direwolf", "direwolf-300", "mercury", "mercury-own")   # the t
 _MAX_HZ40 = 999_999_999_999
 _LABEL40 = re.compile(r"(?!-)[A-Za-z0-9-]{1,63}(?<!-)")
 _RIGCTLD40, _SOURCE40, _TEXT40 = "status/rigctld", "status/source", "station/status"
+_LOOPBACK40 = ("localhost", "127.0.0.1", "::1")                    # the names of this computer, one address
 
 
 def _hz40(text: str) -> int | None:
@@ -46,6 +47,11 @@ def _address40(text: str) -> tuple[str, int] | None:
     if not (_host_ok40(host) and port.isascii() and port.isdigit() and 1 <= int(port) <= 65535):
         return None
     return host.removeprefix("[").removesuffix("]").lower(), int(port)
+
+
+def _same40(host: str, port: int) -> tuple[str, int]:
+    """An address as the one it is: every name of this computer is _HOST40."""
+    return (_HOST40 if host in _LOOPBACK40 else host), port
 
 
 def _program40(text: str) -> tuple[str, str] | None:
@@ -114,9 +120,10 @@ def _status40(db: sqlite3.Connection) -> None:
     marks = ", ".join("?" * len(_CONTROLLED40))
     radios = [int(r[0]) for r in db.execute(f"SELECT id FROM radio WHERE removed_at IS NULL AND enabled = 1 AND type IN ({marks}) ORDER BY position, id", _CONTROLLED40)]
     rigs = {radio: str(row[0]) if (row := db.execute("SELECT value FROM radio_setting WHERE radio_id = ? AND key = 'rig'", (radio,)).fetchone()) else "" for radio in radios}
-    moved = address is not None and any(_where40(rig) == ("rigctld", *address) for rig in rigs.values())
-    if address is not None and not moved and (free := [radio for radio in radios if not rigs[radio].strip()]):
-        _put40(db, free[0], "rig", "rigctld" if address == (_HOST40, dict(_PROGRAMS40)["rigctld"]) else f"rigctld:{stored.strip()}")
+    same = None if address is None else _same40(*address)
+    moved = same is not None and any((where := _where40(rig)) is not None and where[0] == "rigctld" and _same40(*where[1:]) == same for rig in rigs.values())
+    if same is not None and not moved and (free := [radio for radio in radios if not rigs[radio].strip()]):
+        _put40(db, free[0], "rig", "rigctld" if same == (_HOST40, dict(_PROGRAMS40)["rigctld"]) else f"rigctld:{stored.strip()}")
         log.info("the status's rigctld %s is now the control of radio %d", stored.strip(), free[0])
         moved = True
     if moved:
