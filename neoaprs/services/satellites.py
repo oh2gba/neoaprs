@@ -90,6 +90,7 @@ class Satellites:
         self._fetched_at: float | None = None
         self._failed_at: float | None = None
         self._thin = False  # the file in use has fewer than MIN_USABLE satellites to draw
+        self._write_told = False  # a file that could not be kept is told once
         self._passes: dict[int, tuple[PassKey, datetime, list[Pass]]] = {}
         self._wake: asyncio.Event | None = None
         self._runner: asyncio.Task[None] | None = None
@@ -168,8 +169,13 @@ class Satellites:
             self._failed_at = self._monotonic()
             return
         assert answer is not None
-        await asyncio.to_thread(_write, self.path, answer[1])
         self.file, self._fetched_at, self._failed_at = read, self._monotonic(), None
+        try:
+            await asyncio.to_thread(_write, self.path, answer[1])
+        except OSError as e:
+            if not self._write_told:
+                self._write_told = True
+                log.warning("the satellites file could not be kept in the data folder (%s): it is used from memory", e)
         self._thin = drawn < MIN_USABLE
         if self._thin:
             self._fetched_at, self._failed_at = None, self._monotonic()

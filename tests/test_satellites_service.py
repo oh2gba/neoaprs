@@ -228,3 +228,21 @@ async def test_a_satellite_that_never_rises_is_not_searched_again_every_round(
         clock.advance(30)
         moving[0] += 0.001  # a GPS that drifts a little
     assert len(searched) == 1
+
+
+async def test_a_file_that_cannot_be_kept_is_drawn_from_memory_said_once_and_not_fetched_every_round(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def full(path: Path, data: bytes) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(satellites_service, "_write", full)
+    server, clock = Server(), FixedClock(DURING_PASS)
+    service = made(tmp_path, server, clock)
+    seen: list[View] = []
+    service.told.connect(seen.append)
+    for _ in range(3):
+        await service.round()
+        clock.advance(60)
+    assert len(server.asked) == 1 and len(seen) == 3 and len(seen[-1].marks) == 10
+    assert len([r for r in caplog.records if "could not be kept" in r.getMessage()]) == 1
