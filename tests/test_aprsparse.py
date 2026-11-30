@@ -72,6 +72,12 @@ def test_the_text_of_an_undecoded_field_is_the_field_as_latin_1() -> None:
     assert d.text == "!4903.50X/07201.75W-\xe4"
 
 
+@pytest.mark.parametrize("info", [b";         *111111z4903.50N/07201.75W-", b")   !4903.50N/07201.75W-"])
+def test_an_object_or_item_whose_name_is_blank_is_undecoded_and_no_station(info: bytes) -> None:
+    d = parse(info, "A", "B", NOW)
+    assert isinstance(d, Undecoded) and "blank" in d.error
+
+
 def test_an_other_keeps_the_whole_field_with_its_identifier() -> None:
     assert parse(b"T#005,x99", "A", "B", NOW) == Other("telemetry", "T#005,x99")
 

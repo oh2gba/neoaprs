@@ -64,6 +64,8 @@ def _object(info: bytes, source: str, destination: str, now: datetime) -> Decode
     if status not in (b"*", b"_"):
         raise PositionError("object status is neither * nor _")
     name = decode_text(body[:9]).rstrip(" ")
+    if not name:
+        raise PositionError("object name is blank")
     position = _named(name, parse_position(body[10:], now))
     return ObjectReport(name, status == b"*", position, position.timestamp)
 
@@ -75,6 +77,8 @@ def _item(info: bytes, source: str, destination: str, now: datetime) -> Decoded:
         raise PositionError("item name has no ! or _ after three to nine characters")
     end = ends[0]
     name = decode_text(body[:end])
+    if not name.strip():
+        raise PositionError("item name is blank")
     return ItemReport(name, body[end : end + 1] == b"!", _named(name, parse_position(body[end + 1 :], now)))
 
 
