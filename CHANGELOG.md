@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Fixed:** a frame damaged on its way from the radio (cut short, zeros in its bytes) is no longer a packet: it is counted.
+- **Fixed:** the log says a Bluetooth radio is switched off or out of range, not that it lists no serial port.
 
 ## 0.32.0
 

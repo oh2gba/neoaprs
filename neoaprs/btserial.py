@@ -23,6 +23,9 @@ FALLBACK_CHANNELS = (1, 2, 3)
 CONNECT_TIMEOUT_SEC = 12.0
 # Linux's refusals, and Windows' 10064: the device answered DM (the channel is busy or not offered)
 REFUSED = (errno.ECONNREFUSED, errno.ECONNRESET, 10064)
+# no answer at all: a timeout, Windows' 10060 and Linux's host down (112; Windows' 10064 is a refusal)
+SILENT = (errno.ETIMEDOUT, 10060, 112)
+NO_ANSWER = "the device does not answer (switched off, asleep or out of range): its services could not be asked"
 _URL = re.compile(r"^bt://([0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5})(?:/(\d{1,2}))?/?$", re.IGNORECASE)
 
 
@@ -61,8 +64,22 @@ def new_rfcomm_socket() -> socket.socket:
     return socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
 
 
+def silent(e: OSError) -> bool:
+    """Return whether the error is a device that gave no answer at all."""
+    return isinstance(e, TimeoutError) or _number(e) in SILENT
+
+
 def listed_channels(address: str) -> list[int]:
     """Return the serial channels the device lists; raise OSError if it cannot be reached or its list not read."""
+    try:
+        return _listed(address)
+    except OSError as e:
+        if silent(e) and not isinstance(e, btsdp.LookupFailed):
+            log.info("%s: %s", address, NO_ANSWER)
+        raise
+
+
+def _listed(address: str) -> list[int]:
     if _on_windows():
         from . import winbluetooth
 
@@ -99,11 +116,15 @@ def connect(address: str, channel: int | None) -> socket.socket:
     channels = listed + blind
     for number in channels:
         sock = new_rfcomm_socket()
+        first_blind = bool(blind) and number == blind[0]
         try:
             sock.settimeout(CONNECT_TIMEOUT_SEC)
             sock.connect((address, number))
         except OSError as e:
             sock.close()
+            if first_blind:
+                # the empty directory was a device that does not answer, or it lists no serial port
+                log.info("%s: %s", address, NO_ANSWER if silent(e) else "the service directory lists no serial port")
             if _number(e) not in REFUSED or number == channels[-1]:
                 raise
             log.info("%s: nothing on RFCOMM channel %d (%s)", address, number, e)
@@ -111,6 +132,8 @@ def connect(address: str, channel: int | None) -> socket.socket:
         except BaseException:
             sock.close()
             raise
+        if first_blind:
+            log.info("%s: the service directory lists no serial port", address)
         how = "" if channel else " (from the service directory)" if number in listed else " (tried without it)"
         log.info("%s: connected on RFCOMM channel %d%s", address, number, how)
         return sock

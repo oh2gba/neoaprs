@@ -51,8 +51,9 @@ connect 0.2 s; 10060 after about 5 s for a device that does not answer, 10051 fo
 paired, 10064 at once for a channel that is busy or not offered, which is a refusal like Linux's
 ECONNREFUSED and moves on to the next listed channel. A lookup that fails (not one that times out,
 nor one that finds no serial port) is asked once more before channels 1 to 3 are tried blind. The
-log says whether the channel came from the directory. Windows lists paired devices by name without asking
-them (BluetoothFindFirstDevice); one is offered when it has a COM port of its own, the sign that it
+lookup answers 10108 both for a device that lists no serial port and for one that is switched off;
+the first channel tried blind tells which, and only then the log says it. The log says whether the
+channel came from the directory. Windows lists paired devices by name without asking them (BluetoothFindFirstDevice); one is offered when it has a COM port of its own, the sign that it
 has a serial port service, and then its COM ports are not offered beside it.
 
 ## neoaprs/openfailure.py
