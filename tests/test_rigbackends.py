@@ -174,8 +174,11 @@ async def test_a_rigctld_that_dies_while_keyed_is_started_again_at_once_and_the_
     await until_started(lambda: (tmp_path / fakerig.PTT_FILE).is_file() and len(fakerig.runs(tmp_path)) == 2)
     keyer.key(False)
     await until_started(lambda: (tmp_path / fakerig.PTT_FILE).read_text() == "0" and not keyer.maybe_keyed)
+    # (the process that read a line: on Windows the child of the launcher the daemon started, so not its pid)
     heard = fakerig.heard(tmp_path)
-    assert [pid for pid, text in heard if text == "T 1"] == [first]
-    assert {pid for pid, text in heard if text == "T 0"} == {rig.program.pid} != {first}
+    (keyed_by,) = [pid for pid, text in heard if text == "T 1"]
+    keyed_up_by = {pid for pid, text in heard if text == "T 0"}
+    assert keyed_up_by and keyed_by not in keyed_up_by, "the key-up went through the new run"
+    assert rig.program.pid not in (None, first)
     assert rig.backoff.index == 0, "the restart did not wait for the back-off: a key-up was owed"
     assert not (tmp_path / MARKER_FILE).exists()
