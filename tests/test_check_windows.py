@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs import direwolf
+from neoaprs import direwolf, hamlib
 from tests.support.ptyline import posix_only
 
 # (stand-ins with a shebang and a lock file for a development check, not the product)
@@ -1198,18 +1198,32 @@ def test_the_python_of_the_steps_is_the_one_the_workflow_names(script: ModuleTyp
 
 # ---- the install proof (--install) ----
 
-INSTALL_STEPS = ["install", "defender", "daemon", "commands", "app", "map", "direwolf", "smoke", "mercury", "uninstall"]
+INSTALL_STEPS = [
+    "install",
+    "defender",
+    "daemon",
+    "commands",
+    "app",
+    "map",
+    "direwolf",
+    "smoke",
+    "mercury",
+    "hamlib",
+    "uninstall",
+]
 
 
 def install_tree(folder: Path) -> Path:
-    """The made-up repository, with what the install proof takes from it: the two smoke scripts, the
-    capture, the Tornado pin and the Direwolf NeoAPRS ships."""
+    """The made-up repository, with what the install proof takes from it: the three smoke scripts, the
+    capture, the Tornado pin and the Direwolf and Hamlib NeoAPRS ships."""
     tree = make_tree(folder)
     for name in (
         "scripts/smoke.py",
         "tests/fixtures/kiss/thd7-2026-10-21.bin",
         "packaging/windows/smoke_mercury.py",
+        "packaging/windows/smoke_hamlib.py",
         "neoaprs/direwolf.py",
+        "neoaprs/hamlib.py",
     ):
         (tree / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, tree / name)
@@ -1322,6 +1336,14 @@ def test_the_install_steps_are_the_proof_in_order_each_named_and_short_enough_fo
         "--with 'tornado==6.6.1' scripts\\smoke.py --command" in by_name["smoke"]
         and "smoke_mercury.py" in by_name["mercury"]
     )
+    rig = by_name["hamlib"]
+    assert (
+        f"smoke_hamlib.py (Join-Path $app 'bin\\hamlib\\rigctld.exe') '{hamlib.VERSION}'" in rig
+        and "(Join-Path $app 'bin\\hamlib\\COPYING')" in rig
+        and " -r " not in rig
+    ), (
+        "the installed rigctld.exe is the pinned Hamlib, answers as the Dummy rig on 127.0.0.1 alone, its licences beside it"
+    )
     uninstall = by_name["uninstall"]
     assert (
         "unins000.exe" in uninstall
@@ -1375,7 +1397,12 @@ def test_the_install_proof_runs_on_the_clean_snapshot_with_python_only_for_the_s
     assert copies[1].endswith("-kit.tar") and len(copies) == 2, "the installer, then the kit; no tree"
     with tarfile.open(bench.folder / "copied-tree.tar") as kit:
         assert sorted(kit.getnames()) == sorted(
-            ["scripts/smoke.py", "tests/fixtures/kiss/thd7-2026-10-21.bin", "packaging/windows/smoke_mercury.py"]
+            [
+                "scripts/smoke.py",
+                "tests/fixtures/kiss/thd7-2026-10-21.bin",
+                "packaging/windows/smoke_mercury.py",
+                "packaging/windows/smoke_hamlib.py",
+            ]
         )
     order = [call["script"] for call in bench.ssh_calls()]
     first_uv = next(i for i, text in enumerate(order) if "uv.exe" in text and "--version" in text)

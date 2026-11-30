@@ -49,7 +49,7 @@ sequences. --tty skips the plain try.
 
 The install proof (--install) is the scripted part of the clean install that every Windows trim must
 pass (docs/development.md). Steps: install, defender, daemon, commands, app, map, direwolf, smoke,
-mercury and uninstall. Nothing follows a failed install.
+mercury, hamlib and uninstall. Nothing follows a failed install.
 
 The upgrade proof (--upgrade OLD NEW) shows that a station of the release before comes through the
 update. Steps, each needing the one before: old, station, update, migrate, data, daemon and
@@ -928,16 +928,22 @@ INSTALL_STEP_NAMES = (
     "direwolf",
     "smoke",
     "mercury",
+    "hamlib",
     "uninstall",
 )
-NEEDS_PYTHON = ("smoke", "mercury")
+NEEDS_PYTHON = ("smoke", "mercury", "hamlib")
 # FileDescription of each program, as Task Manager shows it (packaging/windows/neoaprs.spec).
 DESCRIPTIONS = {
     "neoaprsw": "NeoAPRS, the APRS client that runs in the background",
     "neoaprs-app": "NeoAPRS, the window and the tray icon",
 }
 # Files the smoke steps run, at their places in the tree.
-KIT = ("scripts/smoke.py", "tests/fixtures/kiss/thd7-2026-10-21.bin", "packaging/windows/smoke_mercury.py")
+KIT = (
+    "scripts/smoke.py",
+    "tests/fixtures/kiss/thd7-2026-10-21.bin",
+    "packaging/windows/smoke_mercury.py",
+    "packaging/windows/smoke_hamlib.py",
+)
 APP_FOLDER = "$app = Join-Path $env:LOCALAPPDATA 'Programs\\NeoAPRS'"
 DATA_FOLDER = "$data = Join-Path $env:LOCALAPPDATA 'NeoAPRS'"
 # PowerShell function: the page address from a log once the daemon wrote it, or nothing if the
@@ -1007,6 +1013,14 @@ def direwolf_banner(module: str) -> str:
     if version is None or banner is None or banner.group(1).count("%d") != 3:
         raise NotSetUp("neoaprs/direwolf.py names no VERSION and BANNER of the Direwolf NeoAPRS ships")
     return banner.group(1).replace("%d.%d.%d", version.group(1))
+
+
+def hamlib_version(module: str) -> str:
+    """Return the Hamlib version neoaprs/hamlib.py pins, which the shipped rigctld.exe says."""
+    found = re.search(r'^VERSION = "([^"]+)"', module, re.M)
+    if found is None:
+        raise NotSetUp("neoaprs/hamlib.py names no VERSION of the Hamlib NeoAPRS ships")
+    return found.group(1)
 
 
 def pack_kit(root: Path, out: Path) -> None:
@@ -1079,6 +1093,7 @@ INSTALLED_FILES = (
     "bin\\mercury\\mercury.exe",
     "bin\\direwolf\\direwolf.exe",
     "bin\\direwolf\\data\\tocalls.yaml",
+    "bin\\hamlib\\rigctld.exe",
     "_internal\\neoaprs\\maps\\basemap-world.pmtiles",
     "_internal\\neoaprs\\desktop\\icon.ico",
     "LICENSE.txt",
@@ -1363,12 +1378,23 @@ def install_steps(
         "& uv run --no-project packaging\\windows\\smoke_mercury.py (Join-Path $app 'bin\\mercury\\mercury.exe') 2>&1 | ForEach-Object { \"$_\" }",
         fail_unless(native_ok, "the installed Mercury does not listen on this computer alone"),
     )
+    rig = hamlib_version((ROOT / "neoaprs" / "hamlib.py").read_text(encoding="utf-8"))
+    hamlib = install_script(
+        "hamlib",
+        *files_lines(tuple(f"bin\\hamlib\\{name}" for name in ("COPYING", "COPYING.LIB", "LICENSE", "SOURCE.txt"))),
+        *python_env,
+        f"& uv run --no-project packaging\\windows\\smoke_hamlib.py (Join-Path $app 'bin\\hamlib\\rigctld.exe') {ps_quote(rig)} 2>&1 | ForEach-Object {{ \"$_\" }}",
+        fail_unless(
+            native_ok,
+            "the installed rigctld is not the pinned Hamlib answering as the Dummy rig on this computer alone",
+        ),
+    )
     uninstall = uninstall_script(ip.uninstall_log)
     times = {"install": 600.0, "defender": 1800.0, "smoke": 900.0, "uninstall": 600.0}
     scripts = dict(
         zip(
             INSTALL_STEP_NAMES,
-            (install, defender, daemon, commands, app, map_cut, sound_card, smoke, mercury, uninstall),
+            (install, defender, daemon, commands, app, map_cut, sound_card, smoke, mercury, hamlib, uninstall),
         )
     )
     return [(name, scripts[name], times.get(name, 300.0)) for name in INSTALL_STEP_NAMES]

@@ -5,8 +5,9 @@
 # message at 300 baud, the Mercury pinned now and the one pinned before carry a message and its ack both
 # ways, and the lines the daemon reads of Mercury are the ones it writes (tests/realmodems,
 # docs/realmodems.md); then the suite's tests of the real programs. On Windows, the two modems built
-# for it: Direwolf's demodulator decodes the recordings, Mercury ends in order on Ctrl-Break. Keying is VOX
-# into a null sink, so nothing is keyed. On every push to master, every night and by hand; no secrets.
+# for it: Direwolf's demodulator decodes the recordings, Mercury ends in order on Ctrl-Break, and the
+# rigctld built for it answers as Hamlib's Dummy rig on 127.0.0.1 alone (tests/realrig run on Linux, in
+# ci.yml's job rig). Keying is VOX into a null sink, so nothing is keyed; no rigctld is given a device. On every push to master, every night and by hand; no secrets.
 name: realmodems
 
 on:
@@ -129,8 +130,9 @@ jobs:
           path: realmodems-stations.tar.gz
           if-no-files-found: ignore
 
-  # The two modems for Windows, as the release builds them (release.yml, mercury-windows and
-  # direwolf-windows), with Direwolf's decoder of recorded audio beside it for the job below.
+  # The two modems and rigctld for Windows, as the release builds them (release.yml, mercury-windows,
+  # direwolf-windows and hamlib-windows), with Direwolf's decoder of recorded audio beside it for the
+  # job below.
   windows-builds:
     runs-on: ubuntu-26.04
     timeout-minutes: 40
@@ -139,18 +141,20 @@ jobs:
       - name: The tools of the builds (a bare container has none)
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends build-essential cmake python3 ca-certificates git patch file gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 mingw-w64-x86-64-dev mingw-w64-common
+          apt-get install -y --no-install-recommends build-essential cmake pkg-config python3 ca-certificates git patch file gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 mingw-w64-x86-64-dev mingw-w64-common
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false  # no later step uses git with the job's token
       - run: python3 scripts/build-mercury --windows --out modems
       - run: python3 scripts/build-direwolf --windows --with-atest --out modems
+      - run: python3 scripts/build-hamlib --windows --out modems
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: realmodems-windows-builds
           path: |
             modems/mercury
             modems/direwolf
+            modems/hamlib
           if-no-files-found: error
 
   windows:
@@ -178,3 +182,8 @@ jobs:
         run: uv run pytest -v -p no:cacheprovider --confcutdir tests/realmodems tests/realmodems/test_windows.py
       - name: mercury.exe listens on 127.0.0.1 only
         run: uv run python packaging/windows/smoke_mercury.py "${{ runner.temp }}/modems/mercury/mercury.exe"
+      - name: rigctld.exe is the pinned Hamlib and answers as the Dummy rig on 127.0.0.1 only
+        shell: bash
+        run: |
+          version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/hamlib.py)"
+          uv run python packaging/windows/smoke_hamlib.py "$RUNNER_TEMP/modems/hamlib/rigctld.exe" "$version"

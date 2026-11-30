@@ -4,7 +4,8 @@
 # `gi` with the tray's library and the WebKit typelibs from the tarball of scripts/build-gi: the window
 # is the system's own WebKitGTK, which the file does not carry.
 #
-#   scripts/build-appimage --gi TARBALL (--mercury TARBALL | --no-mercury) (--direwolf TARBALL | --no-direwolf) [--wheel FILE] [--out DIR]
+#   scripts/build-appimage --gi TARBALL (--mercury TARBALL | --no-mercury) (--direwolf TARBALL | --no-direwolf)
+#                          (--hamlib TARBALL | --no-hamlib) [--wheel FILE] [--out DIR]
 #   scripts/build-appimage --retag FILE VERSION [--out DIR]
 #
 # Without --wheel the wheel is built from this tree (uv build). --mercury is the tarball that
@@ -12,8 +13,9 @@
 # (without its dev/ simulators). A release always carries Mercury, so the build refuses to run with
 # neither
 # --mercury nor --no-mercury. --direwolf is the tarball of scripts/build-direwolf --tar for x86_64: its
-# direwolf/ folder goes to usr/tools/direwolf; the same rule holds, and it needs --mercury. The file
-# is made in DIR (default dist-appimage/). --retag makes NeoAPRS-VERSION-x86_64.AppImage from the
+# direwolf/ folder goes to usr/tools/direwolf; the same rule holds, and it needs --mercury. --hamlib
+# is the tarball of scripts/build-hamlib --tar for x86_64: its hamlib/ folder (rigctld and its
+# licences) goes to usr/tools/hamlib; the same rule holds. The file is made in DIR (default dist-appimage/). --retag makes NeoAPRS-VERSION-x86_64.AppImage from the
 # AppImage FILE with only the VERSION changed: the newer file of the Update now end-to-end test
 # (scripts/update-e2e.py), never a release. Tools are fetched once into $NEOAPRS_BUILD_CACHE
 # (default ~/.cache/neoaprs-build), each pinned by version and SHA-256 below (the pin is the trust,
@@ -37,6 +39,8 @@ mercury=""
 no_mercury=0
 direwolf=""
 no_direwolf=0
+hamlib=""
+no_hamlib=0
 retag=""
 retag_version=""
 gi=""
@@ -48,6 +52,8 @@ while [ $# -gt 0 ]; do
         --no-mercury) no_mercury=1 ;;
         --direwolf) shift; direwolf="${1:-}"; [ -f "$direwolf" ] || { echo "build-appimage: --direwolf needs the tarball that scripts/build-direwolf --tar makes" >&2; exit 2; } ;;
         --no-direwolf) no_direwolf=1 ;;
+        --hamlib) shift; hamlib="${1:-}"; [ -f "$hamlib" ] || { echo "build-appimage: --hamlib needs the tarball that scripts/build-hamlib --tar makes" >&2; exit 2; } ;;
+        --no-hamlib) no_hamlib=1 ;;
         --retag) retag="${2:-}"; retag_version="${3:-}"; shift 2
                  [ -f "$retag" ] && [[ "$retag_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+)?$ ]] || { echo "build-appimage: --retag needs an AppImage and a version" >&2; exit 2; } ;;
         --out) shift; out="${1:-}"; [ -n "$out" ] || { echo "build-appimage: --out needs a folder" >&2; exit 2; } ;;
@@ -65,6 +71,9 @@ if [ -z "$retag" ]; then
     [ -z "$direwolf" ] || [ "$no_direwolf" = 0 ] || { echo "build-appimage: --direwolf and --no-direwolf exclude each other" >&2; exit 2; }
     [ -z "$direwolf" ] || [ -n "$mercury" ] || { echo "build-appimage: --direwolf needs --mercury: the Sound card type lists the sound cards with Mercury" >&2; exit 2; }
     case "$(basename "${direwolf:-direwolf-0-linux-x86_64.tar.gz}")" in direwolf-*-linux-x86_64.tar.gz) ;; *) echo "build-appimage: $direwolf is not a Direwolf tarball for x86_64 (direwolf-VERSION-linux-x86_64.tar.gz)" >&2; exit 2 ;; esac
+    [ -n "$hamlib" ] || [ "$no_hamlib" = 1 ] || { echo "build-appimage: give --hamlib TARBALL (a release carries rigctld) or --no-hamlib" >&2; exit 2; }
+    [ -z "$hamlib" ] || [ "$no_hamlib" = 0 ] || { echo "build-appimage: --hamlib and --no-hamlib exclude each other" >&2; exit 2; }
+    case "$(basename "${hamlib:-hamlib-0-linux-x86_64.tar.gz}")" in hamlib-*-linux-x86_64.tar.gz) ;; *) echo "build-appimage: $hamlib is not a Hamlib tarball for x86_64 (hamlib-VERSION-linux-x86_64.tar.gz)" >&2; exit 2 ;; esac
     [ -n "$gi" ] || { echo "build-appimage: give --gi TARBALL (scripts/build-gi makes it): the window needs it" >&2; exit 2; }
 fi
 [ -n "$out" ] || out="$ROOT/dist-appimage"
@@ -175,6 +184,14 @@ if [ -n "$direwolf" ]; then
     for needed in direwolf lib/libasound.so.2 lib/libudev.so.1 share/alsa/alsa.conf data/tocalls.yaml data/symbols-new.txt LICENSE SOURCE.txt; do [ -e "$app/usr/tools/direwolf/$needed" ] || { echo "build-appimage: $direwolf has no direwolf/$needed" >&2; exit 1; }; done
     [ -x "$app/usr/tools/direwolf/direwolf" ] && [ ! -e "$app/usr/tools/direwolf/dev" ]
 fi
+# Hamlib's rigctld, the radio's control: one program with the library linked in, its licences and
+# its source offer
+if [ -n "$hamlib" ]; then
+    mkdir -p "$app/usr/tools"
+    tar -xzf "$hamlib" -C "$app/usr/tools"
+    for needed in rigctld COPYING COPYING.LIB LICENSE AUTHORS SOURCE.txt; do [ -f "$app/usr/tools/hamlib/$needed" ] || { echo "build-appimage: $hamlib has no hamlib/$needed" >&2; exit 1; }; done
+    [ -x "$app/usr/tools/hamlib/rigctld" ] && [ "$(ls "$app/usr/tools/hamlib" | wc -l)" = 6 ]
+fi
 
 # Size: what the image does not run is taken out (prune.py says what)
 "$python" -I "$ROOT/packaging/appimage/prune.py" "$app/usr"
@@ -203,4 +220,4 @@ target="$out/NeoAPRS-$version-x86_64.AppImage"
 "$python" -I "$ROOT/scripts/shipped-size" --depth 5 --title "the tree of $(basename "$target")" "$app"
 pack "$app" "$target"
 "$python" -I "$ROOT/scripts/shipped-size" "$target"
-echo "build-appimage: $target ($(du -h "$target" | cut -f1); the image holds $(du -sh "$app" | cut -f1); Mercury: $(if [ -n "$mercury" ]; then basename "$mercury"; else echo none; fi); Direwolf: $(if [ -n "$direwolf" ]; then basename "$direwolf"; else echo none; fi); gi: $(basename "$gi"))"
+echo "build-appimage: $target ($(du -h "$target" | cut -f1); the image holds $(du -sh "$app" | cut -f1); Mercury: $(if [ -n "$mercury" ]; then basename "$mercury"; else echo none; fi); Direwolf: $(if [ -n "$direwolf" ]; then basename "$direwolf"; else echo none; fi); Hamlib: $(if [ -n "$hamlib" ]; then basename "$hamlib"; else echo none; fi); gi: $(basename "$gi"))"

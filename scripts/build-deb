@@ -5,7 +5,7 @@
 # Raspberry Pi OS and Debian 12, which have no 3.13, are served.
 #
 #   scripts/build-deb (--mercury TARBALL | --no-mercury) (--direwolf TARBALL | --no-direwolf)
-#                     [--arch amd64|arm64] [--wheel FILE] [--out DIR]
+#                     (--hamlib TARBALL | --no-hamlib) [--arch amd64|arm64] [--wheel FILE] [--out DIR]
 #
 # Without --arch the package is for this machine's architecture; without --wheel the wheel is built
 # from this tree (uv build). --mercury is the tarball of scripts/build-mercury --tar for the same
@@ -13,8 +13,9 @@
 # simulators), and the program's glibc need counts in the package's lowest glibc. A release always
 # carries Mercury, so the build refuses to run with neither --mercury nor --no-mercury. --direwolf
 # is the tarball of scripts/build-direwolf --tar for the same architecture: its direwolf/ folder
-# goes to /opt/neoaprs/tools/direwolf; the same rule holds, and it needs --mercury. The file is made
-# in DIR (default dist-deb/). Nothing is compiled, so either architecture can be made on either kind
+# goes to /opt/neoaprs/tools/direwolf; the same rule holds, and it needs --mercury. --hamlib is the
+# tarball of scripts/build-hamlib --tar for the same architecture: its hamlib/ folder (rigctld and
+# its licences) goes to /opt/neoaprs/tools/hamlib; the same rule holds. The file is made in DIR (default dist-deb/). Nothing is compiled, so either architecture can be made on either kind
 # of machine: python-build-standalone's CPython is unpacked (fetched once into $NEOAPRS_BUILD_CACHE,
 # default ~/.cache/neoaprs-build, pinned by version and SHA-256 below; the pin is the trust, not the
 # server) and the wheels for the target are installed by uv into its site-packages. Work folder
@@ -37,6 +38,8 @@ mercury=""
 no_mercury=0
 direwolf=""
 no_direwolf=0
+hamlib=""
+no_hamlib=0
 out="$ROOT/dist-deb"
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -46,6 +49,8 @@ while [ $# -gt 0 ]; do
         --no-mercury) no_mercury=1 ;;
         --direwolf) shift; direwolf="${1:-}"; [ -f "$direwolf" ] || { echo "build-deb: --direwolf needs the tarball that scripts/build-direwolf --tar makes" >&2; exit 2; } ;;
         --no-direwolf) no_direwolf=1 ;;
+        --hamlib) shift; hamlib="${1:-}"; [ -f "$hamlib" ] || { echo "build-deb: --hamlib needs the tarball that scripts/build-hamlib --tar makes" >&2; exit 2; } ;;
+        --no-hamlib) no_hamlib=1 ;;
         --out) shift; out="${1:-}"; [ -n "$out" ] || { echo "build-deb: --out needs a folder" >&2; exit 2; } ;;
         *) echo "build-deb: unknown argument $1" >&2; exit 2 ;;
     esac
@@ -69,6 +74,12 @@ fi
 if [ -n "$direwolf" ]; then
     case "$arch" in amd64) direwolf_machine=x86_64 ;; arm64) direwolf_machine=aarch64 ;; esac
     case "$(basename "$direwolf")" in direwolf-*-linux-"$direwolf_machine".tar.gz) ;; *) echo "build-deb: $direwolf is not a Direwolf tarball for $arch (direwolf-VERSION-linux-$direwolf_machine.tar.gz)" >&2; exit 2 ;; esac
+fi
+[ -n "$hamlib" ] || [ "$no_hamlib" = 1 ] || { echo "build-deb: give --hamlib TARBALL (a release carries rigctld) or --no-hamlib" >&2; exit 2; }
+[ -z "$hamlib" ] || [ "$no_hamlib" = 0 ] || { echo "build-deb: --hamlib and --no-hamlib exclude each other" >&2; exit 2; }
+if [ -n "$hamlib" ]; then
+    case "$arch" in amd64) hamlib_machine=x86_64 ;; arm64) hamlib_machine=aarch64 ;; esac
+    case "$(basename "$hamlib")" in hamlib-*-linux-"$hamlib_machine".tar.gz) ;; *) echo "build-deb: $hamlib is not a Hamlib tarball for $arch (hamlib-VERSION-linux-$hamlib_machine.tar.gz)" >&2; exit 2 ;; esac
 fi
 [ "$(uname -s)" = Linux ] || { echo "build-deb: this builds on Linux only" >&2; exit 1; }
 for tool in uv curl tar gzip dpkg-deb; do command -v "$tool" >/dev/null || { echo "build-deb: $tool is not installed" >&2; exit 1; }; done
@@ -151,6 +162,14 @@ if [ -n "$direwolf" ]; then
     for needed in direwolf lib/libasound.so.2 lib/libudev.so.1 share/alsa/alsa.conf data/tocalls.yaml data/symbols-new.txt LICENSE SOURCE.txt; do [ -e "$app/tools/direwolf/$needed" ] || { echo "build-deb: $direwolf has no direwolf/$needed" >&2; exit 1; }; done
     [ -x "$app/tools/direwolf/direwolf" ] && [ ! -e "$app/tools/direwolf/dev" ]
 fi
+# Hamlib's rigctld, the radio's control: one program with the library linked in, its licences and
+# its source offer
+if [ -n "$hamlib" ]; then
+    mkdir -p "$app/tools"
+    tar -xzf "$hamlib" -C "$app/tools"
+    for needed in rigctld COPYING COPYING.LIB LICENSE AUTHORS SOURCE.txt; do [ -f "$app/tools/hamlib/$needed" ] || { echo "build-deb: $hamlib has no hamlib/$needed" >&2; exit 1; }; done
+    [ -x "$app/tools/hamlib/rigctld" ] && [ "$(ls "$app/tools/hamlib" | wc -l)" = 6 ]
+fi
 
 # Size: what NeoAPRS does not run is taken out (tests, Tk, documentation, pip, the shared libpython
 # the interpreter does not use, the type stubs, dbm), then the bytecode of everything is made now,
@@ -169,7 +188,7 @@ mkdir -p "$doc/manual"
 for page in "$ROOT"/docs/manual/*.md "$ROOT/docs/RADIOS.md"; do gzip -9n -c "$page" > "$doc/manual/$(basename "$page").gz"; done
 
 # The lowest glibc the package needs: the highest version any program or library of it asks for
-glibc="$(find "$app" -type f \( -name direwolf -o -name '*.so*' -o -name 'python3.13' -o -name mercury \) -exec objdump -T {} + 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -n 1)"
+glibc="$(find "$app" -type f \( -name direwolf -o -name '*.so*' -o -name 'python3.13' -o -name mercury -o -name rigctld \) -exec objdump -T {} + 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -n 1)"
 [ -n "$glibc" ] || { echo "build-deb: no GLIBC version found in the package" >&2; exit 1; }
 
 # The permissions do not depend on the umask of the machine, and the files are root's
@@ -191,4 +210,4 @@ rm -f "$target"
 # which a Pi Zero 2 W has
 dpkg-deb --root-owner-group -Zxz -z9 --build "$pkg" "$target" >/dev/null
 "$host_python" -I "$ROOT/scripts/shipped-size" "$target"
-echo "build-deb: $target ($(du -h "$target" | cut -f1); $(( size / 1024 )) MB installed; Mercury: $(if [ -n "$mercury" ]; then basename "$mercury"; else echo none; fi); Direwolf: $(if [ -n "$direwolf" ]; then basename "$direwolf"; else echo none; fi))"
+echo "build-deb: $target ($(du -h "$target" | cut -f1); $(( size / 1024 )) MB installed; Mercury: $(if [ -n "$mercury" ]; then basename "$mercury"; else echo none; fi); Direwolf: $(if [ -n "$direwolf" ]; then basename "$direwolf"; else echo none; fi); Hamlib: $(if [ -n "$hamlib" ]; then basename "$hamlib"; else echo none; fi))"

@@ -515,6 +515,7 @@ def build(work: Path, wanted: set[str], with_mercury: bool) -> Built:
                 "--out",
                 str(folders["dist-deb"]),
                 "--no-direwolf",
+                "--no-hamlib",
             ],
         )
     if appimage:
@@ -536,6 +537,7 @@ def build(work: Path, wanted: set[str], with_mercury: bool) -> Built:
                     "--out",
                     str(folders["dist-appimage"]),
                     "--no-direwolf",
+                    "--no-hamlib",
                 ],
             )
         else:
@@ -595,7 +597,12 @@ def command_of(name: str, work: Path, with_mercury: bool, update_from: str | Non
             runner_image(),
             APPIMAGE,
             work,
-            environment=[("SMOKE_APPIMAGE_ARGS", "--no-direwolf" if with_mercury else "--no-mercury --no-direwolf")],
+            environment=[
+                (
+                    "SMOKE_APPIMAGE_ARGS",
+                    "--no-direwolf --no-hamlib" if with_mercury else "--no-mercury --no-direwolf --no-hamlib",
+                )
+            ],
             shm=True,
         )
     if name == "deb-debian":

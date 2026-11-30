@@ -374,8 +374,8 @@ def test_every_check_builds_what_it_needs_and_runs_in_a_container_of_its_own(rig
     for line in desktops:
         assert not {"--publish", "-p", "--device", "--privileged", "--network", "--cap-add"} & set(line)
     assert "VERSION=0.0.1" in option(runs[1], "--env") and "MERCURY_VERSION=1.2.3" in option(runs[1], "--env")
-    assert "--shm-size" in runs[3] and "SMOKE_APPIMAGE_ARGS=--no-direwolf" in option(runs[3], "--env"), (
-        "the AppImage is built without Direwolf here: its smoke test is told so"
+    assert "--shm-size" in runs[3] and "SMOKE_APPIMAGE_ARGS=--no-direwolf --no-hamlib" in option(runs[3], "--env"), (
+        "the AppImage is built without Direwolf and rigctld here: its smoke test is told so"
     )
     upgrade = runs[4]
     assert (
@@ -402,7 +402,7 @@ def test_without_mercury_nothing_of_it_is_built_or_asked(rig: Rig) -> None:
     runs = rig.runs()
     assert "MERCURY_VERSION=" in option(
         runs[0], "--env"
-    ) and "SMOKE_APPIMAGE_ARGS=--no-mercury --no-direwolf" in option(runs[1], "--env")
+    ) and "SMOKE_APPIMAGE_ARGS=--no-mercury --no-direwolf --no-hamlib" in option(runs[1], "--env")
 
 
 def test_one_check_builds_only_what_it_needs(rig: Rig) -> None:
