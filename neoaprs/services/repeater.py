@@ -75,6 +75,11 @@ class Repeater[K](ABC):
         self._anchors.pop(key, None)
         self._fresh.add(key)
 
+    def _forget(self, key: K) -> None:
+        """Forget a thing that is gone, with its round."""
+        self._new_round(key)
+        self._fresh.discard(key)
+
     def _last(self, key: K, sent_at: datetime) -> datetime:
         """Return what the next wait counts from: the latest send's slot, else its time."""
         return self._anchors.get(key, sent_at)

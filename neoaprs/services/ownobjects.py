@@ -188,7 +188,7 @@ class OwnObjects(Repeater[str]):
 
     def _drop(self, obj: OwnObject) -> None:
         self._objects.pop(obj.name, None)
-        self._new_round(obj.name)
+        self._forget(obj.name)
         self._went.pop(obj.name, None)
         self._refused.pop(obj.name, None)
         self._log.delete_object(obj.name)

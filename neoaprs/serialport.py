@@ -301,12 +301,14 @@ def _wait_for_closes(path: str) -> None:
     deadline = time.monotonic() + CLOSE_WAIT_SEC
     for thread in _closing.get(path, []):
         thread.join(max(0.0, deadline - time.monotonic()))
-    if any(t.is_alive() for t in _closing.get(path, [])) and path not in _hung:
+    if not any(t.is_alive() for t in _closing.get(path, [])):
+        _hung.discard(path)
+    elif path not in _hung:
         _hung.add(path)
         log.warning("the port %s is still being closed after %g s: it is opened all the same", path, CLOSE_WAIT_SEC)
 
 
-# the paths whose hung close was logged
+# the paths whose hung close was logged and is still under way
 _hung: set[str] = set()
 
 

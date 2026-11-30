@@ -185,7 +185,7 @@ class OwnBulletins(Repeater[str]):
         if bulletin is None:
             return False
         self._refused.pop(slot, None)
-        self._new_round(slot)
+        self._forget(slot)
         self._log.delete_bulletin(slot)
         self.removed.emit(bulletin)
         return True
