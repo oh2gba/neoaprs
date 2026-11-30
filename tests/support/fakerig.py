@@ -22,9 +22,10 @@ from tests.support import children
 # is not taken; split: each answer in pieces; garbage, huge, reset: an answer that cannot be read, one over
 # every limit, half an answer and the connection reset; error: rigctld keys on `T 1` but answers `RPRT -5`
 # to every `T` and takes no `T 0`; unreadable: rigctld cannot read the PTT (`t` answers `RPRT -11`);
-# deaf_probe: the question asked while idle is never answered, the rest is
+# deaf_probe: the question asked while idle is never answered, the rest is; late: a key-down is taken and the PTT
+# still reads 0 (the rig keys later)
 Mode = Literal[
-    "ok", "hang", "refuse", "stuck", "split", "garbage", "huge", "reset", "error", "unreadable", "deaf_probe"
+    "ok", "hang", "refuse", "stuck", "split", "garbage", "huge", "reset", "error", "unreadable", "deaf_probe", "late"
 ]
 HUGE = 70000  # over asyncio's and the client's 64 KiB
 
@@ -97,7 +98,7 @@ class FakeRig:
         if self.mode == "refuse" or (self.mode == "error" and not on):
             return True
         self.keyed.append(Keyed(bool(on), time.monotonic()))
-        if not (self.mode == "stuck" and not on):
+        if not (self.mode == "stuck" and not on) and not (self.mode == "late" and on):
             self.ptt = on
         return self.mode == "error"
 

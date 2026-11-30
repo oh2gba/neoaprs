@@ -23,7 +23,7 @@ from .rigbackends import DummyRig, FlrigRig, OtherRigctld, OwnRig, RigBackend, R
 from .rigfollow import MARKER_FILE, Control
 from .rigkeyer import RIG_SILENT
 from .rigmodels import Line, models
-from .rigptt import Ptt, RigRefused
+from .rigptt import Ptt, RigBusy, RigRefused
 from .rigsetting import HAMLIB, rig_of
 from .serialprobe import claim_value
 from .signal import Signal
@@ -38,8 +38,9 @@ CONFIRM_SEC = 1.0  # the reading that confirms a set is asked at least this long
 AFTER_KEY_SEC = 1.0  # no question for this long after a key-up
 KEYED_POLL_SEC = 0.25
 IDLE_POLL_SEC = 0.1
-RETUNE_WAIT_SEC = 30.0
+RETUNE_WAIT_SEC = 30.0  # for the radio to be idle, and again for the reading that confirms the set
 KEYUP_WAIT_SEC = 10.0
+ON_AIR_READ_SEC = 15.0  # on the air for longer than any frame, tone or test: it is read all the same
 RETUNING = Reason("the radio is changing frequency", "radio.retuning")
 NO_ANSWER = Reason("the radio does not answer", "radio.rig_no_answer")
 DUMMY_HZ = round(float(DIAL_TEXT.split()[0]) * 1_000_000)
@@ -172,8 +173,10 @@ class RigControl:
         self.pending_hz: int | None = None
         self.retuning = False  # a frequency chosen and not yet set: new frames wait
         self._set_at: float | None = None
+        self._settled: asyncio.Future[int | None] | None = None
         self._next_read = 0.0
         self._keyed_at = -math.inf
+        self._on_air_since: float | None = None
         self._wake = asyncio.Event()
         self._tasks = TaskSet(log, "rig")
         self._told_refused = False
@@ -197,6 +200,7 @@ class RigControl:
             )
         await self.backend.close()
         self.retuning, self.pending_hz = False, None
+        self._settle(None)
 
     def ptt(self) -> Ptt:
         return self.backend.ptt()
@@ -222,15 +226,24 @@ class RigControl:
         if self.pending_hz is not None:
             return "dial.busy"
         self.pending_hz, self.retuning, self._set_at = hz, True, None
+        self._settled = asyncio.get_running_loop().create_future()
         self._changed()
         self._tasks.spawn(self._retune(hz), "rig-retune")
         return ""
+
+    def settled(self) -> "asyncio.Future[int | None]":
+        """The outcome of the latest choice: the frequency the reading after the set confirmed, or None when it
+        was dropped or refused."""
+        if self._settled is None:
+            self._settled = asyncio.get_running_loop().create_future()
+            self._settled.set_result(None)
+        return self._settled
 
     async def test(self) -> RigReading | Reason:
         """Ask the dial and mode now."""
         try:
             reading = await self.backend.read()
-        except RigRefused as e:
+        except Exception as e:
             log.info("%s: %s", self.describe(), e)
             return NO_ANSWER
         self._took(reading)
@@ -238,28 +251,62 @@ class RigControl:
 
     # ---- the frequency change
     async def _retune(self, hz: int) -> None:
+        try:
+            if await self._set_when_idle(hz):
+                await self._confirmation(hz)
+        except Exception:
+            log.exception("%s: the change to %d Hz failed", self.describe(), hz)
+            self._unpend()
+
+    async def _set_when_idle(self, hz: int) -> bool:
+        """Set `hz` once the radio is idle, never while it is on the air; return whether it was set."""
         loop = asyncio.get_running_loop()
         until = loop.time() + RETUNE_WAIT_SEC
-        while not self._idle():
-            if loop.time() >= until:
-                log.info(
-                    "%s: the radio was not idle within %g s: %d Hz is not set", self.describe(), RETUNE_WAIT_SEC, hz
-                )
-                return self._unpend()
-            await asyncio.sleep(IDLE_POLL_SEC)
-        try:
-            await self.backend.set_freq(hz)
-        except RigRefused as e:
-            log.warning("%s did not set %d Hz: %s", self.describe(), hz, e)
-            return self._unpend()
+        while True:
+            while not self._idle():
+                if loop.time() >= until:
+                    log.info(
+                        "%s: the radio was not idle within %g s: %d Hz is not set", self.describe(), RETUNE_WAIT_SEC, hz
+                    )
+                    self._unpend()
+                    return False
+                await asyncio.sleep(IDLE_POLL_SEC)
+            try:
+                await self.backend.set_freq(hz, lambda: not self._idle())
+            except RigBusy:
+                continue
+            except RigRefused as e:
+                log.warning("%s did not set %d Hz: %s", self.describe(), hz, e)
+                self._unpend()
+                return False
+            break
         self.retuning, self._set_at = False, loop.time()
         self._next_read = self._set_at + CONFIRM_SEC
         self._wake.set()
         self._changed()
+        return True
+
+    async def _confirmation(self, hz: int) -> None:
+        """Wait for the reading that confirms the set; a radio silent after it does not keep the choice pending."""
+        settled = self._settled
+        if settled is None:
+            return
+        try:
+            async with asyncio.timeout(RETUNE_WAIT_SEC):
+                await asyncio.shield(settled)
+        except TimeoutError:
+            if self._settled is settled and self.pending_hz == hz:
+                log.info("%s: no reading confirmed %d Hz within %g s", self.describe(), hz, RETUNE_WAIT_SEC)
+                self._unpend()
 
     def _unpend(self) -> None:
         self.pending_hz, self.retuning, self._set_at = None, False, None
+        self._settle(None)
         self._changed()
+
+    def _settle(self, hz: int | None) -> None:
+        if self._settled is not None and not self._settled.done():
+            self._settled.set_result(hz)
 
     # ---- the reader
     async def _read_loop(self) -> None:
@@ -273,7 +320,11 @@ class RigControl:
         while True:
             self._wake.clear()
             now = loop.time()
-            if self._keyed_by_rig():
+            if not self._keyed_by_rig():
+                self._on_air_since = None
+            elif self._on_air_since is None:
+                self._on_air_since = now
+            if self._on_air_since is not None and now - self._on_air_since < ON_AIR_READ_SEC:
                 self._keyed_at = now
                 wait = KEYED_POLL_SEC
             else:
@@ -291,9 +342,9 @@ class RigControl:
         loop = asyncio.get_running_loop()
         try:
             reading = await self.backend.read()
-        except RigRefused as e:
+        except Exception as e:
             if self.state != "silent":
-                log.warning("%s does not answer (%s)", self.describe(), e)
+                log.warning("%s does not answer (%s)", self.describe(), e if isinstance(e, RigRefused) else repr(e))
                 self.state = "silent"
                 self._changed()
         else:
@@ -310,6 +361,7 @@ class RigControl:
             if reading.hz != self.pending_hz:
                 log.info("%s: the radio is on %s Hz, not the %s Hz set", self.describe(), reading.hz, self.pending_hz)
             self.pending_hz, self._set_at = None, None
+            self._settle(reading.hz)
         if confirmed or was != (self.state, reading.hz, reading.mode):
             self._changed()
 

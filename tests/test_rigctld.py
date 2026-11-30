@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs.rigctld import Reading, RigError, read_rig
+from neoaprs.rigctld import Reading, RigError, read_rig, set_freq
 from tests.support.env import remember_stop
 from tests.support.fakes import FakeLineServer
 
@@ -101,3 +101,35 @@ async def test_a_name_whose_first_address_holds_its_connect_is_read_at_the_next_
     monkeypatch.setattr(loop, "getaddrinfo", lookup)
     monkeypatch.setattr(loop, "sock_connect", connect)
     assert await read_rig("rig.localhost", fake.port, 1.0) == Reading(14074000, "USB")
+
+
+async def test_a_half_line_is_no_answer_a_refused_mode_keeps_the_frequency_and_a_wild_number_is_no_reading() -> None:
+    async def cut(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        await reader.readline()
+        writer.write(b"14070")
+        await writer.drain()
+        writer.close()
+
+    listening = await asyncio.start_server(cut, "127.0.0.1", 0)
+
+    async def stop() -> None:
+        listening.close()
+        await listening.wait_closed()
+
+    remember_stop(stop)
+    with pytest.raises(RigError, match="hung up"):
+        await read_rig("127.0.0.1", listening.sockets[0].getsockname()[1], 2.0)
+    refused = await server(lambda line: b"14074000\n" if line == "f" else b"RPRT -11\n")
+    assert await read_rig("127.0.0.1", refused.port, 2.0) == Reading(14_074_000, "")
+    for wild in (b"1e30\n", b"inf\n", b"0\n"):
+        fake = await server(lambda line, wild=wild: wild if line == "f" else b"USB\n2400\n")  # type: ignore[misc]
+        with pytest.raises(RigError, match="for the frequency"):
+            await read_rig("127.0.0.1", fake.port, 2.0)
+
+
+async def test_an_answer_over_the_limit_is_a_rig_error() -> None:
+    fake = await server(lambda line: b"1" * 70000)
+    with pytest.raises(RigError):
+        await read_rig("127.0.0.1", fake.port, 2.0)
+    with pytest.raises(RigError):
+        await set_freq("127.0.0.1", fake.port, 14_074_000, 2.0)

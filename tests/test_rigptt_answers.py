@@ -57,9 +57,9 @@ async def test_rigctld_closes_its_connection_after_each_command_so_the_program_s
 
 
 @pytest.mark.parametrize(
-    ("on", "state", "answered"), [(True, b"0\n", True), (False, b"1\n", False), (False, b"2\n", False)]
+    ("on", "state", "answered"), [(True, b"0\n", False), (False, b"1\n", False), (False, b"2\n", False)]
 )
-async def test_rigctld_saying_the_ptt_is_not_what_was_asked_is_a_refusal_that_says_whether_it_keyed(
+async def test_rigctld_saying_the_ptt_is_not_what_was_asked_is_a_refusal_after_which_a_key_up_is_owed(
     on: bool, state: bytes, answered: bool
 ) -> None:
     _, rig = await rigctld(b"RPRT 0\n", state)
@@ -217,8 +217,8 @@ async def test_flrig_answering_two_values_to_set_ptt_is_asked_for_the_state() ->
     assert len(server.requests) == 2
 
 
-@pytest.mark.parametrize(("on", "state", "answered"), [(True, 0, True), (False, 1, False)])
-async def test_flrig_saying_the_ptt_is_not_what_was_asked_is_a_refusal_that_says_whether_it_keyed(
+@pytest.mark.parametrize(("on", "state", "answered"), [(True, 0, False), (False, 1, False)])
+async def test_flrig_saying_the_ptt_is_not_what_was_asked_is_a_refusal_after_which_a_key_up_is_owed(
     on: bool, state: int, answered: bool
 ) -> None:
     _, rig = await flrig(FLRIG_DONE, flrig_int(state))

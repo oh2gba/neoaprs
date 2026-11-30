@@ -104,3 +104,42 @@ async def test_a_closed_link_is_silent_and_a_link_to_no_program_keyed_nothing() 
     await link.close()
     with pytest.raises(RigSilent):
         await link.ask(["t"])
+
+
+async def test_an_answer_over_the_limit_drops_the_connection_and_the_next_answer_is_its_own() -> None:
+    fake, link, _ = await linked()
+    await link.ask(["t"])
+    fake.mode = "huge"
+    with pytest.raises(RigSilent):
+        await link.ask(["t"])
+    assert not link.connected
+    fake.mode = "ok"
+    await asyncio.sleep(2.0)  # (the back-off)
+    assert await link.ask(["f"]) == ["14074000"]
+
+
+async def test_a_late_answer_of_the_rigctld_before_a_restart_retires_nothing() -> None:
+    gate = asyncio.Event()
+    old, link, foreign = await linked(behaviour=Behaviour.FOREIGN, gate=gate)
+    new = await FakeRigctld(pathname=CAT).start()
+    asking = asyncio.ensure_future(link.ask(["t"], urgent=True))
+    await until(lambda: IDENTITY in old.heard())
+    link.point(new.port)
+    gate.set()
+    with pytest.raises(RigSilent):
+        await asking
+    assert foreign == [], "the new program is not taken for a foreign one"
+    assert await link.ask(["f"]) == ["14074000"] and new.heard()[0] == IDENTITY
+
+
+async def test_closing_the_link_ends_the_question_on_the_wire() -> None:
+    fake, link, _ = await linked()
+    await link.ask(["t"])
+    fake.gate = asyncio.Event()  # no answer from here on
+    asking = asyncio.ensure_future(link.ask(["f"]))
+    await until(lambda: "f" in fake.heard())
+    await link.close()
+    async with asyncio.timeout(1.0):
+        with pytest.raises(RigSilent):
+            await asking
+    fake.gate.set()

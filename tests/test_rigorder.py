@@ -12,7 +12,7 @@ import pytest
 
 from neoaprs import rigkeyer
 from neoaprs.riglink import KEY, READ, LinkPtt, RigLink
-from neoaprs.rigcontrol import AFTER_KEY_SEC, KEYUP_WAIT_SEC
+from neoaprs.rigcontrol import AFTER_KEY_SEC, KEYUP_WAIT_SEC, ON_AIR_READ_SEC
 from neoaprs.rigfollow import MARKER_FILE
 from neoaprs.rigkeyer import RigKeyer
 from tests.support.env import remember_stop, until
@@ -49,7 +49,7 @@ async def test_the_reader_asks_nothing_while_the_rig_is_keyed_nor_for_a_second_a
     fake, _, _, air = await controlled(tmp_path)
     air.keyed = True
     keyed = now()
-    await asyncio.sleep(20.0)
+    await asyncio.sleep(ON_AIR_READ_SEC - 1.0)
     assert reads(fake, keyed + 0.3) == []
     air.keyed = False
     up = now()
@@ -93,3 +93,51 @@ async def test_a_key_up_not_confirmed_holds_the_stop_ten_seconds_at_most_and_the
     assert any(
         r.levelno == logging.ERROR and "did not confirm the key-up within" in r.getMessage() for r in caplog.records
     )
+
+
+async def test_a_set_waiting_behind_a_question_is_not_written_once_a_key_down_overtakes_it(tmp_path: Path) -> None:
+    fake, control, _, air = await controlled(tmp_path, behaviour=Behaviour.SLOW, delay=0.5)
+    keyer = RigKeyer(control.ptt(), lambda: None, marker=tmp_path / MARKER_FILE)
+    remember_stop(keyer.stop)
+    remember_stop(end_left)
+    keyer.start()
+    asked = len(fake.heard())
+    await until(lambda: fake.heard()[asked:][-1:] == ["f"])  # a question on the wire
+    assert await control.set_dial(7_054_100) == ""
+    link = control.backend.link  # type: ignore[attr-defined]
+    await until(lambda: any(ask.lines == ["F 7054100"] for ask in link._queue))
+    keyer.key(True, 30.0)
+    air.idle, air.keyed = False, True
+    await until(lambda: fake.ptt == 1)
+    await asyncio.sleep(3.0)
+    assert "F 7054100" not in fake.heard(), "never written while keyed"
+    keyer.key(False)
+    await until(lambda: fake.ptt == 0)
+    air.idle, air.keyed = True, False
+    await until(lambda: "F 7054100" in fake.heard())
+    heard = fake.heard()
+    assert heard.index("T 1") < heard.index("T 0") < heard.index("F 7054100")
+    fake.behaviour = Behaviour.ANSWERS
+    await asyncio.sleep(1.0)  # (the answer on its way ends before the teardown)
+
+
+async def test_a_key_down_taken_owes_its_key_up_whatever_the_ptt_reads_after_it(tmp_path: Path) -> None:
+    fake = await FakeRigctld(pathname=CAT, mode="late").start()
+    link = RigLink(fake.port, CAT)
+    remember_stop(link.close)
+    keyer = RigKeyer(LinkPtt(link, 3, False), lambda: None, marker=tmp_path / MARKER_FILE)
+    remember_stop(keyer.stop)
+    remember_stop(end_left)
+    keyer.start()
+    keyer.key(True, 30.0)
+    await until(lambda: "T 1" in fake.heard())
+    await until(lambda: "T 0" in fake.heard())
+
+
+async def test_a_radio_on_the_air_for_longer_than_any_frame_is_read_all_the_same_and_shows_it_is_silent(
+    tmp_path: Path,
+) -> None:
+    fake, control, _, air = await controlled(tmp_path)
+    air.keyed = True  # a key-up owed for minutes, or a PTT ON never followed by its PTT OFF
+    fake.behaviour = Behaviour.RADIO_OFF
+    await until(lambda: control.state == "silent", ON_AIR_READ_SEC + 30.0)

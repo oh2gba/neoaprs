@@ -25,11 +25,25 @@ Talk = Callable[[asyncio.StreamReader, asyncio.StreamWriter], Awaitable[Any]]
 class RigRefused(Exception):
     """The rig program did not do what it was asked, did not answer, or cannot be reached.
 
-    `answered`: the program said the rig is not keyed, or nothing listens there (a refused key-down keyed nothing)."""
+    `answered`: the program refused the command, or nothing listens there (a refused key-down keyed nothing)."""
 
     def __init__(self, text: str, answered: bool = False) -> None:
         super().__init__(text)
         self.answered = answered
+
+
+class RigBusy(RigRefused):
+    """A frequency set was not written: the radio went on the air (it is set once the radio is idle again)."""
+
+    def __init__(self, text: str = "the radio is on the air") -> None:
+        super().__init__(text, answered=True)
+
+
+Unless = Callable[[], bool]  # asked just before a set is written: whether it must not be
+
+
+def never() -> bool:
+    return False
 
 
 class Ptt(Protocol):
@@ -84,10 +98,12 @@ class Flrig:
     def describe(self) -> str:
         return f"flrig at {_host_text(self.host)}:{self.port}"
 
-    async def _call(self, method: str, *params: Any) -> Any:
+    async def _call(self, method: str, *params: Any, unless: Unless = never) -> Any:
         body = xmlrpc.client.dumps(params, method).encode()
 
         async def talk(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> bytes:
+            if unless():
+                raise RigBusy()
             writer.write(
                 (
                     f"POST /RPC2 HTTP/1.1\r\nHost: {_host_text(self.host)}:{self.port}\r\nContent-Type: text/xml\r\n"
@@ -119,7 +135,8 @@ class Flrig:
             raise RigRefused("flrig has no radio connected, or its XML-RPC control is switched off", answered=True)
         state = await self._call("rig.get_ptt")
         if state != int(on):
-            raise RigRefused(f"flrig says the PTT is {state!r:.20} after it was set to {int(on)}", answered=state == 0)
+            # a key-down taken may still reach the rig: a key-up is owed whatever the state reads
+            raise RigRefused(f"flrig says the PTT is {state!r:.20} after it was set to {int(on)}")
 
     async def probe(self) -> None:
         await self._call("main.get_version")
@@ -141,9 +158,9 @@ class Flrig:
     async def mode(self) -> str:
         return str(await self._call("rig.get_mode") or "").strip()
 
-    async def set_frequency(self, hz: int) -> None:
+    async def set_frequency(self, hz: int, unless: Unless = never) -> None:
         """Set the dial and have flrig read it back (`rig.set_verify_frequency`: 1 done, 0 offline)."""
-        if await self._call("rig.set_verify_frequency", float(hz)) != 1:
+        if await self._call("rig.set_verify_frequency", float(hz), unless=unless) != 1:
             raise RigRefused(f"flrig did not set the frequency {hz}", answered=True)
 
 
@@ -192,9 +209,8 @@ class Rigctld:
         if self._cannot_read(state):
             return
         if state not in (("1", "2", "3") if on else ("0",)):
-            raise RigRefused(
-                f"{self.describe()} says the PTT is {state[:40]!r} after it was set to {int(on)}", answered=state == "0"
-            )
+            # a key-down taken may still reach the rig: a key-up is owed whatever the state reads
+            raise RigRefused(f"{self.describe()} says the PTT is {state[:40]!r} after it was set to {int(on)}")
 
     async def probe(self) -> None:
         (state,) = await self._ask(["t"])

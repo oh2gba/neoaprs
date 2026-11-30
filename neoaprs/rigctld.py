@@ -8,6 +8,8 @@ import asyncio
 from dataclasses import dataclass
 
 from . import nodevices, rigconnect
+from .rigptt import RigBusy, Unless, never
+from .rigsetting import MAX_DIAL_HZ
 
 TIMEOUT_SEC = 5.0
 MAX_LINE_BYTES = 65536
@@ -23,12 +25,16 @@ class Reading:
     mode: str
 
 
-def _line(raw: bytes) -> str:
-    if not raw:
+def _text(raw: bytes) -> str:
+    if not raw.endswith(b"\n"):
         raise RigError("rigctld hung up")
-    line = raw.decode("latin-1").strip()
+    return raw.decode("latin-1").strip()
+
+
+def _line(raw: bytes) -> str:
+    line = _text(raw)
     if line.startswith("RPRT"):
-        raise RigError(f"rigctld answered {line}")
+        raise RigError(f"rigctld answered {line[:40]}")
     return line
 
 
@@ -36,9 +42,9 @@ def _hz(line: str) -> int:
     try:
         hz = round(float(line))
     except (ValueError, OverflowError):
-        raise RigError(f"rigctld gave {line!r} for the frequency") from None
-    if hz <= 0:
-        raise RigError(f"rigctld gave {line!r} for the frequency")
+        raise RigError(f"rigctld gave {line[:40]!r} for the frequency") from None
+    if not 0 < hz <= MAX_DIAL_HZ:
+        raise RigError(f"rigctld gave {line[:40]!r} for the frequency")
     return hz
 
 
@@ -51,9 +57,9 @@ async def read_rig(host: str, port: int, timeout_sec: float = TIMEOUT_SEC) -> Re
             try:
                 writer.write(b"f\nm\n")
                 hz = _hz(_line(await reader.readline()))
-                # the passband that follows is not read
-                # an empty mode keeps the frequency: the mode is then not known
-                return Reading(hz, _line(await reader.readline()))
+                # the passband that follows is not read; an empty or refused mode keeps the frequency
+                mode = _text(await reader.readline())
+                return Reading(hz, "" if mode.startswith("RPRT") else mode)
             finally:
                 writer.transport.abort()
     except TimeoutError:
@@ -62,15 +68,19 @@ async def read_rig(host: str, port: int, timeout_sec: float = TIMEOUT_SEC) -> Re
         raise RigError("connection refused") from None
     except OSError as e:
         raise RigError(e.strerror or str(e)) from None
+    except ValueError:
+        raise RigError("an answer longer than any of rigctld's") from None
 
 
-async def set_freq(host: str, port: int, hz: int, timeout_sec: float = TIMEOUT_SEC) -> None:
-    """Set the dial (`F`, answered `RPRT 0`); raise RigError."""
+async def set_freq(host: str, port: int, hz: int, timeout_sec: float = TIMEOUT_SEC, unless: Unless = never) -> None:
+    """Set the dial (`F`, answered `RPRT 0`); raise RigError, or RigBusy when `unless` says so before it is written."""
     try:
         nodevices.check_host(host, "rigctld")
         async with asyncio.timeout(timeout_sec):
             reader, writer = await rigconnect.connect(host, port, MAX_LINE_BYTES)
             try:
+                if unless():
+                    raise RigBusy()
                 writer.write(f"F {hz}\n".encode())
                 raw = await reader.readline()
             finally:
@@ -81,6 +91,8 @@ async def set_freq(host: str, port: int, hz: int, timeout_sec: float = TIMEOUT_S
         raise RigError("connection refused") from None
     except OSError as e:
         raise RigError(e.strerror or str(e)) from None
-    answer = raw.decode("latin-1").strip()
+    except ValueError:
+        raise RigError("an answer longer than any of rigctld's") from None
+    answer = _text(raw)
     if answer != "RPRT 0":
-        raise RigError(f"rigctld answered {answer[:40]!r} to F {hz}" if raw else "rigctld hung up")
+        raise RigError(f"rigctld answered {answer[:40]!r} to F {hz}")

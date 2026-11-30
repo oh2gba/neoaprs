@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from . import rigconnect
-from .rigptt import PTT_UNREADABLE, RigRefused
+from .rigptt import PTT_UNREADABLE, RigBusy, RigRefused, Unless
 from .source import Backoff
 
 log = logging.getLogger("neoaprs.rig")
@@ -49,6 +49,7 @@ class _Ask:
     lines: list[str] = field(compare=False)
     urgent: bool = field(compare=False)
     future: "asyncio.Future[list[str]]" = field(compare=False)
+    unless: Unless | None = field(default=None, compare=False)
 
 
 class RigLink:
@@ -73,6 +74,7 @@ class RigLink:
         self._next_try = 0.0
         self._streams: tuple[asyncio.StreamReader, asyncio.StreamWriter] | None = None
         self._queue: list[_Ask] = []
+        self._current: _Ask | None = None
         self._seq = itertools.count()
         self._wake = asyncio.Event()
         self._worker: asyncio.Task[None] | None = None
@@ -86,10 +88,13 @@ class RigLink:
         self.port, self._next_try = port, 0.0
         self.backoff.reset()
 
-    async def ask(self, lines: list[str], urgent: bool = False, priority: int | None = None) -> list[str]:
+    async def ask(
+        self, lines: list[str], urgent: bool = False, priority: int | None = None, unless: Unless | None = None
+    ) -> list[str]:
         """Send the commands and return every line answered, in order; raise RigSilent, RigForeign or RigRefused.
 
-        `urgent` (a key command) goes before anything waiting and tries a connection at once."""
+        `urgent` (a key command) goes before anything waiting and tries a connection at once; `unless`, asked
+        just before the commands are written, raises RigBusy instead."""
         if self.closed:
             raise RigSilent(f"{self.describe()} is closed")
         loop = asyncio.get_running_loop()
@@ -99,6 +104,7 @@ class RigLink:
             lines,
             urgent,
             loop.create_future(),
+            unless,
         )
         heapq.heappush(self._queue, ask)
         if self._worker is None or self._worker.done():
@@ -109,6 +115,7 @@ class RigLink:
     async def close(self) -> None:
         self.closed = True
         worker, self._worker = self._worker, None
+        current = self._current
         if worker is not None:
             worker.cancel()
             try:
@@ -116,7 +123,7 @@ class RigLink:
             except asyncio.CancelledError:
                 pass
         self._drop()
-        for ask in self._queue:
+        for ask in [*self._queue, *([current] if current is not None else [])]:
             if not ask.future.done():
                 ask.future.set_exception(RigSilent(f"{self.describe()} is closed"))
         self._queue.clear()
@@ -129,6 +136,7 @@ class RigLink:
             ask = heapq.heappop(self._queue)
             if ask.future.done():
                 continue  # its caller gave up before it went
+            self._current = ask
             try:
                 answers = await self._exchange(ask)
             except RigRefused as e:
@@ -140,6 +148,8 @@ class RigLink:
             else:
                 if not ask.future.done():
                     ask.future.set_result(answers)
+            finally:
+                self._current = None
 
     async def _exchange(self, ask: _Ask) -> list[str]:
         loop = asyncio.get_running_loop()
@@ -151,12 +161,14 @@ class RigLink:
             await self._connect()
         assert self._streams is not None
         reader, writer = self._streams
+        if ask.unless is not None and ask.unless():
+            raise RigBusy()
         try:
             async with asyncio.timeout(self.answer_sec):
                 return await self._send(reader, writer, ask.lines)
         except RigRefused:
             raise
-        except (TimeoutError, asyncio.IncompleteReadError, ConnectionError, OSError) as e:
+        except (TimeoutError, asyncio.IncompleteReadError, ConnectionError, OSError, ValueError) as e:
             self._failed()
             raise RigSilent(f"{self.describe()} gave no answer ({type(e).__name__})") from None
 
@@ -179,9 +191,10 @@ class RigLink:
         return raw.decode("latin-1").strip()
 
     async def _connect(self) -> None:
+        port = self.port
         try:
             async with asyncio.timeout(self.answer_sec):
-                reader, writer = await rigconnect.connect(self.host, self.port, MAX_LINE_BYTES)
+                reader, writer = await rigconnect.connect(self.host, port, MAX_LINE_BYTES)
                 try:
                     writer.write(f"{IDENTITY}\n".encode())
                     answer = await self._line(reader)
@@ -189,11 +202,14 @@ class RigLink:
                     writer.transport.abort()
                     raise
         except ConnectionRefusedError:
-            self._failed()
+            self._failed(port)
             raise RigSilent(f"{self.describe()} refused the connection", answered=True) from None
-        except (TimeoutError, asyncio.IncompleteReadError, ConnectionError, OSError) as e:
-            self._failed()
+        except (TimeoutError, asyncio.IncompleteReadError, ConnectionError, OSError, ValueError) as e:
+            self._failed(port)
             raise RigSilent(f"{self.describe()} gave no answer ({type(e).__name__})") from None
+        if port != self.port:
+            writer.transport.abort()  # the link was pointed at another rigctld meanwhile: this answer is not its
+            raise RigSilent(f"{self.describe()} is being started again")
         if answer != f"rig_pathname={self.cat_port}":
             writer.transport.abort()
             log.warning(
@@ -211,7 +227,10 @@ class RigLink:
             self.connected = True
             log.info("%s answers", self.describe())
 
-    def _failed(self) -> None:
+    def _failed(self, port: int | None = None) -> None:
+        """Drop the connection and try again after the back-off; nothing for a try of a port no longer pointed at."""
+        if port is not None and port != self.port:
+            return
         self._drop()
         self._next_try = asyncio.get_running_loop().time() + self.backoff.next_delay_sec()
 
@@ -251,9 +270,8 @@ class LinkPtt:
         if self._cannot_read(state):
             return
         if state not in (("1", "2", "3") if on else ("0",)):
-            raise RigRefused(
-                f"{self.describe()} says the PTT is {state[:40]!r} after it was set to {word}", answered=state == "0"
-            )
+            # a key-down taken may still reach the rig: a key-up is owed whatever the state reads
+            raise RigRefused(f"{self.describe()} says the PTT is {state[:40]!r} after it was set to {word}")
 
     async def probe(self) -> None:
         (state,) = await self.link.ask(["t"])

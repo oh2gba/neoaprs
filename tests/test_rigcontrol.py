@@ -9,8 +9,9 @@ from pathlib import Path
 import pytest
 
 from neoaprs import rigkeyer
-from neoaprs.rigbackends import OwnRig
-from neoaprs.rigcontrol import CONFIRM_SEC, READ_SEC, RETUNE_WAIT_SEC, RETUNING, RigControl, RigSpec
+from neoaprs.rigbackends import DummyRig, OwnRig, RigReading
+from neoaprs.rigcontrol import CONFIRM_SEC, NO_ANSWER, READ_SEC, RETUNE_WAIT_SEC, RETUNING, RigControl, RigSpec
+from neoaprs.rigptt import Unless, never
 from neoaprs.rigfollow import MARKER_FILE
 from neoaprs.rigkeyer import RigKeyer
 from neoaprs.rigmodels import Line, models
@@ -227,3 +228,63 @@ async def test_a_key_up_owed_by_a_stopped_modem_run_is_taken_over_by_the_next_ru
 def test_the_control_of_a_radio_names_its_keyers_address_and_the_operators_programs_have_none() -> None:
     assert RigSpec(3, "hamlib", 1040, CAT).address == "own:3"
     assert RigSpec(3, "rigctld", host="127.0.0.1", port=4532).address == ""
+
+
+class Breaks(DummyRig):
+    """A Dummy whose reading or set fails by an error no rig program gives."""
+
+    def __init__(self) -> None:
+        super().__init__(3, 14_074_000)
+        self.read_fails = self.set_fails = False
+
+    async def read(self) -> RigReading:
+        if self.read_fails:
+            raise ValueError("an answer over the reader's limit")
+        return await super().read()
+
+    async def set_freq(self, hz: int, unless: Unless = never) -> None:
+        if self.set_fails:
+            raise ValueError("an answer over the reader's limit")
+        await super().set_freq(hz, unless)
+
+
+@pytest.mark.expects_errors
+async def test_a_set_or_a_reading_that_fails_by_any_error_leaves_no_choice_pending_and_the_reading_goes_on(
+    tmp_path: Path,
+) -> None:
+    backend = Breaks()
+    control = RigControl(RigSpec(3, "dummy"), tmp_path, lambda: None, lambda: True, lambda: False, backend=backend)
+    remember_stop(control.stop)
+    await control.start()
+    await until(lambda: control.state == "answers")
+    backend.set_fails = True
+    await control.set_dial(14_107_000)
+    await until(lambda: control.pending_hz is None)
+    assert not control.retuning and control.holds() == "" and await control.set_dial(14_107_000) == ""
+    backend.set_fails = False
+    await until(lambda: control.pending_hz is None)
+    backend.read_fails = True
+    await until(lambda: control.state == "silent")
+    assert await control.test() == NO_ANSWER
+    backend.read_fails = False
+    await until(lambda: control.state == "answers")
+
+
+async def test_a_radio_silent_after_a_set_does_not_keep_the_choice_pending(tmp_path: Path) -> None:
+    fake, control, _, _ = await controlled(tmp_path)
+    await control.set_dial(14_107_000)
+    await until(lambda: "F 14107000" in fake.heard())
+    fake.behaviour = Behaviour.RADIO_OFF
+    (set_at,) = [line.at for line in fake.lines if line.text == "F 14107000"]
+    await until(lambda: control.pending_hz is None, RETUNE_WAIT_SEC + 10.0)
+    assert now() - set_at >= RETUNE_WAIT_SEC - 0.5 and control.settled().result() is None
+    assert await control.set_dial(7_054_100) == "", "no dial.busy while the radio stays silent"
+
+
+async def test_the_outcome_of_a_choice_is_the_frequency_the_reading_confirmed_or_none(tmp_path: Path) -> None:
+    fake, control, _, air = await controlled(tmp_path, lands_on=14_106_900)
+    await control.set_dial(14_107_000)
+    assert await control.settled() == 14_106_900, "the rig's own value"
+    air.idle = False
+    await control.set_dial(7_054_100)
+    assert await asyncio.wait_for(control.settled(), RETUNE_WAIT_SEC + 5.0) is None, "dropped"

@@ -13,7 +13,7 @@ from .childprogram import Command
 from .riglink import SET, LinkPtt, RigLink, RigSilent
 from .rigmodels import Line, RigModel
 from .rigprogram import NoProgram, RigFailed, RigProgram
-from .rigptt import Flrig, Ptt, RigRefused, Rigctld
+from .rigptt import Flrig, Ptt, RigBusy, RigRefused, Rigctld, Unless, never
 from .source import Backoff
 from .tasks import TaskSet
 
@@ -36,7 +36,7 @@ class RigBackend(Protocol):
     async def open(self) -> None: ...
     async def close(self) -> None: ...
     async def read(self) -> RigReading: ...
-    async def set_freq(self, hz: int) -> None: ...
+    async def set_freq(self, hz: int, unless: Unless = never) -> None: ...
     def ptt(self) -> Ptt: ...
 
 
@@ -140,8 +140,8 @@ class OwnRig:
         mode = answers[1] if len(answers) > 1 and not answers[1].startswith("RPRT") else ""
         return RigReading(hz, mode, at)
 
-    async def set_freq(self, hz: int) -> None:
-        (answer,) = await self.link.ask([f"F {hz}"], priority=SET)
+    async def set_freq(self, hz: int, unless: Unless = never) -> None:
+        (answer,) = await self.link.ask([f"F {hz}"], priority=SET, unless=unless)
         if answer != "RPRT 0":
             raise RigRefused(f"{self.describe()} answered {answer[:40]!r} to F {hz}", answered=True)
 
@@ -171,9 +171,9 @@ class OtherRigctld:
             raise RigSilent(f"rigctld at {self.host}:{self.port}: {e}") from None
         return RigReading(found.hz, found.mode, at)
 
-    async def set_freq(self, hz: int) -> None:
+    async def set_freq(self, hz: int, unless: Unless = never) -> None:
         try:
-            await rigctld.set_freq(self.host, self.port, hz, ANSWER_SEC)
+            await rigctld.set_freq(self.host, self.port, hz, ANSWER_SEC, unless)
         except rigctld.RigError as e:
             raise RigRefused(f"rigctld at {self.host}:{self.port}: {e}", answered=True) from None
 
@@ -206,8 +206,8 @@ class FlrigRig:
         except RigRefused as e:
             raise RigSilent(str(e)) from None
 
-    async def set_freq(self, hz: int) -> None:
-        await self.flrig.set_frequency(hz)
+    async def set_freq(self, hz: int, unless: Unless = never) -> None:
+        await self.flrig.set_frequency(hz, unless)
 
     def ptt(self) -> Ptt:
         return Flrig(self.flrig.host, self.flrig.port, ANSWER_SEC)
@@ -251,7 +251,9 @@ class DummyRig:
     async def read(self) -> RigReading:
         return RigReading(self.hz, self.mode, _now())
 
-    async def set_freq(self, hz: int) -> None:
+    async def set_freq(self, hz: int, unless: Unless = never) -> None:
+        if unless():
+            raise RigBusy()
         self.hz = hz
 
     def ptt(self) -> Ptt:
