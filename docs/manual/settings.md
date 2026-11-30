@@ -121,8 +121,8 @@ Two radios that both send, and are both Dummy radios or both real ones, can pass
 | `dummy-hf` | hf | Dummy Mercury radio | `dial`, `beacon`, `status`, `ask`, `local_info`, `digipeat` |
 | `mercury` | hf | sound card | `sound_card`, `rig`, `rig_port`, `rig_speed`, `keying`, `tx_gain_db`, `tx_card`, `rx_card`, `psk_report`, `dial`, `beacon`, `status`, `ask`, `local_info`, `digipeat` |
 | `mercury-own` | hf | your own program | `tcp_host`, `tcp_port`, `rig`, `rig_port`, `rig_speed`, `psk_report`, `dial`, `beacon`, `status`, `ask`, `local_info`, `digipeat` |
-| `lora-tcp` | lora | tracker or iGate on Wi-Fi | `tcp_host`, `tcp_port`, `beacon`, `status`, `ask`, `local_info`, `path` |
-| `lora-serial` | lora | tracker or iGate, USB or Bluetooth | `port`, `baud`, `beacon`, `status`, `ask`, `local_info`, `path` |
+| `lora-tcp` | lora | device on Wi-Fi | `tcp_host`, `tcp_port`, `beacon`, `status`, `ask`, `local_info`, `path` |
+| `lora-serial` | lora | device on USB or Bluetooth | `port`, `baud`, `beacon`, `status`, `ask`, `local_info`, `path` |
 | `lora-console` | lora | iGate on USB (RX only) | `port`, `baud` |
 | `dummy-lora` | lora | Dummy LoRa radio | `beacon`, `status`, `ask`, `local_info`, `path` |
 
