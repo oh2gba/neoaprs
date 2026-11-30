@@ -1656,6 +1656,8 @@ export interface RadioRow {
   /** why it is not connected, while it is enabled and not connected; null otherwise */
   problem: RadioProblem | null;
   stats: TncStats;
+  /** the frames from this radio since the daemon started that came damaged on the way (cut short, zeros in place of their bytes, or their start lost): each is logged and goes no further, not to the packets, the station book, a digipeater, a gateway or the iGate; 0 when none. A change of the radio's type to one that runs another way starts it at 0 again */
+  damaged: number;
   /** the latest 100 lines of what its line saw and did, oldest first; empty for a removed radio */
   lines: TncLine[];
   limits: RadioLimits;
@@ -2288,6 +2290,10 @@ export interface StationRow {
   gated: number;
   /** a capabilities packet of the station said `IGATE`: it says it is an iGate */
   igate: boolean;
+  /** the station is a digipeater of this kind: `fillin` (it answers WIDE1-1 only) or `wide` (WIDEn-N too). What it was heard to do decides: seen as the hop that used up a WIDE2-N, or a hop after the first, it is wide; seen only replacing WIDE1-1, a fill-in; wide once seen, kept across a restart. Else its position says it: the digipeater symbol `#` with the overlay `1` (fill-in) or `S`, `W`, `L` (wide), or the words of its comment (`fill-in`, `WIDE1-1`, `W1`; `WIDEn-N`, `WIDE2`, `wide`). Null for a station that is no digipeater or whose kind is not known */
+  digi: "fillin" | "wide" | null;
+  /** the station runs NeoAPRS: its newest packet that says carried a destination call of NeoAPRS (`APZNEO`; for a third-party packet the inner one's, a Mic-E position says nothing), kept across a restart; true for our own station, false for an object or an item */
+  neo: boolean;
   /** the route most of its packets came by, as `last_route` writes it, direct included; empty until a packet was counted */
   best_route: string;
   /** the path to send by to reach it, the best route turned round: empty for direct, `OH2RCH-2` for one hop, `OH2RCH-3,OH2RCH-1` for `via OH2RCH-1 → OH2RCH-3`, `WIDE1-1,WIDE2-1` when the best route has a hop with no call; null when no route is known (an object or item, or a station not heard since the packets were pruned) */
