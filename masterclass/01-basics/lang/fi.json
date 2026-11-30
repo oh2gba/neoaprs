@@ -107,7 +107,7 @@
  "fq.h": "Missä se tapahtuu",
  "fq.1": "Eurooppa",
  "fq.2": "Pohjois-Amerikka",
- "fq.3": "Kaikki käyttävät samaa taajuutta",
+ "fq.3": "Muilla alueilla voi olla muita taajuuksia",
  "p.who": "Kuka lähetti",
  "p.what": "Mikä lähetti",
  "p.how": "Miten kulkee",
@@ -170,5 +170,6 @@
  "n.swap": "digipeaterin osoite korvaa {0}",
  "n.twice": "{0}: mikä tahansa laajan alueen digipeateri voi toistaa",
  "n.first": "ensimmäinen digipeateri lisää {0}, jäljellä 1 hyppy",
- "n.second": "toinen digipeateri korvaa WIDE2-1:n {0}:lla, jäljellä 0 hyppyä"
+ "n.second": "toinen digipeateri korvaa WIDE2-1:n {0}:lla, jäljellä 0 hyppyä",
+ "fq.4": "Eri taajuuksia"
 }

@@ -72,6 +72,20 @@
 #deck #e7.on~.pkt,#deck #e7.on~.pkt-t{opacity:0}
 #deck #e8.on~#b1,#deck #e8.on~#b2,#deck #e8.on~#b3,#deck #e8.on~#b4,#deck #e8.on~#b5{transform:translate(var(--vx),var(--vy))}
 #deck .fblk text{font:700 18px var(--font);fill:var(--on-c)}
+#deck #pk19 .pt{fill:var(--muted);fill-opacity:.55;transition:fill .6s,fill-opacity .6s}
+#deck #pk19 .sp{fill:var(--muted)}
+#deck #pe1.on~#pk19 .p1{fill:var(--c1);fill-opacity:1}
+#deck #pe2.on~#pk19 .p2{fill:var(--c2);fill-opacity:1}
+#deck #pe3.on~#pk19 .p3{fill:var(--c3);fill-opacity:1}
+#deck #pe4.on~#pk19 .p4{fill:var(--c4);fill-opacity:1}
+#deck #pe5.on~#pk19 .p5{fill:var(--c5);fill-opacity:1}
+#deck #lk19 path{fill:none;stroke-width:2;stroke-linecap:round;opacity:0;transition:opacity .6s}
+#deck #lk19 .l1{stroke:var(--c1)}
+#deck #lk19 .l2{stroke:var(--c2)}
+#deck #lk19 .l3{stroke:var(--c3)}
+#deck #lk19 .l4{stroke:var(--c4)}
+#deck #lk19 .l5{stroke:var(--c5)}
+#deck #pe1.on~#lk19 .l1,#deck #pe2.on~#lk19 .l2,#deck #pe3.on~#lk19 .l3,#deck #pe4.on~#lk19 .l4,#deck #pe5.on~#lk19 .l5{opacity:1}
 #deck .c1{fill:var(--c1)}
 #deck .c2{fill:var(--c2)}
 #deck .c3{fill:var(--c3)}

@@ -107,7 +107,7 @@
  "fq.h": "Waar het gebeurt",
  "fq.1": "Europa",
  "fq.2": "Noord-Amerika",
- "fq.3": "Iedereen deelt dezelfde frequentie",
+ "fq.3": "Andere regio's kunnen andere frequenties gebruiken",
  "p.who": "Wie zond het",
  "p.what": "Wat zond het",
  "p.how": "Hoe het reist",
@@ -170,5 +170,6 @@
  "n.swap": "het digipeateradres vervangt {0}",
  "n.twice": "{0}: elke wide-area-digipeater mag het herhalen",
  "n.first": "de eerste digipeater voegt {0} in, resterende hops 1",
- "n.second": "de tweede digipeater vervangt WIDE2-1 door {0}, resterende hops 0"
+ "n.second": "de tweede digipeater vervangt WIDE2-1 door {0}, resterende hops 0",
+ "fq.4": "Verschillende frequenties"
 }

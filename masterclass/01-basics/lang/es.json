@@ -107,7 +107,7 @@
  "fq.h": "Dónde ocurre",
  "fq.1": "Europa",
  "fq.2": "Norteamérica",
- "fq.3": "Todos comparten la misma frecuencia",
+ "fq.3": "Otras regiones pueden usar otras frecuencias",
  "p.who": "Quién lo envió",
  "p.what": "Qué lo envió",
  "p.how": "Cómo viaja",
@@ -170,5 +170,6 @@
  "n.swap": "la dirección del digipeater sustituye a {0}",
  "n.twice": "{0}: cualquier digipeater de área amplia puede repetirlo",
  "n.first": "el primer digipeater inserta {0}, saltos restantes 1",
- "n.second": "el segundo digipeater sustituye WIDE2-1 por {0}, saltos restantes 0"
+ "n.second": "el segundo digipeater sustituye WIDE2-1 por {0}, saltos restantes 0",
+ "fq.4": "Varias frecuencias"
 }

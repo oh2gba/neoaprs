@@ -71,6 +71,12 @@ text{font-family:var(--font);fill:var(--text)}
 #e7.on~.pkt,#e7.on~.pkt-t{opacity:0}
 #e8.on~#b1,#e8.on~#b2,#e8.on~#b3,#e8.on~#b4,#e8.on~#b5{transform:translate(var(--vx),var(--vy))}
 .fblk text{font:700 18px var(--font);fill:var(--on-c)}
+#pk19 .pt{fill:var(--muted);fill-opacity:.55;transition:fill .6s,fill-opacity .6s}#pk19 .sp{fill:var(--muted)}
+#pe1.on~#pk19 .p1{fill:var(--c1);fill-opacity:1}#pe2.on~#pk19 .p2{fill:var(--c2);fill-opacity:1}#pe3.on~#pk19 .p3{fill:var(--c3);fill-opacity:1}
+#pe4.on~#pk19 .p4{fill:var(--c4);fill-opacity:1}#pe5.on~#pk19 .p5{fill:var(--c5);fill-opacity:1}
+#lk19 path{fill:none;stroke-width:2;stroke-linecap:round;opacity:0;transition:opacity .6s}
+#lk19 .l1{stroke:var(--c1)}#lk19 .l2{stroke:var(--c2)}#lk19 .l3{stroke:var(--c3)}#lk19 .l4{stroke:var(--c4)}#lk19 .l5{stroke:var(--c5)}
+#pe1.on~#lk19 .l1,#pe2.on~#lk19 .l2,#pe3.on~#lk19 .l3,#pe4.on~#lk19 .l4,#pe5.on~#lk19 .l5{opacity:1}
 .c1{fill:var(--c1)}.c2{fill:var(--c2)}.c3{fill:var(--c3)}.c4{fill:var(--c4)}.c5{fill:var(--c5)}
 
 .mini{font:600 16px var(--mono);transform-origin:840px 28px;transition:transform .9s ease}
@@ -144,9 +150,10 @@ text{font-family:var(--font);fill:var(--text)}
 <section class="slide" data-slide hidden>
   <h1 id="ttlfq" data-t="fq.h">Where it happens</h1>
   <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlfq">
-    <g class="step" data-at="0.5"><text class="tok" x="470" y="160" text-anchor="end">144.800 MHz</text><text class="say strong" x="500" y="158" data-t="fq.1">Europe</text></g>
-    <g class="step" data-at="1.5"><text class="tok" x="470" y="250" text-anchor="end">144.390 MHz</text><text class="say strong" x="500" y="248" data-t="fq.2">North America</text></g>
-    <g class="step" data-at="2.5"><text class="say strong" x="430" y="340" text-anchor="middle" style="font-size:28px;fill:var(--accent)" data-t="fq.3">Everyone shares the same frequency</text></g>
+    <g class="step" data-at="0.5"><text class="tok" x="470" y="130" text-anchor="end">144.800 MHz</text><text class="say strong" x="500" y="128" data-t="fq.1">Europe</text></g>
+    <g class="step" data-at="1.5"><text class="tok" x="470" y="200" text-anchor="end">144.390 MHz</text><text class="say strong" x="500" y="198" data-t="fq.2">North America</text></g>
+    <g class="step" data-at="2.5"><text class="tok" x="470" y="270" text-anchor="end">HF</text><text class="say strong" x="500" y="268" data-t="fq.4">Various frequencies</text></g>
+    <g class="step" data-at="3.5"><text class="say strong" x="430" y="345" text-anchor="middle" style="font-size:28px;fill:var(--accent)" data-t="fq.3">Other regions may use other frequencies</text></g>
   </svg>
   <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span></span></div>
 </section>
@@ -170,14 +177,14 @@ text{font-family:var(--font);fill:var(--text)}
   <h1 id="ttlp" data-t="p.h">APRS packet</h1>
   <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlp">
     <g class="step mk" id="e1" data-at="1"></g>
-    <g class="step mk" id="e2" data-at="2"></g>
-    <g class="step mk" id="e3" data-at="2.6"></g>
-    <g class="step mk" id="e4" data-at="3.2"></g>
-    <g class="step mk" id="e5" data-at="3.8"></g>
-    <g class="step mk" id="e6" data-at="4.4"></g>
-    <g class="step mk" id="e7" data-at="5.6"></g>
-    <g class="step mk" id="e8" data-at="6.4"></g>
-    <g class="step mk dm" data-at="11.6"></g>
+    <g class="step mk" id="e2" data-at="0"></g>
+    <g class="step mk" id="e3" data-at="0.6"></g>
+    <g class="step mk" id="e4" data-at="1.2"></g>
+    <g class="step mk" id="e5" data-at="1.8"></g>
+    <g class="step mk" id="e6" data-at="2.4"></g>
+    <g class="step mk" id="e7" data-at="3.6"></g>
+    <g class="step mk" id="e8" data-at="4.4"></g>
+    <g class="step mk dm" data-at="9.6"></g>
     <g class="blk" id="b1" data-blk="1" style="--dx:324px;--vx:89px;--vy:-73px"><rect class="c1" x="31" y="112" width="150" height="58" rx="10"/><text x="106" y="136" text-anchor="middle" data-t="bk.src.1">Source</text><text x="106" y="157" text-anchor="middle" data-t="bk.src.2">address</text></g>
     <g class="blk dimmable" id="b2" data-blk="2" style="--dx:162px;--vx:-73px;--vy:-7px"><rect class="c2" x="193" y="112" width="150" height="58" rx="10"/><text x="268" y="136" text-anchor="middle" data-t="bk.dst.1">Destination</text><text x="268" y="157" text-anchor="middle" data-t="bk.dst.2">address</text></g>
     <g class="blk dimmable" id="b3" data-blk="3" style="--dx:0px;--vx:-235px;--vy:59px"><rect class="c3" x="355" y="112" width="150" height="58" rx="10"/><text x="430" y="136" text-anchor="middle" data-t="bk.via.1">Digipeater</text><text x="430" y="157" text-anchor="middle" data-t="bk.via.2">via PATH</text></g>
@@ -185,11 +192,11 @@ text{font-family:var(--font);fill:var(--text)}
     <g class="blk dimmable" id="b5" data-blk="5" style="--dx:-324px;--vx:-559px;--vy:191px"><rect class="c5" x="679" y="112" width="150" height="58" rx="10"/><text x="754" y="136" text-anchor="middle" data-t="bk.inf.1">Information</text><text x="754" y="157" text-anchor="middle" data-t="bk.inf.2">field</text></g>
     <rect class="pkt" x="250" y="232" width="360" height="100" rx="10"/>
     <text class="pkt-t" x="430" y="292" text-anchor="middle" data-t="pk.h">APRS packet</text>
-    <g class="step" data-at="7.4"><text class="say strong" x="310" y="77" style="font-size:28px" data-t="bd.src">Who sent it</text></g>
-    <g class="step dimmable" data-at="8.200000000000001"><text class="say strong" x="310" y="143" style="font-size:28px" data-t="bd.dst">What sent it</text></g>
-    <g class="step dimmable" data-at="9.0"><text class="say strong" x="310" y="209" style="font-size:28px" data-t="bd.via">How it travels</text></g>
-    <g class="step dimmable" data-at="9.8"><text class="say strong" x="310" y="275" style="font-size:28px" data-t="bd.typ">What kind of data</text></g>
-    <g class="step dimmable" data-at="10.600000000000001"><text class="say strong" x="310" y="341" style="font-size:28px" data-t="bd.inf">The data</text></g>
+    <g class="step" data-at="5.4"><text class="say strong" x="310" y="77" style="font-size:28px" data-t="bd.src">Who sent it</text></g>
+    <g class="step dimmable" data-at="6.2"><text class="say strong" x="310" y="143" style="font-size:28px" data-t="bd.dst">What sent it</text></g>
+    <g class="step dimmable" data-at="7"><text class="say strong" x="310" y="209" style="font-size:28px" data-t="bd.via">How it travels</text></g>
+    <g class="step dimmable" data-at="7.8"><text class="say strong" x="310" y="275" style="font-size:28px" data-t="bd.typ">What kind of data</text></g>
+    <g class="step dimmable" data-at="8.6"><text class="say strong" x="310" y="341" style="font-size:28px" data-t="bd.inf">The data</text></g>
   </svg>
   <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span></span></div>
 </section>
@@ -324,6 +331,24 @@ text{font-family:var(--font);fill:var(--text)}
     <text class="say strong" x="310" y="209" style="font-size:28px" data-t="bd.via">How it travels</text>
     <text class="say strong" x="310" y="275" style="font-size:28px" data-t="bd.typ">What kind of data</text>
     <text class="say strong" x="310" y="341" style="font-size:28px" data-t="bd.inf">The data</text>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span></span></div>
+</section>
+<section class="slide" data-slide hidden>
+  <h1 id="ttlrp" data-t="p.h">APRS packet</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlrp">
+    <g class="step mk" id="pe1" data-at="1"></g>
+    <g class="step mk" id="pe2" data-at="1.6"></g>
+    <g class="step mk" id="pe3" data-at="2.2"></g>
+    <g class="step mk" id="pe4" data-at="2.8"></g>
+    <g class="step mk" id="pe5" data-at="3.4"></g>
+    <text id="pk19" class="bigpath" x="430" y="110" text-anchor="middle" style="font-size:38px"><tspan class="pt p1">Q1ABC-9</tspan><tspan class="sp">&gt;</tspan><tspan class="pt p2">APZNEO</tspan><tspan class="sp">,</tspan><tspan class="pt p3">WIDE1-1</tspan><tspan class="sp">:</tspan><tspan class="pt p4">&gt;</tspan><tspan class="pt p5" data-t="p.msg">On my way</tspan></text>
+    <g id="lk19"></g>
+    <g class="fblk" data-blk="1"><rect class="c1" x="31" y="250" width="150" height="58" rx="10"/><text x="106" y="274" text-anchor="middle" data-t="bk.src.1">Source</text><text x="106" y="295" text-anchor="middle" data-t="bk.src.2">address</text></g>
+    <g class="fblk" data-blk="2"><rect class="c2" x="193" y="250" width="150" height="58" rx="10"/><text x="268" y="274" text-anchor="middle" data-t="bk.dst.1">Destination</text><text x="268" y="295" text-anchor="middle" data-t="bk.dst.2">address</text></g>
+    <g class="fblk" data-blk="3"><rect class="c3" x="355" y="250" width="150" height="58" rx="10"/><text x="430" y="274" text-anchor="middle" data-t="bk.via.1">Digipeater</text><text x="430" y="295" text-anchor="middle" data-t="bk.via.2">via PATH</text></g>
+    <g class="fblk" data-blk="4"><rect class="c4" x="517" y="250" width="150" height="58" rx="10"/><text x="592" y="274" text-anchor="middle" data-t="bk.typ.1">Data type</text><text x="592" y="295" text-anchor="middle" data-t="bk.typ.2">identifier</text></g>
+    <g class="fblk" data-blk="5"><rect class="c5" x="679" y="250" width="150" height="58" rx="10"/><text x="754" y="274" text-anchor="middle" data-t="bk.inf.1">Information</text><text x="754" y="295" text-anchor="middle" data-t="bk.inf.2">field</text></g>
   </svg>
   <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span></span></div>
 </section>
@@ -500,21 +525,20 @@ text{font-family:var(--font);fill:var(--text)}
 <section class="slide" data-slide hidden style="--accent:var(--c3)">
   <h1 id="ttlr" data-t="sr.h">Sent and received</h1>
   <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlr">
-    <g class="step" data-at="0"><text class="k2" x="60" y="110" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="156" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">WIDE1-1</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
-    <g class="step" data-at="3"><text class="k2" x="60" y="250" data-t="sr.2">RECEIVED</text><text class="bigpath" id="recv" x="60" y="296" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">Q2DIG-2*</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
+    <g class="step" data-at="0"><text class="k2" x="60" y="110" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="156" style="font-size:48px"><tspan class="hot">WIDE1-1</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="250" data-t="sr.2">RECEIVED</text><text class="bigpath" id="recv" x="60" y="296" style="font-size:48px"><tspan class="hot">Q2DIG-2*</tspan></text></g>
   </svg>
   <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span></span></div>
 </section>
 <section class="slide" data-slide hidden style="--accent:var(--c3)">
   <h1 id="ttlu" data-t="u2.h">Leaving the trail</h1>
   <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlu">
-    <text class="mini" data-hl="" data-from="recv" x="840" y="28" text-anchor="end"><tspan>Q1ABC-9&gt;APZNEO,</tspan><tspan data-k="trail">Q2DIG-2</tspan><tspan data-k="star">*</tspan><tspan>:&gt;</tspan><tspan><tspan data-t="p.msg">On my way</tspan></tspan></text>
     <text class="big" x="430" y="110" text-anchor="middle"><tspan class="part" id="ua">Q2DIG-2</tspan><tspan class="part" id="ub">*</tspan></text>
-    <g class="step" data-at="1" data-hl="ua" data-mk="trail">
+    <g class="step" data-at="1" data-hl="ua">
       <text class="tok" x="250" y="196" text-anchor="end">Q2DIG-2</text>
       <text class="say strong" x="280" y="194" data-t="u2.1">The trail: who repeated it</text>
     </g>
-    <g class="step" data-at="3" data-hl="ub" data-mk="star">
+    <g class="step" data-at="3" data-hl="ub">
       <text class="tok" x="250" y="276" text-anchor="end">*</text>
       <text class="say strong" x="280" y="274" data-t="u2.2">Who is transmitting now</text>
     </g>
@@ -569,8 +593,8 @@ text{font-family:var(--font);fill:var(--text)}
 <section class="slide" data-slide hidden style="--accent:var(--c3)">
   <h1 id="ttlr2" data-t="sr.h">Sent and received</h1>
   <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlr2">
-    <g class="step" data-at="0"><text class="k2" x="60" y="110" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="156" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">WIDE2-2</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
-    <g class="step" data-at="3"><text class="k2" x="60" y="250" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="296" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">Q2DIG-2,Q5DIG-3*</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
+    <g class="step" data-at="0"><text class="k2" x="60" y="110" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="156" style="font-size:48px"><tspan class="hot">WIDE2-2</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="250" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="296" style="font-size:48px"><tspan class="hot">Q2DIG-2,Q5DIG-3*</tspan></text></g>
   </svg>
   <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span></span></div>
 </section>
@@ -602,8 +626,8 @@ text{font-family:var(--font);fill:var(--text)}
 <section class="slide" data-slide hidden style="--accent:var(--c3)">
   <h1 id="ttlsr4" data-t="sr.h">Sent and received</h1>
   <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlsr4">
-    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">WIDE1-1,WIDE2-1</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
-    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">Q2DIG-2,Q5DIG-3*</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
+    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" style="font-size:48px"><tspan class="hot">WIDE1-1,WIDE2-1</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" style="font-size:48px"><tspan class="hot">Q2DIG-2,Q5DIG-3*</tspan></text></g>
   </svg>
   <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span></span></div>
 </section>
@@ -644,8 +668,8 @@ text{font-family:var(--font);fill:var(--text)}
 <section class="slide" data-slide hidden style="--accent:var(--c3)">
   <h1 id="ttlsr1" data-t="sr.h">Sent and received</h1>
   <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlsr1">
-    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">Q2DIG-2</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
-    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">Q2DIG-2*</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
+    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" style="font-size:48px"><tspan class="hot">Q2DIG-2</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" style="font-size:48px"><tspan class="hot">Q2DIG-2*</tspan></text></g>
   </svg>
   <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span></span></div>
 </section>
@@ -678,8 +702,8 @@ text{font-family:var(--font);fill:var(--text)}
 <section class="slide" data-slide hidden style="--accent:var(--c3)">
   <h1 id="ttlsr2" data-t="sr.h">Sent and received</h1>
   <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlsr2">
-    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">Q2DIG-2,Q5DIG-3</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
-    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">Q2DIG-2,Q5DIG-3*</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
+    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" style="font-size:48px"><tspan class="hot">Q2DIG-2,Q5DIG-3</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" style="font-size:48px"><tspan class="hot">Q2DIG-2,Q5DIG-3*</tspan></text></g>
   </svg>
   <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span></span></div>
 </section>
@@ -722,8 +746,8 @@ text{font-family:var(--font);fill:var(--text)}
 <section class="slide" data-slide hidden style="--accent:var(--c3)">
   <h1 id="ttlsr3" data-t="sr.h">Sent and received</h1>
   <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlsr3">
-    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">Q2DIG-2,WIDE2-2</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
-    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" style="font-size:22px">Q1ABC-9&gt;APZNEO,<tspan class="hot">Q2DIG-2,Q5DIG-3,Q6DIG-4*</tspan>:&gt;<tspan data-t="p.msg">On my way</tspan></text></g>
+    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" style="font-size:48px"><tspan class="hot">Q2DIG-2,WIDE2-2</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" style="font-size:48px"><tspan class="hot">Q2DIG-2,Q5DIG-3,Q6DIG-4*</tspan></text></g>
   </svg>
   <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span></span></div>
 </section>
@@ -903,7 +927,8 @@ const STR={en:{
  "fq.h": "Where it happens",
  "fq.1": "Europe",
  "fq.2": "North America",
- "fq.3": "Everyone shares the same frequency",
+ "fq.4": "Various frequencies",
+ "fq.3": "Other regions may use other frequencies",
  "p.who": "Who sent it",
  "p.what": "What sent it",
  "p.how": "How it travels",
@@ -1104,6 +1129,11 @@ function fitText(sl){const sv=sl.querySelector('svg[viewBox="0 0 860 400"]');if(
   const b=t.getBoundingClientRect();if(!b.width)return;const l=(b.left-R.left)/u,r=(b.right-R.left)/u;if(l>=4&&r<=856)return;
   const x=Number(t.getAttribute("x")||0),a=t.getAttribute("text-anchor"),avail=a==="middle"?2*Math.min(x-4,856-x):a==="end"?x-4:856-l,w=r-l;
   if(avail<=0||w<=avail)return;t.style.fontSize=(parseFloat(getComputedStyle(t).fontSize)*avail/w*.98)+"px"})}
+// the real packet: a line from each part of it to its box
+function drawLinks(sl){const g=sl.querySelector("#lk19");if(!g)return;g.textContent="";const t=sl.querySelector("#pk19"),ns="http://www.w3.org/2000/svg",cx=[106,268,430,592,754];let i=0;
+ [...t.querySelectorAll("tspan")].forEach(sp=>{const n=sp.textContent.length,m=/\bp([1-5])\b/.exec(sp.getAttribute("class")||"");
+  if(m&&n){const a=t.getStartPositionOfChar(i),b=t.getEndPositionOfChar(i+n-1),x=(a.x+b.x)/2,bx=cx[m[1]-1],p=document.createElementNS(ns,"path");
+   p.setAttribute("class","l"+m[1]);p.setAttribute("d",`M${x} 126C${x} 190 ${bx} 186 ${bx} 246`);g.appendChild(p)}i+=n})}
 // the slides
 const slides=[...document.querySelectorAll("[data-slide]")];let at=0,ticks=[];
 // Next waits until a page's animation has run once; a page already seen lets go at once
@@ -1111,7 +1141,7 @@ const sum=l=>l.reduce((a,x)=>a+x.ms,0),seen=new Set();
 function playMs(sl){const at=[...sl.querySelectorAll(".step")].map(x=>Number(x.dataset.at)),big=sl.querySelector(".big");
  return Math.max(at.length?900+1500*Math.max(...at):0,sl.querySelector("#pk")?sum(PARTS):0,sl===S4?sum(PARTS4):0,sl===S3?sum(P3):0,sl.__ms||0,
   sl.querySelector(".pic")?4500*sl.querySelectorAll(".pic").length:0,big&&big.dataset.loop!==undefined?700+2500*PK.length:0,sl.querySelector("#plbig")?300+2400*KINDS.length:0)}
-function waitNext(){const last=at===slides.length-1,sl=slides[at],b=$("next");b.disabled=last||(!seen.has(sl)&&!calm.matches);
+function waitNext(){const last=at===slides.length-1,sl=slides[at],b=$("next");b.disabled=last||!seen.has(sl);
  if(!last&&b.disabled)ticks.push(setTimeout(()=>{seen.add(sl);b.disabled=false},playMs(sl)));else seen.add(sl)}
 function open(n){const prev=at;const flipFrom=slides[at].querySelector("#recv")?.getBoundingClientRect(),was={};slides[at].querySelectorAll("[data-blk]").forEach(e=>was[e.dataset.blk]=e.getBoundingClientRect());stopClip();at=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.hidden=i!==at);
  $("no").textContent=`${at+1} / ${slides.length}`;$("prev").disabled=at===0;
@@ -1139,7 +1169,7 @@ function open(n){const prev=at;const flipFrom=slides[at].querySelector("#recv")?
   fb.style.transform=`translate(${dx}px,${dy}px)`;void fb.getBoundingClientRect();fb.style.transition="transform .9s ease";fb.style.transform=""});
  if(mini){mini.querySelectorAll("tspan[data-k]").forEach(x=>x.classList.toggle("on",x.dataset.k===mini.dataset.hl));}
  if(slides[at].querySelector("#plbig")){["plbig","plcap"].forEach(id=>$(id).classList.add("soft","out"));ticks.push(setTimeout(()=>payload(0),300))}
- if($("cap")&&slides[at].contains($("cap")))$("cap").classList.add("soft","out");fitText(slides[at])}
+ if($("cap")&&slides[at].contains($("cap")))$("cap").classList.add("soft","out");fitText(slides[at]);drawLinks(slides[at])}
 // the list of boxes: a click opens that box's deep dive; every deep-dive page has a way back
 const HUB=slides.findIndex(x=>x.hasAttribute("data-hub"));
 function dive(g){const i=slides.findIndex(x=>x.dataset.sec===g.dataset.go);if(i>=0)open(i)}
