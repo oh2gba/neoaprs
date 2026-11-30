@@ -266,13 +266,9 @@ class DirewolfModem(RigFollow, ProbeHold, Tuning, StartGuard, ModemLife, SoundSe
         return [] if program is None else list_sound_cards(program)
 
     async def _run(self, program: Command, test: str = "") -> None:
-        """Choose the KISS port, write the configuration and start the program (or a `test` run).
-
-        Nothing starts once the radio was stopped or started again during its waits."""
+        """Choose the KISS port, write the configuration and start the program (or a `test` run) if not stopped."""
         generation = self._generation
-        if test and not await self._server_ready(self.sound_card):
-            return
-        if generation != self._generation:
+        if (test and not await self._server_ready(self.sound_card)) or generation != self._generation:
             return
         try:
             self._choose_port()
@@ -296,11 +292,9 @@ class DirewolfModem(RigFollow, ProbeHold, Tuning, StartGuard, ModemLife, SoundSe
             )
         except ValueError as e:
             return self._failed(str(e), "not_started")
-        self._lists, self._ending, self._listens = DeviceLists(), "", False
-        self._handed = self._keyed_upto = 0
+        self._lists, self._ending, self._listens, self._handed, self._keyed_upto = DeviceLists(), "", False, 0, 0
         await self._park(keying)
         if generation != self._generation:
-            log.info("Direwolf: the radio was stopped or started again meanwhile: the run is not started")
             return
         try:
             self._program.start(

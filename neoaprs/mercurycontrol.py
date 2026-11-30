@@ -90,11 +90,7 @@ class ControlLine:
                         if not up:
                             up = True
                             self._up(writer)
-                    buffer.extend(chunk)
-                    for line in split_control_lines(buffer):
-                        self._on_event(parse_control_line(line))
-                    if len(buffer) > LINE_MAX_BYTES:
-                        overlong = True
+                    if overlong := self._take(buffer, chunk):
                         break
                 why = OVERLONG if overlong else "Mercury closed its control port" if heard else EMPTY
             except (OSError, asyncio.IncompleteReadError) as e:
@@ -109,6 +105,13 @@ class ControlLine:
             if up:
                 self._on_state(False, why)
             await asyncio.sleep(self.backoff.next_delay_sec())
+
+    def _take(self, buffer: bytearray, chunk: bytes) -> bool:
+        """Tell the events of the whole lines; return whether what is left is too long to be a line."""
+        buffer.extend(chunk)
+        for line in split_control_lines(buffer):
+            self._on_event(parse_control_line(line))
+        return len(buffer) > LINE_MAX_BYTES
 
     def _up(self, writer: asyncio.StreamWriter) -> None:
         self.connected = True

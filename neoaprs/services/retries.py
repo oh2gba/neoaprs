@@ -62,6 +62,7 @@ class Retries:
         self._waits = waits
         # messages being sent, and when each needs attention
         self._due: dict[int, datetime] = {}
+        self._span: dict[int, timedelta] = {}  # the longest each due time may be ahead of now
         # by radio id: since when it has not taken frames, and the last tick that found it so
         self._down: dict[RadioId, tuple[datetime, datetime]] = {}
         # radios whose waiting attempts were logged, once per outage (None: a message with no radio)
@@ -85,22 +86,26 @@ class Retries:
         """Schedule the message's next attention; a message that is not being sent is dropped."""
         due = due_at(record)
         if due is None:
-            self._due.pop(record.id, None)
+            self.forget(record.id)
         else:
             radio = self._host.radio_of(record)
-            self._due[record.id] = due + retry_pause(record, radio.limits.retry_jitter_sec if radio is not None else 0)
+            pause = retry_pause(record, radio.limits.retry_jitter_sec if radio is not None else 0)
+            self._due[record.id] = due + pause
+            self._span[record.id] = (
+                wait_after(record.attempts, record.attempts_max) + pause if record.attempts else pause
+            )
 
-    def _longest(self, record: MessageRecord) -> timedelta:
-        """The longest a message can wait for its next attention: a due time further ahead was planned before a
+    def _sane(self, number: int, due: datetime, now: datetime) -> tuple[MessageRecord | None, datetime]:
+        """Return the message and its due time, `now` for one further ahead than its wait: it was planned before a
         clock set back."""
-        if record.attempts == 0:
-            return timedelta(0)
-        radio = self._host.radio_of(record)
-        jitter = radio.limits.retry_jitter_sec if radio is not None else 0
-        return wait_after(record.attempts, record.attempts_max) + timedelta(seconds=jitter)
+        record = self._host.get(number)
+        if record is not None:
+            due = self._due[number] = due_or_now(due, now, self._span.get(number, timedelta(0)))
+        return record, due
 
     def forget(self, number: int) -> None:
         self._due.pop(number, None)
+        self._span.pop(number, None)
 
     def away(self, radio: AirRadio | Radio) -> bool:
         """Return whether the ticker counted the radio as away (taking no frames) last tick."""
@@ -147,9 +152,7 @@ class Retries:
         if self._first is not None:
             self._first()
         for number, due in list(self._due.items()):
-            record = self._host.get(number)
-            if record is not None:
-                due = self._due[number] = due_or_now(due, now, self._longest(record))
+            record, due = self._sane(number, due, now)
             if (
                 record is None
                 or (now < due and not (self._waits and self._waits.now_once(record)))
