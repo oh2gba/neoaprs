@@ -5,6 +5,7 @@ answers the copies of one burst once; `owe_reply` and `reply_for` track reply-ac
 """
 
 from datetime import datetime, timedelta
+from typing import TypeVar
 
 from neoaprs.message import MessageRecord
 from neoaprs.policy import DIGI_DUPLICATE_SEC
@@ -12,6 +13,19 @@ from neoaprs.policy import DIGI_DUPLICATE_SEC
 DUPLICATE_WINDOW_SEC = 30 * 60
 # A copy is acked again only this long after our last ack; digipeaters drop duplicates for 30 s.
 ACK_AGAIN_SEC = DIGI_DUPLICATE_SEC
+# messages and stations remembered at most; the earliest noted are let go first
+HEARD_MAX = 2000
+
+K = TypeVar("K")
+V = TypeVar("V")
+
+
+def _put(table: dict[K, V], key: K, value: V) -> None:
+    """Set the entry as the latest, letting go of the earliest beyond HEARD_MAX."""
+    table.pop(key, None)
+    table[key] = value
+    while len(table) > HEARD_MAX:
+        del table[next(iter(table))]
 
 
 class Heard:
@@ -46,7 +60,7 @@ class Heard:
         window = self.window if record.msg_id is not None else min(self.window, timedelta(seconds=DIGI_DUPLICATE_SEC))
         if before is not None and at - before < window:
             return False
-        self._at[key] = at
+        _put(self._at, key, at)
         return True
 
     def ack_due(self, record: MessageRecord, at: datetime) -> bool:
@@ -60,12 +74,12 @@ class Heard:
         before = self._acked.get(key)
         if before is not None and at - before < timedelta(seconds=ACK_AGAIN_SEC):
             return False
-        self._acked[key] = at
+        _put(self._acked, key, at)
         return True
 
     def owe_reply(self, station: str, msg_id: str, at: datetime) -> None:
         """Note that `msg_id`, which had a reply-ack number, is acked on our next message to it."""
-        self._reply[station] = (msg_id, at)
+        _put(self._reply, station, (msg_id, at))
 
     def reply_for(self, station: str, at: datetime) -> str | None:
         """The reply-ack id for a message sent at `at`: its latest within the window, else None."""
