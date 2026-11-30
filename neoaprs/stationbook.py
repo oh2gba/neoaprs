@@ -14,6 +14,7 @@ from .aprsthirdparty import header_of
 from .aprsweather import Weather
 from .clock import Clock, utcnow
 from .device import packet_device
+from .digikind import DigiKind, heard_kind, stronger
 from .geo import bearing_deg, distance_km
 from .message import same_call
 from .ownobject import OwnObject
@@ -93,6 +94,8 @@ def route_groups(rows: Iterable[tuple[str, str, bytes, datetime, RadioId | None]
 
 
 SENT_KEPT = 50
+# digipeaters heard working before their own packet put them in the book
+DIGIS_KEPT = 500
 
 
 class StationBook:
@@ -120,6 +123,7 @@ class StationBook:
         self._sent: deque[bytes] = deque(maxlen=SENT_KEPT)
         self._me_position: tuple[float, float] | None = None
         self._definitions: dict[str, TelemetryDefinition] = {}
+        self._digis: dict[str, DigiKind] = {}
 
     def stations(self) -> list[Station]:
         return sorted(self._stations.values(), key=lambda s: (s.last_heard, s.call), reverse=True)
@@ -179,11 +183,14 @@ class StationBook:
     def seed_details(self, packets: Iterable[Packet]) -> None:
         """Load what the stored packets (newest first) say beyond the station cache.
 
-        Telemetry, locator, extensions, frequency and device; definitions read oldest first.
+        Telemetry, locator, extensions, frequency, device and the kind of the digipeaters heard; definitions read
+        oldest first.
         """
         for packet in reversed(list(packets)):
             station, decoded = self._stations.get(packet.sender), packet.decoded
             seed_reported(self._stations, packet)
+            if packet.direction == "in":
+                self._note_digi(packet, seeding=True)
             if packet.direction != "in" or station is None or station.is_me:
                 continue
             station.device = packet_device(packet) or station.device
@@ -237,6 +244,7 @@ class StationBook:
         for call in gone:
             del self._stations[call]
         self._definitions.clear()
+        self._digis.clear()
         self.cleared.emit()
         return len(gone)
 
@@ -365,6 +373,7 @@ class StationBook:
             if same_call(packet.sender, self._me):
                 self._sent.append(packet.inner_info)
             return None
+        self._note_digi(packet)
         if same_call(packet.sender, self._me):
             return self._heard_ourselves(packet) if self._ours_back(packet) else None
         if (held := self._stations.get(packet.sender)) is not None and held.own:
@@ -418,11 +427,30 @@ class StationBook:
         self.changed.emit(station)
         return station
 
+    def _note_digi(self, packet: Packet, *, seeding: bool = False) -> None:
+        """Note what the digipeater the packet was heard from did with its path (digikind.heard_kind)."""
+        if packet.via == IS or (found := heard_kind(packet.path)) is None:
+            return
+        call, kind = found
+        station = self._stations.get(call)
+        if station is None or station.kind != "station":
+            if not seeding:
+                self._digis[call] = stronger(self._digis.pop(call, None), kind)
+                if len(self._digis) > DIGIS_KEPT:
+                    del self._digis[next(iter(self._digis))]
+            return
+        if station.is_me or station.digi_heard == (now := stronger(station.digi_heard, kind)):
+            return
+        station.digi_heard = now
+        if not seeding:
+            self.changed.emit(station)
+
     def _heard(self, call: str, packet: Packet) -> Station:
         station = self._stations.get(call)
         # An object heard under this call before gives way to the station that transmits under it.
         if station is None or station.kind != "station":
             station = self._stations[call] = Station(call, first_heard=packet.heard_at, last_heard=packet.heard_at)
+            station.digi_heard = self._digis.pop(call, None)
         note_heard(station, packet, carries_path=self._carries_path, ours=self._own_calls(), to_us=self._to_us(packet))
         return station
 

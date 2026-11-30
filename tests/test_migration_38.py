@@ -35,12 +35,12 @@ def version_37(path: Path) -> None:
     """A database at version 37 with these stations and what their radios heard."""
     opened(path, FixedClock()).close()
     db = raw(path)
-    db.execute("DELETE FROM schema_history WHERE version >= 38")
-    step_back(db, 37)
-    db.execute("PRAGMA user_version = 37")
     for call in sorted({row[0] for row in HEARD}):
         at = parse_stamp(STAMP)
         upsert_station(db, station_row(Station(call, first_heard=at, last_heard=at, packets=4, heard_rf=4)))
+    db.execute("DELETE FROM schema_history WHERE version >= 38")
+    step_back(db, 37)
+    db.execute("PRAGMA user_version = 37")
     db.executemany(
         "INSERT INTO station_radio (call, radio_id, heard, last_at, last_path) VALUES (?, ?, ?, ?, ?)", HEARD
     )

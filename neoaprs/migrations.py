@@ -46,6 +46,7 @@ from .migrationsteps38 import _v38
 from .migrationsteps39 import _v39
 from .migrationsteps40 import _v40
 from .migrationsteps41 import _v41
+from .migrationsteps42 import _v42
 from .stopfile import MIGRATE_LOCK_NAME, MigratingNote, clear_stale_migrating, migrating
 
 
@@ -100,6 +101,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _v39,
     _v40,
     _v41,
+    _v42,
 ]
 SCHEMA_VERSION = len(MIGRATIONS)
 MIB = 1024 * 1024
