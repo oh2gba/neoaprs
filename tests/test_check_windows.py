@@ -1523,6 +1523,20 @@ def upgrade_scripts(script: ModuleType) -> dict[str, tuple[str, ...]]:
     }
 
 
+def test_the_update_keeps_a_start_at_sign_in_with_its_own_data_folder_and_leaves_a_removed_one_removed(
+    script: ModuleType,
+) -> None:
+    signin, update, kept = upgrade_scripts(script)["update"]
+    data = "C:\\Users\\John\\neoaprs-check\\RUN-20261115T101010\\data-upgrade"
+    assert f"$signin = '\"{{0}}\" --tray --data \"{data}\"' -f (Join-Path $app 'neoaprs-app.exe')" in signin
+    assert f"Set-ItemProperty -LiteralPath '{script.RUN_KEY}' -Name NeoAPRS -Value $signin" in signin
+    assert "$setup = " not in signin and "$setup = " in update
+    value = f"(Get-ItemProperty -LiteralPath '{script.RUN_KEY}' -ErrorAction SilentlyContinue).NeoAPRS"
+    assert kept.index(f"{value} -ceq $signin") < kept.index("Remove-ItemProperty") < kept.index("$setup = ")
+    assert kept.index("$setup = ") < kept.index(f"$null -eq {value}"), "the second update runs with no entry"
+    assert "install-new-again.log" in kept, "each run of the installer has its own log"
+
+
 def test_the_upgrade_proof_takes_two_installers_and_a_snapshot_and_runs_alone(script: ModuleType) -> None:
     split = script.load_script("check-in-container").split_command
     args, _ = script.parse(
@@ -1578,7 +1592,7 @@ def test_the_upgrade_steps_are_in_order_each_named_and_short_enough_for_cmd(scri
             )
             assert len(script.powershell_line(text)) <= script.REMOTE_LINE_MAX, name
             assert "uv" not in text.split() and "neotest" not in text, "the machine has nothing but Windows and the app"
-    old, update = by_name["old"][0], by_name["update"][0]
+    old, update = by_name["old"][0], by_name["update"][1]
     for text, setup, version in (
         (old, "NeoAPRS-Setup-0.18.2.exe", "0.18.2"),
         (update, "NeoAPRS-Setup-0.20.0.exe", "0.20.0"),
@@ -1792,7 +1806,18 @@ def test_the_upgrade_proof_runs_on_the_clean_snapshot_with_no_uninstall_before_t
         for call in bench.ssh_calls()
         if call["script"].startswith("# step: ")
     ]
-    assert steps == ["old", "station", "station", "update", "migrate", "data", "daemon", "uninstall"]
+    assert steps == [
+        "old",
+        "station",
+        "station",
+        "update",
+        "update",
+        "update",
+        "migrate",
+        "data",
+        "daemon",
+        "uninstall",
+    ]
     logs = re.search(r"the logs are in (\S+)", done.stderr)
     assert logs is not None and sorted(path.name for path in Path(logs.group(1)).iterdir()) == sorted(
         f"{name}.log" for name in UPGRADE_STEPS
@@ -2128,12 +2153,12 @@ def test_the_steps_from_a_release_with_radios_are_in_order_each_named_and_short_
             )
             assert len(script.powershell_line(text)) <= script.REMOTE_LINE_MAX, name
             assert "uv" not in text.split() and "neotest" not in text, "the machine has nothing but Windows and the app"
-    assert [len(parts) for parts in by_name.values()] == [1, 3, 1, 1, 1, 1, 1]
+    assert [len(parts) for parts in by_name.values()] == [1, 3, 3, 1, 1, 1, 1]
     flat = upgrade_scripts(script)
     assert by_name["data"] == tuple(
         text.replace("RUN-20261115T101010", "RUN-20261116T101010") for text in flat["data"]
     ), "the new release is asked the same of both stations"
-    assert "-eq 'NeoAPRS 0.20.0'" in by_name["old"][0] and "-eq 'NeoAPRS 0.20.1'" in by_name["update"][0]
+    assert "-eq 'NeoAPRS 0.20.0'" in by_name["old"][0] and "-eq 'NeoAPRS 0.20.1'" in by_name["update"][1]
     every = "\n".join(text for parts in by_name.values() for text in parts)
     assert (
         every.count("unins000.exe') -ArgumentList") == 1 and "unins000.exe') -ArgumentList" in by_name["uninstall"][0]
@@ -2671,6 +2696,8 @@ def test_the_upgrade_proof_from_a_release_with_radios_runs_on_the_clean_snapshot
         "station",
         "station",
         "station",
+        "update",
+        "update",
         "update",
         "migrate",
         "data",

@@ -11,6 +11,7 @@
 - **Fixed:** a frame damaged on its way from the radio (cut short, zeros in its bytes) is no longer a packet: its radio counts it.
 - **Fixed:** the log says a Bluetooth radio is switched off or out of range, not that it lists no serial port.
 - **Fixed:** HF tests: with a tall chat, Past tests opens whole above it; the chat is shorter while they are open.
+- **Fixed:** on Windows an update keeps the start at sign-in as it was: with its own data folder, or off if you turned it off.
 
 ## 0.32.0
 
