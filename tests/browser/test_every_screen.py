@@ -166,7 +166,8 @@ def test_the_top_bar_at_360_px_holds_the_title_the_radio_feedback_and_rx_only_on
     last = [next((k for k in ("headfeedback", "rxswitch") if k in n.split()), n) for n in bar["names"][-2:]]
     assert bar["names"][0] == "H1" and last == ["headfeedback", "rxswitch"], f"{language}: {bar['names']}"
     assert not any("headmail" in n for n in bar["names"]), "the count is the tab bar's on a phone"
-    assert "12" in counts, f"the tab bar carries the count: {counts}"
+    # (the shared daemon may have told the page of more unseen ones meanwhile)
+    assert any(int(count) >= 12 for count in counts), f"the tab bar carries the count: {counts}"
     assert not found, f"{language} at 360 px:\n  " + "\n  ".join(found[:40])
 
 
