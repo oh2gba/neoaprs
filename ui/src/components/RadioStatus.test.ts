@@ -143,7 +143,7 @@ describe("RadioStatus", () => {
   });
 
   describe("the count of damaged frames", () => {
-    const damaged = (n: number) => ({ ...fmRow(), damaged: n }) as ReturnType<typeof fmRow>;
+    const damaged = (n: number) => ({ ...fmRow(), damaged: n });
     const line = (wrapper: ReturnType<typeof radio>) => wrapper.find("details.radiostatus .radiodamaged");
 
     it("is one line in the fold, first, with the number in the language's plural", async () => {

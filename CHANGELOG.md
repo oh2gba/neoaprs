@@ -4,11 +4,11 @@
 
 - **New:** a Masterclass link in the top bar opens the Masterclass in your language.
 - **New:** stations that run NeoAPRS are marked on the map, in the Stations list and on their card.
-- **New:** a station card and the Stations list say Fill-in digipeater or Wide digipeater, known from its beacon and from what it was heard to repeat.
+- **New:** a station card and the Stations list say Fill-in or Wide digipeater, known from its beacon and from what it was heard to repeat.
 - **New:** choosing Wide for a radio's digipeater asks first whether the station has the range for it.
 - **Changed:** Feedback in the top bar is a button with the word; on a phone it and the Masterclass are under More.
 - **Changed:** on Linux the AppImage's update shows as one step: the window restarts once.
-- **Fixed:** a frame damaged on its way from the radio (cut short, zeros in its bytes) is no longer a packet; the radio's status counts them.
+- **Fixed:** a frame damaged on its way from the radio (cut short, zeros in its bytes) is no longer a packet: its radio counts it.
 - **Fixed:** the log says a Bluetooth radio is switched off or out of range, not that it lists no serial port.
 - **Fixed:** HF tests: with a tall chat, Past tests opens whole above it; the chat is shorter while they are open.
 
