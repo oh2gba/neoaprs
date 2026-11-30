@@ -740,7 +740,8 @@ jobs:
   # Update now of the AppImage end to end (scripts/update-e2e.py) on the newest Ubuntu: the file of
   # the job above runs as the daemon and a fake loopback server serves a second one with only its
   # VERSION changed (scripts/build-appimage --retag). Run once mounted with FUSE and once unpacked
-  # (no FUSE).
+  # (no FUSE); then from the last Qt AppImage's app and from the previous release's AppImage, its
+  # daemon and its app, to that second file.
   appimage-update:
     needs: [wheel, appimage]
     if: ${{ !failure() && !cancelled() }}
@@ -803,6 +804,19 @@ jobs:
           chmod +x "$RUNNER_TEMP/qt/NeoAPRS-0.28.0-x86_64.AppImage"
           new="dist-e2e/NeoAPRS-${{ steps.next.outputs.next }}-x86_64.AppImage"
           xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- "$RUNNER_TEMP/e2e-venv/bin/python" scripts/update-e2e.py appimage "$RUNNER_TEMP/qt/NeoAPRS-0.28.0-x86_64.AppImage" "$new" --app --work "$RUNNER_TEMP/update-e2e/from-qt-app"
+      - name: "Update now from the previous release's AppImage (packaging/ci/old-release.json) to this one: the daemon mounted with FUSE, then the desktop app on an X server and a session bus of its own"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' packaging/ci/old-release.json)"
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download "v$old" -R "$GITHUB_REPOSITORY" -p "NeoAPRS-$old-x86_64.AppImage" -p SHA256SUMS -D "$RUNNER_TEMP/previous"
+          (cd "$RUNNER_TEMP/previous" && sha256sum --check --ignore-missing SHA256SUMS)
+          previous="$RUNNER_TEMP/previous/NeoAPRS-$old-x86_64.AppImage"
+          chmod +x "$previous"
+          new="dist-e2e/NeoAPRS-${{ steps.next.outputs.next }}-x86_64.AppImage"
+          "$RUNNER_TEMP/e2e-venv/bin/python" scripts/update-e2e.py appimage "$previous" "$new" --work "$RUNNER_TEMP/update-e2e/from-previous"
+          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- "$RUNNER_TEMP/e2e-venv/bin/python" scripts/update-e2e.py appimage "$previous" "$new" --app --work "$RUNNER_TEMP/update-e2e/from-previous-app"
       - name: The logs of Update now's test
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
