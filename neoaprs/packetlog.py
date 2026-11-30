@@ -33,6 +33,7 @@ from .packetsql import (
     located_from,
     located_since,
     message_packets,
+    newest_packet,
     oldest_packet,
     packets_since,
     position_packets,
@@ -436,6 +437,11 @@ class PacketLog(DbLog):
         messages: list[Row] = await self._read(lambda conn: message_packets(conn, count), [])
         positions: list[Row] = await self._read(lambda conn: position_packets(conn, since, count), [])
         return [*self._packets(messages), *self._packets(positions)]
+
+    async def newest(self) -> datetime | None:
+        """Return when the newest stored packet was heard, None when none is stored or it cannot be read."""
+        text: str | None = await self._read(newest_packet, None)
+        return None if text is None else parse_stamp(text)
 
     async def count(self) -> int:
         return await self._read(count_packets, 0)

@@ -9,7 +9,19 @@ from datetime import UTC, date, datetime, time, timedelta, timezone
 import pytest
 
 
-from neoaprs.clock import StepWatch, at, days, from_unix, iso, monotonic_of, since_boot, to_unix, utc, utcnow
+from neoaprs.clock import (
+    AheadWatch,
+    StepWatch,
+    at,
+    days,
+    from_unix,
+    iso,
+    monotonic_of,
+    since_boot,
+    to_unix,
+    utc,
+    utcnow,
+)
 from tests.support.clock import FixedClock
 
 
@@ -92,3 +104,21 @@ def test_the_step_watch_tells_a_step_either_way_and_only_beyond_the_monotonic_ti
     assert watch.forward(clock) == timedelta(0), "forward tells a step forward alone"
     clock.step(2)
     assert watch.moved(clock) == timedelta(0), "a step under a few seconds is none"
+
+
+def test_a_clock_a_month_ahead_of_the_newest_stored_time_at_the_first_look_is_held_to_a_day_after_it() -> None:
+    watch = AheadWatch(timedelta(hours=24), timedelta(hours=12))
+    newest, now = utc(2026, 11, 1), utc(2026, 12, 1)
+    assert watch.fresh
+    assert watch.cut_from(now, 100.0, newest) == (newest + timedelta(hours=24), True)
+    assert not watch.fresh
+    assert watch.cut_from(now + timedelta(hours=6), 100.0 + 6 * 3600, None) == (newest + timedelta(hours=30), True)
+    later = now + timedelta(hours=12)
+    assert watch.cut_from(later, 100.0 + 12 * 3600, None) == (later, False)
+
+
+def test_a_clock_within_a_day_of_the_newest_stored_time_or_behind_it_is_taken() -> None:
+    watch = AheadWatch(timedelta(hours=24), timedelta(hours=12))
+    newest = utc(2026, 12, 1)
+    assert watch.cut_from(newest + timedelta(hours=20), 0.0, newest) == (newest + timedelta(hours=20), False)
+    assert watch.cut_from(newest - timedelta(days=3), 60.0, None) == (newest - timedelta(days=3), False)

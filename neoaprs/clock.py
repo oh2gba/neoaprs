@@ -80,3 +80,34 @@ class StepWatch:
         """Return the step forward since the last look, or zero."""
         step = self.moved(clock)
         return step if step > timedelta(0) else timedelta(0)
+
+
+class AheadWatch:
+    """The time to cut old rows from: the clock, unless it is further ahead than `ahead` of the newest stored time
+    plus the monotonic time since the first look; then that bound, until the clock has stayed so far ahead for
+    `trust`, when it is believed."""
+
+    def __init__(self, ahead: timedelta, trust: timedelta) -> None:
+        self._ahead, self._trust = ahead, trust
+        self._base: tuple[datetime, float] | None = None
+        self._ahead_since: float | None = None
+
+    @property
+    def fresh(self) -> bool:
+        """Whether the first look is still to come: only it needs the newest stored time."""
+        return self._base is None
+
+    def cut_from(self, now: datetime, mono: float, newest: datetime | None) -> tuple[datetime, bool]:
+        """Return the time to cut from and whether it is held back from `now`."""
+        if self._base is None:
+            self._base = (now if newest is None else min(now, newest), mono)
+        bound = self._base[0] + timedelta(seconds=mono - self._base[1]) + self._ahead
+        if now <= bound:
+            self._ahead_since = None
+            return now, False
+        if self._ahead_since is None:
+            self._ahead_since = mono
+        if mono - self._ahead_since >= self._trust.total_seconds():
+            self._base, self._ahead_since = (now, mono), None
+            return now, False
+        return bound, True

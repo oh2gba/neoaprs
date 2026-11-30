@@ -8,17 +8,24 @@ import logging
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import replace
+from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
 
 from . import nodevices, pairsetting, radioedits, rigprogram, wiring
 from .app import Frontend, Services
 from .backupfolder import FOLDER_NAME, LITTER_AGE_SEC, sweep
-from .clock import Clock, days, utcnow
+from .clock import AheadWatch, Clock, days, iso, monotonic_of, utcnow
 from .config import DEFAULTS, LAST_PORT, STATION_KEYS, Config
 from .mercuryclaims import RADIOS_FOLDER, end_left_behind
 from .message import MessagingError
-from .policy import INTERNET_KEEP_DAYS, LOG_KEEP_DAYS, TNC_CHECK_SEC
+from .policy import (
+    INTERNET_KEEP_DAYS,
+    LOG_KEEP_DAYS,
+    PRUNE_CLOCK_AHEAD_HOURS,
+    PRUNE_CLOCK_TRUST_HOURS,
+    TNC_CHECK_SEC,
+)
 from .dummyworlds import made_up_calls
 from .db import Db
 from .dbfile import DEFAULT_BUSY_MS
@@ -86,6 +93,8 @@ class Controller(Services):
         self.busy_ms = busy_ms
         self.flows = RadioFlows(self.tasks.spawn)
         self._rewrite_tried = False
+        self._ahead = AheadWatch(timedelta(hours=PRUNE_CLOCK_AHEAD_HOURS), timedelta(hours=PRUNE_CLOCK_TRUST_HOURS))
+        self._ahead_told = False
         self._implied: set[str] = set()  # settings implied by an older row, stored at the first save
         wiring.wire(self)
 
@@ -449,7 +458,7 @@ class Controller(Services):
     # ---- the care of the database
     async def prune(self) -> tuple[int, list[str]]:
         """Remove old packets, stations and weather, cut at one moment; return the packets and stations removed."""
-        keep, now = LOG_KEEP_DAYS, self.clock()
+        keep, now = LOG_KEEP_DAYS, await self._prune_moment()
         packets = await self.packetlog.prune(keep, INTERNET_KEEP_DAYS, now=now)
         self.messaging.forget_heard(keep)
         await self.weatherlog.prune(keep, now=now)
@@ -458,6 +467,22 @@ class Controller(Services):
         if packets or stations:
             log.info("pruned %d packets and %d stations older than %d days", packets, len(stations), keep)
         return packets, stations
+
+    async def _prune_moment(self) -> datetime:
+        """The clock, or a time held back from it while it runs far ahead of what is stored (policy.PRUNE_CLOCK_*)."""
+        now, mono = self.clock(), monotonic_of(self.clock)()
+        newest = await self.packetlog.newest() if self._ahead.fresh else None
+        moment, held = self._ahead.cut_from(now, mono, newest)
+        if held and not self._ahead_told:
+            log.warning(
+                "the clock is far ahead of the newest stored packet: old rows are cut from %s, not from the clock's %s,"
+                " until it has stayed so for %d hours",
+                iso(moment),
+                iso(now),
+                PRUNE_CLOCK_TRUST_HOURS,
+            )
+        self._ahead_told = held
+        return moment
 
     async def _make_returnable(self) -> None:
         """The one rewrite of the file, once per start, in the database thread (everything else waits)."""

@@ -7,6 +7,11 @@ LOG_KEEP_DAYS = 7
 # second at 743 bytes a row with indexes: seven days would be 2 GB on a Raspberry Pi's card, and
 # the file has no other bound); two days is what the map and the stations' tracks need
 INTERNET_KEEP_DAYS = 2
+# the prune cuts from the clock only while it is no further ahead than this of the newest stored packet
+# plus the time the daemon has run (a clock a year ahead would delete the whole log) ...
+PRUNE_CLOCK_AHEAD_HOURS = 24
+# ... or once it has stayed so far ahead for this long
+PRUNE_CLOCK_TRUST_HOURS = 12
 # seconds of nothing on the line before the keep-alive asks a TNC that can be asked (Kenwood and
 # Kantronics profiles) whether the radio is there: a check deafens the TNC for a few seconds, and
 # after one quiet minute it kept falling on the next beacon of a station that sends one a minute

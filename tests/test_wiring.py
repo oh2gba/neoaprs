@@ -27,6 +27,7 @@ from neoaprs.tnc import Tnc
 from neoaprs.tncdriver import TncDriver, line_settings
 from neoaprs.tncprofile import DUMMY_HF, KENWOOD_TNC2, KISS, KISS_TCP, MERCURY
 from tests.support.air import from_internet
+from tests.support.clock import FixedClock
 from tests.support.env import Env, idle_for, until
 from tests.support.radioconfig import fm_line, hf_line, hf_said
 from tests.test_packetlog import from_the_internet
@@ -210,6 +211,28 @@ async def test_prune_removes_the_old_packets_and_stations_and_keeps_the_new_and_
     await e.stop()
 
 
+async def test_a_clock_stepped_a_month_ahead_prunes_nothing_until_it_has_held_for_hours_and_one_stepped_back_prunes_nothing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    e = Env(tmp_path)
+    await e.start()
+    await e.play()
+    clock: FixedClock = e.now  # type: ignore[assignment]
+    clock.step(-3 * 86400)
+    assert await e.ctl.prune() == (0, [])
+    clock.step(33 * 86400)
+    with caplog.at_level(logging.WARNING, logger="neoaprs"):
+        assert await e.ctl.prune() == (0, [])
+        clock.advance(6 * 3600)
+        assert await e.ctl.prune() == (0, [])
+    assert len([r for r in caplog.records if "far ahead" in r.getMessage()]) == 1, "said once"
+    assert len(await e.packets()) == 4 and e.ctl.stationbook.get("OH2RDG") is not None
+    clock.advance(6 * 3600)
+    count, stations = await e.ctl.prune()
+    assert count == 4 and sorted(stations) == sorted(FIXED_ORDER), "believed once it held for 12 hours"
+    await e.stop()
+
+
 async def test_prune_keeps_seven_days_whatever_an_earlier_version_stored(tmp_path: Path) -> None:
     e = Env(tmp_path, settings={"log/keep_days": "400"})
     await e.start()
@@ -246,12 +269,30 @@ async def test_the_daily_task_prunes_once_at_the_start(tmp_path: Path) -> None:
     first = Env(tmp_path)
     await first.start()
     await first.play()
+    first.now.advance(40 * 86400)  # type: ignore[attr-defined]
+    first.feed(frame_bytes("OH2NEW"))
+    await until(lambda: first.tnc.stats.packets == 5)
+    await first.stop()
+    later = Env(tmp_path)
+    later.now.advance(40 * 86400 + 3600)  # type: ignore[attr-defined]
+    await later.start()
+    await until(lambda: later.ctl.stationbook.get("OH2RDG") is None)
+    assert [p.source for p in await later.packets()] == ["OH2NEW"]
+    assert sorted(s.call for s in await later.stations()) == ["OH2GBA", "OH2NEW"]
+    await later.stop()
+
+
+async def test_a_start_with_the_clock_far_ahead_of_everything_stored_prunes_nothing_at_once(tmp_path: Path) -> None:
+    first = Env(tmp_path)
+    await first.start()
+    await first.play()
     await first.stop()
     later = Env(tmp_path)
     later.now.advance(40 * 86400)  # type: ignore[attr-defined]
     await later.start()
-    await until(lambda: later.ctl.stationbook.get("OH2RDG") is None)
-    assert await later.packets() == [] and [s.call for s in await later.stations()] == ["OH2GBA"]
+    await until(lambda: not later.ctl._ahead.fresh)
+    assert await later.ctl.prune() == (0, [])
+    assert len(await later.packets()) == 4 and later.ctl.stationbook.get("OH2RDG") is not None
     await later.stop()
 
 

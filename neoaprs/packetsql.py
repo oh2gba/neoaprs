@@ -259,6 +259,11 @@ def oldest_packet(db: sqlite3.Connection) -> str | None:
     return None if row is None or row[0] is None else str(row[0])
 
 
+def newest_packet(db: sqlite3.Connection) -> str | None:
+    row = db.execute("SELECT max(heard_at) FROM packet").fetchone()
+    return None if row is None or row[0] is None else str(row[0])
+
+
 def message_packets(db: sqlite3.Connection, count: int) -> list[Row]:
     return rows(
         db.execute(
