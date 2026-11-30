@@ -2034,7 +2034,7 @@ def check_migrate(outputs: Mapping[str, str]) -> Checked:
 
 DROPPED = frozenset({"station/main_radio"})  # settings a later release took away on purpose
 # defaults changed on purpose: setting, default before, default after
-CHANGED: Mapping[str, tuple[str, str]] = {}
+CHANGED: Mapping[str, tuple[str, str]] = {"radio/N/digipeat": ("false", "off")}  # 0.31.0: a choice, not a tick
 STATUS_TICK = re.compile(r"radio/\d+/status$")  # status tick of the radio the main radio was
 
 
