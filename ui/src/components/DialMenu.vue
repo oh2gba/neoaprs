@@ -3,8 +3,9 @@
 // the frequency the rig is on when it is none of them, Other (a number in MHz, chosen on Enter), and Radio
 // settings. The line the rig is on is checked; a mode that warns is said on it as the radio reports it.
 // With several radios (the Radios mark) it first lists each radio with its frequency, and a choice puts
-// that radio's lines in their place. It opens under the mark (`x`, `y`) and behaves as every menu of the
-// page (useContextMenu); `choose` is a frequency in Hz, `settings` the mark's own place in Settings.
+// that radio's lines in their place. The lines are taken when it opens and stay while it is open; while a
+// choice waits for the radio they are off. It opens under the mark (`x`, `y`) and behaves as every menu of
+// the page (useContextMenu); `choose` is a frequency in Hz, `settings` the mark's own place in Settings.
 import { computed, ref } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import { useContextMenu } from "@/composables/useContextMenu";
@@ -33,20 +34,30 @@ const menu = useContextMenu({
   close: () => emit("close"),
 });
 
+/** The radios and each one's lines as they were when the menu opened: nothing moves under the pointer. */
+const taken: readonly RadioDial[] = [...props.dials];
+/** A radio as it is now, its lines as taken; as taken when it has gone meanwhile. */
+const now = (was: RadioDial): RadioDial => {
+  const found = props.dials.find((one) => one.radio === was.radio);
+  return found === undefined ? was : { ...found, lines: was.lines };
+};
+const radios = computed(() => taken.map(now));
 /** The radio whose lines are shown: the only one, else the one picked from the list. */
 const picked = ref<RadioId | null>(null);
-const dial = computed(
-  () => (props.dials.length === 1 ? props.dials[0] : props.dials.find((one) => one.radio === picked.value)) ?? null,
-);
+const dial = computed<RadioDial | null>(() => {
+  const was = taken.length === 1 ? taken[0] : taken.find((one) => one.radio === picked.value);
+  return was === undefined ? null : now(was);
+});
 const other = ref("");
 const otherWrong = ref(false);
 const otherChosen = computed(() => dial.value !== null && dial.value.chosen === null && dial.value.hz !== null);
 /** The places of the items among the menu's controls, for the arrow keys. */
-const settingsAt = computed(() => (dial.value === null ? props.dials.length : dial.value.lines.length + 1));
+const settingsAt = computed(() => (dial.value === null ? radios.value.length : dial.value.lines.length + 1));
 
 function choose(hz: number): void {
-  if (dial.value === null) return;
+  if (dial.value === null || dial.value.pending) return;
   menu.done();
+  props.trigger?.focus();
   emit("choose", dial.value.radio, hz);
 }
 function pick(radio: RadioId): void {
@@ -58,6 +69,7 @@ function typed(event: KeyboardEvent): void {
   if (event.key === "Enter") {
     if (!confirms(event)) return;
     event.preventDefault();
+    if (dial.value?.pending) return;
     const hz = hzOfMhz(other.value);
     otherWrong.value = hz === null;
     if (hz !== null) choose(hz);
@@ -90,6 +102,7 @@ function settings(): void {
           role="menuitemradio"
           class="ctxmenu-item"
           :aria-checked="line.hz === dial.chosen"
+          :aria-disabled="dial.pending"
           tabindex="-1"
           :data-hz="line.hz"
           @click="choose(line.hz)"
@@ -113,6 +126,8 @@ function settings(): void {
           class="input mono"
           :class="{ invalid: otherWrong }"
           :aria-invalid="otherWrong"
+          :aria-disabled="dial.pending"
+          :readonly="dial.pending"
           type="text"
           inputmode="decimal"
           autocomplete="off"
@@ -125,7 +140,7 @@ function settings(): void {
       </li>
     </template>
     <template v-else>
-      <li v-for="(one, i) in dials" :key="one.radio" role="none">
+      <li v-for="(one, i) in radios" :key="one.radio" role="none">
         <button
           :ref="(el) => (buttons[i] = el as HTMLElement)"
           type="button"
@@ -135,7 +150,11 @@ function settings(): void {
           :data-radio="one.radio"
           @click="pick(one.radio)"
         >
-          {{ t("pill.radio_named_dial", { radio: one.name, freq: one.hz === null ? "" : mhzText(one.hz) }) }}
+          {{
+            one.hz === null
+              ? t("pill.radio_named", { radio: one.name })
+              : t("pill.radio_named_dial", { radio: one.name, freq: mhzText(one.hz) })
+          }}
         </button>
       </li>
     </template>
@@ -179,5 +198,10 @@ function settings(): void {
 .dialother .input {
   width: 9ch;
   min-width: 0;
+}
+.ctxmenu-item[aria-disabled="true"],
+.dialother .input[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
 }
 </style>

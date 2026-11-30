@@ -33,12 +33,18 @@ export function useContextMenu({ x, y, trigger, list, buttons, close }: ContextM
     stopEscape: true,
   });
 
+  /** The items as the menu shows them now, in their order on the page. */
+  function items(): HTMLElement[] {
+    const shown = [...new Set(buttons.value)].filter((b) => b instanceof HTMLElement && b.isConnected);
+    return shown.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  }
   function focusItem(index: number): void {
-    const count = buttons.value.length;
-    if (count > 0) buttons.value[((index % count) + count) % count]?.focus();
+    const found = items();
+    const count = found.length;
+    if (count > 0) found[((index % count) + count) % count]?.focus();
   }
   function onKey(event: KeyboardEvent): void {
-    const now = buttons.value.findIndex((b) => b === document.activeElement);
+    const now = items().findIndex((b) => b === document.activeElement);
     const step: Record<string, () => void> = {
       ArrowDown: () => focusItem(now + 1),
       ArrowUp: () => focusItem(now < 0 ? -1 : now - 1),

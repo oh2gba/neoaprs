@@ -218,3 +218,113 @@ describe("the mark of a radio with a dial on a narrow row", () => {
     wrapper.unmount();
   });
 });
+
+describe("the menu of a radio's mark while the radio and the board change", () => {
+  const texts = () => items().map((item) => item.textContent?.trim());
+  const relink = async (wrapper: ReturnType<typeof header>, ...rows: RadioRow[]) => {
+    await wrapper.setProps({ pills: headerPills({}, null, null, null, link(...rows)) });
+    await nextTick();
+  };
+
+  it("keeps its lines as they were when it opened, and the keys walk them as shown", async () => {
+    const wrapper = header(mercury({ hz: 14_109_500 }));
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    const taken = texts();
+    expect(taken.at(-2)).toBe("✓14.1095");
+    await relink(wrapper, mercury({ hz: 7_054_100 }));
+    expect(texts()).toEqual(taken);
+    items()[0]?.focus();
+    menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    expect(document.activeElement).toBe(items().at(-1));
+    menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    expect(document.activeElement).toBe(menu()?.querySelector("input"));
+    menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(document.activeElement).toBe(items()[0]);
+    wrapper.unmount();
+  });
+
+  it("gives the focus back to the mark after a choice", async () => {
+    const wrapper = header(mercury({ hz: 14_107_030 }));
+    const mark = wrapper.find(".dialmark");
+    await mark.trigger("keydown", { key: "ArrowDown" });
+    await nextTick();
+    await nextTick();
+    items()[1]?.click();
+    await nextTick();
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(mark.element);
+    wrapper.unmount();
+  });
+
+  it("has its lines and Other off while a choice waits for the radio, in the same room", async () => {
+    const wrapper = header(mercury({ hz: 14_107_000, pending_hz: 7_054_100 }));
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    const lines = items().filter((item) => item.dataset["hz"] !== undefined);
+    expect(lines.length).toBe(5);
+    expect(lines.every((item) => item.getAttribute("aria-disabled") === "true")).toBe(true);
+    expect(items().at(-1)?.getAttribute("aria-disabled")).toBeNull();
+    lines[0]?.click();
+    const field = menu()?.querySelector("input") as HTMLInputElement;
+    expect([field.readOnly, field.getAttribute("aria-disabled")]).toEqual([true, "true"]);
+    field.value = "3.585";
+    field.dispatchEvent(new Event("input"));
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await nextTick();
+    expect(wrapper.emitted("dial")).toBeUndefined();
+    expect(menu()).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  it("names a radio without a reading in the Radios mark's list by its name alone", async () => {
+    const second = radioRow(4, "mercury", { name: "40 m", number: 2, rig: rigRow({ hz: null }) });
+    const wrapper = header(fmRow(), mercury({ hz: 14_107_000 }), second);
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    expect(texts()).toEqual(["Mercury: 14.107", "40 m", "Radio settings"]);
+    wrapper.unmount();
+  });
+
+  it("takes Other by the keyboard: empty and out of range marked, a comma taken, its own keys its own", async () => {
+    const wrapper = header(mercury());
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    const field = menu()?.querySelector("input") as HTMLInputElement;
+    field.focus();
+    const enter = () => field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    enter();
+    await nextTick();
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    for (const wrong of ["1000000", "0", "7.0541.1"]) {
+      field.value = wrong;
+      field.dispatchEvent(new Event("input"));
+      enter();
+      await nextTick();
+      expect(field.getAttribute("aria-invalid"), wrong).toBe("true");
+    }
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    expect(document.activeElement).toBe(field);
+    expect(wrapper.emitted("dial")).toBeUndefined();
+    field.value = "7,0541";
+    field.dispatchEvent(new Event("input"));
+    enter();
+    await nextTick();
+    expect(wrapper.emitted("dial")).toEqual([[2, 7_054_100]]);
+    wrapper.unmount();
+  });
+
+  it("keeps the mark's forms whatever the state: muted, waiting or with a mode that warns change only its tone", async () => {
+    const forms = (rig: Parameters<typeof rigRow>[0]) => {
+      const wrapper = header(mercury(rig));
+      const found = wrapper.findAll(".headpills-copy .tag").map((tag) => tag.text());
+      wrapper.unmount();
+      return found;
+    };
+    const plain = forms({ hz: 14_107_030 });
+    expect(forms({ hz: 14_107_030, stale: true })).toEqual(plain);
+    expect(forms({ hz: 14_107_030, mode: "USB", mode_warns: true })).toEqual(plain);
+    expect(forms({ hz: 14_107_000, pending_hz: 14_107_030 })).toEqual(plain);
+  });
+});
