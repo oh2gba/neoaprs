@@ -4,6 +4,7 @@ dead-man limit, the questions asked while idle, the stop, the marker file and wh
 
 import asyncio
 import logging
+import math
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
@@ -849,3 +850,38 @@ async def test_a_frame_cut_by_its_limit_and_keyed_up_after_the_stop_leaves_no_pr
     await keyer.stop()
     await until(lambda: keyer.state is False)
     assert keyer.problem == "" and not keyer.keyed_long
+
+
+@pytest.mark.expects_errors
+async def test_a_stopped_keyer_whose_key_up_is_never_confirmed_gives_up_once_and_leaves_the_mark(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    marker = tmp_path / "rig-keyed"
+    ptt = ScriptedPtt()
+    keyer, _ = await started(ptt, marker)
+    keyer.key(True, 60.0)
+    await until(lambda: keyer.state is True)
+    ptt.default = refused()  # the link is closed: every key-up fails
+    stopped = now()
+    await keyer.stop()
+    await wait_for(lambda: keyer._ended.is_set(), rigkeyer.LEFT_MAX_SEC + 30.0)
+    assert now() - stopped >= rigkeyer.LEFT_MAX_SEC
+    asked = len(ptt.sets)
+    await asyncio.sleep(60.0)
+    assert len(ptt.sets) == asked, "asked no more"
+    assert len(said(caplog, "within 120 s of the radio's stop", logging.ERROR)) == 1
+    assert marker.read_text() == ptt.address() and rigkeyer.owed(ptt.address()), "the next start keys it up"
+
+
+@pytest.mark.expects_errors  # (the key-down's limit)
+async def test_the_wait_for_a_stopped_keyers_key_up_covers_the_second_key_up_of_a_key_down_given_up() -> None:
+    ptt = ScriptedPtt(outcomes=[asyncio.Event()])  # the key-down is never answered
+    keyer, _ = await started(ptt)
+    keyer.key(True, 2.0)
+    await until(lambda: keyer._recheck_at < math.inf)
+    assert ptt.ons() == [True, False]
+    stopping = asyncio.ensure_future(keyer.stop())
+    await until(lambda: ptt.address() in rigkeyer._left)
+    assert await rigkeyer.key_up_waited(ptt.address(), 10.0)
+    assert ptt.ons() == [True, False, False], "the key-down may have reached the rig late: keyed up again first"
+    await stopping

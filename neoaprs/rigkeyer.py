@@ -25,6 +25,8 @@ SHOUT_SEC = 60.0  # an unconfirmed key-up is logged again this often
 STOP_SEC = 5.0
 # a key-down given up on may still reach the rig after the key-up that followed it: key up again this much later
 RECHECK_SEC = 5.0
+# a stopped keyer asks for its key-up this long, then leaves it to the marker and the next start
+LEFT_MAX_SEC = 120.0
 
 # keyers stopped before their key-up was confirmed, by address; a keyer started on that address takes over
 _left: dict[str, "RigKeyer"] = {}
@@ -37,16 +39,17 @@ def owed(address: str) -> bool:
 
 
 async def key_up_waited(address: str, limit_sec: float) -> bool:
-    """Wait up to `limit_sec` until no stopped keyer of `address` owes a key-up; return whether none does."""
+    """Wait up to `limit_sec` until no stopped keyer of `address` owes a key-up or a second one after a key-down
+    given up on; return whether none does."""
     keyer = _left.get(address)
     if keyer is None:
         return True
     try:
         async with asyncio.timeout(limit_sec):
-            await keyer._up.wait()
+            await keyer._ended.wait()
     except TimeoutError:
         return False
-    return True
+    return not keyer.maybe_keyed
 
 
 def _why(e: BaseException) -> str:
@@ -87,6 +90,8 @@ class RigKeyer:
         self._wake = asyncio.Event()
         self._up = asyncio.Event()  # set while no key-up is owed
         self._up.set()
+        self._ended = asyncio.Event()  # set once its task has ended
+        self._stopped_at = math.inf
         self._finishing: asyncio.Task[None] | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._tasks = TaskSet(log, "rig")
@@ -142,6 +147,7 @@ class RigKeyer:
         if self._finishing is None:
             owed = self.maybe_keyed
             self._stopping, self._modem_on, self.want = True, False, False
+            self._stopped_at = self.monotonic()
             self._wake.set()
             _left[self.ptt.address()] = self
             self._finishing = asyncio.get_running_loop().create_task(self._finish(owed), name="rig-stop")
@@ -175,8 +181,24 @@ class RigKeyer:
         return not self.want and not self.maybe_keyed and self._recheck_at == math.inf
 
     async def _drive(self) -> None:
+        try:
+            await self._steps()
+        finally:
+            self._ended.set()
+        if self._idle() and _left.get(self.ptt.address()) is self:
+            del _left[self.ptt.address()]
+
+    async def _steps(self) -> None:
         failures = Failures(f"the keying through {self.describe()}")
         while not (self._stopping and self._idle()):
+            if self.monotonic() - self._stopped_at >= LEFT_MAX_SEC:
+                log.error(
+                    "the radio may still be keyed: %s did not confirm the key-up within %g s of the radio's stop;"
+                    " the next start of the radio keys it up first",
+                    self.describe(),
+                    LEFT_MAX_SEC,
+                )
+                return
             try:
                 await self._step()
             except asyncio.CancelledError:
@@ -186,8 +208,6 @@ class RigKeyer:
                 await asyncio.sleep(RETRY_SEC[-1])
             else:
                 failures.worked()
-        if _left.get(self.ptt.address()) is self:
-            del _left[self.ptt.address()]
 
     async def _step(self) -> None:
         self._wake.clear()
