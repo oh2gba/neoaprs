@@ -7,6 +7,7 @@ export const LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html";
 export const SOURCE_URL = "https://github.com/oh2gba/neoaprs";
 export const MERCURY_URL = "https://github.com/Rhizomatica/mercury";
 export const DIREWOLF_URL = "https://github.com/wb2osz/direwolf";
+export const HAMLIB_URL = "https://github.com/Hamlib/Hamlib";
 /** A station's page is this with its base call after it. */
 export const QRZ_DB_URL = "https://www.qrz.com/db/";
 export const ADSBFI_URL = "https://adsb.fi/";

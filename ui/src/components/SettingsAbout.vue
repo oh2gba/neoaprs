@@ -1,17 +1,20 @@
 <script setup lang="ts">
 // The About group, last of the Settings tab: the version, authors, licence, source links, the HF
-// modem and (where installed) the sound card modem with versions, and Download logs as the last
-// line.
+// modem and (where installed) the sound card modem and the radio control with versions, and Download
+// logs as the last line.
 import { computed } from "vue";
 import { t } from "@/i18n";
 import SettingsGroup from "@/components/SettingsGroup.vue";
 import RichMessage from "@/components/RichMessage.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
+import { useRigModels } from "@/composables/useRigModels";
 import { useSupportLogs } from "@/composables/useSupportLogs";
 import {
   ABOUT_AUTHOR,
   ABOUT_DIREWOLF,
   ABOUT_DIREWOLF_URL,
+  ABOUT_HAMLIB,
+  ABOUT_HAMLIB_URL,
   ABOUT_LICENSE_URL,
   ABOUT_MODEM,
   ABOUT_MODEM_URL,
@@ -24,6 +27,9 @@ const { version, call, connection, panel, status } = useDaemonContext();
 const logs = useSupportLogs({ call, connection, daemonVersion: version, panelWidth: panel.width });
 /** Whether this installation carries Direwolf, known from the status. */
 const direwolf = computed(() => status.value !== null && !status.value.unavailable_types.includes("direwolf"));
+/** Whether this installation carries rigctld: it lists radio models. */
+const rig = useRigModels(false);
+const hamlib = computed(() => (rig.models.value?.length ?? 0) > 0);
 const downloadLabel = computed(() =>
   logs.running.value ? t("settings.help.collecting") : t("settings.help.download"),
 );
@@ -62,6 +68,15 @@ const downloadLabel = computed(() =>
         ><template #modem
           ><a :href="ABOUT_DIREWOLF_URL" target="_blank" rel="noopener noreferrer"
             >{{ ABOUT_DIREWOLF }} {{ LIMITS.soundCard.version }}</a
+          ></template
+        ></RichMessage
+      >
+    </p>
+    <p v-if="hamlib">
+      <RichMessage id="settings.about.hamlib"
+        ><template #program
+          ><a :href="ABOUT_HAMLIB_URL" target="_blank" rel="noopener noreferrer"
+            >{{ ABOUT_HAMLIB }} {{ rig.version.value }}</a
           ></template
         ></RichMessage
       >
