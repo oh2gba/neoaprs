@@ -6662,9 +6662,9 @@
    "weather"
   ]
  },
- "v0.31.0": {
-  "tag": "v0.31.0",
-  "file": "v0.31.0.sqlite.xz",
+ "v0.31.1": {
+  "tag": "v0.31.1",
+  "file": "v0.31.1.sqlite.xz",
   "made_by": "the release's own code",
   "sha256": "c1108043b54fdb7eeb7e780906ec6a8eff4e4b5a7d0ca4009c7c9ebf48d0e8b5",
   "bulletins": [
