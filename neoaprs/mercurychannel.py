@@ -50,7 +50,7 @@ class Channel:
         self.keyed = False
         self.busy = False
         self._mercury_busy = False
-        self._auto_at = 0.0
+        self._auto_at = -math.inf  # (no spectrum yet: a zero is a time on a machine just switched on)
         # SNR of the latest decoded frame, dB.
         self.snr: float | None = None
         self._reading = Pending()
@@ -64,7 +64,7 @@ class Channel:
         """Forget the state the modem reported; the rig is let go."""
         self._rig_release()
         self.keyed = self.busy = self._mercury_busy = False
-        self._auto_at = 0.0
+        self._auto_at = -math.inf
         self._reading.clear()
         self._hold = HoldBudget()
 
@@ -135,8 +135,8 @@ class Channel:
 
     def auto_lost(self, now: float) -> None:
         """Fall back to Mercury's own detector when the spectrum is lost."""
-        if self._auto_at:
-            self._auto_at = 0.0
+        if self._auto_at > -math.inf:
+            self._auto_at = -math.inf
             log.info("Mercury: the spectrum is not read any more, the channel is judged by the modem's own detector")
             if self.busy != self._mercury_busy:
                 self._set_busy(self._mercury_busy, now, "")
@@ -171,7 +171,7 @@ class Channel:
         """Return why no frame may go now (keyed, or recently busy), or ""."""
         now = time.monotonic()
         # The spectrum may stop without the link reporting it.
-        if self._auto_at and not self.auto_live(now):
+        if self._auto_at > -math.inf and not self.auto_live(now):
             self.auto_lost(now)
         if self.test or self.keyed_now(now):
             return TRANSMITTING

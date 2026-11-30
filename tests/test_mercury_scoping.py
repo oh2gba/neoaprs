@@ -2,6 +2,7 @@
 ini, the link to the program's UI, the waterfall rows, the live gain and the peak in the status.
 """
 
+import math
 import asyncio
 import json
 import socket
@@ -386,13 +387,22 @@ def test_mercurys_own_busy_lines_are_the_state_only_while_the_spectrum_is_not_re
     assert not m.busy
 
 
+def test_on_a_machine_switched_on_a_moment_ago_the_modems_own_busy_is_believed_before_any_spectrum() -> None:
+    """(The monotonic clock counts from the start of the machine: a runner just started is at a few seconds.)"""
+    m = Mercury(Path("."))
+    for now in (0.5, -15.0):
+        m._on_busy(True, now)
+        assert m.busy and not m.auto_live(now), now
+        m._on_busy(False, now + 1.0)
+
+
 def test_a_spectrum_that_stops_without_a_word_is_given_up_after_a_second() -> None:
     m = Mercury(Path("."))
     m._on_busy(False, time.monotonic())
     m.auto_busy(True, time.monotonic())
     assert m.hold() == CHANNEL_BUSY
     m._auto_at = time.monotonic() - 2.0
-    assert m.hold() == "" and not m.busy and m._auto_at == 0.0, (
+    assert m.hold() == "" and not m.busy and m._auto_at == -math.inf, (
         "its busy state is not believed once nothing feeds it: Mercury's (clear) is"
     )
 
