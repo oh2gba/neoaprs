@@ -7,6 +7,7 @@ import {
   SAME_MESSAGE_MS,
   SENDS_PER_MINUTE,
   installErrorCapture,
+  windowBootstrap,
 } from "@/lib/pageerrors";
 import type { PageErrorCommand } from "@/protocol/protocol";
 
@@ -224,5 +225,40 @@ describe("installErrorCapture", () => {
     off();
     window.dispatchEvent(new ErrorEvent("error", { error: new Error("after"), message: "after" }));
     expect(errors.entries()).toHaveLength(3);
+  });
+});
+
+describe("the window library's own line", () => {
+  const LINE = "undefined is not an object (evaluating 'window.pywebview._createApi')";
+  const FRAME = "global code@http://127.0.0.1:41237/:1:17";
+
+  it("is not kept when it ran before the library's bootstrap: its message names the bootstrap, its one frame the page at line 1", () => {
+    const { errors, sent } = make();
+    const off = installErrorCapture(createApp({}), window, errors);
+    window.dispatchEvent(
+      new ErrorEvent("error", { error: Object.assign(new TypeError(LINE), { stack: FRAME }), message: LINE }),
+    );
+    window.dispatchEvent(
+      new ErrorEvent("error", { message: LINE, filename: "http://127.0.0.1:41237/", lineno: 1, colno: 17 }),
+    );
+    expect(errors.entries()).toEqual([]);
+    expect(sent).toEqual([]);
+    off();
+  });
+
+  it("is reported as any other error when its frames or its words are the page's own", () => {
+    expect(windowBootstrap(LINE, FRAME)).toBe(true);
+    expect(windowBootstrap(LINE, `${FRAME}\nonMounted@http://127.0.0.1:41237/assets/index-abc.js:3:5`)).toBe(false);
+    expect(windowBootstrap(LINE, "global code@http://127.0.0.1:41237/:2:17")).toBe(false);
+    expect(windowBootstrap(LINE, "global code@http://127.0.0.1:41237/assets/index-abc.js:1:17")).toBe(false);
+    expect(windowBootstrap(LINE, "")).toBe(false);
+    expect(windowBootstrap("undefined is not an object (evaluating 'window.pywebview.api')", FRAME)).toBe(false);
+    expect(windowBootstrap("x is undefined", FRAME)).toBe(false);
+    const { errors, sent } = make();
+    errors.record(
+      Object.assign(new TypeError(LINE), { stack: `${FRAME}\nmore@http://127.0.0.1:41237/:9:1` }),
+      "window",
+    );
+    expect(sent).toHaveLength(1);
   });
 });

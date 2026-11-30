@@ -2,7 +2,8 @@
 // promise goes into a ring of the last 50 (sent with the logs and in the support file as
 // page-errors.json) and to the daemon as `page_error`. The same message within a minute is counted,
 // not resent, and at most 10 are sent a minute. An error raised while reporting is dropped, and
-// nothing here throws.
+// nothing here throws. The window library's own line that can run before its bootstrap on macOS is
+// not the page's error and is not kept.
 import type { App } from "vue";
 import { pageBuild } from "@/lib/build";
 import type { PageErrorCommand } from "@/protocol/protocol";
@@ -35,6 +36,20 @@ const BUILD_MAX = 64;
 /** An instant as the wire writes it: UTC, whole seconds, `2026-11-28T11:42:06Z`. */
 function wireTime(ms: number): string {
   return `${new Date(ms).toISOString().slice(0, 19)}Z`;
+}
+
+// pywebview's line injected into the page: it names a member of the library's own bootstrap, and its
+// one frame is the page's global code at line 1
+const BOOTSTRAP_MESSAGE = /\bwindow\.pywebview\._[A-Za-z]\w*/;
+const BOOTSTRAP_FRAME = /^(global code@|at )https?:\/\/[^/\s]+\/(\?\S*)?:1:\d+$/;
+
+/** Whether an error is the window library's own injected line, which ran before its bootstrap. */
+export function windowBootstrap(message: string, stack: string): boolean {
+  const frames = stack
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  return BOOTSTRAP_MESSAGE.test(message) && frames.length === 1 && BOOTSTRAP_FRAME.test(frames[0] ?? "");
 }
 
 /** The words and stack of whatever was thrown: an Error, a string, or any other value. */
@@ -107,6 +122,7 @@ export class PageErrors {
   private take(thrown: unknown, source: ErrorSource, component: string): void {
     const now = this.now();
     const described = describeError(thrown);
+    if (windowBootstrap(described.message, described.stack)) return;
     const message = described.message.slice(0, MESSAGE_MAX);
     const same = this.recent.get(message);
     if (same && now - same.at < SAME_MESSAGE_MS) {
