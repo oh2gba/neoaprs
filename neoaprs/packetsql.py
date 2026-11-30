@@ -53,6 +53,8 @@ STATION_COLUMNS = (
     "snr",
     "rssi",
     "signal_at",
+    "digi_heard",
+    "neo",
 )
 PACKET_LIST = ", ".join(PACKET_COLUMNS)
 _PACKET_PLACES = ", ".join("?" * len(PACKET_COLUMNS))

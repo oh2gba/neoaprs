@@ -51,8 +51,9 @@ connect 0.2 s; 10060 after about 5 s for a device that does not answer, 10051 fo
 paired, 10064 at once for a channel that is busy or not offered, which is a refusal like Linux's
 ECONNREFUSED and moves on to the next listed channel. A lookup that fails (not one that times out,
 nor one that finds no serial port) is asked once more before channels 1 to 3 are tried blind. The
-log says whether the channel came from the directory. Windows lists paired devices by name without asking
-them (BluetoothFindFirstDevice); one is offered when it has a COM port of its own, the sign that it
+lookup answers 10108 both for a device that lists no serial port and for one that is switched off;
+the first channel tried blind tells which, and only then the log says it. The log says whether the
+channel came from the directory. Windows lists paired devices by name without asking them (BluetoothFindFirstDevice); one is offered when it has a COM port of its own, the sign that it
 has a serial port service, and then its COM ports are not offered beside it.
 
 ## neoaprs/openfailure.py
@@ -345,6 +346,23 @@ timer asks Windows (GetWindowPlacement). The placement is saved when the window 
 and once it stops changing; it is restored before the first show (hidden), again once visible, and
 on opening from the tray. SetWindowPlacement moves a rectangle that is on no monitor onto one.
 
+## neoaprs/digikind.py
+
+The overlays of the digipeater symbol follow the APRS symbol list: `1#` a WIDE1-1 fill-in, `S#` New-N
+with SSn-N, `W#` WIDEn-N, `L#` WIDEn-N with path length trapping. The other overlays (`I`, `A`, `E`,
+`V`, `P`, `X`) say what the digipeater has, not how far it repeats, so the comment decides. In a comment
+"fill-in" wins, as a wide digipeater does not call itself one, then WIDEn-N, WIDE2 or "wide", then
+WIDE1-1 or W1, which a wide digipeater answers too.
+
+What a digipeater was heard to do is read from a packet heard from it: the last used call in the path.
+A fill-in that traces replaces WIDE1-1 with its call (`OH2RCH-2*,WIDE2-1`); aprx inserts its call and
+uses WIDE1 up (`OH2RCH-2*,WIDE1*,WIDE2-1`). A wide one inserts its call before a WIDE2-N it counts down
+(`OH2RCH-2*,WIDE2*`), or replaces the last WIDE2-1 after another hop (`OH2AAA-1*,OH2RCH-2*`), which Dire
+Wolf does. `OH2RCH-2*,WIDE2-1` is also what a wide digipeater makes of WIDE2-2 from a fixed station, so
+it counts as a fill-in only until the station is seen working as a wide one; a station named in the
+path by its own call after another hop counts as wide. The kind heard is kept in the station table, as
+the packets that showed it may be pruned; the stored packets give it again at the start.
+
 ## neoaprs/direwolf.py
 
 Windows: the key drops by Direwolf's own clock, and the sound card's output delay must fit in the
@@ -382,6 +400,16 @@ VOX, which silence does not key. A new transmit level restarts the program once 
 level buttons have stopped for SETTLE_SEC, because each restart leaves the radio deaf for seconds.
 Swaps run one at a time and are given up if the radio was stopped meanwhile, otherwise a stray run
 would key the radio with nobody to stop it.
+
+## neoaprs/framedamage.py
+
+Measured on an AnyTone D890UV over Bluetooth (GitHub issue 6): frames whose later bytes are zeros (the
+length is right, the bytes are not), frames cut at 11 bytes, and a frame whose first bytes were lost, so
+that a byte of an address stood as the KISS command byte. Zeros in a frame that decodes give a packet
+whose comment ends in zeros, so a damaged frame goes no further: not to Packets, the station book, a
+digipeater, a gateway or the iGate. Zeros in an SSID byte are not damage: that is SSID 0 with the
+reserved bits clear, which a sloppy TNC sends. A data frame on any KISS port is kept, as NeoAPRS does
+not know a radio's ports and a TNC with two radio ports or SoundModem's second channel sends port 1.
 
 ## neoaprs/igaterules.py
 

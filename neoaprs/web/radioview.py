@@ -95,6 +95,7 @@ def radio_row(
         state=health.state.value,
         problem=problem_row(health),
         stats=stats_row(LineStats() if line is None else line.stats),
+        damaged=0 if line is None else line.stats.damaged,
         lines=lines,
         limits={
             "max_frame": rtype.limits.max_frame,

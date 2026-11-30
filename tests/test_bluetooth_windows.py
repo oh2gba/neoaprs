@@ -518,11 +518,15 @@ def test_a_directory_lookup_that_fails_is_raised_with_windows_number() -> None:
         winbluetooth.serial_channels(ADDRESS, FakeWinsock([], begins=-1), lambda: 10050)
 
 
-def test_a_directory_that_cannot_be_read_gives_no_channel(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(logging.INFO, "neoaprs"):
+def test_a_directory_that_cannot_be_read_gives_no_channel_and_says_nothing_yet(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """10108 is also what a device that is switched off gives: the connect after it tells which."""
+    with caplog.at_level(logging.DEBUG, "neoaprs"):
         assert winbluetooth.serial_channels(ADDRESS, FakeWinsock([], begins=-1), lambda: 10108) == []
         assert winbluetooth.serial_channels(ADDRESS, FakeWinsock([[0, 31]]), lambda: 10110) == []
     assert "Windows error 10108" in caplog.text
+    assert not [r for r in caplog.records if r.levelno >= logging.INFO]
 
 
 # ---- the list of ports on Windows
@@ -744,3 +748,83 @@ def test_a_listed_channel_that_refuses_fails_the_open_and_no_other_channel_is_tr
     assert device.connects == [(ADDRESS, 2)], "the hands-free service on channel 1 is never tried"
     why = openfailure.failure(f"bt://{ADDRESS}", raised.value, "words", in_use=False, bluetooth=True)
     assert code_of(why) == ("radio.refused", {}) and why.endswith("(Windows error 10064)"), why
+
+
+NO_ANSWER_LINE = (
+    f"{ADDRESS}: the device does not answer (switched off, asleep or out of range): its services could not be asked"
+)
+NO_SERIAL_LINE = f"{ADDRESS}: the service directory lists no serial port"
+
+
+LOOKUP = winbluetooth.serial_channels  # the real one: the device fixture puts its own in its place
+
+
+def empty_directory(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Windows' lookup answers 10108, as it does for a device that lists no serial port and for one that is off."""
+    monkeypatch.setattr(btserial, "_on_windows", lambda: True)
+    monkeypatch.setattr(
+        winbluetooth, "serial_channels", lambda address, api: LOOKUP(address, FakeWinsock([], begins=-1), lambda: 10108)
+    )
+
+
+def test_a_device_that_is_off_is_said_not_to_answer_and_not_to_list_no_serial_port(
+    device: FakeBluetooth, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Measured on Windows with an AnyTone D890UV switched off: 10108 from the lookup, then a connect that times out."""
+    empty_directory(monkeypatch)
+    device.fail(win_error(10060, "A connection attempt failed because the connected party did not properly respond"))
+    with caplog.at_level(logging.INFO, "neoaprs"), pytest.raises(OSError) as raised:
+        btserial.connect(ADDRESS, None)
+    assert NO_ANSWER_LINE in caplog.messages and NO_SERIAL_LINE not in caplog.messages
+    assert not any("lists no serial port" in m for m in caplog.messages)
+    assert len(device.connects) == 1, "no other channel waits its own time"
+    why = openfailure.failure(f"bt://{ADDRESS}", raised.value, "words", in_use=False, bluetooth=True)
+    assert code_of(why) == ("radio.no_answer", {})
+
+
+def test_a_device_that_answers_with_no_serial_port_listed_is_said_so_and_tried_without_it(
+    device: FakeBluetooth, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    empty_directory(monkeypatch)
+    device.channel = 2
+    with caplog.at_level(logging.INFO, "neoaprs"):
+        btserial.connect(ADDRESS, None).close()
+    assert [c for _, c in device.connects] == [1, 2]
+    assert caplog.messages.count(NO_SERIAL_LINE) == 1 and NO_ANSWER_LINE not in caplog.messages
+    assert f"{ADDRESS}: connected on RFCOMM channel 2 (tried without it)" in caplog.messages
+
+
+def test_a_lookup_that_times_out_says_the_device_does_not_answer(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(btserial, "_on_windows", lambda: True)
+    monkeypatch.setattr(winbluetooth, "ws2_32", lambda: FakeWinsock([], begins=-1))
+    real = winbluetooth.serial_channels
+    monkeypatch.setattr(
+        winbluetooth, "serial_channels", lambda address, api: real(address, api, lambda: winbluetooth.WSA_TIMED_OUT)
+    )
+    with caplog.at_level(logging.INFO, "neoaprs"), pytest.raises(TimeoutError):
+        btserial.listed_channels(ADDRESS)
+    assert caplog.messages == [NO_ANSWER_LINE]
+
+
+@pytest.mark.parametrize("error", [TimeoutError("timed out"), OSError(112, "Host is down")])
+def test_on_linux_a_directory_that_cannot_be_reached_says_the_device_does_not_answer(
+    device: FakeBluetooth, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, error: OSError
+) -> None:
+    monkeypatch.setattr(btserial, "_on_windows", lambda: False)
+    device.sdp_error = error
+    with caplog.at_level(logging.INFO, "neoaprs"), pytest.raises(OSError):
+        btserial.connect(ADDRESS, None)
+    assert caplog.messages == [NO_ANSWER_LINE] and device.connects == []
+
+
+def test_on_linux_a_directory_that_takes_the_question_and_never_answers_is_a_failed_lookup(
+    device: FakeBluetooth, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The device answered the connect: it is there, its list could not be read."""
+    monkeypatch.setattr(btserial, "_on_windows", lambda: False)
+    device.silent = True
+    with caplog.at_level(logging.INFO, "neoaprs"), pytest.raises(btsdp.LookupFailed):
+        btserial.connect(ADDRESS, None)
+    assert NO_ANSWER_LINE not in caplog.messages

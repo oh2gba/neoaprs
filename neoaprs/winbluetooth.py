@@ -213,7 +213,8 @@ def serial_channels(address: str, api: Any, error: Callable[[], int] = last_erro
         if (code := error()) == WSA_TIMED_OUT:
             raise TimeoutError(f"{address}: the device did not answer for its service directory (Windows error {code})")
         if code == WSASERVICE_NOT_FOUND:
-            log.info("%s: the service directory lists no serial port (Windows error %d)", address, code)
+            # also a device that does not answer: the connect after this tells which
+            log.debug("%s: no serial port in the service directory (Windows error %d)", address, code)
             return []
         raise OSError(code, f"the service directory was not read (Windows error {code})")
     found: list[int] = []

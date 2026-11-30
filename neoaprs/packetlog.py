@@ -16,6 +16,7 @@ from .clock import Clock, days, utcnow
 from .db import Db
 from .dberror import Connection, Row
 from .dblog import DbLog
+from .digikind import kind_of
 from .geo import Point, Thinning
 from .packet import ItemReport, ObjectReport, Packet, Position, via_of
 from .packetcodec import PacketRow, info_of, packet_of, packet_row, parse_stamp, stamp
@@ -98,6 +99,8 @@ def station_row(station: Station) -> Row:
         station.snr,
         station.rssi,
         _stamped(station.signal_at),
+        station.digi_heard,
+        int(station.neo),
     )
 
 
@@ -181,6 +184,8 @@ def station_of(row: Row, *, heard: Mapping[RadioId, RadioHeard] | None = None) -
         snr,
         rssi,
         signal_at,
+        digi_heard,
+        neo,
     ) = row
     return Station(
         str(call),
@@ -212,6 +217,8 @@ def station_of(row: Row, *, heard: Mapping[RadioId, RadioHeard] | None = None) -
         snr=_number(snr),
         rssi=_number(rssi),
         signal_at=_parsed(signal_at),
+        digi_heard=kind_of(digi_heard),
+        neo=bool(neo),
     )
 
 

@@ -14,6 +14,7 @@ from .aprslocator import Locator
 from .aprstelemetry import Telemetry
 from .aprsstorm import Storm
 from .aprsweather import Weather
+from .digikind import DigiKind, beacon_kind
 from .geo import distance_km
 from .hourcount import HourCount
 from .packet import IS, RF_GATED, Via
@@ -132,6 +133,10 @@ class Station:
     own: bool = False
     gated: int = 0
     igate: bool = False
+    # what it was heard to do as a digipeater (digikind.heard_kind), stored
+    digi_heard: DigiKind | None = None
+    # its newest packet carried NeoAPRS's destination call (device.runs_neoaprs), stored
+    neo: bool = False
     # how its packets reached us on radios that may carry a path; HF has its own in `routes`
     deliveries: Deliveries = field(default_factory=Deliveries)
     routes: dict[RadioId, Deliveries] = field(default_factory=dict)
@@ -141,6 +146,11 @@ class Station:
     def __post_init__(self) -> None:
         # its own dict (also for `dataclasses.replace`); a count of 0 means no entry
         self.heard_by = {radio: heard for radio, heard in self.heard_by.items() if heard.count > 0}
+
+    @property
+    def digi(self) -> DigiKind | None:
+        """Return its kind as a digipeater: as it was heard to work, else as its beacon says; None if not known."""
+        return self.digi_heard or beacon_kind(self.symbol_table, self.symbol_code, self.last_comment)
 
     def heard_on(self, radio: RadioId) -> RadioHeard:
         return self.heard_by.get(radio, NOT_HEARD)
