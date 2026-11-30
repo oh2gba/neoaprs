@@ -4,7 +4,7 @@
 // is the one chosen while it has a scope, else the first.
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, nextTick, shallowReactive, shallowRef } from "vue";
+import { defineComponent, effectScope, h, nextTick, shallowReactive, shallowRef, type EffectScope } from "vue";
 import { useScopeLooks } from "@/composables/useScopeLooks";
 import { useScopeRows } from "@/composables/useScopeRows";
 import type { Connection } from "@/lib/hub";
@@ -12,7 +12,7 @@ import { BINS } from "@/lib/waterfall";
 import type { PacketRow, RadioRow } from "@/protocol/protocol";
 import { fmRow, hfRow, modemState, packet, radioRow, radiosTopic } from "@/test/fixtures";
 
-function setup(scope = true) {
+function setup(scope = true, within: EffectScope | null = null) {
   const kept: [number, number][] = [];
   /** What the page kept when each command went: a daemon may answer before `send` returns. */
   const keptWhenSent: ([number, number] | undefined)[] = [];
@@ -20,7 +20,8 @@ function setup(scope = true) {
   const radios = shallowRef<ReadonlyMap<string, RadioRow> | null>(radiosTopic(fmRow(), hfRow({}, { scope })));
   const connection = shallowRef<Connection>("open");
   const visible = shallowRef(true);
-  const looks = useScopeLooks(send, connection, visible, { radios, keep: (radio, ms) => kept.push([radio, ms]) });
+  const make = () => useScopeLooks(send, connection, visible, { radios, keep: (radio, ms) => kept.push([radio, ms]) });
+  const looks = within === null ? make() : within.run(make)!;
   /** A pane that looks while `looking` is true, showing `reach` ms of the waterfall. */
   const pane = (looking: { value: boolean }, reach?: { value: number }) =>
     mount(
@@ -70,6 +71,24 @@ describe("who looks at the scope", () => {
       expect(asked().map((c) => (c as { seconds?: number }).seconds)).toEqual([60]);
       vi.advanceTimersByTime(300);
       expect(asked().map((c) => (c as { seconds?: number }).seconds)).toEqual([60, 360]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks nothing held back after the shell that keeps the count has gone", async () => {
+    vi.useFakeTimers();
+    try {
+      const shell = effectScope();
+      const { pane, asked } = setup(true, shell);
+      const reach = shallowRef(60_000);
+      pane(shallowRef(true), reach);
+      reach.value = 120_000;
+      await nextTick();
+      expect(asked()).toHaveLength(1);
+      shell.stop();
+      vi.advanceTimersByTime(1000);
+      expect(asked()).toHaveLength(1);
     } finally {
       vi.useRealTimers();
     }

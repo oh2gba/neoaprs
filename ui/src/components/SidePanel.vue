@@ -138,9 +138,14 @@ watch(
   { deep: true },
 );
 
+/** Ends the drag in hand, if any: the pointer let go, or the panel gone. */
+let endDrag: (() => void) | null = null;
+onBeforeUnmount(() => endDrag?.());
+
 function drag(event: PointerEvent): void {
   const handle = event.currentTarget;
   if (!(handle instanceof HTMLElement)) return;
+  endDrag?.();
   handle.setPointerCapture(event.pointerId);
   const move = (e: PointerEvent): void =>
     emit("update:width", clampWidth(window.innerWidth - e.clientX, window.innerWidth));
@@ -148,10 +153,12 @@ function drag(event: PointerEvent): void {
     handle.removeEventListener("pointermove", move);
     handle.removeEventListener("pointerup", stop);
     handle.removeEventListener("pointercancel", stop);
+    endDrag = null;
   };
   handle.addEventListener("pointermove", move);
   handle.addEventListener("pointerup", stop);
   handle.addEventListener("pointercancel", stop);
+  endDrag = stop;
 }
 
 /** The arrows, Home and End move to the neighbouring tab and show it; the row is one Tab stop. */
