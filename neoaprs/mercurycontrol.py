@@ -16,6 +16,8 @@ log = logging.getLogger("neoaprs.mercury")
 
 CONNECT_SEC = 3.0
 READ_BYTES = 4096
+LINE_MAX_BYTES = 65536  # more than this without a line end is no Mercury: the connection is dropped
+OVERLONG = "the control port sent no line end in 64 KB: the connection is dropped"
 EMPTY = "Mercury closed its control port before it wrote a line"
 # Mercury refuses a second host while the first is connected, closing at once before a word.
 HELD = "Mercury closed its control port at once: another program holds it"
@@ -78,7 +80,7 @@ class ControlLine:
             up = not empty
             if up:
                 self._up(writer)
-            heard = False
+            heard = overlong = False
             try:
                 buffer = bytearray()
                 while chunk := await reader.read(READ_BYTES):
@@ -91,7 +93,10 @@ class ControlLine:
                     buffer.extend(chunk)
                     for line in split_control_lines(buffer):
                         self._on_event(parse_control_line(line))
-                why = "Mercury closed its control port" if heard else EMPTY
+                    if len(buffer) > LINE_MAX_BYTES:
+                        overlong = True
+                        break
+                why = OVERLONG if overlong else "Mercury closed its control port" if heard else EMPTY
             except (OSError, asyncio.IncompleteReadError) as e:
                 why = os_error_text(e)
             finally:

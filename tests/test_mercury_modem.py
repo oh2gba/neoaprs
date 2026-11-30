@@ -23,7 +23,7 @@ from dataclasses import replace
 from neoaprs.config import DEFAULTS, Config
 from neoaprs.mercury import BROADCAST_PORT, CONTROL_OFFSET, Keying, SerialPort, SoundCard
 from neoaprs.mercurycontrol import EMPTY, HELD, ControlLine
-from neoaprs import bundled, childprogram, mercuryhelper, mercurymodem, modemstate, soundserver
+from neoaprs import bundled, childprogram, mercurycontrol, mercuryhelper, mercurymodem, modemstate, soundserver
 from neoaprs.mercuryhelper import environment, find, free_ports, list_sound_cards, pair_free
 from neoaprs.mercurystale import end_stale
 from neoaprs.claims import Claim, Claims
@@ -511,6 +511,37 @@ async def test_a_control_port_another_program_holds_is_open_only_once_mercury_wr
         held[0] = False
         await until_started(lambda: states[-1] == (True, "") and events == ["alive"])
         assert line.connected and len(states) == 3
+    finally:
+        await line.stop()
+        server.close()
+        await server.wait_closed()
+
+
+async def test_a_control_port_that_sends_no_line_end_is_dropped_after_64_kb() -> None:
+    async def flood(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        try:
+            writer.write(b"IAMALIVE\r")
+            for _ in range(40):
+                writer.write(b"x" * 4096)
+                await writer.drain()
+            await reader.read(4096)
+        except OSError:
+            pass
+        writer.close()
+
+    server = await asyncio.start_server(flood, "127.0.0.1", 0)
+    states: list[tuple[bool, str]] = []
+    line = ControlLine(
+        "127.0.0.1",
+        server.sockets[0].getsockname()[1],
+        lambda e: None,
+        lambda up, why: states.append((up, why)),
+        Backoff([5.0]),
+    )
+    line.start()
+    try:
+        await until_started(lambda: (False, mercurycontrol.OVERLONG) in states)
+        assert not line.connected
     finally:
         await line.stop()
         server.close()
