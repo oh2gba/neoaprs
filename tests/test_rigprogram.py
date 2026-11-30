@@ -11,10 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import controller, hamlib, rigprogram
+from neoaprs import childprogram, controller, hamlib, rigprogram
 from neoaprs.riglink import IDENTITY
 from neoaprs.rigmodels import DUMMY, models
 from neoaprs.rigprogram import PID_FILE, RigFailed, RigProgram
+from neoaprs.tcplisten import Listener
 from tests.support import fakerig
 from tests.support.env import remember_stop, until_started
 from tests.support.fakerig import Behaviour
@@ -74,6 +75,20 @@ async def test_a_listener_of_another_program_beside_ours_on_the_port_makes_it_ta
     assert any(f"rigctld on port {taken}: another program listens" in r.getMessage() for r in caplog.records)
 
 
+def test_a_listener_of_the_childs_own_child_is_ours_and_one_of_another_program_is_not() -> None:
+    """On Windows a program started through a launcher (a virtual environment's python.exe) listens from the
+    launcher's child, so the child's family is the child."""
+    family = {10: 1, 12: 10, 13: 1}
+
+    def state(*owners: int) -> str:
+        found = [Listener(4600, "127.0.0.1", pid) for pid in owners]
+        return rigprogram.listener_state(4600, 10, "win32", lambda *_: found, lambda: family)
+
+    assert state(10) == "ours" and state(12) == "ours", "the child itself, or the launcher's child"
+    assert state(13) == "foreign" and state(12, 13) == "foreign"
+    assert state() == "", "nothing listens yet"
+
+
 async def test_a_run_that_ends_by_itself_is_said_with_its_status_and_one_that_is_stopped_is_not(tmp_path: Path) -> None:
     program = program_of(tmp_path, fakerig.program(Behaviour.EXITS))
     ended: list[int] = []
@@ -91,15 +106,20 @@ async def test_a_run_that_ends_by_itself_is_said_with_its_status_and_one_that_is
 
 
 async def test_a_rigctld_an_earlier_daemon_left_is_ended_and_another_program_named_in_its_place_is_not(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """On Linux a run is known by its -C value; on Windows by its program file, here the stand-in's interpreter
+    in the shipped rigctld's place, and the other program is another interpreter file."""
+    monkeypatch.setattr(hamlib, "expected_program", lambda tools=None: Path(sys.executable))
     left = subprocess.Popen(
         hamlib.command(fakerig.program(), models()[DUMMY], CAT, None, rigprogram.free_port(), ""),
         cwd=tmp_path,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    other = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE)
+    base = getattr(sys, "_base_executable", sys.executable)
+    assert sys.platform != "win32" or Path(base) != Path(sys.executable), "a virtual environment's own python.exe"
+    other = subprocess.Popen([base, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE)
     try:
         radios = tmp_path / "radios"
         for radio, process in (("3", left), ("4", other)):
@@ -113,6 +133,30 @@ async def test_a_rigctld_an_earlier_daemon_left_is_ended_and_another_program_nam
         for process in (left, other):
             process.kill()
             process.wait()
+
+
+@pytest.mark.parametrize(
+    ("image", "ours"),
+    [
+        ("shipped", True),
+        ("SHIPPED", True),
+        (r"C:\Program Files\hamlib-w64-4.7.2\bin\rigctld.exe", False),
+        (None, False),
+    ],
+)
+def test_on_windows_a_left_run_is_ours_only_as_the_shipped_rigctld_file_itself(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, image: str | None, ours: bool
+) -> None:
+    """The operator's own Hamlib has a rigctld.exe too."""
+    shipped = tmp_path / "bin" / "hamlib" / "rigctld.exe"
+    pid = 2**22 + 777  # (above Linux's largest process id: no /proc entry, so the Windows questions are asked)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(hamlib, "expected_program", lambda tools=None: shipped)
+    monkeypatch.setattr(childprogram, "_running_windows", lambda pid: True)
+    monkeypatch.setattr(childprogram, "windows_created", lambda pid: 100.0)
+    named = {"shipped": str(shipped), "SHIPPED": str(shipped).upper()}.get(image or "", image)
+    monkeypatch.setattr(childprogram, "_windows_image", lambda pid: named)
+    assert rigprogram.is_ours(pid, 200.0) is ours
 
 
 def test_the_daemon_ends_a_left_rigctld_before_it_starts_any_radio_and_so_any_keyer() -> None:

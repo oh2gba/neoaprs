@@ -236,6 +236,7 @@ def not_ours(
     pid: int | None,
     found: Callable[[Iterable[int], int | None], list[Listener]] = listeners,
     parents: Callable[[], Mapping[int, int]] | None = None,
+    system: str | None = None,
 ) -> list[Listener]:
     """Return the listeners on `ports` that are not the process `pid` or one of its children.
 
@@ -244,7 +245,7 @@ def not_ours(
     seen = found(ports, pid)
     if pid is None:
         return seen
-    if sys.platform == "win32" and any(listener.pid not in (pid, None) for listener in seen):
+    if (system or sys.platform) == "win32" and any(listener.pid not in (pid, None) for listener in seen):
         lineage = (parents or windows_parents)()
         family = family_of(pid, lineage)
         # a listener whose parent cannot be read (no snapshot) may be our own run's child: unknown, not another's

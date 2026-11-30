@@ -10,7 +10,7 @@ import signal
 import socket
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from . import childprogram, hamlib, nodevices, tcplisten
@@ -49,15 +49,23 @@ def serial_name(port: str) -> bool:
     return "/" in port or port[:3].lower() == "com" or "\\.\\" in port
 
 
-def listener_state(port: int, pid: int, system: str | None = None) -> str:
-    """Return "ours" when only the child `pid` listens on the port, "foreign" when another does, "" while none
-    does yet; "ours" where the system has no table of listeners (macOS: the CAT port's answer decides)."""
+def listener_state(
+    port: int,
+    pid: int,
+    system: str | None = None,
+    found: Callable[..., list[tcplisten.Listener]] = tcplisten.listeners,
+    parents: Callable[[], Mapping[int, int]] | None = None,
+) -> str:
+    """Return "ours" when only the child `pid` or its children listen on the port, "foreign" when another does,
+    "" while none does yet; "ours" where the system has no table of listeners (macOS: the CAT port's answer
+    decides). On Windows a program started through a launcher listens from the launcher's child."""
     on = system or sys.platform
     if not (on == "win32" or on.startswith("linux")):
         return "ours"
-    if tcplisten.not_ours((port,), pid):
+    seen = found((port,), pid, on)
+    if tcplisten.not_ours((port,), pid, lambda ports, ours: seen, parents, on):
         return "foreign"
-    return "ours" if any(found.pid == pid for found in tcplisten.listeners((port,), pid, on)) else ""
+    return "ours" if seen else ""
 
 
 def is_ours(pid: int, written: float) -> bool:
@@ -73,7 +81,7 @@ def is_ours(pid: int, written: float) -> bool:
     return (
         sys.platform == "win32"
         and childprogram._running_windows(pid)
-        and childprogram.image_is(childprogram._windows_image(pid), childprogram.program_file(hamlib.NAME))
+        and childprogram.image_is(childprogram._windows_image(pid), hamlib.expected_program())
         and childprogram.made_before(childprogram.windows_created(pid), written)
     )
 

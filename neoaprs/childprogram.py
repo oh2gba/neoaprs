@@ -228,9 +228,13 @@ def _ended_posix(pid: int) -> bool:
         return False
 
 
-def image_is(image: str | None, file: str) -> bool:
-    """Return whether the Windows path names the program `file`, ignoring case; False if unknown."""
-    return image is not None and image.replace("\\", "/").rsplit("/", 1)[-1].lower() == file.lower()
+def image_is(image: str | None, program: Path) -> bool:
+    """Return whether the Windows path is the file `program` itself, ignoring case; False if unknown."""
+
+    def key(path: str | Path) -> str:
+        return os.path.abspath(path).replace("\\", "/").lower()
+
+    return image is not None and key(image) == key(program)
 
 
 def end_stale(
