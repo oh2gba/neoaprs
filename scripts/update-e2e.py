@@ -771,6 +771,8 @@ APP_SESSION = "NeoAPRS app on "
 OWN_DAEMON = " its own daemon;"
 # The old app's last line (neoaprs/desktop/renew.py).
 RENEWS = "NeoAPRS was updated: the app starts again as the new version"
+# The old app's line before it when it starts again while the daemon restarts (neoaprs/desktop/session.py): one step.
+ONE_STEP = "restarts into it: the app starts again"
 # The last release whose app does not start again as the new version (no renew.py).
 LAST_WITHOUT_RENEW = (0, 20, 2)
 EXTRACT_AND_RUN = "APPIMAGE_EXTRACT_AND_RUN"
@@ -1252,6 +1254,11 @@ class AppImageAppInstall(AppImageInstall):
             )
         if RENEWS not in self.app_log():
             raise Failure(f"{APP_LOG} does not say '{RENEWS}'")
+        say(
+            "one step: the old app's window ended while the daemon restarted, before the new daemon's page"
+            if ONE_STEP in self.app_log().split(RENEWS, 1)[0]
+            else "the old app started again once the new daemon ran (an app before 0.33.0, or a look that missed the restart)"
+        )
         wait_until(
             lambda: window_runs(self.app_log().split(RENEWS, 1)[1]) is not None,
             PAGE_SEC,

@@ -40,7 +40,7 @@ def test_the_test_names_the_apps_files_flags_and_log_lines_as_the_program_has_th
     from neoaprs import instancelock, selfreplace
     from neoaprs.cli import logfile
     from neoaprs.desktop import cmd, renew, single
-    from neoaprs.desktop.session import Opening, Session
+    from neoaprs.desktop.session import Daemon, DaemonWatch, Opening, Session
     from neoaprs.desktop.shell import Launch
 
     e2e = update_e2e()
@@ -78,6 +78,16 @@ def test_the_test_names_the_apps_files_flags_and_log_lines_as_the_program_has_th
     assert len(sessions) == 2 and e2e.OWN_DAEMON in sessions[0] and e2e.OWN_DAEMON not in sessions[1]
     renew.start_again(["/home/ham/NeoAPRS.AppImage", "app"], reexec=lambda command, put_back: None)
     assert any(r.getMessage().startswith(e2e.RENEWS) for r in caplog.records)
+    told: list[str] = []
+    watch = DaemonWatch(
+        Session(tmp_path, "http://127.0.0.1:7303/", True),
+        lambda: None,
+        Daemon(running=lambda data: True, restarting=lambda data: True, address=lambda data: None),
+        app_file=renew.AppFile("/home/ham/NeoAPRS.AppImage", (0, 0, 0, 0), look=lambda path: (0, 1, 0, 0)),
+        renewed=lambda: told.append("renewed"),
+    )
+    assert watch._look() and told == ["renewed"]
+    assert any(r.getMessage().endswith(e2e.ONE_STEP) for r in caplog.records)
 
 
 def test_the_old_app_is_asked_whether_it_starts_again_as_the_new_version(tmp_path: Path) -> None:
@@ -390,7 +400,14 @@ def test_the_app_started_again_is_held_to_the_new_version_in_the_old_ones_place(
     assert (
         "the app of 0.20.3-e2e runs in the same process, with --owns-daemon, owning the daemon 501" in out
         and "the new app runs mounted, as the old one did, from /proc" in out
+        and "the old app started again once the new daemon ran" in out
     )
+    out = renewed(
+        mounted,
+        [running(500, 1, "app", "/proc", e2e.OWNS_DAEMON), running(501, 500, "run", "/sys")],
+        f"x  INFO  the app's file f is a new version and the daemon on d {e2e.ONE_STEP}\n{good_log}",
+    )
+    assert "one step: the old app's window ended while the daemon restarted" in out
     with pytest.raises(e2e.Failure, match="the new app is the process 777, not 500"):
         renewed(mounted, [running(777, 1, "app", "/proc", e2e.OWNS_DAEMON), running(501, 500, "run", "/sys")], good_log)
     with pytest.raises(
@@ -404,7 +421,7 @@ def test_the_app_started_again_is_held_to_the_new_version_in_the_old_ones_place(
             [running(500, 1, "app", "/proc", e2e.OWNS_DAEMON), running(501, 500, "run", "/sys")],
             good_log.replace(e2e.RENEWS, "something else"),
         )
-    assert mapped == ["/proc"], "the new app's map is looked for on the screen"
+    assert mapped == ["/proc", "/proc"], "the new app's map is looked for on the screen"
     with pytest.raises(e2e.Failure, match="runs with no window"):
         renewed(
             mounted,

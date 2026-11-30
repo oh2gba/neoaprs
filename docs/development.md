@@ -626,7 +626,7 @@ free ports from a base of their own, so that two of them side by side do not bot
 ## Packaging and releases
 
 What a release holds, on <https://github.com/oh2gba/neoaprs/releases>: `NeoAPRS-Setup-<version>.exe` (the Windows installer),
-`NeoAPRS-<version>-x86_64.AppImage`, `NeoAPRS-<version>-arm64.dmg` (the macOS app), `neoaprs_<version>_arm64.deb` and `neoaprs_<version>_amd64.deb`, the installer, the AppImage, the macOS app and the two packages again under fixed names,
+`NeoAPRS-<version>-x86_64.AppImage`, `NeoAPRS-<version>-arm64.dmg` (the macOS app), `neoaprs_<version>_arm64.deb` and `neoaprs_<version>_amd64.deb`, the installer, the AppImage, the macOS app and the two packages again under fixed names (`NeoAPRS-x86_64.AppImage` is the one a user downloads; Update now asks for the versioned one, so both stay),
 `neoaprs-<version>.tar.gz` (the sdist, unadvertised, for packagers), the wheel and `install.sh` (the update of a copy installed with the install line before 0.16 runs `releases/latest/download/install.sh`, which installs the wheel) `SHA256SUMS` and `SHA256SUMS.sig` (its signature, made by `scripts/release`), 15 files, with build provenance attached to each file built
 (`gh attestation verify FILE --repo oh2gba/neoaprs`). `.github/workflows/release.yml` makes all of it when a tag `v*` is pushed, and nothing is built by hand.
 The steps to take around it are in [`docs/MAINTAINING.md`](MAINTAINING.md#a-release); `scripts/release` takes them in one command.
@@ -795,7 +795,7 @@ names it), since swapping the bundle under a daemon that imports its modules laz
      that could not be started takes it away again, and in the log only a whole line the daemon said itself counts, with the page's address on this computer (the words of a page line inside a
      packet's text name no port).
    - **The window.** The desktop app reads the address the daemon writes (`neoaprs-web.url`) every two seconds and loads the page at a new one (`neoaprs/desktop/session.py` `DaemonWatch`), for its own
-     daemon and for one it attached to. Only the port may change: an address on another host than the one the window is on is not followed, whatever the file says. A page in a browser cannot follow to another port. An AppImage's app that started its daemon watches its own file too, and once the new daemon runs it ends as Quit would, leaves the daemon running and runs the new file in its own place with `--owns-daemon`, the owner of that daemon (`neoaprs/desktop/renew.py`); an app that attached to a daemon is left as it is.
+     daemon and for one it attached to. Only the port may change: an address on another host than the one the window is on is not followed, whatever the file says. A page in a browser cannot follow to another port. An AppImage's app that started its daemon watches its own file too, and once the daemon restarts into a new file it ends as Quit would, leaves the daemon running and runs the new file in its own place with `--owns-daemon`, the owner of that daemon (`neoaprs/desktop/renew.py`), which waits for the new daemon; the window's page does not reload meanwhile, so the window comes back once with the new page. An app that attached to a daemon is left as it is.
 5. Still running five minutes later, the update says it did not restart.
 
 **The signature.** Update now believes `SHA256SUMS` only with the project's signature, so that whoever can publish a release on GitHub (a stolen account or token) cannot

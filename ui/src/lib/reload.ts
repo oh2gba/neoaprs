@@ -7,12 +7,20 @@
 // A hello that matches clears the guard, so the next update reloads again. A hello that still
 // differs after the load gives `stale`: the page does not run against that daemon, shows
 // components/VersionMismatch.vue and keeps the socket closed.
-// The same code runs in the desktop app's window, which is the page in the system's web engine.
+// The same code runs in the desktop app's window, which is the page in the system's web engine. There,
+// after Update now of an AppImage, the app starts again as the new version and loads the new page
+// itself: the window's page does not reload for the new daemon unless that has not happened after
+// APP_RENEW_WAIT_MS.
 import { pageBuild } from "@/lib/build";
+import { inApp } from "@/lib/shell";
 import { STORE_PREFIX } from "@/lib/storage";
 import { PROTOCOL } from "@/protocol/lists";
+import type { InstallInfo, UpdateState } from "@/protocol/protocol";
 
 const KEY = `${STORE_PREFIX}reloadedFor`;
+// The app's two looks at its file after the new daemon is up (neoaprs/desktop/session.py WATCH_SEC),
+// the end of its window and its start again, with room to spare.
+export const APP_RENEW_WAIT_MS = 15_000;
 
 export interface DaemonHello {
   protocol: number;
@@ -38,6 +46,13 @@ export type Reload = "same" | "reload" | "stale";
 export interface Mismatch {
   page: string;
   neoaprs: string;
+}
+
+/** Whether the app this window is part of starts again as the new version by itself: an AppImage's
+ * app that owns its daemon (a service's daemon is only attached to), during the restart of Update now.
+ */
+export function appStartsAgain(install: InstallInfo, update: UpdateState | null, app: boolean = inApp()): boolean {
+  return app && install.kind === "appimage" && !install.service && update?.state === "restarting";
 }
 
 export function currentPage(): PageIdentity {

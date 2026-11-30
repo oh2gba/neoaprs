@@ -1,6 +1,7 @@
 """Restart the app as the new version after an AppImage update.
 
-Once the app's file is replaced, the app ends (daemon left running) and re-executes it."""
+Once the app's file is replaced and the daemon restarts into it, the app ends (daemon left running) and
+re-executes it."""
 
 import contextlib
 import logging
@@ -62,12 +63,16 @@ class AppFile:
         now = look(path)
         return None if now is None else cls(path, now, look)
 
-    def replaced(self) -> bool:
+    def replaced(self, at_once: bool = False) -> bool:
+        """Return whether another file is in the place of the started one and was there at the last look too.
+
+        `at_once`: one look is enough, for a file known to be in place (the daemon's restart note follows the
+        rename)."""
         now = self.look(self.path)
         if now is None or now == self.started:
             self.seen = None
             return False
-        steady = now == self.seen
+        steady = at_once or now == self.seen
         self.seen = now
         return steady
 

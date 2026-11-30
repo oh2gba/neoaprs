@@ -1,10 +1,11 @@
 import { mount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { defineComponent } from "vue";
 import { socketUrl, useDaemon } from "@/composables/useDaemon";
 import { FakeFetch } from "@/test/fakefetch";
 import { FakeSocket } from "@/test/fakesocket";
 import { pageErrors } from "@/lib/pageerrors";
+import { APP_RENEW_WAIT_MS } from "@/lib/reload";
 import { PROTOCOL } from "@/protocol/lists";
 import {
   DAEMON_VERSION,
@@ -367,6 +368,93 @@ describe("useDaemon", () => {
     expect(reload).toHaveBeenCalledTimes(2);
     sessionStorage.clear();
     reload.mockRestore();
+  });
+
+  describe("after Update now of an AppImage", () => {
+    const restarting = {
+      type: "state",
+      topic: "update",
+      rev: 0,
+      value: {
+        supported: true,
+        state: "restarting",
+        version: "0.34.0",
+        percent: null,
+        downloaded: 0,
+        total: null,
+        problem: "",
+      },
+    };
+    const appImage = {
+      kind: "appimage" as const,
+      appimage: "/home/ham/NeoAPRS-x86_64.AppImage",
+      service: false,
+      arch: "",
+    };
+    const newDaemon = hello({ version: "0.34.0", protocol: PROTOCOL + 1, install: appImage });
+
+    function restartedIn(hash: string) {
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+        sessionStorage.clear();
+        window.location.hash = "";
+      });
+      sessionStorage.clear();
+      window.location.hash = hash;
+      const reload = vi.spyOn(location, "reload").mockImplementation(() => undefined);
+      onTestFinished(() => reload.mockRestore());
+      const { daemon, socket } = setUp();
+      socket.say(hello({ install: appImage }));
+      socket.say(restarting);
+      socket.hangUp();
+      vi.advanceTimersByTime(1000);
+      const again = FakeSocket.last();
+      again.say(newDaemon);
+      return { daemon, socket: again, reload };
+    }
+
+    it("the app's window keeps what it shows for the new daemon and does not reload: the app starts again and loads the new page", () => {
+      const { daemon, socket, reload } = restartedIn("#app");
+      expect(reload).not.toHaveBeenCalled();
+      expect(socket.closed).toBe(true);
+      expect(daemon.selfUpdate.value?.state).toBe("restarting");
+      expect(daemon.version.value).toBe(DAEMON_VERSION);
+      expect(daemon.mismatch.value).toBeNull();
+      vi.advanceTimersByTime(APP_RENEW_WAIT_MS - 1);
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("the app's window reloads after all when the app has not started again in the wait", () => {
+      const { reload } = restartedIn("#app");
+      vi.advanceTimersByTime(APP_RENEW_WAIT_MS);
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("a browser reloads at the new daemon's hello, as always", () => {
+      const { reload } = restartedIn("");
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("the app's window goes on with a new daemon that has the page's protocol and build", () => {
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+        sessionStorage.clear();
+        window.location.hash = "";
+      });
+      window.location.hash = "#app";
+      const reload = vi.spyOn(location, "reload").mockImplementation(() => undefined);
+      onTestFinished(() => reload.mockRestore());
+      const { daemon, socket } = setUp();
+      socket.say(hello({ install: appImage }));
+      socket.say(restarting);
+      socket.say(hello({ version: "0.34.0", install: appImage }));
+      expect(socket.closed).toBe(false);
+      expect(daemon.version.value).toBe("0.34.0");
+      vi.advanceTimersByTime(APP_RENEW_WAIT_MS);
+      expect(reload).not.toHaveBeenCalled();
+    });
   });
 
   it("does not load the page again, nor refuse it, for a daemon of another version of NeoAPRS with the protocol and the build of the page", () => {

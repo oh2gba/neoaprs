@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { pageBuild } from "@/lib/build";
-import { currentPage, describeMismatch, matches, reloadForDaemon } from "@/lib/reload";
+import { appStartsAgain, currentPage, describeMismatch, matches, reloadForDaemon } from "@/lib/reload";
 import { PROTOCOL } from "@/protocol/lists";
+import type { InstallInfo, UpdateState } from "@/protocol/protocol";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -128,5 +129,48 @@ describe("reloadForDaemon", () => {
     vi.stubGlobal("location", { ...window.location, reload });
     expect(reloadForDaemon(hello({ protocol: PROTOCOL + 1 }))).toBe("reload");
     expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe("whether the app starts again as the new version by itself", () => {
+  const install = (extra: Partial<InstallInfo> = {}): InstallInfo => ({
+    kind: "appimage",
+    appimage: "/home/ham/NeoAPRS-x86_64.AppImage",
+    service: false,
+    arch: "",
+    ...extra,
+  });
+  const update = (state: UpdateState["state"]): UpdateState => ({
+    supported: true,
+    state,
+    version: "0.34.0",
+    percent: null,
+    downloaded: 0,
+    total: null,
+    problem: "",
+  });
+
+  it("does in the window of an AppImage's app that owns its daemon, while Update now restarts it", () => {
+    expect(appStartsAgain(install(), update("restarting"), true)).toBe(true);
+  });
+
+  it("does not in a browser, for a service's daemon, for another kind, or with no restart under way", () => {
+    expect(appStartsAgain(install(), update("restarting"), false)).toBe(false);
+    expect(appStartsAgain(install({ service: true }), update("restarting"), true)).toBe(false);
+    expect(appStartsAgain(install({ kind: "windows-installer", appimage: "" }), update("restarting"), true)).toBe(
+      false,
+    );
+    expect(appStartsAgain(install(), update("installing"), true)).toBe(false);
+    expect(appStartsAgain(install(), update("idle"), true)).toBe(false);
+    expect(appStartsAgain(install(), null, true)).toBe(false);
+  });
+
+  it("tells the app's window by the mark in its address", () => {
+    sessionStorage.clear();
+    vi.stubGlobal("location", { ...window.location, hash: "#app" });
+    expect(appStartsAgain(install(), update("restarting"))).toBe(true);
+    sessionStorage.clear();
+    vi.stubGlobal("location", { ...window.location, hash: "" });
+    expect(appStartsAgain(install(), update("restarting"))).toBe(false);
   });
 });

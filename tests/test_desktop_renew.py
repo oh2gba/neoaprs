@@ -15,7 +15,7 @@ import pytest
 from neoaprs import selfreplace, stopfile
 from neoaprs.desktop import cmd, endafter, renew, splash
 from neoaprs.desktop.menu import QUIT, KEEPS_RUNNING
-from neoaprs.desktop.session import DaemonWatch, Session, open_session
+from neoaprs.desktop.session import RESTART_POLL_SEC, DaemonWatch, NoPage, Session, open_session
 from neoaprs.desktop.shell import Launch
 from neoaprs.desktop.single import SingleApp
 from tests.support import fakeshell
@@ -128,11 +128,52 @@ def test_an_app_started_again_owns_the_daemon_it_attaches_to() -> None:
     assert open_session(DATA, FakeDaemon(up=True)) == Session(DATA, PAGE, owned=False), "without the flag, as always"
 
 
-def test_an_app_started_again_waits_for_a_daemon_that_is_starting_again_instead_of_starting_a_second_one() -> None:
+def notes(daemon: FakeDaemon, fresh: int, then_up: bool = True) -> list[str]:
+    """The note of a restart for the first `fresh` looks at it, the old daemon holding the folder until then
+    and the new one after it if `then_up`; what was looked at, in order."""
+    looks: list[str] = []
+    left = [fresh]
+
+    def restarting(data: Path) -> bool:
+        looks.append("note")
+        left[0] -= 1
+        if left[0] < 0:
+            daemon.up = then_up
+        return left[0] >= 0
+
+    def running(data: Path) -> bool:
+        looks.append("lock")
+        return daemon.up
+
+    daemon.restarting, daemon.running = restarting, running
+    return looks
+
+
+def test_an_app_started_again_while_the_daemon_restarts_waits_for_the_new_daemon_without_looking_at_the_lock() -> None:
+    """The old daemon may still hold the folder and serve the page: attaching to it would show the old page."""
+    daemon = FakeDaemon(up=True)
+    looks = notes(daemon, fresh=5)
+    assert open_session(DATA, daemon, owns=True) == Session(DATA, PAGE, owned=True)
+    assert looks == ["note"] * 6 + ["lock"] and daemon.started == []
+    assert daemon.now == 4 * RESTART_POLL_SEC
+
+
+def test_an_app_started_again_whose_new_daemon_never_comes_starts_one_of_its_own_once_the_note_is_stale() -> None:
     daemon = FakeDaemon(up=False)
     daemon.restarting = lambda data: True
     assert open_session(DATA, daemon, owns=True) == Session(DATA, PAGE, owned=True)
-    assert daemon.started == []
+    assert daemon.started == [DATA] and daemon.now >= stopfile.RESTART_FRESH_SEC
+    failing = FakeDaemon(up=False, page=None)
+    failing.restarting = lambda data: True
+    with pytest.raises(NoPage):
+        open_session(DATA, failing, owns=True)
+
+
+def test_an_app_started_again_after_the_new_daemon_is_up_attaches_at_once() -> None:
+    daemon = FakeDaemon(up=True)
+    looks = notes(daemon, fresh=0)
+    assert open_session(DATA, daemon, owns=True) == Session(DATA, PAGE, owned=True)
+    assert looks == ["note", "lock"] and daemon.now == 0
 
 
 def test_an_app_started_again_that_finds_no_daemon_starts_one_and_does_not_own_one_that_won_the_folder_from_it() -> (
@@ -154,89 +195,134 @@ def test_the_menu_of_the_app_started_again_is_stop_and_quit() -> None:
 
 
 class Replaced(renew.AppFile):
-    """An app's file that says it was replaced from the `after`th look on."""
+    """An app's file that is another one from the `after`th look on; steady at the look after that."""
 
     def __init__(self, after: int = 1) -> None:
         super().__init__("/home/ham/NeoAPRS.AppImage", (0, 0, 0, 0))
         self.looks, self.after = 0, after
 
-    def replaced(self) -> bool:
+    def replaced(self, at_once: bool = False) -> bool:
         self.looks += 1
-        return self.looks >= self.after
+        return self.looks >= self.after + (0 if at_once else 1)
 
 
-def watch(
-    owned: bool, daemon: FakeDaemon, app_file: Replaced | None
-) -> tuple[DaemonWatch, threading.Event, threading.Event]:
-    """The watch as the app makes it (it follows the page too: an attached app's watch runs for
-    that)."""
-    renewed, gone = threading.Event(), threading.Event()
+def looking(
+    owned: bool, daemon: FakeDaemon, app_file: renew.AppFile | None, data: Path = DATA
+) -> tuple[DaemonWatch, list[str]]:
+    """The watch as the app makes it, looked through by hand (`_look`); what it told."""
+    told: list[str] = []
     daemon.address = lambda data: None
     w = DaemonWatch(
-        Session(DATA, PAGE, owned),
-        gone.set,
+        Session(data, PAGE, owned),
+        lambda: told.append("gone"),
         daemon,
-        every=0.02,
         moved=lambda url: None,
         app_file=app_file,
-        renewed=renewed.set,
+        renewed=lambda: told.append("renewed"),
     )
+    return w, told
+
+
+def test_the_app_starts_again_at_the_first_look_that_finds_the_daemon_restarting_into_its_new_file() -> None:
+    """One step: the window goes while the old daemon ends, before the new one serves a page."""
+    daemon = FakeDaemon(up=True)
+    note = [False]
+    daemon.restarting = lambda data: note[0]
+    w, told = looking(True, daemon, Replaced(after=2))
+    assert not w._look() and told == [], "the file the app started from"
+    note[0] = True
+    assert w._look() and told == ["renewed"], "the new file is in place before the note is written"
+
+
+def test_the_app_never_looks_at_the_lock_while_the_daemon_restarts() -> None:
+    """A look at the lock takes it for a moment: the new daemon that takes it in that moment finds
+    it held and ends, and no daemon is left (work/par/r3/appe2e, risk 3)."""
+    daemon = FakeDaemon(up=False)
+    looks = notes(daemon, fresh=3)
+    w, told = looking(True, daemon, Replaced(after=99))
+    for _ in range(3):
+        assert not w._look()
+    assert looks == ["note"] * 3 and told == []
+    assert not w._look() and looks[-2:] == ["note", "lock"] and told == []
+
+
+def test_a_restart_that_leaves_the_apps_file_as_it_was_never_starts_the_app_again(tmp_path: Path) -> None:
+    """A daemon that ends and comes back, with or without the note of a restart: the app's file is the one it
+    runs, so the app stays."""
+    image = tmp_path / "NeoAPRS-x86_64.AppImage"
+    image.write_bytes(b"0.33.0")
+    daemon = FakeDaemon(up=True)
+    note = [True]
+    daemon.restarting = lambda data: note[0]
+    w, told = looking(True, daemon, renew.AppFile.of(str(image)))
+    assert not w._look() and not w._look()
+    note[0] = False
+    daemon.up = False
+    assert not w._look()
+    daemon.up = True
+    assert not w._look() and not w._look()
+    assert told == []
+
+
+def test_without_the_note_the_app_starts_again_once_the_new_file_is_steady_and_the_daemon_runs_it() -> None:
+    """The note was missed between two looks (a daemon quick to start again): the earlier rule."""
+    daemon = FakeDaemon(up=True)
+    daemon.restarting = lambda data: False
+    w, told = looking(True, daemon, Replaced(after=1))
+    assert not w._look() and told == [], "seen once: it may still be being written"
+    assert w._look() and told == ["renewed"]
+
+
+def test_two_restarts_in_a_row_start_the_app_again_once_and_the_new_app_only_for_another_new_file() -> None:
+    daemon = FakeDaemon(up=True)
+    daemon.restarting = lambda data: True
+    w, told = looking(True, daemon, Replaced(after=1))
+    assert w._look() and told == ["renewed"], "the watch is over: a second restart is the new app's"
+    again, told_again = looking(True, daemon, Replaced(after=99))
+    assert not again._look() and not again._look() and told_again == [], "the file the new app started from"
+    newer, told_newer = looking(True, daemon, Replaced(after=2))
+    assert not newer._look() and newer._look() and told_newer == ["renewed"], "a second update"
+
+
+def test_a_daemon_that_restarts_and_never_comes_up_ends_an_app_whose_file_is_unchanged() -> None:
+    daemon = FakeDaemon(up=False)
+    note = [True]
+    daemon.restarting = lambda data: note[0]
+    w, told = looking(True, daemon, Replaced(after=99))
+    assert not w._look() and not w._look()
+    note[0] = False
+    assert not w._look() and w._look() and told == ["gone"]
+
+
+@pytest.mark.parametrize("owned, replaced", [(False, True), (True, False)], ids=["attached", "outside an AppImage"])
+def test_an_app_attached_to_a_daemon_or_outside_an_appimage_is_never_started_again(owned: bool, replaced: bool) -> None:
+    daemon = FakeDaemon(up=True)
+    note = [True]
+    daemon.restarting = lambda data: note[0]
+    w, told = looking(owned, daemon, Replaced() if replaced else None)
+    assert not w._look()
+    note[0] = False
+    assert not w._look() and not w._look() and told == []
+
+
+def test_a_file_with_nobody_to_tell_is_not_watched() -> None:
+    unasked = DaemonWatch(Session(DATA, PAGE, True), lambda: None, FakeDaemon(up=True), app_file=Replaced())
+    assert unasked.app_file is None, "a file with nobody to tell is not watched"
+
+
+def test_the_watch_in_its_thread_says_renewed_once() -> None:
+    renewed, gone = threading.Event(), threading.Event()
+    daemon = FakeDaemon(up=True)
+    daemon.restarting = lambda data: True
+    daemon.address = lambda data: None
+    w = DaemonWatch(Session(DATA, PAGE, True), gone.set, daemon, every=0.01, app_file=Replaced(), renewed=renewed.set)
     w.start()
-    return w, renewed, gone
-
-
-def test_the_watch_says_renewed_once_the_file_is_new_and_the_daemon_it_owns_runs_it() -> None:
-    w, renewed, gone = watch(True, FakeDaemon(up=True), Replaced(after=3))
     assert renewed.wait(60) and not gone.is_set()
     w.thread.join(60)
     assert not w.thread.is_alive(), "once: the watch is over"
 
 
-def test_the_watch_waits_while_the_daemon_is_starting_again_or_has_a_restart_pending() -> None:
-    daemon = FakeDaemon(up=False)
-    pending = [True]
-    daemon.restarting = lambda data: pending[0]
-    w, renewed, gone = watch(True, daemon, Replaced())
-    assert not renewed.wait(0.3), "the daemon ended to start again: not yet"
-    daemon.up = True
-    assert not renewed.wait(0.3), (
-        "it runs, and its note of the restart is still there: the old daemon is about to end, or the new one is not up yet"
-    )
-    pending[0] = False
-    assert renewed.wait(60) and not gone.is_set()
-
-
-def test_the_watch_does_not_look_at_the_daemons_lock_while_the_daemon_starts_again() -> None:
-    """A look at the lock takes it for a moment: the new daemon that takes it in that moment finds
-    it held and ends, and no daemon is left (work/par/r3/appe2e, risk 3)."""
-    daemon = FakeDaemon(up=False)
-    pending = [True]
-    looks: list[bool] = []
-    daemon.restarting = lambda data: pending[0]
-    daemon.running = lambda data: looks.append(pending[0]) or daemon.up
-    w, renewed, gone = watch(True, daemon, Replaced())
-    try:
-        assert not renewed.wait(0.3) and not gone.is_set()
-        assert looks == [], "while the note of the restart is fresh the lock is not looked at"
-        daemon.up = True
-        pending[0] = False
-        assert renewed.wait(60) and looks and True not in looks, "once the new daemon runs, it is"
-    finally:
-        w.cancel()
-
-
-def test_an_app_attached_to_a_daemon_or_outside_an_appimage_is_never_started_again() -> None:
-    w, renewed, _ = watch(False, FakeDaemon(up=True), Replaced())
-    assert w.thread.is_alive() and not renewed.wait(0.3), "a service's daemon: the app only attached to it"
-    w.cancel()
-    other, renewed, _ = watch(True, FakeDaemon(up=True), None)
-    assert not renewed.wait(0.3)
-    other.cancel()
-    unasked = DaemonWatch(Session(DATA, PAGE, True), lambda: None, FakeDaemon(up=True), app_file=Replaced())
-    assert unasked.app_file is None, "a file with nobody to tell is not watched"
-
-
-def test_with_the_daemons_own_files_and_notes_the_app_waits_for_the_restart_and_an_old_file_put_back_is_no_new_version(
+def test_with_the_daemons_own_files_and_notes_the_app_starts_again_at_the_note_and_an_old_file_put_back_is_no_new_version(
     tmp_path: Path,
 ) -> None:
     """The steps of Update now as the daemon takes them (selfinstall.py and app.py: the old file
@@ -249,28 +335,19 @@ def test_with_the_daemons_own_files_and_notes_the_app_waits_for_the_restart_and_
     assert app_file is not None
     daemon = FakeDaemon(up=True)
     daemon.restarting = stopfile.restarting
-    renewed = threading.Event()
-    w = DaemonWatch(Session(data, PAGE, True), lambda: None, daemon, every=0.02, app_file=app_file, renewed=renewed.set)
-    w.start()
-    try:
-        selfreplace.keep_old(image)
-        new_file(image, b"0.20.3")
-        stopfile.mark_restart(data)
-        assert not renewed.wait(0.3), "the daemon has its restart ahead of it: the old version still runs"
-        assert selfreplace.restore(image)
-        stopfile.clear_restart(data)
-        assert image.read_bytes() == b"0.20.2"
-        if os.stat(image).st_ino == app_file.started[1]:
-            assert not renewed.wait(0.3), (
-                "the new file could not be started and the old one is back: the app is the version that runs"
-            )
-        new_file(image, b"0.20.3")
-        stopfile.mark_restart(data)
-        assert not renewed.wait(0.3)
-        stopfile.clear_restart(data)
-        assert renewed.wait(60), "the new daemon runs the new file"
-    finally:
-        w.cancel()
+    w, told = looking(True, daemon, app_file, data)
+    selfreplace.keep_old(image)
+    new_file(image, b"0.20.3")
+    assert selfreplace.restore(image)
+    stopfile.mark_restart(data)
+    if os.stat(image).st_ino == app_file.started[1]:
+        assert not w._look() and told == [], (
+            "the new file could not be started and the old one is back: the app is the version that runs"
+        )
+    stopfile.clear_restart(data)
+    new_file(image, b"0.20.3")
+    stopfile.mark_restart(data)
+    assert w._look() and told == ["renewed"], "the daemon restarts into the new file"
 
 
 # ---- what the app does then
@@ -353,6 +430,16 @@ def test_the_app_lets_go_of_the_data_folder_and_is_started_again_from_the_new_fi
     assert launches[0].ctx.watch.app_file.path == str(image)
 
 
+def test_an_app_hidden_in_the_tray_is_started_again_with_its_window(
+    renewing: tuple[World, Path, list[Launch], list[tuple[list[str], bool]]],
+) -> None:
+    world, image, launches, started = renewing
+    fakeshell.STEPS.append(lambda frame: launches[0].ctx.actions.renew())  # type: ignore[union-attr]
+    with pytest.raises(Started):
+        world.run("--tray")
+    assert started[-1] == ([str(image), "app", "--data", str(world.data), "--owns-daemon"], False)
+
+
 def test_an_app_that_quits_is_not_started_again(
     renewing: tuple[World, Path, list[Launch], list[tuple[list[str], bool]]],
 ) -> None:
@@ -396,10 +483,13 @@ def test_an_exec_that_fails_watches_the_end_again_before_the_daemon_is_stopped(
     monkeypatch.setattr(renew, "start_again", start)
     steps: list[str] = []
     monkeypatch.setattr(endafter, "watch_again", lambda seconds: steps.append(f"watched {seconds}") or True)
+    monkeypatch.setattr(cmd, "wait_restarted", lambda data, daemon: steps.append("restart waited for"))
     monkeypatch.setattr(cmd, "stop_owned", lambda session, daemon=None: steps.append("stopped") or True)
     fakeshell.STEPS.append(lambda frame: launches[0].ctx.actions.renew())  # type: ignore[union-attr]
     assert world.run() == 1
-    assert steps == [f"watched {endafter.END_SEC}", "stopped"]
+    assert steps == [f"watched {endafter.END_SEC}", "restart waited for", "stopped"], (
+        "the app ends while the daemon restarts: a stop asked before the new daemon runs would be cleared by it"
+    )
     assert any("could not be started" in line for line in world.said)
 
 

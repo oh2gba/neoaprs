@@ -22,7 +22,7 @@ from neoaprs.paths import default_data_dir
 
 from . import appstate, entry, renew, shell, splash
 from .autostart import autostart_for
-from .session import NoPage, Opening, Session, open_session, stop_owned
+from .session import NoPage, Opening, Session, open_session, stop_owned, wait_restarted
 from .shell import Choice, Launch
 from .single import SingleApp, process_alive
 
@@ -199,6 +199,8 @@ def start_again(
     # the watchdog of the Quit was ended for the exec: this end is watched again
     endafter.watch_again(endafter.END_SEC)
     say(f"app: the new version of NeoAPRS could not be started{why}; NeoAPRS stops")
+    # the daemon may be restarting still: a stop asked now would be cleared by the new one
+    wait_restarted(session.data, launch.ctx.daemon)
     stop_owned(session, launch.ctx.daemon)
     return 1
 
