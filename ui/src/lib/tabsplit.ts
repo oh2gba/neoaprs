@@ -23,7 +23,7 @@ export interface TabSplit {
 
 /** The order in which the tabs keep their place in a row too narrow for all: the Repeating tab, set
  * once and looked at seldom, goes first, and Settings stays while the row holds four. */
-export const KEEP_ORDER: readonly TabId[] = [
+const KEEP_ORDER: readonly TabId[] = [
   "messages",
   "stations",
   "nearby",
