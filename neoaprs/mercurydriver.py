@@ -17,7 +17,6 @@ from .config import DEFAULTS, Config
 from .dummyline import DUMMY_PATH
 from .mercury import BROADCAST_PORT, HOST
 from .mercurymodem import Mercury
-from .packet import Packet
 from .radiodriver import RunOverrides
 from .radiospec import RadioSpec
 from .rigcontrol import ControlSlot, RigControl
@@ -110,14 +109,10 @@ class MercuryDriver:
         )
         self._line.radio_id = spec.id
         self._line.modem = self._modem
-        self._line.packet.connect(self._sent)
+        self._line.handed = self._modem.frame_handed
         self._spec, self._station, self._run = spec, DEFAULTS, RunOverrides()
         self._card = CardLevels(self._own_card, lambda: self._modem.starts, mixer, own=self._has_card)
         self._control = ControlSlot(spec.id, claims, folder)
-
-    def _sent(self, packet: Packet) -> None:
-        if packet.direction == "out" and self._line.modem_in_use is self._modem:
-            self._modem.frame_handed()
 
     @property
     def line(self) -> Tnc:

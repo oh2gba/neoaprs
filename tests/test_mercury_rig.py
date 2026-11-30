@@ -10,14 +10,14 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import ax25, direwolf, mercury, mercurychannel, mercurymodem, rigkeyer, rigptt
+from neoaprs import direwolf, mercury, mercurychannel, mercurymodem, rigkeyer, rigptt
 from neoaprs.claims import Claims
 from neoaprs.clock import utcnow
 from neoaprs.direwolfdriver import DirewolfDriver
 from neoaprs.mercurydriver import MercuryDriver
 from neoaprs.radiospec import RadioSpec
 from neoaprs.rigcontrol import RETUNING, RigControl, RigSpec
-from neoaprs.tncmode import packet_of
+from neoaprs.tnc import Tnc
 from neoaprs.mercuryclaims import keying_claim
 from neoaprs.radiotype import HF_ID
 from neoaprs.rigkeyer import RIG_SILENT
@@ -274,14 +274,21 @@ async def test_a_frame_handed_to_mercury_is_on_its_way_to_the_air_until_a_ptt_on
     assert not m.on_air(), "a frame Mercury never keys is not waited for"
 
 
-def test_a_frame_the_line_sends_to_mercury_is_counted_as_handed(tmp_path: Path) -> None:
+def test_a_frame_the_line_writes_to_mercury_is_counted_as_handed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     driver = MercuryDriver(
         RadioSpec(2, "hf", "mercury", "", True, 2, settings={"keying": "rig"}), Claims(), tmp_path, utcnow
     )
-    frame = ui_frame()
-    driver.line.packet.emit(packet_of("in", ax25.encode(frame), frame, utcnow(), radio_id=2))
-    assert not driver.modem.on_air(), "a frame heard is not one handed"
-    driver.line.packet.emit(packet_of("out", ax25.encode(frame), frame, utcnow(), radio_id=2))
+    line = driver.line
+    monkeypatch.setattr(Tnc, "usable", property(lambda self: True))
+    monkeypatch.setattr(line, "_write", lambda port, data: True)
+    monkeypatch.setattr(line, "_port", object())
+    monkeypatch.setattr(line, "_modem", lambda: None)
+    assert line.send_frame(ui_frame())
+    assert not driver.modem.on_air(), "a line with no modem behind it hands nothing"
+    monkeypatch.setattr(line, "_modem", lambda: driver.modem)
+    assert line.send_frame(ui_frame())
     assert driver.modem.on_air()
 
 

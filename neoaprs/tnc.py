@@ -128,6 +128,7 @@ class Tnc(TimedSource):
         self.where: Callable[[], tuple[float, float] | None] = lambda: None
         self.interlock: Interlock | None = None
         self.modem: Modem | None = None
+        self.handed: Callable[[], None] = lambda: None  # a frame was written to the modem behind the line
         self.radio_id: RadioId = HF_ID if self.rtype.kind == "hf" else FM_ID
         self.radio_name = ""
         self.fallback_probe, self._probe_next = fallback_probe, False
@@ -498,6 +499,8 @@ class Tnc(TimedSource):
             return False
         if not self._write(port, kiss.encode(raw)):
             return False
+        if self._modem() is not None:
+            self.handed()
         packet = packet_of("out", raw, frame, self.now(), self.is_dummy, radio_id=self.radio_id)
         self._note(_printable(f"sent {frame.tnc2()}"))
         if self.rtype.kind == "hf":
