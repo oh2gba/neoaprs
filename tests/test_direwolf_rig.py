@@ -45,8 +45,8 @@ def _quick(monkeypatch: pytest.MonkeyPatch) -> None:
     remember_stop(end_left)
 
 
-def test_direwolf_keyed_by_a_rig_program_has_no_ptt_line_and_sends_longer_flags_first() -> None:
-    for keying in (Keying("flrig"), Keying("rigctld", "10.0.0.2:4532")):
+def test_direwolf_keyed_by_its_control_has_no_ptt_line_and_sends_longer_flags_first() -> None:
+    for keying in (Keying("rig"), Keying("rig", "dtr")):
         text = conf_text("plughw:1,0", keying, 8002)
         assert "\nPTT " not in text and f"TXDELAY {direwolf.RIG_TXDELAY_MS // 10}\n" in text
     assert "TXDELAY" not in conf_text("plughw:1,0", Keying("vox"), 8002), "the others keep Direwolf's own 300 ms"

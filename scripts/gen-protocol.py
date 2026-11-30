@@ -524,8 +524,6 @@ def limits() -> dict[str, Any]:
             "mode": mercury.MODE,
             "maxFrame": mercury.MAX_PAYLOAD,
             "frameSec": mercury.FRAME_SEC,
-            "pttKinds": list(mercury.PTT_KINDS),
-            "rigKinds": list(mercury.RIG_KINDS),
         },
         "soundCard": {
             "version": direwolf.VERSION,

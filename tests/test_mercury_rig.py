@@ -59,9 +59,8 @@ def test_the_rig_kinds_are_read_with_or_without_an_address_and_claim_no_serial_p
     for wrong in ("flrig:a b:1", "rigctld:\x1b:1"):
         with pytest.raises(ValueError, match="not a way of keying"):
             mercury.keying_of(wrong)
-    assert keying_claim(remote, None) == "rig 192.168.1.5:4533" and keying_claim(mercury.Keying("flrig"), None) == (
-        "rig 127.0.0.1:12345"
-    )
+    for program in (remote, mercury.Keying("flrig")):
+        assert keying_claim(program, None) is None and not program.by_control, "a control's, never a modem's keying"
     assert keying_claim(mercury.Keying("rts", "COM3"), "COM3") == "COM3"
 
 
@@ -74,8 +73,8 @@ def test_the_daemons_own_choice_never_keys_through_a_rig_program() -> None:
             assert not direwolf.choose_keying(card, ports).rig and not direwolf.choose_keying(card, ports, []).rig
 
 
-def test_mercury_keyed_by_a_rig_program_keys_nothing_itself_and_waits_for_the_rig_before_its_audio() -> None:
-    for keying in (mercury.Keying("flrig"), mercury.Keying("rigctld", "10.0.0.2:4532")):
+def test_mercury_keyed_by_its_control_keys_nothing_itself_and_waits_for_the_rig_before_its_audio() -> None:
+    for keying in (mercury.Keying("rig"), mercury.Keying("rig", "rts")):
         assert mercury.command(["m"], "x.ini", "", keying)[-2:] == ["-P", "none"]
         text = mercury.ini_text(keying)
         assert f"[audio]\ntx_gain_db = -4\ntx_delay_ms = {mercury.RIG_TX_DELAY_MS}\n" in text
@@ -340,3 +339,8 @@ async def test_the_control_of_a_radio_is_stopped_whatever_the_stop_of_its_card_l
     with pytest.raises(OSError):
         await driver.stop()
     assert stopped == [driver.modem]
+
+
+def test_the_page_is_given_no_list_of_keyings_it_does_not_use() -> None:
+    lists = (Path(__file__).parent.parent / "ui" / "src" / "protocol" / "lists.ts").read_text(encoding="utf-8")
+    assert "pttKinds" not in lists and "rigKinds" not in lists

@@ -135,13 +135,13 @@ class Keying:
 
     @property
     def rig(self) -> bool:
-        """Whether a rig program keys the radio (flrig, rigctld)."""
+        """Whether it names a rig program (flrig, rigctld): a radio's control, never a modem's keying."""
         return self.kind in RIG_KINDS
 
     @property
     def by_control(self) -> bool:
         """Whether the radio's control keys the radio, so that the modem keys nothing itself."""
-        return self.kind == CONTROL or self.rig
+        return self.kind == CONTROL
 
     @property
     def address(self) -> tuple[str, int]:

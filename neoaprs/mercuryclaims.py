@@ -17,7 +17,6 @@ from .mercurystale import end_stale
 from .mercury import BROADCAST_PORT, CONTROL_OFFSET, PTT_WITH_DEVICE, Keying
 from .mercuryspeaker import CAPTURE_FIFO, PLAYBACK_FIFO
 from .radiotype import RadioId, ResourceKind
-from .rigsetting import rig_claim
 from .signal import Signal
 from .soundserver import Node
 from .source import os_error_text
@@ -32,13 +31,11 @@ MODEM_KINDS: frozenset[ResourceKind] = frozenset({"sound_card", "keying", "modem
 
 
 def keying_claim(keying: Keying, device: str | None, windows: bool = sys.platform == "win32") -> str | None:
-    """Return what a modem's keying holds: a serial port, a rig program, or "cm108" for the station on Windows.
+    """Return what a modem's keying holds: a serial port, or "cm108" for the station on Windows (the radio's
+    control holds its own: rigcontrol.control_claim).
 
-    On Windows Direwolf keys the last of several CM108 chips, so one radio at a time may use it; one radio
-    at a time keys through a rig program, so that no radio's key-up ends another's frame.
+    On Windows Direwolf keys the last of several CM108 chips, so one radio at a time may use it.
     """
-    if keying.rig:
-        return rig_claim(keying.text)
     if device and keying.kind in PTT_WITH_DEVICE:
         return device
     return "cm108" if keying.kind == "cm108" and windows else None
