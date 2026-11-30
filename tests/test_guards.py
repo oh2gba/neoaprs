@@ -725,11 +725,12 @@ def test_a_rig_program_of_this_machine_is_refused_and_a_tests_own_stand_in_is_no
 ) -> None:
     """Hamlib's programs and flrig as the system has them would open the operator's radio."""
     machine, own = tmp_path / "usr" / "bin", tmp_path / "test"
+    exe = ".exe" if sys.platform == "win32" else ""  # (Windows finds a program on the PATH by its extension)
     for folder in (machine, own):
         folder.mkdir(parents=True)
         for name in ("rigctld", "rigctl", "flrig"):
-            (folder / name).write_text("#!/bin/sh\n")
-            (folder / name).chmod(0o755)
+            (folder / f"{name}{exe}").write_text("#!/bin/sh\n")
+            (folder / f"{name}{exe}").chmod(0o755)
     monkeypatch.setattr(guards, "_in_temporary_folder", lambda path: Path(path).resolve().is_relative_to(own))
     processes = guards.ProcessGuard(tmp_path / "no-tools")
     on_path = {"PATH": str(machine)}
@@ -737,15 +738,15 @@ def test_a_rig_program_of_this_machine_is_refused_and_a_tests_own_stand_in_is_no
         processes.rig_refusal(["rigctld", "-m", "1"], env=on_path),
         processes.rig_refusal("rigctl -m 1040 -r /dev/ttyUSB0 f", env=on_path),
         processes.rig_refusal(["sh", "-c", "sleep 1; flrig"], env=on_path),
-        processes.rig_refusal([str(machine / "rigctld.exe" if sys.platform == "win32" else machine / "rigctld")]),
-        processes.rig_refusal(["anything"], executable=str(machine / "rigctld")),
+        processes.rig_refusal([str(machine / f"rigctld{exe}")]),
+        processes.rig_refusal(["anything"], executable=str(machine / f"rigctld{exe}")),
     ):
         assert "of this machine" in refused, refused
     assert sys.platform == "win32" or "rigctld of this machine" in processes.rig_refusal(
         ["rigctld"], cwd=machine, env={"PATH": ""}
     )
     for allowed in (
-        processes.rig_refusal([str(own / "rigctld"), "-m", "1040", "-r", "/dev/ttyUSB0"]),
+        processes.rig_refusal([str(own / f"rigctld{exe}"), "-m", "1040", "-r", "/dev/ttyUSB0"]),
         processes.rig_refusal(["rigctld"], env={"PATH": str(own)}),
         processes.rig_refusal(["grep", "rigctld", "notes.txt"], env=on_path),
         processes.rig_refusal([sys.executable, "-m", "tests.support.fakerig"]),

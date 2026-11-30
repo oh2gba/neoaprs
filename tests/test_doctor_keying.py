@@ -4,6 +4,7 @@ Standard COM Port. Linux on a made-up sysfs with a udev link, Windows on the por
 listed; nothing of this computer is read and no port is opened.
 """
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -169,6 +170,12 @@ def test_on_windows_the_enhanced_port_is_told_by_its_description_and_its_standar
     assert other_chip.fix == "choose COM11 as the radio's keying port", "the Standard port of the same chip only"
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="the made-up sysfs has folder names with ':', which Windows refuses"
+)
 def test_macos_is_not_checked(station: Path) -> None:
     assert check(mercury_keyed("rts:/dev/ttyUSB4"), "darwin") == []
+
+
+def test_macos_is_not_checked_on_the_ports_a_windows_station_listed() -> None:
     assert check(mercury_keyed("rts:COM10"), "darwin", WINDOWS_PORTS) == []
