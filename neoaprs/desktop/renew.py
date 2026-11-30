@@ -127,8 +127,8 @@ def helpers(proc: str = PROC, parent: int | None = None) -> list[int]:
 
 
 def watchdogs(proc: str = PROC, parent: int | None = None) -> list[int]:
-    """Return the watchdogs (endafter.py) a Quit started for `parent`. The exec keeps the process, so one left
-    running would end the new version; 0.28.0 and older leave theirs."""
+    """Return the watchdogs (endafter.py) a Quit started for `parent`: the exec keeps the process, so one left
+    running would end the new version."""
     parent = os.getpid() if parent is None else parent
     found = []
     for pid, _ in _children(proc, parent):

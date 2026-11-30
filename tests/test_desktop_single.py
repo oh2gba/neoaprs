@@ -104,7 +104,9 @@ def test_a_stale_port_file_is_a_failure_to_say_so_and_not_a_hang(
     assert not SingleApp(tmp_path).tell_the_other("show")
 
 
-def test_the_app_writes_its_process_id_beside_the_port_and_a_second_app_reads_it(tmp_path: Path) -> None:
+def test_the_app_writes_its_process_id_beside_the_port_a_second_app_reads_it_and_it_goes_at_the_close(
+    tmp_path: Path,
+) -> None:
     app = SingleApp(tmp_path)
     assert app.pid() is None
     assert app.acquire()
@@ -112,6 +114,7 @@ def test_the_app_writes_its_process_id_beside_the_port_and_a_second_app_reads_it
         assert app.pid() == os.getpid() and SingleApp(tmp_path).pid() == os.getpid()
     finally:
         app.close()
+    assert app.pid() is None, "a pid left behind could name another process later"
 
 
 def test_a_process_that_has_ended_is_not_alive_and_this_one_is() -> None:

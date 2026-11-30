@@ -141,7 +141,7 @@ def run(args: argparse.Namespace) -> int:
             single.tell_the_other("show")
         return 0
     if args.owns_daemon:
-        # the exec keeps the process: a version before 0.29.0 leaves its Quit's watchdog, which would end this one
+        # the exec keeps the process: a Quit's watchdog left by the version before would end this one
         renew.end_helpers(renew.watchdogs())
     shell.say_ground(ground)
     if sys.platform.startswith("linux"):

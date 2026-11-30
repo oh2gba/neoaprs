@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from neoaprs.instancelock import APP_LOCK_NAME, AlreadyRunning, InstanceLock, is_file
+from neoaprs.instancelock import APP_LOCK_NAME, AlreadyRunning, InstanceLock, is_held
 
 from .splash import PID_NAME, PORT_NAME
 
@@ -59,18 +59,8 @@ class SingleApp:
         return True
 
     def running(self) -> bool:
-        """Return whether an app holds the folder, by taking the lock briefly."""
-        if not is_file(self.data / LOCK_NAME):
-            return False
-        probe = InstanceLock(self.data, LOCK_NAME)
-        try:
-            probe.acquire()
-        except AlreadyRunning:
-            return True
-        except OSError:
-            return False
-        probe.release()
-        return False
+        """Return whether an app holds the folder."""
+        return is_held(self.data, LOCK_NAME)
 
     def handle(self, handler: Callable[[str], None]) -> None:
         """Call `handler("show")` or `handler("quit")` from a server thread.
@@ -153,7 +143,7 @@ class SingleApp:
         if self._server is not None:
             self._server.close()
             self._server = None
-            for name in (PORT_NAME, SECRET_NAME):
+            for name in (PORT_NAME, SECRET_NAME, PID_NAME):
                 with contextlib.suppress(OSError):
                     (self.data / name).unlink(missing_ok=True)
         self._lock.release()
