@@ -3,11 +3,9 @@
 import { inject, shallowRef, type InjectionKey, type ShallowRef } from "vue";
 import { hasMessage, t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
-import type { PairLink } from "@/lib/digistatus";
-import { enabledRadios, fieldId, radioLabel, senders, typeOf, type PageRadio, type RadioType } from "@/lib/radios";
-import { pairCall } from "@/lib/settingspair";
+import { enabledRadios, fieldId, radioLabel, typeOf, type PageRadio, type RadioType } from "@/lib/radios";
 import type { Choice } from "@/lib/settingchoices";
-import type { PortsMessage, RadioRow } from "@/protocol/protocol";
+import type { PortsMessage } from "@/protocol/protocol";
 import { RADIO_STATION_KEYS, RADIO_TYPES } from "@/protocol/lists";
 
 /** Whether a station setting is a form field; the access key shows only while `network` is on. */
@@ -274,97 +272,3 @@ export function boxTitle(radio: Pick<PageRadio, "row">, named: boolean): string 
 
 /** The label of a radio without a name ("HF 2"); used as the Name placeholder. */
 export const unnamed = (radio: Pick<PageRadio, "row">): string => radioLabel({ ...radio.row, name: "" });
-
-/** The enabled radios that can digipeat, in box order, with their digipeat setting key. */
-function digipeaters(radios: readonly PageRadio[]): { radio: PageRadio; key: string }[] {
-  return radios
-    .filter((radio) => !radio.removed && radio.row.allowed.digipeat && radio.enabled)
-    .map((radio) => ({ radio, key: `radio/${radio.id}/digipeat` }));
-}
-
-/** The legend of a box in a group (components/SettingsBox.vue), with no (i). */
-interface Legend {
-  text: string;
-  title: string;
-  tipLabel: string;
-  tip: readonly string[];
-}
-
-/** A legend of the Digipeater group's box. */
-const legend = (text: string): Legend => ({ text, title: "", tipLabel: "", tip: [] });
-
-/** What the status row under a Digipeater key shows: a radio's digipeater or a pair. */
-type DigiStatus = { tnc: RadioRow } | { pair: PairLink };
-
-/**
- * The pairs of radios offered, in box order: two enabled radios that can send, both Dummy or both
- * real, whose Enable the daemon reports in `values`.
- */
-function pairs(radios: readonly PageRadio[], values: Readonly<Record<string, string>>) {
-  const on = senders(radios).filter((radio) => !radio.removed);
-  return on.flatMap((first, i) =>
-    on.slice(i + 1).flatMap((second) => {
-      const [low, high] = first.id < second.id ? [first.id, second.id] : [second.id, first.id];
-      const enabled = `pair/${low}/${high}/enabled`;
-      return first.dummy === second.dummy && enabled in values
-        ? [{ first, second, enabled, ssid: `pair/${low}/${high}/ssid` }]
-        : [];
-    }),
-  );
-}
-
-/** One radio of a pair as its status row reads it; the counts are read live. */
-const pairEnd = (radio: PageRadio) => ({
-  id: radio.id,
-  name: boxTitle(radio, true),
-  get stats() {
-    return radio.row.stats;
-  },
-});
-
-/**
- * What the Digipeater group shows (`values` is the form's): the keys (each radio's digipeater, then
- * each pair with its Call while on), the legends of the boxes (per radio when several are on,
- * always per pair) and the status row under a key.
- */
-export function digiPlaces(radios: readonly PageRadio[], values: Readonly<Record<string, string>>) {
-  const rows = digipeaters(radios);
-  const several = enabledRadios(radios).length > 1;
-  const offered = pairs(radios, values);
-  const keys = [
-    ...rows.map((row) => row.key),
-    ...offered.flatMap((pair) => (values[pair.enabled] === "true" ? [pair.enabled, pair.ssid] : [pair.enabled])),
-  ];
-  const boxes: Record<string, Legend> = {
-    ...(several ? Object.fromEntries(rows.map((row) => [row.key, legend(boxTitle(row.radio, true))])) : {}),
-    ...Object.fromEntries(
-      offered.map((pair) => [
-        pair.enabled,
-        legend(t("settings.pair.legend", { first: boxTitle(pair.first, true), second: boxTitle(pair.second, true) })),
-      ]),
-    ),
-  };
-  const status = Object.fromEntries([
-    ...rows
-      .filter((row) => values[row.key] === "true")
-      .map((row): [string, DigiStatus] => [row.key, { tnc: row.radio.row }]),
-    ...offered
-      .filter((pair) => values[pair.enabled] === "true")
-      .map((pair): [string, DigiStatus] => [
-        pair.ssid,
-        { pair: { first: pairEnd(pair.first), second: pairEnd(pair.second) } },
-      ]),
-  ]);
-  const explain = Object.fromEntries(
-    offered.map((pair) => [
-      pair.enabled,
-      {
-        first: boxTitle(pair.first, true),
-        second: boxTitle(pair.second, true),
-        call: pairCall(pair.ssid, values),
-        slow: [pair.first, pair.second].filter((r) => r.row.limits.slow).map((r) => boxTitle(r, true)),
-      },
-    ]),
-  );
-  return { keys, boxes, status, explain };
-}

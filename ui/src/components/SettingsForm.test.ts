@@ -58,14 +58,13 @@ const portList = (extra: Partial<PortsMessage> = {}): PortsMessage => ({
 });
 
 describe("SettingsForm", () => {
-  it("has a field for every key of the Settings tab, in groups, and none of the beacon's", () => {
+  it("has a field for every key of the Settings tab, in groups, and none of the beacon's or the Digipeater tab's", () => {
     alertWithBoth();
     const { wrapper } = make();
     expect(wrapper.findAll("fieldset legend").map((l) => l.text())).toEqual([
       "Radio",
       "Packet radio", // (the radio's box is in the Radio group)
       "Internet (APRS-IS)",
-      "Digipeater",
       "Web page",
       "Notifications",
       "On the NeoAPRS computer i",
@@ -80,7 +79,6 @@ describe("SettingsForm", () => {
     expect(wrapper.findAll("form > fieldset").map((f) => f.find("legend").text())).toEqual([
       "Radio",
       "Internet (APRS-IS)",
-      "Digipeater",
       "Web page",
       "Notifications",
       "Map",
@@ -109,7 +107,6 @@ describe("SettingsForm", () => {
       CONFIG_KEYS.filter((k) => !beacons.some((prefix) => k.startsWith(prefix)) && !elsewhere.includes(k)).length +
         1 + // (the radio's Enable, the first row of its box)
         4 + // (the radio's own fields behind its status: its type, its port, its speed and On HF)
-        1 + // (the radio's digipeater in the Digipeater group, radio/1/digipeat)
         // the New version row of the Update check group and the Logs row of the Help group, which
         // are no settings
         2 +
@@ -1024,13 +1021,10 @@ describe("SettingsForm", () => {
   });
 
   describe("choices", () => {
-    it("apply at once: a list and a switch", async () => {
+    it("apply at once: a list", async () => {
       const { wrapper, send } = make({ "beacon/power_w": "5" }, "beacon");
       await wrapper.find("#set-beacon-antenna_direction").setValue("N");
       expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "beacon/antenna_direction": "N" } });
-      const settings = make();
-      await settings.wrapper.find("#set-radio-1-digipeat").setValue(true);
-      expect(settings.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/1/digipeat": "true" } });
     });
   });
 
@@ -1214,117 +1208,6 @@ describe("SettingsForm", () => {
     });
   });
 
-  describe("the Digipeater group", () => {
-    const group = (wrapper: ReturnType<typeof make>["wrapper"]) =>
-      wrapper.findAll("fieldset").find((f) => f.find("legend").text() === "Digipeater");
-
-    it("is one switch, off by default, with an (i) that says what it does", async () => {
-      const { wrapper } = make();
-      expect(group(wrapper)?.findAll(".field")).toHaveLength(1);
-      const switch_ = wrapper.find<HTMLInputElement>("#set-radio-1-digipeat");
-      expect(wrapper.find("label[for='set-radio-1-digipeat']").text()).toBe("Enable");
-      expect(switch_.attributes("type")).toBe("checkbox");
-      expect(switch_.element.checked).toBe(false);
-      expect(group(wrapper)?.find(".info-text").exists()).toBe(false);
-      await group(wrapper)?.find(".info-toggle").trigger("click");
-      expect(group(wrapper)?.find(".info-text").text()).toContain("WIDE1-1");
-    });
-
-    it("saves digi/enabled when it is switched on", async () => {
-      const { wrapper, send } = make();
-      await wrapper.find("#set-radio-1-digipeat").setValue(true);
-      expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "radio/1/digipeat": "true" } });
-    });
-
-    describe("a pair of radios", () => {
-      const BOTH = { radios: radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury")) };
-      const OFF = { "pair/1/2/enabled": "false", "pair/1/2/ssid": "" };
-      const ON = { "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
-      const box = (wrapper: ReturnType<typeof make>["wrapper"]) =>
-        group(wrapper)
-          ?.findAll("fieldset.subbox")
-          .find((f) => f.find("legend").text() === "Packet radio and Mercury radio i");
-
-      it("is a box of its own after the radios' own, named by both radios, with an Enable without a note and the pair's (i) in the legend", () => {
-        const { wrapper } = make(OFF, "settings", BOTH);
-        expect(
-          group(wrapper)
-            ?.findAll("fieldset.subbox legend")
-            .map((l) => l.text()),
-        ).toEqual(["Packet radio", "Mercury radio", "Packet radio and Mercury radio i"]);
-        expect(box(wrapper)?.findAll(".field")).toHaveLength(1);
-        expect(wrapper.find("label[for='set-pair-1-2-enabled']").text()).toBe("Enable");
-        expect(wrapper.find<HTMLInputElement>("#set-pair-1-2-enabled").element.checked).toBe(false);
-        expect(wrapper.find("#set-pair-1-2-ssid").exists()).toBe(false);
-        expect(box(wrapper)?.find(".statusfold").exists()).toBe(false);
-        expect(box(wrapper)?.find(".field .info-toggle").exists()).toBe(false);
-        expect(box(wrapper)?.findAll(".info-toggle")).toHaveLength(1);
-      });
-
-      it("has an (i) in its legend that opens what the pair does with its call and the two radios, outside the box", async () => {
-        const { wrapper } = make({ ...ON, "station/call": "OH2GBA" }, "settings", BOTH);
-        const before = box(wrapper)?.findAll(".field, p").length;
-        await box(wrapper)?.find("legend .info-toggle").trigger("click");
-        const shown = document.querySelector("[role='dialog']");
-        expect(shown?.textContent).toContain("Between Packet radio and Mercury radio");
-        expect(shown?.textContent).toContain("OH2GBA-12,WIDE2-2");
-        expect(shown?.textContent).toContain("Onto Mercury radio, at most 4 packets in 5 minutes.");
-        expect(box(wrapper)?.element.contains(shown)).toBe(false);
-        expect(box(wrapper)?.findAll(".field, p").length).toBe(before);
-        shown?.querySelector<HTMLButtonElement>(".xbtn")?.click();
-      });
-
-      it("sends the tick alone when it is switched on: the daemon chooses the call", async () => {
-        const { wrapper, send } = make(OFF, "settings", BOTH);
-        await wrapper.find("#set-pair-1-2-enabled").setValue(true);
-        expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "pair/1/2/enabled": "true" } });
-      });
-
-      it("has the Call and the status row while it is on, the Call a choice without the station's own call", () => {
-        const { wrapper } = make({ ...ON, "station/call": "OH2GBA-15" }, "settings", BOTH);
-        const select = wrapper.find<HTMLSelectElement>("#set-pair-1-2-ssid");
-        expect(wrapper.find("label[for='set-pair-1-2-ssid']").text()).toBe("Call");
-        expect(select.element.value).toBe("12");
-        expect([...select.element.options].map((o) => o.text).slice(0, 3)).toEqual([
-          "OH2GBA-14",
-          "OH2GBA-13",
-          "OH2GBA-12",
-        ]);
-        const fields = box(wrapper)?.findAll(".field") ?? [];
-        expect(fields).toHaveLength(2);
-        const fold = box(wrapper)?.find(".statusfold");
-        expect(fields[1]?.element.compareDocumentPosition(fold?.element as Element)).toBe(
-          Node.DOCUMENT_POSITION_FOLLOWING,
-        );
-        expect(fold?.find(".tncstatus").text()).toBe("None repeated yet");
-      });
-
-      it("sends the call chosen, and shows the daemon's refusal under the Call", async () => {
-        const { wrapper, send, daemon } = make(ON, "settings", BOTH);
-        await wrapper.find("#set-pair-1-2-ssid").setValue("11");
-        expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "pair/1/2/ssid": "11" } });
-        await tell(daemon, {
-          lastError: toastOf("set_config: pair/1/2/ssid: OH2GBA-11 is the call of another pair", "pair.call_taken", {
-            call: "OH2GBA-11",
-          }),
-        });
-        expect(
-          wrapper.find("#set-pair-1-2-ssid").element.closest(".field")?.querySelector(".field-error")?.textContent,
-        ).toBe("OH2GBA-11 is the call of another pair");
-      });
-
-      it("is not there for a radio that is off", () => {
-        const radios = {
-          radios: radiosTopic(
-            radioRow(1, "kenwood-tnc2"),
-            radioRow(2, "mercury", { enabled: false, state: "stopped" }),
-          ),
-        };
-        expect(make(ON, "settings", radios).wrapper.find("#set-pair-1-2-enabled").exists()).toBe(false);
-      });
-    });
-  });
-
   describe("the Check now button of the update check", () => {
     const check = (wrapper: ReturnType<typeof make>["wrapper"]) =>
       wrapper.findAll(".field button").find((b) => b.text() === "Check now");
@@ -1434,7 +1317,7 @@ describe("SettingsForm", () => {
         "Test notification",
         "Enable notifications…",
         "Check now",
-        "Send feedback / logs",
+        "CheckChecking…", // (Check of Check this computer, its two faces in one place)
       ]);
       expect(
         make({}, "beacon")
@@ -1977,33 +1860,12 @@ describe("the radios that are on", () => {
   const ids = (w: ReturnType<typeof make>["wrapper"], list: string[]) => list.filter((id) => w.find(id).exists());
   const FM_ONLY_FIELDS = ["#set-radio-1-path", "#set-beacon-travel"];
 
-  it("keeps the Digipeater group on the Settings tab while the Packet radio is off and the Mercury radio may repeat, and changes nothing else there", () => {
+  it("leaves the Settings tab without the Digipeater group while the Packet radio is off and the Mercury radio may repeat", () => {
     const fm = legends(make().wrapper);
-    expect(fm).toContain("Digipeater");
+    expect(fm).not.toContain("Digipeater");
     expect(legends(make({}, "settings", FM_OFF).wrapper)).toEqual(
       fm.flatMap((l) => (l === "Packet radio" ? [l, "Mercury radio", "PSK Reporter"] : [l])),
     );
-    // one Digipeater Enable for each radio that may repeat, each row with the radio's name when
-    // there are several: with both radios on, each Enable is in its radio's box
-    expect(legends(make({}, "settings", BOTH).wrapper)).toEqual(
-      fm.flatMap((l) =>
-        l === "Digipeater"
-          ? [l, "Packet radio", "Mercury radio"]
-          : l === "Packet radio"
-            ? [l, "Mercury radio", "PSK Reporter"]
-            : [l],
-      ),
-    );
-  });
-
-  it("has no empty hover title on the legend of the Digipeater group's radio box", () => {
-    const legend = make({}, "settings", BOTH)
-      .wrapper.findAll("fieldset legend")
-      .find(
-        (l) => l.text() === "Packet radio" && l.element.closest("fieldset")?.querySelector("#set-radio-1-digipeat"),
-      );
-    expect(legend?.exists()).toBe(true);
-    expect(legend?.attributes("title")).toBeUndefined();
   });
 
   it("has the one Beacon choice for both radios, with today's four choices and no second interval, whatever radios are on", () => {

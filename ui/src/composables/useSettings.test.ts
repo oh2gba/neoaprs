@@ -52,14 +52,14 @@ describe("useSettings: when a change applies", () => {
 
   it("sends a choice at once, with only the key that changed", () => {
     const { settings, sets } = setUp();
-    settings.change({ "radio/1/digipeat": "true" });
-    expect(sets()).toEqual([{ "radio/1/digipeat": "true" }]);
+    settings.change({ "radio/1/digipeat": "fillin" });
+    expect(sets()).toEqual([{ "radio/1/digipeat": "fillin" }]);
     expect(settings.saving.value).toBe(true);
   });
 
   it("sends nothing for a choice that is what it is", () => {
     const { settings, send } = setUp();
-    settings.change({ "radio/1/digipeat": "false" });
+    settings.change({ "radio/1/digipeat": "off" });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -138,13 +138,13 @@ describe("useSettings: when a change applies", () => {
 describe("useSettings: one save at a time", () => {
   it("keeps the next request until the one that is out has been answered, and sends them in order", async () => {
     const { settings, send, answer, sets } = setUp();
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     settings.change({ "map/radius_km": "200" });
     settings.edit("station/comment", "third");
     settings.commit(["station/comment"]);
-    expect(sets()).toEqual([{ "radio/1/digipeat": "true" }]);
-    await answer({ "radio/1/digipeat": "true" });
-    expect(sets()).toEqual([{ "radio/1/digipeat": "true" }, { "map/radius_km": "200" }]);
+    expect(sets()).toEqual([{ "radio/1/digipeat": "fillin" }]);
+    await answer({ "radio/1/digipeat": "fillin" });
+    expect(sets()).toEqual([{ "radio/1/digipeat": "fillin" }, { "map/radius_km": "200" }]);
     await answer({ "map/radius_km": "200" });
     expect(sets()[2]).toEqual({ "station/comment": "third" });
     await answer({ "station/comment": "third" });
@@ -154,13 +154,13 @@ describe("useSettings: one save at a time", () => {
 
   it("sends a first change before the waiting ones, the answers still match, and nothing typed is lost", async () => {
     const { settings, answer, refuse, sets } = setUp({ "station/transmit": "true" });
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     settings.change({ "map/radius_km": "200" });
     settings.change({ "station/transmit": "false" }, true);
     settings.edit("station/comment", "typed");
-    expect(sets()).toEqual([{ "radio/1/digipeat": "true" }]);
+    expect(sets()).toEqual([{ "radio/1/digipeat": "fillin" }]);
     expect(settings.expected("station/transmit")).toBe("false");
-    await answer({ "radio/1/digipeat": "true" });
+    await answer({ "radio/1/digipeat": "fillin" });
     expect(sets()[1]).toEqual({ "station/transmit": "false" });
     await refuse("set_config: station/transmit: no", "other");
     expect(settings.errors["station/transmit"]).toBeDefined();
@@ -175,12 +175,12 @@ describe("useSettings: one save at a time", () => {
 
   it("drops the waiting value of a key that a first change overrides", async () => {
     const { settings, answer, sets } = setUp({ "station/transmit": "false" });
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     settings.change({ "station/transmit": "true" });
     settings.change({ "station/transmit": "false" }, true);
     expect(settings.expected("station/transmit")).toBe("false");
-    await answer({ "radio/1/digipeat": "true" });
-    expect(sets()).toEqual([{ "radio/1/digipeat": "true" }, { "station/transmit": "false" }]);
+    await answer({ "radio/1/digipeat": "fillin" });
+    expect(sets()).toEqual([{ "radio/1/digipeat": "fillin" }, { "station/transmit": "false" }]);
     await answer();
     expect(settings.saving.value).toBe(false);
     expect(settings.draft["station/transmit"]).toBe("false");
@@ -189,7 +189,7 @@ describe("useSettings: one save at a time", () => {
   it("gives an answer to one request only: a refusal of the first does not stop the second", async () => {
     const { settings, refuse, answer, sets } = setUp();
     settings.change({ "map/source": "ftp://x.org/m.pmtiles" });
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     await refuse(
       "set_config: map/source: 'ftp://x.org/m.pmtiles' is not a web address or the path of a PMTiles file",
       "setting.not_map_source",
@@ -201,8 +201,8 @@ describe("useSettings: one save at a time", () => {
       "'ftp://x.org/m.pmtiles' is not a web address or the path of a PMTiles file",
     );
     expect(settings.errors["radio/1/digipeat"]).toBeUndefined();
-    expect(sets()).toEqual([{ "map/source": "ftp://x.org/m.pmtiles" }, { "radio/1/digipeat": "true" }]);
-    await answer({ "radio/1/digipeat": "true" });
+    expect(sets()).toEqual([{ "map/source": "ftp://x.org/m.pmtiles" }, { "radio/1/digipeat": "fillin" }]);
+    await answer({ "radio/1/digipeat": "fillin" });
     expect(settings.errors["map/source"]).toBe(
       "'ftp://x.org/m.pmtiles' is not a web address or the path of a PMTiles file",
     );
@@ -221,7 +221,7 @@ describe("useSettings: one save at a time", () => {
 
   it("gives up a request the daemon does not answer, and goes on", () => {
     const { settings, sets } = setUp();
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     settings.change({ "map/radius_km": "200" });
     vi.advanceTimersByTime(ANSWER_MS + 1);
     expect(settings.errors["radio/1/digipeat"]).toBe("No answer from NeoAPRS.");
@@ -234,15 +234,15 @@ describe("useSettings: one save at a time", () => {
       saved: shallowRef(null),
       connection: ref<Connection>("open"),
     });
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     expect(settings.errors["radio/1/digipeat"]).toContain("no connection");
     expect(settings.saving.value).toBe(false);
-    expect(settings.draft["radio/1/digipeat"]).toBe("false");
+    expect(settings.draft["radio/1/digipeat"]).toBe("off");
   });
 
   it("does not take an error of another command for the answer", async () => {
     const { settings, refuse } = setUp();
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     await refuse("forget_station: call: is missing");
     expect(settings.saving.value).toBe(true);
     expect(Object.keys(settings.errors)).toEqual([]);
@@ -302,9 +302,9 @@ describe("useSettings: the daemon's answer", () => {
 
   it("keeps a field that waits in the queue as it was asked for", async () => {
     const { settings, answer } = setUp();
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     settings.change({ "map/radius_km": "200" });
-    await answer({ "radio/1/digipeat": "true", "map/radius_km": "150" });
+    await answer({ "radio/1/digipeat": "fillin", "map/radius_km": "150" });
     expect(settings.draft["map/radius_km"]).toBe("200");
   });
 });
@@ -440,9 +440,9 @@ describe("useSettings: the keys of a pair that is gone", () => {
 describe("useSettings: the answer of a request is the one that carries its number", () => {
   it("sends each request with a number of its own", async () => {
     const { settings, send, answer, lastId } = setUp();
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     const first = lastId();
-    await answer({ "radio/1/digipeat": "true" });
+    await answer({ "radio/1/digipeat": "fillin" });
     settings.change({ "map/radius_km": "200" });
     expect(lastId()).not.toBe(first);
     expect(send).toHaveBeenCalledTimes(2);
@@ -496,7 +496,7 @@ describe("useSettings: the answer of a request is the one that carries its numbe
 
   it("ignores a `saved` of a request it gave up, and refuses a request only by its own number", async () => {
     const { settings, saved, lastError, sets, lastId } = setUp();
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     const old = lastId();
     vi.advanceTimersByTime(ANSWER_MS + 1);
     settings.change({ "map/radius_km": "200" });
@@ -513,7 +513,7 @@ describe("useSettings: the answer of a request is the one that carries its numbe
     const { settings, connection, send } = setUp();
     settings.edit("station/comment", "Hello A");
     settings.commit(["station/comment"]);
-    settings.change({ "radio/1/digipeat": "true" });
+    settings.change({ "radio/1/digipeat": "fillin" });
     connection.value = "closed";
     await nextTick();
     expect(settings.errors["station/comment"]).toContain("no connection");

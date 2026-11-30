@@ -1,6 +1,7 @@
 // Which tabs stay in the row and which go under the "More" button when the row cannot hold all. The
-// offered tabs (lib/layout.ts `offeredTabs`) keep their order, the first ones that fit stay, and
-// the tab on show is always in the row: if it is not among the first it takes the last place.
+// tabs stay in the order of KEEP_ORDER as long as they fit, and both lists keep the order of the
+// offered tabs (lib/layout.ts `offeredTabs`); the tab on show is always in the row: if it is not
+// among those kept it takes the last place.
 // Widths are measured by composables/useTabsFit.ts; this is only the arithmetic.
 import { TAB_IDS, type TabId } from "@/lib/layout";
 
@@ -20,25 +21,39 @@ export interface TabSplit {
   hidden: TabId[];
 }
 
+/** The order in which the tabs keep their place in a row too narrow for all: the Repeating tab, set
+ * once and looked at seldom, goes first, and Settings stays while the row holds four. */
+const KEEP_ORDER: readonly TabId[] = [
+  "messages",
+  "stations",
+  "nearby",
+  "settings",
+  "email",
+  "bulletins",
+  "skeds",
+  "objects",
+  "beacon",
+  "packets",
+  "digipeater",
+];
+
 function fit(tabs: Record<TabId, number>, space: number, open: TabId, order: readonly TabId[]): TabSplit {
-  const shown: TabId[] = [];
+  const kept: TabId[] = [];
   let used = 0;
-  for (const id of order) {
+  for (const id of KEEP_ORDER.filter((one) => order.includes(one))) {
     if (used + tabs[id] > space) break;
-    shown.push(id);
+    kept.push(id);
     used += tabs[id];
   }
-  if (!shown.includes(open)) {
-    for (
-      let last = shown[shown.length - 1];
-      last !== undefined && used + tabs[open] > space;
-      last = shown[shown.length - 1]
-    ) {
-      shown.pop();
+  const brought = !kept.includes(open);
+  if (brought) {
+    for (let last = kept.at(-1); last !== undefined && used + tabs[open] > space; last = kept.at(-1)) {
+      kept.pop();
       used -= tabs[last];
     }
-    shown.push(open);
   }
+  const shown = order.filter((id) => kept.includes(id));
+  if (brought) shown.push(open);
   return { shown, hidden: order.filter((id) => !shown.includes(id)) };
 }
 

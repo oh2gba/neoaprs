@@ -2,7 +2,9 @@
 
 NeoAPRS is an APRS client for your radios: one or several, of any kind, a packet radio with its TNC or on a sound card, an SSB radio with the Mercury modem, a LoRa board. It reads them, keeps every packet and station in a database on your computer, and shows them in a page: a map, a table of stations, the packets as they arrive, your messages as conversations, the state of each radio and the settings.
 
-It sends your position (the beacon: of a fixed station at its place, or of a moving one that follows a GPS) and your messages, email through the APRS gateway, objects and bulletins of your own, and a status text. It answers messages and queries sent to you, and can repeat packets as a fill-in digipeater. Switched on, it also shows the stations of APRS-IS round you, and puts what your radios hear on APRS-IS as an iGate. A Nearby tab lists the digipeaters, voice frequencies, iGates and stations in simplex range that you have heard, and asks the stations round you who is there.
+It sends your position (the beacon: of a fixed station at its place, or of a moving one that follows a GPS) and your messages, email through the APRS gateway, objects and bulletins of your own, and a status text. It answers messages and queries sent to you, and can repeat packets as a digipeater or pass them between your radios through a gateway.
+
+Switched on, it also shows the stations of APRS-IS round you, and puts what your radios hear on APRS-IS as an iGate. A Nearby tab lists the digipeaters, voice frequencies, iGates and stations in simplex range that you have heard, and asks the stations round you who is there.
 
 The program is a daemon with a web page. You can use it as a desktop app (a window and a tray icon) or as a service on a Raspberry Pi that you reach from a laptop or a phone.
 
@@ -17,7 +19,8 @@ This is the manual for the person who runs it. How NeoAPRS is built and released
 | [`page.md`](page.md) | the page: the tabs, the Stations table and its menu, [the Nearby tab](page.md#nearby), the Packets tab, the Settings tab, the map (the range circle, Follow my position), [the Layers box](page.md#layers) (the locator grid, satellites, aircraft and ships), the station cards you can move, the header, the language, a phone, a tablet and a desktop, the base map |
 | [`desktop.md`](desktop.md) | the desktop app: a window and a tray icon |
 | [`radio.md`](radio.md) | the radios: adding, naming and removing them, what goes on which radio, what each radio does; each type (a sound card, a TNC on a serial port, your own Direwolf or soundmodem, the Mercury modem, a LoRa APRS board, a Yaesu FTM that only receives, the Dummy radios); the port, finding the radio, the TNC types, the keep-alive and a silent radio |
-| [`beacon.md`](beacon.md) | the My station tab: the beacon status, where the position comes from (fixed, or a GPS), the Beacon choice and Off, the beacon on several radios (Send on), RX only, mobile operation with SmartBeaconing, the location and the symbol, the status, answers to queries (and the QRU server), the fill-in digipeater, passing a packet between two radios |
+| [`beacon.md`](beacon.md) | the My station tab: the beacon status, where the position comes from (fixed, or a GPS), the Beacon choice and Off, the beacon on several radios (Send on), RX only, mobile operation with SmartBeaconing, the location and the symbol, the status, answers to queries (and the QRU server) |
+| [`repeating.md`](repeating.md) | the Repeating tab: the digipeater of each radio (Fill-in or Wide), the gateways between your radios, what is not sent on, and the list of what was repeated and passed |
 | [`messages.md`](messages.md) | the Messages tab: sending, acks and retries, the path each message chooses, the radio of a message and Route, services (APRS Thursday, ANSRVR, APRS OTA), encrypted messages, deleting |
 | [`igate.md`](igate.md) | Internet (APRS-IS): stations from the internet on the map, and what your radios hear sent to APRS-IS as an iGate |
 | [`email.md`](email.md) | email through the APRS gateway |

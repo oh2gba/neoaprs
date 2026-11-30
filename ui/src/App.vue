@@ -5,7 +5,10 @@
 import AppHeader from "@/components/AppHeader.vue";
 import BeaconPane from "@/components/BeaconPane.vue";
 import BulletinsPane from "@/components/BulletinsPane.vue";
+import DigiLogCard from "@/components/DigiLogCard.vue";
+import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import EmailPane from "@/components/EmailPane.vue";
+import FeedbackHost from "@/components/FeedbackHost.vue";
 import MapPickBar from "@/components/MapPickBar.vue";
 import MessagesPane from "@/components/MessagesPane.vue";
 import NearbyPane from "@/components/NearbyPane.vue";
@@ -30,6 +33,7 @@ import UpdateDialog from "@/components/UpdateDialog.vue";
 import VersionMismatch from "@/components/VersionMismatch.vue";
 import WhatsNewLine from "@/components/WhatsNewLine.vue";
 import { useAppShell } from "@/composables/useAppShell";
+import { provideFeedback } from "@/composables/useFeedback";
 import type { MapCard } from "@/composables/useMapMenu";
 
 const {
@@ -55,9 +59,11 @@ const {
   statsOpen,
   packetsOpen,
   monitorOpen,
+  repeatingOpen,
   statsShown,
   packetsShown,
   monitorShown,
+  repeatingShown,
   mapwrap,
   replayOpen,
   guide,
@@ -66,9 +72,10 @@ const {
   findRadio,
   stationActions,
 } = useAppShell();
+const feedback = provideFeedback();
 
 const goTo = (target: PillTarget, control: string): void => openSetting(panel, target, control);
-const cardsOpen = { stats: statsOpen, packets: packetsOpen, monitor: monitorOpen };
+const cardsOpen = { stats: statsOpen, packets: packetsOpen, monitor: monitorOpen, repeating: repeatingOpen };
 const openCard = (name: MapCard): void => void (cardsOpen[name].value = true);
 const { send, ownObjects, ownBulletins, bulletins, packets, lastError, mismatch } = daemon;
 const { stationPick, pickingTab } = picks;
@@ -90,7 +97,9 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
       @setup="guide.show()"
       @open="goTo"
       @transmit="setTransmit"
+      @feedback="feedback.openFeedback"
     />
+    <FeedbackHost />
     <UpdateDialog v-if="updateOpen && newer" :version="newer" @close="updateOpen = false" />
     <UpdateDialog
       v-else-if="whatsNew.open.value"
@@ -123,6 +132,7 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
           @close="packetsOpen = false"
         />
         <MonitorCard v-if="monitorShown" :movable="!layout.phone.value" @close="monitorOpen = false" />
+        <DigiLogCard v-if="repeatingShown" :movable="!layout.phone.value" @close="repeatingOpen = false" />
         <SetupGuide />
         <MapPickBar v-if="layout.phone.value && pickingTab" @cancel="picks.cancel" />
         <StationCards
@@ -172,6 +182,9 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
         </template>
         <template #packets>
           <PacketsLog :packets="packets" />
+        </template>
+        <template #digipeater>
+          <DigipeaterPane />
         </template>
         <template #messages>
           <MessagesPane

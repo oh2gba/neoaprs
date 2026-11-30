@@ -407,22 +407,30 @@ export interface DfsValues {
   direction_deg: number | null;
 }
 
-/** A packet this station sent again: repeated by a radio's digipeater on the radio that heard it, or passed by a pair from one radio to the other. */
+/** A packet that asked for this station's digipeater or one of its gateways, and what became of it: repeated by a radio's digipeater on the radio that heard it, passed by a gateway from one radio to the other, or left unsent by a filter or a limit. */
 export interface DigiLogRow {
-  /** when it was sent */
+  /** when it was sent, or left unsent */
   at: string;
-  /** `repeated`: the radio's digipeater sent it again on the radio it was heard on (`heard_on` and `sent_on` are the same). `passed`: a pair sent it from `heard_on` to `sent_on` */
-  kind: "repeated" | "passed";
+  /** `repeated`: the radio's digipeater sent it again on the radio it was heard on (`heard_on` and `sent_on` are the same). `passed`: the gateway `gateway` sent it from `heard_on` to `sent_on`. `filtered`: it was left unsent, `reason` says why (by the digipeater of `sent_on` when `gateway` is empty, else by that gateway) */
+  kind: "repeated" | "passed" | "filtered";
   /** the radio it was heard on, by id */
   heard_on: number;
-  /** the radio it was sent on, by id */
+  /** the radio it was sent on, or would have been, by id */
   sent_on: number;
   /** the station whose packet it is, as its frame says it (`OH2XYZ-9`) */
   source: string;
   /** the path as heard, as TNC2 text: the last used hop marked with `*` (`OH2RCH-2*,WIDE1-1`); empty for none */
   path_in: string;
-  /** the path as sent (`OH2GBA*,WIDE2-1`) */
+  /** the path as sent (`OH2GBA*,WIDE2-1`); empty for a filtered packet */
   path_out: string;
+  /** what the packet is: a `position`, a `weather` report, a `status`, `telemetry` (or its definitions), an `object` or `item`, a `message`, an `ack` or `reject`, a `bulletin` (or announcement, group or weather alert), a `query`, `other`, or `unreadable` (its information field could not be read) */
+  what: "position" | "weather" | "status" | "telemetry" | "object" | "item" | "message" | "ack" | "reject" | "bulletin" | "query" | "other" | "unreadable";
+  /** the gateway's call (`OH2GBA-12`) for a pass and a pass left unsent; empty for the digipeater */
+  gateway: string;
+  /** null for a packet sent on as asked. For `repeated`: `trapped` its WIDEn-N asked for more hops than are repeated (`hops`): it was sent on once with our call and its path used up. For `filtered`, why: `internet` it came from the internet (TCPIP, TCPXX, a q-construct, or a third-party packet onto a slow radio); `unreadable` its information field could not be read; `duplicate` the same packet was on the air `sec` seconds ago; `position_soon` the station's last position went on `min` minutes ago and positions go on `every` minutes apart; `position_still` it moved less than `m` metres and its last position went on `min` minutes ago, `every` minutes for a station that stands still; `kind_soon` its last of this `kind` (`weather`, `status`, `telemetry`, `object`, `item`, `other`) went on `min` minutes ago, `every` minutes apart; `station_full` the station `call` has had its share of frames for now; `query` a query is answered by the station that hears it, not passed; `for_us` a message to one of this station's calls; `burst` the radio sent again the most it sends in a burst; `budget`, `repeats`, `share`, `floor` a slow radio's limits in 5 minutes (all frames, its repeats, a station's messages or acks, a station's other packets within the radio's floor); `too_long` the frame is too long for the radio; `busy` the radio was keyed or busy too long, or another frame waited for it; `displaced` a gateway's frame took its waiting place; `heard_again` another station's copy was heard first */
+  reason: "trapped" | "internet" | "duplicate" | "position_soon" | "position_still" | "kind_soon" | "station_full" | "unreadable" | "query" | "for_us" | "burst" | "budget" | "repeats" | "share" | "floor" | "too_long" | "busy" | "displaced" | "heard_again" | null;
+  /** the values of the reason's sentence, by name (numbers, and the call of `station_full`, the kind of `kind_soon`); empty for none */
+  params: { [key: string]: number | string };
 }
 
 /** One finding of the check, as the doctor prints it. */
@@ -1255,7 +1263,7 @@ export interface PassStats {
   sent: number;
   /** when the latest of them went out; null for none yet */
   sent_at: string | null;
-  /** frames left unsent by this radio's limits: the burst on a fast radio; the budget, its share for packets other than messages and acks, a station's share of messages, the 30-minute floor, a frame already waiting, or a keyed or busy channel past 30 s on a slow one */
+  /** frames left unsent by the filters (from the internet, unreadable, too soon after the station's last one, the station's share) or by this radio's limits: the burst on a fast radio; the budget, its share for packets other than messages and acks, a station's share of messages, the 30-minute floor, a frame already waiting, or a keyed or busy channel past 30 s on a slow one */
   held: number;
   /** frames left unsent because they are longer than this radio carries */
   too_long: number;
@@ -1547,8 +1555,8 @@ export interface RadioChoices {
   local_info: boolean;
   /** the digipeaters of its frames as the setting holds them (empty: the recommended path of the station's symbol, `DIRECT`: none); null for a kind that has no path */
   path: string | null;
-  /** its digipeater is on; null for a kind that may not repeat */
-  digipeat: boolean | null;
+  /** what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide); null for a kind that may not repeat */
+  digipeat: "off" | "fillin" | "wide" | null;
 }
 
 /** Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio wait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the radio wins. Only the frequency is sent, never a mode. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`), `dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits). */
@@ -2525,7 +2533,7 @@ export interface TncStats {
   digipeated: number;
   /** when the latest of them went out; null for none yet */
   digipeated_at: string | null;
-  /** frames the digipeater left unsent because it had already sent the most it sends in a burst (`BURST_MAX` in 10 seconds) */
+  /** packets that asked for the digipeater and that it left unsent: by a filter (from the internet, unreadable, too soon after the station's last one, the station's share) or by the radio's limits (the burst, `BURST_MAX` in 10 seconds, or a slow radio's budget); not a duplicate or one another station repeated first */
   digipeat_held: number;
   /** what the pairs passed onto this radio, one entry for each radio packets came from, in the order of its id; empty while none */
   passed: PassStats[];

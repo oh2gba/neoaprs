@@ -107,6 +107,7 @@ AFTER_THE_DAY = {
     "station/status": "145.500MHz QRV",
     "messages/alert": "true",
     "web/network": "true",
+    "web/proxy": "true",  # the phone-key shot plays a phone by a proxy header on the loopback
 }
 GPSD_PORT = 2947
 # What the Settings shot shows as the access key and the phone-code address; the daemon's own

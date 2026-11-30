@@ -17,7 +17,7 @@ import { GROUP_ORDER, rank } from "@/lib/settingsorder";
 import type { PageRadio } from "@/lib/radios";
 import { flatKeyOf, isRadioKey, radioFieldOf, typeChoices, typeText } from "@/lib/settingsradio";
 import { pairField } from "@/lib/settingspair";
-import { UNITS_KEY } from "@/lib/units";
+import { ABOVE_THE_GROUPS, TOP_SPECS } from "@/lib/topsettings";
 import { keyingChoices } from "@/lib/mercury";
 import {
   beaconChoices,
@@ -31,6 +31,7 @@ import {
   type Choice,
 } from "@/lib/settingchoices";
 import { STATUS_CHOICES, statusShown, statusSource } from "@/lib/status";
+import { DIGIPEAT_SPECS } from "@/lib/digistatus";
 import { CONFIG_KEYS, HF_PROFILES, LIMITS, TNC_PROFILES } from "@/protocol/lists";
 
 type FieldKind = "text" | "bool" | "readonly" | "choice" | "password" | "call";
@@ -286,21 +287,9 @@ const SPECS: Record<string, FieldSpec> = {
     kind: "choice",
     choices: stationHoursChoices,
   },
-  [UNITS_KEY]: {
-    name: "settings.units.name",
-    label: "settings.units.label",
-    kind: "bool",
-    tip: ["settings.units.tip1", "settings.units.tip2"],
-  },
+  ...TOP_SPECS,
   ...LAYER_SPECS,
-  "digi/enabled": {
-    name: "settings.digipeater.name",
-    label: "settings.enable.label",
-    kind: "bool",
-    tipLabel: "settings.digipeater.tip_label",
-    tip: ["settings.digipeater.tip1", "settings.digipeater.tip2"],
-    picture: "digipeater",
-  },
+  ...DIGIPEAT_SPECS,
   "igate/enabled": {
     name: "settings.igate.name",
     label: "settings.igate.show_label",
@@ -491,13 +480,13 @@ const GROUPS: { id: string; title: MessageId; prefixes: string[]; also?: string[
 ];
 
 /**
- * Which settings a form shows: My station has the beacon settings, Settings the rest, so no key is
- * in two places.
+ * Which settings a form shows: My station has the beacon settings, Settings the rest (the Repeating
+ * tab has the radios' own repeating), so no key is in two places.
  */
 export type Scope = "settings" | "beacon";
 const SCOPE_GROUPS: Record<Scope, readonly string[]> = {
   beacon: ["station", "beacon", "status"],
-  settings: ["serial", "igate", "digi", "web", "notifications", "map"],
+  settings: ["serial", "igate", "web", "notifications", "map"],
 };
 
 /**
@@ -527,8 +516,6 @@ export const RX_ONLY_KEY = "station/transmit";
  * in Stations.
  */
 const IN_ANOTHER_TAB: readonly string[] = [STATION_HOURS_KEY];
-/** Settings in a row of their own above the groups, beside the language. */
-const ABOVE_THE_GROUPS: readonly string[] = [UNITS_KEY];
 /** Settings in the header, on every tab: RX only. */
 const IN_THE_HEADER: readonly string[] = [RX_ONLY_KEY];
 
@@ -564,9 +551,8 @@ export function groupKeys(keys: readonly string[], scope: Scope = "settings"): G
   }
   const known = new Set(groups.flatMap((g) => g.keys));
   groups.push({ id: "other", title: t("settings.group.other"), keys: sorted.filter((k) => !known.has(k)) });
-  const shown = scope === "beacon" ? SCOPE_GROUPS.beacon : [...SCOPE_GROUPS.settings, "other"];
-  // The Digipeater group's fields are its radios' (radio/<id>/digipeat); SettingsForm draws them.
-  return shown.flatMap((id) => groups.filter((g) => g.id === id && (g.keys.length > 0 || g.id === "digi")));
+  const shown = scope === "settings" ? [...SCOPE_GROUPS.settings, "other"] : SCOPE_GROUPS[scope];
+  return shown.flatMap((id) => groups.filter((g) => g.id === id && g.keys.length > 0));
 }
 
 /**

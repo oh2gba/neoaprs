@@ -374,3 +374,53 @@
 .about-download {
   font-size: 12px;
 }
+/* the window of Check this computer (DoctorDialog): the frame of Send logs', wider for the lines of
+   the doctor, and as high with the result as while the check runs; the result scrolls inside. The
+   status words stand in a column of their own: a warning on the warn plate, a failure in orange */
+.doctordialog {
+  width: min(640px, 100%);
+  height: min(560px, 88vh);
+}
+.doctordialog-result {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 5ch minmax(0, 1fr);
+  align-content: start;
+  gap: 2px 1ch;
+  min-height: 0;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.doctordialog-whole {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+/* a finding may be several lines of its own (the serial ports, one a line) */
+.doctordialog-whole,
+.doctor-text,
+.doctor-fix {
+  white-space: pre-wrap;
+}
+.doctor-warn {
+  align-self: start;
+  justify-self: start;
+  padding: 0 3px;
+  color: var(--warn-soft-fg);
+  background: var(--warn-soft-bg);
+}
+.doctor-fail {
+  color: var(--bad);
+  font-weight: 600;
+}
+.doctor-fix {
+  color: var(--muted);
+}

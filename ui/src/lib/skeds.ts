@@ -1,12 +1,24 @@
 // The sked board as the Skeds tab shows it and the form posts it. The daemon decides what a sked is
 // and moves ended ones to the past tests (neoaprs/skeds.py); this module arranges and words the rows
 // (skeds with the same times and dial are one row listing their calls), counts unseen ones, and holds the form to
-// the server's rules: the day is one of the next 30 UTC days, From and To are half hours (or a joined test's own times), a To not
+// the server's rules: the day is one of the next 30 days, From and To are half hours (or a joined test's own times), a To not
 // after From means the next day (a sked is at most 24 hours long), the dial is written
 // `7.0541 MHz USB` (typed as the number alone, always USB), and the note is one line of at most 80
-// characters.
-import { t, dayText } from "@/i18n";
-import { untilText } from "@/lib/format";
+// characters. The form's day and times, and every time a row shows, are on the station's clock
+// (lib/format.ts); what is posted is UTC.
+import { t } from "@/i18n";
+import {
+  addDays,
+  calendarDayText,
+  clockZone,
+  dayOf,
+  dayText,
+  hourMinuteText,
+  momentOf,
+  untilText,
+  wallOf,
+  zoneText,
+} from "@/lib/format";
 import { joinCall, mayTransmitAs, splitCall } from "@/lib/calls";
 import { LIMITS } from "@/protocol/lists";
 import type { Command, SkedFrequency, SkedPast, SkedRow } from "@/protocol/protocol";
@@ -56,23 +68,18 @@ function wire(ms: number): string {
   return `${new Date(ms).toISOString().slice(0, 19)}Z`;
 }
 
-/** The UTC day of an instant, `2026-11-14`. */
-export function utcDay(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
-}
-
-/** The next `DAYS` UTC days from `nowMs`, today first: the value (`2026-11-14`) and a label ("Sat
- * 14 Nov"). */
+/** The next `DAYS` days of the station's clock from `nowMs`, today first: the value (`2026-11-14`)
+ * and a label ("Sat 14 Nov"). */
 export function dayChoices(nowMs: number): { value: string; label: string }[] {
-  const start = Date.parse(`${utcDay(nowMs)}T00:00:00Z`);
-  return Array.from({ length: DAYS }, (_, i) => ({
-    value: utcDay(start + i * DAY_MS),
-    label: dayText(new Date(start + i * DAY_MS), true),
-  }));
+  const today = dayOf(nowMs);
+  return Array.from({ length: DAYS }, (_, i) => {
+    const value = addDays(today, i);
+    return { value, label: calendarDayText(value) };
+  });
 }
 
-/** What the form holds: the UTC day, two half hours, the dial (suggested, or typed when `typed`)
- * and the note. */
+/** What the form holds: the day and two half hours on the station's clock, the dial (suggested, or
+ * typed when `typed`) and the note. */
 export interface SkedDraft {
   day: string;
   from: string;
@@ -82,14 +89,16 @@ export interface SkedDraft {
   note: string;
 }
 
-/** The form as it opens: from the next half hour for an hour, on the first suggested dial. */
+/** The form as it opens: from the next half hour of the clock for an hour, on the first suggested
+ * dial. */
 export function startDraft(nowMs: number, frequencies: readonly SkedFrequency[]): SkedDraft {
-  const start = Math.ceil(nowMs / HALF_HOUR) * HALF_HOUR;
-  const clock = (ms: number): string => new Date(ms).toISOString().slice(11, 16);
+  const wall = wallOf(nowMs);
+  const into = ((wall.minute % 30) * 60 + wall.second) * 1000 + (nowMs % 1000);
+  const start = into === 0 ? nowMs : nowMs - into + HALF_HOUR;
   return {
-    day: utcDay(start),
-    from: clock(start),
-    to: clock(start + 2 * HALF_HOUR),
+    day: dayOf(start),
+    from: hourMinuteText(start),
+    to: hourMinuteText(start + 2 * HALF_HOUR),
     dial: frequencies[0]?.dial ?? "",
     typed: frequencies.length === 0,
     note: "",
@@ -105,13 +114,23 @@ export function timeChoices(draft: SkedDraft): string[] {
   return [...new Set([...TIMES, ...extra])].sort();
 }
 
-/** The draft's two instants in ms since 1970; To at or before From is the next day. Null if the day
- * or a time is not one. */
-export function instants(draft: SkedDraft): { from: number; to: number } | null {
+/** The draft's two instants in ms since 1970, its day and times read on the clock of `zone` (the
+ * station's unless said); To at or before From is the next day. Null if the day or a time is not
+ * one. */
+export function instants(draft: SkedDraft, zone: string = clockZone()): { from: number; to: number } | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.day) || !CLOCK.test(draft.from) || !CLOCK.test(draft.to)) return null;
-  const from = Date.parse(`${draft.day}T${draft.from}:00Z`);
-  const to = Date.parse(`${draft.day}T${draft.to}:00Z`);
-  return Number.isNaN(from) || Number.isNaN(to) ? null : { from, to: to <= from ? to + DAY_MS : to };
+  const from = momentOf(draft.day, draft.from, zone);
+  const sameDay = momentOf(draft.day, draft.to, zone);
+  const to = sameDay <= from ? momentOf(addDays(draft.day, 1), draft.to, zone) : sameDay;
+  return Number.isNaN(from) || Number.isNaN(to) ? null : { from, to };
+}
+
+/** The draft, read on the clock of zone `was`, moved to the station's clock: the same instants. */
+export function draftOn(draft: SkedDraft, was: string): SkedDraft {
+  const at = instants(draft, was);
+  return at === null
+    ? draft
+    : { ...draft, day: dayOf(at.from), from: hourMinuteText(at.from), to: hourMinuteText(at.to) };
 }
 
 /** The dial the draft names, in the board's form; null when it is not one. */
@@ -132,15 +151,23 @@ export function tooFar(draft: SkedDraft, nowMs: number): boolean {
   return at !== null && at.from - nowMs > DAYS * DAY_MS;
 }
 
+/** Whether the sked would last more than 24 hours, which only a night the clock goes back can make. */
+export function tooLong(draft: SkedDraft): boolean {
+  const at = instants(draft);
+  return at !== null && at.to - at.from > DAY_MS;
+}
+
 /** Whether the note fits: at most `NOTE_MAX` characters once trimmed. */
 function noteOk(note: string): boolean {
   return [...note.trim()].length <= NOTE_MAX;
 }
 
-/** Whether the form is valid: day and times from the choices, not ended, not too far, a dial and a
- * note that fits. */
+/** Whether the form is valid: day and times from the choices, not ended, not too far or too long, a
+ * dial and a note that fits. */
 export function draftOk(draft: SkedDraft, nowMs: number): boolean {
-  return !ended(draft, nowMs) && !tooFar(draft, nowMs) && draftDial(draft) !== null && noteOk(draft.note);
+  return (
+    !ended(draft, nowMs) && !tooFar(draft, nowMs) && !tooLong(draft) && draftDial(draft) !== null && noteOk(draft.note)
+  );
 }
 
 /** The command that posts the draft (the call is the daemon's setting); null while the form is
@@ -253,31 +280,28 @@ export function noteOf(group: SkedGroup): string {
     : written.map((r) => `${r.call}: ${r.note}`).join("; ");
 }
 
-const clock = (d: Date, utc: boolean): string =>
-  utc
-    ? d.toISOString().slice(11, 16)
-    : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-
-/** The two ends for a sentence: "Sat 14 Nov 18:00" and "20:00" (with its day when it is another).
+/**
+ * When a sked is, on the station's clock with its zone: "Sat 14 Nov 18:00 to 20:00 UTC", "Sat 14 Nov
+ * 20:00 to 22:00 UTC+2"; the end has its day when it is another, and the start its own zone when the
+ * clock changes between them.
  */
-function ends(from: string, to: string, utc: boolean): { from: string; to: string } {
-  const start = new Date(from);
-  const end = new Date(to);
-  const day = (d: Date): string => dayText(d, utc);
-  return {
-    from: `${day(start)} ${clock(start, utc)}`,
-    to: day(start) === day(end) ? clock(end, utc) : `${day(end)} ${clock(end, utc)}`,
-  };
-}
-
-/** When a sked is: "Sat 14 Nov 18:00 to 20:00 UTC". */
 export function whenText(from: string, to: string): string {
-  return t("skeds.when", ends(from, to, true)).replace(/ (?=UTC$)/, "\u00a0");
+  const start = Date.parse(from);
+  const end = Date.parse(to);
+  const day = (ms: number): string => dayText(new Date(ms));
+  const zone = zoneText(end);
+  const startZone = zoneText(start) === zone ? "" : ` ${zoneText(start)}`;
+  const text = t("skeds.when", {
+    from: `${day(start)} ${hourMinuteText(start)}${startZone}`,
+    to: day(start) === day(end) ? hourMinuteText(end) : `${day(end)} ${hourMinuteText(end)}`,
+    zone,
+  });
+  return text.endsWith(` ${zone}`) ? `${text.slice(0, -zone.length - 1)}\u00a0${zone}` : text;
 }
 
-/** The same in the viewer's own time, for a title: "Your time: Sat 14 Nov 20:00 to 22:00". */
-export function localText(from: string, to: string): string {
-  return t("skeds.local", ends(from, to, false));
+/** The label of the form's times, with the zone of the clock at the draft's start: "Time (UTC+2)". */
+export function timeLabel(draft: SkedDraft, nowMs: number): string {
+  return t("skeds.time", { zone: zoneText(instants(draft)?.from ?? nowMs) });
 }
 
 /** How long until a sked starts, "in 3 h", "now" while it runs (one piece on the row: `.sked-in`). */

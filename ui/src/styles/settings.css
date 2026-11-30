@@ -241,8 +241,7 @@ fieldset.composebox > legend {
 .action-row > .action-notes {
   grid-column: 2;
 }
-.action-row > .action-notes:not(:has(*)),
-.action-row > .action-notes:has(> .help-result:empty) {
+.action-row > .action-notes:not(:has(*)) {
   display: none;
 }
 .field-control .unit {

@@ -168,6 +168,14 @@ def test_there_are_objects_a_bulletin_and_a_status() -> None:
     assert any(p.kind == "status" for p in packets)
 
 
+def test_one_station_is_heard_that_never_sends_a_position() -> None:
+    frames = play(Scene(None, START), 2400)
+    sent = {str(f.source) for _, f in frames if not any(a.repeated for a in f.path)}
+    placed = {str(f.source) for _, f in frames if isinstance(packet_of(f).decoded, Position)}
+    assert "Q9TRX" in sent and "Q9TRX" not in placed
+    assert min(second for second, f in frames if str(f.source) == "Q9TRX") < 15, "heard soon after the start"
+
+
 def test_every_call_is_on_the_itu_q_prefix_which_no_country_has_so_none_is_a_real_station() -> None:
     scene = Scene(None, START)
     frames = play(scene, 1800)

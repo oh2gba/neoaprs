@@ -1,4 +1,4 @@
-"""Migration 39 (neoaprs/migrationsteps39.py): a radio's control. `psk_dial` becomes `dial` in hertz; a keying by
+"""Migration 40 (neoaprs/migrationsteps40.py): a radio's control. `psk_dial` becomes `dial` in hertz; a keying by
 the operator's flrig or rigctld becomes that program as the radio's control with the keying `rig`; `status/rigctld`
 becomes the control of the first radio that is on and can have one, or goes and the status loses no text it had.
 Each row both ways: what moves, and what stays or is dropped."""
@@ -11,7 +11,7 @@ import pytest
 
 from neoaprs.config import Config
 from neoaprs.migrations import SCHEMA_VERSION
-from neoaprs.migrationsteps39 import _v39
+from neoaprs.migrationsteps40 import _v40
 from neoaprs.radiotypes import kind_field
 from neoaprs.store import DB_NAME
 from tests.support.clock import FixedClock
@@ -23,13 +23,15 @@ Radio = tuple[int, str, str, int, int, bool]
 TWO: list[Radio] = [(1, "fm", "kiss", 1, 1, False), (2, "hf", "mercury", 1, 2, False)]
 
 
-def version_38(path: Path, radios: list[Radio], own: dict[tuple[int, str], str], rows: dict[str, str]) -> None:
-    """A database at version 38 with these radios, their own rows and these station rows."""
+def version_at(
+    path: Path, radios: list[Radio], own: dict[tuple[int, str], str], rows: dict[str, str], version: int = 39
+) -> None:
+    """A database at `version` with these radios, their own rows and these station rows."""
     opened(path, FixedClock()).close()
     db = raw(path)
-    db.execute("DELETE FROM schema_history WHERE version >= 39")
-    step_back(db, 38)
-    db.execute("PRAGMA user_version = 38")
+    db.execute("DELETE FROM schema_history WHERE version > ?", (version,))
+    step_back(db, version)
+    db.execute(f"PRAGMA user_version = {version}")
     db.execute("DELETE FROM radio_setting")
     db.execute("DELETE FROM radio")
     for id, kind, type, enabled, position, removed in radios:
@@ -48,11 +50,15 @@ def version_38(path: Path, radios: list[Radio], own: dict[tuple[int, str], str],
 
 
 def migrated(
-    path: Path, radios: list[Radio], own: dict[tuple[int, str], str], rows: dict[str, str] | None = None
+    path: Path,
+    radios: list[Radio],
+    own: dict[tuple[int, str], str],
+    rows: dict[str, str] | None = None,
+    version: int = 39,
 ) -> tuple[dict[tuple[int, str], str], dict[str, str]]:
-    version_38(path, radios, own, rows or {})
+    version_at(path, radios, own, rows or {}, version)
     s = opened(path, FixedClock())
-    assert s.version() == SCHEMA_VERSION and (39, "_v39", GOLDEN[39]) in [(r[0], r[1], r[2]) for r in s.history()]
+    assert s.version() == SCHEMA_VERSION and (40, "_v40", GOLDEN[40]) in [(r[0], r[1], r[2]) for r in s.history()]
     s.close()
     db = sqlite3.connect(path)
     try:
@@ -87,7 +93,7 @@ def migrated(
 def test_the_psk_reporter_dial_becomes_the_dial_in_hertz_and_one_that_is_no_frequency_goes(
     tmp_path: Path, dial: str, now: str | None, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.INFO, "neoaprs.migrationsteps39")
+    caplog.set_level(logging.INFO, "neoaprs.migrationsteps40")
     own, _ = migrated(tmp_path / DB_NAME, TWO, {(2, "psk_dial"): dial, (2, "psk_report"): "true"})
     assert own == {(2, "psk_report"): "true", **({(2, "dial"): now} if now else {})}
     assert ("is no frequency and is dropped" in caplog.text) == (now is None and bool(dial.strip()))
@@ -173,7 +179,7 @@ def test_another_rigctld_goes_to_the_next_radio_without_a_control(tmp_path: Path
 def test_status_rigctld_that_no_radio_can_take_is_dropped_and_the_status_keeps_its_text_or_has_none(
     tmp_path: Path, rows: dict[str, str], source: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.INFO, "neoaprs.migrationsteps39")
+    caplog.set_level(logging.INFO, "neoaprs.migrationsteps40")
     radios: list[Radio] = [(1, "fm", "kiss", 1, 1, False), (2, "hf", "mercury", 1, 2, False)]
     own, station = migrated(tmp_path / DB_NAME, radios, {(2, "rig"): "flrig"}, rows)
     assert own == {(2, "rig"): "flrig"} and "status/rigctld" not in station
@@ -211,4 +217,39 @@ def test_the_step_is_frozen_by_its_text() -> None:
     import hashlib
     import inspect
 
-    assert hashlib.sha256(inspect.getsource(_v39).encode("utf-8")).hexdigest() == GOLDEN[39]
+    assert hashlib.sha256(inspect.getsource(_v40).encode("utf-8")).hexdigest() == GOLDEN[40]
+
+
+@pytest.mark.parametrize("digipeat", ["off", "fillin", "wide"])
+def test_a_radio_whose_digipeater_is_a_choice_keeps_it_and_gets_its_control(tmp_path: Path, digipeat: str) -> None:
+    own, _ = migrated(
+        tmp_path / DB_NAME, TWO, {(2, "digipeat"): digipeat, (2, "keying"): "flrig", (2, "psk_dial"): "7.0541 MHz USB"}
+    )
+    assert own == {(2, "digipeat"): digipeat, (2, "rig"): "flrig", (2, "keying"): "rig", (2, "dial"): "7054100"}
+
+
+def test_a_station_of_version_38_goes_through_39_and_40(tmp_path: Path) -> None:
+    radios: list[Radio] = [*TWO, (3, "hf", "direwolf", 1, 3, False)]
+    own, station = migrated(
+        tmp_path / DB_NAME,
+        radios,
+        {
+            (1, "digipeat"): "true",
+            (2, "digipeat"): "false",
+            (2, "keying"): "rigctld:10.0.0.2:4533",
+            (2, "psk_dial"): "28.1800 MHz USB",
+            (3, "digipeat"): "yes",
+        },
+        {"status/rigctld": "127.0.0.1:4532", "station/status": "QRV"},
+        version=38,
+    )
+    assert own == {
+        (1, "digipeat"): "fillin",
+        (2, "digipeat"): "off",
+        (2, "rig"): "rigctld:10.0.0.2:4533",
+        (2, "keying"): "rig",
+        (2, "dial"): "28180000",
+        (3, "digipeat"): "fillin",
+        (3, "rig"): "rigctld",
+    }
+    assert station == {"status/source": "rig", "station/status": "QRV"}

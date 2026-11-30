@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import PacketsLog from "@/components/PacketsLog.vue";
+import { saveFile } from "@/lib/savefile";
 import { usePacketFilter } from "@/composables/usePacketFilter";
 import { PACKETS_TABLE } from "@/lib/layout";
 import { cssRule } from "@/test/css";
@@ -8,6 +9,7 @@ import type { RadioRow } from "@/protocol/protocol";
 import { fakeDaemon, withDaemon } from "@/test/context";
 import { packet, radioRow, radiosTopic } from "@/test/fixtures";
 import { stubWidth } from "@/test/width";
+import { missingRoles } from "@/test/tableroles";
 
 const packets = new Map([
   ["1", packet(1, { source: "OH2RDG" })],
@@ -23,8 +25,11 @@ const packets = new Map([
   ["3", packet(3, { source: "OH2GBA", direction: "out", tnc2: "OH2GBA>APZNEO:!6007.47N/02429.82E- our beacon" })],
 ]);
 
+vi.mock("@/lib/savefile", () => ({ saveFile: vi.fn() }));
+
 afterEach(() => {
   usePacketFilter().value = "";
+  vi.mocked(saveFile).mockClear();
 });
 
 describe("PacketsLog", () => {
@@ -309,6 +314,12 @@ describe("PacketsLog on a narrow tab", () => {
     wrapper.unmount();
   });
 
+  it("keeps the meaning of a table for a screen reader when it is stacked", async () => {
+    const wrapper = await narrow(PACKETS_TABLE - 1);
+    expect(wrapper.find("table").classes()).toContain("stacked");
+    expect(missingRoles(wrapper.find("table"))).toEqual([]);
+  });
+
   it("follows the width of the tab when it is dragged", async () => {
     const wrapper = await narrow(800);
     expect(wrapper.find("table").classes()).not.toContain("stacked");
@@ -479,5 +490,42 @@ describe("PacketsLog with one radio", () => {
       .find((dt) => dt.text() === "Came by")
       ?.element.nextElementSibling?.textContent?.trim();
     expect(came).toBe("Packet - heard on radio Packet");
+  });
+});
+
+describe("PacketsLog Save", () => {
+  const save = (wrapper: ReturnType<typeof mount>) => wrapper.find("fieldset.filters .toolbar button.btn");
+
+  it("is a Save button in the filter box, beside the filter field", () => {
+    const wrapper = mount(PacketsLog, { props: { packets } });
+    const button = save(wrapper);
+    expect(button.text()).toBe("Save");
+    expect(button.element.previousElementSibling?.matches("input[type='search']")).toBe(true);
+    expect(wrapper.findAll("button.btn")).toHaveLength(1);
+  });
+
+  it("is disabled while the list is empty: no packet yet, or none matches the filter", async () => {
+    expect(save(mount(PacketsLog, { props: { packets: new Map() } })).attributes("disabled")).toBeDefined();
+    const wrapper = mount(PacketsLog, { props: { packets } });
+    expect(save(wrapper).attributes("disabled")).toBeUndefined();
+    await wrapper.find("input[type='search']").setValue("zzz");
+    expect(save(wrapper).attributes("disabled")).toBeDefined();
+  });
+
+  it("saves the list as shown, with its filter, oldest first, as neoaprs-packets-YYYYMMDD-HHMM.txt", async () => {
+    const wrapper = mount(PacketsLog, { props: { packets }, global: withDaemon(fakeDaemon({ version: "0.31.0" })) });
+    await wrapper.find("input[type='search']").setValue("oh2");
+    await save(wrapper).trigger("click");
+    expect(saveFile).toHaveBeenCalledTimes(1);
+    const [blob, name] = vi.mocked(saveFile).mock.calls[0] ?? [];
+    expect(name).toMatch(/^neoaprs-packets-\d{8}-\d{4}\.txt$/);
+    expect(blob?.type).toBe("text/plain;charset=utf-8");
+    const lines = ((await blob?.text()) ?? "").split("\n");
+    expect(lines[0]).toMatch(/^NeoAPRS 0\.31\.0 packets, \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC\+[23]$/);
+    expect(lines[1]).toBe("Filter: oh2");
+    const shown = ["OH2RDG>APN391,OH2RCH-2*:", "OH2PU-9>APOTC1:>on air", "OH2GBA>APZNEO:"];
+    expect(lines.slice(2)).toHaveLength(4);
+    shown.forEach((tnc2, n) => expect(lines[2 + n]).toContain(`  ${tnc2}`));
+    expect(lines.at(-1)).toBe("");
   });
 });

@@ -127,11 +127,18 @@ def test_an_answer_in_pieces_is_put_together(device: FakeBluetooth) -> None:
     assert len(device.asked[0].asked) == 3
 
 
-def test_a_device_that_lists_no_serial_port_or_answers_nonsense_has_no_channel(device: FakeBluetooth) -> None:
+def test_a_device_that_lists_no_serial_port_has_no_channel_and_one_that_answers_nonsense_or_nothing_fails(
+    device: FakeBluetooth,
+) -> None:
     device.channel = None
     assert btsdp.serial_channels(ADDRESS) == []
     device.garbage = True
-    assert btsdp.serial_channels(ADDRESS) == []
+    with pytest.raises(btsdp.LookupFailed):
+        btsdp.serial_channels(ADDRESS)
+    device.garbage, device.silent = False, True
+    with pytest.raises(btsdp.LookupFailed) as failed:
+        btsdp.serial_channels(ADDRESS)
+    assert isinstance(failed.value.__cause__, TimeoutError)
 
 
 def test_a_device_that_cannot_be_reached_is_not_asked_twice(device: FakeBluetooth) -> None:
@@ -180,7 +187,7 @@ async def test_a_device_that_lists_no_serial_port_is_tried_on_the_usual_channels
 ) -> None:
     caplog.set_level("INFO", logger="neoaprs.btserial")
     device = FakeBluetooth(monkeypatch, channel=3)
-    device.garbage = True
+    device.listed = []
     port = SerialPort(URL)
     await port.open()
     try:
@@ -213,11 +220,27 @@ async def test_a_device_that_serves_nothing_anywhere_says_connection_refused_aft
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     device = FakeBluetooth(monkeypatch, channel=9)
-    device.garbage = True
+    device.listed = []
     with pytest.raises(SerialError, match="Connection refused"):
         await SerialPort(URL).open()
     assert [c for _, c in device.connects] == [1, 2, 3]
     device.close()
+
+
+@linux_only
+@pytest.mark.parametrize("how, code", [("garbage", "radio.open_failed"), ("silent", "radio.no_answer")])
+async def test_a_lookup_that_failed_fails_the_open_and_no_channel_is_tried_blind(
+    monkeypatch: pytest.MonkeyPatch, how: str, code: str
+) -> None:
+    """Channel 1 of a real radio is its hands-free service: only a clean answer that lists no serial port lets it be tried."""
+    device = FakeBluetooth(monkeypatch, channel=1)
+    setattr(device, how, True)
+    try:
+        with pytest.raises(SerialError) as failed:
+            await SerialPort(URL).open()
+        assert device.connects == [] and failed.value.args[0].code == code, failed.value
+    finally:
+        device.close()
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows' EHOSTDOWN is 10064, the device's refusal")

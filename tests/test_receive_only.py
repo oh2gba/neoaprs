@@ -64,7 +64,7 @@ async def test_nothing_reaches_the_radio_while_it_is_off_and_what_waited_goes_wh
         rigstatus=True,
         own=True,
         unpaced=True,
-        settings={"digi/enabled": "true", "beacon/interval_min": "30", "station/status": "QRV"},
+        settings={"digi/enabled": "wide", "beacon/interval_min": "30", "station/status": "QRV"},
     )
     await e.until_connected()
     e.ctl.ownobjects.set("LEADER", "object", lat=60.17, lon=24.94, symbol_table="/", symbol_code=">")

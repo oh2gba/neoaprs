@@ -101,6 +101,7 @@ def test_a_database_of_version_eleven_gets_rf_only_off_for_every_preference_and_
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
         (39, "_v39", GOLDEN[39]),
+        (40, "_v40", GOLDEN[40]),
     ]
     # And the new column takes it
     migrated.db.execute(

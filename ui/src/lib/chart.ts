@@ -3,8 +3,7 @@
 // the page draws inline SVG in its own colours with no chart library. A point is a time in ms and a
 // value, null where the station sent none.
 
-import { weekdayShort } from "@/i18n";
-import { HOUR_MS, pad2 } from "@/lib/format";
+import { HOUR_MS, hourMinuteText, wallOf, weekdayDayText } from "@/lib/format";
 
 export interface Point {
   t: number;
@@ -72,22 +71,19 @@ export function tickDecimals(step: number): number {
   return step >= 1 ? 0 : Math.min(4, Math.ceil(-Math.log10(step) - 1e-9));
 }
 
-/** Ticks on whole hours of the viewer's clock between two times, in a step of 1, 2, 3, 6, 12 or 24
+/** Ticks on whole hours of the station's clock between two times, in a step of 1, 2, 3, 6, 12 or 24
  * hours that gives at most seven; day steps are labelled with the day ("Mon 19"), the others with
- * the hour ("06:00"). */
+ * the hour ("06:00"); an hour the clock shows twice is drawn once. */
 export function timeTicks(from: number, to: number): TimeTick[] {
   const stepHours = [1, 2, 3, 6, 12, 24].find((s) => (to - from) / (s * HOUR_MS) <= 7.5) ?? 24;
-  const d = new Date(from);
-  d.setMinutes(0, 0, 0);
-  d.setHours(stepHours >= 24 ? 0 : Math.floor(d.getHours() / stepHours) * stepHours);
+  const start = wallOf(from);
+  const first = Math.floor(from / 1000) * 1000 - (start.minute * 60 + start.second) * 1000;
   const ticks: TimeTick[] = [];
-  for (let guard = 0; d.getTime() <= to && guard < 400; guard++) {
-    if (d.getTime() >= from)
-      ticks.push({
-        at: d.getTime(),
-        label: stepHours >= 24 ? `${weekdayShort(d)} ${d.getDate()}` : `${pad2(d.getHours())}:00`,
-      });
-    d.setHours(d.getHours() + stepHours);
+  for (let at = first, guard = 0; at <= to && guard < 2000; at += HOUR_MS, guard++) {
+    const { hour, minute } = wallOf(at);
+    if (at < from || minute !== 0 || hour % (stepHours >= 24 ? 24 : stepHours) !== 0) continue;
+    const label = stepHours >= 24 ? weekdayDayText(at) : hourMinuteText(at);
+    if (ticks.at(-1)?.label !== label) ticks.push({ at, label });
   }
   return ticks;
 }

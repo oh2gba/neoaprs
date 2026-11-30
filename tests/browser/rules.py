@@ -17,6 +17,8 @@ ELLIPSIS: dict[str, str] = {
     ".mail-text": "the text of a mail, in its row of the list",
     ".sked-note": "the note of a sked, in its row of the board",
     ".ask-line": "the line of the latest question to the stations around, one line by design",
+    ".logsdialog-file": "the support file's name in the feedback window, with the station's call in it; its title "
+    "names the whole file",
 }
 
 # Boxes past their container or the screen by design.
@@ -54,8 +56,7 @@ NOT_TRIED: dict[str, str] = {
 # sideways.
 REVEALS: dict[str, str] = {
     r"set-radio-\d+-enabled": "a radio's box shows its fields while it is on",
-    r"set-radio-\d+-digipeat": "the digipeater's fields show while it is on",
-    r"set-pair-\d+-\d+-enabled": "a pair's fields show while it is on",
+    r"set-radio-\d+-digipeat": "the digipeater's status row shows while it repeats",
     "set-messages-alert": "the command shows while the alert is on",
     "alert-mode": "the sound and its test show while the browser notifies",
     "set-status-source": "each source of the status has fields of its own",
@@ -90,6 +91,8 @@ NAMES: dict[str, str] = {
 # Elements whose words may hold an address or a path: what the operator types for the computer.
 MAY_SHOW: dict[str, str] = {
     "#set-messages-alert_command": "the example command in the field where the operator writes one for the computer",
+    ".doctordialog-result": "the doctor's own English lines with this computer's ports and paths, the one place of the "
+    "page that shows them (the owner, 29 Nov 2026)",
 }
 
 # A daemon's code (`radio.silent`, `port_busy`) or a catalogue id (`settings.map.title`) shown as text.

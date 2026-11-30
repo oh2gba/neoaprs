@@ -225,13 +225,12 @@ const internet = computed(() => (!props.row.is_me && !props.row.own ? internetTe
           <dt>{{ t("station.field.signal") }}</dt>
           <dd :title="dateTimeText(row.signal_at ?? row.last_heard)">{{ signal }}</dd>
         </template>
-        <template v-if="position !== null">
-          <dt>{{ t("station.field.position") }}</dt>
-          <dd>
-            {{ position
-            }}<span v-if="timedOut(aging, row, now)" class="timedword">{{ ` - ${t("station.timed_out")}` }}</span>
-          </dd>
-        </template>
+        <dt>{{ t("station.field.position") }}</dt>
+        <dd v-if="position !== null">
+          {{ position
+          }}<span v-if="timedOut(aging, row, now)" class="timedword">{{ ` - ${t("station.timed_out")}` }}</span>
+        </dd>
+        <dd v-else class="muted noposition">{{ t("station.no_position") }}</dd>
         <template v-if="fromUs !== null">
           <dt>{{ t("station.field.from_us") }}</dt>
           <dd>{{ fromUs }}</dd>

@@ -1,21 +1,33 @@
 <script setup lang="ts">
 // The panel at the right of the map (on a phone the whole screen under the header, alternating with
-// the map). Tabs: Messages, Stations, Nearby, Email, Bulletins, HF tests (only while an HF radio is
-// on), Objects, Beacon, Packets and Settings, in one row as many as fit the measured width, the
-// rest under "More". The selected tab is not bold or wider so the others do not move. The desktop
+// the map). Tabs: Messages, Stations, Nearby, Email, Bulletins, HF tests, Objects, Beacon, Packets,
+// Digipeater (only while a radio may repeat or a pair is offered) and Settings, in one row as many
+// as fit the measured width, the rest under "More". The selected tab is not bold or wider so the others do not move. The desktop
 // panel has a drag handle for its width (up to 80 % of the window, leaving the map 360 px); a
 // remembered width that is too large is shown clamped. Tab contents stay mounted so that filters
 // and scroll positions survive. By page size (lib/layout.ts): a tablet has a CSS width and a fold
 // button; a phone has neither and its tab bar starts with a Map button, so the map and the open tab
 // take turns (`view`).
 import TagMark from "@/components/TagMark.vue";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import TabBadge from "@/components/TabBadge.vue";
 import TabMenu from "@/components/TabMenu.vue";
+import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import type { PhoneView } from "@/composables/useLayout";
+import { useRadios } from "@/composables/useRadios";
 import { useTabsFit } from "@/composables/useTabsFit";
 import { t } from "@/i18n";
-import { PANEL_MIN, TAB_IDS, tabTitle, clampWidth, panelMax, type SizeClass, type TabId } from "@/lib/layout";
+import {
+  PANEL_MIN,
+  TAB_IDS,
+  offeredTabs,
+  tabTitle,
+  clampWidth,
+  panelMax,
+  type SizeClass,
+  type TabId,
+} from "@/lib/layout";
+import { digiOffered } from "@/lib/gateways";
 import { unreadText } from "@/lib/unread";
 
 const props = withDefaults(
@@ -49,6 +61,29 @@ const onResize = (): void => {
 onMounted(() => window.addEventListener("resize", onResize));
 onBeforeUnmount(() => window.removeEventListener("resize", onResize));
 
+/**
+ * The tabs of this station: Digipeater only while a radio may repeat or a pair is offered. Until the
+ * daemon has told its radios and settings the row is drawn without it, except that a remembered
+ * Digipeater tab keeps its place.
+ */
+const context = inject(DAEMON_KEY, null);
+const radios = useRadios();
+const told = computed(() => radios.told.value && (context?.config.value ?? null) !== null);
+const offered = computed(() =>
+  offeredTabs(
+    told.value ? digiOffered(radios.all.value, context?.settings.values.value ?? {}) : props.tab === "digipeater",
+  ),
+);
+/** A remembered or requested tab that this station does not offer gives way to the first one. */
+watch(
+  [offered, () => props.tab],
+  ([tabs, tab]) => {
+    const [first] = tabs;
+    if (!tabs.includes(tab) && first !== undefined) emit("update:tab", first);
+  },
+  { immediate: true },
+);
+
 const phone = computed(() => props.size === "phone");
 /**
  * A phone has no folded panel; a tablet's panel width comes from CSS (responsive.css), a desktop's
@@ -81,14 +116,14 @@ const { split, measure } = useTabsFit(
   () => (mapButton.value === null ? 0 : mapButton.value.offsetWidth + MAP_MARGIN),
   () => props.tab,
   () => props.badges,
-  () => TAB_IDS,
+  () => offered.value,
 );
 /**
  * What the More button counts, measured with the right number of digits: all tabs' badges
  * added.
  */
 const countDigits = computed(() =>
-  "8".repeat(String(TAB_IDS.reduce((sum, id) => sum + (props.badges[id] ?? 0), 0)).length),
+  "8".repeat(String(offered.value.reduce((sum, id) => sum + (props.badges[id] ?? 0), 0)).length),
 );
 /** The room of the tab names changes with a badge (more digits). */
 watch(

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// One row of the HF tests tab, the same on the board and among the past tests: the time in UTC (the
-// viewer's own in the title) with how long until it on the board, the dial and the calls, and the note
+// One row of the HF tests tab, the same on the board and among the past tests: the time on the
+// station's clock with its zone, with how long until it on the board, the dial and the calls, and the note
 // on one line with the whole text in the title. The column on the right is the board's Delete or Join,
 // or a past test's trash (the slot); it keeps its width.
 import TagMark from "@/components/TagMark.vue";
 import { t } from "@/i18n";
-import { inText, localText, noteOf, whenText, type SkedGroup } from "@/lib/skeds";
+import { inText, noteOf, whenText, type SkedGroup } from "@/lib/skeds";
 
 defineProps<{ group: SkedGroup; now?: number }>();
 </script>
@@ -13,7 +13,7 @@ defineProps<{ group: SkedGroup; now?: number }>();
 <template>
   <li class="sked" :class="{ mine: group.ours.length > 0 }">
     <div class="sked-main">
-      <p class="sked-when" :title="localText(group.from, group.to)">
+      <p class="sked-when">
         <strong>{{ whenText(group.from, group.to) }}</strong>
         <template v-if="now !== undefined">
           {{ " " }}<span class="muted sked-in">{{ inText(group.from, now) }}</span>

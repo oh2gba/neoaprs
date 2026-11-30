@@ -164,6 +164,32 @@ describe("the Mercury radio's line", () => {
     expect(down("")).toBe("Not connected");
   });
 
+  it("says a sound card held by another program as the other in-use reasons are worded, on a Mercury and on a Sound card radio, with no program or process named", () => {
+    const busy = { state: "waiting", reason: "sound_card_in_use" } as const;
+    const mercury = rowStatus(hf(busy, { state: "waiting" }), NOW);
+    expect(mercury).toBe("Sound card in use by another program");
+    expect(rowStatus(hf({ state: "waiting", reason: "keying_in_use" }, { state: "waiting" }), NOW)).toBe(
+      "Keying port in use by another program",
+    );
+    const card = radioRow(5, "direwolf", { state: "waiting" });
+    const sound = rowStatus({ ...card, modem: { ...(card.modem as ModemState), ...busy } }, NOW);
+    expect(sound).toBe(mercury);
+    const problem = rowStatus(
+      radioRow(6, "kiss", { state: "waiting", problem: { code: "modem.sound_card_in_use", params: {} } }),
+      NOW,
+    );
+    expect(problem).toBe(mercury);
+    expect(mercury).not.toMatch(/\d|pipewire|pulse|firefox|process|pid/i);
+    try {
+      for (const locale of LOCALES.filter((l) => l.code !== "en")) {
+        setLocale(locale.code);
+        expect(rowStatus(hf(busy, { state: "waiting" }), NOW), locale.code).not.toBe(mercury);
+      }
+    } finally {
+      setLocale("en");
+    }
+  });
+
   it("says Connecting… while the program starts or runs and the line is between two attempts, and never the problem of the line", () => {
     expect(
       rowStatus(

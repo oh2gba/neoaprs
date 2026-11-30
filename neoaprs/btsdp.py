@@ -28,6 +28,10 @@ class Uuid(NamedTuple):
     value: int
 
 
+class LookupFailed(OSError):
+    """The device's list of services was asked for and could not be read: no channel may be tried without it."""
+
+
 class SdpError(Exception):
     """Raised when the device's answer cannot be parsed."""
 
@@ -140,7 +144,8 @@ def new_l2cap_socket() -> socket.socket:
 
 
 def serial_channels(address: str, new_socket: Callable[[], socket.socket] | None = None) -> list[int]:
-    """Return the RFCOMM channels of the device's serial ports; raise OSError if unreachable."""
+    """Return the RFCOMM channels of the device's serial ports; raise OSError if unreachable, LookupFailed if its
+    answer cannot be read or does not come."""
     sock = (new_socket or new_l2cap_socket)()
     try:
         sock.settimeout(SDP_TIMEOUT_SEC)
@@ -148,7 +153,6 @@ def serial_channels(address: str, new_socket: Callable[[], socket.socket] | None
         try:
             return rfcomm_channels(parse_elements(ask(sock)))
         except (SdpError, struct.error, OSError) as e:
-            log.info("%s: the service directory gave no channel: %s", address, e)
-            return []
+            raise LookupFailed(f"the device's list of services could not be read: {e or type(e).__name__}") from e
     finally:
         sock.close()

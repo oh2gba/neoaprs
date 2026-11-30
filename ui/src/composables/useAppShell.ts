@@ -48,6 +48,7 @@ import { agingOf, type Aging } from "@/lib/aging";
 import { headerPills } from "@/lib/pills";
 import { enabledRadios, listensOnly, pageRadios, portsAsks } from "@/lib/radios";
 import { rxSwitch } from "@/lib/rxswitch";
+import { digiOffered } from "@/lib/gateways";
 import { RX_ONLY_KEY } from "@/lib/settings";
 import { inApp } from "@/lib/shell";
 import { recommendedPath } from "@/lib/symbols";
@@ -191,20 +192,22 @@ function useUpdateWindows(daemon: ReturnType<typeof useDaemon>) {
  * The cards that open from the map's menu, in order from the map's right edge, with the width of
  * each (card.css).
  */
-const OVERLAYS = ["stats", "packets", "monitor"] as const;
+const OVERLAYS = ["stats", "packets", "monitor", "repeating"] as const;
 type Overlay = (typeof OVERLAYS)[number];
-const CARD_PX: Record<Overlay, number> = { stats: 340, packets: 560, monitor: 560 };
+const CARD_PX: Record<Overlay, number> = { stats: 340, packets: 560, monitor: 560, repeating: 560 };
 const MARGIN_PX = 10;
 
 /**
- * What opens over the map from its menu: the statistics card, the Packets card, the monitor and
- * the replay; `closeOverlays` closes them and says whether one was open. The cards stand side by
- * side where the map has room; where it has not, opening one closes those that leave it no room,
- * and remembered-open cards that do not fit beside the ones before them (OVERLAYS' order) stay
- * hidden until there is room. The monitor is shown only while a radio has a scope.
+ * What opens over the map from its menu: the statistics card, the Packets card, the monitor, the
+ * list of what was repeated and passed, and the replay; `closeOverlays` closes them and says
+ * whether one was open. The cards stand side by side where the map has room; where it has not,
+ * opening one closes those that leave it no room, and remembered-open cards that do not fit beside
+ * the ones before them (OVERLAYS' order) stay hidden until there is room. The monitor is shown only
+ * while a radio has a scope, the repeating list while the station has the Repeating tab.
  */
 function useMapOverlays(
   scopeAvailable: Readonly<Ref<boolean>>,
+  repeatable: Readonly<Ref<boolean>>,
   phone: Readonly<Ref<boolean>>,
   mapWidth: Readonly<Ref<number>>,
 ) {
@@ -213,8 +216,10 @@ function useMapOverlays(
     stats: usePersistedFlag("stats", ["open", "closed"], false),
     packets: usePersistedFlag("packets", ["open", "closed"], false),
     monitor: usePersistedFlag("monitor", ["open", "closed"], false),
+    repeating: usePersistedFlag("repeating", ["open", "closed"], false),
   };
-  const available = (card: Overlay): boolean => card !== "monitor" || scopeAvailable.value;
+  const available = (card: Overlay): boolean =>
+    card === "monitor" ? scopeAvailable.value : card !== "repeating" || repeatable.value;
   const fits = (cards: readonly Overlay[]): boolean =>
     cards.length <= 1 ||
     (!phone.value &&
@@ -253,9 +258,11 @@ function useMapOverlays(
     statsOpen: open.stats,
     packetsOpen: open.packets,
     monitorOpen: open.monitor,
+    repeatingOpen: open.repeating,
     statsShown: isShown("stats"),
     packetsShown: isShown("packets"),
     monitorShown: isShown("monitor"),
+    repeatingShown: isShown("repeating"),
     replayOpen,
     closeOverlays,
   };
@@ -339,7 +346,9 @@ export function useAppShell() {
   const igateLook = useIgateLook(send, connection, pageVisible());
   const mapwrap = ref<HTMLElement | null>(null);
   const mapWidth = useElementWidth(mapwrap);
-  const overlays = useMapOverlays(scope.available, layout.phone, mapWidth);
+  const shellRadios = useShellRadios(daemon);
+  const repeatable = computed(() => digiOffered(shellRadios.all.value, derived.settings.values.value));
+  const overlays = useMapOverlays(scope.available, repeatable, layout.phone, mapWidth);
   const traffic = useLayerThings({
     ...daemon,
     visible: pageVisible(),

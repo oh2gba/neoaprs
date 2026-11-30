@@ -6,6 +6,7 @@ import http.server
 import os
 import socketserver
 import sqlite3
+import subprocess
 import sys
 import threading
 import time
@@ -987,6 +988,24 @@ def test_what_systemd_cannot_tell_is_unknown_never_fine(systemd: Systemd) -> Non
     assert doctor.check_service(systemd.data, "wheel").text == (
         f"service set up, enabled, not running: starts {systemd.program}"
     )
+
+
+@posix_only
+def test_a_systemctl_that_does_not_answer_in_time_is_unknown(systemd: Systemd, monkeypatch: pytest.MonkeyPatch) -> None:
+    from neoaprs.cli import servicesystemd
+
+    systemd.unit(systemd.program, systemd.data)
+    limits: list[object] = []
+
+    def hung(command: list[str], **kwargs: object) -> object:
+        limits.append(kwargs.get("timeout"))
+        raise subprocess.TimeoutExpired(command, 5)
+
+    monkeypatch.setattr(servicesystemd.subprocess, "run", hung)
+    assert doctor.check_service(systemd.data, "wheel") == doctor.Finding(
+        "ok", f"service set up, enabled: unknown: starts {systemd.program}"
+    )
+    assert limits == [servicesystemd.QUERY_SEC] * 2 and 0 < servicesystemd.QUERY_SEC <= 10
 
 
 @posix_only

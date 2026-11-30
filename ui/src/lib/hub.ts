@@ -5,6 +5,7 @@
 // `subscribe`.
 import type {
   AlertResultMessage,
+  DoctorResultMessage,
   SavedMessage,
   BulletinRow,
   ChatFreshMessage,
@@ -65,6 +66,7 @@ const ANSWERS: Partial<Record<Message["type"], keyof Store>> = {
   station_traffic: "stationTraffic",
   position_history: "positionHistory",
   alert_result: "alertResult",
+  doctor_result: "doctorResult",
   saved: "saved",
   update_result: "updateResult",
   release_notes: "releaseNotes",
@@ -94,6 +96,8 @@ export interface Store {
   stationTraffic(message: StationTrafficMessage): void;
   positionHistory(message: PositionHistoryMessage): void;
   alertResult(message: AlertResultMessage): void;
+  /** The check of this computer, to the page that asked (`doctor_run`). */
+  doctorResult(message: DoctorResultMessage): void;
   /** The daemon has put a `set_config` that carried an id in force. */
   saved(message: SavedMessage): void;
   updateResult(message: UpdateResultMessage): void;

@@ -246,6 +246,10 @@ export const settings = {
   "settings.units.tip1":
     "Miles, feet, mph, °F, inHg and inches on every page of this station. Aircraft in feet and knots, ships in knots.",
   "settings.units.tip2": "What you type stays metric, and nothing sent on the air changes.",
+  "settings.utc.label": "Use UTC",
+  "settings.utc.name": "Clock",
+  "settings.utc.tip1": "Every time on every page of this station in UTC, the HF tests' too.",
+  "settings.utc.tip2": "Unticked, each page shows the time of the device it is open on.",
   "settings.radius.label": "Radius",
   "settings.radius.tip_label": "About the radius",
   "settings.radius.tip1":
@@ -255,8 +259,12 @@ export const settings = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "What the digipeater does",
   "settings.digipeater.tip1":
-    "Repeats packets of nearby stations that cannot reach a digipeater: WIDE1-1, or sent through your call.",
-  "settings.digipeater.tip2": "Leave it off unless you are in a spot with poor coverage.",
+    "Fill-in repeats a packet that asks for WIDE1-1 or for your call: for nearby stations that cannot reach a digipeater.",
+  "settings.digipeater.tip2":
+    "Wide repeats WIDE2-1 and the later hops too. Leave it disabled unless your spot has poor coverage.",
+  "settings.digipeater.off": "Disabled",
+  "settings.digipeater.fillin": "Fill-in",
+  "settings.digipeater.wide": "Wide",
 
   "settings.igate.name": "Internet stations",
   "settings.enable.label": "Enable",
@@ -465,22 +473,26 @@ export const settings = {
     other: "{n} frames held back: too many in a burst",
   },
   "settings.pair.legend": "{first} and {second}",
-  "settings.pair.name": "Pair of radios",
+  "settings.pair.name": "Gateway",
   "settings.pair.call": "Call",
   "settings.explain.close": "Close",
-  "settings.pair.explain.label": "How passing between {first} and {second} works",
-  "settings.pair.explain.title": "Between {first} and {second}",
-  "settings.pair.explain.station": "a station",
-  "settings.pair.explain.you": "your station",
-  "settings.pair.explain.stations": "stations",
+  "settings.pair.line.none": "None passed yet",
+  "settings.pair.line.count": {
+    one: "{n} packet passed · last {span} ago",
+    other: "{n} packets passed · last {span} ago",
+  },
+  "settings.pair.line.rx_only": "RX only: nothing is passed",
+  "settings.pair.explain.label": "How the gateway between {first} and {second} works",
+  "settings.pair.explain.title": "The gateway between {first} and {second}",
   "settings.pair.explain.picture":
-    "A station on {first} puts {call} in its path, and your station sends the packet on once on {second} with {call} marked used.",
-  "settings.pair.explain.picture_stop": "Without {call} in its path, a packet stops at your station.",
+    "A station on {first} sends with {call} in its path: the gateway {call} sends the packet on once on {second}, with {call} marked used.",
+  "settings.pair.explain.picture_stop":
+    "A station on {first} sends without {call} in its path: the packet stays on {first}.",
   "settings.pair.explain.line1":
-    "A station that puts {call} in its path is sent on once on the other radio. It works both ways.",
+    "A packet whose path names {call} crosses to the other radio, once. It works both ways.",
   "settings.pair.explain.line2": "A position, a status, a message or an ack crosses.",
   "settings.pair.explain.line3":
-    "Nothing crosses without {call} in the path, and a message addressed to you stays with you.",
+    "A packet whose path does not name {call} stays on its radio, and a message addressed to you stays with you.",
   "settings.pair.explain.slow": {
     one: "Onto {radio}, at most {n} packet in {min} minutes.",
     other: "Onto {radio}, at most {n} packets in {min} minutes.",
@@ -602,15 +614,14 @@ export const settings = {
   "settings.update.bad_answer": "the update server gave no usable answer; try again later",
 
   "settings.help.group": "Help",
-  "settings.help.text": "Feedback, an idea or a problem? This is the fastest way to reach the developer.",
-  "settings.help.label": "Feedback",
   "settings.help.download": "Download logs",
   "settings.help.collecting": "Collecting…",
   "settings.help.send": "Send feedback / logs",
   "settings.help.sending": "Sending…",
-  "settings.help.tip_label": "About the logs",
-  "settings.help.tip":
-    "The log, the settings, the packets heard and sent. They can be saved as a file or sent to the project.",
+  "settings.help.check_label": "Check this computer",
+  "settings.help.check": "Check",
+  "settings.help.checking": "Checking…",
+  "settings.help.doctor.title": "Check of this computer",
   "settings.help.ready": "Ready: {file}.",
   "settings.help.sent": "Sent. Reference {ref}.",
   "settings.help.problem.access": "No access: reload the page, enter the access key and try again.",
@@ -640,5 +651,5 @@ export const settings = {
   "settings.about.modem": "The modem of a Mercury radio is {modem} by Rhizomatica.",
   "settings.about.direwolf": "The modem of a Sound card radio is {modem} by John Langner, WB2OSZ.",
   "settings.about.thanks": "Thanks to everyone who tried it and sent feedback.",
-  "settings.about.feedback": "Ideas and bug reports: {button}, above.",
+  "settings.about.feedback_bar": "Ideas and bug reports: {button} at the top.",
 } as const;

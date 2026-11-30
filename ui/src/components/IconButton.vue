@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // The one small button for a row or card: delete, close, add, message (MessageGlyph), path, pin
-// and lock (toggles; `pressed` becomes aria-pressed), at least 32 by 32 px. `label` is the
-// screen-reader name. `armed` is the first press of a delete (useSure): it shows "sure?" in a
-// fixed-width slot (TwoWords) so that nothing moves under the finger.
+// and lock (toggles; `pressed` becomes aria-pressed), and feedback (a speech bubble, in the top
+// bar), at least 32 by 32 px. `label` is the screen-reader name; feedback has no title, nor has
+// one whose `title` is empty. `armed` is the first press of a delete (useSure): it shows "sure?"
+// in a fixed-width slot (TwoWords) so that nothing moves under the finger.
 import MessageGlyph from "@/components/MessageGlyph.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import { t } from "@/i18n";
 
 withDefaults(
   defineProps<{
-    kind: "delete" | "close" | "add" | "message" | "pin" | "path" | "lock";
+    kind: "delete" | "close" | "add" | "message" | "pin" | "path" | "lock" | "feedback";
     label: string;
     title?: string;
     armed?: boolean;
@@ -32,14 +33,18 @@ const encryption = __ENCRYPTION__;
     :aria-label="label"
     :aria-pressed="kind === 'pin' || kind === 'lock' ? pressed : undefined"
     :title="
-      title ??
-      (kind === 'message' || kind === 'path' || kind === 'lock' || kind === 'add'
-        ? label
-        : kind === 'delete'
-          ? t('iconbutton.delete')
-          : kind === 'pin'
-            ? t(pressed ? 'iconbutton.unpin' : 'iconbutton.pin')
-            : t('iconbutton.close'))
+      title === ''
+        ? undefined
+        : (title ??
+          (kind === 'feedback'
+            ? undefined
+            : kind === 'message' || kind === 'path' || kind === 'lock' || kind === 'add'
+              ? label
+              : kind === 'delete'
+                ? t('iconbutton.delete')
+                : kind === 'pin'
+                  ? t(pressed ? 'iconbutton.unpin' : 'iconbutton.pin')
+                  : t('iconbutton.close')))
     "
   >
     <MessageGlyph v-if="kind === 'message'" />
@@ -88,6 +93,7 @@ const encryption = __ENCRYPTION__;
         <path d="M4.3 10.6l2.9-5.2M8.8 5.4l2.9 5.2" />
       </template>
       <path v-else-if="kind === 'add'" d="M8 3v10M3 8h10" />
+      <path v-else-if="kind === 'feedback'" d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z" />
       <path v-else d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
     </svg>
   </button>

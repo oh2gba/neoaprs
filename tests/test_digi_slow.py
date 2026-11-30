@@ -116,7 +116,7 @@ def test_a_repeat_not_sent_within_thirty_seconds_of_hearing_is_dropped_and_count
     rig.hf.held = ""
     ticks(rig, 1)
     assert rig.hf.sent == [] and rig.hf.stats.digipeat_held == 1 and rig.hf.stats.passed == {}
-    assert "Mercury: a packet of OH2XYZ is not repeated: the radio was keyed or busy for too long" in caplog.text
+    assert "not repeated on Mercury: OH2XYZ's position: the radio was keyed or busy for too long" in caplog.text
 
 
 def test_a_pairs_crossing_displaces_a_waiting_repeat_which_is_counted_held() -> None:
@@ -222,7 +222,7 @@ def test_a_frame_that_fills_mercurys_payload_is_repeated_as_long_as_it_came() ->
 def test_with_the_tick_off_during_the_wait_the_repeat_is_dropped_uncounted() -> None:
     rig = hf_rig(slot=2)
     rig.hear(frame("WIDE1-1"), radio_id=HF_ID)
-    rig.set(radios=tuple(replace(r, settings={**r.settings, "digipeat": "false"}) for r in rig.config.radios))
+    rig.set(radios=tuple(replace(r, settings={**r.settings, "digipeat": "off"}) for r in rig.config.radios))
     ticks(rig, 10)
     assert rig.hf.sent == [] and rig.hf.stats.digipeat_held == 0
 

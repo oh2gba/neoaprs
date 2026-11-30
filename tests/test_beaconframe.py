@@ -208,7 +208,7 @@ class BothShapes(StubTnc):
     stats = TncStats()
 
     def choice(self, key: str) -> Any:
-        return {"beacon": True, "path": "", "digipeat": False}[key]
+        return {"beacon": True, "path": "", "digipeat": "off"}[key]
 
 
 class OnePick:

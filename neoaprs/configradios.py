@@ -93,7 +93,7 @@ def radios_from_flat(config: FlatRadios) -> tuple[RadioSpec, ...]:
         "tcp_port": stored_text(config.tcp_port),
         "beacon": "true",
         "path": config.beacon_path,
-        "digipeat": stored_text(config.digi_enabled),
+        "digipeat": _flat_digipeat(config.digi_enabled),
     }
     hf = {
         "sound_card": config.mercury_sound_card,
@@ -177,6 +177,11 @@ def _flat_radio(radios: Iterable[RadioSpec], id: RadioId) -> RadioSpec | None:
     return next((s for s in radios if s.id == id and s.kind == FLAT_KINDS[id] and not s.removed), None)
 
 
+def _flat_digipeat(on: object) -> str:
+    """Return the choice the flat tick `digi_enabled` stands for: Fill-in for on, else Disabled."""
+    return "fillin" if on is True else "off"
+
+
 def flat_value(radios: Iterable[RadioSpec], attr: str) -> Any:
     """Return the value of a flat attribute; a missing radio reads as off with the defaults."""
     id, key = FLAT_HOMES[attr]
@@ -184,6 +189,8 @@ def flat_value(radios: Iterable[RadioSpec], attr: str) -> Any:
     if key == "enabled":
         return spec is not None and spec.enabled and not spec.removed
     spec = spec or _default_radio(id)
+    if key == "digipeat":
+        return _own_value(spec, key) != "off"
     return spec.type if key == "type" else _own_value(spec, key)
 
 
@@ -226,7 +233,8 @@ def with_flat(radios: Iterable[RadioSpec], values: Mapping[str, Any]) -> tuple[R
         elif key == "enabled":
             spec = replace(spec, enabled=bool(value))
         else:
-            spec = replace(spec, settings={**spec.settings, key: stored_text(value)})
+            text = _flat_digipeat(value) if key == "digipeat" else stored_text(value)
+            spec = replace(spec, settings={**spec.settings, key: text})
         found[id] = spec
     return tuple(found[id] for id in sorted(found))
 

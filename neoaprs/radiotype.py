@@ -57,12 +57,24 @@ class Limits:
 
     def too_long(self, raw: bytes, text: bytes) -> str | None:
         """Return why a frame is longer than the radio carries, as a clause, or None."""
+        found = self.oversize(raw, text)
+        if found is None:
+            return None
+        size, most, of = found
+        return {
+            "frame": f"{size} bytes, the radio carries {most}",
+            "text": f"{size} bytes of text, the radio carries {most}",
+            "kiss": f"{size} bytes in KISS, the radio takes {most}",
+        }[of]
+
+    def oversize(self, raw: bytes, text: bytes) -> tuple[int, int, Literal["frame", "text", "kiss"]] | None:
+        """Return (bytes, the most the radio carries, of what) for a frame longer than it carries, or None."""
         if self.max_frame is not None and len(raw) > self.max_frame:
-            return f"{len(raw)} bytes, the radio carries {self.max_frame}"
+            return len(raw), self.max_frame, "frame"
         if self.max_text is not None and len(text) > self.max_text:
-            return f"{len(text)} bytes of text, the radio carries {self.max_text}"
+            return len(text), self.max_text, "text"
         if self.max_kiss is not None and (size := len(kiss.encode(raw))) > self.max_kiss:
-            return f"{size} bytes in KISS, the radio takes {self.max_kiss}"
+            return size, self.max_kiss, "kiss"
         return None
 
 

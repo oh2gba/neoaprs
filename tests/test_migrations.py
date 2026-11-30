@@ -66,7 +66,8 @@ GOLDEN = {
     36: "c6333392c7370fe153b42e6c5de476082f16391e6a914a4f4bc7f1947ff28628",
     37: "40969465acac7d7f520251996c2090206f4fbd4e354f8e452703d9ea5cc5d405",
     38: "d3e76ceb3e32fb6ce6ac47441f40177844c6838b4184ad32b6c2bbda22e1c345",
-    39: "cc0abd0d7399ef408584bd6f3859a236418c69419a147a4a2ba40a145414f5d2",
+    39: "c89c94d4840db14869ecb647d5d5f5375d4f29273357be92bccd1b5719d792d4",
+    40: "28444501d909cbfb4cb340559b8ec7abe3b058c1e075582dd8193abf5a36787b",
 }
 
 
@@ -117,6 +118,11 @@ GOLDEN_USED = {
         "_SHOW37": "24d3a79b82793dbc14c58e9a65ee4a2dfccb37879c44d49d6071e225be6ca0b2",
         "_TRUE37": "2903545dd56c033b3f0962fa48660f7136a4656b920d5ff309b7f5cb810ebbb4",
     },
+    "_v39": {
+        "_CHOICES39": "2e248fb4449549d35f384cad530840a2b369968529f84d35f362f7814e9bb8f6",
+        "_KEY39": "1d3e910f25054f2e219a0489e6cdc385de01dc2cee8c052a03181acfd76bde2d",
+        "_TRUE39": "2903545dd56c033b3f0962fa48660f7136a4656b920d5ff309b7f5cb810ebbb4",
+    },
     "_v34": {
         "_CHOSEN_BY_ROW34": "22046b5183e59ddac3bffe3f625e4e05860f1a059cd2edf36a02bc4c483e86c5",
         "_FALSE34": "26d5af627562f4f506311ff6b1f373ce1d4406cfbd264b33a38ed9fc8f613802",
@@ -140,24 +146,24 @@ GOLDEN_USED = {
         "_state34": "253da4b8487452d064ed8e7fa2bd8988b56b173037c58d308913ea940d422eac",
         "_ticked34": "1bb78afa833160251703082ea641f9e8313c55bc5081c8f663719a3689657fb0",
     },
-    "_v39": {
-        "_CONTROLLED39": "457f6b31882824d7ea094eaf60b7dbf95e0ae16d997ae16fc1a327bacf5d8fd9",
-        "_HOST39": "8d352c3e04e21e1279fdc962603c22cf5dacdbfbcac3e7ea24782ea7ef298db4",
-        "_MAX_HZ39": "562d4aba4cc1783409cc32796c3b0243bb6768cc55e51c4dd3a7e65cb55c248a",
-        "_PROGRAMS39": "eec29de7b113cc81acf528216482430c77d5741140daf701d36f526e2c72d816",
-        "_RIGCTLD39": "f0087e6d11fe8a82647374b99582beed5480216ca59ca18fc98764a4cb050c2c",
-        "_SOURCE39": "c1e5dec17a9ae183e4de77ea404fcbf80eb509a61cc26c35aadd743deffd2b0c",
-        "_TEXT39": "883d9946e1be4ffeb106fbec5e59a0798a620864634a9811cc5c72ba1323da05",
-        "_address39": "0d60000e24abae3a1d852d7211a77ac7938cded44ed5828e3d6da6078ff5a767",
-        "_dials39": "b0fe74d0aa87e5ae795c308f41426a8d25db12e7ccd900de255995d02e69cccb",
-        "_host_ok39": "9a6351a628fc8f99d0ab1375baf5f5e1b5e6f83ac676fae18eb44f6cee6165f2",
-        "_hz39": "7f8b35c82b8a9d94e1654da128b3eb8a440d29221f2a9e41a30296b24572f197",
-        "_keyings39": "c572ee6045913e14467f36e006e103a23f61f304b961a5c1f60f6a30c7e4854d",
-        "_program39": "7ea2eed4e6039e2cef8e39a21958bca9c53831424ea0384de7a28ea1b8f53226",
-        "_put39": "79ed84f23722f417c73ff76c89b2100985c134f6a7a99ba97801ce0ff0b73163",
-        "_setting39": "dada6b6c41561fd3613c74e6ec0ee29a8ed21e49937e831509564edbe6265fb8",
-        "_status39": "178eb838b73886b7bdc515ef53e2c2b5a1673d943ac881554cc35ffa0a7eec0c",
-        "_where39": "82b1b25c2dcf5e9f2736bd945a23adbc268ce00e86027a43c85a3ad2a70d2f5b",
+    "_v40": {
+        "_CONTROLLED40": "457f6b31882824d7ea094eaf60b7dbf95e0ae16d997ae16fc1a327bacf5d8fd9",
+        "_HOST40": "8d352c3e04e21e1279fdc962603c22cf5dacdbfbcac3e7ea24782ea7ef298db4",
+        "_MAX_HZ40": "562d4aba4cc1783409cc32796c3b0243bb6768cc55e51c4dd3a7e65cb55c248a",
+        "_PROGRAMS40": "eec29de7b113cc81acf528216482430c77d5741140daf701d36f526e2c72d816",
+        "_RIGCTLD40": "f0087e6d11fe8a82647374b99582beed5480216ca59ca18fc98764a4cb050c2c",
+        "_SOURCE40": "c1e5dec17a9ae183e4de77ea404fcbf80eb509a61cc26c35aadd743deffd2b0c",
+        "_TEXT40": "883d9946e1be4ffeb106fbec5e59a0798a620864634a9811cc5c72ba1323da05",
+        "_address40": "24c36edcb684bc08b5c4b19cd9eb369ee871c7f739b193b3de23e9d6e8f8c9c4",
+        "_dials40": "eff0fda87d29e7c8e2145fa658081f9cfe1ba11c360b25a05082cdb3f8f7e636",
+        "_host_ok40": "90de4a9f7a6c32eae445751925c5983be111e97ddb5220b6e7e2bd521fa6aba4",
+        "_hz40": "cfaed85026ae9b30f81dd896ca43db9ef89dcc7f52c377fa53565df115b8534b",
+        "_keyings40": "bff20fff0218b769c6e3b59d3057011a1346dccdf249fab325c52d8a8f407827",
+        "_program40": "385ea3bd080fb236ddd666b844f53659b0ee54bf0b4337e0168011dd368286ed",
+        "_put40": "df6b17053fcc47f0672a7975ff5292bd220f17d19df60cdccc49309eebc9cbe3",
+        "_setting40": "9308dcca14272389091c81b48f9eb00f094be0a8be6eb91752e29d2707834565",
+        "_status40": "c168427a281867e2c6772fa1b3e7d66f61a816328eef3056149a5d6f0e2875b8",
+        "_where40": "0511416a790113690a5a478f97297e088ddebad84fdca99416520d02039cfea2",
     },
 }
 
@@ -1025,6 +1031,7 @@ def test_history_records_when_and_what_and_flags_a_migration_that_was_edited_sin
         (37, "_v37", GOLDEN[37], clock.now, ""),
         (38, "_v38", GOLDEN[38], clock.now, ""),
         (39, "_v39", GOLDEN[39], clock.now, ""),
+        (40, "_v40", GOLDEN[40], clock.now, ""),
     ]
     s.close()
     caplog.set_level(logging.WARNING, MIGRATION_LOG)
@@ -1158,7 +1165,8 @@ def test_a_database_of_version_one_gets_the_packet_and_station_tables_and_keeps_
         (37, "_v37"),
         (38, "_v38"),
         (39, "_v39"),
-    ] and [r[2] for r in migrated.history()] == [GOLDEN[n] for n in range(1, 40)]
+        (40, "_v40"),
+    ] and [r[2] for r in migrated.history()] == [GOLDEN[n] for n in range(1, 41)]
     assert (
         migrated.db.execute("SELECT COUNT(*) FROM packet").fetchone()[0] == 0
         and migrated.db.execute("SELECT COUNT(*) FROM station").fetchone()[0] == 0
@@ -1485,6 +1493,7 @@ def test_a_database_of_version_three_gets_station_pref_in_place_of_station_path_
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
         (39, "_v39", GOLDEN[39]),
+        (40, "_v40", GOLDEN[40]),
     ]
     # And the new table takes what the old one could not hold
     say(migrated.db, "OH2NEW", None, 0, STAMP)
@@ -1714,6 +1723,7 @@ def test_a_database_of_version_five_gets_the_route_column_empty_for_every_messag
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
         (39, "_v39", GOLDEN[39]),
+        (40, "_v40", GOLDEN[40]),
     ]
     migrated.db.execute(
         "INSERT INTO message (at, direction, from_call, to_call, text, state, route) VALUES (?, 'in', 'OH2RDG', 'OH2GBA', 'hi', 'received', 'via OH2RCH-1 \u2192 OH2RCH-3')",
@@ -1823,6 +1833,7 @@ def test_a_database_of_version_six_gets_the_empty_bulletin_table_and_keeps_the_r
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
         (39, "_v39", GOLDEN[39]),
+        (40, "_v40", GOLDEN[40]),
     ]
     # And the new table takes what the program produces
     migrated.db.execute(BULLETIN_INSERT, ("OH2XYZ", "BLN3HAMS", "HAMS", "Club net tonight", STAMP, LATER, 3))
@@ -1967,6 +1978,7 @@ def test_a_database_of_version_seven_gets_the_empty_weather_table_and_keeps_the_
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
         (39, "_v39", GOLDEN[39]),
+        (40, "_v40", GOLDEN[40]),
     ]
     # And the new table takes what the program produces
     migrated.db.execute(WEATHER_INSERT, GOOD_WEATHER)
@@ -2202,6 +2214,7 @@ def test_a_database_of_version_nine_takes_unconfirmed_messages_and_keeps_every_m
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
         (39, "_v39", GOLDEN[39]),
+        (40, "_v40", GOLDEN[40]),
     ]
     # And the new table takes the state
     migrated.db.execute(INSERT_MESSAGE, GOOD[:6] + ("unconfirmed",) + GOOD[7:])
@@ -2336,6 +2349,7 @@ def test_a_database_of_version_ten_gets_the_empty_attempt_and_hop_tables_and_kee
         (37, "_v37", GOLDEN[37]),
         (38, "_v38", GOLDEN[38]),
         (39, "_v39", GOLDEN[39]),
+        (40, "_v40", GOLDEN[40]),
     ]
     for opened_ in (migrated, fresh):
         opened_.close()

@@ -16,9 +16,15 @@ export const TAB_IDS = [
   "objects",
   "beacon",
   "packets",
+  "digipeater",
   "settings",
 ] as const;
 export type TabId = (typeof TAB_IDS)[number];
+
+/** The tabs offered, in TAB_IDS order: Digipeater only while a radio may repeat or a pair is offered. */
+export function offeredTabs(digipeater: boolean): TabId[] {
+  return TAB_IDS.filter((id) => digipeater || id !== "digipeater");
+}
 
 export function tabTitle(id: TabId): string {
   return t(`tab.${id}`);
@@ -28,7 +34,7 @@ export const PANEL_MIN = 280;
 export const PANEL_DEFAULT = 480;
 /**
  * From this window width on, an undragged panel is `PANEL_DEFAULT_WIDE` wide (fits the Messages
- * columns and ten tabs).
+ * columns and most tabs).
  */
 const WIDE_WINDOW = 1280;
 export const PANEL_DEFAULT_WIDE = 760;
@@ -57,6 +63,12 @@ export const MESSAGES_WIDE = 600;
  * squeezed until its line breaks.
  */
 export const PACKETS_TABLE = 520;
+
+/**
+ * The list of what was repeated and passed (the Repeating tab and its card) is a six-column table
+ * while it is at least this wide; below it each packet is one block, as in the Packets tab.
+ */
+export const DIGILOG_TABLE = 640;
 
 /**
  * With several radios on, "Heard on" in the Stations table shows the tags of the two radios that

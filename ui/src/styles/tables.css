@@ -118,6 +118,27 @@
   padding-right: 4px;
   text-align: center;
 }
+/* "no position" in place of a station's distance and bearing: the hidden row of the foot, of no
+   height, holds its room, so a station without one widens nothing when it comes; in a narrow table
+   on two lines */
+.grid.stations tfoot.room {
+  visibility: hidden;
+}
+.grid.stations tfoot.room tr {
+  height: 0;
+}
+.grid.stations tfoot.room td,
+.grid.stations.narrow tfoot.room td.noposition {
+  height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border: 0;
+  line-height: 0;
+}
+.grid.stations.narrow td.noposition {
+  white-space: normal;
+  line-height: 1.1;
+}
 /* the call takes the free width, with its tags after it; the other columns fit their content */
 .grid.stations td {
   width: 1%;

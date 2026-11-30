@@ -1002,8 +1002,9 @@ A Windows Bluetooth COM port is open while no device is connected to it (the inc
 is); measured, the device's port has DSR and CD on while the device is there and the incoming one has
 CTS, DSR and CD off. So such a port with all three off is not connected: once after the open, and
 every LINES_EVERY_SEC by the reader thread, which loses the line with `radio.no_answer` only when the
-three are off at two checks in a row with no byte between (`LinesWatch`): a Microsoft Bluetooth COM
-port may read its lines off while the link is up, and a port whose bytes arrive is connected. An unplug is still found by the read or write error. USB
+three are off at every check for LINES_QUIET_SEC (30 s) with no byte in that time (`LinesWatch`): a
+Microsoft Bluetooth COM port may read its lines off while the link is up, a port whose bytes arrive is
+connected, and an idle radio on a quiet channel sends nothing for a while. An unplug is still found by the read or write error. USB
 serial ports are never judged by their lines, which mean other things there.
 
 ## neoaprs/serialprobe.py
@@ -1129,37 +1130,85 @@ messages we did not send are not linked.
 
 ## neoaprs/services/digipeater.py
 
-The fill-in digipeater sends a heard packet again, once, if its path asks for us. The first unused
-hop of the path decides. `WIDE1-1` is replaced by our call marked as used:
-`OH2XYZ>APRS,WIDE1-1,WIDE2-1` goes out as `OH2XYZ>APRS,OH2GBA*,WIDE2-1`. Our own call with our SSID
-is marked as used where it stands. Any other first hop is not ours, and a path with no unused hop
-is finished. Never repeated: our own packets, a packet already showing our call as used, a packet
-whose path says it came from the internet (TCPIP, TCPXX; NOGATE and RFONLY are repeated), and a
-duplicate. A duplicate is the same source, destination without SSID and information field heard or
-sent within the duplicate window, whatever the path (WB2OSZ's digipeater algorithm). A third-party
-packet counts only by the path before the `}` (APRS 1.2, chapter 17). Only the path is re-encoded;
-every other byte of the heard frame is kept.
+Each radio's digipeater is a choice (`radio/<id>/digipeat`): Disabled (`off`), Fill-in (`fillin`)
+or Wide (`wide`). It sends a heard packet again, once, if its path asks for us; the first unused hop
+decides (services/repeatpath.py). Both kinds answer `WIDE1-1` and our own call, which become our
+call marked as used: `OH2XYZ>APRS,WIDE1-1,WIDE2-1` goes out as `OH2XYZ>APRS,OH2GBA*,WIDE2-1`. Wide
+also answers `WIDEn-N` with n and N from 1 to 7, as Dire Wolf's WIDEn-N rule does: for N above 1 our
+call is put before it and N goes down by one (`WIDE2-2` to `OH2GBA*,WIDE2-1`); for N equal to 1 our
+call takes its place (`WIDE2-1` to `OH2GBA*`), as the digipeaters around a station write it. A
+`WIDEn-N` with n above WIDE_HOPS_MAX or N above n is trapped: sent on once with our call in its place
+and used up (WB4APR's New-N paradigm, rule 1). Where putting our call in would make a ninth path
+entry, the hop is counted down without it (AX.25 carries eight). TRACEn-N, RELAY, a bare WIDE, WIDEn
+without N and the state aliases (SSn-N) are not answered.
 
-Nothing goes while the interlock refuses or the radio is unusable. A fill-in is useless when late,
-so it bypasses the sender's pacing; at most a burst limit of frames goes out per window and the
-rest are dropped. The TNC's channel access still decides when a frame is on the air.
+Never repeated: our own packets, a packet already showing one of our calls as used, and packets the
+filters stop (services/repeatfilter.py). A third-party packet counts only by the path before the `}`
+(APRS 1.2, chapter 17). Only the path is re-encoded; every other byte of the heard frame is kept.
+
+On a fast radio a Wide digipeater repeats at once; a Fill-in holds the packet FILL_IN_WAIT_SEC and
+drops it if another station's repeat of it is heard meanwhile (aprx's viscous delay, 5 s for a
+fill-in), so that it fills in only where no wide digipeater did. Another station's repeat is a copy
+with the same duplicate key whose path shows used hops the packet held did not have; the source's
+own retry shows none and does not count. A wait that began after the clock's now (the clock was set
+back) is dropped. Nothing goes while the interlock refuses or the radio is unusable; at most a burst
+limit of frames goes out per window.
 
 The digipeater is a table of rows "heard on radio A, sent on radio B"; only A to A rows are made
-here, for each enabled radio whose type may digipeat (not LoRa) and whose own `digipeat` is on. The
-duplicate check, burst limit and counts are per outgoing radio. Rows between two radios are in
-services/passrows.py.
+here, for each enabled radio whose type may digipeat (not LoRa) and whose `digipeat` is not `off`.
+The duplicate check, burst limit and counts are per outgoing radio. Rows between two radios (the
+gateways) are in services/passrows.py.
 
-On a slow radio (Mercury) the rule is the same, but a repeat is handed to the pairs' Passer, so
+On a slow radio (Mercury) the rule is the same, but a repeat is handed to the gateways' Passer, so
 that one duplicate table, one waiting place, one budget and the gap between frames hold both. Every
 station on the frequency hears every frame, so two digipeaters that heard one packet would key
 together. Each repeat therefore waits 1 to 7 whole frame-times (3.8 to 26.6 s), drawn from a seed
 of our call and the packet as heard: a station whose slot comes later sees the earlier one's busy
 within about 0.7 s and then decodes its copy, which drops its own. Two stations share a slot one
 time in seven; three share the earliest one time in five, and the third still goes alone. The last
-slot ends before the 30 s window and the sender's own retry. The packet that started a repeat never
-drops it, only a copy heard after the offer. A pair's crossing takes the waiting place from a
-repeat. A frame carrying a packet from the internet, a message to one of our calls and a query are
-not repeated there, as the pairs do not pass them.
+slot ends before the 30 s window and the sender's own retry. Only another station's repeat drops a
+waiting one, as on a fast radio, and a waiting repeat stamped later than the clock's now is dropped.
+A gateway's crossing takes the waiting place from a repeat. A frame carrying a packet from the
+internet, a message to one of our calls and a query are not repeated there, as the gateways do not
+pass them.
+
+## neoaprs/services/repeatfilter.py
+
+One list of filters for the digipeater (fast and slow radios) and the gateways, in this order: our
+own (not logged above DEBUG); from the internet (TCPIP, TCPXX, a q-construct, and onto a slow radio a
+third-party frame); unreadable (an information field the parser could not read); duplicate (the same
+source, destination without SSID and information field without trailing spaces within 30 s, the path
+ignored: Dire Wolf's and aprx's dedupe); then the path rules (repeatpath.py); then the time rules by
+what the packet is; then a token bucket per station; then the radio's own limits (passlimits.py).
+
+The time rules, per radio the packet would be sent on and per source station: a position goes on at
+most every REPEAT_POSITION_SEC (2 minutes) on a fast radio and REPEAT_POSITION_SLOW_SEC (5 minutes) on
+a slow one, a gateway onto a slow radio too (WB4APR's proportional pathing: a mobile every second
+minute through one digipeater; the owner's 5 minutes for the slow channel); one that moved less than
+REPEAT_MOVED_M from the last one sent goes on only after REPEAT_STILL_SEC (15 minutes); one weather
+report, status, telemetry (each definition by its word) and object or item of each name per
+REPEAT_KIND_SEC; a packet that did not decode fully is under the rule of its kind (an Ultimeter's raw
+weather, a telemetry not read), any other kind under the decoder's word for it (`other`, one with no
+word under a word of its own). A position becomes the station's last one when it is sent, not when it is heard, so
+one that was held does not count. Messages, acks, rejects, bulletins and announcements and queries
+are under no time rule, nor is the kill of an object or item. After a message of a station went
+through, its next position goes whatever the fifteen minutes say (Dire Wolf's IGMSP); after a directed
+query to another station went through, that station's next packet does (the answer). Both only within
+REPEAT_FOLLOW_SEC, never past the time between two positions, and at most one such pass a station in
+that time, the reading that transmits less: a message every minute carries no position every minute.
+
+The bucket: REPEAT_BUCKET frames at once and one more every REPEAT_BUCKET_EVERY_SEC; messages, acks,
+rejects and bulletins have their own, three times as large (aprx's per-source rate limit as a token
+bucket; Dire Wolf gives messages three times the allowance). A packet a filter stops takes nothing of
+it. The memory is in memory only, at most STATIONS_KEPT stations per radio, the one sent on longest
+ago first to go, and only what is sent on writes it (a check reads it alone, so packets of made-up
+calls push no station out); a time stamped later than now (the clock was set back) counts as none, so that no
+station is blocked until the clock catches up.
+
+A packet left unsent makes one entry of the repeating log, kind `filtered` with the reason's code
+and values, and one INFO line in plain words (services/repeatlog.py). It counts as held on the radio
+(`digipeat_held`, or the gateway's `held` and `too_long`), except a duplicate, another station's copy
+heard first, a message to us and a query: someone else did the job, or the station answers itself.
 
 ## neoaprs/services/frequencies.py
 
@@ -1377,8 +1426,11 @@ at PTT ON.
 
 ## neoaprs/services/passrows.py
 
-A packet heard on one radio of a pair goes out once on the other when its path names the pair's
-call. Each radio has its own table of what it heard and sent, the limits of the target radio apply,
+A packet heard on one radio of a pair (a gateway, in every text a person reads) goes out once on
+the other when its path names the pair's call; the filters of repeatfilter.py apply first, so that a
+station cannot use a gateway to put its beacon on HF every minute. A packet that already went through
+this gateway, or is ours, is not passed; one that our digipeater repeated may still cross. Each radio
+has its own table of what it heard and sent, the limits of the target radio apply,
 one frame may wait for a slow radio, the ack of a passed message goes back once, and counts are kept
 per pair and direction in the radio's stats.
 
@@ -1389,8 +1441,8 @@ to it from a radio without paths onto one with paths gets those hops in reverse 
 aliases. Hops the sender named are its own choice and stay. A pair passes only while it is enabled, both radios
 are senders and may pair (both transmit, both Dummy or both real), the station call parses and the
 pair's call is neither the station call nor another enabled pair's. Nothing is logged at WARNING,
-as the operator cannot act on a held frame; the first of each reason per direction is logged at
-INFO.
+as the operator cannot act on a held frame; each one is a line at INFO and an entry of the repeating
+log.
 
 The rows cannot guard one case: a frame of the station's own (an ack, a message attempt) handed to
 a slow radio right after a passed frame. Those follow the services' own pace; the handover gap

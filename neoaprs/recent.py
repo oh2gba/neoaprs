@@ -27,6 +27,12 @@ class Recent[K: Hashable]:
         before = self._at.get(key)
         return before is not None and abs(now - before) < self.window
 
+    def age(self, key: K, now: datetime) -> float | None:
+        """Return the seconds since the key was noted, if less than the window; else None."""
+        if not self.lately(key, now):
+            return None
+        return abs(now - self._at[key]).total_seconds()
+
     def note(self, key: K, now: datetime) -> None:
         self._prune(now)
         self._at[key] = now

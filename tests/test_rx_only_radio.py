@@ -39,7 +39,7 @@ SETTINGS = {
     "station/lat": "60.17",
     "station/lon": "24.94",
     "tnc/profile": TNC_TEXT.key,
-    "digi/enabled": "true",
+    "digi/enabled": "wide",
     "messages/alert": "false",
     "station/status": "QRV 145.500",
     "status/source": "text",
@@ -399,7 +399,7 @@ def test_the_row_of_a_radio_that_only_receives_has_no_path_and_no_digipeat_choic
         "ask": False,
         "local_info": False,
         "path": "",
-        "digipeat": False,
+        "digipeat": "off",
     }
 
 

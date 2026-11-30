@@ -108,9 +108,9 @@ export const errors = {
   "error.object.speed": "the speed {value} is not between 0 and {max} km/h",
   "error.object.symbol": "the symbol '{table}' '{symbol}' is not a table (/ \\ A-Z 0-9) and one printable character",
   "error.pair.receive_only": "radio {name} only receives",
-  "error.pair.dummy_and_real": "a Dummy radio and a real one make no pair",
+  "error.pair.dummy_and_real": "a Dummy radio and a real one make no gateway",
   "error.pair.call_is_station": "{call} is the station's own call",
-  "error.pair.call_taken": "{call} is the call of another pair",
+  "error.pair.call_taken": "{call} is the call of another gateway",
   "error.pair.no_free_call": "every SSID from 1 to 15 is taken",
   "error.path.too_long": "{count} digipeaters is more than the {max} a path may have",
   "error.path.too_long_rf_only":
@@ -124,7 +124,7 @@ export const errors = {
   "error.path.direct_alone": "{word} is no digipeater: written alone it means no digipeaters at all",
   "error.setting.comment_too_long":
     "{length} characters is more than the {limit} allowed with the PHG extension (clear beacon/power_w to send none)",
-  "error.setting.call_of_pair": "{call} is the call of a pair of your radios",
+  "error.setting.call_of_pair": "{call} is the call of one of your gateways",
   "error.setting.keying_model_no_ptt": "the {model} cannot be keyed by its control",
   "error.setting.keying_needs_control": "'{value}' needs a radio's control that keys it so",
   "error.setting.keying_on_cat_port": "{value} is the radio's CAT port and cannot key it",

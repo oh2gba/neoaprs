@@ -22,6 +22,10 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.none_match": "該当するパケットはありません。",
   "packets.count": { other: "{n}件中{shown}件" },
   "packets.raw": "生データ",
+  "packets.save": "保存",
+  "packets.file.head": "NeoAPRS {version} パケット、{at}",
+  "packets.file.filter": "絞り込み: {filter}",
+  "packets.file.no_filter": "なし",
 
   "packets.kind.position": "位置情報",
   "packets.kind.message": "メッセージ",

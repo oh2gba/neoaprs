@@ -3,8 +3,8 @@
 // tab with the keys the beacon sends), in groups (SettingsGroup). There is no Save button: a choice
 // applies at once and a typed field on Enter or blur, after the page's check and then the daemon's;
 // a wrong one shows under its field with the typed text kept. The Undo toast and screen-reader line
-// belong to useSettings, shared with the other tab. Slots: `top` (beacon status above the first
-// group), `status` (the send-status line), and more groups from the page. The alert command has a
+// belong to useSettings, shared with the other tab. The slot `after` adds to a field of the page's
+// (the My station tab's Send on). The alert command has a
 // Test button; a page of another device has neither the command nor the test. The Map group has
 // Radius and the Detailed map row with MapFetchButton and MapFetchNotes. The My station Station
 // group starts with where the position comes from (gps/source) and shows the place only for Fixed;
@@ -18,7 +18,6 @@ import ConfirmRow from "@/components/ConfirmRow.vue";
 import MapFetchButton from "@/components/MapFetchButton.vue";
 import MapFetchNotes from "@/components/MapFetchNotes.vue";
 import ActionRow from "@/components/ActionRow.vue";
-import DigipeaterStatus from "@/components/DigipeaterStatus.vue";
 import IgateStatus from "@/components/IgateStatus.vue";
 import UpdateRow from "@/components/UpdateRow.vue";
 import { internetStations } from "@/lib/igatestatus";
@@ -27,7 +26,6 @@ import LanguageField from "@/components/LanguageField.vue";
 import SettingsField from "@/components/SettingsField.vue";
 import SettingsFold from "@/components/SettingsFold.vue";
 import SettingsLocation from "@/components/SettingsLocation.vue";
-import PairInfo from "@/components/PairInfo.vue";
 import SettingsBox from "@/components/SettingsBox.vue";
 import SettingsAbout from "@/components/SettingsAbout.vue";
 import SettingsGroup from "@/components/SettingsGroup.vue";
@@ -60,8 +58,8 @@ import {
   type Scope,
 } from "@/lib/settings";
 import { layerKey } from "@/lib/layersettings";
-import { boxedKey, digiPlaces, inputId, radioFieldOf, shownByRadios, shownFor } from "@/lib/settingsradio";
-import { UNITS_KEY } from "@/lib/units";
+import { ABOVE_THE_GROUPS } from "@/lib/topsettings";
+import { boxedKey, inputId, radioFieldOf, shownByRadios, shownFor } from "@/lib/settingsradio";
 import { useRadios } from "@/composables/useRadios";
 import { holderOf } from "@/lib/portchoice";
 import { keyLink } from "@/lib/access";
@@ -165,20 +163,6 @@ const radios = useRadios();
 const askPorts = () => portsAsks(radios.all.value.map((radio) => radio.row)).forEach((ask) => send(ask));
 /** Who holds a port, for the GPS receiver's: a radio by its name. */
 const gpsHolder = holderOf(0, (id) => radios.byId(id)?.name);
-/**
- * The Digipeater group: an Enable per radio that may repeat and is on (boxed with the radio's
- * legend where there are several, with its counts), then a box per pair of radios with Enable, Call
- * and counts.
- */
-const digi = computed(() => digiPlaces(radios.all.value, draft));
-/**
- * The groups with something to show: the Digipeater group only while a radio that may repeat, or a
- * pair, is on.
- */
-const drawn = computed(() => groups.value.filter((group) => group.id !== "digi" || digi.value.keys.length > 0));
-/** The keys of a group's own fields that are shown (the Digipeater group's are its radios'). */
-const keysOf = (group: { id: string; keys: readonly string[] }) =>
-  group.id === "digi" ? digi.value.keys : shown(group.keys);
 /** The symbol is one field, which sets the table and the code. */
 const symbol = computed(() => `${draft[SYMBOL_TABLE] ?? ""}${draft[SYMBOL_CODE] ?? ""}`);
 function editSymbol(text: string): void {
@@ -209,16 +193,11 @@ const inBox = (key: string): boolean => {
   const id = radioFieldOf(key)?.id;
   return boxedKey(key) && id !== undefined && radios.byId(id)?.removed === false;
 };
-/**
- * The fields that open a group: the Digipeater group's are its radios', the Radio group's its own
- * and its boxes'.
- */
+/** The fields that open a group: the Radio group's are its own and its boxes'. */
 const lookKeys = (group: { id: string; keys: readonly string[] }): readonly string[] =>
-  group.id === "digi"
-    ? digi.value.keys
-    : group.id === "serial"
-      ? [...group.keys, ...[...Object.keys(errors), question.value?.key ?? ""].filter(inBox)]
-      : group.keys;
+  group.id === "serial"
+    ? [...group.keys, ...[...Object.keys(errors), question.value?.key ?? ""].filter(inBox)]
+    : group.keys;
 const fallback = (key: string) => defaults.value[key] ?? "";
 /**
  * The keys of a group in boxes: a key with its own heading (the daemon's alert) starts a box with a
@@ -227,7 +206,7 @@ const fallback = (key: string) => defaults.value[key] ?? "";
 function boxesOf(keys: readonly string[]) {
   const boxes: { id: string; sub: (typeof SUBGROUPS)[string] | null; keys: string[] }[] = [];
   for (const key of keys) {
-    const sub = SUBGROUPS[key] ?? digi.value.boxes[key] ?? null;
+    const sub = SUBGROUPS[key] ?? null;
     if (sub !== null || boxes.length === 0) boxes.push({ id: key, sub, keys: [key] });
     else boxes[boxes.length - 1]?.keys.push(key);
   }
@@ -235,8 +214,7 @@ function boxesOf(keys: readonly string[]) {
 }
 /** A typed field follows the typing; a choice is made by `choose`. */
 function typed(key: string, text: string): void {
-  const kind = info(key).kind;
-  if (kind !== "bool" && kind !== "choice") settings.edit(key, text);
+  if (!["bool", "choice"].includes(info(key).kind ?? "")) settings.edit(key, text);
 }
 </script>
 
@@ -244,18 +222,19 @@ function typed(key: string, text: string): void {
   <form v-if="config" class="settings" novalidate @submit.prevent>
     <LanguageField v-if="scope === 'settings'" />
     <SettingsField
-      v-if="scope === 'settings'"
-      :id="inputId(UNITS_KEY)"
-      :info="info(UNITS_KEY)"
-      :model-value="valueFor(UNITS_KEY, draft)"
-      :fallback="fallback(UNITS_KEY)"
-      :error="errors[UNITS_KEY] ?? ''"
-      :changed="form.changed(UNITS_KEY)"
+      v-for="key in scope === 'settings' ? ABOVE_THE_GROUPS : []"
+      :id="inputId(key)"
+      :key="key"
+      :info="info(key)"
+      :model-value="valueFor(key, draft)"
+      :fallback="fallback(key)"
+      :error="errors[key] ?? ''"
+      :changed="form.changed(key)"
       :apply="true"
-      @update:model-value="typed(UNITS_KEY, $event)"
-      @choose="form.choose({ [UNITS_KEY]: $event })"
-      @commit="form.finish(UNITS_KEY, $event)"
-      @cancel="settings.cancel(UNITS_KEY)"
+      @update:model-value="typed(key, $event)"
+      @choose="form.choose({ [key]: $event })"
+      @commit="form.finish(key, $event)"
+      @cancel="settings.cancel(key)"
     />
     <p v-if="scope === 'settings'" class="settings-setup">
       <button class="linkbutton setup-open" type="button" @click="emit('setup')">
@@ -266,7 +245,7 @@ function typed(key: string, text: string): void {
       ><span :key="settings.announcement.value.n">{{ settings.announcement.value.text }}</span></span
     >
     <SettingsGroup
-      v-for="group in drawn"
+      v-for="group in groups"
       :id="group.id"
       :key="group.id"
       :title="group.title"
@@ -275,16 +254,15 @@ function typed(key: string, text: string): void {
     >
       <SettingsRadio v-if="group.id === 'serial'" :settings="settings" :form="form" :defaults="defaults" />
       <SettingsBox
-        v-for="box in boxesOf(group.id === 'serial' ? [] : keysOf(group))"
+        v-for="box in boxesOf(group.id === 'serial' ? [] : shown(group.keys))"
         :key="box.id"
         :title="box.sub?.text"
         :hover="box.sub?.title"
       >
-        <template v-if="(box.sub && box.sub.tip.length > 0) || box.id in digi.explain" #legend>
-          <InfoTip v-if="box.sub && box.sub.tip.length > 0" :label="box.sub.tipLabel" :picture="box.sub.picture">
+        <template v-if="box.sub && box.sub.tip.length > 0" #legend>
+          <InfoTip :label="box.sub.tipLabel" :picture="box.sub.picture">
             <span v-for="line in box.sub.tip" :key="line" class="info-line">{{ line }}</span>
           </InfoTip>
-          <PairInfo v-else-if="digi.explain[box.id]" v-bind="digi.explain[box.id]" />
         </template>
         <template v-for="key in box.keys" :key="key">
           <SettingsLocation
@@ -366,7 +344,6 @@ function typed(key: string, text: string): void {
               </button>
             </template>
           </SettingsField>
-          <DigipeaterStatus v-if="key in digi.status" v-bind="digi.status[key]" />
           <ActionRow
             v-if="key === RADIUS_KEY && map"
             id="set-map-fetch"
@@ -463,7 +440,6 @@ function typed(key: string, text: string): void {
     </SettingsGroup>
     <SettingsHelp v-if="scope === 'settings'" />
     <SettingsAbout v-if="scope === 'settings'" />
-    <slot></slot>
   </form>
   <p v-else class="empty">{{ t("settings.no_word") }}</p>
 </template>

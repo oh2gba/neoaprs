@@ -9,13 +9,13 @@ import { describe, expect, it } from "vitest";
 const COMPONENTS = resolve(__dirname);
 
 const FORMS: Record<string, string> = {
-  "ConversationList.vue":
-    "the call of a new conversation in the head of the conversation list: one field and its button in a line",
   "ComposeBar.vue":
     "the box of every form of the Bulletins, Email and Objects tabs: a fieldset with its legend unless it is `inline` (the chat line)",
   "SettingsForm.vue": "the Settings and My station tabs: a fieldset for each group",
+  "DigipeaterPane.vue": "the Repeating tab: a fieldset for each group (SettingsGroup), as the Settings tab",
   "SetupGuide.vue": "a dialog: the panel is the box, the steps are its pages",
   "SkedCompose.vue": "a dialog: Plan a test of the HF tests tab, the dialog is the box",
+  "NewMessageDialog.vue": "a dialog: New conversation of the Messages tab, the dialog is the box",
   "KeyScreen.vue": "the gate before the page: one field and its button on the whole screen",
   "StationQuery.vue":
     "the operator's own query in the station panel of the Stations tab: one field and its button in a line, inside the panel's group box",

@@ -10,7 +10,7 @@ The tests are kept on a public board on the project's page, neo.oh2gba.eu. Nothi
 
 A test is a call, a start and an end, a dial and a short note. The tab lists the tests to come, the nearest first. A row has:
 
-- the time in UTC, such as "Sat 14 Nov 18:00 to 20:00 UTC", and how long until it starts ("in 3 h", "now" while it runs). Your own time is in the hover text;
+- the time in your own time with its offset from UTC, such as "Sat 14 Nov 20:00 to 22:00 UTC+2", or with **Use UTC** (Settings) in UTC, "Sat 14 Nov 18:00 to 20:00 UTC"; and how long until it starts ("in 3 h", "now" while it runs);
 - the dial, such as `7.0541 MHz USB`;
 - the calls that will be there. Tests with the same times and the same dial are one row that lists their calls;
 - the note, on one line. The whole note is in the hover text.
@@ -23,8 +23,8 @@ NeoAPRS reads the board a minute after it starts and every six hours while it ru
 
 **Plan a test** opens a window with a row for each field (on a phone, the whole screen):
 
-- the **day**, one of the next 30 UTC days, written in the language of the page;
-- the **time**, from and to, in half hours. The label says UTC. A "to" that is not after the "from" is the next day, so a test is never longer than 24 hours;
+- the **day**, one of the next 30 days, written in the language of the page;
+- the **time**, from and to, in half hours, in your own time or with **Use UTC** in UTC; the label says which, "Time (UTC+2)" or "Time (UTC)". A "to" that is not after the "from" is the next day, so a test is never longer than 24 hours. What goes to the board is always UTC;
 - the **frequency**: one of the dials the project suggests, or **Other**, which brings a row to type the dial as a number alone, `28.140` or `28,14`: MHz and USB are fixed;
 - the **note**, one line of at most 80 characters, with the characters it has left. Say there what you will try, such as your power or your antenna.
 
@@ -68,10 +68,13 @@ The project can close the board. The tab then shows the tests without the box.
 
 Under the tests is the chat: one room for every station that uses the tab, to say "QRV on 7.0541, anyone?" or "heard you, 5 by 9" without leaving NeoAPRS. It goes over the Internet, through the project's server, and never on the air.
 
-- The lines are listed oldest first, each with its time in your own time (the whole date in the hover text), the call and the text. The list shows its newest line; while you scroll back to read older ones it stays where you are when a line comes.
+- The lines are listed oldest first, each with its time, on the clock the page uses (the whole date in the hover text), the call and the text. The list shows its newest line; while you scroll back to read older ones it stays where you are when a line comes.
+- The chat's title says **Connected** while NeoAPRS reaches the chat and **Not connected** while it does not.
+- Drag the bar under the lines to make the chat taller or shorter, or press Ctrl+Alt with Up or Down while the bar has the focus. The browser remembers the height. On a phone the chat takes the room it has.
 - Write in the line at the bottom and press Enter or **Send**. The call shown with your lines is the one of the My station tab, with its SSID. Without a call the line is off; reading works.
 - The text is kept until the chat has your line. If it could not be said (too many lines from here in a minute, the chat closed, the server not reached), the short note at the bottom of the page says why and the text stays for you to send again. A line being written stays when you go to another tab.
-- A line is one line of at most 200 characters. Other people's lines are shown as text, as they wrote them.
+- Type `@` and a list of the calls in the chat opens over the lines: pick one with the arrows and Enter or Tab, or with a click, and it is written in for you.
+- A line is one line of at most 200 characters. Emoji are welcome, flags and joined ones too; characters that show nothing are taken out. Other people's lines are shown as text, as they wrote them.
 - The chat keeps the newest 100 lines, so a station that was off for a while still finds what was said.
 - The project can close the chat: the tab then says "The chat is closed." and the line is off; what was said stays to read.
 

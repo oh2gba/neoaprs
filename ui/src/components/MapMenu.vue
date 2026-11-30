@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The menu opened by right-click (long press) on the map: copy the place as decimal degrees or
-// as a Maidenhead locator, then Statistics, Packets, Monitor (one per radio that has a scope)
-// and Replay. StationMap.vue opens it and handles `close`, `card` (`stats`, `packets`,
-// `monitor`) and `replay`. It behaves as every menu of the page (useContextMenu).
+// as a Maidenhead locator, then Statistics, Packets, the list of what was repeated and passed (while
+// the station has the Repeating tab), Monitor (one per radio that has a scope) and Replay.
+// StationMap.vue opens it and handles `close`, `card` (`stats`, `packets`, `repeating`, `monitor`)
+// and `replay`. It behaves as every menu of the page (useContextMenu).
 import { computed, ref } from "vue";
 import { useContextMenu } from "@/composables/useContextMenu";
 import type { MapCard } from "@/composables/useMapMenu";
@@ -10,12 +11,13 @@ import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { t } from "@/i18n";
 import { copyAndSay } from "@/components/copyAndSay";
+import { digiOffered } from "@/lib/gateways";
 import { positionToLocator } from "@/lib/locator";
 import type { RadioId } from "@/lib/radios";
 
 const props = defineProps<{ lat: number; lon: number; x: number; y: number; trigger: HTMLElement | null }>();
 const emit = defineEmits<{ close: []; card: [name: MapCard]; replay: [] }>();
-const { say, scope } = useDaemonContext();
+const { say, scope, settings } = useDaemonContext();
 const radios = useRadios();
 
 const list = ref<HTMLElement | null>(null);
@@ -49,17 +51,24 @@ const monitors = computed(() =>
   }),
 );
 
-/** An item's place among the buttons, for the arrow keys: the copy items first (the locator is
- * not always there), then Statistics, Packets, the Monitors, Replay. */
-const first = computed(() => (locator.value === "" ? 1 : 2));
-const at = computed(() => ({
-  stats: first.value,
-  packets: first.value + 1,
-  monitor: first.value + 2,
-  replay: first.value + 2 + monitors.value.length,
-}));
+/** The list of what was repeated and passed, while the station has the Repeating tab. */
+const repeating = computed(() => digiOffered(radios.all.value, settings.values.value));
 
-function choose(item: "stats" | "packets" | "replay"): void {
+/** An item's place among the buttons, for the arrow keys: the copy items first (the locator is
+ * not always there), then Statistics, Packets, the repeating list, the Monitors, Replay. */
+const first = computed(() => (locator.value === "" ? 1 : 2));
+const at = computed(() => {
+  const monitor = first.value + (repeating.value ? 3 : 2);
+  return {
+    stats: first.value,
+    packets: first.value + 1,
+    repeating: first.value + 2,
+    monitor,
+    replay: monitor + monitors.value.length,
+  };
+});
+
+function choose(item: "stats" | "packets" | "repeating" | "replay"): void {
   menu.done();
   if (item === "replay") emit("replay");
   else emit("card", item);
@@ -134,6 +143,19 @@ function monitor(radio: RadioId): void {
         @click="choose('packets')"
       >
         {{ t("tab.packets") }}
+      </button>
+    </li>
+    <li v-if="repeating" role="none">
+      <button
+        :ref="(el) => (buttons[at.repeating] = el as HTMLElement)"
+        type="button"
+        role="menuitem"
+        class="ctxmenu-item"
+        tabindex="-1"
+        data-item="repeating"
+        @click="choose('repeating')"
+      >
+        {{ t("digipeater.log.title") }}
       </button>
     </li>
     <li v-for="(item, i) in monitors" :key="item.radio" role="none">

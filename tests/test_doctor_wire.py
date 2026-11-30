@@ -4,6 +4,9 @@ looked at. The answer is what `neoaprs doctor` prints, goes to the asking page o
 that asks while it goes on.
 """
 
+import json
+import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -12,9 +15,11 @@ import pytest
 from neoaprs.cli import doctor
 from neoaprs.web import doctorhandlers
 from neoaprs.web.protocol import TOPIC_NAMES
+from tests.conftest import ROOT
 from tests.support.env import Env
 from tests.support.patience import PATIENCE_SEC
 from tests.support.wsclient import WsClient
+from tests.test_main import environment
 
 FINDINGS = [
     doctor.Finding("ok", "Python 3.13.5 (/usr/bin/python3)"),
@@ -35,12 +40,19 @@ class Doctor:
     def __init__(self) -> None:
         self.findings = FINDINGS
         self.asked: list[Path] = []
+        self.windows: list[bool] = []
+        self.before_gate: list[doctor.Finding] = []
         self.gate = threading.Event()
         self.gate.set()
         self.failure: Exception | None = None
 
-    def diagnose(self, data: Path) -> list[doctor.Finding]:
+    def diagnose(
+        self, data: Path, window: bool = True, found: list[doctor.Finding] | None = None
+    ) -> list[doctor.Finding]:
         self.asked.append(data)
+        self.windows.append(window)
+        if found is not None:
+            found.extend(self.before_gate)
         assert self.gate.wait(PATIENCE_SEC), "the test never let the run end"
         if self.failure is not None:
             raise self.failure
@@ -77,6 +89,7 @@ async def test_the_result_is_what_the_doctor_prints_and_goes_to_the_asking_page_
             "summary": "1 to fix, 1 to look at",
         }
         assert checks.asked == [e.ctl.data_dir], "the daemon's own data folder"
+        assert checks.windows == [False], "the page's run leaves the window's checks out"
         await other.quiet(0.2)
         assert other.of("doctor_result") == [] and page.of("error") == []
     finally:
@@ -89,8 +102,9 @@ async def test_the_result_is_what_the_doctor_prints_and_goes_to_the_asking_page_
 
 
 async def test_pages_that_ask_while_a_run_goes_on_get_its_result_and_the_next_ask_runs_again(
-    tmp_path: Path, checks: Doctor
+    tmp_path: Path, checks: Doctor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(doctorhandlers, "AGAIN_AFTER_SEC", 0.0)
     checks.gate.clear()
     e, page = await started(tmp_path)
     try:
@@ -109,6 +123,53 @@ async def test_pages_that_ask_while_a_run_goes_on_get_its_result_and_the_next_as
         await e.stop()
 
 
+async def test_a_page_that_asks_again_as_soon_as_the_result_came_is_given_that_result(
+    tmp_path: Path, checks: Doctor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = [1000.0]
+    monkeypatch.setattr(doctorhandlers, "now", lambda: clock[0])
+    e, page = await started(tmp_path)
+    try:
+        for _ in range(3):
+            await page.send({"cmd": "doctor_run"})
+            await page.expect("doctor_result")
+        assert len(checks.asked) == 1 and doctorhandlers.AGAIN_AFTER_SEC == 2.0
+        assert page.of("doctor_result")[0] == page.of("doctor_result")[2]
+        clock[0] += doctorhandlers.AGAIN_AFTER_SEC
+        await page.send({"cmd": "doctor_run"})
+        await page.until(lambda: len(page.of("doctor_result")) == 4)
+        assert len(checks.asked) == 2, "the next ask after the pause runs again"
+    finally:
+        await e.stop()
+
+
+async def test_a_run_that_does_not_end_in_time_is_answered_with_what_it_has_and_that_the_check_stopped(
+    tmp_path: Path, checks: Doctor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(doctorhandlers, "LIMIT_SEC", 0.2)
+    monkeypatch.setattr(doctorhandlers, "AGAIN_AFTER_SEC", 0.0)
+    checks.gate.clear()
+    checks.before_gate = FINDINGS[:1]
+    e, page = await started(tmp_path)
+    try:
+        await page.send({"cmd": "doctor_run"})
+        result = await page.expect("doctor_result")
+        assert result["lines"] == [
+            {"status": "ok", "text": FINDINGS[0].text, "fix": ""},
+            {
+                "status": "fail",
+                "text": "the check stopped: a check did not end within 0.2 s",
+                "fix": "the log says where",
+            },
+        ]
+        await page.send({"cmd": "doctor_run"})
+        await page.until(lambda: len(page.of("doctor_result")) == 2)
+        assert len(checks.asked) == 1, "a check still hung is waited for again, never run beside it"
+    finally:
+        checks.gate.set()
+        await e.stop()
+
+
 @pytest.mark.expects_errors
 async def test_a_check_that_breaks_is_a_failed_line_of_the_result_not_an_error(tmp_path: Path, checks: Doctor) -> None:
     checks.failure = OSError("no such thing")
@@ -122,3 +183,65 @@ async def test_a_check_that_breaks_is_a_failed_line_of_the_result_not_an_error(t
         assert result["summary"] == "1 to fix, 0 to look at" and page.of("error") == []
     finally:
         await e.stop()
+
+
+# Run in a fresh Python: the stand-ins keep this computer out, and an import hook refuses (and notes) what loads a
+# display's libraries, so that a check that would open a window stops at its import instead.
+PAGE_RUN = """
+import asyncio, json, os, sys
+from pathlib import Path
+
+DISPLAY_LIBRARIES = ("gi", "webview", "pystray", "neoaprs.desktop")
+refused = []
+
+
+class Refuse:
+    def find_spec(self, name, path=None, target=None):
+        if any(name == top or name.startswith(top + ".") for top in DISPLAY_LIBRARIES):
+            refused.append(name)
+            raise ImportError(name)
+        return None
+
+
+sys.meta_path.insert(0, Refuse())
+from neoaprs.cli import doctor, hostcheck, servicecmd
+from neoaprs.web import doctorhandlers
+
+
+class Service:
+    def installed_state(self, plan):
+        return servicecmd.ServiceState(False, "no user unit")
+
+
+doctor.available_ports = lambda: []
+doctor.serial_group_check = lambda: hostcheck.GroupCheck("ok", "dialout", "")
+doctor.brltty_installed = doctor.modemmanager_installed = lambda: False
+doctor.firefox_flatpak = lambda: None
+servicecmd.appimage_file = lambda: "/opt/NeoAPRS-x86_64.AppImage"
+doctor.servicecmd.backend_for = lambda system: Service()
+doctor.sys.platform = "linux"
+before = dict(os.environ)
+result = asyncio.run(doctorhandlers.result(Path(sys.argv[1])))
+print(json.dumps({"refused": refused, "environment": dict(os.environ) == before, "lines": result["lines"]}))
+"""
+
+
+def test_the_pages_run_loads_no_display_library_and_leaves_the_environment_as_it_was(tmp_path: Path) -> None:
+    done = subprocess.run(
+        [sys.executable, "-c", PAGE_RUN, str(tmp_path)],
+        cwd=ROOT,
+        env={
+            k: v
+            for k, v in environment().items()
+            if k not in ("DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS")
+        },
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=PATIENCE_SEC,
+        check=True,
+    )
+    seen = json.loads(done.stdout)
+    assert seen["refused"] == [], seen["lines"]
+    assert seen["environment"], "the daemon's environment is left as it was"
+    assert not any("stopped" in line["text"] for line in seen["lines"]), seen["lines"]

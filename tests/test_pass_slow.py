@@ -184,7 +184,7 @@ def test_receive_only_ticked_during_the_wait_drops_the_frame_with_one_warning(ca
 def test_fm_as_the_target_keeps_four_in_ten_seconds_shared_with_the_fill_in() -> None:
     rig = pair_rig(fill_in=True)
     for n in range(BURST_MAX - 1):
-        rig.hear(frame("WIDE1-1", info=f">{n}".encode()))
+        rig.hear(frame("WIDE1-1", source=f"OH3AB{n}", info=f">{n}".encode()))
     rig.hear(frame("OH2GBA-12", source="OH3ABC", info=msg(1)), radio_id=HF_ID)
     rig.hear(frame("OH2GBA-12", source="OH3ABD", info=msg(2)), radio_id=HF_ID)
     assert len(rig.tnc.sent) == BURST_MAX and rig.stats.passed[HF_ID].held == 1 and rig.stats.digipeat_held == 0

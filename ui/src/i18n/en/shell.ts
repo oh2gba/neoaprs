@@ -62,6 +62,7 @@ export const shell = {
   "tab.objects": "Objects",
   "tab.beacon": "My station",
   "tab.packets": "Packets",
+  "tab.digipeater": "Repeating",
   "tab.settings": "Settings",
   "tab.more": "More",
   "tab.menu_new": ", {n} new",

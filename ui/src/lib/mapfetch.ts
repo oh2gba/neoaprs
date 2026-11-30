@@ -1,7 +1,7 @@
 // The Settings tab's Map group in words: sizes, the day the map was downloaded, what the running
 // job is doing, and which parts of the daemon's `map` state the button and the map may rely on.
-import { monthShort, t } from "@/i18n";
-import { bytesText } from "@/lib/format";
+import { t } from "@/i18n";
+import { bytesText, monthShort } from "@/lib/format";
 
 import type { MessageId } from "@/i18n/catalogue";
 import type { MapSizeEstimate, MapState } from "@/protocol/protocol";
@@ -23,7 +23,7 @@ export function downloadedLine(map: MapState): string {
   const day = /^\d{4}-(\d{2})-(\d{2})/.exec(map.detail.modified);
   const month = Number(day?.[1]) - 1;
   return day && month >= 0 && month < 12
-    ? t("settings.map.downloaded_on", { day: Number(day[2]), month: monthShort(new Date(2000, month, 15)) })
+    ? t("settings.map.downloaded_on", { day: Number(day[2]), month: monthShort(new Date(Date.UTC(2000, month, 15))) })
     : t("settings.map.downloaded");
 }
 

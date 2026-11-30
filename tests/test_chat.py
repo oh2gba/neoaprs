@@ -4,6 +4,7 @@ a line, hostile chats held to them, the conditional reading, what notifies, and 
 import json
 import logging
 import threading
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -107,6 +108,62 @@ def test_an_emoji_sequence_keeps_its_joiner_and_its_tags_and_nothing_else_does()
     assert {i: clean_text(i) for i in expected} == expected
     assert {i: texts.get(i) for i in expected} == expected, "the vectors hold every case for the page and the server"
     assert all(clean_text(t) == t for t in expected.values()), "a cleaned line stays as it is"
+
+
+FLAG, CANCEL = "\U0001f3f4", "\U000e007f"
+
+
+def tags(text: str) -> str:
+    return "".join(chr(0xE0000 + ord(c)) for c in text)
+
+
+def test_a_flag_keeps_at_most_eight_tags_and_a_longer_run_is_dropped_whole() -> None:
+    """A run of tags carries hidden ASCII: a real subdivision flag has 5 or 6."""
+    vectors = json.loads((ROOT / "ui" / "src" / "protocol" / "vectors.json").read_text(encoding="utf-8"))
+    texts = {c["input"]: c["text"] for c in vectors["chat_texts"]}
+    expected = {
+        f"{FLAG}{tags('usca')}{CANCEL}": f"{FLAG}{tags('usca')}{CANCEL}",
+        f"{FLAG}{tags('abcdefgh')}{CANCEL} 8": f"{FLAG}{tags('abcdefgh')}{CANCEL} 8",
+        f"{FLAG}{tags('abcdefghi')}{CANCEL} 9": f"{FLAG} 9",
+        f"{FLAG}{tags('visit evil.example for free radios ' * 5)}{CANCEL}!": f"{FLAG}!",
+    }
+    assert {i: clean_text(i) for i in expected} == expected
+    assert {i: texts.get(i) for i in expected} == expected, "the vectors hold every case for the page and the server"
+
+
+# the blank letters and marks that are not of the class the rule drops, and the braille blank
+FILLERS = "\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0"
+
+
+def test_the_invisible_fillers_go_and_a_line_of_them_alone_is_empty() -> None:
+    vectors = json.loads((ROOT / "ui" / "src" / "protocol" / "vectors.json").read_text(encoding="utf-8"))
+    texts = {c["input"]: c["text"] for c in vectors["chat_texts"]}
+    expected = {
+        "\u3164" * 200: "",
+        FILLERS: "",
+        f"a{FILLERS}b": "ab",
+        "a \u3164 b": "a b",
+        "\u2800\u200d\U0001f642": "\U0001f642",
+        "e\u034f\u0301": "e\u0301",
+        # what the rule removed already: format characters
+        "a\u180eb\u2060c\u2061d\u2062e\u2063f\u2064g\ufeffh": "abcdefgh",
+    }
+    assert {i: clean_text(i) for i in expected} == expected
+    assert {i: texts.get(i) for i in expected} == expected, "the vectors hold every case for the page and the server"
+
+
+# Face with Bags under Eyes, Unicode 16: newer than Python 3.13's tables, known to the page's and the server's
+BAGS = "\U0001fae9"
+
+
+def test_an_emoji_newer_than_this_pythons_tables_is_kept_with_its_joiner_as_the_page_and_the_server_keep_it() -> None:
+    assert unicodedata.category(BAGS) == "Cn" or unicodedata.unidata_version >= "16"
+    vectors = json.loads((ROOT / "ui" / "src" / "protocol" / "vectors.json").read_text(encoding="utf-8"))
+    texts = {c["input"]: c["text"] for c in vectors["chat_texts"]}
+    expected = {f"tired {BAGS}": f"tired {BAGS}", f"\U0001f469{ZWJ}{BAGS}": f"\U0001f469{ZWJ}{BAGS}"}
+    assert {i: clean_text(i) for i in expected} == expected
+    assert {i: texts.get(i) for i in expected} == expected, "the vectors hold every case for the page and the server"
+    assert clean_text("a\U000f0000\u0378b") == "ab", "outside the emoji blocks an unassigned one still goes"
 
 
 def hostile_lines() -> dict[str, Any]:

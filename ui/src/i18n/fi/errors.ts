@@ -107,9 +107,9 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.speed": "nopeus {value} ei ole välillä 0–{max} km/h",
   "error.object.symbol": "symboli '{table}' '{symbol}' ei ole taulu (/ \\ A-Z 0-9) ja yksi tulostettava merkki",
   "error.pair.receive_only": "radio {name} vain vastaanottaa",
-  "error.pair.dummy_and_real": "Dummy-radio ja oikea radio eivät muodosta paria",
+  "error.pair.dummy_and_real": "Dummy-radio ja oikea radio eivät muodosta yhdyskäytävää",
   "error.pair.call_is_station": "{call} on aseman oma kutsu",
-  "error.pair.call_taken": "{call} on toisen parin kutsu",
+  "error.pair.call_taken": "{call} on toisen yhdyskäytävän kutsu",
   "error.pair.no_free_call": "kaikki SSID:t 1–15 ovat käytössä",
   "error.path.too_long": "{count} digipeateria on enemmän kuin polulla saa olla ({max})",
   "error.path.too_long_rf_only":
@@ -124,7 +124,7 @@ export const errors: Record<keyof typeof source, Message> = {
     "{word} ei ole digipeateri: yksin kirjoitettuna se tarkoittaa, ettei digipeaterejä ole lainkaan",
   "error.setting.comment_too_long":
     "{length} merkkiä on enemmän kuin PHG-laajennuksen kanssa sallitut {limit} (tyhjennä beacon/power_w, jos et halua lähettää sitä)",
-  "error.setting.call_of_pair": "{call} on radiopariesi kutsu",
+  "error.setting.call_of_pair": "{call} on yhden yhdyskäytäväsi kutsu",
   "error.setting.keying_model_no_ptt": "mallia {model} ei voi avaintaa sen ohjauksella",
   "error.setting.keying_needs_control": "'{value}' tarvitsee radion ohjauksen, joka avaintaa näin",
   "error.setting.keying_on_cat_port": "{value} on radion CAT-portti eikä voi avaintaa sitä",

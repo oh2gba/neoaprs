@@ -1,14 +1,18 @@
 <script setup lang="ts">
 // The top line: the title link, the "no call set" button, the status marks (lib/pills.ts, each a
-// button that opens where it is set), the count of unseen messages and, last, the RX only switch,
-// which never folds. The call and the version are shown in Settings, not here. The marks keep their
+// button that opens where it is set), the count of unseen messages (not on a phone, whose tab bar
+// always carries it on the Messages and Email tabs or More), Send feedback / logs (a speech
+// bubble that opens the page's feedback window) and, last, the RX only switch; the button and the
+// switch never fold. The call and the version are shown in Settings, not here. The marks keep their
 // order; when the row is too narrow the ones `foldAway` names are not drawn. Their widths come from
 // a hidden copy of the row, measured whenever it or the room changes, before the frame is painted.
 import { PROJECT_URL } from "@/lib/links";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import IconButton from "@/components/IconButton.vue";
 import TagMark from "@/components/TagMark.vue";
 import MessageGlyph from "@/components/MessageGlyph.vue";
 import RxSwitch from "@/components/RxSwitch.vue";
+import { useViewport } from "@/composables/useViewport";
 import { t } from "@/i18n";
 import { foldAway, type HeaderPill, type PillTarget } from "@/lib/pills";
 import type { RxSwitch as RxSwitchState } from "@/lib/rxswitch";
@@ -28,8 +32,11 @@ const emit = defineEmits<{
   setup: [];
   open: [target: PillTarget, focus: string];
   transmit: [on: boolean];
+  /** Send feedback / logs, with the button that gets the focus back. */
+  feedback: [opener: HTMLElement];
 }>();
 
+const { size } = useViewport();
 const row = ref<HTMLElement | null>(null);
 const copy = ref<HTMLElement | null>(null);
 const folded = ref<ReadonlySet<HeaderPill["id"]>>(new Set());
@@ -84,7 +91,7 @@ onBeforeUnmount(() => sizes?.disconnect());
       >
     </span>
     <TagMark
-      v-if="unread > 0"
+      v-if="unread > 0 && size !== 'phone'"
       as="button"
       class="badge headmail"
       :title="t('header.unread_open', { n: unread })"
@@ -92,6 +99,12 @@ onBeforeUnmount(() => sizes?.disconnect());
     >
       <MessageGlyph :size="16" /> {{ unread }}<span class="sr-only"> {{ unreadText(unread) }}</span>
     </TagMark>
+    <IconButton
+      kind="feedback"
+      class="headfeedback"
+      :label="t('settings.help.send')"
+      @click="emit('feedback', $event.currentTarget as HTMLElement)"
+    />
     <RxSwitch
       v-if="rx"
       :rx="rx"

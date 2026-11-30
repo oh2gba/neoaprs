@@ -24,7 +24,7 @@ describe("pairLook", () => {
     expect(pairLook(pair(), null, NOW, false)).toEqual({
       state: "on",
       tone: "tnc-connected",
-      line: "None repeated yet",
+      line: "None passed yet",
       since: "",
       ways: "",
       held: [],
@@ -40,7 +40,7 @@ describe("pairLook", () => {
       NOW,
       false,
     );
-    expect(look.line).toBe("4 packets repeated · last 2 min ago");
+    expect(look.line).toBe("4 packets passed · last 2 min ago");
     expect(look.ways).toBe("1 to Packet radio · 3 to Mercury radio");
     expect(pairLook(pair([], [passed(1, { sent: 1, sent_at: ago(60) })]), null, NOW, false).ways).toBe(
       "0 to Packet radio · 1 to Mercury radio",
@@ -49,7 +49,7 @@ describe("pairLook", () => {
 
   it("reads only what came from the other radio of the pair", () => {
     const look = pairLook(pair([passed(3, { sent: 5, sent_at: ago(60), held: 2 })]), null, NOW, false);
-    expect([look.line, look.ways, look.held]).toEqual(["None repeated yet", "", []]);
+    expect([look.line, look.ways, look.held]).toEqual(["None passed yet", "", []]);
   });
 
   it("says what was held back and what was too long by the radio it was for, each only when there is some", () => {
@@ -59,12 +59,12 @@ describe("pairLook", () => {
       "3 frames held back: too many for Mercury radio",
     ]);
     expect(look.tooLong).toEqual(["2 frames too long for Mercury radio"]);
-    expect(look.line).toBe("None repeated yet");
+    expect(look.line).toBe("None passed yet");
   });
 
   it("says off in the warn colour while RX only is on, and keeps what is behind the arrow", () => {
     const look = pairLook(pair([], [passed(1, { sent: 2, sent_at: ago(60), held: 1 })]), null, NOW, true);
-    expect([look.state, look.tone, look.line]).toEqual(["off", "tnc-waiting", "RX only: nothing is repeated"]);
+    expect([look.state, look.tone, look.line]).toEqual(["off", "tnc-waiting", "RX only: nothing is passed"]);
     expect([look.ways, look.held]).toEqual([
       "0 to Packet radio · 2 to Mercury radio",
       ["1 frame held back: too many for Mercury radio"],

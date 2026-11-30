@@ -1,22 +1,40 @@
 import { describe, expect, it } from "vitest";
 import { setLocale } from "@/i18n";
 import {
+  addDays,
   agoWords,
   ageSeconds,
   ageText,
   bearingText,
   bearingTitle,
   bytesText,
+  calendarDayText,
+  carriedText,
   clockText,
   compassPoint,
   dateTimeText,
+  dayOf,
+  dayOfMonth,
+  dayText,
+  fileStamp,
   hourMinuteText,
+  momentOf,
+  monthDayText,
+  monthShort,
   pad2,
   pathText,
   positionText,
   processText,
+  sameDay,
   silentText,
+  takeClock,
+  timeOfDay,
   untilText,
+  useUtc,
+  wallOf,
+  weekdayDayText,
+  weekdayShort,
+  zoneText,
 } from "@/lib/format";
 import { distanceText, speedText, verticalText } from "@/lib/units";
 import { NOW, ago } from "@/test/fixtures";
@@ -115,17 +133,167 @@ describe("numbers", () => {
   });
 });
 
-describe("times", () => {
-  it("writes a time of the wire in the viewer's time", () => {
+const HELSINKI = "Europe/Helsinki";
+const utcConfig = { "units/utc": "true" };
+
+describe("times on the station's clock", () => {
+  it("are the viewer's time unless the station says UTC, and follow the tick at once", () => {
     const iso = "2026-10-21T12:34:56Z";
-    const d = new Date(iso);
-    expect(clockText(iso)).toBe(`${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`);
-    expect(hourMinuteText(iso)).toBe(clockText(iso).slice(0, 5));
+    expect(useUtc.value).toBe(false);
+    expect(clockText(iso)).toBe("15:34:56");
+    expect(hourMinuteText(iso)).toBe("15:34");
+    expect(dateTimeText(iso)).toBe("2026-10-21 15:34:56");
+    expect(zoneText(Date.parse(iso))).toBe("UTC+3");
+    takeClock(utcConfig);
+    expect(useUtc.value).toBe(true);
+    expect(clockText(iso)).toBe("12:34:56");
+    expect(hourMinuteText(iso)).toBe("12:34");
+    expect(dateTimeText(iso)).toBe("2026-10-21 12:34:56");
+    expect(zoneText(Date.parse(iso))).toBe("UTC");
+    takeClock({ "units/utc": "false" });
+    expect(clockText(iso)).toBe("15:34:56");
+  });
+
+  it("write nothing for no time or one that does not parse", () => {
     expect(hourMinuteText("nope")).toBe("-");
-    expect([pad2(0), pad2(7), pad2(31)]).toEqual(["00", "07", "31"]);
-    expect(dateTimeText(iso)).toContain(String(d.getFullYear()));
-    expect(dateTimeText(null)).toBe("-");
     expect(clockText("nope")).toBe("-");
+    expect(dateTimeText(null)).toBe("-");
+    expect(dateTimeText("nope")).toBe("-");
+    expect([pad2(0), pad2(7), pad2(31)]).toEqual(["00", "07", "31"]);
+  });
+
+  it("take a moment in ms as well as on the wire", () => {
+    const ms = Date.parse("2026-11-28T22:05:09Z");
+    expect(clockText(ms)).toBe("00:05:09");
+    expect(dateTimeText(ms)).toBe("2026-11-29 00:05:09");
+    expect(timeOfDay(new Date(ms))).toBe("00:05:09");
+    expect(monthDayText(ms)).toBe("11-29");
+    expect(fileStamp(ms)).toBe("20261129-0005");
+    takeClock(utcConfig);
+    expect(dateTimeText(ms)).toBe("2026-11-28 22:05:09");
+    expect(monthDayText(ms)).toBe("11-28");
+    expect(fileStamp(ms)).toBe("20261128-2205");
+  });
+
+  it("put a day's change where the clock has it", () => {
+    const late = Date.parse("2026-11-28T22:30:00Z");
+    const next = Date.parse("2026-11-29T00:30:00Z");
+    expect(dayOf(late)).toBe("2026-11-29");
+    expect(sameDay(late, next)).toBe(true);
+    takeClock(utcConfig);
+    expect(dayOf(late)).toBe("2026-11-28");
+    expect(sameDay(late, next)).toBe(false);
+  });
+
+  it("write the zone so a reader anywhere can take it", () => {
+    const at = Date.parse("2026-07-01T12:00:00Z");
+    expect(zoneText(at, HELSINKI)).toBe("UTC+3");
+    expect(zoneText(Date.parse("2026-12-01T12:00:00Z"), HELSINKI)).toBe("UTC+2");
+    expect(zoneText(at, "Asia/Kolkata")).toBe("UTC+5:30");
+    expect(zoneText(at, "Asia/Kathmandu")).toBe("UTC+5:45");
+    expect(zoneText(at, "America/New_York")).toBe("UTC-4");
+    expect(zoneText(at, "America/St_Johns")).toBe("UTC-2:30");
+    expect(zoneText(Date.parse("2026-12-01T12:00:00Z"), "Europe/London")).toBe("UTC");
+    expect(zoneText(at, "UTC")).toBe("UTC");
+  });
+
+  it("find the moment a wall clock shows, across midnight and a change of summer time", () => {
+    expect(new Date(momentOf("2026-11-29", "00:30", HELSINKI)).toISOString()).toBe("2026-11-28T22:30:00.000Z");
+    expect(new Date(momentOf("2026-11-29", "00:30", "UTC")).toISOString()).toBe("2026-11-29T00:30:00.000Z");
+    // Helsinki goes to summer time on 28 March 2027 at 03:00, back on 25 October 2026 at 04:00.
+    expect(new Date(momentOf("2027-03-28", "02:30", HELSINKI)).toISOString()).toBe("2027-03-28T00:30:00.000Z");
+    expect(new Date(momentOf("2027-03-28", "04:30", HELSINKI)).toISOString()).toBe("2027-03-28T01:30:00.000Z");
+    expect(new Date(momentOf("2027-03-28", "03:30", HELSINKI)).toISOString()).toBe("2027-03-28T01:00:00.000Z");
+    expect(new Date(momentOf("2026-10-25", "02:30", HELSINKI)).toISOString()).toBe("2026-10-24T23:30:00.000Z");
+    expect(new Date(momentOf("2026-10-25", "05:00", HELSINKI)).toISOString()).toBe("2026-10-25T03:00:00.000Z");
+    expect(new Date(momentOf("2026-11-29", "05:45", "Asia/Kathmandu")).toISOString()).toBe("2026-11-29T00:00:00.000Z");
+    expect(momentOf("2026-11-xx", "00:30", HELSINKI)).toBeNaN();
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2027-03-27", 2)).toBe("2027-03-29");
+  });
+
+  it("take a time the clock skips as the moment it jumps to, and a time it shows twice as the first, in any zone", () => {
+    const at = (day: string, clock: string, zone: string) => new Date(momentOf(day, clock, zone)).toISOString();
+    const cases: [string, string, string, string][] = [
+      // New York: 02:00 EST to 03:00 EDT on 14 March 2027, 02:00 EDT back to 01:00 EST on 1 November 2026
+      ["America/New_York", "2027-03-14", "02:30", "2027-03-14T07:00:00.000Z"],
+      ["America/New_York", "2026-11-01", "01:30", "2026-11-01T05:30:00.000Z"],
+      ["America/New_York", "2026-11-29", "20:00", "2026-11-30T01:00:00.000Z"],
+      // Helsinki: 03:00 EET to 04:00 EEST on 28 March 2027, 04:00 EEST back to 03:00 EET on 25 October 2026
+      [HELSINKI, "2027-03-28", "03:30", "2027-03-28T01:00:00.000Z"],
+      [HELSINKI, "2026-10-25", "03:30", "2026-10-25T00:30:00.000Z"],
+      // Kolkata has no change
+      ["Asia/Kolkata", "2026-11-29", "20:00", "2026-11-29T14:30:00.000Z"],
+      // Chatham: 02:45 to 03:45 on 27 September 2026, 03:45 back to 02:45 on 5 April 2026
+      ["Pacific/Chatham", "2026-09-27", "03:00", "2026-09-26T14:00:00.000Z"],
+      ["Pacific/Chatham", "2026-04-05", "03:00", "2026-04-04T13:15:00.000Z"],
+      // Lord Howe changes by half an hour: 02:00 to 02:30 on 4 October 2026, 02:00 back to 01:30 on 5 April 2026
+      ["Australia/Lord_Howe", "2026-10-04", "02:15", "2026-10-03T15:30:00.000Z"],
+      ["Australia/Lord_Howe", "2026-04-05", "01:45", "2026-04-04T14:45:00.000Z"],
+    ];
+    expect(cases.map(([zone, day, clock]) => at(day, clock, zone))).toEqual(cases.map((c) => c[3]));
+  });
+
+  it("write the moment of the wire back the same, whatever the zone", () => {
+    const zones = [HELSINKI, "UTC", "Asia/Kolkata", "America/New_York", "Pacific/Chatham"];
+    for (const zone of zones)
+      for (let ms = Date.parse("2026-10-24T20:00:00Z"); ms < Date.parse("2026-10-26T04:00:00Z"); ms += 1_800_000) {
+        const w = wallOf(ms, zone);
+        const day = `${w.year}-${pad2(w.month)}-${pad2(w.day)}`;
+        const back = momentOf(day, `${pad2(w.hour)}:${pad2(w.minute)}`, zone);
+        expect(back === ms || zoneText(back, zone) !== zoneText(ms, zone), `${zone} ${ms}`).toBe(true);
+      }
+  });
+
+  it("write a packet's own local time as it came, whatever the clock", () => {
+    expect(carriedText("2026-10-09T23:45:00Z")).toBe("09 23:45");
+    takeClock(utcConfig);
+    expect(carriedText("2026-10-09T23:45:00Z")).toBe("09 23:45");
+  });
+
+  it("remember the station's last word in the browser, and forget it without a config", () => {
+    takeClock(utcConfig);
+    expect(localStorage.getItem("NeoAPRS.units/utc")).toBe("true");
+    takeClock({});
+    expect(useUtc.value).toBe(false);
+    expect(localStorage.getItem("NeoAPRS.units/utc")).toBe("false");
+    takeClock(undefined);
+    expect(localStorage.getItem("NeoAPRS.units/utc")).toBeNull();
+  });
+});
+
+describe("names of days and months", () => {
+  it("are written by the language", () => {
+    const monday = new Date("2026-10-19T09:00:00Z");
+    expect(weekdayShort(monday)).toBe("Mon");
+    expect(monthShort(monday)).toBe("Oct");
+    expect(weekdayDayText(monday.getTime())).toBe("Mon 19");
+    setLocale("de");
+    expect(weekdayShort(monday)).toBe("Mo");
+    expect(monthShort(monday)).toBe("Okt");
+    setLocale("nl");
+    expect(weekdayShort(monday)).toBe("ma");
+    expect(monthShort(monday)).toMatch(/^okt\.?$/);
+  });
+
+  it("write the weekday, the day and the month, day first in English, on the station's clock", () => {
+    const late = new Date("2026-11-14T23:30:00Z");
+    expect(dayText(late)).toBe("Sun 15 Nov");
+    expect(dayOfMonth(late)).toBe(15);
+    expect(weekdayDayText(late.getTime())).toBe("Sun 15");
+    takeClock(utcConfig);
+    expect(dayText(late)).toBe("Sat 14 Nov");
+    expect(dayOfMonth(late)).toBe(14);
+    setLocale("de");
+    expect(dayText(new Date("2026-11-14T00:30:00Z"))).toMatch(/^Sa\.? 14\. Nov/);
+    setLocale("nl");
+    expect(dayText(new Date("2026-11-14T00:30:00Z"))).toMatch(/^za\.? 14 nov\.?$/);
+  });
+
+  it("write a calendar day the same on either clock", () => {
+    expect(calendarDayText("2026-11-14")).toBe("Sat 14 Nov");
+    takeClock(utcConfig);
+    expect(calendarDayText("2026-11-14")).toBe("Sat 14 Nov");
   });
 });
 

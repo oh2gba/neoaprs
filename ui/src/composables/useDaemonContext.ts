@@ -24,9 +24,11 @@ import type { Connection } from "@/lib/hub";
 import type { ScopeMemory } from "@/lib/scopememory";
 import type {
   AlertResultMessage,
+  DoctorResultMessage,
   Command,
   CallRoute,
   ConfigValues,
+  DigiLogRow,
   GeneralState,
   GpsState,
   InstallInfo,
@@ -81,6 +83,8 @@ export interface DaemonContext {
   chatState: Read<ChatState | null>;
   chatLines: Read<ReadonlyMap<string, ChatLineRow> | null>;
   chatFresh: Read<ChatFreshMessage | null>;
+  /** What the station repeated or passed lately (topic `digi_log`), by running number as text. */
+  digiLog: Read<ReadonlyMap<string, DigiLogRow> | null>;
   /** The chat of the HF tests tab, held by the shell so that a line being written survives a change of tab. */
   chat: ChatModel;
   map: Read<MapState | null>;
@@ -89,6 +93,7 @@ export interface DaemonContext {
   portsByRadio: Read<ReadonlyMap<number, PortsMessage>>;
   findRadio: FindRadio;
   alertResult: Read<AlertResultMessage | null>;
+  doctorResult: Read<DoctorResultMessage | null>;
   updateResult: Read<UpdateResultMessage | null>;
   releaseNotes: Read<ReleaseNotesMessage | null>;
   lastError: Read<Toast | null>;

@@ -247,6 +247,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.units.tip1":
     "Mailit, jalat, mph, °F, inHg ja tuumat tämän aseman jokaisella sivulla. Ilma-alukset jaloina ja solmuina, laivat solmuina.",
   "settings.units.tip2": "Kirjoittamasi arvot pysyvät metrisinä, eikä ilmassa lähetettävä muutu.",
+  "settings.utc.label": "Käytä UTC-aikaa",
+  "settings.utc.name": "Kello",
+  "settings.utc.tip1": "Kaikki ajat tämän aseman jokaisella sivulla UTC-aikana, myös HF-testien.",
+  "settings.utc.tip2": "Jos ruutu on tyhjä, jokainen sivu näyttää sen laitteen ajan, jolla se on auki.",
   "settings.radius.label": "Säde",
   "settings.radius.tip_label": "Tietoa: säde",
   "settings.radius.tip1":
@@ -256,8 +260,12 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeateri",
   "settings.digipeater.tip_label": "Mitä digipeateri tekee",
   "settings.digipeater.tip1":
-    "Toistaa lähiasemien paketit, jotka eivät yllä digipeaterille: WIDE1-1 tai kutsusi kautta lähetetyt.",
-  "settings.digipeater.tip2": "Pidä pois päältä, ellet ole paikassa, jossa kuuluvuus on heikko.",
+    "Täydentävä toistaa paketin, joka pyytää WIDE1-1:tä tai kutsuasi: lähiasemille, jotka eivät yllä digipeaterille.",
+  "settings.digipeater.tip2":
+    "Laaja toistaa myös WIDE2-1:n ja sitä seuraavat hypyt. Pidä se pois käytöstä, ellei paikallasi ole heikko kuuluvuus.",
+  "settings.digipeater.off": "Pois käytöstä",
+  "settings.digipeater.fillin": "Täydentävä",
+  "settings.digipeater.wide": "Laaja",
 
   "settings.igate.name": "Internet-asemat",
   "settings.enable.label": "Käytössä",
@@ -464,22 +472,26 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} kehystä pidätetty: liian monta kerralla",
   },
   "settings.pair.legend": "{first} ja {second}",
-  "settings.pair.name": "Radioparin toisto",
+  "settings.pair.name": "Yhdyskäytävä",
   "settings.pair.call": "Kutsu",
   "settings.explain.close": "Sulje",
-  "settings.pair.explain.label": "Miten toisto radioiden {first} ja {second} välillä toimii",
-  "settings.pair.explain.title": "Radioiden {first} ja {second} välillä",
-  "settings.pair.explain.station": "asema",
-  "settings.pair.explain.you": "oma asemasi",
-  "settings.pair.explain.stations": "asemat",
+  "settings.pair.line.none": "Ei vielä välitettyjä",
+  "settings.pair.line.count": {
+    one: "{n} paketti välitetty · viimeisin {span} sitten",
+    other: "{n} pakettia välitetty · viimeisin {span} sitten",
+  },
+  "settings.pair.line.rx_only": "Vain RX: mitään ei välitetä",
+  "settings.pair.explain.label": "Miten yhdyskäytävä radioiden {first} ja {second} välillä toimii",
+  "settings.pair.explain.title": "Yhdyskäytävä radioiden {first} ja {second} välillä",
   "settings.pair.explain.picture":
-    "Asema radiolla {first} laittaa kutsun {call} polkuunsa, ja asemasi lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
-  "settings.pair.explain.picture_stop": "Ilman kutsua {call} polussa paketti pysähtyy asemallesi.",
+    "Asema radiolla {first} lähettää kutsulla {call} polussaan: yhdyskäytävä {call} lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
+  "settings.pair.explain.picture_stop":
+    "Asema radiolla {first} lähettää ilman kutsua {call} polussaan: paketti jää radiolle {first}.",
   "settings.pair.explain.line1":
-    "Kun asema laittaa kutsun {call} polkuunsa, paketti lähetetään kerran toisella radiolla. Se toimii kumpaankin suuntaan.",
+    "Paketti, jonka polku nimeää kutsun {call}, menee kerran toiselle radiolle. Se toimii kumpaankin suuntaan.",
   "settings.pair.explain.line2": "Sijainti, tila, viesti tai kuittaus menee yli.",
   "settings.pair.explain.line3":
-    "Ilman kutsua {call} polussa mikään ei mene yli, ja sinulle osoitettu viesti jää sinulle.",
+    "Paketti, jonka polku ei nimeä kutsua {call}, jää omalle radiolleen, ja sinulle osoitettu viesti jää sinulle.",
   "settings.pair.explain.slow": {
     one: "Radiolle {radio} enintään {n} paketti {min} minuutissa.",
     other: "Radiolle {radio} enintään {n} pakettia {min} minuutissa.",
@@ -608,15 +620,14 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.bad_answer": "päivityspalvelin ei antanut käyttökelpoista vastausta; yritä myöhemmin uudelleen",
 
   "settings.help.group": "Ohje",
-  "settings.help.text": "Palautetta, idea tai ongelma? Tämä on nopein tapa tavoittaa kehittäjä.",
-  "settings.help.label": "Palaute",
   "settings.help.download": "Lataa lokit",
   "settings.help.collecting": "Kootaan…",
   "settings.help.send": "Lähetä palaute / lokit",
   "settings.help.sending": "Lähetetään…",
-  "settings.help.tip_label": "Tietoa: lokit",
-  "settings.help.tip":
-    "Loki, asetukset sekä kuullut ja lähetetyt paketit. Ne voi tallentaa tiedostoon tai lähettää projektille.",
+  "settings.help.check_label": "Tarkista tämä tietokone",
+  "settings.help.check": "Tarkista",
+  "settings.help.checking": "Tarkistetaan…",
+  "settings.help.doctor.title": "Tämän tietokoneen tarkistus",
   "settings.help.ready": "Valmis: {file}.",
   "settings.help.sent": "Lähetetty. Viite {ref}.",
   "settings.help.problem.access": "Ei pääsyä: lataa sivu uudelleen, anna pääsyavain ja yritä uudelleen.",
@@ -646,5 +657,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.modem": "Mercury-radion modeemi on Rhizomatican {modem}.",
   "settings.about.direwolf": "Äänikortti-tyypin radion modeemi on John Langnerin (WB2OSZ) {modem}.",
   "settings.about.thanks": "Kiitos kaikille, jotka kokeilivat ohjelmaa ja antoivat palautetta.",
-  "settings.about.feedback": "Ideat ja vikailmoitukset: {button}, yllä.",
+  "settings.about.feedback_bar": "Ideat ja vikailmoitukset: {button} ylhäällä.",
 };

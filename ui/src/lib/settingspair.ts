@@ -1,5 +1,5 @@
-// The settings of a pair of radios in the Digipeater group (neoaprs/pairsetting.py):
-// `pair/<low>/<high>/enabled` (the pair passes packets between its radios) and
+// The settings of a pair of radios, a gateway of the Repeating tab (neoaprs/pairsetting.py):
+// `pair/<low>/<high>/enabled` (the gateway passes packets between its radios) and
 // `pair/<low>/<high>/ssid` (the SSID of the pair's call). The Call is a choice among free calls:
 // not the station's own and not one another enabled pair has; the daemon fills it on first enable.
 import { t } from "@/i18n";
@@ -82,8 +82,8 @@ export function pairCall(key: string, values: Readonly<Record<string, string>>):
 }
 
 /**
- * A pair field's description: Enable is a tickbox (the box's legend has the (i), PairInfo), Call a choice of free calls;
- * undefined for other keys.
+ * A pair field's description: Enable is a tickbox (the Add and remove buttons of the Gateways
+ * group set it), Call a choice of free calls; undefined for other keys.
  */
 export function pairField(key: string, values: Readonly<Record<string, string>>): FieldInfo | undefined {
   const pair = pairFieldOf(key);

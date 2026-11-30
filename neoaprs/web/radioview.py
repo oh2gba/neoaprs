@@ -151,7 +151,7 @@ def _choices(spec: RadioSpec, rtype: RadioType) -> dict[str, Any]:
         "ask": tick("ask"),
         "local_info": tick("local_info"),
         "path": str(spec.value("path")) if rtype.field("path") is not None else None,
-        "digipeat": bool(spec.value("digipeat")) if rtype.field("digipeat") is not None else None,
+        "digipeat": str(spec.value("digipeat")) if rtype.field("digipeat") is not None else None,
     }
 
 

@@ -253,6 +253,10 @@ def test_two_copies_of_a_packet_are_one_by_source_destination_without_its_ssid_a
     )
     assert duplicate_key("OH2XYZ-9", "APRS", b"!x") != duplicate_key("OH2XYZ-8", "APRS", b"!x")
     assert duplicate_key("OH2XYZ-9", "APRS", b"!x") != duplicate_key("OH2XYZ-9", "APRS", b"!y")
+    assert duplicate_key("OH2XYZ-9", "APRS", b">hello   ") == duplicate_key("OH2XYZ-9", "APRS-3", b">hello"), (
+        "trailing spaces ignored"
+    )
+    assert duplicate_key("OH2XYZ-9", "APRS", b">  hello") != duplicate_key("OH2XYZ-9", "APRS", b">hello")
 
 
 # ---- the radio of a packet: its id

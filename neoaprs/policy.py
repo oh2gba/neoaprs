@@ -53,3 +53,29 @@ GPS_STALE_SEC = 120
 GPS_PLACE_EVERY_SEC = 5.0
 # ... and only after we moved at least this far from where it was put
 GPS_PLACE_MOVED_M = 10.0
+
+# What the digipeater and the gateways send on of one station, per radio they send on (the filters of
+# services/repeatfilter.py; docs/design-notes.md says where each number comes from). A position goes
+# on at most every 2 minutes on a fast radio, every 5 on a slow one ...
+REPEAT_POSITION_SEC = 120
+REPEAT_POSITION_SLOW_SEC = 300
+# ... and one that moved less than this goes on only once this long has passed
+REPEAT_MOVED_M = 100
+REPEAT_STILL_SEC = 900
+# one weather report, status, telemetry, and object or item of each name, in this long
+REPEAT_KIND_SEC = 900
+# a token bucket per station: this many frames at once, one more every so many seconds; messages,
+# acks and bulletins have their own, larger one
+REPEAT_BUCKET = 10
+REPEAT_BUCKET_EVERY_SEC = 30
+REPEAT_MESSAGE_BUCKET = 30
+REPEAT_MESSAGE_BUCKET_EVERY_SEC = 10
+# a station's answer to a directed query, and its next position after a message of it, go on whatever
+# the time rules say if they come within this long
+REPEAT_FOLLOW_SEC = 900
+# a WIDEn-N asking more hops than this is sent on once with our call and used up (trapped)
+WIDE_HOPS_MAX = 3
+# AX.25 carries eight digipeater addresses
+PATH_ENTRIES_MAX = 8
+# a fast radio's Fill-in waits this long and drops a packet another station repeated meanwhile
+FILL_IN_WAIT_SEC = 5.0

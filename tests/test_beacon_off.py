@@ -21,7 +21,7 @@ async def started(tmp_path: Path, **settings: str) -> Env:
         rigstatus=True,
         own=True,
         unpaced=True,
-        settings={"digi/enabled": "true", "beacon/interval_min": "0", "station/status": "QRV", **settings},
+        settings={"digi/enabled": "wide", "beacon/interval_min": "0", "station/status": "QRV", **settings},
     )
     await e.until_connected()
     return e

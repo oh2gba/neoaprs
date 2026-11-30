@@ -12,6 +12,7 @@ import type { MessageId } from "@/i18n/catalogue";
 import { timedOut, type Aging } from "@/lib/aging";
 import { internetOnly, onAir, packetTag } from "@/lib/channels";
 import { HOUR_MS, ageText, bytesText } from "@/lib/format";
+import { digipeats } from "@/lib/digistatus";
 import { distanceWithUnit } from "@/lib/units";
 import { digipeaters, gateRows, repeatedCounts } from "@/lib/nearby";
 import { hasPosition } from "@/lib/stations";
@@ -270,7 +271,7 @@ export function mapStats(input: StatsInput): StatSection[] {
       lines: throughLines(day, {
         repeated: totals?.digipeated ?? 0,
         gated: igate !== null && igate.gate ? igate.gated : null,
-        digipeater: enabledRadios(radios).some((radio) => radio.row.choices.digipeat === true),
+        digipeater: enabledRadios(radios).some((radio) => digipeats(radio.row.choices.digipeat)),
       }),
     },
     { title: "stats.section.radio", lines: sinceLines(input.status, totals, input.now) },

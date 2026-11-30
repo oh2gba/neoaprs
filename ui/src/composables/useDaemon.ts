@@ -38,6 +38,7 @@ import { probe } from "@/lib/access";
 import { sentAfter } from "@/lib/igatesent";
 import { fillTable, Hub, type Connection, type Store } from "@/lib/hub";
 import { describeMismatch, reloadForDaemon, type Mismatch } from "@/lib/reload";
+import { takeClock } from "@/lib/format";
 import { takeUnits } from "@/lib/units";
 
 export function socketUrl(): string {
@@ -102,6 +103,7 @@ function useWholeTopics() {
     replaceConfig: (value) => {
       refs.config.value = value;
       takeUnits(value.values);
+      takeClock(value.values);
     },
     replaceMap: (value) => (refs.map.value = value),
     replaceUpdate: (value) => (refs.selfUpdate.value = value),

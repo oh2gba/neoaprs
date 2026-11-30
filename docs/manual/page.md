@@ -2,12 +2,12 @@
 
 NeoAPRS serves a page at `http://127.0.0.1:7303/` (the port is `web/port`). The [desktop app](desktop.md) shows the same page in a window. The colours follow the system's light or dark scheme.
 
-The page has a **map** of the area round your station and, at its right, a **panel** with its tabs: Messages, Stations, Nearby, Email, Bulletins, HF tests, Objects, My station, Packets and Settings. A new page opens on Messages.
+The page has a **map** of the area round your station and, at its right, a **panel** with its tabs: Messages, Stations, Nearby, Email, Bulletins, HF tests, Objects, My station, Packets, Repeating and Settings. A new page opens on Messages. Repeating is there while a radio may repeat or two radios can make a gateway.
 
 ## The panel and its tabs
 
-- The tabs are in one row as far as they fit the width the panel has. This is measured, not a breakpoint, because the panel beside the map can be narrow on a wide screen. At the default width of a wide screen (760 px) all of them are in the row, until counts on the tabs take their room. The tab on show is not bold or wider, so none moves when you switch.
-- The tabs are kept in the order above, the ones you come for first at the left. When they do not all fit, the first ones that do stay in the row and the others are under one button, **More**, at the end of the row. It carries the number of everything that has a badge among the tabs under it: messages and mail not seen, new bulletins and HF tests not seen. It opens a menu of those tabs in their order, each with its badge. A pick closes the menu, and so do Esc and a click outside. The arrow keys, Home and End move in it, and Enter picks.
+- The tabs are in one row as far as they fit the width the panel has. This is measured, not a breakpoint, because the panel beside the map can be narrow on a wide screen. At the default width of a wide screen (760 px) most of them are in the row. The tab on show is not bold or wider, so none moves when you switch.
+- The tabs are kept in the order above, the ones you come for first at the left. When they do not all fit, Repeating goes first under one button, **More**, at the end of the row, then the others from the right; Settings stays while the row holds four tabs. It carries the number of everything that has a badge among the tabs under it: messages and mail not seen, new bulletins and HF tests not seen. It opens a menu of those tabs in their order, each with its badge. A pick closes the menu, and so do Esc and a click outside. The arrow keys, Home and End move in it, and Enter picks.
 - The tab on show is always in the row. When you pick a tab from **More**, it takes the place of the last tab in the row, and that one goes under **More**; the other tabs keep their order, and a wider panel brings them back. On a phone the **Map** button is first in the bar and the same rule fills the rest of it.
 - The panel can be folded away and dragged to another width (from 280 px up to 80 % of the window, the map keeping at least 360 px, so on a narrow window the most is less). A remembered width that is too much for the window is shown clamped.
 
@@ -22,6 +22,7 @@ The page has a **map** of the area round your station and, at its right, a **pan
 | **Objects** | your objects and items, and Local info, where you ask the stations near you for theirs ([objects.md](objects.md)) |
 | **My station** | the state of the beacon with Beacon now, where your position comes from (fixed, or a GPS), the Beacon choice that switches the beacon off, and what your station says on the air ([beacon.md](beacon.md)) |
 | **Packets** | the log, newest first, below |
+| **Repeating** | the digipeater of each radio, the gateways between your radios, and the list of what they repeated and passed ([repeating.md](repeating.md)) |
 | **Settings** | the radios and everything else, below ([settings.md](settings.md)) |
 
 ### Stations
@@ -29,6 +30,7 @@ The page has a **map** of the area round your station and, at its right, a **pan
 The table has the symbol, the call, the distance from you, the bearing as a small arrow with north up ("NE, 47°" is its hover text) and **Last heard**, the newest time of anything the station sent, with the full time as hover text. Every row is one line high and the table fills the panel, as every tab does; the column of the tags takes the free width and the others fit what they hold, so that the tags start at one place. The Nearby tab's lists have the same columns.
 
 - The columns Call, km (mi with Non-metric units) and Last heard sort on a click. Your own station is on top.
+- A station heard without a position says **no position**, in muted type, where the distance and the bearing would be, and its card says so too.
 - A small check mark right after a call means the station was heard direct, on any radio ("Heard direct", also on its card).
 - In a column of its own after the call, as a small quiet tag, is how the station was heard: the **radio** that heard it (on the air, direct or by digipeaters), **iGate** (on the radio, from an iGate that took it from the internet), **Internet** (received over the internet, not on the radio) or two side by side, such as **Packet** and **Internet** for a station heard both ways. **Dummy** is a station made up by the Dummy radio.
 - A radio's tag is its name, in the tone of its kind, with one radio on as with several: **Packet**, **Mercury**, **LoRa** for a radio with no name of its own, else the name you gave it, **20 m** (hover text: "Heard on radio 20 m"). The row has the tags of the two radios that heard the station last, then **+1**, **+2** and so on, a tag whose hover text lists the other radios with their times; on a narrow table, one radio's tag and the +. iGate, Internet and Local info are not counted among them.
@@ -108,6 +110,8 @@ The first box of the tab asks the stations in radio range to make themselves kno
 
 The log of packets, newest first. A **Route** column says how each packet you heard reached you, and a route breaks between its words, never inside a callsign. A click on a packet tells it in a few facts: who sent it, what kind it is, the position or the text, how it reached you or the path you sent it by, the signal the radio measured of it ("SNR −3 dB", only for a packet that has a reading), and when. Under **Raw**, closed, is what the parser decoded, as JSON.
 
+The **Filter** box over the list finds a call, a text or a kind of packet, and has **Save**: it writes the packets shown, with the filter in force, to a text file, `neoaprs-packets-YYYYMMDD-HHMM.txt`, in your browser's download folder. The file starts with two lines, the version with the time and its zone, and the filter; then one line a packet, the oldest first, with its time, its direction, how it came (as the Via column says), the packet as it went over the air, its route and what it says. Save is off while the list is empty.
+
 The tab is laid out by its own width. When it is narrower than 520 px (a phone, or a panel dragged narrow) each packet is one block instead of a row of columns: the time and the direction, then the packet line, then the route and the summary in small text under it. The click, the detail and the filter work as in the table.
 
 A beacon, message or answer you sent is in the log as a packet with direction `out`.
@@ -116,18 +120,17 @@ A beacon, message or answer you sent is in the log as a packet with direction `o
 
 The tab has no Save button ([start.md](start.md#how-settings-apply)). Each group folds by the arrow in front of its name, and the page remembers in this browser which ones you folded. A group opens by itself when it has an error to show, and when the page leads you to a setting in it (a mark in the header). The boxes of the radios in the Radio group fold the same way, each by the arrow in front of its name, and are remembered the same way. From the top it has:
 
-- **Language**, **Non-metric units** (miles, feet, mph, °F, inHg and inches on every page of this station; aircraft in feet and knots, ships in knots; what you type and what is sent stay metric), and **Run the setup guide again** ([start.md](start.md#the-setup-guide));
+- **Language**, **Non-metric units** (miles, feet, mph, °F, inHg and inches on every page of this station; aircraft in feet and knots, ships in knots; what you type and what is sent stay metric), **Use UTC** (every time on every page of this station in UTC, the HF tests' too; unticked, each page shows the time of the device it is open on), and **Run the setup guide again** ([start.md](start.md#the-setup-guide));
 - **Radio**: a box for each radio, and **Add radio** last ([radio.md](radio.md#the-radio-group));
   - a box has its **Enable** tickbox, its **Name** and **Remove** once the station has more than one box, and while the radio is on its status line with **Reconnect**;
   - behind the arrow of the status line are the **Radio type**, the fields of that type (a **Port** and **Speed**, an **Address** and **Port**, a **Sound card** and **Keying**) and what the type can do (**Find my radio**, **Tune**, **Transmit level**, **Receive level**, **Spectrum**, **Terminal**, then **Suggested frequencies** and the box **PSK Reporter** of a Mercury radio);
   - the Enable of the only radio that is on is greyed, with the hover text "The station's only radio that is on";
 - **Internet (APRS-IS)**: two tickboxes, **Show Internet stations** (the stations of APRS-IS within the map's radius) and **Send what I hear** (what your radios hear goes to APRS-IS: your station is an iGate), and the status row under them while either is on ([igate.md](igate.md)); without a call they cannot be ticked;
-- **Digipeater**: the tickbox **Enable** of the fill-in digipeater, one for each packet radio on VHF or UHF that is on, each in a box named after its radio while several radios are on ([beacon.md](beacon.md#the-fill-in-digipeater));
 - **Web page**: **Allow access from the network**, with the access key and the code a phone opens the page from once it is on, and the secure connection ([network.md](network.md));
 - **Notifications**, in two boxes: **On the NeoAPRS computer** and **In this browser**, in the app's own window **On this computer** and **In this window** ([notifications.md](notifications.md));
 - **Map**: the **Radius**, on the row under it **Detailed map** with the **Download map** button ([The base map](#the-base-map)), and the rows **Aircraft** and **Ships**, where those on the map come from ([Layers](#layers));
 - **Update check**: **Check now** ([install.md](install.md#the-update-check));
-- **Help**: one line, and the row **Feedback** with **Send feedback / logs** and an (i) beside it, which sends your words and the logs to the project ([support.md](support.md));
+- **Help**: **Check this computer**, whose **Check** looks at what NeoAPRS needs and shows the result in a window ([support.md](support.md#check-this-computer)). **Send feedback / logs** is the speech bubble at the top of the page ([below](#the-header));
 - **About**: what NeoAPRS is, the version, who made it, the licence and the source code as links, the modems that come inside (Mercury, Dire Wolf) and their versions, a thanks, the other ways to reach the project, and as the last line **Download logs**, which saves the same file ([support.md](support.md#saving-the-file)).
 
 What the station says on the air, the call and the position are on the My station tab. [settings.md](settings.md) lists every setting and where it is.
@@ -146,7 +149,7 @@ A marker for every station that has a position shows the APRS symbol with the ca
 - While the stations heard do not fill the channel, the circle reaches the farthest of them: all you hear fits. There is no circle until your position is set and a station is heard, and none while no such radio is on.
 - A marker dims in four steps on the way to the station's timeout.
 - **A right-click on the map** (a long press on a touch screen) opens a small menu where the pointer is: **Copy position** puts the place under the pointer on the clipboard as decimal degrees ("60.17345, 24.94123"), **Copy locator** its Maidenhead locator ("KP20le"); the page says what it copied.
-- Under them in the same menu **Statistics** opens the statistics card ([below](#the-statistics-card)), **Packets** the Packets tab as a card over the map ([below](#the-packets-card)), **Monitor** a radio's waterfall as a card, one item for each radio that has one, named "Mercury: Monitor" while several radios are on ([below](#the-monitor-card)) and **Replay**, last, plays back how the stations moved ([Replay](#replay)). Esc, a click outside the menu or an item closes it.
+- Under them in the same menu **Statistics** opens the statistics card ([below](#the-statistics-card)), **Packets** the Packets tab as a card over the map ([below](#the-packets-card)), **Repeated and passed** the list of the Repeating tab as a card ([repeating.md](repeating.md#repeated-and-passed)), **Monitor** a radio's waterfall as a card, one item for each radio that has one, named "Mercury: Monitor" while several radios are on ([below](#the-monitor-card)) and **Replay**, last, plays back how the stations moved ([Replay](#replay)). Esc, a click outside the menu or an item closes it.
 - A station heard direct within the last hour, on any radio, has a green ring round its marker.
 - A mouse resting on a marker for a quarter of a second shows a small card beside it with the call and the symbol's name, when the station was last heard, its status and comment, the distance and bearing from you, the temperature of a weather station, and how its packets reach you ("heard direct" or "via OH2RCH-2"). Only rows that have something to say are shown, and it is gone when the pointer leaves. A click still opens the full card. A touch screen has no resting pointer, so a tap opens the station as before.
 - The station you pick has its latest route drawn as a solid blue line from the station through each digipeater that has a position to your own station, with a dot and the call on each digipeater, and the route of the packet before it, if that came another way, as a thinner grey dashed line; no others. A moving station's routes start where it was when each packet was heard.
@@ -362,9 +365,9 @@ At the right, before the count of messages, are marks that say how things stand.
 - **GPS**, only when a GPS is the position source: mint with a fix, lime without;
 - **Internet** (blue) while either tick of Settings → Internet (APRS-IS) is on and connected; pointed at, it says which; lime when the server does not take what your radios hear ([igate.md](igate.md)).
 
-After the count is the switch **RX + TX** / **RX only** ([beacon.md](beacon.md#rx-only)), on every tab. It is lime and reads **RX only** while the station sends nothing, and **sure?** after the first press back. While the page is not connected to NeoAPRS it does not react.
+After the count is a speech bubble, **Send feedback / logs**, which opens the window that sends your words and the logs to the project ([support.md](support.md#send-feedback--logs)), and then the switch **RX + TX** / **RX only** ([beacon.md](beacon.md#rx-only)), both on every tab. The switch is lime and reads **RX only** while the station sends nothing, and **sure?** after the first press back. While the page is not connected to NeoAPRS it does not react.
 
-The marks keep their places whatever they say. On a narrow screen the ones that do not fit are left out, and the count and the switch stay: first **NeoAPRS** while the page is connected, then the others, the marks in trouble last, and among those alike the last in the row first. On a phone with one radio, the radio's name stays. Your call is not in the header; it is in the Settings tab and in every message you send.
+The marks keep their places whatever they say. On a narrow screen the ones that do not fit are left out, and the count, the speech bubble and the switch stay: first **NeoAPRS** while the page is connected, then the others, the marks in trouble last, and among those alike the last in the row first. On a phone with one radio, the radio's name stays. Your call is not in the header; it is in the Settings tab and in every message you send.
 
 The state of the radio in words after its name, when it is not connected (here for a radio named Packet):
 

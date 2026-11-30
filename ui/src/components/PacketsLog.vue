@@ -1,17 +1,21 @@
 <script setup lang="ts">
 // The packets, newest first, as lines (PacketLines). A filter box narrows the list; the filter text
 // is shared with the Packets card (usePacketFilter). The layout follows the width of the tab
-// itself: a table when wide enough, else one block per packet.
-import { computed, ref } from "vue";
+// itself: a table when wide enough, else one block per packet. Save writes the list as shown, with
+// its filter, to a text file (lib/packetstext.ts).
+import { computed, inject, ref } from "vue";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { PACKETS_TABLE } from "@/lib/layout";
 import { t } from "@/i18n";
 import PacketLines from "@/components/PacketLines.vue";
 import TabHelp from "@/components/TabHelp.vue";
 import { usePacketFilter } from "@/composables/usePacketFilter";
+import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { packetTag } from "@/lib/channels";
 import { filterPackets, newestFirst } from "@/lib/packets";
+import { packetsFileName, packetsText } from "@/lib/packetstext";
+import { saveFile } from "@/lib/savefile";
 import type { PacketRow } from "@/protocol/protocol";
 
 const props = defineProps<{ packets: ReadonlyMap<string, PacketRow> }>();
@@ -34,6 +38,13 @@ const rows = computed(() => {
         (row) => found.has(row) || (packetTag(row, radios.all.value)?.label.toLowerCase().includes(needle) ?? false),
       );
 });
+
+const daemon = inject(DAEMON_KEY, null);
+function save(): void {
+  const now = new Date();
+  const text = packetsText(rows.value, radios.all.value, filter.value, now, daemon?.version.value ?? "");
+  saveFile(new Blob([text], { type: "text/plain;charset=utf-8" }), packetsFileName(now));
+}
 </script>
 
 <template>
@@ -53,6 +64,9 @@ const rows = computed(() => {
           :title="t('packets.filter_title')"
           :aria-label="t('packets.filter_label')"
         />
+        <button type="button" class="btn packets-save" :disabled="rows.length === 0" @click="save">
+          {{ t("packets.save") }}
+        </button>
       </div>
     </fieldset>
     <div class="scroll">

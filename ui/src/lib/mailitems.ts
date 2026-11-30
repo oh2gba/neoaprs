@@ -3,9 +3,9 @@
 // in words. What the gateway sent is "From EMAIL-2" (its replies) or, when its text starts with an
 // email address, the mail it forwards. The gateway's acks are no rows: the daemon uses them to
 // settle the mail they belong to.
-import { monthShort, t } from "@/i18n";
+import { t } from "@/i18n";
 import { isCheck } from "@/lib/email";
-import { dateTimeText, pad2 } from "@/lib/format";
+import { dateTimeText, dayOfMonth, hourMinuteText, monthShort, sameDay } from "@/lib/format";
 import type { MessageRow } from "@/protocol/protocol";
 
 type MailKind = "mail" | "get" | "reply" | "forwarded";
@@ -101,8 +101,8 @@ export function mailState(row: MessageRow): MailState | null {
 export function mailTime(iso: string, nowMs: number): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return dateTimeText(iso);
-  const clock = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-  return d.toDateString() === new Date(nowMs).toDateString()
+  const clock = hourMinuteText(iso);
+  return sameDay(d.getTime(), nowMs)
     ? clock
-    : t("email.date_time", { day: d.getDate(), month: monthShort(d), time: clock });
+    : t("email.date_time", { day: dayOfMonth(d), month: monthShort(d), time: clock });
 }

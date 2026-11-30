@@ -218,6 +218,7 @@ SETTINGS: tuple[Setting, ...] = (
     # Empty: the passcode of station/call. -1 (read-only login) is refused.
     Setting("igate_password", "igate/password", passcode),
     Setting("units_non_metric", "units/non_metric", boolean),
+    Setting("units_utc", "units/utc", boolean),
     Setting("gps_source", "gps/source", word_among(GPS_SOURCES)),
     Setting("gps_host", "gps/host", hostport),
     Setting("gps_device", "gps/device", port_address),
@@ -288,6 +289,7 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
     igate_server: str = "rotate.aprs2.net:14580"
     igate_password: str = ""
     units_non_metric: bool = False
+    units_utc: bool = False
     gps_source: str = "off"
     gps_host: str = "127.0.0.1:2947"
     gps_device: str = ""

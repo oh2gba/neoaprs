@@ -29,6 +29,8 @@ from tests.support.seamshapes import LiveShape, RegistryShape
 from tests.support.stubtnc import StubTnc
 
 INFO = b"!6010.20N/02456.40E-test"
+# a message: never held by the time rules, so that it can be heard again and again
+MSG = b":OH2GAX   :hello{1"
 
 
 def frame(
@@ -53,11 +55,12 @@ class Line(StubTnc):
 class Rig(ServiceRig):
     """The digipeater on the station's radios, each on a line of its own (`line(id)`): radio 1 on
     the line `tnc` (its counters `stats`), radio 2 on `hf`, any other on a new one (`specs` of a
-    test's own make the radios other ones). As the registry's radios do, the radios have the
+    test's own make the radios other ones). A fast radio's Fill-in waits `wait_sec` (none: it sends
+    at once, as a Wide one does). As the registry's radios do, the radios have the
     settings in force: a change of `config` is theirs at once (unless the test gave its own
     `specs`)."""
 
-    def __init__(self, specs: tuple[RadioSpec, ...] | None = None, **changes: object) -> None:
+    def __init__(self, specs: tuple[RadioSpec, ...] | None = None, wait_sec: float = 0.0, **changes: object) -> None:
         self.radios = RegistryShape([])
         self.own_specs = specs is not None
         super().__init__(tnc=Line(), digi_enabled=True, hf_enabled=True, **changes)
@@ -66,7 +69,7 @@ class Rig(ServiceRig):
         specs = self.config.radios if specs is None else specs
         self.radios.radios = [LiveShape(spec, specs, self.line(spec.id)) for spec in specs]  # type: ignore[arg-type]
         self.stats: TncStats = self.tnc.stats  # type: ignore[attr-defined]
-        self.digi = Digipeater(self.radios, lambda: self.config, self.clock)
+        self.digi = Digipeater(self.radios, lambda: self.config, self.clock, fill_in_wait_sec=wait_sec)
 
     @property
     def config(self) -> Config:
@@ -109,7 +112,7 @@ def hf_rig(*pairs: PairSpec, slot: int | None = 1, **changes: object) -> Rig:
     pause is `slot` frame-times (None: drawn as the daemon draws it)."""
     rig = Rig(**changes)
     radios = tuple(
-        replace(r, settings={**r.settings, "digipeat": "true"}) if r.id == HF_ID else r for r in rig.config.radios
+        replace(r, settings={**r.settings, "digipeat": "fillin"}) if r.id == HF_ID else r for r in rig.config.radios
     )
     rig.set(radios=radios, pairs=pairs, digi_enabled=False)
     if slot is not None:
@@ -136,8 +139,8 @@ def test_wide1_1_becomes_our_call_marked_as_used_and_the_rest_of_the_path_stays(
 def test_wide1_1_alone_and_after_a_used_hop_is_the_first_unused_hop() -> None:
     rig = Rig()
     rig.hear(frame("WIDE1-1", info=b">one"))
-    rig.hear(frame("OH2RCH*,WIDE1-1,WIDE2-1", info=b">two"))
-    assert rig.lines() == ["OH2XYZ>APRS,OH2GBA*:>one", "OH2XYZ>APRS,OH2RCH,OH2GBA*,WIDE2-1:>two"]
+    rig.hear(frame("OH2RCH*,WIDE1-1,WIDE2-1", source="OH2ABC", info=b">two"))
+    assert rig.lines() == ["OH2XYZ>APRS,OH2GBA*:>one", "OH2ABC>APRS,OH2RCH,OH2GBA*,WIDE2-1:>two"]
 
 
 def test_our_own_call_in_the_path_is_marked_used_where_it_stands() -> None:
@@ -185,22 +188,22 @@ def test_our_own_packets_are_not_repeated_and_neither_is_one_that_shows_our_call
 
 def test_the_same_packet_is_repeated_again_only_after_thirty_seconds_whatever_the_path() -> None:
     rig = Rig()
-    rig.hear(frame("WIDE1-1,WIDE2-1"))
+    rig.hear(frame("WIDE1-1,WIDE2-1", info=MSG))
     rig.clock.advance(DIGI_DUPLICATE_SEC - 1)
-    rig.hear(frame("WIDE1-1"))  # (a copy by another path)
+    rig.hear(frame("WIDE1-1", info=MSG))  # (a copy by another path)
     assert len(rig.tnc.sent) == 1
     # (more than 30 s after the copy that was heard last)
     rig.clock.advance(DIGI_DUPLICATE_SEC + 1)
-    rig.hear(frame("WIDE1-1"))
+    rig.hear(frame("WIDE1-1", info=MSG))
     assert len(rig.tnc.sent) == 2 and rig.stats.digipeated == 2
 
 
 def test_a_packet_that_differs_in_source_destination_or_text_is_another_packet() -> None:
     rig = Rig()
-    rig.hear(frame())
-    rig.hear(frame(source="OH2ABC"))
-    rig.hear(frame(destination="APZNEO"))
-    rig.hear(frame(info=INFO + b"!"))
+    rig.hear(frame(info=MSG))
+    rig.hear(frame(source="OH2ABC", info=MSG))
+    rig.hear(frame(destination="APZNEO", info=MSG))
+    rig.hear(frame(info=MSG + b"!"))
     assert len(rig.tnc.sent) == 4
 
 
@@ -234,26 +237,26 @@ def test_a_packet_heard_on_the_hf_radio_is_repeated_nowhere_and_is_not_held_agai
 def test_what_the_hf_radio_hears_takes_nothing_of_the_fm_radios_burst_or_its_table() -> None:
     rig = Rig()
     for n in range(BURST_MAX + 2):
-        rig.hear(frame(info=f">{n}".encode()), radio_id=HF_ID)
+        rig.hear(frame(source=f"OH3AB{n}", info=f">{n}".encode()), radio_id=HF_ID)
     assert len(rig.digi.seen_on(FM_ID)) == 0 and len(rig.digi.seen_on(HF_ID)) == 0, (
         "the HF radio does not digipeat: what it hears is in no table"
     )
     for n in range(BURST_MAX):
-        rig.hear(frame(info=f">{n}".encode()))
+        rig.hear(frame(source=f"OH3AB{n}", info=f">{n}".encode()))
     assert len(rig.tnc.sent) == BURST_MAX and rig.stats.digipeat_held == 0
 
 
-@pytest.mark.parametrize("second", ["true", "false"])
+@pytest.mark.parametrize("second", ["fillin", "off"])
 def test_a_second_radio_that_may_repeat_repeats_on_itself_while_its_own_digipeater_is_on(second: str) -> None:
     specs = (
-        RadioSpec(FM_ID, "fm", "kiss", "", True, 1, settings={"digipeat": "true"}),
+        RadioSpec(FM_ID, "fm", "kiss", "", True, 1, settings={"digipeat": "fillin"}),
         RadioSpec(HF_ID, "fm", "kiss", "", True, 2, settings={"digipeat": second}),
     )
     rig = Rig(specs)
     # (radio 2, here of an FM type that is allowed a digipeater)
     rig.hear(frame("WIDE1-1"), radio_id=HF_ID)
     assert rig.tnc.sent == [], "what radio 2 hears is never sent on radio 1 (no row from one radio to another)"
-    assert len(rig.hf.sent) == (1 if second == "true" else 0), (
+    assert len(rig.hf.sent) == (1 if second == "fillin" else 0), (
         "radio 2 repeats on itself while its own digipeater is on (rule 3.4)"
     )
     assert rig.hf.stats.digipeated == len(rig.hf.sent) and rig.stats.digipeated == 0, "each radio counts its own"  # type: ignore[attr-defined]
@@ -263,8 +266,8 @@ def test_a_second_radio_that_may_repeat_repeats_on_itself_while_its_own_digipeat
 
 def test_two_radios_that_repeat_each_keep_their_own_duplicate_table_and_burst() -> None:
     specs = (
-        RadioSpec(FM_ID, "fm", "kiss", "", True, 1, settings={"digipeat": "true"}),
-        RadioSpec(HF_ID, "fm", "kiss", "", True, 2, settings={"digipeat": "true"}),
+        RadioSpec(FM_ID, "fm", "kiss", "", True, 1, settings={"digipeat": "fillin"}),
+        RadioSpec(HF_ID, "fm", "kiss", "", True, 2, settings={"digipeat": "fillin"}),
     )
     rig = Rig(specs)
     rig.hear(frame("WIDE1-1"))
@@ -273,9 +276,9 @@ def test_two_radios_that_repeat_each_keep_their_own_duplicate_table_and_burst() 
         "the same frame within 30 s is repeated on each radio that heard it"
     )
     for n in range(BURST_MAX):
-        rig.hear(frame(info=b">%d" % n))
+        rig.hear(frame(source=f"OH3AB{n}", info=b">%d" % n))
     assert len(rig.tnc.sent) == BURST_MAX and rig.stats.digipeat_held == 1, "radio 1's burst is full"
-    rig.hear(frame(info=b">on 2"), radio_id=HF_ID)
+    rig.hear(frame(source="OH3ABC", info=b">on 2"), radio_id=HF_ID)
     assert len(rig.hf.sent) == 2 and rig.hf.stats.digipeat_held == 0, "radio 1's burst does not hold radio 2's frame"  # type: ignore[attr-defined]
 
 
@@ -289,8 +292,8 @@ def test_a_third_party_packet_an_igate_puts_on_the_air_is_repeated_the_tcpip_ins
 def test_nogate_and_rfonly_keep_a_packet_off_the_internet_not_off_the_radio() -> None:
     rig = Rig()
     rig.hear(frame("WIDE1-1,NOGATE", info=b">a"))
-    rig.hear(frame("WIDE1-1,RFONLY", info=b">b"))
-    assert rig.lines() == ["OH2XYZ>APRS,OH2GBA*,NOGATE:>a", "OH2XYZ>APRS,OH2GBA*,RFONLY:>b"]
+    rig.hear(frame("WIDE1-1,RFONLY", source="OH2ABC", info=b">b"))
+    assert rig.lines() == ["OH2XYZ>APRS,OH2GBA*,NOGATE:>a", "OH2ABC>APRS,OH2GBA*,RFONLY:>b"]
 
 
 def test_nothing_is_repeated_while_the_digipeater_is_off() -> None:
@@ -406,10 +409,10 @@ def test_the_duplicate_check_counts_the_destination_without_its_ssid() -> None:
 def test_not_more_than_a_few_frames_go_out_in_a_burst_and_it_goes_on_when_the_window_has_passed() -> None:
     rig = Rig()
     for n in range(BURST_MAX + 3):
-        rig.hear(frame(info=f">{n}".encode()))
+        rig.hear(frame(source=f"OH3AB{n}", info=f">{n}".encode()))
     assert len(rig.tnc.sent) == BURST_MAX and rig.stats.digipeat_held == 3
     rig.clock.advance(BURST_WINDOW_SEC)
-    rig.hear(frame(info=b">later"))
+    rig.hear(frame(source="OH3ABL", info=b">later"))
     assert len(rig.tnc.sent) == BURST_MAX + 1 and rig.stats.digipeated == BURST_MAX + 1
 
 
@@ -426,7 +429,7 @@ def test_a_digipeated_frame_is_told_in_the_log_at_info(caplog: pytest.LogCapture
 
 
 async def test_a_packet_that_asks_for_wide1_1_comes_back_on_the_line_with_our_call_used(tmp_path: Path) -> None:
-    e = Env(tmp_path, settings={"digi/enabled": "true"})
+    e = Env(tmp_path, settings={"digi/enabled": "wide"})
     await e.start()
     e.feed(on_air("OH2XYZ", INFO, path="WIDE1-1,WIDE2-1"))
     [out] = await said(e)
@@ -483,7 +486,7 @@ def mercury(tick: bool = True) -> Rig:
     rig = hf_rig()
     rig.set(digi_enabled=True)
     if not tick:
-        rig.set(radios=tuple(replace(r, settings={**r.settings, "digipeat": "false"}) for r in rig.config.radios))
+        rig.set(radios=tuple(replace(r, settings={**r.settings, "digipeat": "off"}) for r in rig.config.radios))
     return rig
 
 

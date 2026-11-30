@@ -68,6 +68,7 @@ export const de: Catalogue = {
   "tab.objects": "Objekte",
   "tab.beacon": "Meine Station",
   "tab.packets": "Pakete",
+  "tab.digipeater": "Weitergabe",
   "tab.settings": "Einstellungen",
   "tab.more": "Mehr",
   "tab.menu_new": ", {n} neu",
@@ -223,9 +224,9 @@ export const de: Catalogue = {
   "error.object.symbol":
     "das Symbol „{table}“ „{symbol}“ ist weder eine Tabelle (/ \\ A-Z 0-9) noch ein druckbares Zeichen",
   "error.pair.receive_only": "das Funkgerät {name} empfängt nur",
-  "error.pair.dummy_and_real": "ein Dummy-Funkgerät und ein echtes bilden kein Paar",
+  "error.pair.dummy_and_real": "ein Dummy-Funkgerät und ein echtes bilden kein Gateway",
   "error.pair.call_is_station": "{call} ist das eigene Rufzeichen der Station",
-  "error.pair.call_taken": "{call} ist das Rufzeichen eines anderen Paares",
+  "error.pair.call_taken": "{call} ist das Rufzeichen eines anderen Gateways",
   "error.pair.no_free_call": "alle SSIDs von 1 bis 15 sind vergeben",
   "error.path.too_long": "{count} Digipeater sind mehr als die {max}, die ein Pfad haben darf",
   "error.path.too_long_rf_only":
@@ -237,7 +238,7 @@ export const de: Catalogue = {
   "error.query.form": "eine Anfrage beginnt mit ? und sagt danach, was sie fragt",
   "error.qru.too_soon": "zu früh für eine weitere Anfrage nach Ortsinfo: {seconds} s warten",
   "error.path.direct_alone": "{word} ist kein Digipeater: allein geschrieben bedeutet es gar keine Digipeater",
-  "error.setting.call_of_pair": "{call} ist das Rufzeichen eines Paares deiner Funkgeräte",
+  "error.setting.call_of_pair": "{call} ist das Rufzeichen eines deiner Gateways",
   "error.setting.comment_too_long":
     "{length} Zeichen sind mehr als die {limit}, die mit der PHG-Erweiterung erlaubt sind (beacon/power_w leeren, um keine zu senden)",
   "error.setting.keying_model_no_ptt": "das {model} lässt sich nicht über seine Steuerung tasten",
@@ -360,6 +361,9 @@ export const de: Catalogue = {
   "messages.service_write": "Schreiben",
   "messages.new_label": "Neue Unterhaltung",
   "messages.new_call": "Rufzeichen",
+  "messages.new_radio": "Funkgerät",
+  "messages.new_radio_none": "Wählen",
+  "messages.new_cancel": "Abbrechen",
   "messages.service_title": "An {to}: {text}",
   "messages.service.ota_cq": "Wer ist QRV",
   "messages.service.ota_chase": "Aktivierung jagen",
@@ -389,6 +393,7 @@ export const de: Catalogue = {
   "messages.thread_empty": "Noch keine Nachricht mit {peer}.",
   "messages.retry": "Erneut senden",
   "messages.cancel": "Abbrechen",
+  "messages.send_now": "Jetzt senden",
   "messages.route_title": "Wie das Paket uns erreicht hat",
 
   "messages.group": "Nachricht an mehrere Stationen",
@@ -405,6 +410,8 @@ export const de: Catalogue = {
   "messages.state.overheard": "für {call}",
   "messages.state.queued": "wartet auf die Nachricht davor",
   "messages.state.waiting": "wartet auf das Funkgerät",
+  "messages.waits.busy": "wartet: der Kanal ist belegt",
+  "messages.waits.transmitting": "wartet: das Funkgerät sendet",
   "messages.state.sending": "sendet, Versuch {attempt} von {max}",
   "messages.state.acked": { "=1": "quittiert, einmal gesendet", other: "quittiert, {n}-mal gesendet" },
   "messages.state.rejected": "abgelehnt",
@@ -625,8 +632,7 @@ export const de: Catalogue = {
   "skeds.empty": "Keine Tests geplant.",
   "skeds.past_title": "Vergangene Tests",
   "skeds.past_empty": "Keine vergangenen Tests.",
-  "skeds.when": "{from} bis {to} UTC",
-  "skeds.local": "Deine Zeit: {from} bis {to}",
+  "skeds.when": "{from} bis {to} {zone}",
   "skeds.ours": "unser",
   "skeds.join": "Mitmachen",
   "skeds.join_title": "Einen eigenen Test zur gleichen Zeit auf der gleichen Frequenz planen",
@@ -638,7 +644,7 @@ export const de: Catalogue = {
   "skeds.post_label": "Test planen",
   "skeds.cancel": "Abbrechen",
   "skeds.day": "Tag",
-  "skeds.time": "Zeit (UTC)",
+  "skeds.time": "Zeit ({zone})",
   "skeds.from": "Von",
   "skeds.to": "Bis",
   "skeds.until": "bis",
@@ -652,6 +658,10 @@ export const de: Catalogue = {
   "skeds.chat_send": "Senden",
   "skeds.chat_empty": "Noch nichts gesagt.",
   "skeds.chat_closed": "Der Chat ist geschlossen.",
+  "skeds.chat_connected": "Verbunden",
+  "skeds.chat_offline": "Nicht verbunden",
+  "skeds.chat_grip": "Höhe des Chats",
+  "skeds.chat_mentions": "Rufzeichen im Chat",
   "skeds.chat_popup": "Chat der KW-Tests: {call}",
   "skeds.chat_popup_more": {
     one: "Chat der KW-Tests: {n} neue Zeile, von {call}",
@@ -800,6 +810,7 @@ export const de: Catalogue = {
   "station.direct.title": "Direkt gehört",
   "station.heard_direct": "direkt gehört",
   "station.timed_out": "abgelaufen",
+  "station.no_position": "keine Position",
 
   "station.card.label": "Station",
   "station.card.qrz_title": "Die QRZ-Seite dieses Rufzeichens öffnen",
@@ -1174,6 +1185,10 @@ export const de: Catalogue = {
   "packets.none_match": "Kein passendes Paket.",
   "packets.count": { one: "{shown} von {n} Paket", other: "{shown} von {n} Paketen" },
   "packets.raw": "Roh",
+  "packets.save": "Speichern",
+  "packets.file.head": "NeoAPRS {version} Pakete, {at}",
+  "packets.file.filter": "Filter: {filter}",
+  "packets.file.no_filter": "keiner",
 
   "packets.kind.position": "Positionsmeldung",
   "packets.kind.message": "Nachricht",
@@ -1227,6 +1242,63 @@ export const de: Catalogue = {
   "packets.says.refuses": "lehnt Nachricht {id} ab",
   "packets.object_down": "{name} (zurückgezogen)",
   "packets.report_number": "Nummer {number}",
+  "digipeater.gateways.title": "Gateways",
+  "digipeater.gateways.add_label": "Neues Gateway",
+  "digipeater.gateways.first": "Erstes Funkgerät",
+  "digipeater.gateways.second": "Zweites Funkgerät",
+  "digipeater.gateways.add": "Hinzufügen",
+  "digipeater.gateways.remove": "Das Gateway zwischen {first} und {second} entfernen",
+  "digipeater.sender_path": "Pfad für einen Absender",
+  "digipeater.log.title": "Weitergeleitet und übergeben",
+  "digipeater.log.card_label": "Karte Weitergeleitet und übergeben",
+  "digipeater.log.empty": "Noch nichts weitergeleitet oder übergeben.",
+  "digipeater.log.time": "Zeit",
+  "digipeater.log.source": "Station",
+  "digipeater.log.what": "Art",
+  "digipeater.log.radios": "Funkgeräte",
+  "digipeater.log.radios_value": "{heard} → {sent}",
+  "digipeater.log.radios_gateway": "{heard} → {gateway} → {sent}",
+  "digipeater.what.ack": "Bestätigung",
+  "digipeater.what.reject": "Ablehnung",
+  "digipeater.what.bulletin": "Bulletin",
+  "digipeater.log.path_in": "Pfad empfangen",
+  "digipeater.log.path_out": "Pfad gesendet",
+  "digipeater.reason.trapped": "Sein Pfad verlangte {hops} Sprünge: einmal weitergesendet, der Rest verbraucht",
+  "digipeater.reason.internet": "Nicht weitergesendet: es kam aus dem Internet",
+  "digipeater.reason.duplicate": "Nicht weitergesendet: dasselbe Paket wurde vor {sec} s schon gesendet",
+  "digipeater.reason.position_soon":
+    "Nicht weitergesendet: seine letzte Position ging vor {minutes} min hinaus ({every} min zwischen Positionen)",
+  "digipeater.reason.position_still":
+    "Nicht weitergesendet: es hat sich nicht um {distance} bewegt, und seine letzte Position ging vor {minutes} min hinaus ({every} min für eine Station, die stillsteht)",
+  "digipeater.reason.kind_soon_weather":
+    "Nicht weitergesendet: sein letzter Wetterbericht ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.kind_soon_status":
+    "Nicht weitergesendet: sein letzter Status ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.kind_soon_telemetry":
+    "Nicht weitergesendet: seine letzte Telemetrie ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.kind_soon_object":
+    "Nicht weitergesendet: dieses Objekt ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.kind_soon_item":
+    "Nicht weitergesendet: dieses Item ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.kind_soon_other":
+    "Nicht weitergesendet: sein letztes Paket dieser Art ging vor {minutes} min hinaus ({every} min dazwischen)",
+  "digipeater.reason.not_sent": "Nicht weitergesendet",
+  "digipeater.reason.station_full": "Nicht weitergesendet: {call} hatte vorerst seinen Anteil",
+  "digipeater.reason.unreadable": "Nicht weitergesendet: es war nicht lesbar",
+  "digipeater.reason.query": "Nicht weitergesendet: eine Anfrage beantwortet die Station, die sie hört",
+  "digipeater.reason.for_us": "Nicht weitergesendet: eine Nachricht an diese Station",
+  "digipeater.reason.burst": "Nicht weitergesendet: das Funkgerät hatte das Maximum gesendet, das es auf einmal sendet",
+  "digipeater.reason.budget": "Nicht weitergesendet: das Funkgerät hatte in 5 Minuten das Maximum weitergesendet",
+  "digipeater.reason.repeats": "Nicht weitergesendet: das Funkgerät hatte in 5 Minuten das Maximum wiederholt",
+  "digipeater.reason.share":
+    "Nicht weitergesendet: der Anteil der Station an Nachrichten oder Quittungen in 5 Minuten war ausgeschöpft",
+  "digipeater.reason.floor":
+    "Nicht weitergesendet: ein Paket der Station, das keine Nachricht ist, ging innerhalb der Mindestzeit des Funkgeräts hinaus",
+  "digipeater.reason.too_long": "Nicht weitergesendet: {bytes} Byte, das Funkgerät schafft {most}",
+  "digipeater.reason.busy":
+    "Nicht weitergesendet: das Funkgerät war zu lange getastet oder belegt, oder ein anderer Rahmen wartete",
+  "digipeater.reason.displaced": "Nicht weitergesendet: ein Rahmen eines Gateways nahm seinen Platz",
+  "digipeater.reason.heard_again": "Nicht weitergesendet: die Kopie einer anderen Station war zuerst zu hören",
 
   // weather
   "weather.label": "Wetter",
@@ -1739,6 +1811,10 @@ export const de: Catalogue = {
   "settings.units.tip1":
     "Meilen, Fuß, mph, °F, inHg und Zoll auf jeder Seite dieser Station. Flugzeuge in Fuß und Knoten, Schiffe in Knoten.",
   "settings.units.tip2": "Was du eingibst, bleibt metrisch, und nichts, was über Funk gesendet wird, ändert sich.",
+  "settings.utc.label": "UTC verwenden",
+  "settings.utc.name": "Uhrzeit",
+  "settings.utc.tip1": "Alle Zeiten auf jeder Seite dieser Station in UTC, auch die der KW-Tests.",
+  "settings.utc.tip2": "Ohne Haken zeigt jede Seite die Zeit des Geräts, auf dem sie offen ist.",
   "settings.radius.label": "Radius",
   "settings.radius.tip_label": "Über den Radius",
   "settings.radius.tip1":
@@ -1749,8 +1825,12 @@ export const de: Catalogue = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "Was der Digipeater tut",
   "settings.digipeater.tip1":
-    "Wiederholt Pakete naher Stationen, die keinen Digipeater erreichen: WIDE1-1 oder über dein Rufzeichen.",
-  "settings.digipeater.tip2": "Ausgeschaltet lassen, außer du bist an einem Ort mit schlechter Abdeckung.",
+    "Lückenfüller wiederholt ein Paket, das WIDE1-1 oder dein Rufzeichen verlangt: für Stationen in der Nähe, die keinen Digipeater erreichen.",
+  "settings.digipeater.tip2":
+    "Weitbereich wiederholt auch WIDE2-1 und die späteren Sprünge. Lass ihn deaktiviert, außer dein Standort ist schlecht abgedeckt.",
+  "settings.digipeater.off": "Deaktiviert",
+  "settings.digipeater.fillin": "Lückenfüller",
+  "settings.digipeater.wide": "Weitbereich",
 
   "settings.igate.name": "Internet-Stationen",
   "settings.enable.label": "Aktivieren",
@@ -1962,21 +2042,26 @@ export const de: Catalogue = {
     other: "{n} Frames zurückgehalten: zu viele auf einmal",
   },
   "settings.pair.legend": "{first} und {second}",
-  "settings.pair.name": "Funkgerätepaar",
+  "settings.pair.name": "Gateway",
   "settings.pair.call": "Rufzeichen",
   "settings.explain.close": "Schließen",
-  "settings.pair.explain.label": "Wie das Weiterleiten zwischen {first} und {second} geht",
-  "settings.pair.explain.title": "Zwischen {first} und {second}",
-  "settings.pair.explain.station": "eine Station",
-  "settings.pair.explain.you": "deine Station",
-  "settings.pair.explain.stations": "Stationen",
+  "settings.pair.line.none": "Noch nichts übergeben",
+  "settings.pair.line.count": {
+    one: "{n} Paket übergeben · zuletzt vor {span}",
+    other: "{n} Pakete übergeben · zuletzt vor {span}",
+  },
+  "settings.pair.line.rx_only": "Nur RX: nichts wird übergeben",
+  "settings.pair.explain.label": "Wie das Gateway zwischen {first} und {second} arbeitet",
+  "settings.pair.explain.title": "Das Gateway zwischen {first} und {second}",
   "settings.pair.explain.picture":
-    "Eine Station auf {first} setzt {call} in ihren Pfad, und deine Station sendet das Paket einmal auf {second} weiter, mit {call} als benutzt markiert.",
-  "settings.pair.explain.picture_stop": "Ohne {call} im Pfad endet ein Paket bei deiner Station.",
+    "Eine Station auf {first} sendet mit {call} im Pfad: das Gateway {call} sendet das Paket einmal auf {second} weiter, mit {call} als benutzt markiert.",
+  "settings.pair.explain.picture_stop":
+    "Eine Station auf {first} sendet ohne {call} im Pfad: das Paket bleibt auf {first}.",
   "settings.pair.explain.line1":
-    "Setzt eine Station {call} in ihren Pfad, wird ihr Paket einmal auf dem anderen Funkgerät weitergesendet. Das geht in beide Richtungen.",
+    "Ein Paket, dessen Pfad {call} nennt, geht einmal auf das andere Funkgerät hinüber. Das geht in beide Richtungen.",
   "settings.pair.explain.line2": "Eine Position, ein Status, eine Nachricht oder eine Bestätigung geht hinüber.",
-  "settings.pair.explain.line3": "Ohne {call} im Pfad geht nichts hinüber, und eine Nachricht an dich bleibt bei dir.",
+  "settings.pair.explain.line3":
+    "Ein Paket, dessen Pfad {call} nicht nennt, bleibt auf seinem Funkgerät, und eine Nachricht an dich bleibt bei dir.",
   "settings.pair.explain.slow": {
     one: "Auf {radio} höchstens {n} Paket in {min} Minuten.",
     other: "Auf {radio} höchstens {n} Pakete in {min} Minuten.",
@@ -2143,15 +2228,14 @@ export const de: Catalogue = {
   "settings.update.bad_answer": "der Update-Server gab keine brauchbare Antwort; versuche es später noch einmal",
 
   "settings.help.group": "Hilfe",
-  "settings.help.text": "Feedback, eine Idee oder ein Problem? So erreichst du den Entwickler am schnellsten.",
-  "settings.help.label": "Feedback",
   "settings.help.download": "Protokolle herunterladen",
   "settings.help.collecting": "Sammle…",
   "settings.help.send": "Feedback / Protokolle senden",
   "settings.help.sending": "Sende…",
-  "settings.help.tip_label": "Über die Protokolle",
-  "settings.help.tip":
-    "Das Protokoll, die Einstellungen, die empfangenen und gesendeten Pakete. Als Datei speichern oder ans Projekt senden.",
+  "settings.help.check_label": "Diesen Computer prüfen",
+  "settings.help.check": "Prüfen",
+  "settings.help.checking": "Wird geprüft…",
+  "settings.help.doctor.title": "Prüfung dieses Computers",
   "settings.help.ready": "Bereit: {file}.",
   "settings.help.sent": "Gesendet. Referenz {ref}.",
   "settings.help.problem.access":
@@ -2182,7 +2266,7 @@ export const de: Catalogue = {
   "settings.about.modem": "Das Modem eines Mercury-Funkgeräts ist {modem} von Rhizomatica.",
   "settings.about.direwolf": "Das Modem eines Funkgeräts vom Typ Soundkarte ist {modem} von John Langner, WB2OSZ.",
   "settings.about.thanks": "Danke an alle, die es ausprobiert und Rückmeldungen geschickt haben.",
-  "settings.about.feedback": "Ideen und Fehlerberichte: {button}, oben.",
+  "settings.about.feedback_bar": "Ideen und Fehlerberichte: {button} oben.",
 
   // phone
   "phone.code.label": "Auf einem Telefon öffnen",
@@ -2323,7 +2407,7 @@ export const de: Catalogue = {
   "help.picture.position":
     "Eine feste Station, die an ihrem Platz bleibt, und eine Station mit GPS, die sich bewegt, mit ihren Baken entlang der Strecke.",
   "help.picture.digipeater":
-    "Ein Auto, das den Weitbereichs-Digipeater nicht direkt erreicht, wird von deiner Station wiederholt, die sein Paket weitergibt.",
+    "Ein Auto, das den Weitbereichs-Digipeater nicht direkt erreicht, verlangt WIDE1-1 und wird von deiner Station wiederholt; der Weitbereichs-Digipeater nimmt das übrige WIDE2-1.",
   "help.picture.logs": "Eine Protokolldatei, die als Anhang in einer E-Mail verschickt wird.",
   "help.picture.beaconoff":
     "Bei ausgeschalteter Bake sendet die Uhr nichts, die Baken auf der Zeitleiste sind leer; ein Druck auf die Taste sendet trotzdem eine.",

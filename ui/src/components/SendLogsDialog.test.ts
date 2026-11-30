@@ -1,19 +1,20 @@
-// Send feedback / logs of the Help group: the group's one button, the dialog it opens (one text,
-// the logs file under it, Send and Cancel, the page's dialog keys), what goes to the daemon (the
-// page info and the note, only on Send), the button in progress, and the one quiet line after it
-// (the reference, or why it was not sent). The file row: its name downloads the file as Download
-// logs does, its × takes the file off so that the words go alone (Send is then off without words),
-// Attach puts it back, and nothing in the dialog moves. The group keeps what the dialog holds until
-// a send worked; the downloaded file is named by the Send of that opening and by a retry after a
-// failure, and forgotten when the dialog is closed with nothing sent. An optional address for a reply
+// Send feedback / logs, the page's one window of it (FeedbackHost, opened from the top bar): one
+// text, the logs file under it, Send and Cancel, the page's dialog keys; what goes to the daemon (the
+// page info and the note, only on Send), Send in progress, and the line under the file after it
+// (the reference, or why it was not sent), the window staying open until closed. The file row: its
+// name downloads the file as Download logs does, its × takes the file off so that the words go alone
+// (Send is then off without words), Attach puts it back, and nothing in the window moves. The host
+// keeps what the window holds until a send worked; the downloaded file is named by the Send of that
+// opening and by a retry after a failure, and forgotten when the window is closed with nothing sent. An optional address for a reply
 // under the text goes beside the note, and one that is not an address keeps Send off. The row's
 // words exist in nine languages; no line explains.
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref, shallowRef } from "vue";
 import SendLogsDialog from "@/components/SendLogsDialog.vue";
+import FeedbackHost from "@/components/FeedbackHost.vue";
 import SettingsAbout from "@/components/SettingsAbout.vue";
-import SettingsHelp from "@/components/SettingsHelp.vue";
+import { FEEDBACK_KEY, makeFeedback } from "@/composables/useFeedback";
 import { LOCALES } from "@/i18n/locales";
 import { fakeDaemon, withDaemon } from "@/test/context";
 import { cssRule, mediaRule } from "@/test/css";
@@ -97,29 +98,45 @@ async function press(control: HTMLElement) {
 const dialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>(".logsdialog");
 const area = (): HTMLTextAreaElement =>
   document.body.querySelector<HTMLTextAreaElement>(".logsdialog textarea") as HTMLTextAreaElement;
+/** The words a button shows: the face of a TwoWords that is not hidden. */
+const face0 = (b: Element): string => {
+  const copy = b.cloneNode(true) as Element;
+  copy.querySelectorAll(".twowords-off").forEach((off) => off.remove());
+  return copy.textContent?.trim() ?? "";
+};
 const button = (text: string): HTMLButtonElement =>
   [...document.body.querySelectorAll<HTMLButtonElement>(".logsdialog button")].find(
-    (b) => b.textContent?.trim() === text,
+    (b) => face0(b) === text,
   ) as HTMLButtonElement;
 
 let wrapper: VueWrapper;
+/** The top bar's button, which opens the window and gets the focus back. */
+let opener: HTMLButtonElement;
 
 function make(over = {}) {
-  wrapper = mount(SettingsHelp, {
-    global: withDaemon(fakeDaemon({ call: "OH2GBA", version: "0.16.1", ...over })),
+  const feedback = makeFeedback();
+  opener = document.createElement("button");
+  opener.id = "feedback-opener";
+  opener.addEventListener("click", () => feedback.openFeedback(opener));
+  document.body.append(opener);
+  const global = withDaemon(fakeDaemon({ call: "OH2GBA", version: "0.16.1", ...over }));
+  wrapper = mount(FeedbackHost, {
+    global: { provide: { ...global.provide, [FEEDBACK_KEY as symbol]: feedback } },
     attachTo: document.body,
   });
   return wrapper;
 }
 
+/** Open the window from the top bar, or go on in it when it is open (it stays open after a send). */
 async function open() {
-  await wrapper.get("#set-help-send").trigger("click");
+  if (dialog() === null) opener.click();
   await flushPromises();
 }
 
 async function typeAndSend(note: string) {
   area().value = note;
   area().dispatchEvent(new Event("input", { bubbles: true }));
+  await flushPromises();
   button("Send").click();
   await flushPromises();
 }
@@ -136,23 +153,6 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-});
-
-describe("the Send feedback button", () => {
-  it("is the group's one button, the primary one, before the one (i), and sends nothing by itself; Download logs is About's", () => {
-    const fetcher = daemonSays(() => json({ ok: true, ref: REF }));
-    make();
-    const control = wrapper.get(".help-logs .field-control").element;
-    expect([...control.children].map((c) => c.textContent?.trim())).toEqual([
-      "Send feedback / logs",
-      expect.any(String),
-    ]);
-    expect(control.lastElementChild?.classList.contains("infotip")).toBe(true);
-    expect(wrapper.get("#set-help-send").classes()).toEqual(["btn", "primary"]);
-    expect(wrapper.find("#set-help-logs").exists()).toBe(false);
-    expect(wrapper.findAll(".action-row")).toHaveLength(1);
-    expect(fetcher).not.toHaveBeenCalled();
-  });
 });
 
 describe("the dialog", () => {
@@ -181,11 +181,8 @@ describe("the dialog", () => {
     await open();
     const box = dialog();
     expect([...(box?.querySelectorAll("textarea") ?? [])]).toHaveLength(1);
-    expect([...(box?.querySelectorAll(".logsdialog-foot button") ?? [])].map((b) => b.textContent?.trim())).toEqual([
-      "Send",
-      "Cancel",
-    ]);
-    expect(box?.querySelector(".logsdialog-foot .btn.primary")?.textContent).toBe("Send");
+    expect([...(box?.querySelectorAll(".logsdialog-foot button") ?? [])].map(face0)).toEqual(["Send", "Cancel"]);
+    expect(face0(box?.querySelector(".logsdialog-foot .btn.primary") as Element)).toBe("Send");
   });
 
   it("shows the logs file attached under the text, and has no (i) and no line that explains", async () => {
@@ -230,9 +227,7 @@ describe("the dialog", () => {
     await flushPromises();
     expect(dialog()).toBeNull();
     expect(fetcher).not.toHaveBeenCalled();
-    expect(wrapper.get(".help-result").text()).toBe("");
-    expect(document.activeElement).toBe(wrapper.get("#set-help-send").element);
-    expect(wrapper.get("#set-help-send").attributes("disabled")).toBeUndefined();
+    expect(document.activeElement).toBe(opener);
   });
 
   it("keeps Tab inside it", async () => {
@@ -264,13 +259,16 @@ describe("the dialog", () => {
 });
 
 describe("sending", () => {
-  it("posts the page's info and the note to the daemon, and the button reads Sending… in its place and is off until the answer", async () => {
+  it("posts the page's info and the note to the daemon; Send reads Sending… in its own room and is off until the answer, and the window stays open", async () => {
     let answer: (response: Response) => void = () => undefined;
     const fetcher = daemonSays(() => new Promise<Response>((resolve) => (answer = resolve)));
     make({ connection: "open" });
     await open();
+    const send = button("Send");
+    const faces = () => [...send.querySelectorAll(".twowords > span")].map((f) => f.textContent);
+    expect(faces()).toEqual(["Send", "Sending…"]);
     await typeAndSend("It stopped beaconing.");
-    expect(dialog()).toBeNull();
+    expect(dialog()).not.toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(1);
     const [url, init] = fetcher.mock.calls[0] ?? [];
     expect(url).toBe("http://127.0.0.1:7303/support/send");
@@ -282,24 +280,40 @@ describe("sending", () => {
     expect(Object.keys(body).sort()).toEqual(["note", "page"]);
     expect(body.note).toBe("It stopped beaconing.");
     expect(body.page).toMatchObject({ daemonVersion: "0.16.1", connection: "open" });
-    const send = wrapper.get("#set-help-send");
-    expect(send.text()).toBe("Sending…");
-    expect(send.attributes("disabled")).toBeDefined();
-    expect(wrapper.get(".help-result").text()).toBe("");
+    expect(face0(send)).toBe("Sending…");
+    expect(send.disabled).toBe(true);
+    expect(faces()).toEqual(["Send", "Sending…"]);
+    expect(statusLine().textContent?.trim()).toBe("");
     answer(new Response(JSON.stringify({ ok: true, ref: REF }), { status: 200 }));
     await flushPromises();
-    expect(send.text()).toBe("Send feedback / logs");
-    expect(send.attributes("disabled")).toBeUndefined();
+    expect(face0(send)).toBe("Send");
+    expect(dialog()).not.toBeNull();
   });
 
-  it("says Sent with the reference in one quiet line", async () => {
+  it("says Sent with the reference in the line under the file, stays open, Cancel becomes Close, and Send is off until new words", async () => {
     daemonSays(() => json({ ok: true, ref: REF }));
     make();
     await open();
     await typeAndSend("x");
-    expect(wrapper.get(".help-result .muted").text()).toBe(`Sent. Reference ${REF}.`);
-    expect(wrapper.find(".help-result .field-error").exists()).toBe(false);
-    expect(wrapper.findAll(".help-result p")).toHaveLength(1);
+    expect(statusLine().textContent?.trim()).toBe(`Sent. Reference ${REF}.`);
+    expect(statusLine().querySelector(".help-ref")?.textContent).toBe(REF);
+    expect(statusLine().querySelector(".field-error")).toBeNull();
+    expect(dialog()).not.toBeNull();
+    expect(area().value).toBe("");
+    expect(button("Send").disabled).toBe(true);
+    const foot = [...(dialog()?.querySelectorAll(".logsdialog-foot button") ?? [])];
+    expect(foot.map(face0)).toEqual(["Send", "Close"]);
+    expect([...(foot[1]?.querySelectorAll(".twowords > span") ?? [])].map((f) => f.textContent)).toEqual([
+      "Cancel",
+      "Close",
+    ]);
+    expect(dialog()?.querySelector(".xbtn")?.getAttribute("aria-label")).toBe("Close");
+    await write("One more thing.");
+    expect(button("Send").disabled).toBe(false);
+    expect(statusLine().textContent?.trim()).toBe("");
+    expect(face0(button("Cancel"))).toBe("Cancel");
+    await press(button("Cancel"));
+    expect(dialog()).toBeNull();
   });
 
   it("sends an empty note with the file when nothing was written", async () => {
@@ -324,40 +338,56 @@ describe("sending", () => {
     [() => Promise.resolve(new Response(null, { status: 429 })), "Another file is being made. Try again in a minute."],
     [() => Promise.resolve(new Response(null, { status: 500 })), "The file could not be made (error 500)."],
     [() => Promise.reject(new TypeError("network")), "NeoAPRS could not be reached."],
-  ])("says the reason in plain words when it was not sent (%#)", async (answer, text) => {
-    daemonSays(answer);
-    make();
-    await open();
-    await typeAndSend("x");
-    expect(wrapper.get(".help-result .field-error").text()).toBe(text);
-    expect(wrapper.find(".help-result .muted").exists()).toBe(false);
-    expect(wrapper.get("#set-help-send").text()).toBe("Send feedback / logs");
-    expect(wrapper.get("#set-help-send").attributes("disabled")).toBeUndefined();
-  });
+  ])(
+    "says the reason in plain words in the window when it was not sent, and Send is there again (%#)",
+    async (answer, text) => {
+      daemonSays(answer);
+      make();
+      await open();
+      await typeAndSend("x");
+      expect(statusLine().querySelector(".field-error")?.textContent).toBe(text);
+      expect(statusLine().querySelector(".help-ref")).toBeNull();
+      expect(face0(button("Send"))).toBe("Send");
+      expect(button("Send").disabled).toBe(false);
+      expect(face0(button("Cancel"))).toBe("Cancel");
+    },
+  );
 
   it("takes the words of an earlier outcome back at the next try", async () => {
     daemonSays(() => json({ ok: false, reason: "offline" }));
     make();
     await open();
     await typeAndSend("x");
-    expect(wrapper.find(".help-result .field-error").exists()).toBe(true);
+    expect(statusLine().querySelector(".field-error")).not.toBeNull();
     daemonSays(() => json({ ok: true, ref: REF }));
-    await open();
     await typeAndSend("y");
-    expect(wrapper.find(".help-result .field-error").exists()).toBe(false);
-    expect(wrapper.get(".help-result .muted").text()).toContain(REF);
+    expect(statusLine().querySelector(".field-error")).toBeNull();
+    expect(statusLine().textContent).toContain(REF);
   });
 
-  it("keeps the words written when they were not sent, and forgets them once they were", async () => {
+  it("says no outcome of an earlier opening when it opens again", async () => {
+    daemonSays(() => json({ ok: false, reason: "offline" }));
+    make();
+    await open();
+    await typeAndSend("x");
+    await press(button("Cancel"));
+    await open();
+    expect(statusLine().textContent?.trim()).toBe("");
+  });
+
+  it("keeps the words written when they were not sent, also at the next opening, and forgets them once they were", async () => {
     daemonSays(() => json({ ok: false, reason: "offline" }));
     make();
     await open();
     await typeAndSend("The beacon stopped at 10:15.");
+    expect(area().value).toBe("The beacon stopped at 10:15.");
+    await press(button("Cancel"));
     await open();
     expect(area().value).toBe("The beacon stopped at 10:15.");
     daemonSays(() => json({ ok: true, ref: REF }));
-    button("Send").click();
-    await flushPromises();
+    await press(button("Send"));
+    expect(area().value).toBe("");
+    await press(button("Close"));
     await open();
     expect(area().value).toBe("");
   });
@@ -582,14 +612,12 @@ describe("the file's row", () => {
     await open();
     await press(fileName());
     await typeAndSend("x");
-    await open();
+    expect(statusLine().textContent?.trim()).toBe("Not sent: no internet connection.");
     // the file that goes is still the one that was saved
-    expect(statusLine().textContent?.trim()).toBe(`Ready: ${MADE}.`);
     fetcher.mockImplementation(() => json({ ok: true, ref: REF }));
     await press(button("Send"));
     expect(asked(fetcher.mock.calls[2]).body.file).toBe(MADE);
-    await open();
-    expect(statusLine().textContent?.trim()).toBe("");
+    expect(statusLine().textContent?.trim()).toBe(`Sent. Reference ${REF}.`);
     await typeAndSend("y");
     expect(Object.keys(asked(fetcher.mock.calls[3]).body).sort()).toEqual(["note", "page"]);
   });
@@ -709,10 +737,9 @@ describe("the file's row", () => {
       expect(statusLine().querySelector(".field-error")?.textContent).toBe(text);
       expect(downloads).toEqual([]);
       expect(dialog()).not.toBeNull();
-      expect(wrapper.get(".help-result").text()).toBe("");
       await typeAndSend("x");
       expect(Object.keys(asked(fetcher.mock.calls[1]).body).sort()).toEqual(["note", "page"]);
-      expect(wrapper.get(".help-result .muted").text()).toBe(`Sent. Reference ${REF}.`);
+      expect(statusLine().textContent?.trim()).toBe(`Sent. Reference ${REF}.`);
     },
   );
 });
@@ -736,13 +763,13 @@ describe("the × of the file", () => {
     await press(fileName());
     expect(fetcher).not.toHaveBeenCalled();
     await press(button("Send"));
-    expect(dialog()).toBeNull();
+    expect(dialog()).not.toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(1);
     const sent = asked(fetcher.mock.calls[0]);
     expect(sent.url).toBe("http://127.0.0.1:7303/support/send");
     expect(sent.body.file).toBe(false);
     expect(sent.body.note).toBe("Thanks for the HF mode.");
-    expect(wrapper.get(".help-result .muted").text()).toBe(`Sent. Reference ${REF}.`);
+    expect(statusLine().textContent?.trim()).toBe(`Sent. Reference ${REF}.`);
   });
 
   it("leaves Send off until something is written, and blanks are nothing", async () => {
@@ -800,8 +827,9 @@ describe("the × of the file", () => {
     expect(row().classList.contains("off")).toBe(true);
     await write("words");
     await press(button("Send"));
-    expect(dialog()).toBeNull();
-    expect(wrapper.get(".help-result .field-error").text()).toBe("Not sent: no internet connection.");
+    expect(dialog()).not.toBeNull();
+    expect(statusLine().querySelector(".field-error")?.textContent).toBe("Not sent: no internet connection.");
+    await press(button("Cancel"));
     await open();
     expect(row().classList.contains("off")).toBe(true);
     expect(area().value).toBe("words");

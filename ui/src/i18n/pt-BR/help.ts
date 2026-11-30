@@ -35,7 +35,7 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.position":
     "Uma estação fixa que fica no lugar, e uma estação com GPS que se move, com seus beacons ao longo do trajeto.",
   "help.picture.digipeater":
-    "Um carro que não alcança diretamente o digipeater de área ampla é repetido pela sua estação, que passa o pacote adiante.",
+    "Um carro que não alcança diretamente o digipeater de área ampla pede WIDE1-1 e é repetido pela sua estação; o digipeater de área ampla pega o WIDE2-1 que sobra.",
   "help.picture.logs": "Um arquivo de log que vai anexado a um e-mail.",
   "help.picture.beaconoff":
     "Com o beacon desligado o relógio não envia nada, os beacons da linha do tempo estão vazios; apertar o botão ainda envia um.",

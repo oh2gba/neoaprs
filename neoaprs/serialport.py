@@ -40,6 +40,8 @@ MAX_CHUNK_BYTES = 4096
 MAX_QUEUED_WRITES = 256
 # how often an open Bluetooth COM port's lines are read
 LINES_EVERY_SEC = 5.0
+# how long they must read off at every check, with no byte, before the port is given up
+LINES_QUIET_SEC = 30.0
 
 
 class SerialError(Exception):
@@ -150,22 +152,23 @@ def _line_states(ser: Any) -> str:
 
 
 class LinesWatch:
-    """Gives a Bluetooth COM port up when CTS, DSR and CD are off at two checks in a row with no byte between.
+    """Gives a Bluetooth COM port up when CTS, DSR and CD are off at every check for LINES_QUIET_SEC with no byte.
 
-    A Microsoft Bluetooth COM port can read its lines off while the link is up and data flows.
+    A Microsoft Bluetooth COM port can read its lines off while the link is up and data flows, and an idle radio on
+    a quiet channel sends nothing for minutes.
     """
 
     def __init__(self) -> None:
-        self._off_at: int | None = None
+        self._off_since: tuple[float, int] | None = None
 
-    def gone(self, ser: Any, bytes_in: int) -> bool:
+    def gone(self, ser: Any, bytes_in: int, now: float) -> bool:
         if not lines_off(ser):
-            self._off_at = None
+            self._off_since = None
             return False
-        if self._off_at == bytes_in:
-            return True
-        self._off_at = bytes_in
-        return False
+        if self._off_since is None or self._off_since[1] != bytes_in:
+            self._off_since = (now, bytes_in)
+            return False
+        return now - self._off_since[0] >= LINES_QUIET_SEC
 
 
 def how_read_lost(e: BaseException) -> str:
@@ -373,11 +376,12 @@ class _Line:
                 self._post(self._on_data, bytes(chunk))
             if self._lines_at is not None and (now := self._clock()) >= self._lines_at:
                 self._lines_at = now + LINES_EVERY_SEC
-                if self._watch.gone(ser, self._bytes_in) and not self._stop.is_set():
+                if self._watch.gone(ser, self._bytes_in, now) and not self._stop.is_set():
                     log.info(
-                        "%s: given up: %s at two checks with no byte between; %s",
+                        "%s: given up: %s at every check for %g s with no byte; %s",
                         self.name,
                         _line_states(ser),
+                        LINES_QUIET_SEC,
                         self._so_far(),
                     )
                     self._post(self._on_lost, no_connection(self.name))

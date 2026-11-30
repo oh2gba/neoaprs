@@ -100,6 +100,7 @@ def test_the_defaults_are_the_ones_of_the_brief() -> None:
         "gps/baud": "4800",
         "beacon/travel": "car",
         "units/non_metric": "false",
+        "units/utc": "false",
     }
     assert Config() == DEFAULTS
 
@@ -1151,7 +1152,7 @@ def test_the_call_from_before_the_radios_were_rows_reads_the_two_radios_from_the
                 False,
                 1,
                 None,
-                {**DEFAULT_RADIOS[0].settings, "port": "/dev/ttyUSB7", "path": "WIDE2-2", "digipeat": "true"},
+                {**DEFAULT_RADIOS[0].settings, "port": "/dev/ttyUSB7", "path": "WIDE2-2", "digipeat": "fillin"},
             ),
             RadioSpec(2, "hf", "dummy-hf", "", True, 2, None, {**DEFAULT_RADIOS[1].settings, "keying": "vox"}),
         )

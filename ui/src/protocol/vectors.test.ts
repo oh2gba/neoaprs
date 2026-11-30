@@ -7,6 +7,7 @@ import { bytesLeft, lockedRoom } from "@/lib/messages";
 import { boardKind, canPost, freeSlot, textOk, type PostDraft, type PostKind } from "@/lib/bulletins";
 import { isAlias, isMarker } from "@/lib/chain";
 import { chatText } from "@/lib/chat";
+import { takeClock } from "@/lib/format";
 import { DIAL, pastGroups, postCommand } from "@/lib/skeds";
 import { PageErrors } from "@/lib/pageerrors";
 import type { PageErrorCommand } from "@/protocol/protocol";
@@ -50,7 +51,8 @@ describe("the vectors of the daemon", () => {
     }
   });
 
-  it("are the sked_post the page sends for each form, which the daemon takes", () => {
+  it("are the sked_post the page sends for each form, which the daemon takes, its times read in UTC", () => {
+    takeClock({ "units/utc": "true" });
     for (const { now_ms, draft, command, ok } of vectors.sked_post_commands) {
       expect(postCommand(draft, now_ms), JSON.stringify(draft)).toEqual(command);
       expect(ok).toBe(true);

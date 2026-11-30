@@ -257,6 +257,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.units.tip1":
     "Mijl, voet, mph, °F, inHg en inch op elke pagina van dit station. Vliegtuigen in voet en knopen, schepen in knopen.",
   "settings.units.tip2": "Wat je typt blijft metrisch, en wat er via de ether wordt verzonden verandert niet.",
+  "settings.utc.label": "UTC gebruiken",
+  "settings.utc.name": "Klok",
+  "settings.utc.tip1": "Alle tijden op elke pagina van dit station in UTC, ook die van de HF-tests.",
+  "settings.utc.tip2": "Zonder vinkje toont elke pagina de tijd van het apparaat waarop ze open is.",
   "settings.radius.label": "Straal",
   "settings.radius.tip_label": "Over de straal",
   "settings.radius.tip1":
@@ -266,8 +270,12 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "Wat de digipeater doet",
   "settings.digipeater.tip1":
-    "Herhaalt pakketten van stations in de buurt die geen digipeater halen: WIDE1-1, of via je roepnaam verzonden.",
-  "settings.digipeater.tip2": "Laat dit uit, tenzij je op een plek met slechte dekking zit.",
+    "Opvulling herhaalt een pakket dat om WIDE1-1 of om je roepnaam vraagt: voor stations in de buurt die geen digipeater halen.",
+  "settings.digipeater.tip2":
+    "Breed herhaalt ook WIDE2-1 en de hops daarna. Laat dit uit, tenzij je plek een slechte dekking heeft.",
+  "settings.digipeater.off": "Uit",
+  "settings.digipeater.fillin": "Opvulling",
+  "settings.digipeater.wide": "Breed",
 
   "settings.igate.name": "Internetstations",
   "settings.enable.label": "Inschakelen",
@@ -478,21 +486,26 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} frames tegengehouden: te veel kort na elkaar",
   },
   "settings.pair.legend": "{first} en {second}",
-  "settings.pair.name": "Radiopaar",
+  "settings.pair.name": "Gateway",
   "settings.pair.call": "Roepnaam",
   "settings.explain.close": "Sluiten",
-  "settings.pair.explain.label": "Hoe doorgeven tussen {first} en {second} werkt",
-  "settings.pair.explain.title": "Tussen {first} en {second}",
-  "settings.pair.explain.station": "een station",
-  "settings.pair.explain.you": "jouw station",
-  "settings.pair.explain.stations": "stations",
+  "settings.pair.line.none": "Nog niets doorgegeven",
+  "settings.pair.line.count": {
+    one: "{n} pakket doorgegeven · laatste {span} geleden",
+    other: "{n} pakketten doorgegeven · laatste {span} geleden",
+  },
+  "settings.pair.line.rx_only": "Alleen RX: er wordt niets doorgegeven",
+  "settings.pair.explain.label": "Hoe de gateway tussen {first} en {second} werkt",
+  "settings.pair.explain.title": "De gateway tussen {first} en {second}",
   "settings.pair.explain.picture":
-    "Een station op {first} zet {call} in zijn pad, en jouw station zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
-  "settings.pair.explain.picture_stop": "Zonder {call} in het pad stopt een pakket bij jouw station.",
+    "Een station op {first} zendt met {call} in zijn pad: de gateway {call} zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
+  "settings.pair.explain.picture_stop":
+    "Een station op {first} zendt zonder {call} in zijn pad: het pakket blijft op {first}.",
   "settings.pair.explain.line1":
-    "Zet een station {call} in zijn pad, dan gaat zijn pakket één keer uit op de andere radio. Dat werkt in beide richtingen.",
+    "Een pakket waarvan het pad {call} noemt, gaat één keer over naar de andere radio. Dat werkt in beide richtingen.",
   "settings.pair.explain.line2": "Een positie, een status, een bericht of een ack gaat over.",
-  "settings.pair.explain.line3": "Zonder {call} in het pad gaat er niets over, en een bericht aan jou blijft bij jou.",
+  "settings.pair.explain.line3":
+    "Een pakket waarvan het pad {call} niet noemt, blijft op zijn radio, en een bericht aan jou blijft bij jou.",
   "settings.pair.explain.slow": {
     one: "Naar {radio} hoogstens {n} pakket in {min} minuten.",
     other: "Naar {radio} hoogstens {n} pakketten in {min} minuten.",
@@ -619,15 +632,14 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.bad_answer": "de updateserver gaf geen bruikbaar antwoord; probeer het later opnieuw",
 
   "settings.help.group": "Help",
-  "settings.help.text": "Feedback, een idee of een probleem? Zo bereik je de ontwikkelaar het snelst.",
-  "settings.help.label": "Feedback",
   "settings.help.download": "Logs downloaden",
   "settings.help.collecting": "Verzamelen…",
   "settings.help.send": "Feedback / logs verzenden",
   "settings.help.sending": "Verzenden…",
-  "settings.help.tip_label": "Over de logs",
-  "settings.help.tip":
-    "Het log, de instellingen, gehoorde en verzonden pakketten. Je kunt ze als bestand opslaan of naar het project verzenden.",
+  "settings.help.check_label": "Deze computer controleren",
+  "settings.help.check": "Controleren",
+  "settings.help.checking": "Bezig met controleren…",
+  "settings.help.doctor.title": "Controle van deze computer",
   "settings.help.ready": "Klaar: {file}.",
   "settings.help.sent": "Verzonden. Referentie {ref}.",
   "settings.help.problem.access":
@@ -658,5 +670,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.modem": "Het modem van een Mercury-radio is {modem} van Rhizomatica.",
   "settings.about.direwolf": "Het modem van een radio van het type Geluidskaart is {modem} van John Langner, WB2OSZ.",
   "settings.about.thanks": "Dank aan iedereen die het uitprobeerde en feedback stuurde.",
-  "settings.about.feedback": "Ideeën en bugmeldingen: {button}, hierboven.",
+  "settings.about.feedback_bar": "Ideeën en bugmeldingen: {button} bovenaan.",
 };

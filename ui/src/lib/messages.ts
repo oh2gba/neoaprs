@@ -10,7 +10,7 @@ import { dateTimeText } from "@/lib/format";
 import { readingText } from "@/lib/signal";
 import type { QueryKind } from "@/lib/stations";
 import { LIMITS } from "@/protocol/lists";
-import type { IgateState, MessageRow } from "@/protocol/protocol";
+import type { IgateState, MessageRow, ModemState } from "@/protocol/protocol";
 
 export interface Conversation {
   /** The other station. */
@@ -210,8 +210,35 @@ export function failedText(row: MessageRow): string {
     : t("messages.state.failed", { n: row.attempts });
 }
 
-/** The state of a message in words, with its attempts. Nothing for a message that came in. */
-export function stateText(row: MessageRow): string {
+/** What the page knows of the radio a message of ours goes on: whether it is connected, keys the
+ * radio now and hears the channel busy (its modem's state). */
+export interface RadioNow {
+  connected: boolean;
+  keyed: boolean;
+  busy: boolean;
+}
+
+/** The radio of a message as `stateText` takes it, from its page radio; null for none. */
+export function radioNow(radio: { connected: boolean; row: { modem: ModemState | null } } | null): RadioNow | null {
+  if (radio === null) return null;
+  return { connected: radio.connected, keyed: radio.row.modem?.keyed ?? false, busy: radio.row.modem?.busy ?? false };
+}
+
+/** Why a message being sent waits, where the page knows its radio (`radio`: undefined, not known;
+ * null, none): no radio to go on, the radio keyed, the channel busy; null for none of these, and
+ * for a message with no attempts left, which waits only for its ack. */
+function waitReason(row: MessageRow, radio: RadioNow | null | undefined): string | null {
+  if (radio === undefined || row.internet_now === true) return null;
+  if (row.attempts > 0 && row.attempts >= row.attempts_max) return null;
+  if (radio === null || !radio.connected) return t("messages.state.waiting");
+  if (radio.keyed) return t("messages.waits.transmitting");
+  if (radio.busy) return t("messages.waits.busy");
+  return null;
+}
+
+/** The state of a message in words, with its attempts, or why it waits (`radio`, see waitReason).
+ * Nothing for a message that came in. */
+export function stateText(row: MessageRow, radio?: RadioNow | null): string {
   const n = row.attempts;
   switch (row.state) {
     case "received":
@@ -221,7 +248,10 @@ export function stateText(row: MessageRow): string {
     case "queued":
       return t("messages.state.queued");
     case "sending":
-      return n === 0 ? t("messages.state.waiting") : t("messages.state.sending", { attempt: n, max: row.attempts_max });
+      return (
+        waitReason(row, radio) ??
+        (n === 0 ? t("messages.state.waiting") : t("messages.state.sending", { attempt: n, max: row.attempts_max }))
+      );
     case "acked":
       return t("messages.state.acked", { n });
     case "rejected":
@@ -233,6 +263,32 @@ export function stateText(row: MessageRow): string {
     case "cancelled":
       return t("messages.state.cancelled", { n });
   }
+}
+
+/** Every text the state of a waiting message can say, so that its place is as wide as the longest:
+ * none for a message that does not wait. */
+export function waitTexts(row: MessageRow): string[] {
+  if (!canCancel(row)) return [];
+  const max = row.attempts_max;
+  return [
+    t("messages.state.queued"),
+    t("messages.state.waiting"),
+    t("messages.waits.busy"),
+    t("messages.waits.transmitting"),
+    t("messages.state.sending", { attempt: max, max }),
+  ];
+}
+
+/** Whether Send now is offered for a message: waiting, on a radio (not the Internet connection) that
+ * is not keyed now. */
+export function offersSendNow(row: MessageRow, radio: RadioNow | null | undefined): boolean {
+  return canCancel(row) && row.internet_now !== true && row.radio_now !== null && radio?.keyed !== true;
+}
+
+/** Whether a press of Send now would be refused, as far as the page knows: no attempt left, its radio
+ * not connected, or the station receives only. */
+export function sendNowRefused(row: MessageRow, radio: RadioNow | null | undefined, receiveOnly: boolean): boolean {
+  return receiveOnly || row.attempts >= row.attempts_max || radio === null || radio?.connected === false;
 }
 
 /** A message of ours that did not get through can be sent again. */

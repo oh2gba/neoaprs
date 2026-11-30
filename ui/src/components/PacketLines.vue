@@ -45,20 +45,21 @@ function toggle(key: string): void {
 </script>
 
 <template>
-  <table class="grid packets" :class="{ stacked }">
-    <thead :class="{ 'sr-only': stacked }">
-      <tr>
-        <th>{{ t("packets.col.time") }}</th>
-        <th>{{ t("packets.col.dir") }}</th>
-        <th>{{ t("packets.col.via") }}</th>
-        <th>{{ t("packets.col.packet") }}</th>
-        <th>{{ t("packets.col.route") }}</th>
-        <th>{{ t("packets.col.summary") }}</th>
+  <table role="table" class="grid packets" :class="{ stacked }">
+    <thead role="rowgroup" :class="{ 'sr-only': stacked }">
+      <tr role="row">
+        <th role="columnheader">{{ t("packets.col.time") }}</th>
+        <th role="columnheader">{{ t("packets.col.dir") }}</th>
+        <th role="columnheader">{{ t("packets.col.via") }}</th>
+        <th role="columnheader">{{ t("packets.col.packet") }}</th>
+        <th role="columnheader">{{ t("packets.col.route") }}</th>
+        <th role="columnheader">{{ t("packets.col.summary") }}</th>
       </tr>
     </thead>
-    <tbody>
+    <tbody role="rowgroup">
       <template v-for="row in rows" :key="keyOf(row)">
         <tr
+          role="row"
           class="packet-row copysource"
           :class="{ selected: open === keyOf(row), out: row.direction === 'out' }"
           tabindex="0"
@@ -67,23 +68,23 @@ function toggle(key: string): void {
           @click="copy.unlessHeld(() => toggle(keyOf(row)))"
           @keydown.enter="toggle(keyOf(row))"
         >
-          <td class="mono nowrap time">{{ clockText(row.heard_at) }}</td>
-          <td class="dir" :class="row.direction">{{ t(`packets.dir.${row.direction}`) }}</td>
-          <td class="via" :class="{ internet: row.via === 'is' }" :title="tagOf(row)?.title">
+          <td role="cell" class="mono nowrap time">{{ clockText(row.heard_at) }}</td>
+          <td role="cell" class="dir" :class="row.direction">{{ t(`packets.dir.${row.direction}`) }}</td>
+          <td role="cell" class="via" :class="{ internet: row.via === 'is' }" :title="tagOf(row)?.title">
             <TagMark v-if="tagOf(row)" :tone="tagOf(row)?.tone ?? 'neutral'">{{ tagOf(row)?.label }}</TagMark>
           </td>
-          <td class="mono wrap line">{{ row.tnc2 }}</td>
-          <td class="muted route-cell"><RouteText :text="routeWords(row.route)" /></td>
-          <td class="wrap summary">{{ summaryText(row) }}<slot name="note" :row="row" /></td>
+          <td role="cell" class="mono wrap line">{{ row.tnc2 }}</td>
+          <td role="cell" class="muted route-cell"><RouteText :text="routeWords(row.route)" /></td>
+          <td role="cell" class="wrap summary">{{ summaryText(row) }}<slot name="note" :row="row" /></td>
         </tr>
-        <tr v-if="open === keyOf(row)" class="detail">
-          <td colspan="6">
+        <tr v-if="open === keyOf(row)" role="row" class="detail">
+          <td role="cell" colspan="6">
             <PacketDetail :row="row" />
           </td>
         </tr>
       </template>
-      <tr v-if="rows.length === 0">
-        <td colspan="6" class="empty">{{ empty }}</td>
+      <tr v-if="rows.length === 0" role="row">
+        <td role="cell" colspan="6" class="empty">{{ empty }}</td>
       </tr>
     </tbody>
   </table>

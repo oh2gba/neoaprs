@@ -1,12 +1,37 @@
-// What the Digipeater group says in plain words, for a radio's own digipeater (`digiLook`) and for
-// a pair of radios (`pairLook`) (components/DigipeaterStatus.vue), in the words and colours of the
+// What the Repeating tab says in plain words, for a radio's own digipeater (`digiLook`) and for
+// a gateway (`pairLook`) (components/DigipeaterStatus.vue), in the words and colours of the
 // radio's status row (components/StatusFold.vue): "on" with how many packets were repeated and when
 // the last went ("12 packets repeated · last 3 min ago", "None repeated yet"), or "off" in the warn
 // colour while RX only is on. Behind the arrow: since when it counts and, if the burst limit
 // held frames back, how many. The counts are the daemon's, since it started.
 import { t } from "@/i18n";
 import { ageText, dateTimeText } from "@/lib/format";
+import { lazyText } from "@/lib/lazytext";
+import type { FieldSpec } from "@/lib/settings";
 import type { PassStats, RadioRow, TncStats } from "@/protocol/protocol";
+
+/** What a radio's digipeater repeats (`radio/<id>/digipeat`), each with its words. */
+const DIGIPEAT_CHOICES: readonly { value: "off" | "fillin" | "wide"; readonly label: string }[] = [
+  lazyText({ value: "off" as const }, { label: () => t("settings.digipeater.off") }),
+  lazyText({ value: "fillin" as const }, { label: () => t("settings.digipeater.fillin") }),
+  lazyText({ value: "wide" as const }, { label: () => t("settings.digipeater.wide") }),
+];
+
+/** The field of each radio's digipeater (`radio/<id>/digipeat` takes its words from `digi/enabled`). */
+export const DIGIPEAT_SPECS: Record<string, FieldSpec> = {
+  "digi/enabled": {
+    name: "settings.digipeater.name",
+    label: "settings.digipeater.name",
+    kind: "choice",
+    choices: () => DIGIPEAT_CHOICES,
+    tipLabel: "settings.digipeater.tip_label",
+    tip: ["settings.digipeater.tip1", "settings.digipeater.tip2"],
+    picture: "digipeater",
+  },
+};
+
+/** Whether a stored `radio/<id>/digipeat` repeats anything (Fill-in or Wide). */
+export const digipeats = (value: string | undefined | null): boolean => value === "fillin" || value === "wide";
 
 export interface DigiLook {
   state: string;
@@ -108,10 +133,10 @@ export function pairLook(pair: PairLink, startedAt: string | null, nowMs: number
     ),
   };
   if (rxOnly)
-    return { state: t("settings.digi.off"), tone: "tnc-waiting", line: t("settings.digi.line.rx_only"), ...behind };
+    return { state: t("settings.digi.off"), tone: "tnc-waiting", line: t("settings.pair.line.rx_only"), ...behind };
   const line =
     sent === 0 || latest === null
-      ? t("settings.digi.line.none")
-      : t("settings.digi.line.count", { n: sent, span: ageText(latest, nowMs) });
+      ? t("settings.pair.line.none")
+      : t("settings.pair.line.count", { n: sent, span: ageText(latest, nowMs) });
   return { state: t("settings.digi.on"), tone: "tnc-connected", line, ...behind };
 }

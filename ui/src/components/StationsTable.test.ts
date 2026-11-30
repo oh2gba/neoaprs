@@ -65,7 +65,8 @@ describe("StationsTable", () => {
       "Last heard▼",
       "",
     ]);
-    for (const tr of wrapper.findAll("tbody tr")) expect(tr.findAll("td")).toHaveLength(7);
+    for (const tr of wrapper.findAll("tbody tr"))
+      expect(tr.findAll("td").reduce((n, td) => n + Number(td.attributes("colspan") ?? 1), 0)).toBe(7);
     const text = wrapper.findAll("tbody tr")[2]?.text() ?? "";
     expect(text).toContain("OH2PU-9");
     expect(text).toContain("16");
@@ -85,6 +86,37 @@ describe("StationsTable", () => {
     const mine = rowsOf[0]?.find("td.bearing");
     expect(mine?.find(".arrow").exists()).toBe(false);
     expect(mine?.attributes("title")).toBe("-");
+  });
+
+  it("says no position, muted, over the distance and the bearing of a station that has sent none, and a dash for one we cannot measure from", () => {
+    const wrapper = make();
+    const distance = (call: string) =>
+      wrapper
+        .findAll("tbody tr")
+        .find((tr) => tr.find(".callname").text() === call)
+        ?.findAll("td")[3];
+    expect(distance("OH2NOPOS")?.text()).toBe("no position");
+    expect(distance("OH2NOPOS")?.attributes("colspan")).toBe("2");
+    expect(distance("OH2NOPOS")?.classes()).toEqual(expect.arrayContaining(["muted", "noposition"]));
+    expect(distance("OH2NOPOS")?.element.nextElementSibling?.textContent?.trim()).toBe("15 min");
+    expect(distance("OH2GBA")?.text()).toBe("-");
+    expect(distance("OH2RDG")?.text()).toBe("25");
+  });
+
+  it("keeps the room of no position in a hidden row of the foot, so a station without one widens nothing; one line, or two in a narrow table", () => {
+    const foot = make(null, never, table(station("OH2RDG", { distance_km: 25.4 }))).find("table.stations tfoot.room");
+    expect(foot.attributes("aria-hidden")).toBe("true");
+    const cells = foot.findAll("tr td");
+    expect(cells.map((td) => [td.attributes("colspan"), td.text()])).toEqual([
+      ["3", ""],
+      ["2", "no position"],
+      ["2", ""],
+    ]);
+    expect(cells[1]?.classes()).toContain("noposition");
+    expect(cssRule(".grid.stations tfoot.room")).toMatch(/visibility:\s*hidden/);
+    expect(cssRule(".grid.stations tfoot.room tr")).not.toMatch(/collapse/);
+    expect(cssRule(".grid.stations td")).toMatch(/white-space:\s*nowrap/);
+    expect(cssRule(".grid.stations.narrow td.noposition")).toMatch(/white-space:\s*normal/);
   });
 
   it("is sorted by the other columns, not by the arrow", () => {

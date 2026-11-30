@@ -89,6 +89,7 @@ KEPT = {
     "map/ships_host": "ais.local:2000",
     "map/ships_key": "0123456789abcdef0123456789abcdef01234567",
     "units/non_metric": "true",
+    "units/utc": "true",
     "digi/enabled": "true",
     "igate/enabled": "true",
     "igate/gate": "true",
@@ -148,14 +149,14 @@ def rows_of(db: sqlite3.Connection) -> dict[str, tuple[str, int]]:
 # settings in force
 RADIOS = [key for key in KEYS if key not in STATION_KEYS]
 STATE = ["beacon/last_sent_at", "status/last_sent_at", "status/last_text"]
-# what migration 39 takes over: no radio on can have status/rigctld as its control (the TNC has none, the Mercury radio is
+# what migration 40 takes over: no radio on can have status/rigctld as its control (the TNC has none, the Mercury radio is
 # off), so it goes and the status falls back to its text
-TAKEN_39 = {"status/rigctld", "status/source"}
-AFTER_39 = {"status/source": ("text", 2)}
+TAKEN_40 = {"status/rigctld", "status/source"}
+AFTER_40 = {"status/source": ("text", 2)}
 
 
-def without_39(rows: dict[str, object]) -> dict[str, object]:
-    return {key: value for key, value in rows.items() if key not in TAKEN_39}
+def without_40(rows: dict[str, object]) -> dict[str, object]:
+    return {key: value for key, value in rows.items() if key not in TAKEN_40}
 
 
 @pytest.mark.slow("runs the migrations on database files of old versions")
@@ -165,17 +166,21 @@ def test_the_settings_off_the_page_go_back_to_the_defaults_and_the_removed_rows_
         assert not set(RESET) & found.keys() and not set(REMOVED) & found.keys(), (
             "the rows are deleted, the default is in force"
         )
-        assert without_39(station_rows(db)) == without_39(
+        assert without_40(station_rows(db)) == without_40(
             {key: (value, 1) for key, value in KEPT.items() if key in STATION_KEYS}
         ), "every row of the station is as it was, revision included"
-        assert {key: found.get(key) for key in TAKEN_39} == {"status/rigctld": None, **AFTER_39}
+        assert {key: found.get(key) for key in TAKEN_40} == {"status/rigctld": None, **AFTER_40}
         assert {key: config.to_data()[key] for key in RADIOS} == {key: KEPT[key] for key in RADIOS}, (
             "and so is every setting of the radios, read through the radios"
         )
         assert {key: state_row(db, key) for key in STATE} == {key: (KEPT[key], 1) for key in STATE} and found[
             "web/bind"
         ] == ("0.0.0.0", 1), "the daemon's own rows and the row of an older version too"
-        assert {key: flat_row(db, key) for key in OWN_31} == {key: (KEPT[key], 1) for key in OWN_31}, (
+        # (migration 39 made the digipeater's tick its choice: true is Fill-in, one revision on)
+        kept = {
+            key: ("fillin", 2) if key == "digi/enabled" and has_table(db, "radio") else (KEPT[key], 1) for key in OWN_31
+        }
+        assert {key: flat_row(db, key) for key in OWN_31} == kept, (
             "each radio's own setting with the revision it had, wherever it is kept"
         )
         radios = has_table(db, "radio")
@@ -199,14 +204,14 @@ def test_every_setting_that_is_not_reset_is_kept(tmp_path: Path) -> None:
     assert set(KEYS) - set(RESET) <= KEPT.keys(), "the test holds an odd value for every setting that stays"
     stored = {key: KEPT[key] for key in KEYS if key in KEPT} | {"status/rigctld": KEPT["status/rigctld"]}
     with migrate(tmp_path, stored) as db:
-        assert without_39({key: value for key, (value, _) in station_rows(db).items()}) == without_39(
+        assert without_40({key: value for key, (value, _) in station_rows(db).items()}) == without_40(
             {key: value for key, value in stored.items() if key in STATION_KEYS}
         )
         in_force = {key: value for key, value in stored_config(db).to_data().items() if key in stored}
-        assert without_39(in_force) == without_39(stored), (
+        assert without_40(in_force) == without_40(stored), (
             "the station's and the radios' alike are in force as they were stored"
         )
-        assert in_force["status/source"] == AFTER_39["status/source"][0]
+        assert in_force["status/source"] == AFTER_40["status/source"][0]
 
 
 @pytest.mark.slow("runs the migrations on database files of old versions")

@@ -107,9 +107,9 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.speed": "a velocidade {value} não está entre 0 e {max} km/h",
   "error.object.symbol": "o símbolo '{table}' '{symbol}' não é uma tabela (/ \\ A-Z 0-9) e um caractere imprimível",
   "error.pair.receive_only": "o rádio {name} só recebe",
-  "error.pair.dummy_and_real": "um rádio Dummy e um rádio de verdade não formam um par",
+  "error.pair.dummy_and_real": "um rádio Dummy e um rádio de verdade não formam um gateway",
   "error.pair.call_is_station": "{call} é o indicativo da própria estação",
-  "error.pair.call_taken": "{call} é o indicativo de outro par",
+  "error.pair.call_taken": "{call} é o indicativo de outro gateway",
   "error.pair.no_free_call": "todos os SSID de 1 a 15 estão em uso",
   "error.path.too_long": "{count} digipeaters são mais que os {max} que um caminho pode ter",
   "error.path.too_long_rf_only":
@@ -123,7 +123,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.path.direct_alone": "{word} não é um digipeater: escrito sozinho, significa nenhum digipeater",
   "error.setting.comment_too_long":
     "{length} caracteres são mais que os {limit} permitidos com a extensão PHG (apague beacon/power_w para não enviar)",
-  "error.setting.call_of_pair": "{call} é o indicativo de um par dos seus rádios",
+  "error.setting.call_of_pair": "{call} é o indicativo de um dos seus gateways",
   "error.setting.keying_model_no_ptt": "o {model} não pode ser chaveado pelo seu controle",
   "error.setting.keying_needs_control": "'{value}' precisa de um controle do rádio que chaveie assim",
   "error.setting.keying_on_cat_port": "{value} é a porta CAT do rádio e não pode chaveá-lo",

@@ -18,7 +18,7 @@ class PassStats(_Model):
     sent_at: Iso | None = Field(description="when the latest of them went out; null for none yet")
     held: int = Field(
         ge=0,
-        description="frames left unsent by this radio's limits: the burst on a fast radio; the budget, its share for packets other than messages and acks, a station's share of messages, the 30-minute floor, a frame already waiting, or a keyed or busy channel past 30 s on a slow one",
+        description="frames left unsent by the filters (from the internet, unreadable, too soon after the station's last one, the station's share) or by this radio's limits: the burst on a fast radio; the budget, its share for packets other than messages and acks, a station's share of messages, the 30-minute floor, a frame already waiting, or a keyed or busy channel past 30 s on a slow one",
     )
     too_long: int = Field(ge=0, description="frames left unsent because they are longer than this radio carries")
 
@@ -49,7 +49,7 @@ class TncStats(_Model):
     digipeated_at: Iso | None = Field(description="when the latest of them went out; null for none yet")
     digipeat_held: int = Field(
         ge=0,
-        description="frames the digipeater left unsent because it had already sent the most it sends in a burst (`BURST_MAX` in 10 seconds)",
+        description="packets that asked for the digipeater and that it left unsent: by a filter (from the internet, unreadable, too soon after the station's last one, the station's share) or by the radio's limits (the burst, `BURST_MAX` in 10 seconds, or a slow radio's budget); not a duplicate or one another station repeated first",
     )
     passed: list[PassStats] = Field(
         description="what the pairs passed onto this radio, one entry for each radio packets came from, in the order of its id; empty while none"
@@ -296,7 +296,9 @@ class RadioChoices(_Model):
     path: str | None = Field(
         description="the digipeaters of its frames as the setting holds them (empty: the recommended path of the station's symbol, `DIRECT`: none); null for a kind that has no path"
     )
-    digipeat: bool | None = Field(description="its digipeater is on; null for a kind that may not repeat")
+    digipeat: Literal["off", "fillin", "wide"] | None = Field(
+        description="what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide); null for a kind that may not repeat"
+    )
 
 
 class RadioBeaconState(_Model):

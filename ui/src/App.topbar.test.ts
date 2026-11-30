@@ -49,22 +49,25 @@ describe("the Daemon mark", () => {
     const header = wrapper.find(".appheader").element;
     const mail = header.querySelector(".headmail");
     expect(header.lastElementChild?.id).toBe("rx-switch");
-    expect(mail?.nextElementSibling?.nextElementSibling).toBe(header.lastElementChild);
+    expect(mail?.nextElementSibling?.classList.contains("headfeedback")).toBe(true);
+    expect(mail?.nextElementSibling?.nextElementSibling?.nextElementSibling).toBe(header.lastElementChild);
     expect(mail?.previousElementSibling?.classList.contains("headpills")).toBe(true);
   });
 });
 
 describe("a text that says RX only", () => {
-  it("is a link in the Digipeater and Beacon rows, which flashes the RX only switch and opens no tab", async () => {
+  it("is a link in the Repeating and Beacon rows, which flashes the RX only switch and opens no tab", async () => {
     const { wrapper, socket } = await open();
     await say(socket, 1, {
       [KEY]: "false",
-      "radio/1/digipeat": "true",
+      "radio/1/digipeat": "fillin",
       "beacon/interval_min": "30",
       "status/source": "text",
     });
-    await tabButton(wrapper, "Settings")?.trigger("click");
-    const digi = wrapper.findAll("#pane-settings fieldset").find((f) => f.find("legend").text() === "Digipeater");
+    await tabButton(wrapper, "Repeating")?.trigger("click");
+    const digi = wrapper
+      .findAll("#pane-digipeater fieldset")
+      .find((f) => f.find("legend").text().startsWith("Digipeater"));
     const line = digi?.find(".tncstatus button.linkbutton");
     expect(line?.text()).toBe("RX only: nothing is repeated");
     expect(line?.attributes("title")).toBe("Nothing is sent");
@@ -80,9 +83,10 @@ describe("a text that says RX only", () => {
 
   it("is plain words in the rows while transmitting is on", async () => {
     const { wrapper, socket } = await open();
-    await say(socket, 1, { "digi/enabled": "true" });
-    await tabButton(wrapper, "Settings")?.trigger("click");
-    expect(wrapper.findAll("#pane-settings .statusfold .linkbutton")).toEqual([]);
+    await say(socket, 1, { "radio/1/digipeat": "fillin" });
+    await tabButton(wrapper, "Repeating")?.trigger("click");
+    expect(wrapper.findAll("#pane-digipeater .statusfold")).not.toEqual([]);
+    expect(wrapper.findAll("#pane-digipeater .statusfold .linkbutton")).toEqual([]);
   });
 
   it("is a link in the toast of the daemon's refusal, which flashes the switch too, and not in another refusal", async () => {

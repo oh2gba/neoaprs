@@ -74,10 +74,9 @@ async def test_a_check_that_nothing_answers_makes_the_radio_silent_and_describe_
     clock.advance(17 * 60 + 30)
     assert r.tnc.describe() == "silent since 12:00 (17 min)"
     assert (r.tnc.stats.keepalive_checks, r.tnc.stats.watchdog_probes, r.tnc.stats.port_reopens) == (1, 0, 0)
-    assert any(
-        "the radio is silent: nothing heard since 12:00 UTC, no answer to a check; probing every 30 s" in line
-        for line in r.tnc.lines
-    )
+    # The log says since when in UTC; the line the page shows has its own time on the station's clock.
+    assert any("NeoAPRS: the radio is silent: no answer to a check; probing every 30 s" in line for line in r.tnc.lines)
+    assert not any("UTC" in line for line in r.tnc.lines)
     assert r.tnc.send_frame(ui_frame()) is False and any(
         "not sent: the radio is silent" in line for line in r.tnc.lines
     )

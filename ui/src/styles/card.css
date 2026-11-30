@@ -251,20 +251,20 @@
 /* the statistics card (components/StatsCard.vue): at the bottom right of the map, clear of the
    station cards at the left; dragged by its head (tablet, desktop), it stays where put, in the
    map's pixels */
-:is(.statscard, .packetscard, .monitorcard) {
+:is(.statscard, .packetscard, .monitorcard, .digilogcard) {
   left: auto;
   right: 10px;
 }
-:is(.statscard, .packetscard, .monitorcard).moved {
+:is(.statscard, .packetscard, .monitorcard, .digilogcard).moved {
   right: auto;
   bottom: auto;
   max-height: calc(100% - 20px);
 }
-:is(.statscard, .packetscard, .monitorcard).movable .card-head {
+:is(.statscard, .packetscard, .monitorcard, .digilogcard).movable .card-head {
   cursor: grab;
   touch-action: none;
 }
-:is(.statscard, .packetscard, .monitorcard).movable .card-head button {
+:is(.statscard, .packetscard, .monitorcard, .digilogcard).movable .card-head button {
   cursor: pointer;
 }
 .stats-section {
@@ -345,14 +345,15 @@
 .monitorcard .field {
   margin: 0 10px 10px;
 }
-/* the Packets card (components/PacketsCard.vue) has the statistics card's place and moving, the
-   monitor's width (the Packets tab's table fits it) and a height of its own so it does not grow
-   as packets come; the tab's log fills it and scrolls its lines */
-.packetscard {
+/* the Packets card (components/PacketsCard.vue) and the card of what was repeated and passed
+   (components/DigiLogCard.vue) have the statistics card's place and moving, the monitor's width
+   (the tab's table fits it) and a height of their own so they do not grow as packets come; the
+   tab's list fills it and scrolls its lines */
+:is(.packetscard, .digilogcard) {
   width: min(560px, calc(100% - 20px));
   height: min(480px, calc(100% - 114px));
 }
-.packetscard .card-body {
+:is(.packetscard, .digilogcard) .card-body {
   margin-right: var(--sizer);
   display: flex;
   flex-direction: column;
@@ -456,6 +457,33 @@
   .mapwrap:has(.statscard:not(.moved)):has(:is(.packetscard:not(.moved), .packetscard.sized))
   .monitorcard:not(.moved) {
   right: 930px;
+}
+/* the card of what was repeated and passed stands left of the others that are open, each counted
+   as the monitor counts them */
+.app:not(.size-phone) .mapwrap:has(.statscard:not(.moved)) .digilogcard:not(.moved) {
+  right: 360px;
+}
+.app:not(.size-phone)
+  .mapwrap:has(:is(.packetscard:not(.moved), .packetscard.sized, .monitorcard:not(.moved)))
+  .digilogcard:not(.moved) {
+  right: 580px;
+}
+.app:not(.size-phone)
+  .mapwrap:has(.statscard:not(.moved)):has(:is(.packetscard:not(.moved), .packetscard.sized, .monitorcard:not(.moved)))
+  .digilogcard:not(.moved) {
+  right: 930px;
+}
+.app:not(.size-phone)
+  .mapwrap:has(:is(.packetscard:not(.moved), .packetscard.sized)):has(.monitorcard:not(.moved))
+  .digilogcard:not(.moved) {
+  right: 1150px;
+}
+.app:not(.size-phone)
+  .mapwrap:has(.statscard:not(.moved)):has(:is(.packetscard:not(.moved), .packetscard.sized)):has(
+    .monitorcard:not(.moved)
+  )
+  .digilogcard:not(.moved) {
+  right: 1500px;
 }
 /* a station card's hourly packets (components/StationPackets.vue), the speed of a moving station
    (components/StationSpeed.vue) and the signal of a measured one (components/StationSignal.vue),

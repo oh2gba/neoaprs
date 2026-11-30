@@ -388,10 +388,16 @@ def test_each_field_is_todays_setting_its_default_range_parser_and_claim() -> No
     )
     for key, old in OLD_KEY.items():
         f = fields[key]
-        assert f.default == defaults[old], key
+        # (the digipeater's tick of before is its choice: off is Disabled)
+        assert f.default == ("off" if key == "digipeat" and defaults[old] == "false" else defaults[old]), key
         assert f.range == RANGES.get(old), key
         assert stored_text(f.parse(f.default)) == f.default, key
     assert stored_text(fields["beacon"].parse(fields["beacon"].default)) == "true"
+    assert fields["digipeat"].parse(" Wide ") == "wide" and Config.check("digi/enabled", "yes") == "true", (
+        "the radio's own choice, and the flat tick of before that stands for Fill-in"
+    )
+    with pytest.raises(ValueError):
+        fields["digipeat"].parse("yes")
     for key, old, good, bad in (
         ("port", "serial/port", " /dev/ttyUSB0 ", "\x00"),
         ("baud", "serial/baud", "19200", "12"),
@@ -400,7 +406,6 @@ def test_each_field_is_todays_setting_its_default_range_parser_and_claim() -> No
         ("keying", "mercury/keying", "RTS:/dev/ttyUSB1", "pigeon"),
         ("tx_gain_db", "mercury/tx_gain_db", "-4", "99"),
         ("path", "beacon/path", "wide1-1, wide2-1", "WIDE2-2,DIRECT"),
-        ("digipeat", "digi/enabled", "yes", "maybe"),
     ):
         assert stored_text(fields[key].parse(good)) == Config.check(old, good), key
         with pytest.raises(ValueError):

@@ -250,6 +250,10 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.units.tip1":
     "Miglia, piedi, mph, °F, inHg e pollici in ogni pagina di questa stazione. Aerei in piedi e nodi, navi in nodi.",
   "settings.units.tip2": "Ciò che digiti resta metrico e nulla di ciò che va in onda cambia.",
+  "settings.utc.label": "Usa UTC",
+  "settings.utc.name": "Ora",
+  "settings.utc.tip1": "Tutti gli orari di ogni pagina di questa stazione in UTC, anche quelli dei test HF.",
+  "settings.utc.tip2": "Senza spunta, ogni pagina mostra l’ora del dispositivo su cui è aperta.",
   "settings.radius.label": "Raggio",
   "settings.radius.tip_label": "Informazioni sul raggio",
   "settings.radius.tip1":
@@ -260,8 +264,12 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "Cosa fa il digipeater",
   "settings.digipeater.tip1":
-    "Ripete i pacchetti delle stazioni vicine che non raggiungono un digipeater: WIDE1-1, o inviati tramite il tuo nominativo.",
-  "settings.digipeater.tip2": "Lascialo spento a meno che tu non sia in un posto con scarsa copertura.",
+    "Riempimento ripete un pacchetto che chiede WIDE1-1 o il tuo nominativo: per le stazioni vicine che non raggiungono un digipeater.",
+  "settings.digipeater.tip2":
+    "Ampio ripete anche WIDE2-1 e i salti successivi. Lascialo disattivato a meno che il tuo posto non abbia scarsa copertura.",
+  "settings.digipeater.off": "Disattivato",
+  "settings.digipeater.fillin": "Riempimento",
+  "settings.digipeater.wide": "Ampio",
 
   "settings.igate.name": "Stazioni Internet",
   "settings.enable.label": "Attiva",
@@ -472,22 +480,26 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     other: "{n} frame trattenuti: troppi in una volta",
   },
   "settings.pair.legend": "{first} e {second}",
-  "settings.pair.name": "Coppia di radio",
+  "settings.pair.name": "Gateway",
   "settings.pair.call": "Nominativo",
   "settings.explain.close": "Chiudi",
-  "settings.pair.explain.label": "Come funziona il passaggio tra {first} e {second}",
-  "settings.pair.explain.title": "Tra {first} e {second}",
-  "settings.pair.explain.station": "una stazione",
-  "settings.pair.explain.you": "la tua stazione",
-  "settings.pair.explain.stations": "stazioni",
+  "settings.pair.line.none": "Ancora nulla passato",
+  "settings.pair.line.count": {
+    one: "{n} pacchetto passato · l’ultimo {span} fa",
+    other: "{n} pacchetti passati · l’ultimo {span} fa",
+  },
+  "settings.pair.line.rx_only": "Solo RX: nulla viene passato",
+  "settings.pair.explain.label": "Come funziona il gateway tra {first} e {second}",
+  "settings.pair.explain.title": "Il gateway tra {first} e {second}",
   "settings.pair.explain.picture":
-    "Una stazione su {first} mette {call} nel suo percorso, e la tua stazione invia il pacchetto una volta su {second}, con {call} segnato come usato.",
-  "settings.pair.explain.picture_stop": "Senza {call} nel percorso, un pacchetto si ferma alla tua stazione.",
+    "Una stazione su {first} trasmette con {call} nel percorso: il gateway {call} inoltra il pacchetto una volta su {second}, con {call} segnato come usato.",
+  "settings.pair.explain.picture_stop":
+    "Una stazione su {first} trasmette senza {call} nel percorso: il pacchetto resta su {first}.",
   "settings.pair.explain.line1":
-    "Se una stazione mette {call} nel suo percorso, il suo pacchetto viene inviato una volta sull’altra radio. Funziona nei due sensi.",
+    "Un pacchetto il cui percorso nomina {call} passa una volta sull’altra radio. Funziona nei due sensi.",
   "settings.pair.explain.line2": "Passa una posizione, uno stato, un messaggio o un ack.",
   "settings.pair.explain.line3":
-    "Senza {call} nel percorso non passa nulla, e un messaggio indirizzato a te resta a te.",
+    "Un pacchetto il cui percorso non nomina {call} resta sulla sua radio, e un messaggio indirizzato a te resta a te.",
   "settings.pair.explain.slow": {
     one: "Verso {radio}, al massimo {n} pacchetto in {min} minuti.",
     other: "Verso {radio}, al massimo {n} pacchetti in {min} minuti.",
@@ -616,15 +628,14 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     "il server degli aggiornamenti non ha dato una risposta utilizzabile; riprova più tardi",
 
   "settings.help.group": "Aiuto",
-  "settings.help.text": "Un feedback, un’idea o un problema? È il modo più rapido per raggiungere lo sviluppatore.",
-  "settings.help.label": "Feedback",
   "settings.help.download": "Scarica i log",
   "settings.help.collecting": "Raccolta in corso…",
   "settings.help.send": "Invia feedback / log",
   "settings.help.sending": "Invio…",
-  "settings.help.tip_label": "Informazioni sui log",
-  "settings.help.tip":
-    "Il log, le impostazioni, i pacchetti ricevuti e inviati. Si salvano in un file o si inviano al progetto.",
+  "settings.help.check_label": "Controlla questo computer",
+  "settings.help.check": "Controlla",
+  "settings.help.checking": "Controllo in corso…",
+  "settings.help.doctor.title": "Controllo di questo computer",
   "settings.help.ready": "Pronto: {file}.",
   "settings.help.sent": "Inviato. Riferimento {ref}.",
   "settings.help.problem.access": "Nessun accesso: ricarica la pagina, inserisci la chiave di accesso e riprova.",
@@ -654,5 +665,5 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.about.modem": "Il modem di una radio Mercury è {modem}, di Rhizomatica.",
   "settings.about.direwolf": "Il modem di una radio di tipo Scheda audio è {modem}, di John Langner, WB2OSZ.",
   "settings.about.thanks": "Grazie a tutti quelli che l’hanno provato e hanno mandato i loro riscontri.",
-  "settings.about.feedback": "Idee e segnalazioni di errori: {button}, qui sopra.",
+  "settings.about.feedback_bar": "Idee e segnalazioni di errori: {button} in alto.",
 };

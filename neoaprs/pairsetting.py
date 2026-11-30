@@ -189,7 +189,7 @@ def _checked_radios(key: str, radios: Sequence[RadioSpec], low: RadioId, high: R
             name = log_name(spec, radios)
             raise PairError(f"{key}: radio {name} only receives", "pair.receive_only", key=key, name=name)
     if len({spec.rtype.dummy for spec in specs}) > 1:
-        raise PairError(f"{key}: a Dummy radio and a real one make no pair", "pair.dummy_and_real", key=key)
+        raise PairError(f"{key}: a Dummy radio and a real one make no gateway", "pair.dummy_and_real", key=key)
 
 
 def _put(
@@ -231,7 +231,7 @@ def _refuse_named(
         if spec.ssid == _station_ssid(station_call):
             raise PairError(f"{key}: {call} is the station's own call", "pair.call_is_station", key=key, call=call)
         if spec.ssid in _taken("", (other for other in found.values() if (other.low, other.high) not in filled), pair):
-            raise PairError(f"{key}: {call} is the call of another pair", "pair.call_taken", key=key, call=call)
+            raise PairError(f"{key}: {call} is the call of another gateway", "pair.call_taken", key=key, call=call)
 
 
 def _moving(
@@ -310,7 +310,7 @@ def call_refusal(station_call: str, pairs: Iterable[PairSpec]) -> PairError | No
     if ssid and any(spec.enabled and spec.ssid == ssid for spec in pairs):
         call = station_call
         return PairError(
-            f"station/call: {call} is the call of a pair of your radios",
+            f"station/call: {call} is the call of one of your gateways",
             "setting.call_of_pair",
             key="station/call",
             call=call,

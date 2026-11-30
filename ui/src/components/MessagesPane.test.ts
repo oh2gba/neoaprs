@@ -25,7 +25,7 @@ const rows = [
   message(1, { to_call: "OH2RDG", text: "Hello Pekka", state: "acked", attempts: 2 }),
   incoming(2, "OH2RDG", { text: "Moi!" }),
   message(3, { to_call: "OH2RDG", text: "Where are you?", state: "failed", attempts: 6 }),
-  message(4, { to_call: "OH2RDG", text: "Hello?", state: "sending", attempts: 2 }),
+  message(4, { to_call: "OH2RDG", text: "Hello?", state: "sending", attempts: 2, radio_id: 1 }),
   incoming(5, "OH2XYZ", { text: "73 de OH2XYZ" }),
 ];
 
@@ -342,9 +342,9 @@ describe("MessagesPane, the thread", () => {
     const names = (i: number) => messages[i]?.findAll("button:not(.bubble-delete)").map((b) => b.text());
     expect(names(0)).toEqual([]);
     expect(names(2)).toEqual(["Retry"]);
-    expect(names(3)).toEqual(["Cancel"]);
+    expect(names(3)).toEqual(["Send now", "Cancel"]);
     await messages[2]?.find("button").trigger("click");
-    await messages[3]?.find("button").trigger("click");
+    await messages[3]?.find(".msg-acts button:last-child").trigger("click");
     expect(wrapper.emitted("retry")).toEqual([[3]]);
     expect(wrapper.emitted("cancel")).toEqual([[4]]);
   });

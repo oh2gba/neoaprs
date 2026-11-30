@@ -45,19 +45,27 @@ beforeEach(() => {
 afterEach(() => document.body.replaceChildren());
 
 describe("the menu of the map", () => {
-  it("opens on a right-click where the pointer is, with the place to copy, the locator, then Statistics, Packets and Replay (no Monitor without a scope)", async () => {
+  it("opens on a right-click where the pointer is, with the place to copy, the locator, then Statistics, Packets, Repeated and passed and Replay (no Monitor without a scope)", async () => {
     await mounted();
     const { originalEvent, preventDefault } = rightClick(60.17345, 24.94123);
     await flushPromises();
     expect(preventDefault).toHaveBeenCalled();
     expect(originalEvent.defaultPrevented).toBe(true);
     expect(menu()).not.toBeNull();
-    expect(items().map((b) => b.dataset.item)).toEqual(["position", "locator", "stats", "packets", "replay"]);
+    expect(items().map((b) => b.dataset.item)).toEqual([
+      "position",
+      "locator",
+      "stats",
+      "packets",
+      "repeating",
+      "replay",
+    ]);
     expect(items().map((b) => b.textContent?.trim())).toEqual([
       "Copy position 60.17345, 24.94123",
       "Copy locator KP20le",
       "Statistics",
       "Packets",
+      "Repeated and passed",
       "Replay",
     ]);
     expect(menu()?.style.left).toBe("300px");
@@ -81,6 +89,7 @@ describe("the menu of the map", () => {
       "locator",
       "stats",
       "packets",
+      "repeating",
       "monitor",
       "replay",
     ]);
@@ -124,6 +133,24 @@ describe("the menu of the map", () => {
     await flushPromises();
     expect(wrapper.emitted("card")).toEqual([["stats"], ["packets"]]);
     expect(wrapper.emitted("select")).toBeUndefined(); // (the cards stay)
+  });
+
+  it("offers the list of what was repeated and passed while the station has the Repeating tab, and asks the page for its card", async () => {
+    const { wrapper, daemon } = await mounted();
+    rightClick(60.1, 24.9);
+    await flushPromises();
+    item("repeating")?.click();
+    await flushPromises();
+    expect(wrapper.emitted("card")).toEqual([["repeating"]]);
+    expect(menu()).toBeNull();
+    // a station whose one radio may not repeat and forms no gateway has no Repeating tab, nor the item
+    await tell(daemon, { radios: radiosTopic(radioRow(1, "lora-tcp")) });
+    rightClick(60.1, 24.9);
+    await flushPromises();
+    expect(items().map((b) => b.dataset.item)).toEqual(["position", "locator", "stats", "packets", "replay"]);
+    const list = menu()!;
+    list.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    expect(document.activeElement).toBe(item("replay"));
   });
 
   it("closes with Esc, and does not open without a place", async () => {
@@ -194,6 +221,7 @@ describe("the menu's Monitor by radio", () => {
       "locator",
       "stats",
       "packets",
+      "repeating",
       "monitor",
       "monitor",
       "replay",
@@ -229,6 +257,8 @@ describe("the menu's Monitor by radio", () => {
     expect(document.activeElement).toBe(monitors()[1]);
     key("ArrowUp");
     expect(document.activeElement).toBe(monitors()[0]);
+    key("ArrowUp");
+    expect(document.activeElement).toBe(item("repeating"));
     key("ArrowUp");
     expect(document.activeElement).toBe(item("packets"));
     key("ArrowUp");

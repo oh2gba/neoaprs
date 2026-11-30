@@ -36,7 +36,7 @@ from tests.test_radios_wire import added, refused, started
 from tests.test_tnc import ui_frame
 
 CARD = "plughw:1,0"
-SETTINGS = {"sound_card": CARD, "keying": "vox", "tx_gain_db": "0", "beacon": "true", "path": "", "digipeat": "false"}
+SETTINGS = {"sound_card": CARD, "keying": "vox", "tx_gain_db": "0", "beacon": "true", "path": "", "digipeat": "off"}
 ROW = TypeAdapter(RadioRow)
 
 

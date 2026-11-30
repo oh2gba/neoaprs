@@ -28,7 +28,7 @@ async def test_a_message_to_a_call_never_heard_goes_by_the_digipeater_typed_for_
 ) -> None:
     w = World(tmp_path, frame_sec=0.1)
     a = await w.add("OH2DPN", fm=True, hf=False)
-    await w.add("OH2GBA", 60.30, 24.60, fm=True, hf=False, **{"digi/enabled": "true"})
+    await w.add("OH2GBA", 60.30, 24.60, fm=True, hf=False, **{"digi/enabled": "wide"})
     c = await w.add("OH3XYZ", 61.00, 24.10, fm=True, hf=False)
     w.out_of_reach("OH2DPN", "OH3XYZ")
     await w.start()

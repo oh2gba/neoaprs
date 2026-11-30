@@ -4,8 +4,20 @@
 
 - **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
 - **New:** `neoaprs doctor` warns when a radio is keyed on the CP2105's Enhanced COM Port (a Yaesu's CAT port) and names its Standard COM Port.
-- **New:** a Mercury radio can digipeat: tick it, and it repeats WIDE1-1 and your call after a short random wait.
-- **New:** a waiting message can be sent now, without cancelling it or the message before it; it still waits for a busy channel.
+- **New:** a Repeating tab, out of Settings: each radio's digipeater, the gateways between your radios, and a list of what was repeated or passed.
+- **New:** each radio's digipeater is a choice: Disabled, Fill-in (WIDE1-1 and your call) or Wide (WIDEn-N too), on Mercury radios as well.
+- **New:** a gateway between two radios is made with two choices and Add; it passes only a packet whose path names its call.
+- **New:** the digipeater and the gateways no longer send on a station's every beacon: positions, weather and status at most every few minutes.
+- **New:** the Repeating list says why a packet was not sent on, and opens as a card from the map's right-click menu.
+- **New:** a waiting message says why it waits (behind another message, a busy channel, the radio transmitting) and can be sent now without cancelling it.
+- **New:** Packets: Save writes the list as shown, with its filter, to a text file.
+- **New:** Settings, Help: Check this computer shows what `neoaprs doctor` finds, in a window you can copy from.
+- **New:** the + in Messages asks for the call and the radio; for a station already heard the radio is filled in.
+- **New:** HF tests: drag the chat taller or shorter on a desktop, and it stays so; on a phone it fills the room.
+- **New:** HF tests: typing @ in the chat offers the calls seen in it, and the chat's head shows whether it is connected.
+- **New:** times on the page are in your local time, or in UTC with Use UTC in Settings; the HF tests follow it.
+- **Changed:** Stations: a station heard that has sent no position says "no position", in the list and on its card.
+- **Changed:** Send feedback / logs is the speech bubble in the top bar; its window says the reference and stays open until you close it.
 - **Changed:** on a busy Mercury channel your frames wait less: a frame's length at least, 12 s at most.
 - **Changed:** the log says why a Bluetooth or serial line was lost, and how a Bluetooth radio's channel was found.
 - **Changed:** NeoAPRS brings its own font, Atkinson Hyperlegible, so the page looks the same on every system; Japanese text uses your system's font.
@@ -14,7 +26,7 @@
 - **Fixed:** a message goes on the radio that heard the station itself, not on one that heard only a copy through an iGate.
 - **Fixed:** `neoaprs doctor` and `neoaprs service status` say whether the service is enabled and what it starts.
 - **Fixed:** HF tests: in the chat, emoji made of several, such as a family or a flag, arrive whole.
-- **Fixed:** a radio on a Bluetooth COM port is no longer given up while its data still arrives.
+- **Fixed:** a radio on a Bluetooth COM port is no longer given up while its data still arrives, nor while the channel is quiet.
 - **Fixed:** a Bluetooth radio whose serial port is busy is no longer connected to its hands-free service instead.
 
 ## 0.30.0

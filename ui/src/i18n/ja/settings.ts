@@ -241,6 +241,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.units.tip1":
     "この局のすべてのページで、マイル、フィート、mph、°F、inHg、インチを使います。航空機はフィートとノット、船はノットです。",
   "settings.units.tip2": "入力する値はメートル法のままで、電波で送信される内容は変わりません。",
+  "settings.utc.label": "UTCを使う",
+  "settings.utc.name": "時刻",
+  "settings.utc.tip1": "このステーションのすべてのページの時刻をUTCで表示します(HFテストも)。",
+  "settings.utc.tip2": "チェックしないと、各ページは開いている機器の時刻を表示します。",
   "settings.radius.label": "半径",
   "settings.radius.tip_label": "半径について",
   "settings.radius.tip1": "自局からどこまで、道路や地名のある詳細な地図を使うかです。世界地図は常にあります。",
@@ -249,8 +253,12 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "デジピーター",
   "settings.digipeater.tip_label": "デジピーターの働き",
   "settings.digipeater.tip1":
-    "デジピーターに届かない近くの局のパケット(WIDE1-1、またはあなたのコールサイン経由)を中継します。",
-  "settings.digipeater.tip2": "電波の届きにくい場所でない限り、オフのままにしてください。",
+    "フィルインは、WIDE1-1またはあなたのコールサインを求めるパケットを中継します。デジピーターに届かない近くの局のためです。",
+  "settings.digipeater.tip2":
+    "ワイドはWIDE2-1とその先のホップも中継します。電波の届きにくい場所でない限り、無効のままにしてください。",
+  "settings.digipeater.off": "無効",
+  "settings.digipeater.fillin": "フィルイン",
+  "settings.digipeater.wide": "ワイド",
 
   "settings.igate.name": "インターネットの局",
   "settings.enable.label": "有効にする",
@@ -446,22 +454,23 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digi.fold.since": "{when}から集計",
   "settings.digi.fold.held": { other: "{n}フレームを保留: 一度に多すぎます" },
   "settings.pair.legend": "{first}と{second}",
-  "settings.pair.name": "2台の無線機の中継",
+  "settings.pair.name": "ゲートウェイ",
   "settings.pair.call": "コールサイン",
   "settings.explain.close": "閉じる",
-  "settings.pair.explain.label": "{first}と{second}の間の中継のしくみ",
-  "settings.pair.explain.title": "{first}と{second}の間",
-  "settings.pair.explain.station": "送信局",
-  "settings.pair.explain.you": "あなたの局",
-  "settings.pair.explain.stations": "各局",
+  "settings.pair.line.none": "まだ受け渡しなし",
+  "settings.pair.line.count": { other: "{n}パケット受け渡し · 最終は{span}前" },
+  "settings.pair.line.rx_only": "受信のみ: 受け渡ししません",
+  "settings.pair.explain.label": "{first}と{second}の間のゲートウェイのしくみ",
+  "settings.pair.explain.title": "{first}と{second}の間のゲートウェイ",
   "settings.pair.explain.picture":
-    "{first}の局がパスに{call}を入れると、あなたの局はそのパケットを{call}を使用済みにして{second}から一度だけ送信します。",
-  "settings.pair.explain.picture_stop": "パスに{call}がないパケットは、あなたの局で止まります。",
+    "{first}の局がパスに{call}を入れて送信すると、ゲートウェイ{call}はそのパケットを{call}を使用済みにして{second}から一度だけ送信します。",
+  "settings.pair.explain.picture_stop":
+    "{first}の局がパスに{call}を入れずに送信すると、パケットは{first}に留まります。",
   "settings.pair.explain.line1":
-    "パスに{call}を入れた局のパケットは、もう一方の無線機から一度だけ送信されます。どちらの向きでも同じです。",
+    "パスに{call}を含むパケットは、もう一方の無線機へ一度だけ渡ります。どちらの向きでも同じです。",
   "settings.pair.explain.line2": "位置、ステータス、メッセージ、ACKが中継されます。",
   "settings.pair.explain.line3":
-    "パスに{call}がなければ何も中継されず、あなた宛てのメッセージはあなたのところに留まります。",
+    "パスに{call}を含まないパケットは元の無線機に留まり、あなた宛てのメッセージはあなたのところに留まります。",
   "settings.pair.explain.slow": { other: "{radio}へは{min}分間に最大{n}パケットまでです。" },
   "settings.pair.fold.each_way": "{first}へ{n} · {second}へ{m}",
   "settings.pair.fold.held": { other: "{n}フレームを保留: {radio}には多すぎます" },
@@ -577,15 +586,14 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.bad_answer": "更新サーバーから使える応答がありませんでした。あとでもう一度お試しください",
 
   "settings.help.group": "ヘルプ",
-  "settings.help.text": "ご意見、アイデア、問題があれば、これが開発者に届く一番早い方法です。",
-  "settings.help.label": "フィードバック",
   "settings.help.download": "ログをダウンロード",
   "settings.help.collecting": "収集中…",
   "settings.help.send": "フィードバック / ログを送信",
   "settings.help.sending": "送信中…",
-  "settings.help.tip_label": "ログについて",
-  "settings.help.tip":
-    "ログ、設定、受信・送信したパケット。ファイルに保存することも、プロジェクトに送ることもできます。",
+  "settings.help.check_label": "このコンピューターを確認",
+  "settings.help.check": "確認",
+  "settings.help.checking": "確認中…",
+  "settings.help.doctor.title": "このコンピューターの確認",
   "settings.help.ready": "{file} を用意しました。",
   "settings.help.sent": "送信しました。参照番号 {ref}。",
   "settings.help.problem.access":
@@ -617,5 +625,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.modem": "Mercury無線機のモデムは Rhizomatica の {modem} です。",
   "settings.about.direwolf": "種類が「サウンドカード」の無線機のモデムは John Langner (WB2OSZ) の {modem} です。",
   "settings.about.thanks": "試用してご意見をくださったすべての方に感謝します。",
-  "settings.about.feedback": "アイデアや不具合の報告: 上の{button}から。",
+  "settings.about.feedback_bar": "アイデアや不具合の報告: 上部の{button}から。",
 };

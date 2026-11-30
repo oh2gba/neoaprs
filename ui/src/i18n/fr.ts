@@ -70,6 +70,7 @@ export const fr: Catalogue = {
   "tab.objects": "Objets",
   "tab.beacon": "Ma station",
   "tab.packets": "Paquets",
+  "tab.digipeater": "Relais",
   "tab.settings": "Réglages",
   "tab.more": "Plus",
   "tab.menu_new": { one: ", {n} nouveau", other: ", {n} nouveaux" },
@@ -226,9 +227,9 @@ export const fr: Catalogue = {
   "error.object.symbol":
     "le symbole « {table} » « {symbol} » n'est pas une table (/ \\ A-Z 0-9) suivie d'un caractère imprimable",
   "error.pair.receive_only": "la radio {name} ne fait que recevoir",
-  "error.pair.dummy_and_real": "une radio Dummy et une vraie ne font pas une paire",
+  "error.pair.dummy_and_real": "une radio Dummy et une vraie ne font pas une passerelle",
   "error.pair.call_is_station": "{call} est l'indicatif de la station elle-même",
-  "error.pair.call_taken": "{call} est l'indicatif d'une autre paire",
+  "error.pair.call_taken": "{call} est l'indicatif d'une autre passerelle",
   "error.pair.no_free_call": "tous les SSID de 1 à 15 sont pris",
   "error.path.too_long": "{count} digipeaters, c'est plus que les {max} qu'un chemin peut avoir",
   "error.path.too_long_rf_only":
@@ -240,7 +241,7 @@ export const fr: Catalogue = {
   "error.query.form": "une requête commence par « ? » et dit ensuite ce qu'elle demande",
   "error.qru.too_soon": "trop tôt pour une autre demande d'infos locales : attendez {seconds} s",
   "error.path.direct_alone": "{word} n'est pas un digipeater : écrit seul, il veut dire aucun digipeater",
-  "error.setting.call_of_pair": "{call} est l'indicatif d'une paire de vos radios",
+  "error.setting.call_of_pair": "{call} est l'indicatif d'une de vos passerelles",
   "error.setting.comment_too_long":
     "{length} caractères, c'est plus que les {limit} permis avec l'extension PHG (videz beacon/power_w pour ne pas en émettre)",
   "error.setting.keying_model_no_ptt": "le {model} ne peut pas être commuté par son contrôle",
@@ -362,6 +363,9 @@ export const fr: Catalogue = {
   "messages.service_write": "Écrire",
   "messages.new_label": "Nouvelle conversation",
   "messages.new_call": "Indicatif",
+  "messages.new_radio": "Radio",
+  "messages.new_radio_none": "Choisir",
+  "messages.new_cancel": "Annuler",
   "messages.service_title": "À {to} : {text}",
   "messages.service.ota_cq": "Qui est sur l'air",
   "messages.service.ota_chase": "Chasser une activation",
@@ -391,6 +395,7 @@ export const fr: Catalogue = {
   "messages.thread_empty": "Aucun message avec {peer} pour l'instant.",
   "messages.retry": "Réessayer",
   "messages.cancel": "Annuler",
+  "messages.send_now": "Envoyer maintenant",
   "messages.route_title": "Comment le paquet nous est parvenu",
 
   "messages.group": "Écrire à plusieurs stations",
@@ -407,6 +412,8 @@ export const fr: Catalogue = {
   "messages.state.overheard": "pour {call}",
   "messages.state.queued": "attend le message précédent",
   "messages.state.waiting": "attend la radio",
+  "messages.waits.busy": "attend : le canal est occupé",
+  "messages.waits.transmitting": "attend : la radio émet",
   "messages.state.sending": "envoi, essai {attempt} sur {max}",
   "messages.state.acked": { "=1": "accusé reçu, envoyé une fois", other: "accusé reçu, envoyé {n} fois" },
   "messages.state.rejected": "refusé",
@@ -625,8 +632,7 @@ export const fr: Catalogue = {
   "skeds.empty": "Aucun essai prévu.",
   "skeds.past_title": "Essais passés",
   "skeds.past_empty": "Aucun essai passé.",
-  "skeds.when": "{from} à {to} UTC",
-  "skeds.local": "Votre heure : {from} à {to}",
+  "skeds.when": "{from} à {to} {zone}",
   "skeds.ours": "le nôtre",
   "skeds.join": "Rejoindre",
   "skeds.join_title": "Prévoir votre propre essai à la même heure sur la même fréquence",
@@ -638,7 +644,7 @@ export const fr: Catalogue = {
   "skeds.post_label": "Prévoir un essai",
   "skeds.cancel": "Annuler",
   "skeds.day": "Jour",
-  "skeds.time": "Heure (UTC)",
+  "skeds.time": "Heure ({zone})",
   "skeds.from": "De",
   "skeds.to": "À",
   "skeds.until": "à",
@@ -652,6 +658,10 @@ export const fr: Catalogue = {
   "skeds.chat_send": "Envoyer",
   "skeds.chat_empty": "Rien n'a encore été dit.",
   "skeds.chat_closed": "La discussion est fermée.",
+  "skeds.chat_connected": "Connecté",
+  "skeds.chat_offline": "Non connecté",
+  "skeds.chat_grip": "Hauteur de la discussion",
+  "skeds.chat_mentions": "Indicatifs dans la discussion",
   "skeds.chat_popup": "Discussion des essais HF : {call}",
   "skeds.chat_popup_more": {
     one: "Discussion des essais HF : {n} nouvelle ligne, de {call}",
@@ -796,6 +806,7 @@ export const fr: Catalogue = {
   "station.direct.title": "Entendu en direct",
   "station.heard_direct": "entendu en direct",
   "station.timed_out": "expirée",
+  "station.no_position": "sans position",
 
   "station.card.label": "Station",
   "station.card.qrz_title": "Ouvrir la page QRZ de cet indicatif",
@@ -1110,6 +1121,10 @@ export const fr: Catalogue = {
   "packets.none_match": "Aucun paquet ne correspond.",
   "packets.count": { one: "{shown} sur {n} paquet", other: "{shown} sur {n} paquets" },
   "packets.raw": "Brut",
+  "packets.save": "Enregistrer",
+  "packets.file.head": "NeoAPRS {version} paquets, {at}",
+  "packets.file.filter": "Filtre : {filter}",
+  "packets.file.no_filter": "aucun",
 
   "packets.kind.position": "Rapport de position",
   "packets.kind.message": "Message",
@@ -1163,6 +1178,61 @@ export const fr: Catalogue = {
   "packets.says.refuses": "refuse le message {id}",
   "packets.object_down": "{name} (retiré)",
   "packets.report_number": "numéro {number}",
+  "digipeater.gateways.title": "Passerelles",
+  "digipeater.gateways.add_label": "Nouvelle passerelle",
+  "digipeater.gateways.first": "Première radio",
+  "digipeater.gateways.second": "Deuxième radio",
+  "digipeater.gateways.add": "Ajouter",
+  "digipeater.gateways.remove": "Retirer la passerelle entre {first} et {second}",
+  "digipeater.sender_path": "Chemin pour un expéditeur",
+  "digipeater.log.title": "Relayés et passés",
+  "digipeater.log.card_label": "Carte des relayés et passés",
+  "digipeater.log.empty": "Rien relayé ni passé pour l'instant.",
+  "digipeater.log.time": "Heure",
+  "digipeater.log.source": "Station",
+  "digipeater.log.what": "Type",
+  "digipeater.log.radios": "Radios",
+  "digipeater.log.radios_value": "{heard} → {sent}",
+  "digipeater.log.radios_gateway": "{heard} → {gateway} → {sent}",
+  "digipeater.what.ack": "Accusé",
+  "digipeater.what.reject": "Refus",
+  "digipeater.what.bulletin": "Bulletin",
+  "digipeater.log.path_in": "Chemin reçu",
+  "digipeater.log.path_out": "Chemin envoyé",
+  "digipeater.reason.trapped": "Son chemin demandait {hops} sauts : relayé une fois, le reste épuisé",
+  "digipeater.reason.internet": "Non relayé : il venait d'Internet",
+  "digipeater.reason.duplicate": "Non relayé : le même paquet était sur l'air il y a {sec} s",
+  "digipeater.reason.position_soon":
+    "Non relayé : sa dernière position est partie il y a {minutes} min ({every} min entre deux positions)",
+  "digipeater.reason.position_still":
+    "Non relayé : elle n'a pas bougé de {distance} et sa dernière position est partie il y a {minutes} min ({every} min pour une station immobile)",
+  "digipeater.reason.kind_soon_weather":
+    "Non relayé : son dernier bulletin météo est parti il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.kind_soon_status":
+    "Non relayé : son dernier statut est parti il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.kind_soon_telemetry":
+    "Non relayé : sa dernière télémesure est partie il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.kind_soon_object":
+    "Non relayé : cet objet est parti il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.kind_soon_item": "Non relayé : cet item est parti il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.kind_soon_other":
+    "Non relayé : son dernier paquet de ce genre est parti il y a {minutes} min ({every} min entre deux)",
+  "digipeater.reason.not_sent": "Non relayé",
+  "digipeater.reason.station_full": "Non relayé : {call} a eu sa part pour l'instant",
+  "digipeater.reason.unreadable": "Non relayé : il était illisible",
+  "digipeater.reason.query": "Non relayé : une requête reçoit la réponse de la station qui l'entend",
+  "digipeater.reason.for_us": "Non relayé : un message pour cette station",
+  "digipeater.reason.burst": "Non relayé : la radio avait envoyé le maximum d'une rafale",
+  "digipeater.reason.budget": "Non relayé : la radio avait relayé le maximum en 5 minutes",
+  "digipeater.reason.repeats": "Non relayé : la radio avait répété le maximum en 5 minutes",
+  "digipeater.reason.share": "Non relayé : la part de messages ou d'accusés de la station en 5 minutes était partie",
+  "digipeater.reason.floor":
+    "Non relayé : un paquet de la station autre qu'un message est parti dans l'intervalle minimal de la radio",
+  "digipeater.reason.too_long": "Non relayé : {bytes} octets, la radio en porte {most}",
+  "digipeater.reason.busy":
+    "Non relayé : la radio était en émission ou occupée trop longtemps, ou une autre trame attendait",
+  "digipeater.reason.displaced": "Non relayé : une trame d'une passerelle a pris sa place",
+  "digipeater.reason.heard_again": "Non relayé : la copie d'une autre station a été entendue d'abord",
 
   // weather
   "weather.label": "Météo",
@@ -1673,6 +1743,10 @@ export const fr: Catalogue = {
   "settings.units.tip1":
     "Miles, ft, mph, °F, inHg et in sur toutes les pages de cette station. Avions en ft et kn, navires en kn.",
   "settings.units.tip2": "Ce que vous saisissez reste métrique, et rien de ce qui est émis ne change.",
+  "settings.utc.label": "Utiliser UTC",
+  "settings.utc.name": "Heure",
+  "settings.utc.tip1": "Toutes les heures de chaque page de cette station en UTC, celles des essais HF aussi.",
+  "settings.utc.tip2": "Sans coche, chaque page affiche l'heure de l'appareil où elle est ouverte.",
   "settings.radius.label": "Rayon",
   "settings.radius.tip_label": "À propos du rayon",
   "settings.radius.tip1":
@@ -1683,8 +1757,12 @@ export const fr: Catalogue = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "Ce que fait le digipeater",
   "settings.digipeater.tip1":
-    "Répète les paquets des stations proches qui n'atteignent pas de digipeater : WIDE1-1, ou envoyés par votre indicatif.",
-  "settings.digipeater.tip2": "Laissez-le désactivé sauf si vous êtes dans un endroit mal couvert.",
+    "Proximité répète un paquet qui demande WIDE1-1 ou votre indicatif : pour les stations proches qui n'atteignent pas de digipeater.",
+  "settings.digipeater.tip2":
+    "Large répète aussi WIDE2-1 et les sauts suivants. Laissez-le désactivé sauf si votre endroit est mal couvert.",
+  "settings.digipeater.off": "Désactivé",
+  "settings.digipeater.fillin": "Proximité",
+  "settings.digipeater.wide": "Large",
 
   "settings.igate.name": "Stations Internet",
   "settings.enable.label": "Activer",
@@ -1895,22 +1973,26 @@ export const fr: Catalogue = {
     other: "{n} trames retenues : trop de trames d'un coup",
   },
   "settings.pair.legend": "{first} et {second}",
-  "settings.pair.name": "Paire de radios",
+  "settings.pair.name": "Passerelle",
   "settings.pair.call": "Indicatif",
   "settings.explain.close": "Fermer",
-  "settings.pair.explain.label": "Comment fonctionne le passage entre {first} et {second}",
-  "settings.pair.explain.title": "Entre {first} et {second}",
-  "settings.pair.explain.station": "une station",
-  "settings.pair.explain.you": "votre station",
-  "settings.pair.explain.stations": "stations",
+  "settings.pair.line.none": "Rien passé pour l'instant",
+  "settings.pair.line.count": {
+    one: "{n} paquet passé · dernier il y a {span}",
+    other: "{n} paquets passés · dernier il y a {span}",
+  },
+  "settings.pair.line.rx_only": "RX seul : rien n'est passé",
+  "settings.pair.explain.label": "Comment fonctionne la passerelle entre {first} et {second}",
+  "settings.pair.explain.title": "La passerelle entre {first} et {second}",
   "settings.pair.explain.picture":
-    "Une station sur {first} met {call} dans son chemin, et votre station envoie le paquet une fois sur {second}, avec {call} marqué comme utilisé.",
-  "settings.pair.explain.picture_stop": "Sans {call} dans son chemin, un paquet s'arrête à votre station.",
+    "Une station sur {first} émet avec {call} dans son chemin : la passerelle {call} envoie le paquet une fois sur {second}, avec {call} marqué comme utilisé.",
+  "settings.pair.explain.picture_stop":
+    "Une station sur {first} émet sans {call} dans son chemin : le paquet reste sur {first}.",
   "settings.pair.explain.line1":
-    "Le paquet d'une station qui met {call} dans son chemin est envoyé une fois sur l'autre radio. Cela marche dans les deux sens.",
+    "Un paquet dont le chemin nomme {call} passe une fois sur l'autre radio. Cela marche dans les deux sens.",
   "settings.pair.explain.line2": "Une position, un statut, un message ou un accusé passe.",
   "settings.pair.explain.line3":
-    "Rien ne passe sans {call} dans le chemin, et un message qui vous est adressé reste chez vous.",
+    "Un paquet dont le chemin ne nomme pas {call} reste sur sa radio, et un message qui vous est adressé reste chez vous.",
   "settings.pair.explain.slow": {
     one: "Vers {radio}, au plus {n} paquet en {min} minutes.",
     other: "Vers {radio}, au plus {n} paquets en {min} minutes.",
@@ -2040,15 +2122,14 @@ export const fr: Catalogue = {
   "settings.update.bad_answer": "le serveur de mises à jour n'a pas donné de réponse utilisable ; réessayez plus tard",
 
   "settings.help.group": "Aide",
-  "settings.help.text": "Un retour, une idée ou un problème ? C'est le moyen le plus rapide de joindre le développeur.",
-  "settings.help.label": "Retour",
   "settings.help.download": "Télécharger les journaux",
   "settings.help.collecting": "Collecte…",
   "settings.help.send": "Envoyer un retour / les journaux",
   "settings.help.sending": "Envoi…",
-  "settings.help.tip_label": "À propos des journaux",
-  "settings.help.tip":
-    "Le journal, les réglages, les paquets entendus et émis. À enregistrer dans un fichier ou à envoyer au projet.",
+  "settings.help.check_label": "Vérifier cet ordinateur",
+  "settings.help.check": "Vérifier",
+  "settings.help.checking": "Vérification…",
+  "settings.help.doctor.title": "Vérification de cet ordinateur",
   "settings.help.ready": "Prêt : {file}.",
   "settings.help.sent": "Envoyé. Référence {ref}.",
   "settings.help.problem.access": "Pas d'accès : rechargez la page, saisissez la clé d'accès et réessayez.",
@@ -2078,7 +2159,7 @@ export const fr: Catalogue = {
   "settings.about.modem": "Le modem d'une radio Mercury est {modem}, de Rhizomatica.",
   "settings.about.direwolf": "Le modem d'une radio de type Carte son est {modem}, de John Langner, WB2OSZ.",
   "settings.about.thanks": "Merci à toutes celles et ceux qui l'ont essayé et ont envoyé leurs retours.",
-  "settings.about.feedback": "Idées et rapports de bogue : {button}, ci-dessus.",
+  "settings.about.feedback_bar": "Idées et rapports de bogue : {button} en haut.",
 
   // phone
   "phone.code.label": "Ouvrir sur un téléphone",
@@ -2219,7 +2300,7 @@ export const fr: Catalogue = {
   "help.picture.position":
     "Une station fixe qui reste en place, et une station avec GPS qui se déplace, avec ses balises le long du trajet.",
   "help.picture.digipeater":
-    "Une voiture qui n'atteint pas directement le digipeater à grande couverture est répétée par votre station, qui fait suivre son paquet.",
+    "Une voiture qui n'atteint pas directement le digipeater à grande couverture demande WIDE1-1 et est répétée par votre station ; le digipeater à grande couverture prend le WIDE2-1 qui reste.",
   "help.picture.logs": "Un fichier de journal qui part en pièce jointe d'un e-mail.",
   "help.picture.beaconoff":
     "Balise coupée, l'horloge n'envoie rien, les balises de la ligne de temps sont vides ; un appui sur le bouton en envoie quand même une.",
