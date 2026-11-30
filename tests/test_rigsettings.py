@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 import pytest
 
-from neoaprs import radioedits
+from neoaprs import nodevices, radioedits
 from neoaprs.claims import Claim, Claims
 from neoaprs.coded import CodedError
 from neoaprs.config import DEFAULTS, Config, SettingError
@@ -69,10 +69,9 @@ def test_radio_control_is_offered_on_the_mercury_and_sound_card_types_and_the_di
 
 
 def test_the_control_is_none_a_model_of_the_list_or_the_operators_rigctld_or_flrig_at_an_address() -> None:
-    assert [parse("rig", text) for text in ("", " HAMLIB: 1040 ", "hamlib:1", "rigctld", " FLRIG ")] == [
+    assert [parse("rig", text) for text in ("", " HAMLIB: 1040 ", "rigctld", " FLRIG ")] == [
         "",
         "hamlib:1040",
-        "hamlib:1",
         "rigctld",
         "flrig",
     ]
@@ -286,3 +285,13 @@ def test_a_cat_port_is_the_name_of_a_serial_device_and_never_an_address() -> Non
     ):
         error = refused(mercury(rig="hamlib:1040"), rig_port=port)
         assert (error.code, error.params["value"]) == ("setting.not_serial_port", port), port
+
+
+def test_hamlibs_dummy_is_no_model_a_station_can_have_but_the_tests_made_up_radios_may(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with pytest.raises(RadioError) as found:
+        parse("rig", "hamlib:1")
+    assert found.value.code == "setting.rig_model"
+    monkeypatch.setattr(nodevices, "on", lambda: True)  # the switch the tests' daemons run under
+    assert parse("rig", "hamlib:1") == "hamlib:1"

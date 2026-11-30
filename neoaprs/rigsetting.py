@@ -8,9 +8,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final, Literal
 
+from . import nodevices
 from .coded import CodedError
 from .mercury import RIG_KINDS, keying_of
-from .rigmodels import STANDARD_SPEEDS, RigModel, models
+from .rigmodels import DUMMY, STANDARD_SPEEDS, RigModel, models
 
 RigKind = Literal["", "hamlib", "rigctld", "flrig"]
 HAMLIB: Final = "hamlib"
@@ -64,7 +65,8 @@ def rig_of(text: str) -> Rig:
     kind, _, rest = value.partition(":")
     kind, rest = kind.strip().lower(), rest.strip()
     if kind == HAMLIB and rest.isascii() and rest.isdigit() and int(rest) in models():
-        return Rig(HAMLIB, model=int(rest))
+        if int(rest) != DUMMY or nodevices.on():  # Hamlib's Dummy keys nothing: only the tests' made-up radios
+            return Rig(HAMLIB, model=int(rest))
     if kind in RIG_KINDS:
         try:
             keying = keying_of(f"{kind}:{rest}" if rest else kind)
