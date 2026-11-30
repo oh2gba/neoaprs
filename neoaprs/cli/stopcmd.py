@@ -5,8 +5,9 @@ every system. It writes the file `neoaprs.stop` in the data folder, which the da
 and waits until the daemon releases the instance lock; while the daemon brings its database up to
 date it waits for that too, up to an hour. Exit code 0: it is not running now; 1: it did not end in
 time.
-The Windows uninstaller and the Start menu's "Stop NeoAPRS" use it. A service manager (systemd,
-launchd) restarts the daemon again: use `systemctl --user stop neoaprs` there."""
+The Windows uninstaller and the Start menu's "Stop NeoAPRS" use it. The systemd service starts the
+daemon again: use `systemctl --user stop neoaprs` there. The launchd service of macOS leaves a daemon
+stopped this way until the next login."""
 
 import argparse
 import logging

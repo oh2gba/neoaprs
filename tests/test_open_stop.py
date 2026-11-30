@@ -7,6 +7,7 @@ import asyncio
 import http.client
 import http.server
 import os
+import plistlib
 import socket
 import subprocess
 import sys
@@ -18,7 +19,8 @@ from pathlib import Path
 import pytest
 
 from neoaprs import PROGRAM, stopfile
-from neoaprs.cli import opencmd, stopcmd
+from neoaprs.cli import opencmd, servicelaunchd, servicesystemd, stopcmd
+from neoaprs.cli.servicecmd import Plan
 from neoaprs.cli.daemonstate import SCAN_BYTES, is_running, page_address, page_answers, page_url
 from neoaprs.cli.logfile import LAUNCH_NAME, LOG_NAME, PAGE_FILE, read_page, remove_page, write_page
 from tests.conftest import ROOT
@@ -112,6 +114,15 @@ def test_stop_with_no_daemon_says_so_and_clears_a_request_that_was_left(
     assert stopcmd.main(["--data", str(tmp_path)]) == 0
     assert "not running" in capsys.readouterr().err and not stopfile.requested(tmp_path)
     assert stopcmd.main(["--data", str(tmp_path / "never-made")]) == 0
+
+
+def test_stops_help_says_what_each_service_manager_does_after_a_clean_stop() -> None:
+    shown = stopcmd.parser().format_help()
+    assert "systemctl --user stop neoaprs" in shown and "until the next login" in shown
+    assert "launchd) restarts" not in shown
+    assert "Restart=always" in (ROOT / "neoaprs" / "cli" / servicesystemd.UNIT_NAME).read_text(encoding="utf-8")
+    agent = plistlib.loads(servicelaunchd.render(Plan("/usr/bin/python3", Path("/data"))))
+    assert agent["KeepAlive"] == {"SuccessfulExit": False}, "a clean stop ends with 0, which launchd does not restart"
 
 
 def test_stop_waits_for_a_daemon_that_brings_its_database_up_to_date_and_says_so_once(
