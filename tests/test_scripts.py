@@ -1288,3 +1288,30 @@ def test_the_worktree_setup_makes_the_environment_on_python_3_13() -> None:
     syncs = re.findall(r"uv sync[^|\n]*", text)
     commands = [s for s in syncs if not s.startswith("uv sync --frozen --all-extras --python 3.13`")]
     assert len(commands) >= 2 and all("--python 3.13" in s for s in commands), commands
+
+
+def test_the_made_up_satellites_put_one_over_a_place_at_a_time_and_the_daemon_reads_them() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from neoaprs.satellitelist import read_file, usable
+    from neoaprs.satellites import sub_point
+
+    module = load_script("demosatellites.py")
+    now = datetime(2026, 11, 29, 6, 0, tzinfo=UTC)
+    when = now + timedelta(seconds=75)
+    plain = read_file(module.satellites_file(now))
+    over = read_file(module.satellites_file(now, (60.22, 24.72, when)))
+    assert plain is not None and over is not None
+    assert usable(over, now) == usable(plain, now) == len(over.satellites), "every one is still drawn"
+    near = []
+    for one in over.satellites:
+        point = sub_point(one.orbit, when) if one.orbit is not None else None
+        if point is not None and abs(point.lat - 60.22) < 0.5 and abs(point.lon - 24.72) < 1:
+            near.append(one.name)
+    assert len(near) == 1, f"over the place: {near}"
+
+    def orbit(one: Any) -> tuple[object, ...]:
+        return (one.orbit.epoch, one.orbit.satrec.nodeo) if one.orbit is not None else ()
+
+    moved = [a.name for a, b in zip(plain.satellites, over.satellites, strict=True) if orbit(a) != orbit(b)]
+    assert moved == near, "the others are as demo-daemon draws them"

@@ -337,11 +337,12 @@ describe("the radio marks with any number of radios", () => {
   it("says how many are in trouble when several are, and leads to the first of them", () => {
     const rows = SIX.map((row) => (row.id === 3 || row.id === 6 ? { ...row, ...down(row.id) } : row));
     const [mark] = ofRadios(rows);
-    expect([mark && said(mark), String(mark?.tone), mark?.focus]).toEqual([
-      "Radios: 2 not connected",
-      "warn",
-      "set-radio-3-enabled",
-    ]);
+    expect([
+      mark && said(mark),
+      mark?.label && t(mark.label, mark.textValues),
+      String(mark?.tone),
+      mark?.focus,
+    ]).toEqual(["Radios: 2 offline", "Radios: 2 not connected", "warn", "set-radio-3-enabled"]);
   });
 
   it("is waiting while the page's socket is not open", () => {

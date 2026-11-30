@@ -101,7 +101,7 @@ KISS = Profile(
 # Kenwood TH-D7, TNC-2 and clones: silent after RESTART until a packet is heard, so it is probed
 KENWOOD_TNC2 = Profile(
     "kenwood-tnc2",
-    "Kenwood TH-D7, TM-D700, TNC-2",
+    "TH-D7, TM-D700, TNC-2",
     "serial",
     9600,
     ((b"\rKISS ON\rRESTART\r", 3.0),),
@@ -114,7 +114,7 @@ KENWOOD_TNC2 = Profile(
 # Kenwood TM-D710 and TH-D72: the tmd710_tncsetup sequence (TN 2,0 is band A, 3-4 s to settle)
 KENWOOD_D710 = Profile(
     "kenwood-d710",
-    "Kenwood TM-D710 / TH-D72",
+    "TM-D710, TH-D72",
     "serial",
     9600,
     ((b"TC 1\r", 1.0), (b"TN 2,0\r", 3.0), (b"HBAUD 1200\r", 1.0), (b"KISS ON\r", 1.0), (b"RESTART\r", 1.0)),
@@ -207,7 +207,7 @@ DUMMY_LORA = Profile(
 LORA_NUDGE = kiss.encode(b"\x00", command=5)
 LORA_TCP = Profile(
     "lora-tcp",
-    "tracker or iGate on Wi-Fi",
+    "device on Wi-Fi",
     "tcp",
     None,
     (),
@@ -224,7 +224,7 @@ LORA_TCP = Profile(
 )
 LORA_SERIAL = Profile(
     "lora-serial",
-    "tracker or iGate, USB or Bluetooth",
+    "device on USB or Bluetooth",
     "serial",
     115200,
     (),

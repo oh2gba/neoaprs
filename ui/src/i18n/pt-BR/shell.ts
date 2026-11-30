@@ -48,6 +48,7 @@ export const shell: Record<keyof typeof source, Message> = {
   "pill.radios": "Rádios",
   "pill.radios_waiting": "Rádios: aguardando…",
   "pill.radios_trouble": { one: "Rádios: {n} não conectado", other: "Rádios: {n} não conectados" },
+  "pill.radios_trouble_short": { one: "Rádios: {n} offline", other: "Rádios: {n} offline" },
   "header.no_call": "indicativo não definido",
   "header.no_call_title": "Nada é transmitido enquanto não houver um indicativo: abra a configuração",
   "header.unread_open": {

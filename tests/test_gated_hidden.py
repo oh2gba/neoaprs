@@ -8,12 +8,14 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from neoaprs.clock import iso, utc
 from neoaprs.packet import IS, RF, RF_GATED, Decoded, Message, Packet, Position, Status, ThirdParty, Via
 from neoaprs.route import received_text, through_gateway
 from neoaprs.shown import Shown
 from neoaprs.stationbook import StationBook
-from neoaprs.web.packetwindow import PacketWindow
+from neoaprs.web.packetwindow import PACKETS_KEPT, PacketWindow
 from tests.support.air import message_info, on_air
 from tests.support.env import Env, until
 from tests.support.wsclient import WsClient
@@ -206,6 +208,41 @@ async def test_a_restart_with_the_tick_off_still_hides_them_and_counts_the_hour_
     both = page.topics["stations"]["OH2BTH"]
     assert (both["packets"], both["heard_rf_gated"], both["packets_hour"]) == (1, 0, 1)
     assert len(heard(page)) == 4
+    await second.stop()
+
+
+def gated_to(page: WsClient, call: str) -> list[str]:
+    return [r["tnc2"] for r in page.topics["packets"].values() if f"::{call:<9}:" in r["tnc2"]]
+
+
+async def test_unticked_a_new_call_shows_the_gated_messages_to_it_and_no_longer_those_to_the_old_one(
+    tmp_path: Path,
+) -> None:
+    e, page = await start(tmp_path, show=False)
+    await page.until(lambda: len(heard(page)) == 4 and len(gated_to(page, "OH2GBA")) == 1)
+    assert gated_to(page, "OH2AIR") == []
+    await page.send({"cmd": "set_config", "values": {"station/call": "OH2AIR"}})
+    await until(lambda: e.ctl.config.station_call == "OH2AIR")
+    await page.until(lambda: len(gated_to(page, "OH2AIR")) == 1)
+    assert gated_to(page, "OH2GBA") == [] and len(heard(page)) == 4
+    await e.stop()
+
+
+@pytest.mark.slow("feeds a whole window of packets through the daemon and starts it twice")
+async def test_a_restart_with_the_tick_off_fills_the_packets_list_past_the_gated_messages_to_others(
+    tmp_path: Path,
+) -> None:
+    first, page = await start(tmp_path, show=False)
+    for n in range(PACKETS_KEPT):
+        first.feed(gated("OH2NET", message_info("OH2AIR", f"note {n}", str(n))))
+    await until(lambda: first.ctl.packetlog.dropped == 0 and len(first.ctl.messaging.records()) > PACKETS_KEPT)
+    assert len(await first.packets(2 * PACKETS_KEPT)) >= len(HEARD) + PACKETS_KEPT
+    await first.stop()
+    second = Env(tmp_path, web=True)
+    await second.start()
+    page = await second.ws()
+    await page.until(lambda: "packets" in page.topics)
+    assert len(heard(page)) == 4, "the radio's packets and the message to us, older than the messages to others"
     await second.stop()
 
 

@@ -71,6 +71,30 @@ def test_every_tab_holds_together_element_by_element(
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])
 
 
+# Each radio's choice of type and Add radio's list: the words of every entry against the room the select has
+TYPE_NAMES = """arrow => [...document.querySelectorAll('#pane-settings select[id^=set-radio-][id$=-type], #pane-settings select#set-radio-add')]
+  .filter(s => s.checkVisibility()).flatMap(s => { const cs = getComputedStyle(s);
+    const room = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - arrow;
+    return [...s.options].filter(o => o.value).map(o => ({ select: s.id, text: o.text, width: NeoChecks.width(o.text, cs), room })); })"""
+
+
+@pytest.mark.parametrize("width", drive.PHONE_WIDTHS)
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_on_a_phone_every_radio_type_name_fits_its_row(
+    browser: Any, demo: Any, faults: Any, language: str, width: int
+) -> None:
+    with drive.opened(browser, demo.url, faults, language=language, width=width, tab="settings") as page:
+        open_everything(page, "settings")
+        names = page.evaluate(TYPE_NAMES, page.evaluate("NeoChecks.arrow()"))
+    assert {n["select"] for n in names} >= {"set-radio-add", *(f"set-radio-{i}-type" for i in demo.radios.values())}
+    cut = [
+        f'{n["select"]}: "{n["text"]}" {n["width"]:.0f} px in {n["room"]:.0f}'
+        for n in names
+        if n["width"] > n["room"] + 1
+    ]
+    assert not cut, f"{language} at {width} px:\n  " + "\n  ".join(dict.fromkeys(cut))
+
+
 @pytest.mark.parametrize("width", WIDTHS)
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_the_map_in_both_themes_and_the_settings_in_the_dark_hold_together(

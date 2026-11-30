@@ -112,8 +112,8 @@ Two radios that both send, and are both Dummy radios or both real ones, can pass
 | `direwolf` | fm | sound card, 1200 | `sound_card`, `rig`, `rig_port`, `rig_speed`, `keying`, `tx_gain_db`, `tx_card`, `rx_card`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
 | `direwolf-300` | fm | sound card, 300 | `sound_card`, `rig`, `rig_port`, `rig_speed`, `keying`, `tx_gain_db`, `tx_card`, `rx_card`, `dial`, `beacon`, `status`, `ask`, `local_info`, `path` |
 | `kiss` | fm | KISS TNC | `port`, `baud`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
-| `kenwood-d710` | fm | Kenwood TM-D710 / TH-D72 | `port`, `baud`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
-| `kenwood-tnc2` | fm | Kenwood TH-D7, TM-D700, TNC-2 | `port`, `baud`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
+| `kenwood-d710` | fm | TM-D710, TH-D72 | `port`, `baud`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
+| `kenwood-tnc2` | fm | TH-D7, TM-D700, TNC-2 | `port`, `baud`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
 | `kantronics` | fm | Kantronics KPC-3+ | `port`, `baud`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
 | `kiss-tcp` | fm | Direwolf | `port`, `tcp_host`, `tcp_port`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
 | `tnc-text` | fm | Yaesu FTM, receive only | `port`, `baud` |

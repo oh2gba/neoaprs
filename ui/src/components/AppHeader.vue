@@ -112,6 +112,7 @@ onBeforeUnmount(() => sizes?.disconnect());
           :tone="pill.tone"
           :class="['headpill', `pill-${pill.id}`]"
           :title="t(pill.title, pill.titleValues)"
+          :aria-label="pill.label === undefined ? undefined : t(pill.label, pill.textValues)"
           :role="pill.target === null ? 'status' : undefined"
           @click="pill.target !== null && emit('open', pill.target, pill.focus)"
           >{{ t(pill.text, pill.textValues) }}</TagMark

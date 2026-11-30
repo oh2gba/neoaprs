@@ -20,6 +20,7 @@ LANGUAGES = ("en", "de", "es", "fi", "fr", "it", "ja", "nl", "pt-BR")
 # The two languages whose catalogues have the most letters (ui/src/i18n): the longest words on the page
 LONGEST = ("fr", "de")
 WIDTHS = (390, 1280)
+PHONE_WIDTHS = (360, 390)  # a small phone and a common one
 HEIGHT = {390: 844, 1280: 900}
 TABS = (
     "messages",

@@ -100,8 +100,8 @@ NAMES = {
         "sound card, 1200",
         "sound card, 300",
         "KISS TNC",
-        "Kenwood TM-D710 / TH-D72",
-        "Kenwood TH-D7, TM-D700, TNC-2",
+        "TM-D710, TH-D72",
+        "TH-D7, TM-D700, TNC-2",
         "Kantronics KPC-3+",
         "Direwolf",
         "Yaesu FTM, receive only",
@@ -109,8 +109,8 @@ NAMES = {
     ],
     "hf": ["sound card", "your own program", "Dummy Mercury radio"],
     "lora": [
-        "tracker or iGate on Wi-Fi",
-        "tracker or iGate, USB or Bluetooth",
+        "device on Wi-Fi",
+        "device on USB or Bluetooth",
         "iGate on USB (RX only)",
         "Dummy LoRa radio",
     ],
@@ -119,7 +119,7 @@ NAMES = {
 
 def test_a_types_name_says_what_the_operator_has_in_hand_and_names_a_program_only_where_he_acts_on_it() -> None:
     """A type is named by what the operator holds, as Add radio's list says it under its kind: a
-    model, a sound card, a tracker. A program is in a name only where the operator runs it himself
+    model, a sound card, a device. A program is in a name only where the operator runs it himself
     (Direwolf). No name says a band, a mode or how the program reaches it; an RX-only type ends with
     "(RX only)", a Dummy starts with "Dummy". Clear alone, a name has its kind's word before it."""
     assert {kind: [t.name for t in types_of(kind)] for kind in KINDS} == NAMES
@@ -134,7 +134,7 @@ def test_a_types_name_says_what_the_operator_has_in_hand_and_names_a_program_onl
         "Packet, sound card, 300",
         "Packet, KISS TNC",
         "Mercury, sound card",
-        "LoRa tracker or iGate on Wi-Fi",
+        "LoRa device on Wi-Fi",
         "Dummy packet radio",
     ], "clear alone: the kind's word and the type's name, a Dummy's own"
     assert {t.key: t.band for t in TYPES if t.band} == {"direwolf": "vhf_uhf", "direwolf-300": "hf"}
@@ -152,7 +152,7 @@ def test_a_types_name_says_what_the_operator_has_in_hand_and_names_a_program_onl
     assert KIND_WORDS == {"fm": "Packet", "hf": "Mercury", "lora": "LoRa"}, (
         "a kind is called by how its signal is made, never by a band: classic APRS is on HF too, and Mercury on 2 m"
     )
-    assert max(len(name) for name in names.values()) == 34 and len(set(names.values())) == len(names), (
+    assert max(len(name) for name in names.values()) == 26 and len(set(names.values())) == len(names), (
         "the list is as wide as its widest line"
     )
 

@@ -166,3 +166,93 @@ def test_two_satellite_cards_stay_inside_the_map_and_hold_together(browser: Any,
         )
         found = outside + findings(page, "en")
     assert not found, "\n  ".join(found[:20])
+
+
+PHONES = ((390, 844), (360, 740))
+# The faults of a phone's sheet of cards as it is now: outside the map, higher than the share of the map it may
+# take, a card wider than the sheet, a cross that cannot be reached when its card is scrolled to
+SHEET = """() => { const map = document.querySelector('.mapwrap').getBoundingClientRect();
+  const sheet = document.querySelector('.cardstack.sheet'); const s = sheet.getBoundingClientRect(); const out = [];
+  if (s.left < map.left - 1 || s.right > map.right + 1 || s.bottom > map.bottom + 1) out.push('the sheet is outside the map');
+  if (s.top - map.top < 0.4 * map.height - 1) out.push(`the map above the sheet is ${Math.round(s.top - map.top)} px of ${Math.round(map.height)}`);
+  if (sheet.scrollWidth > sheet.clientWidth + 1) out.push(`the sheet is ${sheet.scrollWidth} px wide in ${sheet.clientWidth}`);
+  for (const card of sheet.querySelectorAll(':scope > .card')) {
+    const name = card.querySelector('strong').textContent;
+    card.scrollIntoView({ block: 'nearest' });
+    const cross = card.querySelector('.card-close').getBoundingClientRect();
+    const at = document.elementFromPoint(cross.x + cross.width / 2, cross.y + cross.height / 2);
+    if (!at || !at.closest('.card-close') || at.closest('.card') !== card) out.push(`the cross of ${name} is under ${at && at.className}`);
+    const r = card.getBoundingClientRect();
+    if (r.left < s.left - 1 || r.right > s.right + 1) out.push(`${name} is cut at the sides`); }
+  sheet.scrollTop = 0; return out; }"""
+# Where each card of the sheet stands in it, by its name
+PLACES = """() => { const sheet = document.querySelector('.cardstack.sheet');
+  return Object.fromEntries([...sheet.querySelectorAll(':scope > .card')].map(c => [c.querySelector('strong').textContent,
+    [c.offsetTop, c.offsetHeight, c.querySelector('.card-close').getBoundingClientRect().top - sheet.getBoundingClientRect().top]])); }"""
+SHIPS = """() => window.__neoMaps[0].queryRenderedFeatures({ layers: ['traffic'] }).filter(f => f.properties.layer === 'ships')
+  .map(f => f.properties.key)"""
+
+
+def open_satellite(page: Any, key: str, at: list[float]) -> None:
+    one = int(key)
+    page.evaluate("at => window.__neoMaps[0].jumpTo({ center: at })", at)
+    page.wait_for_function(
+        "id => window.__neoMaps[0].queryRenderedFeatures({ layers: ['satellites'] }).some(f => f.properties.id === id)",
+        arg=one,
+    )
+    page.evaluate(CLICK, ["satellites", "id", one])
+    page.wait_for_function("id => document.querySelector(`.satcard[data-satellite='${id}']`)", arg=one)
+    drive.settle(page)
+
+
+@pytest.mark.parametrize("size", PHONES, ids=lambda s: f"{s[0]}x{s[1]}")
+def test_on_a_phone_a_ships_card_and_five_satellites_stand_in_the_sheet_each_closable_and_the_map_above(
+    browser: Any, traffic_demo: Any, faults: Any, size: tuple[int, int]
+) -> None:
+    width, height = size
+    stored = {"mapview": NEAR, "layer.satellites": "on", "layer.ships": "on"}
+    drawn = """() => Object.fromEntries(window.__neoMaps[0].queryRenderedFeatures({ layers: ['satellites'] })
+      .map(f => [f.properties.id, f.geometry.coordinates]))"""
+    found: list[str] = []
+    with drive.opened(browser, traffic_demo.url, faults, width=width, height=height, view="map", stored=stored) as page:
+        page.wait_for_function(f"() => ({SHIPS})().length > 0")
+        page.evaluate(CLICK, ["traffic", "key", page.evaluate(SHIPS)[0]])
+        page.locator(".layercard:not(.satcard)").wait_for()
+        # a phone's map shows a part of the world: the satellites are gathered from three views of it
+        places: dict[str, list[float]] = {}
+        for lon in (-120, 0, 120):
+            page.evaluate("lon => window.__neoMaps[0].jumpTo({ center: [lon, 20], zoom: 1.2 })", lon)
+            page.wait_for_function("() => !window.__neoMaps[0].isMoving() && window.__neoMaps[0].loaded()")
+            places.update(page.evaluate(drawn))
+        assert len(places) >= 5, f"the satellites drawn: {places}"
+        keys = sorted(places)[:5]
+        for count, key in enumerate(keys, 1):
+            open_satellite(page, key, places[key])
+            if count in (2, 5):
+                assert page.locator(".cardstack.sheet > .card").count() == count + 1
+                top = page.evaluate(
+                    "() => document.querySelector('.cardstack.sheet > .card[style*=\"order: 1\"]').dataset.satellite"
+                )
+                if top != key:
+                    found.append(f"{count} satellites: the card on top is {top}, not the newest {key}")
+                found += [f"{count} satellites: {f}" for f in page.evaluate(SHEET)]
+                found += [f"{count} satellites: {f}" for f in findings(page, "en")]
+        # the ship's age goes on each second: nothing in the sheet moves for it
+        before = page.evaluate(PLACES)
+        age = ".layercard:not(.satcard)"
+        for _ in range(3):
+            text = page.locator(age).inner_text()
+            page.wait_for_function("([sel, was]) => document.querySelector(sel).innerText !== was", arg=[age, text])
+            now = page.evaluate(PLACES)
+            found += [
+                f"{name} moved from {before[name]} to {now[name]}" for name in before if now.get(name) != before[name]
+            ]
+        for key in reversed(keys):
+            page.locator(f".satcard[data-satellite='{key}'] .card-close").click()
+            page.wait_for_function("id => !document.querySelector(`.satcard[data-satellite='${id}']`)", arg=key)
+        page.locator(".layercard .card-close").click()
+        page.wait_for_function("() => !document.querySelector('.cardstack')")
+        page.evaluate(
+            "view => window.__neoMaps[0].jumpTo({ center: [view.lon, view.lat], zoom: view.zoom })", json.loads(NEAR)
+        )
+    assert not found, f"at {width}x{height}:\n  " + "\n  ".join(found[:20])

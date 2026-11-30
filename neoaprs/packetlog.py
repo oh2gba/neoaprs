@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 from . import ax25
 from .aprsthirdparty import header_of
+from .callsign import CallsignError, normal_name
 from .clock import Clock, days, utcnow
 from .db import Db
 from .dberror import Connection, Row
@@ -267,9 +268,10 @@ class PacketLog(DbLog):
         rows: list[Row] = await self._read(lambda conn: recent_packets(conn, count), [])
         return self._packets(rows)
 
-    async def window(self, count: int) -> list[Packet]:
-        """Return the latest `count` packets plus the latest `count` non-internet ones."""
-        rows: list[Row] = await self._read(lambda conn: window_packets(conn, count), [])
+    async def window(self, count: int, own: str = "") -> list[Packet]:
+        """Return the latest `count` packets of each view of the window, for our call `own`."""
+        calls = spellings(own)
+        rows: list[Row] = await self._read(lambda conn: window_packets(conn, count, calls), [])
         return self._packets(rows)
 
     async def since(self, when: datetime) -> list[Packet]:
@@ -473,3 +475,12 @@ class PacketLog(DbLog):
                     break
         await self.give_back_room()
         return removed
+
+
+def spellings(call: str) -> tuple[str, ...]:
+    """Return the ways a message can name our call: `OH2GBA` and `OH2GBA-0`; none for no valid call."""
+    try:
+        name = normal_name(call)
+    except CallsignError:
+        return ()
+    return (name,) if "-" in name else (name, f"{name}-0")

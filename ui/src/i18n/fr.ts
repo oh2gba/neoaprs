@@ -49,6 +49,7 @@ export const fr: Catalogue = {
   "pill.radios": "Radios",
   "pill.radios_waiting": "Radios : en attente…",
   "pill.radios_trouble": { one: "Radios : {n} non connectée", other: "Radios : {n} non connectées" },
+  "pill.radios_trouble_short": { one: "Radios : {n} hors ligne", other: "Radios : {n} hors ligne" },
   "header.no_call": "pas d'indicatif",
   "header.no_call_title": "Rien n'est émis tant qu'un indicatif n'est pas défini : ouvrir la configuration",
   "header.unread_open": {
@@ -1491,8 +1492,8 @@ export const fr: Catalogue = {
   "radio.type.direwolf": "carte son, 1200",
   "radio.type.direwolf_300": "carte son, 300",
   "radio.type.kiss": "KISS TNC",
-  "radio.type.kenwood_d710": "Kenwood TM-D710 / TH-D72",
-  "radio.type.kenwood_tnc2": "Kenwood TH-D7, TM-D700, TNC-2",
+  "radio.type.kenwood_d710": "TM-D710, TH-D72",
+  "radio.type.kenwood_tnc2": "TH-D7, TM-D700, TNC-2",
   "radio.type.kantronics": "Kantronics KPC-3+",
   "radio.type.kiss_tcp": "Direwolf",
   "radio.type.mercury": "carte son",
@@ -1501,8 +1502,8 @@ export const fr: Catalogue = {
   "radio.type.dummy_hf": "Radio Mercury factice",
   "radio.type.tnc_text": "Yaesu FTM, réception seule",
   "radio.type.dummy_lora": "Radio LoRa factice",
-  "radio.type.lora_tcp": "tracker ou iGate en Wi-Fi",
-  "radio.type.lora_serial": "tracker ou iGate, USB ou Bluetooth",
+  "radio.type.lora_tcp": "appareil Wi-Fi",
+  "radio.type.lora_serial": "appareil USB ou Bluetooth",
   "radio.type.lora_console": "iGate en USB (RX seul)",
 
   // settings
