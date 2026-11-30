@@ -81,9 +81,12 @@ class SlowBudget:
         self._others: dict[str, datetime] = {}
 
     def _prune(self, now: datetime) -> None:
+        """Forget what is out of the window or the floor; a time after `now` (a clock set back) is out too."""
+        if any(at > now for at, *_ in self._taken):
+            self._taken = deque(entry for entry in self._taken if entry[0] <= now)
         while self._taken and now - self._taken[0][0] >= self._window:
             self._taken.popleft()
-        for name in [n for n, at in self._others.items() if now - at >= self._floor]:
+        for name in [n for n, at in self._others.items() if not timedelta(0) <= now - at < self._floor]:
             del self._others[name]
 
     def refusal(self, source: str, kind: PassKind, now: datetime, repeat: bool = False) -> HoldReason | None:

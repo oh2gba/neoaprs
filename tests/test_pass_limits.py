@@ -207,3 +207,17 @@ def test_a_floor_of_zero_minutes_holds_nothing_for_the_floor() -> None:
     budget = SlowBudget(0)
     assert at_pace(budget, clock, SOURCE, "other") is None
     assert at_pace(budget, clock, SOURCE, "other") is None
+
+
+def test_a_clock_set_back_an_hour_forgets_what_was_taken_after_it() -> None:
+    clock = FixedClock()
+    budget = SlowBudget(30)
+    for n in range(4):
+        assert at_pace(budget, clock, f"OH3AB{n}", "message") is None
+    assert at_pace(budget, clock, SOURCE, "other") == "budget"
+    clock.step(-3600)
+    assert at_pace(budget, clock, SOURCE, "other") is None, "the frames taken in the future do not hold the budget"
+    clock.advance(600)
+    assert at_pace(budget, clock, SOURCE, "other") == "floor", "the floor counts from the new take"
+    clock.step(-3600)
+    assert at_pace(budget, clock, SOURCE, "other") is None, "nor does a floor that began in the future"
