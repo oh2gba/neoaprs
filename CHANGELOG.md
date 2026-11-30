@@ -4,12 +4,11 @@
 
 - **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
 - **New:** `neoaprs doctor` warns when a radio is keyed on the CP2105's Enhanced COM Port (a Yaesu's CAT port) and names its Standard COM Port.
+- **New:** a Repeating tab, out of Settings: each radio's digipeater, the gateways between your radios, and a list of what was repeated or passed.
 - **New:** each radio's digipeater is a choice: Disabled, Fill-in (WIDE1-1 and your call) or Wide (WIDEn-N too), on Mercury radios as well.
+- **New:** a gateway between two radios is made with two choices and Add; it passes only a packet whose path names its call.
 - **New:** the digipeater and the gateways no longer send on a station's every beacon: positions, weather and status at most every few minutes.
-- **New:** the Repeating tab's list shows every packet that asked for the digipeater or a gateway, and why one was not sent on.
-- **New:** a Repeating tab, out of Settings: the radios' digipeaters, the gateways with the path for a sender, and the latest packets repeated or passed.
-- **New:** Repeating: a gateway between two radios is made with two choices and Add, and removed with its delete button.
-- **New:** the list of what was repeated and passed folds, says what each packet was, and opens as a card from the map's right-click menu.
+- **New:** the Repeating list says why a packet was not sent on, and opens as a card from the map's right-click menu.
 - **New:** a waiting message says why it waits (behind another message, a busy channel, the radio transmitting) and can be sent now without cancelling it.
 - **New:** Packets: Save writes the list as shown, with its filter, to a text file.
 - **New:** Settings, Help: Check this computer shows what `neoaprs doctor` finds, in a window you can copy from.
@@ -17,7 +16,6 @@
 - **New:** HF tests: drag the chat taller or shorter on a desktop, and it stays so; on a phone it fills the room.
 - **New:** HF tests: typing @ in the chat offers the calls seen in it, and the chat's head shows whether it is connected.
 - **New:** times on the page are in your local time, or in UTC with Use UTC in Settings; the HF tests follow it.
-- **Changed:** a gateway's (i) shows in two pictures that a packet crosses only when its path names the gateway's call.
 - **Changed:** Stations: a station heard that has sent no position says "no position", in the list and on its card.
 - **Changed:** Send feedback / logs is the speech bubble in the top bar; its window says the reference and stays open until you close it.
 - **Changed:** on a busy Mercury channel your frames wait less: a frame's length at least, 12 s at most.
