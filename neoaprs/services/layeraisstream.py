@@ -17,6 +17,7 @@ from neoaprs.aisstream import Box, Confirmed, Refused, boxes, read_message, subs
 from neoaprs.layerthing import AIS_RETRY_SEC, LIMIT, SHIPS_AGE_SEC, TELL_EVERY_SEC, Problem, Thing, nearest, within
 from neoaprs.shiptable import ShipTable
 from neoaprs.tasks import TaskSet
+from neoaprs.httpstrust import https_context
 from neoaprs.websocketclient import WebSocketClient, WebSocketError
 
 from .layerasked import SourceContext
@@ -123,7 +124,7 @@ class AisStreamShips:
             parts.port or (443 if secure else 80),
             parts.path or "/",
             CONNECT_SEC,
-            ssl.create_default_context() if secure else None,
+            https_context() if secure else None,
             deflate=True,
             agent=f"NeoAPRS/{self.ctx.version}",
         )
