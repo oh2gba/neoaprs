@@ -114,6 +114,31 @@ def test_stop_with_no_daemon_says_so_and_clears_a_request_that_was_left(
     assert stopcmd.main(["--data", str(tmp_path / "never-made")]) == 0
 
 
+def test_stop_waits_for_a_daemon_that_brings_its_database_up_to_date_and_says_so_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from neoaprs.instancelock import InstanceLock
+
+    lock = InstanceLock(tmp_path)
+    lock.acquire()
+    note = stopfile.MigratingNote(tmp_path, beat_sec=0.1)
+    note.start()
+
+    def migrate_then_end() -> None:
+        time.sleep(1.5)
+        note.stop()
+        lock.release()
+
+    ending = threading.Thread(target=migrate_then_end)
+    ending.start()
+    try:
+        assert stopcmd.main(["--data", str(tmp_path), "--timeout", "0.5"]) == 0
+    finally:
+        ending.join()
+    said = capsys.readouterr().err
+    assert said.count("bringing its database up to date") == 1 and "has ended" in said
+
+
 @pytest.mark.slow("starts the daemon, a script or pytest as a process of its own")
 def test_open_starts_a_detached_daemon_once_and_stop_ends_it_cleanly(data: Path) -> None:
     first = command("open", "--data", str(data), "--no-browser", "--timeout", "60")
