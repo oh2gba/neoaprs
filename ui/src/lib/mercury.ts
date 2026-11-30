@@ -130,6 +130,16 @@ export const soundCardWith = (ports: PortsMessage | null, value: string): string
   );
 };
 
+/** A keying in its own words, also one no longer offered (the control it needs has changed). */
+export function keyingWords(value: string): string {
+  const [kind, port] = value.split(/:(.*)/s, 2);
+  if (value === "vox" || value === "cm108") return t(`settings.keying.${value}`);
+  if (value === "rig") return t("settings.keying.rig");
+  if (value === "rig:rts" || value === "rig:dtr") return t(`settings.keying.${value.replace(":", "_")}`);
+  if ((LINES as readonly string[]).includes(kind ?? "") && port) return t(`settings.keying.${kind}`, { port });
+  return value;
+}
+
 /**
  * The ways of keying: the radio by itself, a CM108 chip, then RTS and DTR of every serial port
  * the daemon lists (a Bluetooth device has no line to key with) but the radio's own CAT port, those

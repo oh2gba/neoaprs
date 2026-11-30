@@ -6,7 +6,7 @@
 // under them: the frequency and mode the radio reports, or that it does not answer. Each choice is
 // stored at once; the Address when it is left or on Enter. The daemon's refusal is under its field; a
 // wrong address only marks the Address, so that nothing moves.
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import SettingsField from "@/components/SettingsField.vue";
 import SettingsPort from "@/components/SettingsPort.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -76,9 +76,15 @@ const testable = computed(() => props.radio.enabled && props.radio.row.rig !== n
 function test(): void {
   if (testable.value) send({ cmd: "radio_rig_test", radio: props.radio.id });
 }
+/** When Radio control, the CAT port or Speed last changed: an answer from before is of another control. */
+const changedAt = ref(0);
+watch(
+  () => [rig.value, props.settings.draft[portKey.value], props.settings.draft[speedKey.value]],
+  () => (changedAt.value = Date.now()),
+);
 const answer = computed(() => {
   const told = rigTests.value.get(props.radio.id);
-  if (told === undefined || now.value - told.at > ANSWER_MS) return "";
+  if (told === undefined || now.value - told.at > ANSWER_MS || told.at <= changedAt.value) return "";
   if (told.code === "radio.transmitting") return t("radio.rig_transmitting");
   if (told.code === "radio.rig_no_answer" || told.hz === null) return t("radio.rig_no_answer");
   const freq = `${mhzText(told.hz, 4)} ${t("dial.unit")}`;

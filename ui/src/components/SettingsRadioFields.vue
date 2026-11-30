@@ -22,6 +22,7 @@ import type { SettingsFormState } from "@/composables/useSettingsForm";
 import { t } from "@/i18n";
 import {
   keyingChoices,
+  keyingWords,
   soundCardChoices,
   soundCardGone,
   soundCardHalfChoices,
@@ -140,6 +141,7 @@ const keyingInfo = computed<FieldInfo>(() => ({
   ...fieldFor(keyingKey.value ?? ""),
   kind: "choice",
   choices: keyingChoices(ports.value, valueOf(keyingKey.value ?? ""), cardGroup.value, control.value),
+  other: keyingWords,
 }));
 /** A field's words: the kind's own where they differ. */
 const wordsOf = (key: string): FieldInfo => fieldFor(key, {}, props.radio?.kind);
