@@ -1,10 +1,14 @@
 """One app per data folder: a second `neoaprs-app` raises the first one's window and exits.
 
-The first holds a lock and listens on a loopback port; the second sends `show` (or `quit`)."""
+The first holds a lock and listens on a loopback port; the second sends `show` (or `quit`) after the
+secret the first wrote in the data folder, readable by its owner alone, so that no other user of the
+computer can command it."""
 
 import contextlib
-import os
+import hmac
 import logging
+import os
+import secrets
 import socket
 import threading
 import time
@@ -18,7 +22,9 @@ from .splash import PID_NAME, PORT_NAME
 log = logging.getLogger("neoaprs.desktop")
 
 LOCK_NAME = APP_LOCK_NAME
+SECRET_NAME = "neoaprs-app.secret"  # noqa: S105  (the name of the file)
 COMMANDS = ("show", "quit")
+HEARD_MAX = 128
 HEAR_SEC = 2.0
 ACCEPT_SEC = 0.25
 # How long the second app waits for the port file; the lock is taken before the port is written.
@@ -34,6 +40,7 @@ class SingleApp:
         # Commands received before a handler was set.
         self._early: list[str] = []
         self._guard = threading.Lock()
+        self._secret = b""
 
     def acquire(self, first: Callable[[], object] | None = None) -> bool:
         """Return True if this is the app (now listening), False if another app has the folder; `first` is
@@ -91,6 +98,12 @@ class SingleApp:
         # Closing a socket does not end a blocked accept everywhere, so poll the flag between waits.
         server.settimeout(ACCEPT_SEC)
         self._server = server
+        self._secret = secrets.token_hex(16).encode("ascii")
+        secret = self.data / SECRET_NAME
+        secret.unlink(missing_ok=True)
+        fd = os.open(secret, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        with os.fdopen(fd, "wb") as file:
+            file.write(self._secret + b"\n")
         (self.data / PORT_NAME).write_text(f"{server.getsockname()[1]}\n", encoding="ascii")
         (self.data / PID_NAME).write_text(f"{os.getpid()}\n", encoding="ascii")
         threading.Thread(target=self._serve, args=(server,), name="neoaprs-app-single", daemon=True).start()
@@ -106,12 +119,12 @@ class SingleApp:
             with client:
                 client.settimeout(HEAR_SEC)
                 try:
-                    heard = client.recv(16)
+                    heard = client.recv(HEARD_MAX)
                 except OSError:
                     continue
-            command = heard.decode("ascii", errors="replace").strip()
-            if command in COMMANDS:
-                self._deliver(command)
+            secret, _, command = heard.strip().partition(b" ")
+            if hmac.compare_digest(secret, self._secret) and command.decode("ascii", errors="replace") in COMMANDS:
+                self._deliver(command.decode("ascii"))
 
     def tell_the_other(self, command: str) -> bool:
         """Send `show` or `quit` to the app holding the folder; False if unreachable in FIND_SEC."""
@@ -119,8 +132,9 @@ class SingleApp:
         while True:
             try:
                 port = int((self.data / PORT_NAME).read_text(encoding="ascii").strip())
+                secret = (self.data / SECRET_NAME).read_bytes().strip()
                 with socket.create_connection(("127.0.0.1", port), timeout=HEAR_SEC) as link:
-                    link.sendall(command.encode("ascii") + b"\n")
+                    link.sendall(secret + b" " + command.encode("ascii") + b"\n")
                 return True
             except (OSError, ValueError):
                 if time.monotonic() >= deadline:
@@ -139,8 +153,9 @@ class SingleApp:
         if self._server is not None:
             self._server.close()
             self._server = None
-            with contextlib.suppress(OSError):
-                (self.data / PORT_NAME).unlink(missing_ok=True)
+            for name in (PORT_NAME, SECRET_NAME):
+                with contextlib.suppress(OSError):
+                    (self.data / name).unlink(missing_ok=True)
         self._lock.release()
 
 

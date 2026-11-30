@@ -5,6 +5,7 @@ has."""
 import ctypes
 import os
 import socket
+import stat
 import subprocess
 import sys
 import threading
@@ -69,6 +70,27 @@ def test_only_show_and_quit_are_understood(tmp_path: Path) -> None:
     assert SingleApp(tmp_path).tell_the_other("quit")
     assert wait(got) and heard == ["quit"]
     first.close()
+
+
+def test_only_a_command_with_the_secret_of_the_data_folder_is_taken_and_the_secret_is_the_owners_alone(
+    tmp_path: Path,
+) -> None:
+    first = SingleApp(tmp_path)
+    assert first.acquire()
+    heard: list[str] = []
+    got = threading.Event()
+    first.handle(lambda command: (heard.append(command), got.set()))
+    secret = tmp_path / single.SECRET_NAME
+    if os.name != "nt":
+        assert stat.S_IMODE(secret.stat().st_mode) == 0o600
+    port = int((tmp_path / PORT_NAME).read_text(encoding="ascii"))
+    for guess in (b"quit\n", b"0123456789abcdef0123456789abcdef quit\n", b" quit\n"):
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as link:
+            link.sendall(guess)
+    assert SingleApp(tmp_path).tell_the_other("show")
+    assert wait(got) and heard == ["show"], "a local user who can reach the port but not read the folder is ignored"
+    first.close()
+    assert not secret.exists()
 
 
 def test_a_stale_port_file_is_a_failure_to_say_so_and_not_a_hang(

@@ -859,7 +859,7 @@ the runtime takes away: the daemon the app starts is a run of the file itself, a
 the programs comes from their processes (`/proc`: the command line `python3 -I -m neoaprs app|run --data DIR`, `$APPDIR`, the program file, the sockets, `/proc/locks`, the mounts), and held besides
 the daemon's proof:
 1. Before the update the app runs its window and started its own daemon (`neoaprs-app.log`), one app and one daemon run on the data folder, mounted or unpacked as started, and the app's
-   `neoaprs-app.pid`, `neoaprs-app.port` and `neoaprs-app.lock` are its own (its id, a socket it listens on, the lock it holds).
+   `neoaprs-app.pid`, `neoaprs-app.port`, `neoaprs-app.secret` and `neoaprs-app.lock` are its own (its id, a socket it listens on, the secret a command to it starts with, the lock it holds).
 2. After it, the old app has run the new file in its own place: mounted, the same process goes on as the new app; unpacked, that process runs the new file's runtime and the new app is its child. The
    app's folder holds the new `VERSION` and its program file is in it, it runs mounted or unpacked as the old app did, it was started with `--owns-daemon` and its log says it owns its daemon; exactly one
    app and one daemon are left, the app's three files are the new app's, and the mounts in the temporary folder are those of programs that run (an old one that stays beyond 30 s is said, and held gone at the end). The home folder is held for NeoAPRS's own files alone (its data, its start at sign-in, its menu entries): the web view writes there as it runs, and what it wrote is said.
