@@ -195,6 +195,7 @@ class Controller(Services):
             ("the map's satellites", self.satellites.stop),
             ("Find my radio", self.radiofinder.stop),
             ("the Tnc", self._stop_radios),
+            ("the dials", self.dials.stop),
             ("the update check", self.updatecheck.stop),
             ("the suggested frequencies", self.frequencies.stop),
             ("the HF test board", self.skeds.stop),

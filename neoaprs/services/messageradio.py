@@ -4,7 +4,7 @@ A message keeps its first radio until it ends, unless the operator chooses anoth
 radio is disabled or a stand-in radio is replaced by one that heard the station."""
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from typing import NamedTuple, Protocol, runtime_checkable
 
@@ -13,6 +13,7 @@ from neoaprs.aprsmessage import MessageError, format_message
 from neoaprs.callsign import CallsignError, normal_name
 from neoaprs.chain import Attempt
 from neoaprs.message import EMAIL_GATEWAY, MessageRecord, MessagingError
+from neoaprs.radiospec import NOT_HEARD, RadioHeard
 from neoaprs.radiotype import RadioId
 from neoaprs.services.answers import as_pick
 from neoaprs.services.common import ConfigSource, Radio
@@ -30,6 +31,16 @@ class Chooses(Protocol):
 @runtime_checkable
 class Knows(Protocol):
     def station_of(self, call: str) -> Station | None: ...
+
+
+@runtime_checkable
+class HearsNow(Protocol):
+    def heard_now(self, station: Station) -> Mapping[RadioId, RadioHeard]: ...
+
+
+def _heard(pick: RadioPick, station: Station) -> Mapping[RadioId, RadioHeard]:
+    """What each radio heard of the station on the band it is on now, where the pick knows the bands."""
+    return pick.heard_now(station) if isinstance(pick, HearsNow) else station.heard_by
 
 
 class Kept(NamedTuple):
@@ -94,7 +105,7 @@ def _keep(pick: RadioPick, to: str, radio: RadioId, choice: RadioId | None, at: 
     return Kept(
         radio,
         choice,
-        station is not None and messagerule.stood_in(radio, choice, station.heard_by, station.first_heard, at),
+        station is not None and messagerule.stood_in(radio, choice, _heard(pick, station), station.first_heard, at),
     )
 
 
@@ -112,10 +123,10 @@ def _leaves(pick: RadioPick, to: str, kept: Kept, on: bool, choice: RadioId | No
         kept.stand_in
         and isinstance(pick, Knows)
         and (station := pick.station_of(to)) is not None
-        and station.heard_on(kept.radio).count == 0
+        and (heard := _heard(pick, station)).get(kept.radio, NOT_HEARD).count == 0
     ):
         now = pick.for_station(to)
-        if now is not None and station.heard_on(now.id).count > 0:
+        if now is not None and heard.get(now.id, NOT_HEARD).count > 0:
             return "a radio that heard the station is on now"
     return None
 

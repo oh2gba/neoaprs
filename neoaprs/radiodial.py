@@ -4,13 +4,16 @@ operator's last choice. PSK Reporter, the status text, the gateways and the radi
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal, Protocol
 
+from .clock import Clock, utcnow
 from .config import Config
 from .configradios import radio_state_key
 from .radiospec import RadioId, RadioSpec
 from .radiotype import RadioTypeError
 from .rigcontrol import RigControl
+from .station import BandSince
 
 __all__ = ["BANDS", "Dial", "Dials", "band_key", "band_of", "control_of", "dial_of", "mhz_text", "dial_read_key"]
 
@@ -65,6 +68,15 @@ class Kept(Protocol):
 
     async def get(self, key: str) -> str | None: ...
     def put(self, data: Mapping[str, str]) -> None: ...
+    async def flush(self) -> None: ...
+
+
+KEEP_EVERY_SEC = 60.0  # a dial turned by hand is written at most this often
+CONTROL_KEYS = ("rig", "rig_port")  # a change of these is another control: what the last one read is forgotten
+
+
+def _control_key(spec: RadioSpec | None) -> tuple[str, ...]:
+    return () if spec is None else tuple(str(spec.settings.get(key, "")).strip() for key in CONTROL_KEYS)
 
 
 def dial_read_key(radio: RadioId) -> str:
@@ -81,28 +93,70 @@ class Dials:
         config: Callable[[], Config],
         controls: Callable[[RadioId], RigControl | None],
         kept: Kept | None = None,
+        clock: Clock = utcnow,
     ) -> None:
-        self._config, self._controls, self._kept = config, controls, kept
+        self._config, self._controls, self._kept, self._clock = config, controls, kept, clock
         self._read: dict[RadioId, int] = {}
+        self._written: dict[RadioId, datetime] = {}  # when each radio's dial was last written
+        self._unwritten: set[RadioId] = set()
+        self._controls_of: dict[RadioId, tuple[str, ...]] = {}  # the control each remembered dial is of
+        self._bands = BandSince()  # in memory: after a restart what was heard before counts again
 
     async def start(self) -> None:
         """Read the dials the controls read last."""
-        if self._kept is None:
-            return
         for spec in self._config().radios:
+            self._controls_of[spec.id] = _control_key(spec)
+            if self._kept is None:
+                continue
             text = (await self._kept.get(dial_read_key(spec.id))) or ""
             if text.isascii() and text.isdigit() and int(text) > 0:
                 self._read[spec.id] = int(text)
 
+    async def stop(self) -> None:
+        """Write every dial read since its last write."""
+        for radio in sorted(self._unwritten):
+            self._write(radio)
+        if self._kept is not None:
+            await self._kept.flush()
+
+    def since(self, radio: RadioId) -> datetime | None:
+        """Return since when the radio's dial is on the band it is on now; None: as far back as is known."""
+        return self._bands.note(radio, self.band(radio), self._clock())
+
     def noted(self, radio: RadioId) -> None:
-        """Keep the dial the radio's control reads now when it is a new one."""
+        """Note the radio's band, and keep the dial its control reads now when it is a new one: written at once
+        when none was for a minute, else when the minute is over, the control goes silent or the daemon stops."""
+        self._forget_another_control(radio)
+        self.since(radio)
         control = self._controls(radio)
         reading = None if control is None or control.state != "answers" else control.reading
-        if reading is None or reading.hz is None or self._read.get(radio) == reading.hz:
+        if reading is None or reading.hz is None:
+            if radio in self._unwritten and control is not None and control.state == "silent":
+                self._write(radio)
             return
-        self._read[radio] = reading.hz
-        if self._kept is not None:
-            self._kept.put({dial_read_key(radio): str(reading.hz)})
+        if self._read.get(radio) != reading.hz:
+            self._read[radio] = reading.hz
+            self._unwritten.add(radio)
+        last = self._written.get(radio)
+        if radio in self._unwritten and (last is None or (self._clock() - last).total_seconds() >= KEEP_EVERY_SEC):
+            self._write(radio)
+
+    def _write(self, radio: RadioId) -> None:
+        self._unwritten.discard(radio)
+        self._written[radio] = self._clock()
+        if self._kept is not None and (hz := self._read.get(radio)) is not None:
+            self._kept.put({dial_read_key(radio): str(hz)})
+
+    def _forget_another_control(self, radio: RadioId) -> None:
+        """Forget the dial read by a control the radio no longer has (another model, CAT port or program)."""
+        now = _control_key(self._config().radio(radio))
+        was = self._controls_of.setdefault(radio, now)
+        if was == now:
+            return
+        self._controls_of[radio] = now
+        self._unwritten.discard(radio)
+        if self._read.pop(radio, None) is not None and self._kept is not None:
+            self._kept.put({dial_read_key(radio): ""})
 
     def remembered(self, radio: RadioId) -> int | None:
         return self._read.get(radio)

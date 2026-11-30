@@ -172,3 +172,70 @@ async def test_the_last_dial_a_control_read_is_kept_across_a_restart_and_shown_s
     del running[HF_ID]
     dials.noted(HF_ID)
     assert dials.on(HF_ID) == Dial(TYPED, "USB", True, "typed"), "a radio without a control is on its typed dial"
+
+
+async def test_a_dial_turned_by_hand_is_written_once_a_minute_and_the_last_when_the_radio_goes_silent_or_stops(
+    tmp_path: Path,
+) -> None:
+    config = with_radio(DEFAULTS, HF_ID, "mercury", True, rig="hamlib:1040", rig_port="/dev/ttyUSB0")
+    kept = Kept({})
+    clock = FixedClock()
+    running: dict[int, RigControl] = {}
+    dials = Dials(lambda: config, running.get, Remembered(kept), clock)
+    await dials.start()
+    writes: list[str] = []
+    real_put = kept.put_settings
+
+    async def put(data: dict[str, str]) -> bool:
+        writes.extend(data.values())
+        return await real_put(data)
+
+    kept.put_settings = put  # type: ignore[method-assign]
+    for n in range(30):  # a knob turned for a minute, read every two seconds
+        running[HF_ID] = control(tmp_path, 7_054_000 + n * 100)
+        dials.noted(HF_ID)
+        clock.advance(seconds=2)
+    await dials.stop()
+    assert writes[0] == "7054000" and len(writes) <= 3, writes
+    assert kept.rows[dial_read_key(HF_ID)] == "7056900", "the last at the stop"
+    writes.clear()
+    running[HF_ID] = control(tmp_path, 7_060_000)
+    dials.noted(HF_ID)
+    running[HF_ID] = control(tmp_path, 7_060_000, state="silent")
+    dials.noted(HF_ID)
+    await dials.stop()
+    assert writes == ["7060000"], "written when the control went silent, and once"
+
+
+async def test_the_dial_a_control_read_is_forgotten_when_the_radio_gets_another_control(tmp_path: Path) -> None:
+    config = with_radio(DEFAULTS, HF_ID, "mercury", True, rig="hamlib:1040", rig_port="/dev/ttyUSB0")
+    kept = Kept({dial_read_key(HF_ID): "14107030"})
+    running: dict[int, RigControl] = {HF_ID: control(tmp_path, state="starting")}
+    dials = Dials(lambda: config, running.get, Remembered(kept))
+    await dials.start()
+    dials.noted(HF_ID)
+    assert dials.remembered(HF_ID) == 14_107_030
+    config = with_radio(DEFAULTS, HF_ID, "mercury", True, rig="hamlib:1040", rig_port="/dev/ttyUSB1")
+    dials.noted(HF_ID)
+    await dials.stop()
+    assert dials.remembered(HF_ID) is None and kept.rows[dial_read_key(HF_ID)] == ""
+    assert dials.on(HF_ID) is None, "the other control's dial is not shown"
+
+
+def test_since_when_a_radio_is_on_its_band_is_the_first_note_after_its_dial_changed_band(tmp_path: Path) -> None:
+    config = with_radio(DEFAULTS, HF_ID, "mercury", True, rig="hamlib:1040", rig_port="/dev/ttyUSB0")
+    clock = FixedClock()
+    running = {HF_ID: control(tmp_path, 14_107_000)}
+    dials = Dials(lambda: config, running.get, None, clock)
+    dials.noted(HF_ID)
+    assert dials.since(HF_ID) is None, "as far back as is known"
+    clock.advance(seconds=60)
+    running[HF_ID] = control(tmp_path, 14_074_000)
+    dials.noted(HF_ID)
+    assert dials.since(HF_ID) is None, "the same band"
+    clock.advance(seconds=60)
+    changed = clock()
+    running[HF_ID] = control(tmp_path, 7_054_100)
+    dials.noted(HF_ID)
+    clock.advance(seconds=60)
+    assert dials.since(HF_ID) == changed
