@@ -2,8 +2,6 @@
 
 ## Unreleased
 
-## 0.31.0
-
 - **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
 - **New:** `neoaprs doctor` warns when a radio is keyed on the CP2105's Enhanced COM Port (a Yaesu's CAT port) and names its Standard COM Port.
 - **New:** a Repeating tab, out of Settings: each radio's digipeater, the gateways between your radios, and a list of what was repeated or passed.
