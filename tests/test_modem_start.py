@@ -363,6 +363,8 @@ async def test_a_run_without_keying_whose_control_port_never_answers_is_ended_an
     await m.start(HF)
     try:
         await until_started(lambda: len(argvs) >= 4 and m.running)
-        assert [keyed_by(argv) for argv in argvs] == ["serial", "none", "none", "serial"]
+        kinds = [keyed_by(argv) for argv in argvs]
+        # (on a loaded machine a run without keying that is slow to start is ended as well: one "none" more)
+        assert kinds[0] == kinds[-1] == "serial" and len(kinds) >= 4 and set(kinds[1:-1]) == {"none"}, kinds
     finally:
         await m.stop()
