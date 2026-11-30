@@ -16,7 +16,7 @@ from .route import IGATE_QS, is_q_construct
 MAX_LINE = 512  # bytes of an APRS-IS line with its CR LF
 # elements between destination and colon (servers add a few to the 8 an AX.25 path may have)
 PATH_MAX = 32
-# what aprsc puts after the q-construct for an IPv6 client
+# a server's IPv6 address in hex, which aprsc puts after `qAS` for a peer server without a login
 _IPV6_ELEMENT = re.compile(r"[0-9A-Fa-f]{32}")
 
 
