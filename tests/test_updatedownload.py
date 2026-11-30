@@ -145,6 +145,12 @@ def test_a_small_file_is_read_whole_and_refused_when_too_long() -> None:
         fetch_bytes("https://github.com/SHA256SUMS", url_allowed, limit=4, opener=opener_of(FakeResponse(b"sums\n")))
 
 
+def test_a_small_file_shorter_than_its_length_is_a_failed_download_not_a_file_to_check() -> None:
+    with pytest.raises(DownloadError, match="cut short: 5 of 900 bytes"):
+        fetch_bytes("https://github.com/SHA256SUMS", url_allowed, opener=opener_of(FakeResponse(b"sums\n", 900)))
+    assert fetch_bytes("https://github.com/SHA256SUMS", url_allowed, opener=opener_of(FakeResponse(b"sums\n", 5)))
+
+
 def test_an_address_that_is_not_allowed_is_not_asked() -> None:
     with pytest.raises(DownloadError, match="not one of GitHub's addresses"):
         open_url("http://github.com/oh2gba/neoaprs/releases/download/v0.7.0/SHA256SUMS", url_allowed)

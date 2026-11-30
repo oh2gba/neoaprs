@@ -107,8 +107,9 @@ def _size(response: Response) -> int | None:
 
 
 def fetch_bytes(url: str, allowed: Allowed, limit: int = MAX_SUMS_BYTES, opener: Opener = open_url) -> bytes:
-    """Return the whole body of a small file; raise DownloadError if unreadable or over `limit`."""
+    """Return the whole body of a small file; raise DownloadError if unreadable, cut short or over `limit`."""
     response = opener(url, allowed)
+    total = _size(response)
     try:
         body = response.read(limit + 1)
     except (OSError, http.client.HTTPException) as e:
@@ -117,6 +118,8 @@ def fetch_bytes(url: str, allowed: Allowed, limit: int = MAX_SUMS_BYTES, opener:
         response.close()
     if len(body) > limit:
         raise DownloadError(f"{url.rsplit('/', 1)[-1]} is longer than {limit} bytes")
+    if total is not None and len(body) != total:
+        raise DownloadError(f"{url.rsplit('/', 1)[-1]} was cut short: {len(body)} of {total} bytes")
     return body
 
 
