@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import secrets
 from collections.abc import Callable
 from enum import Enum
@@ -34,6 +35,9 @@ _EXPIRES_DIGITS = 12
 MAX_WRONG = 5
 WRONG_WINDOW_SEC = 60.0
 BLOCK_SEC = 300.0
+# In a container all visitors may share the forwarder's address: there, MAX_WRONG wrong keys slow that address to
+# one try in this many seconds instead of shutting it out
+SHARED_TRY_EVERY_SEC = 5.0
 MAX_TRACKED = 500  # addresses kept in the counts
 # A request carrying one of these came through a proxy, whose address is not the visitor's.
 PROXY_HEADERS = ("X-Forwarded-For", "Forwarded", "X-Real-Ip", "X-Forwarded-Host", "X-Forwarded-Proto", "Via")
@@ -219,7 +223,18 @@ class Access:
             and self._session_valid(cookie.value, config.web_key, request.protocol == "https")
         )
 
-    def try_key(self, ip: str, typed: str) -> Verdict:
+    def shared_address(self, request: tornado.httputil.HTTPServerRequest) -> bool:
+        """Whether the request's address may be every visitor's: a container's, not read from a proxy's header."""
+        return self._container and not (
+            self._config().web_proxy and any(name in request.headers for name in PROXY_HEADERS)
+        )
+
+    def wait_of(self, ip: str) -> float:
+        """Seconds until the address may try a key again (0 when it may now)."""
+        return max(0.0, self._blocked.get(ip, 0.0) - self._clock().timestamp())
+
+    def try_key(self, ip: str, typed: str, shared: bool = False) -> Verdict:
+        """Check a typed key. Wrong keys shut the address out for a while, or, when it is `shared`, slow it."""
         now = self._clock().timestamp()
         self._forget(now)
         if self._blocked.get(ip, 0.0) > now:
@@ -231,7 +246,15 @@ class Access:
             return Verdict.ACCEPTED
         recent = [t for t in self._wrong.get(ip, []) if now - t < WRONG_WINDOW_SEC] + [now]
         self._wrong[ip] = recent
-        if len(recent) >= MAX_WRONG:
+        if shared and len(recent) >= MAX_WRONG:
+            self._blocked[ip] = now + SHARED_TRY_EVERY_SEC
+            if len(recent) == MAX_WRONG:
+                log.warning(
+                    "%d wrong access keys in a minute from the address every visitor may share: one try in %g s",
+                    MAX_WRONG,
+                    SHARED_TRY_EVERY_SEC,
+                )
+        elif len(recent) >= MAX_WRONG:
             self._wrong.pop(ip)
             self._blocked[ip] = now + BLOCK_SEC
             log.warning(
@@ -301,10 +324,10 @@ class Login(_Answer):
         if not isinstance(typed, str) or len(typed) > 64:
             raise tornado.web.HTTPError(400)
         ip = self.request.remote_ip or ""
-        verdict = self.server.access.try_key(ip, typed)
+        verdict = self.server.access.try_key(ip, typed, self.server.access.shared_address(self.request))
         if verdict is Verdict.BLOCKED:
             self.set_status(429)
-            self.set_header("Retry-After", str(int(BLOCK_SEC)))
+            self.set_header("Retry-After", str(max(1, math.ceil(self.server.access.wait_of(ip)))))
             self.finish("429 Too Many Requests\n")
             return
         if verdict is Verdict.WRONG:

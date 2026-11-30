@@ -18,7 +18,7 @@ from tornado.httpclient import AsyncHTTPClient, HTTPClientError, HTTPRequest, HT
 from neoaprs.config import DEFAULTS
 from neoaprs.web import access as web_access
 from neoaprs.web import addresses, server
-from neoaprs.web.access import COOKIE, MAX_WRONG, SESSION_DAYS, Access, Verdict, new_key
+from neoaprs.web.access import COOKIE, MAX_WRONG, SESSION_DAYS, SHARED_TRY_EVERY_SEC, Access, Verdict, new_key
 from neoaprs.web.protocol import TOPIC_NAMES
 from neoaprs.web.server import name_loopbacks
 from tests.support.clock import FixedClock
@@ -218,6 +218,37 @@ def test_wrong_keys_are_counted_for_each_address_and_forgotten_after_the_minute_
     for _ in range(MAX_WRONG):
         access.try_key("10.0.0.3", "wrong")
     assert access.try_key("10.0.0.3", KEY) is Verdict.BLOCKED and access.try_key("10.0.0.2", KEY) is Verdict.ACCEPTED
+
+
+def test_an_address_every_visitor_may_share_is_slowed_to_one_try_in_five_seconds_not_shut_out() -> None:
+    clock = FixedClock()
+    access = Access(lambda: replace(DEFAULTS, web_network=True, web_key=KEY), clock, container=True)
+    for _ in range(MAX_WRONG):
+        assert access.try_key("172.17.0.1", "wrong", shared=True) is Verdict.WRONG
+    assert access.try_key("172.17.0.1", KEY, shared=True) is Verdict.BLOCKED
+    assert access.wait_of("172.17.0.1") == SHARED_TRY_EVERY_SEC
+    clock.advance(SHARED_TRY_EVERY_SEC)
+    assert access.try_key("172.17.0.1", "wrong", shared=True) is Verdict.WRONG
+    assert access.try_key("172.17.0.1", KEY, shared=True) is Verdict.BLOCKED
+    clock.advance(SHARED_TRY_EVERY_SEC)
+    assert access.try_key("172.17.0.1", KEY, shared=True) is Verdict.ACCEPTED, (
+        "the owner is in after seconds, not minutes"
+    )
+
+
+def test_an_address_is_shared_in_a_container_unless_a_proxy_named_the_visitor() -> None:
+    class Asked:
+        def __init__(self, headers: dict[str, str]) -> None:
+            self.headers = headers
+
+    for container, proxy, headers, shared in (
+        (False, False, {}, False),
+        (True, False, {}, True),
+        (True, True, {}, True),
+        (True, True, {"X-Forwarded-For": "192.168.1.20"}, False),
+    ):
+        access = Access(lambda proxy=proxy: replace(DEFAULTS, web_proxy=proxy), FixedClock(), container=container)
+        assert access.shared_address(Asked(headers)) is shared  # type: ignore[arg-type]
 
 
 def test_a_key_is_three_groups_of_four_without_look_alike_characters() -> None:
