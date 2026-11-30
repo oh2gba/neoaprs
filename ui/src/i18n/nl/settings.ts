@@ -175,7 +175,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.keying.rts": "RTS op {port}",
   "settings.keying.dtr": "DTR op {port}",
   "settings.keying.test": "Testen",
-  "settings.keying.rig": "Via de besturing van de radio",
+  "settings.keying.rig": "Via de radiobesturing",
   "settings.keying.rig_rts": "RTS van de CAT-poort",
   "settings.keying.rig_dtr": "DTR van de CAT-poort",
   "settings.rig.label": "Radiobesturing",

@@ -170,7 +170,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.keying.rts": "RTS en {port}",
   "settings.keying.dtr": "DTR en {port}",
   "settings.keying.test": "Probar",
-  "settings.keying.rig": "Por el control de la radio",
+  "settings.keying.rig": "Por su control",
   "settings.keying.rig_rts": "RTS del puerto CAT",
   "settings.keying.rig_dtr": "DTR del puerto CAT",
   "settings.rig.label": "Control de la radio",

@@ -51,10 +51,12 @@ function press(event: PointerEvent): void {
     @click="toggle"
     @keydown="key"
     @pointerdown="press"
-    ><span v-if="form === 0 || !pill.freq" class="dialname">{{ t(pill.text, pill.textValues) }}</span
-    ><span v-if="pill.freq" class="dialfreq" :class="{ muted: pill.freq.muted, tiny: form === 2 }">{{
-      form === 2 ? pill.freq.tiny : pill.freq.text
-    }}</span></TagMark
+    ><template v-if="pill.freq"
+      ><span v-if="form === 0" class="dialname">{{ t(pill.text, pill.textValues) }}</span
+      ><span class="dialfreq" :class="{ muted: pill.freq.muted, tiny: form === 2 }">{{
+        form === 2 ? pill.freq.tiny : pill.freq.text
+      }}</span></template
+    ><template v-else>{{ t(pill.text, pill.textValues) }}</template></TagMark
   >
   <Teleport v-if="open" to="body">
     <DialMenu

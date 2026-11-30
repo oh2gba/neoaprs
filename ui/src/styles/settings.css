@@ -350,6 +350,8 @@ fieldset.composebox > legend {
 .statetext.gps-connecting,
 .statetext.gps-no_fix,
 .statetext.gps-stale {
+  margin: 0 -3px;
+  padding: 0 3px;
   background: var(--warn-soft-bg);
   color: var(--warn-soft-fg);
   box-shadow: 0 0 0 2px var(--warn-soft-bg);

@@ -1672,7 +1672,7 @@ export const fr: Catalogue = {
   "settings.keying.rts": "RTS sur {port}",
   "settings.keying.dtr": "DTR sur {port}",
   "settings.keying.test": "Test",
-  "settings.keying.rig": "Par le contrôle de la radio",
+  "settings.keying.rig": "Par son contrôle",
   "settings.keying.rig_rts": "RTS du port CAT",
   "settings.keying.rig_dtr": "DTR du port CAT",
   "settings.rig.label": "Contrôle de la radio",

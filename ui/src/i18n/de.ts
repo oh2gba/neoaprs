@@ -1739,7 +1739,7 @@ export const de: Catalogue = {
   "settings.keying.rts": "RTS an {port}",
   "settings.keying.dtr": "DTR an {port}",
   "settings.keying.test": "Test",
-  "settings.keying.rig": "Über die Steuerung des Funkgeräts",
+  "settings.keying.rig": "Über die Steuerung",
   "settings.keying.rig_rts": "RTS des CAT-Ports",
   "settings.keying.rig_dtr": "DTR des CAT-Ports",
   "settings.rig.label": "Funkgerätesteuerung",
