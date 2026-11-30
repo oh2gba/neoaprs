@@ -36,6 +36,7 @@ DATABASE_UNUSABLE = 2
 FOLDER_UNUSABLE = 1
 # On Windows the loop waits in a call that a signal does not end; this bounds the delay for Ctrl+C.
 SIGNAL_POLL_SEC = 0.5
+LOCK_AGAIN_SEC = 0.2  # the second try at the lock of the data folder
 
 
 def _port(text: str) -> int:
@@ -166,15 +167,23 @@ def kept_port(data_dir: Path) -> int:
 
 
 def _take_the_data_folder(data_dir: Path) -> InstanceLock | None:
-    """Return the data folder's lock, or None (reason on stderr) if another NeoAPRS holds it."""
+    """Return the data folder's lock, or None (reason on stderr) if another NeoAPRS holds it.
+
+    A second try follows a moment later: a look whether a daemon runs (instancelock.is_held) holds the lock for
+    an instant."""
     lock = InstanceLock(data_dir)
-    try:
-        lock.acquire()
-    except AlreadyRunning as e:
-        if sys.stderr is not None:
-            print(f"neoaprs: {e}", file=sys.stderr)
-        return None
-    return lock
+    for again in (True, False):
+        try:
+            lock.acquire()
+        except AlreadyRunning as e:
+            if again:
+                time.sleep(LOCK_AGAIN_SEC)
+                continue
+            if sys.stderr is not None:
+                print(f"neoaprs: {e}", file=sys.stderr)
+            return None
+        return lock
+    return None
 
 
 def _refused(data_dir: Path, code: int, reason: str) -> int:

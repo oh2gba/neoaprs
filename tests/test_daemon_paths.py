@@ -125,6 +125,17 @@ def test_a_second_daemon_is_refused_without_a_console_to_say_it_on(
     assert _take_the_data_folder(tmp_path) is not None
 
 
+def test_a_lock_held_for_an_instant_by_a_look_is_taken_on_the_second_try(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held = InstanceLock(tmp_path)
+    held.acquire()
+    monkeypatch.setattr(entry.time, "sleep", lambda seconds: held.release())
+    lock = _take_the_data_folder(tmp_path)
+    assert lock is not None
+    lock.release()
+
+
 def test_a_stderr_that_is_not_a_text_stream_gets_the_warnings_as_they_are(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
