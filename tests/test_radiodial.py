@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from neoaprs.config import DEFAULTS
-from neoaprs.radiodial import Dial, Dials, band_key, band_of, control_of, dial_of, mhz_text
+from neoaprs.radiodial import Dial, Dials, band_key, band_of, control_of, dial_of, mhz_text, read_key
 from neoaprs.radiospec import HF_ID, RadioSpec
 from neoaprs.rigbackends import DummyRig, RigReading
 from neoaprs.rigcontrol import RigControl, RigSpec
@@ -132,3 +132,41 @@ def test_the_radio_row_shows_the_dial_dial_of_gives_and_stale_for_anything_but_a
     assert row(mercury(), control(tmp_path, state="starting")) == (TYPED, True, "")
     assert row(mercury(None), control(tmp_path, state="starting")) == (None, True, "")
     assert rig_row(mercury(), None) is None
+
+
+class Kept:
+    def __init__(self, rows: dict[str, str]) -> None:
+        self.rows = rows
+
+    async def setting(self, key: str) -> str | None:
+        return self.rows.get(key)
+
+    async def put_settings(self, data: dict[str, str]) -> bool:
+        self.rows.update(data)
+        return True
+
+
+async def test_the_last_dial_a_control_read_is_kept_across_a_restart_and_shown_stale_until_it_answers(
+    tmp_path: Path,
+) -> None:
+    config = with_radio(DEFAULTS, HF_ID, "mercury", True, dial=TYPED)
+    kept = Kept({read_key(HF_ID): "14107030", read_key(5): "not a dial"})
+    running: dict[int, RigControl] = {HF_ID: control(tmp_path, state="starting")}
+    dials = Dials(lambda: config, running.get, kept)
+    await dials.start()
+    assert dials.on(HF_ID) == Dial(14_107_030, "", True, "rig")
+    assert dials.remembered(5) is None
+    found = rig_row(mercury(), running[HF_ID], dials.remembered(HF_ID))
+    assert found is not None and (found["hz"], found["stale"]) == (14_107_030, True)
+
+    running[HF_ID] = control(tmp_path, 7_054_100, "PKTUSB", "silent")
+    dials.noted(HF_ID)
+    assert dials.remembered(HF_ID) == 14_107_030, "a reading of a control that does not answer now is not kept"
+    running[HF_ID] = control(tmp_path, 7_054_100, "PKTUSB")
+    dials.noted(HF_ID)
+    dials.noted(HF_ID)
+    await dials._kept.flush()
+    assert kept.rows[read_key(HF_ID)] == "7054100" and dials.remembered(HF_ID) == 7_054_100
+    del running[HF_ID]
+    dials.noted(HF_ID)
+    assert dials.on(HF_ID) == Dial(TYPED, "USB", True, "typed"), "a radio without a control is on its typed dial"

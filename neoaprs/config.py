@@ -232,7 +232,7 @@ LAST_PORT = radio_state_key(FM_ID, "last_port")
 STATION_KEYS = tuple(s.key for s in SETTINGS if s.attr not in FLAT_HOMES and s.key != "serial/last_port")
 BEACON_SENT, HF_BEACON_SENT = "beacon/last_sent_at", "hf/beacon_last_sent_at"
 STATE_BEFORE_31 = (BEACON_SENT, HF_BEACON_SENT)
-RADIO_STATE = ("beacon_last_sent_at", "status_last_sent_at", "last_port")
+RADIO_STATE = ("beacon_last_sent_at", "status_last_sent_at", "last_port", "dial_read")
 # State rows that survive a restart; not settings.
 STATUS_SENT, STATUS_TEXT = "status/last_sent_at", "status/last_text"
 MAP_AUTO = "map/auto"

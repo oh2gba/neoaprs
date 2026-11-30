@@ -7,11 +7,13 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .config import Config
+from .configradios import radio_state_key
 from .radiospec import RadioId, RadioSpec
 from .radiotype import RadioTypeError
 from .rigcontrol import RigControl
+from .services.memory import Memory, Remembered
 
-__all__ = ["BANDS", "Dial", "Dials", "band_key", "band_of", "control_of", "dial_of", "mhz_text"]
+__all__ = ["BANDS", "Dial", "Dials", "band_key", "band_of", "control_of", "dial_of", "mhz_text", "read_key"]
 
 TYPED_MODE = "USB"  # the mode of a typed dial in the status text
 # the amateur bands in Hz, for PSK Reporter's "once per band"; another dial is a band of its own
@@ -59,14 +61,46 @@ def control_of(radio: object) -> RigControl | None:
     return control if isinstance(control, RigControl) else None
 
 
-class Dials:
-    """Each radio's dial by `dial_of`, from the settings in force and the controls of the radios that run."""
+def read_key(radio: RadioId) -> str:
+    """Return the memory row of the last dial the radio's control read."""
+    return radio_state_key(radio, "dial_read")
 
-    def __init__(self, config: Callable[[], Config], controls: Callable[[RadioId], RigControl | None]) -> None:
+
+class Dials:
+    """Each radio's dial by `dial_of`, from the settings in force, the controls of the radios that run and the
+    last dial each control read, kept across a restart so that a control silent at the start still shows it."""
+
+    def __init__(
+        self,
+        config: Callable[[], Config],
+        controls: Callable[[RadioId], RigControl | None],
+        memory: Memory | None = None,
+    ) -> None:
         self._config, self._controls = config, controls
+        self._kept = Remembered(memory)
+        self._read: dict[RadioId, int] = {}
+
+    async def start(self) -> None:
+        """Read the dials the controls read last."""
+        for spec in self._config().radios:
+            text = (await self._kept.get(read_key(spec.id))) or ""
+            if text.isascii() and text.isdigit() and int(text) > 0:
+                self._read[spec.id] = int(text)
+
+    def noted(self, radio: RadioId) -> None:
+        """Keep the dial the radio's control reads now when it is a new one."""
+        control = self._controls(radio)
+        reading = None if control is None or control.state != "answers" else control.reading
+        if reading is None or reading.hz is None or self._read.get(radio) == reading.hz:
+            return
+        self._read[radio] = reading.hz
+        self._kept.put({read_key(radio): str(reading.hz)})
+
+    def remembered(self, radio: RadioId) -> int | None:
+        return self._read.get(radio)
 
     def of(self, spec: RadioSpec) -> Dial | None:
-        return dial_of(spec, self._controls(spec.id))
+        return dial_of(spec, self._controls(spec.id), self._read.get(spec.id))
 
     def on(self, radio: RadioId) -> Dial | None:
         """Return the dial of the radio of this id; None for an unknown or removed one."""

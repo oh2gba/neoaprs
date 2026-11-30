@@ -351,6 +351,7 @@ RADIO_STATE_WORDS = {
     "beacon_last_sent_at": "when the radio's beacon last went out, so that a restart waits out the rest of the interval",
     "status_last_sent_at": "when the status report last went out on the radio, so that a restart waits out the rest of its interval there",
     "last_port": "the port radio 1's search found (only radio 1 remembers one), which `serial/last_port` reads",
+    "dial_read": "the last frequency the radio's control read, in Hz, which the radio shows (muted) after a restart until its control answers",
 }
 STATE_WORDS = {
     cfg.STATUS_SENT: "when the status report last went out",

@@ -275,7 +275,12 @@ class Topics:
             None
             if spec is None
             else radio_row(
-                spec, self.ctl.config.radios, self.ctl.radios.get(id), self.ctl.radios.claims, self.ctl.rigstatus
+                spec,
+                self.ctl.config.radios,
+                self.ctl.radios.get(id),
+                self.ctl.radios.claims,
+                self.ctl.rigstatus,
+                self.ctl.dials.remembered(id),
             )
         )
 

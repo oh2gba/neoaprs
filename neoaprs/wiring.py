@@ -72,6 +72,7 @@ def wire(parts: Services) -> None:
         # The digipeater is last: what was heard is logged and handled before the copy is sent.
         parts.radio_packet.connect(AirOnly(on_air))
     parts.digipeater.counted.connect(parts.radio_changed.emit)
+    parts.radio_changed.connect(parts.dials.noted)
     parts.aprsis.heard.connect(parts.hear_internet)
     parts.aprsis.changed.connect(parts.igate.link_changed)
     parts.aprsis.written.connect(parts.igate.written)

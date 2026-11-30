@@ -71,8 +71,10 @@ def radio_row(
     radio: RadioAtWork | None,
     claims: Claims,
     status: RadioStatus | None = None,
+    remembered: int | None = None,
 ) -> dict[str, Any] | None:
-    """Return the page's row of a radio, a removed one too; `radio` is None if it is not run.
+    """Return the page's row of a radio, a removed one too; `radio` is None if it is not run; `remembered` is the
+    last dial its control read.
 
     Return None for an unknown type (written by a newer program).
     """
@@ -107,15 +109,17 @@ def radio_row(
         modem=None if line is None else modem_state(line),
         card=_card(card),
         holds=[{"resource": c.kind, "value": c.value} for c in claims.all() if c.holder == spec.id],
-        rig=rig_row(spec, None if radio is None or spec.removed else getattr(radio.driver, "control", None)),
+        rig=rig_row(
+            spec, None if radio is None or spec.removed else getattr(radio.driver, "control", None), remembered
+        ),
     )
 
 
-def rig_row(spec: RadioSpec, control: RigControl | None) -> dict[str, Any] | None:
+def rig_row(spec: RadioSpec, control: RigControl | None, remembered: int | None = None) -> dict[str, Any] | None:
     """Return the row of the radio's control; None for a radio without one running."""
     if control is None:
         return None
-    reading, dial = control.reading, dial_of(spec, control)
+    reading, dial = control.reading, dial_of(spec, control, remembered)
     return RigRow.row(
         None,
         kind=control.spec.kind,

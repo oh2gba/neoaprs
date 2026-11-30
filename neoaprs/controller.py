@@ -123,6 +123,7 @@ class Controller(Services):
         await self.ownobjects.start()
         await self.ownbulletins.start()
         await self.rigstatus.start()
+        await self.dials.start()
         await self.prefbook.load()
         await self._load_keys()  # before messaging opens what comes in
         self.stationalerts.load()
