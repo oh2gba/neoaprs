@@ -234,6 +234,7 @@ extend-include = [
     "scripts/gen-rigmodels",
     "scripts/flaky",
     "scripts/make-fonts",
+    "scripts/make-release-db",
     "scripts/mutants",
     "scripts/mercury-bench",
     "scripts/site-sounds",

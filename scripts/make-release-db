@@ -105,7 +105,7 @@ def make(tag: str, packets: int, rev: str = "") -> dict[str, object]:
     expect = WORK / f"expect-{tag}.json"
     began = time.monotonic()
     environ = {k: v for k, v in os.environ.items() if not k.startswith(("VIRTUAL_ENV", "PYTHONPATH"))}
-    environ.update({"NEOAPRS_UPDATE_CHECK": "0", "PYTHONDONTWRITEBYTECODE": "1"})
+    environ.update({"NEOAPRS_UPDATE_CHECK": "0", "NEOAPRS_NO_DEVICES": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     command = [str(python), str(FILL), str(data), str(expect), *(["--packets", str(packets)] if packets else [])]
     subprocess.run(command, cwd=tree, env=environ, check=True, timeout=1800)
     put = json.loads(expect.read_text(encoding="utf-8"))
