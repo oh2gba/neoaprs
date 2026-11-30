@@ -12,6 +12,11 @@ INTERNET_KEEP_DAYS = 2
 PRUNE_CLOCK_AHEAD_HOURS = 24
 # ... or once it has stayed so far ahead for this long
 PRUNE_CLOCK_TRUST_HOURS = 12
+# the message board keeps at most this many entries of one sender and this many in all, the least recently
+# heard let go first, and lets go of an entry not heard for this many days
+BOARD_PER_SENDER = 20
+BOARD_MAX = 500
+BOARD_KEEP_DAYS = 30
 # seconds of nothing on the line before the keep-alive asks a TNC that can be asked (Kenwood and
 # Kantronics profiles) whether the radio is there: a check deafens the TNC for a few seconds, and
 # after one quiet minute it kept falling on the next beacon of a station that sends one a minute

@@ -228,17 +228,22 @@ async def test_a_restart_finds_the_board_and_nothing_ages_out(tmp_path: Path) ->
     await second.stop()
 
 
-async def test_the_daily_prune_removes_no_bulletin_however_old(tmp_path: Path) -> None:
+async def test_the_daily_prune_lets_go_of_a_bulletin_not_heard_for_thirty_days_and_keeps_the_rest(
+    tmp_path: Path,
+) -> None:
     e = await started(tmp_path)
     old = BulletinRecord("OH2XYZ", "BLNA", "", "announcement", "ancient", utc(2026, 9, 1), utc(2026, 9, 1))
     new = BulletinRecord(
-        "OH2ABC", "BLNA", "", "announcement", "yesterday", e.now() - timedelta(days=1), e.now() - timedelta(days=1)
+        "OH2ABC", "BLNA", "", "announcement", "last week", e.now() - timedelta(days=7), e.now() - timedelta(days=7)
     )
     e.ctl.bulletinlog.save(old)
     e.ctl.bulletinlog.save(new)
     await e.settled()
+    await e.ctl.bulletins.start()
     await e.ctl.prune()
-    assert sorted(b.text for b in await e.ctl.bulletinlog.all()) == ["ancient", "yesterday"]
+    await e.settled()
+    assert [b.text for b in await e.ctl.bulletinlog.all()] == ["last week"]
+    assert [b.text for b in e.ctl.bulletins.records()] == ["last week"]
     await e.stop()
 
 

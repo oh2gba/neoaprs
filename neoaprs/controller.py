@@ -463,6 +463,7 @@ class Controller(Services):
         self.messaging.forget_heard(keep)
         await self.weatherlog.prune(keep, now=now)
         stations = self.stationbook.prune(now - days(keep))
+        self.bulletins.prune(now)
         await self._make_returnable()
         if packets or stations:
             log.info("pruned %d packets and %d stations older than %d days", packets, len(stations), keep)

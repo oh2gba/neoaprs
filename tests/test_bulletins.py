@@ -1,6 +1,6 @@
 """The message board (neoaprs/services/bulletins.py) on a real bulletin log and a clock the test
-holds: what is kept for a sender and a slot, a text that is replaced, the hearings counted, that
-nothing ages out or is trimmed, the delete, and a restart."""
+holds: what is kept for a sender and a slot, a text that is replaced, the hearings counted, the bounds
+per sender and in all, the prune of what was not heard for thirty days, the delete, and a restart."""
 
 from pathlib import Path
 
@@ -9,6 +9,7 @@ import pytest
 from neoaprs.bulletin import BulletinRecord
 from neoaprs.bulletinlog import BulletinLog
 from neoaprs.packet import Message, Packet, ThirdParty
+from neoaprs.policy import BOARD_MAX, BOARD_PER_SENDER
 from neoaprs.services.bulletins import COPY_SEC, Bulletins
 from neoaprs.store import DB_NAME
 from tests.support.env import idle_for
@@ -152,19 +153,24 @@ async def test_a_bulletin_with_no_text_is_not_kept(rig: Rig) -> None:
     assert rig.board.records() == [] and rig.changed == []
 
 
-async def test_nothing_ages_out_not_after_a_day_nor_a_year_and_the_rows_keep_their_times(rig: Rig) -> None:
+async def test_the_entries_stay_with_their_times_until_the_prune_lets_go_of_those_not_heard_for_thirty_days(
+    rig: Rig,
+) -> None:
     for slot in ("BLN1", "BLN3HAMS", "QST", "BLNA"):
         rig.hear("OH2XYZ", slot, "text")
     rig.hear("OH2XYZ", "BLN1", "text")
     first = rig.clock()
-    await rig.tick(365 * 86400)
-    assert sorted(keys(rig)) == ["OH2XYZ/BLN1", "OH2XYZ/BLN3HAMS", "OH2XYZ/BLNA", "OH2XYZ/QST"] and rig.removed == []
+    await rig.tick(29 * 86400)
+    rig.hear("OH2XYZ", "QST", "text")
+    assert rig.board.prune(rig.clock()) == 0 and len(keys(rig)) == 4 and rig.removed == []
     one = rig.board.get("OH2XYZ/BLN1")
     assert one is not None and (one.times_heard, one.first_heard, one.last_heard) == (1, first, first), (
         "the times heard and the last hearing stay"
     )
+    await rig.tick(2 * 86400)
+    assert rig.board.prune(rig.clock()) == 3 and keys(rig) == ["OH2XYZ/QST"]
     await rig.settled()
-    assert len(await rig.log.all()) == 4, "and the database keeps them"
+    assert [b.key for b in await rig.log.all()] == ["OH2XYZ/QST"], "and the database lets go of them too"
 
 
 async def test_a_restart_finds_the_whole_board(rig: Rig) -> None:
@@ -179,11 +185,30 @@ async def test_a_restart_finds_the_whole_board(rig: Rig) -> None:
     assert len(again.board.records()) == 3
 
 
-async def test_the_board_has_no_limit_of_size(rig: Rig) -> None:
-    for n in range(520):
-        rig.hear(f"OH2{n:03d}", "BLN1", "x")
+async def test_one_sender_keeps_twenty_entries_the_least_recently_heard_let_go(rig: Rig) -> None:
+    for n in range(BOARD_PER_SENDER + 5):
+        rig.hear("OH2FLD", f"BLN1{n:04d}", "x")
         rig.clock.advance(1)
-    assert len(rig.board.records()) == 520 and rig.removed == []
+    rig.hear("OH2ABC", "BLN1", "y")
+    assert len(rig.board.records()) == BOARD_PER_SENDER + 1
+    assert sorted(r.slot for r in rig.removed) == [f"BLN1{n:04d}" for n in range(5)]
+    await rig.settled()
+    assert len(await rig.log.all()) == BOARD_PER_SENDER + 1
+
+
+async def test_the_board_keeps_five_hundred_entries_in_all_and_a_restart_trims_a_bigger_table(rig: Rig) -> None:
+    for n in range(BOARD_MAX + 20):
+        rig.board._log.save(BulletinRecord(f"OH2{n:03d}", "BLN1", "", "bulletin", "x", rig.clock(), rig.clock()))
+        rig.clock.advance(1)
+    await rig.settled()
+    again = Rig(rig.log, rig.clock)
+    await again.board.start()
+    assert len(again.board.records()) == BOARD_MAX and len(again.removed) == 20
+    again.hear("OH2NEW", "BLN1", "y")
+    assert len(again.board.records()) == BOARD_MAX and again.board.get("OH2NEW/BLN1") is not None
+    assert again.board.get("OH2020/BLN1") is None, "the least recently heard went"
+    await again.settled()
+    assert len(await again.log.all()) == BOARD_MAX
 
 
 async def test_delete_removes_the_entry_from_the_board_and_the_database_and_tells(rig: Rig) -> None:

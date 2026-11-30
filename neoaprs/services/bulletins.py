@@ -1,16 +1,22 @@
 """The message board: bulletins, announcements and group messages heard, one per sender and slot.
 
 Persisted in the database; `changed` fires for each new or different bulletin, `removed` for each
-deleted one.
+deleted one. The board is bounded per sender and in all, and lets go of what was not heard for
+BOARD_KEEP_DAYS (neoaprs/policy.py).
 """
 
+import logging
 from dataclasses import replace
+from datetime import datetime, timedelta
 
 from neoaprs.bulletin import BulletinRecord, board_slot, key_of
 from neoaprs.bulletinlog import BulletinLog
 from neoaprs.clock import Clock, utcnow
 from neoaprs.packet import Message, Packet
+from neoaprs.policy import BOARD_KEEP_DAYS, BOARD_MAX, BOARD_PER_SENDER
 from neoaprs.signal import Signal
+
+log = logging.getLogger("neoaprs.bulletins")
 
 # a copy this soon after is the same transmission
 COPY_SEC = 10.0
@@ -35,6 +41,7 @@ class Bulletins:
         """Load the board from the database."""
         for record in reversed(await self._log.all()):
             self._board[record.key] = record
+        self._bound(None)
 
     def heard(self, packet: Packet, message: Message) -> None:
         """Record a message to a board addressee; one without text is ignored."""
@@ -57,12 +64,50 @@ class Bulletins:
         self._board[record.key] = record
         self._log.save(record)
         self.changed.emit(record)
+        self._bound(record.sender)
+
+    def _bound(self, sender: str | None) -> None:
+        """Let go of the least recently heard entries beyond the sender's share (every sender's when None) and
+        beyond the board's."""
+        by_age = sorted(self._board.values(), key=lambda b: (b.last_heard, b.key))
+        counts: dict[str, int] = {}
+        for record in by_age:
+            counts[record.sender] = counts.get(record.sender, 0) + 1
+        over = [r for r in by_age if sender in (None, r.sender) and counts[r.sender] > BOARD_PER_SENDER]
+        gone: list[BulletinRecord] = []
+        for record in over:
+            if counts[record.sender] > BOARD_PER_SENDER:
+                counts[record.sender] -= 1
+                gone.append(record)
+        left = len(self._board) - len(gone)
+        for record in by_age:
+            if left <= BOARD_MAX:
+                break
+            if record not in gone:
+                gone.append(record)
+                left -= 1
+        if gone:
+            log.info("the message board lets go of %d entries beyond its bounds, the least recently heard", len(gone))
+        for record in gone:
+            self._remove(record)
+
+    def prune(self, now: datetime) -> int:
+        """Let go of the entries not heard for BOARD_KEEP_DAYS before `now`; return how many."""
+        cut = now - timedelta(days=BOARD_KEEP_DAYS)
+        old = [record for record in self._board.values() if record.last_heard < cut]
+        for record in old:
+            self._remove(record)
+        return len(old)
+
+    def _remove(self, record: BulletinRecord) -> None:
+        del self._board[record.key]
+        self._log.delete(record)
+        self.removed.emit(record)
 
     def delete(self, sender: str, slot: str) -> bool:
         """Remove the entry from the board and database; return False if there is none."""
-        record = self._board.pop(key_of(sender, slot), None)
+        record = self._board.get(key_of(sender, slot))
         if record is None:
             return False
-        self._log.delete(record)
-        self.removed.emit(record)
+        self._remove(record)
         return True

@@ -10,8 +10,8 @@ from .wirebase import Call, Iso, _Command, _Model
 class BulletinRow(_Model):
     """One bulletin, announcement, group bulletin or group message on the board: what a station sent to `BLN0`..`BLN9`, `BLNA`..`BLNZ`, `BLN3HAMS` (a number or letter and a group of up to five characters) or `ALL`, `CQ`
     or `QST`. None of them is a conversation and none is acked. The rows are the values of the topic `bulletins`, keyed by `sender/slot` (`OH2XYZ/BLN1`): the board holds one row for each sender and slot, a sender
-    sending the slot again replaces the text. A bulletin that is new or heard again is a `set` of its row, one that is deleted (`bulletin_delete`) a `del`. Nothing ages out: an
-    entry stays on the board until it is deleted."""
+    sending the slot again replaces the text. A bulletin that is new or heard again is a `set` of its row, one that is deleted (`bulletin_delete`) or let go a `del`. The board
+    keeps at most 20 entries of one sender and 500 in all, the least recently heard let go first, and lets go of an entry not heard for 30 days."""
 
     sender: str = Field(description="the call that sent it (for a third-party packet the call inside it)")
     slot: str = Field(description="the addressee in capitals: `BLN1`, `BLNA`, `BLN3HAMS`, `QST`")

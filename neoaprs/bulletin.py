@@ -1,7 +1,7 @@
 """The message board as values: which addressees are the board's, and a stored bulletin.
 
 Board addressees (`BLN0`..`BLNZ`, `BLN3HAMS`, `ALL`, `CQ`, `QST`, `NWS-xxxxx`, `SKY`/`CWA`) are
-never conversations or acked. The board holds one entry per sender and slot; nothing ages out.
+never conversations or acked. The board holds one entry per sender and slot, bounded per sender and in all.
 """
 
 import re
