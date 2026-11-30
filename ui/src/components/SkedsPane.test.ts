@@ -321,6 +321,35 @@ describe("SkedsPane", () => {
       expect(pastRows(wrapper)[0]?.find(".sked-when strong").text()).toBe("Wed 21 Oct 11:00 to 13:00\u00a0UTC");
     });
 
+    it("are the box the chat leaves its room to, open or folded", async () => {
+      const wrapper = pane([], { past: [gone("a")] });
+      await flushPromises();
+      const chat = wrapper.findComponent({ name: "ChatBox" });
+      expect(chat.props("keep")).toBe(wrapper.find("fieldset.sked-past").element);
+      expect(pane([], { state: "off" }).findComponent({ name: "ChatBox" }).props("keep")).toBeNull();
+    });
+
+    it("show four tests on a desktop and scroll inside for more, and all of them while there are four", async () => {
+      const many = Array.from({ length: 6 }, (_, n) => gone(`p${n}`, { from: at(-2 * n - 3), to: at(-2 * n - 1) }));
+      const wrapper = pane([], { past: many.slice(0, 4) });
+      await wrapper.find("fieldset.sked-past legend button").trigger("click");
+      const list = wrapper.find(".sked-pastlist").element as HTMLElement;
+      list.getClientRects = () => [{}] as unknown as DOMRectList;
+      list.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+      const placed = (): void =>
+        [...list.children].forEach((row, n) => {
+          row.getBoundingClientRect = () => ({ bottom: 100 + 46 * (n + 1) - 6 }) as DOMRect;
+        });
+      placed();
+      await tell(daemon, { skeds: skedsState([], { past: many.slice(0, 4) }) });
+      expect(list.style.maxHeight).toBe("");
+      await tell(daemon, { skeds: skedsState([], { past: many }) });
+      placed();
+      await tell(daemon, { skeds: skedsState([], { past: [...many] }) });
+      expect(list.style.maxHeight).toBe("178px");
+      expect(cssRule(".sked-pastlist")).toMatch(/overflow-y:\s*auto/);
+    });
+
     it("stay while the board cannot be reached, and are not there while it is off or not told", () => {
       expect(pastRows(pane([], { state: "offline", past: [gone("a")] }))).toHaveLength(1);
       expect(pane([], { state: "offline" }).find(".sked-past").exists()).toBe(false);
