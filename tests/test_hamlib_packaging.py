@@ -16,6 +16,7 @@ from types import ModuleType
 import pytest
 
 from neoaprs import hamlib
+from neoaprs.rigsetting import cat_port_setting
 from neoaprs.web.supportstate import carried_programs
 from tests.conftest import ROOT
 from tests.support.ptyline import posix_only
@@ -245,9 +246,22 @@ def test_the_appimage_and_the_mac_app_are_smoke_tested_with_their_rigctld() -> N
             "--no-hamlib) with_hamlib=0" in smoke
             and folder in smoke
             and 'packaging/windows/smoke_hamlib.py" "$folder/rigctld" "$wanted"' in smoke
-            and "controlled by NeoAPRS's rigctld as Yaesu FTDX-101D on" in smoke
+            and "controlled by NeoAPRS's rigctld as Yaesu FTDX-101D: the CAT port" in smoke
         ), script
     assert "--no-hamlib" not in job(RELEASE, "appimage") and "--no-hamlib" not in job(RELEASE, "macos")
+
+
+def test_every_smoke_check_sets_a_cat_port_the_setting_takes_and_no_computer_has() -> None:
+    texts = [
+        (ROOT / "scripts" / script).read_text(encoding="utf-8") for script in ("smoke-appimage", "smoke-macos-app")
+    ]
+    ports = [port for text in [*texts, RELEASE] for port in re.findall(r"set radio/1/rig_port (\S+)", text)]
+    assert len(ports) == 3, ports
+    for port in ports:
+        assert cat_port_setting(port) == port
+        assert port in ("/dev/ttyNEOAPRS-SMOKE", "COM250"), "a name no device has"
+    for text in texts:
+        assert "the CAT port /dev/ttyNEOAPRS-SMOKE is not there" in text, "the doctor got past the rigctld it found"
 
 
 # ---- the smoke check of a packaged rigctld
