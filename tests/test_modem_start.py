@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs import cardbusy, keyingport, mercurymodem, mercuryruns, modemstart
+from neoaprs import cardbusy, direwolfmodem, keyingport, mercurymodem, mercuryruns, modemstart
 from neoaprs.config import Config
 from neoaprs.mercury import Keying
 from neoaprs.mercuryhelper import PortsTaken
@@ -26,7 +26,7 @@ from tests.support import fakemercury
 from tests.support.clock import FixedClock
 from tests.support.env import until_started
 from tests.support.fakemercury import of_radio
-from tests.support.modemports import own_ports
+from tests.support.modemports import WORKER_SPAN, WORKERS, base_of_this_test, own_ports
 from tests.test_mercury_modem import HF, QUICK
 
 linux_only = pytest.mark.skipif(sys.platform != "linux", reason="ALSA's status files and the park are Linux's")
@@ -39,6 +39,9 @@ BROWSER, BROWSER_THREAD = 5024, 5028
 
 @pytest.fixture(autouse=True)
 def _ports_of_this_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Direwolf's KISS ports and Mercury's pairs from this test's own bases (tests/support/modemports.py): a port
+    another test takes between the probe and the bind would start the modem twice."""
+    monkeypatch.setattr(direwolfmodem, "FIRST_PORT", base_of_this_test())
     own_ports(monkeypatch)
 
 
@@ -298,6 +301,7 @@ async def test_a_sound_card_radio_is_not_started_while_another_program_holds_its
         pauses.go.set()
         await until_started(lambda: m.running)
         assert m.starts == 1 and parked == ["/dev/ttyUSB7"]
+        assert 20000 <= m.kiss_port < 20000 + WORKER_SPAN * WORKERS, "a port of this test's own"
     finally:
         await m.stop()
 
