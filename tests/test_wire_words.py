@@ -184,6 +184,7 @@ NAME = {
     "RigModelRow.maker",
     "RigModelRow.model",
     "RigModelsMsg.hamlib",
+    "Status.hamlib",
     "ReachValues.hops",
     "ReachValues.igate",
     "ReleaseNotes.since",

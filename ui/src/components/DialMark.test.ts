@@ -315,7 +315,7 @@ describe("the menu of a radio's mark while the radio and the board change", () =
     wrapper.unmount();
   });
 
-  it("keeps the mark's forms whatever the state: muted, waiting or with a mode that warns change only its tone", async () => {
+  it("keeps the mark's forms whatever the state: muted, waiting or with a mode that warns change only its tone", () => {
     const forms = (rig: Parameters<typeof rigRow>[0]) => {
       const wrapper = header(mercury(rig));
       const found = wrapper.findAll(".headpills-copy .tag").map((tag) => tag.text());

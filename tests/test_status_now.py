@@ -98,8 +98,8 @@ async def test_send_now_says_why_it_sends_nothing() -> None:
     assert await Rig(None, station_status="QRV", status_source="off").status.send_now() == "the status is off"
     assert await Rig(None, status_source="text").status.send_now() == "there is no status text"
     assert code_of(await Rig(None, status_source="rig", status_template="{freq}").status.send_now())[0] == (
-        "status.no_text"
-    )
+        "status.no_dial"
+    ), "made from a dial that is not known"
     assert "more than the 55" in await Rig(None, station_status="x" * 56).status.send_now()
     assert await Rig(Turned(), status_template="").status.send_now() == "there is no status text"
 
