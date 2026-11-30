@@ -189,16 +189,20 @@ function refuseMismatch(
  * What the daemon's hello says: its version, how it was installed, and whether this page is on its
  * computer.
  */
-function useHello() {
+function useHello(selfUpdate: Ref<UpdateState | null>) {
   const version = ref("");
   const install = shallowRef<InstallInfo | null>(null);
   const local = ref(false);
+  // The window of an app that starts again as the new version keeps what it shows of the old daemon.
+  const renews = (message: HelloMessage): boolean =>
+    appStartsAgain(message.install, selfUpdate.value) && !matches(message);
   const hello = (message: HelloMessage): void => {
+    if (renews(message)) return;
     version.value = message.version;
     install.value = message.install;
     local.value = message.local;
   };
-  return { hello, refs: { version, install, local } };
+  return { hello, renews, refs: { version, install, local } };
 }
 
 /**
@@ -249,22 +253,16 @@ export function useDaemon(url: () => string = socketUrl) {
   const status = shallowRef<StatusMessage | null>(null);
   const connection = ref<Connection>("connecting");
   const lastError = shallowRef<Toast | null>(null);
-  const said = useHello();
+  const said = useHello(whole.refs.selfUpdate);
   // The daemon speaks another protocol or serves another build and a reload did not help.
   const mismatch = shallowRef<Mismatch | null>(null);
   // Each alert is a message of its own, so the same words twice are two alerts.
   const stationAlert = shallowRef<StationAlertMessage | null>(null);
   let toasts = 0;
 
-  // The window of an app that starts again as the new version keeps what it shows of the old daemon.
-  const renews = (hello: HelloMessage): boolean =>
-    appStartsAgain(hello.install, whole.refs.selfUpdate.value) && !matches(hello);
-
   const store: Store = {
     connection: (state) => (connection.value = state),
-    hello: (message) => {
-      if (!renews(message)) said.hello(message);
-    },
+    hello: said.hello,
     status: (message) => (status.value = message),
     error: ({ cmd, key, code, params, text, id }) => {
       // a page error is a report, not the operator's doing: its refusal is nothing he can act on
@@ -297,7 +295,7 @@ export function useDaemon(url: () => string = socketUrl) {
   const refused = (): void => void probe().then((access) => access === "locked" && location.reload());
   const hub = new Hub(store, {
     url,
-    onHello: (hello) => refuseMismatch(hello, mismatch, () => hub.close(), renews(hello)),
+    onHello: (hello) => refuseMismatch(hello, mismatch, () => hub.close(), said.renews(hello)),
     refused,
   });
 
