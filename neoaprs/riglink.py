@@ -40,8 +40,9 @@ class RigForeign(RigRefused):
 
 
 def identity_answer(cat_port: str) -> bytes:
-    """Return the answer of our rigctld to IDENTITY, in the bytes it was given the CAT port in (its argv)."""
-    port = cat_port.encode("ascii", "replace") if sys.platform == "win32" else os.fsencode(cat_port)
+    """Return the answer of our rigctld to IDENTITY, in the bytes it was given the CAT port in (its argv): on
+    Windows the C runtime makes its argv in the ANSI code page."""
+    port = cat_port.encode("mbcs", "replace") if sys.platform == "win32" else os.fsencode(cat_port)
     return b"rig_pathname=" + port
 
 

@@ -2,13 +2,15 @@
 are skipped: the identity line first, the radio off and the cable pulled, and how a key is sent (`T 1`, `T 3`)."""
 
 import asyncio
+import sys
 from collections.abc import AsyncIterator
 
 import pytest
 
-from neoaprs.riglink import IDENTITY, LinkPtt, RigForeign, RigLink, RigSilent
+from neoaprs.riglink import IDENTITY, LinkPtt, RigForeign, RigLink, RigSilent, identity_answer
 from tests.support.env import remember_stop, until
 from tests.support.fakerig import Behaviour, FakeRigctld
+from tests.support.ptyline import posix_only
 from tests.support.virtualtime import virtual_time
 
 CAT = "/dev/ttyUSB0"
@@ -145,6 +147,7 @@ async def test_closing_the_link_ends_the_question_on_the_wire() -> None:
     fake.gate.set()
 
 
+@posix_only  # on Windows a CAT port is a COM port, ASCII alone
 async def test_a_cat_port_with_a_letter_outside_ascii_is_known_in_the_answer_of_its_own_rigctld() -> None:
     port = "/dev/serial/by-id/usb-Jörg_CAT-if00"
     fake = await FakeRigctld(pathname=port).start()
@@ -152,3 +155,20 @@ async def test_a_cat_port_with_a_letter_outside_ascii_is_known_in_the_answer_of_
     link = RigLink(fake.port, port, foreign=lambda: foreign.append(1))
     remember_stop(link.close)
     assert await link.ask(["f"]) == ["14074000"] and foreign == []
+
+
+def test_a_com_port_is_its_own_rigctlds_answer_as_it_is() -> None:
+    assert identity_answer("COM7") == b"rig_pathname=COM7"
+    assert identity_answer("\\\\.\\COM12") == b"rig_pathname=\\\\.\\COM12"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the ANSI code page is Windows's")
+def test_on_windows_the_answer_is_in_the_ansi_code_page_the_c_runtime_makes_argv_in() -> None:
+    port = "/dev/ttyJörg"
+    if sys.platform == "win32":
+        import ctypes
+
+        size = ctypes.windll.kernel32.WideCharToMultiByte(0, 0, port, -1, None, 0, None, None)
+        ansi = ctypes.create_string_buffer(size)
+        ctypes.windll.kernel32.WideCharToMultiByte(0, 0, port, -1, ansi, size, None, None)
+        assert identity_answer(port) == b"rig_pathname=" + ansi.value
