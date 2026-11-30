@@ -269,6 +269,7 @@ STATION: dict[str, Any] = {
     "last_direct_at": NOW,
     "gated": 4,
     "igate": True,
+    "digi": "wide",
     "heard_via": [["OH2RCH-2", 30], ["OH2RCH-3", 4]],
     "best_route": "via OH2RCH-2",
     "suggested_path": "OH2RCH-2",
@@ -466,6 +467,7 @@ RADIO: dict[str, Any] = {
     "state": "connected",
     "problem": None,
     "stats": STATS,
+    "damaged": 3,
     "lines": [{"at": NOW, "text": "NeoAPRS: opened /dev/brainbox_3"}],
     "limits": {"max_frame": None, "beacon_min_min": 20, "slow": False},
     "allowed": {"paths": True, "digipeat": True, "smart_beacon": True, "gateway_heard": True, "shared_channel": True},
@@ -1491,6 +1493,12 @@ def test_the_models_are_strict() -> None:
     with pytest.raises(ValidationError):
         RadioRow.model_validate_json(json.dumps({**RADIO, "lines": [{"at": NOW, "text": "x"}] * 101}))
     assert StationRow.model_validate_json(json.dumps({**STATION, "lat": None, "lon": None})).lat is None
+    for digi in ("Wide", "fill-in", ""):
+        with pytest.raises(ValidationError):
+            StationRow.model_validate_json(json.dumps({**STATION, "digi": digi}))
+    assert StationRow.model_validate_json(json.dumps({**STATION, "digi": None})).digi is None
+    with pytest.raises(ValidationError):
+        RadioRow.model_validate_json(json.dumps({**RADIO, "damaged": -1}))
 
 
 def test_a_message_row_may_be_unconfirmed_and_a_station_pref_has_no_attempts_and_no_timeout() -> None:
