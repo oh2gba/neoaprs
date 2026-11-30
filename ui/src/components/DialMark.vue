@@ -10,7 +10,7 @@ import { t } from "@/i18n";
 import type { HeaderPill } from "@/lib/pills";
 import type { RadioId } from "@/lib/radios";
 
-const props = defineProps<{ pill: HeaderPill; form: number }>();
+defineProps<{ pill: HeaderPill; form: number }>();
 const emit = defineEmits<{ choose: [radio: RadioId, hz: number]; settings: [] }>();
 
 const mark = ref<InstanceType<typeof TagMark> | null>(null);

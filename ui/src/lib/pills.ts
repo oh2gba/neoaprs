@@ -149,10 +149,10 @@ function withDial(mark: HeaderPill, dial: RadioDial | null): HeaderPill {
   const freq = dial.hz === null ? "" : mhzText(dial.hz);
   const said = [t(mark.text, mark.textValues), freq].filter((part) => part !== "").join(" ");
   const label = dial.mode === "" ? said : `${said} ${dial.mode}`;
-  const tone = dial.warns && (mark.tone === "ok" || mark.tone === "dummy") ? "warn" : mark.tone;
+  const warns = dial.warns && (mark.tone === "ok" || mark.tone === "dummy");
   return {
     ...mark,
-    tone,
+    ...(warns ? { tone: "warn" as const } : {}),
     dials: [dial],
     freq: { text: freq, tiny: dial.hz === null ? "" : mhzText(dial.hz, 2), muted: dial.muted, label },
   };
@@ -437,31 +437,58 @@ export function foldAway(
   room: number,
   gap: number,
 ): Folded {
-  const forms = marks.map(() => 0);
-  const width = (at: number): number => widths[at]?.[forms[at] ?? 0] ?? 0;
-  const shown = marks.map(() => true);
-  const used = (): number => {
-    const drawn = marks.map((_, at) => at).filter((at) => shown[at]);
-    return drawn.reduce((sum, at) => sum + width(at), 0) + gap * Math.max(0, drawn.length - 1);
-  };
-  const steps = Math.max(0, ...widths.map((one) => one.length - 1));
-  for (let step = 1; step <= steps && used() > room; step++)
-    for (let at = marks.length - 1; at >= 0 && used() > room; at--)
-      if ((widths[at]?.length ?? 1) > step) forms[at] = step;
+  const row = new Row(widths, gap);
+  row.shorten(room);
   const order = marks.map((mark, at) => ({ mark, at })).sort((a, b) => keep(a.mark) - keep(b.mark) || b.at - a.at);
   for (const { at } of order.slice(0, -1)) {
-    if (used() <= room) break;
-    shown[at] = false;
+    if (row.used() <= room) break;
+    row.shown[at] = false;
   }
-  for (let at = 0; at < marks.length; at++)
-    while (shown[at] && (forms[at] ?? 0) > 0) {
-      forms[at] = (forms[at] ?? 0) - 1;
-      if (used() <= room) continue;
-      forms[at] = (forms[at] ?? 0) + 1;
-      break;
-    }
+  row.lengthen(room);
   return {
-    hidden: new Set(marks.filter((_, at) => !shown[at]).map((mark) => mark.id)),
-    forms: new Map(marks.map((mark, at) => [mark.id, forms[at] ?? 0])),
+    hidden: new Set(marks.filter((_, at) => !row.shown[at]).map((mark) => mark.id)),
+    forms: new Map(marks.map((mark, at) => [mark.id, row.forms[at] ?? 0])),
   };
+}
+
+/** The marks of a row as foldAway draws them: each one's form and whether it is shown. */
+class Row {
+  readonly forms: number[];
+  readonly shown: boolean[];
+
+  constructor(
+    private readonly widths: readonly (readonly number[])[],
+    private readonly gap: number,
+  ) {
+    this.forms = widths.map(() => 0);
+    this.shown = widths.map(() => true);
+  }
+
+  private width(at: number): number {
+    return this.widths[at]?.[this.forms[at] ?? 0] ?? 0;
+  }
+
+  used(): number {
+    const drawn = this.widths.map((_, at) => at).filter((at) => this.shown[at]);
+    return drawn.reduce((sum, at) => sum + this.width(at), 0) + this.gap * Math.max(0, drawn.length - 1);
+  }
+
+  /** Shorten the marks with several forms a step at a time, the rightmost first, until the row fits. */
+  shorten(room: number): void {
+    const steps = Math.max(0, ...this.widths.map((one) => one.length - 1));
+    for (let step = 1; step <= steps && this.used() > room; step++)
+      for (let at = this.widths.length - 1; at >= 0 && this.used() > room; at--)
+        if ((this.widths[at]?.length ?? 1) > step) this.forms[at] = step;
+  }
+
+  /** Give each shown mark back the longest form that still fits, the leftmost first. */
+  lengthen(room: number): void {
+    for (let at = 0; at < this.widths.length; at++)
+      while (this.shown[at] && (this.forms[at] ?? 0) > 0) {
+        this.forms[at] = (this.forms[at] ?? 0) - 1;
+        if (this.used() <= room) continue;
+        this.forms[at] = (this.forms[at] ?? 0) + 1;
+        break;
+      }
+  }
 }
