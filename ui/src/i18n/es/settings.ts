@@ -536,6 +536,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.tnc.write_timeout": "El puerto no acepta datos: nada pasó en {seconds} s",
   "settings.tnc.hf.receive_deaf": "Mercury no oye nada (su recepción se ha bloqueado): se reinicia en breve",
   "settings.tnc.hf.rig_silent": "El programa de la radio no responde: las tramas esperan",
+  "settings.tnc.hf.no_control": "Sin control de la radio: las tramas esperan",
   "settings.tnc.hf.rig_keyed_long": "La radio estuvo conmutada demasiado tiempo y se liberó",
   "settings.tnc.hf.receive_stalled": "Mercury no oye nada, ni tras reiniciarlo: apaga la radio y vuelve a encenderla",
   "settings.tnc.hf.not_installed": "Esta instalación no incluye el módem de esta radio",

@@ -527,6 +527,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tnc.write_timeout": "Portti ei ota vastaan dataa: {seconds} sekunnissa ei mennyt mitään läpi",
   "settings.tnc.hf.receive_deaf": "Mercury ei kuule mitään (vastaanotto on jumissa): se käynnistetään pian uudelleen",
   "settings.tnc.hf.rig_silent": "Radion ohjausohjelma ei vastaa: kehykset odottavat",
+  "settings.tnc.hf.no_control": "Ei radion ohjausta: kehykset odottavat",
   "settings.tnc.hf.rig_keyed_long": "Radio oli avainnettuna liian kauan ja se vapautettiin",
   "settings.tnc.hf.receive_stalled":
     "Mercury ei kuule mitään uudelleenkäynnistystenkään jälkeen: kytke radio pois ja takaisin päälle",

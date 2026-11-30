@@ -204,6 +204,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.dial.not_controlled": "radiolla {name} ei ole radio-ohjausta käynnissä",
   "error.radio.rig_no_answer": "radio ei vastaa",
   "error.radio.rig_silent": "radion ohjausohjelma ei vastaa",
+  "error.radio.no_control": "radiolla ei ole ohjausta, joka avaisi lähetyksen",
   "error.qru.form":
     "'{request}' ei ole QRU-pyyntö: INFO, NEXT tai enintään {max} kirjaimen ja numeron ryhmä sekä etäisyys 1–{km}",
   "error.object.unknown": "meillä ei ole kohdetta tai itemiä '{name}'",

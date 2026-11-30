@@ -208,6 +208,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.dial.not_controlled": "無線機「{name}」では無線機の制御が動作していません",
   "error.radio.rig_no_answer": "無線機が応答しません",
   "error.radio.rig_silent": "無線機の制御プログラムが応答しません",
+  "error.radio.no_control": "無線機を送信させる制御がありません",
   "error.qru.form":
     "「{request}」はQRUへの問い合わせではありません: INFO、NEXT、または{max}文字以内の英数字のグループと1〜{km}の距離です",
   "error.object.unknown": "自局のオブジェクトまたはアイテム「{name}」はありません",

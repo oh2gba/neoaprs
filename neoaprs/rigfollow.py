@@ -10,13 +10,14 @@ from typing import TYPE_CHECKING, Protocol
 
 from .coded import Reason
 from .mercury import Keying, keying_of
-from .rigkeyer import RIG_SILENT, RigKeyer
+from .rigkeyer import RigKeyer
 from .rigptt import Ptt
 from .signal import Signal
 
 log = logging.getLogger("neoaprs.rig")
 
 MARKER_FILE = "rig-keyed"  # exists while the rig may be keyed (rigkeyer.RigKeyer)
+NO_CONTROL = Reason("the radio has no control to key it", "radio.no_control")
 
 
 class Control(Protocol):
@@ -84,7 +85,7 @@ class RigFollow:
         if self.rig is not None:
             return self.rig.holds() or (self.control.holds() if self.control is not None else "")
         if self._rig_keying is not None:
-            return RIG_SILENT  # keyed by a control that is not there
+            return NO_CONTROL
         return self.control.holds() if self.control is not None else ""
 
     def on_air(self) -> bool:
@@ -99,5 +100,8 @@ class RigFollow:
 
     @property
     def rig_problem(self) -> str:
-        """`rig_silent`, `rig_keyed_long` or ""; "" for a radio keyed otherwise."""
-        return self.rig.problem if self.rig is not None else ""
+        """`rig_silent`, `rig_keyed_long`, `no_control` (keyed by a control it does not have) or ""; "" for a radio
+        keyed otherwise."""
+        if self.rig is not None:
+            return self.rig.problem
+        return "no_control" if self._rig_keying is not None else ""

@@ -204,6 +204,7 @@ export const errors = {
   "error.dial.not_controlled": "radio {name} has no radio control running",
   "error.radio.rig_no_answer": "the radio does not answer",
   "error.radio.rig_silent": "the rig program does not answer",
+  "error.radio.no_control": "the radio has no control to key it",
   "error.qru.form":
     "'{request}' is no request to QRU: INFO, NEXT or a group of up to {max} letters and digits, and a distance of 1 to {km}",
   "error.object.unknown": "there is no object or item '{name}' of ours",

@@ -82,6 +82,15 @@ def rig_setting(text: str) -> str:
     return rig_of(text).text
 
 
+def rig_in_force(text: str) -> str:
+    """Return the control a stored `rig` names, "" for one that names none NeoAPRS knows (a model the carried
+    Hamlib no longer has)."""
+    try:
+        return rig_of(text).text
+    except ValueError:
+        return ""
+
+
 def rig_claim(text: str) -> str:
     """Return the claim of a `rig` setting's text ("" for none, a model or a text that is no control)."""
     try:

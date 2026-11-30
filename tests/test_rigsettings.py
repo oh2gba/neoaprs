@@ -14,10 +14,12 @@ from neoaprs.radiohealth import devices
 from neoaprs.radiospec import RadioError, RadioSpec
 from neoaprs.radiotypes import BY_KEY, kind_field
 from neoaprs.rigchecks import settled
+from neoaprs.rigcontrol import spec_of
 from neoaprs.rigmodels import models
 from neoaprs.rigsetting import restart_values, rig_claim, rig_of
 from neoaprs.serialprobe import named_ports, port_key
 from neoaprs.web.confighandlers import refuse_held
+from neoaprs.web.views import config_values
 from tests.support.fakedriver import spec, with_radios
 
 FTDX101D, TS590SG, FT757GX, FTX1 = 1040, 2037, 1006, 1051
@@ -295,3 +297,13 @@ def test_hamlibs_dummy_is_no_model_a_station_can_have_but_the_tests_made_up_radi
     assert found.value.code == "setting.rig_model"
     monkeypatch.setattr(nodevices, "on", lambda: True)  # the switch the tests' daemons run under
     assert parse("rig", "hamlib:1") == "hamlib:1"
+
+
+def test_a_model_the_carried_hamlib_no_longer_has_reads_as_no_control_and_the_other_saves_still_go() -> None:
+    gone = mercury(rig="hamlib:999999", rig_port="/dev/ttyUSB0", keying="rig")
+    config = station(gone)
+    assert config_values(config, [])["radio_values"]["radio/2/rig"] == "", "the list with nothing chosen"
+    assert spec_of(gone) is None, "no control runs, and the keying by it has none: its frames wait"
+    assert saved(gone, sound_card="plughw:1,0")["sound_card"] == "plughw:1,0"
+    assert saved(gone, keying="vox")["keying"] == "vox"
+    assert saved(gone, rig="hamlib:1040")["rig"] == "hamlib:1040"

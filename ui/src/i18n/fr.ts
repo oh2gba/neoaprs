@@ -265,7 +265,7 @@ export const fr: Catalogue = {
   "error.setting.not_globs":
     "« {value} » n'est pas un ou plusieurs motifs de périphérique séparés par des espaces ; chacun commence par / et peut finir par * (n'importe quelle suite)",
   "error.setting.not_host": "« {value} » n'est ni une adresse ni un nom",
-  "error.setting.not_serial_port": "« {value} » n'est pas un port série",
+  "error.setting.not_serial_port": "« {value} » n'est pas un port série",
   "error.setting.not_hostport": "« {value} » n'est pas hôte:port",
   "error.setting.not_receiver": "« {value} » n'est pas l'adresse d'un récepteur",
   "error.setting.not_key": "Ce n'est pas une clé que le service donne",
@@ -329,6 +329,7 @@ export const fr: Catalogue = {
   "error.dial.not_controlled": "la radio {name} n'a pas de contrôle de la radio en marche",
   "error.radio.rig_no_answer": "la radio ne répond pas",
   "error.radio.rig_silent": "le programme de la radio ne répond pas",
+  "error.radio.no_control": "la radio n'a pas de contrôle pour la passer en émission",
   "error.qru.form":
     "« {request} » n'est pas une demande à QRU : INFO, NEXT ou un groupe d'au plus {max} lettres et chiffres, et une distance de 1 à {km}",
   "error.object.unknown": "il n'y a pas d'objet ou d'item « {name} » de notre part",
@@ -2041,6 +2042,7 @@ export const fr: Catalogue = {
   "settings.tnc.write_timeout": "Le port n'accepte pas de données : rien n'est passé en {seconds} s",
   "settings.tnc.hf.receive_deaf": "Mercury n'entend rien (sa réception est bloquée) : il est bientôt redémarré",
   "settings.tnc.hf.rig_silent": "Le programme de la radio ne répond pas : les trames attendent",
+  "settings.tnc.hf.no_control": "Pas de contrôle de la radio : les trames attendent",
   "settings.tnc.hf.rig_keyed_long": "La radio est restée en émission trop longtemps et a été relâchée",
   "settings.tnc.hf.receive_stalled":
     "Mercury n'entend rien, même après des redémarrages : éteignez puis rallumez la radio",

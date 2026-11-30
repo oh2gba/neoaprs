@@ -16,7 +16,7 @@ class Modem(Protocol):
     a code; `test`: the tune tone or the keying test that has the radio; `deaf`: it runs and hears nothing;
     `refuses_line`: why the line may not be opened now (the program on its port is not the modem's);
     `frame_hold`: why no frame may go now, the modem not running included, the one question of the frame path;
-    `rig_problem`: `rig_silent` or `rig_keyed_long` for a radio keyed through a rig program, else "".
+    `rig_problem`: `rig_silent`, `rig_keyed_long` or `no_control` for a radio keyed through its control, else "".
     """
 
     @property

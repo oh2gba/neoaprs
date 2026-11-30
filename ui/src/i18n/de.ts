@@ -327,6 +327,7 @@ export const de: Catalogue = {
   "error.dial.not_controlled": "das Funkgerät {name} hat keine laufende Funkgerätesteuerung",
   "error.radio.rig_no_answer": "das Funkgerät antwortet nicht",
   "error.radio.rig_silent": "das Rig-Programm antwortet nicht",
+  "error.radio.no_control": "das Funkgerät hat keine Steuerung, die es tastet",
   "error.qru.form":
     "„{request}“ ist keine Anfrage an QRU: INFO, NEXT oder eine Gruppe aus bis zu {max} Buchstaben und Ziffern, und eine Entfernung von 1 bis {km}",
   "error.object.unknown": "von uns gibt es kein Objekt und kein Item „{name}“",
@@ -2107,6 +2108,7 @@ export const de: Catalogue = {
   "settings.tnc.write_timeout": "Der Port nimmt keine Daten an: in {seconds} s ging nichts durch",
   "settings.tnc.hf.receive_deaf": "Mercury hört nichts (sein Empfang hängt): es wird gleich neu gestartet",
   "settings.tnc.hf.rig_silent": "Das Rig-Programm antwortet nicht: Aussendungen warten",
+  "settings.tnc.hf.no_control": "Keine Funkgerätesteuerung: Aussendungen warten",
   "settings.tnc.hf.rig_keyed_long": "Das Funkgerät war zu lange getastet und wurde freigegeben",
   "settings.tnc.hf.receive_stalled":
     "Mercury hört nichts, auch nach Neustarts: das Funkgerät aus- und wieder einschalten",

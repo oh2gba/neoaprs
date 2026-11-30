@@ -208,6 +208,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.dial.not_controlled": "radio {name} heeft geen draaiende radiobesturing",
   "error.radio.rig_no_answer": "de radio antwoordt niet",
   "error.radio.rig_silent": "het radioprogramma antwoordt niet",
+  "error.radio.no_control": "de radio heeft geen besturing die hem laat zenden",
   "error.qru.form":
     "‘{request}’ is geen verzoek aan QRU: INFO, NEXT of een groep van maximaal {max} letters en cijfers, en een afstand van 1 tot {km}",
   "error.object.unknown": "er is geen object of item ‘{name}’ van ons",

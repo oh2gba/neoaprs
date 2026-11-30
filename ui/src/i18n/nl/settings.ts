@@ -539,6 +539,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tnc.write_timeout": "De poort neemt geen data aan: in {seconds} s ging er niets door",
   "settings.tnc.hf.receive_deaf": "Mercury hoort niets (de ontvangst hangt): het wordt zo opnieuw gestart",
   "settings.tnc.hf.rig_silent": "Het radioprogramma antwoordt niet: frames wachten",
+  "settings.tnc.hf.no_control": "Geen radiobesturing: frames wachten",
   "settings.tnc.hf.rig_keyed_long": "De radio zond te lang uit en is vrijgegeven",
   "settings.tnc.hf.receive_stalled": "Mercury hoort niets, ook niet na herstarten: zet de radio uit en weer aan",
   "settings.tnc.hf.not_installed": "Deze installatie bevat het modem van deze radio niet",

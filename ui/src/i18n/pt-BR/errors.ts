@@ -205,6 +205,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.dial.not_controlled": "o rádio {name} não tem controle do rádio em funcionamento",
   "error.radio.rig_no_answer": "o rádio não responde",
   "error.radio.rig_silent": "o programa do rádio não responde",
+  "error.radio.no_control": "o rádio não tem controle para acioná-lo",
   "error.qru.form":
     "'{request}' não é um pedido ao QRU: INFO, NEXT ou um grupo de até {max} letras e dígitos, e uma distância de 1 a {km}",
   "error.object.unknown": "não há objeto ou item '{name}' nosso",

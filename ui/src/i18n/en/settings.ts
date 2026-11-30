@@ -525,6 +525,7 @@ export const settings = {
   "settings.tnc.write_timeout": "The port takes no data: nothing went through in {seconds} s",
   "settings.tnc.hf.receive_deaf": "Mercury hears nothing (its receive side stalled): it is started again shortly",
   "settings.tnc.hf.rig_silent": "The rig program does not answer: frames wait",
+  "settings.tnc.hf.no_control": "No radio control: frames wait",
   "settings.tnc.hf.rig_keyed_long": "The radio stayed keyed too long and was let go",
   "settings.tnc.hf.receive_stalled": "Mercury hears nothing, even after restarts: switch the radio off and on again",
   "settings.tnc.hf.not_installed": "This installation does not carry this radio's modem",

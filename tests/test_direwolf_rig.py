@@ -9,7 +9,7 @@ from neoaprs import direwolf, direwolfmodem, rigkeyer, rigptt
 from neoaprs.direwolf import conf_text
 from neoaprs.claims import Claims
 from neoaprs.mercury import Keying
-from neoaprs.rigfollow import MARKER_FILE
+from neoaprs.rigfollow import MARKER_FILE, NO_CONTROL
 from neoaprs.rigcontrol import ControlSlot, Kind, RigControl, RigSpec
 from neoaprs.rigkeyer import RIG_SILENT
 from tests.support import fakedirewolf
@@ -158,7 +158,8 @@ async def test_a_second_radio_on_the_same_rig_program_gets_no_control_holds_its_
     assert b.control is None and claims.holder_of("serial", f"rig 127.0.0.1:{fake.port}") == 3
     await b.start("plughw:CARD=Device,DEV=0", "rig", 0)
     await running(b)
-    assert b.rig is None and b.frame_hold() == RIG_SILENT, "keyed by a control it has not: its frames wait"
+    assert b.rig is None and b.frame_hold() == NO_CONTROL, "keyed by a control it has not: its frames wait"
+    assert b.rig_problem == "no_control"
     b._line("PTT 0 = 1")
     b._line("PTT 0 = 0")
     assert fake.ptt == 1 and [k.on for k in fake.keyed] == [True]

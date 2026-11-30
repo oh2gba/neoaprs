@@ -109,6 +109,7 @@ const PROBLEM_WORDS: Partial<Record<RadioProblem["code"], MessageId>> = {
   "modem.receive_deaf": "settings.tnc.hf.receive_deaf",
   "modem.rig_silent": "settings.tnc.hf.rig_silent",
   "modem.rig_keyed_long": "settings.tnc.hf.rig_keyed_long",
+  "modem.no_control": "settings.tnc.hf.no_control",
 };
 
 /**

@@ -91,6 +91,7 @@
  "radio.name_label": {"params": ["name"], "text": ["the name '{name}' is how a radio without a name of its own is called: give this one another"]},
  "radio.name_taken": {"params": ["name", "radio"], "text": ["the name '{name}' is another radio's already: give this one another", "the name '{name}' is radio {radio}'s already: give this one another", "the name {*} is another radio's already: give this one another"]},
  "radio.no_answer": {"params": [], "text": ["the device does not answer (switched off, asleep or out of range)"]},
+ "radio.no_control": {"params": [], "text": ["the radio has no control to key it"]},
  "radio.no_line": {"params": ["name", "radio"], "text": ["radio {name} has no serial line to look for"]},
  "radio.no_modem": {"params": ["name", "radio"], "text": ["radio {name} has no modem running"]},
  "radio.no_ports": {"params": [], "text": ["there is no port to try: none is listed that the search looks at"]},

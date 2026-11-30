@@ -32,6 +32,7 @@ from neoaprs.pref import Fired, Pref
 from neoaprs.qrutext import Asked, Server
 from neoaprs.radiotype import RadioId
 from neoaprs.radiotypes import kind_fields
+from neoaprs.rigsetting import rig_in_force
 from neoaprs.smartbeacon import Reason, Sent
 from neoaprs.route import digipeaters, heard_path, received_text, route_text, suggested_path
 from neoaprs.station import Station
@@ -301,6 +302,11 @@ def modem_state(tnc: Tnc) -> dict[str, Any] | None:
     )
 
 
+def shown_value(key: str, text: str) -> str:
+    """Return a radio's setting as the page shows it: a control that names no model known now is none."""
+    return rig_in_force(text) if key == "rig" and text else text
+
+
 def config_values(config: Config, urls: list[str], https: dict[str, Any] | None = None) -> dict[str, Any]:
     """Return the topic `config`: station settings in `values`, radio-related ones in `radio_values`."""
     values, defaults = config.to_data(), DEFAULTS.to_data()
@@ -314,7 +320,7 @@ def config_values(config: Config, urls: list[str], https: dict[str, Any] | None 
     radio_values = (
         {key: values[key] for key in RADIO_STATION_KEYS}
         | {
-            f"radio/{spec.id}/{f.key}": spec.settings.get(f.key, f.default)
+            f"radio/{spec.id}/{f.key}": shown_value(f.key, spec.settings.get(f.key, f.default))
             for spec in config.live_radios
             for f in kind_fields(spec.kind)
         }

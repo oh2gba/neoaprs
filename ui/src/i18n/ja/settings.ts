@@ -498,6 +498,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tnc.write_timeout": "ポートがデータを受け付けません: {seconds} 秒で何も送れませんでした",
   "settings.tnc.hf.receive_deaf": "Mercuryは何も受信していません（受信が止まっています）: まもなく再起動します",
   "settings.tnc.hf.rig_silent": "無線機の制御プログラムが応答しません：フレームは待機中です",
+  "settings.tnc.hf.no_control": "無線機の制御がありません：フレームは待機中です",
   "settings.tnc.hf.rig_keyed_long": "無線機の送信が長すぎたため解除しました",
   "settings.tnc.hf.receive_stalled":
     "Mercuryは再起動後も何も受信しません: 無線機をいったんオフにしてオンにしてください",
