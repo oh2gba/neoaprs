@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
-from neoaprs import ax25
+from neoaprs import TOCALL, ax25
 from neoaprs.aprsmessage import MessageError, parse_message
 
 from .dummyqru import answer as qru_answer
@@ -207,14 +207,14 @@ class Scene:
 
     def _houses(self) -> list[Actor]:
         def at(
-            east: float, north: float, call: str, symbol: str, comment: str
+            east: float, north: float, call: str, symbol: str, comment: str, tocall: str = "APRS"
         ) -> Callable[[datetime], list[ax25.Frame]]:
             lat, lon = self.where(east, north)
-            return lambda now: [air(call, fixed(lat, lon, symbol, comment, True))]
+            return lambda now: [air(call, fixed(lat, lon, symbol, comment, True), PATH, tocall)]
 
         home, club, cottage = self.call("Q1ABC"), self.call("Q1CLB"), self.call("Q8QTH")
         return [
-            Actor(home, 420, 4, at(2.1, 1.4, home, "/-", "Home station, 2 m FM"), self.digipeaters[0], True),
+            Actor(home, 420, 4, at(2.1, 1.4, home, "/-", "Home station, 2 m FM", TOCALL), self.digipeaters[0], True),
             Actor(club, 480, 9, at(-1.8, 0.6, club, "/K", "Radio club shack, open on Thursdays"), None, True),
             Actor(cottage, 540, 14, at(5.2, -3.4, cottage, "/-", "Lake cottage"), self.digipeaters[1], True),
         ]

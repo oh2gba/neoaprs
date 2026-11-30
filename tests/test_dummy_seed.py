@@ -40,7 +40,7 @@ FIRST_WORLD = {
     "Q9TRX",
 }
 # an hour of them, counted and hashed
-FIRST_HOUR = (659, "b1bad0c6b633ab4e42c9234087b95320f6e453c7bad8e85d4b7ea0393fd37eb7")
+FIRST_HOUR = (659, "41ddc98d25ae7f519c0460aa6014fe05ea20c26b9c220ca5ddaecce1e953a691")
 
 
 @pytest.fixture
