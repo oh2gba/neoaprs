@@ -270,18 +270,11 @@ class Topics:
         return self._radio_of(int(key)) if key.isdigit() else None
 
     def _radio_of(self, id: RadioId) -> dict[str, Any] | None:
-        spec = self.ctl.config.radio(id)
-        return (
-            None
-            if spec is None
-            else radio_row(
-                spec,
-                self.ctl.config.radios,
-                self.ctl.radios.get(id),
-                self.ctl.radios.claims,
-                self.ctl.rigstatus,
-                self.ctl.dials.remembered(id),
-            )
+        ctl, spec = self.ctl, self.ctl.config.radio(id)
+        if spec is None:
+            return None
+        return radio_row(
+            spec, ctl.config.radios, ctl.radios.get(id), ctl.radios.claims, ctl.rigstatus, ctl.dials.remembered(id)
         )
 
     def _station_pref(self, call: str) -> dict[str, Any] | None:

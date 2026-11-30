@@ -158,7 +158,7 @@ class Services:
             run=lambda: self.run,
         )
         # The frequency each radio is on, as its control reads it or the operator chose it.
-        self.dials = Dials(lambda: self.config, lambda id: control_of(self.radios.get(id)), self.store)
+        self.dials = Dials(lambda: self.config, lambda id: control_of(self.radios.get(id)), kept)
         self._make_radio_parts(clock)
         self._make_logs(clock)
         self.aprsis = AprsIs(clock)

@@ -7,10 +7,11 @@ from pathlib import Path
 import pytest
 
 from neoaprs.config import DEFAULTS
-from neoaprs.radiodial import Dial, Dials, band_key, band_of, control_of, dial_of, mhz_text, read_key
+from neoaprs.radiodial import Dial, Dials, band_key, band_of, control_of, dial_of, mhz_text, dial_read_key
 from neoaprs.radiospec import HF_ID, RadioSpec
 from neoaprs.rigbackends import DummyRig, RigReading
 from neoaprs.rigcontrol import RigControl, RigSpec
+from neoaprs.services.memory import Remembered
 from neoaprs.web.radioview import rig_row
 from tests.support.clock import FixedClock
 from tests.support.radioconfig import radio, with_radio
@@ -150,9 +151,10 @@ async def test_the_last_dial_a_control_read_is_kept_across_a_restart_and_shown_s
     tmp_path: Path,
 ) -> None:
     config = with_radio(DEFAULTS, HF_ID, "mercury", True, dial=TYPED)
-    kept = Kept({read_key(HF_ID): "14107030", read_key(5): "not a dial"})
+    kept = Kept({dial_read_key(HF_ID): "14107030", dial_read_key(5): "not a dial"})
     running: dict[int, RigControl] = {HF_ID: control(tmp_path, state="starting")}
-    dials = Dials(lambda: config, running.get, kept)
+    remembered = Remembered(kept)
+    dials = Dials(lambda: config, running.get, remembered)
     await dials.start()
     assert dials.on(HF_ID) == Dial(14_107_030, "", True, "rig")
     assert dials.remembered(5) is None
@@ -165,8 +167,8 @@ async def test_the_last_dial_a_control_read_is_kept_across_a_restart_and_shown_s
     running[HF_ID] = control(tmp_path, 7_054_100, "PKTUSB")
     dials.noted(HF_ID)
     dials.noted(HF_ID)
-    await dials._kept.flush()
-    assert kept.rows[read_key(HF_ID)] == "7054100" and dials.remembered(HF_ID) == 7_054_100
+    await remembered.flush()
+    assert kept.rows[dial_read_key(HF_ID)] == "7054100" and dials.remembered(HF_ID) == 7_054_100
     del running[HF_ID]
     dials.noted(HF_ID)
     assert dials.on(HF_ID) == Dial(TYPED, "USB", True, "typed"), "a radio without a control is on its typed dial"

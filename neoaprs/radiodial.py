@@ -2,18 +2,17 @@
 operator's last choice. PSK Reporter, the status text, the gateways and the radio row all ask here.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Protocol
 
 from .config import Config
 from .configradios import radio_state_key
 from .radiospec import RadioId, RadioSpec
 from .radiotype import RadioTypeError
 from .rigcontrol import RigControl
-from .services.memory import Memory, Remembered
 
-__all__ = ["BANDS", "Dial", "Dials", "band_key", "band_of", "control_of", "dial_of", "mhz_text", "read_key"]
+__all__ = ["BANDS", "Dial", "Dials", "band_key", "band_of", "control_of", "dial_of", "mhz_text", "dial_read_key"]
 
 TYPED_MODE = "USB"  # the mode of a typed dial in the status text
 # the amateur bands in Hz, for PSK Reporter's "once per band"; another dial is a band of its own
@@ -61,7 +60,14 @@ def control_of(radio: object) -> RigControl | None:
     return control if isinstance(control, RigControl) else None
 
 
-def read_key(radio: RadioId) -> str:
+class Kept(Protocol):
+    """Rows kept across a restart (services/memory.py Remembered)."""
+
+    async def get(self, key: str) -> str | None: ...
+    def put(self, data: Mapping[str, str]) -> None: ...
+
+
+def dial_read_key(radio: RadioId) -> str:
     """Return the memory row of the last dial the radio's control read."""
     return radio_state_key(radio, "dial_read")
 
@@ -74,16 +80,17 @@ class Dials:
         self,
         config: Callable[[], Config],
         controls: Callable[[RadioId], RigControl | None],
-        memory: Memory | None = None,
+        kept: Kept | None = None,
     ) -> None:
-        self._config, self._controls = config, controls
-        self._kept = Remembered(memory)
+        self._config, self._controls, self._kept = config, controls, kept
         self._read: dict[RadioId, int] = {}
 
     async def start(self) -> None:
         """Read the dials the controls read last."""
+        if self._kept is None:
+            return
         for spec in self._config().radios:
-            text = (await self._kept.get(read_key(spec.id))) or ""
+            text = (await self._kept.get(dial_read_key(spec.id))) or ""
             if text.isascii() and text.isdigit() and int(text) > 0:
                 self._read[spec.id] = int(text)
 
@@ -94,7 +101,8 @@ class Dials:
         if reading is None or reading.hz is None or self._read.get(radio) == reading.hz:
             return
         self._read[radio] = reading.hz
-        self._kept.put({read_key(radio): str(reading.hz)})
+        if self._kept is not None:
+            self._kept.put({dial_read_key(radio): str(reading.hz)})
 
     def remembered(self, radio: RadioId) -> int | None:
         return self._read.get(radio)
