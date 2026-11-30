@@ -296,7 +296,7 @@ def test_it_collects_every_exact_pin_of_the_tree(tmp_path: Path) -> None:
     (tmp_path / "packaging" / "ci").mkdir(parents=True)
     (tmp_path / "packaging" / "ci" / "Dockerfile").write_text("ARG UV_VERSION=0.13.10\nARG NODE_VERSION=22.23.5\n")
     (tmp_path / ".github" / "workflows" / "release.yml").write_text(
-        "if (-not $iscc) { choco install innosetup --version=6.7.1 -y --no-progress }\n"
+        '$url = "https://github.com/jrsoftware/issrc/releases/download/is-6_7_1/innosetup-6.7.1-x64.exe"\n'
     )
     (tmp_path / "scripts" / "build-gi").write_text(
         'PYGOBJECT_URL = "https://files.pythonhosted.org/packages/a7/5d/f29/pygobject-3.50.2.tar.gz"\n'

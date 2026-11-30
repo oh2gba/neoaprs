@@ -58,7 +58,7 @@ MODEM_FILES = {
 UV_REPO = "astral-sh/uv"
 INNO_REPO = "jrsoftware/issrc"  # its tags are is-6_7_1
 _NODE_PIN = re.compile(r"^ARG NODE_VERSION=(\d+\.\d+\.\d+)$", re.M)
-_INNO_PIN = re.compile(r"choco install innosetup --version=(\d+(?:\.\d+)+)")
+_INNO_PIN = re.compile(r"/releases/download/is-[\d_]+/innosetup-(\d+(?:\.\d+)+)-x64\.exe")
 # What is pinned by an exact version or hash and not followed here, with the text that shows it in its file.
 NOT_FOLLOWED = (
     ("the action SHAs of the workflows", ".github/workflows/ci.yml", "persist-credentials: false", "Dependabot's"),
