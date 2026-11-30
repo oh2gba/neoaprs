@@ -212,10 +212,14 @@ def test_the_container_installs_the_carried_packages_at_their_versions_from_the_
     source = f"https://snapshot.ubuntu.com/ubuntu/{build.UBUNTU_SNAPSHOT}"
     for pocket in ("jammy", "jammy-updates", "jammy-security"):
         assert f"deb {source} {pocket} main universe" in script
-    install = script.rsplit("apt-get install", 1)[1].split(";", 1)[0].split()
+    install = script.rsplit(f"apt-get {build.APT_NET} install", 1)[1].split(";", 1)[0].split()
     for package, version in build.CARRIED_PACKAGES.items():
         assert f"{package}={version}" in install and package not in install
-    assert script.index(source) < script.rindex("apt-get update") < script.rindex("apt-get install")
+    assert (
+        script.index(source)
+        < script.rindex(f"apt-get {build.APT_NET} update")
+        < script.rindex(f"apt-get {build.APT_NET} install")
+    )
 
 
 @pytest.mark.parametrize("off", [False, True])
@@ -247,3 +251,27 @@ def test_the_versions_beside_the_carried_files_are_the_pinned_ones_and_another_i
         assert f"  {package} {version}" in written
         assert (folder / "NOTICES" / f"{package}.copyright").is_file()
     assert sorted(p.name for p in (folder / "girepository-webkit").iterdir()) == sorted(build.WEBKIT_TYPELIBS)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the Docker build runs on Linux only")
+def test_a_stalled_mirror_fails_the_container_step_in_minutes_and_it_is_tried_once_more(
+    build: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    seen: list[list[str]] = []
+    codes = [124, 0]
+    monkeypatch.setattr(build.shutil, "which", lambda name: "/usr/bin/docker")
+    monkeypatch.setattr(build, "cache_dir", lambda: tmp_path / "cache")
+    monkeypatch.setattr(
+        build.subprocess,
+        "run",
+        lambda command, check=False: seen.append(command) or subprocess.CompletedProcess(command, codes.pop(0)),
+    )
+    assert build.in_docker(tmp_path / "out", None) == 0 and len(seen) == 2
+    script = seen[0][-1]
+    options = "-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+    assert script.count("apt-get ") == script.count(f"apt-get {options} ") == 4, "every apt-get carries them"
+    limit = seen[0][seen[0].index(build.IMAGE) + 1 :][:3]
+    assert limit[0] == "timeout" and limit[2] == build.CONTAINER_LIMIT and int(limit[2].rstrip("m")) <= 15
+    codes[:] = [1]
+    seen.clear()
+    assert build.in_docker(tmp_path / "out", None) == 1 and len(seen) == 1, "a failure of the build itself once"

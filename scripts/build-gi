@@ -289,6 +289,13 @@ def make_tarball(folder: Path, out: Path) -> Path:
     return target
 
 
+# a mirror that stalls fails in minutes, and the container step is tried once more
+APT_NET = "-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+CONTAINER_LIMIT = "10m"  # two tries stay well under the 40 minutes of the job
+CONTAINER_TRIES = 2
+APT_FAILED, TIMED_OUT, KILLED = 100, 124, 137  # apt-get's exit, timeout's, and timeout --kill-after's
+
+
 def apt_install() -> list[str]:
     return [*APT_PACKAGES, *(f"{package}={version}" for package, version in CARRIED_PACKAGES.items())]
 
@@ -299,7 +306,7 @@ def apt_snapshot() -> str:
     source = f"https://snapshot.ubuntu.com/ubuntu/{UBUNTU_SNAPSHOT}"
     lines = "\\n".join(f"deb {source} {pocket} main universe" for pocket in APT_POCKETS)
     return (
-        "apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates >/dev/null; "
+        f"apt-get {APT_NET} update -qq; apt-get {APT_NET} install -y -qq --no-install-recommends ca-certificates >/dev/null; "
         f"printf '{lines}\\n' > /etc/apt/sources.list; "
         "echo 'APT::Get::Always-Include-Phased-Updates \"true\";' > /etc/apt/apt.conf.d/99-phased-updates; "
     )
@@ -320,8 +327,8 @@ def in_docker(out: Path, source: Path | None) -> int:
         shutil.copy2(source, cache / source.name)
     script = (
         f"set -e; trap 'chown -R {os.getuid()}:{os.getgid()} /out' EXIT; export DEBIAN_FRONTEND=noninteractive; "
-        f"{apt_snapshot()}apt-get update -qq; "
-        f"apt-get install -y -qq --no-install-recommends {' '.join(apt_install())} >/dev/null; {' '.join(inner)}"
+        f"{apt_snapshot()}apt-get {APT_NET} update -qq; "
+        f"apt-get {APT_NET} install -y -qq --no-install-recommends {' '.join(apt_install())} >/dev/null; {' '.join(inner)}"
     )
     command = [
         "docker",
@@ -338,11 +345,19 @@ def in_docker(out: Path, source: Path | None) -> int:
         "-e",
         "NEOAPRS_GI_WORK=/tmp/gi",
         IMAGE,
+        "timeout",
+        "--kill-after=30s",
+        CONTAINER_LIMIT,
         "bash",
         "-c",
         script,
     ]
-    return subprocess.run(command, check=False).returncode
+    for attempt in range(1, CONTAINER_TRIES + 1):
+        code = subprocess.run(command, check=False).returncode
+        if code not in (APT_FAILED, TIMED_OUT, KILLED) or attempt == CONTAINER_TRIES:
+            return code
+        print(f"build-gi: the container step ended with {code} (a stalled mirror?): it is tried again", file=sys.stderr)
+    return code
 
 
 def main(argv: list[str] | None = None) -> int:
