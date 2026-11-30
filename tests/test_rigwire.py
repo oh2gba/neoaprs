@@ -6,6 +6,7 @@ import asyncio
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -13,7 +14,7 @@ from pydantic import TypeAdapter
 
 from neoaprs import radioregistry, rigcontrol
 from neoaprs.claims import Claims
-from neoaprs.radiospec import RadioSpec
+from neoaprs.radiospec import RadioError, RadioSpec
 from neoaprs.rigbackends import DummyRig, RigReading
 from neoaprs.rigcontrol import DUMMY_HZ, RigControl, RigSpec
 from neoaprs.rigmodels import DUMMY, STANDARD_SPEEDS, models
@@ -218,8 +219,8 @@ async def test_a_flood_of_choices_is_one_choice_and_the_rest_are_refused_busy(
     await page.until(lambda: len(page.of("error")) == 39)
     assert {(e["code"], e["params"]["radio"]) for e in page.of("error")} == {("dial.busy", id)}
     rig = await rig_of(page, id, lambda rig: rig["pending_hz"] is not None)
-    stored = e.ctl.config.radio(id).value("dial")  # type: ignore[union-attr]
-    assert rig["pending_hz"] == stored and 7_000_000 <= stored < 7_000_040, "the one accepted is the one stored"
+    assert 7_000_000 <= rig["pending_hz"] < 7_000_040
+    assert e.ctl.config.radio(id).value("dial") is None, "stored once the radio confirms it"  # type: ignore[union-attr]
     await e.stop()
 
 
@@ -325,3 +326,37 @@ async def test_tests_asked_at_once_share_one_question_to_the_radio(
     assert fake.heard().count("f") - asked < 5, "not one question for each test"
     no_failure(page)
     await e.stop()
+
+
+class Saving:
+    def __init__(self, fails: bool = False) -> None:
+        self.saved: list[tuple[int, dict[str, str]]] = []
+        self.fails = fails
+
+    async def save_radio_settings(self, id: int, values: dict[str, str]) -> bool:
+        if self.fails:
+            raise RadioError("radio 2 is removed", "radio.unknown")
+        self.saved.append((id, values))
+        return True
+
+
+@pytest.mark.parametrize("outcome", [14_106_900, None])
+async def test_the_frequency_stored_as_the_last_choice_is_the_one_the_radio_confirmed_and_none_for_one_dropped(
+    outcome: int | None,
+) -> None:
+    ctl = Saving()
+    settled: asyncio.Future[int | None] = asyncio.get_running_loop().create_future()
+    storing = asyncio.ensure_future(
+        righandlers._store(SimpleNamespace(ctl=ctl), SimpleNamespace(id=2, name="HF"), settled)
+    )  # type: ignore[arg-type]
+    await asyncio.sleep(0.05)
+    assert ctl.saved == [], "nothing is stored before the radio confirms it"
+    settled.set_result(outcome)
+    await storing
+    assert ctl.saved == ([(2, {"dial": "14106900"})] if outcome else [])
+
+
+async def test_a_radio_removed_before_its_frequency_is_confirmed_stores_nothing_and_raises_nothing() -> None:
+    settled: asyncio.Future[int | None] = asyncio.get_running_loop().create_future()
+    settled.set_result(14_107_000)
+    await righandlers._store(SimpleNamespace(ctl=Saving(fails=True)), SimpleNamespace(id=2, name="HF"), settled)  # type: ignore[arg-type]

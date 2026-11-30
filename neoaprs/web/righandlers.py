@@ -1,7 +1,7 @@
 """Command handlers of a radio's control: the models it can be, a frequency chosen, and a test of it.
 
-A radio's frequency is the rig's: a choice is sent to the radio and stored as the operator's last one, and the
-radio's next reading confirms it. Nothing here judges a frequency.
+A radio's frequency is the rig's: a choice is sent to the radio, and once the radio's next reading confirms it, that
+frequency is stored as the operator's last one. Nothing here judges a frequency.
 """
 
 import asyncio
@@ -15,6 +15,7 @@ from neoaprs import hamlib
 from neoaprs.childprogram import Command
 from neoaprs.coded import Reason
 from neoaprs.radioregistry import LiveRadio
+from neoaprs.radiospec import RadioError
 from neoaprs.rigbackends import RigReading
 from neoaprs.rigcontrol import RigControl
 from neoaprs.rigmodels import DUMMY, STANDARD_SPEEDS, RigModel, models
@@ -30,6 +31,7 @@ UNTESTED = ("Alpha", "Untested")
 finder: Callable[[], Command | None] = hamlib.find
 
 _testing: "weakref.WeakKeyDictionary[RigControl, asyncio.Task[RigReading | Reason]]" = weakref.WeakKeyDictionary()
+_storing: set["asyncio.Task[None]"] = set()
 
 
 def model_row(model: RigModel) -> dict[str, Any]:
@@ -95,8 +97,22 @@ async def radio_dial(ctx: Ctx, cmd: RadioDial) -> None:
             "dial.busy",
             params={"name": radio.name, "radio": radio.id},
         )
-    if not await ctx.ctl.save_radio_settings(radio.id, {"dial": str(cmd.hz)}):
-        log.warning("radio %s: the frequency chosen (%d Hz) is set but could not be stored", radio.name, cmd.hz)
+    task = asyncio.get_running_loop().create_task(_store(ctx, radio, control.settled()), name="rig-dial-store")
+    _storing.add(task)
+    task.add_done_callback(_storing.discard)
+
+
+async def _store(ctx: Ctx, radio: LiveRadio[Any], settled: "asyncio.Future[int | None]") -> None:
+    """Store the frequency the radio confirmed as the operator's last choice; nothing for one dropped or refused."""
+    if (hz := await settled) is None:
+        return
+    try:
+        stored = await ctx.ctl.save_radio_settings(radio.id, {"dial": str(hz)})
+    except RadioError as e:
+        log.info("radio %s: the frequency set (%d Hz) is not stored: %s", radio.name, hz, e)
+        return
+    if not stored:
+        log.warning("radio %s: the frequency set (%d Hz) could not be stored", radio.name, hz)
 
 
 @command(RadioRigTest)
