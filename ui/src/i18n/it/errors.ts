@@ -149,6 +149,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.setting.not_globs":
     "“{value}” non è uno o più modelli di dispositivo separati da spazi; ognuno inizia con / e può finire con * (qualsiasi seguito)",
   "error.setting.not_host": "“{value}” non è un indirizzo né un nome",
+  "error.setting.not_serial_port": "“{value}” non è una porta seriale",
   "error.setting.not_hostport": "“{value}” non è host:porta",
   "error.setting.not_receiver": "“{value}” non è l’indirizzo di un ricevitore",
   "error.setting.not_key": "Questa non è una chiave che il servizio dà",

@@ -143,6 +143,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.not_globs":
     "'{value}' não é um ou mais padrões de dispositivo separados por espaços; cada um começa com / e pode terminar com * (qualquer final)",
   "error.setting.not_host": "'{value}' não é um endereço nem um nome",
+  "error.setting.not_serial_port": "'{value}' não é uma porta serial",
   "error.setting.not_hostport": "'{value}' não é host:porta",
   "error.setting.not_receiver": "'{value}' não é o endereço de um receptor",
   "error.setting.not_key": "Isso não é uma chave que o serviço dá",

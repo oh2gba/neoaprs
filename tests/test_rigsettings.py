@@ -261,3 +261,28 @@ def test_the_kind_of_a_radio_may_store_its_types_control_settings() -> None:
     assert kind_field("lora", "rig") is None and kind_field("fm", "dial") is not None
     with pytest.raises(CodedError):
         rig_of("hamlib:0")
+
+
+def test_a_cat_port_is_the_name_of_a_serial_device_and_never_an_address() -> None:
+    for port in (
+        "/dev/ttyUSB0",
+        "/dev/serial/by-path/pci-0000:00:14.0-usb-0:1:1.0-port0",
+        "COM3",
+        "com12",
+        "\\\\.\\COM10",
+    ):
+        assert saved(mercury(), rig="hamlib:1040", rig_port=port)["rig_port"] == port
+    for port in (
+        "socket://10.0.0.5:4532",
+        "tcp://radio.lan:4532",
+        "bt://00:11:22:33:44:55",
+        "rfc2217://10.0.0.5:4000",
+        "computer.lan:4532",
+        "COM",
+        "COM0",
+        "com3x",
+        "radio.local",
+        "/home/me/tty",
+    ):
+        error = refused(mercury(rig="hamlib:1040"), rig_port=port)
+        assert (error.code, error.params["value"]) == ("setting.not_serial_port", port), port

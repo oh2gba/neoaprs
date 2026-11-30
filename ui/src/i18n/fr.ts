@@ -265,6 +265,7 @@ export const fr: Catalogue = {
   "error.setting.not_globs":
     "« {value} » n'est pas un ou plusieurs motifs de périphérique séparés par des espaces ; chacun commence par / et peut finir par * (n'importe quelle suite)",
   "error.setting.not_host": "« {value} » n'est ni une adresse ni un nom",
+  "error.setting.not_serial_port": "« {value} » n'est pas un port série",
   "error.setting.not_hostport": "« {value} » n'est pas hôte:port",
   "error.setting.not_receiver": "« {value} » n'est pas l'adresse d'un récepteur",
   "error.setting.not_key": "Ce n'est pas une clé que le service donne",

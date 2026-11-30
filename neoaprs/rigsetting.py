@@ -3,6 +3,7 @@
 `rig` is "" (none), `hamlib:<model>` (NeoAPRS runs the carried rigctld for that model on `rig_port`),
 or `rigctld[:HOST:PORT]` / `flrig[:HOST:PORT]` (a program the operator runs). No I/O."""
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final, Literal
@@ -16,6 +17,8 @@ HAMLIB: Final = "hamlib"
 # a change of these restarts the radio; the keying restarts it as part of the modem's settings
 RESTARTS = ("rig", "rig_port", "rig_speed")
 MAX_DIAL_HZ = 999_999_999_999  # what the number holds, not a judgement of the frequency
+# a serial device as the port list names one: a device of /dev, or a COM port of Windows
+SERIAL_DEVICE = re.compile(r"/dev/\S+|(\\\\\.\\)?COM[1-9][0-9]*", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -83,6 +86,14 @@ def rig_claim(text: str) -> str:
         return rig_of(text).claim
     except ValueError:
         return ""
+
+
+def cat_port_setting(text: str) -> str:
+    """Return a CAT port: empty, or the name of a serial device; never an address rigctld would connect to."""
+    value = text.strip()
+    if value and (len(value) > 255 or not SERIAL_DEVICE.fullmatch(value)):
+        raise CodedError(f"{text!r} is not a serial port", "setting.not_serial_port", value=text)
+    return value
 
 
 def speed_setting(text: str) -> int | None:

@@ -16,6 +16,7 @@ from pathlib import Path
 from . import childprogram, hamlib, nodevices, tcplisten
 from .childprogram import Command
 from .rigmodels import Line, RigModel
+from .rigsetting import SERIAL_DEVICE
 
 log = logging.getLogger("neoaprs.rig")
 program_log = logging.getLogger("neoaprs.rig.program")
@@ -45,8 +46,8 @@ def free_port() -> int:
 
 def serial_name(port: str) -> bool:
     """Whether rigctld opens `port` as a serial port: a path or a COM port (Hamlib's parse_hoststr, src/misc.c:2141-2150
-    takes anything else for a host name and connects to it)."""
-    return "/" in port or port[:3].lower() == "com" or "\\.\\" in port
+    takes anything else for a host name and connects to it); never a URL."""
+    return "://" not in port and ("/" in port or SERIAL_DEVICE.fullmatch(port) is not None)
 
 
 def listener_state(
@@ -88,7 +89,8 @@ def is_ours(pid: int, written: float) -> bool:
 
 def end_stale(pid_file: Path) -> bool:
     """End a rigctld an earlier daemon left running for this radio; return whether one was ended."""
-    return childprogram.end_stale(pid_file, is_ours, "rigctld", signal.SIGTERM, STOP_WAIT_SEC)
+    tree = (lambda pid: childprogram.end_tree_of(pid, STOP_WAIT_SEC)) if sys.platform == "win32" else None
+    return childprogram.end_stale(pid_file, is_ours, "rigctld", signal.SIGTERM, STOP_WAIT_SEC, tree)
 
 
 def end_left_behind(radios: Path) -> None:

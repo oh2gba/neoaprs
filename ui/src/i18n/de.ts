@@ -262,6 +262,7 @@ export const de: Catalogue = {
   "error.setting.not_globs":
     "„{value}“ ist nicht ein oder mehrere Geräte-Muster, durch Leerzeichen getrennt; jedes beginnt mit / und darf auf * enden (beliebige Fortsetzung)",
   "error.setting.not_host": "„{value}“ ist weder eine Adresse noch ein Name",
+  "error.setting.not_serial_port": "„{value}“ ist keine serielle Schnittstelle",
   "error.setting.not_hostport": "„{value}“ ist nicht Host:Port",
   "error.setting.not_receiver": "„{value}“ ist nicht die Adresse eines Empfängers",
   "error.setting.not_key": "Das ist kein Schlüssel, wie ihn der Dienst ausgibt",

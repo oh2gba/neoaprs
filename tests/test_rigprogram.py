@@ -188,3 +188,44 @@ async def test_a_cat_port_rigctld_would_take_for_a_network_address_is_refused_be
             await program.start(models()[DUMMY], port, None, "", tmp_path)
     assert fakerig.runs(tmp_path) == []
     assert all(rigprogram.serial_name(port) for port in ("/dev/ttyUSB0", "COM3", "com12", "\\\\.\\COM10"))
+    assert not any(
+        rigprogram.serial_name(port) for port in ("socket://10.0.0.5:4532", "computer.lan:4532", "COM", "com")
+    )
+
+
+def test_a_rigctld_left_behind_is_ended_as_a_tree_on_windows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ended: list[list[str]] = []
+    monkeypatch.setattr(rigprogram.sys, "platform", "win32")
+    monkeypatch.setattr(childprogram, "windows_program", lambda name: name)
+    monkeypatch.setattr(childprogram, "gone", lambda pid: True)
+    monkeypatch.setattr(rigprogram, "is_ours", lambda pid, written: True)
+    monkeypatch.setattr(childprogram.subprocess, "run", lambda argv, **kwargs: ended.append(argv))
+    monkeypatch.setattr(childprogram.os, "kill", lambda pid, sig: pytest.fail("one process only"))
+    (tmp_path / PID_FILE).write_text("4321", encoding="ascii")
+    assert rigprogram.end_stale(tmp_path / PID_FILE)
+    assert ended == [["taskkill.exe", "/PID", "4321", "/T", "/F"]]
+
+
+def test_the_shipped_rigctld_is_known_in_every_form_windows_names_it_in() -> None:
+    program = Path("C:/Program Files/NeoAPRS/bin/hamlib/rigctld.exe")
+    for image in (
+        "C:\\Program Files\\NeoAPRS\\bin\\hamlib\\rigctld.exe",
+        "c:\\program files\\neoaprs\\BIN\\hamlib\\RIGCTLD.EXE",
+        "\\\\?\\C:\\Program Files\\NeoAPRS\\bin\\hamlib\\rigctld.exe",
+    ):
+        assert childprogram.image_is(image, program), image
+    assert not childprogram.image_is("C:\\Program Files\\Other\\rigctld.exe", program)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="short names are Windows' own")
+def test_a_short_name_of_the_shipped_rigctld_is_the_same_file(tmp_path: Path) -> None:
+    import ctypes
+
+    program = tmp_path / "a long folder name" / "rigctld.exe"
+    program.parent.mkdir()
+    program.write_bytes(b"")
+    buffer = ctypes.create_unicode_buffer(1024)
+    if not ctypes.windll.kernel32.GetShortPathNameW(str(program), buffer, 1024):  # type: ignore[attr-defined]
+        pytest.skip("this volume has no short names")
+    assert buffer.value != str(program) or pytest.skip("this volume has no short names")
+    assert childprogram.image_is(buffer.value, program)

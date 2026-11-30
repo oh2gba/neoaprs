@@ -9,7 +9,7 @@ from dataclasses import replace
 from functools import cache
 
 from neoaprs.configtypes import boolean, optional_int, word_among
-from neoaprs.configvalues import digipeater_path, port_address
+from neoaprs.configvalues import digipeater_path
 from neoaprs.radiotype import (
     FM_BEACON_JITTER_SEC,
     FM_BEACON_MIN_MIN,
@@ -28,7 +28,7 @@ from neoaprs.radiotype import (
     Limits,
     RadioType,
 )
-from neoaprs.rigsetting import HAMLIB, MAX_DIAL_HZ, rig_setting, speed_setting
+from neoaprs.rigsetting import HAMLIB, MAX_DIAL_HZ, cat_port_setting, rig_setting, speed_setting
 from neoaprs.tnc2line import MAX_TEXT
 
 # the beacon goes out on this radio (Send on)
@@ -66,7 +66,7 @@ def _by_model(settings: Mapping[str, str]) -> bool:
 
 # the radio's CAT port, held while a model is the control
 RIG_PORT = Field(
-    "rig_port", "port", port_address, "", text="radio.field.rig_port", claims="serial", claims_when=_by_model
+    "rig_port", "port", cat_port_setting, "", text="radio.field.rig_port", claims="serial", claims_when=_by_model
 )
 # the CAT port's speed; empty: the model's own
 RIG_SPEED = Field("rig_speed", "int", speed_setting, "", text="radio.field.rig_speed")

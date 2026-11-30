@@ -145,6 +145,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.not_globs":
     "‘{value}’ bestaat niet uit een of meer apparaatpatronen, gescheiden door spaties; elk begint met / en mag eindigen op * (elk vervolg)",
   "error.setting.not_host": "‘{value}’ is geen adres of naam",
+  "error.setting.not_serial_port": "‘{value}’ is geen seriële poort",
   "error.setting.not_hostport": "‘{value}’ is geen host:poort",
   "error.setting.not_receiver": "‘{value}’ is niet het adres van een ontvanger",
   "error.setting.not_key": "Dat is geen sleutel die de dienst uitgeeft",

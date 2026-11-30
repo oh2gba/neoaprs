@@ -229,12 +229,20 @@ def _ended_posix(pid: int) -> bool:
 
 
 def image_is(image: str | None, program: Path) -> bool:
-    """Return whether the Windows path is the file `program` itself, ignoring case; False if unknown."""
+    """Return whether the Windows path is the file `program` itself, whatever form Windows gives it in (case, short
+    names, the \\\\?\\ prefix); False if unknown."""
+    return image is not None and _path_key(image) == _path_key(program)
 
-    def key(path: str | Path) -> str:
-        return os.path.abspath(path).replace("\\", "/").lower()
 
-    return image is not None and key(image) == key(program)
+def _path_key(path: str | Path) -> str:
+    text = str(path)
+    for prefix, plain in (("\\\\?\\UNC\\", "\\\\"), ("\\\\?\\", "")):
+        if text.startswith(prefix):
+            text = plain + text[len(prefix) :]
+            break
+    if sys.platform == "win32":
+        text = os.path.realpath(text)  # long names for short ones
+    return os.path.abspath(text).replace("\\", "/").lower()
 
 
 def end_stale(
@@ -243,10 +251,11 @@ def end_stale(
     what: str,
     ask: signal.Signals = signal.SIGTERM,
     wait_sec: float = 0.0,
+    end: Callable[[int], None] | None = None,
 ) -> bool:
     """End a run left by an earlier daemon, whose id is in `pid_file`; return whether one was ended.
 
-    The process is sent `ask` if `ours(pid, written)` holds. The file is always consumed.
+    The process is sent `ask`, or given to `end`, if `ours(pid, written)` holds. The file is always consumed.
     """
     try:
         text, written = pid_file.read_text(encoding="ascii"), pid_file.stat().st_mtime
@@ -265,7 +274,10 @@ def end_stale(
     if pid == os.getpid() or pid <= 0 or not ours(pid, written):
         return False
     try:
-        os.kill(pid, ask)
+        if end is not None:
+            end(pid)
+        else:
+            os.kill(pid, ask)
     except OSError:
         return False
     logging.getLogger(f"neoaprs.{what.lower()}").warning(
@@ -280,18 +292,23 @@ def end_stale(
 # ---- the run
 
 
-def end_tree(process: subprocess.Popen[str], wait_sec: float) -> None:
-    """Windows: end the process and its children with `taskkill /T /F` (a launcher leaves a child)."""
+def end_tree_of(pid: int, wait_sec: float) -> None:
+    """Windows: end the process `pid` and its children with `taskkill /T /F` (a launcher leaves a child)."""
     try:
         subprocess.run(
-            [windows_program("taskkill.exe"), "/PID", str(process.pid), "/T", "/F"],
+            [windows_program("taskkill.exe"), "/PID", str(pid), "/T", "/F"],
             capture_output=True,
             timeout=wait_sec,
             check=False,
             creationflags=HIDDEN_WINDOW,
         )
     except (OSError, subprocess.TimeoutExpired) as e:
-        log.debug("taskkill could not end the tree of process %d: %s", process.pid, e)
+        log.debug("taskkill could not end the tree of process %d: %s", pid, e)
+
+
+def end_tree(process: subprocess.Popen[str], wait_sec: float) -> None:
+    """Windows: end the process and its children, then wait for it."""
+    end_tree_of(process.pid, wait_sec)
     try:
         process.wait(wait_sec)
     except subprocess.TimeoutExpired:

@@ -144,6 +144,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.not_globs":
     "'{value}' ei ole yksi tai useampi välilyönnein erotettu laitekuvio; jokainen alkaa merkillä / ja voi päättyä merkkiin * (mikä tahansa jatko)",
   "error.setting.not_host": "'{value}' ei ole osoite eikä nimi",
+  "error.setting.not_serial_port": "'{value}' ei ole sarjaportti",
   "error.setting.not_hostport": "'{value}' ei ole muotoa palvelin:portti",
   "error.setting.not_receiver": "'{value}' ei ole vastaanottimen osoite",
   "error.setting.not_key": "Tämä ei ole palvelun antama avain",

@@ -144,6 +144,7 @@ export const errors = {
   "error.setting.not_globs":
     "'{value}' is not one or more device patterns separated by spaces; each starts with / and may end in * to match any ending",
   "error.setting.not_host": "'{value}' is not an address or a name",
+  "error.setting.not_serial_port": "'{value}' is not a serial port",
   "error.setting.not_hostport": "'{value}' is not host:port",
   "error.setting.not_receiver": "'{value}' is not the address of a receiver",
   "error.setting.not_key": "That is not a key the service gives",
