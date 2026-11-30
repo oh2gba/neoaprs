@@ -28,12 +28,16 @@ PYGOBJECT_SHA256 = "ece6b860aab77cb649fdfc6e88d8a83765e7a62f7ffd39a628d6e2a0d397
 MESON_URL = "https://files.pythonhosted.org/packages/d2/f3/9d53c24a7113e08879b14117f83e7105251e6ecf7e03bb7c04926888db9c/meson-1.6.1-py3-none-any.whl"
 # The sha256 PyPI gives for the wheel; the build refuses to run without it.
 MESON_SHA256 = "3f41f6b03df56bb76836cc33c94e1a404c3584d48b3259540794a60a21fad1f9"
-# The image by its digest as the registry served it at 20261129T011616Z, and Ubuntu's snapshot of the
-# archive at a moment after it: the carried files are the same at each build. Move both together and
-# then the versions below, which the build installs and refuses to differ from.
+# The image by its digest as the registry served it at 20261129T011616Z, and a moment of Ubuntu's snapshot
+# of the archive after it: the versions below are the archive's at that moment, and the build installs them
+# and refuses another, so the carried files are the same at each build. They come from the archive while it
+# has them, and from the snapshot once it has moved on. Move the image and the moment together and then
+# the versions.
 IMAGE = "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb"
 UBUNTU_SNAPSHOT = "20261129T000000Z"
-APT_POCKETS = ("jammy", "jammy-updates", "jammy-security")
+SNAPSHOT_POCKETS = ("jammy-updates", "jammy-security")  # the archive never changes jammy itself
+SNAPSHOT_LIMIT = "5m"
+PREFERENCES = "/etc/apt/preferences.d/50-build-gi"
 APT_PACKAGES = (
     "python3",
     "ca-certificates",
@@ -46,6 +50,7 @@ APT_PACKAGES = (
     "libffi-dev",
 )
 # Packages whose files are carried, at the snapshot's versions; NOTICES/ has their versions and copyright files.
+# Each pin holds every package of its source at that version, for the exact dependencies between them.
 CARRIED_PACKAGES = {
     "libayatana-appindicator3-1": "0.5.90-7ubuntu2",
     "libayatana-indicator3-7": "0.9.1-1",
@@ -300,15 +305,39 @@ def apt_install() -> list[str]:
     return [*APT_PACKAGES, *(f"{package}={version}" for package, version in CARRIED_PACKAGES.items())]
 
 
+def snapshot_source() -> str:
+    return f"https://snapshot.ubuntu.com/ubuntu/{UBUNTU_SNAPSHOT}"
+
+
 def apt_snapshot() -> str:
-    """Return the shell lines that point apt at the snapshot, served over https only: the image
-    has no certificates, so they come first from the archive as it is today (none is carried)."""
-    source = f"https://snapshot.ubuntu.com/ubuntu/{UBUNTU_SNAPSHOT}"
-    lines = "\\n".join(f"deb {source} {pocket} main universe" for pocket in APT_POCKETS)
+    """Return the shell lines that read the image's own sources (the archive) and add the snapshot
+    after them, served over https only, when the archive lacks a pinned version. A snapshot that
+    cannot be reached, or only in part, fails the build only for a version neither has."""
+    source = snapshot_source()
+    lines = "\\n".join(f"deb {source} {pocket} main universe" for pocket in SNAPSHOT_POCKETS)
+    pins = " ".join(f"{package}={version}" for package, version in CARRIED_PACKAGES.items())
+    lacking = (
+        f'lacking() {{ for wanted in {pins}; do apt-cache madison "${{wanted%%=*}}" | cut -d"|" -f2 | tr -d " " '
+        '| grep -qxF -- "${wanted#*=}" || printf " %s" "$wanted"; done; }; '
+    )
     return (
         f"apt-get {APT_NET} update -qq; apt-get {APT_NET} install -y -qq --no-install-recommends ca-certificates >/dev/null; "
-        f"printf '{lines}\\n' > /etc/apt/sources.list; "
         "echo 'APT::Get::Always-Include-Phased-Updates \"true\";' > /etc/apt/apt.conf.d/99-phased-updates; "
+        f"{lacking}missing=$(lacking); "
+        'if [ -n "$missing" ]; then '
+        f"printf '{lines}\\n' > /etc/apt/sources.list.d/snapshot.list; "
+        f"if timeout {SNAPSHOT_LIMIT} apt-get {APT_NET} update -qq "
+        "-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/snapshot.list -o Dir::Etc::sourceparts=- "
+        "-o APT::Get::List-Cleanup=0 -o APT::Update::Error-Mode=any; "
+        "then why='does not have them either'; else why='could not be reached'; fi; "
+        'missing=$(lacking); if [ -n "$missing" ]; then '
+        f'echo "build-gi: the archive does not have$missing, and the snapshot {source} $why" >&2; '
+        f"exit {APT_FAILED}; fi; fi; "
+        f"for wanted in {pins}; do "
+        'source=$(apt-cache show "$wanted" | sed -n "s/^Source: \\([^ ]*\\).*/\\1/p" | head -n 1); '
+        "printf 'Package: src:%s\\nPin: version %s\\nPin-Priority: 1001\\n\\n' "
+        '"${source:-${wanted%%=*}}" "${wanted#*=}"; '
+        f"done > {PREFERENCES}; "
     )
 
 
@@ -327,7 +356,7 @@ def in_docker(out: Path, source: Path | None) -> int:
         shutil.copy2(source, cache / source.name)
     script = (
         f"set -e; trap 'chown -R {os.getuid()}:{os.getgid()} /out' EXIT; export DEBIAN_FRONTEND=noninteractive; "
-        f"{apt_snapshot()}apt-get {APT_NET} update -qq; "
+        f"{apt_snapshot()}"
         f"apt-get {APT_NET} install -y -qq --no-install-recommends {' '.join(apt_install())} >/dev/null; {' '.join(inner)}"
     )
     command = [

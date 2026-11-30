@@ -183,7 +183,7 @@ def test_the_source_archive_already_in_the_build_cache_is_taken_where_it_is(
     assert "--source /cache/pygobject-3.50.2.tar.gz" in seen[0][-1] and cached.read_bytes() == b"the archive"
 
 
-def test_the_carried_files_come_from_an_image_pinned_by_digest_and_a_dated_snapshot_of_the_archive(
+def test_the_carried_files_come_from_an_image_pinned_by_digest_at_the_versions_of_a_dated_snapshot_of_the_archive(
     build: ModuleType,
 ) -> None:
     name, _, digest = build.IMAGE.partition("@sha256:")
@@ -195,7 +195,7 @@ def test_the_carried_files_come_from_an_image_pinned_by_digest_and_a_dated_snaps
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the Docker build runs on Linux only")
-def test_the_container_installs_the_carried_packages_at_their_versions_from_the_snapshot(
+def test_the_container_installs_the_carried_packages_at_their_versions_from_the_archive_first_and_the_snapshot_after_it(
     build: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     seen: list[list[str]] = []
@@ -210,16 +210,89 @@ def test_the_container_installs_the_carried_packages_at_their_versions_from_the_
     assert build.IMAGE in seen[0]
     script = seen[0][-1]
     source = f"https://snapshot.ubuntu.com/ubuntu/{build.UBUNTU_SNAPSHOT}"
-    for pocket in ("jammy", "jammy-updates", "jammy-security"):
+    assert "/etc/apt/sources.list;" not in script and "> /etc/apt/sources.list " not in script, (
+        "the image's own sources, the archive, stay first"
+    )
+    assert build.SNAPSHOT_POCKETS == ("jammy-updates", "jammy-security")
+    for pocket in build.SNAPSHOT_POCKETS:
         assert f"deb {source} {pocket} main universe" in script
+    assert f"deb {source} jammy main" not in script, "the release pocket never changes in the archive"
+    assert "> /etc/apt/sources.list.d/snapshot.list" in script
     install = script.rsplit(f"apt-get {build.APT_NET} install", 1)[1].split(";", 1)[0].split()
     for package, version in build.CARRIED_PACKAGES.items():
         assert f"{package}={version}" in install and package not in install
-    assert (
-        script.index(source)
-        < script.rindex(f"apt-get {build.APT_NET} update")
-        < script.rindex(f"apt-get {build.APT_NET} install")
+    archive = script.index(f"apt-get {build.APT_NET} update -qq;")
+    snapshot = script.index(f"timeout {build.SNAPSHOT_LIMIT} apt-get {build.APT_NET} update")
+    assert archive < script.index(source) < snapshot < script.rindex(f"apt-get {build.APT_NET} install")
+    step = script[snapshot:].split(";", 1)[0]
+    assert "-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/snapshot.list -o Dir::Etc::sourceparts=-" in step
+    assert "-o APT::Get::List-Cleanup=0" in step, "the archive's lists are kept"
+    assert "-o APT::Update::Error-Mode=any" in step, "apt 2.4 says a source it could not reach with exit 0"
+    assert script[snapshot - 3 : snapshot] == "if ", "a snapshot that cannot be reached does not end the build"
+    assert f"done > {build.PREFERENCES};" in script and "Pin-Priority: 1001" in script
+
+
+def apt_world(tmp_path: Path, archive: dict[str, str], snapshot: dict[str, str] | None) -> dict[str, str]:
+    """Fake apt-get, apt-cache and timeout on PATH: the archive has `archive`, the snapshot
+    `snapshot` (None: it cannot be reached)."""
+    bin_dir, state = tmp_path / "bin", tmp_path / "state"
+    bin_dir.mkdir()
+    state.mkdir()
+    (state / "versions").write_text("".join(f"{p}|{v}\n" for p, v in archive.items()), encoding="utf-8")
+    if snapshot is not None:
+        (state / "snapshot").write_text("".join(f"{p}|{v}\n" for p, v in snapshot.items()), encoding="utf-8")
+    scripts = {
+        "apt-get": f"""#!/bin/sh
+echo "$*" >> {state}/apt-get
+case "$*" in *sourcelist*) [ -f {state}/snapshot ] || exit 100; cat {state}/snapshot >> {state}/versions ;; esac
+""",
+        "apt-cache": f"""#!/bin/sh
+case "$1" in
+madison) grep "^$2|" {state}/versions | sed 's/^\\([^|]*\\)|\\(.*\\)$/ \\1 | \\2 | http:\\/\\/archive/' ;;
+show) echo "Package: ${{2%%=*}}"; echo "Source: src-${{2%%=*}} (1)" ;;
+esac
+""",
+        "timeout": '#!/bin/sh\nshift\nexec "$@"\n',
+    }
+    for name, text in scripts.items():
+        (bin_dir / name).write_text(text, encoding="utf-8")
+        (bin_dir / name).chmod(0o755)
+    return {"PATH": f"{bin_dir}:/usr/bin:/bin", "STATE": str(state)}
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the Docker build runs on Linux only")
+@pytest.mark.parametrize("day", ["normal", "moved on", "snapshot unreachable", "moved on, snapshot unreachable"])
+def test_the_snapshot_is_read_only_for_a_version_the_archive_no_longer_has(
+    build: ModuleType, tmp_path: Path, day: str
+) -> None:
+    pins = dict(build.CARRIED_PACKAGES)
+    moved = "moved on" in day
+    archive = {p: ("9.9-newer" if moved and p == "gir1.2-webkit2-4.1" else v) for p, v in pins.items()}
+    snapshot = None if "unreachable" in day else dict(pins)
+    env = apt_world(tmp_path, archive, snapshot)
+    etc = tmp_path / "etc"
+    (etc / "apt.conf.d").mkdir(parents=True)
+    (etc / "sources.list.d").mkdir()
+    (etc / "preferences.d").mkdir()
+    script = build.apt_snapshot().replace("/etc/apt/", f"{etc}/")
+    done = subprocess.run(["bash", "-c", f"set -e; {script}"], capture_output=True, text=True, env=env, check=False)
+    calls = Path(env["STATE"], "apt-get").read_text(encoding="utf-8").splitlines()
+    assert all(call.startswith(build.APT_NET) for call in calls)
+    if day == "moved on, snapshot unreachable":
+        assert done.returncode == build.APT_FAILED
+        wanted = f"gir1.2-webkit2-4.1={pins['gir1.2-webkit2-4.1']}"
+        assert done.stderr.strip() == (
+            f"build-gi: the archive does not have {wanted}, "
+            f"and the snapshot {build.snapshot_source()} could not be reached"
+        )
+        return
+    assert done.returncode == 0, done.stderr
+    assert (len(calls) == 3) is moved and (etc / "sources.list.d" / "snapshot.list").exists() is moved, (
+        "the archive alone while it has every pinned version"
     )
+    preferences = (etc / "preferences.d" / "50-build-gi").read_text(encoding="utf-8")
+    for package, version in pins.items():
+        assert f"Package: src:src-{package}\nPin: version {version}\nPin-Priority: 1001\n" in preferences
 
 
 @pytest.mark.parametrize("off", [False, True])
@@ -272,6 +345,14 @@ def test_a_stalled_mirror_fails_the_container_step_in_minutes_and_it_is_tried_on
     assert script.count("apt-get ") == script.count(f"apt-get {options} ") == 4, "every apt-get carries them"
     limit = seen[0][seen[0].index(build.IMAGE) + 1 :][:3]
     assert limit[0] == "timeout" and limit[2] == build.CONTAINER_LIMIT and int(limit[2].rstrip("m")) <= 15
+    assert int(build.SNAPSHOT_LIMIT.rstrip("m")) < int(build.CONTAINER_LIMIT.rstrip("m"))
+    for code in (100, 137):
+        codes[:] = [code, 0]
+        seen.clear()
+        assert build.in_docker(tmp_path / "out", None) == 0 and len(seen) == 2
+    codes[:] = [100, 100]
+    seen.clear()
+    assert build.in_docker(tmp_path / "out", None) == 100 and len(seen) == 2, "two tries at most"
     codes[:] = [1]
     seen.clear()
     assert build.in_docker(tmp_path / "out", None) == 1 and len(seen) == 1, "a failure of the build itself once"

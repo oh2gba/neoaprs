@@ -2037,10 +2037,19 @@ $NEOAPRS_BUILD_CACHE. The link of `_gi` and of each carried library is checked w
 must be glibc, GLib, girepository-1.0, libffi, GTK 3 and its stack, or each other, which any desktop with
 WebKitGTK has. The build runs on the container's Python 3.10 and for x86_64 only, as the AppImage does.
 
-The container is `ubuntu:22.04` by its digest, and apt reads Ubuntu's snapshot of the archive at one moment
-(`UBUNTU_SNAPSHOT`), so a build next year carries the same files. The carried packages are installed at the
-versions the script names, and the build refuses another; exact versions alone would not do, because
-jammy-updates keeps only its newest version and an older pin could no longer be installed. A carried typelib
+The container is `ubuntu:22.04` by its digest, and the carried packages are installed at the versions of
+Ubuntu's archive at one moment (`UBUNTU_SNAPSHOT`); the build refuses another, so a build next year carries
+the same files. apt reads the image's own sources, the archive, first: while it has every pinned version,
+everything comes from there and the snapshot service is not asked at all. jammy-updates keeps only its newest
+version, so once a pin is older the snapshot at that moment is added after the archive (its jammy-updates and
+jammy-security; jammy itself never changes). Each pin is held with a preference for every package of its
+source at that version (`Pin-Priority: 1001`), because apt 2.4 does not by itself take the older version of a
+package that a pinned one depends on exactly. apt 2.4's `update` ends with 0 when a source cannot be reached,
+so the snapshot's is run with `APT::Update::Error-Mode=any`, inside `timeout`, and as a tolerated step: the
+build fails only when a pinned version is in neither, and says which and whether the snapshot was reached.
+The build tools (gcc, Python, the -dev packages) are the archive's of the day. Every `apt-get` has retries
+and 30-second timeouts, the container is stopped after `CONTAINER_LIMIT`, and a container that ended with
+apt's 100 or a timeout's 124 or 137 is run once more. A carried typelib
 newer than the system's library does no harm: GI looks a function's symbol up when it is called, and the 4.1
 library only adds functions. A call the library lacks fails the same way with the system's own typelib.
 

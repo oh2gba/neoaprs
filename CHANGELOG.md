@@ -13,7 +13,7 @@
 - **Changed:** on a phone the map's sheet holds several cards, and the Radios mark, long labels and the HF tests chat fit.
 - **Fixed:** on Linux `neoaprs doctor` knows the app's own start at sign-in and no longer calls the service missing.
 
-## 0.31.0
+## 0.31.1
 
 - **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
 - **New:** `neoaprs doctor` warns when a radio is keyed on the CP2105's Enhanced COM Port (a Yaesu's CAT port) and names its Standard COM Port.
