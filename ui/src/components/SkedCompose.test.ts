@@ -6,7 +6,7 @@ import { DIAL } from "@/lib/skeds";
 import type { SkedsState } from "@/protocol/protocol";
 import { configValues } from "@/test/fixtures";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
-import { NOW, sked, skedsState } from "@/test/fixtures";
+import { NOW, fmRow, hfRow, radiosTopic, rigRow, sked, skedsState } from "@/test/fixtures";
 import { cssRule } from "@/test/css";
 
 // The fixtures' time is Wednesday 21 October 2026, 12:00 UTC: the form opens on that day, from
@@ -130,6 +130,18 @@ describe("SkedCompose", () => {
   });
 
   describe("the frequency", () => {
+    it("opens on the frequency of the station's Mercury radio, as its control reads it, else the radio's last choice", () => {
+      daemon.radios.value = radiosTopic(fmRow(), hfRow({ rig: rigRow({ hz: 14_107_030 }) }));
+      expect(select(form(), "sked-frequency").element.value).toBe("14.1070 MHz USB");
+      document.body.innerHTML = "";
+      daemon.radios.value = radiosTopic(fmRow(), hfRow({ rig: rigRow({ hz: 10_147_300 }) }));
+      const off = form();
+      expect([
+        select(off, "sked-frequency").element.value,
+        off.find<HTMLInputElement>("#sked-dial").element.value,
+      ]).toEqual(["other", "10.1473"]);
+    });
+
     it("keeps the row of the number in every state: greyed with the dial's number, open and empty with Other", async () => {
       const wrapper = form();
       const number = () => wrapper.find<HTMLInputElement>("#sked-dial");
@@ -144,7 +156,7 @@ describe("SkedCompose", () => {
       expect(number().element.value).toBe("");
       expect(number().attributes("placeholder")).toBeUndefined();
       expect(wrapper.find("#sked-dial").element.nextElementSibling?.outerHTML).toBe(
-        '<span class="unit muted">MHz USB</span>',
+        '<span class="unit muted">MHz</span>',
       );
       expect(post(wrapper).attributes("disabled")).toBeDefined(); // (nothing typed yet)
       expect(wrapper.find("#sked-dial").classes()).not.toContain("invalid");

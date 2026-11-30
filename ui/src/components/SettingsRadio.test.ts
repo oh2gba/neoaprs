@@ -6,7 +6,17 @@ import SettingsForm from "@/components/SettingsForm.vue";
 import { useFindRadio } from "@/composables/useFindRadio";
 import type { ModemState, PortsMessage, RadioRow, RadioSearchMessage } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon, type Given } from "@/test/context";
-import { configValues, fmRow, hfRow, portRow, radioRow, radioSearch, radiosTopic, soundCard } from "@/test/fixtures";
+import {
+  configValues,
+  fmRow,
+  hfRow,
+  portRow,
+  radioRow,
+  radioSearch,
+  radiosTopic,
+  rigRow,
+  soundCard,
+} from "@/test/fixtures";
 
 // The Radio group of the Settings tab for a station with a packet radio (radio 1, a serial TNC) and an
 // HF radio (radio 2, the Mercury modem): each worked by its own row of the topic `radios` and its
@@ -345,8 +355,6 @@ describe("the Mercury radio's box in the Radio group", () => {
       "cm108",
       "rts:/dev/ttyUSB0",
       "dtr:/dev/ttyUSB0",
-      "flrig",
-      "rigctld",
     ]);
     expect(keying.element.value).toBe("vox");
   });
@@ -635,6 +643,22 @@ describe("a Mercury radio's reports to PSK Reporter", () => {
     ).toBe(false);
   });
 
+  it("has no frequency of its own for a radio with a control, whose mark chooses it, the rows' room kept; nor the suggested frequencies", () => {
+    const rows = [fmRow(), hfRow({ rig: rigRow() })];
+    const { group } = make({}, rows, hfValues({ "radio/2/psk_report": "true", "radio/2/rig": "hamlib:1051" }));
+    expect(dial(group).exists()).toBe(false);
+    expect(number(group).exists()).toBe(false);
+    const box = tick(group).element.closest("fieldset.subbox");
+    const rooms = [...(box?.querySelectorAll(".field.field-room") ?? [])];
+    expect(rooms.map((room) => [room.getAttribute("aria-hidden"), room.hasAttribute("inert")])).toEqual([
+      ["true", true],
+      ["true", true],
+    ]);
+    expect(hfFold(group).find("#hf-frequencies-2").exists()).toBe(false);
+    const plain = make({}, BOTH, hfValues({ "radio/2/psk_report": "true" }));
+    expect(hfFold(plain.group).find("#hf-frequencies-2").exists()).toBe(true);
+  });
+
   it("greys the frequency while the tick is off and keeps its place, and stores the tick at once", async () => {
     const { group, send } = make({}, BOTH, hfValues({ "radio/2/psk_report": "false", "radio/2/dial": "" }));
     expect(dial(group).element.disabled).toBe(true);
@@ -666,7 +690,7 @@ describe("a Mercury radio's reports to PSK Reporter", () => {
     expect(sets(send)).toEqual([{ "radio/2/dial": "" }]);
     await answer("");
     expect(dial(group).element.value).toBe("other");
-    expect(number(group).element.nextElementSibling?.outerHTML).toBe('<span class="unit muted">MHz USB</span>');
+    expect(number(group).element.nextElementSibling?.outerHTML).toBe('<span class="unit muted">MHz</span>');
     await number(group).setValue("28,2");
     await number(group).trigger("keydown", { key: "Enter", isComposing: true });
     await number(group).trigger("keydown", { key: "Enter", keyCode: 229 });

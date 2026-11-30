@@ -5,7 +5,7 @@ import { inApp } from "@/lib/shell";
 import type { MapState } from "@/protocol/protocol";
 import { pageRadios } from "@/lib/radios";
 import type { RadioRow } from "@/protocol/protocol";
-import { ago, fmRow, gpsState, hfRow, igateState, mapState, NOW, radioRow, radiosTopic } from "@/test/fixtures";
+import { ago, fmRow, gpsState, hfRow, igateState, mapState, NOW, radioRow, radiosTopic, rigRow } from "@/test/fixtures";
 
 const radiosOf = (...rows: RadioRow[]) => pageRadios(radiosTopic(...rows), null);
 const link = (extra: Partial<Link> = {}): Link => ({
@@ -470,10 +470,10 @@ describe("the marks a narrow row hides", () => {
     [
       ...foldAway(
         marks,
-        marks.map(() => 80),
+        marks.map(() => [80]),
         room,
         8,
-      ),
+      ).hidden,
     ].sort();
 
   it("are none while every mark fits", () => {
@@ -549,5 +549,89 @@ describe("the Internet mark", () => {
 
   it("is not there while the login is not up", () => {
     for (const gate of [true, false]) expect(internet({ gate, state: "connecting" })).toBeUndefined();
+  });
+});
+
+describe("the mark of a radio whose frequency is chosen on it", () => {
+  const mercury = (rig: Parameters<typeof rigRow>[0] = {}, row: Partial<RadioRow> = {}) =>
+    hfRow({ rig: rigRow(rig), ...row });
+  const one = (row: RadioRow) => marks({ radios: radiosOf(row) }).find((p) => p.id === "radio");
+
+  it("has the radio's frequency to the kHz, the menu of its frequencies and its whole name for a reader", () => {
+    const mark = one(mercury({ hz: 14_107_030, mode: "PKTUSB" }));
+    expect([mark && t(mark.text, mark.textValues), mark?.freq?.text, mark?.freq?.tiny, mark?.freq?.muted]).toEqual([
+      "Mercury",
+      "14.107",
+      "14.11",
+      false,
+    ]);
+    expect(mark?.freq?.label).toBe("Mercury 14.107 PKTUSB");
+    expect(mark?.dials?.map((dial) => dial.radio)).toEqual([2]);
+    expect(mark?.tone).toBe("ok");
+  });
+
+  it("keeps the frequency part in every state of the line, muted while the reading is stale", () => {
+    const silent = one(mercury({ stale: true, state: "silent" }, { state: "silent" }));
+    expect([silent && t(silent.text, silent.textValues), silent?.freq?.text, silent?.freq?.muted]).toEqual([
+      "Mercury: silent",
+      "14.107",
+      true,
+    ]);
+    expect(one(mercury({ hz: null }))?.freq?.text).toBe("");
+  });
+
+  it("takes the warn tone when the radio reports a mode that warns, and says the mode to a reader", () => {
+    const mark = one(mercury({ mode: "USB", mode_warns: true }));
+    expect([mark?.tone, mark?.freq?.label]).toEqual(["warn", "Mercury 14.107 USB"]);
+  });
+
+  it("is a plain mark for a radio whose control does not choose its frequency, and for none", () => {
+    expect(one(mercury({ dial: false }))?.dials).toBeUndefined();
+    expect(one(hfRow())?.freq).toBeUndefined();
+  });
+
+  it("in the Radios mark of three radios lists the radios with a dial, and a mode that warns is the radio in trouble", () => {
+    const rows = [fmRow(), mercury({ mode: "USB", mode_warns: true }, { name: "20 m" }), radioRow(3, "dummy")];
+    const mark = marks({ radios: radiosOf(...rows) }).find((p) => p.id === "radios");
+    expect(mark?.dials?.map((dial) => dial.radio)).toEqual([2]);
+    expect([mark && t(mark.text, mark.textValues), mark?.tone, mark?.freq]).toEqual(["20 m: USB", "warn", undefined]);
+  });
+});
+
+describe("the forms of the marks on a narrow row", () => {
+  const dialMark = (id: HeaderPill["id"]) => ({ id, tone: "ok" as const, dials: [{} as never] });
+  const plain = (id: HeaderPill["id"], tone: "ok" | "warn" | "neutral" = "neutral") => ({ id, tone });
+
+  it("shortens a mark with a frequency before it hides another, and gives back the long form when hiding made room", () => {
+    const row = [dialMark("radio"), plain("beacon_off")];
+    const widths = [[130, 70, 56], [92]];
+    const fit = (room: number) => {
+      const { hidden, forms } = foldAway(row, widths, room, 8);
+      return [[...hidden], forms.get("radio")];
+    };
+    expect(fit(230)).toEqual([[], 0]);
+    expect(fit(170)).toEqual([[], 1]);
+    expect(fit(141)).toEqual([["beacon_off"], 0]);
+    expect(fit(100)).toEqual([["beacon_off"], 1]);
+    expect(fit(60)).toEqual([["beacon_off"], 2]);
+  });
+
+  it("keeps a mark with a frequency over every other, so that the frequency can always be chosen", () => {
+    const row = [plain("daemon", "warn"), dialMark("radio"), plain("gps", "warn")];
+    const { hidden } = foldAway(row, [[80], [70], [80]], 70, 8);
+    expect([...hidden].sort()).toEqual(["daemon", "gps"]);
+  });
+
+  it("shortens the rightmost of two marks with a frequency first", () => {
+    const { forms } = foldAway(
+      [dialMark("radio-1"), dialMark("radio-2")],
+      [
+        [120, 70],
+        [120, 70],
+      ],
+      200,
+      8,
+    );
+    expect([forms.get("radio-1"), forms.get("radio-2")]).toEqual([0, 1]);
   });
 });

@@ -4,10 +4,12 @@
 // always carries it on the Messages and Email tabs or More), Send feedback / logs (a speech
 // bubble that opens the page's feedback window) and, last, the RX only switch; the button and the
 // switch never fold. The call and the version are shown in Settings, not here. The marks keep their
-// order; when the row is too narrow the ones `foldAway` names are not drawn. Their widths come from
-// a hidden copy of the row, measured whenever it or the room changes, before the frame is painted.
+// order; when the row is too narrow the ones `foldAway` names are not drawn and a radio's mark with its
+// frequency (DialMark) is drawn short. Their widths come from a hidden copy of the row, each form of
+// each mark, measured whenever it or the room changes, before the frame is painted.
 import { PROJECT_URL } from "@/lib/links";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import DialMark from "@/components/DialMark.vue";
 import IconButton from "@/components/IconButton.vue";
 import TagMark from "@/components/TagMark.vue";
 import MessageGlyph from "@/components/MessageGlyph.vue";
@@ -15,6 +17,7 @@ import RxSwitch from "@/components/RxSwitch.vue";
 import { useViewport } from "@/composables/useViewport";
 import { t } from "@/i18n";
 import { foldAway, type HeaderPill, type PillTarget } from "@/lib/pills";
+import type { RadioId } from "@/lib/radios";
 import type { RxSwitch as RxSwitchState } from "@/lib/rxswitch";
 import { unreadText } from "@/lib/unread";
 
@@ -34,25 +37,35 @@ const emit = defineEmits<{
   transmit: [on: boolean];
   /** Send feedback / logs, with the button that gets the focus back. */
   feedback: [opener: HTMLElement];
+  /** A frequency chosen in a radio's menu, in Hz. */
+  dial: [radio: RadioId, hz: number];
 }>();
 
-const { size } = useViewport();
+const { size, width } = useViewport();
+/** Under this width a frequency may also be drawn to the 10 kHz. */
+const NARROW = 390;
 const row = ref<HTMLElement | null>(null);
 const copy = ref<HTMLElement | null>(null);
 const folded = ref<ReadonlySet<HeaderPill["id"]>>(new Set());
+const forms = ref<ReadonlyMap<HeaderPill["id"], number>>(new Map());
+/** The forms of a mark the copy measures: the full one, and with a frequency the short and narrowest. */
+const formsOf = (pill: HeaderPill): number[] => (pill.freq ? (width.value < NARROW ? [0, 1, 2] : [0, 1]) : [0]);
 
 function fold(): void {
   const marks = props.pills ?? [];
   if (!row.value || !copy.value || marks.length === 0) return;
-  const widths = [...copy.value.children].map((mark) => mark.getBoundingClientRect().width);
+  const widths = marks.map((): number[] => []);
+  for (const mark of copy.value.children)
+    widths[Number((mark as HTMLElement).dataset["at"])]?.push(mark.getBoundingClientRect().width);
   const gap = parseFloat(getComputedStyle(row.value).columnGap) || 0;
   const next = foldAway(marks, widths, row.value.getBoundingClientRect().width + 0.01, gap);
-  const same = next.size === folded.value.size && [...next].every((id) => folded.value.has(id));
-  if (!same) folded.value = next;
+  const same = next.hidden.size === folded.value.size && [...next.hidden].every((id) => folded.value.has(id));
+  if (!same) folded.value = next.hidden;
+  if ([...next.forms].some(([id, form]) => forms.value.get(id) !== form)) forms.value = next.forms;
 }
 
 let sizes: ResizeObserver | null = null;
-watch(() => props.pills, fold, { flush: "post" });
+watch([() => props.pills, width], fold, { flush: "post" });
 watch([row, copy], ([shown, hidden]) => {
   sizes?.disconnect();
   if (typeof ResizeObserver !== "function" || !shown || !hidden) return;
@@ -67,7 +80,14 @@ onBeforeUnmount(() => sizes?.disconnect());
 <template>
   <header class="appheader">
     <span v-if="pills?.length" ref="copy" class="headpills-copy" aria-hidden="true">
-      <TagMark v-for="pill in pills" :key="pill.id" :tone="pill.tone">{{ t(pill.text, pill.textValues) }}</TagMark>
+      <template v-for="(pill, at) in pills" :key="pill.id">
+        <TagMark v-for="form in formsOf(pill)" :key="form" :tone="pill.tone" :data-at="at"
+          ><span v-if="form === 0 || !pill.freq">{{ t(pill.text, pill.textValues) }}</span
+          ><span v-if="pill.freq" class="dialfreq" :class="{ tiny: form === 2 }">{{
+            form === 2 ? pill.freq.tiny : pill.freq.text
+          }}</span></TagMark
+        >
+      </template>
     </span>
     <h1>
       <a class="brand" :href="PROJECT_URL" target="_blank" rel="noopener" :title="t('header.project_title')"
@@ -78,17 +98,25 @@ onBeforeUnmount(() => sizes?.disconnect());
       <span class="nocall-text">{{ t("header.no_call") }}</span>
     </button>
     <span v-if="pills?.length" ref="row" class="headpills">
-      <TagMark
-        v-for="pill in pills.filter((one) => !folded.has(one.id))"
-        :key="pill.id"
-        :as="pill.target === null ? 'span' : 'button'"
-        :tone="pill.tone"
-        :class="['headpill', `pill-${pill.id}`]"
-        :title="t(pill.title, pill.titleValues)"
-        :role="pill.target === null ? 'status' : undefined"
-        @click="pill.target !== null && emit('open', pill.target, pill.focus)"
-        >{{ t(pill.text, pill.textValues) }}</TagMark
-      >
+      <template v-for="pill in pills.filter((one) => !folded.has(one.id))" :key="pill.id">
+        <DialMark
+          v-if="pill.dials?.length"
+          :pill="pill"
+          :form="forms.get(pill.id) ?? 0"
+          @choose="(radio, hz) => emit('dial', radio, hz)"
+          @settings="pill.target !== null && emit('open', pill.target, pill.focus)"
+        />
+        <TagMark
+          v-else
+          :as="pill.target === null ? 'span' : 'button'"
+          :tone="pill.tone"
+          :class="['headpill', `pill-${pill.id}`]"
+          :title="t(pill.title, pill.titleValues)"
+          :role="pill.target === null ? 'status' : undefined"
+          @click="pill.target !== null && emit('open', pill.target, pill.focus)"
+          >{{ t(pill.text, pill.textValues) }}</TagMark
+        >
+      </template>
     </span>
     <TagMark
       v-if="unread > 0 && size !== 'phone'"

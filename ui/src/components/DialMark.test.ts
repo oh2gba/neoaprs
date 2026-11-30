@@ -1,0 +1,220 @@
+import { mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
+import AppHeader from "@/components/AppHeader.vue";
+import { headerPills, type Link } from "@/lib/pills";
+import { pageRadios } from "@/lib/radios";
+import type { RadioRow } from "@/protocol/protocol";
+import { cssRule } from "@/test/css";
+import { NOW, fmRow, hfRow, radioRow, radiosTopic, rigRow } from "@/test/fixtures";
+
+const link = (...rows: RadioRow[]): Link => ({
+  connection: "open",
+  radios: pageRadios(radiosTopic(...rows), null),
+  now: NOW,
+  inApp: true,
+  told: true,
+});
+const mercury = (rig: Parameters<typeof rigRow>[0] = {}) => hfRow({ rig: rigRow(rig) });
+const header = (...rows: RadioRow[]) =>
+  mount(AppHeader, {
+    props: { call: "OH2GBA", unread: 0, pills: headerPills({}, null, null, null, link(...rows)) },
+    attachTo: document.body,
+  });
+const menu = () => document.querySelector<HTMLElement>(".dialmenu");
+const items = () => [...document.querySelectorAll<HTMLElement>(".dialmenu [role^='menuitem']")];
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
+});
+
+describe("the mark of a radio with a dial", () => {
+  it("is a menu button with the radio's name and its frequency part, named whole for a reader", () => {
+    const wrapper = header(mercury({ hz: 14_107_030, mode: "PKTUSB" }));
+    const mark = wrapper.find(".headpills .dialmark");
+    expect(mark.element.tagName).toBe("BUTTON");
+    expect([mark.attributes("aria-haspopup"), mark.attributes("aria-expanded")]).toEqual(["menu", "false"]);
+    expect(mark.attributes("aria-label")).toBe("Mercury 14.107 PKTUSB");
+    expect([mark.find(".dialname").text(), mark.find(".dialfreq").text()]).toEqual(["Mercury", "14.107"]);
+    wrapper.unmount();
+  });
+
+  it("keeps the room of 000.000 in tabular figures for its frequency, so that a change moves nothing", () => {
+    const rule = cssRule(".dialfreq");
+    expect(rule).toMatch(/min-width:\s*7ch/);
+    expect(rule).toMatch(/font-variant-numeric:\s*tabular-nums/);
+    expect(rule).toMatch(/display:\s*inline-block/);
+    const none = header(mercury({ hz: null }));
+    expect(none.find(".dialfreq").exists()).toBe(true);
+    none.unmount();
+  });
+
+  it("opens its menu on a click: the suggested frequencies, the rig's line checked, Other, and Radio settings", async () => {
+    const wrapper = header(mercury({ hz: 14_107_030 }));
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    expect(wrapper.find(".dialmark").attributes("aria-expanded")).toBe("true");
+    expect(items().map((item) => item.textContent?.trim())).toEqual([
+      "✓3.5850 (80 m)",
+      "✓7.0541 (40 m)",
+      "✓14.1070 (20 m)",
+      "✓28.1800 (10 m)",
+      "✓50.6200 (6 m)",
+      "Radio settings",
+    ]);
+    expect(
+      items()
+        .filter((item) => item.getAttribute("aria-checked") === "true")
+        .map((item) => item.dataset["hz"]),
+    ).toEqual(["14107000"]);
+    expect(menu()?.querySelector("input")?.getAttribute("inputmode")).toBe("decimal");
+    expect(menu()?.querySelector(".dialother .unit")?.textContent).toBe("MHz");
+    wrapper.unmount();
+  });
+
+  it("sends a line chosen as the radio's frequency in Hz and closes; choosing the checked line sends it again", async () => {
+    const wrapper = header(mercury({ hz: 14_107_030 }));
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    items()[1]?.click();
+    await nextTick();
+    expect(wrapper.emitted("dial")).toEqual([[2, 7_054_100]]);
+    expect(menu()).toBeNull();
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    items()[2]?.click();
+    expect(wrapper.emitted("dial")?.at(-1)).toEqual([2, 14_107_000]);
+    wrapper.unmount();
+  });
+
+  it("takes a number typed as Other on Enter, and marks one that is no number", async () => {
+    const wrapper = header(mercury());
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    const field = menu()?.querySelector("input") as HTMLInputElement;
+    field.value = "14,1";
+    field.dispatchEvent(new Event("input"));
+    field.value = "14,1x";
+    field.dispatchEvent(new Event("input"));
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await nextTick();
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(wrapper.emitted("dial")).toBeUndefined();
+    field.value = "10.1473";
+    field.dispatchEvent(new Event("input"));
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await nextTick();
+    expect(wrapper.emitted("dial")).toEqual([[2, 10_147_300]]);
+    wrapper.unmount();
+  });
+
+  it("leads to the radio's settings from its last line, as the mark's click did", async () => {
+    const wrapper = header(mercury());
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    items().at(-1)?.click();
+    expect(wrapper.emitted("open")).toEqual([["settings", "set-radio-2-enabled"]]);
+    wrapper.unmount();
+  });
+
+  it("opens by Arrow Down and gives the focus back to the mark on Escape", async () => {
+    const wrapper = header(mercury());
+    const mark = wrapper.find(".dialmark");
+    await mark.trigger("keydown", { key: "ArrowDown" });
+    await nextTick();
+    await nextTick();
+    expect(menu()).not.toBeNull();
+    expect(document.activeElement).toBe(items()[0]);
+    menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextTick();
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(mark.element);
+    wrapper.unmount();
+  });
+
+  it("says a mode that warns on the rig's line, as the radio reports it", async () => {
+    const wrapper = header(mercury({ hz: 14_109_500, mode: "USB", mode_warns: true }));
+    expect(wrapper.find(".dialmark").classes()).toContain("tag-warn");
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    expect(menu()?.querySelectorAll(".dialmode").length).toBe(1);
+    expect(
+      items()
+        .find((item) => item.dataset["hz"] === "14109500")
+        ?.querySelector(".dialmode")?.textContent,
+    ).toBe("USB");
+    wrapper.unmount();
+  });
+
+  it("in the Radios mark of three radios lists the radios with a dial first, and a choice shows that radio's lines", async () => {
+    const second = radioRow(4, "mercury", { name: "40 m", number: 2, rig: rigRow({ hz: 7_054_100 }) });
+    const wrapper = header(fmRow(), mercury({ hz: 14_107_000 }), second);
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    expect(items().map((item) => item.textContent?.trim())).toEqual([
+      "Mercury: 14.107",
+      "40 m: 7.054",
+      "Radio settings",
+    ]);
+    items()[1]?.click();
+    await nextTick();
+    expect(items().length).toBe(6);
+    items()[3]?.click();
+    expect(wrapper.emitted("dial")).toEqual([[4, 28_180_000]]);
+    wrapper.unmount();
+  });
+
+  it("with one radio of three that has a dial, the Radios mark's menu is that radio's", async () => {
+    const wrapper = header(fmRow(), mercury({ hz: 14_107_000 }), radioRow(3, "dummy"));
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    expect(items().length).toBe(6);
+    wrapper.unmount();
+  });
+
+  it("is a plain mark that opens Settings for a radio without a dial", async () => {
+    const wrapper = header(hfRow());
+    expect(wrapper.find(".dialmark").exists()).toBe(false);
+    await wrapper.find(".headpill").trigger("click");
+    expect(wrapper.emitted("open")).toEqual([["settings", "set-radio-2-enabled"]]);
+    wrapper.unmount();
+  });
+});
+
+describe("the mark of a radio with a dial on a narrow row", () => {
+  /** The row `room` px; a mark's width by its form: the name and the frequency, the frequency, the narrowest. */
+  function measured(room: number): void {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const name = this.querySelector?.(":scope > span:not(.dialfreq)") !== null;
+      const tiny = this.querySelector?.(".dialfreq.tiny") !== null;
+      const width = this.classList.contains("headpills")
+        ? room
+        : this.classList.contains("tag")
+          ? name
+            ? 130
+            : tiny
+              ? 56
+              : 70
+          : 0;
+      return { width, height: 32, top: 0, left: 0, right: width, bottom: 32, x: 0, y: 0, toJSON: () => ({}) };
+    });
+  }
+
+  it("shows the frequency alone when the name does not fit, the name still in its accessible name", async () => {
+    measured(100);
+    const wrapper = header(mercury({ hz: 14_107_030 }));
+    await nextTick();
+    const mark = wrapper.find(".headpills .dialmark");
+    expect(mark.find(".dialname").exists()).toBe(false);
+    expect(mark.find(".dialfreq").text()).toBe("14.107");
+    expect(mark.attributes("aria-label")).toBe("Mercury 14.107 PKTUSB");
+    wrapper.unmount();
+  });
+
+  it("measures each form of the mark in the hidden copy", () => {
+    const wrapper = header(mercury());
+    expect(wrapper.findAll(".headpills-copy .tag").map((tag) => tag.text())).toEqual(["Mercury14.107", "14.107"]);
+    wrapper.unmount();
+  });
+});

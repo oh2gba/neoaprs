@@ -98,6 +98,7 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
       @open="goTo"
       @transmit="setTransmit"
       @feedback="feedback.openFeedback"
+      @dial="(radio, hz) => send({ cmd: 'radio_dial', radio, hz })"
     />
     <FeedbackHost />
     <UpdateDialog v-if="updateOpen && newer" :version="newer" @close="updateOpen = false" />

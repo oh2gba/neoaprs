@@ -1,13 +1,16 @@
 <script setup lang="ts">
-// A Mercury radio's reports to PSK Reporter, a box of its own (SettingsBox) at the end of its box: Enable (`radio/<id>/psk_report`) and the
-// dial the radio is tuned to (`radio/<id>/dial`, in Hz), chosen as the HF tests form chooses one
-// (DialChoice: a suggested dial of the box, or Other and the number). Empty until one is chosen;
+// A Mercury radio's reports to PSK Reporter, a box of its own (SettingsBox) at the end of its box:
+// Enable (`radio/<id>/psk_report`) and, for a radio without a control, the dial it is tuned to
+// (`radio/<id>/dial`, in Hz), chosen as the HF tests form chooses one (DialSelect and DialNumber: a
+// suggested dial of the box, or Other and the number). With a control the radio's mark in the top bar
+// is where the frequency is chosen, and the rows keep their room empty. Empty until one is chosen;
 // while the tick is off the dial is greyed and keeps its place. What the box shows is what is stored:
-// a choice at once, Other with no number yet or a number that is no dial (below LIMITS.radio.dialMinMhz
-// too) as an empty dial, a number that is one when it is finished. A stored dial the list no longer
-// has shows as Other with its number.
+// a choice at once, Other with no number yet or a number that is no dial (below
+// LIMITS.radio.dialMinMhz too) as an empty dial, a number that is one when it is finished. A stored
+// dial the list no longer has shows as Other with its number.
 import { computed, ref } from "vue";
-import DialChoice from "@/components/DialChoice.vue";
+import DialNumber from "@/components/DialNumber.vue";
+import DialSelect from "@/components/DialSelect.vue";
 import SettingsBox from "@/components/SettingsBox.vue";
 import SettingsField from "@/components/SettingsField.vue";
 import type { Settings } from "@/composables/useSettings";
@@ -23,6 +26,10 @@ const props = defineProps<{ radio: PageRadio; settings: Settings; form: Settings
 const ids = boxIds();
 const tickKey = computed(() => `radio/${props.radio.id}/psk_report`);
 const dialKey = computed(() => `radio/${props.radio.id}/dial`);
+/** The radio has a control: its frequency is chosen on its mark. */
+const controlled = computed(
+  () => props.radio.row.rig !== null || (props.settings.draft[`radio/${props.radio.id}/rig`] ?? "") !== "",
+);
 const on = computed(() => (props.settings.draft[tickKey.value] ?? "") === "true");
 const frequencies = computed(() => props.radio.row.modem?.frequencies ?? []);
 /** A dial in Hz as the suggested frequencies write it (`28.1800 MHz USB`), and back. */
@@ -44,6 +51,7 @@ const tickInfo = computed<FieldInfo>(() => ({
 }));
 
 const least = LIMITS.radio.dialMinMhz;
+const wrong = computed(() => typed.value && dial.value.trim() !== "" && dialAtLeast(dial.value, least) === null);
 function store(value: string): void {
   if (value !== stored.value) props.form.choose({ [dialKey.value]: hzOfDial(value) });
 }
@@ -76,19 +84,31 @@ function finish(): void {
       :apply="true"
       @choose="form.choose({ [tickKey]: $event })"
     />
-    <DialChoice
-      :id="ids(inputId(dialKey))"
-      :dial-id="ids(`${inputId(dialKey)}-number`)"
-      :frequencies="frequencies"
-      :typed="typed"
-      :dial="dial"
-      :disabled="!on"
-      :apply="true"
-      :blank="true"
-      :least="least"
-      @choose="choose"
-      @update:dial="typing = $event"
-      @commit="finish"
-    />
+    <template v-if="!controlled">
+      <DialSelect
+        :id="ids(inputId(dialKey))"
+        :frequencies="frequencies"
+        :choice="typed ? OTHER_DIAL : dial"
+        :disabled="!on"
+        :blank="true"
+        @choose="choose"
+      />
+      <DialNumber
+        :id="ids(`${inputId(dialKey)}-number`)"
+        :number="typed ? dial : numberOfDial(dial)"
+        :typed="typed"
+        :wrong="wrong"
+        :disabled="!on"
+        :apply="true"
+        @update:number="typing = $event"
+        @commit="finish"
+      />
+    </template>
+    <template v-else>
+      <div v-for="row in 2" :key="row" class="field field-room" aria-hidden="true" inert>
+        <label>{{ t("skeds.frequency") }}</label>
+        <div class="field-control"><select class="input"></select></div>
+      </div>
+    </template>
   </SettingsBox>
 </template>

@@ -7,7 +7,7 @@ import type { MessageId } from "@/i18n/catalogue";
 import type { RadioNames } from "@/i18n/errortext";
 import { ageText, bytesText, clockText, silentText } from "@/lib/format";
 import { problemText } from "@/lib/radios";
-import type { ModemState, RadioRow, TncLine, TncStats } from "@/protocol/protocol";
+import type { ModemState, RadioRow, RigRow, TncLine, TncStats } from "@/protocol/protocol";
 
 const STATES: Record<RadioRow["state"], MessageId> = {
   stopped: "settings.tnc.state.stopped",
@@ -27,24 +27,31 @@ function lastPacketText(tnc: Pick<RadioRow, "stats">, nowMs: number): string {
 }
 
 /**
- * What the Mercury HF modem is doing: tune tone, keying test, transmitting, busy, else listening.
+ * What the Mercury HF modem is doing: tune tone, keying test, transmitting, busy, a frequency chosen
+ * that frames wait for, else listening.
  */
-function modemWord(modem: ModemState): string {
+function modemWord(modem: ModemState, rig: RigRow | null): string {
   if (modem.test === "tune") return t("settings.tnc.tuning");
   if (modem.test === "key") return t("settings.tnc.keyed");
   if (modem.keyed) return t("settings.tnc.transmitting");
   if (modem.busy) return t("settings.tnc.busy");
+  if (rig?.held === "retuning") return t("radio.retuning");
   return t("settings.tnc.listening");
 }
 
+/** The radio's control while it does not answer: "Radio control: silent"; "" otherwise. */
+const rigWord = (rig: RigRow | null): string =>
+  rig?.state === "silent" ? t("radio.line", { name: t("settings.rig.label"), line: t("radio.rig_silent") }) : "";
+
 /**
- * The two lines of a radio while its modem runs: what the modem does ("DATAC3 · Listening") and
- * when a packet last came with the last frame's SNR ("Last packet 2 min ago · SNR 3 dB").
+ * The two lines of a radio while its modem runs: what the modem does ("DATAC3 · Listening"), with its
+ * control while that is silent, and when a packet last came with the last frame's SNR ("Last packet 2
+ * min ago · SNR 3 dB").
  */
-function modemParts(tnc: Pick<RadioRow, "stats">, modem: ModemState, nowMs: number): readonly [string, string] {
+function modemParts(tnc: Pick<RadioRow, "stats" | "rig">, modem: ModemState, nowMs: number): readonly [string, string] {
   const last = lastPacketText(tnc, nowMs);
   return [
-    [modem.mode, modemWord(modem)].filter((part) => part !== "").join(" · "),
+    [modem.mode, modemWord(modem, tnc.rig), rigWord(tnc.rig)].filter((part) => part !== "").join(" · "),
     modem.snr === null ? last : `${last} · ${t("settings.tnc.snr", { db: Math.round(modem.snr) })}`,
   ];
 }

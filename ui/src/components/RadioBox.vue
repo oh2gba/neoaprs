@@ -2,8 +2,8 @@
 // The box of one radio in the Radio group (also in the setup guide), folding by its arrow.
 // It holds, in order: Enable, Name and Remove (when the station has several radios), the status
 // line, and behind the arrow the type, its fields (the sound card and the keying first), Find,
-// the tools (Tune, the levels, the scope), then a Mercury radio's suggested frequencies (a row that
-// opens them) and its box of PSK Reporter last.
+// the tools (Tune, the levels, the scope), then the suggested frequencies of a Mercury radio without a
+// control (a row that opens them; with one they are on its mark's menu) and its box of PSK Reporter last.
 // Settings are the radio's own (`radio/3/port`); `radio_change` sends Enable, type and name.
 // The daemon's refusal appears under the field it is about, in the box that asked last.
 // Ids and fold state come from lib/settingsradio.ts BOX_IDS.
@@ -77,6 +77,10 @@ const fields = computed(() => boxKeys({ ...props.radio, type: type.value }));
 const can = computed(() => props.radio.row.can);
 /** A type that reports to PSK Reporter (the Mercury radio) has the tick and the dial. */
 const reports = computed(() => typeOf({ type: type.value })?.fields.some((f) => f.key === "psk_report") ?? false);
+/** The radio has a control, which offers the suggested frequencies on its mark. */
+const controlled = computed(
+  () => props.radio.row.rig !== null || (props.settings.draft[`radio/${props.radio.id}/rig`] ?? "") !== "",
+);
 /** Find my radio is offered for a radio with a serial line. */
 const findable = computed(() => can.value.find);
 
@@ -303,7 +307,7 @@ const hasGain = computed(() => can.value.tx_gain && gainKey.value in props.setti
         />
         <HfScope v-if="can.scope" :radio="radio.id" :card="{ radio, form }" />
       </template>
-      <HfFrequencies v-if="can.frequencies && radio.row.modem" :radio="radio" />
+      <HfFrequencies v-if="can.frequencies && radio.row.modem && !controlled" :radio="radio" />
       <PskReportRows v-if="reports" :radio="radio" :settings="settings" :form="form" />
     </RadioStatus>
   </SettingsBox>

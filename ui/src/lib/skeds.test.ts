@@ -22,6 +22,7 @@ import {
   noteOf,
   postCommand,
   startDraft,
+  boardDial,
   timeLabel,
   tooFar,
   tooLong,
@@ -148,6 +149,17 @@ describe("the form as it opens", () => {
       note: "",
     });
     expect(startDraft(NOW + 60_000, FREQUENCIES)).toMatchObject({ from: "12:30", to: "13:30" });
+  });
+
+  it("starts on the dial of the station's Mercury radio when it has one: chosen when listed, else as the number typed", () => {
+    expect(startDraft(NOW, FREQUENCIES, "14.1070 MHz USB")).toMatchObject({ dial: "14.1070 MHz USB", typed: false });
+    expect(startDraft(NOW, FREQUENCIES, "14.1095 MHz USB")).toMatchObject({ dial: "14.1095", typed: true });
+    expect(startDraft(NOW, [], null)).toMatchObject({ dial: "", typed: true });
+    expect([boardDial(14_109_530), boardDial(144_800_000), boardDial(475_000)]).toEqual([
+      "14.1095 MHz USB",
+      null,
+      "0.4750 MHz USB",
+    ]);
   });
 
   it("goes over midnight to the next UTC day", () => {

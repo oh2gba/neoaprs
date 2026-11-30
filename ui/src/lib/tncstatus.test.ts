@@ -4,7 +4,7 @@ import { LOCALES } from "@/i18n/locales";
 import { clockText } from "@/lib/format";
 import { lineText, rowParts, rowPillClass, rowPillText, rowStatus, statsCounts } from "@/lib/tncstatus";
 import type { ModemState, RadioProblem, RadioRow } from "@/protocol/protocol";
-import { NOW, ago, fmRow, hfRow, lineStats, radioRow } from "@/test/fixtures";
+import { NOW, ago, fmRow, hfRow, lineStats, radioRow, rigRow } from "@/test/fixtures";
 
 // A radio's line as its row of the topic `radios` says it, in plain words: the same words for every
 // radio.
@@ -143,6 +143,17 @@ describe("the Mercury radio's line", () => {
     expect(rowParts(hf({}, { problem: deaf }), NOW)).toBeNull();
     expect(rowStatus(hf({}, { problem: null }), NOW)).toBe("DATAC3 · Listening · Last packet 30 s ago");
     expect(rowParts(hf(), NOW)).toEqual(["DATAC3 · Listening", "Last packet 30 s ago"]);
+  });
+
+  it("says a frequency chosen that frames wait for, and the radio's control while it is silent, on the modem's line", () => {
+    expect(rowParts(hf({}, { rig: rigRow({ held: "retuning" }) }), NOW)?.[0]).toBe("DATAC3 · Changing frequency…");
+    expect(rowParts(hf({}, { rig: rigRow({ state: "silent", stale: true }) }), NOW)?.[0]).toBe(
+      "DATAC3 · Listening · Radio control: silent",
+    );
+    expect(rowParts(hf({ keyed: true }, { rig: rigRow({ held: "retuning" }) }), NOW)?.[0]).toBe(
+      "DATAC3 · Transmitting…",
+    );
+    expect(rowParts(hf({}, { rig: rigRow() }), NOW)?.[0]).toBe("DATAC3 · Listening");
   });
 
   it("never shows the address the modem is reached on: Connecting… while the line opens", () => {

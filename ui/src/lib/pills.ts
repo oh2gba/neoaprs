@@ -2,17 +2,19 @@
 // and the place where it is set. They stand in one order, whatever their states: Update, Daemon
 // (browser only), radios, Beacon off, GPS, Internet, Map. On a narrow screen the header hides the
 // ones that do not fit (`foldAway`). The RX only switch after the count is lib/rxswitch.ts. They
-// are plain functions of the settings, the radios and the states the daemon has reported.
+// are plain functions of the settings, the radios and the states the daemon has reported. A radio
+// whose frequency is chosen here (lib/dial.ts) has a frequency part on its mark and opens a menu.
 import { t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
 import type { Params } from "@/i18n/message";
 import { beaconOff } from "@/lib/beaconoff";
+import { mhzText, radioDial, type RadioDial } from "@/lib/dial";
 import { isMoving } from "@/lib/gpsstatus";
 import { silentText } from "@/lib/format";
 import type { Connection } from "@/lib/hub";
 import { enabledRadios, problemText, type PageRadio, type RadioId } from "@/lib/radios";
 import { enableId } from "@/lib/settingsradio";
-import type { GpsState, IgateState, MapState, RadioRow, UpdateInfo } from "@/protocol/protocol";
+import type { GpsState, IgateState, MapState, RadioRow, SkedsState, UpdateInfo } from "@/protocol/protocol";
 import type { TagTone } from "@/components/TagMark.vue";
 
 /** Where a mark leads: a Settings tab (Radio, Internet) or the My station tab (beacon, GPS). */
@@ -33,6 +35,19 @@ export interface HeaderPill {
    * (lib/attention.ts).
    */
   focus: string;
+  /** The radios whose frequency the mark's menu chooses (DialMenu); none for a mark without a menu. */
+  dials?: readonly RadioDial[];
+  /** The frequency part of a radio's mark: in every state, in the room of "000.000"; muted while stale. */
+  freq?: FreqPart;
+}
+
+/** A radio's frequency on its mark: to the kHz, to the 10 kHz in the narrowest form, "" while unknown. */
+export interface FreqPart {
+  text: string;
+  tiny: string;
+  muted: boolean;
+  /** The mark's whole name for a reader: "{radio} {freq}" and the mode as the radio reports it. */
+  label: string;
 }
 
 /**
@@ -46,6 +61,8 @@ export interface Link {
   inApp: boolean;
   radios: readonly PageRadio[];
   told: boolean;
+  /** The sked board, whose skeds of now a radio's menu offers. */
+  skeds?: SkedsState | null;
 }
 
 /**
@@ -122,6 +139,25 @@ export function radioFocus(radio: Pick<PageRadio, "id"> | undefined): string {
 const whyTitle = (text: string) =>
   ({ title: "pill.radio_why_title", titleValues: { why: text.replace(/[.…。]+$/u, "") } }) as const;
 
+/** The dial of a radio whose mark has a menu, while the page is connected. */
+const dialOf = (link: Link, radio: PageRadio | undefined): RadioDial | null =>
+  radio === undefined || link.connection !== "open" ? null : radioDial(radio, link.skeds ?? null, link.now);
+
+/** A mark with a radio's frequency part and menu; a mode that warns gives an ok mark the warn tone. */
+function withDial(mark: HeaderPill, dial: RadioDial | null): HeaderPill {
+  if (dial === null) return mark;
+  const freq = dial.hz === null ? "" : mhzText(dial.hz);
+  const said = [t(mark.text, mark.textValues), freq].filter((part) => part !== "").join(" ");
+  const label = dial.mode === "" ? said : `${said} ${dial.mode}`;
+  const tone = dial.warns && (mark.tone === "ok" || mark.tone === "dummy") ? "warn" : mark.tone;
+  return {
+    ...mark,
+    tone,
+    dials: [dial],
+    freq: { text: freq, tiny: dial.hz === null ? "" : mhzText(dial.hz, 2), muted: dial.muted, label },
+  };
+}
+
 /** The words of a mark that names its radio; `name` also fills the shared words ("{name}: not connected"). */
 const named = (text: MessageId, name: string) => ({ text, textValues: { radio: name, name } }) as const;
 
@@ -175,15 +211,29 @@ function radioPill(
  * first box.
  */
 function radiosPill(link: Link, on: readonly PageRadio[], first: PageRadio | undefined): HeaderPill {
+  const dials = on.map((radio) => dialOf(link, radio)).filter((dial): dial is RadioDial => dial !== null);
+  const mark = radiosMark(link, on, first);
+  return dials.length === 0 ? mark : { ...mark, dials };
+}
+
+/** A radio's mode that warns, as the Radios mark says it ("20 m: USB"). */
+const warning = (radio: PageRadio, link: Link): string | null => {
+  const dial = dialOf(link, radio);
+  return dial !== null && dial.warns && dial.mode !== "" ? dial.mode : null;
+};
+
+function radiosMark(link: Link, on: readonly PageRadio[], first: PageRadio | undefined): HeaderPill {
   const lines = on.map((radio) => ({ radio, line: lineOf(link, radio) }));
   const said = lines.map(({ radio, line }) => {
+    const mode = warning(radio, link);
+    if (up(line) && mode !== null) return t("pill.radio_named_mode", { radio: radio.name, mode });
     if (up(line)) return t("radio.line", { name: radio.name, line: t("settings.tnc.state.connected") });
     // the words its own mark would use: "Portable: searching…"
     const mark = radioPill(link, line, "radios", "", radio.name);
     return t(mark.text, mark.textValues);
   });
   const title = whyTitle(said.reduce((all, one) => t("channel.title_join", { first: all, second: one })));
-  const trouble = lines.filter(({ line }) => !up(line));
+  const trouble = lines.filter(({ radio, line }) => !up(line) || warning(radio, link) !== null);
   const base = { id: "radios", target: "settings" } as const;
   if (link.connection !== "open")
     return {
@@ -201,6 +251,16 @@ function radiosPill(link: Link, on: readonly PageRadio[], first: PageRadio | und
       tone: on.every((radio) => radio.dummy) ? "dummy" : "ok",
       ...title,
       focus: radioFocus(first),
+    };
+  const mode = warning(one.radio, link);
+  if (trouble.length === 1 && up(one.line) && mode !== null)
+    return {
+      ...base,
+      text: "pill.radio_named_mode",
+      textValues: { radio: one.radio.name, mode },
+      tone: "warn",
+      ...title,
+      focus: radioFocus(one.radio),
     };
   if (trouble.length === 1)
     return { ...radioPill(link, one.line, "radios", radioFocus(one.radio), one.radio.name), ...title };
@@ -231,9 +291,14 @@ function radioPills(link: Link): HeaderPill[] {
       ),
     ];
   if (on.length === 2)
-    return on.map((radio) => radioPill(link, lineOf(link, radio), `radio-${radio.id}`, radioFocus(radio), radio.name));
+    return on.map((radio) =>
+      withDial(
+        radioPill(link, lineOf(link, radio), `radio-${radio.id}`, radioFocus(radio), radio.name),
+        dialOf(link, radio),
+      ),
+    );
   const one = on[0] ?? radios[0];
-  return [radioPill(link, lineOf(link, one), "radio", radioFocus(one), one?.name ?? null)];
+  return [withDial(radioPill(link, lineOf(link, one), "radio", radioFocus(one), one?.name ?? null), dialOf(link, one))];
 }
 
 /** The Update mark, while a newer version is known. */
@@ -345,28 +410,58 @@ export function headerPills(
 
 const TROUBLE: ReadonlySet<TagTone> = new Set(["warn", "bad"]);
 
-/** How long a mark stays on a narrow screen: the connected Daemon mark goes first, a mark in trouble last. */
-const keep = (mark: Pick<HeaderPill, "id" | "tone">): number =>
-  mark.id === "daemon" && mark.tone === "ok" ? 0 : TROUBLE.has(mark.tone) ? 2 : 1;
+/**
+ * How long a mark stays on a narrow screen: the connected Daemon mark goes first, a mark in trouble
+ * late, and a mark that chooses a frequency last (it is the one place where it is chosen).
+ */
+const keep = (mark: Pick<HeaderPill, "id" | "tone" | "dials">): number =>
+  (mark.dials?.length ?? 0) > 0 ? 3 : mark.id === "daemon" && mark.tone === "ok" ? 0 : TROUBLE.has(mark.tone) ? 2 : 1;
+
+/** What a narrow row draws: the marks it hides, and the form of each other mark (0 the full one). */
+export interface Folded {
+  hidden: Set<HeaderPill["id"]>;
+  forms: Map<HeaderPill["id"], number>;
+}
 
 /**
- * The marks to hide so that the rest fit in `room` px (`widths` in the marks' order, `gap` between
- * two): the connected Daemon mark first, then the others, the marks in trouble last, and among
- * equals the last in the row first. One mark always stays; it is shortened if it is still too wide.
+ * How the marks fit in `room` px (`widths`: each mark's width in each of its forms, the full one
+ * first; `gap` between two): the marks with several forms (a radio's mark with its frequency) are
+ * shortened first, the rightmost first and a step at a time; then marks are hidden, the connected
+ * Daemon mark first, the marks in trouble late and a mark with a menu of frequencies last, among
+ * equals the last in the row first; then a shortened mark takes back the longest form that fits.
+ * One mark always stays; it is shortened if it is still too wide.
  */
 export function foldAway(
-  marks: readonly Pick<HeaderPill, "id" | "tone">[],
-  widths: readonly number[],
+  marks: readonly Pick<HeaderPill, "id" | "tone" | "dials">[],
+  widths: readonly (readonly number[])[],
   room: number,
   gap: number,
-): Set<HeaderPill["id"]> {
+): Folded {
+  const forms = marks.map(() => 0);
+  const width = (at: number): number => widths[at]?.[forms[at] ?? 0] ?? 0;
+  const shown = marks.map(() => true);
+  const used = (): number => {
+    const drawn = marks.map((_, at) => at).filter((at) => shown[at]);
+    return drawn.reduce((sum, at) => sum + width(at), 0) + gap * Math.max(0, drawn.length - 1);
+  };
+  const steps = Math.max(0, ...widths.map((one) => one.length - 1));
+  for (let step = 1; step <= steps && used() > room; step++)
+    for (let at = marks.length - 1; at >= 0 && used() > room; at--)
+      if ((widths[at]?.length ?? 1) > step) forms[at] = step;
   const order = marks.map((mark, at) => ({ mark, at })).sort((a, b) => keep(a.mark) - keep(b.mark) || b.at - a.at);
-  const hidden = new Set<HeaderPill["id"]>();
-  let used = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, marks.length - 1);
-  for (const { mark, at } of order.slice(0, -1)) {
-    if (used <= room) break;
-    hidden.add(mark.id);
-    used -= (widths[at] ?? 0) + gap;
+  for (const { at } of order.slice(0, -1)) {
+    if (used() <= room) break;
+    shown[at] = false;
   }
-  return hidden;
+  for (let at = 0; at < marks.length; at++)
+    while (shown[at] && (forms[at] ?? 0) > 0) {
+      forms[at] = (forms[at] ?? 0) - 1;
+      if (used() <= room) continue;
+      forms[at] = (forms[at] ?? 0) + 1;
+      break;
+    }
+  return {
+    hidden: new Set(marks.filter((_, at) => !shown[at]).map((mark) => mark.id)),
+    forms: new Map(marks.map((mark, at) => [mark.id, forms[at] ?? 0])),
+  };
 }

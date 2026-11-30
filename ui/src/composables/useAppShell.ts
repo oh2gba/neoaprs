@@ -131,6 +131,7 @@ function useDerived(daemon: ReturnType<typeof useDaemon>) {
           inApp: app,
           radios: radios.all.value,
           told: daemon.radios.value !== null,
+          skeds: daemon.skeds.value,
         },
         daemon.map.value,
       ),

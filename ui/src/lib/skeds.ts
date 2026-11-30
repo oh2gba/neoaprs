@@ -89,9 +89,9 @@ export interface SkedDraft {
   note: string;
 }
 
-/** The form as it opens: from the next half hour of the clock for an hour, on the first suggested
- * dial. */
-export function startDraft(nowMs: number, frequencies: readonly SkedFrequency[]): SkedDraft {
+/** The form as it opens: from the next half hour of the clock for an hour, on `own` (the dial of the
+ * station's first Mercury radio, as the board writes it) else the first suggested dial. */
+export function startDraft(nowMs: number, frequencies: readonly SkedFrequency[], own: string | null = null): SkedDraft {
   const wall = wallOf(nowMs);
   const into = ((wall.minute % 30) * 60 + wall.second) * 1000 + (nowMs % 1000);
   const start = into === 0 ? nowMs : nowMs - into + HALF_HOUR;
@@ -99,10 +99,23 @@ export function startDraft(nowMs: number, frequencies: readonly SkedFrequency[])
     day: dayOf(start),
     from: hourMinuteText(start),
     to: hourMinuteText(start + 2 * HALF_HOUR),
-    dial: frequencies[0]?.dial ?? "",
-    typed: frequencies.length === 0,
+    ...startDial(frequencies, own),
     note: "",
   };
+}
+
+/** The dial the form opens on: `own` as a dial of the list or as the number typed, else the first suggested. */
+function startDial(frequencies: readonly SkedFrequency[], own: string | null): Pick<SkedDraft, "dial" | "typed"> {
+  if (own === null) return { dial: frequencies[0]?.dial ?? "", typed: frequencies.length === 0 };
+  return frequencies.some((f) => f.dial === own)
+    ? { dial: own, typed: false }
+    : { dial: numberOfDial(own), typed: true };
+}
+
+/** A dial in Hz as the board writes it (`7.0541 MHz USB`); null for one the board does not take. */
+export function boardDial(hz: number): string | null {
+  const dial = `${(hz / 1_000_000).toFixed(4)} MHz USB`;
+  return DIAL.test(dial) ? dial : null;
 }
 
 /** A time of day, `00:00` to `23:59`. */

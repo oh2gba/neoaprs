@@ -5,8 +5,19 @@
 import { computed, reactive, ref, watch } from "vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useCommandInFlight } from "@/composables/useInFlight";
+import { useRadios } from "@/composables/useRadios";
 import { calendarDayText, clockZone, dayOf, useUtc } from "@/lib/format";
-import { OTHER_DIAL, dayChoices, draftOn, postCommand, startDraft, type SkedDraft } from "@/lib/skeds";
+import { OTHER_DIAL, boardDial, dayChoices, draftOn, postCommand, startDraft, type SkedDraft } from "@/lib/skeds";
+import type { PageRadio } from "@/lib/radios";
+
+/** The types whose modem is Mercury. */
+const MERCURY = ["mercury", "mercury-own", "dummy-hf"];
+
+/** A radio's dial as the board writes it: what its control reads, else the operator's last choice. */
+function dialOfRadio(radio: PageRadio): string | null {
+  const hz = radio.row.rig?.hz ?? Number(radio.settings["dial"] ?? "");
+  return Number.isFinite(hz) && hz > 0 ? boardDial(hz) : null;
+}
 
 const ASK_EVERY_MS = 60_000;
 
@@ -36,7 +47,16 @@ function useDialsAsk(): () => void {
 export function useSkedForm() {
   const { skeds, now, send } = useDaemonContext();
   const frequencies = computed(() => skeds.value?.frequencies ?? []);
-  const draft = reactive(startDraft(now.value, frequencies.value));
+  const radios = useRadios();
+  /** The dial of the first Mercury radio that is on, in the order of the boxes, that has one. */
+  const own = computed(
+    () =>
+      radios.enabled.value
+        .filter((radio) => MERCURY.includes(radio.type))
+        .map(dialOfRadio)
+        .find((dial) => dial !== null) ?? null,
+  );
+  const draft = reactive(startDraft(now.value, frequencies.value, own.value));
   function show(values: SkedDraft): void {
     Object.assign(draft, values);
   }
@@ -55,10 +75,11 @@ export function useSkedForm() {
   // The clock turned between UTC and the viewer's time: the same instants, written on the new one.
   watch(useUtc, (_, was) => show(draftOn(draft, clockZone(was))));
 
-  watch(frequencies, (list) => {
-    if (chosen || list[0] === undefined) return;
-    draft.typed = false;
-    draft.dial = list[0].dial;
+  watch([frequencies, own], ([list, dial]) => {
+    if (chosen || (list[0] === undefined && dial === null)) return;
+    const start = startDraft(now.value, list, dial);
+    draft.typed = start.typed;
+    draft.dial = start.dial;
   });
 
   /** The operator changed a field of the dialog. */
@@ -77,7 +98,7 @@ export function useSkedForm() {
   function openOwn(): void {
     const today = dayOf(now.value);
     if (!changed) {
-      const fresh = startDraft(now.value, frequencies.value);
+      const fresh = startDraft(now.value, frequencies.value, own.value);
       show(chosen ? { ...fresh, dial: draft.dial, typed: draft.typed } : fresh);
     } else if (draft.day < today) draft.day = today;
   }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Plan a test, the dialog of the Skeds tab (opened by its button) over the dimmed
 // page, with useDialogFocus keys: Day (the next 30 days), time From and To in half hours (on the
-// station's clock, its zone in the label; a To not after From is the next day), Frequency (DialChoice: a suggested dial, or Other and the number
+// station's clock, its zone in the label; a To not after From is the next day), Frequency (DialSelect and DialNumber: a suggested dial, or Other and the number
 // alone) and a one-line Note with a counter. The values and the post in flight are the pane's
 // (`form`, useSkedForm). Post is on when there is a call, the board
 // can be reached and the form is valid (lib/skeds.ts); RX only does not matter. A sked that has
@@ -9,7 +9,8 @@
 // post leaves it open. Opening it asks for a fresh list of dials (useSkedForm `refresh`). The
 // cross, Cancel, Esc and a press beside it close it. On a phone it is the whole screen.
 import { computed, ref, useId, watch } from "vue";
-import DialChoice from "@/components/DialChoice.vue";
+import DialNumber from "@/components/DialNumber.vue";
+import DialSelect from "@/components/DialSelect.vue";
 import IconButton from "@/components/IconButton.vue";
 import LeftCounter from "@/components/LeftCounter.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -19,7 +20,18 @@ import { useSkedForm, type SkedForm } from "@/composables/useSkedForm";
 import { t } from "@/i18n";
 import { leftTitle } from "@/lib/compose";
 import { openTip } from "@/lib/infotip";
-import { NOTE_MAX, draftOk, ended, mayPostAs, timeChoices, timeLabel, tooLong } from "@/lib/skeds";
+import {
+  NOTE_MAX,
+  OTHER_DIAL,
+  dialAtLeast,
+  draftOk,
+  ended,
+  mayPostAs,
+  numberOfDial,
+  timeChoices,
+  timeLabel,
+  tooLong,
+} from "@/lib/skeds";
 import { leftOf, type TextLimit, trimmedCharacters, typedInto } from "@/lib/textlimit";
 
 const props = withDefaults(
@@ -121,14 +133,18 @@ function submit(): void {
             </select>
           </div>
         </div>
-        <DialChoice
+        <DialSelect
           id="sked-frequency"
-          dial-id="sked-dial"
           :frequencies="frequencies"
-          :typed="draft.typed"
-          :dial="draft.dial"
+          :choice="draft.typed ? OTHER_DIAL : draft.dial"
           @choose="choose"
-          @update:dial="draft.dial = $event"
+        />
+        <DialNumber
+          id="sked-dial"
+          :number="draft.typed ? draft.dial : numberOfDial(draft.dial)"
+          :typed="draft.typed"
+          :wrong="draft.typed && draft.dial.trim() !== '' && dialAtLeast(draft.dial, 0) === null"
+          @update:number="draft.dial = $event"
         />
         <div class="field">
           <label for="sked-note">{{ t("skeds.note") }}</label>

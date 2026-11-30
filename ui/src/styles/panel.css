@@ -72,6 +72,26 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* a radio's frequency on its mark (components/DialMark.vue): always the room of "000.000" in tabular
+   figures, so that a new frequency or none moves nothing; muted while it is not a reading of now */
+.dialfreq {
+  display: inline-block;
+  min-width: 7ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.dialfreq.tiny {
+  min-width: 6ch;
+}
+.dialname + .dialfreq {
+  margin-left: 0.35em;
+}
+.headpills-copy .dialfreq:not(:first-child) {
+  margin-left: 0.35em;
+}
+.dialfreq.muted {
+  opacity: 0.6;
+}
 .headpills + .headmail.badge {
   margin-left: 6px;
 }
