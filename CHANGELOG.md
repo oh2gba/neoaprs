@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.32.0
+
 - **New:** radio control (CAT): choose your radio's model from Hamlib's list, or your own rigctld or flrig; Test asks the radio.
 - **New:** the radio's mark in the top bar shows its frequency and chooses one; it follows the dial and warns of a wrong mode.
 - **New:** a radio can be keyed by its control, or by RTS or DTR of its CAT port.
