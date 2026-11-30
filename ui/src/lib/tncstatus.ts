@@ -143,7 +143,4 @@ function rowDownText(row: RadioRow, radios?: RadioNames): string {
 export const statsCounts = (stats: TncStats): string => tncCounts({ stats });
 
 /** The frames from the radio that came damaged since the daemon started (the row's `damaged`). */
-export const damagedFrames = (row: RadioRow): number => {
-  const n = "damaged" in row ? row.damaged : 0;
-  return typeof n === "number" && n > 0 ? n : 0;
-};
+export const damagedFrames = (row: RadioRow): number => Math.max(row.damaged, 0);
