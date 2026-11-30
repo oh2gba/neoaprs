@@ -8,6 +8,7 @@ import importlib.machinery
 import importlib.util
 import os
 import random
+import re
 import sys
 from collections import Counter
 from collections.abc import AsyncIterator, Callable
@@ -139,10 +140,22 @@ def kind_of(frame: ax25.Frame) -> str:
     )
 
 
-def asks_us(frame: ax25.Frame) -> bool:
-    """Whether a frame heard asks for a fill-in: its first hop not yet used is WIDE1-1."""
-    hop = next((a for a in frame.path if not a.repeated), None)
-    return hop is not None and str(hop) == "WIDE1-1" and str(frame.source) != ME
+def wide_repeat(frame: ax25.Frame) -> tuple[str, str] | None:
+    """The hop of a frame heard that asks a Wide digipeater of ours (WIDE1-1 or WIDEn-N, n up to 3),
+    and the path we repeat it by: our call, used, in the place of a hop whose N is 1, before the hop
+    counted down by one otherwise; None for a frame that asks nothing of us."""
+    if str(frame.source) == ME:
+        return None
+    at = next((i for i, a in enumerate(frame.path) if not a.repeated), None)
+    if at is None:
+        return None
+    hop = frame.path[at]
+    found = re.fullmatch(r"WIDE([1-3])", hop.call)
+    if found is None or not 1 <= hop.ssid <= int(found[1]):
+        return None
+    hops = [str(a) for a in frame.path]
+    hops[at : at + 1] = [f"{ME}*"] if hop.ssid == 1 else [f"{ME}*", f"{hop.call}-{hop.ssid - 1}"]
+    return str(hop), ",".join(hops)
 
 
 def path_of(frame: ax25.Frame) -> str:
@@ -414,15 +427,25 @@ async def test_six_made_up_radios_for_a_day_each_by_its_own_rules_and_nothing_on
     out = {r: Counter(kind_of(f) for _, f in day.out(r) if kind_of(f) != "digipeat") for r in IDS}
     assert out == OUT, f"what of ours went out on each radio over the day: {out}"
     repeated = {r: [(at, f) for at, f in day.out(r) if kind_of(f) == "digipeat"] for r in IDS}
+    # Each frame heard that asks a Wide digipeater, by its source, its content and the path we would
+    # give it, and the hop it asked by
     asked = {
-        r: Counter(ax25.decode(p.raw).info for _, p in day.heard(r) if asks_us(ax25.decode(p.raw))) for r in (FM1, FM2)
+        r: {
+            (str(f.source), f.info, wide[1]): wide[0]
+            for f in (ax25.decode(p.raw) for _, p in day.heard(r))
+            if (wide := wide_repeat(f)) is not None
+        }
+        for r in (FM1, FM2)
     }
     assert asked[FM1] and asked[FM2] and not any(repeated[r] for r in IDS if r != FM1), (
-        "the frames that ask for a fill-in are repeated on the FM radio whose digipeater is on, and on no other radio"
+        "the frames that ask for a digipeater are repeated on the FM radio whose digipeater is on, and on no other radio"
     )
-    assert all(asked[FM1][f.info] for _, f in repeated[FM1]) and all(
-        str(f.path[0]) == f"{ME}*" for _, f in repeated[FM1]
-    ), "what radio 1 heard, with our call in the place of WIDE1-1"
+    assert all((str(f.source), f.info, path_of(f)) in asked[FM1] for _, f in repeated[FM1]), (
+        "each a frame radio 1 heard, by the path a Wide digipeater gives it"
+    )
+    assert {asked[FM1][(str(f.source), f.info, path_of(f))] for _, f in repeated[FM1]} == {"WIDE1-1", "WIDE2-1"}, (
+        "both a fill-in's WIDE1-1 and a wide digipeater's WIDE2-1 (direct or after another digipeater) were answered"
+    )
     assert max(Counter(at for at, _ in repeated[FM1]).values()) <= BURST_MAX < len(repeated[FM1]), (
         "no more than its burst at a time"
     )

@@ -4,6 +4,7 @@ The value `NeoAPRS` of the Run key holds the command. It is not a Windows servic
 service has no desktop and no user profile. `winreg` is imported late so tests can stub it."""
 
 import importlib
+import ntpath
 import shlex
 import subprocess
 import sys
@@ -17,6 +18,7 @@ RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 # where Task Manager's Startup apps keeps an entry turned off: the first byte of the value is odd
 APPROVED_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 VALUE_NAME = "NeoAPRS"
+APP_NAME = "neoaprs-app.exe"  # the desktop app: the installer's own entry starts it at sign-in
 LOG_HINT = ""
 # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
 DETACHED = 0x00000008 | 0x00000200 | 0x08000000
@@ -104,7 +106,15 @@ def installed_state(plan: Plan) -> ServiceState:
     if command is None:
         return ServiceState(False, "no Run entry", expected=expected)
     program, data = started(command)
+    if program is not None and app_beside(program, expected):
+        expected = program
     return ServiceState(True, f"the Run entry {VALUE_NAME}: {command}", approved(), None, program, data, expected)
+
+
+def app_beside(program: str, expected: str) -> bool:
+    """Whether `program` is the desktop app in the folder of `expected`: the entry the installer makes."""
+    folder, name = ntpath.split(program)
+    return name.lower() == APP_NAME and ntpath.normcase(folder) == ntpath.normcase(ntpath.dirname(expected))
 
 
 def spawn(argv: list[str]) -> None:

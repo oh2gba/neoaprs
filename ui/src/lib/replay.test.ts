@@ -121,9 +121,9 @@ describe("the trails' lines", () => {
 
 describe("the clock of the bar", () => {
   it("is the time of day, with the date when the span crosses midnight", () => {
-    const t = new Date(2026, 9, 21, 9, 5, 7).getTime();
-    const sameDay = [new Date(2026, 9, 21, 6).getTime(), new Date(2026, 9, 21, 12).getTime()] as const;
-    const twoDays = [new Date(2026, 9, 20, 22).getTime(), new Date(2026, 9, 21, 22).getTime()] as const;
+    const t = Date.parse("2026-10-21T09:05:07+03:00");
+    const sameDay = [Date.parse("2026-10-21T06:00:00+03:00"), Date.parse("2026-10-21T12:00:00+03:00")] as const;
+    const twoDays = [Date.parse("2026-10-20T22:00:00+03:00"), Date.parse("2026-10-21T22:00:00+03:00")] as const;
     expect(replayClock(t, ...sameDay)).toBe("09:05:07");
     expect(replayClock(t, ...twoDays)).toBe("10-21 09:05:07");
   });

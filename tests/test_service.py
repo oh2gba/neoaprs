@@ -3,6 +3,7 @@ test HOME and recording systemctl/loginctl on Linux, a winreg stand-in on Window
 launchctl on macOS.
 """
 
+import ntpath
 import os
 import plistlib
 import sys
@@ -13,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs.cli import servicecmd, servicelaunchd, servicesystemd, servicewindows
+from neoaprs.cli import doctorservice, servicecmd, servicelaunchd, servicesystemd, servicewindows
 from neoaprs.cli.hostcheck import GroupCheck
 from neoaprs.instancelock import InstanceLock
 from tests.conftest import ROOT
@@ -528,6 +529,24 @@ def test_systemd_tells_the_program_and_the_data_folder_of_the_unit_also_with_spa
         "/opt/N.AppImage",
     ), "what the AppImage would start is the AppImage"
     assert state.program == os.path.abspath(sys.executable), "the program that `service install` wrote"
+
+
+def test_windows_takes_the_installers_entry_for_the_desktop_app_as_the_service(windows: Windows) -> None:
+    folder = ntpath.dirname(windows.gui)
+    app = ntpath.join(folder, "neoaprs-app.exe")
+    windows.values["NeoAPRS"] = f'"{app}" --tray'
+    state = servicewindows.installed_state(windows.plan)
+    assert (state.set_up, state.program, state.data, state.expected) == (True, app, None, app)
+    assert doctorservice.service_finding(state, windows.data) == (
+        "ok",
+        f"service set up, enabled: starts {app}",
+        "",
+    ), "the app the installer starts at sign-in is no other NeoAPRS"
+    windows.values["NeoAPRS"] = r'"C:\Old\NeoAPRS\neoaprs-app.exe" --tray'
+    other = servicewindows.installed_state(windows.plan)
+    assert other.expected == windows.gui and doctorservice.service_finding(other, windows.data)[0] == "warn", (
+        "the app of another installation is another NeoAPRS"
+    )
 
 
 def test_windows_tells_an_entry_turned_off_in_task_manager_and_what_it_starts(windows: Windows) -> None:

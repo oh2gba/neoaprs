@@ -69,7 +69,9 @@ describe("niceTicks", () => {
 });
 
 describe("timeTicks", () => {
-  const local = (d: number, h: number): number => new Date(2026, 9, d, h, 0, 0).getTime();
+  // A moment of October 2026 on the viewer's (Helsinki's) clock, summer time
+  const local = (d: number, h: number): number =>
+    Date.parse(`2026-10-${String(d).padStart(2, "0")}T${String(h).padStart(2, "0")}:00:00+03:00`);
 
   it("puts a tick on every 6th hour of the viewer's clock for a day", () => {
     const ticks = timeTicks(local(20, 14), local(21, 14));

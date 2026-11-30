@@ -109,10 +109,10 @@ describe("mailState", () => {
 });
 
 describe("mailTime", () => {
-  const noon = new Date(2026, 9, 23, 12, 0).getTime();
+  const noon = Date.parse("2026-10-23T12:00:00+03:00");
 
   it("is the clock for today and the day and month before", () => {
-    expect(mailTime(new Date(2026, 9, 23, 9, 5).toISOString(), noon)).toBe("09:05");
-    expect(mailTime(new Date(2026, 9, 21, 18, 41).toISOString(), noon)).toBe("21 Oct 18:41");
+    expect(mailTime("2026-10-23T09:05:00+03:00", noon)).toBe("09:05");
+    expect(mailTime("2026-10-21T18:41:00+03:00", noon)).toBe("21 Oct 18:41");
   });
 });
