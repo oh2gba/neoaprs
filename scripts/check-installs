@@ -242,7 +242,7 @@ printf '#!/bin/sh\\nexit 0\\n' > /tmp/fakebin/systemctl
 cp /tmp/fakebin/systemctl /tmp/fakebin/loginctl
 chmod +x /tmp/fakebin/systemctl /tmp/fakebin/loginctl
 HOME=/tmp/home XDG_CONFIG_HOME=/tmp/home/.config PATH="/tmp/fakebin:$PATH" neoaprs service install --data /tmp/servicedata
-grep -n '^ExecStart=/opt/neoaprs/bin/python3 -m neoaprs ' /tmp/home/.config/systemd/user/neoaprs.service
+grep -n '^ExecStart=/opt/neoaprs/bin/python3 -I -m neoaprs ' /tmp/home/.config/systemd/user/neoaprs.service
 mkdir -p /tmp/keep
 echo data > /tmp/keep/neoaprs.sqlite
 apt-get install -y --reinstall /work/dist-deb/neoaprs_${VERSION}_amd64.deb 2>&1 | tee /tmp/upgrade.log

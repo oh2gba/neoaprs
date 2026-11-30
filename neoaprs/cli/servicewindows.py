@@ -29,7 +29,7 @@ def launch_argv(plan: Plan) -> list[str]:
     data = str(plan.data)
     if plan.gui_exe:
         return [plan.gui_exe, "run", "--data", data]
-    return [plan.pythonw or plan.python, "-m", "neoaprs", "run", "--data", data]
+    return [plan.pythonw or plan.python, "-I", "-m", "neoaprs", "run", "--data", data]
 
 
 def command_line(plan: Plan) -> str:

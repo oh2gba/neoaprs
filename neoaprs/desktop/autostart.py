@@ -60,7 +60,7 @@ def app_command(
     python = (
         here.with_name("pythonw.exe") if platform == "win32" and Path(here.with_name("pythonw.exe")).is_file() else here
     )
-    return [str(python), "-m", "neoaprs", "app", *tail]
+    return [str(python), "-I", "-m", "neoaprs", "app", *tail]
 
 
 def desktop_exec(argv: list[str]) -> str:

@@ -63,7 +63,7 @@ def render(plan: Plan) -> str:
         )
     else:
         folder, documentation = "", REPO
-    command = quote(plan.appimage) if plan.appimage else f"{quote(plan.python)} -m neoaprs"
+    command = quote(plan.appimage) if plan.appimage else f"{quote(plan.python)} -I -m neoaprs"
     body = []
     for line in template.splitlines():
         if "@WORKING_DIRECTORY@" in line and plan.clone is None:
