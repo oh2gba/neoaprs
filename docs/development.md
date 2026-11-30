@@ -249,6 +249,44 @@ seed is printed at the start and at the end, and `NEOAPRS_TEST_SEED=N scripts/ch
 neither `@pytest.mark.slow("why")` nor `@pytest.mark.nightly("why")`: a test over 2 s says why it is slow, or goes to the nightly
 set, which the gate and CI leave out and `nightly.yml` runs each night on both systems (`tests/README.md`, "Time").
 
+### The soak
+
+`tests/test_soak.py` (nightly, Linux) runs one station for seven simulated days on the test's clock, in about seven minutes:
+six Dummy radios (two of each kind), the digipeater, the gateway to a fake APRS-IS that sends four lines a minute (a hundred
+stations that stay and twenty new ones a day, a message to us every three hours), a GPS, the aircraft layer, the satellites, the
+HF tests board, the chat and the update check against stand-ins, a message of ours every hour that its Dummy world acks and
+answers, our bulletin each day, a page connected all week and one that comes and goes each hour. The controller's rounds (the
+care of the database every six hours, the recount) wait on the same clock; packets and stations are kept a day instead of
+seven and a station's track holds five places instead of fifty, so that the pruned tables and the tracks are level after the
+warm-up (a track of fifty fills for over a week on this station, bounded but slow). Each simulated hour `tests/support/soak.py` records the resident
+memory, the forty most numerous types of object, the open files and sockets, the threads and tasks, the database's size, the rows
+of each table and the age of the oldest row of each pruned one, and the log's lines by level with the text of each WARNING and
+ERROR; `NEOAPRS_SOAK_RECORD` names the file (the nightly workflow keeps it as the artefact `soak-hours`). It fails when a
+measure's least-squares line over the last five days rises more than its margin (`MARGINS` in `tests/support/soak.py`: some two and a half
+times the most that three runs here rose, which was 13 MB of memory, 2.9 MB of the file and 2,551 objects of one type), when a WARNING comes more often than its rule in `RULES` (each with its reason), on any ERROR, and when a pruned table
+holds a row older than what is kept and one prune more. `tests/test_soak_judges.py` (in the gate, under a second) proves each
+judge with a planted fault of its kind on a week made in a moment: a list that grows by one per packet, a file left open each
+hour, a task never awaited, a table never pruned, a warning each minute, an error. `NEOAPRS_SOAK_DAYS=1` is a short try that
+judges only the warnings, the errors and the tables, and `NEOAPRS_SOAK_PLANT=packets` plants a leak in the real daemon (every
+packet heard kept). Run it with `NEOAPRS_TEST_LIMIT_SEC=2400 pytest -m nightly -p no:logging -o faulthandler_timeout=0
+tests/test_soak.py`: pytest's capture of the log would keep every line of the week, and its stack dump after two minutes once
+ended the run with a segmentation fault.
+
+### Every release's database
+
+`tests/fixtures/releases/` holds a small database made by each release's own code, and two large ones (50,000 packets) of
+0.18.2 and 0.28.0, compressed with xz (a database is mostly empty pages: 55 files of 6 to 9 KB, the large ones 0.7 MB each);
+`manifest.json` says for each what was put in and the file's SHA-256. `scripts/make-release-db TAG` makes one: `git archive` of
+the tag into `build/release-db/`, that tag's own locked environment (kept in `$NEOAPRS_BUILD_CACHE/release-db/`, under a second
+each from uv's cache), and `scripts/release-db-fill.py` run there, which builds the daemon as that release's tests build it
+(`tests/support/env.py`), changes settings from their defaults, adds a Mercury and a Packet radio where the release has radios,
+plays a capture of the air with a weather station, a status and an object, takes in a message and a bulletin, sends messages that
+end acked, sent and waiting, and posts a bulletin and an object of ours. `--all` makes every tag the manifest lacks, `--large TAG`
+the large one. `tests/test_release_databases.py` (in the gate, a few seconds) opens each with today's code, which migrates it,
+and finds every setting (but the three that migration 12 takes away for good), radio, station, packet, message with its state and
+attempts, and bulletin as the manifest says; it opens the large ones within their time, refuses a file of a newer schema without
+touching it, and fails when a release before this version has no database.
+
 ### The browser suite
 
 The page's own tests run in happy-dom, which lays nothing out. `tests/browser/` drives Chromium (Playwright, the
@@ -518,6 +556,8 @@ The words of the page are in a catalogue, so that a language is a file and not a
 | `scripts/demosatellites.py` | the satellites of `demo-daemon --satellites`: the project's list merged with the elements of `tests/fixtures/satellites/`, as the server merges them, every epoch moved to an hour ago so that the daemon draws them on any day; for the screenshots one of them is moved along and round its orbit to pass over the station a set time ahead (a module of that script, not run on its own) |
 | `scripts/sim-radios` | a station of six made-up radios on the real program: two Dummy packet radios, three Dummy Mercury radios and one Dummy LoRa radio made over the page's WebSocket on a daemon of a data folder of its own (`work/sim-radios/` by default; `NEOAPRS_NO_DEVICES`, a free port of the loopback); every radio connected, hearing its own made-up world, Beacon now out on each by its own rules, a message to each Packet and LoRa world's home station out on its radio and acked; a line per radio and a clean stop. `--keep` leaves the daemon up for the page until Ctrl+C; `--command` another neoaprs. The same station over a simulated day is `tests/test_six_radios.py` |
 | `scripts/mercury-measure` | the measurements behind the numbers NeoAPRS fixes for Mercury ([`docs/mercury.md`](mercury.md)), on the same channel: `autobusy [--batch N] [--record F \| --replay F,F]` (the automatic channel-busy control against Mercury's fixed 14 dB, on the same recorded spectra: `--replay` judges recordings again with no Mercury), `frame` (one frame's levels and times: the RMS and the peak Mercury plays, PTT ON to PTT OFF, the delivery, the busy detector's lag and hang), `decode --snr 0,3,6 [--fading poor]` (frames delivered of 50 at each SNR), `acks` (two daemons: the time to each ack of N messages against the retry schedule), `vox --attack-ms 0,100 --snr 10,3 [--leadin-ms 150]` (frames delivered of 20 when a VOX radio loses the first milliseconds of every transmission, with Mercury's own frame or with the lead-in tone), `beacons` (no Mercury: the random pause against the beacons lost to overlaps over thousands of simulated hours); `--report FILE` writes JSON, `--first-port N` lets runs share the machine |
+| `scripts/make-release-db` | the database of a release made by that release's own code, for `tests/fixtures/releases/`: `scripts/make-release-db TAG...`, `--all` for every tag the manifest lacks, `--large TAG` for one of 50,000 packets, `--rev COMMIT TAG` for a release whose tag is not made yet; needs the network or uv's cache ([Every release's database](#every-releases-database)) |
+| `scripts/release-db-fill.py` | what `scripts/make-release-db` runs inside a release's tree with that release's environment: its daemon built as its tests build it, filled, and what was put in written out |
 | `scripts/migration-size` | how long the migrations of the radio round (31 to 33) take on a big database and how much room they need: `scripts/migration-size FOLDER` builds a database of version 30 of a gigabyte there (`--mb N` for another size; never a folder on a RAM disk), copies it, runs the three steps on the copy as the runner does, and prints the time of each, the most the file and its write-ahead log held beyond the file, and whether every packet, message, station, path and object says what it said; it removes both files (`--keep` leaves them) |
 | `scripts/smoke.py` | the smoke test of an installed NeoAPRS, on any system: a fake KISS TNC on a TCP port plays the capture, the daemon runs on a temporary data folder, the page, its script and `/ws` are checked, the daemon is stopped as its system stops a program and must end with exit code 0, `NeoAPRS ended` and a database that passes `integrity_check`; `--command` names the installed `neoaprs`. Its readers of the page's socket (`PageSocket`, `radio_of`, `heard_on`, `give_radio`) are the other scripts': they read the radios in the topic `radios` and give a radio by the radio commands |
 | `scripts/build-mercury` | builds the pinned Mercury (the pins in `neoaprs/mercury.py`) from Rhizomatica's source for Linux with ALSA as its one sound system (PulseAudio replaced by `packaging/mercury/pulse_stub.c`; the TCP listeners bound to the loopback by `packaging/mercury/loopback.patch` on either system, since Mercury has no bind option and no password on its ports; no hamlib, hidapi or OpenSSL) and lays out the folder `mercury/` (the program with RUNPATH `$ORIGIN/lib`, `lib/libasound.so.2`, `share/alsa`, `LICENSE`, `SOURCE.txt`, `dev/watterson_test` for the simulators), or on a Mac with CoreAudio alone, for macOS 14 and newer (the program, `LICENSE`, `SOURCE.txt`); `--windows`, on Linux, cross-compiles `mercury.exe` for 64-bit Windows with MinGW-w64 (`x86_64-w64-mingw32-gcc` and `-ar` on the `PATH`; the Makefile's own `OS=Windows_NT` build, hamlib and TLS left out, hidapi in for a CM108 chip, stripped and `-static`) and lays out `mercury/` with `mercury.exe`, the licences (Mercury, FreeDV, hidapi) and `SOURCE.txt` only, after reading the import table of the file (the DLLs of Windows and no other); `--tar` makes `mercury-<version>-linux-<arch>.tar.gz` (`-macos-arm64` on a Mac, `-windows-x86_64` with `--windows`) for the AppImage, the .deb, the macOS app, the Windows installer (`packaging/windows/bundle_mercury.py`) and the release workflow, `--install` (the default, not with `--windows`) puts the folder in `<venv>/tools/mercury` for the daemon run from the checkout; every run ends by starting the program (`-V`, and on Linux once on its fifo backend to see its four ports (the UI interface's included) listen on 127.0.0.1 only; the sound cards are not listed, and the bundled `share/alsa/alsa.conf` has to be there and not empty). Needs gcc, make, patch, libasound2-dev (for Windows the cross compiler instead of gcc and libasound2-dev); 7 s on 32 cores. |
