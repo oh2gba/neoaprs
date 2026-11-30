@@ -839,7 +839,7 @@ def test_a_station_gives_its_row_and_what_each_radio_heard_and_they_give_the_sta
         Station("OH2NET", first_heard=T0, last_heard=T0, packets=4, heard_is=4, last_is_at=T0),
     ):
         row = station_row(station)
-        assert len(row) == len(station_columns()) == (29 if shape else 33)
+        assert len(row) == len(station_columns()) == (30 if shape else 33)
         assert (station_of(row, heard=by_radio(station)) if shape else station_of(row)) == station, station.call
     both = Station(
         "OH2BOTH", first_heard=T0, last_heard=later, heard_by={FM_ID: RadioHeard(3, T0), HF_ID: RadioHeard(2, later)}

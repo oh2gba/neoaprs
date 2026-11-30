@@ -135,6 +135,8 @@ class Station:
     igate: bool = False
     # what it was heard to do as a digipeater (digikind.heard_kind), stored
     digi_heard: DigiKind | None = None
+    # its newest packet carried NeoAPRS's destination call (device.runs_neoaprs), stored
+    neo: bool = False
     # how its packets reached us on radios that may carry a path; HF has its own in `routes`
     deliveries: Deliveries = field(default_factory=Deliveries)
     routes: dict[RadioId, Deliveries] = field(default_factory=dict)

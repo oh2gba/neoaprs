@@ -157,6 +157,7 @@ def station_row(book: StationBook, station: Station, radios: StationRadios = NO_
         weather=weather_values(station.weather),
         telemetry=telemetry_values(book, station),
         packets_hour=station.hour.count(book.clock()),
+        neo=station.neo or station.is_me,
         distance_km=None if distance is None else round(distance, 2),
         bearing_deg=None if bearing is None else round(bearing, 1),
         **_routes(station, book.clock()),

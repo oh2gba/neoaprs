@@ -8,6 +8,7 @@ import re
 from collections.abc import Iterable
 from functools import cache
 
+from . import NEO_TOCALLS
 from .aprsmice import mice_type
 from .devicedata import MICE, MICE_LEGACY, TOCALLS
 from .packet import Packet, Position
@@ -69,6 +70,16 @@ class DeviceTable:
 def table() -> DeviceTable:
     """Return the device list shipped with the program."""
     return DeviceTable(TOCALLS, MICE, MICE_LEGACY)
+
+
+def runs_neoaprs(packet: Packet) -> bool | None:
+    """Return whether the sender's packet carries a destination call of NeoAPRS (NEO_TOCALLS); for a third-party
+    packet the inner packet's. None for a Mic-E position, whose destination is its latitude, not a program."""
+    info = packet.inner_info
+    if info[:1] in MICE_IDENTIFIERS and isinstance(packet.decoded, Position):
+        return None
+    destination = packet.destination if packet.third_party is None else packet.third_party.destination
+    return destination.partition("-")[0].upper() in NEO_TOCALLS
 
 
 def packet_device(packet: Packet, devices: DeviceTable | None = None) -> str:

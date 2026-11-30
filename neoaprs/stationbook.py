@@ -13,7 +13,7 @@ from .aprstelemetry import TelemetryDefinition
 from .aprsthirdparty import header_of
 from .aprsweather import Weather
 from .clock import Clock, utcnow
-from .device import packet_device
+from .device import packet_device, runs_neoaprs
 from .digikind import DigiKind, heard_kind, stronger
 from .geo import bearing_deg, distance_km
 from .message import same_call
@@ -91,6 +91,12 @@ def route_groups(rows: Iterable[tuple[str, str, bytes, datetime, RadioId | None]
         (sender, path, gate, packets, at, before, radio)
         for (sender, path, gate, radio), (packets, at, before) in groups.items()
     ]
+
+
+def _neo(station: Station, packet: Packet) -> bool:
+    """Return whether the station runs NeoAPRS after its packet: the newest packet that says decides."""
+    says = runs_neoaprs(packet)
+    return station.neo if says is None else says
 
 
 SENT_KEPT = 50
@@ -194,6 +200,7 @@ class StationBook:
             if packet.direction != "in" or station is None or station.is_me:
                 continue
             station.device = packet_device(packet) or station.device
+            station.neo = _neo(station, packet)
             note_igate(station, decoded)
             note_telemetry(self._stations, self._definitions, packet)
             if isinstance(decoded, Position):
@@ -381,6 +388,7 @@ class StationBook:
             return None
         sender = self._heard(packet.sender, packet)
         sender.device = packet_device(packet) or sender.device
+        sender.neo = _neo(sender, packet)
         about: Station | None = sender
         decoded = packet.decoded
         note_messaging(sender, packet)

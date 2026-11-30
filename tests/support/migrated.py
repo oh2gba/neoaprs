@@ -59,6 +59,7 @@ def step_back(db: sqlite3.Connection, version: int) -> None:
     """
     if version < 42:
         db.execute("ALTER TABLE station DROP COLUMN digi_heard")
+        db.execute("ALTER TABLE station DROP COLUMN neo")
     if version < 38:
         db.execute("ALTER TABLE station_radio DROP COLUMN direct_at")
     if version < 36:

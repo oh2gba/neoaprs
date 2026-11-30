@@ -54,7 +54,7 @@ def test_every_station_is_kept_with_no_kind_heard_and_the_file_is_as_a_fresh_one
     )
     assert shape(migrated.db) == shape(fresh.db)
     assert migrated.db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
-    assert migrated.db.execute("SELECT * FROM station ORDER BY call").fetchall() == [(*row, None) for row in rows]
+    assert migrated.db.execute("SELECT * FROM station ORDER BY call").fetchall() == [(*row, None, 0) for row in rows]
     migrated.close()
     fresh.close()
 

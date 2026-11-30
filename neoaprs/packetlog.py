@@ -100,6 +100,7 @@ def station_row(station: Station) -> Row:
         station.rssi,
         _stamped(station.signal_at),
         station.digi_heard,
+        int(station.neo),
     )
 
 
@@ -184,6 +185,7 @@ def station_of(row: Row, *, heard: Mapping[RadioId, RadioHeard] | None = None) -
         rssi,
         signal_at,
         digi_heard,
+        neo,
     ) = row
     return Station(
         str(call),
@@ -216,6 +218,7 @@ def station_of(row: Row, *, heard: Mapping[RadioId, RadioHeard] | None = None) -
         rssi=_number(rssi),
         signal_at=_parsed(signal_at),
         digi_heard=kind_of(digi_heard),
+        neo=bool(neo),
     )
 
 

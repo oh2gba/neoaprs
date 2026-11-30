@@ -202,6 +202,10 @@ class StationRow(_Model):
         "the first, it is wide; seen only replacing WIDE1-1, a fill-in; wide once seen, kept across a restart. Else its position says it: the digipeater symbol `#` with the overlay `1` (fill-in) or `S`, `W`, `L` (wide), "
         "or the words of its comment (`fill-in`, `WIDE1-1`, `W1`; `WIDEn-N`, `WIDE2`, `wide`). Null for a station that is no digipeater or whose kind is not known"
     )
+    neo: bool = Field(
+        description="the station runs NeoAPRS: its newest packet that says carried a destination call of NeoAPRS (`APZNEO`; for a third-party packet the inner one's, a Mic-E position says "
+        "nothing), kept across a restart; true for our own station, false for an object or an item"
+    )
     best_route: str = Field(
         description="the route most of its packets came by, as `last_route` writes it, direct included; empty until a packet was counted"
     )

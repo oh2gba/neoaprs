@@ -270,6 +270,7 @@ STATION: dict[str, Any] = {
     "gated": 4,
     "igate": True,
     "digi": "wide",
+    "neo": False,
     "heard_via": [["OH2RCH-2", 30], ["OH2RCH-3", 4]],
     "best_route": "via OH2RCH-2",
     "suggested_path": "OH2RCH-2",

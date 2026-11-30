@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **New:** stations that run NeoAPRS are marked on the map and in the Stations list.
 - **New:** a digipeater is known as a fill-in or a wide one, from its beacon and from what it was heard to repeat.
 - **Fixed:** a frame damaged on its way from the radio (cut short, zeros in its bytes) is no longer a packet: it is counted.
 - **Fixed:** the log says a Bluetooth radio is switched off or out of range, not that it lists no serial port.
