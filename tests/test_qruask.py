@@ -297,6 +297,14 @@ async def test_the_waits_between_requests_are_each_radios_own() -> None:
     assert len(hf.sent) == 2 and len(rig.tnc.sent) == 1
 
 
+async def test_a_clock_set_back_after_a_request_does_not_hold_the_next_for_the_time_it_was_set_back() -> None:
+    rig = Rig()
+    rig.qru.ask("INFO")
+    rig.clock.step(-3 * 3600)
+    rig.qru.ask("INFO")
+    assert len(rig.tnc.sent) == 2
+
+
 async def test_the_objects_counted_for_an_answer_are_those_heard_on_the_radio_of_its_request() -> None:
     rig = Rig(hf_enabled=True)
     with_hf(rig, rig.radios)

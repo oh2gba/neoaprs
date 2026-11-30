@@ -71,6 +71,15 @@ def test_a_message_is_attempted_at_the_moment_it_is_due_and_not_before() -> None
     assert s.host.attempted == [1] and s.flushed == [1, 1]
 
 
+def test_a_clock_set_back_three_hours_after_an_attempt_brings_the_retry_at_once_not_three_hours_late() -> None:
+    clock = FixedClock()
+    s = Station(record(1, "OH2B", clock()), clock=clock)
+    clock.advance(10)
+    clock.step(-3 * 3600)
+    s.retries.tick()
+    assert s.host.attempted == [1]
+
+
 def test_with_every_radio_away_a_due_message_is_told_once_with_the_reason_and_the_acks_wait(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from neoaprs.aprsmessage import MessageError, format_message
-from neoaprs.clock import Clock, utcnow
+from neoaprs.clock import Clock, utcnow, wait_left
 from neoaprs.coded import CodedError
 from neoaprs.message import MessagingError, addressed_to, request_path, same_call
 from neoaprs.packet import ItemReport, Message, ObjectReport, Packet
@@ -144,11 +144,10 @@ class QruAsk:
 
     def _wait(self, request: str, radio: RadioId, now: datetime) -> float:
         """Return the seconds before the request may go on the radio."""
-        same = self._sent.get((radio, request))
-        waits = [ASK_EVERY_SEC - (now - same).total_seconds()] if same is not None else []
+        waits = [wait_left(self._sent.get((radio, request)), now, ASK_EVERY_SEC)]
         latest = next((asked for asked in reversed(self._requests) if _on_radio(_radios_of(asked), radio)), None)
         if latest is not None:
-            waits.append(ASK_GAP_SEC - (now - latest.at).total_seconds())
+            waits.append(wait_left(latest.at, now, ASK_GAP_SEC))
         return max(waits, default=0.0)
 
     # ---- the answers

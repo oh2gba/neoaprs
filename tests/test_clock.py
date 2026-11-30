@@ -14,6 +14,7 @@ from neoaprs.clock import (
     StepWatch,
     at,
     days,
+    due_or_now,
     from_unix,
     iso,
     monotonic_of,
@@ -21,6 +22,7 @@ from neoaprs.clock import (
     to_unix,
     utc,
     utcnow,
+    wait_left,
 )
 from tests.support.clock import FixedClock
 
@@ -122,3 +124,12 @@ def test_a_clock_within_a_day_of_the_newest_stored_time_or_behind_it_is_taken() 
     newest = utc(2026, 12, 1)
     assert watch.cut_from(newest + timedelta(hours=20), 0.0, newest) == (newest + timedelta(hours=20), False)
     assert watch.cut_from(newest - timedelta(days=3), 60.0, None) == (newest - timedelta(days=3), False)
+
+
+def test_a_due_time_further_ahead_than_its_longest_wait_is_now_and_a_wait_from_the_future_is_none() -> None:
+    now = utc(2026, 12, 1, 12)
+    assert due_or_now(now + timedelta(minutes=20), now, timedelta(minutes=20)) == now + timedelta(minutes=20)
+    assert due_or_now(now + timedelta(hours=3), now, timedelta(minutes=20)) == now
+    assert wait_left(None, now, 60) == 0.0
+    assert wait_left(now - timedelta(seconds=45), now, 60) == 15.0
+    assert wait_left(now + timedelta(hours=3), now, 60) <= 0.0

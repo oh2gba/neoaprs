@@ -9,8 +9,8 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 
 from neoaprs.beaconrule import repeat_floor_sec
-from neoaprs.clock import Clock, utcnow
-from neoaprs.decay import KILL_SENDS, first_due, kill_wait_sec, object_wait_sec
+from neoaprs.clock import Clock, due_or_now, utcnow
+from neoaprs.decay import KILL_SENDS, MIN_GAP_SEC, first_due, kill_wait_sec, object_wait_sec
 from neoaprs.message import same_call
 from neoaprs.ownlog import OwnLog
 from neoaprs.ownobject import OwnError, OwnObject, info_of, make_object
@@ -207,13 +207,15 @@ class OwnObjects(Repeater[str]):
             return None
         radios = self._radios_of(obj)
         # New, changed or killed: due once its last packet is a minute old.
+        now = self.clock()
         if obj.sent == 0:
-            return self._paused(key, first_due(obj.updated_at, obj.last_sent_at), radios, 0, None, None)
+            first = due_or_now(first_due(obj.updated_at, obj.last_sent_at), now, timedelta(seconds=MIN_GAP_SEC))
+            return self._paused(key, first, radios, 0, None, None)
         assert obj.last_sent_at is not None
         wait = self._live_wait(obj) if obj.alive else kill_wait_sec(obj.sent)
         if wait is None:
             return None
-        planned = self._last(key, obj.last_sent_at) + timedelta(seconds=wait)
+        planned = due_or_now(self._last(key, obj.last_sent_at) + timedelta(seconds=wait), now, timedelta(seconds=wait))
         return self._paused(key, planned, radios, obj.sent, wait, None)
 
     def _ids(self, key: str) -> tuple[RadioId, ...] | None:

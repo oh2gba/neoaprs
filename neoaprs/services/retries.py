@@ -11,10 +11,10 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Protocol
 
-from neoaprs.clock import Clock
+from neoaprs.clock import Clock, due_or_now
 from neoaprs.config import can_transmit
 from neoaprs.interlock import Interlock
-from neoaprs.message import UNCONFIRMED_MAX, MessageRecord, State, due_at, retry_pause
+from neoaprs.message import UNCONFIRMED_MAX, MessageRecord, State, due_at, retry_pause, wait_after
 from neoaprs.radiospec import told
 from neoaprs.radiotype import RadioId
 from neoaprs.services.answers import air_of, as_pick
@@ -90,6 +90,15 @@ class Retries:
             radio = self._host.radio_of(record)
             self._due[record.id] = due + retry_pause(record, radio.limits.retry_jitter_sec if radio is not None else 0)
 
+    def _longest(self, record: MessageRecord) -> timedelta:
+        """The longest a message can wait for its next attention: a due time further ahead was planned before a
+        clock set back."""
+        if record.attempts == 0:
+            return timedelta(0)
+        radio = self._host.radio_of(record)
+        jitter = radio.limits.retry_jitter_sec if radio is not None else 0
+        return wait_after(record.attempts, record.attempts_max) + timedelta(seconds=jitter)
+
     def forget(self, number: int) -> None:
         self._due.pop(number, None)
 
@@ -139,6 +148,8 @@ class Retries:
             self._first()
         for number, due in list(self._due.items()):
             record = self._host.get(number)
+            if record is not None:
+                due = self._due[number] = due_or_now(due, now, self._longest(record))
             if (
                 record is None
                 or (now < due and not (self._waits and self._waits.now_once(record)))

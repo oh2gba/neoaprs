@@ -154,6 +154,15 @@ async def test_an_item_is_sent_as_an_item_without_a_time_stamp(rig: Rig) -> None
     assert rig.sent == [(0, b")AID!6010.20N\\02456.40E+First aid")]
 
 
+async def test_a_clock_set_back_three_hours_brings_the_next_packet_at_once_not_three_hours_late(rig: Rig) -> None:
+    rig.make()
+    rig.run(500)
+    sent = len(rig.tnc.sent)
+    rig.clock.step(-3 * 3600)
+    rig.run(STEP)
+    assert len(rig.tnc.sent) == sent + 1
+
+
 async def test_a_change_starts_the_decay_again_but_not_sooner_than_a_minute_after_the_last_packet(rig: Rig) -> None:
     rig.make(comment="one")
     rig.run(3)

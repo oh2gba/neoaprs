@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Protocol
 
 from neoaprs.callsign import CallsignError, normal_name
-from neoaprs.clock import Clock
+from neoaprs.clock import Clock, wait_left
 from neoaprs.aprsmessage import MessageError
 from neoaprs.message import QUERIES, QUERY_EVERY_SEC, MessageRecord, MessagingError, query_text
 
@@ -33,8 +33,7 @@ class Asking:
         except (CallsignError, MessageError) as e:
             raise MessagingError.of(e) from None
         now = self._clock()
-        last = self._asked.get((to, text))
-        if last is not None and (wait := QUERY_EVERY_SEC - (now - last).total_seconds()) > 0:
+        if (wait := wait_left(self._asked.get((to, text)), now, QUERY_EVERY_SEC)) > 0:
             seconds = max(1, round(wait))
             raise MessagingError(
                 f"{to} was asked the same a moment ago: wait {seconds} s", "query.too_soon", call=to, seconds=seconds

@@ -143,13 +143,16 @@ async def test_the_first_beacon_after_a_start_waits_30_s_and_the_radios_pause() 
     )
 
 
-async def test_a_clock_set_back_keeps_the_planned_beacon_and_draws_no_new_pause() -> None:
+async def test_a_clock_set_back_a_little_keeps_the_planned_beacon_and_one_set_back_an_hour_sends_it_at_once() -> None:
     draws = Draws(0.5)
     rig = await BeaconRig().started(draws)
     due = rig.beacon.next_due
-    rig.clock.advance(-3600)
+    rig.clock.advance(-600)
     rig.run(10)
     assert rig.beacon.next_due == due and len(draws.calls) == 1 and rig.sends == []
+    rig.clock.advance(-3600)
+    rig.run(1)
+    assert len(rig.sends) == 1, "not an hour of silence"
 
 
 async def test_beacon_now_is_not_paused_and_the_next_counts_from_it() -> None:

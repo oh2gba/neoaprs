@@ -488,6 +488,23 @@ async def test_the_first_beacon_is_thirty_seconds_after_the_start_and_then_one_e
         await rig.beacon.stop()
 
 
+async def test_a_clock_set_back_three_hours_after_a_beacon_brings_the_next_one_at_once_not_three_hours_late() -> None:
+    rig = Rig(beacon_interval_min=20)
+    await rig.beacon.start()
+    try:
+        rig.clock.advance(30)
+        await until(lambda: len(rig.tnc.sent) == 1)
+        rig.clock.advance(30)
+        rig.clock.step(-3 * 3600)
+        await until(lambda: len(rig.tnc.sent) == 2)
+        assert rig.beacon.next_due == rig.clock() + timedelta(minutes=20)
+        rig.clock.advance(60)
+        await quiet(rig)
+        assert len(rig.tnc.sent) == 2, "then one an interval again"
+    finally:
+        await rig.beacon.stop()
+
+
 async def test_a_beacon_on_request_moves_the_next_one_an_interval_on() -> None:
     rig = Rig(beacon_interval_min=10)
     await rig.beacon.start()

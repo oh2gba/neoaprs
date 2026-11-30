@@ -46,6 +46,20 @@ def days(n: int) -> timedelta:
     return timedelta(days=n)
 
 
+def due_or_now(due: datetime, now: datetime, longest: timedelta) -> datetime:
+    """Return `due`, or `now` when it is further ahead than `longest`, the longest wait it can follow: it was
+    planned before the clock was set back."""
+    return now if due - now > longest else due
+
+
+def wait_left(before: datetime | None, now: datetime, every_sec: float) -> float:
+    """Return the seconds left of a wait of `every_sec` from `before`, zero or less when none is left."""
+    if before is None:
+        return 0.0
+    every = timedelta(seconds=every_sec)
+    return (due_or_now(before + every, now, every) - now).total_seconds()
+
+
 def since_boot() -> float:
     """Return monotonic seconds that count time asleep too, where the system has them (Linux)."""
     if sys.platform == "linux":

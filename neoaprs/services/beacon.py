@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from neoaprs import ax25, coded, pause
 from neoaprs.aprsposition import uncompressed_position as uncompressed_position  # re-export
 from neoaprs.beaconrule import beacon_interval, beacon_radios, ticked
-from neoaprs.clock import Clock, StepWatch, utcnow
+from neoaprs.clock import Clock, StepWatch, due_or_now, utcnow
 from neoaprs.config import BEACON_SENT, Config, can_transmit, radio_state_key
 from neoaprs.gpsfix import Fix
 from neoaprs.interlock import Interlock
@@ -293,7 +293,14 @@ class Beacon:
             return None
         if self._mobile(self._config()):
             return self._mobile_reason(now)
-        return "interval" if self.next_due is not None and now >= self.next_due else None
+        if self.next_due is None:
+            return None
+        longest = timedelta(
+            minutes=self.interval_min, seconds=self.first_delay_sec + self._radio.limits.beacon_jitter_sec
+        )
+        if due_or_now(self.next_due, now, longest) != self.next_due:
+            self.next_due = self._slot = now  # planned before a clock set back
+        return "interval" if now >= self.next_due else None
 
     def _mobile_reason(self, now: datetime) -> Reason | None:
         gps = self._frames.gps  # the frame maker's: same fix as the frame

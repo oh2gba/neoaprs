@@ -81,6 +81,15 @@ async def test_the_same_query_to_the_same_station_within_a_minute_is_refused_and
     assert len(rig.tnc.sent) == 1 and len(rig.m.records()) == 1
 
 
+async def test_a_clock_set_back_after_a_query_does_not_hold_the_same_query_for_the_time_it_was_set_back(
+    rig: Rig,
+) -> None:
+    await rig.m.asking.ask("OH2RDG", "status")
+    rig.clock.step(-3 * 3600)  # type: ignore[attr-defined]
+    await rig.m.asking.ask("OH2RDG", "status")
+    assert len(rig.tnc.sent) == 2
+
+
 async def test_another_kind_another_station_or_another_ssid_is_not_held_back_and_the_same_query_goes_again_after_the_minute(
     rig: Rig,
 ) -> None:

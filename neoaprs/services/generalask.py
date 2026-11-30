@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from typing import Literal, Protocol
 
 from neoaprs.coded import CodedError
-from neoaprs.clock import Clock, utcnow
+from neoaprs.clock import Clock, utcnow, wait_left
 from neoaprs.message import QUERY_TEXT, MessagingError, request_path, same_call
 from neoaprs.packet import RF_GATED, Packet
 from neoaprs.radiotype import RadioId
@@ -153,8 +153,7 @@ class GeneralAsk:
 
     def _wait(self, radio: RadioId, kind: Kind, now: datetime) -> float:
         """Seconds left before the kind may go on the radio again; zero or less if now."""
-        before = self._sent.get((radio, kind))
-        return 0.0 if before is None else ASK_EVERY_SEC - (now - before).total_seconds()
+        return wait_left(self._sent.get((radio, kind)), now, ASK_EVERY_SEC)
 
     def _frame(self, radio: AirRadio, query: str, path: str | None, rf_only: bool) -> ax25.Frame:
         """Build the query frame: the given path, else the radio's own, with RFONLY if asked."""

@@ -215,6 +215,14 @@ def test_a_kind_goes_once_a_minute_and_the_others_are_not_held_by_it() -> None:
     )
 
 
+def test_a_clock_set_back_after_a_query_does_not_hold_the_next_for_the_time_it_was_set_back() -> None:
+    rig = Rig()
+    rig.general.ask("aprs")
+    rig.clock.step(-3 * 3600)
+    rig.general.ask("aprs")
+    assert [f.info for f in rig.tnc.sent] == [b"?APRS?", b"?APRS?"]
+
+
 class Unnamed(LineAir):
     @property
     def name(self) -> str:
