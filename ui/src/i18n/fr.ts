@@ -1475,6 +1475,7 @@ export const fr: Catalogue = {
   "radio.not_connected": "{name} : non connectée",
   "radio.rig_answers": "La radio répond : {freq} {mode}",
   "radio.rig_no_answer": "La radio ne répond pas",
+  "radio.rig_transmitting": "La radio est en émission",
   "radio.rig_silent": "silencieux",
   "radio.retuning": "Changement de fréquence…",
   "dial.other": "Autre",

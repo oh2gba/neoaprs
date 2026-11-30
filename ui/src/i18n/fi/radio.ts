@@ -27,6 +27,7 @@ export const radio: Readonly<Record<keyof typeof en, Message>> = {
   "radio.not_connected": "{name}: ei yhteyttä",
   "radio.rig_answers": "Radio vastaa: {freq} {mode}",
   "radio.rig_no_answer": "Radio ei vastaa",
+  "radio.rig_transmitting": "Radio lähettää",
   "radio.rig_silent": "hiljaa",
   "radio.retuning": "Vaihtaa taajuutta…",
   "dial.other": "Muu",

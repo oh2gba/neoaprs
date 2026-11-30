@@ -118,6 +118,9 @@ async def _store(ctx: Ctx, radio: LiveRadio[Any], settled: "asyncio.Future[int |
 @command(RadioRigTest)
 async def radio_rig_test(ctx: Ctx, cmd: RadioRigTest) -> None:
     radio, control = controlled(ctx, cmd.cmd, cmd.radio)
+    if control.on_air():
+        ctx.conn.send({"type": "rig_test", "radio": radio.id, "code": "radio.transmitting", "hz": None, "mode": ""})
+        return
     result = await asyncio.shield(_test(control))
     if isinstance(result, RigReading):
         answer = {"code": "radio.rig_answers", "hz": result.hz, "mode": result.mode}

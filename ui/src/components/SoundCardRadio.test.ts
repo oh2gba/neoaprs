@@ -439,6 +439,12 @@ describe("a Sound card radio's box", () => {
       ]),
     });
     expect(wrapper.find(".rigtest").text()).toBe("The radio does not answer");
+    await tell(daemon, {
+      rigTests: new Map([
+        [3, { type: "rig_test", radio: 3, code: "radio.transmitting", hz: null, mode: "", at: Date.now() }],
+      ]),
+    });
+    expect(wrapper.find(".rigtest").text()).toBe("The radio is transmitting");
   });
 
   it("keeps the room of the CAT port, the Address and Speed under None, so that a choice moves nothing, and Test waits for a control", async () => {

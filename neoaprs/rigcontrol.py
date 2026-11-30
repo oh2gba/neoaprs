@@ -205,6 +205,10 @@ class RigControl:
     def ptt(self) -> Ptt:
         return self.backend.ptt()
 
+    def on_air(self) -> bool:
+        """Whether the radio is keyed or about to be: no question is asked of it then."""
+        return self._keyed_by_rig()
+
     @property
     def answers(self) -> bool:
         return self.state == "answers"

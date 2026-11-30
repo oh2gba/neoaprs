@@ -1145,7 +1145,7 @@ The answer to `radio_rig_test`, to the page that asked.
 | field | type | | description |
 |---|---|---|---|
 | `radio` | integer |  | (>= 1) |
-| `code` | "radio.rig_answers" \| "radio.rig_no_answer" |  | `radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer |
+| `code` | "radio.rig_answers" \| "radio.rig_no_answer" \| "radio.transmitting" |  | `radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer, `radio.transmitting` when it was not asked because it is on the air |
 | `hz` | integer \| null |  | the dial in Hz; null when unanswered or not read (>= 1) |
 | `mode` | string |  | the mode as the radio reports it; empty when unanswered or not read |
 

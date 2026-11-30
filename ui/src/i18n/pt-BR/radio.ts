@@ -27,6 +27,7 @@ export const radio: Readonly<Record<keyof typeof en, Message>> = {
   "radio.not_connected": "{name}: não conectado",
   "radio.rig_answers": "O rádio responde: {freq} {mode}",
   "radio.rig_no_answer": "O rádio não responde",
+  "radio.rig_transmitting": "O rádio está transmitindo",
   "radio.rig_silent": "em silêncio",
   "radio.retuning": "Mudando de frequência…",
   "dial.other": "Outra",

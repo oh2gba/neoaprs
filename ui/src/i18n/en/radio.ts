@@ -26,6 +26,7 @@ export const radio = {
   "radio.not_connected": "{name}: not connected",
   "radio.rig_answers": "Radio answers: {freq} {mode}",
   "radio.rig_no_answer": "The radio does not answer",
+  "radio.rig_transmitting": "The radio is transmitting",
   "radio.rig_silent": "silent",
   "radio.retuning": "Changing frequency…",
   "dial.other": "Other",

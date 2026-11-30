@@ -79,6 +79,7 @@ function test(): void {
 const answer = computed(() => {
   const told = rigTests.value.get(props.radio.id);
   if (told === undefined || now.value - told.at > ANSWER_MS) return "";
+  if (told.code === "radio.transmitting") return t("radio.rig_transmitting");
   if (told.code === "radio.rig_no_answer" || told.hz === null) return t("radio.rig_no_answer");
   const freq = `${mhzText(told.hz, 4)} ${t("dial.unit")}`;
   return t("radio.rig_answers", { freq, mode: told.mode }).trim();

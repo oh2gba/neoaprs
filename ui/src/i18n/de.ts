@@ -1541,6 +1541,7 @@ export const de: Catalogue = {
   "radio.not_connected": "{name}: nicht verbunden",
   "radio.rig_answers": "Funkgerät antwortet: {freq} {mode}",
   "radio.rig_no_answer": "Das Funkgerät antwortet nicht",
+  "radio.rig_transmitting": "Das Funkgerät sendet gerade",
   "radio.rig_silent": "still",
   "radio.retuning": "Frequenz wird gewechselt…",
   "dial.other": "Andere",

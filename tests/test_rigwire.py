@@ -20,6 +20,7 @@ from neoaprs.rigcontrol import DUMMY_HZ, RigControl, RigSpec
 from neoaprs.rigmodels import DUMMY, STANDARD_SPEEDS, models
 from neoaprs.web import righandlers
 from neoaprs.web.protocol import MESSAGES, TopicValues
+from neoaprs.web.radiowire import RadioRigTest
 from neoaprs.web.radioview import radio_row
 from neoaprs.web.tncwire import RadioRow, RigRow
 from tests.support.fakerig import Behaviour, FakeRigctld
@@ -360,3 +361,29 @@ async def test_a_radio_removed_before_its_frequency_is_confirmed_stores_nothing_
     settled: asyncio.Future[int | None] = asyncio.get_running_loop().create_future()
     settled.set_result(14_107_000)
     await righandlers._store(SimpleNamespace(ctl=Saving(fails=True)), SimpleNamespace(id=2, name="HF"), settled)  # type: ignore[arg-type]
+
+
+async def test_a_radio_on_the_air_is_not_asked_by_a_test_and_the_answer_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    on_air = [True]
+    rig = RigControl(
+        RigSpec(2, "dummy"), Path(), lambda: None, lambda: True, lambda: on_air[0], backend=DummyRig(2, DUMMY_HZ)
+    )
+    asked: list[int] = []
+    real_read = rig.backend.read
+
+    async def read() -> RigReading:
+        asked.append(1)
+        return await real_read()
+
+    rig.backend.read = read  # type: ignore[method-assign]
+    sent: list[dict[str, Any]] = []
+    monkeypatch.setattr(righandlers, "controlled", lambda ctx, name, id: (SimpleNamespace(id=2), rig))
+    ctx = SimpleNamespace(conn=SimpleNamespace(send=sent.append))
+    await righandlers.radio_rig_test(ctx, RadioRigTest(cmd="radio_rig_test", radio=2))  # type: ignore[arg-type]
+    assert sent[-1] == {"type": "rig_test", "radio": 2, "code": "radio.transmitting", "hz": None, "mode": ""}
+    assert asked == []
+    on_air[0] = False
+    await righandlers.radio_rig_test(ctx, RadioRigTest(cmd="radio_rig_test", radio=2))  # type: ignore[arg-type]
+    assert sent[-1]["code"] == "radio.rig_answers" and asked == [1]

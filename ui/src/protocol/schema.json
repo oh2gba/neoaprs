@@ -7229,10 +7229,11 @@
           "type": "integer"
         },
         "code": {
-          "description": "`radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer",
+          "description": "`radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer, `radio.transmitting` when it was not asked because it is on the air",
           "enum": [
             "radio.rig_answers",
-            "radio.rig_no_answer"
+            "radio.rig_no_answer",
+            "radio.transmitting"
           ],
           "type": "string"
         },

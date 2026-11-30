@@ -148,8 +148,9 @@ class RigTestMsg(_Message):
 
     type: Literal["rig_test"]
     radio: int = Field(ge=1)
-    code: Literal["radio.rig_answers", "radio.rig_no_answer"] = Field(
-        description="`radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer"
+    code: Literal["radio.rig_answers", "radio.rig_no_answer", "radio.transmitting"] = Field(
+        description="`radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer,"
+        " `radio.transmitting` when it was not asked because it is on the air"
     )
     hz: int | None = Field(ge=1, description="the dial in Hz; null when unanswered or not read")
     mode: str = Field(description="the mode as the radio reports it; empty when unanswered or not read")

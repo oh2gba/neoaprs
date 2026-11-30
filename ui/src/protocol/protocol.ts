@@ -1838,8 +1838,8 @@ export interface RigRow {
 export interface RigTestMessage {
   type: "rig_test";
   radio: number;
-  /** `radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer */
-  code: "radio.rig_answers" | "radio.rig_no_answer";
+  /** `radio.rig_answers` with `hz` and `mode`, `radio.rig_no_answer` when the radio did not answer, `radio.transmitting` when it was not asked because it is on the air */
+  code: "radio.rig_answers" | "radio.rig_no_answer" | "radio.transmitting";
   /** the dial in Hz; null when unanswered or not read */
   hz: number | null;
   /** the mode as the radio reports it; empty when unanswered or not read */
