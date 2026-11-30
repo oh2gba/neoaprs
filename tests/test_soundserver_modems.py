@@ -116,8 +116,7 @@ async def test_direwolf_whose_stream_plays_on_another_device_is_ended(tmp_path: 
     pid = m.pid
     assert pid is not None
     server.streams[pid] = (RADIO_NULL, QUAD_IN)  # the sink is not the one named: the default, say
-    await until(lambda: m.reason == "sound_card")
-    assert m.pid != pid
+    await until(lambda: m.reason == "sound_card" and m.pid != pid)
     await m.stop()
 
 

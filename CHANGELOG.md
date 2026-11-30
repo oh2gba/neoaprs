@@ -5,6 +5,9 @@
 - **New:** radio control (CAT): choose your radio's model; NeoAPRS reads and sets its frequency, shown and chosen on the radio's mark.
 - **New:** a radio can be keyed by its control, or by RTS or DTR of its CAT port.
 - **Changed:** the status report says each radio's own frequency; the Status group's rigctld field is gone.
+
+## 0.31.0
+
 - **New:** a Docker image for a Linux server, a NAS or a Raspberry Pi: `ghcr.io/oh2gba/neoaprs`.
 - **New:** `neoaprs doctor` warns when a radio is keyed on the CP2105's Enhanced COM Port (a Yaesu's CAT port) and names its Standard COM Port.
 - **New:** a Repeating tab, out of Settings: each radio's digipeater, the gateways between your radios, and a list of what was repeated or passed.
