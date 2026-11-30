@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from . import ax25, kiss, serialprobe
+from .framedamage import damage
 from .claims import Claims
 from .clock import Clock, utcnow
 from .dummyline import DUMMY_PATH, DummyPort
@@ -373,6 +374,11 @@ class Tnc(TimedSource):
             self._reading()
             self._saw(f"another program's station message, not APRS: passed over ({len(kiss_frame.payload)} bytes)")
             return
+        if how := damage(kiss_frame):
+            self.stats.damaged += 1
+            self._saw(f"damaged, {how}: {kiss_frame.payload[:40].hex()}")
+            log.info("%s: a damaged frame (%s)", self.label, how)
+            return self._reject()
         read = read_frame(
             kiss_frame,
             self.now(),

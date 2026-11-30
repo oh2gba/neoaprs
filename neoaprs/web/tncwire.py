@@ -416,6 +416,11 @@ class RadioRow(_Model):
         description="why it is not connected, while it is enabled and not connected; null otherwise"
     )
     stats: TncStats
+    damaged: int = Field(
+        ge=0,
+        description="the frames from this radio since the daemon started that came damaged on the way (cut short, zeros in place of their bytes, or their start lost): each is logged and goes no further, "
+        "not to the packets, the station book, a digipeater, a gateway or the iGate; 0 when none. A change of the radio's type to one that runs another way starts it at 0 again",
+    )
     lines: list[TncLine] = Field(
         max_length=100,
         description="the latest 100 lines of what its line saw and did, oldest first; empty for a removed radio",

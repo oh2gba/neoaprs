@@ -80,6 +80,7 @@ LAYERS: dict[str, list[str]] = {
         "bulletin",
         "decay",
         "tncmode",
+        "framedamage",
         "tncprofile",
         "pref",
         "route",

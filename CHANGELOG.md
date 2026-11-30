@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed:** a frame damaged on its way from the radio (cut short, zeros in its bytes) is no longer a packet: it is counted.
+
 ## 0.32.0
 
 - **New:** radio control (CAT): choose your radio's model from Hamlib's list, or your own rigctld or flrig; Test asks the radio.

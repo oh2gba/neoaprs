@@ -52,6 +52,8 @@ class TncStats(Stats):
     digipeated_at: datetime | None = None
     # frames the fill-in left unsent because the burst limit was reached
     digipeat_held: int = 0
+    # frames that came damaged on the way (framedamage.py), dropped
+    damaged: int = 0
     passed: dict[RadioId, PassCount] = field(default_factory=dict)  # by radio heard on
 
 

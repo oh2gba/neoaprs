@@ -383,6 +383,16 @@ level buttons have stopped for SETTLE_SEC, because each restart leaves the radio
 Swaps run one at a time and are given up if the radio was stopped meanwhile, otherwise a stray run
 would key the radio with nobody to stop it.
 
+## neoaprs/framedamage.py
+
+Measured on an AnyTone D890UV over Bluetooth (GitHub issue 6): frames whose later bytes are zeros (the
+length is right, the bytes are not), frames cut at 11 bytes, and a frame whose first bytes were lost, so
+that a byte of an address stood as the KISS command byte. Zeros in a frame that decodes give a packet
+whose comment ends in zeros, so a damaged frame goes no further: not to Packets, the station book, a
+digipeater, a gateway or the iGate. Zeros in an SSID byte are not damage: that is SSID 0 with the
+reserved bits clear, which a sloppy TNC sends. A data frame on any KISS port is kept, as NeoAPRS does
+not know a radio's ports and a TNC with two radio ports or SoundModem's second channel sends port 1.
+
 ## neoaprs/igaterules.py
 
 Rules for gating a frame from a receive-only radio to APRS-IS, following the APRS-IS "IGate details" and q construct pages. A frame is not gated when it is not a UI frame, carries TCPIP, TCPXX, NOGATE or RFONLY in its header, or carries a q construct or the `,I` construct (these must never appear on the air). A third-party packet has its outer header and `}` removed and the inner packet is judged again. The path is kept as heard (the last digipeater passed marked with `*`) and `,qAO,IGATECALL` is appended, qAO being the construct for an IGate that cannot gate messages back to the air. The information field goes as bytes; APRS-IS lines end at the first CR or LF, so a packet with one inside is cut there, and a line is at most 512 bytes with its CR LF. The source must be a station: a call, not a placeholder (N0CALL, NOCALL, MYCALL, SERVER, which servers drop) and not a path or network name. The station's own call is not gated, because its position goes to APRS-IS directly. The 30 seconds of duplicate suppression belong to the service.

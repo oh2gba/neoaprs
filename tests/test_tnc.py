@@ -338,22 +338,58 @@ async def test_frames_that_are_not_packets_are_counted_and_the_next_one_still_de
     )
     await until(lambda: r.packets)
     s = r.tnc.stats
-    assert (s.rejected, s.packets, s.frames_in) == (3, 1, 4)
+    assert (s.rejected, s.packets, s.frames_in, s.damaged) == (3, 1, 4, 1)
     assert r.packets[0].source == "OH2CCC"
-    assert sum("rejected" in line for line in r.tnc.lines) == 3
+    assert sum("rejected" in line for line in r.tnc.lines) == 2
+    assert sum("damaged, its start is missing" in line for line in r.tnc.lines) == 1
 
 
 @stops_rigs
 async def test_a_rejected_frame_is_in_the_log_whole_in_hex(rig: Rigs, caplog: pytest.LogCaptureFixture) -> None:
     r = await rig()
-    zeros = bytes(60)
+    text = b"this is not an AX.25 frame at all" * 2
     with caplog.at_level(logging.DEBUG, "neoaprs.tnc"):
-        r.radio.feed(kiss.encode(zeros) + kiss_of(ui_frame()))
+        r.radio.feed(kiss.encode(text) + kiss_of(ui_frame()))
         await until(lambda: r.packets)
     said = [
         rec.getMessage() for rec in caplog.records if rec.levelno == logging.DEBUG and "rejected" in rec.getMessage()
     ]
-    assert len(said) == 1 and said[0].endswith(": " + zeros.hex()), said
+    assert len(said) == 1 and said[0].endswith(": " + text.hex()), said
+
+
+@stops_rigs
+async def test_damaged_frames_are_counted_for_the_radio_logged_once_each_and_go_no_further(
+    rig: Rigs, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The packet signal is the one way a heard frame reaches Packets, the station book, a digipeater, a gateway and
+    the iGate; a whole frame whose APRS cannot be read still takes it."""
+    r = await rig()
+    r.tnc.radio_name = "Packet (radio 1)"
+    whole = ax25.encode(ui_frame())
+    with caplog.at_level(logging.INFO, "neoaprs.tnc"):
+        r.radio.feed(
+            kiss.encode(whole[:11])
+            + kiss.encode(whole[:30] + bytes(20))
+            + kiss.encode(whole, command=6)
+            + kiss_of(ui_frame("OH2CCC", b"!not a position"))
+        )
+        await until(lambda: r.packets)
+    assert [p.source for p in r.packets] == ["OH2CCC"], "only the whole frame, malformed as it is"
+    assert r.tnc.stats.damaged == 3 and r.tnc.stats.rejected == 3
+    assert [rec.getMessage() for rec in caplog.records if "damaged" in rec.getMessage()] == [
+        "Packet (radio 1): a damaged frame (cut short after 11 bytes)",
+        "Packet (radio 1): a damaged frame (zeros from byte 31 of 50)",
+        "Packet (radio 1): a damaged frame (its start is missing)",
+    ]
+    spec = RadioSpec(FM_ID, "fm", "kenwood-tnc2", "", True, 1)
+    at_work = SimpleNamespace(
+        line=r.tnc,
+        beacon=SimpleNamespace(last_sent=None, next_due=None, interval_min=0, problem=""),
+        driver=SimpleNamespace(card=None),
+        driver_key="tnc",
+    )
+    assert radio_row(spec, [spec], at_work, Claims())["damaged"] == 3
+    assert radio_row(spec, [spec], None, Claims())["damaged"] == 0, "a radio that does not run"
 
 
 @stops_rigs
