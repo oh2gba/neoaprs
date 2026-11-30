@@ -51,7 +51,7 @@ class Hello(_Message):
     )
     install: InstallInfo = Field(description="how this daemon was installed, for the steps of an update")
     local: bool = Field(
-        description="whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, update/url, map/source, web/allowed_hosts) and runs the alert's Test; a page of another device does not show them"
+        description="whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, update/url, map/source, web/allowed_hosts, web/proxy) and runs the alert's Test; a page of another device does not show them"
     )
     topics: list[str] = Field(
         description="the topics the page is following from the start: all of them (a page may `unsubscribe` from one)"

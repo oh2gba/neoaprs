@@ -18,7 +18,16 @@ from tornado.httpclient import AsyncHTTPClient, HTTPClientError, HTTPRequest, HT
 from neoaprs.config import DEFAULTS
 from neoaprs.web import access as web_access
 from neoaprs.web import addresses, server
-from neoaprs.web.access import COOKIE, MAX_WRONG, SESSION_DAYS, SHARED_TRY_EVERY_SEC, Access, Verdict, new_key
+from neoaprs.web.access import (
+    COOKIE,
+    LOCAL_ONLY,
+    MAX_WRONG,
+    SESSION_DAYS,
+    SHARED_TRY_EVERY_SEC,
+    Access,
+    Verdict,
+    new_key,
+)
 from neoaprs.web.protocol import TOPIC_NAMES
 from neoaprs.web.server import name_loopbacks
 from tests.support.clock import FixedClock
@@ -694,3 +703,10 @@ def test_the_loopback_addresses_of_the_own_name_are_read_from_the_hosts_file(
     hosts.write_text("127.0.0.1 localhost shack\n")
     assert name_loopbacks(hosts) == [], "127.0.0.1 is listened on anyway"
     assert name_loopbacks(tmp_path / "none") == []
+
+
+def test_the_wire_names_every_setting_a_page_of_another_device_may_not_change() -> None:
+    from neoaprs.web import configwire, hostwire
+
+    texts = (configwire.SetConfig.__doc__ or "", str(hostwire.Hello.model_fields["local"].description))
+    assert all(key in text for key in LOCAL_ONLY for text in texts)
