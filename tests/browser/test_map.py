@@ -222,7 +222,10 @@ def test_on_a_phone_a_ships_card_and_five_satellites_stand_in_the_sheet_each_clo
         places: dict[str, list[float]] = {}
         for lon in (-120, 0, 120):
             page.evaluate("lon => window.__neoMaps[0].jumpTo({ center: [lon, 20], zoom: 1.2 })", lon)
-            page.wait_for_function("() => !window.__neoMaps[0].isMoving() && window.__neoMaps[0].loaded()")
+            # the satellites' marks, not the whole map: their footprints and tracks are drawn again each second
+            page.wait_for_function(
+                "() => !window.__neoMaps[0].isMoving() && window.__neoMaps[0].isSourceLoaded('satellites')"
+            )
             places.update(page.evaluate(drawn))
         assert len(places) >= 5, f"the satellites drawn: {places}"
         keys = sorted(places)[:5]
