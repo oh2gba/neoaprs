@@ -1177,7 +1177,7 @@ export const fr: Catalogue = {
   "digipeater.gateways.second": "Deuxième radio",
   "digipeater.gateways.add": "Ajouter",
   "digipeater.gateways.remove": "Retirer la passerelle entre {first} et {second}",
-  "digipeater.sender_path": "Trajet pour un expéditeur",
+  "digipeater.sender_path": "Chemin pour un expéditeur",
   "digipeater.log.title": "Relayés et passés",
   "digipeater.log.card_label": "Carte des relayés et passés",
   "digipeater.log.empty": "Rien relayé ni passé pour l'instant.",
@@ -1190,9 +1190,9 @@ export const fr: Catalogue = {
   "digipeater.what.ack": "Accusé",
   "digipeater.what.reject": "Refus",
   "digipeater.what.bulletin": "Bulletin",
-  "digipeater.log.path_in": "Trajet reçu",
-  "digipeater.log.path_out": "Trajet envoyé",
-  "digipeater.reason.trapped": "Son trajet demandait {hops} sauts : relayé une fois, le reste épuisé",
+  "digipeater.log.path_in": "Chemin reçu",
+  "digipeater.log.path_out": "Chemin envoyé",
+  "digipeater.reason.trapped": "Son chemin demandait {hops} sauts : relayé une fois, le reste épuisé",
   "digipeater.reason.internet": "Non relayé : il venait d'Internet",
   "digipeater.reason.duplicate": "Non relayé : le même paquet était sur l'air il y a {sec} s",
   "digipeater.reason.position_soon":
@@ -1750,12 +1750,12 @@ export const fr: Catalogue = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "Ce que fait le digipeater",
   "settings.digipeater.tip1":
-    "Complément répète un paquet qui demande WIDE1-1 ou votre indicatif : pour les stations proches qui n'atteignent pas de digipeater.",
+    "Proximité répète un paquet qui demande WIDE1-1 ou votre indicatif : pour les stations proches qui n'atteignent pas de digipeater.",
   "settings.digipeater.tip2":
-    "Étendu répète aussi WIDE2-1 et les sauts suivants. Laissez-le désactivé sauf si votre endroit est mal couvert.",
+    "Large répète aussi WIDE2-1 et les sauts suivants. Laissez-le désactivé sauf si votre endroit est mal couvert.",
   "settings.digipeater.off": "Désactivé",
-  "settings.digipeater.fillin": "Complément",
-  "settings.digipeater.wide": "Étendu",
+  "settings.digipeater.fillin": "Proximité",
+  "settings.digipeater.wide": "Large",
 
   "settings.igate.name": "Stations Internet",
   "settings.enable.label": "Activer",

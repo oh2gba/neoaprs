@@ -23,7 +23,7 @@ export const packets: Readonly<Record<keyof typeof en, Message>> = {
   "packets.count": { one: "{shown} di {n} pacchetto", other: "{shown} di {n} pacchetti" },
   "packets.raw": "Grezzo",
   "packets.save": "Salva",
-  "packets.file.head": "NeoAPRS {version} pacchetti, {at}",
+  "packets.file.head": "Pacchetti NeoAPRS {version}, {at}",
   "packets.file.filter": "Filtro: {filter}",
   "packets.file.no_filter": "nessuno",
 

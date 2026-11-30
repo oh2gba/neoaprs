@@ -34,7 +34,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.kind_soon_weather":
     "Ei välitetty: sen edellinen säätiedote välitettiin {minutes} min sitten ({every} min niiden välillä)",
   "digipeater.reason.kind_soon_status":
-    "Ei välitetty: sen edellinen tila välitettiin {minutes} min sitten ({every} min niiden välillä)",
+    "Ei välitetty: sen edellinen tilaviesti välitettiin {minutes} min sitten ({every} min niiden välillä)",
   "digipeater.reason.kind_soon_telemetry":
     "Ei välitetty: sen edellinen telemetria välitettiin {minutes} min sitten ({every} min niiden välillä)",
   "digipeater.reason.kind_soon_object":
@@ -53,7 +53,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.repeats": "Ei välitetty: radio oli toistanut enimmäismäärän 5 minuutissa",
   "digipeater.reason.share": "Ei välitetty: aseman viesti- tai kuittausosuus 5 minuutissa oli käytetty",
   "digipeater.reason.floor": "Ei välitetty: aseman muu kuin viestipaketti lähti radion vähimmäisvälin sisällä",
-  "digipeater.reason.too_long": "Ei välitetty: {bytes} tavua, radio kuljettaa {most}",
+  "digipeater.reason.too_long": "Ei välitetty: {bytes} tavua, radio välittää enintään {most}",
   "digipeater.reason.busy": "Ei välitetty: radio lähetti tai kanava oli varattu liian kauan, tai toinen kehys odotti",
   "digipeater.reason.displaced": "Ei välitetty: yhdyskäytävän kehys vei sen paikan",
   "digipeater.reason.heard_again": "Ei välitetty: toisen aseman kopio kuultiin ensin",

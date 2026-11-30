@@ -241,9 +241,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.units.tip1":
     "この局のすべてのページで、マイル、フィート、mph、°F、inHg、インチを使います。航空機はフィートとノット、船はノットです。",
   "settings.units.tip2": "入力する値はメートル法のままで、電波で送信される内容は変わりません。",
-  "settings.utc.label": "UTC を使う",
+  "settings.utc.label": "UTCを使う",
   "settings.utc.name": "時刻",
-  "settings.utc.tip1": "このステーションのすべてのページの時刻を UTC で表示します（HFテストも）。",
+  "settings.utc.tip1": "このステーションのすべてのページの時刻をUTCで表示します(HFテストも)。",
   "settings.utc.tip2": "チェックしないと、各ページは開いている機器の時刻を表示します。",
   "settings.radius.label": "半径",
   "settings.radius.tip_label": "半径について",

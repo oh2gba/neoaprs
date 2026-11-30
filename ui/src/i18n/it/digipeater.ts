@@ -31,7 +31,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.position_still":
     "Non inoltrato: non si è mossa di {distance} e la sua ultima posizione è partita {minutes} min fa ({every} min per una stazione ferma)",
   "digipeater.reason.kind_soon_weather":
-    "Non inoltrato: il suo ultimo bollettino meteo è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
+    "Non inoltrato: il suo ultimo rapporto meteo è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
   "digipeater.reason.kind_soon_status":
     "Non inoltrato: il suo ultimo stato è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
   "digipeater.reason.kind_soon_telemetry":
@@ -56,7 +56,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
     "Non inoltrato: un pacchetto della stazione che non è un messaggio è partito entro il minimo della radio",
   "digipeater.reason.too_long": "Non inoltrato: {bytes} byte, la radio ne porta {most}",
   "digipeater.reason.busy":
-    "Non inoltrato: la radio è stata in trasmissione o occupata troppo a lungo, o un’altra trama attendeva",
-  "digipeater.reason.displaced": "Non inoltrato: una trama di un gateway ha preso il suo posto",
+    "Non inoltrato: la radio è stata in trasmissione o occupata troppo a lungo, o un altro frame attendeva",
+  "digipeater.reason.displaced": "Non inoltrato: un frame di un gateway ha preso il suo posto",
   "digipeater.reason.heard_again": "Non inoltrato: si è sentita prima la copia di un’altra stazione",
 };

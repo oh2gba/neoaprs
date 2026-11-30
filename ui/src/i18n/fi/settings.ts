@@ -250,7 +250,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.utc.label": "Käytä UTC-aikaa",
   "settings.utc.name": "Kello",
   "settings.utc.tip1": "Kaikki ajat tämän aseman jokaisella sivulla UTC-aikana, myös HF-testien.",
-  "settings.utc.tip2": "Ilman rastia jokainen sivu näyttää sen laitteen ajan, jolla se on auki.",
+  "settings.utc.tip2": "Jos ruutu on tyhjä, jokainen sivu näyttää sen laitteen ajan, jolla se on auki.",
   "settings.radius.label": "Säde",
   "settings.radius.tip_label": "Tietoa: säde",
   "settings.radius.tip1":
@@ -260,11 +260,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeateri",
   "settings.digipeater.tip_label": "Mitä digipeateri tekee",
   "settings.digipeater.tip1":
-    "Täydentäjä toistaa paketin, joka pyytää WIDE1-1:tä tai kutsuasi: lähiasemille, jotka eivät yllä digipeaterille.",
+    "Täydentävä toistaa paketin, joka pyytää WIDE1-1:tä tai kutsuasi: lähiasemille, jotka eivät yllä digipeaterille.",
   "settings.digipeater.tip2":
     "Laaja toistaa myös WIDE2-1:n ja sitä seuraavat hypyt. Pidä se pois käytöstä, ellei paikallasi ole heikko kuuluvuus.",
   "settings.digipeater.off": "Pois käytöstä",
-  "settings.digipeater.fillin": "Täydentäjä",
+  "settings.digipeater.fillin": "Täydentävä",
   "settings.digipeater.wide": "Laaja",
 
   "settings.igate.name": "Internet-asemat",
@@ -484,7 +484,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.label": "Miten yhdyskäytävä radioiden {first} ja {second} välillä toimii",
   "settings.pair.explain.title": "Yhdyskäytävä radioiden {first} ja {second} välillä",
   "settings.pair.explain.picture":
-    "Asema radiolla {first} lähettää kutsu {call} polussaan: yhdyskäytävä {call} lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
+    "Asema radiolla {first} lähettää kutsulla {call} polussaan: yhdyskäytävä {call} lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
   "settings.pair.explain.picture_stop":
     "Asema radiolla {first} lähettää ilman kutsua {call} polussaan: paketti jää radiolle {first}.",
   "settings.pair.explain.line1":

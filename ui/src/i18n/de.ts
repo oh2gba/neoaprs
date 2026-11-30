@@ -1258,7 +1258,7 @@ export const de: Catalogue = {
   "digipeater.log.path_out": "Pfad gesendet",
   "digipeater.reason.trapped": "Sein Pfad verlangte {hops} Sprünge: einmal weitergesendet, der Rest verbraucht",
   "digipeater.reason.internet": "Nicht weitergesendet: es kam aus dem Internet",
-  "digipeater.reason.duplicate": "Nicht weitergesendet: dasselbe Paket war vor {sec} s auf Sendung",
+  "digipeater.reason.duplicate": "Nicht weitergesendet: dasselbe Paket wurde vor {sec} s schon gesendet",
   "digipeater.reason.position_soon":
     "Nicht weitergesendet: seine letzte Position ging vor {minutes} min hinaus ({every} min zwischen Positionen)",
   "digipeater.reason.position_still":
@@ -1280,14 +1280,14 @@ export const de: Catalogue = {
   "digipeater.reason.unreadable": "Nicht weitergesendet: es war nicht lesbar",
   "digipeater.reason.query": "Nicht weitergesendet: eine Anfrage beantwortet die Station, die sie hört",
   "digipeater.reason.for_us": "Nicht weitergesendet: eine Nachricht an diese Station",
-  "digipeater.reason.burst": "Nicht weitergesendet: das Funkgerät hatte das Höchste gesendet, was es auf einmal sendet",
-  "digipeater.reason.budget": "Nicht weitergesendet: das Funkgerät hatte in 5 Minuten das Höchste weitergesendet",
-  "digipeater.reason.repeats": "Nicht weitergesendet: das Funkgerät hatte in 5 Minuten das Höchste wiederholt",
+  "digipeater.reason.burst": "Nicht weitergesendet: das Funkgerät hatte das Maximum gesendet, das es auf einmal sendet",
+  "digipeater.reason.budget": "Nicht weitergesendet: das Funkgerät hatte in 5 Minuten das Maximum weitergesendet",
+  "digipeater.reason.repeats": "Nicht weitergesendet: das Funkgerät hatte in 5 Minuten das Maximum wiederholt",
   "digipeater.reason.share":
-    "Nicht weitergesendet: der Anteil der Station an Nachrichten oder Quittungen in 5 Minuten war gesendet",
+    "Nicht weitergesendet: der Anteil der Station an Nachrichten oder Quittungen in 5 Minuten war ausgeschöpft",
   "digipeater.reason.floor":
     "Nicht weitergesendet: ein Paket der Station, das keine Nachricht ist, ging innerhalb der Mindestzeit des Funkgeräts hinaus",
-  "digipeater.reason.too_long": "Nicht weitergesendet: {bytes} Byte, das Funkgerät trägt {most}",
+  "digipeater.reason.too_long": "Nicht weitergesendet: {bytes} Byte, das Funkgerät schafft {most}",
   "digipeater.reason.busy":
     "Nicht weitergesendet: das Funkgerät war zu lange getastet oder belegt, oder ein anderer Rahmen wartete",
   "digipeater.reason.displaced": "Nicht weitergesendet: ein Rahmen eines Gateways nahm seinen Platz",

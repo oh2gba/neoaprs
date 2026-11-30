@@ -46,7 +46,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.not_sent": "Niet doorgestuurd",
   "digipeater.reason.station_full": "Niet doorgestuurd: {call} heeft voorlopig zijn deel gehad",
   "digipeater.reason.unreadable": "Niet doorgestuurd: het was niet leesbaar",
-  "digipeater.reason.query": "Niet doorgestuurd: een vraag beantwoordt het station dat hem hoort",
+  "digipeater.reason.query": "Niet doorgestuurd: een vraag wordt beantwoord door het station dat haar hoort",
   "digipeater.reason.for_us": "Niet doorgestuurd: een bericht aan dit station",
   "digipeater.reason.burst": "Niet doorgestuurd: de radio had het meeste verzonden dat hij in één keer verzendt",
   "digipeater.reason.budget": "Niet doorgestuurd: de radio had in 5 minuten het meeste doorgestuurd",
@@ -54,7 +54,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.share":
     "Niet doorgestuurd: het deel berichten of ontvangstbevestigingen van het station in 5 minuten was verzonden",
   "digipeater.reason.floor":
-    "Niet doorgestuurd: een pakket van het station dat geen bericht is ging binnen de minimale tijd van de radio door",
+    "Niet doorgestuurd: een pakket van het station dat geen bericht is ging binnen de minimale pauze van de radio uit",
   "digipeater.reason.too_long": "Niet doorgestuurd: {bytes} bytes, de radio draagt er {most}",
   "digipeater.reason.busy": "Niet doorgestuurd: de radio zond of was te lang bezet, of een ander frame wachtte",
   "digipeater.reason.displaced": "Niet doorgestuurd: een frame van een gateway nam zijn plaats in",

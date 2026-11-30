@@ -127,7 +127,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.path.direct_alone": "{word}はデジピーターではありません。単独で書くとデジピーターなしを意味します",
   "error.setting.comment_too_long":
     "{length}文字は、PHG拡張を付けるときの上限{limit}文字を超えています(送らない場合は beacon/power_w を空にしてください)",
-  "error.setting.call_of_pair": "{call}はあなたのゲートウェイのコールサインです",
+  "error.setting.call_of_pair": "{call}はあなたのゲートウェイの一つのコールサインです",
   "error.setting.local_only": "これはNeoAPRSのパソコン上のページからのみ行えます",
   "error.setting.not_access_key": "アクセスキーではありません(英数字4文字の3つの組、例: k7m2-x9pq-4hrt)",
   "error.setting.not_ascii": "表示可能なASCII以外の文字があります",
