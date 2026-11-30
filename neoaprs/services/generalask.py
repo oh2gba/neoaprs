@@ -106,9 +106,11 @@ class GeneralAsk:
         )
 
     def ask(self, kind: Kind, path: str | None = None, rf_only: bool = True) -> GeneralAsked:
-        """Send the query on each ticked radio, all or nothing; empty `path` is each radio's own.
+        """Send the query on each ticked radio that takes frames now (the answer names them); empty `path` is each
+        radio's own.
 
-        Raise MessagingError if a radio is unusable or inside ASK_EVERY_SEC, or input is invalid.
+        Raise MessagingError, sending nothing on any radio, if none takes frames, one is inside ASK_EVERY_SEC, or
+        input is invalid.
         """
         our_call(self._config())
         if kind not in QUERIES:
