@@ -82,9 +82,9 @@ function press(event: PointerEvent): void {
         <IconButton kind="close" :label="t('settings.explain.close')" @click="emit('close')" />
       </header>
       <div class="doctordialog-result mono" role="status" tabindex="0">
-        <p v-if="report === null" class="doctordialog-whole">{{
-          running ? t("settings.help.checking") : t("settings.no_answer")
-        }}</p>
+        <p v-if="report === null" class="doctordialog-whole">
+          {{ running ? t("settings.help.checking") : t("settings.no_answer") }}
+        </p>
         <template v-else>
           <p class="doctordialog-whole">{{ report.header }}</p>
           <template v-for="(line, n) in findings" :key="n">

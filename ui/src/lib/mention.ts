@@ -47,5 +47,13 @@ export function putMention(
 ): { text: string; caret: number } {
   const put = `@${call} `;
   const head = text.slice(0, mention.start) + put;
-  return { text: head + text.slice(caret).replace(/^[^\s@]*/u, "").replace(/^ /, ""), caret: head.length };
+  return {
+    text:
+      head +
+      text
+        .slice(caret)
+        .replace(/^[^\s@]*/u, "")
+        .replace(/^ /, ""),
+    caret: head.length,
+  };
 }
