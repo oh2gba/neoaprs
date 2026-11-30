@@ -165,7 +165,9 @@ async def test_after_a_start_on_a_busy_card_the_tries_key_nothing_and_the_real_s
     try:
         await until_started(lambda: len(argvs) >= 3 and m.running)
         assert [keyed_by(argv) for argv in argvs] == ["serial", "none", "serial"]
-        assert m.starts == 2 and parked == ["/dev/ttyUSB0", "/dev/ttyUSB0"], "the run without keying parks nothing"
+        assert m.starts == 2 and parked == (["/dev/ttyUSB0", "/dev/ttyUSB0"] if sys.platform == "linux" else []), (
+            "the run without keying parks nothing (and a port is parked on Linux only)"
+        )
         probe = [s for s in seen if s[1]]
         assert probe and all(state == "waiting" and hold == MODEM_NOT_RUNNING for state, _, hold in probe), (
             "the run without keying is never running and takes no frame"
@@ -303,9 +305,12 @@ async def test_a_sound_card_radio_is_not_started_while_another_program_holds_its
 async def test_a_sound_card_radio_whose_card_did_not_open_runs_without_ptt_and_takes_no_line_until_it_opens(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from neoaprs import direwolfmodem
     from tests.test_direwolf_modem import CARD, modem as direwolf_modem
 
     parks(monkeypatch)
+    # (Windows: the made-up card is a WinMM pair, as tests/test_direwolf_modem.py has it for its own tests)
+    monkeypatch.setattr(direwolfmodem, "_numbers_of", lambda name: (1, 1))
     m = direwolf_modem(tmp_path, "--fail-card")
     m.pause = Pauses(FixedClock())
     holds: list[tuple[str, str]] = []
