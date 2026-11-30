@@ -696,6 +696,7 @@ export function status(extra: Partial<StatusMessage> = {}): StatusMessage {
     unheard_radio: 1,
     email_radio: 1,
     unavailable_types: [],
+    hamlib: "",
     new_object_radios: [1],
     new_bulletin_radios: [1],
     new_bulletin_hours: { bulletin: 4, announcement: 72, group: 4 },

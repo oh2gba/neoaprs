@@ -105,6 +105,9 @@ class Status(_Message):
     unavailable_types: list[str] = Field(
         description="the types of radio (keys of `RADIO_TYPES`) whose program this kind of installation does not carry (a Mac carries no Direwolf): the page does not offer them, and `radio_add` refuses them (`radio.unknown_type`)"
     )
+    hamlib: str = Field(
+        description="the version of Hamlib whose rigctld this installation carries, for About; empty where it carries none"
+    )
     new_object_radios: list[int] = Field(
         description="the radios a new object is ticked for (their ids, ascending), when `object_set` names none: with one radio that can send, that one; else those of the object saved last with radios named while one of them is on, else the first radio that can send"
     )

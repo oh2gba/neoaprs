@@ -7,7 +7,7 @@ import { LOCALES } from "@/i18n/locales";
 import { pageErrors } from "@/lib/pageerrors";
 import { LIMITS } from "@/protocol/lists";
 import { fakeDaemon, withDaemon } from "@/test/context";
-import { rigModelRow, status } from "@/test/fixtures";
+import { status } from "@/test/fixtures";
 
 function make(version = "0.9.1") {
   return makeWith({ version });
@@ -106,14 +106,12 @@ describe("the About group", () => {
     expect(wrapper.findAll("a")).toHaveLength(4);
   });
 
-  it("names the radio control and its version after the modems where this installation carries rigctld, a link to its source", () => {
-    const told = { type: "rig_models", hamlib: "4.7.2", models: [rigModelRow()] } as const;
-    const wrapper = makeWith({ status: status({ unavailable_types: [] }), rigModels: told });
+  it("names the radio control and its version after the modems where this installation carries rigctld, from the status and whether or not a radio's box asked for the models, a link to its source", () => {
+    const wrapper = makeWith({ status: status({ unavailable_types: [], hamlib: "4.7.2" }), rigModels: null });
     const line = wrapper.findAll("p")[5];
     expect(line?.text()).toBe("Radio control uses Hamlib 4.7.2.");
     expect(line?.get("a").attributes("href")).toBe("https://github.com/Hamlib/Hamlib");
-    for (const none of [null, { ...told, models: [] }])
-      expect(makeWith({ status: status({ unavailable_types: [] }), rigModels: none }).text()).not.toContain("Hamlib");
+    expect(makeWith({ status: status({ unavailable_types: [], hamlib: "" }) }).text()).not.toContain("Hamlib");
   });
 
   it("does not name the sound card modem where this installation does not carry it, nor before the status has said", () => {

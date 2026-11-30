@@ -9523,6 +9523,10 @@
           },
           "type": "array"
         },
+        "hamlib": {
+          "description": "the version of Hamlib whose rigctld this installation carries, for About; empty where it carries none",
+          "type": "string"
+        },
         "new_object_radios": {
           "description": "the radios a new object is ticked for (their ids, ascending), when `object_set` names none: with one radio that can send, that one; else those of the object saved last with radios named while one of them is on, else the first radio that can send",
           "items": {
@@ -9617,6 +9621,7 @@
         "unheard_radio",
         "email_radio",
         "unavailable_types",
+        "hamlib",
         "new_object_radios",
         "new_bulletin_radios",
         "new_bulletin_hours",

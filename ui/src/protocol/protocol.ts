@@ -2405,6 +2405,8 @@ export interface StatusMessage {
   email_radio: number | null;
   /** the types of radio (keys of `RADIO_TYPES`) whose program this kind of installation does not carry (a Mac carries no Direwolf): the page does not offer them, and `radio_add` refuses them (`radio.unknown_type`) */
   unavailable_types: string[];
+  /** the version of Hamlib whose rigctld this installation carries, for About; empty where it carries none */
+  hamlib: string;
   /** the radios a new object is ticked for (their ids, ascending), when `object_set` names none: with one radio that can send, that one; else those of the object saved last with radios named while one of them is on, else the first radio that can send */
   new_object_radios: number[];
   /** the radios a new bulletin goes on (their ids, ascending), when `bulletin_post` names none: as `new_object_radios`, by the bulletin posted last with radios named */

@@ -7,7 +7,6 @@ import { t } from "@/i18n";
 import SettingsGroup from "@/components/SettingsGroup.vue";
 import RichMessage from "@/components/RichMessage.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
-import { useRigModels } from "@/composables/useRigModels";
 import { useSupportLogs } from "@/composables/useSupportLogs";
 import {
   ABOUT_AUTHOR,
@@ -27,9 +26,8 @@ const { version, call, connection, panel, status } = useDaemonContext();
 const logs = useSupportLogs({ call, connection, daemonVersion: version, panelWidth: panel.width });
 /** Whether this installation carries Direwolf, known from the status. */
 const direwolf = computed(() => status.value !== null && !status.value.unavailable_types.includes("direwolf"));
-/** Whether this installation carries rigctld: it lists radio models. */
-const rig = useRigModels(false);
-const hamlib = computed(() => (rig.models.value?.length ?? 0) > 0);
+/** The Hamlib whose rigctld this installation carries, known from the status; "" for none. */
+const hamlib = computed(() => status.value?.hamlib ?? "");
 const downloadLabel = computed(() =>
   logs.running.value ? t("settings.help.collecting") : t("settings.help.download"),
 );
@@ -76,7 +74,7 @@ const downloadLabel = computed(() =>
       <RichMessage id="settings.about.hamlib"
         ><template #program
           ><a :href="ABOUT_HAMLIB_URL" target="_blank" rel="noopener noreferrer"
-            >{{ ABOUT_HAMLIB }} {{ rig.version.value }}</a
+            >{{ ABOUT_HAMLIB }} {{ hamlib }}</a
           ></template
         ></RichMessage
       >

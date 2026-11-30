@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from pydantic import TypeAdapter
 
-from neoaprs import radioregistry, rigcontrol
+from neoaprs import hamlib, radioregistry, rigcontrol
 from neoaprs.claims import Claims
 from neoaprs.radiospec import RadioError, RadioSpec
 from neoaprs.rigbackends import DummyRig, RigReading
@@ -387,3 +387,19 @@ async def test_a_radio_on_the_air_is_not_asked_by_a_test_and_the_answer_says_so(
     on_air[0] = False
     await righandlers.radio_rig_test(ctx, RadioRigTest(cmd="radio_rig_test", radio=2))  # type: ignore[arg-type]
     assert sent[-1]["code"] == "radio.rig_answers" and asked == [1]
+
+
+@pytest.mark.slow("runs a daemon through its loop")
+async def test_the_status_names_the_hamlib_carried_for_about_and_none_where_none_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    e, _ = await started(tmp_path)
+    monkeypatch.setattr(righandlers, "finder", lambda: object())
+    carrying = await e.ws()
+    await carrying.until(lambda: carrying.of("status"))
+    assert carrying.of("status")[-1]["hamlib"] == hamlib.VERSION
+    monkeypatch.setattr(righandlers, "finder", lambda: None)
+    bare = await e.ws()
+    await bare.until(lambda: bare.of("status"))
+    assert bare.of("status")[-1]["hamlib"] == ""
+    await e.stop()

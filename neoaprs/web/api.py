@@ -10,14 +10,14 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
-from neoaprs import VERSION
+from neoaprs import VERSION, hamlib
 from neoaprs.beaconrule import station_interval
 from neoaprs.clock import iso
 from neoaprs.controller import Controller
 from neoaprs.radioregistry import unavailable_types
 from neoaprs.tasks import TaskSet, every
 
-from . import handlers, layerhandlers, satellitehandlers  # noqa: F401  (importing the modules registers the handlers)
+from . import handlers, layerhandlers, righandlers, satellitehandlers  # noqa: F401  (importing the modules registers the handlers)
 from .dispatch import Dispatcher
 from .hub import StateHub
 from .hubwire import PROTOCOL
@@ -99,6 +99,7 @@ class Api:
             "unheard_radio": c.unheard_radio,
             "email_radio": None if (email := self.ctl.radios.email()) is None else email.id,
             "unavailable_types": list(unavailable_types()),
+            "hamlib": hamlib.VERSION if righandlers.finder() is not None else "",
             "new_object_radios": list(self.ctl.ownobjects.new_radios()),
             "new_bulletin_radios": list(self.ctl.ownbulletins.new_radios()),
             "new_bulletin_hours": self.ctl.ownbulletins.new_hours(),
