@@ -2,9 +2,16 @@
 
 ## Unreleased
 
-- **New:** radio control (CAT): choose your radio's model; NeoAPRS reads and sets its frequency, shown and chosen on the radio's mark.
+- **New:** radio control (CAT): choose your radio's model from Hamlib's list, or your own rigctld or flrig; Test asks the radio.
+- **New:** the radio's mark in the top bar shows its frequency and chooses one; it follows the dial and warns of a wrong mode.
 - **New:** a radio can be keyed by its control, or by RTS or DTR of its CAT port.
+- **Changed:** PSK Reporter gets the exact frequency the radio was on when it heard each station.
 - **Changed:** the status report says each radio's own frequency; the Status group's rigctld field is gone.
+- **Changed:** a radio keyed through flrig or rigctld now has it as its Radio control, keyed by the control.
+- **Changed:** shorter radio type names, such as *TM-D710, TH-D72* and *Device on Wi-Fi*.
+- **Changed:** the update check no longer brings an HF frequency: the suggested frequencies are the project's list.
+- **Changed:** on a phone the map's sheet holds several cards, and the Radios mark, long labels and the HF tests chat fit.
+- **Fixed:** on Linux `neoaprs doctor` knows the app's own start at sign-in and no longer calls the service missing.
 
 ## 0.31.0
 

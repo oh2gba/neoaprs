@@ -241,6 +241,8 @@ With one radio on, every message goes on it and nothing here applies. With sever
 4. else, for a station heard only through others, the radio that heard it in the last six hours, local first, else the one that heard it last. A copy that an iGate put on the air from the internet counts here, never as heard direct;
 5. a call no radio heard goes on a radio that can send, by the order of the boxes in Settings → Radio: the topmost one that is on ([radio.md](radio.md#what-goes-on-which-radio)). So does a text to `CQ`, `ALL` or `QST`, which is no station.
 
+A radio whose frequency has moved to another band since it heard the station counts as not having heard it, in steps 2 to 4 and for an answer back through a gateway: the station was heard on the band the radio has left. The band is that of the radio's frequency, as its Radio control reads it ([radio-control.md](radio-control.md)) or as it was chosen, and is followed only while NeoAPRS runs: after a restart what was heard before counts again.
+
 A message keeps the radio of its first attempt for all its retries, after a restart too. It moves when you choose another radio in Route, or when its radio is switched off or removed; a message that went on another radio only because its own was off goes back to its own once that is on again. A message that no longer fits the radio it moves to fails with its reason.
 
 - **Route** starts with the row **Radio**: **Automatic**, which names the radio it gives now ("Automatic: Mercury"), then each radio that is on and can send, by its name. A choice applies from the next attempt and is kept for the call across a restart; forgetting the station forgets it too.

@@ -10,7 +10,7 @@ Every file is on the [releases page](https://github.com/oh2gba/neoaprs/releases/
 | Raspberry Pi, Debian, Ubuntu | `neoaprs_<version>_arm64.deb` or `_amd64.deb` ([.deb](#raspberry-pi-debian-ubuntu-deb)) |
 | a Linux server or NAS with Docker | the image `ghcr.io/oh2gba/neoaprs` ([Docker](#docker-linux)) |
 
-These are the supported ways: each carries its own Python and the Mercury modem, and all but the Mac's also carry Direwolf for a packet radio on a sound card. A Mac with an Intel processor has no file yet. The release page also has the source tarball, for packagers.
+These are the supported ways: each carries its own Python, the Mercury modem and Hamlib's rigctld for radio control, and all but the Mac's also carry Direwolf for a packet radio on a sound card. A Mac with an Intel processor has no file yet. The release page also has the source tarball, for packagers.
 
 After installing, [start.md](start.md) takes you through the first start. The data you make (settings, messages, packets, the map) is kept in the data folder, which no installer, update or removal touches.
 

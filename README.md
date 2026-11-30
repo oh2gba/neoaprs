@@ -19,7 +19,7 @@ NeoAPRS is in beta, and we are looking for more users and testers. Try it and [t
 - Raspberry Pi: [neoaprs_arm64.deb](https://github.com/oh2gba/neoaprs/releases/latest/download/neoaprs_arm64.deb); Debian and Ubuntu on a PC: [neoaprs_amd64.deb](https://github.com/oh2gba/neoaprs/releases/latest/download/neoaprs_amd64.deb): `sudo apt install ./neoaprs_arm64.deb`, then `neoaprs service install --linger`
 - A Linux server, Raspberry Pi or NAS with Docker: `docker run -d --name neoaprs --init --restart unless-stopped -p 7303:7303 -v neoaprs-data:/data ghcr.io/oh2gba/neoaprs:latest`, then the access key with `docker logs neoaprs` ([USB and sound card radios](docs/manual/install.md#docker-linux))
 
-Each carries its own Python and the Mercury modem, and on Windows and Linux Direwolf for a packet radio on a sound card: nothing else to install.
+Each carries its own Python, the Mercury modem and Hamlib's rigctld for radio control, and on Windows and Linux Direwolf for a packet radio on a sound card: nothing else to install.
 
 Then run `neoaprs open`, or open <http://127.0.0.1:7303/>; a setup guide of four steps (call, position, symbol, radio) starts. Nothing is transmitted until a call is set. No radio yet? A Dummy radio makes up the traffic of a station near you (Packet, Mercury or LoRa), to try NeoAPRS with. Installing, updating and removing: [the manual](docs/manual/install.md).
 
@@ -35,8 +35,9 @@ Then run `neoaprs open`, or open <http://127.0.0.1:7303/>; a setup guide of four
 - **Weather** stations with 24 hour and 7 day graphs
 - **APRS over HF** with the Mercury modem built in: the waterfall of the channel, Tune and Test
 - **HF tests**: a board where you say when you will be on the air, and a chat with the others who use it
+- **Radio control (CAT)**: choose your radio's model, and NeoAPRS reads and sets its frequency, chosen on the radio's mark in the top bar; it can key the radio by CAT too
 - **PSK Reporter**: the stations your Mercury radio hears can be reported to [pskreporter.info](https://pskreporter.info)
-- **A fill-in digipeater**, digipeating between two of your radios, and an **iGate** with two ticks, Send what I hear and Show Internet stations, all optional
+- **A digipeater** (Fill-in or Wide), **gateways** between your radios, and an **iGate** with two ticks, Send what I hear and Show Internet stations, all optional
 - **A page for a phone, a tablet and a desktop**, in nine languages, with metric or non-metric units
 
 ## Radios

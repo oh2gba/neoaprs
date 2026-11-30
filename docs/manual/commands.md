@@ -53,7 +53,8 @@ It checks:
 - Whether a daemon holds the data folder, where its page is, and whether it answers.
 - With the secure connection on, the names and addresses the page answers to that its certificate leaves out, and how to have them ([network.md](network.md#the-secure-connection-https)).
 - The base map files and their sizes.
-- Whether the service is set up, and then whether it starts NeoAPRS at login (`service set up, not enabled: it does not start at login`) and runs. A service that starts another NeoAPRS than this one is a warning.
+- Whether the service is set up, and then whether it starts NeoAPRS at login (`service set up, not enabled: it does not start at login`) and runs. A service that starts another NeoAPRS than this one is a warning. With no service but the desktop app's own **Start at sign-in** ticked (Windows and Linux), the line is ok and says that the app starts at sign-in.
+- **Radio control**: for each radio that is on with a control, whether your rigctld or flrig answers at its address, or, for a radio model, whether this installation has its rigctld and the CAT port is there ([radio-control.md](radio-control.md)). It starts no rigctld: a running NeoAPRS holds the radio.
 - In the AppImage, whether the app's window and tray icon can be shown. This one is only made on the command line; the page's **Check this computer** makes the others ([support.md](support.md#check-this-computer)).
 
 ## When something does not work

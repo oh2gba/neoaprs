@@ -240,15 +240,17 @@ A status report is a text line that tells what you are doing. It goes out on the
 |---|---|
 | **off** | nothing |
 | **a text of my own** | the text of `station/status`: printable ASCII without `\|` and `~`, at most 55 characters (the time takes the rest of the specification's 62) |
-| **the frequency from my radio (rigctld)** | the frequency and mode of a radio that a [Hamlib rigctld](https://hamlib.github.io/) can read, made into text by a template |
+| **the frequency from my radio** | the frequency and mode of the radio it goes on, from that radio's own control, made into text by a template |
 
 **The frequency.** Start a text of your own with the voice frequency you listen on, written as `145.500MHz` and optionally followed by a tone (` T088`) or an offset (` -060`), so that radios which read APRS can tune to it: `145.500MHz T088 QRV`. When the text has a frequency written another way (`QRV 144.800 MHz FM`) or not at the start, the field says in a quiet line how a radio would read it; nothing is blocked.
 
-The tab shows only the fields the choice needs, with **Every** directly under the choice. For a text: **Every** and **Text**. For the radio: **Every**, **Rigctld** and **Text** (the template). While the choice is off only the choice is shown: **Every**, the fields of the sources and the status line with **Send status now** appear as soon as another choice is made. Left empty, the setting follows the others: the radio while `status/rigctld` is set, else the text while there is one, else off. Choosing the radio without a rigctld address is refused with the reason.
+The tab shows only the fields the choice needs, with **Every** directly under the choice. For a text: **Every** and **Text**. For the radio: **Every** and **Text** (the template). While the choice is off only the choice is shown: **Every**, the fields of the sources and the status line with **Send status now** appear as soon as another choice is made. Left empty, the setting follows the text: the text while there is one, else off.
 
 **Send on.** While several radios that can send are on, the Status choice is followed by **Send on**, the beacon's row of ticks: the status goes out on every radio ticked, at the interval raised to that radio's own floor (30 minutes on HF and LoRa), the same text on each, and on none while none is ticked; behind the status row's arrow is a line for each radio it goes out on.
 
-**From the radio.** NeoAPRS connects to `host:port` of the rigctld (Hamlib's default is `127.0.0.1:4532`) every 30 seconds, asks the frequency and the mode, and fills in the template. The default template is `QRV {freq} {mode}`. `{freq}` is megahertz with three decimals (`14.074 MHz`), `{mode}` is the mode as rigctld names it (`USB`, `LSB`, `CW`, `FM`). No other field in braces, and at most 55 characters with the widest values (`1296.000 MHz`, `PKTUSB`): the counter of **Text** counts them so, and it takes no more. With `14074000` Hz and `USB` the frame at 12:00 UTC on the 21st is:
+**From the radio.** Each radio's status is made from that radio's own frequency: what its **Radio control** reads ([radio-control.md](radio-control.md)), the last it read while the radio is silent, else the frequency last chosen for it (a Mercury radio's PSK Reporter Frequency, in USB). There is no separate address for the status.
+
+The default template is `QRV {freq} {mode}`. `{freq}` is megahertz with three decimals (`14.074 MHz`), `{mode}` is the mode as the radio reports it (`USB`, `PKTUSB`, `FM`). No other field in braces, and at most 55 characters with the widest values (`1296.000 MHz`, `PKTUSB`): the counter of **Text** counts them so, and it takes no more. With `14074000` Hz and `USB` the frame at 12:00 UTC on the 21st is:
 
 ```
 OH2GBA>APZNEO,WIDE2-2:>211200zQRV 14.074 MHz USB
@@ -263,15 +265,15 @@ OH2GBA>APZNEO,WIDE2-2:>211200zQRV 14.074 MHz USB
 
 **The beacon off.** While the beacon is [Off](#beacon-off) no status is sent, whatever its source; the whole Status group is greyed out and keeps its values.
 
-**The radio off.** If rigctld answers with an error (a radio that is switched off), refuses the connection or does not answer within 5 seconds, the radio is off or rigctld is away. Nothing is sent. The log says so once when it begins (`rigctld at 127.0.0.1:4532: connection refused: no status while it is away`) and once when the radio answers again.
+**A radio without a frequency.** On a radio whose frequency is not known (no Radio control, none chosen) `{freq}` and `{mode}` are empty and the spaces they leave are folded: `QRV {freq} {mode}` sends `QRV`. A template of nothing but those two sends nothing on such a radio.
 
 The status row says when the last status went and when the next is due (**Last sent 4 min ago · next in 26 min (every 30 min)**, or **Not sent yet**); in RX only it is **off: RX only: nothing is sent**.
 
 **Send status now** is a button at the top of the Status group, beside the status line, there only while the status is not off. It asks twice, acts on the saved settings and sends the status at once, inside the interval. The interval counts from it. It goes out on each radio the status goes out on that takes it then, and is disabled, with a tip, only in [RX only](#rx-only) and while none of them is connected; [Off](#beacon-off) does not stop it.
 
-It is refused when the call is not set, when none of its radios is connected, when the text is over 55 characters, when the status is off or the text empty, and with the radio as the source when rigctld is away; it says why.
+It is refused when the call is not set, when none of its radios is connected, when the text is over 55 characters, when the status is off or the text empty, and with the radio as the source when the status is empty for want of a frequency ("the radio's frequency is not known"); it says why.
 
-The status line at the top of the group shows the status last sent and, with the radio as the source, whether rigctld answers. The last text sent is also the answer to the query `?APRSS`.
+The status line at the top of the group shows the status last sent and, with the radio as the source, **Frequency from the radio** or **No frequency from a radio**. The last text sent is also the answer to the query `?APRSS`.
 
 ## Answers to queries
 

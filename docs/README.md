@@ -12,6 +12,7 @@ Every Markdown file of the repository. `tests/test_hygiene.py` fails when a docu
 | `docs/manual/page.md` | the page: the panel and its tabs (the Stations table, the Nearby tab, the Packets tab, the Settings tab), the map, [the Layers box](manual/page.md#layers) (tracks, the ALOHA circle, the locator grid, satellites, aircraft and ships), the station cards, the header, phone, tablet and desktop, the base map |
 | `docs/manual/desktop.md` | the desktop app: the window, the tray, start at sign-in |
 | `docs/manual/radio.md` | the radio's port (serial, TCP, Bluetooth, Bluetooth LE), finding the radio, the TNC type, the keep-alive and the silent radio; the Mercury radio (the Mercury modem, its sound card and keying, Tune and Test, the Spectrum) and the Dummy radios |
+| `docs/manual/radio-control.md` | radio control (CAT): the radio's model and CAT port or your own rigctld or flrig, Test, the frequency on the radio's mark and its menu, following the dial, the mode warning, keying by the control, a silent radio |
 | `docs/manual/beacon.md` | the My station tab: the beacon status, Position (fixed or a GPS), the Beacon choice and Off, RX only, mobile operation with SmartBeaconing, PHG, the location and the symbol, the status, answers to queries |
 | `docs/manual/repeating.md` | the Repeating tab: each radio's digipeater (Fill-in or Wide), the gateways between radios, the filters of what is sent on, the list of what was repeated and passed |
 | `docs/manual/messages.md` | sending and receiving messages, acks, retries, routes, paths, a station heard on a Mercury radio, encrypted messages, deleting |
@@ -32,6 +33,7 @@ Every Markdown file of the repository. `tests/test_hygiene.py` fails when a docu
 | `docs/design-notes.md` | for developers: why parts of the code are built the way they are (measured numbers, protocol choices, hardware and system quirks), by module |
 | `docs/direwolf.md` | for developers: every number NeoAPRS fixes for the Sound card type and its Direwolf, where each comes from, and how the program is built, started and checked |
 | `docs/mercury.md` | for developers: every number NeoAPRS fixes for the Mercury modem, where each comes from and what was measured |
+| `docs/hamlib.md` | for developers: the Hamlib rigctld NeoAPRS carries: the pin and its source, the build per target, how it is started and ended, the model list, the tests, and the hand check on real radios |
 | `docs/realmodems.md` | for developers: the workflow that runs five daemons with the real Direwolf and Mercury on virtual sound cables, what it proves and what it does not |
 | `docs/modem-updates.md` | for developers: what proves a new Direwolf or Mercury, per system, and what is still by hand; the recordings and the previous Mercury |
 | `docs/satellites.md` | for developers: the map's satellites layer: the data flow from CelesTrak through the project's server to the page, the provider's rules, where the list lives and how to add a satellite |

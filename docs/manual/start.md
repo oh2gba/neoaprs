@@ -82,7 +82,7 @@ The Settings tab and the My station tab have no Save button and no Revert. A set
 - Only a change that could cut you off asks first: turning off **Allow access from the network** on a page opened from another device.
 - The changes go to the daemon one at a time, in the order they were made. **Beacon now** and **Send status now** wait while a change is being saved.
 
-Choosing the radio as the status source fills in the usual rigctld address, `127.0.0.1:4532`, so the choice is valid at once. A comment too long for the power you set says "Shorten the comment to 36 first" on the power.
+A comment too long for the power you set says "Shorten the comment to 36 first" on the power.
 
 The forms carry no sentences under the fields: a label, a placeholder with the default, a unit, and a tooltip at the most. A field that a non-developer may not understand has a small **(i)** that opens a few plain sentences; Esc, a click outside or moving on closes it. What each setting does is in [settings.md](settings.md).
 

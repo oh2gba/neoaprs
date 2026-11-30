@@ -103,7 +103,8 @@ Then **Port** and, only when the TNC's manual says so, **Speed** (a NinoTNC need
 
 - **Sound card**, the interface's card, proposed for you. When no card could be the radio's, the radio waits for one rather than play to the computer's speakers. One sound card is one radio's: a card a Mercury radio holds is refused, and the other way round.
 - On Linux with PipeWire or PulseAudio the sound is two choices, **Sound from the radio** and **Sound to the radio**. Each lists the sound cards and the desktop's own sound devices by the names its sound settings show, devices you made yourself too. A device of more than two channels is also offered one channel at a time (*Rubix44, channel 1*): choose the radio's, and nothing else on the device is mixed in. When a chosen device is gone the radio waits, as for a card that is not there, and never plays to the loudspeakers.
-- **Keying**, proposed from what is plugged in: the CM108 pin of an AIOC, RTS of the interface's own serial port (a Digirig), else VOX. On Linux the lines of the serial ports that sit on one USB hub with the sound card come first in its list. At the end of the list are *flrig* and *rigctld*, for a radio keyed by its own commands ([below](#keying-through-flrig-or-rigctld)). **Test** beside it keys the radio for a second.
+- **Radio control**, **None** unless you choose your radio's model and its **CAT port**, or your own rigctld or flrig: NeoAPRS then reads the radio's frequency for the status and can key the radio by its commands ([radio-control.md](radio-control.md)).
+- **Keying**, proposed from what is plugged in: the CM108 pin of an AIOC, RTS of the interface's own serial port (a Digirig), else VOX. On Linux the lines of the serial ports that sit on one USB hub with the sound card come first in its list. With a Radio control the list ends with **By the radio's control**, and for a model **RTS of the CAT port** and **DTR of the CAT port** ([keying by the control](radio-control.md#keying-by-the-control)). **Test** beside it keys the radio for a second.
 - **Tune**, ten seconds of Direwolf's two tones, for the audio level or finding the radio's sound card, and **Transmit level**: where the sound card has a playback level of its own, a slider for it, from 0 to 100 %; else Direwolf's own level, from -20 to 0 dB with **-** and **+**. A radio whose Direwolf level you moved off 0 dB keeps its **-** and **+** until it is back at 0 dB and you open the box again; then the slider is there. Until the radio has run once since NeoAPRS started, the row shows neither.
 - **Receive level**, the level of the audio that arrives now, on a bar with its good range in green: a packet should reach the green, and with the radio off the bar is empty. While you look at it the bar follows the audio ten times a second, so you see at once what choosing another sound card, moving a plug or turning the radio's volume does. Where the sound card has a capture level of its own, its slider stands before the bar: move it and watch the bar.
 
@@ -111,11 +112,13 @@ The two sliders are the sound card's own levels, the ones the desktop's sound se
 
 A slider changes nothing else: Direwolf is not restarted. The card's own switches, a mute or an automatic gain, stay as they are; with the automatic gain on, the receive slider does less. Several presses of **-** and **+** in a row make the radio stop listening once, when you stop pressing.
 
-Each transmission is the same for every keying: from the moment the radio is keyed, 300 ms of flags (the steady sound before the packet, in which the radio comes up to power), the packet, then 200 ms of flags before the radio is let go. Through flrig or rigctld the flags last 400 ms, since the command to the radio comes first.
+Each transmission is the same for every keying: from the moment the radio is keyed, 300 ms of flags (the steady sound before the packet, in which the radio comes up to power), the packet, then 200 ms of flags before the radio is let go. Keyed by the radio's control the flags last 400 ms, since the command to the radio comes first.
 
 **When it starts.** On Linux a radio keyed by RTS or DTR is not keyed while its modem starts: NeoAPRS holds the keying line off first. When another program holds the sound card, the status line says *Sound card in use by another program* and the modem waits; it starts by itself once the card is free. A sound card that does not open is tried again without keying, so the radio is not keyed at every try.
 
 **On HF** (*Sound card, 300 (HF)*) Direwolf runs its 300 baud modem, the tones 1600 and 1800 Hz with seven decoders 30 Hz apart, so that a station up to about 100 Hz off the dial is still decoded; the status line says *AFSK300*. A packet takes seconds on the channel there, so the radio is held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; it has no digipeater and no SmartBeaconing.
+
+On HF a radio with a Radio control has its frequency on its mark in the top bar, chosen there ([radio-control.md](radio-control.md#the-frequency-on-the-radios-mark)).
 
 **When it works:** the status line says *connected*, and a packet Direwolf decodes is on the map a moment later.
 
@@ -125,7 +128,7 @@ On a Mac there are no *Sound card* types under Packet: run Direwolf yourself ([`
 
 **For:** a radio with a sound card or an interface (a Digirig, a SignaLink, the radio's own USB audio), to reach stations that run the same modem: most often an SSB radio on shortwave. The Mercury modem comes inside NeoAPRS, which starts and stops it. It works through any radio's audio, on any band: an SSB radio on 6 m or on 2 m, an FM radio too.
 
-**Choose:** *Sound card* under Mercury (DATAC3). **Sound card** and **Keying** are chosen for you; check that they are the radio's. Tune the radio to a dial of **Suggested frequencies**. Only stations on the same modem and the same frequency hear each other.
+**Choose:** *Sound card* under Mercury (DATAC3). **Sound card** and **Keying** are chosen for you; check that they are the radio's. Tune the radio to a dial of **Suggested frequencies**, or choose your radio's model in **Radio control** and pick the dial on the radio's mark in the top bar ([radio-control.md](radio-control.md)). Only stations on the same modem and the same frequency hear each other.
 
 **When it works:** the status line says *Listening*, then the signal-to-noise ratio of each frame heard: "DATAC3 · Listening · SNR 3 dB · Last packet 2 min ago". The details are below ([The Mercury radio's box](#the-mercury-radios-box)).
 
@@ -133,7 +136,7 @@ On a Mac there are no *Sound card* types under Packet: run Direwolf yourself ([`
 
 **For:** a Mercury you start yourself, such as Rhizomatica's Mercury for Windows, which keys the radio and has the sound card itself.
 
-**Choose:** *Your own program* under Mercury (DATAC3), then **Address** (the computer it runs on, `127.0.0.1` for this one) and **Port**, its KISS port: 8100 unless you started it on another. Its control port must be the one 200 above, 8300 for 8100, as Mercury has them unless told otherwise. The box has no sound card, keying, tune or level: those are your Mercury's.
+**Choose:** *Your own program* under Mercury (DATAC3), then **Address** (the computer it runs on, `127.0.0.1` for this one) and **Port**, its KISS port: 8100 unless you started it on another. Its control port must be the one 200 above, 8300 for 8100, as Mercury has them unless told otherwise. The box has no sound card, keying, tune or level: those are your Mercury's. **Radio control** is there, for the frequency alone: a model on a CAT port of the computer NeoAPRS runs on, or your rigctld or flrig ([radio-control.md](radio-control.md)).
 
 NeoAPRS starts no Mercury of its own for this radio. It is a Mercury radio in every other way: the slow pace of the beacon, the frame of 123 bytes, no frame while your Mercury transmits or hears another station, PSK Reporter. Your Mercury must run DATAC3, the mode of every station NeoAPRS talks to; NeoAPRS does not ask its version.
 
@@ -189,6 +192,7 @@ Every call is made up on the prefix Q (`Q1ABC`, `Q3TKU`), which the ITU gives to
 - Six fixed stations hundreds of kilometres away (Turku, Kuopio, Oulu, Stockholm, Hamburg, Warsaw), each beaconing every half hour to an hour, every frame direct. The first beacons come within two minutes, so the map fills while you watch.
 - **Q3TKU in Turku answers a message**: an ack about eight seconds later and "Hello from the dummy Mercury radio" after it. The others take messages and stay quiet, as most do.
 - **You hear what the modem sounds like.** On Linux your own frames are played through the computer's speakers as the modem's real audio; nothing is keyed. On Windows the Dummy Mercury radio runs without the sound.
+- Its mark in the top bar has a frequency and its menu, as a radio with a Radio control has, with a made-up radio behind it ([radio-control.md](radio-control.md#the-frequency-on-the-radios-mark)).
 - The status line says **Dummy Mercury radio: made-up distant stations, your frames on the speakers, nothing goes on the air**.
 
 #### The Dummy LoRa radio
@@ -260,13 +264,14 @@ Each box of a radio that is on has one line, the radio status, with an arrow in 
 The box of a Mercury radio has, behind the arrow of its status line, no port, speed or host:
 
 - **Sound card** is the radio's, chosen among the cards the modem finds (hold the pointer over one for its id); **Refresh** reads the list again. On Linux with PipeWire or PulseAudio it is two choices, the sound from and to the radio, as in the Sound card radio's box. NeoAPRS proposes the one USB sound card that records and plays, else the system's default device, and stores it when none is set. A sound card another radio holds is refused.
-- **Keying** is how the radio is switched to transmit: *The radio keys itself (VOX)*, *CM108 sound chip*, RTS or DTR of a serial port, on Linux those of the ports on one USB hub with the sound card first, or *flrig* or *rigctld* ([below](#keying-through-flrig-or-rigctld)). NeoAPRS proposes RTS of the one USB serial port of an interface when the sound card is a USB one, else VOX. The keying port's other line is low while NeoAPRS runs, so an interface that takes its supply from that line needs a supply of its own.
+- **Radio control**, after the sound card: your radio's model and its **CAT port** and **Speed**, or your own rigctld or flrig, with **Test** beside it. NeoAPRS then reads and sets the radio's frequency, shown and chosen on the radio's mark in the top bar ([radio-control.md](radio-control.md)).
+- **Keying** is how the radio is switched to transmit: *The radio keys itself (VOX)*, *CM108 sound chip*, RTS or DTR of a serial port, on Linux those of the ports on one USB hub with the sound card first, or one of the keyings of a Radio control ([keying by the control](radio-control.md#keying-by-the-control)). NeoAPRS proposes RTS of the one USB serial port of an interface when the sound card is a USB one, else VOX. The keying port's other line is low while NeoAPRS runs, so an interface that takes its supply from that line needs a supply of its own.
 - **Test**, beside Keying, keys the radio for a second; the status line says *Keyed*. With VOX it sends the tuning tone for that second.
 - **Tune** keys the radio and sends a steady tone for ten seconds, for an antenna tuner, the audio level or finding the radio's sound card; a second press, on *Stop*, ends it. No frame of yours goes out under the tone. Refused while a frame is on the air or the channel is busy.
 - **Transmit level** is how strong the modem's audio is to the radio, from -20 to 20 dB. Press **-** or **+** while Tune runs and watch the radio's ALC: it should hardly move. **Peak** turns orange at 0 dBFS, where the sound card clips. Where the sound card has a playback level of its own the row is its slider instead, from 0 to 100 %, as in the Sound card radio's box; a level you moved off 0 dB keeps its **-** and **+** until it is back at 0 dB and you open the box again, and until the radio has run once since NeoAPRS started the row shows neither.
 - **Spectrum**, folded under Transmit level, is the radio's audio from 300 to 2700 Hz as a waterfall, with the call and SNR of each station heard where its frame ended and a mark at the edge for your own transmissions. Under it, **Receive level** is a bar with its good range in green, with the slider of the sound card's own capture level before it where the card has one. **Monitor** in the map's menu shows the same larger ([the monitor card](page.md#the-monitor-card)). Both are full at once, the card as far back as it is tall (up to ten minutes).
-- **Suggested frequencies** has a button, **Show**, that opens the dials the group agrees on, a line for each band (*40 m 7.0541 MHz USB*), read from the project page. They are not read from your radio and are not a setting.
-- **PSK Reporter**, a box of its own at the end, has its **Enable** and the **Frequency** ([below](#psk-reporter)).
+- **Suggested frequencies** has a button, **Show**, that opens the dials the group agrees on, a line for each band (*40 m 7.0541 MHz USB*), read from the project page. They are not read from your radio and are not a setting. With a Radio control the row is not there: the same dials are in the menu of the radio's mark.
+- **PSK Reporter**, a box of its own at the end, has its **Enable** and, without a Radio control, the **Frequency** ([below](#psk-reporter)).
 - Test and Tune are off while the station is RX only and while the modem is not running.
 
 The status line says what you can act on: the mode, *Listening*, *Transmitting…*, *Channel busy, waiting* while another station's signal is on the channel, *Tuning…* or *Keyed*, the SNR of the latest frame and the last packet.
@@ -289,32 +294,17 @@ A radio whose Mercury is not running sends nothing and is not shown connected: w
 
 ### PSK Reporter
 
-Tick **Enable** in the box **PSK Reporter** at the end of the Mercury radio's box and choose the **Frequency** the radio is tuned to: one of the suggested dials, or *Other* and the number in MHz (always USB). From then on every station the radio hears shows on the map of [pskreporter.info](https://pskreporter.info/pskmap) as heard by you, under the mode *NEOAPRS*, with "Using: NeoAPRS <version>".
+Tick **Enable** in the box **PSK Reporter** at the end of the Mercury radio's box. Without a Radio control, choose the **Frequency** the radio is tuned to: one of the suggested dials, or *Other* and the number in MHz (always USB). With one, the box has no Frequency: each report carries the frequency the radio was on when it heard the station ([radio-control.md](radio-control.md#psk-reporter)). From then on every station the radio hears shows on the map of [pskreporter.info](https://pskreporter.info/pskmap) as heard by you, under the mode *NEOAPRS*, with "Using: NeoAPRS <version>".
 
 - Only a station heard directly is reported: not one that came through a digipeater, a gateway or the internet, and never your own call.
 - The station is placed where its packet says, or where your radio heard it last; your own place is your station's position. Without a position of your own nothing is reported.
 - A station is reported once every five minutes at most on a band, and the reports go out together every five minutes or so.
 - It works while the station is RX only, and without either tick of Internet (APRS-IS).
-- Untick it, or leave the frequency empty, and nothing is reported.
+- Untick it, or leave the frequency empty on a radio without a control, and nothing is reported.
 
-## Keying through flrig or rigctld
+## Radio control
 
-Some stations share the radio's CAT port among several programs: flrig holds the radio, and the others switch it to transmit by a command through flrig, not by a line of a serial port. NeoAPRS can do the same, for a Sound card radio of either kind, Packet or Mercury.
-
-- Choose **Keying** *flrig* for flrig's own control, or *rigctld* for Hamlib's rigctld, which needs no flrig: start it yourself on the radio's CAT port, a real one or a virtual one, for example `rigctld -m MODEL -r COM8`, where MODEL is the number of your radio in the list that `rigctl -l` prints.
-- **Address**, under Keying, is where the program listens. Left empty it is this computer on the program's own port (12345 for flrig, 4532 for rigctld); type another `host:port` for a program elsewhere or on another port, an IPv6 address in brackets (`[fd00::5]:4532`). A wrong address is marked in red and not taken.
-- One radio at a time is keyed through one program: a second radio given the same address does not start, and its line says which radio holds it.
-- You run flrig or rigctld yourself, before or after NeoAPRS: NeoAPRS does not start it. NeoAPRS keys nothing else and opens no serial port for the keying, so it takes no port away from your other programs.
-- **Test** keys the radio for a second through the program: the radio should go to transmit and come back.
-
-A Mercury frame is about 4.1 s on the air this way instead of 3.8 s: the modem waits a little longer before its audio, so that the radio is transmitting when the frame begins.
-
-The radio is never left keyed by NeoAPRS: the radio is let go at the end of each transmission, when the radio or NeoAPRS stops, when the modem stops, and after the longest a transmission can take, whatever the modem says. Two lines tell what is in the way:
-
-- *The rig program does not answer: frames wait*: flrig or rigctld is not running, is at another address, has no radio connected, or did not confirm that it let the radio go. Nothing is sent meanwhile; NeoAPRS keeps asking and goes on by itself once it answers. Check the radio's transmit indicator if the line stays.
-- *The radio stayed keyed too long and was let go*: a transmission outlasted its time and NeoAPRS let the radio go. It goes away once the modem has ended that transmission too.
-
-`neoaprs doctor` says for each such radio whether its program answers.
+A Sound card radio of either kind, Packet or Mercury, and *Your own program* under Mercury can have a **Radio control**: your radio's model on its CAT port, run through the rigctld NeoAPRS carries, or a rigctld or flrig you run yourself. NeoAPRS then reads and sets the radio's frequency, shows it on the radio's mark in the top bar, and can key the radio by its commands. Its own chapter tells it all: [radio-control.md](radio-control.md).
 
 ## The TNC type
 

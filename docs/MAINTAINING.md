@@ -62,7 +62,7 @@ The Mercury that every release carries is the four constants at the head of `neo
 
 ## Moving the Hamlib pin
 
-The rigctld that every release carries is pinned in `neoaprs/hamlib.py`; the steps of a new Hamlib are in [Taking a Hamlib update](modem-updates.md#taking-a-hamlib-update).
+The rigctld that every release carries is pinned in `neoaprs/hamlib.py`; the steps of a new Hamlib are in [Taking a Hamlib update](modem-updates.md#taking-a-hamlib-update). What is carried, how it is built and run, and the hand check on real radios are in [`docs/hamlib.md`](hamlib.md).
 
 ## Moving the Direwolf pin
 
