@@ -25,9 +25,9 @@ ROOT = Path(__file__).resolve().parent.parent
 GI_VERSION = "3.50.2"
 PYGOBJECT_URL = "https://files.pythonhosted.org/packages/a7/5d/f2946cc6c1baf56dee6e942af8cfa16472538a8ad9d780d9f484e7554288/pygobject-3.50.2.tar.gz"
 PYGOBJECT_SHA256 = "ece6b860aab77cb649fdfc6e88d8a83765e7a62f7ffd39a628d6e2a0d397a7ff"
-MESON_URL = "https://files.pythonhosted.org/packages/d2/f3/9d53c24a7113e08879b14117f83e7105251e6ecf7e03bb7c04926888db9c/meson-1.6.1-py3-none-any.whl"
+MESON_URL = "https://files.pythonhosted.org/packages/57/99/36cd25f9598eef70db97577440a70a360af505f6f01c2338a18d1556079c/meson-1.12.1-py3-none-any.whl"
 # The sha256 PyPI gives for the wheel; the build refuses to run without it.
-MESON_SHA256 = "3f41f6b03df56bb76836cc33c94e1a404c3584d48b3259540794a60a21fad1f9"
+MESON_SHA256 = "930bc7542cbd9f57009e182fd014eba48cf1a0180a7b9006d2d32d8f168d8b02"
 # The image by its digest as the registry served it at 20261129T011616Z, and a moment of Ubuntu's snapshot
 # of the archive after it: the versions below are the archive's at that moment, and the build installs them
 # and refuses another, so the carried files are the same at each build. They come from the archive while it
