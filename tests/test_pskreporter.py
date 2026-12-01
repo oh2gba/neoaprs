@@ -441,3 +441,92 @@ def test_the_support_summary_says_whether_the_radio_reports_on_which_dial_and_ho
     assert _psk_reporter(spec, {**sent, "psk_dial_hz": None, "psk_dial_source": None})[0][1].startswith(
         "on, no dial, "
     ), "the daemon knows no dial: the setting is not taken for it"
+
+
+@pytest.mark.parametrize(
+    ("config", "position", "state"),
+    [
+        (settings(report=False), HOME, "off"),
+        (settings(), HOME, "waiting"),
+        (settings(call=""), HOME, "no_call"),
+        (settings(), None, "no_position"),
+        (settings(dial=""), HOME, "no_dial"),
+    ],
+)
+def test_the_page_is_told_what_a_radio_s_reporting_does_before_anything_went(
+    config: Config, position: tuple[float, float] | None, state: str
+) -> None:
+    rig = Rig(config=config)
+    rig.position = position
+    assert rig.service.radio_state(HF_ID) == {
+        "state": state,
+        "last_at": None,
+        "last_count": 0,
+        "sent": 0,
+        "failed_at": None,
+    }
+    assert list(rig.service.radio_states()) == [HF_ID], "the Mercury radios only"
+
+
+async def test_the_page_is_told_the_latest_round_then_a_failed_send_then_the_next_round(standin: PskStandIn) -> None:
+    told: list[int] = []
+    async with running(Rig(standin)) as rig:
+        rig.service.changed.connect(lambda: told.append(1))
+        rig.hear("OH2ABC>APRS:>heard")
+        rig.hear("OH2DEF>APRS:>heard")
+        rig.advance(331)
+        await until(lambda: standin.datagrams)
+        sent_at = rig.clock()
+        assert rig.service.radio_state(HF_ID) == {
+            "state": "reporting",
+            "last_at": sent_at,
+            "last_count": 2,
+            "sent": 2,
+            "failed_at": None,
+        }
+        await until(lambda: told)
+        transport = rig.service._transport
+        assert transport is not None
+
+        def refused(data: bytes, address: Any = None) -> None:
+            raise OSError("Network is unreachable")
+
+        transport.sendto = refused  # type: ignore[method-assign]
+        rig.hear("OH2GHI>APRS:>heard")
+        rig.advance(331)
+        await until(lambda: rig.service.radio_state(HF_ID)["state"] == "failed")
+        failed = rig.service.radio_state(HF_ID)
+        assert failed["failed_at"] == rig.clock() and failed["last_at"] == sent_at and failed["sent"] == 2
+        await until(lambda: len(told) >= 2)
+        rig.advance(331)
+        await until(lambda: len(standin.datagrams) == 2)
+        assert rig.service.radio_state(HF_ID) | {"last_at": None} == {
+            "state": "reporting",
+            "last_at": None,
+            "last_count": 1,
+            "sent": 3,
+            "failed_at": None,
+        }
+
+
+def test_the_psk_reporter_topic_is_each_mercury_radio_s_state_in_its_wire_form() -> None:
+    from neoaprs.web.protocol import TOPIC_VALUES
+    from neoaprs.web.pskwire import psk_state
+
+    rig = Rig()
+    rig.service.last_sent[HF_ID] = rig.clock()
+    rig.service.last_count[HF_ID] = 4
+    rig.service.sent[HF_ID] = 9
+    value = psk_state(rig.service.radio_states())
+    TOPIC_VALUES["psk_reporter"].validate_python(value)
+    assert value == {
+        "radios": {
+            str(HF_ID): {
+                "state": "reporting",
+                "last_at": rig.clock().strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "last_count": 4,
+                "sent": 9,
+                "failed_at": None,
+            }
+        }
+    }

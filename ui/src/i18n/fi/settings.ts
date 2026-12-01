@@ -316,6 +316,25 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "Lähetetty: {n} pakettia NeoAPRS:n käynnistyksestä",
   },
   "settings.igate.fold.named": "{name} ({server})",
+  "settings.psk.state.reporting": "raportoi",
+  "settings.psk.line.off": "Pois",
+  "settings.psk.line.waiting": "Ei vielä raportoitavaa",
+  "settings.psk.line.no_call": "Odottaa: kutsua ei ole asetettu",
+  "settings.psk.line.no_position": "Odottaa: asemalla ei ole sijaintia",
+  "settings.psk.line.no_dial": "Odottaa: taajuutta ei tiedetä",
+  "settings.psk.line.failed": "Lähetys epäonnistui klo {time}",
+  "settings.psk.line.reporting": {
+    one: "Viimeisin raportti {time} · {n} asema",
+    other: "Viimeisin raportti {time} · {n} asemaa",
+  },
+  "settings.psk.fold.last": {
+    one: "Viimeisin raportti: {time}, {n} asema",
+    other: "Viimeisin raportti: {time}, {n} asemaa",
+  },
+  "settings.psk.fold.sent": {
+    one: "Lähetetty: {n} raportti NeoAPRS:n käynnistyksestä",
+    other: "Lähetetty: {n} raporttia NeoAPRS:n käynnistyksestä",
+  },
   "settings.igate.sent_label": "APRS-IS:ään lähetetyt paketit",
 
   "settings.alert.tip1": "Kun Ilmoita minulle on päällä, komento suoritetaan viestin saapuessa.",

@@ -4,7 +4,7 @@
 // first packet so that nothing moves, dimmed while the radio is keyed. The type is not offered
 // where the installation does not carry its program.
 import { flushPromises, mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import SettingsForm from "@/components/SettingsForm.vue";
 import { setLocale, t } from "@/i18n";
 import { LOCALES } from "@/i18n/locales";
@@ -485,7 +485,7 @@ describe("a Sound card radio's box", () => {
   it("for the operator's rigctld has an Address row, empty for the program's own, sent when left or on Enter", async () => {
     const { wrapper, daemon } = await controlled({ "radio/3/rig": "rigctld" });
     const address = wrapper.find<HTMLInputElement>("#set-radio-3-rig-address");
-    expect(address.attributes("placeholder")).toBe(t("settings.default_placeholder"));
+    expect(address.attributes("placeholder")).toBe("localhost:4532");
     expect(address.element.value).toBe("");
     expect(address.element.closest(".field")?.querySelector("label")?.textContent).toBe("Address");
     expect([...wrapper.find<HTMLSelectElement>("#set-radio-3-keying").element.options].map((o) => o.value).at(-1)).toBe(
@@ -497,6 +497,19 @@ describe("a Sound card radio's box", () => {
       cmd: "set_config",
       values: { "radio/3/rig": "rigctld:192.168.1.5:4532" },
     });
+  });
+
+  it("shows the usual address of the program chosen, and takes that address typed as the program's own", async () => {
+    const { wrapper, daemon } = await controlled({ "radio/3/rig": "flrig" });
+    const address = wrapper.find<HTMLInputElement>("#set-radio-3-rig-address");
+    expect(address.attributes("placeholder")).toBe("localhost:12345");
+    await wrapper.find("#set-radio-3-rig").setValue("rigctld");
+    expect(daemon.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/3/rig": "rigctld" } });
+    expect(wrapper.find("#set-radio-3-rig-address").attributes("placeholder")).toBe("localhost:4532");
+    const calls = vi.mocked(daemon.send).mock.calls.length;
+    await wrapper.find("#set-radio-3-rig-address").setValue("localhost:4532");
+    await wrapper.find("#set-radio-3-rig-address").trigger("keydown.enter");
+    expect(vi.mocked(daemon.send).mock.calls.length, "the usual address is the program's own").toBe(calls);
   });
 
   it("puts the daemon's refusal of the address under the Address, not under Radio control", async () => {
@@ -637,18 +650,14 @@ describe("a Sound card radio's sound on a computer with a sound server", () => {
     ).toBe(false);
   });
 
-  it("lines the two fields up: the second keeps the room of the first's Refresh and (i), hidden, and no room of a second field is left over", async () => {
+  it("has Refresh in the first field's row alone, and no room of a second field is left over", async () => {
     const { wrapper } = mounted3({});
     mounted = wrapper;
     await flushPromises();
     const row = (half: string) =>
       wrapper.findAll(".field").find((f) => f.find(`#set-radio-3-sound_card-${half}`).exists());
-    const room = row("playback")?.find(".soundroom-after");
-    expect(room?.attributes("aria-hidden")).toBe("true");
-    expect(room?.attributes("inert")).toBeDefined();
-    expect(room?.find(".btn").text()).toBe(row("capture")?.find("button.btn").text());
-    expect(room?.find(".info-toggle").exists()).toBe(true);
-    expect(room?.find("button").exists()).toBe(false);
+    expect(row("capture")?.find("button.btn").exists()).toBe(true);
+    expect(row("playback")?.find(".btn").exists()).toBe(false);
     expect(wrapper.find(".field.soundroom").exists()).toBe(false);
   });
 

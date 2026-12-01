@@ -326,6 +326,25 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "Doorgestuurd: {n} pakketten sinds NeoAPRS startte",
   },
   "settings.igate.fold.named": "{name} ({server})",
+  "settings.psk.state.reporting": "meldt",
+  "settings.psk.line.off": "Uit",
+  "settings.psk.line.waiting": "Nog niets te melden",
+  "settings.psk.line.no_call": "Wacht: geen roepnaam ingesteld",
+  "settings.psk.line.no_position": "Wacht: het station heeft geen positie",
+  "settings.psk.line.no_dial": "Wacht: geen frequentie bekend",
+  "settings.psk.line.failed": "Versturen mislukt om {time}",
+  "settings.psk.line.reporting": {
+    one: "Laatste melding {time} · {n} station",
+    other: "Laatste melding {time} · {n} stations",
+  },
+  "settings.psk.fold.last": {
+    one: "Laatste melding: {time}, {n} station",
+    other: "Laatste melding: {time}, {n} stations",
+  },
+  "settings.psk.fold.sent": {
+    one: "Verstuurd: {n} melding sinds NeoAPRS startte",
+    other: "Verstuurd: {n} meldingen sinds NeoAPRS startte",
+  },
   "settings.igate.sent_label": "Naar APRS-IS verzonden pakketten",
 
   "settings.alert.tip1": "Is Meld mij aangevinkt, dan wordt de Opdracht uitgevoerd als er een bericht binnenkomt.",

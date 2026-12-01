@@ -5,6 +5,11 @@
 - **New:** the window zooms with Ctrl + and Ctrl -.
 - **New:** your own objects can be paused and resumed.
 - **New:** Radio control can also set the radio's mode each time you choose a frequency.
+- **Changed:** Settings: dropdowns, fields and their buttons line up in every box, the buttons one width.
+- **Changed:** buttons have a grey fill, so they stand out.
+- **Changed:** the rigctld and flrig address fields show the usual address.
+- **Changed:** the PSK Reporter box shows when it last reported.
+- **Changed:** RX only stands out more and blinks now and again.
 
 ## 0.33.0
 

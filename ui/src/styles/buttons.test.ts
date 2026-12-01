@@ -59,7 +59,7 @@ describe("the sizes of the buttons", () => {
     expect(found).toEqual([]);
   });
 
-  it("change only their colours under the pointer, as the site's do: the plain one takes the accent's edge, a filled one lightens", () => {
+  it("change only their colours under the pointer, as the site's do: the plain one takes the accent's edge and a stronger grey, a filled one lightens", () => {
     const sheet = strip(readFileSync(resolve(STYLES, "controls.css"), "utf8"));
     const hovers = [...sheet.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].filter((match) =>
       /\.btn(?![\w-])[^{]*:hover/.test(match[1] ?? ""),
@@ -70,9 +70,12 @@ describe("the sizes of the buttons", () => {
     ]);
     for (const [, , body] of hovers) {
       const properties = [...(body ?? "").matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
-      expect(properties.every((p) => p === "border-color" || p === "filter")).toBe(true);
+      expect(properties.every((p) => p === "border-color" || p === "background" || p === "filter")).toBe(true);
     }
     expect(cssRule(".btn:not(.primary):not(.danger):not(:disabled):hover")).toContain("border-color: var(--accent);");
+    expect(cssRule(".btn:not(.primary):not(.danger):not(:disabled):hover")).toContain(
+      "background: var(--btn-hover-bg);",
+    );
     expect(cssRule(".btn.danger:not(:disabled):hover")).toContain("filter: brightness(1.08);");
   });
 

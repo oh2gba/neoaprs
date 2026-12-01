@@ -5,6 +5,7 @@ Row values are built in views.py and typed in `TopicValues` (protocol.py).
 """
 
 import logging
+from functools import partial
 import time
 from collections.abc import Callable
 from typing import Any
@@ -43,6 +44,7 @@ from .scopefeed import RadioScopes, ScopeFeed
 from .views import NO_PLAN
 from .skedview import skeds_state
 from .updatewire import UpdateState
+from .pskwire import psk_state
 from .radioview import radio_row
 from .views import (
     StationRadios,
@@ -84,6 +86,12 @@ def radios_in_force(config: Config) -> tuple[object, ...]:
         config.email_choice,
         pairsetting.own_calls(config.station_call, config.pairs),
     )
+
+
+def psk_topic(hub: StateHub, ctl: Controller) -> Callable[[], None]:
+    """Add the topic `psk_reporter`; return what tells the hub that it changed."""
+    hub.add(Topic("psk_reporter", lambda: psk_state(ctl.pskreporter.radio_states()), interval=IGATE_EVERY_SEC))
+    return partial(hub.changed, "psk_reporter")
 
 
 class Topics:
@@ -158,6 +166,7 @@ class Topics:
         hub.add(Topic("update", lambda: UpdateState.row(ctl.selfupdate.status()), interval=TNC_EVERY_SEC))
         hub.add(Topic("gps", self._gps, interval=GPS_EVERY_SEC))
         hub.add(Topic("igate", lambda: igate_state(ctl.config, ctl.igate), interval=IGATE_EVERY_SEC))
+        self._psk_changed = psk_topic(hub, ctl)
         hub.add(Topic("qru", lambda: qru_state(ctl.qruask)))
         hub.add(Topic("skeds", lambda: skeds_state(ctl.skeds)))
         hub.add(Topic("chat", lambda: {"state": ctl.chat.state}))
@@ -350,6 +359,7 @@ class Topics:
             (ctl.gps.changed, self._gps_changed),
             (ctl.gps.moved, self._gps_moved),
             (ctl.igate.changed, self._igate_changed),
+            (ctl.pskreporter.changed, self._psk_changed),
             (ctl.igate.line_sent, self.igate_looks.told),
             (ctl.messaging.changed, self._message_changed),
             (ctl.messaging.removed, self._message_changed),

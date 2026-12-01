@@ -321,6 +321,25 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     other: "Enviados: {n} paquetes desde que se inició NeoAPRS",
   },
   "settings.igate.fold.named": "{name} ({server})",
+  "settings.psk.state.reporting": "informando",
+  "settings.psk.line.off": "Apagado",
+  "settings.psk.line.waiting": "Nada que informar todavía",
+  "settings.psk.line.no_call": "En espera: no hay indicativo",
+  "settings.psk.line.no_position": "En espera: la estación no tiene posición",
+  "settings.psk.line.no_dial": "En espera: no se conoce la frecuencia",
+  "settings.psk.line.failed": "El envío falló a las {time}",
+  "settings.psk.line.reporting": {
+    one: "Último informe {time} · {n} estación",
+    other: "Último informe {time} · {n} estaciones",
+  },
+  "settings.psk.fold.last": {
+    one: "Último informe: {time}, {n} estación",
+    other: "Último informe: {time}, {n} estaciones",
+  },
+  "settings.psk.fold.sent": {
+    one: "Enviado: {n} informe desde que se inició NeoAPRS",
+    other: "Enviados: {n} informes desde que se inició NeoAPRS",
+  },
   "settings.igate.sent_label": "Paquetes enviados a APRS-IS",
 
   "settings.alert.tip1": "Con Notificarme activado, el comando se ejecuta cuando llega un mensaje.",

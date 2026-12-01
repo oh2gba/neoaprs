@@ -795,13 +795,13 @@ describe("SetupGuide: the radio, on a station of six radios, on a phone (375 px)
     expect(wrapper.find(".hf-scope").exists()).toBe(false);
   });
 
-  it("has the rules that keep six boxes within the phone's width: a box never wider than the panel, the panel the width of the screen, its body scrolling, the Name's button wrapping", () => {
+  it("has the rules that keep six boxes within the phone's width: a box never wider than the panel, the panel the width of the screen, its body scrolling, a field's button wrapping", () => {
     expect(css("setup.css")).toMatch(/\.setup fieldset\.subbox\s*\{[^}]*min-width:\s*0/);
     expect(css("setup.css")).toMatch(/\.setup-body\s*\{[^}]*overflow:\s*auto/);
     expect(css("setup.css")).toMatch(/\.setup \.subbox legend\s*\{[^}]*overflow-wrap:\s*anywhere/);
     expect(css("responsive.css")).toMatch(/\.size-phone \.setup\s*\{[^}]*left:\s*0;[^}]*width:\s*auto/);
-    expect(css("settings.css")).toMatch(
-      /\.radioname \.field-control,\s*\.radioadd \.field-control,\s*\.pathfield \.field-control\s*\{[^}]*flex-wrap:\s*wrap/,
+    expect(css("responsive.css")).toMatch(
+      /\.size-phone \.field-control:has\(> \.input, > \.callrow\)\s*\{[^}]*flex-wrap:\s*wrap/,
     );
   });
 

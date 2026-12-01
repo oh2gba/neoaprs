@@ -115,6 +115,7 @@ NAME = {
     "HttpsState.fingerprint",
     "IgateState.dropped",
     "IgateState.server",
+    "PskReporterState.radios",
     "InstallInfo.appimage",
     "InstallInfo.arch",
     "LocatorValues.grid",

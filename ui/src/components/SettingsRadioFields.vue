@@ -242,11 +242,6 @@ function refresh(key: string): void {
         <template v-if="half === 'capture'" #after>
           <button class="btn" type="button" @click="refresh(key)">{{ t("settings.port.refresh") }}</button>
         </template>
-        <template v-else #after>
-          <span class="soundroom-after" aria-hidden="true" inert>
-            <span class="btn">{{ t("settings.port.refresh") }}</span><span class="info-toggle"></span>
-          </span>
-        </template>
       </SettingsField>
     </template>
     <SettingsField

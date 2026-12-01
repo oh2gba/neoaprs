@@ -11,6 +11,7 @@ import BeaconStatus from "@/components/BeaconStatus.vue";
 import DigipeaterStatus from "@/components/DigipeaterStatus.vue";
 import IgateStatus from "@/components/IgateStatus.vue";
 import ObjectsQru from "@/components/ObjectsQru.vue";
+import PskReportStatus from "@/components/PskReportStatus.vue";
 import RadioStatus from "@/components/RadioStatus.vue";
 import StatusReportRow from "@/components/StatusReportRow.vue";
 import { fakeDaemon, withDaemon } from "@/test/context";
@@ -76,6 +77,16 @@ const ROWS: Record<string, { bare: (() => ReturnType<typeof mount>) | null; full
   ObjectsQru: {
     bare: null, // (it shows only once something was asked, and then the request is behind it)
     full: () => mount(ObjectsQru, { global: withDaemon(fakeDaemon({ qru: qruState() })) }),
+  },
+  PskReportStatus: {
+    bare: () =>
+      mount(PskReportStatus, {
+        props: { row: { state: "waiting", last_at: null, last_count: 0, sent: 0, failed_at: null } },
+      }),
+    full: () =>
+      mount(PskReportStatus, {
+        props: { row: { state: "reporting", last_at: ago(60), last_count: 3, sent: 12, failed_at: null } },
+      }),
   },
   RadioStatus: {
     bare: null,

@@ -143,6 +143,7 @@ function memory() {
     replaceUpdate: (v) => (seen.update = v),
     replaceGps: (v) => (seen.gps = v),
     replaceIgate: (v) => (seen.igate = v),
+    replacePskReporter: () => undefined,
     replaceQru: (v) => (seen.qru = v),
     replaceGeneral: (v) => (seen.general = v),
     replaceSkeds: (v) => (seen.skeds = v),

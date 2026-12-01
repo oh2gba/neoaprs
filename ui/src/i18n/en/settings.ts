@@ -315,6 +315,25 @@ export const settings = {
     other: "Sent: {n} packets since NeoAPRS started",
   },
   "settings.igate.fold.named": "{name} ({server})",
+  "settings.psk.state.reporting": "reporting",
+  "settings.psk.line.off": "Off",
+  "settings.psk.line.waiting": "Nothing to report yet",
+  "settings.psk.line.no_call": "Held back: no call set",
+  "settings.psk.line.no_position": "Held back: the station has no position",
+  "settings.psk.line.no_dial": "Held back: no frequency known",
+  "settings.psk.line.failed": "Sending failed at {time}",
+  "settings.psk.line.reporting": {
+    one: "Last report {time} · {n} station",
+    other: "Last report {time} · {n} stations",
+  },
+  "settings.psk.fold.last": {
+    one: "Last report: {time}, {n} station",
+    other: "Last report: {time}, {n} stations",
+  },
+  "settings.psk.fold.sent": {
+    one: "Sent: {n} report since NeoAPRS started",
+    other: "Sent: {n} reports since NeoAPRS started",
+  },
   "settings.igate.sent_label": "Packets sent to APRS-IS",
 
   "settings.alert.tip1": "With Notify me on, the Command is run when a message arrives.",

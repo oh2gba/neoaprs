@@ -110,8 +110,9 @@ describe("Add radio's list", () => {
     expect(wrapper.emitted("added")).toEqual([["lora-console"]]);
   });
 
-  it("shows the whole chosen text on a phone: the row wraps and the select keeps room for it", () => {
-    expect(cssRule(".radioadd .field-control")).toMatch(/flex-wrap:\s*wrap/);
-    expect(cssRule(".radioadd .field-control > select.input")).toMatch(/flex:\s*1 1 10em/);
+  it("shows the whole chosen text on a phone: the row wraps and Add goes under the select", () => {
+    expect(cssRule(".size-phone .field-control > .input ~ .btn")).toMatch(
+      /order:\s*2;[^]*margin-right: calc\(100% - var\(--slot-w\)\)/,
+    );
   });
 });

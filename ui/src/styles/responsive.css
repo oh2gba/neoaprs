@@ -234,9 +234,23 @@ button,
 .size-phone .field-control .input.ssid {
   flex-basis: 100%;
 }
-/* Add radio's list has the whole line, its Add under it */
-.size-phone .radioadd .field-control > select.input {
-  flex-basis: 100%;
+/* on a phone the button after a field has the line under it, at the slot's width, the (i) staying at the
+   end of the field's line; no slot is kept beside the fields, and a unit is as wide as its word */
+.size-phone .settings fieldset,
+.size-phone .setup fieldset,
+.size-phone fieldset:has(.field-control > .input ~ .btn) {
+  --row-slot: 0px;
+  --unit-basis: auto;
+}
+.size-phone .field-control:has(> .input, > .callrow) {
+  flex-wrap: wrap;
+}
+.size-phone .field-control:has(> .input, > .callrow) > .infotip {
+  order: 1;
+}
+.size-phone .field-control > .input ~ .btn {
+  order: 2;
+  margin-right: calc(100% - var(--slot-w));
 }
 
 /* on a phone the button of an action row fills the control column, as other rows' inputs do */

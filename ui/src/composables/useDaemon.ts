@@ -15,6 +15,7 @@ import type {
   HelloMessage,
   IgateSentLine,
   IgateState,
+  PskReporterState,
   InstallInfo,
   MapState,
   MessageRow,
@@ -90,6 +91,7 @@ function useWholeTopics() {
     selfUpdate: shallowRef<UpdateState | null>(null),
     gps: shallowRef<GpsState | null>(null),
     igate: shallowRef<IgateState | null>(null),
+    pskReporter: shallowRef<PskReporterState | null>(null),
     igateSent: shallowRef<readonly IgateSentLine[]>([]),
     qru: shallowRef<QruState | null>(null),
     general: shallowRef<GeneralState | null>(null),
@@ -103,6 +105,7 @@ function useWholeTopics() {
     | "replaceUpdate"
     | "replaceGps"
     | "replaceIgate"
+    | "replacePskReporter"
     | "replaceQru"
     | "replaceGeneral"
     | "replaceSkeds"
@@ -127,6 +130,7 @@ function useWholeTopics() {
     replaceUpdate: (value) => (refs.selfUpdate.value = value),
     replaceGps: (value) => (refs.gps.value = value),
     replaceIgate: (value) => (refs.igate.value = value),
+    replacePskReporter: (value) => (refs.pskReporter.value = value),
     replaceQru: (value) => (refs.qru.value = value),
     replaceGeneral: (value) => (refs.general.value = value),
     replaceSkeds: (value) => (refs.skeds.value = value),

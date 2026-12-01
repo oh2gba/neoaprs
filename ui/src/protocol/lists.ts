@@ -19,6 +19,7 @@ export const TOPIC_NAMES = [
   "update",
   "gps",
   "igate",
+  "psk_reporter",
   "qru",
   "skeds",
   "chat",

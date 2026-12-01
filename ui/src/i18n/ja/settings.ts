@@ -306,6 +306,22 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "送信: NeoAPRSの起動から{n}パケット",
   },
   "settings.igate.fold.named": "{name}({server})",
+  "settings.psk.state.reporting": "報告中",
+  "settings.psk.line.off": "オフ",
+  "settings.psk.line.waiting": "まだ報告するものはありません",
+  "settings.psk.line.no_call": "保留中: コールサインが未設定",
+  "settings.psk.line.no_position": "保留中: 局の位置がありません",
+  "settings.psk.line.no_dial": "保留中: 周波数が不明",
+  "settings.psk.line.failed": "{time}に送信できませんでした",
+  "settings.psk.line.reporting": {
+    other: "最後の報告 {time} · {n}局",
+  },
+  "settings.psk.fold.last": {
+    other: "最後の報告: {time}、{n}局",
+  },
+  "settings.psk.fold.sent": {
+    other: "送信: NeoAPRSの起動から{n}件の報告",
+  },
   "settings.igate.sent_label": "APRS-ISに送ったパケット",
 
   "settings.alert.tip1": "「通知」をオンにすると、メッセージが届いたときにコマンドを実行します。",

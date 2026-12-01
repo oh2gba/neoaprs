@@ -34,6 +34,7 @@ import type {
   InstallInfo,
   IgateSentLine,
   IgateState,
+  PskReporterState,
   MapState,
   PacketHistoryMessage,
   PacketStatsMessage,
@@ -79,6 +80,8 @@ export interface DaemonContext {
   satellites: SatelliteLayer;
   gps: Read<GpsState | null>;
   igate: Read<IgateState | null>;
+  /** What each Mercury radio's reports to PSK Reporter are doing. */
+  pskReporter: Read<PskReporterState | null>;
   /** The lines put on APRS-IS, oldest first, while the page looks (`igate`'s box is open). */
   igateSent: Read<readonly IgateSentLine[]>;
   igateLook: IgateLook;

@@ -318,6 +318,25 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "Enviados: {n} pacotes desde que o NeoAPRS iniciou",
   },
   "settings.igate.fold.named": "{name} ({server})",
+  "settings.psk.state.reporting": "reportando",
+  "settings.psk.line.off": "Desligado",
+  "settings.psk.line.waiting": "Nada a reportar ainda",
+  "settings.psk.line.no_call": "Em espera: nenhum indicativo definido",
+  "settings.psk.line.no_position": "Em espera: a estação não tem posição",
+  "settings.psk.line.no_dial": "Em espera: nenhuma frequência conhecida",
+  "settings.psk.line.failed": "O envio falhou às {time}",
+  "settings.psk.line.reporting": {
+    one: "Último relatório {time} · {n} estação",
+    other: "Último relatório {time} · {n} estações",
+  },
+  "settings.psk.fold.last": {
+    one: "Último relatório: {time}, {n} estação",
+    other: "Último relatório: {time}, {n} estações",
+  },
+  "settings.psk.fold.sent": {
+    one: "Enviado: {n} relatório desde que o NeoAPRS iniciou",
+    other: "Enviados: {n} relatórios desde que o NeoAPRS iniciou",
+  },
   "settings.igate.sent_label": "Pacotes enviados ao APRS-IS",
 
   "settings.alert.tip1": "Com Notificar-me ligado, o comando é executado quando chega uma mensagem.",

@@ -154,6 +154,7 @@ export function fakeDaemon(over: Given = {}): FakeDaemon {
     radioAdded: part(over.radioAdded, null),
     gps: part(over.gps, null),
     igate: part(over.igate, null),
+    pskReporter: part(over.pskReporter, null),
     ...igateOf(over, sender, connection),
     qru: part(over.qru, null),
     general: part(over.general, null),

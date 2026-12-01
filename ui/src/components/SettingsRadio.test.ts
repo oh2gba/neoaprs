@@ -643,17 +643,15 @@ describe("a Mercury radio's reports to PSK Reporter", () => {
     ).toBe(false);
   });
 
-  it("has no frequency of its own for a radio with a control, whose mark chooses it, the rows' room kept; nor the suggested frequencies", () => {
+  it("has no frequency of its own for a radio with a control, whose mark chooses it, and no empty rows; nor the suggested frequencies", () => {
     const rows = [fmRow(), hfRow({ rig: rigRow() })];
     const { group } = make({}, rows, hfValues({ "radio/2/psk_report": "true", "radio/2/rig": "hamlib:1051" }));
     expect(dial(group).exists()).toBe(false);
     expect(number(group).exists()).toBe(false);
     const box = tick(group).element.closest("fieldset.subbox");
     const rooms = [...(box?.querySelectorAll(".field.field-room") ?? [])];
-    expect(rooms.map((room) => [room.getAttribute("aria-hidden"), room.hasAttribute("inert")])).toEqual([
-      ["true", true],
-      ["true", true],
-    ]);
+    expect(rooms).toEqual([]);
+    expect(box?.querySelector("fieldset.pskbox .pskstatus")).not.toBeNull();
     expect(hfFold(group).find("#hf-frequencies-2").exists()).toBe(false);
     const plain = make({}, BOTH, hfValues({ "radio/2/psk_report": "true" }));
     expect(hfFold(plain.group).find("#hf-frequencies-2").exists()).toBe(true);
