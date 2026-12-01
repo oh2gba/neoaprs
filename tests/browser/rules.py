@@ -19,6 +19,8 @@ ELLIPSIS: dict[str, str] = {
     ".ask-line": "the line of the latest question to the stations around, one line by design",
     ".logsdialog-file": "the support file's name in the feedback window, with the station's call in it; its title "
     "names the whole file",
+    ".grid.packets.parts td.data": "the information field of a packet in its parts, one line; the row opens it whole",
+    ".grid.packets.parts td.destination": "the program or radio a packet names, of any length; the row opens it whole",
 }
 
 # Boxes past their container or the screen by design.
