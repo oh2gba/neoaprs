@@ -7,14 +7,14 @@ That is radio control: NeoAPRS reads the radio's frequency and mode over its CAT
 ## What it needs
 
 - A radio with a CAT port: on many radios the USB cable gives the computer one or two serial ports, the first of them for CAT. An older radio needs its CAT interface cable.
-- A radio of the type *Sound card* (Packet, either speed), *Sound card* under Mercury, or *Your own program* under Mercury. **Radio control** is in its box, after the sound card and before **Keying**.
+- A radio of the type *Sound card* (Packet, either speed), *Sound card* under Mercury, or *Your own program* under Mercury. **Radio control** is in its box's **Set-up**, after the sound card and before **Keying**.
 - Nothing else to install. NeoAPRS carries Hamlib's rigctld, which knows the radios by their models, and starts one for each radio whose control is a model. An installation with pip or uv carries none: its list has only **None**, **rigctld** and **flrig**.
 
 ## Choosing the radio
 
 **Radio control** is one list:
 
-- **None**: no control, as before. The frequency for PSK Reporter is then chosen in the radio's box ([radio.md](radio.md#psk-reporter)).
+- **None**: no control, as before. The frequency for PSK Reporter is then chosen in the radio's row **PSK Reporter** ([radio.md](radio.md#psk-reporter)).
 - **rigctld** and **flrig**: a program you run yourself holds the radio, and NeoAPRS asks it ([below](#your-own-rigctld-or-flrig)).
 - Then the radio models, under their makers: Yaesu, Icom, Kenwood, Elecraft and the others. Type the first letters of the model to jump to it. A model whose support Hamlib marks as early says **(not yet tried)** after its name: it may work, and nobody has told Hamlib so.
 
@@ -76,7 +76,7 @@ If the radio does not come free within 30 seconds, the change is dropped and the
 
 You pressed a button on the radio during a QSO, and now it is in plain USB instead of DATA-U. With **Mode** set in the radio's box, choosing a frequency on the mark puts the mode back: choose the frequency the radio is already on and the mode jumps back to yours.
 
-**Mode** is in the radio's box under Radio control, for a radio whose frequency you choose on its mark:
+**Mode** is in the radio's Set-up under Radio control, for a radio whose frequency you choose on its mark:
 
 - **Leave as it is**: NeoAPRS never changes the mode. This is where every radio starts.
 - **USB**, **LSB** and **FM**, or their data forms **USB data**, **LSB data** and **FM data**: the radio's DATA-U, USB-D or DATA-FM, whatever your radio calls it. For a Yaesu or an Icom on HF with the sound card, **USB data** is the usual choice, as in WSJT-X.

@@ -1205,11 +1205,11 @@ back) is dropped. Nothing goes while the interlock refuses or the radio is unusa
 limit of frames goes out per window.
 
 The digipeater is a table of rows "heard on radio A, sent on radio B"; only A to A rows are made
-here, for each enabled radio whose type may digipeat (not LoRa) and whose `digipeat` is not `off`.
+here, for each enabled radio whose type may digipeat and whose `digipeat` is not `off`. Wide is only for a radio whose `Allowed.digipeat_wide` is set (Packet at 1200 baud); the slow radios (Mercury, LoRa, Packet on HF) are off or `fillin`, and a stored `wide` there became `fillin` (migration 44).
 The duplicate check, burst limit and counts are per outgoing radio. Rows between two radios (the
 gateways) are in services/passrows.py.
 
-On a slow radio (Mercury) the rule is the same, but a repeat is handed to the gateways' Passer, so
+On a slow radio (Mercury, LoRa, Packet on HF) the rule is the same, but a repeat is handed to the gateways' Passer, so
 that one duplicate table, one waiting place, one budget and the gap between frames hold both. Every
 station on the frequency hears every frame, so two digipeaters that heard one packet would key
 together. Each repeat therefore waits 1 to 7 whole frame-times (3.8 to 26.6 s), drawn from a seed

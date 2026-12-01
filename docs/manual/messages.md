@@ -105,7 +105,7 @@ Resize the panel and the layout follows, with the same conversation open.
 - The open conversation is the filled row. A conversation with messages not seen that is not the open one has its text in bold and a bar at its left. A row is a button, so Tab walks the list.
 - A chat starts from a station: the **Message** button of its card on the map or in the Stations table opens the conversation, or creates it.
 - **+** at the top of the list opens the window **New conversation**, for any call: type the **Call**, and while several radios that can send are on, the **Radio** the messages go on. For a station already heard the radio is filled in, the one its messages would go on now. For a call no radio heard the list says **Choose** until you pick one. **Write** (or Enter) opens the conversation; **Cancel**, the cross or Esc close the window.
-- Write is off while the call is not one a message can go to, or is your own, and while no radio is chosen. A radio you choose there is kept for the call, as a choice in its **Route** is; the radio filled in for a station heard is not stored, so the rule [below](#the-radio-of-a-message) goes on choosing. A message to the email gateway goes on the radio of the Email tab, shown in the window and not chosen there.
+- Write is off while the call is not one a message can go to, or is your own, and while no radio is chosen. A radio you choose there is kept for the call, as a choice in its **Path** is; the radio filled in for a station heard is not stored, so the rule [below](#the-radio-of-a-message) goes on choosing. A message to the email gateway goes on the radio of the Email tab, shown in the window and not chosen there.
 - **Show overheard** (with an (i)) at the top of the list is off by default and remembered.
 - **Services** under it starts a message to a service station without remembering its format ([below](#messages-to-services)).
 
@@ -126,15 +126,15 @@ Pick a service in **Services** at the top of the list and press **Write**: the c
 
 ### The conversation
 
-- The header has the call (and the back arrow on a narrow tab) and a small **Route** button at its right. It opens a box under the header with the radio the messages go on (while several radios that can send are on), the path they go by and the **Radio only** tickbox ([below](#the-radio-of-a-message)); Esc or a click outside closes it. A dot on the button says that the route is not the default. An overheard pair has no Route.
+- The header has the call (and the back arrow on a narrow tab) and a small **Path** button at its right. It opens a box under the header with the radio the messages go on (while several radios that can send are on), the path they go by and the **Radio only** tickbox ([below](#the-radio-of-a-message)); Esc or a click outside closes it. A dot on the button says that something in it is not the default. An overheard pair has no Path.
 - While several radios that can send are on, the tag of the radio the messages go on stands after the call, such as **Packet** or **20 m**. Its hover text says "Messages to this station go on radio 20 m". The tag keeps the room of the longest name, so nothing beside it moves when the radio changes.
 - The thread is bubbles, yours at the right and theirs at the left, filling the height and scrolled to the newest. Under your message, small, are the time, the mark and state with the attempts ("attempt 3 of 4" while it is being sent), **Retry** or **Cancel** where they apply, and the chain of digipeaters its packet went by. A message that came in shows the route it came by in small type ("via OH2RCH-2"), and while several radios are on the tag of the radio it came on before its route words.
 - When the radio measured the signal of a packet that came in, the SNR ends that line ("Mercury direct · SNR −3 dB", in whole dB; RSSI in dBm too for a radio that gives it, a LoRa board); a radio that measures none, a KISS TNC, leaves it out.
 - Each message of yours has a mark: a clock while it is being sent or is queued; a check once it is acked (the title has the time of the ack and the SNR of the ack, when the radio measured it); a hollow check, a ring with a check in it, when it was sent and no ack is expected; a cross when it failed or was rejected; a dash when it was cancelled. A message that came in has its time only.
 - The box to write in is at the bottom, always in view, in one line: the text, the bytes left of the 67 ("67 left") and **Send**. Send is off while the radio the messages go on is not connected (its title says "The TNC is not connected", or "Mercury: not connected" with the radio's name while several are on), or the text is empty or too long. There is no To field: the conversation is the station.
-- An overheard pair has no box to write in and no Route, only the bubbles, since the messages are not yours to answer.
+- An overheard pair has no box to write in and no Path, only the bubbles, since the messages are not yours to answer.
 - What you typed stays in its own conversation when you go back to the list or open another one, and is there again when you come back.
-- **Esc** deselects the open conversation, on a wide tab as on a narrow one. The Route box, if it is open, takes the first Esc. A text box with text in it keeps the text and the conversation; with it empty, Esc goes through.
+- **Esc** deselects the open conversation, on a wide tab as on a narrow one. The Path box, if it is open, takes the first Esc. A text box with text in it keeps the text and the conversation; with it empty, Esc goes through.
 - The **trash can** on a row deletes the whole conversation after two clicks ("sure?" for 5 seconds). On an overheard pair it deletes every overheard message of the pair. A single message has no delete button.
 
 ### The chain of a message
@@ -160,74 +160,72 @@ Send makes one ordinary message to each recipient, each with its own id, ack, at
 You do not have to choose. Each attempt of a message to a station picks its path when it is sent:
 
 1. If you gave the station a path of its own (below), every attempt goes by it.
-2. Otherwise, if there is a **good heard path** to the station, attempts 1 and 2 go by it and attempts 3 and 4 by the beacon's path.
-3. Otherwise every attempt goes by the beacon's path (the recommended path of your station's symbol, `WIDE1-1,WIDE2-1` for a moving station and `WIDE2-2` for a fixed one, unless you changed it).
+2. Otherwise, if there is a **good heard path** to the station, attempts 1 and 2 go by it and attempts 3 and 4 by the path of the radio the message goes on.
+3. Otherwise every attempt goes by the path of the radio (its path in My station, Advanced; at **Default** that is `WIDE2-2` on a Packet radio, `WIDE1-1` on a LoRa radio and on Packet on HF).
 
 A heard path is **good** when it is recent and repeated, in plain words:
 
 - The station was heard **direct** (no digipeater repeated its packet) at least twice in the last 60 minutes: the path is then no digipeaters at all.
 - Otherwise, take the latest route by which at least two of its packets came within the last 60 minutes, and send by it turned round (heard "via OH2RCH-1 → OH2RCH-3", send by `OH2RCH-3,OH2RCH-1`). A route with a hop that has no call (`WIDE1*`), a packet that came through an iGate from the internet, or more than 3 digipeaters is never used.
 
-One packet is luck, an hour-old route may be gone, so the choice is made again at every attempt: a route learned while the message is being sent counts for the next attempt, one that has gone stale does not. The message to the email gateway `EMAIL-2`, bulletins and groups, and the answers to queries always go by the beacon's path. The path of each attempt is in the delivery chain of the message (the chips of its details). An ack goes by the station's own path, else the beacon's.
+One packet is luck, an hour-old route may be gone, so the choice is made again at every attempt: a route learned while the message is being sent counts for the next attempt, one that has gone stale does not. The message to the email gateway `EMAIL-2`, bulletins and groups, and the answers to queries always go by the radio's path. The path of each attempt is in the delivery chain of the message (the chips of its details). An ack goes by the station's own path, else the radio's.
 
 The numbers (60 minutes, 2 packets, 3 digipeaters, 2 attempts) are fixed in the program; they are not settings.
 
 ## A path for each station
 
-A station can have a path of its own, which overrides the automatic choice: the digipeaters that everything you send to it goes by, which means its messages (every attempt), their repeats and the acks of the messages it sends you. It is up to 8 digipeater calls separated by commas, checked as the beacon's path is, or the word `DIRECT` for no digipeaters at all. An empty field is not a path: it is the automatic choice. The requests to all stations round you (the Nearby tab's Ask around and the Objects tab's Local info) have a path of their own under their Advanced, checked the same way.
+A station can have a path of its own, which overrides the Default choice above: the digipeaters that everything you send to it goes by, which means its messages (every attempt), their repeats and the acks of the messages it sends you.
+
+It is up to 8 digipeater calls separated by commas, checked as a radio's path is, or the word `DIRECT` for no digipeaters at all. An empty field is not a path: it is **Default**, the choice above. The requests to all stations round you (the Nearby tab's Ask around and the Objects tab's Local info) have a path of their own under their Advanced, checked the same way.
 
 The path belongs to the call as written, so OH2RDG and OH2RDG-7 have one each, and to the radio it was set on: with several radios a station may have one path on each. A change counts from the next frame, and a message that is being sent goes on by the new path. The paths are yours, kept in the database apart from the station cache, so they survive a rebuilt cache and a restart.
 
-Set it in the field under **Route** of a conversation, or build it with the [path builder](#the-path-builder) beside the field. It is saved when you change the field and leave it (Enter does it). The x beside the field, or emptying it, gives the choice back to the automatic one.
+Set it in the field under **Path** of a conversation, or build it with the [path builder](#the-path-builder) beside the field. It is saved when you change the field and leave it (Enter does it). The x beside the field, the builder's **Default**, or emptying the field gives the choice back to Default.
 
 One line under the field says what the messages go by:
 
-- **Automatic: via OH2RDG,OH2RCH-2, then WIDE2-2**: the heard path for attempts 1 and 2, then the beacon's.
-- **Automatic: direct, then WIDE2-2**: the station is heard direct.
-- **Automatic: WIDE2-2**: nothing good was heard.
+- **Default: via OH2RDG,OH2RCH-2, then WIDE2-2**: the heard path for attempts 1 and 2, then the radio's.
+- **Default: direct, then WIDE2-2**: the station is heard direct.
+- **Default: WIDE2-2**: nothing good was heard.
 - **Your path: ...** when you set one.
 
-`WIDE2-2` is the recommended path of a fixed station, as in these examples; a moving station's is `WIDE1-1,WIDE2-1`.
+`WIDE2-2` is the path of a Packet radio at Default, as in these examples; on a LoRa radio or Packet on HF it is `WIDE1-1`.
 
 The line is worked out when the station's row is sent, so it follows the station's next packet.
 
 ### The path builder
 
-Every field that takes a path has a small button beside it, the same everywhere: a station's path under **Route** (in its conversation and in the Stations tab's panel), the beacon's path (My station, Advanced), the **Path** of Ask around and of Local info, and the path of an object. It opens the **path builder** over the page, which starts from the path in the field, or from the one in force when the field is empty, and changes nothing until you press **Use**:
+You are about to set a path and want to see what it does before it goes on the air: will a small digipeater near you pick it up, how far will it go? 
 
-- **Hops** chooses how far the packet goes: **Direct** (no digipeater), or 1, 2 or 3 hops in all. **Home digis may take the first hop** chooses who may repeat it first. The two make the aliases of the path:
+Every field that takes a path has a small button beside it, the same everywhere: a station's path under **Path** (in its conversation and in the Stations tab's panel), each radio's path (My station, Advanced), the **Path** of Ask around and of Local info, and the path of an object. It opens the **path builder** over the page. It starts from the path in the field, or, while the field is at **Default**, from the path Default sends, and changes nothing until you press **Use**. From the top:
 
-  | Hops | Home digis may take the first hop | Not ticked |
-  |---|---|---|
-  | Direct | `DIRECT` | `DIRECT` |
-  | 1 | `WIDE1-1` | `WIDE2-1` |
-  | 2 | `WIDE1-1,WIDE2-1` | `WIDE2-2` |
-  | 3 | `WIDE1-1,WIDE2-2` | `WIDE3-3` |
+- **The picture** draws the path as the packet travels: you at the left, one station for each hop, and the station it is for at the right. A fill-in digipeater (`WIDE1-1`) is a house with an antenna, a wide-area digipeater or one named by its call a tower. Under each is the element as it reads when the packet reaches it, so `WIDE2-2` is two towers, `WIDE2-2` and then `WIDE2-1`, and under that, while there is room, **fill-in**, **wide-area** or **digipeater**.
+- The picture plays in a loop: the reach and the waves of each station that sends, one after the other, then a tick at the far station. The x on a hop takes it out (of `WIDE2-2`, one hop: it becomes `WIDE2-1`).
+- **PATH** is the path as text, to read or to type in; it is written in capitals, and Enter is **Use**. The line under it says the first thing that is wrong with it, and at its right the hops in all ("2 hops", or **Direct** for none). The line keeps its room, empty while all is well.
+- **Digipeaters heard** lists the digipeaters your station hears direct: the calls that were the last hop of a route you heard, and the stations with a digipeater's symbol whose packets came direct. The one that repeated the most packets for you comes first; each line has that number, when it was last heard direct and how far it is. A click names it in the path in the place of the generic hops, keeping the hops in all (two at most): `WIDE1-1,WIDE2-1` becomes `OH2RDK-7,WIDE2-1`.
+- With a digipeater named, the list becomes **Next to OH2RDK-7**: the digipeaters seen next to it in the routes NeoAPRS counted for the stations, the one seen there for the most stations first, for a second named hop. With two named it is off.
+- **Fill-in digipeater** puts `WIDE1-1` in the path, which any digipeater near you takes, the small fill-in ones too. It is there only while the path has no hop: `WIDE1-1` goes first, and once.
+- **Wide-area digipeater** adds `WIDE2-1`, a hop that only the wide-area digipeaters take; a second press makes it `WIDE2-2`. It is off once the path has two hops.
+- **Direct** takes every hop out: the packet goes with no digipeater.
+- **Default** puts the field back to Default: what NeoAPRS sends by itself, which the PATH then shows. It is off while the path is at Default.
+- **As its packets come**, in a station's Path only, takes the route most of its packets came by, turned round (the suggested path of its card). It is off while no route of the station is known. When a station's packets reach you via `OH2RCH-2 → OH2RDK-7` (a wide-area digipeater, then the fill-in one near you), the path back is `OH2RDK-7,OH2RCH-2`, which the plain `WIDE2-1` or `WIDE2-2` may not take, as a fill-in digipeater relays only a packet that names it.
+- **Radio only** puts `RFONLY` last in the path, so that the iGates keep the packet off the internet. It is offered for a radio's path and an object's. A station's Path has its own Radio only tick beside it ([below](#radio-only)), and Ask around and Local info always add `RFONLY`, so the builder has none there.
 
-  The tick starts as the path in the field has it, else as the path in force has it: ticked for a moving station (`WIDE1-1,WIDE2-1`), not for a fixed one (`WIDE2-2`), ticked when nothing says. Hover over a number to see the path it makes.
-- The path being built is drawn as what it means: you, then one node for each hop, then the stations that hear the last one. A node says who takes the hop: **any digi** (`WIDE1-1`: a home digipeater or a wide one), **wide digi** (a hop of `WIDE2-2` and the like) or the call of the digipeater named. Each element of the path is written under its hops (`WIDE2-2` under its two), with an x that takes it out. Hover over a node or an element to read it in a sentence.
-- Under the picture is the path as the field will get it, and the number of hops in all. No hop at all is **Direct**, which goes to the field as `DIRECT`.
-- More than 2 hops in all is more than most networks allow: the number of hops and the hops past the second are on a lime plate, with the reason in the hover text, and **Use** still takes it. An alias that is no path (`WIDE1-2`, `WIDE2-3`, `WIDE2-0`) is orange, and **Use** is off while it is there.
-- **Digipeaters heard** lists the digipeaters your station hears direct: the calls that were the last hop of a route you heard, and the stations with a digipeater's symbol whose packets came direct, the one that repeated the most packets for you first, with that number, when it was last heard direct and how far it is. A click puts it first, in the place of one of the alias hops, so that the number of hops stays: `WIDE1-1,WIDE2-1` becomes `OH2RDK-7,WIDE2-1`.
-- Then the list is of the digipeaters seen **next to** that hop in the routes NeoAPRS counted for the stations (each station's best route, its latest route and the routes the map draws), the one seen there for the most stations first. A route heard as A → B means that B hears A, and a path is a route turned round, so a pair counts either way. The list is offered for the first three digipeaters named. With digipeaters named, **Hops** keeps them as far as they go and adds wide hops after them (`OH2RDK-7` with 2 hops is `OH2RDK-7,WIDE2-1`), and the tick is off: the first hop is the one named.
-- In a station's Route, **As its packets come** takes the route most of its packets came by, turned round (the suggested path of its card). It is off while no route of the station is known. When a station's packets reach you via `OH2RCH-2 → OH2RDK-7` (a wide-area digipeater, then the fill-in one near you), the path back is `OH2RDK-7,OH2RCH-2`, which the plain `WIDE2-1` or `WIDE2-2` may not take, as a fill-in digipeater may relay only a packet that names it.
-- Any other hop, up to 8, is typed into the field under the picture and added with **Add** or Enter: a call with an optional SSID, or an alias such as `WIDE3-3`, in capitals or not; several can be typed separated by commas. The picture shows what it means.
+A path that is not usual is drawn as it is and gets a warning, never a refusal: **Use** still takes it.
 
-The (i) beside the title is a short guide to `WIDEn-N`:
+The line says, for instance, "WIDE3-3 is not recommended" (as for any `WIDEn-N` past two, a hop with more left than it asked for, such as `WIDE2-3`, and the old `RELAY`, `WIDE` and `TRACE`), "3 hops are not recommended", "WIDE1-1 goes first, and once", "OH2RDK-7: a named digipeater goes before WIDE2-2", "RFONLY goes last", "OH2RDK-7 is named twice" or "OH2GBA is your own call". The other generic aliases of a region or an event (`SSn-N`, `TEMPn-N`, `HOPn-N`) and the satellites' `ARISS` and `APRSAT` are known and drawn, with no button of their own; so is `NOGATE`.
 
-- In `WIDEn-N`, n is how many hops the path asked for in all and N how many are left. Each digipeater that repeats the packet takes one off N, and at 0 no digipeater repeats it again. So `WIDE2-2` is up to two hops, and `WIDE2-1` one (or the second after `WIDE1-1`).
-- `WIDE1-1` is one hop that any digipeater takes, the home (fill-in) ones too, which answer `WIDE1-1` only. A `WIDE2-N` hop is taken by the wide-area digipeaters only. `WIDE1-1,WIDE2-1` is the usual path of a moving station: two hops, the first by any digipeater near you, the second by a wide one. A fixed station well placed uses `WIDE2-1` or `WIDE2-2`, one that hears a digipeater well direct or one hop.
-- Two hops in all reach far enough almost everywhere. More only crowd the channel, and many digipeaters cut or trap an N over 2 (`WIDE3-3`).
-- N is never more than n: `WIDE1-2` or `WIDE2-3` is no path. The hops of a path are the Ns of its aliases and one for each digipeater named.
-- A digipeater named (`OH2RDK-7`) is one hop by exactly that digipeater.
+**Use** is off only for a path that cannot be sent: a word that is no call or alias, more elements than a path holds ("A PATH has 8 elements at most": 7 for Ask around, Local info and a station that is Radio only, which leave room for `RFONLY`), and `TCPIP`, `TCPXX`, `NOTCP` or a q construct, which belong to the internet ("TCPIP never goes on the air").
 
-The path is checked as the field checks it (for Ask around and Local info, which always add `RFONLY`, and a station that is Radio only, 7 hops at most leave room for it): while it cannot go, it is orange and **Use** is off, with the reason in their hover text. **Use** puts the path into the field, which saves it as it saves what you type (the beacon's path and a station's at once). **Cancel**, the x, Esc and a click beside the builder leave the field as it was.
+**Use** puts the path into the field, which saves it as it saves what you type (a radio's path and a station's at once); at Default it empties the field, and with no hop it writes `DIRECT`. **Cancel**, the x, Esc and a click beside the builder leave the field as it was.
+
+The (i) beside the title says in four lines what the PATH is, what the fill-in and the wide-area hops are, and that named digipeaters go before the generic aliases. Its last line opens the Masterclass's lesson on the PATH, in the page's language: the same pictures, step by step, and who repeats `WIDE1-1` and `WIDE2-N`.
 
 ### Radio only
 
 The APRS-IS rules say that an iGate does not put on the internet a packet whose path holds `NOGATE` or `RFONLY`. An iGate may honour that; it is not required to.
 
-A station marked **Radio only** (the tickbox beside the path, under **Route** in the header of a conversation) gets `RFONLY` as the last element of the path of every frame you send to it: each attempt of a message, each ack of one of its messages and each answer to one of its queries. On a radio that carries no path (Mercury) `RFONLY` is the frame's only path entry, or comes after the path to the gateway; no digipeater repeats it there. A path that holds `RFONLY` or `NOGATE` already gets no second one.
+A station marked **Radio only** (the tickbox beside the path, under **Path** in the header of a conversation) gets `RFONLY` as the last element of the path of every frame you send to it: each attempt of a message, each ack of one of its messages and each answer to one of its queries. On a radio that carries no path (Mercury) `RFONLY` is the frame's only path entry, or comes after the path to the gateway; no digipeater repeats it there. A path that holds `RFONLY` or `NOGATE` already gets no second one.
 
 A message that came to you with `RFONLY` or `NOGATE` in its path is acked with `RFONLY` too.
 
@@ -237,7 +235,7 @@ A path of 8 digipeaters has no room for it. A message to the station is then ref
 
 With one radio on, every message goes on it and nothing here applies. With several radios on that can send, each conversation has one radio, which the daemon chooses when a message goes:
 
-1. the radio you chose for the station in Route, while it is on;
+1. the radio you chose for the station in Path, while it is on;
 2. else, for half an hour after the station's last message to you that came direct, the radio that message came in on, so that your reply goes back the way the message came;
 3. else among the radios that heard the station itself (not a copy through a digipeater or an iGate) the one that did in the last six hours, a local one (Packet, LoRa) before a Mercury radio when both did, else the one that did last;
 4. else, for a station heard only through others, the radio that heard it in the last six hours, local first, else the one that heard it last. A copy that an iGate put on the air from the internet counts here, never as heard direct;
@@ -245,17 +243,17 @@ With one radio on, every message goes on it and nothing here applies. With sever
 
 A radio whose frequency has moved to another band since it heard the station counts as not having heard it, in steps 2 to 4 and for an answer back through a gateway: the station was heard on the band the radio has left. The band is that of the radio's frequency, as its Radio control reads it ([radio-control.md](radio-control.md)) or as it was chosen, and is followed only while NeoAPRS runs: after a restart what was heard before counts again.
 
-A message keeps the radio of its first attempt for all its retries, after a restart too. It moves when you choose another radio in Route, or when its radio is switched off or removed; a message that went on another radio only because its own was off goes back to its own once that is on again. A message that no longer fits the radio it moves to fails with its reason.
+A message keeps the radio of its first attempt for all its retries, after a restart too. It moves when you choose another radio in Path, or when its radio is switched off or removed; a message that went on another radio only because its own was off goes back to its own once that is on again. A message that no longer fits the radio it moves to fails with its reason.
 
-- **Route** starts with the row **Radio**: **Automatic**, which names the radio it gives now ("Automatic: Mercury"), then each radio that is on and can send, by its name. A choice applies from the next attempt and is kept for the call across a restart; forgetting the station forgets it too.
-- **Path and Radio only** under it belong to the radio in force. On a radio that carries no path (Mercury) the line under the path says "Automatic: direct", or for a station heard there through a gateway the way back, "Automatic: via OH2GBA-12,OH2RCH-2". Radio only stays yours to tick there.
+- **Path** starts with the row **Radio**: **Automatic**, which names the radio it gives now ("Automatic: Mercury"), then each radio that is on and can send, by its name. A choice applies from the next attempt and is kept for the call across a restart; forgetting the station forgets it too.
+- **Path and Radio only** under it belong to the radio in force. On a radio that carries no path (Mercury) the line under the path says "Default: direct", or for a station heard there through a gateway the way back, "Default: via OH2GBA-12,OH2RCH-2". Radio only stays yours to tick there.
 - **A path on Mercury** is for that station only: its messages and acks go by it instead; beacons, objects, the status and Ask around stay without one. From a Mercury radio, to reach a station behind another station's gateway, put the gateway's call first and then the digipeaters on the far side in the order your message must take them: `OH2GBA-15,OH2RCH-2,OH2RDK-7`. The answer comes back by itself, through the same digipeaters.
 - **The bytes left** under the text follow the path as you type it, and a path that leaves no room for any text is orange and not saved. The path you set for a station on one radio is not used on another.
-- **A call that was never heard** has the same Route. Automatic names the radio the message will go on ("Automatic: Packet"), so you see it before Send; the radio and the path you choose are kept for that call and stay once it is heard.
-- **The station panel** of the Stations tab has the same Route, and its questions go on the station's radio. **Trace the route** is greyed on a radio that carries no path.
+- **A call that was never heard** has the same Path box. Automatic names the radio the message will go on ("Automatic: Packet"), so you see it before Send; the radio and the path you choose are kept for that call and stay once it is heard.
+- **The station panel** of the Stations tab has the same Path box, and its questions go on the station's radio. **Trace the route** is greyed on a radio that carries no path.
 - **An ack or an answer** goes back on the radio the message came in on, whatever the conversation's radio is. A message heard only on a radio that receives, or on one switched off or removed since, is acked on the radio a message to that station would take; a query heard only there is not answered.
-- **Email** (`EMAIL-2`) goes on the one radio chosen in the Email tab ([email.md](email.md#which-radio)). The Route of the gateway shows that radio greyed: it is chosen there and nowhere else.
-- **The length.** Every message of 67 characters fits a Mercury frame by the automatic path; a path you set there takes 7 bytes a call from it. A message that does not fit the frame of its radio fails at once, and its state reads "too long for the radio" in place of the attempts; **Retry** says by how many characters to shorten it.
+- **Email** (`EMAIL-2`) goes on the one radio chosen in the Email tab ([email.md](email.md#which-radio)). The Path box of the gateway shows that radio greyed: it is chosen there and nowhere else.
+- **The length.** Every message of 67 characters fits a Mercury frame at Default; a path you set there takes 7 bytes a call from it. A message that does not fit the frame of its radio fails at once, and its state reads "too long for the radio" in place of the attempts; **Retry** says by how many characters to shorten it.
 
 ## Encrypted messages
 

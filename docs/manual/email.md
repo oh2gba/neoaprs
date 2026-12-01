@@ -39,7 +39,7 @@ With several, the list beside **Check email** has every radio that is on and can
 - Send and Check email follow that one radio: they are off while it is not connected ("Packet: not connected"), though another radio is.
 - A mail arrives only where an iGate hears the radio it goes on.
 
-In the Stations tab, the Route of `EMAIL-2` shows this radio greyed. It is chosen here and nowhere else.
+In the Stations tab, the Path box of `EMAIL-2` shows this radio greyed. It is chosen here and nowhere else.
 
 ## The rows
 

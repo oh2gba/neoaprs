@@ -78,7 +78,11 @@ Each test beside the choice says what happened in the toast at the bottom of the
 
 ### In the app's window
 
-The desktop app (the AppImage, the .deb, the Windows and the macOS app) shows the page in a window of its own, on the computer NeoAPRS runs on. On Linux and on Windows the group has one box, **On this computer**: the command above, unchanged, which by default shows a notification and plays a sound of the system. The window has no alert of its own there, and a choice an earlier version kept in the window stays silent.
+The desktop app (the AppImage, the .deb, the Windows and the macOS app) shows the page in a window of its own, on the computer NeoAPRS runs on. On Linux and on Windows the group has one box, **On this computer**: the command above, unchanged, which by default shows a notification and plays a sound of the system.
+
+While its **Notify me** is on, the window also plays NeoAPRS's own chime, so that a message is heard even when the system's notifications are silent: for a message to you on any radio, for an alert set on a station, and for new lines of the HF tests chat while **HF tests chat** is ticked (lines that come together chime once). The chime needs no click in the window first, so the first message after the start is heard too.
+
+The **Test** of the box plays the chime as well as running the command. With the default command a message thus gives the system's sound and the chime; untick **Notify me** to silence both. The window has no choice of its own there, and a choice an earlier version kept in the window is not read.
 
 On a Mac that command has no program to run, so the window keeps its own alert, and the group has the second box, **In this window**: the chime alone. The window cannot show a notification, so the row **Notification** and its test are not there, and a choice kept with a notification plays the chime (**sound and notification**) or nothing (**notification only**). It starts at **sound**; untick **Notify me** to silence it.
 
