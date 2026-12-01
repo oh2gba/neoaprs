@@ -48,6 +48,7 @@ import { agingOf, type Aging } from "@/lib/aging";
 import { headerPills } from "@/lib/pills";
 import { enabledRadios, listensOnly, pageRadios, portsAsks } from "@/lib/radios";
 import { rxSwitch } from "@/lib/rxswitch";
+import { notifyMeOn } from "@/lib/alertmode";
 import { digiOffered } from "@/lib/gateways";
 import { RX_ONLY_KEY } from "@/lib/settings";
 import { inApp } from "@/lib/shell";
@@ -160,7 +161,7 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
   const alerts = useBrowserAlerts(
     talk.writeTo,
     () => panel.show("skeds"),
-    () => daemon.config.value?.values["messages/alert"] !== "false",
+    () => notifyMeOn(daemon.config.value),
   );
   usePageAlerts(messages, daemon.messagesLoaded, alerts.announce);
   const chat = useChat(daemon, panel, alerts.announceChat);

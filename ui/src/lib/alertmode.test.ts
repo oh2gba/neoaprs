@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { defaultMode, modeOf, popupWhy, storedMode, wantsPopup, wantsSound, withoutPopup } from "@/lib/alertmode";
+import {
+  defaultMode,
+  modeOf,
+  notifyMeOn,
+  popupWhy,
+  storedMode,
+  wantsPopup,
+  wantsSound,
+  withoutPopup,
+} from "@/lib/alertmode";
 import { readStored, writeStored } from "@/lib/storage";
 
 beforeEach(() => localStorage.clear());
@@ -114,5 +123,13 @@ describe("the migration of the three switches of an earlier page", () => {
     keep("off", "off", "off");
     writeStored("alert.mode", "both");
     expect(storedMode(false, undefined)).toBe("both");
+  });
+});
+
+describe("the daemon's Notify me", () => {
+  it("is off until the settings have come, then as they say", () => {
+    expect(notifyMeOn(null)).toBe(false);
+    expect(notifyMeOn({ values: { "messages/alert": "true" } })).toBe(true);
+    expect(notifyMeOn({ values: { "messages/alert": "false" } })).toBe(false);
   });
 });

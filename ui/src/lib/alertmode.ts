@@ -3,8 +3,14 @@
 // notification is the browser's own.
 import { t } from "@/i18n";
 import { readStored, removeStored, writeStored } from "@/lib/storage";
+import type { ConfigValues } from "@/protocol/protocol";
 
 export type AlertMode = "off" | "sound" | "both" | "popup";
+
+/** Whether the daemon's Notify me is on; false until the settings have come, so that nothing sounds
+ * against a choice not yet known. */
+export const notifyMeOn = (config: Pick<ConfigValues, "values"> | null): boolean =>
+  config !== null && config.values["messages/alert"] !== "false";
 
 export const MODE_KEY = "alert.mode";
 
