@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// The beacon's path as one choice: Recommended (the empty setting; the symbol's path, `recommended`
-// from the form), Direct only, and Custom with a field for calls. Recommended and Direct only apply
+// The beacon's path as one choice: Default (the empty setting; the default path, `recommended`
+// from the form), Direct only, and Custom with a field for calls. Default and Direct only apply
 // at once (`choose`); custom calls apply on Enter or blur (`commit`), Esc (`cancel`) restores the
 // path in force. A path that is neither of the first two shows as Custom. An empty custom field is
-// Recommended again. The PathBuilder button builds from the path in force; Use applies it at once.
+// Default again. The PathBuilder button builds from the path in force; Use applies it at once.
 // With radios: one Path row per radio that is on and may carry a path (lib/beaconstatus.ts
-// `pathRows`), each radio's own setting (`radio/<id>/path`); its Recommended is the path that radio
+// `pathRows`), each radio's own setting (`radio/<id>/path`); its Default is the path that radio
 // really takes while its own is empty. Without context there is one row from the props.
 import { computed, inject, ref, watch } from "vue";
 import PathBuilder from "@/components/PathBuilder.vue";
@@ -51,7 +51,7 @@ const infoOf = (name: string | null): FieldInfo =>
   name === null ? props.info : { ...props.info, label: t("settings.path.on_radio", { name }) };
 const idOf = (key: string): string => `set-${fieldId(key)}`;
 /**
- * What a radio's Recommended is: its type's path (LoRa WIDE1-1), else the symbol's: what the daemon
+ * What a radio's Default is: its type's path (LoRa and Packet on HF WIDE1-1), else WIDE2-2: what the daemon
  * sends while its own path is empty.
  */
 const recommendedOf = (id: number): string => {
@@ -84,7 +84,7 @@ const typing = ref(kind.value === CUSTOM_CHOICE);
 const edited = ref(false);
 const shown = computed(() => (typing.value ? CUSTOM_CHOICE : kind.value));
 /**
- * The calls the field starts with: the path in force when custom, else the recommended one to edit
+ * The calls the field starts with: the path in force when custom, else the Default to edit
  * from.
  */
 const start = computed(() => (kind.value === CUSTOM_CHOICE ? props.modelValue : props.recommended));
