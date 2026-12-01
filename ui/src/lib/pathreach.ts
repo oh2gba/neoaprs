@@ -37,9 +37,10 @@ export interface PathElement {
   left?: number;
 }
 
-/** What one element of a PATH is. */
+/** What one element of a PATH is; an SSID above 15 makes it none (AX.25 has four bits for it). */
 export function elementOf(text: string): PathElement {
   if (FLAGS.has(text)) return { kind: "flag", text, hops: 0 };
+  if (Number(/-(\d+)$/.exec(text)?.[1] ?? 0) > LIMITS.call.maxSsid) return { kind: "bad", text, hops: 0 };
   if (NEVER.test(text)) return { kind: "never", text, hops: 0 };
   if (OLD.test(text)) return { kind: "old", text, hops: 1 };
   if (SATELLITE.test(text)) return { kind: "satellite", text, hops: 1 };

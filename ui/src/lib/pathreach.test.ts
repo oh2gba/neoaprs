@@ -95,6 +95,9 @@ describe("the line under the PATH", () => {
   it("refuses what cannot be sent: no call or alias, too many elements, an Internet word", () => {
     expect(line("OH2 RDK")).toBe("bad: OH2 RDK is no call or alias");
     expect(line("OH2RDK-16")).toBe("bad: OH2RDK-16 is no call or alias");
+    for (const alias of ["WIDE2-16", "XX2-20", "TRACE3-16", "WIDE1-1,WIDE2-99"])
+      expect(line(alias), "an SSID above 15 is no address").toMatch(/^bad: .* is no call or alias$/);
+    expect(line("WIDE1-1,WIDE2-15")).not.toMatch(/^bad/);
     expect(line("OH2A,OH2B,OH2C,OH2D,OH2E,OH2F,OH2G,OH2H,OH2I")).toBe("bad: A PATH has 8 elements at most");
     expect(line("OH2A,OH2B,OH2C,OH2D,OH2E,OH2F,OH2G,OH2H")).not.toMatch(/^bad/);
     expect(line("OH2A,OH2B,OH2C,OH2D,OH2E,OH2F,OH2G,OH2H", 7)).toBe("bad: A PATH has 7 elements at most");
