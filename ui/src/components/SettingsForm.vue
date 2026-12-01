@@ -106,6 +106,11 @@ const alertTest = useAlertTest(
   computed(() => config.value?.values[ALERT_KEY]),
   connection,
 );
+/** The alert's Test; in the app's window that has no alert of its own, the window's chime too. */
+function testAlert(): void {
+  alertTest.test();
+  if (alerts.daemonAlone) void alerts.chimeNow();
+}
 const updateCheck = useUpdateCheck(updateResult, lastError, send, connection);
 const newKey = useNewKey();
 const RADIUS_KEY = "map/radius_km";
@@ -324,7 +329,7 @@ function typed(key: string, text: string): void {
                 class="btn"
                 type="button"
                 :disabled="alertTest.running.value || alertTest.stale.value"
-                @click="alertTest.test"
+                @click="testAlert"
               >
                 {{ t("settings.alert_test") }}
               </button>

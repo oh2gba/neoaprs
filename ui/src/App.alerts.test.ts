@@ -13,7 +13,7 @@ import {
 } from "@/test/fakealert";
 import { MODE_KEY } from "@/lib/alertmode";
 import { clockText } from "@/lib/format";
-import { hello, incoming, message } from "@/test/fixtures";
+import { configValues, hello, incoming, message } from "@/test/fixtures";
 import { messages, open, tabButton, useAppHarness } from "@/test/app";
 
 useAppHarness();
@@ -80,23 +80,41 @@ describe("App: the alert of this browser", () => {
         boxes[0]?.findAll(".info-text .info-line").map((l) => l.text()),
         name,
       ).toEqual([
-        "The alert of this computer: it runs the Command for each new message, by default a sound and a notification.",
+        "The alert of this computer: for each new message this window plays NeoAPRS's chime and the Command runs, by default a sound and a notification.",
       ]);
-      expect(group?.text(), name).not.toMatch(/browser|server|window|pop-up/i);
+      expect(group?.text(), name).not.toMatch(/browser|server|pop-up/i);
       expect(FakeNotification.asked, name).toBe(0);
       socket.hangUp();
       wrapper.unmount();
     }
   });
 
-  it("makes no sound in the app's window for a message to us, whatever the window kept earlier: the daemon's alert tells", async () => {
-    localStorage.setItem("NeoAPRS.alert.mode", "sound");
-    stubBrowser();
-    openedInApp(APP_WINDOWS["Windows, WebView2"]);
-    const { socket } = await open();
-    patch(socket, 1, "4", incoming(4, "OH2DPN"));
+  it("plays the chime in the app's window for a message to us under the daemon's Notify me, before any click, whatever the window kept earlier", async () => {
+    for (const name of ["Windows, WebView2", "Linux, WebKitGTK"] as const) {
+      localStorage.setItem("NeoAPRS.alert.mode", "off");
+      stubBrowser();
+      openedInApp(APP_WINDOWS[name]);
+      const { wrapper, socket } = await open();
+      patch(socket, 1, "4", incoming(4, "OH2DPN"));
+      await flushPromises();
+      expect(FakeAudioContext.played(), name).toBe(2);
+      socket.say({ type: "state", topic: "config", rev: 1, value: configValues({ "messages/alert": "false" }) });
+      patch(socket, 2, "5", incoming(5, "OH2DPN"));
+      await flushPromises();
+      expect(FakeAudioContext.played(), name).toBe(2);
+      socket.hangUp();
+      wrapper.unmount();
+    }
+  });
+
+  it("plays the window's chime from the Test of the daemon's alert in the app's window on Linux and Windows", async () => {
+    const { wrapper, socket, boxes } = await appGroup(APP_WINDOWS["Linux, WebKitGTK"]);
+    await boxes[0]?.find("#set-messages-alert_command + button").trigger("click");
     await flushPromises();
-    expect(FakeAudioContext.played()).toBe(0);
+    expect(socket.sent).toContainEqual({ cmd: "alert_test" });
+    expect(FakeAudioContext.played()).toBe(2);
+    socket.hangUp();
+    wrapper.unmount();
   });
 
   it("in the desktop app's own window on a Mac names this computer and this window, and offers the window's sound with no notification", async () => {

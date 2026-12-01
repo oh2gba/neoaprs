@@ -160,7 +160,11 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
     send,
     computed(() => daemon.connection.value === "open"),
   );
-  const alerts = useBrowserAlerts(talk.writeTo, () => panel.show("skeds"));
+  const alerts = useBrowserAlerts(
+    talk.writeTo,
+    () => panel.show("skeds"),
+    () => daemon.config.value?.values["messages/alert"] !== "false",
+  );
   usePageAlerts(messages, daemon.messagesLoaded, alerts.announce);
   const chat = useChat(daemon, panel, alerts.announceChat);
   const unread = computed(() => talk.unread.value + mail.unread.value);

@@ -82,12 +82,23 @@ def gtk_policy(judge: Judge) -> Callable[[Any, Any, Any], bool]:
             return True
         where = judge.navigation(url)
         if where == "window":
-            return False  # WebKit's own: loaded, or a download for a link with `download`
+            return with_sound(decision, webkit)  # loaded, or a download for a link with `download`
         decision.ignore()
         judge.elsewhere(url, where, clicked)
         return True
 
     return decide
+
+
+def with_sound(decision: Any, webkit: Any) -> bool:
+    """Load what stays in the window with autoplay allowed, so that the page's chime sounds before any click
+    (WebKitGTK's default lets only silent media start); False leaves the decision to WebKit."""
+    try:
+        decision.use_with_policies(webkit.WebsitePolicies(autoplay=webkit.AutoplayPolicy.ALLOW))
+    except Exception:
+        log.info("the window's sound waits for a click: this WebKitGTK cannot allow autoplay", exc_info=True)
+        return False
+    return True
 
 
 # the routing pywebview's GTK view connects, made by `gtk_take_over`

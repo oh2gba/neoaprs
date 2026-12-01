@@ -245,6 +245,8 @@ class Toolkits:
         self.windows: list[FakeWindow] = []
         self.icons: list[FakeIcon] = []
         self.started: list[dict[str, Any]] = []
+        # WebView2's extra arguments as the environment held them at each start
+        self.engine_arguments: list[str | None] = []
         self.settings: dict[str, Any] = {}
         self.start_fails = start_fails
         self.on_started: list[Any] = []
@@ -283,6 +285,7 @@ class Toolkits:
 
     def start(self, func: Any = None, **kwargs: Any) -> None:
         self.started.append(kwargs)
+        self.engine_arguments.append(os.environ.get(webshell.WEBVIEW2_ARGUMENTS))
         if self.start_fails:
             raise RuntimeError("WebView2 initialization failed")
         func()
@@ -337,6 +340,13 @@ class Rig:
         launch = Launch.of(self.ctx)
         launch.tray = self.tray
         return webshell.run(launch)
+
+
+@pytest.fixture(autouse=True)
+def _engine_arguments_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+    """What the shell adds to WebView2's arguments in the environment goes with the test."""
+    monkeypatch.setenv(webshell.WEBVIEW2_ARGUMENTS, "")
+    monkeypatch.delenv(webshell.WEBVIEW2_ARGUMENTS)
 
 
 @pytest.fixture(autouse=True)
@@ -453,6 +463,9 @@ def test_the_window_has_the_size_it_had_is_hidden_in_the_tray_and_starts_on_edge
     assert rig.toolkits.started == [
         {"gui": "edgechromium", "private_mode": False, "storage_path": str(rig.data / "webview")}
     ]
+    assert rig.toolkits.engine_arguments == ["--autoplay-policy=no-user-gesture-required"], (
+        "the chime of a message sounds before any click in the window"
+    )
     assert rig.toolkits.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] is True and rig.browser == []
     assert rig.toolkits.settings["ALLOW_DOWNLOADS"] is True, (
         "the HTTPS guide's Download certificate: WebView2 cancels every download unless it is allowed"
@@ -1155,6 +1168,7 @@ def test_on_linux_the_window_is_gtks_with_its_own_store_the_icon_and_the_size_an
         "storage_path": str(rig.data / "webkit"),
         "icon": str(webshell.icon_path()),
     }
+    assert rig.toolkits.engine_arguments == [None], "WebKitGTK's sound is allowed by the routing (webnav.with_sound)"
     assert (rig.data / "webkit").is_dir() and not (rig.data / "webview").exists(), (
         "a store of its own: the old window's stays as it was"
     )
@@ -2199,3 +2213,26 @@ def test_the_window_has_no_menu_of_the_web_engine_as_pywebview_leaves_it_out_whe
             patch.setattr(webshell, "SYSTEM", system)
             options = webshell.start_options(types.SimpleNamespace(data=tmp_path))  # type: ignore[arg-type]
         assert "debug" not in options, system
+
+
+def test_webview2_lets_the_sound_start_without_a_click_unless_the_environment_sets_its_own_policy() -> None:
+    environ: dict[str, str] = {}
+    webshell.allow_sound(environ)
+    assert environ == {webshell.WEBVIEW2_ARGUMENTS: "--autoplay-policy=no-user-gesture-required"}
+    environ = {webshell.WEBVIEW2_ARGUMENTS: "--lang=fi"}
+    webshell.allow_sound(environ)
+    assert environ == {webshell.WEBVIEW2_ARGUMENTS: "--lang=fi --autoplay-policy=no-user-gesture-required"}
+    own = {webshell.WEBVIEW2_ARGUMENTS: "--autoplay-policy=user-gesture-required"}
+    webshell.allow_sound(own)
+    assert own == {webshell.WEBVIEW2_ARGUMENTS: "--autoplay-policy=user-gesture-required"}
+
+
+def test_pywebview_sets_no_autoplay_policy_of_its_own_so_the_environments_is_the_one_webview2_takes() -> None:
+    """WebView2 appends the arguments of WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS to the app's own."""
+    spec = importlib.util.find_spec("webview")
+    if spec is None or not spec.submodule_search_locations:
+        pytest.skip("pywebview is installed with the extra app")
+    edge = (Path(next(iter(spec.submodule_search_locations))) / "platforms" / "edgechromium.py").read_text(
+        encoding="utf-8"
+    )
+    assert "props.AdditionalBrowserArguments = " in edge and "autoplay" not in edge

@@ -8,10 +8,12 @@
 // click: on choosing a notification and on Test notification. The Test buttons say what happened
 // for a few seconds.
 // The desktop app's own window has no notification: nothing in it answers a page that asks for
-// one (Qt leaves the question unanswered, WebView2 has no handler). Where the daemon's own alert
-// notifies (Linux and Windows, `daemonAlone`) the window's alert does nothing and an earlier
-// choice stays unread in storage; on a Mac the window's alert is the chime alone, a stored choice
-// with a notification is read without it, and the permission is never asked.
+// one (WebKitGTK leaves the question unanswered, WebView2 has no handler). Where the daemon's own
+// alert notifies (Linux and Windows, `daemonAlone`) the window plays the chime under the daemon's
+// Notify me (`daemonNotifies`) and has no choice of its own: an earlier one stays unread in
+// storage. On a Mac the window's alert is the chime alone, a stored choice with a notification is
+// read without it, and the permission is never asked. The app's engines let the audio run without
+// a click (neoaprs/desktop), so the window unlocks it at once.
 import { computed, onScopeDispose, getCurrentScope, ref, type Ref } from "vue";
 import { t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
@@ -101,9 +103,9 @@ function permissionNow(possible: boolean): NotificationPermission {
 
 /**
  * A browser lets a page make sound only after a click or key press: unlock on the first, then stop
- * listening.
+ * listening. With `now` (the app's window) it is tried at once too.
  */
-function useAudioUnlock(chime: Chime): void {
+function useAudioUnlock(chime: Chime, now: boolean): void {
   function unlock(): void {
     void chime.unlock().then((ok) => {
       if (ok) remove();
@@ -116,6 +118,7 @@ function useAudioUnlock(chime: Chime): void {
   window.addEventListener("pointerdown", unlock, true);
   window.addEventListener("keydown", unlock, true);
   if (getCurrentScope()) onScopeDispose(remove);
+  if (now) unlock();
 }
 
 function useNote(
@@ -135,7 +138,11 @@ function useNote(
   });
 }
 
-export function useBrowserAlerts(openConversation: (call: string) => void, openChat: () => void = () => undefined) {
+export function useBrowserAlerts(
+  openConversation: (call: string) => void,
+  openChat: () => void = () => undefined,
+  daemonNotifies: () => boolean = () => true,
+) {
   const chime = new Chime();
   const tab = useTabAlert();
   const app = inApp();
@@ -159,7 +166,7 @@ export function useBrowserAlerts(openConversation: (call: string) => void, openC
   const soundStatus = useStatus();
   const popupStatus = useStatus();
 
-  useAudioUnlock(chime);
+  useAudioUnlock(chime, app);
 
   function keep(next: AlertMode): void {
     mode.value = next;
@@ -195,6 +202,10 @@ export function useBrowserAlerts(openConversation: (call: string) => void, openC
    * for `call`.
    */
   function ring(call: string, popups: (failed: () => void) => boolean[], bell = false): void {
+    if (daemonAlone) {
+      if (daemonNotifies()) void chime.playNow();
+      return;
+    }
     if (mode.value === "off") return;
     if (wantsSound(mode.value)) chime.play();
     const tabAlert = () => tab.start(call, false, bell);
@@ -212,7 +223,7 @@ export function useBrowserAlerts(openConversation: (call: string) => void, openC
   }
 
   async function testSound(): Promise<void> {
-    const ok = (await chime.unlock()) && chime.play();
+    const ok = await chime.playNow();
     soundStatus.set(ok ? "settings.alert.sound_played" : "settings.alert.sound_locked");
   }
 
@@ -255,6 +266,8 @@ export function useBrowserAlerts(openConversation: (call: string) => void, openC
     choose,
     testSound,
     testPopup,
+    /** The chime now, unlocking the audio itself: the window's part of the daemon alert's Test. */
+    chimeNow: (): Promise<boolean> => chime.playNow(),
   };
 }
 

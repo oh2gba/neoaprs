@@ -363,6 +363,8 @@ export const settings = {
     "The alert of the NeoAPRS computer: it runs the Command for each new message, by default a sound and a notification.",
   "settings.alerts.tip1_app":
     "The alert of this computer: it runs the Command for each new message, by default a sound and a notification.",
+  "settings.alerts.tip1_window":
+    "The alert of this computer: for each new message this window plays NeoAPRS's chime and the Command runs, by default a sound and a notification.",
   "settings.alerts.tip2": "The next group is this browser. Use one of the two, or both to be told twice.",
   "settings.alerts.tip2_app": "The next group is this window. Use one of the two, or both to be told twice.",
 

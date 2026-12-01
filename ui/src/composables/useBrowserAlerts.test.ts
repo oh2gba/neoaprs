@@ -12,15 +12,30 @@ import {
   stubBrowser,
 } from "@/test/fakealert";
 import { incoming } from "@/test/fixtures";
+import type { ChatFreshMessage, StationAlertMessage } from "@/protocol/protocol";
 
 const scopes: { stop: () => void }[] = [];
 
-function make(open: (call: string) => void = vi.fn()) {
+function make(open: (call: string) => void = vi.fn(), daemonNotifies: () => boolean = () => true) {
   const scope = effectScope();
   scopes.push(scope);
-  const alerts = scope.run(() => useBrowserAlerts(open));
+  const alerts = scope.run(() => useBrowserAlerts(open, undefined, daemonNotifies));
   if (alerts === undefined) throw new Error("no scope");
   return alerts;
+}
+
+const STATION: StationAlertMessage = {
+  type: "station_alert",
+  call: "OH2DPN",
+  kind: "on_air",
+  at: "2026-12-01T10:00:00Z",
+  km: null,
+};
+const chat = (count: number): ChatFreshMessage => ({ type: "chat_fresh", id: 9, call: "IK2XYA", count, text: "QRV" });
+
+/** Lets the audio's promises settle. */
+async function flush(): Promise<void> {
+  for (let i = 0; i < 4; i++) await Promise.resolve();
 }
 
 /** A click on the page: the first one unlocks the audio. */
@@ -440,19 +455,77 @@ describe("the alert of the desktop app's own window", () => {
     }
   });
 
-  it("is nothing where the daemon's own alert tells (Linux and Windows), whatever the window kept before, and keeps what it had kept", async () => {
-    for (const stored of ["sound", "both", "popup"]) {
-      localStorage.setItem("NeoAPRS.alert.mode", stored);
-      FakeNotification.permission = "granted";
-      openedInApp(APP_WINDOWS["Windows, WebView2"]);
-      const alerts = make();
-      expect([alerts.daemonAlone, alerts.mode.value], stored).toEqual([true, "off"]);
-      await click();
-      alerts.announce([incoming(5, "OH2DPN")]);
-      expect(FakeNotification.shown, stored).toEqual([]);
-      expect(FakeAudioContext.played(), stored).toBe(0);
-      expect(localStorage.getItem("NeoAPRS.alert.mode"), stored).toBe(stored);
+  it("is the chime alone under the daemon's Notify me where the daemon's own alert tells (Linux and Windows), whatever the window kept before, and keeps what it had kept", async () => {
+    for (const stored of ["off", "sound", "both", "popup"]) {
+      for (const agent of ["Windows, WebView2", "Linux, WebKitGTK"] as const) {
+        const said = `${stored}, ${agent}`;
+        localStorage.setItem("NeoAPRS.alert.mode", stored);
+        FakeAudioContext.reset();
+        FakeNotification.permission = "granted";
+        openedInApp(APP_WINDOWS[agent]);
+        const alerts = make();
+        expect([alerts.daemonAlone, alerts.mode.value], said).toEqual([true, "off"]);
+        alerts.announce([incoming(5, "OH2DPN")]);
+        await flush();
+        expect(FakeNotification.shown, said).toEqual([]);
+        expect(FakeAudioContext.played(), said).toBe(2);
+        expect(document.title, said).toBe("NeoAPRS");
+        expect(localStorage.getItem("NeoAPRS.alert.mode"), said).toBe(stored);
+      }
     }
+  });
+
+  it("sounds for the first message after the start, before any click, where the engine lets the audio run", async () => {
+    openedInApp(APP_WINDOWS["Windows, WebView2"]);
+    const alerts = make();
+    await flush();
+    expect(FakeAudioContext.made.map((context) => context.state)).toEqual(["running"]);
+    alerts.announce([incoming(5, "OH2DPN"), incoming(6, "OH2DPN")]);
+    await flush();
+    expect(FakeAudioContext.played()).toBe(2);
+  });
+
+  it("is the chime once for a station alert and once for the chat lines of one reading, as for a message", async () => {
+    openedInApp(APP_WINDOWS["Linux, WebKitGTK"]);
+    const alerts = make();
+    alerts.announceStation(STATION);
+    await flush();
+    expect(FakeAudioContext.played()).toBe(2);
+    alerts.announceChat(chat(3));
+    await flush();
+    expect(FakeAudioContext.played()).toBe(4);
+    expect(FakeNotification.shown).toEqual([]);
+  });
+
+  it("is silent where the daemon's Notify me is off", async () => {
+    openedInApp(APP_WINDOWS["Windows, WebView2"]);
+    const alerts = make(vi.fn(), () => false);
+    await click();
+    alerts.announce([incoming(5, "OH2DPN")]);
+    alerts.announceStation(STATION);
+    alerts.announceChat(chat(1));
+    await flush();
+    expect(FakeAudioContext.played()).toBe(0);
+  });
+
+  it("stays silent, and waits for the first click, where the engine does not let the audio run by itself", async () => {
+    FakeAudioContext.afterResume = "suspended";
+    openedInApp(APP_WINDOWS["Linux, WebKitGTK"]);
+    const alerts = make();
+    alerts.announce([incoming(5, "OH2DPN")]);
+    await flush();
+    expect(FakeAudioContext.played()).toBe(0);
+    FakeAudioContext.afterResume = "running";
+    await click();
+    alerts.announce([incoming(6, "OH2DPN")]);
+    await flush();
+    expect(FakeAudioContext.played()).toBe(2);
+  });
+
+  it("plays the window's chime for the Test of the daemon's alert", async () => {
+    openedInApp(APP_WINDOWS["Windows, WebView2"]);
+    expect(await make().chimeNow()).toBe(true);
+    expect(FakeAudioContext.played()).toBe(2);
   });
 
   it("is the chime for a message to us on a Mac, where a kept choice had the sound and a notification", async () => {
