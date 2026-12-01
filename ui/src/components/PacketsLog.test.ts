@@ -371,9 +371,9 @@ describe("PacketsLog on a narrow tab", () => {
     expect(mount(PacketsLog, { props: { packets } }).find("table").classes()).not.toContain("stacked");
   });
 
-  it("leaves the data its room in the table: a long path wraps between its hops, a long destination is cut", () => {
-    expect(cssRule(".grid.packets.parts td.path .hops")).not.toMatch(/nowrap/);
-    expect(cssRule(".hops")).toMatch(/flex-wrap:\s*wrap/);
+  it("leaves the data its room in the table: a path of more than three hops wraps between them, a long destination is cut", () => {
+    expect(cssRule(".grid.packets.parts td.path .hops"), "up to three hops on one line").toMatch(/flex-wrap:\s*nowrap/);
+    expect(cssRule(".grid.packets.parts td.path .hops.long")).toMatch(/flex-wrap:\s*wrap/);
     expect(cssRule(".grid.packets.parts td.destination")).toMatch(/max-width:\s*8em/);
   });
 

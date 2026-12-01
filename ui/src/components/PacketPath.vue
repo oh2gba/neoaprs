@@ -9,10 +9,12 @@ import type { PacketRow } from "@/protocol/protocol";
 
 const props = defineProps<{ row: PacketRow }>();
 const parts = computed(() => pathParts(props.row));
+/** More blocks than this wrap between them in the table. */
+const LONG = 3;
 </script>
 
 <template>
-  <span class="hops">
+  <span class="hops" :class="{ long: parts.kind === 'hops' && parts.hops.length + (parts.internet ? 1 : 0) > LONG }">
     <span v-if="parts.kind === 'direct'" class="hop">{{ t("packets.path.direct") }}</span>
     <span v-else-if="parts.kind === 'internet'" class="hop">{{ t("packets.path.internet") }}</span>
     <template v-else>

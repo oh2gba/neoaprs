@@ -546,11 +546,18 @@
   font-style: italic;
 }
 /* the packet in its parts (PacketLines form parts): the data is cut at the end of the line, a long
-   name of the destination too; a long path wraps between its hops, so that the data keeps its room
-   on a tab just wide enough for the table */
+   name of the destination too; a path stays on one line up to three hops, a longer one wraps between
+   its hops, so that it never pushes the table past the tab */
 .grid.packets.parts td {
   padding-left: 6px;
   padding-right: 6px;
+}
+.grid.packets.parts td.path .hops {
+  flex-wrap: nowrap;
+}
+.grid.packets.parts td.path .hops.long {
+  flex-wrap: wrap;
+  min-width: 16em;
 }
 .grid.packets.parts td.destination {
   max-width: 8em;
