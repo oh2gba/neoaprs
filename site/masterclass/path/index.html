@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeoAPRS Masterclass, part 2: the PATH · NeoAPRS</title>
+<meta name="description" content="How the PATH takes an APRS packet from digipeater to digipeater: part 2 of the NeoAPRS Masterclass, a series of short animated lessons.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1f2c" media="(prefers-color-scheme: dark)">
+<meta name="author" content="OH2GBA">
+<link rel="canonical" href="https://neo.oh2gba.eu/masterclass/path/">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="NeoAPRS">
+<meta property="og:title" content="NeoAPRS Masterclass, part 2: the PATH">
+<meta property="og:description" content="How the PATH takes an APRS packet from digipeater to digipeater: part 2 of the NeoAPRS Masterclass, a series of short animated lessons.">
+<meta property="og:url" content="https://neo.oh2gba.eu/masterclass/path/">
+<meta property="og:image" content="https://neo.oh2gba.eu/shots/og.png">
+<link rel="stylesheet" href="../../style.css?v=40">
+<link rel="stylesheet" href="deck.css">
+<link rel="preload" href="../../fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+<script src="../../site.js?v=13" defer></script>
+<script src="deck.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="mast">
+  <div class="wrap">
+    <a class="brand" href="../../"><img src="../../favicon.svg" alt="" width="28" height="28"><span>Neo<b>APRS</b></span></a>
+    <nav aria-label="Page">
+      <a href="../../#download">Download</a>
+      <a href="../../#features">Features</a>
+      <a href="../../#radios">Radios</a>
+      <a href="../../#skeds">HF tests</a>
+      <a href="../../faq.html">FAQ</a>
+      <a href="../" aria-current="page">Masterclass</a>
+      <a href="https://github.com/oh2gba/neoaprs">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="sec article tech">
+  <div class="wrap">
+    <div class="mc-head">
+      <p class="flag" data-t="mc.flag">Part 2 of a series</p>
+      <h1 class="article-title" data-t="mc.h">NeoAPRS Masterclass</h1>
+      <p class="lead-sm" data-t="mc.lead">How the PATH takes a packet from digipeater to digipeater.</p>
+    </div>
+    <nav class="parts" aria-label="Masterclass">
+      <a href="../" data-to="../" data-t="mc.p1">Part 1: The basics</a>
+      <a href="../path/" data-to="../path/" data-t="mc.p2" aria-current="page">Part 2: The PATH</a>
+    </nav>
+    <nav class="langs" aria-label="Language" data-t-aria="mc.lang">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="de" lang="de" aria-pressed="false">Deutsch</button>
+      <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
+      <button type="button" data-lang="fi" lang="fi" aria-pressed="false">Suomi</button>
+      <button type="button" data-lang="fr" lang="fr" aria-pressed="false">Français</button>
+      <button type="button" data-lang="it" lang="it" aria-pressed="false">Italiano</button>
+      <button type="button" data-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+      <button type="button" data-lang="nl" lang="nl" aria-pressed="false">Nederlands</button>
+      <button type="button" data-lang="pt-BR" lang="pt-BR" aria-pressed="false">Português (Brasil)</button>
+    </nav>
+    <div id="deck">
+<svg width="0" height="0" data-st="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="12.8" fill="#0a2a3d"/><polygon points="22,31.24 42,31.24 32,51.2" fill="#fff"/><circle cx="32" cy="26.88" r="10.88" fill="#fff"/><circle cx="32" cy="26.88" r="4.57" fill="#0a2a3d"/><g fill="none" stroke-width="3.2"><path d="M46.22 14.95A18.56 18.56 0 0 1 46.22 38.81M17.78 38.81A18.56 18.56 0 0 1 17.78 14.95" stroke="#fff"/><path d="M51.61 10.42A25.6 25.6 0 0 1 51.61 43.34M12.39 43.34A25.6 25.6 0 0 1 12.39 10.42" stroke="#a6d7d4"/></g></symbol></svg>
+
+<section class="slide" data-slide>
+  <svg viewBox="0 0 860 400" role="img" data-t-aria="t.h" data-st="margin-top:40.2px">
+    <g class="step" data-at="0" transform="translate(370 70) scale(1.95)"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><rect width="64" height="64" rx="12.8" fill="#0a2a3d"/><polygon points="22,31.24 42,31.24 32,51.2" fill="#fff"/><circle cx="32" cy="26.88" r="10.88" fill="#fff"/><circle cx="32" cy="26.88" r="4.57" fill="#0a2a3d"/><g fill="none" stroke-width="3.2"><path d="M46.22 14.95A18.56 18.56 0 0 1 46.22 38.81M17.78 38.81A18.56 18.56 0 0 1 17.78 14.95" stroke="#fff"/><path d="M51.61 10.42A25.6 25.6 0 0 1 51.61 43.34M12.39 43.34A25.6 25.6 0 0 1 12.39 10.42" stroke="#a6d7d4"/></g></svg></g>
+    <g class="step" data-at="1">
+      <text class="say strong" x="430" y="262" text-anchor="middle" data-st="font-size:44px" data-t="t.h">Masterclass APRS</text>
+    </g>
+    <g class="step" data-at="1.4667">
+      <text class="say strong" x="430" y="320" text-anchor="middle" data-st="font-weight:400" data-t="t.sub">The PATH</text>
+    </g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <svg viewBox="0 0 860 400" role="img" aria-label="Digipeater via PATH" data-st="margin-top:40.2px">
+    <g class="fblk" data-blk="3"><rect class="c3" x="355" y="150" width="150" height="58" rx="10"/><text x="430" y="174" text-anchor="middle" data-t="bk.via.1">Digipeater</text><text x="430" y="195" text-anchor="middle" data-t="bk.via.2">via PATH</text></g>
+    <g class="step" data-at="0.4667"><text class="say strong" x="430" y="280" text-anchor="middle" data-st="font-size:30px;font-weight:400" data-t="u.2">A deep dive</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlv" data-t="v.h">Direct or repeated</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlv">
+    <g class="step" data-at="0"><text class="say strong" x="50" y="108" data-st="font-size:26px" data-t="v.1">Directly</text><g class="ink" transform="translate(400 120) scale(.85)"><circle class="solid" cx="0" cy="-46" r="6"/><path d="M0-40V-18M0-35L-9-25M0-35L9-27M0-18L-7 0M0-18L7 0"/><path class="solid" d="M8-38h6v12h-6z"/><path d="M12-38v-8"/></g><g class="ink" transform="translate(800 120) scale(.7)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g><path class="arrow" d="M445 100H755M746 94L755 100L746 106"/></g>
+    <g class="step" data-at="2"><text class="say strong" x="50" y="208" data-st="font-size:26px" data-t="v.2">Repeated</text><g class="ink" transform="translate(400 220) scale(.7)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g><g class="ink" transform="translate(600 220) scale(.55)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g><g class="ink" transform="translate(800 220) scale(.85)"><circle class="solid" cx="0" cy="-46" r="6"/><path d="M0-40V-18M0-35L-9-25M0-35L9-27M0-18L-7 0M0-18L7 0"/><path class="solid" d="M8-38h6v12h-6z"/><path d="M12-38v-8"/></g><path class="arrow" d="M445 200H545M536 194L545 200L536 206"/><path class="arrow" d="M655 200H755M746 194L755 200L746 206"/></g>
+    <g class="step" data-at="4"><text class="say strong" x="50" y="308" data-st="font-size:26px" data-t="v.3">Repeated several times</text><g class="ink" transform="translate(400 320) scale(.7)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g><g class="ink" transform="translate(533 320) scale(.55)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g><g class="ink" transform="translate(667 320) scale(.55)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g><g class="ink" transform="translate(800 320) scale(.7)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g><path class="arrow" d="M445 300H480M471 294L480 300L471 306"/><path class="arrow" d="M585 300H615M606 294L615 300L606 306"/><path class="arrow" d="M720 300H755M746 294L755 300L746 306"/></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlt2" data-t="t2.h">Two ways to set the PATH</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlt2">
+    <g class="step" data-at="0"><text class="bigpath" x="60" y="120" data-st="font-size:48px;fill:var(--accent)">WIDEn-N</text><text class="say strong" x="62" y="164" data-st="font-size:26px" data-t="t2.1">Generic alias</text></g>
+    <g class="step" data-at="3"><text class="bigpath" x="60" y="260" data-st="font-size:48px">Q2DIG-2,Q5DIG-3</text><text class="say strong" x="62" y="304" data-st="font-size:26px" data-t="t2.2">Specific digipeater names</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttltr" data-t="tr.h">The PATH leaves a trail</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttltr">
+    <g class="step" data-at="0"><text class="say strong" x="430" y="170" text-anchor="middle" data-st="font-size:34px" data-t="tr.1">The PATH is rewritten while the packet travels</text></g>
+    <g class="step" data-at="2"><text class="say strong" x="430" y="235" text-anchor="middle" data-st="font-size:34px;fill:var(--accent)" data-t="tr.2">leaving a trail</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <svg viewBox="0 0 860 400" role="img" data-t-aria="sg.h" data-st="margin-top:40.2px">
+    <g class="step" data-at="0"><text class="say strong" x="430" y="205" text-anchor="middle" data-st="font-size:42px" data-t="sg.h">Generic digipeating: WIDEn-N</text></g>
+    <g class="step" data-at="0.4667"><text class="say strong" x="430" y="270" text-anchor="middle" data-st="font-size:28px;font-weight:400" data-t="sg.2">No prior knowledge of the network is needed</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlg" data-t="g.h">WIDE1 and WIDE2</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlg">
+    <g class="step" data-at="1">
+      <text class="tok" x="250" y="136" text-anchor="end">WIDE1</text>
+      <text class="say strong" x="280" y="134" data-t="g.1">Fill-in digipeater</text>
+      <text class="say" x="280" y="170" data-st="font-size:22px;fill:var(--muted)" data-t="g.1b">Local, short range</text>
+      <g class="ink" transform="translate(720 160) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    </g>
+    <g class="step" data-at="3">
+      <text class="tok" x="250" y="276" text-anchor="end">WIDE2</text>
+      <text class="say strong" x="280" y="274" data-t="g.2">Wide-area digipeater</text>
+      <text class="say" x="280" y="310" data-st="font-size:22px;fill:var(--muted)" data-t="g.2b">Good location, wide coverage</text>
+      <g class="ink" transform="translate(720 330) scale(1.1)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g>
+    </g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttl1" data-t="w.h">Example: WIDE1-1</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttl1">
+    <text class="big" x="430" y="92" text-anchor="middle"><tspan class="part" id="pa">WIDE</tspan><tspan class="part" id="pb">1</tspan><tspan class="part" id="pc">-1</tspan></text>
+    <g class="step" data-at="1" data-hl="pa">
+      <text class="tok" x="250" y="176" text-anchor="end">WIDE</text>
+      <text class="say strong" x="280" y="174" data-t="w.any">Generic alias</text>
+    </g>
+    <g class="step" data-at="3" data-hl="pb">
+      <text class="tok" x="250" y="256" text-anchor="end">1</text>
+      <text class="say strong" x="280" y="254" data-t="w.once">Digipeater role: fill-in</text>
+    </g>
+    <g class="step" data-at="5" data-hl="pc">
+      <text class="tok" x="250" y="336" text-anchor="end">-1</text>
+      <text class="say strong" x="280" y="334" data-t="w.left">Remaining hop count: 1</text>
+    </g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttl" data-t="r1.h">Example: WIDE1-1</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttl">
+    <!-- reach of each sender -->
+    <ellipse class="reach" id="r0" cx="130" cy="176" rx="330" ry="22"/>
+    <ellipse class="reach" id="r1" cx="430" cy="176" rx="330" ry="22"/>
+    <!-- your station -->
+    <g class="ink" transform="translate(130 176) scale(1.25)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g>
+    <!-- the digipeater on its hill -->
+    <g class="ink" transform="translate(430 176) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    <!-- the other station -->
+    <g class="ink" transform="translate(730 176) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    <g class="wave" id="w0" transform="translate(160 118)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w1" transform="translate(446 96)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <path class="heard" id="ok" d="M764 96l9 10 17-22"/>
+    <!-- labels -->
+    <text class="k" x="62" y="232">SOURCE</text><text class="v" x="128" y="233">Q1ABC-9</text>
+    <text class="k" x="62" y="256">PATH</text><text class="v hot" x="128" y="257">WIDE1-1</text>
+    <text class="k" x="430" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="430" y="256" text-anchor="middle">Q2DIG-2</text>
+    <text class="k" x="730" y="232" text-anchor="middle" data-t="k.other">ANOTHER STATION</text><text class="v" x="730" y="256" text-anchor="middle">Q4HOM</text>
+    <!-- the packet's way -->
+    <line class="road" x1="130" y1="318" x2="730" y2="318"/>
+    <g id="pk"><rect class="pkbox" id="pkbox" x="-75" y="-19" width="150" height="38" rx="8"/><text class="pktext" id="pktext" text-anchor="middle" y="6"></text></g>
+    <text class="note" id="note" x="430" y="382" text-anchor="middle"></text>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlr" data-t="sr.h">Sent and received</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlr">
+    <g class="step" data-at="0"><text class="k2" x="60" y="110" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="156" data-st="font-size:48px"><tspan class="hot">WIDE1-1</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="250" data-t="sr.2">RECEIVED</text><text class="bigpath" id="recv" x="60" y="296" data-st="font-size:48px"><tspan class="hot">Q2DIG-2*</tspan></text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlu" data-t="u2.h">Leaving the trail</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlu">
+    <text class="big" x="430" y="110" text-anchor="middle"><tspan class="part" id="ua">Q2DIG-2</tspan><tspan class="part" id="ub">*</tspan></text>
+    <g class="step" data-at="1" data-hl="ua">
+      <text class="tok" x="250" y="196" text-anchor="end">Q2DIG-2</text>
+      <text class="say strong" x="280" y="194" data-t="u2.1">The trail: who repeated it</text>
+    </g>
+    <g class="step" data-at="3" data-hl="ub">
+      <text class="tok" x="250" y="276" text-anchor="end">*</text>
+      <text class="say strong" x="280" y="274" data-t="u2.2">Who is transmitting now</text>
+    </g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlz" data-t="z.h">Example: WIDE2-2</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlz">
+    <text class="big" x="430" y="92" text-anchor="middle"><tspan class="part" id="ra">WIDE</tspan><tspan class="part" id="rb">2</tspan><tspan class="part" id="rc">-2</tspan></text>
+    <g class="step" data-at="1" data-hl="ra">
+      <text class="tok" x="250" y="176" text-anchor="end">WIDE</text>
+      <text class="say strong" x="280" y="174" data-t="w.any">Generic alias</text>
+    </g>
+    <g class="step" data-at="3" data-hl="rb">
+      <text class="tok" x="250" y="256" text-anchor="end">2</text>
+      <text class="say strong" x="280" y="254" data-t="z.2">Digipeater role: wide-area</text>
+    </g>
+    <g class="step" data-at="5" data-hl="rc">
+      <text class="tok" x="250" y="336" text-anchor="end">-2</text>
+      <text class="say strong" x="280" y="334" data-t="z.3">Remaining hop count: 2</text>
+    </g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)" id="s4">
+  <h1 id="ttl4" data-t="r2.h">Example: WIDE2-2</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttl4">
+    <ellipse class="reach" id="r4a" cx="100" cy="176" rx="250" ry="22"/>
+    <ellipse class="reach" id="r4b" cx="320" cy="176" rx="250" ry="34"/>
+    <ellipse class="reach" id="r4c" cx="540" cy="176" rx="250" ry="34"/>
+    <g class="ink" transform="translate(100 176) scale(1.25)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g>
+    <g class="ink" transform="translate(320 178) scale(1.25)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g>
+    <g class="ink" transform="translate(540 178) scale(1.25)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g>
+    <g class="ink" transform="translate(760 176) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    <g class="wave" id="w4a" transform="translate(130 118)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w4b" transform="translate(320 42)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w4c" transform="translate(540 42)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <path class="heard" id="ok4" d="M794 96l9 10 17-22"/>
+    <text class="k" x="430" y="22" text-anchor="middle" data-t="k.left">REMAINING HOP COUNT</text><text class="tok" id="cnt" x="430" y="62" text-anchor="middle">2</text>
+    <text class="k" x="32" y="232">SOURCE</text><text class="v" x="98" y="233">Q1ABC-9</text>
+    <text class="k" x="32" y="256">PATH</text><text class="v hot" x="98" y="257">WIDE2-2</text>
+    <text class="k" x="320" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="320" y="256" text-anchor="middle">Q2DIG-2</text>
+    <text class="k" x="540" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="540" y="256" text-anchor="middle">Q5DIG-3</text>
+    <text class="k" x="760" y="232" text-anchor="middle" data-t="k.other">ANOTHER STATION</text><text class="v" x="760" y="256" text-anchor="middle">Q4HOM</text>
+    <line class="road" x1="100" y1="318" x2="760" y2="318"/>
+    <g id="pk4"><rect class="pkbox" id="pkbox4" x="-110" y="-19" width="220" height="38" rx="8"/><text class="pktext" id="pktext4" text-anchor="middle" y="6"></text></g>
+    <text class="note" id="note4" x="430" y="382" text-anchor="middle"></text>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlr2" data-t="sr.h">Sent and received</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlr2">
+    <g class="step" data-at="0"><text class="k2" x="60" y="110" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="156" data-st="font-size:48px"><tspan class="hot">WIDE2-2</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="250" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="296" data-st="font-size:48px"><tspan class="hot">Q2DIG-2,Q5DIG-3*</tspan></text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttle" data-t="mi.h">Example: WIDE1-1,WIDE2-1</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttle">
+    <ellipse class="reach" id="r0_e" cx="100" cy="176" rx="190" ry="22"/>
+    <ellipse class="reach" id="r1_e" cx="320" cy="176" rx="190" ry="22"/>
+    <ellipse class="reach" id="r2_e" cx="540" cy="176" rx="250" ry="34"/>
+    <g class="ink" transform="translate(100 176) scale(1.25)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g>
+    <g class="ink" transform="translate(320 176) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    <g class="ink" transform="translate(540 178) scale(1.25)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g>
+    <g class="ink" transform="translate(760 176) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    <g class="wave" id="w0_e" transform="translate(130 118)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w1_e" transform="translate(336 96)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w2_e" transform="translate(540 42)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <path class="heard" id="ok_e" d="M794 96l9 10 17-22"/>
+    <text class="k" x="32" y="232">SOURCE</text><text class="v" x="98" y="233">Q1ABC-9</text>
+    <text class="k" x="32" y="256">PATH</text><text class="v hot" x="98" y="257">WIDE1-1,WIDE2-1</text>
+    <text class="k" x="320" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="320" y="256" text-anchor="middle">Q2DIG-2</text>
+    <text class="k" x="540" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="540" y="256" text-anchor="middle">Q5DIG-3</text>
+    <text class="k" x="760" y="232" text-anchor="middle" data-t="k.other">ANOTHER STATION</text><text class="v" x="760" y="256" text-anchor="middle">Q4HOM</text>
+    <line class="road" x1="100" y1="318" x2="760" y2="318"/>
+    <g id="pk_e"><rect class="pkbox" id="pkbox_e" x="-75" y="-19" width="150" height="38" rx="8"/><text class="pktext" id="pktext_e" text-anchor="middle" y="6"></text></g>
+    <text class="note" id="note_e" x="430" y="382" text-anchor="middle"></text>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlsr4" data-t="sr.h">Sent and received</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlsr4">
+    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" data-st="font-size:48px"><tspan class="hot">WIDE1-1,WIDE2-1</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" data-st="font-size:48px"><tspan class="hot">Q2DIG-2,Q5DIG-3*</tspan></text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <svg viewBox="0 0 860 400" role="img" data-t-aria="ss.h" data-st="margin-top:40.2px">
+    <g class="step" data-at="0"><text class="say strong" x="430" y="205" text-anchor="middle" data-st="font-size:42px" data-t="ss.h">Specific digipeaters: manual routing</text></g>
+    <g class="step" data-at="0.4667"><text class="say strong" x="430" y="270" text-anchor="middle" data-st="font-size:28px;font-weight:400" data-t="ss.2">Prior knowledge of the network is needed</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlb" data-t="st.1">Example: Q2DIG-2</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlb">
+    <!-- reach of each sender -->
+    <ellipse class="reach" id="r0_b" cx="130" cy="176" rx="330" ry="22"/>
+    <ellipse class="reach" id="r1_b" cx="430" cy="176" rx="400" ry="34"/>
+    <!-- your station -->
+    <g class="ink" transform="translate(130 176) scale(1.25)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g>
+    <!-- the digipeater on its hill -->
+    <g class="ink" transform="translate(430 178) scale(1.25)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g>
+    <!-- the other station -->
+    <g class="ink" transform="translate(730 176) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    <g class="wave" id="w0_b" transform="translate(160 118)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w1_b" transform="translate(430 42)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <path class="heard" id="ok_b" d="M764 96l9 10 17-22"/>
+    <!-- labels -->
+    <text class="k" x="62" y="232">SOURCE</text><text class="v" x="128" y="233">Q1ABC-9</text>
+    <text class="k" x="62" y="256">PATH</text><text class="v hot" x="128" y="257">Q2DIG-2</text>
+    <text class="k" x="430" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="430" y="256" text-anchor="middle">Q2DIG-2</text>
+    <text class="k" x="730" y="232" text-anchor="middle" data-t="k.other">ANOTHER STATION</text><text class="v" x="730" y="256" text-anchor="middle">Q4HOM</text>
+    <!-- the packet's way -->
+    <line class="road" x1="130" y1="318" x2="730" y2="318"/>
+    <g id="pk_b"><rect class="pkbox" id="pkbox_b" x="-75" y="-19" width="150" height="38" rx="8"/><text class="pktext" id="pktext_b" text-anchor="middle" y="6"></text></g>
+    <text class="note" id="note_b" x="430" y="382" text-anchor="middle"></text>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlsr1" data-t="sr.h">Sent and received</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlsr1">
+    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" data-st="font-size:48px"><tspan class="hot">Q2DIG-2</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" data-st="font-size:48px"><tspan class="hot">Q2DIG-2*</tspan></text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlc" data-t="st.2">Example: Q2DIG-2,Q5DIG-3</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlc">
+    <ellipse class="reach" id="r4a_c" cx="100" cy="176" rx="250" ry="22"/>
+    <ellipse class="reach" id="r4b_c" cx="320" cy="176" rx="250" ry="34"/>
+    <ellipse class="reach" id="r4c_c" cx="540" cy="176" rx="250" ry="34"/>
+    <g class="ink" transform="translate(100 176) scale(1.25)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g>
+    <g class="ink" transform="translate(320 178) scale(1.25)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g>
+    <g class="ink" transform="translate(540 178) scale(1.25)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g>
+    <g class="ink" transform="translate(760 176) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    <g class="wave" id="w4a_c" transform="translate(130 118)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w4b_c" transform="translate(320 42)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w4c_c" transform="translate(540 42)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <path class="heard" id="ok_c" d="M794 96l9 10 17-22"/>
+    
+    <text class="k" x="32" y="232">SOURCE</text><text class="v" x="98" y="233">Q1ABC-9</text>
+    <text class="k" x="32" y="256">PATH</text><text class="v hot" x="98" y="257">Q2DIG-2,Q5DIG-3</text>
+    <text class="k" x="320" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="320" y="256" text-anchor="middle">Q2DIG-2</text>
+    <text class="k" x="540" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="540" y="256" text-anchor="middle">Q5DIG-3</text>
+    <text class="k" x="760" y="232" text-anchor="middle" data-t="k.other">ANOTHER STATION</text><text class="v" x="760" y="256" text-anchor="middle">Q4HOM</text>
+    <line class="road" x1="100" y1="318" x2="760" y2="318"/>
+    <g id="pk_c"><rect class="pkbox" id="pkbox_c" x="-110" y="-19" width="220" height="38" rx="8"/><text class="pktext" id="pktext_c" text-anchor="middle" y="6"></text></g>
+    <text class="note" id="note_c" x="430" y="382" text-anchor="middle"></text>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlsr2" data-t="sr.h">Sent and received</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlsr2">
+    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" data-st="font-size:48px"><tspan class="hot">Q2DIG-2,Q5DIG-3</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" data-st="font-size:48px"><tspan class="hot">Q2DIG-2,Q5DIG-3*</tspan></text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <svg viewBox="0 0 860 400" role="img" data-t-aria="mx.s" data-st="margin-top:40.2px">
+    <g class="step" data-at="0"><text class="say strong" x="430" y="205" text-anchor="middle" data-st="font-size:42px" data-t="mx.s">Specific digipeater and generic alias</text></g>
+    <g class="step" data-at="0.4667"><text class="say strong" x="430" y="270" text-anchor="middle" data-st="font-size:28px;font-weight:400" data-t="mx.2">Both can be in the same PATH</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttld2" data-t="mx.h">Example: Q2DIG-2,WIDE2-2</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttld2">
+    <ellipse class="reach" id="r0_d" cx="70" cy="176" rx="190" ry="22"/>
+    <ellipse class="reach" id="r1_d" cx="270" cy="176" rx="200" ry="34"/>
+    <ellipse class="reach" id="r2_d" cx="450" cy="176" rx="200" ry="34"/>
+    <ellipse class="reach" id="r3_d" cx="625" cy="176" rx="200" ry="34"/>
+    <g class="ink" transform="translate(70 176) scale(1.25)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g>
+    <g class="ink" transform="translate(270 178) scale(1.25)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g>
+    <g class="ink" transform="translate(450 178) scale(1.25)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g>
+    <g class="ink" transform="translate(625 178) scale(1.25)"><path d="M-10 0L0-106L10 0M-8.3-18L6.4-38L-4.5-58L2.6-78L-0.9-96M-16 0H16"/></g>
+    <g class="ink" transform="translate(790 176) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    <g class="wave" id="w0_d" transform="translate(100 118)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w1_d" transform="translate(270 42)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w2_d" transform="translate(450 42)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w3_d" transform="translate(625 42)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <path class="heard" id="ok_d" d="M824 96l9 10 17-22"/>
+    <text class="k" x="14" y="232">SOURCE</text><text class="v" x="76" y="233">Q1ABC-9</text>
+    <text class="k" x="14" y="256">PATH</text><text class="v hot" x="50" y="257">Q2DIG-2,WIDE2-2</text>
+    <text class="k" x="270" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="270" y="256" text-anchor="middle">Q2DIG-2</text>
+    <text class="k" x="450" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="450" y="256" text-anchor="middle">Q5DIG-3</text>
+    <text class="k" x="625" y="232" text-anchor="middle" data-t="k.digi">DIGIPEATER</text><text class="v" x="625" y="256" text-anchor="middle">Q6DIG-4</text>
+    <text class="k" x="790" y="232" text-anchor="middle" data-t="k.other">ANOTHER STATION</text><text class="v" x="790" y="256" text-anchor="middle">Q4HOM</text>
+    <line class="road" x1="70" y1="318" x2="790" y2="318"/>
+    <g id="pk_d"><rect class="pkbox" id="pkbox_d" x="-75" y="-19" width="150" height="38" rx="8"/><text class="pktext" id="pktext_d" text-anchor="middle" y="6"></text></g>
+    <text class="note" id="note_d" x="430" y="382" text-anchor="middle"></text>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c3)">
+  <h1 id="ttlsr3" data-t="sr.h">Sent and received</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlsr3">
+    <g class="step" data-at="0"><text class="k2" x="60" y="114" data-t="sr.1">SENT</text><text class="bigpath" x="60" y="150" data-st="font-size:48px"><tspan class="hot">Q2DIG-2,WIDE2-2</tspan></text></g>
+    <g class="step" data-at="3"><text class="k2" x="60" y="254" data-t="sr.2">RECEIVED</text><text class="bigpath" x="60" y="290" data-st="font-size:48px"><tspan class="hot">Q2DIG-2,Q5DIG-3,Q6DIG-4*</tspan></text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden>
+  <svg viewBox="0 0 860 400" role="img" data-t-aria="en.h" data-st="margin-top:40.2px">
+    <g class="step" data-at="0"><text class="say strong" x="430" y="215" text-anchor="middle" data-st="font-size:52px" data-t="en.h">The PATH</text></g>
+    <g class="step" data-at="0.4667"><text class="say strong" x="430" y="280" text-anchor="middle" data-st="font-size:30px;font-weight:400" data-t="en.2">End of part two</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<div class="nav"><button type="button" id="prev" data-t-aria="prev">‹</button><span id="no"></span><button type="button" id="next" data-t-aria="next">›</button></div>
+    </div>
+  </div>
+</article>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="links">
+      <a href="https://github.com/oh2gba/neoaprs">Source</a>
+      <a href="https://github.com/oh2gba/neoaprs/blob/master/docs/manual/README.md">Manual</a>
+      <a href="https://github.com/oh2gba/neoaprs/blob/master/docs/RADIOS.md">Radio guide</a>
+      <a href="https://github.com/oh2gba/neoaprs/releases">Releases</a>
+      <a href="../../faq.html">Questions and answers</a>
+      <a href="../">Masterclass</a>
+      <a href="https://github.com/oh2gba/neoaprs/blob/master/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/oh2gba/neoaprs/issues">Issues</a>
+      <a href="mailto:neo@oh2gba.eu">neo@oh2gba.eu</a>
+    </p>
+    <p>Free software by <a href="https://oh2gba.eu">OH2GBA</a>. <a href="https://github.com/oh2gba/neoaprs#more">Credits and licence</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -61,7 +61,8 @@
 #deck .go:focus{outline:none}
 #deck .go:focus-visible rect{stroke:var(--text);stroke-width:3}
 #deck .go:hover rect{filter:brightness(1.12)}
-#deck .back{all:unset;justify-self:end;cursor:pointer;display:flex;gap:3px;align-items:center;padding:4px;border-radius:6px}
+#deck .by{justify-self:end;display:flex;align-items:center;gap:10px;color:var(--muted);letter-spacing:.08em;font-size:14px}
+#deck .back{all:unset;cursor:pointer;display:flex;gap:3px;align-items:center;padding:4px;border-radius:6px}
 #deck .back:focus-visible{outline:2px solid var(--accent)}
 #deck .back .sq{width:10px;height:10px;border-radius:2px;display:block}
 #deck .dimmable>*{transition:opacity .6s}
@@ -120,3 +121,7 @@
 .langs button{font:inherit;font-size:.95rem;cursor:pointer;padding:6px 12px;border-radius:var(--radius);border:1px solid var(--rule);background:var(--surface);color:var(--ink-2)}
 .langs button:hover{background:var(--surface-2)}
 .langs button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:var(--accent-text)}
+.parts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.parts a{font-size:.95rem;padding:6px 12px;border-radius:var(--radius);border:1px solid var(--rule);background:var(--surface);color:var(--ink-2);text-decoration:none}
+.parts a:hover{background:var(--surface-2)}
+.parts a[aria-current="page"]{background:var(--blue);border-color:var(--blue);color:var(--accent-text)}
