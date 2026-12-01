@@ -168,3 +168,25 @@ async def test_resume_while_receive_only_is_refused_as_a_change_is_and_pause_is_
     rig.set(station_transmit=True)
     rig.run(3600)
     assert rig.offsets() == [0], "back on the air, it stays paused until resumed"
+
+
+async def test_a_change_to_a_paused_object_is_taken_while_receive_only_and_one_to_a_live_object_is_not(
+    tmp_path: Path,
+) -> None:
+    rig = await rig_at(tmp_path)
+    rig.make()
+    rig.make("OTHER")
+    rig.run(0)
+    rig.objects.pause("LEADER")
+    rig.set(station_transmit=False)
+    went = rig.offsets()
+    changed = rig.make(comment="moved")
+    assert changed.paused and changed.comment == "moved" and rig.objects.get("LEADER") == changed
+    with pytest.raises(OwnError) as e:
+        rig.make("OTHER", comment="moved")
+    assert e.value.code == "transmit.off"
+    with pytest.raises(OwnError) as e:
+        rig.make("NEW")
+    assert e.value.code == "transmit.off", "a new one is no paused one"
+    rig.run(3600)
+    assert rig.offsets() == went, "nothing more went"

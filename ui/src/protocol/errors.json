@@ -157,6 +157,7 @@
  "setting.passcode_read_only": {"params": ["value"], "text": ["-1 is the passcode for reading only; an iGate needs the passcode of its call"]},
  "setting.profile_port": {"params": ["port", "profile"], "text": ["{profile} connects over TCP (tcp/host and tcp/port), not to the serial port {port}: clear serial/port, or choose a serial TNC"]},
  "setting.range": {"params": ["max", "min", "value"], "text": ["{value} is not between {min} and {max}"]},
+ "setting.rig_mode_without_control": {"params": ["value"], "text": ["the mode {value} needs a radio's control to set it"]},
  "setting.rig_model": {"params": ["value"], "text": ["'{value}' is not a radio model NeoAPRS knows, rigctld or flrig"]},
  "setting.rig_port_without_model": {"params": ["value"], "text": ["{value} is a CAT port, which only a radio model has"]},
  "setting.rig_speed": {"params": ["value"], "text": ["'{value}' is not a speed the radio's control takes"]},

@@ -96,3 +96,56 @@ def test_pause_reads_resume_in_the_same_box_the_row_says_paused_and_the_row_fits
         press(page, "live")
         assert page.evaluate(BOX, PAUSE) == before
     assert not faults.found, json.dumps(faults.found)
+
+
+# Where a note or picker fixed in the window lies: its box, and the box of what opened it
+PLACED = """([opened, by]) => [document.querySelector(opened), document.querySelector(by)]
+  .map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })"""
+
+
+@pytest.mark.parametrize("width", (360, 1280))
+def test_the_forms_note_and_symbol_picker_open_in_the_window_where_they_belong(
+    browser: Any, own_demo: Any, faults: Any, width: int
+) -> None:
+    with drive.opened(browser, own_demo.url, faults, width=width, tab="objects") as page:
+        drive.show_tab(page, "objects")
+        made(page, own_demo.radios["dummy"])
+        page.locator(f"{PANE} .objectlist").evaluate("e => e.scrollTo(0, e.scrollHeight)")
+        page.locator(f"{PANE} .objectlist").evaluate("e => e.scrollTo(0, 0)")
+        toggle = page.locator(f"{PANE} form .info-toggle").first
+        toggle.scroll_into_view_if_needed()
+        toggle.click()
+        page.locator(".info-text").wait_for()
+        drive.settle(page, PANE)
+        (note, button) = page.evaluate(PLACED, [".info-text", f"{PANE} form .info-toggle[aria-expanded=true]"])
+        tall = page.evaluate("innerHeight")
+        assert 0 <= note[1] and note[3] <= tall and 0 <= note[0] and note[2] <= width, (
+            f"the note {note} is in the window"
+        )
+        assert note[1] >= button[3] - 1 or note[3] <= button[1] + 1, (
+            f"the note {note} is under or over its (i) {button}"
+        )
+        assert min(abs(note[1] - button[3]), abs(button[1] - note[3])) < 24, (
+            f"the note {note} is beside its (i) {button}"
+        )
+        page.keyboard.press("Escape")
+        page.locator(f"{PANE} form .symbolbtn").first.click()
+        page.locator(".sympick").wait_for()
+        (backdrop, _) = page.evaluate(PLACED, [".sympick-backdrop", ".sympick"])
+        assert backdrop == [0, 0, width, tall], f"the picker's backdrop {backdrop} covers the window"
+        page.keyboard.press("Escape")
+
+
+def test_a_row_being_killed_keeps_the_columns_of_the_list(browser: Any, own_demo: Any, faults: Any) -> None:
+    with drive.opened(browser, own_demo.url, faults, width=1280, tab="objects") as page:
+        drive.show_tab(page, "objects")
+        made(page, own_demo.radios["dummy"])
+        if state(page) == "paused":
+            press(page, "live")
+        others = page.locator(f"{PANE} li.ownobject:not(.killing)").count()
+        assert others == 1, "the one row with buttons"
+        before = page.evaluate(BOX, f"{ROW} .own-main")
+        page.evaluate("c => window.__neoSocket.current.send(JSON.stringify(c))", {"cmd": "object_kill", "name": "CAMP"})
+        drive.until(lambda: "killing" in (page.locator(ROW).get_attribute("class") or ""), 10, "the object killing")
+        drive.settle(page, PANE)
+        assert page.evaluate(BOX, f"{ROW} .own-main") == before, "the text keeps its width"

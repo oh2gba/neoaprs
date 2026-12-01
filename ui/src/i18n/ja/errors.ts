@@ -134,6 +134,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.keying_on_handshake": "CATポートのRTSは{model}のハードウェアフロー制御線です",
   "error.setting.rig_model": "「{value}」はNeoAPRSが知っている無線機の機種でも、rigctldでもflrigでもありません",
   "error.setting.rig_port_without_model": "{value}はCATポートで、無線機の機種を選んだときだけ使えます",
+  "error.setting.rig_mode_without_control": "モード{value}を設定するには無線機の制御が必要です",
   "error.setting.rig_speed": "「{value}」は無線機制御が受け付ける速度ではありません",
   "error.setting.local_only": "これはNeoAPRSのパソコン上のページからのみ行えます",
   "error.setting.not_access_key": "アクセスキーではありません(英数字4文字の3つの組、例: k7m2-x9pq-4hrt)",

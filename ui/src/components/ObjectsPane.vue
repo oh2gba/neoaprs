@@ -143,6 +143,16 @@ watch(
                 @click="sure.press(row.name, () => form.kill(row.name))"
               />
             </div>
+            <!-- a row being killed keeps the buttons' room, so that the rows keep their columns -->
+            <div v-else class="bulletin-actions own-room" aria-hidden="true" inert>
+              <button type="button" class="btn small" tabindex="-1">
+                <TwoWords :second="false">
+                  <template #first>{{ t("objects.pause") }}</template>
+                  <template #second>{{ t("objects.resume") }}</template>
+                </TwoWords>
+              </button>
+              <IconButton kind="delete" title="" label="" tabindex="-1" />
+            </div>
             <div class="own-main">
               <p class="bulletin-head">
                 <SymbolIcon :table="row.symbol_table" :code="row.symbol_code" :size="22" />

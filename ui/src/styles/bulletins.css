@@ -102,6 +102,9 @@
 .own-tags {
   padding: 3px 0 0;
 }
+.ownobject .own-room {
+  visibility: hidden;
+}
 .ownobject .bulletin-actions {
   position: static;
   grid-row: 1;

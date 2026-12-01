@@ -346,3 +346,17 @@ async def test_with_no_radio_on_a_new_object_is_ticked_for_the_first_radio_there
     rig.switch()
     assert rig.sender.radios.senders() == []
     assert rig.make("NOMAIN").radios == (HF_ID,), "the radio that will be on again (before: radio 1, removed for good)"
+
+
+async def test_a_pause_in_a_round_one_radio_took_resumes_no_sooner_than_a_minute_after_that_packet(
+    tmp_path: Path,
+) -> None:
+    rig = await two_at(tmp_path, fm_enabled=True, hf_enabled=True)
+    rig.hf.held = "the board sends text lines: set it to KISS"
+    rig.make("BOTH", radios=(FM_ID, HF_ID))
+    assert offsets(rig.timed(19), "fm") == [0], "FM took it, HF holds the round"
+    rig.objects.pause("BOTH")
+    rig.clock.advance(10)
+    rig.objects.resume("BOTH")
+    sent = rig.timed(120)
+    assert offsets(sent, "fm") and offsets(sent, "fm")[0] >= 60 - 30, "a minute after FM's packet at the earliest"

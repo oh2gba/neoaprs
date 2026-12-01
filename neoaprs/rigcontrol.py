@@ -40,6 +40,8 @@ LOOKUP_SEC = 2.0  # for the addresses of a program's host name, for its claim
 CONFIRM_SEC = 1.0  # the reading that confirms a set is asked at least this long after it
 AFTER_KEY_SEC = 1.0  # no question for this long after a key-up
 KEYED_POLL_SEC = 0.25
+ANSWER_ROOM_SEC = 6.0  # the longest a program takes to answer (riglink's LINK_ANSWER_SEC): a write of the mode step
+# starts only with this much left of RETUNE_WAIT_SEC
 IDLE_POLL_SEC = 0.1
 RETUNE_WAIT_SEC = 30.0  # for the radio to be idle, and again for the reading that confirms the set
 KEYUP_WAIT_SEC = 10.0
@@ -307,15 +309,17 @@ class RigControl:
         self._changed()
         return True
 
-    async def _when_idle(self, write: Callable[[Unless], Awaitable[None]], until: float) -> bool:
+    async def _when_idle(self, write: Callable[[Unless], Awaitable[None]], until: float, room: float = 0.0) -> bool:
         """Write once the radio is idle and again after a write it went on the air before; return False when it was
-        not idle by `until`. A refusal is raised."""
+        not idle by `until`, or `room` before it. A refusal is raised."""
         loop = asyncio.get_running_loop()
         while True:
             while not self._idle():
-                if loop.time() >= until:
+                if loop.time() + room >= until:
                     return False
                 await asyncio.sleep(IDLE_POLL_SEC)
+            if room and loop.time() + room > until:
+                return False
             try:
                 await write(lambda: not self._idle())
             except RigBusy:
@@ -323,45 +327,43 @@ class RigControl:
             return True
 
     async def _set_mode(self, hz: int, mode: str, until: float) -> None:
-        """Set the mode after the dial; a dial the mode change moved is set to `hz` once more. A mode the rig refuses
-        is logged and the frequency stays chosen."""
+        """Set the mode after the dial; a dial the mode change moved is set to `hz` once more. All of it ends by
+        `until`: what would not fit is left out. A mode the rig refuses is logged and the frequency stays chosen."""
         try:
-            if not await self._when_idle(lambda unless: self.backend.set_mode(mode, unless), until):
-                log.info(
-                    "%s: the radio was not idle within %g s: the mode %s is not set",
-                    self.describe(),
-                    RETUNE_WAIT_SEC,
-                    mode,
-                )
+            if not await self._when_idle(lambda unless: self.backend.set_mode(mode, unless), until, ANSWER_ROOM_SEC):
+                log.info("%s: no time was left within %g s for the mode %s", self.describe(), RETUNE_WAIT_SEC, mode)
                 return
         except RigRefused as e:
             log.info("%s did not set the mode %s: %s", self.describe(), mode, e)
             return
-        await asyncio.sleep(CONFIRM_SEC)  # past the program's cache of the dial
         moved = await self._dial_now(until)
         if moved is None or moved == hz:
             return
         log.info("%s: the mode %s moved the dial to %d Hz: %d Hz is set once more", self.describe(), mode, moved, hz)
         try:
-            if not await self._when_idle(lambda unless: self.backend.set_freq(hz, unless), until):
-                log.info(
-                    "%s: the radio was not idle within %g s: %d Hz is not set again",
-                    self.describe(),
-                    RETUNE_WAIT_SEC,
-                    hz,
-                )
+            if not await self._when_idle(lambda unless: self.backend.set_freq(hz, unless), until, ANSWER_ROOM_SEC):
+                log.info("%s: no time was left within %g s to set %d Hz again", self.describe(), RETUNE_WAIT_SEC, hz)
         except RigRefused as e:
             log.info("%s did not set %d Hz again: %s", self.describe(), hz, e)
 
     async def _dial_now(self, until: float) -> int | None:
-        """Return the dial read once the rig is not keyed, None when it was keyed until `until` or did not answer."""
+        """Return the dial read CONFIRM_SEC after the mode (past the program's cache of the dial), by the reader's
+        rule: not while the rig is keyed nor AFTER_KEY_SEC after it. None when that does not fit before `until` or
+        the rig does not answer: the reader's next reading shows the dial then."""
         loop = asyncio.get_running_loop()
-        while self._keyed_by_rig() or not self._idle():
-            if loop.time() >= until:
+        due = loop.time() + CONFIRM_SEC
+        while True:
+            now = loop.time()
+            if self._keyed_by_rig():
+                self._keyed_at = now
+            if max(due, self._keyed_at + AFTER_KEY_SEC) + ANSWER_ROOM_SEC > until:
                 return None
+            if now >= max(due, self._keyed_at + AFTER_KEY_SEC) and self._idle() and not self._keyed_by_rig():
+                break
             await asyncio.sleep(IDLE_POLL_SEC)
         try:
-            reading = await self.backend.read()
+            async with asyncio.timeout_at(until):
+                reading = await self.backend.read()
         except Exception as e:
             log.info("%s: the dial after the mode was not read: %s", self.describe(), e)
             return None

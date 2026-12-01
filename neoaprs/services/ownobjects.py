@@ -123,15 +123,18 @@ class OwnObjects(Repeater[str]):
     ) -> OwnObject:
         """Make or change the object or item and send it at once; raise OwnError if refused.
 
-        Without `radios` a new object uses `new_radios` and a changed one keeps its own."""
-        if refusal := transmit_refusal(self._config(), OwnError):
+        Without `radios` a new object uses `new_radios` and a changed one keeps its own. A paused one is changed
+        while nothing may be sent too: it sends nothing."""
+        before = self._objects.get(name)
+        if not (before is not None and before.alive and before.paused) and (
+            refusal := transmit_refusal(self._config(), OwnError)
+        ):
             raise refusal
         ours = self._config().station_call
         if same_call(name, ours):
             raise OwnError(f"{name} is our own call", "object.own_call", name=name)
         if self._is_station(name):
             raise OwnError(f"{name} is a station, not the name of an object", "object.is_station", name=name)
-        before = self._objects.get(name)
         if before is None and len(self._objects) >= MAX_OBJECTS:
             raise OwnError(
                 f"there are already {MAX_OBJECTS} objects and items: delete one first", "object.full", max=MAX_OBJECTS
@@ -171,7 +174,9 @@ class OwnObjects(Repeater[str]):
         obj = self._alive(name)
         if obj.paused:
             return obj
-        paused = replace(obj, paused=True)
+        # a round some radio took and another holds: what went counts as the last packet, for a resume's minute
+        partly = bool(self._taken.get(name))
+        paused = replace(obj, paused=True, last_sent_at=self.clock()) if partly else replace(obj, paused=True)
         self._new_round(name)
         self._refused.pop(name, None)
         self._store(paused)

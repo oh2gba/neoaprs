@@ -12,7 +12,7 @@ import { configValues, ownObject, radioRow, radiosTopic, status } from "@/test/f
 
 /** The form with a place picked (60.17, 24.94), unless `placed` is false: a new object has none
  * to start with. */
-function form(rows: OwnObjectRow[] = [], placed = true) {
+function form(rows: OwnObjectRow[] = [], placed = true, receiveOnly = false) {
   const table = new Map(rows.map((r) => [r.name, r]));
   const sent: Command[] = [];
   const view = useOwnObjects(table, (command) => (sent.push(command), true), {
@@ -22,7 +22,7 @@ function form(rows: OwnObjectRow[] = [], placed = true) {
   if (placed) view.place(60.17, 24.94);
   const wrapper = mount(ObjectForm, {
     props: { form: view },
-    global: withDaemon(fakeDaemon({ fallbackPath: "WIDE1-1,WIDE2-1" })),
+    global: withDaemon(fakeDaemon({ fallbackPath: "WIDE1-1,WIDE2-1", receiveOnly })),
   });
   const field = (label: string) =>
     wrapper.findAll(".field:not(.location-field)").find((f) => f.find("label").text() === label);
@@ -183,6 +183,21 @@ describe("ObjectForm", () => {
     await input("Name")?.setValue("NEWONE");
     await wrapper.find("form").trigger("submit");
     expect(sent[1]).toMatchObject({ cmd: "object_set", name: "NEWONE", kind: "object" });
+  });
+
+  it("while receive-only saves a change to a paused object, which sends nothing, and nothing else", async () => {
+    const rows = [ownObject("LEADER", { state: "paused" }), ownObject("OTHER")];
+    const { wrapper, view } = form(rows, true, true);
+    const submit = () => wrapper.find<HTMLButtonElement>("button[type='submit']").element;
+    view.edit("LEADER");
+    await nextTick();
+    expect(submit().disabled).toBe(false);
+    view.edit("OTHER");
+    await nextTick();
+    expect(submit().disabled).toBe(true);
+    view.cancel();
+    await nextTick();
+    expect(submit().disabled).toBe(true);
   });
 
   it("marks a field that is wrong, with what is wrong in its title (under it, for a coordinate), and has Add off", async () => {

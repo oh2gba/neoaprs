@@ -134,6 +134,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.setting.keying_on_handshake": "RTS del puerto CAT es la línea de control de flujo del {model}",
   "error.setting.rig_model": "“{value}” no es un modelo de radio que NeoAPRS conozca, ni rigctld ni flrig",
   "error.setting.rig_port_without_model": "{value} es un puerto CAT, que solo tiene un modelo de radio",
+  "error.setting.rig_mode_without_control": "el modo {value} necesita un control de la radio que lo ponga",
   "error.setting.rig_speed": "“{value}” no es una velocidad que acepte el control de la radio",
   "error.setting.local_only": "solo una página en el ordenador de NeoAPRS puede hacer esto",
   "error.setting.not_access_key":

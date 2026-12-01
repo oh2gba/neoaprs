@@ -254,6 +254,7 @@ export const fr: Catalogue = {
   "error.setting.keying_on_handshake": "RTS du port CAT est la ligne de contrôle de flux matériel du {model}",
   "error.setting.rig_model": "« {value} » n'est ni un modèle de radio que NeoAPRS connaît, ni rigctld, ni flrig",
   "error.setting.rig_port_without_model": "{value} est un port CAT, que seul un modèle de radio a",
+  "error.setting.rig_mode_without_control": "le mode {value} demande un pilotage de la radio qui le règle",
   "error.setting.rig_speed": "« {value} » n'est pas une vitesse que le pilotage de la radio accepte",
   "error.setting.local_only": "seule une page sur l'ordinateur de NeoAPRS peut faire cela",
   "error.setting.not_access_key":

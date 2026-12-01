@@ -251,6 +251,7 @@ export const de: Catalogue = {
   "error.setting.keying_on_handshake": "RTS des CAT-Ports ist die Handshake-Leitung des {model}",
   "error.setting.rig_model": "„{value}“ ist kein Funkgerätemodell, das NeoAPRS kennt, und weder rigctld noch flrig",
   "error.setting.rig_port_without_model": "{value} ist ein CAT-Port, den nur ein Funkgerätemodell hat",
+  "error.setting.rig_mode_without_control": "die Betriebsart {value} braucht eine Rig-Steuerung, die sie einstellt",
   "error.setting.rig_speed": "„{value}“ ist keine Geschwindigkeit, die die Steuerung des Funkgeräts annimmt",
   "error.setting.local_only": "das geht nur auf einer Seite am NeoAPRS-Computer",
   "error.setting.not_access_key":

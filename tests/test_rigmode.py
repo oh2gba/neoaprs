@@ -13,8 +13,19 @@ from neoaprs import radioedits
 from neoaprs.coded import CodedError
 from neoaprs.rigbackends import DummyRig, FlrigRig, OtherRigctld, RigBackend
 from neoaprs.rigchecks import settled
-from neoaprs.rigcontrol import CONFIRM_SEC, RETUNE_WAIT_SEC, RETUNING, RigControl, RigSpec, mode_warns, rig_mode_of
-from neoaprs.rigptt import flrig_mode
+from neoaprs.rigcontrol import (
+    AFTER_KEY_SEC,
+    ANSWER_ROOM_SEC,
+    CONFIRM_SEC,
+    KEYED_POLL_SEC,
+    RETUNE_WAIT_SEC,
+    RETUNING,
+    RigControl,
+    RigSpec,
+    mode_warns,
+    rig_mode_of,
+)
+from neoaprs.rigptt import Unless, flrig_mode, never
 from neoaprs.rigsetting import RIG_MODES, rig_mode_setting
 from neoaprs.radiospec import RadioError
 from neoaprs.radiotypes import BY_KEY
@@ -23,7 +34,8 @@ from tests.support.fakerig import Behaviour, FakeFlrig, FakeRigctld
 from tests.support.virtualtime import virtual_time
 from tests.test_rigbackends import FLRIG_MODES
 from tests.test_rigcontrol import Air, controlled, now
-from tests.test_rigsettings import mercury, saved, station
+from tests.support.fakedriver import spec
+from tests.test_rigsettings import mercury, refused, saved, station
 
 CHOSEN = 14_107_000
 
@@ -154,7 +166,7 @@ async def test_neither_goes_while_the_radio_is_not_idle_and_the_choice_is_droppe
     assert sets(fake) == [] and control.holds() == ""
 
 
-async def test_a_mode_still_held_off_the_air_after_thirty_seconds_is_dropped_and_the_frequency_stays(
+async def test_a_mode_still_held_off_the_air_is_left_out_within_thirty_seconds_and_the_frequency_stays(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     fake, control, _, _ = await controlled(tmp_path)
@@ -163,9 +175,72 @@ async def test_a_mode_still_held_off_the_air_after_thirty_seconds_is_dropped_and
     with caplog.at_level(logging.INFO, "neoaprs.rig"):
         await control.set_dial(CHOSEN, "PKTUSB")
         await until(lambda: not control.retuning, RETUNE_WAIT_SEC + 5.0)
-    assert now() - chosen >= RETUNE_WAIT_SEC and sets(fake) == [f"F {CHOSEN}"]
-    assert control.pending_hz in (CHOSEN, None) and control.holds() == ""
-    assert any("the mode PKTUSB is not set" in r.getMessage() for r in caplog.records)
+    held = now() - chosen
+    assert RETUNE_WAIT_SEC - ANSWER_ROOM_SEC - 0.5 <= held <= RETUNE_WAIT_SEC and sets(fake) == [f"F {CHOSEN}"]
+    assert await control.settled() == CHOSEN and control.pending_hz is None and control.holds() == ""
+    assert any("no time was left within 30 s for the mode PKTUSB" in r.getMessage() for r in caplog.records)
+
+
+async def test_new_frames_never_wait_longer_than_thirty_seconds_for_the_mode_step(tmp_path: Path) -> None:
+    fake, control, _, _ = await controlled(tmp_path, rig_mode="USB", mode_shift=1_500)
+    # a frame is handed over just after the mode, and the radio stays busy until late in the 30 s
+    control._idle = lambda: not ("M PKTUSB -1" in fake.heard() and now() < busy_until)
+    chosen = now()
+    busy_until = chosen + RETUNE_WAIT_SEC - 2.0
+    await control.set_dial(CHOSEN, "PKTUSB")
+    await until(lambda: not control.retuning, RETUNE_WAIT_SEC + 15.0)
+    assert now() - chosen <= RETUNE_WAIT_SEC, "the hold ends within the 30 s of the choice"
+    assert sets(fake) == [f"F {CHOSEN}", "M PKTUSB -1"], "no room was left for the second F"
+    assert await control.settled() == CHOSEN + 1_500, "the reader's next reading: the radio's dial wins"
+
+
+async def test_a_key_up_during_the_wait_after_the_mode_puts_the_read_a_second_after_it(tmp_path: Path) -> None:
+    air = Air()
+    fake, control, _, _ = await controlled(tmp_path, air=air, rig_mode="USB", mode_shift=1_500)
+    keyed: list[tuple[float, float]] = []
+
+    def on_air() -> bool:
+        heard = [line.at for line in fake.lines if line.text == "M PKTUSB -1"]
+        on = bool(heard) and heard[0] + 0.3 <= now() < heard[0] + 2.0
+        if on and (not keyed or keyed[-1][1] < now() - 0.2):
+            keyed.append((now(), now()))
+        elif on:
+            keyed[-1] = (keyed[-1][0], now())
+        return on
+
+    control._keyed_by_rig = on_air
+    control._idle = lambda: not on_air()
+    await control.set_dial(CHOSEN, "PKTUSB")
+    assert await control.settled() == CHOSEN
+    (m_at,) = [line.at for line in fake.lines if line.text == "M PKTUSB -1"]
+    after = [line.at for line in fake.lines if line.text == "f" and line.at > m_at]
+    assert after and after[0] >= m_at + 2.0 + AFTER_KEY_SEC - KEYED_POLL_SEC, "a second after the key-up"
+    assert sets(fake) == [f"F {CHOSEN}", "M PKTUSB -1", f"F {CHOSEN}"]
+
+
+async def test_a_stop_during_the_mode_step_leaves_nothing_pending_and_sends_no_more(tmp_path: Path) -> None:
+    fake, control, _, _ = await controlled(tmp_path)
+    control._idle = lambda: f"F {CHOSEN}" not in fake.heard()
+    await control.set_dial(CHOSEN, "PKTUSB")
+    await until(lambda: f"F {CHOSEN}" in fake.heard())
+    await control.stop()
+    assert (control.retuning, control.pending_hz, control.settled().result()) == (False, None, None)
+    await asyncio.sleep(RETUNE_WAIT_SEC)
+    assert sets(fake) == [f"F {CHOSEN}"]
+
+
+class ModeBreaks(DummyRig):
+    async def set_mode(self, mode: str, unless: Unless = never) -> None:
+        raise ValueError("an answer over the reader's limit")
+
+
+@pytest.mark.expects_errors
+async def test_an_error_no_program_gives_in_the_mode_step_ends_the_hold() -> None:
+    control = await run(RigSpec(3, "dummy"), ModeBreaks(3, 7_054_100))
+    await control.set_dial(CHOSEN, "FM")
+    assert await control.settled() is None
+    assert (control.retuning, control.pending_hz, control.holds()) == (False, None, "")
+    assert await control.set_dial(CHOSEN) == "" and await control.settled() == CHOSEN
 
 
 # ---- what the rig answers
@@ -233,6 +308,15 @@ def test_a_control_taken_away_forgets_the_mode_and_another_keeps_it() -> None:
     assert settled(radio, radio) is radio
 
 
+def test_a_mode_without_a_control_is_refused_as_a_cat_port_without_a_model_is() -> None:
+    found = refused(mercury(), rig_mode="FM")
+    assert found.code == "setting.rig_mode_without_control" and "radio/2/rig_mode" in str(found)
+    assert saved(mercury(), rig="flrig", rig_mode="FM")["rig_mode"] == "FM", "together with a control"
+    assert saved(mercury(), rig_mode="")["rig_mode"] == ""
+    dummy = spec(3, "hf", type="dummy-hf")
+    assert radioedits.with_settings(station(dummy), 3, {"rig_mode": "FM"}).settings["rig_mode"] == "FM"
+
+
 # ---- the warning
 
 
@@ -246,3 +330,7 @@ def test_with_a_mode_set_the_warning_compares_with_that_mode_as_the_program_name
     assert mode_warns("USB", "flrig", False, False, "PKTUSB") and not mode_warns("", "flrig", False, False, "FM")
     assert flrig_mode("PKTFM", FLRIG_MODES["IC7300"].split()) == "FM-D"
     assert flrig_mode("PKTFM", ["USB", "LSB"]) == ""
+    assert flrig_mode("FM", ["LSB", "USB", "AM", "NFM", "FM-W"]) == "NFM", "a rig with only narrow or wide FM"
+    assert flrig_mode("FM", ["FM-N", "FM"]) == "FM", "the exact name first"
+    assert flrig_mode("USB", ["LSB-N", "USB-N"]) == "USB-N"
+    assert not mode_warns("FM-N", "flrig", False, False, "FM") and mode_warns("AM", "flrig", False, False, "FM")

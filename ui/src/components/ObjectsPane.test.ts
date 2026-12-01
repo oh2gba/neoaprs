@@ -9,7 +9,7 @@ import type { Panel } from "@/composables/usePanel";
 import type { Command, OwnObjectRow } from "@/protocol/protocol";
 import { fakeDaemon, ofRadios, tell, withDaemon, type Given } from "@/test/context";
 import { ago, ownObject, radioRow, radiosTopic, status } from "@/test/fixtures";
-import { cssRule } from "@/test/css";
+import { cssRule, selectorsSetting } from "@/test/css";
 
 function pane(rows: OwnObjectRow[] = []) {
   const table = new Map(rows.map((r) => [r.name, r]));
@@ -420,6 +420,10 @@ describe("ObjectsPane", () => {
     expect(item.attributes("tabindex")).toBeUndefined();
     expect(item.find(".bulletin-meta").text()).toBe("killing, sent once");
     expect(item.find(".bulletin-delete").exists()).toBe(false);
+    const room = item.find(".bulletin-actions");
+    expect(room.classes()).toContain("own-room");
+    expect([room.attributes("aria-hidden"), room.attributes("inert")]).toEqual(["true", ""]);
+    expect(cssRule(".ownobject .own-room")).toContain("visibility: hidden");
     await item.trigger("click");
     expect(form.editing).toBeNull();
   });
@@ -456,7 +460,11 @@ describe("ObjectsPane", () => {
     ).toEqual(["Pause", "Resume"]);
     expect(item.find(".bulletin-delete").exists()).toBe(true);
     expect(cssRule(".ownobject.paused .own-main")).toMatch(/opacity:\s*0\.6/);
-    expect(cssRule(".ownobject.paused .bulletin-actions")).toBe("");
+    // what a pause dims: the text and the tags, never the row as a whole nor its buttons
+    expect(selectorsSetting("opacity").filter((selector) => selector.includes(".paused"))).toEqual([
+      ".ownobject.paused .own-main",
+      ".ownobject.paused .own-tags",
+    ]);
     await item.find("button.own-pause").trigger("click");
     expect(sent).toEqual([{ cmd: "object_resume", name: "REST" }]);
     expect(form.editing).toBeNull();

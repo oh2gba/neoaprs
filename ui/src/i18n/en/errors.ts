@@ -131,6 +131,7 @@ export const errors = {
   "error.setting.keying_on_handshake": "RTS of the CAT port is the handshake line of the {model}",
   "error.setting.rig_model": "'{value}' is not a radio model NeoAPRS knows, rigctld or flrig",
   "error.setting.rig_port_without_model": "{value} is a CAT port, which only a radio model has",
+  "error.setting.rig_mode_without_control": "the mode {value} needs a radio's control to set it",
   "error.setting.rig_speed": "'{value}' is not a speed the radio's control takes",
   "error.setting.local_only": "only a page on the computer NeoAPRS runs on can do this",
   "error.setting.not_access_key":

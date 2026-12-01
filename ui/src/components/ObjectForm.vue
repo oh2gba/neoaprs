@@ -311,8 +311,8 @@ const left = computed(() => leftOf(draft.comment, limit.value));
       <button
         type="submit"
         class="btn primary"
-        :disabled="!ready || rxOnly"
-        :title="rxOnly ? rxOnlyReason() : place === null ? t('objects.form.need_place') : undefined"
+        :disabled="!ready || (rxOnly && !form.pausedEdit)"
+        :title="rxOnly && !form.pausedEdit ? rxOnlyReason() : place === null ? t('objects.form.need_place') : undefined"
       >
         {{ form.editing === null ? t("objects.form.add") : t("objects.form.save") }}
       </button>

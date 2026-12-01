@@ -132,6 +132,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.keying_on_handshake": "RTS van de CAT-poort is de handshakelijn van de {model}",
   "error.setting.rig_model": "‘{value}’ is geen radiomodel dat NeoAPRS kent, en ook geen rigctld of flrig",
   "error.setting.rig_port_without_model": "{value} is een CAT-poort, die alleen een radiomodel heeft",
+  "error.setting.rig_mode_without_control": "de mode {value} vraagt een radiobesturing die hem instelt",
   "error.setting.rig_speed": "‘{value}’ is geen snelheid die de besturing van de radio aanneemt",
   "error.setting.local_only": "dit kan alleen vanaf een pagina op de computer waarop NeoAPRS draait",
   "error.setting.not_access_key":

@@ -25,6 +25,10 @@ export function useOwnObjects(
   const asked = ref<ReturnType<typeof objectCommand>>(null);
 
   const dirty = computed(() => editing.value !== null || JSON.stringify(draft) !== blank.value);
+  /** The form changes a paused object under its own name: that sends nothing, so it is taken while receive-only. */
+  const pausedEdit = computed(
+    () => editing.value !== null && draft.name === editing.value && rows.get(editing.value)?.state === "paused",
+  );
   const picking = computed(() => placing.value);
   const pin = computed(() => {
     const lat = parseNumber(draft.lat);
@@ -111,6 +115,7 @@ export function useOwnObjects(
     placing,
     draft,
     dirty,
+    pausedEdit,
     picking,
     pin,
     edit,

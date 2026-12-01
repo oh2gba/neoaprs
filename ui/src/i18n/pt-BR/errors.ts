@@ -130,6 +130,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.keying_on_handshake": "RTS da porta CAT é a linha de controle de fluxo do {model}",
   "error.setting.rig_model": "'{value}' não é um modelo de rádio que o NeoAPRS conheça, nem rigctld nem flrig",
   "error.setting.rig_port_without_model": "{value} é uma porta CAT, que só um modelo de rádio tem",
+  "error.setting.rig_mode_without_control": "o modo {value} precisa de um controle do rádio que o ajuste",
   "error.setting.rig_speed": "'{value}' não é uma velocidade que o controle do rádio aceite",
   "error.setting.local_only": "só uma página no computador do NeoAPRS pode fazer isso",
   "error.setting.not_access_key":

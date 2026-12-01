@@ -94,9 +94,13 @@ started again.
 `m` every 2 s (not while the radio is keyed, nor for 1 s after a key-up). A frequency is never written while the radio is
 keyed. With `radio/<id>/rig_mode` set, each frequency chosen (the present one too) is followed by `M <mode> -1`: -1 is
 `RIG_PASSBAND_NOCHANGE`, so the operator's filter stays, and Hamlib 4.7 writes nothing when the rig is already in that
-mode. A second after it the dial is read once; a dial the mode moved gets the frequency once more, and no more. A refused
-mode is one line in the log; the frequency stays chosen. flrig gets the rig's own name from `rig.get_modes`
-(`FLRIG_NAMES` in `neoaprs/rigptt.py`: DATA-U, USB-D and the like for PKTUSB). A connection closed without an answer is the radio off or its cable out: the state is `silent` and the link tries
+mode (the carried 4.7.2: `include/hamlib/rig.h` defines `RIG_PASSBAND_NOCHANGE` as -1, `src/rig.c` `rig_set_mode`
+returns at once for it when the mode is already set, and rigctld(1) says "-1 for no change"). A second after it, and not
+while keyed nor a second after a key-up, the dial is read once; a dial the mode moved gets the frequency once more, and no
+more. The whole step ends within the 30 s of the choice: a write starts only with 6 s of it left, else it is left out and
+the reader's next reading shows the dial. A refused mode is one line in the log; the frequency stays chosen. flrig gets
+the rig's own name from `rig.get_modes` (`FLRIG_NAMES` in `neoaprs/rigptt.py`: DATA-U, USB-D and the like for PKTUSB,
+FM-N or NFM for FM where plain FM is not listed). A connection closed without an answer is the radio off or its cable out: the state is `silent` and the link tries
 again after 1, 2, 4, 8, then every 10 s.
 
 **A crash.** An exit after the start is restarted after 1, 2, 5, 10, then 30 s, and at once while a key-up is owed (the

@@ -131,6 +131,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.keying_on_handshake": "CAT-portin RTS on mallin {model} kättelylinja",
   "error.setting.rig_model": "'{value}' ei ole NeoAPRS:n tuntema radiomalli, rigctld eikä flrig",
   "error.setting.rig_port_without_model": "{value} on CAT-portti, joka on vain radiomallilla",
+  "error.setting.rig_mode_without_control": "lähetelaji {value} tarvitsee radion ohjauksen, joka asettaa sen",
   "error.setting.rig_speed": "'{value}' ei ole nopeus, jonka radion ohjaus hyväksyy",
   "error.setting.local_only": "tämän voi tehdä vain sivulta NeoAPRS-tietokoneella",
   "error.setting.not_access_key":

@@ -14,7 +14,7 @@ from .rigmodels import RigModel
 from .rigsetting import HAMLIB, Rig, rig_of
 
 SamePort = Callable[[str, str], bool]
-OWN_KEYS = ("rig", "rig_port", "rig_speed", "keying")
+OWN_KEYS = ("rig", "rig_port", "rig_speed", "keying", "rig_mode")
 
 
 def same_text(a: str, b: str) -> bool:
@@ -115,12 +115,21 @@ def settled(before: RadioSpec, after: RadioSpec, same_port: SamePort = same_text
             {"value": port},
             f"{key}: {port} is a CAT port, which only a radio model has",
         )
+    mode = _text(after, "rig_mode").strip()
+    if "rig_mode" in changed and mode and rig.kind == "" and after.rtype.field("rig") is not None:
+        key = f"radio/{after.id}/rig_mode"
+        raise SettingError(
+            key,
+            "setting.rig_mode_without_control",
+            {"value": mode},
+            f"{key}: the mode {mode} needs a radio's control to set it",
+        )
     cleared = {
         key: ""
         for key, gone in (
             ("rig_speed", _speed_cleared(after, changed, rig.rig_model)),
             ("keying", _keying_cleared(after, changed, rig, same_port)),
-            ("rig_mode", "rig" in changed and rig.kind == "" and bool(_text(after, "rig_mode").strip())),
+            ("rig_mode", "rig" in changed and rig.kind == "" and bool(mode)),
         )
         if gone
     }

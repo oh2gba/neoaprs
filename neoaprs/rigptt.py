@@ -20,9 +20,9 @@ MAX_ANSWER_BYTES = 65536
 PTT_UNREADABLE = ("RPRT -4", "RPRT -11")
 # flrig names a mode as the rig does: the names a Hamlib mode may have there, the likeliest first
 FLRIG_NAMES = {
-    "USB": ("USB",),
-    "LSB": ("LSB",),
-    "FM": ("FM",),
+    "USB": ("USB", "USB-N", "USB-W"),
+    "LSB": ("LSB", "LSB-N", "LSB-W"),
+    "FM": ("FM", "FM-N", "NFM", "FMN", "FM-W"),
     "PKTUSB": ("DATA-U", "USB-D", "USB-D1", "PKT-U", "D-U", "DIGU", "DIG-U", "DATA-USB", "USB DATA", "PKTUSB"),
     "PKTLSB": ("DATA-L", "LSB-D", "LSB-D1", "PKT-L", "D-L", "DIGL", "DIG-L", "DATA-LSB", "LSB DATA", "PKTLSB"),
     "PKTFM": ("DATA-FM", "FM-D", "FM-D1", "PKT-FM", "D-FM", "DATA-FMN", "PKTFM"),

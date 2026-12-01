@@ -22,6 +22,14 @@ export function cssRule(selector: string): string {
   return found;
 }
 
+/** The selectors, one by one and anywhere in the sheets (in a query too), of the rules that set `property`. */
+export function selectorsSetting(property: string): string[] {
+  return [...SHEET.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((match) => new RegExp(`(^|[;\\s])${property}\\s*:`).test(match[2] ?? ""))
+    .flatMap((match) => (match[1] ?? "").split(","))
+    .map((part) => part.replace(/\s+/g, " ").trim());
+}
+
 /**
  * The declarations of the rules in the `@media` block with condition `query` whose selector is
  * exactly `selector`; "" if none.
