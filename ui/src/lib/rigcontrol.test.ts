@@ -62,6 +62,11 @@ describe("a radio's control setting", () => {
       withAddress("flrig", "LOCALHOST:12345"),
       withAddress("flrig", "localhost:4532"),
     ]).toEqual(["rigctld", "flrig", "flrig:localhost:4532"]);
+    expect([
+      withAddress("rigctld", "127.0.0.1:4532"),
+      withAddress("rigctld", "[::1]:4532"),
+      withAddress("flrig", "127.0.0.1:12346"),
+    ]).toEqual(["rigctld:127.0.0.1:4532", "rigctld:[::1]:4532", "flrig:127.0.0.1:12346"]);
   });
 
   it("offers the model's speeds after the default, which is the empty value", () => {

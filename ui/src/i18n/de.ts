@@ -1783,7 +1783,8 @@ export const de: Catalogue = {
   "settings.rig.test": "Test",
   "settings.rig.untested": "{model} (noch nicht erprobt)",
   "settings.rig.mode": "Betriebsart",
-  "settings.rig.mode_tip1": "Bei jeder Frequenzwahl in der oberen Leiste wird das Funkgerät auch in diese Betriebsart geschaltet.",
+  "settings.rig.mode_tip1":
+    "Bei jeder Frequenzwahl in der oberen Leiste wird das Funkgerät auch in diese Betriebsart geschaltet.",
   "settings.rig.mode_leave": "Unverändert lassen",
   "settings.rig.mode_data": "{mode} Data",
   "settings.hf_frequencies.label": "Vorgeschlagene Frequenzen",

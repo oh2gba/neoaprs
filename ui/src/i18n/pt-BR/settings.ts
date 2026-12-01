@@ -185,7 +185,8 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.rig.test": "Testar",
   "settings.rig.untested": "{model} (ainda não testado)",
   "settings.rig.mode": "Modo",
-  "settings.rig.mode_tip1": "Cada vez que você escolhe uma frequência na barra superior, o rádio também é colocado neste modo.",
+  "settings.rig.mode_tip1":
+    "Cada vez que você escolhe uma frequência na barra superior, o rádio também é colocado neste modo.",
   "settings.rig.mode_leave": "Deixar como está",
   "settings.rig.mode_data": "{mode} dados",
   "settings.hf_frequencies.label": "Frequências sugeridas",

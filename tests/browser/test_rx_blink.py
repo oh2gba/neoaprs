@@ -54,3 +54,22 @@ def test_rx_only_does_not_blink_under_reduced_motion_and_not_while_off(
     with drive.opened(browser, demo.url, faults) as page:
         page.locator(f"{SWITCH}:not(.rxon)").wait_for()
         assert page.evaluate(LOOK, 0)["name"] == "none"
+
+
+@pytest.mark.parametrize("attending", (False, True))
+def test_the_blink_stops_under_the_pointer_and_on_the_keys_focus_while_its_ring_flashes_too(
+    browser: Any, rx_demo: Demo, faults: Any, attending: bool
+) -> None:
+    states = "() => getComputedStyle(document.querySelector('#rx-switch')).animationPlayState"
+    with drive.opened(browser, rx_demo.url, faults) as page:
+        page.locator(f"{SWITCH}.rxon").wait_for()
+        if attending:  # (as the page marks it when it calls attention to it)
+            page.evaluate("() => document.querySelector('#rx-switch').classList.add('attend')")
+        page.mouse.move(0, 0)
+        assert "paused" not in page.evaluate(states)
+        page.locator(SWITCH).hover()
+        assert set(page.evaluate(states).split(", ")) == {"paused"}, "under the pointer"
+        page.mouse.move(0, 0)
+        page.keyboard.press("Shift")  # the keys were used last: a focus is :focus-visible
+        page.locator(SWITCH).evaluate("e => e.focus({ focusVisible: true })")
+        assert set(page.evaluate(states).split(", ")) == {"paused"}, "on the keys' focus"

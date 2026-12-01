@@ -666,6 +666,11 @@ fieldset:has(.field-control > .input ~ .btn) {
     attend-ring 1.2s ease-in-out,
     rx-blink 10s linear infinite;
 }
+/* (the shorthand above would set the play state again: the pause under the pointer and the keys' focus holds) */
+.rxswitch.rxon.attend:hover,
+.rxswitch.rxon.attend:focus-visible {
+  animation-play-state: paused;
+}
 @media (prefers-reduced-motion: reduce) {
   .rxswitch.rxon.attend {
     animation: attend-ring 1.2s ease-in-out;

@@ -383,7 +383,9 @@ if [ "$expect" = window ] && [ "$desktop_only" = 0 ]; then
     wide="$(js 'return window.innerWidth')" || fail "the page's width cannot be read"
     xdotool windowfocus --sync "$wid" key ctrl+plus
     until_js 10 "return window.innerWidth < $wide" || fail "Ctrl + did not zoom the window: $(js 'return window.innerWidth') CSS pixels across, $wide before"
-    grep -q '"zoom": 1.1' "$click_data/neoaprs-app.json" || fail "the zoom level was not saved: $(cat "$click_data/neoaprs-app.json")"
+    # the level is saved just after it is given to the view: waited for as the view is
+    for ((i = 0; i < 40; i++)); do grep -q '"zoom": 1.1' "$click_data/neoaprs-app.json" 2> /dev/null && break; sleep 0.25; done
+    grep -q '"zoom": 1.1' "$click_data/neoaprs-app.json" || fail "the zoom level was not saved within 10 s: $(cat "$click_data/neoaprs-app.json")"
     xdotool windowfocus --sync "$wid" key ctrl+0
     until_js 10 "return window.innerWidth === $wide" || fail "Ctrl 0 did not give the window its width back: $(js 'return window.innerWidth')"
     say "Ctrl + zoomed the window and Ctrl 0 made it normal again"

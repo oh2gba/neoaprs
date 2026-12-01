@@ -323,3 +323,10 @@ def test_the_build_packs_with_zstd_level_19_in_blocks_of_128_kib_and_prints_what
         'pack "$app" "$target"'
     ) < script.rindex('shipped-size" "$target"')
     assert "libpython" not in script.split("prune.py", 1)[1].split("\n", 1)[0], "prune.py itself takes libpython out"
+
+
+def test_the_smoke_test_waits_for_the_saved_zoom_level_as_it_waits_for_the_view() -> None:
+    smoke = (ROOT / "scripts" / "smoke-appimage").read_text(encoding="utf-8")
+    check = smoke[smoke.index("Ctrl + did not zoom") :]
+    wait = check.index("""grep -q '"zoom": 1.1' "$click_data/neoaprs-app.json" 2> /dev/null && break; sleep 0.25""")
+    assert wait < check.index("the zoom level was not saved within 10 s"), "a bounded wait, then the verdict"

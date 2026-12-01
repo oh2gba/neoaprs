@@ -145,7 +145,8 @@ class PskReporter:
         self.sent: dict[RadioId, int] = {}
         self.last_sent: dict[RadioId, datetime] = {}
         self.last_count: dict[RadioId, int] = {}  # the stations of the radio in its latest round
-        self.failed_at: datetime | None = None  # when the latest send failed; None once one went
+        # when the latest send failed; None once one went or nothing waits
+        self.failed_at: datetime | None = None
         self.changed: Signal[[]] = Signal("pskreporter.changed")
         self._told: dict[RadioId, dict[str, Any]] = {}
         self._transport: asyncio.DatagramTransport | None = None
@@ -204,7 +205,7 @@ class PskReporter:
             else "no_dial"
             if self._dial(spec) is None
             else "failed"
-            if self.failed_at is not None
+            if self.failed_at is not None and any(w.radio == radio for w in self.queue)
             else "waiting"
             if last is None
             else "reporting"
@@ -227,6 +228,8 @@ class PskReporter:
 
     def _tell(self) -> None:
         """Emit `changed` when what a radio's reporting is doing has changed."""
+        if not self.queue:
+            self.failed_at = None  # (a datagram's failure the network told after it went, with nothing left)
         now = self.radio_states()
         if now != self._told:
             self._told = now
@@ -254,7 +257,7 @@ class PskReporter:
         if len(kept) != len(self.queue):
             self.queue = deque(kept)
         if not self.queue:
-            self._due = None
+            self._due, self.failed_at = None, None  # nothing waits: no failure stands for it
 
     def on_packet(self, packet: Packet) -> None:
         """Queue a report of the station heard, if the radio reports and the station may be reported."""
@@ -341,6 +344,7 @@ class PskReporter:
         position, call, target = self._position(), base_of(self._config().station_call), self._target()
         if position is None or call is None or target is None:
             self.queue.clear()  # (nothing of it can go: the call, the position and the target say why in the log)
+            self.failed_at = None
             return
         receiver = Receiver(call, grid_of(*position), SOFTWARE)
         first = True

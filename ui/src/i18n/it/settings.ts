@@ -186,7 +186,8 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.rig.test": "Prova",
   "settings.rig.untested": "{model} (non ancora provato)",
   "settings.rig.mode": "Modo",
-  "settings.rig.mode_tip1": "Ogni volta che scegli una frequenza nella barra in alto, la radio passa anche in questo modo.",
+  "settings.rig.mode_tip1":
+    "Ogni volta che scegli una frequenza nella barra in alto, la radio passa anche in questo modo.",
   "settings.rig.mode_leave": "Lascia com’è",
   "settings.rig.mode_data": "{mode} dati",
   "settings.hf_frequencies.label": "Frequenze suggerite",

@@ -1716,7 +1716,8 @@ export const fr: Catalogue = {
   "settings.rig.test": "Test",
   "settings.rig.untested": "{model} (pas encore essayé)",
   "settings.rig.mode": "Mode",
-  "settings.rig.mode_tip1": "Chaque fois que vous choisissez une fréquence dans la barre du haut, la radio passe aussi dans ce mode.",
+  "settings.rig.mode_tip1":
+    "Chaque fois que vous choisissez une fréquence dans la barre du haut, la radio passe aussi dans ce mode.",
   "settings.rig.mode_leave": "Laisser tel quel",
   "settings.rig.mode_data": "{mode} data",
   "settings.hf_frequencies.label": "Fréquences suggérées",

@@ -530,3 +530,55 @@ def test_the_psk_reporter_topic_is_each_mercury_radio_s_state_in_its_wire_form()
             }
         }
     }
+
+
+async def failed_once(rig: Rig) -> Any:
+    """A send the network refuses, while a station's report waits: the radio's state is `failed`."""
+    rig.hear("OH2ABC>APRS:>heard")
+    rig.advance(331)
+    await until(lambda: rig.service._transport is not None or rig.service.failed_at is not None)
+
+    def refused(data: bytes, address: Any = None) -> None:
+        raise OSError("Network is unreachable")
+
+    if rig.service._transport is not None:
+        rig.service._transport.sendto = refused  # type: ignore[method-assign]
+        rig.hear("OH2GHI>APRS:>heard")
+        rig.advance(331)
+    await until(lambda: rig.service.radio_state(HF_ID)["state"] == "failed")
+
+
+async def test_a_failure_is_no_longer_told_once_what_waited_is_dropped_without_a_send(standin: PskStandIn) -> None:
+    async with running(Rig(standin)) as rig:
+        await failed_once(rig)
+        rig.config = settings(report=False)
+        rig.service.settings_changed(rig.config)
+        assert rig.service.radio_state(HF_ID)["state"] == "off"
+        rig.config = settings()
+        rig.service.settings_changed(rig.config)
+        state = rig.service.radio_state(HF_ID)
+        assert state["state"] != "failed" and state["failed_at"] is None, "nothing was tried since"
+
+
+async def test_a_failure_with_nothing_left_to_send_is_not_told_for_hours(standin: PskStandIn) -> None:
+    async with running(Rig(standin)) as rig:
+        await failed_once(rig)
+        rig.service.queue.clear()  # the network's late word on a datagram that went: nothing waits
+        rig.advance(3600)
+        await until(lambda: rig.service.radio_state(HF_ID)["state"] != "failed")
+
+
+def test_a_failure_is_told_only_under_a_radio_whose_reports_wait() -> None:
+    rig = Rig(config=settings())
+    rig.service.failed_at = rig.clock()
+    assert rig.service.radio_state(HF_ID)["state"] != "failed", "nothing of it waits"
+    rig.hear("OH2ABC>APRS:>heard")
+    assert rig.service.radio_state(HF_ID)["state"] == "failed"
+    rig.config = settings(report=False)
+    assert rig.service.radio_state(HF_ID) | {"last_at": None} == {
+        "state": "off",
+        "last_at": None,
+        "last_count": 0,
+        "sent": 0,
+        "failed_at": None,
+    }

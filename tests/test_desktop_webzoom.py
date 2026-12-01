@@ -6,6 +6,8 @@ import enum
 import json
 import logging
 import sys
+import threading
+import time
 import types
 from pathlib import Path
 from typing import Any
@@ -307,6 +309,7 @@ class Control:
 
     def __init__(self) -> None:
         self.ZoomFactorChanged = Hook()
+        self.NavigationStarting = Hook()
         self.set: list[float] = []
 
     @property
@@ -363,6 +366,47 @@ def test_on_windows_the_level_is_given_at_each_load_on_the_forms_thread_and_a_wh
     control.set.append(9.0)
     control.ZoomFactorChanged.fire(control, None)
     assert control.set[-1] == 3.0 and appstate.load_zoom(tmp_path) == 3.0
+
+
+def test_on_windows_the_factor_webview2_gives_a_page_it_navigates_to_is_not_kept_and_the_level_comes_back(
+    winforms: Any, tmp_path: Path
+) -> None:
+    control, win = Control(), window()
+    winforms.instances[win.uid] = types.SimpleNamespace(webview=control, Invoke=winforms.invoke)
+    appstate.save_zoom(tmp_path, 1.5)
+    zoom = webzoom.Zoom(tmp_path)
+    webzoom.attach(zoom, win, "win32")
+    control.set.append(1.0)  # the engine's own before the first page
+    control.ZoomFactorChanged.fire(control, None)
+    win.events.loaded.fire()  # the loading page
+    assert control.set[-1] == 1.5
+    control.NavigationStarting.fire(control, None)  # to the daemon's page, of another origin
+    control.set.append(1.0)
+    control.ZoomFactorChanged.fire(control, None)
+    assert appstate.load_zoom(tmp_path) == 1.5 and zoom.level == 1.5, "WebView2's reset is not the operator's"
+    win.events.loaded.fire()
+    assert control.set[-1] == 1.5 and appstate.load_zoom(tmp_path) == 1.5
+    control.set.append(1.75)  # Ctrl and the wheel on the page: kept
+    control.ZoomFactorChanged.fire(control, None)
+    assert appstate.load_zoom(tmp_path) == 1.75
+
+
+def test_two_quick_keys_end_with_the_view_and_the_file_on_the_last_level(tmp_path: Path) -> None:
+    zoom = webzoom.Zoom(tmp_path)
+    given: list[float] = []
+    second: list[threading.Thread] = []
+
+    def setter(level: float) -> None:
+        if not second:  # the first key's level is slow to reach the view; the second key comes meanwhile
+            second.append(threading.Thread(target=zoom.press, args=("in",)))
+            second[0].start()
+            time.sleep(0.1)
+        given.append(level)
+
+    zoom.attach(setter, now=False)
+    zoom.press("in")
+    second[0].join(5)
+    assert given == [1.1, 1.25] and appstate.load_zoom(tmp_path) == 1.25 == zoom.level
 
 
 def test_on_windows_the_page_script_takes_only_ctrl_and_the_zoom_keys_and_keeps_them_from_the_page() -> None:

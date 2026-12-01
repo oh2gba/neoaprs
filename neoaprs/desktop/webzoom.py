@@ -65,7 +65,8 @@ class Zoom:
         self.level = appstate.load_zoom(data)
         self.setter: Callable[[float], None] | None = None
         self._told = False
-        self._lock = threading.Lock()
+        self._lock = threading.Lock()  # the level and its file
+        self._keys = threading.Lock()  # one key at a time: the view and the file end on the last one
 
     def attach(self, setter: Callable[[float], None], now: bool = True) -> None:
         self.setter = setter
@@ -77,23 +78,30 @@ class Zoom:
         self._set(self.level)
 
     def press(self, key: Key) -> None:
-        with self._lock:
-            level = stepped(self.level, key)
-            changed = abs(level - self.level) > NEAR / 10
-            self.level = level
-        self._set(level)
-        if changed:
-            appstate.save_zoom(self.data, level)
+        with self._keys:
+            with self._lock:
+                level = stepped(self.level, key)
+                changed = abs(level - self.level) > NEAR / 10
+                self.level = level
+            self._set(level)
+            if changed:
+                self._save()
 
     def took(self, level: float) -> None:
-        """The web view zoomed by itself (Ctrl and the mouse wheel on Windows): keep that level."""
+        """The web view zoomed by itself (Ctrl and the mouse wheel on Windows): keep that level. Not under the
+        keys' lock: on Windows it comes on the view's thread while a key waits there for its level to be set."""
         level = min(max(level, STEPS[0]), STEPS[-1])
         with self._lock:
             if abs(level - self.level) <= NEAR / 10:
                 return
             self.level = level
         self._set(level)
-        appstate.save_zoom(self.data, level)
+        self._save()
+
+    def _save(self) -> None:
+        """Save the level as it is now, so that the file never ends on an older one."""
+        with self._lock:
+            appstate.save_zoom(self.data, self.level)
 
     def _set(self, level: float) -> None:
         if self.setter is None:
@@ -213,12 +221,25 @@ def win_attach(zoom: Zoom, window: Any) -> None:
     def put(level: float) -> None:
         form.Invoke(system.Action(lambda: setattr(control, "ZoomFactor", level)))
 
+    # from a navigation's start to its page's load the factor is WebView2's own (its default for another origin),
+    # not the operator's: it is not kept
+    navigating = [True]
+
+    def starting(_sender: Any, _args: Any) -> None:
+        navigating[0] = True
+
     def changed(sender: Any, _args: Any) -> None:
-        zoom.took(float(sender.ZoomFactor))
+        if not navigating[0]:
+            zoom.took(float(sender.ZoomFactor))
+
+    def loaded() -> None:
+        navigating[0] = False
+        zoom.show()
 
     zoom.attach(put, now=False)  # given at each load, the first too: the engine is not up yet
+    control.NavigationStarting += starting
     control.ZoomFactorChanged += changed
-    window.events.loaded += zoom.show
+    window.events.loaded += loaded
 
 
 def _once(call: Callable[[], None]) -> Callable[[], bool]:

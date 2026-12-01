@@ -349,3 +349,8 @@ def test_a_model_the_carried_hamlib_no_longer_has_reads_as_no_control_and_the_ot
     assert saved(gone, sound_card="plughw:1,0")["sound_card"] == "plughw:1,0"
     assert saved(gone, keying="vox")["keying"] == "vox"
     assert saved(gone, rig="hamlib:1040")["rig"] == "hamlib:1040"
+
+
+def test_an_address_typed_for_the_operators_program_is_stored_as_typed() -> None:
+    for typed in ("rigctld:127.0.0.1:4532", "rigctld:[::1]:4532", "flrig:127.0.0.1:12346", "rigctld:localhost:4532"):
+        assert saved(mercury(), rig=typed)["rig"] == typed

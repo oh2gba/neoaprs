@@ -1411,7 +1411,7 @@ export interface PostHours {
 
 /** What one Mercury radio's reports to PSK Reporter are doing. */
 export interface PskRadioState {
-  /** `off`: the radio or its `psk_report` tick is off; `waiting`: on, nothing sent yet; `reporting`: reports went; held back: `no_call` (the station has no call), `no_position` (the station has no position), `no_dial` (the radio's dial is not known); `failed`: the latest send failed (the name of the server could not be looked up or the network refused it), tried again at the next round */
+  /** `off`: the radio or its `psk_report` tick is off; `waiting`: on, nothing sent yet; `reporting`: reports went; held back: `no_call` (the station has no call), `no_position` (the station has no position), `no_dial` (the radio's dial is not known); `failed`: the latest send failed (the name of the server could not be looked up or the network refused it) and reports of this radio wait for the next round; it ends once nothing waits */
   state: "off" | "waiting" | "reporting" | "no_call" | "no_position" | "no_dial" | "failed";
   /** when the radio's latest reports went; null before the first */
   last_at: string | null;
