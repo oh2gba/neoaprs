@@ -110,7 +110,7 @@ Two radios that both send, and are both Dummy radios or both real ones, can pass
 | type | kind | what it is | its own settings |
 | --- | --- | --- | --- |
 | `direwolf` | fm | sound card, 1200 | `sound_card`, `rig`, `rig_port`, `rig_speed`, `keying`, `tx_gain_db`, `tx_card`, `rx_card`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
-| `direwolf-300` | fm | sound card, 300 | `sound_card`, `rig`, `rig_port`, `rig_speed`, `keying`, `tx_gain_db`, `tx_card`, `rx_card`, `dial`, `beacon`, `status`, `ask`, `local_info`, `path` |
+| `direwolf-300` | fm | sound card, 300 | `sound_card`, `rig`, `rig_port`, `rig_speed`, `keying`, `tx_gain_db`, `tx_card`, `rx_card`, `dial`, `rig_mode`, `beacon`, `status`, `ask`, `local_info`, `path` |
 | `kiss` | fm | KISS TNC | `port`, `baud`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
 | `kenwood-d710` | fm | TM-D710, TH-D72 | `port`, `baud`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
 | `kenwood-tnc2` | fm | TH-D7, TM-D700, TNC-2 | `port`, `baud`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
@@ -118,9 +118,9 @@ Two radios that both send, and are both Dummy radios or both real ones, can pass
 | `kiss-tcp` | fm | Direwolf | `port`, `tcp_host`, `tcp_port`, `on_hf`, `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
 | `tnc-text` | fm | Yaesu FTM, receive only | `port`, `baud` |
 | `dummy` | fm | Dummy packet radio | `beacon`, `status`, `ask`, `local_info`, `path`, `digipeat` |
-| `dummy-hf` | hf | Dummy Mercury radio | `dial`, `beacon`, `status`, `ask`, `local_info`, `digipeat` |
-| `mercury` | hf | sound card | `sound_card`, `rig`, `rig_port`, `rig_speed`, `keying`, `tx_gain_db`, `tx_card`, `rx_card`, `psk_report`, `dial`, `beacon`, `status`, `ask`, `local_info`, `digipeat` |
-| `mercury-own` | hf | your own program | `tcp_host`, `tcp_port`, `rig`, `rig_port`, `rig_speed`, `psk_report`, `dial`, `beacon`, `status`, `ask`, `local_info`, `digipeat` |
+| `dummy-hf` | hf | Dummy Mercury radio | `dial`, `rig_mode`, `beacon`, `status`, `ask`, `local_info`, `digipeat` |
+| `mercury` | hf | sound card | `sound_card`, `rig`, `rig_port`, `rig_speed`, `keying`, `tx_gain_db`, `tx_card`, `rx_card`, `psk_report`, `dial`, `rig_mode`, `beacon`, `status`, `ask`, `local_info`, `digipeat` |
+| `mercury-own` | hf | your own program | `tcp_host`, `tcp_port`, `rig`, `rig_port`, `rig_speed`, `psk_report`, `dial`, `rig_mode`, `beacon`, `status`, `ask`, `local_info`, `digipeat` |
 | `lora-tcp` | lora | device on Wi-Fi | `tcp_host`, `tcp_port`, `beacon`, `status`, `ask`, `local_info`, `path` |
 | `lora-serial` | lora | device on USB or Bluetooth | `port`, `baud`, `beacon`, `status`, `ask`, `local_info`, `path` |
 | `lora-console` | lora | iGate on USB (RX only) | `port`, `baud` |
@@ -149,6 +149,7 @@ Two radios that both send, and are both Dummy radios or both real ones, can pass
 | `radio/<id>/rx_card` | empty | `direwolf`, `direwolf-300`, `mercury` | Settings tab, Radio (Receive level) | the sound card's own capture level in percent, 0 to 100 (its ALSA Capture or Mic control, the recording device's volume on Windows). Empty: never set. Set with the slider of the Receive level row, beside the bar, which is there only where the card has such a control; set and put back as `tx_card`. A switch of the card (its Auto Gain Control, a mute) is never touched |
 | `radio/<id>/psk_report` | `false` | `mercury`, `mercury-own` | Settings tab, Radio (PSK Reporter: Enable) | `true`: every station this radio hears directly (no digipeater between, not passed on from the internet) is reported to pskreporter.info, where it shows on the map under the mode NEOAPRS, once every five minutes at most, on the frequency the radio was on when it heard the station, and only while the radio has a frequency (its control's reading, else `dial`) and the station has a position ([radio.md](radio.md#psk-reporter)) |
 | `radio/<id>/dial` | empty | `direwolf-300`, `dummy-hf`, `mercury`, `mercury-own` | the radio's mark in the top bar; Settings tab, Radio (PSK Reporter: Frequency) | the frequency last chosen for the radio, in Hz (`14107000`), a whole number from 1 up; empty: none chosen. With a radio's control the frequency the radio reports is the one in force, and a choice is sent to the radio; without one it is the radio's frequency for PSK Reporter and the status. A change restarts nothing |
+| `radio/<id>/rig_mode` | empty | `direwolf-300`, `dummy-hf`, `mercury`, `mercury-own` | Settings tab, Radio (Mode) | the mode the radio's control sets after each frequency chosen, the frequency the radio is on too: `USB`, `PKTUSB`, `LSB`, `PKTLSB`, `FM` or `PKTFM` (Hamlib's names; flrig is given the radio's own, such as `DATA-U` or `USB-D`); empty: the radio's mode is left alone. A mode the radio refuses leaves the frequency chosen. A control set to none clears it. A change restarts nothing ([radio-control.md](radio-control.md#the-mode)) |
 
 | key | default | where | what it is |
 | --- | --- | --- | --- |

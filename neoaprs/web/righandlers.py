@@ -1,6 +1,6 @@
 """Command handlers of a radio's control: the models it can be, a frequency chosen, and a test of it.
 
-A radio's frequency is the rig's: a choice is sent to the radio, and once the radio's next reading confirms it, that
+A radio's frequency is the rig's: a choice is sent to the radio, with the mode its settings name, and once the radio's next reading confirms it, that
 frequency is stored as the operator's last one. Nothing here judges a frequency.
 """
 
@@ -17,7 +17,7 @@ from neoaprs.coded import Reason
 from neoaprs.radioregistry import LiveRadio
 from neoaprs.radiospec import RadioError
 from neoaprs.rigbackends import RigReading
-from neoaprs.rigcontrol import RigControl
+from neoaprs.rigcontrol import RigControl, rig_mode_of
 from neoaprs.rigmodels import DUMMY, STANDARD_SPEEDS, RigModel, models
 
 from .dispatch import Ctx, UserError, command
@@ -91,7 +91,7 @@ async def radio_dial(ctx: Ctx, cmd: RadioDial) -> None:
             "dial.not_controlled",
             params={"name": radio.name, "radio": radio.id},
         )
-    if await control.set_dial(cmd.hz):
+    if await control.set_dial(cmd.hz, rig_mode_of(radio.spec)):
         raise UserError(
             f"{cmd.cmd}: radio {radio.name} is still changing to the frequency chosen before",
             "dial.busy",

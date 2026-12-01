@@ -1,4 +1,4 @@
-"""A radio's control as its settings name it: `rig`, `rig_port`, `rig_speed` and the keying by the control.
+"""A radio's control as its settings name it: `rig`, `rig_port`, `rig_speed`, `rig_mode` and the keying by the control.
 
 `rig` is "" (none), `hamlib:<model>` (NeoAPRS runs the carried rigctld for that model on `rig_port`),
 or `rigctld[:HOST:PORT]` / `flrig[:HOST:PORT]` (a program the operator runs). No I/O."""
@@ -18,6 +18,8 @@ HAMLIB: Final = "hamlib"
 # a change of these restarts the radio; the keying restarts it as part of the modem's settings
 RESTARTS = ("rig", "rig_port", "rig_speed")
 MAX_DIAL_HZ = 999_999_999_999  # what the number holds, not a judgement of the frequency
+# the modes a frequency choice may also set (Hamlib's names); "" leaves the radio's mode alone
+RIG_MODES = ("USB", "PKTUSB", "LSB", "PKTLSB", "FM", "PKTFM")
 # a serial device as the port list names one: a device of /dev, or a COM port of Windows
 SERIAL_DEVICE = re.compile(r"/dev/\S+|(\\\\\.\\)?COM[1-9][0-9]*", re.IGNORECASE)
 
@@ -135,6 +137,15 @@ def speed_setting(text: str) -> int | None:
     if value and not (value.isascii() and value.isdigit() and int(value) in STANDARD_SPEEDS):
         raise CodedError(f"{text!r} is not a speed the radio's control takes", "setting.rig_speed", value=text)
     return int(value) if value else None
+
+
+def rig_mode_setting(text: str) -> str:
+    """Return the mode a frequency choice also sets: "" (none) or one of RIG_MODES."""
+    value = text.strip().upper()
+    if value and value not in RIG_MODES:
+        listed = ", ".join(RIG_MODES)
+        raise CodedError(f"{text!r} is not one of {listed}", "setting.not_among", value=text, choices=listed)
+    return value
 
 
 def restart_values(settings: Mapping[str, str]) -> tuple[str, ...]:

@@ -90,6 +90,7 @@ NOT_YET_ON_THE_PAGE = {
     "rig": "a radio's own control (with no flat key), which the page offers from 0.32.0 on: empty by default, the radio has none and works as before",
     "rig_port": "a radio's own CAT port, with a radio model as the control only (with no flat key): empty by default",
     "rig_speed": "a radio's own CAT port's speed (with no flat key): empty by default, the model's own",
+    "rig_mode": "the mode a radio's control sets with each frequency chosen (with no flat key): empty by default, the radio's mode is left alone",
     "on_hf": "a KISS TNC's own tick On HF, in its box (with no flat key): unticked by default; ticked, the radio sends less often and repeats nothing, which blocks nothing the page offers",
     "rx_card": "the sound card's own capture level, the Receive level row's slider where the card has that control (with no flat key): empty by default, the card stays as the system has it",
 }

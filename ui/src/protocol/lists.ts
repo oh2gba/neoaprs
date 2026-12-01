@@ -378,6 +378,15 @@ export const RADIO_TYPES = [
         "text": "radio.field.dial",
       },
       {
+        "key": "rig_mode",
+        "kind": "choice",
+        "range": null,
+        "choices": ["", "USB", "PKTUSB", "LSB", "PKTLSB", "FM", "PKTFM"],
+        "default": "",
+        "together": "",
+        "text": "radio.field.rig_mode",
+      },
+      {
         "key": "beacon",
         "kind": "bool",
         "range": null,
@@ -1111,6 +1120,15 @@ export const RADIO_TYPES = [
         "text": "radio.field.dial",
       },
       {
+        "key": "rig_mode",
+        "kind": "choice",
+        "range": null,
+        "choices": ["", "USB", "PKTUSB", "LSB", "PKTLSB", "FM", "PKTFM"],
+        "default": "",
+        "together": "",
+        "text": "radio.field.rig_mode",
+      },
+      {
         "key": "beacon",
         "kind": "bool",
         "range": null,
@@ -1233,6 +1251,15 @@ export const RADIO_TYPES = [
         "text": "radio.field.dial",
       },
       {
+        "key": "rig_mode",
+        "kind": "choice",
+        "range": null,
+        "choices": ["", "USB", "PKTUSB", "LSB", "PKTLSB", "FM", "PKTFM"],
+        "default": "",
+        "together": "",
+        "text": "radio.field.rig_mode",
+      },
+      {
         "key": "beacon",
         "kind": "bool",
         "range": null,
@@ -1299,6 +1326,15 @@ export const RADIO_TYPES = [
         "default": "",
         "together": "",
         "text": "radio.field.dial",
+      },
+      {
+        "key": "rig_mode",
+        "kind": "choice",
+        "range": null,
+        "choices": ["", "USB", "PKTUSB", "LSB", "PKTLSB", "FM", "PKTFM"],
+        "default": "",
+        "together": "",
+        "text": "radio.field.rig_mode",
       },
       {
         "key": "beacon",

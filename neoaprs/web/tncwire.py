@@ -274,9 +274,11 @@ class RadioCan(_Model):
     )
     rx_level: bool = Field(description="its receive level is shown in its box (its modem's `rx_level`)")
     rig_control: bool = Field(
-        description="its box has Radio control (`radio/<id>/rig`, `rig_port`, `rig_speed`): a radio model, or the operator's rigctld or flrig"
+        description="its box has Radio control (`radio/<id>/rig`, `rig_port`, `rig_speed`, and with `dial` `rig_mode`): a radio model, or the operator's rigctld or flrig"
     )
-    dial: bool = Field(description="its mark shows its frequency and the menu of frequencies (`radio/<id>/dial`)")
+    dial: bool = Field(
+        description="its mark shows its frequency and the menu of frequencies (`radio/<id>/dial`); each frequency chosen also sets the mode `radio/<id>/rig_mode` names (`USB`, `PKTUSB`, `LSB`, `PKTLSB`, `FM`, `PKTFM`; empty: the radio's mode is left alone)"
+    )
 
 
 class RadioChoices(_Model):
@@ -363,13 +365,13 @@ class RigRow(_Model):
     )
     pending_hz: int | None = Field(
         ge=1,
-        description="the frequency chosen (`radio_dial`) and not yet confirmed by a reading; null when none waits. A reading that differs ends it: the radio's dial wins",
+        description="the frequency chosen (`radio_dial`) and not yet confirmed by a reading; null when none waits. A reading that differs ends it: the radio's dial wins, but for the one set again when the mode set with it moved the dial",
     )
     mode_warns: bool = Field(
-        description="the reported mode is not one in which the radio sends the sound card's audio as it is keyed (with the radio's control and `T 1`, plain `USB` is the microphone on many radios); never for an empty mode. Frames go all the same"
+        description="the reported mode is not the one each frequency chosen sets (`radio/<id>/rig_mode`, as the control's program names it), or, while that is empty, not one in which the radio sends the sound card's audio as it is keyed (with the radio's control and `T 1`, plain `USB` is the microphone on many radios); never for an empty mode. Frames go all the same"
     )
     held: Literal["", "retuning"] = Field(
-        description="`retuning` while a chosen frequency waits for the radio to be idle and new frames wait for it (at most 30 s); empty otherwise"
+        description="`retuning` while a chosen frequency, and the mode set with it, wait for the radio to be idle and new frames wait for them (at most 30 s); empty otherwise"
     )
     dial: bool = Field(
         description="the mark shows this dial and its menu of frequencies, and `radio_dial` sets it; false for a radio whose frequency is not chosen per session (Sound card at 1200 baud), whose control only keys and fills the status text"

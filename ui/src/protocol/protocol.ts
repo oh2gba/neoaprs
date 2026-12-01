@@ -1534,9 +1534,9 @@ export interface RadioCan {
   transmit: boolean;
   /** its receive level is shown in its box (its modem's `rx_level`) */
   rx_level: boolean;
-  /** its box has Radio control (`radio/<id>/rig`, `rig_port`, `rig_speed`): a radio model, or the operator's rigctld or flrig */
+  /** its box has Radio control (`radio/<id>/rig`, `rig_port`, `rig_speed`, and with `dial` `rig_mode`): a radio model, or the operator's rigctld or flrig */
   rig_control: boolean;
-  /** its mark shows its frequency and the menu of frequencies (`radio/<id>/dial`) */
+  /** its mark shows its frequency and the menu of frequencies (`radio/<id>/dial`); each frequency chosen also sets the mode `radio/<id>/rig_mode` names (`USB`, `PKTUSB`, `LSB`, `PKTLSB`, `FM`, `PKTFM`; empty: the radio's mode is left alone) */
   dial: boolean;
 }
 
@@ -1571,7 +1571,7 @@ export interface RadioChoices {
   digipeat: "off" | "fillin" | "wide" | null;
 }
 
-/** Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio wait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the radio wins. Only the frequency is sent, never a mode. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`), `dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits). */
+/** Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio wait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the radio wins. With `radio/<id>/rig_mode` set, that mode is set after the frequency each time, the radio's present frequency chosen again too, and a dial the mode moved is set once more; a mode the radio refuses is logged and the frequency stays chosen. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`), `dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits). */
 export interface RadioDialCommand {
   cmd: "radio_dial";
   /** the radio's id, the `id` of its row in the topic `radios` */
@@ -1838,11 +1838,11 @@ export interface RigRow {
   mode: string;
   /** `hz` and `mode` are not a reading of a control that answers now: the mark shows them muted */
   stale: boolean;
-  /** the frequency chosen (`radio_dial`) and not yet confirmed by a reading; null when none waits. A reading that differs ends it: the radio's dial wins */
+  /** the frequency chosen (`radio_dial`) and not yet confirmed by a reading; null when none waits. A reading that differs ends it: the radio's dial wins, but for the one set again when the mode set with it moved the dial */
   pending_hz: number | null;
-  /** the reported mode is not one in which the radio sends the sound card's audio as it is keyed (with the radio's control and `T 1`, plain `USB` is the microphone on many radios); never for an empty mode. Frames go all the same */
+  /** the reported mode is not the one each frequency chosen sets (`radio/<id>/rig_mode`, as the control's program names it), or, while that is empty, not one in which the radio sends the sound card's audio as it is keyed (with the radio's control and `T 1`, plain `USB` is the microphone on many radios); never for an empty mode. Frames go all the same */
   mode_warns: boolean;
-  /** `retuning` while a chosen frequency waits for the radio to be idle and new frames wait for it (at most 30 s); empty otherwise */
+  /** `retuning` while a chosen frequency, and the mode set with it, wait for the radio to be idle and new frames wait for them (at most 30 s); empty otherwise */
   held: "" | "retuning";
   /** the mark shows this dial and its menu of frequencies, and `radio_dial` sets it; false for a radio whose frequency is not chosen per session (Sound card at 1200 baud), whose control only keys and fills the status text */
   dial: boolean;

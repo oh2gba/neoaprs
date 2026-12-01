@@ -473,6 +473,10 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "the radio's mark in the top bar; Settings tab, Radio (PSK Reporter: Frequency)",
         "the frequency last chosen for the radio, in Hz (`14107000`), a whole number from 1 up; empty: none chosen. With a radio's control the frequency the radio reports is the one in force, and a choice is sent to the radio; without one it is the radio's frequency for PSK Reporter and the status. A change restarts nothing",
     ),
+    "rig_mode": (
+        "Settings tab, Radio (Mode)",
+        "the mode the radio's control sets after each frequency chosen, the frequency the radio is on too: `USB`, `PKTUSB`, `LSB`, `PKTLSB`, `FM` or `PKTFM` (Hamlib's names; flrig is given the radio's own, such as `DATA-U` or `USB-D`); empty: the radio's mode is left alone. A mode the radio refuses leaves the frequency chosen. A control set to none clears it. A change restarts nothing ([radio-control.md](radio-control.md#the-mode))",
+    ),
 }
 
 

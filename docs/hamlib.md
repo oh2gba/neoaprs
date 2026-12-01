@@ -76,7 +76,7 @@ rigctld -m MODEL -r CATPORT [-s SPEED] -T 127.0.0.1 -t PORT [-P RTS|DTR -p CATPO
 - `cache_timeout=0` and `poll_interval=0`: with Hamlib's cache on, a read right after a set only echoes the request, and the
   poll thread would turn the cache back on. With it off the keyer's key-up confirmation is a real read.
 - `disable_yaesu_bandselect=1`: a band change on most Yaesu radios would recall the band stack, and with it a stored mode.
-  NeoAPRS never changes the mode.
+  NeoAPRS changes the mode only as `radio/<id>/rig_mode` asks, after the frequency.
 - `rts_state=OFF`, `dtr_state=OFF`: Hamlib leaves the lines as the system's open leaves them, and Linux raises both. Left
   out for the line that keys (`-P RTS`, `-P DTR`) and RTS for a model whose handshake is hardware, which `rig_open` refuses.
 - `-s` only for a speed the operator chose. The CAT port must name a serial device (`/dev/...` or `COMn`): Hamlib takes
@@ -92,7 +92,11 @@ started again.
 
 **Running.** One connection, one command at a time: key commands first, then a frequency set, then the reader's `f` and
 `m` every 2 s (not while the radio is keyed, nor for 1 s after a key-up). A frequency is never written while the radio is
-keyed. A connection closed without an answer is the radio off or its cable out: the state is `silent` and the link tries
+keyed. With `radio/<id>/rig_mode` set, each frequency chosen (the present one too) is followed by `M <mode> -1`: -1 is
+`RIG_PASSBAND_NOCHANGE`, so the operator's filter stays, and Hamlib 4.7 writes nothing when the rig is already in that
+mode. A second after it the dial is read once; a dial the mode moved gets the frequency once more, and no more. A refused
+mode is one line in the log; the frequency stays chosen. flrig gets the rig's own name from `rig.get_modes`
+(`FLRIG_NAMES` in `neoaprs/rigptt.py`: DATA-U, USB-D and the like for PKTUSB). A connection closed without an answer is the radio off or its cable out: the state is `silent` and the link tries
 again after 1, 2, 4, 8, then every 10 s.
 
 **A crash.** An exit after the start is restarted after 1, 2, 5, 10, then 30 s, and at once while a key-up is owed (the
@@ -175,6 +179,8 @@ Icom (IC-7300 or IC-705). Each step: what to do, then what to see.
 19. Linux: open WSJT-X on the same CAT port while NeoAPRS controls it: note what happens (both may talk; expected to misbehave).
 20. Windows: steps 1, 4, 9, 10 and 16, with the radio's COM port above COM9 if the machine has one.
 21. Windows, FTX-1: Keying RTS of the CAT port, stop the radio in NeoAPRS during a beacon: the line drops and the radio stops sending.
+22. Mode PKTUSB in the radio's box, radio in USB: choose a frequency on the mark: the radio goes there in DATA-U (USB-D on the Icom), the filter as before, and the dial stays exactly on the frequency chosen.
+23. With that Mode, switch the radio to LSB by hand and choose the frequency it is on again: it jumps back to DATA-U; Mode Leave as it is: the same choice changes no mode.
 
 FT-710: steps 1, 2, 4, 5, 6, 10. Icom: steps 1, 2, 3, 4, 6, 10 with its one USB port for CAT; keyed by the control, the audio
 sent is the USB audio in USB-D and the microphone in plain USB.
