@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
+import PathBuilder from "@/components/PathBuilder.vue";
 import StationPath from "@/components/StationPath.vue";
 
 function path(paths: [string, string][] = [], heard: string | null = null, fallback = "WIDE1-1,WIDE2-1") {
@@ -175,5 +176,21 @@ describe("StationPath", () => {
     await wrapper.setProps({ call: "OH2XYZ" });
     expect(wrapper.find<HTMLInputElement>("input").element.value).toBe("");
     expect(line(wrapper)).toBe("Default: WIDE1-1,WIDE2-1");
+  });
+
+  it("gives the builder the Default path, never the station's own path, as what Default stands for", () => {
+    const usual = (wrapper: ReturnType<typeof mount>) => wrapper.findComponent(PathBuilder).props("usual");
+    expect(usual(path([["OH2RDG", "OH2RCH-2"]], null, "WIDE2-2"))).toBe("WIDE2-2");
+    expect(usual(path([], null, "WIDE1-1"))).toBe("WIDE1-1");
+    const pathless = mount(StationPath, {
+      props: {
+        call: "OH2RDG",
+        paths: new Map([["OH2RDG", "OH2RCH-2"]]),
+        fallback: "WIDE2-2",
+        pathless: "",
+        reply: "OH2RCH-3",
+      },
+    });
+    expect(usual(pathless)).toBe("OH2RCH-3");
   });
 });

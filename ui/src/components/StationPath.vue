@@ -93,7 +93,7 @@ function build(path: string): void {
     />
     <PathBuilder
       :value="draft"
-      :usual="pathless !== undefined && !effective.own ? reply : effective.text"
+      :usual="pathless !== undefined ? reply : fallback"
       :station="call"
       :offer-radio-only="false"
       :most="rfOnly ? LIMITS.path.maxCalls - 1 : LIMITS.path.maxCalls"
