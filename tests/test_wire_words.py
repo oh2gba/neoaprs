@@ -132,6 +132,8 @@ NAME = {
     "ModemState.sound_card",
     "NoteSection.version",
     "ObjectKill.name",
+    "ObjectPause.name",
+    "ObjectResume.name",
     "ObjectSet.name",
     "ObjectSet.path",
     "ObjectSet.qru_group",

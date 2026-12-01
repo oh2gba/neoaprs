@@ -83,7 +83,7 @@ describe("the sizes of the buttons", () => {
   });
 
   it("are small only inside a line of text or a list row: the components listed here; every other button is the normal height", () => {
-    // Message rows, a server row's groups, a copy beside a command, the Join of a sked's row.
+    // Message rows, a server row's groups, a copy beside a command, the Join of a sked's row, an object's Pause.
     const allowed = new Set([
       "ConversationThread",
       "EmailRow",
@@ -91,6 +91,7 @@ describe("the sizes of the buttons", () => {
       "PopupHelp",
       "UpdateSteps",
       "ObjectsQru",
+      "ObjectsPane",
       "SkedsPane",
     ]);
     const small = files(resolve(SRC, "components"), ".vue")
