@@ -2,7 +2,21 @@
 
 ## Unreleased
 
-- Fixed: a message went out on the wrong radio after the radio that heard the station changed band.
+- **New:** the path builder is made again: a picture of the packet's way, one PATH field, the digipeaters heard, and buttons for fill-in and wide-area.
+- **New:** the Packets tab shows each packet in its parts: source, destination by its program's name, the path as blocks, type and data.
+- **New:** Show raw in the Packets tab gives each packet as the text that went over the air, remembered on this device.
+- **New:** a LoRa radio and a Packet radio on HF can repeat for nearby stations, as Mercury can: one tick in the Repeating tab.
+- **New:** the desktop app's window on Linux and Windows plays NeoAPRS's chime for a new message, a station alert and the HF tests chat.
+- **Changed:** every path field has one Default, and the path builder a Default button that puts the field back to it.
+- **Changed:** the Default path is WIDE2-2 for every symbol, WIDE1-1 on LoRa and on Packet on HF; a path you set yourself stays.
+- **Changed:** the path builder warns of a path that is not recommended (WIDE3-3, RELAY, more than two hops) instead of refusing it.
+- **Changed:** on Mercury, LoRa and HF the digipeater is a plain tick; a Wide set there before becomes Fill-in.
+- **Changed:** in Messages the Route button is called Path.
+- **Changed:** a radio's box in Settings: type and status on top, then Spectrum, PSK Reporter and Terminal, and Set-up last.
+- **Changed:** the lines around the boxes in Settings are thicker.
+- **Changed:** the Masterclass link stands beside the NeoAPRS name; Feedback is the last button of the top bar.
+- **Changed:** the RX only switch blinks also when the system asks for less animation.
+- **Fixed:** a message went out on the wrong radio after the radio that heard the station changed band.
 
 ## 0.34.0
 
