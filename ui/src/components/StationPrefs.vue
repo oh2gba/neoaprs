@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// How messages to one station are sent (Route of a conversation and of the station panel): the
+// How messages to one station are sent (Path of a conversation and of the station panel): the
 // radio (when more than one is on; "Automatic" names the radio it gives now), then the path and
-// RF only. While the radio in force carries no path (`pathless`) the automatic path is the reply
+// Radio only. While the radio in force carries no path (`pathless`) the Default path is the reply
 // path (`reply`), RFONLY alone or after it. The radio row is shown greyed where it cannot be
 // chosen (`fixed`: the email gateway). `room` is what a message holds there with no path.
 // `heard` is the path last heard to reach the station (null: none).
@@ -26,7 +26,7 @@ withDefaults(
     auto?: string | null;
     /** the radio cannot be chosen (the email gateway); the row is greyed */
     fixed?: boolean;
-    /** the path and RF only are offered (a radio that sends is on) */
+    /** the path and Radio only are offered (a radio that sends is on) */
     pathShown?: boolean;
     pathless?: string;
     /** the reply path through a gateway on the radio in force with no path; empty for none */

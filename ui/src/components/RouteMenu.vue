@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// "Route" in a conversation header: a button that opens a box with the radio the messages go on,
-// the path and the RF only tickbox (StationPrefs). Esc, an outside click or tap, or focus leaving
-// closes it. A dot on the button says the route is not the default.
+// "Path" in a conversation header: a button that opens a box with the radio the messages go on,
+// the path and the Radio only tickbox (StationPrefs). Esc, an outside click or tap, or focus leaving
+// closes it. A dot on the button says the path is not the default.
 import { computed, ref, watch } from "vue";
 import StationPrefs from "@/components/StationPrefs.vue";
 import { t } from "@/i18n";

@@ -114,7 +114,7 @@ The log of packets, newest first, each taken apart so that you can read it witho
 
 - **Time**, **Dir** (`in` for a packet heard, `out` for one you sent) and **Via**, the radio or the internet it came by, as a tag;
 - **Source**, the call that sent it, as it was sent;
-- **Destination**, the program or radio that sent it, by its name, when NeoAPRS knows the destination call (`APDW18` reads DireWolf, `APK004` Kenwood TH-D74); else the call as it was sent. The hover text of a name has the call;
+- **Destination**, the program or radio that sent it, by its name, when NeoAPRS knows the destination call (`APDW18` reads DireWolf, `APK004` Kenwood TH-D74, and your own `APZNEO` NeoAPRS); else the call as it was sent. The hover text of a name has the call;
 - **Path**, the digipeaters as blocks, one for each hop in the path's colour. The hop that sent the packet last, the one your radio heard, carries small waves; the hops before it are plain blocks, and a hop not used yet is an outline. A packet with no digipeater has one block, **Direct**, and one that came from the internet one block, **Internet**;
 - **Type**, one word: Position, Weather, Message, Ack, Bulletin, Object, Item, Status, Telemetry, Query and so on;
 - **Data**, what the packet carries after its type, as it came, cut with an ellipsis where it does not fit.
