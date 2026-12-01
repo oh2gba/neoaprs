@@ -201,6 +201,8 @@ async def test_a_frequency_chosen_is_set_stored_as_the_last_choice_and_confirmed
     running = driver.control
     await page.send({"cmd": "radio_dial", "radio": id, "hz": 14_107_000})
     rig = await rig_of(page, id, lambda rig: rig["hz"] == 14_107_000 and rig["pending_hz"] is None)
+    # stored once the reading confirmed it, which the row says first
+    await page.until(lambda: page.topics["config"]["radio_values"].get(f"radio/{id}/dial") == "14107000")
     assert e.ctl.config.radio(id).value("dial") == 14_107_000, "the operator's last choice"  # type: ignore[union-attr]
     assert driver.control is running, "a choice restarts nothing"
     assert page.of("error") == []
