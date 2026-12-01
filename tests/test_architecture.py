@@ -563,6 +563,7 @@ PYDANTIC_HOMES: set[str] = {
     "neoaprs.web.configwire",
     "neoaprs.web.beaconwire",
     "neoaprs.web.igatewire",
+    "neoaprs.web.pskwire",
     "neoaprs.web.doctorwire",
     "neoaprs.web.qruwire",
     "neoaprs.web.generalwire",

@@ -5,6 +5,7 @@ Row values are built in views.py and typed in `TopicValues` (protocol.py).
 """
 
 import logging
+from functools import partial
 import time
 from collections.abc import Callable
 from typing import Any
@@ -87,6 +88,12 @@ def radios_in_force(config: Config) -> tuple[object, ...]:
     )
 
 
+def psk_topic(hub: StateHub, ctl: Controller) -> Callable[[], None]:
+    """Add the topic `psk_reporter`; return what tells the hub that it changed."""
+    hub.add(Topic("psk_reporter", lambda: psk_state(ctl.pskreporter.radio_states()), interval=IGATE_EVERY_SEC))
+    return partial(hub.changed, "psk_reporter")
+
+
 class Topics:
     def __init__(
         self,
@@ -159,7 +166,7 @@ class Topics:
         hub.add(Topic("update", lambda: UpdateState.row(ctl.selfupdate.status()), interval=TNC_EVERY_SEC))
         hub.add(Topic("gps", self._gps, interval=GPS_EVERY_SEC))
         hub.add(Topic("igate", lambda: igate_state(ctl.config, ctl.igate), interval=IGATE_EVERY_SEC))
-        hub.add(Topic("psk_reporter", lambda: psk_state(ctl.pskreporter.radio_states()), interval=IGATE_EVERY_SEC))
+        self._psk_changed = psk_topic(hub, ctl)
         hub.add(Topic("qru", lambda: qru_state(ctl.qruask)))
         hub.add(Topic("skeds", lambda: skeds_state(ctl.skeds)))
         hub.add(Topic("chat", lambda: {"state": ctl.chat.state}))
@@ -479,9 +486,6 @@ class Topics:
             if record.direction == "out" and record.state == "sending" and is_internet_service(record.to_call):
                 self.hub.changed("messages", str(record.id))  # it goes over the Internet or on a radio now
 
-    def _psk_changed(self) -> None:
-        self.hub.changed("psk_reporter")
-
     def _qru_changed(self) -> None:
         self.hub.changed("qru")
 
@@ -579,7 +583,6 @@ class Topics:
         self.hub.changed("config")
         self.hub.changed("gps")
         self.hub.changed("igate")
-        self.hub.changed("psk_reporter")
         # a call the server blocked is a closed board for that call only
         self.hub.changed("skeds")
         self.hub.changed("chat")
