@@ -371,6 +371,12 @@ describe("PacketsLog on a narrow tab", () => {
     expect(mount(PacketsLog, { props: { packets } }).find("table").classes()).not.toContain("stacked");
   });
 
+  it("leaves the data its room in the table: a long path wraps between its hops, a long destination is cut", () => {
+    expect(cssRule(".grid.packets.parts td.path .hops")).not.toMatch(/nowrap/);
+    expect(cssRule(".hops")).toMatch(/flex-wrap:\s*wrap/);
+    expect(cssRule(".grid.packets.parts td.destination")).toMatch(/max-width:\s*8em/);
+  });
+
   it("stacks each packet as one block below that width: the header row for a screen reader only, every cell still there", async () => {
     const wrapper = await narrow(PACKETS_PARTS_TABLE - 1);
     expect(wrapper.find("table").classes()).toContain("stacked");
@@ -389,9 +395,6 @@ describe("PacketsLog on a narrow tab", () => {
     expect(block).toMatch(/flex-wrap:\s*wrap/);
     expect(cssRule(".grid.packets.parts.stacked td.data")).toMatch(/flex:\s*1 1 8em/);
     expect(cssRule(".grid.packets.parts.stacked td.path .hops")).toMatch(/flex-wrap:\s*wrap/);
-    expect(cssRule(".grid.packets.parts td.path .hops"), "the table keeps a path on one line").toMatch(
-      /flex-wrap:\s*nowrap/,
-    );
   });
 
   it("is the table of the raw lines from the narrower width of the lines, as before", async () => {
