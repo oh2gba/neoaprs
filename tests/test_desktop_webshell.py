@@ -20,7 +20,19 @@ from typing import Any
 
 import pytest
 
-from neoaprs.desktop import appstate, gtkenv, loading, sizekeep, trayicon, webdesk, webnav, webshell, webzoom, winplace
+from neoaprs.desktop import (
+    appstate,
+    gtkenv,
+    loading,
+    sizekeep,
+    trayicon,
+    webdesk,
+    webnav,
+    webshell,
+    websound,
+    webzoom,
+    winplace,
+)
 from neoaprs.desktop.menu import AUTOSTART, KEEPS_RUNNING, OPEN, QUIT
 from neoaprs.desktop.traywords import WORDS
 from neoaprs.desktop.session import Opening, Session
@@ -285,7 +297,7 @@ class Toolkits:
 
     def start(self, func: Any = None, **kwargs: Any) -> None:
         self.started.append(kwargs)
-        self.engine_arguments.append(os.environ.get(webshell.WEBVIEW2_ARGUMENTS))
+        self.engine_arguments.append(os.environ.get(websound.WEBVIEW2_ARGUMENTS))
         if self.start_fails:
             raise RuntimeError("WebView2 initialization failed")
         func()
@@ -345,8 +357,8 @@ class Rig:
 @pytest.fixture(autouse=True)
 def _engine_arguments_kept(monkeypatch: pytest.MonkeyPatch) -> None:
     """What the shell adds to WebView2's arguments in the environment goes with the test."""
-    monkeypatch.setenv(webshell.WEBVIEW2_ARGUMENTS, "")
-    monkeypatch.delenv(webshell.WEBVIEW2_ARGUMENTS)
+    monkeypatch.setenv(websound.WEBVIEW2_ARGUMENTS, "")
+    monkeypatch.delenv(websound.WEBVIEW2_ARGUMENTS)
 
 
 @pytest.fixture(autouse=True)
@@ -2217,14 +2229,14 @@ def test_the_window_has_no_menu_of_the_web_engine_as_pywebview_leaves_it_out_whe
 
 def test_webview2_lets_the_sound_start_without_a_click_unless_the_environment_sets_its_own_policy() -> None:
     environ: dict[str, str] = {}
-    webshell.allow_sound(environ)
-    assert environ == {webshell.WEBVIEW2_ARGUMENTS: "--autoplay-policy=no-user-gesture-required"}
-    environ = {webshell.WEBVIEW2_ARGUMENTS: "--lang=fi"}
-    webshell.allow_sound(environ)
-    assert environ == {webshell.WEBVIEW2_ARGUMENTS: "--lang=fi --autoplay-policy=no-user-gesture-required"}
-    own = {webshell.WEBVIEW2_ARGUMENTS: "--autoplay-policy=user-gesture-required"}
-    webshell.allow_sound(own)
-    assert own == {webshell.WEBVIEW2_ARGUMENTS: "--autoplay-policy=user-gesture-required"}
+    websound.allow_sound(environ)
+    assert environ == {websound.WEBVIEW2_ARGUMENTS: "--autoplay-policy=no-user-gesture-required"}
+    environ = {websound.WEBVIEW2_ARGUMENTS: "--lang=fi"}
+    websound.allow_sound(environ)
+    assert environ == {websound.WEBVIEW2_ARGUMENTS: "--lang=fi --autoplay-policy=no-user-gesture-required"}
+    own = {websound.WEBVIEW2_ARGUMENTS: "--autoplay-policy=user-gesture-required"}
+    websound.allow_sound(own)
+    assert own == {websound.WEBVIEW2_ARGUMENTS: "--autoplay-policy=user-gesture-required"}
 
 
 def test_pywebview_sets_no_autoplay_policy_of_its_own_so_the_environments_is_the_one_webview2_takes() -> None:
