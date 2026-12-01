@@ -151,7 +151,7 @@ TypeScript types for both unions are in `ui/src/protocol/protocol.ts`, the JSON 
 
 ## Client to server
 
-73 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
+75 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
 
 ### `ping`
 
@@ -557,6 +557,26 @@ only to a station that asks for it, never on the schedule; `radios` the radios i
 
 Kills an object or an item of ours: the killed form is sent three times (at once, after a minute and after three) and then it is forgotten, and it leaves the map now. One that was never sent is removed at
 once. Answered by the `del` of its row in `stations` (and in `own_objects` once the kill is sent, or at once), or by an `error` (no such object of ours).
+
+| field | type | | description |
+|---|---|---|---|
+| `name` | string |  | (max 9 chars, min 1 chars) |
+
+### `object_pause`
+
+Pauses an object or an item of ours: it is kept, on our map too, but not sent until it is resumed; nothing is sent for the pause, so other stations keep it until it fades on their maps. One that is paused
+already stays so. A change to a paused object (`object_set`) is kept and sent on resuming. Answered by the `set` of its row in `own_objects` (`state` `paused`), or by an `error` (no such object of ours,
+`object.unknown`; one being killed, `object.killing`).
+
+| field | type | | description |
+|---|---|---|---|
+| `name` | string |  | (max 9 chars, min 1 chars) |
+
+### `object_resume`
+
+Resumes a paused object or item of ours: it is sent at once (never sooner than a minute after its last packet) and its schedule starts again, as after `object_set`. One that is not paused is left as it
+is. Nothing is sent while the call is not set. Answered by the `set` of its row in `own_objects` (`state` `live`), or by an `error` (no such object of ours, `object.unknown`; one being killed,
+`object.killing`; nothing may be sent).
 
 | field | type | | description |
 |---|---|---|---|
@@ -2104,8 +2124,8 @@ each time it is sent, is a `set` of its row, one that is deleted (`bulletin_unpo
 ### OwnObjectRow
 
 One object or item of ours: what we send and where its schedule stands. The rows are the values of the topic `own_objects`, keyed by `name`: an object that is made or changed, and each time it is sent,
-is a `set` of its row, one that is gone (the kill was sent three times, or another station took the name over) a `del`. A live object is also a row of the topic `stations` with `own` true, which is what the
-map shows; a killed one leaves that topic at once and stays here, as `killing`, until its kill has been sent.
+is a `set` of its row, one that is gone (the kill was sent three times, or another station took the name over) a `del`. A live or paused object is also a row of the topic `stations` with `own` true, which is
+what the map shows; a killed one leaves that topic at once and stays here, as `killing`, until its kill has been sent.
 
 | field | type | | description |
 |---|---|---|---|
@@ -2122,12 +2142,12 @@ map shows; a killed one leaves that topic at once and stays here, as `killing`, 
 | `qru_group` | string |  | the group of QRU (1 to 8 upper-case letters and digits) a station that asks the addressee `QRU` for it is answered with this object in; empty for none |
 | `on_request` | boolean |  | true: it is never sent on the decay schedule, only to a station that asks for it (`?APRSO`, or its QRU group); false: it is sent on the schedule |
 | `radios` | integer[] |  | the radios it is set to go out on (Send on), their ids, ascending, one at least, kept also while off; the radios it goes on now are those of them that are on and can send (with one radio that can send, that one; with none of them on, none) |
-| `state` | "live" \| "killing" |  | `live`: it is being sent on the decay schedule; `killing`: it was killed and its killed form is being sent (three times), then it is forgotten |
+| `state` | "live" \| "paused" \| "killing" |  | `live`: it is being sent on the decay schedule; `paused`: it is kept but not sent until it is resumed (`object_resume`); `killing`: it was killed and its killed form is being sent (three times), then it is forgotten |
 | `created_at` | time |  | when it was first made |
 | `updated_at` | time |  | when it was last changed or killed |
 | `sent` | integer |  | how often it was sent since it was last changed or killed (>= 0) |
 | `last_sent_at` | time \| null |  | when it was last sent; null while it has not been sent (the call is not set, or the radio is away) |
-| `next_at` | time \| null |  | when it is sent next: 1, 2, 4 ... minutes after the slot of the last packet, never more than the net cycle time of its path apart (30 minutes on Mercury and LoRa: the radio's floor), plus the radio's random pause, which is never longer than the wait; a time that has passed means it waits for the radio or for the call; null for one that is `on_request` |
+| `next_at` | time \| null |  | when it is sent next: 1, 2, 4 ... minutes after the slot of the last packet, never more than the net cycle time of its path apart (30 minutes on Mercury and LoRa: the radio's floor), plus the radio's random pause, which is never longer than the wait; a time that has passed means it waits for the radio or for the call; null for one that is `on_request` or `paused` |
 
 ### PassStats
 

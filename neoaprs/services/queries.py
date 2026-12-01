@@ -296,9 +296,9 @@ class Queries:
                 self._answers.message(asker, text) for text in directs_messages(self._directs(packet.heard_at, radio))
             ]
         if query == "objects":
-            return [
-                our_frame(self._config(), (), info_of(o, self.clock())) for o in self._objects.records() if o.alive
-            ][:ANSWER_FRAMES_MAX]
+            return [our_frame(self._config(), (), info_of(o, self.clock())) for o in self._objects.records() if o.live][
+                :ANSWER_FRAMES_MAX
+            ]
         if query == "messages":
             # a sealed message goes again as it went on the air, never as written
             return [

@@ -257,7 +257,10 @@ def bulletin_row(record: BulletinRecord) -> dict[str, Any]:
 
 def own_object_row(obj: OwnObject, next_at: datetime | None) -> dict[str, Any]:
     return OwnObjectRow.row(
-        obj, state="live" if obj.alive else "killing", next_at=iso(next_at), radios=list(obj.radios)
+        obj,
+        state="killing" if not obj.alive else "paused" if obj.paused else "live",
+        next_at=iso(next_at),
+        radios=list(obj.radios),
     )
 
 

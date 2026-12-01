@@ -20,6 +20,7 @@ export const objects: Readonly<Record<keyof typeof en, Message>> = {
     other: "rimozione, inviato {n} volte",
   },
   "schedule.on_request": "inviato solo su richiesta",
+  "schedule.paused": "sospeso",
 
   "objects.none": "Nessun oggetto.",
   "objects.list": "Oggetti",
@@ -35,6 +36,20 @@ export const objects: Readonly<Record<keyof typeof en, Message>> = {
     object: "Elimina l’oggetto {name}",
     item: "Elimina l’item {name}",
     other: "Elimina l’oggetto {name}",
+  },
+  "objects.pause": "Sospendi",
+  "objects.resume": "Riprendi",
+  "objects.pause_label": {
+    select: "kind",
+    object: "Sospendi l’oggetto {name}",
+    item: "Sospendi l’item {name}",
+    other: "Sospendi l’oggetto {name}",
+  },
+  "objects.resume_label": {
+    select: "kind",
+    object: "Riprendi l’oggetto {name}",
+    item: "Riprendi l’item {name}",
+    other: "Riprendi l’oggetto {name}",
   },
   "objects.kind_word": { select: "kind", object: "oggetto", item: "item", other: "oggetto" },
   "objects.in_group": "Categoria: {group}",

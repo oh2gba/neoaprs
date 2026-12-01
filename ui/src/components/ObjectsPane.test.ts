@@ -424,6 +424,46 @@ describe("ObjectsPane", () => {
     expect(form.editing).toBeNull();
   });
 
+  it("has a Pause on each live row that pauses it at one press and reads Resume in the same room while it is paused", async () => {
+    const { wrapper, sent, form } = pane(rows);
+    const button = () => wrapper.findAll(".ownobject")[1]?.find("button.own-pause");
+    expect(button()?.classes()).toEqual(expect.arrayContaining(["btn", "small"]));
+    expect(shown(button())).toBe("Pause");
+    expect(button()?.attributes("aria-label")).toBe("Pause the item AID");
+    expect(button()?.attributes("title")).toBeUndefined();
+    const faces = () =>
+      button()
+        ?.findAll(".twowords > span")
+        .map((face) => face.text());
+    expect(faces()).toEqual(["Pause", "Resume"]);
+    await button()?.trigger("click");
+    expect(sent).toEqual([{ cmd: "object_pause", name: "AID" }]);
+    expect(form.editing).toBeNull();
+  });
+
+  it("shows a paused object as paused, dimmed but for its buttons, still selectable, with Resume and the x", async () => {
+    const { wrapper, sent, form } = pane([ownObject("REST", { state: "paused", sent: 4, next_at: null })]);
+    const item = wrapper.find(".ownobject");
+    expect(item.classes()).toEqual(expect.arrayContaining(["paused", "selectable"]));
+    expect(item.find(".bulletin-meta").text()).toBe("paused");
+    expect(shown(item.find("button.own-pause"))).toBe("Resume");
+    expect(item.find("button.own-pause").attributes("aria-label")).toBe("Resume the object REST");
+    expect(
+      item
+        .find("button.own-pause")
+        .findAll(".twowords > span")
+        .map((face) => face.text()),
+    ).toEqual(["Pause", "Resume"]);
+    expect(item.find(".bulletin-delete").exists()).toBe(true);
+    expect(cssRule(".ownobject.paused .own-main")).toMatch(/opacity:\s*0\.6/);
+    expect(cssRule(".ownobject.paused .bulletin-actions")).toBe("");
+    await item.find("button.own-pause").trigger("click");
+    expect(sent).toEqual([{ cmd: "object_resume", name: "REST" }]);
+    expect(form.editing).toBeNull();
+    await item.trigger("click");
+    expect(form.editing).toBe("REST");
+  });
+
   it("says waiting for an object whose time has passed", () => {
     const { wrapper } = pane([ownObject("LATE", { sent: 0, last_sent_at: null, next_at: ago(120) })]);
     expect(wrapper.find(".bulletin-meta").text()).toBe("not sent yet, waiting");

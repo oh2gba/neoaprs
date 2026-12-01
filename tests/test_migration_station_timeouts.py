@@ -79,6 +79,7 @@ def migrate(folder: Path):  # type: ignore[no-untyped-def]
         (40, "_v40", GOLDEN[40]),
         (41, "_v41", GOLDEN[41]),
         (42, "_v42", GOLDEN[42]),
+        (43, "_v43", GOLDEN[43]),
     ]
     return migrated
 

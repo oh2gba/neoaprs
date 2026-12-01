@@ -2,10 +2,11 @@
 // The Objects tab: three group boxes, the tab scrolling as a whole: **Add an object**
 // (ObjectForm.vue), **My objects** (ours, oldest first, with category tag, send count, next send
 // and, while several radios are on, the radios it goes out on as tags like Stations' "Heard on")
-// and **Local info** (ObjectsQru.vue). The delete button kills the object (second press after
-// "sure?"; the kill form goes out three times and the object is forgotten). Rows are selectable
-// like Nearby rows: a click or Enter emits `select`, and the form then edits that object. An
-// object whose kill is going out cannot be selected and has no delete.
+// and **Local info** (ObjectsQru.vue). Pause stops sending the object and reads Resume in the
+// same room (TwoWords) while it is paused, which dims the row. The delete button kills the object
+// (second press after "sure?"; the kill form goes out three times and the object is forgotten).
+// Rows are selectable like Nearby rows: a click or Enter emits `select`, and the form then edits
+// that object. An object whose kill is going out cannot be selected and has no buttons.
 import { computed, nextTick, ref, watch } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import CopyMenu from "@/components/CopyMenu.vue";
@@ -14,6 +15,7 @@ import ObjectForm from "@/components/ObjectForm.vue";
 import ObjectsQru from "@/components/ObjectsQru.vue";
 import SymbolIcon from "@/components/SymbolIcon.vue";
 import TabHelp from "@/components/TabHelp.vue";
+import TwoWords from "@/components/TwoWords.vue";
 import { t } from "@/i18n";
 import type { OwnObjectsView } from "@/composables/useOwnObjects";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -66,7 +68,7 @@ const scroller = ref<HTMLElement | null>(null);
 function select(event: MouseEvent | KeyboardEvent, row: OwnObjectRow): void {
   if (event instanceof KeyboardEvent && event.target !== event.currentTarget) return;
   if (event instanceof KeyboardEvent && event.key === " ") event.preventDefault();
-  if (row.state !== "live") return;
+  if (row.state === "killing") return;
   props.form.edit(row.name);
   emit("select", row.name, event.ctrlKey || event.metaKey);
 }
@@ -103,10 +105,11 @@ watch(
             class="bulletin ownobject copysource"
             :class="{
               killing: row.state === 'killing',
-              selectable: row.state === 'live',
+              paused: row.state === 'paused',
+              selectable: row.state !== 'killing',
               selected: form.editing === row.name,
             }"
-            :tabindex="row.state === 'live' ? 0 : undefined"
+            :tabindex="row.state !== 'killing' ? 0 : undefined"
             :aria-current="form.editing === row.name ? 'true' : undefined"
             :data-name="row.name"
             v-on="copy.on.value"
@@ -114,7 +117,23 @@ watch(
             @keydown.enter="select($event, row)"
             @keydown.space="select($event, row)"
           >
-            <div v-if="row.state === 'live'" class="bulletin-actions" @click.stop>
+            <div v-if="row.state !== 'killing'" class="bulletin-actions" @click.stop>
+              <button
+                type="button"
+                class="btn small own-pause"
+                :aria-label="
+                  t(row.state === 'paused' ? 'objects.resume_label' : 'objects.pause_label', {
+                    kind: row.kind,
+                    name: row.name,
+                  })
+                "
+                @click="row.state === 'paused' ? form.resume(row.name) : form.pause(row.name)"
+              >
+                <TwoWords :second="row.state === 'paused'">
+                  <template #first>{{ t("objects.pause") }}</template>
+                  <template #second>{{ t("objects.resume") }}</template>
+                </TwoWords>
+              </button>
               <IconButton
                 kind="delete"
                 class="bulletin-delete"

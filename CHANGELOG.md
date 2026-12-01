@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **New:** the window zooms with Ctrl + and Ctrl -.
+- **New:** your own objects can be paused and resumed.
 
 ## 0.33.0
 

@@ -220,6 +220,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.object.own_call": "{name} è il nostro nominativo",
   "error.object.is_station": "{name} è una stazione, non il nome di un oggetto",
   "error.object.full": "si stanno inviando {max} oggetti e item: rimuovine prima uno",
+  "error.object.killing": "{name} è in fase di rimozione: non si può sospendere né riprendere",
   "error.message.reads_as_ack": "il testo si legge come una conferma o un rifiuto",
   "error.message.own_call": "{call} è il nostro nominativo",
   "error.message.busy": "si stanno inviando {count} messaggi insieme: nessun numero di messaggio è libero",

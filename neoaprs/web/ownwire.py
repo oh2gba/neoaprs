@@ -22,8 +22,8 @@ def _hours(kind: Kind) -> str:
 
 class OwnObjectRow(_Model):
     """One object or item of ours: what we send and where its schedule stands. The rows are the values of the topic `own_objects`, keyed by `name`: an object that is made or changed, and each time it is sent,
-    is a `set` of its row, one that is gone (the kill was sent three times, or another station took the name over) a `del`. A live object is also a row of the topic `stations` with `own` true, which is what the
-    map shows; a killed one leaves that topic at once and stays here, as `killing`, until its kill has been sent."""
+    is a `set` of its row, one that is gone (the kill was sent three times, or another station took the name over) a `del`. A live or paused object is also a row of the topic `stations` with `own` true, which is
+    what the map shows; a killed one leaves that topic at once and stays here, as `killing`, until its kill has been sent."""
 
     name: str = Field(
         description="the name of the object (1 to 9 characters) or of the item (3 to 9), as it is sent: case-sensitive"
@@ -48,8 +48,8 @@ class OwnObjectRow(_Model):
     radios: list[int] = Field(
         description="the radios it is set to go out on (Send on), their ids, ascending, one at least, kept also while off; the radios it goes on now are those of them that are on and can send (with one radio that can send, that one; with none of them on, none)"
     )
-    state: Literal["live", "killing"] = Field(
-        description="`live`: it is being sent on the decay schedule; `killing`: it was killed and its killed form is being sent (three times), then it is forgotten"
+    state: Literal["live", "paused", "killing"] = Field(
+        description="`live`: it is being sent on the decay schedule; `paused`: it is kept but not sent until it is resumed (`object_resume`); `killing`: it was killed and its killed form is being sent (three times), then it is forgotten"
     )
     created_at: Iso = Field(description="when it was first made")
     updated_at: Iso = Field(description="when it was last changed or killed")
@@ -58,7 +58,7 @@ class OwnObjectRow(_Model):
         description="when it was last sent; null while it has not been sent (the call is not set, or the radio is away)"
     )
     next_at: Iso | None = Field(
-        description="when it is sent next: 1, 2, 4 ... minutes after the slot of the last packet, never more than the net cycle time of its path apart (30 minutes on Mercury and LoRa: the radio's floor), plus the radio's random pause, which is never longer than the wait; a time that has passed means it waits for the radio or for the call; null for one that is `on_request`"
+        description="when it is sent next: 1, 2, 4 ... minutes after the slot of the last packet, never more than the net cycle time of its path apart (30 minutes on Mercury and LoRa: the radio's floor), plus the radio's random pause, which is never longer than the wait; a time that has passed means it waits for the radio or for the call; null for one that is `on_request` or `paused`"
     )
 
 
@@ -114,6 +114,24 @@ class ObjectKill(_Command):
     once. Answered by the `del` of its row in `stations` (and in `own_objects` once the kill is sent, or at once), or by an `error` (no such object of ours)."""
 
     cmd: Literal["object_kill"]
+    name: str = Field(min_length=1, max_length=OBJECT_NAME[1])
+
+
+class ObjectPause(_Command):
+    """Pauses an object or an item of ours: it is kept, on our map too, but not sent until it is resumed; nothing is sent for the pause, so other stations keep it until it fades on their maps. One that is paused
+    already stays so. A change to a paused object (`object_set`) is kept and sent on resuming. Answered by the `set` of its row in `own_objects` (`state` `paused`), or by an `error` (no such object of ours,
+    `object.unknown`; one being killed, `object.killing`)."""
+
+    cmd: Literal["object_pause"]
+    name: str = Field(min_length=1, max_length=OBJECT_NAME[1])
+
+
+class ObjectResume(_Command):
+    """Resumes a paused object or item of ours: it is sent at once (never sooner than a minute after its last packet) and its schedule starts again, as after `object_set`. One that is not paused is left as it
+    is. Nothing is sent while the call is not set. Answered by the `set` of its row in `own_objects` (`state` `live`), or by an `error` (no such object of ours, `object.unknown`; one being killed,
+    `object.killing`; nothing may be sent)."""
+
+    cmd: Literal["object_resume"]
     name: str = Field(min_length=1, max_length=OBJECT_NAME[1])
 
 

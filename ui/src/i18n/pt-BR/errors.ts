@@ -213,6 +213,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.own_call": "{name} é o nosso próprio indicativo",
   "error.object.is_station": "{name} é uma estação, não o nome de um objeto",
   "error.object.full": "{max} objetos e itens estão sendo enviados: encerre um primeiro",
+  "error.object.killing": "{name} está sendo encerrado: não pode ser pausado nem retomado",
   "error.message.reads_as_ack": "o texto é lido como uma confirmação ou uma recusa",
   "error.message.own_call": "{call} é o nosso próprio indicativo",
   "error.message.busy": "{count} mensagens estão sendo enviadas ao mesmo tempo: nenhum número de mensagem está livre",

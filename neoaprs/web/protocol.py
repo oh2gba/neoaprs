@@ -59,7 +59,16 @@ from .messagewire import (
     SendMessage,
     StationKey,
 )
-from .ownwire import BulletinPost, BulletinUnpost, ObjectKill, ObjectSet, OwnBulletinRow, OwnObjectRow
+from .ownwire import (
+    BulletinPost,
+    BulletinUnpost,
+    ObjectKill,
+    ObjectPause,
+    ObjectResume,
+    ObjectSet,
+    OwnBulletinRow,
+    OwnObjectRow,
+)
 from .packetwire import PacketRow, StationTraffic, StationTrafficMsg
 from .portwire import FindRadio, FindRadioCancel, ListPorts, PortsMsg, RadioSearchMsg
 from .qruwire import AskQru, QruState
@@ -137,6 +146,8 @@ AnyCommand = Union[
     BulletinDelete,
     ObjectSet,
     ObjectKill,
+    ObjectPause,
+    ObjectResume,
     BulletinPost,
     BulletinUnpost,
     MapEstimate,

@@ -21,6 +21,7 @@ export const objects: Record<keyof typeof source, Message> = {
     other: "wordt ingetrokken, {n} keer verzonden",
   },
   "schedule.on_request": "alleen op verzoek verzonden",
+  "schedule.paused": "gepauzeerd",
 
   "objects.none": "Geen objecten.",
   "objects.list": "Objecten",
@@ -36,6 +37,20 @@ export const objects: Record<keyof typeof source, Message> = {
     object: "Object {name} verwijderen",
     item: "Item {name} verwijderen",
     other: "Object {name} verwijderen",
+  },
+  "objects.pause": "Pauzeren",
+  "objects.resume": "Hervatten",
+  "objects.pause_label": {
+    select: "kind",
+    object: "Object {name} pauzeren",
+    item: "Item {name} pauzeren",
+    other: "Object {name} pauzeren",
+  },
+  "objects.resume_label": {
+    select: "kind",
+    object: "Object {name} hervatten",
+    item: "Item {name} hervatten",
+    other: "Object {name} hervatten",
   },
   "objects.kind_word": { select: "kind", object: "object", item: "item", other: "object" },
   "objects.in_group": "Categorie: {group}",

@@ -4,6 +4,7 @@ once in ten minutes.
 """
 
 import logging
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -497,6 +498,16 @@ async def test_aprso_is_answered_with_each_live_object_and_item_once_one_at_a_ti
     rig.ask("OH2RDG", "?APRSO")
     await idle_for(0.1)
     assert len(rig.tnc.sent) == ANSWER_FRAMES_MAX, "the same query again at once is answered once"
+
+
+async def test_aprso_leaves_out_a_paused_object() -> None:
+    now = FixedClock()()
+    paused = replace(make_object(now, "RESTED", "object", 60.0, 24.0, "/", ">"), paused=True)
+    item = make_object(now, "AID", "item", 60.5, 24.5, "\\", "+")
+    rig = paced_rig((paused, item))
+    rig.ask("OH2RDG", "?APRSO")
+    await idle_for(0.2)
+    assert [f.info[:5] for f in rig.tnc.sent] == [b")AID!"]
 
 
 async def test_aprsm_sends_again_our_messages_to_the_asker_that_no_ack_settled_and_changes_nothing() -> None:

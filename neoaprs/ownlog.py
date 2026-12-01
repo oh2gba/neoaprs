@@ -43,6 +43,7 @@ def object_row(o: OwnObject) -> Row:
         o.qru_group,
         int(o.on_request),
         ",".join(str(radio) for radio in o.radios),
+        int(o.paused),
     )
 
 
@@ -84,6 +85,7 @@ def object_of(row: Row) -> OwnObject:
         qru_group,
         on_request,
         radios,
+        paused,
     ) = row
     if kind not in ("object", "item"):
         raise ValueError(f"{kind!r} is not a kind of object")
@@ -106,6 +108,7 @@ def object_of(row: Row) -> OwnObject:
         str(qru_group),
         bool(on_request),
         radios=radios_of(radios),
+        paused=bool(paused),
     )
 
 

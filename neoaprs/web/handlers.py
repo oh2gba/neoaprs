@@ -49,7 +49,7 @@ from .radiohandlers import named_radio, sending_radio  # importing also register
 from .hostwire import AskStatus, CheckUpdate, Ping, ReleaseNotes
 from .hubwire import Subscribe, Unsubscribe
 from .mapwire import MapCancel, MapEstimate, MapFetch, MapWanted
-from .ownwire import BulletinPost, BulletinUnpost, ObjectKill, ObjectSet
+from .ownwire import BulletinPost, BulletinUnpost, ObjectKill, ObjectPause, ObjectResume, ObjectSet
 from .messagewire import (
     ConversationDelete,
     ForgetStationKey,
@@ -529,6 +529,18 @@ async def object_set(ctx: Ctx, cmd: ObjectSet) -> None:
 async def object_kill(ctx: Ctx, cmd: ObjectKill) -> None:
     with refused(cmd.cmd):
         ctx.ctl.ownobjects.kill(cmd.name)
+
+
+@command(ObjectPause)
+async def object_pause(ctx: Ctx, cmd: ObjectPause) -> None:
+    with refused(cmd.cmd):
+        ctx.ctl.ownobjects.pause(cmd.name)
+
+
+@command(ObjectResume)
+async def object_resume(ctx: Ctx, cmd: ObjectResume) -> None:
+    with refused(cmd.cmd):
+        ctx.ctl.ownobjects.resume(cmd.name)
 
 
 @command(BulletinPost)

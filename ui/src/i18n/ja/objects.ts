@@ -9,6 +9,7 @@ export const objects: Record<keyof typeof source, Message> = {
   "schedule.waiting": { "=0": "未送信、待機中", other: "{n}回送信、待機中" },
   "schedule.killing": { "=0": "キル中、未送信", other: "キル中、{n}回送信" },
   "schedule.on_request": "要求があったときだけ送信",
+  "schedule.paused": "一時停止中",
 
   "objects.none": "オブジェクトはありません。",
   "objects.list": "オブジェクト",
@@ -24,6 +25,20 @@ export const objects: Record<keyof typeof source, Message> = {
     object: "オブジェクト{name}を削除",
     item: "アイテム{name}を削除",
     other: "オブジェクト{name}を削除",
+  },
+  "objects.pause": "一時停止",
+  "objects.resume": "再開",
+  "objects.pause_label": {
+    select: "kind",
+    object: "オブジェクト{name}を一時停止",
+    item: "アイテム{name}を一時停止",
+    other: "オブジェクト{name}を一時停止",
+  },
+  "objects.resume_label": {
+    select: "kind",
+    object: "オブジェクト{name}を再開",
+    item: "アイテム{name}を再開",
+    other: "オブジェクト{name}を再開",
   },
   "objects.kind_word": { select: "kind", object: "オブジェクト", item: "アイテム", other: "オブジェクト" },
   "objects.in_group": "カテゴリ: {group}",
