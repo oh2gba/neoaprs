@@ -379,3 +379,21 @@ def test_the_zoom_logs_nothing_when_all_goes_well(tmp_path: Path, caplog: pytest
     zoom.attach(lambda level: None)
     zoom.press("out")
     assert caplog.records == []
+
+
+@pytest.mark.parametrize("system", ["win32", "linux", "darwin"])
+def test_a_window_is_attached_when_its_view_is_made_and_only_windows_page_gets_the_script(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, system: str
+) -> None:
+    attached: list[tuple[webzoom.Zoom, Any, str]] = []
+    monkeypatch.setattr(webzoom, "attach", lambda zoom, win, system: attached.append((zoom, win, system)))
+    scripts: list[str] = []
+    win = window()
+    win.events.before_show = Hook()
+    win.evaluate_js = scripts.append
+    zoom = webzoom.hook(win, tmp_path, system)
+    assert attached == []
+    win.events.before_show.fire()
+    win.events.loaded.fire()
+    assert attached == [(zoom, win, system)]
+    assert scripts == ([webzoom.ZOOM_SCRIPT] if system == "win32" else [])

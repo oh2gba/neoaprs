@@ -330,7 +330,7 @@ What the layers still allow against the rule:
 Wiring (`Signal.connect`) is in one place:
 
 <!-- doc-arch:wiring -->
-Places for `Signal.connect` (`COMPOSITION_ROOTS`): `neoaprs/cli/capturecmd.py`, `neoaprs/desktop/webnav.py`, `neoaprs/web/topics.py`, `neoaprs/wiring.py`.
+Places for `Signal.connect` (`COMPOSITION_ROOTS`): `neoaprs/cli/capturecmd.py`, `neoaprs/desktop/webnav.py`, `neoaprs/desktop/webzoom.py`, `neoaprs/web/topics.py`, `neoaprs/wiring.py`.
 
 | connects outside them (`CONNECTS`) | how many | why |
 | --- | --- | --- |

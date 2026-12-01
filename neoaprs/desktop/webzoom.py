@@ -106,6 +106,16 @@ class Zoom:
                 log.warning("the window cannot zoom", exc_info=True)
 
 
+def hook(window: Any, data: Path, system: str) -> Zoom:
+    """Return the zoom of a window just made, attached when its view is (`attach`); on Windows the page
+    is given ZOOM_SCRIPT after each load."""
+    zoom = Zoom(data)
+    window.events.before_show += lambda: attach(zoom, window, system)
+    if system == "win32":
+        window.events.loaded += lambda: window.evaluate_js(ZOOM_SCRIPT)
+    return zoom
+
+
 def attach(zoom: Zoom, window: Any, system: str) -> None:
     """Connect the keys and the level to the window's web view; in pywebview's `before_show`, where the
     view is made, on the toolkit's thread. Logged once and left when the view is not as expected."""

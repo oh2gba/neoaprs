@@ -66,7 +66,7 @@ class WebFrame:
         self.actions: AppActions | None = None  # set once the session is there
         self.words: Mapping[str, str] = ENGLISH  # the tray's, before the session is there
         self.zoom: webzoom.Zoom | None = None  # the window's, once it is made
-        self.api = LinkApi(zoom=self.press_zoom)
+        self.api = LinkApi(zoom=lambda key: None if self.zoom is None else self.zoom.press(key))
         self.quitting = threading.Event()
         # Set when the app is to end; the main thread waits on it without a window.
         self.done = threading.Event()
@@ -100,10 +100,6 @@ class WebFrame:
             self.window.restore()
         if maximized:
             self.window.maximize()
-
-    def press_zoom(self, key: webzoom.Key) -> None:
-        if self.zoom is not None:
-            self.zoom.press(key)
 
     def tray_shows(self) -> bool:
         """Return whether a tray icon is on show."""
@@ -312,23 +308,16 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
         background_color=loading.background(system_dark()),
     )
     frame.window = window
-    zoom = frame.zoom = webzoom.Zoom(launch.data)
-    window.events.before_show += lambda: webzoom.attach(zoom, window, SYSTEM)
+    frame.zoom = webzoom.hook(window, launch.data, SYSTEM)
     if SYSTEM == "win32":
         keep_placement(frame, window, WindowKeeper(launch.data, state, window))
     else:
         webdesk.keep_size(frame, window, SizeKeeper(launch.data, state, keep_place), SYSTEM)
     if SYSTEM == "win32":
-        window.events.loaded += lambda: _scripts(window)
+        window.events.loaded += lambda: window.evaluate_js(LINK_SCRIPT)
     elif SYSTEM == "linux":
         window.events.before_show += lambda: _checked(frame, window)
     return window
-
-
-def _scripts(window: Any) -> None:
-    """Windows: the page's scripts of the window, after each load."""
-    window.evaluate_js(LINK_SCRIPT)
-    window.evaluate_js(webzoom.ZOOM_SCRIPT)
 
 
 def _routed(take_over: Callable[[], None]) -> bool:

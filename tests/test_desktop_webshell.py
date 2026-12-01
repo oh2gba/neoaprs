@@ -837,12 +837,12 @@ def test_the_page_is_given_a_script_that_hands_other_sites_to_the_browser(
 ) -> None:
     thread = launch(rig)
     window = rig.toolkits.windows[0]
-    (loaded,) = window.events.loaded.handlers
-    loaded()
-    scripts = [webshell.LINK_SCRIPT, webzoom.ZOOM_SCRIPT]
+    for loaded in window.events.loaded.handlers:
+        loaded()
+    scripts = [webshell.LINK_SCRIPT, webzoom.ZOOM_SCRIPT] if webshell.SYSTEM == "win32" else [webshell.LINK_SCRIPT]
     assert (
-        window.scripts == scripts
-        and window.evaluated == (scripts if webshell.SYSTEM == "win32" else [])
+        sorted(window.scripts) == sorted(scripts)
+        and sorted(window.evaluated) == (sorted(scripts) if webshell.SYSTEM == "win32" else [])
         and "pywebview.api.open_external" in webshell.LINK_SCRIPT
         and "location.origin" in webshell.LINK_SCRIPT
     )
