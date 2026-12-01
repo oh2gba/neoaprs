@@ -131,7 +131,8 @@ const answer = computed(() => {
     <div v-else class="field field-room" aria-hidden="true" inert>
       <label>{{ t("settings.rig.port") }}</label>
       <div class="field-control">
-        <select class="input"></select>
+        <select class="input"></select
+        ><span class="btn">{{ t("settings.port.refresh") }}</span>
       </div>
     </div>
     <SettingsField

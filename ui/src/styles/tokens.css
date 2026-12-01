@@ -139,7 +139,6 @@
      room for the longest of these buttons' words in every language. */
   --slot-w: 154px;
   --info-w: 20px; /* the (i) beside a field */
-  --unit-w: 40px; /* a field's unit on a phone (baud, MHz) */
   /* The page's font (styles/fonts.css), then the system's for what it lacks and for Japanese. */
   --font: "Atkinson Hyperlegible Next", var(--font-system);
   --font-system:

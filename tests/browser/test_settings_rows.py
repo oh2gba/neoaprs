@@ -30,6 +30,8 @@ ROWS = """() => {
     const box = row.closest('fieldset');
     const name = box?.querySelector(':scope > legend')?.textContent.trim() ?? '?';
     const kept = boxes.get(box) ?? { name, edges: {}, buttons: {}, past: [] };
+    // a unit takes the slot at a desktop's width; on a phone it is as wide as its word
+    const unitsTake = !document.querySelector('.size-phone');
     boxes.set(box, kept);
     const label = row.querySelector(':scope > label, :scope > .field-label')?.textContent.trim() ?? '?';
     const fields = [...control.querySelectorAll(':scope > select.input, :scope > input.input:not([type=checkbox])')];
@@ -38,7 +40,8 @@ ROWS = """() => {
     const column = end - 20;
     for (const f of fields.filter(shown)) {
       const right = f.getBoundingClientRect().right;
-      if (f === fields.filter(shown).at(-1)) kept.edges[label] = Math.round(right);
+      const short = control.querySelector(':scope > .unit') && !unitsTake;
+      if (f === fields.filter(shown).at(-1) && !short) kept.edges[label] = Math.round(right);
       if (right > column - 4 + 0.5) kept.past.push(`${label}: its field ends at ${Math.round(right)}, the (i) column at ${Math.round(column)}`);
     }
     if (fields.some(shown) && info && Math.abs(info.getBoundingClientRect().right - end) > 0.5)

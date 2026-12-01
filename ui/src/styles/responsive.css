@@ -235,15 +235,12 @@ button,
   flex-basis: 100%;
 }
 /* on a phone the button after a field has the line under it, at the slot's width, the (i) staying at the
-   end of the field's line; the slot beside the fields is a unit's, kept in a box where a row has a unit */
-.size-phone fieldset:has(.field-control > .input ~ :is(.btn, .unit)) {
+   end of the field's line; no slot is kept beside the fields, and a unit is as wide as its word */
+.size-phone .settings fieldset,
+.size-phone .setup fieldset,
+.size-phone fieldset:has(.field-control > .input ~ .btn) {
   --row-slot: 0px;
-}
-.size-phone fieldset:has(.field-control > .input ~ .unit) {
-  --row-slot: calc(var(--unit-w) + 6px);
-}
-.size-phone .field-control > .input ~ .unit {
-  flex-basis: var(--unit-w);
+  --unit-basis: auto;
 }
 .size-phone .field-control:has(> .input, > .callrow) {
   flex-wrap: wrap;
@@ -254,12 +251,6 @@ button,
 .size-phone .field-control > .input ~ .btn {
   order: 2;
   margin-right: calc(100% - var(--slot-w));
-}
-.size-phone .field-control:has(> .input ~ .btn):not(:has(> .input ~ .unit)) > .infotip {
-  margin-left: var(--row-slot);
-}
-.size-phone .field-control:has(> .input ~ .btn):not(:has(> .infotip, > .input ~ .unit)) {
-  --own-slot: var(--row-slot);
 }
 
 /* on a phone the button of an action row fills the control column, as other rows' inputs do */

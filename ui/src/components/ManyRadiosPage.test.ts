@@ -193,7 +193,7 @@ describe("the Radio group of a station of six radios", () => {
 
   it("has the rules of settings.css that give Remove and Add the one slot after their field, and never cut a legend", () => {
     const css = readFileSync(STYLES, "utf-8");
-    expect(css).toMatch(/\.field-control > \.input ~ :is\(\.btn, \.unit\) \{\s*flex: 0 0 var\(--slot-w\);/);
+    expect(css).toMatch(/\.field-control > \.input ~ \.btn \{\s*flex: 0 0 var\(--slot-w\);/);
     expect(css).not.toMatch(/\.subbox legend[^{]*\{[^}]*(text-overflow|white-space: nowrap|overflow: hidden)/);
     const { box } = make();
     expect(box("WWWWWWWW").find("legend").text()).toBe("WWWWWWWW");

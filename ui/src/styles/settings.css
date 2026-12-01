@@ -67,22 +67,31 @@ fieldset.composebox > legend {
   flex: 1;
 }
 /* A row whose list or field takes the row: the control, one slot of one width for its button or unit, and
-   the column of the (i). A box where any row uses the slot keeps it in every such row, and a row without
-   an (i) keeps that column, so the lists and fields of a box end at one edge. */
+   the column of the (i). Every box of the settings and the setup guide keeps the slot in every such row,
+   whether a button is there or not (a row with one comes with a choice, the GPS port, and must move
+   nothing), and a row without an (i) keeps that column, so the lists and fields end at one edge. Another
+   box keeps the slot where it has a button after a field. */
 fieldset {
   --row-slot: 0px;
+  --unit-basis: auto;
 }
-fieldset:has(.field-control > .input ~ :is(.btn, .unit)) {
+.settings fieldset,
+.setup fieldset,
+fieldset:has(.field-control > .input ~ .btn) {
   --row-slot: calc(var(--slot-w) + 6px);
+  --unit-basis: var(--slot-w);
 }
-.field-control > .input ~ :is(.btn, .unit) {
+.field-control > .input ~ .btn {
   flex: 0 0 var(--slot-w);
   white-space: nowrap;
 }
-.field-control:has(> .input, > .callrow):not(:has(> .input ~ :is(.btn, .unit))) > .infotip {
+.field-control > .input ~ .unit {
+  flex: 0 0 var(--unit-basis);
+}
+.field-control:has(> .input):not(:has(> .input ~ :is(.btn, .unit))) > .infotip {
   margin-left: var(--row-slot);
 }
-.field-control:has(> .input, > .callrow) {
+.field-control:has(> .input) {
   --own-info: calc(var(--info-w) + 6px);
   --own-slot: var(--row-slot);
   padding-right: calc(var(--own-info) + var(--own-slot));
@@ -115,7 +124,7 @@ fieldset:has(.field-control > .input ~ :is(.btn, .unit)) {
 }
 /* the call field: the call (at most six characters, so a width of its own) and the dropdown of its
    SSID, side by side where there is room and one under the other where not and on a phone
-   (responsive.css), the dropdown with the rest of its line */
+   (responsive.css), the dropdown with the rest of its line, the slot of a button included */
 .field-control .callrow {
   display: flex;
   flex: 1;

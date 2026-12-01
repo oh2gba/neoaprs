@@ -3,6 +3,7 @@ status of the reports, whose room is kept, so the box keeps its height when Enab
 changes; a controlled radio's box has no empty rows."""
 
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -15,10 +16,10 @@ from tests.browser.test_settings_rows import OPEN_ALL
 DIAL_MHZ = "14.105"
 
 
-@pytest.fixture(scope="module")
-def psk_demo(tmp_path_factory: pytest.TempPathFactory, browser: Any) -> Iterator[Demo]:
+@pytest.fixture
+def psk_demo(tmp_path: Path, browser: Any) -> Iterator[Demo]:
     """Two Mercury radios of the operator's own program reporting, the second controlled by flrig."""
-    demo = Demo(tmp_path_factory.mktemp("browser") / "demo", kinds=("dummy", "mercury-own", "mercury-own"))
+    demo = Demo(tmp_path / "demo", kinds=("dummy", "mercury-own", "mercury-own"))
     demo.prepare()
     ids = [line.split()[1] for line in drive.neoaprs_db(demo.folder, "radios").splitlines() if "mercury-own" in line]
     for radio in ids:
