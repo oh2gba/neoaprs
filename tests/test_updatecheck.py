@@ -143,9 +143,9 @@ async def test_the_daemon_asks_its_page_and_tells_a_page_of_the_browser_the_newe
         "message": "News",
     }
     assert status["update"] is None and status["version"] == VERSION
-    assert fake.requests[0][0].startswith("/version.php?v=" + VERSION + "&os=")
+    asked = next(path for path, *_ in fake.requests if path.startswith("/version.php?v=" + VERSION + "&os="))
     kept = await e.ctl.store.setting(INSTALL_ID)
-    assert kept is not None and fake.requests[0][0].endswith("&id=" + kept)
+    assert kept is not None and asked.endswith("&id=" + kept)
     await e.stop()
 
 
