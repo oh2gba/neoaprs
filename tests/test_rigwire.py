@@ -208,6 +208,27 @@ async def test_a_frequency_chosen_is_set_stored_as_the_last_choice_and_confirmed
 
 
 @pytest.mark.slow("runs a daemon with a Dummy Mercury through its loop")
+async def test_a_frequency_chosen_sets_the_mode_the_radios_settings_name_and_the_warning_follows_that_mode(
+    tmp_path: Path,
+) -> None:
+    e, page = await started(tmp_path)
+    id = await added(page, "dummy-hf")
+    await rig_of(page, id, lambda rig: rig is not None and rig["state"] == "answers")
+    await page.send({"cmd": "set_config", "values": {f"radio/{id}/rig_mode": "fm"}})
+    await page.until(lambda: page.topics["config"]["radio_values"].get(f"radio/{id}/rig_mode") == "FM")
+    rig = await rig_of(page, id, lambda rig: rig["mode_warns"])
+    assert rig["mode"] == "PKTUSB", "not the mode a choice sets"
+    current = rig["hz"]
+    await page.send({"cmd": "radio_dial", "radio": id, "hz": current})
+    rig = await rig_of(page, id, lambda rig: rig["mode"] == "FM" and rig["pending_hz"] is None)
+    assert rig["hz"] == current and not rig["mode_warns"]
+    await page.send({"cmd": "set_config", "values": {f"radio/{id}/rig_mode": "CW"}})
+    await page.until(lambda: any(e["code"] == "setting.not_among" for e in page.of("error")))
+    assert page.topics["config"]["radio_values"][f"radio/{id}/rig_mode"] == "FM"
+    await e.stop()
+
+
+@pytest.mark.slow("runs a daemon with a Dummy Mercury through its loop")
 async def test_a_flood_of_choices_is_one_choice_and_the_rest_are_refused_busy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

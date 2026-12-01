@@ -10,7 +10,7 @@ from neoaprs.configtypes import int_in
 from neoaprs.direwolf import PROFILE, PROFILE_300, TX_GAIN_MAX_DB, TX_GAIN_MIN_DB
 from neoaprs.radiotype import Allowed, Band, Can, Field, Limits, RadioType
 from neoaprs.radiotypes.common import (
-    DIAL,
+    DIAL_FIELDS,
     FM_ALLOWED,
     FM_LIMITS,
     RIG_FIELDS,
@@ -54,7 +54,9 @@ def _sound_card(profile: Profile, limits: Limits, allowed: Allowed, band: Band) 
         profile.transport,
         "direwolf",
         profile.key,
-        fields_of((SOUND_CARD, *RIG_FIELDS, KEYING, TX_GAIN, TX_CARD, RX_CARD, *((DIAL,) if dial else ())), allowed),
+        fields_of(
+            (SOUND_CARD, *RIG_FIELDS, KEYING, TX_GAIN, TX_CARD, RX_CARD, *(DIAL_FIELDS if dial else ())), allowed
+        ),
         limits,
         allowed,
         replace(SOUND_CARD_CAN, dial=dial),

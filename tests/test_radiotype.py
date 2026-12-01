@@ -266,6 +266,7 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
         "tx_card",
         "rx_card",
         "dial",
+        "rig_mode",
         "beacon",
         "status",
         "ask",
@@ -278,7 +279,7 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
     assert (
         keys["dummy"] == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
         and keys["dummy-lora"] == ["beacon", "status", "ask", "local_info", "path"]
-        and keys["dummy-hf"] == ["dial", "beacon", "status", "ask", "local_info", "digipeat"]
+        and keys["dummy-hf"] == ["dial", "rig_mode", "beacon", "status", "ask", "local_info", "digipeat"]
     )
     assert keys["mercury"] == [
         "sound_card",
@@ -291,6 +292,7 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
         "rx_card",
         "psk_report",
         "dial",
+        "rig_mode",
         "beacon",
         "status",
         "ask",
@@ -319,6 +321,7 @@ def test_a_radio_of_a_kind_may_store_the_fields_of_every_type_of_it_each_the_sam
         "tx_card",
         "rx_card",
         "dial",
+        "rig_mode",
         "port",
         "baud",
         "on_hf",
@@ -342,6 +345,7 @@ def test_a_radio_of_a_kind_may_store_the_fields_of_every_type_of_it_each_the_sam
         "rx_card",
         "psk_report",
         "dial",
+        "rig_mode",
         "tcp_host",
         "tcp_port",
         "beacon",

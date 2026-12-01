@@ -154,6 +154,7 @@ class FakeFlrig(FakeRig):
 
     While it has no radio (`online` false, or `mode` "refuse") it answers as flrig's xml_server.cxx does:
     `rig.get_xcvr` empty, `rig.get_vfo` "14070000", `rig.get_mode` "USB", `rig.set_verify_frequency` 0.
+    `rig.set_mode` takes a name of `modes` (another is a fault), moving the dial by `mode_shift`.
     `calls` holds each method with its parameters and the loop's time.
     """
 
@@ -161,6 +162,11 @@ class FakeFlrig(FakeRig):
     xcvr: str = "FTDX101D"
     vfo_hz: int = 14_105_000
     rig_mode: str = "DATA-U"
+    # the FTdx101D's (flrig's src/rigs/yaesu/FTdx101D.cxx)
+    modes: tuple[str, ...] = tuple(
+        "LSB USB CW-U FM AM RTTY-L CW-L DATA-L RTTY-U DATA-FM FM-N DATA-U AM-N PKT DATA-FMN".split()
+    )
+    mode_shift: int = 0
     calls: list[tuple[str, tuple[Any, ...], float]] = field(default_factory=list)
 
     @property
@@ -202,6 +208,24 @@ class FakeFlrig(FakeRig):
                 answer = self.answer(f"<value>{'14070000' if self.offline else self.vfo_hz}</value>")
             elif method == "rig.get_mode":
                 answer = self.answer(f"<value>{'USB' if self.offline else self.rig_mode}</value>")
+            elif method == "rig.get_modes":
+                answer = self.answer(
+                    "<value><array><data>"
+                    + "".join(f"<value>{m}</value>" for m in self.modes)
+                    + "</data></array></value>"
+                )
+            elif method == "rig.set_mode":
+                if str(params[0]) in self.modes:
+                    self.rig_mode, self.vfo_hz = str(params[0]), self.vfo_hz + self.mode_shift
+                    answer = self.answer("<value></value>")
+                else:
+                    answer = self.answer(
+                        "",
+                        '<?xml version="1.0"?>\r\n<methodResponse><fault><value><struct>'
+                        "<member><name>faultCode</name><value><i4>-1</i4></value></member>"
+                        "<member><name>faultString</name><value>no such mode</value></member>"
+                        "</struct></value></fault></methodResponse>\r\n",
+                    )
             elif method == "rig.set_verify_frequency":
                 if not self.offline:
                     self.vfo_hz = int(float(str(params[0])))
@@ -238,8 +262,8 @@ class Line:
 class FakeRigctld(FakeRig):
     """rigctld's default protocol on the loopback, on a port the system chooses (unless `port` is given).
 
-    `\\get_conf rig_pathname` names `pathname`, `f` the dial in Hz, `m` the mode and the passband, `F` and `T`
-    answer `RPRT 0`, `t` the PTT; anything else `RPRT -4`. Every line read is in `lines` and every answer in `said`,
+    `\\get_conf rig_pathname` names `pathname`, `f` the dial in Hz, `m` the mode and the passband, `F`, `M` (which moves
+    the dial by `mode_shift`) and `T` answer `RPRT 0`, `t` the PTT; anything else `RPRT -4`. Every line read is in `lines` and every answer in `said`,
     each with the loop's time and its connection. `mode` (the keyer's misbehaviours) still applies to `T` and `t`.
     """
 
@@ -253,6 +277,7 @@ class FakeRigctld(FakeRig):
     close_after: float = 4.0
     cache_sec: float = 0.5
     lands_on: int | None = None  # where the rig ends after any `F` (None: where it was asked to)
+    mode_shift: int = 0  # how far an `M` moves the dial
     refused: frozenset[str] = frozenset({"F", "T"})
     refuse_code: int = -1
     delay: float = 0.5
@@ -361,6 +386,12 @@ class FakeRigctld(FakeRig):
                 return answer
             if command == "F":
                 self._set_hz(round(float(argument)))
+                return b"RPRT 0\n"
+            if command == "M":
+                mode, passband = argument.split()
+                self.rig_mode, self.hz = mode, self.hz + self.mode_shift
+                if int(passband) > 0:
+                    self.passband = int(passband)
                 return b"RPRT 0\n"
         except ValueError:
             return b"RPRT -1\n"

@@ -24,7 +24,7 @@ from neoaprs.radiohealth import one_device as one_device
 from neoaprs.radiohealth import removed_name as removed_name
 from neoaprs.radiospec import RadioSpec, number_in_kind
 from neoaprs.radiotype import RadioId, RadioType, RadioTypeError
-from neoaprs.rigcontrol import RigControl
+from neoaprs.rigcontrol import RigControl, rig_mode_of
 from neoaprs.tnc import Tnc
 from neoaprs.tnchealth import RadioHealth
 from neoaprs.tncwatchdog import TncStats as LineStats
@@ -129,7 +129,7 @@ def rig_row(spec: RadioSpec, control: RigControl | None, remembered: int | None 
         mode=reading.mode if reading is not None else "",
         stale=dial is None or dial.stale,
         pending_hz=control.pending_hz,
-        mode_warns=control.mode_warns(),
+        mode_warns=control.mode_warns(rig_mode_of(spec)),
         held="retuning" if control.retuning else "",
         dial=spec.rtype.can.dial,
     )

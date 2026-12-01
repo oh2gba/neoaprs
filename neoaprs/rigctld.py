@@ -89,6 +89,22 @@ async def set_freq(
     """Set the dial (`F`, answered `RPRT 0`); raise RigError, Busy when `unless` says so before it is written.
 
     The lookup and the connection have `timeout_sec`, and the answer has it again from the connection."""
+    await _set(host, port, f"F {hz}", timeout_sec, unless)
+
+
+async def set_mode(
+    host: str, port: int, mode: str, timeout_sec: float = TIMEOUT_SEC, unless: Callable[[], bool] = _never
+) -> None:
+    """Set the mode and leave the passband (`M <mode> -1`); raise as `set_freq` does."""
+    await _set(host, port, mode_command(mode), timeout_sec, unless)
+
+
+def mode_command(mode: str) -> str:
+    """Return rigctld's command for the mode; -1 is Hamlib's RIG_PASSBAND_NOCHANGE (the operator's filter stays)."""
+    return f"M {mode} -1"
+
+
+async def _set(host: str, port: int, line: str, timeout_sec: float, unless: Callable[[], bool]) -> None:
     try:
         nodevices.check_host(host, "rigctld")
         async with asyncio.timeout(timeout_sec):
@@ -97,7 +113,7 @@ async def set_freq(
             if unless():
                 raise Busy("the radio is on the air")
             async with asyncio.timeout(timeout_sec):
-                writer.write(f"F {hz}\n".encode())
+                writer.write(f"{line}\n".encode())
                 raw = await reader.readline()
         finally:
             writer.transport.abort()
@@ -111,4 +127,4 @@ async def set_freq(
         raise RigError("an answer longer than any of rigctld's") from None
     answer = _text(raw)
     if answer != "RPRT 0":
-        raise RigError(f"rigctld answered {answer[:40]!r} to F {hz}")
+        raise RigError(f"rigctld answered {answer[:40]!r} to {line}")

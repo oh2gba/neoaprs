@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **New:** Radio control can also set the radio's mode each time you choose a frequency.
+
 ## 0.33.0
 
 - **New:** a Masterclass link in the top bar opens the Masterclass in your language; on a phone it and Feedback are under More.

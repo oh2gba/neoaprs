@@ -18,6 +18,15 @@ ANSWER_SEC = 2.0  # from the connection; flrig's set_ptt waits up to 1 s for the
 MAX_ANSWER_BYTES = 65536
 # rigctld's answer to `t` from a rig whose PTT cannot be read: RIG_ENIMPL, RIG_ENAVAIL (Hamlib rig.h)
 PTT_UNREADABLE = ("RPRT -4", "RPRT -11")
+# flrig names a mode as the rig does: the names a Hamlib mode may have there, the likeliest first
+FLRIG_NAMES = {
+    "USB": ("USB",),
+    "LSB": ("LSB",),
+    "FM": ("FM",),
+    "PKTUSB": ("DATA-U", "USB-D", "USB-D1", "PKT-U", "D-U", "DIGU", "DIG-U", "DATA-USB", "USB DATA", "PKTUSB"),
+    "PKTLSB": ("DATA-L", "LSB-D", "LSB-D1", "PKT-L", "D-L", "DIGL", "DIG-L", "DATA-LSB", "LSB DATA", "PKTLSB"),
+    "PKTFM": ("DATA-FM", "FM-D", "FM-D1", "PKT-FM", "D-FM", "DATA-FMN", "PKTFM"),
+}
 
 Talk = Callable[[asyncio.StreamReader, asyncio.StreamWriter], Awaitable[Any]]
 
@@ -158,10 +167,25 @@ class Flrig:
     async def mode(self) -> str:
         return str(await self._call("rig.get_mode") or "").strip()
 
+    async def set_mode(self, mode: str, unless: Unless = never) -> None:
+        """Set the rig's own name of the Hamlib mode `mode` among those `rig.get_modes` lists; RigRefused when the
+        rig has none."""
+        modes = await self._call("rig.get_modes", unless=unless)
+        name = flrig_mode(mode, [str(m) for m in modes] if isinstance(modes, list) else [])
+        if not name:
+            raise RigRefused(f"{self.describe()}: the radio has no mode for {mode}", answered=True)
+        await self._call("rig.set_mode", name, unless=unless)
+
     async def set_frequency(self, hz: int, unless: Unless = never) -> None:
         """Set the dial and have flrig read it back (`rig.set_verify_frequency`: 1 done, 0 offline)."""
         if await self._call("rig.set_verify_frequency", float(hz), unless=unless) != 1:
             raise RigRefused(f"flrig did not set the frequency {hz}", answered=True)
+
+
+def flrig_mode(mode: str, modes: list[str]) -> str:
+    """Return the name among flrig's `modes` of the Hamlib mode `mode`, as flrig spells it; "" for none."""
+    spelled = {m.strip().upper(): m for m in modes}
+    return next((spelled[name] for name in FLRIG_NAMES.get(mode, (mode,)) if name in spelled), "")
 
 
 class Rigctld:

@@ -2,7 +2,7 @@
 
 A value the operator sets that does not go with the rest is refused; a value a change of the control
 leaves without meaning is cleared (a keying by the control when there is none, a speed the model does
-not take). The CAT port is kept: it claims its device only while a model is the control. No I/O."""
+not take, the mode a frequency choice sets once there is no control). The CAT port is kept: it claims its device only while a model is the control. No I/O."""
 
 from collections.abc import Callable
 from dataclasses import replace
@@ -120,6 +120,7 @@ def settled(before: RadioSpec, after: RadioSpec, same_port: SamePort = same_text
         for key, gone in (
             ("rig_speed", _speed_cleared(after, changed, rig.rig_model)),
             ("keying", _keying_cleared(after, changed, rig, same_port)),
+            ("rig_mode", "rig" in changed and rig.kind == "" and bool(_text(after, "rig_mode").strip())),
         )
         if gone
     }

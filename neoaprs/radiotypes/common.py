@@ -28,7 +28,15 @@ from neoaprs.radiotype import (
     Limits,
     RadioType,
 )
-from neoaprs.rigsetting import HAMLIB, MAX_DIAL_HZ, cat_port_setting, rig_setting, speed_setting
+from neoaprs.rigsetting import (
+    HAMLIB,
+    MAX_DIAL_HZ,
+    RIG_MODES,
+    cat_port_setting,
+    rig_mode_setting,
+    rig_setting,
+    speed_setting,
+)
 from neoaprs.tnc2line import MAX_TEXT
 
 # the beacon goes out on this radio (Send on)
@@ -73,6 +81,9 @@ RIG_SPEED = Field("rig_speed", "int", speed_setting, "", text="radio.field.rig_s
 RIG_FIELDS = (RIG, RIG_PORT, RIG_SPEED)
 # the frequency the operator last chose for the radio, in Hz; empty: none chosen
 DIAL = Field("dial", "int", optional_int(1, MAX_DIAL_HZ), "", range=(1, MAX_DIAL_HZ), text="radio.field.dial")
+# the mode the control sets with each frequency chosen; empty: the radio's mode is left alone
+RIG_MODE = Field("rig_mode", "choice", rig_mode_setting, "", choices=("", *RIG_MODES), text="radio.field.rig_mode")
+DIAL_FIELDS = (DIAL, RIG_MODE)
 
 # no path, digipeater, SmartBeaconing, gateway or shared channel of ours
 NOTHING_ALLOWED = Allowed(paths=False, digipeat=False, smart_beacon=False, gateway_heard=False, shared_channel=False)

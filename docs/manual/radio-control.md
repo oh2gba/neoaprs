@@ -2,7 +2,7 @@
 
 A station has arranged a test on 20 m in ten minutes. You click the radio's mark at the top of the page, choose 14.1070, and the radio goes there. Later you turn the dial by hand to look round the band, and the mark follows. The status other stations read says where you are, and PSK Reporter places each station you hear on the frequency you heard it on.
 
-That is radio control: NeoAPRS reads the radio's frequency and mode over its CAT port, and sets the frequency when you choose one. It can also key the radio by its CAT commands, so a radio whose only cable is USB needs no other keying line.
+That is radio control: NeoAPRS reads the radio's frequency and mode over its CAT port, and sets the frequency, and the mode if you want, when you choose one. It can also key the radio by its CAT commands, so a radio whose only cable is USB needs no other keying line.
 
 ## What it needs
 
@@ -62,7 +62,7 @@ A *Sound card, 1200* radio on VHF or UHF has no menu: its frequency is not somet
 
 The radio is the truth. NeoAPRS reads it every two seconds, and a turn of the dial by hand shows on the mark within that. NeoAPRS never puts the radio back where you chose last.
 
-NeoAPRS sends the frequency alone. It never changes the radio's mode, filter or VFO, and it asks a Yaesu not to recall the mode stored for a band when the band changes.
+Unless you choose a **Mode** ([below](#the-mode)), NeoAPRS sends the frequency alone. It never changes the radio's filter or VFO, and it asks a Yaesu not to recall the mode stored for a band when the band changes.
 
 The last frequency the control read is kept across a restart: the mark shows it, greyed, until the radio answers again.
 
@@ -74,7 +74,16 @@ If the radio does not come free within 30 seconds, the change is dropped and the
 
 ## The mode
 
-NeoAPRS does not set the mode: that stays yours. It does look at it. When the radio is in a mode in which it would not send the sound card's audio, the mark turns to the warning colour and the menu shows the mode word as the radio reports it. Nothing is held back: frames go out all the same.
+You pressed a button on the radio during a QSO, and now it is in plain USB instead of DATA-U. With **Mode** set in the radio's box, choosing a frequency on the mark puts the mode back: choose the frequency the radio is already on and the mode jumps back to yours.
+
+**Mode** is in the radio's box under Radio control:
+
+- **Leave as it is**: NeoAPRS never changes the mode. This is where every radio starts.
+- **USB**, **LSB** and **FM**, or their data forms **PKTUSB**, **PKTLSB** and **PKTFM**: the radio's DATA-U, USB-D or DATA-FM, whatever your radio calls it. For a Yaesu or an Icom on HF with the sound card, PKTUSB is the usual choice, as in WSJT-X.
+
+Each time you choose a frequency, NeoAPRS sets the frequency, then the mode, and then checks the frequency once more, since some radios move it a little when the mode changes. The mode waits for the radio to be free, just as the frequency does, and the filter stays as you set it. If the radio has no such mode, or refuses it, the frequency is set all the same, the log says why, and the mark shows the radio's real mode.
+
+NeoAPRS also looks at the mode. When the radio is in another mode than the one you chose under **Mode**, or, with **Leave as it is**, in a mode in which it would not send the sound card's audio, the mark turns to the warning colour and the menu shows the mode word as the radio reports it. Nothing is held back: frames go out all the same.
 
 - Keyed by a line (RTS, DTR, VOX, CM108) or by RTS or DTR of the CAT port: USB and the radio's data modes are right.
 - Keyed by the radio's control: only the data modes are right (`PKTUSB` and the like, the radio's DATA-U or USB-D). Keyed by CAT in plain USB many radios send the microphone, not the sound card. A radio that takes a data key by CAT (the Kenwood TS-590 and TS-890, among others) is right in plain USB too.

@@ -1,5 +1,5 @@
 """The four ways a radio's control reaches the rig: the rigctld NeoAPRS runs, the operator's own rigctld or
-flrig, and the Dummy. Each reads the dial and mode, sets the dial and keys the radio (`ptt`)."""
+flrig, and the Dummy. Each reads the dial and mode, sets the dial and the mode and keys the radio (`ptt`)."""
 
 import asyncio
 import logging
@@ -38,6 +38,7 @@ class RigBackend(Protocol):
     async def close(self) -> None: ...
     async def read(self) -> RigReading: ...
     async def set_freq(self, hz: int, unless: Unless = never) -> None: ...
+    async def set_mode(self, mode: str, unless: Unless = never) -> None: ...
     def ptt(self) -> Ptt: ...
 
 
@@ -161,6 +162,12 @@ class OwnRig:
         if answer != "RPRT 0":
             raise RigRefused(f"{self.describe()} answered {answer[:40]!r} to F {hz}", answered=True)
 
+    async def set_mode(self, mode: str, unless: Unless = never) -> None:
+        command = rigctld.mode_command(mode)
+        (answer,) = await self.link.ask([command], priority=SET, unless=unless)
+        if answer != "RPRT 0":
+            raise RigRefused(f"{self.describe()} answered {answer[:40]!r} to {command}", answered=True)
+
     def ptt(self) -> Ptt:
         return LinkPtt(self.link, self.radio_id, self.ptt_data)
 
@@ -190,6 +197,14 @@ class OtherRigctld:
     async def set_freq(self, hz: int, unless: Unless = never) -> None:
         try:
             await rigctld.set_freq(self.host, self.port, hz, ANSWER_SEC, unless)
+        except rigctld.Busy:
+            raise RigBusy() from None
+        except rigctld.RigError as e:
+            raise RigRefused(f"rigctld at {self.host}:{self.port}: {e}", answered=True) from None
+
+    async def set_mode(self, mode: str, unless: Unless = never) -> None:
+        try:
+            await rigctld.set_mode(self.host, self.port, mode, ANSWER_SEC, unless)
         except rigctld.Busy:
             raise RigBusy() from None
         except rigctld.RigError as e:
@@ -227,6 +242,9 @@ class FlrigRig:
     async def set_freq(self, hz: int, unless: Unless = never) -> None:
         await self.flrig.set_frequency(hz, unless)
 
+    async def set_mode(self, mode: str, unless: Unless = never) -> None:
+        await self.flrig.set_mode(mode, unless)
+
     def ptt(self) -> Ptt:
         return Flrig(self.flrig.host, self.flrig.port, ANSWER_SEC)
 
@@ -252,7 +270,7 @@ class DummyPtt:
 
 
 class DummyRig:
-    """A made-up radio: its dial is where it was last set."""
+    """A made-up radio: its dial and mode are where they were last set."""
 
     ptt_data = False
 
@@ -273,6 +291,11 @@ class DummyRig:
         if unless():
             raise RigBusy()
         self.hz = hz
+
+    async def set_mode(self, mode: str, unless: Unless = never) -> None:
+        if unless():
+            raise RigBusy()
+        self.mode = mode
 
     def ptt(self) -> Ptt:
         return self._ptt
