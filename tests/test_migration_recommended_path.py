@@ -85,12 +85,12 @@ def test_a_database_with_no_beacon_path_stored_stays_so(tmp_path: Path) -> None:
         assert flat_row(db, "beacon/path") is None and stored_config(db).beacon_path == ""
 
 
-def test_after_the_migration_the_path_follows_the_symbol_and_the_custom_path_stays() -> None:
+def test_after_the_migration_an_empty_path_is_the_default_for_every_symbol_and_the_custom_path_stays() -> None:
     house = Config.from_data({"beacon/path": "", "station/symbol_table": "/", "station/symbol_code": "-"})
     car = Config.from_data({"beacon/path": "", "station/symbol_table": "/", "station/symbol_code": ">"})
     owner = Config.from_data({"beacon/path": "WIDE2-1", "station/symbol_table": "/", "station/symbol_code": ">"})
     assert (
         house.beacon_path_calls == ("WIDE2-2",)
-        and car.beacon_path_calls == ("WIDE1-1", "WIDE2-1")
+        and car.beacon_path_calls == ("WIDE2-2",)
         and owner.beacon_path_calls == ("WIDE2-1",)
     )

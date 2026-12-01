@@ -8,8 +8,8 @@ import { useId } from "vue";
 import DisclosureBox from "@/components/DisclosureBox.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import PathBuilder from "@/components/PathBuilder.vue";
-import { requestPathProblem } from "@/composables/useRequestPath";
 import { t } from "@/i18n";
+import { LIMITS } from "@/protocol/lists";
 
 const props = withDefaults(
   defineProps<{
@@ -48,7 +48,9 @@ function typed(event: Event): void {
           class="input mono"
           type="text"
           :value="path"
-          :placeholder="usual === null ? t('route.default') : usual || t('route.direct')"
+          :placeholder="
+            usual === null ? t('route.default') : t('route.default_path', { path: usual || t('route.direct') })
+          "
           :aria-invalid="problem !== ''"
           :disabled="disabled"
           autocomplete="off"
@@ -60,7 +62,8 @@ function typed(event: Event): void {
           :usual="usual ?? ''"
           :disabled="disabled"
           :why="pathless"
-          :check="requestPathProblem"
+          :offer-radio-only="false"
+          :most="LIMITS.path.maxCalls - 1"
           @use="emit('update:path', $event)"
         />
         <InfoTip :label="about(t('route.path'))"

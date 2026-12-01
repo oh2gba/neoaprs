@@ -1,6 +1,5 @@
 // What the path builder (components/PathBuilder.vue) offers, worked out from the station rows
-// already
-// on the page; it has no command of its own. The aliases and what a path means hop by hop are in
+// already on the page; it has no command of its own. The aliases and what a path means hop by hop are in
 // lib/pathreach.ts; here are the digipeaters to name:
 //   The first hop through a digipeater we hear: the digipeaters of the Nearby tab (lib/nearby.ts)
 //   heard direct, a call that was the last hop of a route we heard, or a station with a digipeater
@@ -14,19 +13,11 @@
 // way.
 //   The best route of a station turned round, and the daemon's `suggested_path` (a hop with no call
 //   in the route makes it WIDE1-1,WIDE2-1), are offered as packets come.
-// Choices are offered for the first SUGGESTED_HOPS hops, and only after a hop that is a call: no
-// station answers an alias (WIDE2-1), so nothing is known of who hears it. A path is held as its
-// hops; none at all is DIRECT in the field it goes to.
-import { t } from "@/i18n";
-import { isAlias } from "@/lib/chain";
-import { DIRECT, callList, parsePathSetting, validCall } from "@/lib/calls";
+// A path is held as its hops; none at all is DIRECT in the field it goes to.
+import { DIRECT, callList } from "@/lib/calls";
 import { digipeaters, nearer } from "@/lib/nearby";
 import { routeHops } from "@/lib/routeline";
-import { LIMITS } from "@/protocol/lists";
 import type { StationRow } from "@/protocol/protocol";
-
-/** How many hops the builder has choices for; more are typed. */
-const SUGGESTED_HOPS = 3;
 
 /** One digipeater offered as the next hop: how often it was seen, when last heard direct and how
  * far it is. */
@@ -46,19 +37,6 @@ export function hopsOf(text: string): string[] {
 /** The path as the field takes it: hops separated by commas, DIRECT for none. */
 export function pathOf(hops: readonly string[]): string {
   return hops.length === 0 ? DIRECT : hops.join(",");
-}
-
-/** What is wrong with a path for fields that take comma-separated calls (at most as many as a frame
- * carries) or DIRECT: the reason, "" for nothing. */
-export function callsProblem(text: string): string {
-  return parsePathSetting(text) === null ? t("route.calls_hint", { max: LIMITS.path.maxCalls }) : "";
-}
-
-/** The hops typed into the builder's field (one or several, comma-separated) as a path writes them;
- * null if one is no call or alias (DIRECT stands alone). */
-export function typedHops(text: string): string[] | null {
-  const calls = callList(text);
-  return calls.length > 0 && calls.every((call) => call !== DIRECT && validCall(call)) ? calls : null;
 }
 
 const time = (iso: string | null): number => (iso === null ? 0 : Date.parse(iso));
@@ -121,18 +99,6 @@ export function nextHops(source: Iterable<StationRow>, after: string, used: read
       km: byCall.get(call)?.distance_km ?? null,
     }))
     .sort((a, b) => b.count - a.count || nearer(a.km, b.km) || a.call.localeCompare(b.call));
-}
-
-/** What the builder offers for the next hop of `hops`: heard digipeaters for the first, those next
- * to the last hop for a later one (`after`); null when it offers none. */
-export function choicesFor(
-  rows: Iterable<StationRow>,
-  hops: readonly string[],
-): { after: string | null; choices: HopChoice[] } | null {
-  if (hops.length >= SUGGESTED_HOPS) return null;
-  const last = hops[hops.length - 1];
-  if (last === undefined) return { after: null, choices: firstHops(rows) };
-  return isAlias(last) ? null : { after: last, choices: nextHops(rows, last, hops) };
 }
 
 /** The station's best route turned round, as hops (none for a station heard direct); null if no

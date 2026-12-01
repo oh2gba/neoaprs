@@ -31,7 +31,7 @@ export const settings = {
   "settings.hf_enabled.tip1":
     "A radio on a sound card with the Mercury modem inside NeoAPRS: only stations with Mercury hear it; every frame goes direct.",
   "settings.hf_enabled.tip2":
-    "Several radios can be on: every station any of them hears is on the map, and Route says which radio its messages go on.",
+    "Several radios can be on: every station any of them hears is on the map, and its Path says which radio messages go on.",
   "settings.lora_enabled.tip_label": "About the LoRa radio",
   "settings.lora_enabled.tip1":
     "A LoRa APRS board: on your network, on USB or on Bluetooth. Its frequency is set on the board.",
@@ -424,12 +424,11 @@ export const settings = {
   "settings.path.name": "Beacon path",
   "settings.path.label": "Path",
   "settings.path.on_radio": "{name}: path",
-  "settings.path.recommended": "Recommended ({path})",
+  "settings.path.recommended": "Default ({path})",
   "settings.path.direct": "Direct only (no digipeaters)",
   "settings.path.custom": "Custom…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1":
-    "Recommended is WIDE1-1,WIDE2-1 for a moving station and WIDE2-2 for a fixed one, by your symbol.",
+  "settings.path.tip1": "Default is WIDE2-2 on Packet, and WIDE1-1 on LoRa and on Packet on HF.",
   "settings.path.tip2": "Direct only if everyone you talk to hears you directly.",
 
   "settings.confirm.label": "Confirm",

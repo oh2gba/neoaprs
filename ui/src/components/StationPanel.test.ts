@@ -56,7 +56,7 @@ describe("what the panel holds", () => {
     expect(query().exists()).toBe(true);
     expect(wrapper.text()).not.toContain("don't answer");
     expect(wrapper.find("[data-item='qrz']").attributes("href")).toContain("OH2RDG");
-    expect(legends()).toEqual(["OH2RDG", "Traffic", "Route", "Alert me when OH2RDG…"]);
+    expect(legends()).toEqual(["OH2RDG", "Traffic", "Path", "Alert me when OH2RDG…"]);
     expect(send).toHaveBeenCalledWith({ cmd: "station_traffic", call: "OH2RDG" });
   });
 
@@ -160,7 +160,7 @@ describe("its own query", () => {
 describe("the settings in the panel", () => {
   it("send the station's path and RF only as they are changed", async () => {
     make(station("OH2RDG"));
-    expect(wrapper.find(".path-line").text()).toBe("Automatic: WIDE1-1,WIDE2-1");
+    expect(wrapper.find(".path-line").text()).toBe("Default: WIDE1-1,WIDE2-1");
     const path = wrapper.find(".stationpanel-settings input[type='text']");
     await path.setValue("OH2RCH-2");
     await path.trigger("change");

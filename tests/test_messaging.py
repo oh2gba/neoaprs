@@ -1513,12 +1513,12 @@ async def test_the_beacon_path_that_is_direct_only_is_the_fallback_and_no_path_i
     [
         ("/", "-", "WIDE2-2"),
         ("/", "_", "WIDE2-2"),
-        ("/", ">", "WIDE1-1,WIDE2-1"),
-        ("\\", "s", "WIDE1-1,WIDE2-1"),
-        ("E", "k", "WIDE1-1,WIDE2-1"),
+        ("/", ">", "WIDE2-2"),
+        ("\\", "s", "WIDE2-2"),
+        ("E", "k", "WIDE2-2"),
     ],
 )
-async def test_the_recommended_path_of_the_symbol_is_the_fallback_of_a_message_the_email_gateway_and_an_ack(
+async def test_the_default_path_whatever_the_symbol_is_the_fallback_of_a_message_the_email_gateway_and_an_ack(
     rig: Rig, table: str, code: str, recommended: str
 ) -> None:
     rig.config = replace(rig.config, beacon_path="", station_symbol_table=table, station_symbol_code=code)

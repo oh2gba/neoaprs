@@ -54,7 +54,7 @@ from neoaprs.cipher import LOCK_MARK, MAX_LOCKED, NONCE_LEN, TAG_LEN, locked_roo
 from neoaprs import direwolf, mercury, mercuryscope  # noqa: E402
 from neoaprs.web import scopefeed  # noqa: E402
 from neoaprs.ax25 import ADDRESS_LEN, MAX_PATH  # noqa: E402
-from neoaprs.route import DIRECT_ONLY, FIXED_PATH, RF_ONLY, WIDE_PATH, is_alias, is_marker  # noqa: E402
+from neoaprs.route import DEFAULT_PATH, DIRECT_ONLY, RF_ONLY, is_alias, is_marker  # noqa: E402
 from neoaprs.callsign import (  # noqa: E402
     AMATEUR_BASE_MIN,
     BASE_MAX,
@@ -359,7 +359,7 @@ def _radio_types() -> str:
     rows = [_radio_type(t) for kind in KINDS for t in types_of(kind)]
     return (
         "/** The types of radio, by kind in the order the page lists them, the Dummy last (neoaprs/radiotypes): the `key` a radio's `type` is, how it is reached (`transport`), whether it is a Dummy, which reaches no radio and makes its traffic up (`dummy`: Add radio lists these apart, for trying the program out), its catalogue id (`text`: the key's '-' as '_'), what its box offers (`can`), what we decided it may do (`allowed`), "
-        "its limits (`slow`: a frame holds the shared channel for seconds, HF and LoRa, so what the pairs pass onto it is limited), the path of our frames on a radio of it whose own path is empty (`recommended_path`: LoRa WIDE1-1; empty: the recommended path of the station's symbol), the band Add radio names after it (`band`: `vhf_uhf`, `hf`, or empty for none), and its own settings (`fields`, each `radio/<id>/<key>` of `config.radio_values`: its kind, its range or choices, its default as text, the fields sent together, its catalogue id). */\n"
+        "its limits (`slow`: a frame holds the shared channel for seconds, HF and LoRa, so what the pairs pass onto it is limited), the path of our frames on a radio of it whose own path is empty (`recommended_path`: LoRa WIDE1-1; empty: the default path, WIDE2-2), the band Add radio names after it (`band`: `vhf_uhf`, `hf`, or empty for none), and its own settings (`fields`, each `radio/<id>/<key>` of `config.radio_values`: its kind, its range or choices, its default as text, the fields sent together, its catalogue id). */\n"
         f"export const RADIO_TYPES = {_literal(rows)} as const;\n"
     )
 
@@ -462,8 +462,7 @@ def limits() -> dict[str, Any]:
             "direct": DIRECT_ONLY,
             "rfOnly": RF_ONLY,
             "textMax": _path_text_max(),
-            "recommendedMobile": WIDE_PATH,
-            "recommendedFixed": FIXED_PATH,
+            "default": DEFAULT_PATH,
         },
         "alert": {"kmMin": ALERT_KM_MIN, "kmMax": ALERT_KM_MAX},
         "history": {"maxHours": HISTORY_MAX_HOURS},

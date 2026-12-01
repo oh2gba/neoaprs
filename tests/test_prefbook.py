@@ -106,7 +106,7 @@ async def test_radio_1_of_any_kind_goes_by_the_path_its_kind_recommends_while_it
         "OH2RDG"
     ) == rig.book.path_for("OH2RDG", radio_id=3) == ("WIDE1-1",)
     rig.config = replace(rig.config, radios=(RadioSpec(FM_ID, "fm", "kiss", "", True, 1),))
-    symbol = tuple(rig.config.recommended_path.split(","))
+    symbol = tuple(rig.config.default_path.split(","))
     assert (
         symbol != ("WIDE1-1",)
         and rig.config.path_calls(FM_ID) == rig.config.beacon_path_calls == rig.book.path_for("OH2RDG") == symbol
@@ -308,11 +308,11 @@ async def test_a_path_that_rfonly_would_make_longer_than_eight_is_refused_with_t
     assert len(rig.book.path_for("OH2RDG")) == 8 and rig.book.path_for("OH2RDG")[-1] == "RFONLY"
 
 
-async def test_a_station_without_a_path_gets_the_recommended_path_of_the_symbol_as_the_fallback(rig: Rig) -> None:
+async def test_a_station_without_a_path_gets_the_default_path_whatever_the_symbol_as_the_fallback(rig: Rig) -> None:
     rig.config = replace(rig.config, beacon_path="", station_symbol_table="/", station_symbol_code="-")
     assert rig.book.path_for("OH2RDG") == ("WIDE2-2",) and rig.book.path_for("OH2RDG", 3) == ("WIDE2-2",)
     rig.config = replace(rig.config, station_symbol_code=">")
-    assert rig.book.path_for("OH2RDG") == ("WIDE1-1", "WIDE2-1")
+    assert rig.book.path_for("OH2RDG") == ("WIDE2-2",)
     rig.config = replace(rig.config, beacon_path="WIDE2-1")
     assert rig.book.path_for("OH2RDG") == ("WIDE2-1",), "a path that was set stays"
 

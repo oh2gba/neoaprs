@@ -87,7 +87,7 @@ describe("Ask around in the Nearby tab", () => {
         .map((l) => l.text()),
     ).toEqual(["Path"]);
     expect(fold(wrapper).find("input[type='checkbox']").exists()).toBe(false);
-    expect(pathField(wrapper).attributes("placeholder")).toBe("WIDE1-1,WIDE2-1");
+    expect(pathField(wrapper).attributes("placeholder")).toBe("Default (WIDE1-1,WIDE2-1)");
     await pathField(wrapper).setValue(" oh2rdk-7,OH2RCH-2 ");
     await choice(wrapper).setValue("igate");
     await ask(wrapper).trigger("click");
@@ -96,7 +96,7 @@ describe("Ask around in the Nearby tab", () => {
 
   it("says direct as the placeholder when its radio's path is direct", () => {
     const { wrapper } = make({ config: configValues({}, { "radio/1/path": "DIRECT" }) });
-    expect(pathField(wrapper).attributes("placeholder")).toBe("direct");
+    expect(pathField(wrapper).attributes("placeholder")).toBe("Default (direct)");
   });
 
   it("has as its placeholder the path its ticked radios share, each as the daemon gives it, and the page's word for the default while theirs differ", async () => {
@@ -109,14 +109,14 @@ describe("Ask around in the Nearby tab", () => {
     expect(
       pathField(wrapper).attributes("placeholder"),
       "Packet by the station's symbol (WIDE1-1,WIDE2-1 here), LoRa by WIDE1-1",
-    ).toBe("(default)");
+    ).toBe("Default");
     await tell(daemon, { config: config("WIDE1-1,WIDE2-1") });
-    expect(pathField(wrapper).attributes("placeholder")).toBe("WIDE1-1,WIDE2-1");
+    expect(pathField(wrapper).attributes("placeholder")).toBe("Default (WIDE1-1,WIDE2-1)");
     await tell(daemon, {
       radios: radiosTopic(FM, radioRow(2, "mercury", { choices: { ...ticked, path: null, digipeat: null } })),
     });
     expect(pathField(wrapper).attributes("placeholder"), "the Mercury radio carries no path: Packet's alone").toBe(
-      "WIDE1-1,WIDE2-1",
+      "Default (WIDE1-1,WIDE2-1)",
     );
   });
 

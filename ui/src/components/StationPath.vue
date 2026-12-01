@@ -95,6 +95,8 @@ function build(path: string): void {
       :value="draft"
       :usual="pathless !== undefined && !effective.own ? reply : effective.text"
       :station="call"
+      :offer-radio-only="false"
+      :most="rfOnly ? LIMITS.path.maxCalls - 1 : LIMITS.path.maxCalls"
       @use="build"
     />
     <button

@@ -6,7 +6,7 @@
 // the code with the overlay character of the table over it.
 
 import { hasMessage, t } from "@/i18n";
-import { LIMITS, MOBILE_SYMBOLS } from "@/protocol/lists";
+import { MOBILE_SYMBOLS } from "@/protocol/lists";
 
 export const SPRITE_PX = 48;
 export const SPRITE_COLUMNS = 16;
@@ -83,10 +83,4 @@ export function isMobileSymbol(table: string, code: string): boolean {
   return (
     known && code.length === 1 && (table === "/" ? MOBILE_SYMBOLS.primary : MOBILE_SYMBOLS.alternate).includes(code)
   );
-}
-
-/** The path recommended for a station with this symbol, which an empty path setting means:
- * WIDE1-1,WIDE2-1 for a mobile symbol, WIDE2-2 (no fill-in hop) for a fixed station. */
-export function recommendedPath(table: string, code: string): string {
-  return isMobileSymbol(table, code) ? LIMITS.path.recommendedMobile : LIMITS.path.recommendedFixed;
 }

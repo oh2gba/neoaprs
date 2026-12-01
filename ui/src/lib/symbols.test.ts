@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { setLocale } from "@/i18n";
-import {
-  SPRITE_COLUMNS,
-  SPRITE_PX,
-  cellOf,
-  isMobileSymbol,
-  layerStyle,
-  recommendedPath,
-  symbolLayers,
-  symbolText,
-} from "@/lib/symbols";
+import { SPRITE_COLUMNS, SPRITE_PX, cellOf, isMobileSymbol, layerStyle, symbolLayers, symbolText } from "@/lib/symbols";
 import { MOBILE_SYMBOLS, SYMBOL_NAMES } from "@/protocol/lists";
 
 describe("cellOf", () => {
@@ -132,7 +123,6 @@ describe("the type of a station from its symbol", () => {
     ["\\", "Special vehicle"],
   ] as const)("takes %s %s for a moving station", (table, name) => {
     expect(isMobileSymbol(table, named(table, name)), name).toBe(true);
-    expect(recommendedPath(table, named(table, name))).toBe("WIDE1-1,WIDE2-1");
   });
   it.each([
     ["/", "House"],
@@ -147,7 +137,6 @@ describe("the type of a station from its symbol", () => {
     ["\\", "Church"],
   ] as const)("takes %s %s for a fixed station", (table, name) => {
     expect(isMobileSymbol(table, named(table, name)), name).toBe(false);
-    expect(recommendedPath(table, named(table, name))).toBe("WIDE2-2");
   });
   it("sees through an overlay, and takes anything that is no symbol for a fixed station", () => {
     expect([isMobileSymbol("E", ">"), isMobileSymbol("4", "s"), isMobileSymbol("S", "#")]).toEqual([true, true, false]);

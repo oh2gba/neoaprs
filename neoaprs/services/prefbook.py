@@ -151,16 +151,14 @@ class PrefBook:
         return rf_only_path(short) if short is not None and own is not None and own.rf_only else short
 
     def _radio_path(self, radio_id: RadioId) -> tuple[str, ...]:
-        """Return the radio's own path for a station with none set (recommended one if empty)."""
+        """Return the radio's own path for a station with none set (the default one if empty)."""
         config = self._config()
         spec = None if radio_id == FM_ID else config.radio(radio_id)
         if spec is None:
             return config.path_calls(FM_ID)
         chosen = path_choice(str(spec.value("path")))
         return (
-            tuple(c for c in (_recommended(spec) or config.recommended_path).split(",") if c)
-            if chosen is None
-            else chosen
+            tuple(c for c in (_recommended(spec) or config.default_path).split(",") if c) if chosen is None else chosen
         )
 
     # ---- the path

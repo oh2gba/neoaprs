@@ -18,7 +18,7 @@ export interface RequestPath {
 }
 
 /** Why a path cannot go: not comma-separated calls, too long for a frame, or too many hops with RFONLY. */
-export function requestPathProblem(text: string): string {
+function requestPathProblem(text: string): string {
   const setting = parsePathSetting(text);
   if (setting === null) return t("route.calls_hint", { max: LIMITS.path.maxCalls });
   if (setting.kind === "calls" && setting.calls.length >= LIMITS.path.maxCalls) {

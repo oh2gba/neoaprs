@@ -208,10 +208,10 @@ describe("MessagesPane, wide", () => {
 describe("MessagesPane, the route in the header", () => {
   const routeBox = (wrapper: Awaited<ReturnType<typeof pane>>) => wrapper.find(".convo-head .route-box");
 
-  it("is a small Route button in the header bar, above the thread and not a block in it, closed until pressed", async () => {
+  it("is a small Path button in the header bar, above the thread and not a block in it, closed until pressed", async () => {
     const wrapper = await pane();
     const head = wrapper.find(".convo-head");
-    expect(head.find(".route-button").text()).toBe("Route");
+    expect(head.find(".route-button").text()).toBe("Path");
     expect(head.find(".route-button").attributes("aria-expanded")).toBe("false");
     expect(routeBox(wrapper).exists()).toBe(false);
     await head.find(".route-button").trigger("click");
@@ -231,7 +231,7 @@ describe("MessagesPane, the route in the header", () => {
   it("has the path in the box: shown, saved when changed, cleared by the x, and the automatic choice said when it has none", async () => {
     const wrapper = await pane({ paths: new Map([["OH2RDG", "OH2RCH-2"]]) });
     await wrapper.find(".route-button").trigger("click");
-    const input = () => wrapper.find<HTMLInputElement>(".route-box .pathbox input[placeholder='automatic']");
+    const input = () => wrapper.find<HTMLInputElement>(".route-box .pathbox input[placeholder='Default']");
     expect(input().element.value).toBe("OH2RCH-2");
     expect(wrapper.find(".route-box .path-line").text()).toBe("Your path: OH2RCH-2");
     await input().setValue("WIDE2-1");
@@ -241,7 +241,7 @@ describe("MessagesPane, the route in the header", () => {
     expect(wrapper.findAll(".route-box label").map((l) => l.text())).toEqual(["Path", "Radio only"]);
     const plain = await pane();
     await plain.find(".route-button").trigger("click");
-    expect(plain.find(".route-box .path-line").text()).toBe("Automatic: WIDE1-1,WIDE2-1");
+    expect(plain.find(".route-box .path-line").text()).toBe("Default: WIDE1-1,WIDE2-1");
     expect(plain.find<HTMLInputElement>(".route-box input").element.value).toBe("");
   });
 
@@ -265,15 +265,15 @@ describe("MessagesPane, the route in the header", () => {
   it("says on one line what the automatic path of the open conversation's station is, and has no suggestion to click", async () => {
     const wrapper = await pane({ heardPaths: new Map([["OH2RDG", "OH2RCH-3,OH2RCH-1"]]) });
     await wrapper.find(".route-button").trigger("click");
-    expect(wrapper.find(".route-box .path-line").text()).toBe("Automatic: via OH2RCH-3,OH2RCH-1, then WIDE1-1,WIDE2-1");
+    expect(wrapper.find(".route-box .path-line").text()).toBe("Default: via OH2RCH-3,OH2RCH-1, then WIDE1-1,WIDE2-1");
     expect(wrapper.find(".route-box .use-suggested").exists()).toBe(false);
     expect(sent("set_station_path")).toEqual([]);
     const direct = await pane({ heardPaths: new Map([["OH2RDG", ""]]) });
     await direct.find(".route-button").trigger("click");
-    expect(direct.find(".route-box .path-line").text()).toBe("Automatic: direct, then WIDE1-1,WIDE2-1");
+    expect(direct.find(".route-box .path-line").text()).toBe("Default: direct, then WIDE1-1,WIDE2-1");
     const none = await pane({ heardPaths: new Map([["OH2XYZ", "OH2RCH-2"]]) });
     await none.find(".route-button").trigger("click");
-    expect(none.find(".route-box .path-line").text()).toBe("Automatic: WIDE1-1,WIDE2-1");
+    expect(none.find(".route-box .path-line").text()).toBe("Default: WIDE1-1,WIDE2-1");
   });
 
   it("closes on Esc without leaving the conversation, on a click outside, and for the next conversation", async () => {
@@ -714,7 +714,7 @@ describe("MessagesPane, with more than one radio", () => {
       head.find(".convo-title").text(),
       head.find(".convo-radio .tag").text(),
       head.find(".route-button").text(),
-    ]).toEqual([true, "OH2RDG", "Mobile", "Route"]);
+    ]).toEqual([true, "OH2RDG", "Mobile", "Path"]);
     expect(wrapper.findAll(".bubble-route").map((line) => line.text())).toEqual(["Mobile via OH2RCH-2"]);
   });
 

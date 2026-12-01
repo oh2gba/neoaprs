@@ -42,7 +42,7 @@ describe("the path of a request for local info", () => {
         .map((l) => l.text()),
     ).toEqual(["Path"]);
     expect(fold(wrapper).find("input[type='checkbox']").exists()).toBe(false);
-    expect(pathField(wrapper).attributes("placeholder")).toBe("WIDE1-1,WIDE2-1");
+    expect(pathField(wrapper).attributes("placeholder")).toBe("Default (WIDE1-1,WIDE2-1)");
   });
 
   it("has as its placeholder the path its ticked radios share, a LoRa radio's own WIDE1-1 among them, and the page's word for the default while theirs differ", async () => {
@@ -57,9 +57,9 @@ describe("the path of a request for local info", () => {
       ...ofRadios(radioRow(1, "kenwood-tnc2", { choices: ticked }), LORA),
       config: config(""),
     });
-    expect(pathField(wrapper).attributes("placeholder")).toBe("(default)");
+    expect(pathField(wrapper).attributes("placeholder")).toBe("Default");
     await tell(daemon, { config: config("WIDE1-1") });
-    expect(pathField(wrapper).attributes("placeholder")).toBe("WIDE1-1");
+    expect(pathField(wrapper).attributes("placeholder")).toBe("Default (WIDE1-1)");
   });
 
   it("has the station QRU's own path as the placeholder when it has one", () => {
@@ -68,7 +68,7 @@ describe("the path of a request for local info", () => {
       () => true,
     );
     const { wrapper } = make({ prefs });
-    expect(pathField(wrapper).attributes("placeholder")).toBe("OH2RCH-2");
+    expect(pathField(wrapper).attributes("placeholder")).toBe("Default (OH2RCH-2)");
   });
 
   it("left alone, sends the request as it always went: no path and no RF only in the command", async () => {

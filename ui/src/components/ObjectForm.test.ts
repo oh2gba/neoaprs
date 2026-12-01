@@ -60,7 +60,7 @@ describe("ObjectForm", () => {
     expect((await coordinate("Longitude"))?.find("input").element.value).toBe("");
     expect((await coordinate("Locator"))?.find("input").element.value).toBe("");
     expect(field("Symbol")?.find(".symbolfield-name").text()).toBe("Antenna");
-    expect(input("Path")?.attributes("placeholder")).toBe("WIDE1-1,WIDE2-1");
+    expect(input("Path")?.attributes("placeholder")).toBe("Default (WIDE1-1,WIDE2-1)");
     expect(input("Path")?.element.value).toBe("");
   });
 
@@ -132,7 +132,7 @@ describe("ObjectForm", () => {
       props: { form: view },
       global: withDaemon(fakeDaemon({ config: configValues({}, { "radio/1/path": "DIRECT" }) })),
     });
-    expect(wrapper.find("input[placeholder='direct']").exists()).toBe(true);
+    expect(wrapper.find("input[placeholder='Default (direct)']").exists()).toBe(true);
   });
 
   it("has Add, off until the draft is ready, for a new object, and Save for the one that is selected, and a plain Cancel beside it", async () => {
@@ -819,7 +819,7 @@ describe("Send on, the radios of an object", () => {
       "ticked nowhere: the path waits for a tick, not greyed with a reason that names no radio",
     ).not.toContain("disabled");
     expect(field("Path")?.attributes("title")).toBeUndefined();
-    expect(field("Path")?.find("input").attributes("placeholder")).toBe("(default)");
+    expect(field("Path")?.find("input").attributes("placeholder")).toBe("Default");
     await tick("Mercury");
     expect(ticks()).toEqual([
       ["Packet", false, false],
@@ -833,13 +833,13 @@ describe("Send on, the radios of an object", () => {
     const LORA = radioRow(3, "lora-tcp", { name: "LoRa" });
     const { field, tick } = withRadios(ofRadios(FM, HF, LORA), [], { status: status({ new_object_radios: [3] }) });
     const placeholder = () => field("Path")?.find("input").attributes("placeholder");
-    expect(placeholder(), "a LoRa radio with no path of its own goes by WIDE1-1").toBe("WIDE1-1");
+    expect(placeholder(), "a LoRa radio with no path of its own goes by WIDE1-1").toBe("Default (WIDE1-1)");
     await tick("Mercury");
-    expect(placeholder(), "the Mercury radio carries no path: the LoRa radio's alone counts").toBe("WIDE1-1");
+    expect(placeholder(), "the Mercury radio carries no path: the LoRa radio's alone counts").toBe("Default (WIDE1-1)");
     await tick("Packet");
-    expect(placeholder(), "Packet by the station's symbol, LoRa by its own").toBe("(default)");
+    expect(placeholder(), "Packet by its own, LoRa by its own").toBe("Default");
     await tick("LoRa");
-    expect(placeholder()).toBe("WIDE1-1,WIDE2-1");
+    expect(placeholder()).toBe("Default (WIDE1-1,WIDE2-1)");
   });
 
   it("follows the radios as they are turned on and off: the ticks come and go, and the form's own ticks stay", async () => {

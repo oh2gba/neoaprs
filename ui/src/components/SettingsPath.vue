@@ -214,13 +214,7 @@ watch(
         @keydown.enter="enter"
         @keydown.esc="escape"
       />
-      <PathBuilder
-        :value="modelValue"
-        :usual="recommended"
-        :check="(text) => problemOf('beacon/path', text)"
-        :disabled="disabled"
-        @use="build"
-      />
+      <PathBuilder :value="modelValue" :usual="recommended" :disabled="disabled" @use="build" />
     </template>
   </SettingsField>
 </template>

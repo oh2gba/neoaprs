@@ -12,33 +12,33 @@ describe("StationPath", () => {
   it("has an empty field and says on one line what the automatic choice is, when the station has no path of its own", () => {
     const wrapper = path();
     expect(wrapper.find<HTMLInputElement>("input").element.value).toBe("");
-    expect(wrapper.find("input").attributes("placeholder")).toBe("automatic");
+    expect(wrapper.find("input").attributes("placeholder")).toBe("Default");
     expect(wrapper.find(".use-default").exists()).toBe(false);
-    expect(line(wrapper)).toBe("Automatic: WIDE1-1,WIDE2-1");
+    expect(line(wrapper)).toBe("Default: WIDE1-1,WIDE2-1");
     expect(wrapper.find("p").exists()).toBe(false);
   });
 
   describe("the line of the automatic choice", () => {
     it("names the path lately heard, then the beacon's", () => {
-      expect(line(path([], "OH2RDG,OH2RCH-2"))).toBe("Automatic: via OH2RDG,OH2RCH-2, then WIDE1-1,WIDE2-1");
+      expect(line(path([], "OH2RDG,OH2RCH-2"))).toBe("Default: via OH2RDG,OH2RCH-2, then WIDE1-1,WIDE2-1");
     });
 
     it("says direct, then the beacon's path, when the station is heard direct", () => {
-      expect(line(path([], ""))).toBe("Automatic: direct, then WIDE1-1,WIDE2-1");
+      expect(line(path([], ""))).toBe("Default: direct, then WIDE1-1,WIDE2-1");
     });
 
     it("is the beacon's path alone when nothing has been heard", () => {
-      expect(line(path([], null))).toBe("Automatic: WIDE1-1,WIDE2-1");
+      expect(line(path([], null))).toBe("Default: WIDE1-1,WIDE2-1");
     });
 
     it("says direct for a beacon path that is direct only, and does not repeat itself", () => {
-      expect(line(path([], null, ""))).toBe("Automatic: direct");
-      expect(line(path([], "", ""))).toBe("Automatic: direct");
-      expect(line(path([], "OH2RCH-2", ""))).toBe("Automatic: via OH2RCH-2, then direct");
+      expect(line(path([], null, ""))).toBe("Default: direct");
+      expect(line(path([], "", ""))).toBe("Default: direct");
+      expect(line(path([], "OH2RCH-2", ""))).toBe("Default: via OH2RCH-2, then direct");
     });
 
     it("does not say the same path twice", () => {
-      expect(line(path([], "WIDE1-1,WIDE2-1"))).toBe("Automatic: WIDE1-1,WIDE2-1");
+      expect(line(path([], "WIDE1-1,WIDE2-1"))).toBe("Default: WIDE1-1,WIDE2-1");
     });
   });
 
@@ -149,20 +149,20 @@ describe("StationPath", () => {
     });
 
     it("says the reply through a gateway the daemon gives", () => {
-      expect(line(pathless("OH2GBA-12"))).toBe("Automatic: via OH2GBA-12");
-      expect(line(pathless("OH2GBA-12,WIDE2-1"))).toBe("Automatic: via OH2GBA-12,WIDE2-1");
+      expect(line(pathless("OH2GBA-12"))).toBe("Default: via OH2GBA-12");
+      expect(line(pathless("OH2GBA-12,WIDE2-1"))).toBe("Default: via OH2GBA-12,WIDE2-1");
     });
 
     it("says direct when there is none", () => {
-      expect(line(pathless(""))).toBe("Automatic: direct");
-      expect(line(pathless())).toBe("Automatic: direct");
+      expect(line(pathless(""))).toBe("Default: direct");
+      expect(line(pathless())).toBe("Default: direct");
     });
   });
 
   it("takes the station's own path away with the x", async () => {
     const wrapper = path([["OH2RDG", "OH2RCH-2"]]);
     expect(wrapper.find(".use-default").text()).toBe("×");
-    expect(wrapper.find(".use-default").attributes("aria-label")).toBe("Automatic path");
+    expect(wrapper.find(".use-default").attributes("aria-label")).toBe("Default path");
     await wrapper.find(".use-default").trigger("click");
     expect(wrapper.emitted("clear")).toEqual([["OH2RDG"]]);
   });
@@ -174,6 +174,6 @@ describe("StationPath", () => {
     expect(line(wrapper)).toBe("Your path: WIDE2-2");
     await wrapper.setProps({ call: "OH2XYZ" });
     expect(wrapper.find<HTMLInputElement>("input").element.value).toBe("");
-    expect(line(wrapper)).toBe("Automatic: WIDE1-1,WIDE2-1");
+    expect(line(wrapper)).toBe("Default: WIDE1-1,WIDE2-1");
   });
 });
