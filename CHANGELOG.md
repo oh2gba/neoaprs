@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.35.0
+
 - **New:** the path builder is made again: a picture of the packet's way, one PATH field, the digipeaters heard, and buttons for fill-in and wide-area.
 - **New:** the Packets tab shows each packet in its parts: source, destination by its program's name, the path as blocks, type and data.
 - **New:** Show raw in the Packets tab gives each packet as the text that went over the air, remembered on this device.
