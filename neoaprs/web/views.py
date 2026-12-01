@@ -15,6 +15,7 @@ from neoaprs.aprsweather import Weather
 from neoaprs.bulletin import BulletinRecord
 from neoaprs.chain import AT_GATE, Attempt
 from neoaprs.clock import iso
+from neoaprs.device import tocall_name
 from neoaprs.config import DEFAULTS, EMAIL_RADIO, KEYS, RADIO_STATION_KEYS, STATION_KEYS, Config
 from neoaprs.configlayers import MASK, MASKED_KEYS
 from neoaprs.geo import Point
@@ -171,6 +172,7 @@ def packet_row(number: int, packet: Packet) -> dict[str, Any]:
         packet,
         id=number,
         route=route,
+        device=tocall_name(packet),
         tnc2=tnc2(packet),
         decoded=_wire_decoded(json.loads(encode_decoded(packet.decoded))),
     )

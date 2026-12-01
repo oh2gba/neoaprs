@@ -59,7 +59,7 @@ describe("App: stations and the map", () => {
       type: "patch",
       topic: "packets",
       rev: 1,
-      ops: [{ op: "set", key: "3", value: packet(3, { tnc2: "OH2THR>APRS:!6007.20N/02429.40E-" }) }],
+      ops: [{ op: "set", key: "3", value: packet(3, { source: "OH2THR", tnc2: "OH2THR>APRS:!6007.20N/02429.40E-" }) }],
     });
     await flushPromises();
     expect(wrapper.find("#pane-packets tbody tr").text()).toContain("OH2THR");

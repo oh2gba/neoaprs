@@ -58,11 +58,17 @@ export const PANEL_STORED_MAX = 20000;
 export const MESSAGES_WIDE = 600;
 
 /**
- * The Packets tab is a five-column table while the tab itself (not the window) is at least this
- * wide; below it each packet is one block. At the default 480 px panel the packet column would be
- * squeezed until its line breaks.
+ * A station's traffic, and the Packets tab with Show raw, is a table while the tab itself (not the
+ * window) is at least this wide; below it each packet is one block. At the default 480 px panel the
+ * packet column would be squeezed until its line breaks.
  */
 export const PACKETS_TABLE = 520;
+
+/**
+ * The packets in their parts (Source to Data, eight columns) are a table from this width on, which
+ * the undragged panel of a wide window has; below it each packet flows over a line or two.
+ */
+export const PACKETS_PARTS_TABLE = 700;
 
 /**
  * The list of what was repeated and passed (the Repeating tab and its card) is a six-column table

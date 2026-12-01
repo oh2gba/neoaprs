@@ -242,6 +242,7 @@ export function packet(id: number, extra: Partial<PacketRow> = {}): PacketRow {
     source: extra.source ?? "OH2RDG",
     sender: extra.source ?? "OH2RDG",
     destination: "APN391",
+    device: "",
     path: ["OH2RCH-2*"],
     route: "via OH2RCH-2",
     via: "rf",

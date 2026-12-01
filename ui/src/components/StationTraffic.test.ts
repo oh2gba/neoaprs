@@ -5,7 +5,6 @@
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, shallowReactive, shallowRef } from "vue";
-import PacketsLog from "@/components/PacketsLog.vue";
 import StationTraffic from "@/components/StationTraffic.vue";
 import { PACKETS_TABLE } from "@/lib/layout";
 import { ANSWER_WAIT_MS } from "@/lib/stationtraffic";
@@ -66,25 +65,24 @@ describe("the traffic of a station", () => {
     expect(asked()).toBe(2);
   });
 
-  it("is laid out as the Packets tab's lines: the same table, head and cells, line for line", async () => {
-    const row = position(1, -60);
-    make([row]);
-    const log = mount(PacketsLog, { props: { packets: new Map([["1", row]]) }, global: withDaemon(daemon) });
-    expect(wrapper.find("table").classes()).toEqual(log.find("table").classes());
-    expect(wrapper.find("thead").html()).toBe(log.find("thead").html());
+  it("is laid out as lines: time, direction, Via, the packet, the route and the summary, not in the parts of the Packets tab", async () => {
+    make([position(1, -60)]);
+    expect(wrapper.find("table").classes()).toEqual(["grid", "packets", "lines"]);
+    expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual([
+      "Time",
+      "Dir",
+      "Via",
+      "Packet",
+      "Route",
+      "Summary",
+    ]);
     expect(
       lines()[0]
         ?.findAll("td")
-        .map((td) => [td.classes(), td.text()]),
-    ).toEqual(
-      log
-        .find("tr.packet-row")
-        .findAll("td")
-        .map((td) => [td.classes(), td.text()]),
-    );
+        .map((td) => td.classes().at(-1)),
+    ).toEqual(["time", "in", "via", "line", "route-cell", "summary"]);
     await lines()[0]?.trigger("click");
     expect(wrapper.find("tr.detail .packet-detail").exists()).toBe(true);
-    log.unmount();
   });
 
   it("stacks each packet as one block when the panel is narrower than the Packets tab's table, as that tab does", async () => {

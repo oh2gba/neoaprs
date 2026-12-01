@@ -99,6 +99,8 @@ Every tone that stands as a small word (`--text`, `--muted`, `--accent`, `--ok`,
 | `--wx-rain` | `#1565c0` | `#64b5f6` | as it was | the weather graphs: rain |
 | `--speed` | `#2e7d32` | `#81c784` | as it was | the speed graph of a moving station's card |
 | `--signal` | `#ad1457` | `#f48fb1` | as it was | the signal graph of a station's card |
+| `--hop` | `#2e7d4f` | `#6cc58f` | the Masterclass's path colour | a hop of a packet's path in the Packets tab: the block, and the dashed outline of a hop not used yet |
+| `--hop-text` | `#ffffff` | `#0e1f2c` | white; the dark page | the call on a hop's block |
 | `--code-field` | `#ffffff` | `#ffffff` | white | the phone code in Settings, Web page: its field, white in both themes, for every camera |
 | `--code-dark` | `#0a2a3d` | `#0a2a3d` | petrol | the phone code: its dark modules, the same in both themes |
 

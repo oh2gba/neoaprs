@@ -82,7 +82,8 @@ def test_no_position_fits_a_phone_in_every_language(browser: Any, demo: Any, fau
 def test_save_writes_the_packets_as_shown_with_the_filter_oldest_first(
     browser: Any, demo: Any, faults: Any, width: int
 ) -> None:
-    with drive.opened(browser, demo.url, faults, width=width, tab="packets") as page:
+    # (with Show raw ticked, each line is the packet's text)
+    with drive.opened(browser, demo.url, faults, width=width, tab="packets", stored={"packetsraw": "raw"}) as page:
         drive.show_tab(page, "packets")
         page.locator(FILTER).fill(NO_POSITION)
         page.wait_for_selector("#pane-packets tr.packet-row")
