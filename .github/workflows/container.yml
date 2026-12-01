@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: false  # what checks a release file is installed from the lock, never from a cache
       - name: The release, and whether this run publishes it (only on its own tag, once published)

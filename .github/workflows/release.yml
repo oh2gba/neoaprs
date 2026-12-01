@@ -95,7 +95,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       - name: Build the wheel and the sdist (the wheel is built from the sdist)
@@ -133,7 +133,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       - name: The version
@@ -698,7 +698,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       # the tools the build scripts fetch (CPython, appimagetool and its runtime), kept for as long
@@ -773,7 +773,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -866,7 +866,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -964,7 +964,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1120,7 +1120,7 @@ jobs:
           merge-multiple: true
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           enable-cache: false
       - name: SHA256SUMS and the notes
         run: |

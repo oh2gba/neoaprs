@@ -50,7 +50,7 @@ jobs:
         run: python3 scripts/runner-facts --here --github
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
       # The extra `app` is installed so the desktop app's modules are checked against the real
@@ -97,7 +97,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
       - run: uv build --wheel
@@ -137,7 +137,7 @@ jobs:
       # scripts/dup-baseline.json.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen
@@ -173,7 +173,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen --group browser
@@ -212,7 +212,7 @@ jobs:
         run: python3 scripts/runner-facts --here --github
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
       - name: The tools of the Mercury build
@@ -273,7 +273,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
       - name: A .deb of this tree without the modems and rigctld
@@ -301,7 +301,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
       - name: The tools of the build (the configure script asks for a C++ compiler and pkg-config)
@@ -351,7 +351,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
       - name: PipeWire, its Pulse server, pactl and the ALSA plug-ins
