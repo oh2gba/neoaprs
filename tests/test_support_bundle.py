@@ -837,6 +837,7 @@ def test_no_member_of_the_zip_names_an_address_each_is_one_tag_across_the_bundle
         + "2026-10-21 12:30:01Z  INFO  page connected from 127.0.0.1, then from fe80::1c2b:3aff:fe4d:5e6f%eth0\n"
         + "2026-10-21 12:30:02Z  INFO  page connected from ::ffff:192.168.1.20 at 12:30:02.5, MAC 00:11:22:33:44:55\n",
         encoding="utf-8",
+        newline="\n",  # the log's own line ends, which the bundle keeps
     )
     page_errors = [{"message": "failed to fetch http://192.168.1.20:8080/assets/x.js", "stack": "at [2001:db8::7]:80"}]
     path, members = made(tmp_path, data, page_errors=page_errors, live={"peer": "10.1.2.3"})

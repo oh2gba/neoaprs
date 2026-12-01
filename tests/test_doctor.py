@@ -409,6 +409,9 @@ def usb(root: Path, *devices: tuple[str, str]) -> None:
         (device / "idProduct").write_text(product + "\n")
 
 
+@pytest.mark.skipif(
+    sys.platform != "linux", reason="brltty and its udev rules are Linux's; a rule is masked by a link to /dev/null"
+)
 def test_brltty_is_told_only_when_its_rules_take_a_usb_adapter_plugged_in_now_and_a_masked_rule_takes_none(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
