@@ -6920,6 +6920,135 @@
    "weather"
   ]
  },
+ "v0.33.0": {
+  "tag": "v0.33.0",
+  "file": "v0.33.0.sqlite.xz",
+  "made_by": "the release's own code",
+  "sha256": "2e306ece570d37974517131de78d5258a4d81fd61e9d7e94c952cdd29a7f8fd2",
+  "bulletins": [
+   {
+    "from": "OH2BLN",
+    "slot": "BLN1",
+    "text": "fixture bulletin heard"
+   }
+  ],
+  "capture_frames": 4,
+  "messages": [
+   {
+    "from": "OH2SND",
+    "state": "received",
+    "text": "hello fixture",
+    "to": "OH2FIX"
+   },
+   {
+    "msg_id": "01",
+    "state": "acked",
+    "text": "fixture acked",
+    "to": "OH2ACK"
+   },
+   {
+    "attempts": 1,
+    "state": "sending",
+    "text": "fixture sent",
+    "to": "OH2SNT"
+   },
+   {
+    "attempts": 0,
+    "state": "sending",
+    "text": "fixture waiting",
+    "to": "OH2WAT"
+   }
+  ],
+  "own_bulletin": {
+   "slot": "BLN0",
+   "text": "fixture bulletin ours"
+  },
+  "own_object": {
+   "comment": "fixture object",
+   "lat": 61.5,
+   "lon": 23.8,
+   "name": "FIXOBJ"
+  },
+  "packets": 14,
+  "radio_1_path": "WIDE1-1",
+  "radios": [
+   {
+    "enabled": true,
+    "id": 1,
+    "kind": "fm",
+    "name": "",
+    "type": "kenwood-tnc2"
+   },
+   {
+    "enabled": false,
+    "id": 2,
+    "kind": "hf",
+    "name": "",
+    "settings": {},
+    "type": "dummy-hf"
+   },
+   {
+    "enabled": false,
+    "id": 3,
+    "kind": "fm",
+    "name": "FixDummy",
+    "settings": {
+     "path": "WIDE2-1"
+    },
+    "type": "dummy"
+   }
+  ],
+  "schema_version": 42,
+  "settings": {
+   "beacon/antenna_direction": "NE",
+   "beacon/antenna_gain_db": "3",
+   "beacon/antenna_height_m": "12",
+   "beacon/interval_min": "25",
+   "beacon/power_w": "10",
+   "station/call": "OH2FIX",
+   "station/comment": "fixture station",
+   "station/lat": "61.4981",
+   "station/lon": "23.7608",
+   "station/status": "fixture status",
+   "station/symbol_code": "-",
+   "station/symbol_table": "/",
+   "status/interval_min": "45"
+  },
+  "stations": [
+   "OBJFX",
+   "OH2ACK",
+   "OH2BLN",
+   "OH2FIX",
+   "OH2OB",
+   "OH2PU-9",
+   "OH2RDG",
+   "OH2RDK-7",
+   "OH2RDS",
+   "OH2SND",
+   "OH2ST",
+   "OH2WX"
+  ],
+  "tables": [
+   "bulletin",
+   "message",
+   "message_attempt",
+   "message_hop",
+   "own_bulletin",
+   "own_object",
+   "packet",
+   "radio",
+   "radio_setting",
+   "schema_history",
+   "settings",
+   "sqlite_sequence",
+   "station",
+   "station_key",
+   "station_path",
+   "station_pref",
+   "station_radio",
+   "weather"
+  ]
+ },
  "large-v0.18.2": {
   "tag": "v0.18.2",
   "file": "large-v0.18.2.sqlite.xz",
