@@ -273,7 +273,7 @@ export const settings = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "What the digipeater does",
   "settings.digipeater.tip1":
-    "Fill-in repeats a packet that asks for WIDE1-1 or for your call: for nearby stations that cannot reach a digipeater.",
+    "Fill-in, or a tick, repeats a packet that asks for WIDE1-1 or for your call: for nearby stations that reach no digipeater.",
   "settings.digipeater.tip2":
     "Wide repeats WIDE2-1 and the later hops too. Leave it disabled unless your spot has poor coverage.",
   "settings.digipeater.off": "Disabled",

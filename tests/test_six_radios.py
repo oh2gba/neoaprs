@@ -354,9 +354,10 @@ async def test_six_made_up_radios_for_a_day_each_by_its_own_rules_and_nothing_on
     )
     # Send on unticked on the second FM radio; its digipeater is off, as a new radio's is
     assert await e.ctl.save_radio_settings(FM2, {"beacon": "false"})
-    # a LoRa radio has no digipeater of ours (a Mercury radio has one, off until ticked)
-    with pytest.raises(RadioError):
-        await e.ctl.save_radio_settings(LORA, {"digipeat": "fillin"})
+    # a LoRa or Mercury radio's digipeater is on or off, off until ticked: no Wide there
+    for slow in (LORA, HF1):
+        with pytest.raises(RadioError):
+            await e.ctl.save_radio_settings(slow, {"digipeat": "wide"})
     # connected, settled and its beacon's timer going while the clock stands: each first beacon 30 s
     # in
     await until_started(lambda: all(ready(r) for r in e.ctl.radios.all() if r.id != TEXT))

@@ -471,24 +471,28 @@ describe("the Repeating tab, there while a radio may repeat or a gateway is offe
   }
   const withRadios = (...rows: Parameters<typeof radiosTopic>) => fakeDaemon({ radios: radiosTopic(...rows) });
 
-  it("comes after Packets for a Packet radio and for a Mercury radio, each alone", async () => {
-    for (const type of ["kenwood-tnc2", "mercury", "dummy-hf"]) {
+  it("comes after Packets for a Packet, Mercury or LoRa radio, each alone", async () => {
+    for (const type of ["kenwood-tnc2", "mercury", "dummy-hf", "lora-tcp"]) {
       const tabs = row(await within(withRadios(radioRow(1, type))));
       expect(tabs.indexOf("digipeater")).toBe(tabs.indexOf("packets") + 1);
     }
   });
 
-  it("is not there with no radio, with a LoRa radio alone, or with a Packet radio that is off", async () => {
+  it("is not there with no radio, with a radio that only listens alone, or with a Packet radio that is off", async () => {
     for (const daemon of [
       withRadios(),
-      withRadios(radioRow(1, "lora-tcp")),
+      withRadios(radioRow(1, "lora-console")),
       withRadios(radioRow(1, "kenwood-tnc2", { enabled: false, state: "stopped" })),
     ])
       expect(row(await within(daemon))).not.toContain("digipeater");
   });
 
-  it("is there for two LoRa radios once the daemon offers them as a pair", async () => {
-    const lora = radiosTopic(radioRow(1, "lora-tcp"), radioRow(2, "lora-tcp", { number: 2 }));
+  it("is there for two radios that may not repeat once the daemon offers them as a pair", async () => {
+    const fixed = (id: number) => {
+      const made = radioRow(id, "lora-tcp", { number: id });
+      return { ...made, allowed: { ...made.allowed, digipeat: false } };
+    };
+    const lora = radiosTopic(fixed(1), fixed(2));
     const daemon = fakeDaemon({ radios: lora });
     const wrapper = await within(daemon);
     expect(row(wrapper)).not.toContain("digipeater");
@@ -501,7 +505,7 @@ describe("the Repeating tab, there while a radio may repeat or a gateway is offe
     const wrapper = await within(daemon, { tab: "digipeater" });
     expect(row(wrapper)).toContain("digipeater");
     expect(wrapper.emitted("update:tab")).toBeUndefined();
-    await tell(daemon, { radios: radiosTopic(radioRow(1, "lora-tcp")), config: configValues() });
+    await tell(daemon, { radios: radiosTopic(radioRow(1, "lora-console")), config: configValues() });
     expect(wrapper.emitted("update:tab")).toEqual([["messages"]]);
     expect(row(wrapper)).not.toContain("digipeater");
   });

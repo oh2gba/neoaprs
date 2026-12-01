@@ -73,12 +73,15 @@ def test_every_type_is_todays_profile_and_the_rules_of_its_kind_field_by_field()
         ), f"{t.key}: classic APRS on HF is paced as Mercury, with AX.25's own frames"
         sends = {
             "hf": (False, True, False),
-            "lora": (True, False, True),
-            "fm": (True, False, False) if slow else (True, True, True),
+            "lora": (True, True, True),
+            "fm": (True, True, False) if slow else (True, True, True),
         }[kind]
         assert (t.allowed.paths, t.allowed.digipeat, t.allowed.smart_beacon) == (
             sends if t.can.transmit else (False, False, False)
         ), f"{t.key}: a radio that sends nothing is allowed nothing that sends"
+        assert t.allowed.digipeat_wide == (kind == "fm" and not slow and t.can.transmit), (
+            f"{t.key}: Wide is Packet's at 1200 baud; a slow radio's digipeater is on or off"
+        )
         assert (t.allowed.gateway_heard, t.allowed.shared_channel) == (
             (t.kind != "hf", t.kind == "fm" and not slow) if t.can.transmit else (False, False)
         ), (
@@ -272,13 +275,14 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
         "ask",
         "local_info",
         "path",
-    ], "the 1200 type's box without the digipeater, which on HF only fills a channel every station hears"
+        "digipeat",
+    ], "the 1200 type's box, its digipeater an on/off"
     assert keys["tnc-text"] == ["port", "baud"], (
         "a radio that sends nothing has no beacon tick, no path and no digipeater"
     )
     assert (
         keys["dummy"] == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
-        and keys["dummy-lora"] == ["beacon", "status", "ask", "local_info", "path"]
+        and keys["dummy-lora"] == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
         and keys["dummy-hf"] == ["dial", "rig_mode", "beacon", "status", "ask", "local_info", "digipeat"]
     )
     assert keys["mercury"] == [
@@ -300,8 +304,8 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
         "digipeat",
     ]
     assert (keys["lora-tcp"], keys["lora-serial"], keys["lora-console"]) == (
-        ["tcp_host", "tcp_port", "beacon", "status", "ask", "local_info", "path"],
-        ["port", "baud", "beacon", "status", "ask", "local_info", "path"],
+        ["tcp_host", "tcp_port", "beacon", "status", "ask", "local_info", "path", "digipeat"],
+        ["port", "baud", "beacon", "status", "ask", "local_info", "path", "digipeat"],
         ["port", "baud"],
     ), (
         "a LoRa board's own fields are where it is reached; no frequency and no modem setting, which no firmware takes from a program"
@@ -364,6 +368,7 @@ def test_a_radio_of_a_kind_may_store_the_fields_of_every_type_of_it_each_the_sam
         "ask",
         "local_info",
         "path",
+        "digipeat",
     ]
     for kind in KINDS:
         for t in types_of(kind):

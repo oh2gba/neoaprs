@@ -83,8 +83,10 @@ def test_the_300_type_and_a_kiss_tnc_ticked_on_hf_are_paced_as_a_slow_channel_an
         20,
         None,
     ), "Mercury's random pause and retry pause; AX.25's own frame"
-    assert not (SLOW_PACKET_ALLOWED.digipeat or SLOW_PACKET_ALLOWED.smart_beacon or SLOW_PACKET_ALLOWED.shared_channel)
-    assert SLOW_PACKET_ALLOWED.paths and SLOW_PACKET_ALLOWED.gateway_heard
+    assert not (
+        SLOW_PACKET_ALLOWED.digipeat_wide or SLOW_PACKET_ALLOWED.smart_beacon or SLOW_PACKET_ALLOWED.shared_channel
+    )
+    assert SLOW_PACKET_ALLOWED.paths and SLOW_PACKET_ALLOWED.gateway_heard and SLOW_PACKET_ALLOWED.digipeat
     assert tnc("tnc-text", on_hf="true").rtype.limits == FM_LIMITS, "a type with no On HF field is never slowed"
 
 
@@ -107,9 +109,12 @@ def test_a_radio_row_tells_the_page_the_limits_and_rules_in_force() -> None:
     for radio, slow in ((tnc(on_hf="true"), True), (tnc(), False), (sound_card(), True)):
         row = radio_row(radio, (radio,), None, Claims())
         assert row is not None
-        assert (row["limits"]["slow"], row["limits"]["beacon_min_min"], row["allowed"]["digipeat"]) == (
-            (True, 30, False) if slow else (False, 20, True)
-        ), radio.type
+        assert (
+            row["limits"]["slow"],
+            row["limits"]["beacon_min_min"],
+            row["allowed"]["digipeat"],
+            row["allowed"]["digipeat_wide"],
+        ) == ((True, 30, True, False) if slow else (False, 20, True, True)), radio.type
 
 
 def test_a_type_is_named_clear_alone_for_the_log_and_the_support_summary() -> None:

@@ -230,33 +230,23 @@ def test_every_case_again_and_again_for_six_minutes_keeps_each_station_within_it
     assert held.digipeat_held > 0 and held.passed[FM_ID].held > 0, "B's budget held repeats and crossings"
 
 
-# ---- three Wide digipeaters on the channel
+# ---- a Wide stored on the channel's stations
 
 
-def test_a_wide2_2_frame_heard_by_all_three_wide_stations_is_repeated_once_as_the_others_heard_it_already() -> None:
+@pytest.mark.parametrize("path", ["WIDE2-2", "WIDE5-5"])
+def test_a_wide_hop_is_repeated_by_no_station_whose_stored_choice_is_wide_as_mercury_repeats_as_a_fill_in(
+    path: str,
+) -> None:
     air = Channel("wide")
-    air.hear(frame("WIDE2-2", source="OH3XYZ", info=b">far"))
+    air.hear(frame(path, source="OH3XYZ", info=b">far"))
     air.run(120)
     air.check()
-    assert air.trace == [Sent(3.8, B, "Mercury", "OH3XYZ>APRS,OH2BBB*,WIDE2-1:>far")], (
-        "the earliest slot repeats; the others drop theirs on its copy, and its copy is a duplicate to them"
-    )
+    assert air.trace == []
 
 
-def test_a_wide2_2_frame_heard_by_one_wide_station_goes_two_hops_through_the_others_and_ends() -> None:
+def test_stations_whose_stored_choice_is_wide_repeat_a_wide1_1_frame_as_fill_ins_do() -> None:
     air = Channel("wide")
-    air.hear(frame("WIDE2-2", source="OH3XYZ", info=b">far"), by=(A,))
-    air.run(120)
+    air.hear(WIDE)
+    air.run()
     air.check()
-    assert air.trace == [
-        Sent(7.6, A, "Mercury", "OH3XYZ>APRS,OH2AAA*,WIDE2-1:>far"),
-        Sent(22.8, B, "Mercury", "OH3XYZ>APRS,OH2AAA,OH2BBB*:>far"),
-    ], "C drops its copy on B's, and nobody repeats B's: its path is used up"
-
-
-def test_a_trapped_frame_goes_one_hop_among_three_wide_stations() -> None:
-    air = Channel("wide")
-    air.hear(frame("WIDE5-5", source="OH3XYZ", info=b">greedy"))
-    air.run(120)
-    air.check()
-    assert air.trace == [Sent(19.0, C, "Mercury", "OH3XYZ>APRS,OH2CCC*:>greedy")]
+    assert air.trace == [Sent(11.4, A, "Mercury", "OH3XYZ>APRS,OH2AAA*:>hello")]

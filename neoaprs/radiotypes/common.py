@@ -96,27 +96,44 @@ LISTENS = replace(TERMINAL_ONLY, transmit=False)
 
 FM_LIMITS = Limits(None, FM_BEACON_MIN_MIN, FM_BEACON_JITTER_SEC, 0)
 HF_LIMITS = Limits(HF_MAX_FRAME, HF_BEACON_MIN_MIN, HF_BEACON_JITTER_SEC, HF_RETRY_JITTER_SEC)
-FM_ALLOWED = Allowed(paths=True, digipeat=True, smart_beacon=True, gateway_heard=True, shared_channel=True)
-# HF: the fill-in digipeater only, off until ticked, on the slow-channel limits (services/passrows.py)
+FM_ALLOWED = Allowed(
+    paths=True, digipeat=True, smart_beacon=True, gateway_heard=True, shared_channel=True, digipeat_wide=True
+)
+# The slow radios (Mercury, LoRa, Packet on HF) repeat as a fill-in or not at all, on the slow-channel
+# limits (services/passrows.py); Wide is Packet's alone.
 HF_ALLOWED = Allowed(paths=False, digipeat=True, smart_beacon=False, gateway_heard=False, shared_channel=False)
 # every LoRa type shares these (radiotypes/dummylora.py)
 LORA_LIMITS = Limits(
     LORA_MAX_FRAME, LORA_BEACON_MIN_MIN, LORA_BEACON_JITTER_SEC, LORA_RETRY_JITTER_SEC, MAX_TEXT, max_kiss=LORA_MAX_KISS
 )
-LORA_ALLOWED = Allowed(paths=True, digipeat=False, smart_beacon=True, gateway_heard=True, shared_channel=False)
+LORA_ALLOWED = Allowed(paths=True, digipeat=True, smart_beacon=True, gateway_heard=True, shared_channel=False)
 # classic APRS on HF at 300 baud: paced as Mercury, frames as AX.25 has them (see the developer notes)
 SLOW_PACKET_LIMITS = Limits(None, HF_BEACON_MIN_MIN, HF_BEACON_JITTER_SEC, HF_RETRY_JITTER_SEC)
-SLOW_PACKET_ALLOWED = Allowed(paths=True, digipeat=False, smart_beacon=False, gateway_heard=True, shared_channel=False)
+SLOW_PACKET_ALLOWED = Allowed(paths=True, digipeat=True, smart_beacon=False, gateway_heard=True, shared_channel=False)
 # a KISS TNC on an HF radio: ticked, the radio is paced as SLOW_PACKET_LIMITS (radiotypes.in_force)
 ON_HF = Field("on_hf", "bool", boolean, "false", text="radio.field.on_hf")
-# the LoRa networks' path, which their iGates repeat
-LORA_PATH = "WIDE1-1"
+# the fill-in hop: the path of the LoRa networks, which their iGates repeat, and of Packet on HF
+LORA_PATH = SLOW_PACKET_PATH = "WIDE1-1"
 
 
 @cache
 def slowed(rtype: RadioType) -> RadioType:
-    """Return the type with the limits and allowed controls of classic APRS on HF."""
-    return replace(rtype, limits=SLOW_PACKET_LIMITS, allowed=SLOW_PACKET_ALLOWED)
+    """Return the type with the limits, allowed controls and path of classic APRS on HF."""
+    return replace(rtype, limits=SLOW_PACKET_LIMITS, allowed=SLOW_PACKET_ALLOWED, recommended_path=SLOW_PACKET_PATH)
+
+
+def digipeat_choices(allowed: Allowed) -> tuple[str, ...]:
+    """Return the digipeater's choices a radio offers: none, on or off, or the three of Packet."""
+    if not allowed.digipeat:
+        return ()
+    return DIGIPEAT_CHOICES if allowed.digipeat_wide else (DIGIPEAT_OFF, FILL_IN)
+
+
+def digipeat_in_force(allowed: Allowed, word: str) -> str:
+    """Return what a radio's stored digipeater choice does on it: a Wide it does not offer is Fill-in."""
+    if word not in digipeat_choices(allowed):
+        return FILL_IN if word == WIDE and allowed.digipeat else DIGIPEAT_OFF
+    return word
 
 
 def fields_of(own: tuple[Field, ...], allowed: Allowed, *, transmit: bool = True) -> tuple[Field, ...]:

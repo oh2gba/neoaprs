@@ -24,6 +24,7 @@ from neoaprs.radiohealth import one_device as one_device
 from neoaprs.radiohealth import removed_name as removed_name
 from neoaprs.radiospec import RadioSpec, number_in_kind
 from neoaprs.radiotype import RadioId, RadioType, RadioTypeError
+from neoaprs.radiotypes.common import digipeat_in_force
 from neoaprs.rigcontrol import RigControl, rig_mode_of
 from neoaprs.tnc import Tnc
 from neoaprs.tnchealth import RadioHealth
@@ -156,7 +157,9 @@ def _choices(spec: RadioSpec, rtype: RadioType) -> dict[str, Any]:
         "ask": tick("ask"),
         "local_info": tick("local_info"),
         "path": str(spec.value("path")) if rtype.field("path") is not None else None,
-        "digipeat": str(spec.value("digipeat")) if rtype.field("digipeat") is not None else None,
+        "digipeat": digipeat_in_force(rtype.allowed, str(spec.value("digipeat")))
+        if rtype.field("digipeat") is not None
+        else None,
     }
 
 

@@ -148,7 +148,13 @@ def path_on(radio: AirRadio, config: Config, path: tuple[str, ...] | None, *, rf
         return path
     chosen = path_choice(str(radio.choice("path")))
     return (
-        tuple(c for c in (recommended_path(radio.kind) or config.recommended_path).split(",") if c)
+        tuple(
+            c
+            for c in (recommended_path(radio.kind, radio.limits.retry_jitter_sec > 0) or config.recommended_path).split(
+                ","
+            )
+            if c
+        )
         if chosen is None
         else chosen
     )

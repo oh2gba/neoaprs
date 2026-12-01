@@ -2111,6 +2111,7 @@
   {
    "allowed": {
     "digipeat": true,
+    "digipeat_wide": true,
     "gateway_heard": true,
     "paths": true,
     "shared_channel": true,
@@ -2223,6 +2224,7 @@
   {
    "allowed": {
     "digipeat": true,
+    "digipeat_wide": false,
     "gateway_heard": false,
     "paths": false,
     "shared_channel": false,
@@ -2324,6 +2326,7 @@
   {
    "allowed": {
     "digipeat": true,
+    "digipeat_wide": true,
     "gateway_heard": true,
     "paths": true,
     "shared_channel": true,
@@ -2419,6 +2422,7 @@
   {
    "allowed": {
     "digipeat": true,
+    "digipeat_wide": true,
     "gateway_heard": true,
     "paths": true,
     "shared_channel": true,

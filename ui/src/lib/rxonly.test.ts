@@ -23,6 +23,7 @@ describe("a radio that only listens", () => {
       smart_beacon: false,
       gateway_heard: false,
       shared_channel: false,
+      digipeat_wide: false,
     });
   });
 

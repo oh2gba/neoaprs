@@ -69,12 +69,15 @@ def kind_field(kind: Kind, key: str) -> Field | None:
     return next((f for f in kind_fields(kind) if f.key == key), None)
 
 
-def recommended_path(kind: Kind) -> str:
-    """Return the path recommended for a radio of the kind with no path of its own (LoRa: WIDE1-1).
+def recommended_path(kind: Kind, slow: bool = False) -> str:
+    """Return the path recommended for a radio of the kind with no path of its own (LoRa: WIDE1-1);
+    `slow` for one on a slow channel (Packet on HF: WIDE1-1).
 
     "" means none is recommended and the station symbol's applies (Config.recommended_path).
     """
-    return next((t.recommended_path for t in types_of(kind) if t.recommended_path), "")
+    mine = types_of(kind)
+    alike = [t for t in mine if (t.limits.retry_jitter_sec > 0) == slow] or mine
+    return next((t.recommended_path for t in alike if t.recommended_path), "")
 
 
 def unavailable_types(system: str | None = None) -> tuple[str, ...]:

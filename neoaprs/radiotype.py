@@ -87,6 +87,7 @@ class Allowed:
     smart_beacon: bool
     gateway_heard: bool
     shared_channel: bool
+    digipeat_wide: bool = False  # Wide among the digipeater's choices; else it is on (Fill-in) or off
 
 
 @dataclass(frozen=True)

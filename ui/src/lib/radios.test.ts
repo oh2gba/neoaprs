@@ -10,6 +10,7 @@ import {
   pageRadios,
   problemText,
   radioLabel,
+  recommendedFor,
   sameRadio,
   sendingRadio,
   typeOf,
@@ -369,5 +370,18 @@ describe("the radio of a message", () => {
       messageRadio(message(3, { state: "acked" })),
       messageRadio({ radio_id: 4, radio_now: null }),
     ]).toEqual([3, 2, null, 4]);
+  });
+});
+
+describe("the path a radio uses while its own is empty", () => {
+  it("is WIDE1-1 on LoRa and on Packet on HF, the symbol's on Packet at 1200 baud and on Mercury", () => {
+    const tnc = radioRow(5, "kiss");
+    const onHf = { ...tnc, limits: { ...tnc.limits, slow: true } };
+    expect(
+      [radioRow(1, "lora-tcp"), radioRow(2, "direwolf-300"), onHf, tnc, radioRow(3, "mercury")].map((row) =>
+        recommendedFor(pageRadio(row), "WIDE2-2"),
+      ),
+    ).toEqual(["WIDE1-1", "WIDE1-1", "WIDE1-1", "WIDE2-2", "WIDE2-2"]);
+    expect(recommendedFor({ kind: "fm" }, "WIDE2-2")).toBe("WIDE2-2");
   });
 });

@@ -225,7 +225,8 @@ def test_a_radio_whose_digipeater_is_a_choice_keeps_it_and_gets_its_control(tmp_
     own, _ = migrated(
         tmp_path / DB_NAME, TWO, {(2, "digipeat"): digipeat, (2, "keying"): "flrig", (2, "psk_dial"): "7.0541 MHz USB"}
     )
-    assert own == {(2, "digipeat"): digipeat, (2, "rig"): "flrig", (2, "keying"): "rig", (2, "dial"): "7054100"}
+    after = "fillin" if digipeat == "wide" else digipeat  # Mercury's Wide is Fill-in from 44 on
+    assert own == {(2, "digipeat"): after, (2, "rig"): "flrig", (2, "keying"): "rig", (2, "dial"): "7054100"}
 
 
 def test_a_station_of_version_38_goes_through_39_and_40(tmp_path: Path) -> None:

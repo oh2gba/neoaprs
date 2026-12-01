@@ -21,7 +21,8 @@ describe("the radios that may repeat", () => {
       ["radio/3/digipeat", "Mobile"],
     ]);
     expect(repeaters([radioOf(1, "kiss", { enabled: false }), radios[2]]).map((row) => row.name)).toEqual(["Mobile"]);
-    expect(repeaters([LORA])).toEqual([]);
+    expect(repeaters([LORA]).map((row) => row.key)).toEqual(["radio/3/digipeat"]);
+    expect(repeaters([radioOf(5, "lora-console")])).toEqual([]);
   });
 });
 
@@ -107,14 +108,18 @@ describe("the choices of the row that makes a gateway", () => {
 });
 
 describe("the Repeating tab", () => {
-  it("is offered while a radio that is on may repeat or a gateway is offered, and not for a LoRa radio or one that is off alone", () => {
+  it("is offered while a radio that is on may repeat or a gateway is offered, and not for a radio that is off or only listens alone", () => {
     expect(digiOffered([FM], {})).toBe(true);
     expect(digiOffered([HF], {})).toBe(true);
+    expect(digiOffered([LORA], {})).toBe(true);
     expect(digiOffered([], {})).toBe(false);
-    expect(digiOffered([LORA], {})).toBe(false);
+    expect(digiOffered([radioOf(5, "lora-console")], {})).toBe(false);
     expect(digiOffered([radioOf(1, "kiss", { enabled: false })], {})).toBe(false);
-    const lora = [LORA, radioOf(4, "lora-tcp", { number: 2 })];
-    expect(digiOffered(lora, {})).toBe(false);
-    expect(digiOffered(lora, told([3, 4]))).toBe(true);
+    const fixed = (id: number) => {
+      const row = radioRow(id, "lora-tcp", { number: id });
+      return pageRadio({ ...row, allowed: { ...row.allowed, digipeat: false } });
+    };
+    expect(digiOffered([fixed(3), fixed(4)], {})).toBe(false);
+    expect(digiOffered([fixed(3), fixed(4)], told([3, 4]))).toBe(true);
   });
 });

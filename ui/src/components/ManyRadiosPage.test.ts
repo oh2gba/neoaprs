@@ -804,15 +804,15 @@ describe("the Digipeater group (the Repeating tab) of a station of several radio
     expect(digi(wrapper)?.findAll("fieldset.subbox")).toHaveLength(0);
     expect(
       digi(wrapper)
-        ?.findAll("select")
-        .map((i) => i.attributes("id")),
+        ?.findAll("select, input[type=checkbox]")
+        .map((i) => [i.attributes("id"), i.element.tagName]),
     ).toEqual([
-      "set-radio-1-digipeat",
-      "set-radio-2-digipeat",
-      "set-radio-3-digipeat",
-      "set-radio-4-digipeat",
-      "set-radio-5-digipeat",
-      "set-radio-6-digipeat",
+      ["set-radio-1-digipeat", "SELECT"],
+      ["set-radio-2-digipeat", "INPUT"],
+      ["set-radio-3-digipeat", "SELECT"],
+      ["set-radio-4-digipeat", "INPUT"],
+      ["set-radio-5-digipeat", "SELECT"],
+      ["set-radio-6-digipeat", "INPUT"],
     ]);
     // the one status row is the repeating radio's, under its row
     const rows = digi(wrapper)?.findAll(".field, .statusfold") ?? [];

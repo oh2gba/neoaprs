@@ -49,6 +49,7 @@ def test_where_a_board_is_reached_are_its_only_fields_besides_the_beacon_and_the
         "ask",
         "local_info",
         "path",
+        "digipeat",
     ] and tcp.field("tcp_port").default == "8001"  # type: ignore[union-attr]
     host = tcp.field("tcp_host")
     assert host is not None and (host.default, host.parse(""), host.parse(" 192.168.1.20 ")) == (
@@ -58,9 +59,18 @@ def test_where_a_board_is_reached_are_its_only_fields_besides_the_beacon_and_the
     ), "a board on the network has no address until the operator types the board's"
     with pytest.raises(ValueError):
         host.parse("two words")
-    assert [f.key for f in serial.fields] == ["port", "baud", "beacon", "status", "ask", "local_info", "path"] and [
-        f.key for f in console.fields
-    ] == ["port", "baud"], "a radio that only receives has no choice of what goes out"
+    assert [f.key for f in serial.fields] == [
+        "port",
+        "baud",
+        "beacon",
+        "status",
+        "ask",
+        "local_info",
+        "path",
+        "digipeat",
+    ] and [f.key for f in console.fields] == ["port", "baud"], (
+        "a radio that only receives has no choice of what goes out"
+    )
     assert serial.field("port").claims == "serial", (
         "a board's port is the radio's: no other radio and no search opens it"
     )  # type: ignore[union-attr]
@@ -85,8 +95,8 @@ def test_the_limits_and_what_a_board_is_allowed_and_can() -> None:
         assert t.allowed == (
             Allowed(paths=False, digipeat=False, smart_beacon=False, gateway_heard=False, shared_channel=False)
             if key == "lora-console"
-            else Allowed(paths=True, digipeat=False, smart_beacon=True, gateway_heard=True, shared_channel=False)
-        ), "a radio that only receives has no path, beacon or gateway of ours"
+            else Allowed(paths=True, digipeat=True, smart_beacon=True, gateway_heard=True, shared_channel=False)
+        ), "a radio that only receives has no path, beacon, digipeater or gateway of ours"
         assert t.can == Can(
             find=False,
             terminal=True,
