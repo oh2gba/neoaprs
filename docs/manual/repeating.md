@@ -12,7 +12,12 @@ A choice applies as you make it, as in the Settings tab ([start.md](start.md#how
 
 ## The digipeater
 
-The group **Digipeater** has a row for each radio that is on and may repeat, named after the radio, with the choice **Disabled**, **Fill-in** or **Wide**. It is Disabled until you choose. A Packet radio on VHF or UHF and a Mercury radio may repeat; a Packet radio on HF and a LoRa radio do not. The (i) in the group's title says what Fill-in and Wide repeat, with a picture.
+The group **Digipeater** has a row for each radio that is on and may repeat, named after the radio. It is off until you choose.
+
+- A Packet radio at 1200 baud (VHF or UHF) has the choice **Disabled**, **Fill-in** or **Wide**.
+- A Mercury radio, a LoRa radio and Packet on HF have a tick. Ticked, the radio repeats as a [fill-in](#fill-in) does, at the slow pace of a shared channel ([below](#what-every-digipeater-does)). A radio that was set to Wide before is Fill-in, its tick ticked.
+
+The (i) in the group's title says what Fill-in and Wide repeat, with a picture.
 
 Under the row of a radio whose digipeater is on is its status: "None repeated yet", or how many packets it repeated and when the last went ("12 packets repeated · last 3 min ago"). Behind its arrow is how many frames were held back.
 
@@ -27,11 +32,11 @@ It repeats a packet once when the first hop of its path that is not yet marked a
 - `WIDE1-1`. Your call, marked as used, takes its place (your call is Q2HOME on this page, a made-up one): `OH2XYZ>APRS,WIDE1-1,WIDE2-1` goes out as `OH2XYZ>APRS,Q2HOME*,WIDE2-1`, and a wide-area digipeater takes the `WIDE2-1` that is left;
 - your own call with your SSID, from a station that routes through you on purpose. That hop is marked as used where it stands.
 
-On a Packet radio the fill-in waits 5 seconds first. When another digipeater repeats the packet in those seconds, yours stays quiet: it fills in only where no other digipeater did.
+On a Packet radio at 1200 baud the fill-in waits 5 seconds first. When another digipeater repeats the packet in those seconds, yours stays quiet: it fills in only where no other digipeater did.
 
 ### Wide
 
-**Wide** is for a station on a high site that many stations hear. It repeats what a fill-in repeats, and also the hops of the wide-area network: `WIDE2-1`, `WIDE2-2`, `WIDE3-3` and the like. On a Packet radio it repeats at once.
+**Wide**, on a Packet radio at 1200 baud only, is for a station on a high site that many stations hear. It repeats what a fill-in repeats, and also the hops of the wide-area network: `WIDE2-1`, `WIDE2-2`, `WIDE3-3` and the like. It repeats at once.
 
 - `WIDE2-2` goes out as `Q2HOME*,WIDE2-1`: your call goes before the hop, which has one hop left.
 - `WIDE2-1`, the last hop, goes out as `Q2HOME*`.
@@ -45,8 +50,8 @@ A wide digipeater in the wrong place sends every packet over a wide area that it
 
 - The frame is the one that was heard, byte for byte, with only the path changed.
 - Your own packets, and a packet that already shows your call as used, are never repeated. The rest is held to the list of [what is not sent on](#what-is-not-sent-on).
-- A Packet radio sends at most 4 repeated frames in any 10 seconds. A KISS TNC still waits for a free channel by its own rules before it sends, so a repeat comes a moment after the original.
-- On a Mercury radio every station on the frequency hears every frame, so two digipeaters that heard one packet would send at once. A repeat there waits a random 4 to 27 seconds, and stays unsent when another station's copy is heard meanwhile. The radio sends at most 4 frames for other stations in any 5 minutes, its repeats and its gateways' together, at most 2 of them repeats. A packet from the Internet, a message to your station and a query are not repeated there.
+- A Packet radio at 1200 baud sends at most 4 repeated frames in any 10 seconds. A KISS TNC still waits for a free channel by its own rules before it sends, so a repeat comes a moment after the original.
+- On a Mercury radio, a LoRa radio and Packet on HF every station on the frequency hears every frame, and a frame holds the channel for seconds, so two digipeaters that heard one packet would send at once. A repeat there waits a random 4 to 27 seconds, and stays unsent when another station's copy is heard meanwhile. The radio sends at most 4 frames for other stations in any 5 minutes, its repeats and its gateways' together, at most 2 of them repeats. A packet from the Internet, a message to your station and a query are not repeated there, and neither is a frame too long for the radio.
 
 Each repeat is in the list [below](#repeated-and-passed), in the Packets tab as a packet of that radio with direction `out`, and a line in the log (`digipeated OH2XYZ>APRS: the path WIDE1-1,WIDE2-1 is sent as Q2HOME*,WIDE2-1`).
 
@@ -97,7 +102,7 @@ A message of OH2DPN that came `OH2RDK-7,OH2RCH-2*,Q2HOME-12` is answered on 40 m
 
 Your own messages on a radio that carries no path go back the same way to a station heard there through a gateway: the gateway's call, then the digipeaters before it in reverse order (`Q2HOME-12,OH2RCH-2,OH2RDK-7`). From a hop that names no digipeater (a `WIDE1` marked used, a call without an SSID) on, `WIDE2-1` stands for the rest. A message, or an answer to a station marked Radio only, too long for that path goes by the gateway's call and `WIDE2-1`. A station heard direct gets none.
 
-A path you set for the station on that radio in its Route is used instead ([what to type](messages.md#the-radio-of-a-message)). Beacons, objects and the status on Mercury stay without a path. What is Radio only gets `RFONLY`, after the path where there is one and alone where there is none.
+A path you set for the station on that radio in its Path box is used instead ([what to type](messages.md#the-radio-of-a-message)). Beacons, objects and the status on Mercury stay without a path. What is Radio only gets `RFONLY`, after the path where there is one and alone where there is none.
 
 Each frame passed is in the list [below](#repeated-and-passed), in the Packets tab as a packet of the radio it went out on, direction `out`, and a line in the log (`passed OH2XYZ>APRS by the gateway Q2HOME-12 from Packet to Mercury: the path Q2HOME-12,WIDE1-1 is sent as Q2HOME-12*,WIDE1-1`).
 

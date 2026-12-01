@@ -22,7 +22,7 @@ This is the manual for the person who runs it. How NeoAPRS is built and released
 | [`radio-control.md`](radio-control.md) | radio control (CAT): choosing the radio's model and its CAT port, or your own rigctld or flrig, Test, the frequency on the radio's mark and its menu, following the dial, the mode warning, keying by the control, a silent radio, PSK Reporter's frequency |
 | [`beacon.md`](beacon.md) | the My station tab: the beacon status, where the position comes from (fixed, or a GPS), the Beacon choice and Off, the beacon on several radios (Send on), RX only, mobile operation with SmartBeaconing, the location and the symbol, the status, answers to queries (and the QRU server) |
 | [`repeating.md`](repeating.md) | the Repeating tab: the digipeater of each radio (Fill-in or Wide), the gateways between your radios, what is not sent on, and the list of what was repeated and passed |
-| [`messages.md`](messages.md) | the Messages tab: sending, acks and retries, the path each message chooses, the radio of a message and Route, services (APRS Thursday, ANSRVR, APRS OTA), encrypted messages, deleting |
+| [`messages.md`](messages.md) | the Messages tab: sending, acks and retries, the path each message chooses, the radio of a message and its Path box, services (APRS Thursday, ANSRVR, APRS OTA), encrypted messages, deleting |
 | [`igate.md`](igate.md) | Internet (APRS-IS): stations from the internet on the map, and what your radios hear sent to APRS-IS as an iGate |
 | [`email.md`](email.md) | email through the APRS gateway |
 | [`bulletins.md`](bulletins.md) | the message board and posting to it |

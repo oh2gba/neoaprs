@@ -23,11 +23,11 @@ The map under the guide is the world, from the first second. When you press **Ne
 
 The radius (150 km unless you change it) and the **Download map** button are in Settings → Map ([page.md](page.md#the-base-map)).
 
-The Radio step shows each radio's status line, so you see at once whether it is connected, and has the helpers of its box:
+The Radio step shows each radio's box as the Settings tab does, with its status line, so you see at once whether it is connected. Its **Set-up** is open while the radio is not connected, so what to fill in is in view, and closes once it works. It has the helpers of its box:
 
 - **Find my radio**, for a radio on a serial line, tries the ports and, when it finds the radio, fills in the type, the port and the speed (Linux, Windows, macOS).
-- **Terminal**, closed until you open it, shows what the TNC saw and did.
-- A Mercury radio's **Sound card** and **Keying** are chosen for you, with **Test** beside the keying, the **Suggested frequencies** and the box **PSK Reporter**. Tune, the Transmit level and the Spectrum are in the Settings tab only.
+- **Terminal**, a row closed until you open it, shows what the TNC saw and did.
+- A Mercury radio's **Sound card** and **Keying** are chosen for you, with **Test** beside the keying, and the **Suggested frequencies**; **PSK Reporter** is its row above Set-up. Tune, the Transmit level and the Spectrum are in the Settings tab only.
 - The type **Dummy packet radio** needs no port and no speed: pick it to try NeoAPRS without a radio ([radio.md](radio.md#the-dummy-radios)).
 
 A radio you change or add in the guide stays when the guide is closed. **Finish** saves the call, the place and the symbol. On a station that has no call and no beacon yet, it also sets the beacon to every 30 minutes (the My station tab shows and changes it). Run again on a station that already has a call, the guide leaves the beacon alone.

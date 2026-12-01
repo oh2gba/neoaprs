@@ -52,7 +52,7 @@ A second `neoaprs-app` on the same data folder raises the first one's window and
 
 ## Alerts
 
-The tray shows no toast of its own. The alert command of the daemon ([notifications.md](notifications.md)) runs whether the app is open, hidden in the tray or not installed at all, and is configured and tried in one place, the Settings tab. The tray's only notices are about itself: the support file saved or not made, NeoAPRS not stopped, and *Start at sign-in* not changed.
+The tray shows no toast of its own. The alert command of the daemon ([notifications.md](notifications.md)) runs whether the app is open, hidden in the tray or not installed at all, and is configured and tried in one place, the Settings tab. On Linux and Windows the window adds NeoAPRS's chime to it, under the same **Notify me**, for a message, a station alert and the HF tests chat ([In the app's window](notifications.md#in-the-apps-window)). The tray's only notices are about itself: the support file saved or not made, NeoAPRS not stopped, and *Start at sign-in* not changed.
 
 ## When there is no window
 

@@ -63,7 +63,7 @@ The first beacon goes out 30 seconds after the daemon starts, so that the radio 
 - **A frame the TNC refuses** (it is settling after entering KISS, or the write failed) is tried again 5 seconds later, six refusals in all. Then that interval is skipped and the next is the first interval boundary after now.
 - **Beacon now** and a changed interval count from the kept time. Saving a new interval takes effect at once, and 0 (Off) stops the timer.
 
-The beacon is a packet from your call to the tocall `APZNEO`, by the digipeaters of that radio's **Path** (Advanced; `radio/<id>/path`). Its information field starts with `=` (a station that takes messages), then your position rounded to the hundredth of a minute, your symbol and your comment. With the defaults (a house, the recommended path of a fixed station) it is:
+The beacon is a packet from your call to the tocall `APZNEO`, by the digipeaters of that radio's **Path** (Advanced; `radio/<id>/path`). Its information field starts with `=` (a station that takes messages), then your position rounded to the hundredth of a minute, your symbol and your comment. With the defaults (a house, on a Packet radio at Default) it is:
 
 ```
 OH2GBA>APZNEO,WIDE2-2:=6010.20N/02456.40E-NeoAPRS
@@ -73,18 +73,15 @@ A station that stays sends the plain uncompressed form, which every receiver rea
 
 The **path** (Advanced) is one choice, for each radio that may carry a path (with several radios on, one row for each, labelled by its name):
 
-- **Recommended**, the default, which goes by your station's type. The type is the **symbol** of your station; there is no setting for it. The choice names the path of the symbol you have, and follows it when you change the symbol.
-  - A moving or carried station is **Recommended (WIDE1-1,WIDE2-1)**: a small digipeater nearby picks the packet up first and a wide-area one carries it on. Its symbol is a car, truck, van, bus, jeep, motorcycle, bicycle, jogger, wheelchair, boat, ship, canoe, yacht, aircraft, helicopter, glider, balloon, snowmobile, horse, farm vehicle, recreational vehicle, ambulance, fire truck or police car, with any overlay.
-  - Any other symbol is a fixed station, which reaches a wide-area digipeater directly and needs no fill-in hop: **Recommended (WIDE2-2)**.
-  - On a LoRa radio, Recommended is WIDE1-1, whatever the symbol.
+- **Default**, which names the path it sends: **Default (WIDE2-2)** on a Packet radio, whatever your symbol, so that a wide-area digipeater carries your packet two hops; **Default (WIDE1-1)** on a LoRa radio and on Packet on HF, where one hop by any digipeater is the custom. A Mercury radio sends with no path and has no row.
 - **Direct only (no digipeaters)**, for a station that everyone you talk to hears directly.
-- **Custom...**, which shows a field for up to 8 calls separated by commas, each a call with an optional SSID: `WIDE2-1`, say. A path that is neither of the first two shows as Custom, `WIDE1-1,WIDE2-1` typed in included, and stays as it is when you change the symbol.
+- **Custom...**, which shows a field for up to 8 calls separated by commas, each a call with an optional SSID: `WIDE1-1,WIDE2-1`, say. A path that is neither of the first two shows as Custom.
 
-Recommended and Direct only apply at once; the custom calls apply on Enter or when the field is left. An empty custom field is the recommended path again. The button beside the choice opens the [path builder](messages.md#the-path-builder), which starts from the path in force; **Use** applies the path built at once (no digipeater is Direct only, any other path Custom).
+Default and Direct only apply at once; the custom calls apply on Enter or when the field is left. An empty custom field is Default again. The button beside the choice opens the [path builder](messages.md#the-path-builder), which starts from the path in force; **Use** applies the path built at once (the builder's **Default** is Default, no digipeater is Direct only, any other path Custom).
 
-In the database each radio's own setting `radio/<id>/path` is the calls, `DIRECT` for direct only, and empty means the recommended path of the symbol (on a LoRa radio `WIDE1-1`): **an empty path is never "no digipeaters"**, that is always said with the word `DIRECT`.
+In the database each radio's own setting `radio/<id>/path` is the calls, `DIRECT` for direct only, and empty for Default: **an empty path is never "no digipeaters"**, that is always said with the word `DIRECT`. A path you set yourself is never changed by an update.
 
-Older versions took an empty path to mean none; a database that has one is changed once to `DIRECT` by the update, so that nothing starts to digipeat. Older versions also stored `WIDE1-1,WIDE2-1` as the default of every save, so the update changes that stored value to empty, and your path then follows your symbol; any other path you have is kept.
+Older versions took an empty path to mean none; a database that has one is changed once to `DIRECT` by the update, so that nothing starts to digipeat. Older versions also stored `WIDE1-1,WIDE2-1` as the default of every save, so the update changes that stored value to empty, which is Default; any other path you have is kept. Up to 0.34 Default followed the symbol, `WIDE1-1,WIDE2-1` for a car and the like; it is `WIDE2-2` for every symbol now. To keep the old path on a moving station, choose Custom and type `WIDE1-1,WIDE2-1`.
 
 The same path is what status reports, objects without a path of their own, bulletins and the answers to queries use, and what a message goes by for its last two attempts (below, in [messages](messages.md#how-the-path-of-a-message-is-chosen)).
 
@@ -133,7 +130,7 @@ What to set (the Station and Beacon groups of the My station tab):
 
    The port is picked from the serial ports of the computer, as the radio's is: **not set** first, then the ports listed, **Refresh** for a cable just plugged in, and **Other...** to type a path or a `socket://host:port`. Choosing a GPS is never refused for a missing port or address: the GPS state then reads Connecting and says what to give (**no port set** or **no address set**), and nothing is opened until it is given.
 2. **Travelling** in the Beacon group (`beacon/travel`), if you are not going by car: see below. It is there while a radio that is on does SmartBeaconing (a packet radio on VHF or UHF, or a LoRa radio).
-3. A symbol of a moving station (a car, say), which also makes the recommended path `WIDE1-1,WIDE2-1`.
+3. A symbol of a moving station (a car, say). The path stays as it is: Default is `WIDE2-2` for every symbol.
 
 The GPS is read as soon as a source is chosen, so you can see the fix before the first beacon, and also while the beacon is Off. The log says `gps: reading` and the address or port when the GPS is read, and `gps: off` when you choose Fixed again.
 
@@ -165,7 +162,7 @@ The car's are Dire Wolf's numbers; the others are NeoAPRS's own choice for a slo
 **What is sent.** A packet from your call to `APZNEO` by your path, like the fixed beacon, but with a compressed position, which is shorter and carries the course and speed:
 
 ```
-OH2GBA-9>APZNEO,WIDE1-1,WIDE2-1:=//w5#TW?M>eM[/A=000103NeoAPRS mobile
+OH2GBA-9>APZNEO,WIDE2-2:=//w5#TW?M>eM[/A=000103NeoAPRS mobile
 ```
 
 After the position comes the altitude in feet (`/A=000103`) and then your comment. A compressed position and its comment may be 40 characters in all, so a long comment is cut at the end to fit (a station with an altitude has 31 characters of its own). There is no PHG: a compressed position cannot carry it, and it is for a station that stays where it is. A GPS that gives no speed or course sends the position alone.

@@ -25,7 +25,7 @@ The form is at the bottom of the tab, under the list of your objects (oldest fir
     - An object none of whose radios is on has no tick ticked and none greyed, and its row says "waiting" until you tick one or its radio is on again.
     - While only radios that carry no path (Mercury) are ticked, the Path row below is greyed in its place, its value kept.
     - In My objects each object has the tags of its radios beside its category while several radios are on.
-  - **Path.** The placeholder is the path the radios ticked share, which an empty field means: each radio's own path, on a LoRa radio `WIDE1-1` while its own is empty, else the recommended path of your station's symbol; "(default)" while they go by different paths. Up to 8 digipeaters, or the word `DIRECT` for none at all. `RFONLY` or `NOGATE` in it keeps the iGates from putting it on the internet. The button beside it opens the [path builder](messages.md#the-path-builder).
+  - **Path.** Empty is **Default**: each radio's own path (at its Default `WIDE2-2` on a Packet radio, `WIDE1-1` on a LoRa radio and on Packet on HF). The placeholder names it while the radios ticked share it, "Default (WIDE2-2)", and says **Default** alone while they go by different paths. Up to 8 digipeaters, or the word `DIRECT` for none at all. `RFONLY` or `NOGATE` in it keeps the iGates from putting it on the internet. The button beside it opens the [path builder](messages.md#the-path-builder), whose **Default** empties the field again.
   - **Category.** What kind of place the object is, to offer it to the stations that ask for local info ([below](#objects-sent-only-when-asked)). The choice has the usual kinds in plain words (2 m repeater, 70 cm repeater, fuel station, food, hospital, ham radio club and more), **None** first, which offers nothing, and **Other…** last, which shows a field **Code** for a word of your own: 1 to 8 letters and digits, written in capitals, and not `INFO` or `NEXT`. What goes on the air is the standard code of the kind (`RP70`, `FOOD`), so that other programs find it too.
   - **Send only when asked.** Shown once there is a category. Off: the object is sent on the schedule as always. On: it is kept and shown, and sent only to a station that asks for it.
 
@@ -72,12 +72,12 @@ The net cycle time follows the number of digipeaters of the path (chapter 2, poi
 | digipeaters | net cycle time |
 |---|---|
 | none or one | 10 minutes |
-| two (`WIDE1-1,WIDE2-1` is two: the recommended path of a moving station) | 20 minutes |
+| two (`WIDE2-2` is two, and so is `WIDE1-1,WIDE2-1`) | 20 minutes |
 | three or more | 30 minutes |
 
 A `WIDEn-N` counts the N hops it has left. `RFONLY`, `NOGATE` and the markers of the internet count none.
 
-So with `WIDE1-1,WIDE2-1` the packets go out at minute 0, 1, 3, 7, 15, 31 and then every 20 minutes (51, 71 ...). With `WIDE2-2`, the recommended path of a fixed station, they go at 0, 1, 3, 7, 15, 31 and then every 20 minutes (51, 71 ...), as with `WIDE1-1,WIDE2-1`. With `WIDE2-1` they go at 0, 1, 3, 7, 15, 25 and then every 10. With `WIDE3-3` they go at 0, 1, 3, 7, 15, 31, 61 and then every 30. On a Mercury radio a frame goes direct, without the path, so an object on one alone goes every 10 minutes; one on several radios keeps the rate of the longest path among them, the same on each.
+So with `WIDE1-1,WIDE2-1` the packets go out at minute 0, 1, 3, 7, 15, 31 and then every 20 minutes (51, 71 ...). With `WIDE2-2`, a Packet radio's Default, they go at 0, 1, 3, 7, 15, 31 and then every 20 minutes (51, 71 ...), as with `WIDE1-1,WIDE2-1`. With `WIDE2-1` they go at 0, 1, 3, 7, 15, 25 and then every 10. With `WIDE3-3` they go at 0, 1, 3, 7, 15, 31, 61 and then every 30. On a Mercury radio a frame goes direct, without the path, so an object on one alone goes every 10 minutes; one on several radios keeps the rate of the longest path among them, the same on each.
 
 - No packet of one object goes out less than a minute after the one before it, a change included. A change asked for sooner waits.
 - At most one packet of yours of this kind (an object or a bulletin) goes out every 10 seconds on each radio, whatever is due. A restart with many objects, or a radio that comes back, sends no burst. An object on two radios may go out on one a few seconds after the other.
@@ -124,7 +124,7 @@ The group box **Local info**, the last of this tab, asks the stations round you 
 - A request is one message, sent once by radio only (`RFONLY` after your message path), with no id. It is not kept as a message of yours and not sent again.
 - **Send on.** While several radios that can send are on, **Send on** stands under Ask, the beacon's row of ticks, as in the Nearby tab's Ask around. The request goes once on every radio ticked that is connected, and on none while none is ticked. The status row then begins with the names of the radios the request went on.
 - While several radios are on, a station that answers has the tag of the radio it answered on. A press on one of its categories, and **Ask again**, go on that radio.
-- Under Send on, closed, is **Advanced**, as in Ask around: the **Path** the request goes by, one for every radio. An empty path is the path of messages to the station `QRU` on each radio (its own path if you gave it one, else the radio's), shown in the field while the radios ticked share it, else "(default)". Type the calls of the digipeaters, `OH2RDK-7,OH2RCH-2`, when your station reaches the others only through a fill-in digipeater that relays it when it is named; `DIRECT` is none.
+- Under Send on, closed, is **Advanced**, as in Ask around: the **Path** the request goes by, one for every radio. An empty path is the path of messages to the station `QRU` on each radio (its own path if you gave it one, else the radio's), shown in the field while the radios ticked share it ("Default (WIDE2-2)"), else **Default**. Type the calls of the digipeaters, `OH2RDK-7,OH2RCH-2`, when your station reaches the others only through a fill-in digipeater that relays it when it is named; `DIRECT` is none.
 - The request always goes with `RFONLY` after the path, so that the iGates keep it off the internet; there is no tick for it.
 - The browser remembers both, apart from Ask around's; a wrong path keeps Ask off. While no ticked radio carries a path (Mercury) they are greyed, their values kept.
   - The button beside the path opens the [path builder](messages.md#the-path-builder).

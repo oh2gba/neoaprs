@@ -10,7 +10,7 @@ A radio is one box in **Settings → Radio**: the radio with its TNC or modem, t
 
 - **Its kind** is Packet, Mercury or LoRa: how its signal is made, which says who can hear it. A packet radio is heard by every classic APRS station, on VHF and UHF or on HF, a Mercury radio only by stations that run the Mercury modem on the same frequency, a LoRa radio only by LoRa APRS stations. The kind also says what the radio may carry: a path of digipeaters, a digipeater of its own, SmartBeaconing, a beacon at short intervals. It is fixed when the radio is added.
 - **Its type** is the line of the list that matches the device, such as *KISS TNC* under Packet or *Sound card* under Mercury. It says what you have in hand: a radio or a TNC by its model, a sound card, a tracker or an iGate. Where it stands alone, in the box's **Radio type** and in the log, its kind comes first: *Packet, KISS TNC*, *Mercury, sound card*. It can be changed within the kind. A radio keeps the values of a type it leaves.
-- **Its name** is a short word the page calls it by everywhere: on its tags, in Route, in the Send on ticks. A radio with no name of its own is called by its kind: "Packet", "Mercury", "LoRa", and "Packet 2" for the second of a kind.
+- **Its name** is a short word the page calls it by everywhere: on its tags, in a station's Path box, in the Send on ticks. A radio with no name of its own is called by its kind: "Packet", "Mercury", "LoRa", and "Packet 2" for the second of a kind.
 
 With one radio, only the tags of how a packet or a station came name it ("Packet", or the name you gave it): Settings → Radio has its one box and **Add radio** under it. With several radios on, every tag, message, object and Monitor says which radio it belongs to.
 
@@ -21,7 +21,17 @@ The Radio group of the Settings tab has, from the top:
 - one box for each radio, in the order they were added;
 - **Add radio**, last.
 
-The box of a radio that is on has its **Enable** tickbox, its status line and, behind the arrow of the status line, its **Radio type**, the fields of that type and what the type can do (Find my radio, Tune, the Spectrum, the Terminal). The box of a radio that is off is its Enable alone (with its Name and Remove, below). A box folds by the arrow in front of its name, and the page remembers in this browser which ones you folded. A box opens by itself while its radio is on and not connected, when the daemon refuses one of its settings, and when the page leads you to it.
+The box of a radio that is on reads from the top as you use it:
+
+- **Enable**, and **Name** with **Remove** while the station has several radios ([below](#name-enable-remove));
+- **Radio type**;
+- the status line, which says how the radio is doing ([The radio status](#the-radio-status));
+- **Spectrum**, **PSK Reporter** and **Terminal**, each a closed row that opens by its arrow, where the type has it (Spectrum and PSK Reporter are a Mercury radio's);
+- last, **Set-up**: everything the type needs to reach the radio, such as the sound card or the port with **Find my radio**, Radio control and the mode, Keying with its **Test**, **Tune**, the levels and the suggested frequencies. Each type shows only what it has.
+
+Once the radio works you rarely need Set-up, so it is closed while the radio is connected. It opens by itself while the radio is not connected, when one of its fields has a complaint, and when the page leads you to something in it.
+
+The box of a radio that is off is its Enable alone (with its Name and Remove). A box folds by the arrow in front of its name, and the page remembers in this browser which ones you folded. A box opens by itself while its radio is on and not connected, when the daemon refuses one of its settings, and when the page leads you to it.
 
 The box is called after its kind ("Packet radio", "Mercury radio", "LoRa radio", and "Packet radio 2" for the second of a kind). With several boxes, a radio you gave a name is called by it. The setup guide's Radio step shows the same boxes ([start.md](start.md#the-setup-guide)).
 
@@ -58,15 +68,15 @@ Each radio has its own:
 
 - **beacon tick.** While several radios are on, **Send on** in the Beacon group of the My station tab has a tick for each of them ([beacon.md](beacon.md#the-beacon-on-several-radios)). The beacon goes out on every radio that is ticked.
 - **beacon interval in force.** The station has one interval; a radio that has a floor raises it to that floor. A fixed station's beacon on a Mercury or a LoRa radio goes every 30 minutes at the most often; a moving station's on a LoRa radio follows SmartBeaconing, as on a packet radio on VHF. A packet radio on VHF or UHF keeps the interval you chose; one on HF is held to 30 minutes as a Mercury radio is. Every timed send has a random pause: up to 30 seconds on a packet radio on VHF or UHF, up to 5 minutes on HF, Mercury and LoRa ([beacon.md](beacon.md#the-random-pause)).
-- **path.** A radio that may carry a path has its own **Path** row in the My station tab, under Advanced. A Mercury radio sends its frames direct, with no path; only a message or an ack to a station that was heard through a gateway goes back the way it came, by the gateway's call and the digipeaters before it ([how](repeating.md#messages-and-their-answers)), or by a path you set for that station in its Route, and what is Radio only goes with `RFONLY` ([Radio only](messages.md#radio-only)).
-- **digipeater.** The Digipeater group of the Repeating tab has a choice, Disabled, Fill-in or Wide, for each Packet radio on VHF or UHF and each Mercury radio that is on ([repeating.md](repeating.md#the-digipeater)). A Packet radio on HF and a LoRa radio repeat nothing. A packet reaches one radio from another only through a [gateway](repeating.md#gateways), which the Gateways group of the same tab makes.
+- **path.** A radio that may carry a path has its own **Path** row in the My station tab, under Advanced. A Mercury radio sends its frames direct, with no path; only a message or an ack to a station that was heard through a gateway goes back the way it came, by the gateway's call and the digipeaters before it ([how](repeating.md#messages-and-their-answers)), or by a path you set for that station in its Path box, and what is Radio only goes with `RFONLY` ([Radio only](messages.md#radio-only)).
+- **digipeater.** The Digipeater group of the Repeating tab has a choice, Disabled, Fill-in or Wide, for each Packet radio on VHF or UHF, and a tick that repeats as Fill-in at the slow pace for each Mercury radio, LoRa radio and Packet radio on HF that is on ([repeating.md](repeating.md#the-digipeater)). A packet reaches one radio from another only through a [gateway](repeating.md#gateways), which the Gateways group of the same tab makes.
 - **status line, statistics and Terminal**, and what it heard of each station: when, by which route, and the path that reaches it.
 
 The station has once: the call, the position and the symbol, the comment, the beacon interval, the GPS and SmartBeaconing, the status text and its interval, **RX only**, Internet (APRS-IS) (whose Send what I hear gates what every radio hears) and the alerts.
 
-A message goes on one radio: the one you choose in Route, else the radio that heard the station lately ([messages.md](messages.md#the-radio-of-a-message)). An ack or an answer goes back on the radio the message came in on.
+A message goes on one radio: the one you choose in the station's Path box, else the radio that heard the station lately ([messages.md](messages.md#the-radio-of-a-message)). An ack or an answer goes back on the radio the message came in on.
 
-A radio that only receives (a Yaesu FTM, the LoRa iGate on USB) is left out wherever the page offers a choice of radio. Beside one other radio there is no **Send on** and no radio to choose in Route. A message heard only on it is acked on the radio a message to that station would take; a query heard only on it is not answered.
+A radio that only receives (a Yaesu FTM, the LoRa iGate on USB) is left out wherever the page offers a choice of radio. Beside one other radio there is no **Send on** and no radio to choose in a station's Path box. A message heard only on it is acked on the radio a message to that station would take; a query heard only on it is not answered.
 
 ## The types
 
@@ -83,7 +93,7 @@ A new installation has no radio. Each radio is added with its type: in **Add rad
 
 Then **Port** and, only when the TNC's manual says so, **Speed** (a NinoTNC needs 57600). On Linux the Port may stay *find automatically*. On Windows and macOS pick the port from the list, or press **Find my radio** ([below](#find-my-radio)).
 
-**On HF**: tick it when the TNC is on an HF radio (classic APRS at 300 baud). The radio is then held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; it has no digipeater and no SmartBeaconing. Every type above has it, and so has *Direwolf* below.
+**On HF**: tick it when the TNC is on an HF radio (classic APRS at 300 baud). The radio is then held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; its digipeater is a tick that repeats as Fill-in at the slow pace, and it has no SmartBeaconing. Its frames go by `WIDE1-1` while its path is at Default. Every type above has it, and so has *Direwolf* below.
 
 **When it works:** the status line says *connected* and "Last packet 2 min ago". A TNC in KISS says nothing until it hears a packet, so on a quiet channel the first packet may take a while.
 
@@ -99,7 +109,7 @@ Then **Port** and, only when the TNC's manual says so, **Speed** (a NinoTNC need
 
 **For:** a radio on a sound-card interface (a Digirig, an AIOC, a SignaLink, a USB sound card, the radio's own USB audio) with no TNC of its own: an FM radio for the APRS network on VHF or UHF, or an SSB radio for classic APRS on HF. On Windows and Linux NeoAPRS carries Direwolf and starts it for the radio: nothing else to install. The sound card is not a TNC: opening its serial port as one would key the transmitter.
 
-**Choose:** under Packet, *Sound card, 1200 (VHF/UHF)* for an FM radio, or *Sound card, 300 (HF)* for an SSB radio on HF, whose usual dial is 10.1476 MHz USB. Its box has:
+**Choose:** under Packet, *Sound card, 1200 (VHF/UHF)* for an FM radio, or *Sound card, 300 (HF)* for an SSB radio on HF, whose usual dial is 10.1476 MHz USB. Its Set-up has:
 
 - **Sound card**, the interface's card, proposed for you. When no card could be the radio's, the radio waits for one rather than play to the computer's speakers. One sound card is one radio's: a card a Mercury radio holds is refused, and the other way round.
 - On Linux with PipeWire or PulseAudio the sound is two choices, **Sound from the radio** and **Sound to the radio**. Each lists the sound cards and the desktop's own sound devices by the names its sound settings show, devices you made yourself too. A device of more than two channels is also offered one channel at a time (*Rubix44, channel 1*): choose the radio's, and nothing else on the device is mixed in. When a chosen device is gone the radio waits, as for a card that is not there, and never plays to the loudspeakers.
@@ -116,9 +126,9 @@ Each transmission is the same for every keying: from the moment the radio is key
 
 **When it starts.** On Linux a radio keyed by RTS or DTR is not keyed while its modem starts: NeoAPRS holds the keying line off first. When another program holds the sound card, the status line says *Sound card in use by another program* and the modem waits; it starts by itself once the card is free. A sound card that does not open is tried again without keying, so the radio is not keyed at every try.
 
-**On HF** (*Sound card, 300 (HF)*) Direwolf runs its 300 baud modem, the tones 1600 and 1800 Hz with seven decoders 30 Hz apart, so that a station up to about 100 Hz off the dial is still decoded; the status line says *AFSK300*. A packet takes seconds on the channel there, so the radio is held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; it has no digipeater and no SmartBeaconing.
+**On HF** (*Sound card, 300 (HF)*) Direwolf runs its 300 baud modem, the tones 1600 and 1800 Hz with seven decoders 30 Hz apart, so that a station up to about 100 Hz off the dial is still decoded; the status line says *AFSK300*. A packet takes seconds on the channel there, so the radio is held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; its digipeater is a tick that repeats as Fill-in at the slow pace, and it has no SmartBeaconing.
 
-On HF a radio with a Radio control has its frequency on its mark in the top bar, chosen there ([radio-control.md](radio-control.md#the-frequency-on-the-radios-mark)).
+On HF the radio's frames go by `WIDE1-1` while its path is at Default. A radio with a Radio control has its frequency on its mark in the top bar, chosen there ([radio-control.md](radio-control.md#the-frequency-on-the-radios-mark)).
 
 **When it works:** the status line says *connected*, and a packet Direwolf decodes is on the map a moment later.
 
@@ -157,7 +167,7 @@ NeoAPRS starts no Mercury of its own for this radio. It is a Mercury radio in ev
 - **Set the board to KISS.** A board left in TNC2 text is heard and sends nothing; its status says "the board sends text lines: set it to KISS". A CA2RXU Tracker on classic Bluetooth is turned to KISS by NeoAPRS itself.
 - **On the CA2RXU iGate:** *LoRa Tx* on, or what you send goes nowhere; a callsign of its own, or *Accept own frames*; the *APRS bridge* off.
 - **The frequency and the LoRa settings** (433.775 MHz, SF12, 125 kHz in Europe) are set on the board, not here.
-- **What goes out:** our frames go by WIDE1-1 when the radio has no path of its own; a fixed station's beacon at most every 30 minutes, each timed send with a random pause of up to five minutes. A frame over 250 bytes, 252 bytes of text or 256 bytes of KISS (its escapes counted) has its comment shortened, or is not sent. NeoAPRS repeats nothing on LoRa (a packet from another radio reaches it only through a [gateway](repeating.md#gateways)): the network's iGates do. A board on USB is never searched for: choose its port.
+- **What goes out:** our frames go by WIDE1-1 while the radio's path is at Default; a fixed station's beacon at most every 30 minutes, each timed send with a random pause of up to five minutes. A frame over 250 bytes, 252 bytes of text or 256 bytes of KISS (its escapes counted) has its comment shortened, or is not sent. NeoAPRS repeats nothing on LoRa (a packet from another radio reaches it only through a [gateway](repeating.md#gateways)): the network's iGates do. A board on USB is never searched for: choose its port.
 
 **When it works:** the status line says *connected*, and packets come with their signal where the board gives it: the CA2RXU iGate on the network, DL9SAU's tracker, esp32_loraprs and the iGate on USB; the CA2RXU Tracker gives none. [`docs/RADIOS.md`](../RADIOS.md) has each firmware's settings.
 
@@ -201,7 +211,7 @@ Every call is made up on the prefix Q (`Q1ABC`, `Q3TKU`), which the ITU gives to
 
 ## The port
 
-A radio on a serial line has one choice, **Port**, behind the arrow of its status line: its own setting `radio/<id>/port` (`neoaprs db set radio/1/port ...` for radio 1).
+A radio on a serial line has one choice, **Port**, in its Set-up: its own setting `radio/<id>/port` (`neoaprs db set radio/1/port ...` for radio 1).
 
 | port | what it is |
 |---|---|
@@ -239,30 +249,34 @@ On Windows and macOS NeoAPRS listens to no port it was not told of, because it c
 
 ## Find my radio
 
-**Find my radio** is in the box of a radio on a serial line, behind the arrow of its status line, in the Settings tab and in the setup guide's Radio step alike. It finds the port, the speed and the type of TNC by itself and puts them in that radio's settings like any other change (the toast offers **Undo**). It works on Linux, Windows and macOS. Nothing happens unless you press it.
+**Find my radio** is in the Set-up of a radio on a serial line, in the Settings tab and in the setup guide's Radio step alike. It finds the port, the speed and the type of TNC by itself and puts them in that radio's settings like any other change (the toast offers **Undo**). It works on Linux, Windows and macOS. Nothing happens unless you press it.
 
 - **Linux:** it tries the ports of the search above, one after the other (the by-id name first), then the paired Bluetooth devices. The ports of development boards, those `serial/skip` names and those another program or radio holds are left out.
 - **Windows:** it tries the COM ports the system lists, USB adapters first, then the paired Bluetooth devices by name, last because connecting to one can take seconds. A COM port another program has open is passed over, with "in use by another program" in the log.
 - **macOS:** it tries the `/dev/cu.*` devices in the same way.
 - Each serial port is opened at 9600, 57600, 19200, 38400, 115200, 4800 and 1200 baud in turn, listened to for a second, sent one carriage return and listened to for 1.5 seconds more, so a port nobody answers on costs about 18 seconds.
 - It stops at the first that answers. A TNC that sends a KISS frame is the type *KISS TNC*. A TNC that answers the carriage return with text is in command mode, and the Kenwood and Kantronics types are tried on it in turn. Nothing is sent to the air.
-- The toast says which port at which speed it is trying, with **Cancel**; with several radios on it names the radio. One search runs at a time, and the other boxes' buttons are off meanwhile. The radio's own line is closed while it runs and opened again after it.
+- The toast says which port at which speed it is trying, with **Cancel**; with several radios on it names the radio. One search runs at a time, and the other boxes' buttons are off meanwhile.
 
 ## The radio status
 
-Each box of a radio that is on has one line, the radio status, with an arrow in front of it that opens the rest of the box.
+Each box of a radio that is on has one line under its Radio type, the radio status, that says at a glance whether the radio works.
 
 - The state is a coloured word: connected, waiting, silent, and so on.
-- One plain line follows: "Last packet 2 min ago", "Searching for the radio…" with the ports it listens to behind **Ports**, "Not connected" with the reason, or for a silent radio since when it said nothing. The packet and byte counts are its hover text.
+- One plain line follows: "Last packet 2 min ago", "Searching for the radio…", "Not connected" with the reason, or for a silent radio since when it said nothing. The packet and byte counts are its hover text.
 - A port that takes no data (a write to it waits more than 2 seconds) shows the radio as waiting, with "The port takes no data", until something goes through or comes from the radio. Frames are still handed to it meanwhile.
-- **Reconnect**, small, at the end of the line, opens the line again.
-- **Terminal**, behind the arrow and closed until you open it, shows the latest 100 lines of what the TNC saw and did, in your browser's time.
 - When the radio's digipeater is on and has repeated something, the status says "digipeated N".
-- Behind the arrow, first, is how many damaged frames came from the radio since NeoAPRS started ("12 damaged frames"); with none the line is empty. A damaged frame is one that was spoilt on its way from the radio: cut short, with zeros in place of its bytes, or with its start lost. It is no packet: it is counted, written to the log and the Terminal, and goes no further, not to the map, the Packets tab, a digipeater, a gateway or the Internet.
+- Under it is how many damaged frames came from the radio since NeoAPRS started ("12 damaged frames"); with none the line is empty, its room kept. A damaged frame is one that was spoilt on its way from the radio: cut short, with zeros in place of its bytes, or with its start lost. It is no packet: it is counted, written to the log and the Terminal, and goes no further, not to the map, the Packets tab, a digipeater, a gateway or the Internet.
+- **Terminal**, a row of the box that is closed until you open it, shows the latest 100 lines of what the TNC saw and did, in your browser's time.
 
 ## The Mercury radio's box
 
-The box of a Mercury radio has, behind the arrow of its status line, no port, speed or host:
+The box of a Mercury radio has no port, speed or host. Under its status line:
+
+- **Spectrum**, a row that opens under the status line, is the radio's audio from 300 to 2700 Hz as a waterfall, with the call and SNR of each station heard where its frame ended and a mark at the edge for your own transmissions. Under the waterfall, **Receive level** is a bar with its good range in green, with the slider of the sound card's own capture level before it where the card has one. **Monitor** in the map's menu shows the same larger ([the monitor card](page.md#the-monitor-card)). Both are full at once, the card as far back as it is tall (up to ten minutes).
+- **PSK Reporter**, the row after it, has its **Enable** and, without a Radio control, the **Frequency** ([below](#psk-reporter)).
+
+**Set-up**, last, holds what makes the radio work, closed once it does:
 
 - **Sound card** is the radio's, chosen among the cards the modem finds (hold the pointer over one for its id); **Refresh** reads the list again. On Linux with PipeWire or PulseAudio it is two choices, the sound from and to the radio, as in the Sound card radio's box. NeoAPRS proposes the one USB sound card that records and plays, else the system's default device, and stores it when none is set. A sound card another radio holds is refused.
 - **Radio control**, after the sound card: your radio's model and its **CAT port** and **Speed**, or your own rigctld or flrig, with **Test** beside it. NeoAPRS then reads and sets the radio's frequency, shown and chosen on the radio's mark in the top bar ([radio-control.md](radio-control.md)).
@@ -270,9 +284,7 @@ The box of a Mercury radio has, behind the arrow of its status line, no port, sp
 - **Test**, beside Keying, keys the radio for a second; the status line says *Keyed*. With VOX it sends the tuning tone for that second.
 - **Tune** keys the radio and sends a steady tone for ten seconds, for an antenna tuner, the audio level or finding the radio's sound card; a second press, on *Stop*, ends it. No frame of yours goes out under the tone. Refused while a frame is on the air or the channel is busy.
 - **Transmit level** is how strong the modem's audio is to the radio, from -20 to 20 dB. Press **-** or **+** while Tune runs and watch the radio's ALC: it should hardly move. **Peak** turns orange at 0 dBFS, where the sound card clips. Where the sound card has a playback level of its own the row is its slider instead, from 0 to 100 %, as in the Sound card radio's box; a level you moved off 0 dB keeps its **-** and **+** until it is back at 0 dB and you open the box again, and until the radio has run once since NeoAPRS started the row shows neither.
-- **Spectrum**, folded under Transmit level, is the radio's audio from 300 to 2700 Hz as a waterfall, with the call and SNR of each station heard where its frame ended and a mark at the edge for your own transmissions. Under it, **Receive level** is a bar with its good range in green, with the slider of the sound card's own capture level before it where the card has one. **Monitor** in the map's menu shows the same larger ([the monitor card](page.md#the-monitor-card)). Both are full at once, the card as far back as it is tall (up to ten minutes).
 - **Suggested frequencies** has a button, **Show**, that opens the dials the group agrees on, a line for each band (*40 m 7.0541 MHz USB*), read from the project page. They are not read from your radio and are not a setting. With a Radio control the row is not there: the same dials are in the menu of the radio's mark.
-- **PSK Reporter**, a box of its own at the end, has its **Enable** and, without a Radio control, the **Frequency** ([below](#psk-reporter)).
 - Test and Tune are off while the station is RX only and while the modem is not running.
 
 The status line says what you can act on: the mode, *Listening*, *Transmitting…*, *Channel busy, waiting* while another station's signal is on the channel, *Tuning…* or *Keyed*, the SNR of the latest frame and the last packet.
@@ -288,14 +300,14 @@ A radio whose Mercury is not running sends nothing and is not shown connected: w
 - *Keying port not found*: that serial port is not there (unplugged, or another number since). Plug the interface in or choose the port again in **Keying**.
 - *Another program is already using the modem's ports*: a program listens on the network where NeoAPRS starts its Mercury, most likely a Mercury you started yourself (the one NeoAPRS starts listens on this computer only, so a second NeoAPRS is no such program). NeoAPRS does not start a second one beside it, nor send a frame to it. Close that program, or choose [*Your own program*](#your-own-mercury) as the radio's type to work through it.
 
-- A Mercury radio sends its own frames direct, with no path, except that a message or an ack to a station heard through a gateway goes back the way it came ([how](repeating.md#messages-and-their-answers)), or by the path you set for the station in its Route, and what is Radio only (Ask around, Local info, a station marked Radio only) goes with `RFONLY`, after that path where there is one. Where a path is chosen beside a Mercury radio for Ask around, Local info or an object, it is greyed, its value kept.
+- A Mercury radio sends its own frames direct, with no path, except that a message or an ack to a station heard through a gateway goes back the way it came ([how](repeating.md#messages-and-their-answers)), or by the path you set for the station in its Path box, and what is Radio only (Ask around, Local info, a station marked Radio only) goes with `RFONLY`, after that path where there is one. Where a path is chosen beside a Mercury radio for Ask around, Local info or an object, it is greyed, its value kept.
 - The beacon of a Mercury radio goes every 30 minutes at the most often, each timed send with a random pause of up to five minutes, and is a timed one: SmartBeaconing is for the radios that allow it, and a moving station's Mercury beacon says where it is now.
 - A beacon's comment is cut to the modem's frame (123 bytes) when it would not fit; the longest message always fits.
 - On macOS the system asks once whether NeoAPRS may use the microphone, which is what a sound input is to it. Allow it, or the radio hears nothing.
 
 ### PSK Reporter
 
-Tick **Enable** in the box **PSK Reporter** at the end of the Mercury radio's box. Without a Radio control, choose the **Frequency** the radio is tuned to: one of the suggested dials, or *Other* and the number in MHz (always USB). With one, the box has no Frequency: each report carries the frequency the radio was on when it heard the station ([radio-control.md](radio-control.md#psk-reporter)). From then on every station the radio hears shows on the map of [pskreporter.info](https://pskreporter.info/pskmap) as heard by you, under the mode *NEOAPRS*, with "Using: NeoAPRS <version>".
+Open the row **PSK Reporter** of the Mercury radio's box and tick **Enable**. Without a Radio control, choose the **Frequency** the radio is tuned to: one of the suggested dials, or *Other* and the number in MHz (always USB). With one, the box has no Frequency: each report carries the frequency the radio was on when it heard the station ([radio-control.md](radio-control.md#psk-reporter)). From then on every station the radio hears shows on the map of [pskreporter.info](https://pskreporter.info/pskmap) as heard by you, under the mode *NEOAPRS*, with "Using: NeoAPRS <version>".
 
 - Only a station heard directly is reported: not one that came through a digipeater, a gateway or the internet, and never your own call.
 - The station is placed where its packet says, or where your radio heard it last; your own place is your station's position. Without a position of your own nothing is reported.
