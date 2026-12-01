@@ -1835,6 +1835,25 @@ export const fr: Catalogue = {
     other: "Envoyés : {n} paquets depuis le démarrage de NeoAPRS",
   },
   "settings.igate.fold.named": "{name} ({server})",
+  "settings.psk.state.reporting": "signale",
+  "settings.psk.line.off": "Arrêté",
+  "settings.psk.line.waiting": "Rien à signaler pour l'instant",
+  "settings.psk.line.no_call": "En attente : aucun indicatif défini",
+  "settings.psk.line.no_position": "En attente : la station n'a pas de position",
+  "settings.psk.line.no_dial": "En attente : aucune fréquence connue",
+  "settings.psk.line.failed": "Échec de l'envoi à {time}",
+  "settings.psk.line.reporting": {
+    one: "Dernier signalement {time} · {n} station",
+    other: "Dernier signalement {time} · {n} stations",
+  },
+  "settings.psk.fold.last": {
+    one: "Dernier signalement : {time}, {n} station",
+    other: "Dernier signalement : {time}, {n} stations",
+  },
+  "settings.psk.fold.sent": {
+    one: "Envoyé : {n} signalement depuis le démarrage de NeoAPRS",
+    other: "Envoyés : {n} signalements depuis le démarrage de NeoAPRS",
+  },
   "settings.igate.sent_label": "Paquets envoyés à APRS-IS",
 
   "settings.alert.tip1": "Avec « Me prévenir » activé, la commande est lancée quand un message arrive.",

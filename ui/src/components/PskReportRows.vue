@@ -3,7 +3,8 @@
 // Enable (`radio/<id>/psk_report`) and, for a radio without a control, the dial it is tuned to
 // (`radio/<id>/dial`, in Hz), chosen as the HF tests form chooses one (DialSelect and DialNumber: a
 // suggested dial of the box, or Other and the number). With a control the radio's mark in the top bar
-// is where the frequency is chosen, and the rows keep their room empty. Empty until one is chosen;
+// is where the frequency is chosen, and the box has no dial rows. Last the status of the reports
+// (PskReportStatus), its room kept while the tick is off, as the Internet group's. Empty until one is chosen;
 // while the tick is off the dial is greyed and keeps its place. What the box shows is what is stored:
 // a choice at once, Other with no number yet or a number that is no dial (below
 // LIMITS.radio.dialMinMhz too) as an empty dial, a number that is one when it is finished. A stored
@@ -11,10 +12,12 @@
 import { computed, ref } from "vue";
 import DialNumber from "@/components/DialNumber.vue";
 import DialSelect from "@/components/DialSelect.vue";
+import PskReportStatus from "@/components/PskReportStatus.vue";
 import SettingsBox from "@/components/SettingsBox.vue";
 import SettingsField from "@/components/SettingsField.vue";
 import type { Settings } from "@/composables/useSettings";
 import type { SettingsFormState } from "@/composables/useSettingsForm";
+import { useDaemonContext } from "@/composables/useDaemonContext";
 import { t } from "@/i18n";
 import type { PageRadio } from "@/lib/radios";
 import type { FieldInfo } from "@/lib/settings";
@@ -24,6 +27,8 @@ import { LIMITS } from "@/protocol/lists";
 
 const props = defineProps<{ radio: PageRadio; settings: Settings; form: SettingsFormState }>();
 const ids = boxIds();
+const { pskReporter } = useDaemonContext();
+const reporting = computed(() => pskReporter.value?.radios[String(props.radio.id)]);
 const tickKey = computed(() => `radio/${props.radio.id}/psk_report`);
 const dialKey = computed(() => `radio/${props.radio.id}/dial`);
 /** The radio has a control: its frequency is chosen on its mark. */
@@ -104,11 +109,11 @@ function finish(): void {
         @commit="finish"
       />
     </template>
-    <template v-else>
-      <div v-for="row in 2" :key="row" class="field field-room" aria-hidden="true" inert>
-        <label>{{ t("skeds.frequency") }}</label>
-        <div class="field-control"><select class="input"></select></div>
-      </div>
-    </template>
+    <PskReportStatus
+      :row="reporting"
+      :class="{ 'field-room': !on }"
+      :inert="!on || undefined"
+      :aria-hidden="!on || undefined"
+    />
   </SettingsBox>
 </template>

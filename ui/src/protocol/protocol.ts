@@ -1397,6 +1397,26 @@ export interface PostHours {
   group: number;
 }
 
+/** What one Mercury radio's reports to PSK Reporter are doing. */
+export interface PskRadioState {
+  /** `off`: the radio or its `psk_report` tick is off; `waiting`: on, nothing sent yet; `reporting`: reports went; held back: `no_call` (the station has no call), `no_position` (the station has no position), `no_dial` (the radio's dial is not known); `failed`: the latest send failed (the name of the server could not be looked up or the network refused it), tried again at the next round */
+  state: "off" | "waiting" | "reporting" | "no_call" | "no_position" | "no_dial" | "failed";
+  /** when the radio's latest reports went; null before the first */
+  last_at: string | null;
+  /** the stations in the radio's latest round of reports */
+  last_count: number;
+  /** the radio's reports sent since the daemon started */
+  sent: number;
+  /** when the latest send failed, while `state` is `failed`; else null */
+  failed_at: string | null;
+}
+
+/** The reports to PSK Reporter of each Mercury radio, by the radio's id (as text). Told whole as it changes, at most once a second. */
+export interface PskReporterState {
+  /** each Mercury radio of the station by its id */
+  radios: { [key: string]: PskRadioState };
+}
+
 /** The request we sent last. */
 export interface QruAsked {
   /** what was asked (`INFO`, `RP70 150`) */
@@ -2577,6 +2597,8 @@ export interface TopicValues {
   gps: GpsState;
   /** the receive-only iGate: whether it is connected to APRS-IS, the server's name, the packets gated and not gated; told whole as it changes, at most once a second */
   igate: IgateState;
+  /** the reports of each Mercury radio to PSK Reporter: what they are doing, the latest round and the reports sent; told whole as it changes, at most once a second */
+  psk_reporter: PskReporterState;
   /** local info (QRU): the last request sent from here and the servers that answered it, forgotten an hour after; told whole as it changes */
   qru: QruState;
   /** the sked board (the page calls it HF tests): when people will be on the air, as the project's server keeps it, the dials the project suggests, and whether it can be reached or is closed; told whole as it changes */

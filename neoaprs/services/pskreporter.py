@@ -26,6 +26,7 @@ from neoaprs.packet import DUMMY, RF, Packet, Position
 from neoaprs.pskreport import TEMPLATES, Receiver, Report, Template, datagram, fitting
 from neoaprs.radiodial import Dial, band_key, typed_dial
 from neoaprs.radiospec import RadioId, RadioSpec
+from neoaprs.signal import Signal
 from neoaprs.services.updatecheck import ENV_SWITCH
 from neoaprs.station import Station
 from neoaprs.tasks import TaskSet
@@ -47,6 +48,9 @@ TEMPLATES_FIRST = 3
 QUEUE_MAX = 500
 NO_POSITION_EVERY_SEC = 24 * 3600.0
 TICK_SEC = 1.0
+# what a radio's reporting is doing, for the page (radio_state): its tick or the radio off; on, nothing sent
+# yet; sent; held back for want of our call, our position or the dial; the latest send failed
+STATES = ("off", "waiting", "reporting", "no_call", "no_position", "no_dial", "failed")
 
 
 def base_of(call: str) -> str | None:
@@ -140,6 +144,10 @@ class PskReporter:
         self.sequence = 0  # the reports sent in this session
         self.sent: dict[RadioId, int] = {}
         self.last_sent: dict[RadioId, datetime] = {}
+        self.last_count: dict[RadioId, int] = {}  # the stations of the radio in its latest round
+        self.failed_at: datetime | None = None  # when the latest send failed; None once one went
+        self.changed: Signal[[]] = Signal("pskreporter.changed")
+        self._told: dict[RadioId, dict[str, Any]] = {}
         self._transport: asyncio.DatagramTransport | None = None
         self._family: int | None = None
         self._renew = False
@@ -180,6 +188,49 @@ class PskReporter:
             "psk_dial_hz": None if dial is None else dial.hz,
             "psk_dial_source": None if dial is None else dial.source,
         }
+
+    def radio_state(self, radio: RadioId) -> dict[str, Any]:
+        """Return what the radio's reporting is doing (a code of STATES), its latest round and its reports sent."""
+        config = self._config()
+        spec = config.radio(radio)
+        last = self.last_sent.get(radio)
+        state = (
+            "off"
+            if spec is None or not reports(spec)
+            else "no_call"
+            if base_of(config.station_call) is None
+            else "no_position"
+            if self._position() is None
+            else "no_dial"
+            if self._dial(spec) is None
+            else "failed"
+            if self.failed_at is not None
+            else "waiting"
+            if last is None
+            else "reporting"
+        )
+        return {
+            "state": state,
+            "last_at": last,
+            "last_count": self.last_count.get(radio, 0) if last is not None else 0,
+            "sent": self.sent.get(radio, 0),
+            "failed_at": self.failed_at if state == "failed" else None,
+        }
+
+    def radio_states(self) -> dict[RadioId, dict[str, Any]]:
+        """Return radio_state of every Mercury radio of the station."""
+        return {
+            spec.id: self.radio_state(spec.id)
+            for spec in self._config().radios
+            if spec.type in MERCURY_TYPES and not spec.removed
+        }
+
+    def _tell(self) -> None:
+        """Emit `changed` when what a radio's reporting is doing has changed."""
+        now = self.radio_states()
+        if now != self._told:
+            self._told = now
+            self.changed.emit()
 
     def settings_changed(self, config: Config) -> None:
         """Drop what may no longer be reported; note a radio switched on while the station has no position."""
@@ -267,6 +318,7 @@ class PskReporter:
         while True:
             await asyncio.sleep(self.tick_sec)
             self._follow_steps()
+            self._tell()
             now = self._clock()
             if self._due is None or now < self._due:
                 continue
@@ -319,11 +371,14 @@ class PskReporter:
         self.sequence += len(batch)
         self._last_sent = now
         self._dropping = False
+        self.failed_at = None
         if templates:
             self._with_templates += 1
             self._templates_at = now
         for waiting in batch:
             self.sent[waiting.radio] = self.sent.get(waiting.radio, 0) + 1
+            earlier = self.last_count.get(waiting.radio, 0) if self.last_sent.get(waiting.radio) == now else 0
+            self.last_count[waiting.radio] = earlier + 1
             self.last_sent[waiting.radio] = now
         log.debug("PSK Reporter: %d reports sent", len(batch))
 
@@ -347,6 +402,7 @@ class PskReporter:
         """The network refused a datagram: the socket is made anew, its family looked up again, next round."""
         self._note("failed", f"PSK Reporter: the network refused a datagram ({error}); the socket is made anew")
         self._renew = True
+        self.failed_at = self._clock()
 
     def _close(self) -> None:
         if self._transport is not None:
@@ -362,6 +418,7 @@ class PskReporter:
             found = await loop.getaddrinfo(*target, type=socket.SOCK_DGRAM)
         except OSError as e:
             self._note("unresolved", f"PSK Reporter: {target[0]} could not be looked up ({e}); the reports wait")
+            self.failed_at = self._clock()
             return False
         address = next((info[4] for info in found if self._family in (None, info[0])), None)
         try:
@@ -379,6 +436,7 @@ class PskReporter:
         except OSError as e:
             self._note("failed", f"PSK Reporter: a datagram could not be sent to {target[0]} ({e}); the reports wait")
             self._close()
+            self.failed_at = self._clock()
             return False
         self._note("sent", f"PSK Reporter: reports go to {target[0]} port {target[1]}")
         return True

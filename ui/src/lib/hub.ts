@@ -153,6 +153,7 @@ export interface Store {
   replaceUpdate(value: TopicValues["update"]): void;
   replaceGps(value: TopicValues["gps"]): void;
   replaceIgate(value: TopicValues["igate"]): void;
+  replacePskReporter(value: TopicValues["psk_reporter"]): void;
   replaceQru(value: TopicValues["qru"]): void;
   replaceGeneral(value: TopicValues["general"]): void;
   replaceSkeds(value: TopicValues["skeds"]): void;
@@ -202,6 +203,7 @@ const REPLACERS: Record<TopicName, keyof Store> = {
   update: "replaceUpdate",
   gps: "replaceGps",
   igate: "replaceIgate",
+  psk_reporter: "replacePskReporter",
   qru: "replaceQru",
   general: "replaceGeneral",
   skeds: "replaceSkeds",

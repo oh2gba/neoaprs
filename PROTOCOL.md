@@ -1223,6 +1223,7 @@ The value of each topic (`state` carries it, a `replace` op brings a new one).
 | `update` | UpdateState | Update now: whether this copy can update itself, and the steps of the update it is doing; told whole as it changes, at most four times a second |
 | `gps` | GpsState | the GPS receiver and the moving station's beacon: the latest fix, its state, and when the next beacon by time is due; told whole as it changes, at most once a second |
 | `igate` | IgateState | the receive-only iGate: whether it is connected to APRS-IS, the server's name, the packets gated and not gated; told whole as it changes, at most once a second |
+| `psk_reporter` | PskReporterState | the reports of each Mercury radio to PSK Reporter: what they are doing, the latest round and the reports sent; told whole as it changes, at most once a second |
 | `qru` | QruState | local info (QRU): the last request sent from here and the servers that answered it, forgotten an hour after; told whole as it changes |
 | `skeds` | SkedsState | the sked board (the page calls it HF tests): when people will be on the air, as the project's server keeps it, the dials the project suggests, and whether it can be reached or is closed; told whole as it changes |
 | `chat` | ChatState | the chat of the HF tests tab, as the project's server keeps it: whether it can be read and takes lines; told whole as it changes |
@@ -2176,6 +2177,26 @@ The Sent for a new post of each kind starts with, in hours: the one posted last 
 | `bulletin` | integer |  |  |
 | `announcement` | integer |  |  |
 | `group` | integer |  |  |
+
+### PskRadioState
+
+What one Mercury radio's reports to PSK Reporter are doing.
+
+| field | type | | description |
+|---|---|---|---|
+| `state` | "off" \| "waiting" \| "reporting" \| "no_call" \| "no_position" \| "no_dial" \| "failed" |  | `off`: the radio or its `psk_report` tick is off; `waiting`: on, nothing sent yet; `reporting`: reports went; held back: `no_call` (the station has no call), `no_position` (the station has no position), `no_dial` (the radio's dial is not known); `failed`: the latest send failed (the name of the server could not be looked up or the network refused it), tried again at the next round |
+| `last_at` | time \| null |  | when the radio's latest reports went; null before the first |
+| `last_count` | integer |  | the stations in the radio's latest round of reports (>= 0) |
+| `sent` | integer |  | the radio's reports sent since the daemon started (>= 0) |
+| `failed_at` | time \| null |  | when the latest send failed, while `state` is `failed`; else null |
+
+### PskReporterState
+
+The reports to PSK Reporter of each Mercury radio, by the radio's id (as text). Told whole as it changes, at most once a second.
+
+| field | type | | description |
+|---|---|---|---|
+| `radios` | { [key: string]: PskRadioState } |  | each Mercury radio of the station by its id |
 
 ### QruAsked
 

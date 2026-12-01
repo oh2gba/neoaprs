@@ -1904,6 +1904,25 @@ export const de: Catalogue = {
     other: "Weitergeleitet: {n} Pakete seit dem Start von NeoAPRS",
   },
   "settings.igate.fold.named": "{name} ({server})",
+  "settings.psk.state.reporting": "meldet",
+  "settings.psk.line.off": "Aus",
+  "settings.psk.line.waiting": "Noch nichts zu melden",
+  "settings.psk.line.no_call": "Angehalten: kein Rufzeichen gesetzt",
+  "settings.psk.line.no_position": "Angehalten: die Station hat keine Position",
+  "settings.psk.line.no_dial": "Angehalten: keine Frequenz bekannt",
+  "settings.psk.line.failed": "Senden um {time} fehlgeschlagen",
+  "settings.psk.line.reporting": {
+    one: "Letzte Meldung {time} · {n} Station",
+    other: "Letzte Meldung {time} · {n} Stationen",
+  },
+  "settings.psk.fold.last": {
+    one: "Letzte Meldung: {time}, {n} Station",
+    other: "Letzte Meldung: {time}, {n} Stationen",
+  },
+  "settings.psk.fold.sent": {
+    one: "Gesendet: {n} Meldung seit dem Start von NeoAPRS",
+    other: "Gesendet: {n} Meldungen seit dem Start von NeoAPRS",
+  },
   "settings.igate.sent_label": "An APRS-IS gesendete Pakete",
 
   "settings.alert.tip1":

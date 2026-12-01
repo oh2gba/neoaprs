@@ -61,6 +61,7 @@ from .messagewire import (
 )
 from .ownwire import BulletinPost, BulletinUnpost, ObjectKill, ObjectSet, OwnBulletinRow, OwnObjectRow
 from .packetwire import PacketRow, StationTraffic, StationTrafficMsg
+from .pskwire import PskReporterState
 from .portwire import FindRadio, FindRadioCancel, ListPorts, PortsMsg, RadioSearchMsg
 from .qruwire import AskQru, QruState
 from .radiowire import (
@@ -224,6 +225,9 @@ class TopicValues(_Model):
     )
     igate: IgateState = Field(
         description="the receive-only iGate: whether it is connected to APRS-IS, the server's name, the packets gated and not gated; told whole as it changes, at most once a second"
+    )
+    psk_reporter: PskReporterState = Field(
+        description="the reports of each Mercury radio to PSK Reporter: what they are doing, the latest round and the reports sent; told whole as it changes, at most once a second"
     )
     qru: QruState = Field(
         description="local info (QRU): the last request sent from here and the servers that answered it, forgotten an hour after; told whole as it changes"
