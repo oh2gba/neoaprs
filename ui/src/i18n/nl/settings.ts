@@ -33,7 +33,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_enabled.tip1":
     "Een radio op een geluidskaart met het Mercury-modem in NeoAPRS: alleen stations met Mercury horen hem, en elk frame gaat direct.",
   "settings.hf_enabled.tip2":
-    "Meerdere radio's kunnen aanstaan: elk station dat op een ervan gehoord is, staat op de kaart, en Route toont via welke radio zijn berichten gaan.",
+    "Meerdere radio's kunnen aanstaan: elk station dat op een ervan gehoord is, staat op de kaart, en zijn Pad bepaalt via welke radio berichten gaan.",
   "settings.lora_enabled.tip_label": "Over de LoRa-radio",
   "settings.lora_enabled.tip1":
     "Een LoRa APRS-board: op je netwerk, via USB of via Bluetooth. De frequentie stel je op het board in.",
@@ -285,7 +285,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "Wat de digipeater doet",
   "settings.digipeater.tip1":
-    "Opvulling herhaalt een pakket dat om WIDE1-1 of om je roepnaam vraagt: voor stations in de buurt die geen digipeater halen.",
+    "Opvulling, of een vinkje, herhaalt een pakket dat om WIDE1-1 of om je roepnaam vraagt: voor stations in de buurt die geen digipeater halen.",
   "settings.digipeater.tip2":
     "Breed herhaalt ook WIDE2-1 en de hops daarna. Laat dit uit, tenzij je plek een slechte dekking heeft.",
   "settings.digipeater.off": "Uit",
@@ -375,6 +375,8 @@ export const settings: Record<keyof typeof source, Message> = {
     "De melding op de NeoAPRS-computer: bij elk nieuw bericht wordt de Opdracht uitgevoerd, standaard een geluid en een bureaubladmelding.",
   "settings.alerts.tip1_app":
     "De melding op deze computer: bij elk nieuw bericht wordt de Opdracht uitgevoerd, standaard een geluid en een bureaubladmelding.",
+  "settings.alerts.tip1_window":
+    "De melding op deze computer: bij elk nieuw bericht speelt dit venster het NeoAPRS-geluidje af en wordt de Opdracht uitgevoerd, standaard een geluid en een bureaubladmelding.",
   "settings.alerts.tip2":
     "De volgende groep is deze browser. Gebruik een van beide, of allebei: dan krijg je elke melding twee keer.",
   "settings.alerts.tip2_app":
@@ -438,12 +440,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.name": "Bakenpad",
   "settings.path.label": "Pad",
   "settings.path.on_radio": "{name}: pad",
-  "settings.path.recommended": "Aanbevolen ({path})",
+  "settings.path.recommended": "Standaard ({path})",
   "settings.path.direct": "Alleen direct (geen digipeaters)",
   "settings.path.custom": "Eigen…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1":
-    "Aanbevolen is WIDE1-1,WIDE2-1 voor een mobiel station en WIDE2-2 voor een vast station, afhankelijk van je symbool.",
+  "settings.path.tip1": "Standaard is WIDE2-2 op Packet, en WIDE1-1 op LoRa en op Packet op HF.",
   "settings.path.tip2": "Alleen direct past als iedereen met wie je praat je direct hoort.",
 
   "settings.confirm.label": "Bevestigen",
@@ -516,6 +517,7 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} frames tegengehouden: te veel kort na elkaar",
   },
   "settings.radio.damaged": { one: "{n} beschadigd frame", other: "{n} beschadigde frames" },
+  "settings.radio.setup": "Instellen",
   "settings.pair.legend": "{first} en {second}",
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Roepnaam",

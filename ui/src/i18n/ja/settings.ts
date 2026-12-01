@@ -33,7 +33,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_enabled.tip1":
     "サウンドカードにつないだ無線機とMercuryモデム（NeoAPRSに同梱）：受信できるのはMercuryの局だけで、すべてのフレームは直接送られます。",
   "settings.hf_enabled.tip2":
-    "複数の無線機をオンにできます。どれかで受信した局はすべて地図に載り、その局へのメッセージをどの無線機で送るかは「経路」に表示されます。",
+    "複数の無線機をオンにできます。どれかで受信した局はすべて地図に載り、その局へのメッセージをどの無線機で送るかは「パス」で決まります。",
   "settings.lora_enabled.tip_label": "LoRa無線機について",
   "settings.lora_enabled.tip1": "LoRa APRSボード：ネットワーク、USB、またはBluetooth経由。周波数はボードで設定します。",
   "settings.rx_enabled.tip1": "聞くだけです。聞こえたものは取り込まれ、送信は一切しません。",
@@ -267,7 +267,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "デジピーター",
   "settings.digipeater.tip_label": "デジピーターの働き",
   "settings.digipeater.tip1":
-    "フィルインは、WIDE1-1またはあなたのコールサインを求めるパケットを中継します。デジピーターに届かない近くの局のためです。",
+    "フィルイン(またはチェック)は、WIDE1-1またはあなたのコールサインを求めるパケットを中継します。どのデジピーターにも届かない近くの局のためです。",
   "settings.digipeater.tip2":
     "ワイドはWIDE2-1とその先のホップも中継します。電波の届きにくい場所でない限り、無効のままにしてください。",
   "settings.digipeater.off": "無効",
@@ -351,6 +351,8 @@ export const settings: Record<keyof typeof source, Message> = {
     "NeoAPRSのパソコンが出すアラートです。新着メッセージごとにコマンドを実行します(既定は音と通知)。",
   "settings.alerts.tip1_app":
     "このコンピューター自身のアラートです。新着メッセージごとにコマンドを実行します(既定は音と通知)。",
+  "settings.alerts.tip1_window":
+    "このコンピューター自身のアラートです。新着メッセージごとにこのウィンドウでNeoAPRSのチャイムを鳴らし、コマンドを実行します(既定は音と通知)。",
   "settings.alerts.tip2": "次のグループはこのブラウザーです。どちらか一方で十分で、両方なら2回知らせます。",
   "settings.alerts.tip2_app": "次のグループはこのウィンドウです。どちらか一方で十分で、両方なら2回知らせます。",
 
@@ -410,11 +412,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.name": "ビーコンのパス",
   "settings.path.label": "パス",
   "settings.path.on_radio": "{name}: パス",
-  "settings.path.recommended": "推奨({path})",
+  "settings.path.recommended": "既定({path})",
   "settings.path.direct": "直接のみ(デジピーターなし)",
   "settings.path.custom": "カスタム…",
   "settings.path.custom_label": "デジピーター",
-  "settings.path.tip1": "推奨は、移動局なら WIDE1-1,WIDE2-1、固定局なら WIDE2-2 です(シンボルで決まります)。",
+  "settings.path.tip1": "既定は、Packetでは WIDE2-2、LoRaとHFのPacketでは WIDE1-1 です。",
   "settings.path.tip2": "話す相手の全員に直接届くときだけ「直接のみ」にします。",
 
   "settings.confirm.label": "確認",
@@ -480,6 +482,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digi.fold.since": "{when}から集計",
   "settings.digi.fold.held": { other: "{n}フレームを保留: 一度に多すぎます" },
   "settings.radio.damaged": { other: "破損したフレーム{n}件" },
+  "settings.radio.setup": "セットアップ",
   "settings.pair.legend": "{first}と{second}",
   "settings.pair.name": "ゲートウェイ",
   "settings.pair.call": "コールサイン",

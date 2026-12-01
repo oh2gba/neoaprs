@@ -128,7 +128,7 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.tip.comment": "Mostrado ao lado do objeto no mapa. Caracteres imprimíveis, sem | nem ~.",
   "objects.tip.course": "A direção em que ele se move, em graus a partir do norte: 90 é leste.",
   "objects.tip.speed": "A velocidade com que ele se move, em km/h. Deixe os dois vazios para um objeto parado.",
-  "objects.tip.path": "Os digipeaters que seus pacotes pedem. Vazio usa o caminho da sua baliza.",
+  "objects.tip.path": "Os digipeaters que seus pacotes pedem. Vazio é Padrão: o caminho da sua baliza.",
   "objects.tip.category": "Dê a um objeto uma categoria para oferecê-lo às estações que pedem info local.",
   "objects.tip.category_code":
     "Sua própria categoria: até {max} letras ou dígitos, não INFO nem NEXT. As estações pedem por esta palavra.",

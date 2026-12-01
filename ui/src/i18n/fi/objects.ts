@@ -128,7 +128,7 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.tip.comment": "Näytetään kohteen vieressä kartalla. Tulostettavat merkit, ei | tai ~.",
   "objects.tip.course": "Suunta, johon kohde liikkuu, asteina pohjoisesta: 90 on itä.",
   "objects.tip.speed": "Kuinka nopeasti kohde liikkuu, km/h. Jätä molemmat tyhjiksi paikallaan pysyvälle kohteelle.",
-  "objects.tip.path": "Digipeaterit, joita sen paketit pyytävät. Tyhjä käyttää majakkasi polkua.",
+  "objects.tip.path": "Digipeaterit, joita sen paketit pyytävät. Tyhjä on Oletus: majakkasi polku.",
   "objects.tip.category": "Anna kohteelle luokka, jotta se tarjotaan paikallistietoa kysyville asemille.",
   "objects.tip.category_code":
     "Oma luokkasi: enintään {max} kirjainta tai numeroa, ei INFO tai NEXT. Asemat kysyvät sitä tällä sanalla.",

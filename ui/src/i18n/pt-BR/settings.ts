@@ -33,7 +33,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_enabled.tip1":
     "Um rádio em uma placa de som com o modem Mercury que vem no NeoAPRS: só estações com Mercury o ouvem, e todo quadro sai direto.",
   "settings.hf_enabled.tip2":
-    "Vários rádios podem estar ligados: toda estação ouvida por qualquer um está no mapa, e a Rota diz por qual rádio vão as mensagens para ela.",
+    "Vários rádios podem estar ligados: toda estação ouvida por qualquer um está no mapa, e o seu Caminho diz por qual rádio vão as mensagens.",
   "settings.lora_enabled.tip_label": "Sobre o rádio LoRa",
   "settings.lora_enabled.tip1":
     "Uma placa LoRa APRS: na sua rede, em USB ou em Bluetooth. A frequência é definida na placa.",
@@ -276,7 +276,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "O que o digipeater faz",
   "settings.digipeater.tip1":
-    "Preenchimento repete um pacote que pede WIDE1-1 ou o seu indicativo: para estações próximas que não alcançam um digipeater.",
+    "Preenchimento, ou um visto, repete um pacote que pede WIDE1-1 ou o seu indicativo: para estações próximas que não alcançam nenhum digipeater.",
   "settings.digipeater.tip2":
     "Amplo repete também WIDE2-1 e os saltos seguintes. Deixe desativado, a menos que o seu local tenha cobertura fraca.",
   "settings.digipeater.off": "Desativado",
@@ -367,6 +367,8 @@ export const settings: Record<keyof typeof source, Message> = {
     "O alerta do computador do NeoAPRS: executa o comando a cada mensagem nova, por padrão um som e uma notificação.",
   "settings.alerts.tip1_app":
     "O alerta deste computador: executa o comando a cada mensagem nova, por padrão um som e uma notificação.",
+  "settings.alerts.tip1_window":
+    "O alerta deste computador: a cada mensagem nova esta janela toca o sinal do NeoAPRS e o comando é executado, por padrão um som e uma notificação.",
   "settings.alerts.tip2": "O grupo seguinte é este navegador. Use um dos dois, ou os dois para ser avisado duas vezes.",
   "settings.alerts.tip2_app":
     "O grupo seguinte é esta janela. Use um dos dois, ou os dois para ser avisado duas vezes.",
@@ -428,12 +430,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.name": "Caminho do beacon",
   "settings.path.label": "Caminho",
   "settings.path.on_radio": "{name}: caminho",
-  "settings.path.recommended": "Recomendado ({path})",
+  "settings.path.recommended": "Padrão ({path})",
   "settings.path.direct": "Somente direto (sem digipeaters)",
   "settings.path.custom": "Personalizado…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1":
-    "O recomendado é WIDE1-1,WIDE2-1 para uma estação móvel e WIDE2-2 para uma fixa, conforme o seu símbolo.",
+  "settings.path.tip1": "O padrão é WIDE2-2 em Packet, e WIDE1-1 em LoRa e em Packet em HF.",
   "settings.path.tip2": "Só direto se todos com quem você fala ouvem você diretamente.",
 
   "settings.confirm.label": "Confirmar",
@@ -506,6 +507,7 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} quadros retidos: muitos de uma vez",
   },
   "settings.radio.damaged": { one: "{n} quadro danificado", other: "{n} quadros danificados" },
+  "settings.radio.setup": "Configuração",
   "settings.pair.legend": "{first} e {second}",
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Indicativo",

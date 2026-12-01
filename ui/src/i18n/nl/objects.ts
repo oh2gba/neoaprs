@@ -132,7 +132,7 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.tip.comment": "Staat naast het object op de kaart. Afdrukbare tekens, geen | of ~.",
   "objects.tip.course": "De richting waarin het beweegt, in graden vanaf het noorden: 90 is oost.",
   "objects.tip.speed": "Hoe snel het beweegt, in km/h. Laat beide leeg voor een object dat stilstaat.",
-  "objects.tip.path": "De digipeaters waar zijn pakketten om vragen. Leeg: het pad van je baken.",
+  "objects.tip.path": "De digipeaters waar zijn pakketten om vragen. Leeg is Standaard: het pad van je baken.",
   "objects.tip.category": "Geef een object een categorie om het aan te bieden aan stations die om lokale info vragen.",
   "objects.tip.category_code":
     "Je eigen categorie: maximaal {max} letters of cijfers, niet INFO of NEXT. Met dit woord vragen stations erom.",

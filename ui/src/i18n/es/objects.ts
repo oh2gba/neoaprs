@@ -128,7 +128,7 @@ export const objects: Readonly<Record<keyof typeof en, Message>> = {
   "objects.tip.comment": "Se muestra junto al objeto en el mapa. Caracteres imprimibles, sin | ni ~.",
   "objects.tip.course": "La dirección en que se mueve, en grados desde el norte: 90 es el este.",
   "objects.tip.speed": "A qué velocidad se mueve, en km/h. Deja ambos vacíos para un objeto que no se mueve.",
-  "objects.tip.path": "Los digipeaters que piden sus paquetes. Vacío usa la ruta de tu baliza.",
+  "objects.tip.path": "Los digipeaters que piden sus paquetes. Vacío es Predeterminada: la ruta de tu baliza.",
   "objects.tip.category": "Dale una categoría a un objeto para ofrecerlo a las estaciones que piden info local.",
   "objects.tip.category_code":
     "Tu propia categoría: hasta {max} letras o dígitos, no INFO ni NEXT. Las estaciones la piden con esta palabra.",

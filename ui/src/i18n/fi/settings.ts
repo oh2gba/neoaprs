@@ -33,7 +33,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_enabled.tip1":
     "Radio äänikortilla ja NeoAPRS:n Mercury-modeemi: vain Mercury-asemat kuulevat sen, ja jokainen kehys lähtee suoraan.",
   "settings.hf_enabled.tip2":
-    "Useita radioita voi olla käytössä: kaikki niiden kuulemat asemat näkyvät kartalla, ja Reitti kertoo, millä radiolla viestit lähtevät.",
+    "Useita radioita voi olla käytössä: kaikki niiden kuulemat asemat näkyvät kartalla, ja aseman Polku kertoo, millä radiolla viestit lähtevät.",
   "settings.lora_enabled.tip_label": "Tietoa: LoRa-radio",
   "settings.lora_enabled.tip1":
     "LoRa APRS -kortti: verkossasi, USB:llä tai Bluetoothilla. Sen taajuus asetetaan kortilla.",
@@ -274,7 +274,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeateri",
   "settings.digipeater.tip_label": "Mitä digipeateri tekee",
   "settings.digipeater.tip1":
-    "Täydentävä toistaa paketin, joka pyytää WIDE1-1:tä tai kutsuasi: lähiasemille, jotka eivät yllä digipeaterille.",
+    "Täydentävä, tai rasti, toistaa paketin, joka pyytää WIDE1-1:tä tai kutsuasi: lähiasemille, jotka eivät yllä millekään digipeaterille.",
   "settings.digipeater.tip2":
     "Laaja toistaa myös WIDE2-1:n ja sitä seuraavat hypyt. Pidä se pois käytöstä, ellei paikallasi ole heikko kuuluvuus.",
   "settings.digipeater.off": "Pois käytöstä",
@@ -364,6 +364,8 @@ export const settings: Record<keyof typeof source, Message> = {
     "NeoAPRS-tietokoneen hälytys: se suorittaa komennon jokaisesta uudesta viestistä, oletuksena ääni ja ilmoitus.",
   "settings.alerts.tip1_app":
     "Tämän tietokoneen hälytys: se suorittaa komennon jokaisesta uudesta viestistä, oletuksena ääni ja ilmoitus.",
+  "settings.alerts.tip1_window":
+    "Tämän tietokoneen hälytys: jokaisesta uudesta viestistä tämä ikkuna soittaa NeoAPRS:n merkkiäänen ja komento suoritetaan, oletuksena ääni ja ilmoitus.",
   "settings.alerts.tip2": "Seuraava ryhmä on tämä selain. Käytä toista tai molempia, jos haluat tiedon kahdesti.",
   "settings.alerts.tip2_app": "Seuraava ryhmä on tämä ikkuna. Käytä toista tai molempia, jos haluat tiedon kahdesti.",
 
@@ -424,11 +426,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.name": "Majakan polku",
   "settings.path.label": "Polku",
   "settings.path.on_radio": "{name}: polku",
-  "settings.path.recommended": "Suositus ({path})",
+  "settings.path.recommended": "Oletus ({path})",
   "settings.path.direct": "Vain suoraan (ei digipeatereita)",
   "settings.path.custom": "Oma…",
   "settings.path.custom_label": "Digipeaterit",
-  "settings.path.tip1": "Suositus on WIDE1-1,WIDE2-1 liikkuvalle ja WIDE2-2 kiinteälle asemalle symbolisi mukaan.",
+  "settings.path.tip1": "Oletus on WIDE2-2 Packetissa sekä WIDE1-1 LoRassa ja HF:n Packetissa.",
   "settings.path.tip2": "Vain suoraan, jos kaikki, joiden kanssa puhut, kuulevat sinut suoraan.",
 
   "settings.confirm.label": "Vahvista",
@@ -501,6 +503,7 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} kehystä pidätetty: liian monta kerralla",
   },
   "settings.radio.damaged": { one: "{n} vioittunut kehys", other: "{n} vioittunutta kehystä" },
+  "settings.radio.setup": "Käyttöönotto",
   "settings.pair.legend": "{first} ja {second}",
   "settings.pair.name": "Yhdyskäytävä",
   "settings.pair.call": "Kutsu",

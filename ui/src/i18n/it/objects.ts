@@ -127,7 +127,7 @@ export const objects: Readonly<Record<keyof typeof en, Message>> = {
   "objects.tip.comment": "Mostrato accanto all’oggetto sulla mappa. Caratteri stampabili, niente | né ~.",
   "objects.tip.course": "La direzione in cui si muove, in gradi dal nord: 90 è est.",
   "objects.tip.speed": "A che velocità si muove, in km/h. Lascia vuoti entrambi per un oggetto fermo.",
-  "objects.tip.path": "I digipeater richiesti dai suoi pacchetti. Vuoto usa il percorso del tuo beacon.",
+  "objects.tip.path": "I digipeater richiesti dai suoi pacchetti. Vuoto è Predefinito: il percorso del tuo beacon.",
   "objects.tip.category": "Dai una categoria a un oggetto per offrirlo alle stazioni che chiedono info locali.",
   "objects.tip.category_code":
     "La tua categoria: al massimo {max} lettere o cifre, non INFO né NEXT. Le stazioni la chiedono con questa parola.",
