@@ -179,6 +179,24 @@ class Net:
             default=0,
         )
 
+    async def cancel_unacked(self, page: Page, text: str) -> None:
+        """Cancel the station's own messages with this text that are still being sent: a step whose ack
+        is not required must not hold the line to that station for the next."""
+        rows = [
+            m
+            for m in page.messages().values()
+            if m.get("direction") == "out" and m.get("text") == text and m.get("state") in ("queued", "sending")
+        ]
+        for row in rows:
+            await page.send({"cmd": "message_cancel", "id": row["id"]})
+        if rows:
+            ids = {row["id"] for row in rows}
+            await page.until(
+                f"the message '{text}' cancelled",
+                lambda: all((page.messages().get(str(i)) or {}).get("state") not in ("queued", "sending") for i in ids),
+                self.args.timeout,
+            )
+
     def copies_of(self, page: Page, text: str) -> int:
         """Return how many messages with this text the station has received."""
         return sum(1 for m in page.messages().values() if m.get("direction") == "in" and m.get("text") == text)
@@ -418,6 +436,7 @@ class Net:
                 f"a message over a link {WEAK_LINK_DB:g} dB down (about {self.args.snr + WEAK_LINK_DB:g} dB SNR): not acked within",
                 f"{time.monotonic() - started:.0f} s (reported, not required)",
             )
+            await self.cancel_unacked(sender_page, "over the weak link")
         self.channel.set_link(names[0], far, gain_db=0.0, symmetric=False)
         # 8. a poor fading channel at 0 dB: some beacons are lost, a message passes on retries;
         #    the busy detectors hold the radios for at most BUSY_HOLD_MAX_SEC
@@ -461,6 +480,7 @@ class Net:
                     f"a message {faded} -> {far} through it: not acked within",
                     f"{time.monotonic() - started:.0f} s after {self.attempts_of(page, 'through the fading')} attempts (reported, not required)",
                 )
+                await self.cancel_unacked(page, "through the fading")
             self.channel.set_fading(None)
             self.channel.snr_db = self.args.snr
             await asyncio.sleep(3.0)

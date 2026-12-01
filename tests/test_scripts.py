@@ -1269,6 +1269,44 @@ def test_the_simulations_first_station_gates_what_it_hears_to_the_stand_in_and_t
     assert not other.igate_gate and not other.igate_enabled
 
 
+class SimPage:
+    """A station's page in the simulation: its messages, and a `message_cancel` that cancels one."""
+
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
+        self.rows = {str(row["id"]): row for row in rows}
+        self.sent: list[dict[str, Any]] = []
+
+    def messages(self) -> dict[str, Any]:
+        return self.rows
+
+    async def send(self, command: dict[str, Any]) -> None:
+        self.sent.append(command)
+        self.rows[str(command["id"])]["state"] = "cancelled"
+
+    async def until(self, what: str, condition: Any, seconds: float, since: float | None = None) -> float:
+        assert condition(), what
+        return 0.0
+
+
+def test_the_simulation_cancels_a_message_whose_ack_is_not_required_so_it_holds_no_line_to_its_station() -> None:
+    """A message left being sent holds the next one to the same station behind it for minutes."""
+    import asyncio
+
+    sim = load_script("mercury-sim")
+    page = SimPage(
+        [
+            {"id": 7, "direction": "out", "text": "over the weak link", "state": "sending"},
+            {"id": 8, "direction": "out", "text": "over the weak link", "state": "acked"},
+            {"id": 9, "direction": "out", "text": "another", "state": "queued"},
+            {"id": 10, "direction": "in", "text": "over the weak link", "state": "received"},
+        ]
+    )
+    net = SimpleNamespace(args=SimpleNamespace(timeout=5.0))
+    asyncio.run(sim.Net.cancel_unacked(net, page, "over the weak link"))
+    assert page.sent == [{"cmd": "message_cancel", "id": 7}]
+    assert page.rows["9"]["state"] == "queued"
+
+
 QUIET = ["--mute-audio", "--disable-audio-output"]
 
 
