@@ -27,9 +27,9 @@ case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-PYTHON_RELEASE="https://github.com/astral-sh/python-build-standalone/releases/download/20261124"
-PYTHON_amd64="cpython-3.13.18%2B20261124-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz b56ceb4fc1d8f0c49b7bd4dc91cd176bad7b86a88b9fc509bae6b10b3ee36692 x86_64-unknown-linux-gnu"
-PYTHON_arm64="cpython-3.13.18%2B20261124-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz 300d388cef58ff23f101e1a41512dc51db9adae136b138c61af9ae1b1d9703a7 aarch64-unknown-linux-gnu"
+PYTHON_RELEASE="https://github.com/astral-sh/python-build-standalone/releases/download/20261201"
+PYTHON_amd64="cpython-3.13.18%2B20261201-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz 6b9a3ca15bd1a14613d89ad374d7bd2e020e7a5ac7df2ad0159fd10d8605a182 x86_64-unknown-linux-gnu"
+PYTHON_arm64="cpython-3.13.18%2B20261201-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz 13df21530cd9a7b6eb08dc9ee3d8a20ddfc68bf4ab8b06c209d026d59a893291 aarch64-unknown-linux-gnu"
 PREFIX=/opt/neoaprs
 
 arch=""

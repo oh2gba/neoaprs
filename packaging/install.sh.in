@@ -14,8 +14,8 @@ set -eu
 VERSION="@VERSION@"
 WHEEL_URL="@WHEEL_URL@"
 WHEEL_SHA256="@WHEEL_SHA256@"
-UV_INSTALLER="https://astral.sh/uv/0.13.10/install.sh"
-UV_INSTALLER_SHA256="51781aafe6950cc659f79873e1bdca55fbb9da6e0ef650bf98093a0f0aaaf453"
+UV_INSTALLER="https://astral.sh/uv/0.13.11/install.sh"
+UV_INSTALLER_SHA256="0e5f1c9f3929544fd8a1efd1f4db7a181788c180deefdbbf32e84fafcd9eef81"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'install.sh: %s\n' "$*" >&2; exit 1; }
