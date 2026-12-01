@@ -38,6 +38,11 @@ export class Chime {
     return this.context?.state === "running";
   }
 
+  /** Unlocks the audio if it may run and plays the chime; false, and silent, where it may not. */
+  async playNow(): Promise<boolean> {
+    return (await this.unlock()) && this.play();
+  }
+
   /** Plays the chime; false, and silent, while the audio is locked. */
   play(): boolean {
     const context = this.context;

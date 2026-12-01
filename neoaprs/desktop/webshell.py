@@ -7,11 +7,12 @@ toolkits are imported inside functions (tests fake them).
 import contextlib
 import importlib
 import logging
+import os
 import sys
 import threading
 import webbrowser
 from pathlib import Path
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, MutableMapping
 from typing import Any
 
 from . import appstate, endafter, loading, splash, webdesk, webnav, webzoom
@@ -35,6 +36,10 @@ LEAVE_SEC = 5.0
 # A Quit before the engine was up leaves no loop that could end: only this long for `run` to return.
 QUIT_GRACE_SEC = 1.0
 HARD_EXIT: Callable[[int], object] = endafter.end_now
+# WebView2 appends these arguments to pywebview's own: the page's chime may start without a click.
+WEBVIEW2_ARGUMENTS = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"
+AUTOPLAY = "--autoplay-policy"
+AUTOPLAY_ALLOWED = f"{AUTOPLAY}=no-user-gesture-required"
 # The last-resort thread of each run, its frame and the event set when the run returned (stop_leaving).
 _LEAVING: list[tuple[threading.Thread, "WebFrame", threading.Event]] = []
 
@@ -484,6 +489,13 @@ def start_options(launch: Launch) -> dict[str, Any]:
     return options
 
 
+def allow_sound(environ: MutableMapping[str, str]) -> None:
+    """Windows: let the window's sound start without a click, unless the environment sets its own policy."""
+    given = environ.get(WEBVIEW2_ARGUMENTS, "")
+    if AUTOPLAY not in given:
+        environ[WEBVIEW2_ARGUMENTS] = f"{given} {AUTOPLAY_ALLOWED}".strip()
+
+
 def run_window(frame: WebFrame, launch: Launch, failed: list[NoPage]) -> None:
     """Run pywebview on the main thread until the last window is destroyed; the session is a thread of its own.
 
@@ -493,6 +505,8 @@ def run_window(frame: WebFrame, launch: Launch, failed: list[NoPage]) -> None:
     threading.Thread(target=_session, args=(frame, launch, failed), name="neoaprs-app-session", daemon=True).start()
     if frame.quitting.is_set():
         return  # Quit came before the loop: it is not started
+    if SYSTEM == "win32":
+        allow_sound(os.environ)
     try:
         webview.start(_engine_up(frame), **start_options(launch))
     except Exception:

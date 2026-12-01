@@ -168,7 +168,8 @@ describe("groupKeys", () => {
     // The window's reload, without the fragment: the window still knows.
     at("http://127.0.0.1:7303/");
     expect(tips().join(" ")).toMatch(/this computer/);
-    expect(tips().join(" ")).not.toMatch(/NeoAPRS computer|browser|window/); // One box: no word of a next group
+    expect(tips().join(" ")).not.toMatch(/NeoAPRS computer|browser|next group/); // One box: no word of a next group
+    expect(tips().join(" ")).toMatch(/this window plays NeoAPRS's chime/); // its Notify me is the window's too
     sessionStorage.clear();
     at(browser);
   });

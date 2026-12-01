@@ -30,12 +30,27 @@ class NavigationType(enum.Enum):
     OTHER = 5
 
 
+class AutoplayPolicy(enum.Enum):
+    ALLOW = 0
+    ALLOW_WITHOUT_SOUND = 1
+    DENY = 2
+
+
+class WebsitePolicies:
+    def __init__(self, autoplay: AutoplayPolicy = AutoplayPolicy.ALLOW_WITHOUT_SOUND) -> None:
+        self.autoplay = autoplay
+
+
 class Decision:
     """WebKitGTK's policy decision for a navigation: by default a click of the operator on a link."""
 
     def __init__(self, url: str, kind: NavigationType = NavigationType.LINK_CLICKED, gesture: bool = True) -> None:
         self.url, self.kind, self.gesture = url, kind, gesture
         self.ignored = False
+        self.policies: WebsitePolicies | None = None
+
+    def use_with_policies(self, policies: WebsitePolicies) -> None:
+        self.policies = policies
 
     def get_navigation_action(self) -> Any:
         return types.SimpleNamespace(
@@ -86,6 +101,8 @@ def webkit(monkeypatch: pytest.MonkeyPatch) -> None:
     module = types.ModuleType("gi.repository.WebKit2")
     module.PolicyDecisionType = Kind  # type: ignore[attr-defined]
     module.NavigationType = NavigationType  # type: ignore[attr-defined]
+    module.WebsitePolicies = WebsitePolicies  # type: ignore[attr-defined]
+    module.AutoplayPolicy = AutoplayPolicy  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "gi.repository.WebKit2", module)
 
 
@@ -110,7 +127,7 @@ def test_a_link_to_another_site_goes_to_the_browser_and_the_window_keeps_its_pag
     assert opened == ["https://neo.oh2gba.eu/", "https://127.0.0.1:7304/"] and view.loaded == []
 
 
-def test_the_page_itself_its_certificate_and_its_blobs_stay_in_the_window_and_webkit_decides_how(
+def test_the_page_itself_its_certificate_and_its_blobs_stay_in_the_window_with_sound_allowed(
     webkit: None, opened: list[str]
 ) -> None:
     decide = webnav.gtk_policy(loaded_once())
@@ -121,11 +138,15 @@ def test_the_page_itself_its_certificate_and_its_blobs_stay_in_the_window_and_we
         "blob:http://127.0.0.1:7303/0f3c",
     ):
         decision = Decision(url)
-        assert decide(View(), decision, Kind.NAVIGATION_ACTION) is False and not decision.ignored, (
-            "WebKit's own decision: the page is loaded, a link with `download` becomes a download"
+        assert decide(View(), decision, Kind.NAVIGATION_ACTION) is True and not decision.ignored, (
+            "used as WebKit's own use would: the page is loaded, a link with `download` becomes a download"
+        )
+        assert decision.policies is not None and decision.policies.autoplay is AutoplayPolicy.ALLOW, (
+            "the page's chime may start before any click"
         )
     reload = Decision(PAGE + "#app", NavigationType.RELOAD, gesture=False)
-    assert decide(View(), reload, Kind.NAVIGATION_ACTION) is False and not reload.ignored
+    assert decide(View(), reload, Kind.NAVIGATION_ACTION) is True and not reload.ignored
+    assert reload.policies is not None and reload.policies.autoplay is AutoplayPolicy.ALLOW
     response = Decision("unused")
     assert decide(View(), response, Kind.RESPONSE) is False and not response.ignored
     assert opened == []
@@ -908,3 +929,13 @@ def test_a_fault_in_the_answer_of_the_mac_save_panel_cancels_the_download_and_is
     assert told == [None]
     download.delegate.download_didFailWithError_resumeData_(download, "cancelled", None)
     assert [(r.levelname, r.message) for r in caplog.records] == [("ERROR", "the download could not be asked for")]
+
+
+def test_a_webkit_that_cannot_allow_autoplay_still_loads_the_page_by_its_own_decision(
+    webkit: None, opened: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delattr(sys.modules["gi.repository.WebKit2"], "WebsitePolicies")
+    decide = webnav.gtk_policy(loaded_once())
+    decision = Decision(PAGE + "#app")
+    assert decide(View(), decision, Kind.NAVIGATION_ACTION) is False and not decision.ignored
+    assert decision.policies is None
