@@ -1715,9 +1715,10 @@ EXTRA_DAEMONS = {
 
 
 def page_build(page: Path = PAGE) -> str:
-    """Return the SHA-256 of the built page: every file's path and bytes."""
+    """Return the SHA-256 of the built page: every file's path and bytes, in the order of the paths' text on
+    every system (Windows sorts paths without case)."""
     digest = hashlib.sha256()
-    for file in sorted(p for p in page.rglob("*") if p.is_file()):
+    for file in sorted((p for p in page.rglob("*") if p.is_file()), key=lambda p: p.relative_to(page).parts):
         digest.update(file.relative_to(page).as_posix().encode() + b"\0" + file.read_bytes() + b"\0")
     return digest.hexdigest()
 

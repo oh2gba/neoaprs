@@ -936,6 +936,22 @@ def test_the_site_declares_each_picture_at_the_size_of_its_file_and_every_shot_h
     ), "the WebP header is read as the PNG beside it"
 
 
+def test_the_build_of_the_page_is_the_same_on_every_system_whatever_the_case_of_its_file_names(tmp_path: Path) -> None:
+    """Windows sorts paths without case: the stamp written on Linux must hold there."""
+    import hashlib
+
+    shots = load_script("screenshots.py")
+    page = tmp_path / "page"
+    names = ["A.js", "a/y", "a-b/x", "b.js"]
+    for name in names:
+        (page / name).parent.mkdir(parents=True, exist_ok=True)
+        (page / name).write_bytes(name.encode())
+    digest = hashlib.sha256()
+    for name in names:
+        digest.update(name.encode() + b"\0" + name.encode() + b"\0")
+    assert shots.page_build(page) == digest.hexdigest()
+
+
 def test_the_shots_are_old_once_the_page_is_built_anew_until_retaken_or_said_current(tmp_path: Path) -> None:
     """The page was rebuilt with a larger feedback button and the shots were not retaken: --check
     fails until a whole run takes them again or --still-current gives the reason no shot shows it."""
