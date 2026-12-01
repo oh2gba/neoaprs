@@ -681,6 +681,7 @@ describe("the keys of a radio's box", () => {
     expect(boxKeys(radioOf(7, "direwolf-300"))).toEqual(["radio/7/sound_card", "radio/7/keying"]);
     expect(boxKeys(radioOf(5, "mercury"))).toEqual(["radio/5/sound_card", "radio/5/keying"]);
     expect(boxKeys(radioOf(6, "dummy"))).toEqual([]);
+    expect(boxKeys(radioOf(8, "dummy-hf"))).toEqual([]);
     expect([
       isRadioKey("radio/3/port"),
       radioFieldOf("radio/12/tcp_port"),

@@ -211,7 +211,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.unknown": "meillä ei ole kohdetta tai itemiä '{name}'",
   "error.object.own_call": "{name} on oma kutsumme",
   "error.object.is_station": "{name} on asema eikä kohteen nimi",
-  "error.object.full": "{max} kohdetta ja itemiä lähetetään: poista ensin yksi",
+  "error.object.full": "kohteita ja itemejä on jo {max}: poista ensin yksi",
   "error.object.killing": "{name} on poistumassa: sitä ei voi keskeyttää eikä jatkaa",
   "error.message.reads_as_ack": "teksti näyttää kuittaukselta tai hylkäykseltä",
   "error.message.own_call": "{call} on oma kutsumme",

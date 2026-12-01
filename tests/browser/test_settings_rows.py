@@ -11,7 +11,7 @@ import pytest
 from tests.browser import drive
 from tests.browser.drive import LANGUAGES, Demo
 
-KINDS = ("direwolf", "direwolf", "kiss", "kiss-tcp", "mercury-own", "lora-serial", "dummy-lora", "dummy")
+KINDS = ("direwolf", "direwolf-300", "kiss", "kiss-tcp", "mercury-own", "lora-serial", "dummy-lora", "dummy")
 
 OPEN_ALL = """() => {
   for (const b of document.querySelectorAll('#pane-settings .groupfold[aria-expanded="false"]')) b.click();
@@ -60,8 +60,8 @@ CUT = """() => [...document.querySelectorAll('#pane-settings .field-control > .i
 
 @pytest.fixture(scope="module")
 def many_demo(tmp_path_factory: pytest.TempPathFactory, browser: Any) -> Iterator[Demo]:
-    """A station of radios of many types; the first Sound card has a model as its control, the second the
-    operator's flrig."""
+    """A station of radios of many types; the first Sound card has a model as its control, the second (at 300
+    baud, with its Mode) the operator's flrig."""
     demo = Demo(tmp_path_factory.mktemp("browser") / "demo", kinds=KINDS)
     demo.prepare()
     sound = [line.split()[1] for line in drive.neoaprs_db(demo.folder, "radios").splitlines() if "direwolf" in line]

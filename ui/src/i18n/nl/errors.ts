@@ -215,7 +215,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.unknown": "er is geen object of item ‘{name}’ van ons",
   "error.object.own_call": "{name} is onze eigen roepnaam",
   "error.object.is_station": "{name} is een station, geen naam van een object",
-  "error.object.full": "er worden {max} objecten en items verzonden: trek er eerst een in",
+  "error.object.full": "er zijn al {max} objecten en items: verwijder er eerst een",
   "error.object.killing": "{name} wordt ingetrokken: het kan niet gepauzeerd of hervat worden",
   "error.message.reads_as_ack": "de tekst leest als een bevestiging of een weigering",
   "error.message.own_call": "{call} is onze eigen roepnaam",

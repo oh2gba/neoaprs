@@ -182,6 +182,10 @@ export const settings = {
   "settings.rig.address": "Address",
   "settings.rig.test": "Test",
   "settings.rig.untested": "{model} (not yet tried)",
+  "settings.rig.mode": "Mode",
+  "settings.rig.mode_tip1": "Each time you choose a frequency in the top bar, the radio is put in this mode too.",
+  "settings.rig.mode_leave": "Leave as it is",
+  "settings.rig.mode_data": "{mode} data",
   "settings.hf_frequencies.label": "Suggested frequencies",
   "settings.hf_frequencies.show": "Show",
   "settings.hf_frequencies.what":

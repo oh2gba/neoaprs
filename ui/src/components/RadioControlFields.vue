@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // A radio's control in its box, after the sound card and before Keying (lib/rigcontrol.ts): Radio
 // control as one list with Test beside it, then the CAT port and Speed of a model, or the Address of
-// the operator's rigctld or flrig (empty: this computer and the program's usual port). The rows keep
+// the operator's rigctld or flrig (empty: this computer and the program's usual port), and the Mode each
+// frequency chosen on the radio's mark also sets (a type with a mark only). The rows keep
 // their room whatever the choice, so that a choice moves nothing, and the answer to Test has its line
 // under them: the frequency and mode the radio reports, or that it does not answer. Each choice is
 // stored at once; the Address when it is left or on Enter. The daemon's refusal is under its field; a
@@ -17,8 +18,17 @@ import type { SettingsFormState } from "@/composables/useSettingsForm";
 import { t } from "@/i18n";
 import { mhzText } from "@/lib/dial";
 import { holderOf } from "@/lib/portchoice";
-import type { PageRadio } from "@/lib/radios";
-import { rigAddress, rigChoices, rigKind, rigModel, speedChoices, usualAddress, withAddress } from "@/lib/rigcontrol";
+import { type PageRadio, typeOf } from "@/lib/radios";
+import {
+  modeChoices,
+  rigAddress,
+  rigChoices,
+  rigKind,
+  rigModel,
+  speedChoices,
+  usualAddress,
+  withAddress,
+} from "@/lib/rigcontrol";
 import type { FieldInfo } from "@/lib/settings";
 import { boxIds, inputId } from "@/lib/settingsradio";
 
@@ -34,6 +44,9 @@ const keyOf = (field: string): string => `radio/${props.radio.id}/${field}`;
 const rigKey = computed(() => keyOf("rig"));
 const portKey = computed(() => keyOf("rig_port"));
 const speedKey = computed(() => keyOf("rig_speed"));
+const modeKey = computed(() => keyOf("rig_mode"));
+/** The type has a mark whose frequency is chosen, and so the Mode. */
+const hasMode = computed(() => typeOf(props.radio)?.fields.some((field) => field.key === "rig_mode") ?? false);
 const rig = computed(() => props.settings.draft[rigKey.value] ?? "");
 const kind = computed(() => rigKind(rig.value));
 const model = computed(() => models.value?.find((one) => one.id === rigModel(rig.value)) ?? null);
@@ -52,6 +65,12 @@ const speedInfo = computed<FieldInfo>(() => ({
   label: t("settings.rig.speed"),
   kind: "choice",
   choices: speedChoices(model.value),
+}));
+const modeInfo = computed<FieldInfo>(() => ({
+  label: t("settings.rig.mode"),
+  tip: [t("settings.rig.mode_tip1")],
+  kind: "choice",
+  choices: modeChoices(),
 }));
 const addressInfo = computed<FieldInfo>(() => ({ label: t("settings.rig.address"), empty: usualAddress(kind.value) }));
 
@@ -173,6 +192,27 @@ const answer = computed(() => {
       </select>
     </div>
   </div>
+  <template v-if="hasMode">
+    <SettingsField
+      v-if="kind !== ''"
+      :id="ids(inputId(modeKey))"
+      :info="modeInfo"
+      :model-value="settings.draft[modeKey] ?? ''"
+      fallback=""
+      :error="settings.errors[modeKey] ?? ''"
+      :changed="form.changed(modeKey)"
+      :apply="true"
+      @choose="form.choose({ [modeKey]: $event })"
+    />
+    <div v-else class="field field-room" aria-hidden="true" inert>
+      <label>{{ t("settings.rig.mode") }}</label>
+      <div class="field-control">
+        <select class="input">
+          <option>{{ t("settings.rig.mode_leave") }}</option>
+        </select>
+      </div>
+    </div>
+  </template>
   <div class="rigtest muted" role="status">{{ answer }}</div>
 </template>
 

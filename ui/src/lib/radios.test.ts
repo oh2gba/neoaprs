@@ -156,6 +156,7 @@ describe("what the page calls a radio", () => {
         "local_info",
         "psk_report",
         "rig",
+        "rig_mode",
         "rig_port",
         "rig_speed",
         "rx_card",

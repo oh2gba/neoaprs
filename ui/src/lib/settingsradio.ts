@@ -69,7 +69,7 @@ export const flatKeyOf = (field: string, kind?: PageRadio["kind"]): string | nul
 const SEND_ON = ["beacon", "status", "ask", "local_info"];
 
 /** The radio's control: drawn as one group of its own, never as fields of the box. */
-const RIG_CONTROL = ["rig", "rig_port", "rig_speed"];
+const RIG_CONTROL = ["rig", "rig_port", "rig_speed", "rig_mode"];
 
 /** Radio fields not drawn as fields of the box: Send on ticks, path, digipeater, levels, PSK Reporter, the control and the dial. */
 const ELSEWHERE = [

@@ -177,6 +177,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.rig.address": "アドレス",
   "settings.rig.test": "テスト",
   "settings.rig.untested": "{model}(未確認)",
+  "settings.rig.mode": "モード",
+  "settings.rig.mode_tip1": "上部のバーで周波数を選ぶたびに、無線機もこのモードに切り替わります。",
+  "settings.rig.mode_leave": "変更しない",
+  "settings.rig.mode_data": "{mode} データ",
   "settings.hf_frequencies.label": "推奨周波数",
   "settings.hf_frequencies.show": "表示",
   "settings.hf_frequencies.what":

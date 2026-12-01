@@ -179,7 +179,7 @@ Icom (IC-7300 or IC-705). Each step: what to do, then what to see.
 19. Linux: open WSJT-X on the same CAT port while NeoAPRS controls it: note what happens (both may talk; expected to misbehave).
 20. Windows: steps 1, 4, 9, 10 and 16, with the radio's COM port above COM9 if the machine has one.
 21. Windows, FTX-1: Keying RTS of the CAT port, stop the radio in NeoAPRS during a beacon: the line drops and the radio stops sending.
-22. Mode PKTUSB in the radio's box, radio in USB: choose a frequency on the mark: the radio goes there in DATA-U (USB-D on the Icom), the filter as before, and the dial stays exactly on the frequency chosen.
+22. Mode USB data in the radio's box, radio in USB: choose a frequency on the mark: the radio goes there in DATA-U (USB-D on the Icom), the filter as before, and the dial stays exactly on the frequency chosen.
 23. With that Mode, switch the radio to LSB by hand and choose the frequency it is on again: it jumps back to DATA-U; Mode Leave as it is: the same choice changes no mode.
 
 FT-710: steps 1, 2, 4, 5, 6, 10. Icom: steps 1, 2, 3, 4, 6, 10 with its one USB port for CAT; keyed by the control, the audio

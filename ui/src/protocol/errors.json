@@ -56,7 +56,7 @@
  "not_object": {"params": [], "text": ["A command is a JSON object with a \"cmd\""]},
  "object.comment_length": {"params": ["length", "max", "motion"], "text": ["the comment is {length} characters, at most {max} fit{*}"]},
  "object.course": {"params": ["max", "value"], "text": ["the course {value} is not between 0 and {max} degrees"]},
- "object.full": {"params": ["max"], "text": ["{max} objects and items are being sent: kill one first"]},
+ "object.full": {"params": ["max"], "text": ["there are already {max} objects and items: delete one first"]},
  "object.is_station": {"params": ["name"], "text": ["{name} is a station, not the name of an object"]},
  "object.killing": {"params": ["name"], "text": ["{name} is being killed: it cannot be paused or resumed"]},
  "object.kind": {"params": ["value"], "text": ["'{value}' is not an object or an item"]},

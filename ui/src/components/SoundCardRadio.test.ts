@@ -379,7 +379,11 @@ describe("a Sound card radio's box", () => {
   );
 
   /** The box of radio 3 with its control set so and the models the daemon told. */
-  async function controlled(values: Record<string, string>, row: Partial<RadioRow> = {}) {
+  async function controlled(
+    values: Record<string, string>,
+    row: Partial<RadioRow> = {},
+    type: "direwolf" | "direwolf-300" = "direwolf",
+  ) {
     const config = configValues({});
     const daemon = fakeDaemon({
       config: {
@@ -389,7 +393,7 @@ describe("a Sound card radio's box", () => {
       },
       radios: radiosTopic(
         radioRow(1, "kenwood-tnc2"),
-        radioRow(3, "direwolf", { name: "Attic", number: 2, modem: soundCardModem(), ...row }),
+        radioRow(3, type, { name: "Attic", number: 2, modem: soundCardModem(), ...row }),
       ),
       ports,
       portsByRadio: new Map([[3, ports]]),
@@ -480,6 +484,38 @@ describe("a Sound card radio's box", () => {
     expect(keyings).toEqual(["vox", "cm108", "rig", "rig:rts", "rig:dtr"]);
     await wrapper.find("#set-radio-3-rig_speed").setValue("9600");
     expect(daemon.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/3/rig_speed": "9600" } });
+  });
+
+  it("on a radio with a mark has Mode after the control's rows, its room kept under None, and none on one without", async () => {
+    const none = await controlled({}, {}, "direwolf-300");
+    const room = none.wrapper.find(".rigtest").element.previousElementSibling;
+    expect(room?.classList.contains("field-room")).toBe(true);
+    expect(room?.querySelector("label")?.textContent).toBe("Mode");
+    expect(none.wrapper.find("#set-radio-3-rig_mode").exists()).toBe(false);
+    const { wrapper, daemon } = await controlled({ "radio/3/rig": "flrig" }, {}, "direwolf-300");
+    const mode = wrapper.find<HTMLSelectElement>("#set-radio-3-rig_mode");
+    expect([...mode.element.options].map((o) => [o.value, o.text])).toEqual([
+      ["", "Leave as it is"],
+      ["USB", "USB"],
+      ["PKTUSB", "USB data"],
+      ["LSB", "LSB"],
+      ["PKTLSB", "LSB data"],
+      ["FM", "FM"],
+      ["PKTFM", "FM data"],
+    ]);
+    const row = mode.element.closest(".field");
+    expect(row?.nextElementSibling?.classList.contains("rigtest")).toBe(true);
+    expect(row?.querySelector(".btn")).toBeNull();
+    const info = row?.querySelector(".info-toggle");
+    expect(info?.getAttribute("aria-label")).toBe("About Mode");
+    expect(info?.hasAttribute("title")).toBe(false);
+    const keying = wrapper.find("#set-radio-3-keying").element;
+    expect(mode.element.compareDocumentPosition(keying) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await mode.setValue("PKTUSB");
+    expect(daemon.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/3/rig_mode": "PKTUSB" } });
+    const plain = await controlled({ "radio/3/rig": "flrig" });
+    expect(plain.wrapper.find("#set-radio-3-rig_mode").exists()).toBe(false);
+    expect(plain.wrapper.text()).not.toContain("Leave as it is");
   });
 
   it("for the operator's rigctld has an Address row, empty for the program's own, sent when left or on Enter", async () => {

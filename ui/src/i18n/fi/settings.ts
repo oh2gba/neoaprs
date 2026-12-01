@@ -183,6 +183,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.rig.address": "Osoite",
   "settings.rig.test": "Testaa",
   "settings.rig.untested": "{model} (ei vielä kokeiltu)",
+  "settings.rig.mode": "Lähetelaji",
+  "settings.rig.mode_tip1": "Aina kun valitset taajuuden yläpalkista, radio asetetaan myös tähän lähetelajiin.",
+  "settings.rig.mode_leave": "Älä muuta",
+  "settings.rig.mode_data": "{mode} data",
   "settings.hf_frequencies.label": "Ehdotetut taajuudet",
   "settings.hf_frequencies.show": "Näytä",
   "settings.hf_frequencies.what":

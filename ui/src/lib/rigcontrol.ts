@@ -1,6 +1,6 @@
 // A radio's control as its box shows it (components/RadioControlFields.vue): Radio control as one list
 // (None, the operator's rigctld or flrig, then the models of the carried rigctld by maker), the CAT
-// port's speeds of the model, and the keyings the control adds. `radio/<id>/rig` is written as the
+// port's speeds of the model, the mode a frequency choice sets, and the keyings the control adds. `radio/<id>/rig` is written as the
 // daemon reads it (neoaprs/rigsetting.py): "" none, `hamlib:<model>`, `rigctld[:HOST:PORT]`,
 // `flrig[:HOST:PORT]`. A choice the daemon would refuse is not offered where the page can know it.
 import { t } from "@/i18n";
@@ -66,6 +66,18 @@ export function rigChoices(models: readonly RigModelRow[] | null, current: strin
 export const speedChoices = (model: RigModelRow | null): Choice[] => [
   { value: "", label: t("settings.default_placeholder") },
   ...(model?.speeds ?? []).map((speed) => ({ value: String(speed), label: String(speed) })),
+];
+
+/** The modes a frequency choice may also set (neoaprs/rigsetting.py RIG_MODES), each plain one before its data form. */
+const MODES = ["USB", "LSB", "FM"] as const;
+
+/** Mode's list: Leave as it is (the empty value, the default), then each mode and its data form ("USB data"). */
+export const modeChoices = (): Choice[] => [
+  { value: "", label: t("settings.rig.mode_leave") },
+  ...MODES.flatMap((mode) => [
+    { value: mode, label: mode },
+    { value: `PKT${mode}`, label: t("settings.rig.mode_data", { mode }) },
+  ]),
 ];
 
 /** The radio's control as the keying depends on it: its kind, its CAT port and its model. */

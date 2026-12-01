@@ -229,3 +229,55 @@ def test_the_radios_mark_of_three_radios_opens_the_dummy_mercury_s_frequencies(
         assert "7054100" in hz, hz
         page.locator(".dialmenu [data-item=settings]").click()
         page.wait_for_function("() => document.getElementById('pane-settings')?.checkVisibility()")
+
+
+SEND = "c => window.__neoSocket.current.send(JSON.stringify(c))"
+# The radio's mode as its row says it and Mode as the settings say it, from every state and patch that comes
+WATCH = """id => { const kept = (window.__kept = { mode: '', setting: null });
+  const take = (topic, key, value) => {
+    if (topic === 'radios' && key === String(id)) kept.mode = value?.rig?.mode ?? '';
+    if (topic === 'config' && key === 'radio_values') kept.setting = value?.[`radio/${id}/rig_mode`] ?? null;
+  };
+  window.__neoSocket.current.addEventListener('message', (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'state') for (const [k, v] of Object.entries(m.value ?? {})) take(m.topic, k, v);
+    if (m.type === 'patch')
+      for (const op of m.ops)
+        if (op.op === 'set') take(m.topic, op.key, op.value);
+        else if (op.op === 'replace') for (const [k, v] of Object.entries(op.value ?? {})) take(m.topic, k, v);
+  });
+  window.__neoSocket.current.send(JSON.stringify({ cmd: 'subscribe', topics: ['radios', 'config'] }));
+}"""
+
+
+def mode_set(page: Any, radio: int, mode: str) -> None:
+    page.evaluate(SEND, {"cmd": "set_config", "values": {f"radio/{radio}/rig_mode": mode}})
+    drive.until(
+        lambda: page.evaluate("() => window.__kept.setting") == mode,
+        drive.STEP_MS / 1000,
+        f"Mode {mode or 'Leave as it is'} stored",
+    )
+
+
+def test_a_frequency_chosen_puts_the_radio_in_the_mode_set_the_same_one_too_and_leave_as_it_is_leaves_it(
+    browser: Any, mercury_demo: Demo, faults: Any
+) -> None:
+    radio = mercury_demo.radios["dummy-hf"]
+    with drive.opened(browser, mercury_demo.url, faults, width=1280, tab="settings") as page:
+        page.wait_for_function(f"() => /\\d/.test(({FREQ})() ?? '')")
+        page.evaluate(WATCH, radio)
+        drive.until(lambda: page.evaluate("() => window.__kept.mode") != "", drive.STEP_MS / 1000, "the radio's mode")
+
+        def chosen_in(mode: str, then: str) -> None:
+            mode_set(page, radio, mode)
+            chosen_on_the_mark(page, 14_107_000, "14.107")
+            drive.until(
+                lambda: page.evaluate("() => window.__kept.mode") == then, drive.STEP_MS / 1000, f"the radio in {then}"
+            )
+
+        chosen_in("PKTUSB", "PKTUSB")
+        chosen_in("LSB", "LSB")
+        chosen_in("PKTUSB", "PKTUSB")  # the same frequency again: the mode jumps back
+        chosen_in("LSB", "LSB")
+        mode_set(page, radio, "PKTUSB")
+        chosen_in("", "LSB")  # Leave as it is: the mode stays, whatever Mode said before

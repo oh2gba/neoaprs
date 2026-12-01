@@ -134,7 +134,7 @@ class OwnObjects(Repeater[str]):
         before = self._objects.get(name)
         if before is None and len(self._objects) >= MAX_OBJECTS:
             raise OwnError(
-                f"{MAX_OBJECTS} objects and items are being sent: kill one first", "object.full", max=MAX_OBJECTS
+                f"there are already {MAX_OBJECTS} objects and items: delete one first", "object.full", max=MAX_OBJECTS
             )
         named = radios is not None
         if radios is None:

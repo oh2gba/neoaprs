@@ -215,7 +215,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.unknown": "自局のオブジェクトまたはアイテム「{name}」はありません",
   "error.object.own_call": "{name}は自局のコールサインです",
   "error.object.is_station": "{name}は局で、オブジェクトの名前ではありません",
-  "error.object.full": "オブジェクトとアイテムを{max}件送信中です: 先に1件キルしてください",
+  "error.object.full": "オブジェクトとアイテムはすでに{max}件あります: 先に1件削除してください",
   "error.object.killing": "{name}はキル中のため、一時停止も再開もできません",
   "error.message.reads_as_ack": "テキストが確認応答(ack)または拒否(rej)として読まれます",
   "error.message.own_call": "{call}は自局のコールサインです",

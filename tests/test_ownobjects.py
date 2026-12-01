@@ -360,7 +360,7 @@ async def test_an_object_cannot_have_our_call_or_the_name_of_a_station(rig: Rig)
 async def test_there_is_a_limit_to_the_objects_on_the_air(rig: Rig) -> None:
     for number in range(MAX_OBJECTS):
         rig.make(f"OBJ{number}")
-    with pytest.raises(OwnError, match="kill one first"):
+    with pytest.raises(OwnError, match="delete one first"):
         rig.make("ONE MORE")
     assert rig.make("OBJ3", comment="a change of one that is there").comment == "a change of one that is there"
 

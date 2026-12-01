@@ -73,7 +73,7 @@ const SAME_WORD: Record<string, string> = {
   restaurant rover satellite services signal simplex skywarn source station stations stop terminal test triangle type via violet yacht`,
   it: "flrig chat doppler downlink uplink ack antenna app area beacon digipeater dir email feedback fix gateway item km locator mac monitor omni radio rover satellite simplex skywarn stop tornado via yacht",
   ja: "flrig km mac skywarn",
-  nl: `flrig chat doppler downlink uplink ack ambulance app bits bulletin bulletins bus code details digipeater digipeaters direct eyeball feedback filter fix gateway gateways help hops hotel igates in item items
+  nl: `flrig chat doppler downlink uplink mode ack ambulance app bits bulletin bulletins bus code details digipeater digipeaters direct eyeball feedback filter fix gateway gateways help hops hotel igates in item items
   jeep km laptop locator mac monitor node object omni radio restaurant route rover school simplex skywarn spectrum station stations status storm tanker terminal timer
   tornado type update via violet wind`,
   "pt-BR": `flrig chat doppler downlink uplink altitude beacon beacons bits digipeater digipeaters dir eyeball feedback gateway gateways hospital hotel igates item km latitude locator longitude mac monitor

@@ -217,7 +217,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.object.unknown": "no hay ningún objeto ni ítem “{name}” nuestro",
   "error.object.own_call": "{name} es nuestro propio indicativo",
   "error.object.is_station": "{name} es una estación, no el nombre de un objeto",
-  "error.object.full": "se están enviando {max} objetos e ítems: retira uno primero",
+  "error.object.full": "ya hay {max} objetos e ítems: elimina uno primero",
   "error.object.killing": "{name} se está retirando: no se puede pausar ni reanudar",
   "error.message.reads_as_ack": "el texto se lee como un acuse de recibo o un rechazo",
   "error.message.own_call": "{call} es nuestro propio indicativo",
