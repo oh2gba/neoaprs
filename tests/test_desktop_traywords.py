@@ -49,6 +49,7 @@ def test_on_linux_the_languages_come_from_the_locale_settings_language_first() -
     assert language(system_tags("linux", {"LC_ALL": "it_IT.UTF-8"})) == "it"
 
 
+@pytest.mark.expects_errors
 def test_the_menu_and_the_notices_are_in_the_language_given() -> None:
     frame = FakeFrame(has_window=False)
     finnish = WORDS["fi"]
