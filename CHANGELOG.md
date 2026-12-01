@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.34.0
+
 - **New:** the window zooms with Ctrl + and Ctrl -.
 - **New:** your own objects can be paused and resumed.
 - **New:** Radio control can also set the radio's mode each time you choose a frequency.
