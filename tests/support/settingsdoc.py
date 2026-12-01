@@ -431,7 +431,7 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "digipeat": (
         "Repeating tab, Digipeater",
-        "what this radio's digipeater repeats: `off` nothing (Disabled), `fillin` a packet that asks for `WIDE1-1` or for our call (Fill-in), `wide` a `WIDEn-N` too (Wide) ([repeating.md](repeating.md#the-digipeater))",
+        "what this radio's digipeater repeats: `off` nothing (Disabled), `fillin` a packet that asks for `WIDE1-1` or for our call (Fill-in), `wide` a `WIDEn-N` too (Wide). Wide is only for Packet at 1200 baud; on Mercury, LoRa and Packet on HF the digipeater is on (`fillin`) or off, and a `wide` stored there repeats as `fillin` ([repeating.md](repeating.md#the-digipeater))",
     ),
     "sound_card": (
         "Settings tab, Radio (Sound card)",

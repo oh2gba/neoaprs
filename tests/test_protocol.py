@@ -472,7 +472,14 @@ RADIO: dict[str, Any] = {
     "damaged": 3,
     "lines": [{"at": NOW, "text": "NeoAPRS: opened /dev/brainbox_3"}],
     "limits": {"max_frame": None, "beacon_min_min": 20, "slow": False},
-    "allowed": {"paths": True, "digipeat": True, "smart_beacon": True, "gateway_heard": True, "shared_channel": True},
+    "allowed": {
+        "paths": True,
+        "digipeat": True,
+        "smart_beacon": True,
+        "gateway_heard": True,
+        "shared_channel": True,
+        "digipeat_wide": True,
+    },
     "can": {
         "find": True,
         "terminal": True,

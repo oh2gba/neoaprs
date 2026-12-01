@@ -247,7 +247,10 @@ class RadioAllowed(_Model):
     paths: bool = Field(
         description="our frames on it may carry digipeaters: the path controls are shown for it; false: every frame goes direct"
     )
-    digipeat: bool = Field(description="it may repeat what it hears (its own Digipeater tick, `radio/<id>/digipeat`)")
+    digipeat: bool = Field(description="it may repeat what it hears (its own Digipeater choice, `radio/<id>/digipeat`)")
+    digipeat_wide: bool = Field(
+        description="its digipeater offers `off`, `fillin` and `wide` (Packet); false: `off` and `fillin` only, an on/off (Mercury, LoRa, Packet on HF), whose stored `wide` repeats as `fillin` and is refused when set"
+    )
     smart_beacon: bool = Field(
         description="a moving station's SmartBeaconing applies on it; elsewhere the timed beacon goes with the latest fix"
     )
@@ -300,7 +303,7 @@ class RadioChoices(_Model):
         description="the digipeaters of its frames as the setting holds them (empty: the recommended path of the station's symbol, `DIRECT`: none); null for a kind that has no path"
     )
     digipeat: Literal["off", "fillin", "wide"] | None = Field(
-        description="what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide); null for a kind that may not repeat"
+        description="what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide), as in force: a stored `wide` on a radio without Wide (`allowed.digipeat_wide`) is `fillin`; null for a kind that may not repeat"
     )
 
 

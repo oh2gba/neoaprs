@@ -107,6 +107,7 @@ def test_a_station_of_version_39_goes_through_40_and_41(tmp_path: Path) -> None:
         (41, "_v41", GOLDEN[41]),
         (42, "_v42", GOLDEN[42]),
         (43, "_v43", GOLDEN[43]),
+        (44, "_v44", GOLDEN[44]),
     ]
     s.close()
     db = sqlite3.connect(path)
@@ -116,7 +117,9 @@ def test_a_station_of_version_39_goes_through_40_and_41(tmp_path: Path) -> None:
         }
     finally:
         db.close()
-    assert settings == {(2, "digipeat"): "wide", (2, "rig"): "flrig", (2, "keying"): "rig", (2, "dial"): "7054100"}
+    assert settings == {(2, "digipeat"): "fillin", (2, "rig"): "flrig", (2, "keying"): "rig", (2, "dial"): "7054100"}, (
+        "Mercury's Wide is Fill-in from 44 on"
+    )
     kept = {key: value for key, (value, _) in stored(path).items()}
     assert "update/hf_dial" not in kept and "status/rigctld" not in kept
     assert {key: kept[key] for key in STATION} == STATION, "the kept list of frequencies stays"

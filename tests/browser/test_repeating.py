@@ -58,8 +58,14 @@ def holds_together(browser: Any, demo: Demo, faults: Any, language: str, width: 
         may = page.evaluate(
             "Object.values(window.__neoSocket.last.radios).filter(r => r.enabled && r.allowed.digipeat).length"
         )
-        digipeaters = page.locator(f"{PANE} select[id^=set-radio-][id$=-digipeat]").count()
-        assert digipeaters == may, "a row a radio that may repeat"
+        wide = page.evaluate(
+            "Object.values(window.__neoSocket.last.radios).filter(r => r.enabled && r.allowed.digipeat_wide).length"
+        )
+        choices = page.locator(f"{PANE} select[id^=set-radio-][id$=-digipeat]").count()
+        ticks = page.locator(f"{PANE} input[type=checkbox][id^=set-radio-][id$=-digipeat]").count()
+        assert (choices + ticks, choices) == (may, wide), (
+            "a row a radio that may repeat: the choice where Wide is, else a tick"
+        )
         assert page.locator(f"{PANE} fieldset.gateway").count() == gateways
         assert page.locator(f"{PANE} .gateway-add").count() == (1 if gateways else 0)
         found = [f"filled: {line}" for line in findings(page, language)]

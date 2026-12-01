@@ -71,6 +71,7 @@ GOLDEN = {
     41: "6314aa65a0d408e3bebec1e3ce96465d78817d91e9b65411b096ba98030f3de1",
     42: "7938aed0666569ffdb4e862a1d42813c58b02c622cb187dfb89e1a74e14b1669",
     43: "52c8678eec169762937dfc9d238e53d99436ae081707695acccb4a28745e1e6e",
+    44: "b0254b1d41c3725d0931caea0c3979b6bb7ba396d49b62e50acdd841a7db4b55",
 }
 
 
@@ -125,6 +126,11 @@ GOLDEN_USED = {
         "_CHOICES39": "2e248fb4449549d35f384cad530840a2b369968529f84d35f362f7814e9bb8f6",
         "_KEY39": "1d3e910f25054f2e219a0489e6cdc385de01dc2cee8c052a03181acfd76bde2d",
         "_TRUE39": "2903545dd56c033b3f0962fa48660f7136a4656b920d5ff309b7f5cb810ebbb4",
+    },
+    "_v44": {
+        "_SLOW_KINDS44": "a9665e03166abe1236353b9d3c146f629b1044154290fd1b20ec3dc3e80a8750",
+        "_SLOW_TYPES44": "0e399c18619eefc639179f321bc97a5c7dc0fd0e3e30f5ad144ecbd8181bb7b2",
+        "_TRUE44": "2903545dd56c033b3f0962fa48660f7136a4656b920d5ff309b7f5cb810ebbb4",
     },
     "_v34": {
         "_CHOSEN_BY_ROW34": "22046b5183e59ddac3bffe3f625e4e05860f1a059cd2edf36a02bc4c483e86c5",
@@ -1040,6 +1046,7 @@ def test_history_records_when_and_what_and_flags_a_migration_that_was_edited_sin
         (41, "_v41", GOLDEN[41], clock.now, ""),
         (42, "_v42", GOLDEN[42], clock.now, ""),
         (43, "_v43", GOLDEN[43], clock.now, ""),
+        (44, "_v44", GOLDEN[44], clock.now, ""),
     ]
     s.close()
     caplog.set_level(logging.WARNING, MIGRATION_LOG)
@@ -1177,7 +1184,8 @@ def test_a_database_of_version_one_gets_the_packet_and_station_tables_and_keeps_
         (41, "_v41"),
         (42, "_v42"),
         (43, "_v43"),
-    ] and [r[2] for r in migrated.history()] == [GOLDEN[n] for n in range(1, 44)]
+        (44, "_v44"),
+    ] and [r[2] for r in migrated.history()] == [GOLDEN[n] for n in range(1, 45)]
     assert (
         migrated.db.execute("SELECT COUNT(*) FROM packet").fetchone()[0] == 0
         and migrated.db.execute("SELECT COUNT(*) FROM station").fetchone()[0] == 0
@@ -1508,6 +1516,7 @@ def test_a_database_of_version_three_gets_station_pref_in_place_of_station_path_
         (41, "_v41", GOLDEN[41]),
         (42, "_v42", GOLDEN[42]),
         (43, "_v43", GOLDEN[43]),
+        (44, "_v44", GOLDEN[44]),
     ]
     # And the new table takes what the old one could not hold
     say(migrated.db, "OH2NEW", None, 0, STAMP)
@@ -1741,6 +1750,7 @@ def test_a_database_of_version_five_gets_the_route_column_empty_for_every_messag
         (41, "_v41", GOLDEN[41]),
         (42, "_v42", GOLDEN[42]),
         (43, "_v43", GOLDEN[43]),
+        (44, "_v44", GOLDEN[44]),
     ]
     migrated.db.execute(
         "INSERT INTO message (at, direction, from_call, to_call, text, state, route) VALUES (?, 'in', 'OH2RDG', 'OH2GBA', 'hi', 'received', 'via OH2RCH-1 \u2192 OH2RCH-3')",
@@ -1854,6 +1864,7 @@ def test_a_database_of_version_six_gets_the_empty_bulletin_table_and_keeps_the_r
         (41, "_v41", GOLDEN[41]),
         (42, "_v42", GOLDEN[42]),
         (43, "_v43", GOLDEN[43]),
+        (44, "_v44", GOLDEN[44]),
     ]
     # And the new table takes what the program produces
     migrated.db.execute(BULLETIN_INSERT, ("OH2XYZ", "BLN3HAMS", "HAMS", "Club net tonight", STAMP, LATER, 3))
@@ -2002,6 +2013,7 @@ def test_a_database_of_version_seven_gets_the_empty_weather_table_and_keeps_the_
         (41, "_v41", GOLDEN[41]),
         (42, "_v42", GOLDEN[42]),
         (43, "_v43", GOLDEN[43]),
+        (44, "_v44", GOLDEN[44]),
     ]
     # And the new table takes what the program produces
     migrated.db.execute(WEATHER_INSERT, GOOD_WEATHER)
@@ -2241,6 +2253,7 @@ def test_a_database_of_version_nine_takes_unconfirmed_messages_and_keeps_every_m
         (41, "_v41", GOLDEN[41]),
         (42, "_v42", GOLDEN[42]),
         (43, "_v43", GOLDEN[43]),
+        (44, "_v44", GOLDEN[44]),
     ]
     # And the new table takes the state
     migrated.db.execute(INSERT_MESSAGE, GOOD[:6] + ("unconfirmed",) + GOOD[7:])
@@ -2379,6 +2392,7 @@ def test_a_database_of_version_ten_gets_the_empty_attempt_and_hop_tables_and_kee
         (41, "_v41", GOLDEN[41]),
         (42, "_v42", GOLDEN[42]),
         (43, "_v43", GOLDEN[43]),
+        (44, "_v44", GOLDEN[44]),
     ]
     for opened_ in (migrated, fresh):
         opened_.close()

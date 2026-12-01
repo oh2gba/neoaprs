@@ -144,7 +144,7 @@ describe("the menu of the map", () => {
     expect(wrapper.emitted("card")).toEqual([["repeating"]]);
     expect(menu()).toBeNull();
     // a station whose one radio may not repeat and forms no gateway has no Repeating tab, nor the item
-    await tell(daemon, { radios: radiosTopic(radioRow(1, "lora-tcp")) });
+    await tell(daemon, { radios: radiosTopic(radioRow(1, "lora-console")) });
     rightClick(60.1, 24.9);
     await flushPromises();
     expect(items().map((b) => b.dataset.item)).toEqual(["position", "locator", "stats", "packets", "replay"]);

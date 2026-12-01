@@ -211,8 +211,8 @@ def test_the_dummy_lora_type_is_of_the_kind_lora_with_the_limits_and_the_choices
         "its timed beacon goes no more often than an HF radio's (a moving station's SmartBeaconing, which HF has not, goes by its own rates)"
     )
     assert t.allowed == Allowed(
-        paths=True, digipeat=False, smart_beacon=True, gateway_heard=True, shared_channel=False
-    ), "no digipeating by us: the network's iGates repeat WIDE1-1"
+        paths=True, digipeat=True, smart_beacon=True, gateway_heard=True, shared_channel=False
+    ), "its digipeater is on or off: a fill-in, as the network's iGates repeat WIDE1-1"
     assert t.can == Can(False, True, False, False, False, False, False), (
         "nothing to find or tune; the Terminal of the made-up traffic, as any radio's"
     )
@@ -221,12 +221,13 @@ def test_the_dummy_lora_type_is_of_the_kind_lora_with_the_limits_and_the_choices
         == [
             f.key for f in kind_fields("lora") if f.key in ("beacon", "status", "ask", "local_info", "path", "digipeat")
         ]
-        == ["beacon", "status", "ask", "local_info", "path"]
-    ), "no digipeater to turn on"
+        == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
+    ), "its digipeater to turn on, as a real board's"
     assert (
-        t.recommended_path == recommended_path("lora") == "WIDE1-1"
+        t.recommended_path == recommended_path("lora") == recommended_path("lora", slow=True) == "WIDE1-1"
         and recommended_path("fm") == recommended_path("hf") == ""
-    ), "FM and HF go by the station's symbol"
+        and recommended_path("fm", slow=True) == "WIDE1-1"
+    ), "Packet at 1200 baud and HF go by the station's symbol; Packet on HF by the fill-in hop, as LoRa"
     assert (
         PROFILES[t.profile] is DUMMY_LORA
         and Tnc("", profile=DUMMY_LORA).rtype is t
@@ -446,7 +447,8 @@ async def test_a_dummy_lora_radio_added_from_the_page_runs_hears_its_stations_be
     }
     assert row["allowed"] == {
         "paths": True,
-        "digipeat": False,
+        "digipeat": True,
+        "digipeat_wide": False,
         "smart_beacon": True,
         "gateway_heard": True,
         "shared_channel": False,
@@ -456,7 +458,7 @@ async def test_a_dummy_lora_radio_added_from_the_page_runs_hears_its_stations_be
         "ask": False,
         "local_info": False,
         "path": "",
-        "digipeat": None,
+        "digipeat": "off",
     }
     # (the bike's first beacon may come after the others are in)
     world = {call_of(call, id) for call in ("Q9LRG-10", "Q9KOT", "Q9TRK-7")}

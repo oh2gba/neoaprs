@@ -1514,8 +1514,10 @@ export interface RadioAddedMessage {
 export interface RadioAllowed {
   /** our frames on it may carry digipeaters: the path controls are shown for it; false: every frame goes direct */
   paths: boolean;
-  /** it may repeat what it hears (its own Digipeater tick, `radio/<id>/digipeat`) */
+  /** it may repeat what it hears (its own Digipeater choice, `radio/<id>/digipeat`) */
   digipeat: boolean;
+  /** its digipeater offers `off`, `fillin` and `wide` (Packet); false: `off` and `fillin` only, an on/off (Mercury, LoRa, Packet on HF), whose stored `wide` repeats as `fillin` and is refused when set */
+  digipeat_wide: boolean;
   /** a moving station's SmartBeaconing applies on it; elsewhere the timed beacon goes with the latest fix */
   smart_beacon: boolean;
   /** internet gateways hear its kind */
@@ -1589,7 +1591,7 @@ export interface RadioChoices {
   local_info: boolean;
   /** the digipeaters of its frames as the setting holds them (empty: the recommended path of the station's symbol, `DIRECT`: none); null for a kind that has no path */
   path: string | null;
-  /** what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide); null for a kind that may not repeat */
+  /** what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide), as in force: a stored `wide` on a radio without Wide (`allowed.digipeat_wide`) is `fillin`; null for a kind that may not repeat */
   digipeat: "off" | "fillin" | "wide" | null;
 }
 

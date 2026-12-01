@@ -215,13 +215,18 @@ export function listensOnly(rows: ReadonlyMap<string, RadioRow> | null): boolean
 }
 
 /**
- * The path a radio uses while its own is empty: the kind's recommended path (`recommended_path`,
- * LoRa WIDE1-1), else `symbolPath`, the recommended path of the station's symbol.
+ * The path a radio uses while its own is empty: the recommended path of its kind's types on a channel
+ * as slow as its own (`recommended_path`: LoRa and Packet on HF WIDE1-1), else `symbolPath`, the
+ * recommended path of the station's symbol (neoaprs/radiotypes `recommended_path`).
  */
-export function recommendedFor(radio: Pick<PageRadio, "kind">, symbolPath: string): string {
-  return (
-    RADIO_TYPES.find((type) => type.kind === radio.kind && type.recommended_path !== "")?.recommended_path || symbolPath
-  );
+export function recommendedFor(
+  radio: Pick<PageRadio, "kind"> & { row?: Pick<RadioRow, "limits"> },
+  symbolPath: string,
+): string {
+  const slow = radio.row?.limits.slow ?? false;
+  const mine = RADIO_TYPES.filter((type) => type.kind === radio.kind);
+  const alike = mine.filter((type) => type.limits.slow === slow);
+  return (alike.length > 0 ? alike : mine).find((type) => type.recommended_path !== "")?.recommended_path || symbolPath;
 }
 
 /**

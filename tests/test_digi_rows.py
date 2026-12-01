@@ -10,7 +10,6 @@ from neoaprs import ax25
 from neoaprs.config import Config
 from neoaprs.radiospec import RadioSpec
 from neoaprs.radiotype import FM_ID, HF_ID
-from neoaprs.radiotypes.common import FM_ALLOWED
 from neoaprs.pairsetting import PairSpec
 from neoaprs.services.digipeater import DigiRow, Digipeater, digi_rows, repeats
 from neoaprs.services.passrows import PairRow, rows_in_force
@@ -65,18 +64,16 @@ def test_each_radio_that_may_repeat_and_has_its_digipeater_on_is_a_row_of_its_ow
         DigiRow(6, 6),
         DigiRow(7, 7),
         DigiRow(8, 8),
-    ), "LoRa is allowed none"
+        DigiRow(9, 9),
+    ), "LoRa repeats too"
     assert all(row.heard == row.sent for row in digi_rows(airs(*specs))), (
         "only A to A: nothing heard on one radio goes out on another"
     )
 
 
-def test_a_radio_that_is_not_allowed_or_cannot_say_repeats_nothing() -> None:
-    lora = frozen_air(radio(3, ON, "lora", "lora-tcp"))
-    assert not repeats(lora), "LoRa: the network's iGates repeat"
-    # (allowed to, but its kind has no digipeat setting)
-    odd = replace(lora, allowed=FM_ALLOWED)
-    assert not repeats(odd)
+def test_a_radio_that_is_not_allowed_repeats_nothing() -> None:
+    console = frozen_air(radio(3, ON, "lora", "lora-console"))
+    assert not repeats(console), "a board that only listens"
 
 
 @pytest.mark.parametrize("type", ["mercury", "mercury-own", "dummy-hf"])

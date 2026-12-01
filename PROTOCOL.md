@@ -2274,7 +2274,8 @@ What we decided the radio's type may do (neoaprs/radiotype.py `Allowed`): a cont
 | field | type | | description |
 |---|---|---|---|
 | `paths` | boolean |  | our frames on it may carry digipeaters: the path controls are shown for it; false: every frame goes direct |
-| `digipeat` | boolean |  | it may repeat what it hears (its own Digipeater tick, `radio/<id>/digipeat`) |
+| `digipeat` | boolean |  | it may repeat what it hears (its own Digipeater choice, `radio/<id>/digipeat`) |
+| `digipeat_wide` | boolean |  | its digipeater offers `off`, `fillin` and `wide` (Packet); false: `off` and `fillin` only, an on/off (Mercury, LoRa, Packet on HF), whose stored `wide` repeats as `fillin` and is refused when set |
 | `smart_beacon` | boolean |  | a moving station's SmartBeaconing applies on it; elsewhere the timed beacon goes with the latest fix |
 | `gateway_heard` | boolean |  | internet gateways hear its kind |
 | `shared_channel` | boolean |  | it is a 1200-baud shared channel: the ALOHA circle is worked out from what it hears |
@@ -2319,7 +2320,7 @@ The operator's own values of the radio where its kind has them (`radio/<id>/beac
 | `ask` | boolean |  | Ask around's Send on: a general query (`general_query`) goes out on this radio; read as `status` is |
 | `local_info` | boolean |  | Local info's Send on: the request to QRU that names no radio (`qru_ask`) goes out on this radio; read as `status` is |
 | `path` | string \| null |  | the digipeaters of its frames as the setting holds them (empty: the recommended path of the station's symbol, `DIRECT`: none); null for a kind that has no path |
-| `digipeat` | "off" \| "fillin" \| "wide" \| null |  | what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide); null for a kind that may not repeat |
+| `digipeat` | "off" \| "fillin" \| "wide" \| null |  | what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide), as in force: a stored `wide` on a radio without Wide (`allowed.digipeat_wide`) is `fillin`; null for a kind that may not repeat |
 
 ### RadioHold
 

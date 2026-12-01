@@ -13,8 +13,9 @@ from typing import TYPE_CHECKING, Any, Protocol
 from .coded import CodedError
 from .packetcodec import parse_stamp
 from .radiospec import FM_ID, HF_ID, KIND_WORDS, RadioError, RadioId, RadioSpec, enabled, live, senders, unheard_radio
-from .radiotype import KINDS, Kind, stored_text
+from .radiotype import KINDS, Kind, RadioTypeError, stored_text
 from .radiotypes import DEFAULT_TYPE, kind_field, kind_fields, recommended_path as kind_path
+from .radiotypes.common import digipeat_choices
 
 log = logging.getLogger("neoaprs.config")
 
@@ -240,16 +241,32 @@ def with_flat(radios: Iterable[RadioSpec], values: Mapping[str, Any]) -> tuple[R
 
 
 def path_text(radios: Iterable[RadioSpec], radio: RadioId) -> str:
-    """Return the radio's `path`, or its kind's recommended path if empty; "" if it has none."""
+    """Return the radio's `path`, or its type's recommended path if empty; "" if it has none."""
     spec = next((s for s in radios if s.id == radio and not s.removed), None)
     found = None if spec is None else kind_field(spec.kind, "path")
     if spec is None or found is None:
         return ""
     text = spec.settings.get("path", found.default)
     try:
-        return str(found.parse(text)) or kind_path(spec.kind)
+        return str(found.parse(text)) or _recommended(spec)
     except ValueError:
         return text
+
+
+def _digipeat_offered(spec: RadioSpec) -> tuple[str, ...]:
+    """Return the digipeater's choices the radio's type in force offers; none for an unknown type."""
+    try:
+        return digipeat_choices(spec.rtype.allowed)
+    except RadioTypeError:
+        return ()
+
+
+def _recommended(spec: RadioSpec) -> str:
+    """Return the path the radio's type in force recommends, or its kind's for an unknown type."""
+    try:
+        return spec.rtype.recommended_path
+    except RadioTypeError:
+        return kind_path(spec.kind)
 
 
 def flat_moved(attr: str, radios: Iterable[RadioSpec]) -> CodedError | None:
@@ -353,8 +370,14 @@ class RadioViews:
         if found is None:
             raise RadioError(f"{named}: a radio of the kind {spec.kind} has no such setting", "setting.unknown")
         try:
-            return stored_text(found.parse(text))
+            value = found.parse(text)
         except CodedError as e:
             raise RadioError(f"{named}: {e}", e.code, **e.params) from None
         except ValueError as e:
             raise RadioError(f"{named}: {e}", "failed") from None
+        if key == "digipeat" and (offered := _digipeat_offered(spec)) and value not in offered:
+            listed = ", ".join(offered)
+            raise RadioError(
+                f"{named}: {text!r} is not one of {listed}", "setting.not_among", value=text, choices=listed
+            )
+        return stored_text(value)

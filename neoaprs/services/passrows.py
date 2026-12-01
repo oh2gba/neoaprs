@@ -34,7 +34,7 @@ from neoaprs.pairsetting import PairSpec, may_pair, own_calls
 from neoaprs.policy import DIGI_DUPLICATE_SEC
 from neoaprs.radiospec import RadioError
 from neoaprs.radiotype import RadioId
-from neoaprs.radiotypes.common import DIGIPEAT_CHOICES, DIGIPEAT_OFF, FILL_IN, WIDE
+from neoaprs.radiotypes.common import DIGIPEAT_OFF, FILL_IN, WIDE, digipeat_in_force
 from neoaprs.recent import Recent
 from neoaprs.route import INTERNET_MARKERS
 from neoaprs.services.common import ConfigSource
@@ -93,14 +93,15 @@ class _Offer:
 
 
 def digipeat_mode(radio: AirRadio) -> str:
-    """Return what the radio's digipeater repeats (`off`, `fillin`, `wide`); `off` for a type that may not."""
+    """Return what the radio's digipeater repeats (`off`, `fillin`, `wide`); `off` for a type that may not,
+    `fillin` for a Wide stored on a radio that offers on and off only."""
     if not radio.allowed.digipeat:
         return DIGIPEAT_OFF
     try:
         mode = radio.choice("digipeat")
     except RadioError:
         return DIGIPEAT_OFF
-    return mode if mode in DIGIPEAT_CHOICES else DIGIPEAT_OFF
+    return digipeat_in_force(radio.allowed, mode if isinstance(mode, str) else DIGIPEAT_OFF)
 
 
 def repeats(radio: AirRadio) -> bool:

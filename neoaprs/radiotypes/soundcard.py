@@ -16,6 +16,7 @@ from neoaprs.radiotypes.common import (
     RIG_FIELDS,
     SLOW_PACKET_ALLOWED,
     SLOW_PACKET_LIMITS,
+    SLOW_PACKET_PATH,
     fields_of,
 )
 from neoaprs.radiotypes.mercury import KEYING, RX_CARD, SOUND_CARD, TX_CARD
@@ -63,6 +64,7 @@ def _sound_card(profile: Profile, limits: Limits, allowed: Allowed, band: Band) 
         dummy=False,
         systems=frozenset({"linux", "win32"}),
         band=band,
+        recommended_path=SLOW_PACKET_PATH if dial else "",
     )
 
 
