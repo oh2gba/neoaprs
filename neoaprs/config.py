@@ -190,7 +190,7 @@ SETTINGS: tuple[Setting, ...] = (
         int_or_off(*RANGES["beacon/interval_min"]),
         MIN_BEACON_INTERVAL_MIN,
     ),
-    # Empty: the path recommended for the symbol; DIRECT: none.
+    # Empty: the Default path (WIDE2-2; a radio's type may have its own); DIRECT: none.
     Setting("beacon_path", "beacon/path", digipeater_path),
     # A new line of the chat of the HF tests tab notifies (the alert command and the pages).
     Setting("messages_chat_alert", "messages/chat_alert", boolean),

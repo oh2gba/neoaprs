@@ -64,7 +64,7 @@ class OwnObject:
     comment: str = ""
     course_deg: int | None = None
     speed_kmh: float | None = None
-    # "WIDE1-1,WIDE2-1", or DIRECT for none; None: the beacon's path
+    # "WIDE2-2", or DIRECT for none; None: the beacon's path
     path: str | None = None
     alive: bool = True  # False once killed: the kill is being sent
     sent: int = 0  # since last changed or killed

@@ -35,7 +35,7 @@ from neoaprs.radiotype import RadioId
 from neoaprs.radiotypes import kind_fields
 from neoaprs.rigsetting import rig_in_force
 from neoaprs.smartbeacon import Reason, Sent
-from neoaprs.route import digipeaters, heard_path, received_text, route_text, suggested_path
+from neoaprs.route import DEFAULT_PATH, digipeaters, heard_path, received_text, route_text, suggested_path
 from neoaprs.station import Station
 from neoaprs.stationbook import StationBook
 from neoaprs.tnc import Tnc
@@ -62,7 +62,7 @@ CONFIG_KEYS = tuple(
 )
 
 
-def _routes(station: Station, now: datetime) -> dict[str, Any]:
+def _routes(station: Station, now: datetime, default: str) -> dict[str, Any]:
     best = station.best_route
     heard = heard_path(station.deliveries, now)
     return {
@@ -72,7 +72,7 @@ def _routes(station: Station, now: datetime) -> dict[str, Any]:
         "heard_direct": station.deliveries.direct,
         "heard_via": [[call, count] for call, count in station.deliveries.heard_via()],
         "best_route": "" if best is None else route_text(best),
-        "suggested_path": None if best is None else suggested_path(best),
+        "suggested_path": None if best is None else suggested_path(best, default),
         "heard_path": None if heard is None else ",".join(heard),
     }
 
@@ -130,6 +130,8 @@ class StationRadios:
     replies: Callable[[str], Mapping[RadioId, tuple[str, ...]]] = lambda call: {}
     text_max: Callable[[str], int | None] = lambda call: None
     text_room: Callable[[str], int | None] = lambda call: None
+    # the path Default sends on a radio (the one that heard the station last), for an anonymous route
+    default_path: Callable[[RadioId | None], str] = lambda radio: DEFAULT_PATH
 
 
 NO_RADIOS = StationRadios()
@@ -161,7 +163,7 @@ def station_row(book: StationBook, station: Station, radios: StationRadios = NO_
         neo=station.neo or station.is_me,
         distance_km=None if distance is None else round(distance, 2),
         bearing_deg=None if bearing is None else round(bearing, 1),
-        **_routes(station, book.clock()),
+        **_routes(station, book.clock(), radios.default_path(station.last_radio)),
         **_radio_fields(station, radios),
     )
 

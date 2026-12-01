@@ -94,6 +94,21 @@ def psk_topic(hub: StateHub, ctl: Controller) -> Callable[[], None]:
     return partial(hub.changed, "psk_reporter")
 
 
+def default_path_on(config: Config, radio: RadioId | None) -> str:
+    """Return the path Default sends on the radio (its own path setting, else its type's or the station's)."""
+    if radio is None or not carries_path(config.live_radios, radio):
+        return config.default_path
+    return ",".join(config.path_calls(radio))
+
+
+def radio_now(ctl: Controller, call: str) -> RadioId | None:
+    """Return the radio a message to the station goes on now, or None."""
+    try:
+        return ctl.messaging.message_radios.station(call).id
+    except MessagingError:
+        return None
+
+
 class Topics:
     def __init__(
         self,
@@ -185,11 +200,12 @@ class Topics:
         ctl = self.ctl
         radios = StationRadios(
             self._radio_choice,
-            self._radio_now,
+            partial(radio_now, ctl),
             self._paths_of,
             self._replies_of,
             ctl.messaging.text_max,
             ctl.messaging.text_room,
+            lambda radio: default_path_on(ctl.config, radio),
         )
         return radios, CallRoutes(
             lambda call: self._station(call) is not None,
@@ -242,13 +258,6 @@ class Topics:
         return (
             chosen if chosen is not None and any(spec.id == chosen for spec in self.ctl.config.enabled_radios) else None
         )
-
-    def _radio_now(self, call: str) -> RadioId | None:
-        """Return the radio a message to the station goes on now, or None."""
-        try:
-            return self.ctl.messaging.message_radios.station(call).id
-        except MessagingError:
-            return None
 
     def _paths_of(self, call: str) -> dict[RadioId, tuple[str, ...]]:
         """Return the path set for the station on each live radio, by radio id."""

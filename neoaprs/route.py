@@ -127,12 +127,12 @@ def received_text(path: tuple[str, ...], gate: str = "") -> str:
     return route_text(route_of(path, gate))
 
 
-def suggested_path(route: Route) -> str:
-    """Return the digipeaters to send by: the route turned round (WIDE1-1,WIDE2-1 if anonymous)."""
+def suggested_path(route: Route, default: str) -> str:
+    """Return the digipeaters to send by: the route turned round, or `default` (the radio's) if anonymous."""
     if route.direct:
         return ""
     if route.anonymous:
-        return WIDE_PATH
+        return default
     return ",".join(reversed(route.hops))
 
 

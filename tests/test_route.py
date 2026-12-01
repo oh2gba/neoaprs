@@ -7,10 +7,14 @@ from datetime import timedelta
 import pytest
 
 from neoaprs.clock import utc
+from dataclasses import replace
+
+from neoaprs.radiospec import RadioSpec
+from neoaprs.web.topics import default_path_on
+from tests.support.env import ON_AIR
 from neoaprs.route import (
     DEFAULT_PATH,
     ROUTES_KEPT,
-    WIDE_PATH,
     Alias,
     Deliveries,
     Route,
@@ -101,13 +105,15 @@ def test_a_call_is_not_an_alias(call: str) -> None:
         ((), "direct", ""),
         (("OH2RCH-2*",), "via OH2RCH-2", "OH2RCH-2"),
         (("OH2RCH-1*", "OH2RCH-3*"), "via OH2RCH-1 → OH2RCH-3", "OH2RCH-3,OH2RCH-1"),
-        (("WIDE1*", "OH2RCH-2*"), "via ? → OH2RCH-2", WIDE_PATH),
-        (("WIDE2-1*",), "via ?", WIDE_PATH),
+        (("WIDE1*", "OH2RCH-2*"), "via ? → OH2RCH-2", "WIDE1-1"),
+        (("WIDE2-1*",), "via ?", "WIDE1-1"),
     ],
 )
 def test_the_path_to_send_by_is_the_route_turned_round(path: tuple[str, ...], text: str, sent_by: str) -> None:
     route = route_of(path)
-    assert route_text(route) == text and suggested_path(route) == sent_by
+    assert route_text(route) == text and suggested_path(route, "WIDE1-1") == sent_by, (
+        "a hop with no call: the Default path of the radio (here a LoRa radio's)"
+    )
 
 
 def test_a_third_party_packet_starts_at_its_gate() -> None:
@@ -158,7 +164,7 @@ def test_a_hop_with_no_call_counts_under_a_question_mark() -> None:
     d.note(route_of(("WIDE1*", "OH2RCH-2*")), 2)
     assert d.heard_via() == [("?", 3), ("OH2RCH-2", 2)]
     best = d.best()
-    assert best is not None and best.anonymous == 1 and suggested_path(best) == WIDE_PATH
+    assert best is not None and best.anonymous == 1 and suggested_path(best, DEFAULT_PATH) == DEFAULT_PATH
 
 
 def test_only_the_eight_most_frequent_routes_are_kept_and_the_one_heard_longest_ago_of_the_fewest_goes_first() -> None:
@@ -400,3 +406,18 @@ def test_the_hops_an_alias_asks_for_are_the_number_left_else_the_class_else_one(
 )
 def test_a_path_with_one_star_has_every_address_before_it_used(path: tuple[str, ...], made: tuple[str, ...]) -> None:
     assert used_path(path) == made
+
+
+def test_a_route_with_no_call_suggests_the_default_path_of_the_radio_that_heard_the_station() -> None:
+    lora = RadioSpec(3, "lora", "lora-tcp", "", True, 3, settings={"tcp_host": "lora.local"})
+    packet = RadioSpec(1, "fm", "kiss", "", True, 1)
+    own = RadioSpec(4, "fm", "kiss", "", True, 4, settings={"path": "OH2RDK-7"})
+    mercury = RadioSpec(2, "hf", "mercury", "", True, 2)
+    config = replace(ON_AIR, radios=(packet, mercury, lora, own))
+    assert [default_path_on(config, radio) for radio in (3, 1, 4, 2, None)] == [
+        "WIDE1-1",
+        "WIDE2-2",
+        "OH2RDK-7",
+        "WIDE2-2",
+        "WIDE2-2",
+    ], "LoRa's own Default, Packet's, a radio's own path, and the station's for a radio with no path or none"

@@ -52,7 +52,7 @@ def port_address(text: str) -> str:
 
 
 def digipeater_path(text: str) -> str:
-    """Return comma-separated digipeater calls; empty is the recommended path, DIRECT none."""
+    """Return comma-separated digipeater calls; empty is the Default path, DIRECT none."""
     calls = path_choice(text)
     return "" if calls is None else DIRECT_ONLY if not calls else ",".join(calls)
 

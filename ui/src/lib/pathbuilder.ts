@@ -12,7 +12,7 @@
 //   suggested path treats the two as the same (it turns a route round), so a pair counts either
 // way.
 //   The best route of a station turned round, and the daemon's `suggested_path` (a hop with no call
-//   in the route makes it WIDE1-1,WIDE2-1), are offered as packets come.
+//   in the route makes it the radio's Default path), are offered as packets come.
 // A path is held as its hops; none at all is DIRECT in the field it goes to.
 import { DIRECT, callList } from "@/lib/calls";
 import { digipeaters, nearer } from "@/lib/nearby";

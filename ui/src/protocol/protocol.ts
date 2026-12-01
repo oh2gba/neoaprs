@@ -2332,7 +2332,7 @@ export interface StationRow {
   neo: boolean;
   /** the route most of its packets came by, as `last_route` writes it, direct included; empty until a packet was counted */
   best_route: string;
-  /** the path to send by to reach it, the best route turned round: empty for direct, `OH2RCH-2` for one hop, `OH2RCH-3,OH2RCH-1` for `via OH2RCH-1 → OH2RCH-3`, `WIDE1-1,WIDE2-1` when the best route has a hop with no call; null when no route is known (an object or item, or a station not heard since the packets were pruned) */
+  /** the path to send by to reach it, the best route turned round: empty for direct, `OH2RCH-2` for one hop, `OH2RCH-3,OH2RCH-1` for `via OH2RCH-1 → OH2RCH-3`, the Default path of the radio that heard it last (`WIDE2-2` on Packet, `WIDE1-1` on LoRa and Packet on HF) when the best route has a hop with no call; null when no route is known (an object or item, or a station not heard since the packets were pruned) */
   suggested_path: string | null;
   /** the path that has lately been heard to reach the station, which the first two attempts of a message to it go by when the operator has set no path of its own (the later ones go by `beacon/path`): empty for direct (at least 2 packets heard direct within 60 minutes), else the latest named route that at least 2 packets came by within 60 minutes, turned round, as `suggested_path` writes it (no hop without a call, no iGate, at most 3 digipeaters); null when there is none. Worked out when the row is sent, so a path that goes stale is told with the station's next row */
   heard_path: string | null;

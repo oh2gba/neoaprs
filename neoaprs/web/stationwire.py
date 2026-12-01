@@ -210,7 +210,7 @@ class StationRow(_Model):
         description="the route most of its packets came by, as `last_route` writes it, direct included; empty until a packet was counted"
     )
     suggested_path: str | None = Field(
-        description="the path to send by to reach it, the best route turned round: empty for direct, `OH2RCH-2` for one hop, `OH2RCH-3,OH2RCH-1` for `via OH2RCH-1 → OH2RCH-3`, `WIDE1-1,WIDE2-1` when the best route "
+        description="the path to send by to reach it, the best route turned round: empty for direct, `OH2RCH-2` for one hop, `OH2RCH-3,OH2RCH-1` for `via OH2RCH-1 → OH2RCH-3`, the Default path of the radio that heard it last (`WIDE2-2` on Packet, `WIDE1-1` on LoRa and Packet on HF) when the best route "
         "has a hop with no call; null when no route is known (an object or item, or a station not heard since the packets were pruned)"
     )
     heard_path: str | None = Field(

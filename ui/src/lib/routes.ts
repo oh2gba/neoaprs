@@ -45,7 +45,7 @@ export function heardText(row: Counts): string {
 }
 
 /** The route most packets came by and what is suggested from it: "via OH2RCH-2; send by OH2RCH-2",
- * "direct; send direct", "via ? → OH2RCH-2; unknown repeater, send by WIDE1-1,WIDE2-1". */
+ * "direct; send direct", "via ? → OH2RCH-2; unknown repeater, send by WIDE2-2" (the radio's Default). */
 export function bestText(row: Suggestion): string {
   if (row.best_route === "") return "-";
   const route = routeWords(row.best_route);

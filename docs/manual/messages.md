@@ -290,7 +290,7 @@ For each station NeoAPRS counts how many of its packets came direct and how many
 
 - The **best route** is the one most packets came by, direct included. With equal counts the one with fewer hops wins, then the one heard last.
 - The **suggested path** (the Stations card says "send by ...") is that route turned round, because the station that repeated the packet last, nearest to you, is the first digipeater of a packet you send back. Direct suggests an empty path. "via OH2RCH-2" suggests `OH2RCH-2`. "via OH2RCH-1 → OH2RCH-3" suggests `OH2RCH-3,OH2RCH-1`.
-- When the best route has an anonymous hop there is no call to name, and the suggestion is the general `WIDE1-1,WIDE2-1`; the card says "unknown repeater".
+- When the best route has an anonymous hop there is no call to name, and the suggestion is the Default path of the radio that heard the station last (`WIDE2-2` on Packet, `WIDE1-1` on LoRa and Packet on HF); the card says "unknown repeater".
 - No route is known for an object or an item, for your own station and for a station none of whose packets are left.
 
 **Heard direct.** NeoAPRS also keeps when each station last came direct: the time of its latest packet with no repeated address in its path (not a third-party packet). A station heard direct in the last hour has a green ring on the map. A station heard direct has a check mark after its call in the Stations table and on its card. The share of a station's packets that came direct is counted over the packets counted for the station (direct, by a digipeater, from the internet).
