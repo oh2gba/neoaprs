@@ -20,11 +20,12 @@ import { useSendOn } from "@/composables/useSendOn";
 import { t } from "@/i18n";
 import { errorReason } from "@/i18n/errortext";
 import { GENERAL_KINDS, askLines, generalWait, queryOf } from "@/lib/askaround";
+import { firstPath } from "@/lib/radios";
 import { radiosBlockedReason, radiosNamed, radiosPathless } from "@/lib/sendon";
 
 const { general, receiveOnly, send, lastError, now } = useDaemonContext();
 const radios = useRadios();
-const { told, allowsPath, byId, named, sharedPath } = radios;
+const { told, allowsPath, byId, named, sharedPath, pathOf } = radios;
 const kind = usePersisted("ask.kind", GENERAL_KINDS[0] ?? "aprs", GENERAL_KINDS);
 /** Ask around's Send on: its ticks and the radios the query goes on. */
 const { ticks, radios: on, error: tickError, tick } = useSendOn("ask", radios);
@@ -38,6 +39,8 @@ const routable = computed(
 );
 /** The path used when none is typed: the one the radios share; null while they differ. */
 const usual = computed(() => sharedPath(on.value));
+/** Where the path builder starts while the radios differ: the first radio's path. */
+const first = computed(() => firstPath(on.value, pathOf));
 const refusal = ref("");
 
 /** The wait of a kind is per radio; Ask waits for every radio the query would go on. */
@@ -122,6 +125,7 @@ function ask(): void {
       v-if="allowsPath"
       v-model:path="request.path.value"
       :usual="usual"
+      :first="first"
       :problem="routable ? request.problem.value : ''"
       :disabled="!routable"
       :pathless="radiosPathless(on)"

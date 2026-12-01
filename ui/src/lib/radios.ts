@@ -246,6 +246,12 @@ export function sharedPath(radios: readonly PageRadio[], pathOf: (radio: PageRad
   return paths.size === 1 ? ([...paths][0] ?? null) : null;
 }
 
+/** The path of the first of the radios that carries one; "" for none. */
+export function firstPath(radios: readonly PageRadio[], pathOf: (radio: PageRadio) => string): string {
+  const radio = radios.find((one) => one.carriesPath);
+  return radio === undefined ? "" : pathOf(radio);
+}
+
 /** Whether the radio with that id exists and is on. */
 export const isOn = (radios: readonly PageRadio[], id: RadioId): boolean =>
   radios.some((radio) => radio.id === id && radio.enabled);

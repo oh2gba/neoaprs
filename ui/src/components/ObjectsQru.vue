@@ -29,7 +29,7 @@ import { confirms } from "@/lib/ime";
 import { effectivePath } from "@/lib/messages";
 import { askWait, kmWrong, qruLook, requestText, sentLine } from "@/lib/qru";
 import { categoryLabel, groupName } from "@/lib/qrucategories";
-import { sharedPath, type PageRadio } from "@/lib/radios";
+import { firstPath, sharedPath, type PageRadio } from "@/lib/radios";
 import { radiosBlockedReason, radiosNamed, radiosPathless } from "@/lib/sendon";
 import { stationRowId } from "@/lib/stations";
 import { LIMITS } from "@/protocol/lists";
@@ -53,6 +53,8 @@ const qruPath = (radio: PageRadio): string =>
   radio.id === PREFS_RADIO ? effectivePath(prefs.paths.value, pathOf(radio), "QRU").text : pathOf(radio);
 /** The path INFO uses when none is typed: the one the radios share; null while they differ. */
 const usual = computed(() => sharedPath(on.value, qruPath));
+/** Where the path builder starts while the radios differ: the first radio's path. */
+const first = computed(() => firstPath(on.value, qruPath));
 const typed = ref<string | null>(null); // typed text; null until typed (the field is then the map's radius)
 const km = computed({
   get: () => typed.value ?? config.value?.values["map/radius_km"] ?? "",
@@ -211,6 +213,7 @@ function inStations(names: readonly string[]): void {
       v-if="allowsPath"
       v-model:path="request.path.value"
       :usual="usual"
+      :first="first"
       :problem="routable(on) ? request.problem.value : ''"
       :disabled="!routable(on)"
       :pathless="radiosPathless(on)"

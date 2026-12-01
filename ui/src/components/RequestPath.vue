@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The closed fold under an Ask: the request's Path. The path is calls or aliases separated by
 // commas, or DIRECT for none; empty is each radio's own path (`usual`, null while the radios
-// differ). The request always goes with RFONLY after the path. An invalid path is orange with the
+// differ; the builder then starts from `first`, the path of the first radio it goes on that carries
+// one). The request always goes with RFONLY after the path. An invalid path is orange with the
 // reason in its title. The fold starts open when a path is typed. While the radio carries no path
 // (`disabled`) the row is greyed with its value kept.
 import { useId } from "vue";
@@ -15,11 +16,13 @@ const props = withDefaults(
   defineProps<{
     path: string;
     usual: string | null;
+    first?: string;
     problem: string;
     disabled?: boolean;
     pathless?: string;
   }>(),
   {
+    first: "",
     disabled: false,
     pathless: undefined,
   },
@@ -59,7 +62,7 @@ function typed(event: Event): void {
         />
         <PathBuilder
           :value="path"
-          :usual="usual ?? ''"
+          :usual="usual ?? first"
           :disabled="disabled"
           :why="pathless"
           :offer-radio-only="false"

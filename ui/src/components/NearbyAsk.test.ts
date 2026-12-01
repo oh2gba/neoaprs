@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import NearbyAsk from "@/components/NearbyAsk.vue";
+import PathBuilder from "@/components/PathBuilder.vue";
 import { clockText } from "@/lib/format";
 import { fakeDaemon, ofRadios, tell, withDaemon } from "@/test/context";
 import { cssRule } from "@/test/css";
@@ -118,6 +119,19 @@ describe("Ask around in the Nearby tab", () => {
     expect(pathField(wrapper).attributes("placeholder"), "the Mercury radio carries no path: Packet's alone").toBe(
       "Default (WIDE1-1,WIDE2-1)",
     );
+  });
+
+  it("starts the path builder from the first radio's path while the radios' paths differ", () => {
+    const ticked = { beacon: true, status: false, ask: true, local_info: false, path: "", digipeat: "off" as const };
+    const FM = radioRow(1, "kenwood-tnc2", { choices: ticked });
+    const LORA = radioRow(3, "lora-tcp", { choices: { ...ticked, digipeat: null } });
+    const config = configValues(
+      {},
+      { "radio/1/path": "", "radio/1/ask": "true", "radio/3/path": "", "radio/3/ask": "true" },
+    );
+    const { wrapper } = make({ ...ofRadios(FM, LORA), config, fallbackPath: "WIDE2-2" });
+    expect(pathField(wrapper).attributes("placeholder")).toBe("Default");
+    expect(wrapper.findComponent(PathBuilder).props("usual"), "Packet's Default, not Direct").toBe("WIDE2-2");
   });
 
   it("remembers the query and the path in this browser, and opens the fold when a path is typed", async () => {
