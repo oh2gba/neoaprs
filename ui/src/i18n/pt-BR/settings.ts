@@ -188,7 +188,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.rig.mode_tip1":
     "Cada vez que você escolhe uma frequência na barra superior, o rádio também é colocado neste modo.",
   "settings.rig.mode_leave": "Deixar como está",
-  "settings.rig.mode_data": "{mode} dados",
+  "settings.rig.mode_data": "{mode} de dados",
   "settings.hf_frequencies.label": "Frequências sugeridas",
   "settings.hf_frequencies.show": "Mostrar",
   "settings.hf_frequencies.what":

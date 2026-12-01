@@ -189,7 +189,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.rig.mode_tip1":
     "Cada vez que eliges una frecuencia en la barra superior, la radio se pone también en este modo.",
   "settings.rig.mode_leave": "Dejar como está",
-  "settings.rig.mode_data": "{mode} datos",
+  "settings.rig.mode_data": "{mode} de datos",
   "settings.hf_frequencies.label": "Frecuencias sugeridas",
   "settings.hf_frequencies.show": "Mostrar",
   "settings.hf_frequencies.what":
@@ -327,11 +327,11 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   },
   "settings.igate.fold.named": "{name} ({server})",
   "settings.psk.state.reporting": "informando",
-  "settings.psk.line.off": "Apagado",
+  "settings.psk.line.off": "Desactivado",
   "settings.psk.line.waiting": "Nada que informar todavía",
-  "settings.psk.line.no_call": "En espera: no hay indicativo",
-  "settings.psk.line.no_position": "En espera: la estación no tiene posición",
-  "settings.psk.line.no_dial": "En espera: no se conoce la frecuencia",
+  "settings.psk.line.no_call": "Sin envío: no hay indicativo",
+  "settings.psk.line.no_position": "Sin envío: la estación no tiene posición",
+  "settings.psk.line.no_dial": "Sin envío: no se conoce la frecuencia",
   "settings.psk.line.failed": "El envío falló a las {time}",
   "settings.psk.line.reporting": {
     one: "Último informe {time} · {n} estación",

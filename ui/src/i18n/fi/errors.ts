@@ -213,7 +213,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.own_call": "{name} on oma kutsumme",
   "error.object.is_station": "{name} on asema eikä kohteen nimi",
   "error.object.full": "kohteita ja itemejä on jo {max}: poista ensin yksi",
-  "error.object.killing": "{name} on poistumassa: sitä ei voi keskeyttää eikä jatkaa",
+  "error.object.killing": "{name} poistetaan: sitä ei voi keskeyttää eikä jatkaa",
   "error.message.reads_as_ack": "teksti näyttää kuittaukselta tai hylkäykseltä",
   "error.message.own_call": "{call} on oma kutsumme",
   "error.message.busy": "{count} viestiä lähetetään yhtä aikaa: vapaata viestinumeroa ei ole",

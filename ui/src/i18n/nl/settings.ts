@@ -334,9 +334,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.psk.state.reporting": "meldt",
   "settings.psk.line.off": "Uit",
   "settings.psk.line.waiting": "Nog niets te melden",
-  "settings.psk.line.no_call": "Wacht: geen roepnaam ingesteld",
-  "settings.psk.line.no_position": "Wacht: het station heeft geen positie",
-  "settings.psk.line.no_dial": "Wacht: geen frequentie bekend",
+  "settings.psk.line.no_call": "Niet gemeld: geen roepnaam ingesteld",
+  "settings.psk.line.no_position": "Niet gemeld: het station heeft geen positie",
+  "settings.psk.line.no_dial": "Niet gemeld: geen frequentie bekend",
   "settings.psk.line.failed": "Versturen mislukt om {time}",
   "settings.psk.line.reporting": {
     one: "Laatste melding {time} · {n} station",
