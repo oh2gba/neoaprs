@@ -6356,7 +6356,7 @@
               "type": "null"
             }
           ],
-          "description": "the digipeaters of its frames as the setting holds them (empty: the recommended path of the station's symbol, `DIRECT`: none); null for a kind that has no path"
+          "description": "the digipeaters of its frames as the setting holds them (empty: the Default, WIDE2-2 on Packet and WIDE1-1 on LoRa and on Packet on HF, `DIRECT`: none); null for a kind that has no path"
         },
         "digipeat": {
           "anyOf": [
