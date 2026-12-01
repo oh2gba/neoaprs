@@ -89,8 +89,8 @@ REPEAT_FOLLOW_SEC = 900
 # not sent (its sender sends the message again)
 ACK_BUCKET = 10
 ACK_BUCKET_EVERY_SEC = 6
-ACK_SLOW_BUCKET = 3
-ACK_SLOW_BUCKET_EVERY_SEC = 60
+ACK_SLOW_BUCKET = 5
+ACK_SLOW_BUCKET_EVERY_SEC = 20
 ACK_RESERVE = 1
 # a WIDEn-N asking more hops than this is sent on once with our call and used up (trapped)
 WIDE_HOPS_MAX = 3
