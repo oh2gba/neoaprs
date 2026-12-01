@@ -15,6 +15,7 @@ import re
 import shutil
 import signal
 import socket
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -32,6 +33,7 @@ from smoke import FIXTURE, Failure, FakeTnc, apply, radio_state
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
+from neoaprs.store import DB_NAME
 from neoaprs.updateasset import sign
 
 WINDOWS = sys.platform == "win32"
@@ -367,6 +369,18 @@ def set_port(install: "Install", data: Path, url: str) -> str:
             return PORT_KEYS[1]
         answers.append(f"then {PORT_KEYS[1]}: {done.stdout.strip()} {done.stderr.strip()}")
     raise Failure(f"db set of the FM radio's port refused: {'; '.join(answers)}")
+
+
+def check_settings(data: Path, settings: dict[str, str]) -> None:
+    """Fail unless the database holds each setting as it was set.
+
+    Read from the file, not by `db get`: a newer version shows a setting that may hold a secret
+    (update/url) only by its length."""
+    with contextlib.closing(sqlite3.connect(data / DB_NAME)) as db:
+        stored = dict(db.execute("SELECT key, value FROM settings").fetchall())
+    for key, value in settings.items():
+        if stored.get(key) != value:
+            raise Failure(f"the setting {key} is {stored.get(key)!r} after the update, not {value!r}")
 
 
 def get_port(install: "Install", data: Path) -> str:
@@ -1639,10 +1653,7 @@ def run(args: argparse.Namespace) -> None:
                 raise Failure(f"the log does not have, in this order: {marks}")
             at += len(mark)
         say("the log has the start and the end of the old version, then of the new one")
-        for key, value in settings.items():
-            got = install.run("db", "--data", str(data), "get", key).stdout.strip()
-            if value not in got:
-                raise Failure(f"the setting {key} is {got!r} after the update, not {value!r}")
+        check_settings(data, settings)
         if tnc.url not in (got := get_port(install, data)):
             raise Failure(f"the FM radio's port ({port_key} before the update) is {got!r} after it, not {tnc.url!r}")
         say(f"the settings are still there: the FM radio's port, {', '.join(settings)}")

@@ -966,6 +966,24 @@ def test_the_update_test_sets_the_fm_radios_port_on_the_fresh_folder_of_a_versio
         e2e.set_port(NoRadioYet(can_add=False), Path("d"), url)
 
 
+def test_the_update_test_reads_the_settings_from_the_database_as_db_get_shows_a_secret_only_by_its_length(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from neoaprs.cli import dbcmd
+
+    e2e = update_e2e()
+    data = tmp_path / "data folder"
+    settings = {"update/url": "http://127.0.0.1:58978/version.php", "station/comment": "update e2e"}
+    for key, value in settings.items():
+        assert dbcmd.main(["--data", str(data), "set", key, value]) == 0
+    capsys.readouterr()
+    assert dbcmd.main(["--data", str(data), "get", "update/url"]) == 0
+    assert capsys.readouterr().out.strip() == "(set, 34 characters)", "what the new version's `db get` prints"
+    e2e.check_settings(data, settings)
+    with pytest.raises(e2e.Failure, match="the setting station/comment is 'update e2e' after the update, not 'other'"):
+        e2e.check_settings(data, {**settings, "station/comment": "other"})
+
+
 def update_e2e() -> types.ModuleType:
     import importlib.util
 
