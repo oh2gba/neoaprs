@@ -167,6 +167,20 @@ describe("a box that is folded opens by itself", () => {
     expect([setUp(fm()).open, setUp(hf()).open]).toEqual([true, false]);
   });
 
+  it("with its Set-up for a complaint about its radio control, and its PSK Reporter row for one about the tick", async () => {
+    const { wrapper, daemon, hf } = make();
+    const setUp = () => hf().get<HTMLDetailsElement>("details.radiosetup").element;
+    const psk = () => hf().get<HTMLDetailsElement>("details.pskfold").element;
+    expect([setUp().open, psk().open]).toEqual([false, false]);
+    const rig = wrapper.get<HTMLSelectElement>("#set-radio-2-rig");
+    await rig.setValue(rig.findAll("option")[2]?.element.value ?? "");
+    await tell(daemon, { lastError: toastOf("set_config: radio/2/rig: that radio is not there") });
+    expect(setUp().open).toBe(true);
+    await wrapper.get("#set-radio-2-psk_report").setValue(true);
+    await tell(daemon, { lastError: toastOf("set_config: radio/2/psk_report: no") });
+    expect(psk().open).toBe(true);
+  });
+
   it("for a complaint about a setting of the Packet radio", async () => {
     localStorage.setItem(KEY("radio-1"), "folded");
     localStorage.setItem(KEY("radio-2"), "folded");

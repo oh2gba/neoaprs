@@ -98,6 +98,12 @@ export function boxKeys(radio: Pick<PageRadio, "id" | "type">): string[] {
     .map((field) => `radio/${radio.id}/${field}`);
 }
 
+/** The keys Set-up holds beside its fields: the levels, the cards of the levels and the control. */
+export const setupKeys = (radio: Pick<PageRadio, "id" | "type">): string[] => [
+  ...boxKeys(radio),
+  ...["tx_gain_db", "tx_card", "rx_card", ...RIG_CONTROL].map((field) => `radio/${radio.id}/${field}`),
+];
+
 /** Radio fields that are not in the box: Send on ticks, path and digipeater. */
 const NOT_BOXED = [...SEND_ON, "path", "digipeat"];
 

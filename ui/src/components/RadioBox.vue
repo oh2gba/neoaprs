@@ -38,6 +38,7 @@ import {
   askedOn,
   boxIds,
   boxKeys,
+  setupKeys,
   boxTitle,
   radioElementId,
   typeChoices,
@@ -217,11 +218,12 @@ function typing(text: string): void {
 const sure = useSure<"remove">();
 const remove = (): void => sure.press("remove", () => send({ cmd: "radio_remove", radio: props.radio.id }));
 
-/** A field of Set-up has a complaint, a question or the daemon's refusal of the type. */
+/** A key has a complaint or a question. */
+const askedOf = (key: string): boolean =>
+  (props.settings.errors[key] ?? "") !== "" || props.form.question.value?.key === key;
+/** A setting of Set-up has a complaint, a question or the daemon's refusal of the type. */
 const troubled = computed(
-  () =>
-    fields.value.some((key) => (props.settings.errors[key] ?? "") !== "" || props.form.question.value?.key === key) ||
-    refusal.value?.part === "type",
+  () => setupKeys({ ...props.radio, type: type.value }).some(askedOf) || refusal.value?.part === "type",
 );
 /** The box opens by itself when the radio is on and not connected, or something in it is wrong. */
 const look = computed(
@@ -310,7 +312,13 @@ const foldId = computed(() => ids(`radio-${props.radio.id}`));
       />
       <RadioStatus :row="radio.row" :now="now" />
       <HfScope v-if="tools && can.scope" :radio="radio.id" :card="{ radio, form }" />
-      <PskReportRows v-if="reports" :radio="radio" :settings="settings" :form="form" />
+      <PskReportRows
+        v-if="reports"
+        :radio="radio"
+        :settings="settings"
+        :form="form"
+        :open="askedOf(`radio/${radio.id}/psk_report`) || askedOf(`radio/${radio.id}/dial`)"
+      />
       <TncTerminal v-if="radio.row.can.terminal" :tnc="radio.row" />
       <DisclosureBox
         v-if="setupHas"
