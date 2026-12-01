@@ -71,6 +71,8 @@ A message is for you when its addressee is your call with its SSID, exactly. No 
 - A message without an id is kept and not acked. A repeat of it within 30 minutes (the same sender, addressee and text, which is what two digipeaters' copies of an auto-reply look like) is not kept again.
 - The time of your last ack of a message is held in memory, so after a restart the first copy is acked again.
 
+A station that sends a flood of messages could otherwise keep your radio sending acks. So each radio acks a limited number: 10 at once, then one more every 6 seconds; a Mercury radio, a Packet radio on HF and a LoRa radio, where each ack holds the channel for seconds, 3 at once, then one a minute. The last of them is kept for the stations you wrote to. A message over the limit is kept and shown as any other, but its ack is not sent: its sender sees no ack, and its program sends the message again. The log says how many acks were left unsent.
+
 ### Reply-acks
 
 An ack that has to cross several hops is the likeliest frame to be lost. So, following WB4APR's reply-ack addendum, a message may carry an ack for the other station's latest message in its own number: `{MM}AA`, where `MM` is its id and `AA` the id of a message of the other station. `{MM}` alone says that the sender knows the form.

@@ -39,6 +39,8 @@ On a Packet radio the fill-in waits 5 seconds first. When another digipeater rep
 
 `TRACE`, `RELAY` and a `WIDE` without its numbers are not answered. A path already holds at most 8 digipeaters: where your call would be the ninth, the hop is counted down without it.
 
+A wide digipeater in the wrong place sends every packet over a wide area that it does not reach, so choosing **Wide** asks first: "Wide is meant for a station with a very good range: a high antenna and a wide view." **Keep Wide** sets Wide. **Back to Fill-in** sets Fill-in, and so do Esc and a click beside the window. Nothing changes before you answer.
+
 ### What every digipeater does
 
 - The frame is the one that was heard, byte for byte, with only the path changed.

@@ -11,7 +11,7 @@ It helps most to say:
 
 ## Send feedback / logs
 
-Press the speech bubble in the top bar of the page, beside the **RX + TX** switch: it is **Send feedback / logs**, on every tab and on a phone too. The same button is in Settings → Help. A small window opens with one text, **Your message**, the field **Email for a reply**, and under them the logs file that goes with your words, by its name. Give your email address there if you want an answer, or leave it empty.
+Press **Feedback** in the top bar of the page, on every tab; on a phone it is the last but one entry under **More**. Settings → Help has the same window behind **Send feedback / logs**. A small window opens with one text, **Your message**, the field **Email for a reply**, and under them the logs file that goes with your words, by its name. Give your email address there if you want an answer, or leave it empty.
 
 Press the name to download the file and look inside: while the window stays open, what you downloaded is what **Send** sends (for an hour). The **×** beside the name takes the file off, so that only your message goes (write something first); **Attach** puts it back. The (i) beside the button says what the file holds.
 
@@ -71,11 +71,11 @@ The zip holds plain text files. `README.txt` inside it says the same as here. Op
 - **Your messages as the program keeps them,** and **the database file itself.** They are yours, and a fault is found without them. `database.txt` says what is in the database.
 - **The base map.** It is large and a fault is not in it.
 
-Know what is in it before you send it; Send feedback / logs sends exactly this file. The log and `packets.txt` have the packets heard and sent, which on APRS are public, with the texts of messages to and from other stations and their calls. `settings.json` has the position your beacon sends. No network address is in the file: each device is a tag of its own, such as "device 1", and this computer is "this computer".
+Know what is in it before you send it; Send feedback / logs sends exactly this file. The log and `packets.txt` have the packets heard and sent, which on APRS are public, with the texts of messages to and from other stations and their calls. `settings.json` has the position your beacon sends. No network address is in the file: each device that opened the page is a tag of its own, "device 1", "device 2", and the computer NeoAPRS runs on is "this computer".
 
 ## Feedback
 
-Feedback and ideas: **Send feedback / logs** first, the speech bubble at the top or the button in Settings → Help (the end of Settings → About points to it), then [GitHub issues](https://github.com/oh2gba/neoaprs/issues) or <neo@oh2gba.eu>.
+Feedback and ideas: **Send feedback / logs** first, **Feedback** at the top or the button in Settings → Help (the end of Settings → About points to it), then [GitHub issues](https://github.com/oh2gba/neoaprs/issues) or <neo@oh2gba.eu>.
 
 ## Other ways
 

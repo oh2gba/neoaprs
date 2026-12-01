@@ -34,7 +34,10 @@ The Windows installer, the AppImage and the Mac app have it inside; the .deb, ma
 - *Open NeoAPRS* shows the window. On Windows a click on the icon does the same; on Linux a click on the icon opens this menu.
 - *Open in browser* shows the page in the browser.
 - *Start at sign-in* is a checkbox.
+- *Collect support logs* saves the support file to the Desktop and shows it in the file manager ([support.md](support.md)).
 - *Stop and quit* stops the daemon if the app started it and ends the app. For an attached daemon the last item reads *Quit (NeoAPRS keeps running as a service)* and only ends the app.
+
+The menu and its notices speak your system's language when it is one of the page's nine, else English.
 
 **Start at sign-in** makes the app start in the tray, with the window hidden, when you sign in: `neoaprs-app --tray`.
 
@@ -49,7 +52,7 @@ A second `neoaprs-app` on the same data folder raises the first one's window and
 
 ## Alerts
 
-The tray shows no toast of its own. The alert command of the daemon ([notifications.md](notifications.md)) runs whether the app is open, hidden in the tray or not installed at all, and is configured and tried in one place, the Settings tab. The only tray notice is the one that says why *Start at sign-in* could not be changed.
+The tray shows no toast of its own. The alert command of the daemon ([notifications.md](notifications.md)) runs whether the app is open, hidden in the tray or not installed at all, and is configured and tried in one place, the Settings tab. The tray's only notices are about itself: the support file saved or not made, NeoAPRS not stopped, and *Start at sign-in* not changed.
 
 ## When there is no window
 

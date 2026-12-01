@@ -170,7 +170,7 @@ Icom (IC-7300 or IC-705). Each step: what to do, then what to see.
 14. Pull the CAT USB cable during a beacon keyed by the control: note how long until the radio stops by itself (its time-out).
 15. Kill the daemon hard while idle and start it again: it starts normally and the radio answers.
 16. Linux, nothing else open: switch the radio on, then start NeoAPRS: the radio does not key when its CAT port opens (RTS and DTR stay low).
-17. FTX-1 (its CAT port has no hardware handshake): Keying RTS of the CAT port; watch the TX light when the control starts (at the radio's start, after a restart of NeoAPRS and after a change of the radio's settings): no short key. Then a beacon goes out keyed by that line.
+17. FTX-1 (its CAT port has no hardware handshake): Keying RTS of the CAT port; watch the TX light when the control starts (at the radio's start, after a restart of NeoAPRS and after a change of the radio's settings): the TX light does not flash, not even for a moment. Then a beacon goes out keyed by that line.
 18. With a keying line on the radio's second port, watch the radio when the modem starts (the radio enabled, a Radio control changed): the keying port's line does not key it.
 19. Linux: open WSJT-X on the same CAT port while NeoAPRS controls it: note what happens (both may talk; expected to misbehave).
 20. Windows: steps 1, 4, 9, 10 and 16, with the radio's COM port above COM9 if the machine has one.

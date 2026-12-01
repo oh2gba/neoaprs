@@ -2,25 +2,20 @@
 
 ## Unreleased
 
-- **New:** a Masterclass link in the top bar opens the Masterclass in your language.
+- **New:** a Masterclass link in the top bar opens the Masterclass in your language; on a phone it and Feedback are under More.
 - **New:** stations that run NeoAPRS are marked on the map, in the Stations list and on their card.
-- **New:** a station card and the Stations list say Fill-in or Wide digipeater, known from its beacon and from what it was heard to repeat.
+- **New:** a digipeater's card and its row in the Stations list say Fill-in or Wide, from its beacon and what it repeats.
 - **New:** choosing Wide for a radio's digipeater asks first whether the station has the range for it.
-- **Changed:** Feedback in the top bar is a button with the word; on a phone it and the Masterclass are under More.
+- **Changed:** Feedback in the top bar is a button with the word.
 - **Changed:** on Linux the AppImage's update shows as one step: the window restarts once.
 - **Changed:** the tray menu and its notices speak your system's language, one of the page's nine.
 - **Changed:** each radio acks a limited number of messages a minute, an HF or LoRa radio far fewer; stations you wrote to come first.
-- **Changed:** the message board keeps 20 entries of one sender and 500 in all, and lets go of one not heard for 30 days.
-- **Fixed:** a frame damaged on its way from the radio (cut short, zeros in its bytes) is no longer a packet: its radio counts it.
-- **Fixed:** the log says a Bluetooth radio is switched off or out of range, not that it lists no serial port.
+- **Fixed:** a frame damaged on its way from the radio is counted, not taken for a packet; the log says when Bluetooth gets no answer.
 - **Fixed:** HF tests: with a tall chat, Past tests opens whole above it; the chat is shorter while they are open.
 - **Fixed:** a radio keyed by RTS or DTR of its CAT port is no longer keyed for a moment when its radio control starts (Linux).
-- **Fixed:** a clock set far ahead no longer deletes the packet log, the weather and the stations; they wait until that time held for hours.
-- **Fixed:** after the clock is set back, beacons, objects, message retries and queries no longer wait the time it was set back.
-- **Fixed:** on a new Windows installation the AISStream ships layer connects.
-- **Fixed:** in a container, wrong access keys from one device no longer shut every device out for five minutes.
-- **Fixed:** on Windows an update keeps the start at sign-in as it was: with its own data folder, or off if you turned it off.
-- **Fixed:** the support file names no network address: each device is a tag such as "device 1".
+- **Fixed:** a clock set far ahead no longer deletes the stored packets, weather and stations, and one set back no longer delays beacons or retries.
+- **Fixed:** on Windows an update keeps the start at sign-in as it was, and the AISStream ships layer connects on a new installation.
+- **Fixed:** in a container, wrong access keys from one device no longer shut every device out; the support file names no network address.
 
 ## 0.32.0
 
