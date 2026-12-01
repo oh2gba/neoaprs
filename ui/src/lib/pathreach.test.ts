@@ -183,6 +183,10 @@ describe("the buttons", () => {
     ]);
   });
 
+  it("Wide-area digipeater is off where it would make a PATH that warns", () => {
+    for (const text of ["RELAY", "WIDE3-1", "TRACE", "WIDE1-1,WIDE1-1"]) expect(wideOpen(p(text)), text).toBe(false);
+  });
+
   it("never make a PATH that warns, from any start that does not", () => {
     const seen = new Set<string>();
     const walk = (path: string[], depth: number): void => {

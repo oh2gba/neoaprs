@@ -189,8 +189,10 @@ export function namedLead(path: readonly string[]): string[] {
 /** Whether Fill-in digipeater may be pressed: only while the PATH has no hop. */
 export const fillInOpen = (path: readonly string[]): boolean => bodyOf(path).length === 0;
 
-/** Whether Wide-area digipeater may be pressed: while the PATH has fewer than two hops and can go. */
-export const wideOpen = (path: readonly string[]): boolean => hopTotal(path) < MOST_HOPS && judge(path).level !== "bad";
+/** Whether Wide-area digipeater may be pressed: while the PATH has fewer than two hops and what it
+ * makes is sound (from RELAY or WIDE3-1 it would make a PATH that warns). */
+export const wideOpen = (path: readonly string[]): boolean =>
+  hopTotal(path) < MOST_HOPS && judge(withWide(path)).level === "";
 
 /** The PATH with WIDE1-1 first. */
 export const withFillIn = (path: readonly string[]): string[] => [FILL_IN, ...path];
