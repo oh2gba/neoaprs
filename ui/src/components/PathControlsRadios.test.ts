@@ -55,7 +55,7 @@ function conversation(radios: Given, call: string, rows = stations(fmHeard, both
     attachTo: document.body,
   });
 }
-const hasRoute = (wrapper: VueWrapper) => wrapper.findAll("button").some((b) => b.text() === "Route");
+const hasRoute = (wrapper: VueWrapper) => wrapper.findAll("button").some((b) => b.text() === "Path");
 async function opened(wrapper: VueWrapper) {
   await wrapper.find(".route-button").trigger("click");
   return wrapper.find(".route-box");
@@ -67,7 +67,7 @@ function panel(radios: Given, row: ReturnType<typeof station>, given: Given = {}
   daemon = fakeDaemon({ ...radios, fallbackPath: "WIDE1-1,WIDE2-1", ...given });
   return mount(StationPanel, { props: { row, armed: false }, global: withDaemon(daemon), attachTo: document.body });
 }
-const hasPrefs = (wrapper: VueWrapper) => wrapper.findAll("legend").some((l) => l.text() === "Route");
+const hasPrefs = (wrapper: VueWrapper) => wrapper.findAll("legend").some((l) => l.text() === "Path");
 const query = (wrapper: VueWrapper, item: string) => wrapper.find<HTMLButtonElement>(`[data-item='${item}']`);
 
 const askPath = (given: Given) =>
@@ -110,7 +110,7 @@ describe("Route in a conversation", () => {
     expect([path.element.disabled, path.attributes("title")]).toEqual([false, undefined]);
     expect(box.find<HTMLInputElement>(".rfonly input").element.disabled).toBe(false);
     expect(box.find(".rfonly").attributes("title")).toBeUndefined();
-    expect(box.find(".path-line").text()).toBe("Automatic: direct");
+    expect(box.find(".path-line").text()).toBe("Default: direct");
     expect(box.find<HTMLButtonElement>(".pathbox button").element.disabled).toBe(false);
     await path.setValue("OH2GBA-15,OH2RCH-2");
     expect(sent("set_station_path")).toEqual([
@@ -145,7 +145,7 @@ describe("Route in a conversation", () => {
   it("says the way a station on Mercury is answered by, with RF only live there and heard direct too", async () => {
     const wrapper = conversation(BOTH, "OH2HF", stations({ ...hfHeard, replies: { "2": "OH2GBA-12,OH2RCH-2" } }));
     const box = await opened(wrapper);
-    expect(box.find(".path-line").text()).toBe("Automatic: via OH2GBA-12,OH2RCH-2");
+    expect(box.find(".path-line").text()).toBe("Default: via OH2GBA-12,OH2RCH-2");
     expect(box.find<HTMLInputElement>(".pathbox input[type='text']").element.disabled).toBe(false);
     const rfOnly = box.find<HTMLInputElement>(".rfonly input");
     expect([rfOnly.element.disabled, box.find(".rfonly").attributes("title")]).toEqual([false, undefined]);
@@ -155,7 +155,7 @@ describe("Route in a conversation", () => {
     expect([
       wrapper.find(".path-line").text(),
       wrapper.find<HTMLInputElement>(".rfonly input").element.disabled,
-    ]).toEqual(["Automatic: direct", false]);
+    ]).toEqual(["Default: direct", false]);
   });
 
   it("keeps the path of the Packet radio while the station goes over Mercury, and shows it again once it goes over Packet", async () => {
@@ -292,13 +292,13 @@ describe("Route in a conversation", () => {
     await box.find(".use-default").trigger("click");
     expect(sent("clear_station_path")).toEqual([{ cmd: "clear_station_path", call: "OH2MOB", radio: 3 }]);
     await tell(daemon, { stations: stations({ ...mobile, paths: {} }) });
-    expect(wrapper.find(".route-box .path-line").text()).toBe("Automatic: WIDE2-2");
+    expect(wrapper.find(".route-box .path-line").text()).toBe("Default: WIDE2-2");
 
     const shack = conversation(BOTH, "OH2FM", stations({ ...fmHeard, radio_now: 1 }), { radios: SIX });
     const own = (await opened(shack)).find<HTMLInputElement>(".pathbox input[type='text']");
     await own.setValue("OH2RCH-2");
     expect(sent("set_station_path")).toEqual([{ cmd: "set_station_path", call: "OH2FM", path: "OH2RCH-2" }]);
-    expect(shack.find(".route-box .path-line").text()).toBe("Automatic: WIDE1-1,WIDE2-1");
+    expect(shack.find(".route-box .path-line").text()).toBe("Default: WIDE1-1,WIDE2-1");
   });
 
   it("says as the automatic path the one the radio in force really takes: radio 1's own path, a LoRa radio's WIDE1-1, else the station's symbol's", async () => {
@@ -310,10 +310,10 @@ describe("Route in a conversation", () => {
       stations(station("OH2LOR", { radio_now: 4, heard: heardBy([4, 3]) })),
       { config: values },
     );
-    expect((await opened(onLora)).find(".path-line").text()).toBe("Automatic: WIDE1-1");
+    expect((await opened(onLora)).find(".path-line").text()).toBe("Default: WIDE1-1");
     const onFm = conversation({ radios: lora }, "OH2FM", stations({ ...fmHeard, radio_now: 1 }), { config: values });
     expect((await opened(onFm)).find(".path-line").text(), "radio 1's own path, whatever radio is first").toBe(
-      "Automatic: WIDE2-1",
+      "Default: WIDE2-1",
     );
   });
 

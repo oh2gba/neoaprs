@@ -126,15 +126,15 @@ def test_the_frame_follows_the_settings() -> None:
         ("/", "_", "WIDE2-2"),
         ("\\", "#", "WIDE2-2"),
         ("/", "r", "WIDE2-2"),
-        ("/", ">", "WIDE1-1,WIDE2-1"),
-        ("/", "b", "WIDE1-1,WIDE2-1"),
-        ("/", "k", "WIDE1-1,WIDE2-1"),
-        ("/", "[", "WIDE1-1,WIDE2-1"),
-        ("\\", "s", "WIDE1-1,WIDE2-1"),
-        ("E", ">", "WIDE1-1,WIDE2-1"),
+        ("/", ">", "WIDE2-2"),
+        ("/", "b", "WIDE2-2"),
+        ("/", "k", "WIDE2-2"),
+        ("/", "[", "WIDE2-2"),
+        ("\\", "s", "WIDE2-2"),
+        ("E", ">", "WIDE2-2"),
     ],
 )
-def test_an_empty_path_is_the_recommended_path_of_the_symbol_for_the_beacon_and_the_status(
+def test_an_empty_path_is_the_default_path_whatever_the_symbol_for_the_beacon_and_the_status(
     table: str, code: str, path: str
 ) -> None:
     rig = Rig(beacon_path="", station_symbol_table=table, station_symbol_code=code)
@@ -146,9 +146,9 @@ def test_an_empty_path_is_the_recommended_path_of_the_symbol_for_the_beacon_and_
     ), "a path that is set is the owner's"
 
 
-def test_an_empty_path_sends_a_fixed_station_by_wide2_2_and_a_mobile_one_by_wide1_1_and_wide2_1() -> None:
+def test_an_empty_path_sends_a_fixed_station_and_a_mobile_one_by_wide2_2() -> None:
     assert Rig(beacon_path="", station_symbol_table="/", station_symbol_code="-").frame().path_text == "WIDE2-2"
-    assert Rig(beacon_path="", station_symbol_table="/", station_symbol_code=">").frame().path_text == "WIDE1-1,WIDE2-1"
+    assert Rig(beacon_path="", station_symbol_table="/", station_symbol_code=">").frame().path_text == "WIDE2-2"
 
 
 @pytest.mark.parametrize(

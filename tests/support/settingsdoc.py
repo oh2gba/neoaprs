@@ -427,7 +427,7 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "path": (
         "My station tab, Beacon, Advanced",
-        "the digipeaters of the beacon on this radio: up to 8 calls separated by commas, each a call with an optional SSID. Empty is the recommended path of your station's type, which the symbol decides: `WIDE1-1,WIDE2-1` for a mobile symbol (a car, a bike, a boat, an aircraft ...), `WIDE2-2` for any other; on a LoRa radio it is `WIDE1-1`, the path of the LoRa networks. `DIRECT` is no digipeaters at all. Only a type that may carry a path has it",
+        "the digipeaters of the beacon on this radio: up to 8 calls separated by commas, each a call with an optional SSID. Empty is the Default: `WIDE2-2` on a Packet radio, whatever the symbol; `WIDE1-1` on a LoRa radio, the path of the LoRa networks, and on Packet on HF. `DIRECT` is no digipeaters at all. Only a type that may carry a path has it",
     ),
     "digipeat": (
         "Repeating tab, Digipeater",

@@ -42,8 +42,7 @@ def table_of(table: str) -> str | None:
     return None
 
 
-# symbols of a station that moves, by name, per table; they decide the recommended path
-# (route.recommended_path): mobile WIDE1-1,WIDE2-1, fixed WIDE2-2
+# symbols of a station that moves, by name, per table
 MOBILE_NAMES = {
     "primary": (
         "Small aircraft",

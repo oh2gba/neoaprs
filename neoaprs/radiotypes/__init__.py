@@ -70,10 +70,10 @@ def kind_field(kind: Kind, key: str) -> Field | None:
 
 
 def recommended_path(kind: Kind, slow: bool = False) -> str:
-    """Return the path recommended for a radio of the kind with no path of its own (LoRa: WIDE1-1);
+    """Return the Default path of a radio of the kind with no path of its own (LoRa: WIDE1-1);
     `slow` for one on a slow channel (Packet on HF: WIDE1-1).
 
-    "" means none is recommended and the station symbol's applies (Config.recommended_path).
+    "" means the kind has none of its own and the station's applies (Config.default_path, WIDE2-2).
     """
     mine = types_of(kind)
     alike = [t for t in mine if (t.limits.retry_jitter_sec > 0) == slow] or mine

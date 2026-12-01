@@ -70,7 +70,7 @@ from .configtypes import (
 from .beaconrule import SETTING_MIN_MIN, station_interval
 from .radiospec import FM_ID, RadioId, RadioSpec
 from .radiotype import stored_text as _show
-from .route import DIRECT_ONLY, recommended_path
+from .route import DEFAULT_PATH, DIRECT_ONLY
 from .smartbeacon import PRESETS, TRAVEL, SmartSettings
 from .tncprofile import Profile, names_tcp, profile_of
 from .versions import UPDATE_URL
@@ -368,17 +368,17 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
         return self.igate_enabled or self.igate_gate
 
     def path_calls(self, radio: RadioId) -> tuple[str, ...]:
-        """Return the calls of the radio's path (the recommended one if empty; none for DIRECT)."""
+        """Return the calls of the radio's path (the default one if empty; none for DIRECT)."""
         path = path_text(self.radios, radio)
-        return () if path == DIRECT_ONLY else tuple(call for call in (path or self.recommended_path).split(",") if call)
+        return () if path == DIRECT_ONLY else tuple(call for call in (path or self.default_path).split(",") if call)
 
     @property
     def beacon_path_calls(self) -> tuple[str, ...]:
         return self.path_calls(FM_ID)
 
     @property
-    def recommended_path(self) -> str:
-        return recommended_path(self.station_symbol_table, self.station_symbol_code)
+    def default_path(self) -> str:
+        return DEFAULT_PATH
 
     @property
     def comment_limit(self) -> int:

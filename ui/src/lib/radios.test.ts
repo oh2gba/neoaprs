@@ -374,7 +374,7 @@ describe("the radio of a message", () => {
 });
 
 describe("the path a radio uses while its own is empty", () => {
-  it("is WIDE1-1 on LoRa and on Packet on HF, the symbol's on Packet at 1200 baud and on Mercury", () => {
+  it("is WIDE1-1 on LoRa and on Packet on HF, the Default's WIDE2-2 on Packet at 1200 baud and on Mercury", () => {
     const tnc = radioRow(5, "kiss");
     const onHf = { ...tnc, limits: { ...tnc.limits, slow: true } };
     expect(

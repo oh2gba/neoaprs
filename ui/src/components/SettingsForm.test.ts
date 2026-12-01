@@ -517,28 +517,28 @@ describe("SettingsForm", () => {
       expect(advanced?.find(".info-toggle").exists()).toBe(true);
       expect(advanced?.find<HTMLSelectElement>("#set-radio-1-path").element.value).toBe("recommended");
       expect(advanced?.findAll("#set-radio-1-path option").map((o) => o.text())).toEqual([
-        "Recommended (WIDE2-2)",
+        "Default (WIDE2-2)",
         "Direct only (no digipeaters)",
         "Custom…",
       ]);
       expect(advanced?.find("#set-radio-1-path-typed").exists()).toBe(false);
     });
 
-    it("names the recommended path of the symbol in the Path choice, and follows a change of the symbol", async () => {
+    it("names the default path WIDE2-2 in the Path choice, whatever the symbol", async () => {
       const { wrapper, daemon } = make(
         { "beacon/power_w": "5", "station/symbol_table": "/", "station/symbol_code": ">" },
         "beacon",
       );
       const options = () => wrapper.findAll("#set-radio-1-path option").map((o) => o.text());
-      expect(options()[0]).toBe("Recommended (WIDE1-1,WIDE2-1)");
+      expect(options()[0]).toBe("Default (WIDE2-2)");
       await tell(daemon, {
         config: cfg({ "beacon/power_w": "5", "station/symbol_table": "/", "station/symbol_code": "-" }),
       });
-      expect(options()[0]).toBe("Recommended (WIDE2-2)");
+      expect(options()[0]).toBe("Default (WIDE2-2)");
       await tell(daemon, {
         config: cfg({ "beacon/power_w": "5", "station/symbol_table": "E", "station/symbol_code": "s" }),
       });
-      expect(options()[0]).toBe("Recommended (WIDE1-1,WIDE2-1)");
+      expect(options()[0]).toBe("Default (WIDE2-2)");
       expect(wrapper.find<HTMLSelectElement>("#set-radio-1-path").element.value).toBe("recommended");
     });
 

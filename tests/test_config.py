@@ -326,7 +326,7 @@ def test_the_path_of_the_beacon_is_a_list_of_calls_written_in_capitals_without_b
     assert Config.check("beacon/path", " wide1-1 , wide2-1 ") == "WIDE1-1,WIDE2-1"
     assert Config.check("beacon/path", "") == "" and Config.from_data({"beacon/path": ""}).beacon_path_calls == (
         "WIDE2-2",
-    ), "empty is the recommended path (of a house), not none"
+    ), "empty is the Default, not none"
     assert (
         Config.check("beacon/path", " direct ") == "DIRECT"
         and Config.from_data({"beacon/path": "DIRECT"}).beacon_path_calls == ()
@@ -338,7 +338,7 @@ def test_the_path_of_the_beacon_is_a_list_of_calls_written_in_capitals_without_b
         Config.check("beacon/path", "DIRECT,WIDE1-1")
     assert Config.from_data({"beacon/path": "wide1-1,,wide2-1,"}).beacon_path_calls == ("WIDE1-1", "WIDE2-1")
     assert DEFAULTS.beacon_path == "" and DEFAULTS.beacon_path_calls == ("WIDE2-2",), (
-        "the default is the recommended path, which follows the symbol: a house is fixed"
+        "the default is the Default, WIDE2-2 whatever the symbol"
     )
     assert Config.check("beacon/path", ",".join(["WIDE1-1"] * 8)).count(",") == 7
 
@@ -351,19 +351,19 @@ def test_the_path_of_the_beacon_is_a_list_of_calls_written_in_capitals_without_b
         ("/", "#", ("WIDE2-2",)),
         ("\\", "-", ("WIDE2-2",)),
         ("D", "#", ("WIDE2-2",)),
-        ("/", ">", ("WIDE1-1", "WIDE2-1")),
-        ("/", "b", ("WIDE1-1", "WIDE2-1")),
-        ("/", "[", ("WIDE1-1", "WIDE2-1")),
-        ("/", "O", ("WIDE1-1", "WIDE2-1")),
-        ("\\", "s", ("WIDE1-1", "WIDE2-1")),
-        ("E", ">", ("WIDE1-1", "WIDE2-1")),
+        ("/", ">", ("WIDE2-2",)),
+        ("/", "b", ("WIDE2-2",)),
+        ("/", "[", ("WIDE2-2",)),
+        ("/", "O", ("WIDE2-2",)),
+        ("\\", "s", ("WIDE2-2",)),
+        ("E", ">", ("WIDE2-2",)),
     ],
 )
-def test_the_empty_path_is_the_recommended_path_of_the_symbol_and_a_path_that_is_set_is_not(
+def test_the_empty_path_is_the_default_path_whatever_the_symbol_and_a_path_that_is_set_is_not(
     table: str, code: str, calls: tuple[str, ...]
 ) -> None:
     empty = Config(station_symbol_table=table, station_symbol_code=code, beacon_path="")
-    assert empty.beacon_path_calls == calls and empty.recommended_path == ",".join(calls)
+    assert empty.beacon_path_calls == calls and empty.default_path == ",".join(calls)
     assert replace(empty, beacon_path="WIDE2-1").beacon_path_calls == ("WIDE2-1",), (
         "a custom path (the owner's) does not follow the symbol"
     )

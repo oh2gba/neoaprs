@@ -143,7 +143,7 @@ export const HF_PROFILES = [
   {"key": "dummy-hf", "name": "Dummy Mercury radio", "transport": "dummy"},
 ] as const;
 
-/** The types of radio, by kind in the order the page lists them, the Dummy last (neoaprs/radiotypes): the `key` a radio's `type` is, how it is reached (`transport`), whether it is a Dummy, which reaches no radio and makes its traffic up (`dummy`: Add radio lists these apart, for trying the program out), its catalogue id (`text`: the key's '-' as '_'), what its box offers (`can`), what we decided it may do (`allowed`), its limits (`slow`: a frame holds the shared channel for seconds, HF and LoRa, so what the pairs pass onto it is limited), the path of our frames on a radio of it whose own path is empty (`recommended_path`: LoRa WIDE1-1; empty: the recommended path of the station's symbol), the band Add radio names after it (`band`: `vhf_uhf`, `hf`, or empty for none), and its own settings (`fields`, each `radio/<id>/<key>` of `config.radio_values`: its kind, its range or choices, its default as text, the fields sent together, its catalogue id). */
+/** The types of radio, by kind in the order the page lists them, the Dummy last (neoaprs/radiotypes): the `key` a radio's `type` is, how it is reached (`transport`), whether it is a Dummy, which reaches no radio and makes its traffic up (`dummy`: Add radio lists these apart, for trying the program out), its catalogue id (`text`: the key's '-' as '_'), what its box offers (`can`), what we decided it may do (`allowed`), its limits (`slow`: a frame holds the shared channel for seconds, HF and LoRa, so what the pairs pass onto it is limited), the path of our frames on a radio of it whose own path is empty (`recommended_path`: LoRa WIDE1-1; empty: the default path, WIDE2-2), the band Add radio names after it (`band`: `vhf_uhf`, `hf`, or empty for none), and its own settings (`fields`, each `radio/<id>/<key>` of `config.radio_values`: its kind, its range or choices, its default as text, the fields sent together, its catalogue id). */
 export const RADIO_TYPES = [
   {
     "key": "direwolf",
@@ -1894,7 +1894,7 @@ export const LIMITS = {
   interval: { beaconMinMin: 20, statusMinMin: 15, hfBeaconMinMin: 30 },
   message: { textMax: 67, forbidden: "|~{", gateway: "EMAIL-2", lockedMax: 34, lockMark: 2, lockedOverhead: 14, services: ["ANSRVR", "OTA", "EMAIL-2"] },
   call: { baseMax: 6, amateurBaseMin: 3, maxSsid: 15, placeholders: ["MYCALL", "N0CALL", "NOCALL"] },
-  path: { maxCalls: 8, hopBytes: 7, direct: "DIRECT", rfOnly: "RFONLY", textMax: 256, recommendedMobile: "WIDE1-1,WIDE2-1", recommendedFixed: "WIDE2-2" },
+  path: { maxCalls: 8, hopBytes: 7, direct: "DIRECT", rfOnly: "RFONLY", textMax: 256, default: "WIDE2-2" },
   alert: { kmMin: 1, kmMax: 1000 },
   history: { maxHours: 168 },
   object: { nameMax: 9, itemNameMin: 3, nameForbidden: "!_|~", commentMax: 43, commentMaxMotion: 36, courseMax: 359, speedMaxKmh: 1850, qruGroupMax: 8, qruReserved: ["INFO", "NEXT"] },

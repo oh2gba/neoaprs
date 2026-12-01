@@ -1199,18 +1199,18 @@ describe("BeaconPane with several radios", () => {
       expect(pathLabels(radiosPane([FM(), HF()]).wrapper)).toEqual(["Packet: path"]);
     });
 
-    it("says in each row's Recommended the path that radio really gets while its own is empty: a LoRa radio's WIDE1-1, the Packet radio's the station's symbol's", () => {
+    it("says in each row's Default the path that radio really gets while its own is empty: a LoRa radio's WIDE1-1, the Packet radio's WIDE2-2", () => {
       const lora = radioRow(4, "lora-tcp", {
         choices: { beacon: true, status: false, ask: false, local_info: false, path: "", digipeat: null },
       });
       const { wrapper } = radiosPane([FM(), lora]);
       expect(pathLabels(wrapper)).toEqual(["Packet: path", "LoRa: path"]);
       const recommended = (id: number) => wrapper.findAll(`#set-radio-${id}-path option`)[0]?.text();
-      expect(recommended(1)).toBe("Recommended (WIDE2-2)");
+      expect(recommended(1)).toBe("Default (WIDE2-2)");
       expect(
         recommended(4),
         "the daemon sends WIDE1-1 on a LoRa radio whose own path is empty (neoaprs/radiotypes LORA_PATH)",
-      ).toBe("Recommended (WIDE1-1)");
+      ).toBe("Default (WIDE1-1)");
     });
 
     it("sends each row as its radio's own setting: Direct only at once, a typed path when it is left, checked first as the beacon's path is", async () => {

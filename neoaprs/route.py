@@ -11,11 +11,11 @@ from neoaprs.policy import (
     HEARD_PATH_MIN_PACKETS,
     HEARD_PATH_WINDOW_MIN,
 )
-from neoaprs.symbols import is_mobile
 
 UNKNOWN = "?"
 WIDE_PATH = "WIDE1-1,WIDE2-1"
-FIXED_PATH = "WIDE2-2"
+# the path of our frames on a Packet radio whose own path is empty, whatever the symbol
+DEFAULT_PATH = "WIDE2-2"
 # a path setting meaning no digipeaters at all
 DIRECT_ONLY = "DIRECT"
 TIMES_KEPT = 2
@@ -125,11 +125,6 @@ def through_gateway(text: str) -> bool:
 def received_text(path: tuple[str, ...], gate: str = "") -> str:
     """Return the route text of a heard packet."""
     return route_text(route_of(path, gate))
-
-
-def recommended_path(table: str, code: str) -> str:
-    """Return the recommended path: WIDE1-1,WIDE2-1 if mobile, else WIDE2-2."""
-    return WIDE_PATH if is_mobile(table, code) else FIXED_PATH
 
 
 def suggested_path(route: Route) -> str:

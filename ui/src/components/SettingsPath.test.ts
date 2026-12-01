@@ -22,20 +22,20 @@ const select = (wrapper: ReturnType<typeof make>) => wrapper.find<HTMLSelectElem
 const typed = (wrapper: ReturnType<typeof make>) => wrapper.find<HTMLInputElement>("#set-beacon-path-typed");
 
 describe("SettingsPath", () => {
-  it("offers the recommended path, direct only and a custom one", () => {
+  it("offers the default path, direct only and a custom one", () => {
     const wrapper = make("");
     expect(wrapper.findAll("option").map((o) => [o.attributes("value"), o.text()])).toEqual([
-      ["recommended", "Recommended (WIDE1-1,WIDE2-1)"],
+      ["recommended", "Default (WIDE1-1,WIDE2-1)"],
       ["direct", "Direct only (no digipeaters)"],
       ["custom", "Custom…"],
     ]);
   });
 
-  it("names the recommended path of a fixed station, and follows the symbol when it changes", async () => {
+  it("names the default path, and follows it when it changes", async () => {
     const wrapper = make("", { recommended: "WIDE2-2" });
-    expect(wrapper.findAll("option")[0]?.text()).toBe("Recommended (WIDE2-2)");
-    await wrapper.setProps({ recommended: "WIDE1-1,WIDE2-1" });
-    expect(wrapper.findAll("option")[0]?.text()).toBe("Recommended (WIDE1-1,WIDE2-1)");
+    expect(wrapper.findAll("option")[0]?.text()).toBe("Default (WIDE2-2)");
+    await wrapper.setProps({ recommended: "WIDE1-1" });
+    expect(wrapper.findAll("option")[0]?.text()).toBe("Default (WIDE1-1)");
     expect(select(wrapper).element.value).toBe("recommended");
   });
 

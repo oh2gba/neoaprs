@@ -300,7 +300,7 @@ class RadioChoices(_Model):
         description="Local info's Send on: the request to QRU that names no radio (`qru_ask`) goes out on this radio; read as `status` is"
     )
     path: str | None = Field(
-        description="the digipeaters of its frames as the setting holds them (empty: the recommended path of the station's symbol, `DIRECT`: none); null for a kind that has no path"
+        description="the digipeaters of its frames as the setting holds them (empty: the Default, WIDE2-2 on Packet and WIDE1-1 on LoRa and on Packet on HF, `DIRECT`: none); null for a kind that has no path"
     )
     digipeat: Literal["off", "fillin", "wide"] | None = Field(
         description="what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide), as in force: a stored `wide` on a radio without Wide (`allowed.digipeat_wide`) is `fillin`; null for a kind that may not repeat"

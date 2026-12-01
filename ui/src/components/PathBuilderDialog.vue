@@ -1,30 +1,54 @@
 <script setup lang="ts">
-// The dialog of the path builder (opened by PathBuilder), shown over the dimmed page with
-// useDialogFocus keys. It edits a draft of hops that starts as `start`: how far it goes
-// (PathReach), the path drawn with the result and a field to type a hop (PathHops), and digipeaters
-// to pick (PathChoices). A picked digipeater replaces an alias hop (lib/pathreach.ts `withCall`).
-// Use is off while `check` finds a problem or an alias is no path; a path with more hops than the
-// network usually allows is only marked. Cancel, the cross, Esc and a press beside the dialog close
-// it.
-import { computed, ref, useId, watch } from "vue";
+// The dialog of the path builder (opened by PathBuilder), over the dimmed page with useDialogFocus
+// keys. Top to bottom: the picture (PathDrawing), the PATH field with one line of fixed room for
+// what is wrong with it and the hop count, the digipeaters heard (PathChoices), the buttons that
+// write the PATH, the Radio only tick where the field's owner does not add RFONLY itself, then Use
+// and Cancel. Use is off only for a PATH that cannot be sent; a PATH that is not recommended is
+// drawn and said, never refused. Default puts the field back to what NeoAPRS sends by itself: Use
+// then gives the field "" (`usual` is that path, shown while it stands).
+import { computed, ref, useId } from "vue";
 import IconButton from "@/components/IconButton.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import PathChoices from "@/components/PathChoices.vue";
-import PathHops from "@/components/PathHops.vue";
-import PathReach from "@/components/PathReach.vue";
+import PathDrawing from "@/components/PathDrawing.vue";
 import { useDialogFocus } from "@/composables/useDialogFocus";
-import { t } from "@/i18n";
+import { locale, t } from "@/i18n";
+import { confirms } from "@/lib/ime";
 import { openTip } from "@/lib/infotip";
-import { choicesFor, pathOf, reversedRoute } from "@/lib/pathbuilder";
-import { homeFirst, meaningOf, splitPath, withCall } from "@/lib/pathreach";
+import { masterclassPathUrl } from "@/lib/masterclass";
+import { firstHops, nextHops, pathOf, reversedRoute } from "@/lib/pathbuilder";
+import {
+  FILL_IN,
+  WIDE,
+  direct,
+  fillInOpen,
+  hopTotal,
+  judge,
+  namedLead,
+  pathElements,
+  radioOnly,
+  wideOpen,
+  withCall,
+  withFillIn,
+  withoutHop,
+  withRadioOnly,
+  withWide,
+} from "@/lib/pathreach";
 import { LIMITS } from "@/protocol/lists";
 import type { StationRow } from "@/protocol/protocol";
 
 const props = defineProps<{
   start: readonly string[];
-  /** whether home digipeaters may take the first hop, when the path does not say */
-  home: boolean;
-  check: (path: string) => string;
+  /** whether the field stands at Default */
+  startsDefault: boolean;
+  /** the path Default stands for */
+  usual: readonly string[];
+  /** whether to offer the Radio only tick */
+  offerRadioOnly: boolean;
+  /** how many elements the PATH may have */
+  most: number;
+  /** our own call */
+  own: string;
   station: string | undefined;
   stations: ReadonlyMap<string, StationRow>;
   now: number;
@@ -34,38 +58,55 @@ const props = defineProps<{
 const emit = defineEmits<{ use: [path: string]; close: [] }>();
 
 const titleId = useId();
-/** The name of the (i): the alias is not translated. */
-const tipLabel = computed(() => t("settings.about", { label: "WIDEn-N" }));
+const fieldId = useId();
+const tipLabel = computed(() => t("settings.about", { label: "PATH" }));
 const dialog = ref<HTMLElement | null>(null);
 const keys = useDialogFocus(dialog, () => emit("close"), { back: () => props.opener });
-const draft = ref<string[]>([...props.start]);
-const home = ref(homeFirst(props.start) ?? props.home);
-const meaning = computed(() => meaningOf(draft.value));
-const problem = computed(
-  () => props.check(pathOf(draft.value)) || (meaning.value.level === "bad" ? meaning.value.reason : ""),
-);
-const named = computed(() => splitPath(draft.value).lead);
-const offer = computed(
-  () =>
-    choicesFor(props.stations.values(), named.value) ?? {
-      after: named.value[named.value.length - 1] ?? null,
-      choices: [],
-    },
-);
+const path = ref<string[]>([...props.start]);
+const text = ref(props.start.join(","));
+const atDefault = ref(props.startsDefault);
+const judgement = computed(() => judge(path.value, props.most, props.own));
+const hops = computed(() => hopTotal(path.value));
+const named = computed(() => namedLead(path.value));
+const after = computed(() => named.value[named.value.length - 1] ?? null);
+const choices = computed(() => {
+  const rows = props.stations.values();
+  const found = after.value === null ? firstHops(rows) : nextHops(rows, after.value, named.value);
+  return found.filter((choice) => !named.value.includes(choice.call));
+});
 const reversed = computed(() => (props.station === undefined ? null : reversedRoute(props.stations, props.station)));
+const usable = computed(() => judgement.value.level !== "bad");
 
-watch(draft, (hops) => (home.value = homeFirst(hops) ?? home.value));
-
-function add(calls: readonly string[]): void {
-  draft.value = [...draft.value, ...calls].slice(0, LIMITS.path.maxCalls);
+function set(next: readonly string[]): void {
+  path.value = [...next];
+  text.value = next.join(",");
+  atDefault.value = false;
 }
 
-function pick(call: string): void {
-  draft.value = withCall(draft.value, call).slice(0, LIMITS.path.maxCalls);
+function typed(event: Event): void {
+  if (!(event.target instanceof HTMLInputElement)) return;
+  text.value = event.target.value;
+  path.value = pathElements(event.target.value);
+  atDefault.value = false;
 }
 
-function remove(index: number): void {
-  draft.value = draft.value.filter((_, i) => i !== index);
+function toDefault(): void {
+  set(props.usual);
+  atDefault.value = true;
+}
+
+function tick(event: Event): void {
+  if (event.target instanceof HTMLInputElement) set(withRadioOnly(path.value, event.target.checked));
+}
+
+function use(): void {
+  if (usable.value) emit("use", atDefault.value ? "" : pathOf(path.value));
+}
+
+function enter(event: KeyboardEvent): void {
+  if (!confirms(event)) return;
+  event.preventDefault();
+  use();
 }
 
 /**
@@ -103,31 +144,67 @@ function escapeNote(event: KeyboardEvent): void {
           <span class="info-line">{{ t("pathbuilder.tip2") }}</span>
           <span class="info-line">{{ t("pathbuilder.tip3") }}</span>
           <span class="info-line">{{ t("pathbuilder.tip4") }}</span>
+          <a class="info-line" :href="masterclassPathUrl(locale)" target="_blank" rel="noopener noreferrer">{{
+            t("pathbuilder.masterclass")
+          }}</a>
         </InfoTip>
         <IconButton kind="close" :label="t('pathbuilder.cancel')" @click="emit('close')" />
       </header>
-      <PathReach :hops="draft" :home="home" @set="draft = $event" @home="home = $event">
+      <PathDrawing :path="path" @remove="set(withoutHop(path, $event))" />
+      <label class="pathbuild-label-path" :for="fieldId">{{ t("pathbuilder.path") }}</label>
+      <input
+        :id="fieldId"
+        class="input mono pathbuild-field"
+        :class="{ invalid: judgement.level === 'bad' }"
+        type="text"
+        :value="text"
+        autocomplete="off"
+        spellcheck="false"
+        @input="typed"
+        @keydown.enter="enter"
+      />
+      <p class="pathbuild-under">
+        <span class="pathbuild-judgement" :class="judgement.level" role="status">{{ judgement.text }}</span>
+        <span class="pathbuild-count">{{
+          hops === 0 ? t("pathbuilder.direct") : t("pathbuilder.count", { n: hops })
+        }}</span>
+      </p>
+      <PathChoices
+        :choices="choices"
+        :after="after"
+        :now="now"
+        :off="named.length >= 2"
+        @pick="set(withCall(path, $event))"
+      />
+      <div class="pathbuild-add">
+        <button type="button" class="btn" :disabled="!fillInOpen(path)" @click="set(withFillIn(path))">
+          {{ t("pathbuilder.fill") }}<span class="pathbuild-alias mono">{{ FILL_IN }}</span>
+        </button>
+        <button type="button" class="btn" :disabled="!wideOpen(path)" @click="set(withWide(path))">
+          {{ t("pathbuilder.wide") }}<span class="pathbuild-alias mono">{{ WIDE }}</span>
+        </button>
+        <button type="button" class="btn" @click="set(direct(path))">
+          {{ t("pathbuilder.direct") }}<span class="pathbuild-alias" aria-hidden="true">&nbsp;</span>
+        </button>
+        <button type="button" class="btn" :disabled="atDefault" @click="toDefault">
+          {{ t("pathbuilder.default") }}<span class="pathbuild-alias" aria-hidden="true">&nbsp;</span>
+        </button>
         <button
           v-if="station !== undefined"
           type="button"
           class="btn"
           :disabled="reversed === null"
-          :title="reversed === null ? t('pathbuilder.no_route') : pathOf(reversed)"
-          @click="draft = [...(reversed ?? [])]"
+          @click="set(reversed ?? [])"
         >
-          {{ t("pathbuilder.as_it_comes") }}
+          {{ t("pathbuilder.as_it_comes") }}<span class="pathbuild-alias" aria-hidden="true">&nbsp;</span>
         </button>
-      </PathReach>
-      <PathHops :hops="draft" :meaning="meaning" :problem="problem" @remove="remove" @add="add" />
-      <PathChoices :choices="offer.choices" :after="offer.after" :now="now" @pick="pick" />
+      </div>
+      <label v-if="offerRadioOnly" class="check pathbuild-rfonly">
+        <input type="checkbox" :checked="radioOnly(path)" @change="tick" />
+        {{ t("route.rf_only") }} <span class="pathbuild-alias mono">{{ LIMITS.path.rfOnly }}</span>
+      </label>
       <footer class="pathbuild-foot">
-        <button
-          type="button"
-          class="btn primary"
-          :disabled="problem !== ''"
-          :title="problem || undefined"
-          @click="emit('use', pathOf(draft))"
-        >
+        <button type="button" class="btn primary" :disabled="!usable" @click="use">
           {{ t("pathbuilder.use") }}
         </button>
         <button type="button" class="btn" @click="emit('close')">{{ t("pathbuilder.cancel") }}</button>

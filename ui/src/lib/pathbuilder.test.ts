@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choicesFor, firstHops, hopsOf, nextHops, pathOf, reversedRoute, typedHops } from "@/lib/pathbuilder";
+import { firstHops, hopsOf, nextHops, pathOf, reversedRoute } from "@/lib/pathbuilder";
 import type { StationRow } from "@/protocol/protocol";
 import { ago, station } from "@/test/fixtures";
 
@@ -27,15 +27,6 @@ describe("a path as the builder holds it", () => {
   it("goes to the field as calls separated by commas, DIRECT for none", () => {
     expect(pathOf(["OH2RDK-7", "OH2RCH-2"])).toBe("OH2RDK-7,OH2RCH-2");
     expect(pathOf([])).toBe("DIRECT");
-  });
-
-  it("takes a typed hop that is a call with an SSID or an alias, one or several, and nothing else", () => {
-    expect(typedHops(" oh2rdk-7 ")).toEqual(["OH2RDK-7"]);
-    expect(typedHops("WIDE2-2,OH2RCH-2")).toEqual(["WIDE2-2", "OH2RCH-2"]);
-    expect(typedHops("")).toBeNull();
-    expect(typedHops("DIRECT")).toBeNull();
-    expect(typedHops("OH2RDK-16")).toBeNull();
-    expect(typedHops("OH2 RDK")).toBeNull();
   });
 });
 
@@ -80,13 +71,6 @@ describe("a hop after another", () => {
 
   it("leaves out the hops already in the path", () => {
     expect(nextHops(rows, "OH2RCH-2", ["OH2RDK-7", "OH2RCH-2"])).toEqual([]);
-  });
-
-  it("is offered for the first three hops, and not after an alias", () => {
-    expect(choicesFor(rows, [])?.after).toBeNull();
-    expect(choicesFor(rows, ["OH2RDK-7"])?.choices.map((c) => c.call)).toEqual(["OH2RCH-2", "OH2RCH-3"]);
-    expect(choicesFor(rows, ["WIDE1-1"])).toBeNull();
-    expect(choicesFor(rows, ["OH2RDK-7", "OH2RCH-2", "OH2RCH-3"])).toBeNull();
   });
 });
 

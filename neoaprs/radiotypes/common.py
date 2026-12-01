@@ -48,7 +48,7 @@ ASK = Field("ask", "bool", boolean, "false", text="radio.field.ask")  # Ask arou
 LOCAL_INFO = Field("local_info", "bool", boolean, "false", text="radio.field.local_info")
 # the Send on of each thing that goes to no station in particular
 SEND_ON = (BEACON, STATUS, ASK, LOCAL_INFO)
-# the digipeaters of our frames: empty is the symbol's recommended path, DIRECT none
+# the digipeaters of our frames: empty is the Default (radiotypes.recommended_path), DIRECT none
 PATH = Field("path", "path", digipeater_path, "", text="radio.field.path")
 # what the digipeater repeats of what this radio hears: nothing, WIDE1-1 and our call, or WIDEn-N too
 DIGIPEAT_OFF, FILL_IN, WIDE = "off", "fillin", "wide"

@@ -76,12 +76,12 @@ def test_the_fm_radio_takes_the_path_given_and_its_own_when_none_is() -> None:
     ("beacon_path", "table", "code", "expected"),
     [
         ("", "/", "-", "WIDE2-2"),
-        ("", "/", ">", "WIDE1-1,WIDE2-1"),
+        ("", "/", ">", "WIDE2-2"),
         ("DIRECT", "/", ">", ""),
         ("OH2RCH-2,WIDE2-1", "/", "-", "OH2RCH-2,WIDE2-1"),
     ],
 )
-def test_the_radios_own_path_when_empty_is_the_recommended_one_of_the_stations_symbol_and_direct_is_none(
+def test_the_radios_own_path_when_empty_is_the_default_whatever_the_symbol_and_direct_is_none(
     beacon_path: str, table: str, code: str, expected: str
 ) -> None:
     config = replace(STATION, beacon_path=beacon_path, station_symbol_table=table, station_symbol_code=code)

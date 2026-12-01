@@ -122,9 +122,9 @@ async def test_an_object_goes_by_its_own_path_else_by_the_beacons(tmp_path: Path
 
 
 @pytest.mark.parametrize(
-    ("table", "code", "path"), [("/", "-", "WIDE2-2"), ("/", ">", "WIDE1-1,WIDE2-1"), ("\\", "s", "WIDE1-1,WIDE2-1")]
+    ("table", "code", "path"), [("/", "-", "WIDE2-2"), ("/", ">", "WIDE2-2"), ("\\", "s", "WIDE2-2")]
 )
-async def test_an_object_without_a_path_goes_by_the_recommended_path_of_the_stations_symbol(
+async def test_an_object_without_a_path_goes_by_the_default_path_whatever_the_stations_symbol(
     tmp_path: Path, table: str, code: str, path: str
 ) -> None:
     rig = await rig_at(tmp_path, beacon_path="", station_symbol_table=table, station_symbol_code=code)

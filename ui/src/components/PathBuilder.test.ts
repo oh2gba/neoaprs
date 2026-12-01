@@ -1,16 +1,14 @@
-// The path builder on its own (PathBuilder.vue with its dialog): it opens from its button, starts
-// from the field's path, makes the aliases from the Hops choice and the home digipeaters tick,
-// draws the path with its hop count, marks a path with more hops than the network usually allows,
-// refuses one that is no path, builds a path from the digipeaters heard, those next to them in
-// routes, a station's route turned round and typed text, holds it to the field's rule, and gives it
-// to the field only on Use.
+// The path builder on its own (PathBuilder.vue with its dialog), the Masterclass's PATH as a
+// window: the picture plays the PATH station by station, the PATH field is typed in, its one line
+// says what is wrong without moving anything, the digipeaters heard are picked from a list, the
+// buttons write the PATH, and Use gives it to the field (Default as the empty field).
 import { mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import PathBuilder from "@/components/PathBuilder.vue";
 import { takeUnits } from "@/lib/units";
 import type { StationRow } from "@/protocol/protocol";
 import { fakeDaemon, withDaemon } from "@/test/context";
-import { ago, radioRow, radiosTopic, station } from "@/test/fixtures";
+import { ago, configValues, radioRow, radiosTopic, station } from "@/test/fixtures";
 
 const quiet = (call: string, extra: Partial<StationRow> = {}): StationRow =>
   station(call, { heard_via: [], last_route: "", best_route: "", route_marks: [], suggested_path: null, ...extra });
@@ -31,35 +29,36 @@ const STATIONS = new Map(
   ].map((row) => [row.call, row]),
 );
 
-type Props = { value?: string; usual?: string; check?: (path: string) => string; station?: string };
+type Props = { value?: string; usual?: string; station?: string; offerRadioOnly?: boolean; most?: number };
 
-function make(props: Props = {}) {
-  const wrapper = mount(PathBuilder, {
-    props: { value: "", usual: "WIDE1-1,WIDE2-1", ...props },
-    global: withDaemon(fakeDaemon({ stations: STATIONS })),
+function make(props: Props = {}, daemon = fakeDaemon({ stations: STATIONS })) {
+  return mount(PathBuilder, {
+    props: { value: "", usual: "WIDE2-2", ...props },
+    global: withDaemon(daemon),
     attachTo: document.body,
   });
-  return wrapper;
 }
 
 const dialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>(".pathbuild");
 const all = (selector: string): HTMLElement[] => [...(dialog()?.querySelectorAll<HTMLElement>(selector) ?? [])];
 const text = (element: Element | null | undefined): string => (element?.textContent ?? "").trim();
 const button = (label: string): HTMLButtonElement | undefined =>
-  all("button").find((b) => text(b) === label) as HTMLButtonElement | undefined;
-const result = (): string => text(dialog()?.querySelector("output"));
-const count = (): HTMLElement | null => dialog()?.querySelector<HTMLElement>(".pathbuild-count") ?? null;
-const pressed = (): string[] => all(".pathbuild-seg button[aria-pressed='true']").map(text);
-const tick = (): HTMLInputElement | null => dialog()?.querySelector<HTMLInputElement>(".pathbuild-home input") ?? null;
-/** The nodes of the picture between you and the stations around: who takes each hop. */
-const nodes = (): string[] => all(".pathbuild-node .pathbuild-kind").map(text);
-/**
- * Each element of the path as the picture writes it under its nodes ("" for a call, which is its
- * node's label).
- */
-const texts = (): string[] => all(".pathbuild-chip").map((chip) => text(chip.querySelector(".pathbuild-text .mono")));
+  all("button").find((b) => text(b).startsWith(label)) as HTMLButtonElement | undefined;
+const field = (): HTMLInputElement | null => dialog()?.querySelector<HTMLInputElement>(".pathbuild-field") ?? null;
+const said = (): string => text(dialog()?.querySelector(".pathbuild-judgement"));
+const tone = (): string =>
+  dialog()?.querySelector(".pathbuild-judgement")?.className.replace("pathbuild-judgement", "").trim() ?? "";
+const count = (): string => text(dialog()?.querySelector(".pathbuild-count"));
+/** The labels under the picture's stations: you, one per hop, the other station. */
+const labels = (): string[] => all(".pathbuild-picture .pathbuild-label").map(text);
+const kinds = (): string[] =>
+  all(".pathbuild-picture .pathbuild-ink").map(
+    (g) => g.getAttribute("class")?.replace("pathbuild-ink pathbuild-", "") ?? "",
+  );
 const choices = (): string[] => all(".pathbuild-choice .pathbuild-call").map(text);
 const heading = (): string => text(dialog()?.querySelector(".pathbuild-heading"));
+const radioOnly = (): HTMLInputElement | null =>
+  dialog()?.querySelector<HTMLInputElement>(".pathbuild-rfonly input") ?? null;
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 async function open(wrapper: ReturnType<typeof make>): Promise<void> {
@@ -73,181 +72,245 @@ async function click(target: HTMLElement | null | undefined): Promise<void> {
 }
 
 async function type(typed: string): Promise<void> {
-  const input = dialog()?.querySelector<HTMLInputElement>(".pathbuild-type input");
-  if (!input) throw new Error("no field to type a hop into");
+  const input = field();
+  if (!input) throw new Error("no PATH field");
   input.value = typed;
   input.dispatchEvent(new Event("input"));
   await flush();
 }
 
-afterEach(() => (document.body.innerHTML = ""));
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.innerHTML = "";
+});
 
 describe("the path builder", () => {
-  it("is a button beside the field that opens a dialog over the page, starting from the field's path", async () => {
+  it("is a button beside the field that opens a window over the page, in the agreed order, starting from the field's path", async () => {
     const wrapper = make({ value: "OH2RDK-7,OH2RCH-2" });
     expect(wrapper.find("button.pathbuild-open").attributes("aria-label")).toBe("Build the path");
     expect(dialog()).toBeNull();
     await open(wrapper);
     expect(dialog()?.getAttribute("aria-modal")).toBe("true");
     expect(dialog()?.parentElement?.parentElement).toBe(document.body);
-    expect(nodes()).toEqual(["OH2RDK-7", "OH2RCH-2"]);
-    expect(result()).toBe("OH2RDK-7,OH2RCH-2");
-    expect(text(count())).toBe("2 hops");
     expect(document.activeElement).toBe(dialog());
+    expect(field()?.value).toBe("OH2RDK-7,OH2RCH-2");
+    expect(count()).toBe("2 hops");
+    const order = [
+      ".pathbuild-picture",
+      ".pathbuild-field",
+      ".pathbuild-under",
+      ".pathbuild-list",
+      ".pathbuild-add",
+      ".pathbuild-rfonly",
+      ".pathbuild-foot",
+    ].map((selector) => all(selector)[0]);
+    expect(order.every((element) => element !== undefined)).toBe(true);
+    for (let i = 1; i < order.length; i++)
+      expect(order[i - 1]?.compareDocumentPosition(order[i] as Node) ?? 0, `${i}`).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    expect(
+      all("[title]").filter((element) => element.title !== "" && !element.matches(".xbtn")),
+      "nothing is said only on hover",
+    ).toEqual([]);
   });
 
-  it("starts from the path in force when the field is empty, and shows no digipeater as Direct", async () => {
-    const wrapper = make({ value: "", usual: "WIDE2-1" });
+  it("starts at Default from the path the field sends while empty, and Use keeps the field empty", async () => {
+    const wrapper = make({ value: "", usual: "WIDE2-2" });
     await open(wrapper);
-    expect(result()).toBe("WIDE2-1");
-    await click(button("Direct"));
-    expect(nodes()).toEqual([]);
-    expect(text(dialog()?.querySelector(".pathbuild-direct"))).toBe("Direct");
-    expect(result()).toBe("DIRECT");
-    expect(text(count())).toBe("0 hops");
-    expect(pressed()).toEqual(["Direct"]);
-  });
-
-  it("makes the aliases from the hops chosen, each choice titled with the path it makes, and Use gives the path to the field", async () => {
-    const wrapper = make();
-    await open(wrapper);
-    expect(pressed()).toEqual(["2"]);
-    expect(tick()?.checked).toBe(true);
-    expect(all(".pathbuild-seg button").map((b) => [text(b), b.title])).toEqual([
-      ["Direct", "No digipeater: only the stations that hear you"],
-      ["1", "1 hop in all: WIDE1-1"],
-      ["2", "2 hops in all: WIDE1-1,WIDE2-1"],
-      ["3", "3 hops in all: WIDE1-1,WIDE2-2"],
-    ]);
-    await click(button("3"));
-    expect(result()).toBe("WIDE1-1,WIDE2-2");
-    await click(tick());
-    expect(result()).toBe("WIDE3-3");
-    await click(button("1"));
-    expect(result()).toBe("WIDE2-1");
-    await click(button("Direct"));
-    expect(tick()?.disabled).toBe(false);
-    await click(button("2"));
-    expect(result()).toBe("WIDE2-2");
-    await click(tick());
-    expect(result()).toBe("WIDE1-1,WIDE2-1");
-    await click(tick());
+    expect(field()?.value).toBe("WIDE2-2");
+    expect(button("Default")?.disabled).toBe(true);
     await click(button("Use"));
-    expect(wrapper.emitted("use")).toEqual([["WIDE2-2"]]);
+    expect(wrapper.emitted("use")).toEqual([[""]]);
     expect(dialog()).toBeNull();
     expect(document.activeElement).toBe(wrapper.find("button.pathbuild-open").element);
   });
 
-  it("lets home digipeaters take the first hop as the path does, else as the usual path does, else it does", async () => {
-    for (const [value, usual, on] of [
-      ["WIDE2-2", "WIDE1-1,WIDE2-1", false],
-      ["OH2RDK-7", "WIDE2-1", false],
-      ["", "WIDE2-1", false],
-      ["", "WIDE1-1,WIDE2-1", true],
-      ["DIRECT", "", true],
-    ] as const) {
-      const wrapper = make({ value, usual });
-      await open(wrapper);
-      await click(button("Direct"));
-      await click(button("1"));
-      expect(result(), `${value} / ${usual}`).toBe(on ? "WIDE1-1" : "WIDE2-1");
-      wrapper.unmount();
-    }
-  });
-
-  it("draws the path as who takes each hop, with the element as it is written under its hops", async () => {
-    const cases: [string, string[], string[], string][] = [
-      ["WIDE1-1,WIDE2-1", ["any digi", "wide digi"], ["WIDE1-1", "WIDE2-1"], "2 hops"],
-      ["WIDE2-2", ["wide digi", "wide digi"], ["WIDE2-2"], "2 hops"],
-      ["WIDE3-3", ["wide digi", "wide digi", "wide digi"], ["WIDE3-3"], "3 hops"],
-      ["OH2RDK-7,WIDE2-1", ["OH2RDK-7", "wide digi"], ["", "WIDE2-1"], "2 hops"],
-    ];
-    for (const [value, labels, written, hops] of cases) {
-      const wrapper = make({ value });
-      await open(wrapper);
-      expect([nodes(), texts(), text(count())], value).toEqual([labels, written, hops]);
-      wrapper.unmount();
-    }
-    const wrapper = make({ value: "OH2RDK-7,WIDE2-2" });
+  it("puts the field back to Default with the Default button, from any path", async () => {
+    const wrapper = make({ value: "OH2RDK-7", usual: "WIDE2-2" });
     await open(wrapper);
-    expect(all(".pathbuild-node").map((node) => node.title)).toEqual([
-      "Hop 1: OH2RDK-7, and no other digipeater",
-      "Hop 2: a wide-area digipeater; home (fill-in) ones leave it",
-      "Hop 3: a wide-area digipeater; home (fill-in) ones leave it",
-    ]);
-    expect(all(".pathbuild-text .mono")[0]?.title).toBe(
-      "WIDE2-2: n = 2 hops asked for, N = 2 still to go; each digipeater takes one off N",
-    );
-    expect(all(".pathbuild-node").map((node) => node.classList.contains("over"))).toEqual([false, false, true]);
-    expect(all(".pathbuild-end").map((end) => end.title)).toEqual([
-      "Your station sends the packet",
-      "The stations that hear the last hop get it",
-    ]);
-    await click(button("1"));
-    expect(all(".pathbuild-node")[0]?.title).toBe("Hop 1: OH2RDK-7, and no other digipeater");
+    expect(button("Default")?.disabled).toBe(false);
+    await click(button("Default"));
+    expect(field()?.value).toBe("WIDE2-2");
+    expect(button("Default")?.disabled).toBe(true);
     await click(button("Direct"));
-    await click(button("1"));
-    expect(all(".pathbuild-node")[0]?.title).toBe(
-      "Hop 1: any digipeater that hears it, a home (fill-in) one as well as a wide one",
-    );
+    expect(button("Default")?.disabled, "a change leaves Default").toBe(false);
+    await click(button("Default"));
+    await click(button("Use"));
+    expect(wrapper.emitted("use")).toEqual([[""]]);
   });
 
-  it("marks a path of more hops than the network usually allows on the warn plate, and still lets it be used", async () => {
+  it("draws one station per hop between you and the other station, labelled as the element reads when the packet reaches it", async () => {
     const wrapper = make({ value: "WIDE1-1,WIDE2-1" });
     await open(wrapper);
-    expect(count()?.classList.contains("tag-neutral")).toBe(true);
-    expect(count()?.title).toBe("");
-    await click(button("3"));
-    expect(count()?.classList.contains("tag-warn")).toBe(true);
-    expect(count()?.title).toBe("3 hops: more than the 2 that most networks allow");
-    expect(button("Use")?.disabled).toBe(false);
-    await click(button("Use"));
-    expect(wrapper.emitted("use")).toEqual([["WIDE1-1,WIDE2-2"]]);
+    expect(labels()).toEqual(["you", "WIDE1-1", "WIDE2-1", "station"]);
+    expect(kinds()).toEqual(["car", "fill", "wide", "house"]);
+    await type("wide2-2");
+    expect(labels(), "typing changes the picture at once").toEqual(["you", "WIDE2-2", "WIDE2-1", "station"]);
+    await type("OH2RDK-7,WIDE2-1");
+    expect(labels()).toEqual(["you", "OH2RDK-7", "WIDE2-1", "station"]);
+    expect(kinds()).toEqual(["car", "named", "wide", "house"]);
+    await type("WIDE2-1,RFONLY");
+    expect(labels()).toEqual(["you", "WIDE2-1", "station"]);
+    await type("");
+    expect(labels()).toEqual(["you", "station"]);
+    expect(count()).toBe("Direct");
+    await type("WIDE3-3");
+    expect(labels(), "an odd path is drawn with all its hops").toEqual([
+      "you",
+      "WIDE3-3",
+      "WIDE3-2",
+      "WIDE3-1",
+      "station",
+    ]);
+    await type("OH2A,OH2B,OH2C,OH2D,OH2E,OH2F,OH2G,OH2H");
+    expect(labels()).toHaveLength(10);
   });
 
-  it("refuses an alias that is no path, typed in lower case, in orange with the reason in the titles", async () => {
+  it("plays the PATH in a loop: the reach and the waves of whoever sends, station after station, then the tick", async () => {
+    vi.useFakeTimers();
+    const wrapper = make({ value: "WIDE1-1,WIDE2-1" });
+    await wrapper.find("button.pathbuild-open").trigger("click");
+    const on = (): string[] =>
+      [
+        ...all(".pathbuild-wave").map((wave, i) => (wave.classList.contains("on") ? `wave ${i}` : "")),
+        ...all(".pathbuild-reach").map((reach, i) => (reach.classList.contains("on") ? `reach ${i}` : "")),
+        ...all(".pathbuild-heard").map((tick) => (tick.classList.contains("on") ? "tick" : "")),
+      ].filter((one) => one !== "");
+    const later = async (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      await wrapper.vm.$nextTick();
+    };
+    expect(on()).toEqual(["wave 0", "reach 0"]);
+    await later(1700);
+    expect(on()).toEqual(["wave 1", "reach 1"]);
+    await later(1700);
+    expect(on()).toEqual(["wave 2", "reach 2"]);
+    await later(1700);
+    expect(on()).toEqual(["tick"]);
+    await later(2200);
+    expect(on()).toEqual(["wave 0", "reach 0"]);
+  });
+
+  it("removes a hop with its ×, by pointer or keyboard: one off a generic alias, the element otherwise", async () => {
+    const wrapper = make({ value: "OH2RDK-7,WIDE2-2" });
+    await open(wrapper);
+    const xs = () => all(".pathbuild-picture .pathbuild-x");
+    expect(xs().map((x) => [x.getAttribute("aria-label"), x.getAttribute("tabindex")])).toEqual([
+      ["Remove OH2RDK-7", "0"],
+      ["Remove WIDE2-2", "0"],
+      ["Remove WIDE2-1", "0"],
+    ]);
+    xs()[2]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flush();
+    expect(field()?.value).toBe("OH2RDK-7,WIDE2-1");
+    xs()[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await flush();
+    expect(field()?.value).toBe("WIDE2-1");
+  });
+
+  it("says under the PATH, in one line of fixed room, what is not recommended and keeps Use on", async () => {
+    const wrapper = make({ value: "WIDE2-2" });
+    await open(wrapper);
+    expect([said(), tone(), button("Use")?.disabled]).toEqual(["", "", false]);
+    await type("WIDE3-3");
+    expect([said(), tone(), button("Use")?.disabled]).toEqual(["WIDE3-3 is not recommended", "warn", false]);
+    await type("WIDE1-1,WIDE2-2");
+    expect([said(), count()]).toEqual(["3 hops are not recommended", "3 hops"]);
+    await type("RELAY");
+    expect(said()).toBe("RELAY is not recommended");
+    await click(button("Use"));
+    expect(wrapper.emitted("use")).toEqual([["RELAY"]]);
+  });
+
+  it("turns Use off only for a PATH that cannot be sent, in the error colour", async () => {
+    const wrapper = make({ value: "WIDE2-2" });
+    await open(wrapper);
+    for (const [typed, line] of [
+      ["WIDE2-1,TCPIP", "TCPIP never goes on the air"],
+      ["WIDE2-1,qAR", "QAR never goes on the air"],
+      ["OH2 RDK", "OH2 RDK is no call or alias"],
+      ["OH2A,OH2B,OH2C,OH2D,OH2E,OH2F,OH2G,OH2H,OH2I", "A PATH has 8 elements at most"],
+    ]) {
+      await type(typed);
+      expect([said(), tone(), button("Use")?.disabled], typed).toEqual([line, "bad", true]);
+    }
+  });
+
+  it("holds the PATH to fewer elements where the field's owner adds RFONLY itself, and offers no Radio only tick there", async () => {
+    const wrapper = make({ value: "WIDE2-2", offerRadioOnly: false, most: 7 });
+    await open(wrapper);
+    expect(radioOnly()).toBeNull();
+    await type("OH2A,OH2B,OH2C,OH2D,OH2E,OH2F,OH2G,OH2H");
+    expect([said(), button("Use")?.disabled]).toEqual(["A PATH has 7 elements at most", true]);
+  });
+
+  it("warns of our own call in the PATH", async () => {
+    const wrapper = make(
+      { value: "" },
+      fakeDaemon({ stations: STATIONS, config: configValues({ "station/call": "OH2GBA" }) }),
+    );
+    await open(wrapper);
+    await type("OH2GBA,WIDE2-1");
+    expect(said()).toBe("OH2GBA is your own call");
+  });
+
+  it("has Fill-in digipeater only while the PATH has no hop, and Wide-area digipeater up to two hops", async () => {
     const wrapper = make({ value: "DIRECT" });
     await open(wrapper);
-    await type("wide1-2");
-    await click(button("Add"));
-    const reason = "WIDE1-2 is no path: N (2) is never more than n (1); home digipeaters answer only WIDE1-1";
-    expect(result()).toBe("WIDE1-2");
-    expect(nodes()).toEqual(["no hop"]);
-    expect(all(".pathbuild-chip")[0]?.classList.contains("bad")).toBe(true);
-    expect(all(".pathbuild-node")[0]?.title).toBe(reason);
-    expect(count()?.classList.contains("tag-bad")).toBe(true);
-    expect(count()?.title).toBe(reason);
-    expect(button("Use")?.disabled).toBe(true);
-    expect(button("Use")?.title).toBe(reason);
-    expect(pressed()).toEqual([]);
-    expect(tick()?.disabled).toBe(true);
-    expect(tick()?.closest("label")?.title).toBe("Choose 1, 2 or 3 hops first");
-    await click(all(".pathbuild-x")[0]);
-    expect(button("Use")?.disabled).toBe(false);
-    await type("wide2-2");
-    await click(button("Add"));
-    expect([result(), ...nodes()]).toEqual(["WIDE2-2", "wide digi", "wide digi"]);
+    expect(all(".pathbuild-add button").map((b) => text(b))).toEqual([
+      "Fill-in digipeaterWIDE1-1",
+      "Wide-area digipeaterWIDE2",
+      "Direct",
+      "Default",
+    ]);
+    expect([button("Fill-in digipeater")?.disabled, button("Wide-area digipeater")?.disabled]).toEqual([false, false]);
+    await click(button("Fill-in digipeater"));
+    expect(field()?.value).toBe("WIDE1-1");
+    expect(button("Fill-in digipeater")?.disabled).toBe(true);
+    await click(button("Wide-area digipeater"));
+    expect(field()?.value).toBe("WIDE1-1,WIDE2-1");
+    expect(button("Wide-area digipeater")?.disabled).toBe(true);
+    await click(button("Direct"));
+    expect(field()?.value).toBe("");
+    await click(button("Wide-area digipeater"));
+    await click(button("Wide-area digipeater"));
+    expect(field()?.value).toBe("WIDE2-2");
+    expect(button("Wide-area digipeater")?.disabled).toBe(true);
+    expect(said()).toBe("");
   });
 
-  it("puts a digipeater we hear first, in the place of an alias hop, then one seen after it in the routes, and the hops chosen go after them", async () => {
+  it("puts RFONLY last with Radio only, takes it away, and shows NOGATE ticked too", async () => {
+    const wrapper = make({ value: "WIDE2-2" });
+    await open(wrapper);
+    expect(radioOnly()?.checked).toBe(false);
+    await click(radioOnly());
+    expect(field()?.value).toBe("WIDE2-2,RFONLY");
+    expect(count()).toBe("2 hops");
+    await click(button("Direct"));
+    expect(field()?.value).toBe("RFONLY");
+    await type("WIDE2-1,NOGATE");
+    expect(radioOnly()?.checked).toBe(true);
+    await click(radioOnly());
+    expect(field()?.value).toBe("WIDE2-1");
+  });
+
+  it("puts a digipeater heard in place of the generic hops, then one seen after it in the routes, and is off at two named", async () => {
     const wrapper = make({ value: "WIDE1-1,WIDE2-1" });
     await open(wrapper);
     expect(heading()).toBe("Digipeaters heard");
     expect(choices()).toEqual(["OH2RDK-7"]);
+    expect(all(".pathbuild-choice .pathbuild-facts").map(text)).toEqual(["12 · 2 min · 3.2 km"]);
     await click(all(".pathbuild-choice")[0]);
-    expect(result()).toBe("OH2RDK-7,WIDE2-1");
-    expect(pressed()).toEqual(["2"]);
-    expect(tick()?.disabled).toBe(true);
-    expect(tick()?.checked).toBe(false);
-    expect(tick()?.closest("label")?.title).toBe("The first hop is OH2RDK-7");
+    expect(field()?.value).toBe("OH2RDK-7,WIDE2-1");
     expect(heading()).toBe("Next to OH2RDK-7");
+    expect(choices()).toEqual(["OH2RCH-2"]);
     await click(all(".pathbuild-choice")[0]);
-    expect(result()).toBe("OH2RDK-7,OH2RCH-2");
-    await click(button("3"));
-    expect(result()).toBe("OH2RDK-7,OH2RCH-2,WIDE2-1");
-    expect(text(count())).toBe("3 hops");
-    await click(button("1"));
-    expect(result()).toBe("OH2RDK-7");
+    expect(field()?.value).toBe("OH2RDK-7,OH2RCH-2");
+    expect(heading()).toBe("Next to OH2RCH-2");
+    expect(all(".pathbuild-choice").every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+    await click(button("Use"));
+    expect(wrapper.emitted("use")).toEqual([["OH2RDK-7,OH2RCH-2"]]);
   });
 
   it("offers only the digipeaters a radio that may carry a path heard (plan 6b): one heard direct on Mercury alone is none, one heard on Packet too is", async () => {
@@ -279,7 +342,7 @@ describe("the path builder", () => {
       radios: radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury")),
     });
     const wrapper = mount(PathBuilder, {
-      props: { value: "DIRECT", usual: "WIDE1-1,WIDE2-1" },
+      props: { value: "DIRECT", usual: "WIDE2-2" },
       global: withDaemon(both),
       attachTo: document.body,
     });
@@ -288,7 +351,7 @@ describe("the path builder", () => {
     wrapper.unmount();
     document.body.innerHTML = "";
     const alone = mount(PathBuilder, {
-      props: { value: "DIRECT", usual: "WIDE1-1,WIDE2-1" },
+      props: { value: "DIRECT", usual: "WIDE2-2" },
       global: withDaemon(
         fakeDaemon({
           stations: rows,
@@ -304,91 +367,34 @@ describe("the path builder", () => {
     expect(choices()).toEqual(["OH2RDK-7", "OH2BTH"]);
   });
 
-  it("builds a path through a digipeater we hear, then one seen after it in the routes", async () => {
-    const wrapper = make({ value: "DIRECT" });
-    await open(wrapper);
-    expect(heading()).toBe("Digipeaters heard");
-    expect(choices()).toEqual(["OH2RDK-7"]);
-    expect(all(".pathbuild-choice .pathbuild-num").map(text)).toEqual(["12", "2 min", "3.2 km"]);
-    await click(all(".pathbuild-choice")[0]);
-    expect(heading()).toBe("Next to OH2RDK-7");
-    expect(choices()).toEqual(["OH2RCH-2"]);
-    expect(all(".pathbuild-choice .pathbuild-num")[0]?.title).toBe("Next to OH2RDK-7 in the routes of 1 station");
-    await click(all(".pathbuild-choice")[0]);
-    expect(result()).toBe("OH2RDK-7,OH2RCH-2");
-    await click(button("Use"));
-    expect(wrapper.emitted("use")).toEqual([["OH2RDK-7,OH2RCH-2"]]);
-  });
-
-  it("offers a station's route its packets come by, turned round, for its Route only, and not when none is known", async () => {
+  it("offers a station's route its packets come by, turned round, for its Path only, off when none is known", async () => {
     const plain = make();
     await open(plain);
     expect(button("As its packets come")).toBeUndefined();
     plain.unmount();
+    document.body.innerHTML = "";
     const route = make({ station: "OH2DPN" });
     await open(route);
-    expect(button("As its packets come")?.title).toBe("OH2RDK-7,OH2RCH-2");
     await click(button("As its packets come"));
-    expect(result()).toBe("OH2RDK-7,OH2RCH-2");
+    expect(field()?.value).toBe("OH2RDK-7,OH2RCH-2");
     route.unmount();
+    document.body.innerHTML = "";
     const none = make({ station: "OH2NEW" });
     await open(none);
     expect(button("As its packets come")?.disabled).toBe(true);
-    expect(button("As its packets come")?.title).toBe("No route of its packets is known");
   });
 
-  it("adds a hop that is typed, with Add or Enter, and refuses what is no call or alias", async () => {
-    const wrapper = make({ value: "OH2RDK-7" });
+  it("uses the PATH on Enter in its field, unless it cannot be sent", async () => {
+    const wrapper = make({ value: "WIDE2-2" });
     await open(wrapper);
-    await type("oh2rch-2");
-    await click(button("Add"));
-    expect(result()).toBe("OH2RDK-7,OH2RCH-2");
-    await type("WIDE2-1");
-    dialog()
-      ?.querySelector(".pathbuild-type input")
-      ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await type("OH2 RDK");
+    field()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await flush();
-    expect(result()).toBe("OH2RDK-7,OH2RCH-2,WIDE2-1");
-    await type("OH2 RCH");
-    expect(button("Add")?.disabled).toBe(true);
-    await type("DIRECT");
-    expect(button("Add")?.disabled).toBe(true);
-    await type("A1,B2,C3,D4,E5,F6");
-    expect(button("Add")?.disabled).toBe(true);
-    await type("A1,B2,C3,D4,E5");
-    expect(button("Add")?.disabled).toBe(false);
-    await click(button("Add"));
-    expect(all(".pathbuild-chip")).toHaveLength(8);
-    await type("G7");
-    expect(button("Add")?.disabled).toBe(true);
-  });
-
-  it("takes an element out with its ×", async () => {
-    const wrapper = make({ value: "OH2RDK-7,WIDE2-2" });
-    await open(wrapper);
-    await click(all(".pathbuild-x")[0]);
-    expect(result()).toBe("WIDE2-2");
-    expect(all(".pathbuild-x")[0]?.getAttribute("aria-label")).toBe("Remove WIDE2-2");
-  });
-
-  it("holds the path to the field's own rule: Use is off with the reason in its title while it finds something", async () => {
-    const wrapper = make({
-      value: "OH2RDK-7,OH2RCH-2",
-      check: (path) => (path.includes("OH2RCH-2") ? "not that one" : ""),
-    });
-    await open(wrapper);
-    expect(button("Use")?.disabled).toBe(true);
-    expect(button("Use")?.title).toBe("not that one");
-    expect(dialog()?.querySelector("output")?.classList.contains("invalid")).toBe(true);
-    await click(all(".pathbuild-x")[1]);
-    expect(button("Use")?.disabled).toBe(false);
-  });
-
-  it("is checked as calls separated by commas, at most 8, when the field gives no rule of its own", async () => {
-    const wrapper = make({ value: "A1,B2,C3,D4,E5,F6,G7,H8,J9" });
-    await open(wrapper);
-    expect(button("Use")?.disabled).toBe(true);
-    expect(button("Use")?.title).toBe("Calls separated by commas, at most 8");
+    expect(wrapper.emitted("use")).toBeUndefined();
+    await type("wide2-1");
+    field()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await flush();
+    expect(wrapper.emitted("use")).toEqual([["WIDE2-1"]]);
   });
 
   it("leaves the field as it is on Cancel, the cross, Esc and a press beside it", async () => {
@@ -406,7 +412,7 @@ describe("the path builder", () => {
       },
     ]) {
       await open(wrapper);
-      await click(button("2"));
+      await click(button("Direct"));
       await close();
       expect(dialog()).toBeNull();
     }
@@ -429,21 +435,20 @@ describe("the path builder", () => {
     expect(dialog()).toBeNull();
   });
 
-  it("has one (i) in its header, a short guide to WIDEn-N, whose note Esc and a press elsewhere in the dialog close first", async () => {
+  it("has one (i) in its header, with an aria-label and no title, the PATH in the deck's words and the Masterclass's PATH", async () => {
     const wrapper = make();
     await open(wrapper);
     expect(all(".info-toggle")).toHaveLength(1);
     const toggle = dialog()?.querySelector<HTMLButtonElement>(".updatedialog-head .info-toggle");
-    expect(toggle?.getAttribute("aria-label")).toBe("About WIDEn-N");
+    expect([toggle?.getAttribute("aria-label"), toggle?.hasAttribute("title")]).toEqual(["About PATH", false]);
     await click(toggle);
-    expect(all(".info-line").map(text)[0]).toMatch(/^WIDEn-N: n is how many hops/);
-    expect(all(".info-line")).toHaveLength(4);
+    expect(all(".info-line")).toHaveLength(5);
+    const link = all("a.info-line")[0] as HTMLAnchorElement | undefined;
+    expect([text(link), link?.getAttribute("href")]).toEqual([
+      "Masterclass: the PATH",
+      "https://neo.oh2gba.eu/masterclass/path/?lang=en",
+    ]);
     toggle?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await flush();
-    expect(all(".info-line")).toHaveLength(0);
-    expect(dialog()).not.toBeNull();
-    await click(toggle);
-    all(".pathbuild-seg button")[0]?.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     await flush();
     expect(all(".info-line")).toHaveLength(0);
     expect(dialog()).not.toBeNull();
@@ -455,7 +460,7 @@ describe("the path builder in the non-metric units", () => {
     takeUnits({ "units/non_metric": "true" });
     const wrapper = make({ value: "DIRECT" });
     await open(wrapper);
-    expect(all(".pathbuild-choice .pathbuild-num").map(text)).toEqual(["12", "2 min", "2.0 mi"]);
+    expect(all(".pathbuild-choice .pathbuild-facts").map(text)).toEqual(["12 · 2 min · 2.0 mi"]);
     wrapper.unmount();
   });
 });

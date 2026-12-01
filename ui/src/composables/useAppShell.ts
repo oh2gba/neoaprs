@@ -51,7 +51,7 @@ import { rxSwitch } from "@/lib/rxswitch";
 import { digiOffered } from "@/lib/gateways";
 import { RX_ONLY_KEY } from "@/lib/settings";
 import { inApp } from "@/lib/shell";
-import { recommendedPath } from "@/lib/symbols";
+import { LIMITS } from "@/protocol/lists";
 import type { CallRoute, ConfigValues, RadioRow } from "@/protocol/protocol";
 
 const NO_RADIOS: ReadonlyMap<string, RadioRow> = new Map();
@@ -137,10 +137,7 @@ function useDerived(daemon: ReturnType<typeof useDaemon>, radios: ReturnType<typ
     ),
     call: computed<string | null>(() => config.value?.values["station/call"] ?? status.value?.call ?? null),
     home: useHome(config, status),
-    fallbackPath: computed(() => {
-      const values = config.value?.values ?? {};
-      return recommendedPath(values["station/symbol_table"] ?? "", values["station/symbol_code"] ?? "");
-    }),
+    fallbackPath: computed(() => LIMITS.path.default),
     connected: computed(() => radios.enabled.value.some((radio) => radio.connected)),
   };
 }

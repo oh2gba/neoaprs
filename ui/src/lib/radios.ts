@@ -215,28 +215,27 @@ export function listensOnly(rows: ReadonlyMap<string, RadioRow> | null): boolean
 }
 
 /**
- * The path a radio uses while its own is empty: the recommended path of its kind's types on a channel
- * as slow as its own (`recommended_path`: LoRa and Packet on HF WIDE1-1), else `symbolPath`, the
- * recommended path of the station's symbol (neoaprs/radiotypes `recommended_path`).
+ * The path a radio uses while its own is empty (its Default): the path of its kind's types on a channel
+ * as slow as its own (`recommended_path`: LoRa and Packet on HF WIDE1-1), else `defaultPath`
+ * (`LIMITS.path.default`, WIDE2-2).
  */
 export function recommendedFor(
   radio: Pick<PageRadio, "kind"> & { row?: Pick<RadioRow, "limits"> },
-  symbolPath: string,
+  defaultPath: string,
 ): string {
   const slow = radio.row?.limits.slow ?? false;
   const mine = RADIO_TYPES.filter((type) => type.kind === radio.kind);
   const alike = mine.filter((type) => type.limits.slow === slow);
-  return (alike.length > 0 ? alike : mine).find((type) => type.recommended_path !== "")?.recommended_path || symbolPath;
+  return (alike.length > 0 ? alike : mine).find((type) => type.recommended_path !== "")?.recommended_path || defaultPath;
 }
 
 /**
  * The path our frames take on a radio, as the daemon computes it (neoaprs/config.py `path_calls`):
- * the radio's own path, else the kind's recommended path, else `symbolPath`; "" for DIRECT.
- * Comma-separated.
+ * the radio's own path, else its Default (`recommendedFor`); "" for DIRECT. Comma-separated.
  */
-export function radioPath(radio: Pick<PageRadio, "kind" | "settings">, symbolPath: string): string {
+export function radioPath(radio: Pick<PageRadio, "kind" | "settings">, defaultPath: string): string {
   const text = radio.settings["path"] ?? "";
-  return (pathCalls(text, recommendedFor(radio, symbolPath)) ?? [text]).join(",");
+  return (pathCalls(text, recommendedFor(radio, defaultPath)) ?? [text]).join(",");
 }
 
 /** The path these radios share, or null when they differ or none carries a path. */

@@ -1,18 +1,12 @@
-/* the path builder (components/PathBuilderDialog.vue): the frame of the update dialog, narrower,
-   on a phone too (it is put at the end of the body, outside the page's root and its size class).
-   The (i) of WIDEn-N sits beside the title. Hops is a row of buttons as the weather's period is
-   (the chosen one filled), with As its packets come beside it and the tick under them. The path
-   picture (PathDrawing) is one line high, a fixed height, and scrolls sideways when a long path
-   does not fit; each element is a chip with its nodes (a drawing and who takes the hop) over the
-   element as the field writes it and its ×; a hop after the second is on the warn plate, an
-   element that is no path orange. The path has room for two lines of text and its count a width
-   of its own, the list of digipeaters a height of its own, so that nothing under them moves as
-   hops come and go; the numbers are tabular and right-aligned in columns of their own */
+/* the path builder (components/PathBuilderDialog.vue) in the frame of the update dialog, at the
+   size of the agreed model: 560 px wide at most, the picture 560 by 150 scaled to the width. The
+   line under the PATH field, the list and the buttons keep their room whatever the PATH says, so
+   nothing moves while it is built. The drawings are the Masterclass's: ink in the text colour,
+   the reach and the waves in the accent colour. */
 .pathbuild {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: min(460px, 100%);
+  width: min(560px, 100%);
 }
 .pathbuild-title {
   min-width: 0;
@@ -21,160 +15,151 @@
   flex: 1;
   margin-top: 4px;
 }
-.pathbuild-reach,
-.pathbuild-seg,
-.pathbuild-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+.pathbuild-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 560 / 150;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-box);
+  background: var(--panel);
+}
+.pathbuild-ink {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pathbuild-ink .solid {
+  fill: var(--panel);
 }
 .pathbuild-reach {
-  gap: 6px 10px;
+  fill: var(--accent);
+  fill-opacity: 0.1;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  opacity: 0;
+  transition: opacity 0.5s;
 }
-.pathbuild-reach-label {
+.pathbuild-reach.on {
+  opacity: 1;
+}
+.pathbuild-wave {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.pathbuild-wave.on {
+  opacity: 1;
+}
+.pathbuild-wave.on path {
+  animation: pathbuild-wave 1.1s ease-out infinite;
+}
+.pathbuild-wave path:nth-child(2n) {
+  animation-delay: 0.18s;
+}
+@keyframes pathbuild-wave {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+.pathbuild-heard {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.pathbuild-heard.on {
+  opacity: 1;
+}
+.pathbuild-label {
+  fill: var(--text);
+  font-family: var(--mono);
   font-weight: 600;
 }
-.pathbuild-seg .btn {
-  min-width: 40px;
-}
-.pathbuild-home {
-  align-self: flex-start;
-  white-space: normal;
-}
-.pathbuild-foot {
-  justify-content: flex-end;
-}
-.pathbuild-path {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.pathbuild-drawing {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  height: 78px;
-  margin: 0;
-  padding: 6px 4px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
-}
-.pathbuild-drawing > li {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-}
-.pathbuild-end {
-  color: var(--muted);
-}
-.pathbuild-end:first-child {
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 2px;
-}
-.pathbuild-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  padding: 4px 4px 2px 6px;
-  border-radius: var(--radius-box);
-  background: var(--accent-soft-bg);
-  color: var(--accent-soft-fg);
-}
-.pathbuild-chip.bad {
-  background: var(--bad-soft-bg);
-  color: var(--bad-soft-fg);
-}
-.pathbuild-nodes {
-  display: flex;
-  gap: 6px;
-}
-.pathbuild-node {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 44px;
-}
-.pathbuild-node.over {
-  background: var(--warn-soft-bg);
-  color: var(--warn-soft-fg);
-  box-shadow: 0 0 0 2px var(--warn-soft-bg);
-}
-.pathbuild-kind {
-  font-size: 11px;
-  line-height: 14px;
-  white-space: nowrap;
-}
-.pathglyph {
-  flex: none;
-}
-.pathbuild-text {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  height: 22px;
+.pathbuild-role {
+  fill: var(--muted);
+  font-family: var(--font);
   font-size: 12px;
 }
-.pathbuild-text .mono {
-  flex: 1;
-  text-align: center;
-}
 .pathbuild-x {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-  font: inherit;
   cursor: pointer;
 }
-.pathbuild-x:hover,
-.pathbuild-x:focus-visible {
-  background: var(--row-hover);
+.pathbuild-x circle {
+  fill: var(--btn-bg);
+  stroke: var(--border);
 }
-.pathbuild-result {
+.pathbuild-x path {
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.pathbuild-x:focus {
+  outline: none;
+}
+.pathbuild-x:focus-visible circle {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pathbuild-wave.on path {
+    animation: none;
+  }
+}
+.pathbuild-label-path {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.pathbuild-field {
+  width: 100%;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.pathbuild-under {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 2.8em;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  height: 24px;
   margin: 0;
+  font-size: 14px;
 }
-.pathbuild-result output {
-  flex: 1;
+.pathbuild-judgement {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.pathbuild-result output.invalid {
+.pathbuild-judgement.warn {
+  color: var(--warn-soft-fg);
+  background: var(--warn-soft-bg);
+  box-shadow: 0 0 0 2px var(--warn-soft-bg);
+}
+.pathbuild-judgement.bad {
   color: var(--bad);
 }
-.pathbuild-total {
-  flex: none;
-  min-width: 6em;
-  text-align: end;
-}
 .pathbuild-count {
+  flex: none;
+  color: var(--muted);
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.pathbuild-type {
-  display: flex;
-  gap: 6px;
-}
-.pathbuild-type .input {
-  flex: 1;
-}
 .pathbuild-heading {
-  margin: 0 0 4px;
+  margin: 6px 0 4px;
   overflow: hidden;
   font-size: 14px;
   font-weight: 600;
@@ -182,7 +167,7 @@
   text-overflow: ellipsis;
 }
 .pathbuild-list {
-  height: 162px;
+  height: 146px;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -190,14 +175,17 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+.pathbuild-list li + li {
+  border-top: 1px solid var(--border);
+}
 .pathbuild-choice {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 3.5em 4.5em 5em;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
-  height: 32px;
-  padding: 0 8px;
+  height: 36px;
+  padding: 0 10px;
   border: 0;
   background: none;
   color: var(--text);
@@ -205,25 +193,64 @@
   text-align: start;
   cursor: pointer;
 }
-.pathbuild-choice:hover,
+.pathbuild-choice:hover:not(:disabled),
 .pathbuild-choice:focus-visible {
   background: var(--row-hover);
 }
+.pathbuild-choice:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .pathbuild-call {
   overflow: hidden;
+  font-weight: 600;
   text-overflow: ellipsis;
 }
-.pathbuild-num {
+.pathbuild-facts {
   color: var(--muted);
-  text-align: end;
+  font-size: 13px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .pathbuild-none {
-  padding: 6px 8px;
+  padding: 8px 10px;
 }
-/* on a phone the frame gives the picture its room: three hops (WIDE1-1,WIDE2-2) fit on one line
-   without scrolling */
+.pathbuild-add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.pathbuild-add .btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  white-space: normal;
+}
+.pathbuild-alias {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.pathbuild-rfonly {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  margin-top: 10px;
+}
+.pathbuild-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.pathbuild-foot .btn {
+  min-width: 88px;
+}
 @media (max-width: 420px) {
   .pathbuild-backdrop {
     padding: 8px;

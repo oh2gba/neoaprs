@@ -241,7 +241,9 @@ const left = computed(() => leftOf(draft.comment, limit.value));
             v-model="draft.path"
             class="input mono"
             type="text"
-            :placeholder="usual === null ? t('route.default') : usual || t('route.direct')"
+            :placeholder="
+              usual === null ? t('route.default') : t('route.default_path', { path: usual || t('route.direct') })
+            "
             :disabled="noPath"
             autocomplete="off"
             spellcheck="false"

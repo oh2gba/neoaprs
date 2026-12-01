@@ -114,4 +114,4 @@ def test_packet_on_hf_goes_by_wide1_1_when_its_path_is_left_empty(spec: RadioSpe
 def test_packet_at_1200_baud_goes_by_the_symbols_path_when_its_path_is_left_empty() -> None:
     spec = RadioSpec(6, "fm", "kiss", "", True, 6)
     config = replace(ON_AIR, radios=(spec,))
-    assert path_text((spec,), 6) == "" and config.path_calls(6) == tuple(config.recommended_path.split(","))
+    assert path_text((spec,), 6) == "" and config.path_calls(6) == tuple(config.default_path.split(","))

@@ -117,7 +117,7 @@ export const objects = {
   "objects.tip.comment": "Shown beside the object on the map. Printable characters, no | or ~.",
   "objects.tip.course": "The direction it moves in, in degrees from north: 90 is east.",
   "objects.tip.speed": "How fast it moves, in km/h. Leave both empty for an object that stays.",
-  "objects.tip.path": "The digipeaters its packets ask for. Empty uses the path of your beacon.",
+  "objects.tip.path": "The digipeaters its packets ask for. Empty is Default: the path of your beacon.",
   "objects.tip.category": "Give an object a category to offer it to stations that ask for local info.",
   "objects.tip.category_code":
     "Your own category: {max} letters or digits at most, not INFO or NEXT. Stations ask for it by this word.",

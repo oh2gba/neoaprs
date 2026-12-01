@@ -108,8 +108,8 @@ def test_the_beacon_the_settings_make_is_null_where_the_daemon_would_send_none()
         == by_symbol[("E", ">")]
         == by_symbol[("/", "b")]
         == by_symbol[("2", "k")]
-        == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1"
-    ), "a car, a boat, a bike, a truck: moving"
+        == "OH2GBA>APZNEO,WIDE2-2"
+    ), "a car, a boat, a bike, a truck: the same default"
     assert any(b["values"]["station/call"] == "" and b["text"] is None for b in beacons)
     assert any(b["values"]["station/lat"] == "" and b["text"] is None for b in beacons)
     assert any(b["values"]["beacon/path"] == "BAD CALL" and b["text"] is None for b in beacons)
