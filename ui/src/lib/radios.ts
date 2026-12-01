@@ -226,7 +226,9 @@ export function recommendedFor(
   const slow = radio.row?.limits.slow ?? false;
   const mine = RADIO_TYPES.filter((type) => type.kind === radio.kind);
   const alike = mine.filter((type) => type.limits.slow === slow);
-  return (alike.length > 0 ? alike : mine).find((type) => type.recommended_path !== "")?.recommended_path || defaultPath;
+  return (
+    (alike.length > 0 ? alike : mine).find((type) => type.recommended_path !== "")?.recommended_path || defaultPath
+  );
 }
 
 /**
