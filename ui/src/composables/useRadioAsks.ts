@@ -6,7 +6,7 @@
 // that left. Each radio is asked for and stopped on its own, at once. A pane may say how many
 // seconds it wants (the scope's history): the radio is asked for the most of its panes', and asked
 // again when that changes.
-import { computed, onBeforeUnmount, shallowRef, watch, type Ref } from "vue";
+import { computed, getCurrentScope, onBeforeUnmount, onScopeDispose, shallowRef, watch, type Ref } from "vue";
 import type { Connection } from "@/lib/hub";
 import { keepList } from "@/lib/keeplist";
 import type { RadioId } from "@/lib/radios";
@@ -71,6 +71,11 @@ export function useRadioAsks(
       }, wait),
     );
   }
+  if (getCurrentScope())
+    onScopeDispose(() => {
+      for (const timer of held.values()) clearTimeout(timer);
+      held.clear();
+    });
   function ask(radio: RadioId, wants: number | undefined): void {
     askedAt.set(radio, Date.now());
     if (wants !== undefined) wanting?.(radio, wants);

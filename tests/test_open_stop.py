@@ -7,6 +7,7 @@ import asyncio
 import http.client
 import http.server
 import os
+import plistlib
 import socket
 import subprocess
 import sys
@@ -18,7 +19,8 @@ from pathlib import Path
 import pytest
 
 from neoaprs import PROGRAM, stopfile
-from neoaprs.cli import opencmd, stopcmd
+from neoaprs.cli import opencmd, servicelaunchd, servicesystemd, stopcmd
+from neoaprs.cli.servicecmd import Plan
 from neoaprs.cli.daemonstate import SCAN_BYTES, is_running, page_address, page_answers, page_url
 from neoaprs.cli.logfile import LAUNCH_NAME, LOG_NAME, PAGE_FILE, read_page, remove_page, write_page
 from tests.conftest import ROOT
@@ -112,6 +114,40 @@ def test_stop_with_no_daemon_says_so_and_clears_a_request_that_was_left(
     assert stopcmd.main(["--data", str(tmp_path)]) == 0
     assert "not running" in capsys.readouterr().err and not stopfile.requested(tmp_path)
     assert stopcmd.main(["--data", str(tmp_path / "never-made")]) == 0
+
+
+def test_stops_help_says_what_each_service_manager_does_after_a_clean_stop() -> None:
+    shown = stopcmd.parser().format_help()
+    assert "systemctl --user stop neoaprs" in shown and "until the next login" in shown
+    assert "launchd) restarts" not in shown
+    assert "Restart=always" in (ROOT / "neoaprs" / "cli" / servicesystemd.UNIT_NAME).read_text(encoding="utf-8")
+    agent = plistlib.loads(servicelaunchd.render(Plan("/usr/bin/python3", Path("/data"))))
+    assert agent["KeepAlive"] == {"SuccessfulExit": False}, "a clean stop ends with 0, which launchd does not restart"
+
+
+def test_stop_waits_for_a_daemon_that_brings_its_database_up_to_date_and_says_so_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from neoaprs.instancelock import InstanceLock
+
+    lock = InstanceLock(tmp_path)
+    lock.acquire()
+    note = stopfile.MigratingNote(tmp_path, beat_sec=0.1)
+    note.start()
+
+    def migrate_then_end() -> None:
+        time.sleep(1.5)
+        note.stop()
+        lock.release()
+
+    ending = threading.Thread(target=migrate_then_end)
+    ending.start()
+    try:
+        assert stopcmd.main(["--data", str(tmp_path), "--timeout", "0.5"]) == 0
+    finally:
+        ending.join()
+    said = capsys.readouterr().err
+    assert said.count("bringing its database up to date") == 1 and "has ended" in said
 
 
 @pytest.mark.slow("starts the daemon, a script or pytest as a process of its own")

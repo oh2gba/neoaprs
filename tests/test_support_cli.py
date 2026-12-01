@@ -222,7 +222,7 @@ def test_the_tray_has_an_item_that_makes_the_bundle_in_a_thread_and_says_where_i
     actions.support_thread.join(10)
     assert seen == [(Path("somewhere"), "neoaprs-app-support")], "in a thread of its own, for the folder of the session"
     # The path as the system writes it: backslashes on Windows
-    assert frame.told == [f"Support file saved: {Path('/home/ham/Desktop/neoaprs-support-OH2GBA-1.zip')}"]
+    assert frame.told == ["Support file saved: neoaprs-support-OH2GBA-1.zip"], "the name, not where it is: it is shown"
 
 
 @pytest.mark.expects_errors
@@ -232,7 +232,7 @@ def test_a_bundle_that_cannot_be_made_is_told_and_logged(caplog: pytest.LogCaptu
 
     actions, frame = tray(support)
     actions.collect_support()
-    assert frame.told == ["The support file could not be made; see neoaprs-app.log"]
+    assert frame.told == ["The support file could not be made"]
     assert any("the support bundle could not be made" in r.getMessage() and r.exc_info for r in caplog.records)
 
 

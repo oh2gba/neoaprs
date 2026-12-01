@@ -56,6 +56,8 @@ update. Steps, each needing the one before: old, station, update, migrate, data,
 uninstall. The data folder is the run's own (data-upgrade), never the default one. The version in
 OLD's file name decides how the station is made and what is held afterwards (RADIOS_FROM): before
 0.20.0 a radio's settings are flat keys; from 0.20.0 on there are radios and no flat key of one.
+The update keeps the start at sign-in as it finds it: one with its own --data stays, and a second
+run of the new installer after the entry was removed leaves it removed.
 
 Every step script of both proofs starts with NEOAPRS_UPDATE_CHECK=0, for itself and for the user
 (what Windows starts by itself, such as the start at sign-in, has it too), so nothing on the machine
@@ -1529,6 +1531,7 @@ RADIOS = (Added("dummy", "fm", "Proof", (("path", "WIDE1-1"),)), Added("dummy-hf
 RUN_SEC = 40
 APP_ID = "{5AE53960-2902-4F1B-99E1-03E486EA7B36}"  # AppId of packaging/windows/neoaprs.iss
 UNINSTALL_KEY = f"HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{APP_ID}_is1"
+RUN_KEY = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
 # log lines of a start that migrates
 MIGRATED = "brought up to date now|is now version [0-9]+ [(]was [0-9]+[)]|a copy of it is in"
 LOG_TROUBLE = "Z  (ERROR|CRITICAL)  |Traceback"
@@ -1741,6 +1744,13 @@ def upgrade_steps(
             ),
         ]
     )
+    # the start at sign-in as the tray writes it for a station with its own data folder: the update keeps it
+    signin = f'"{{0}}" --tray --data "{up.data}"'
+    signin_lines = [f"$signin = {ps_quote(signin)} -f (Join-Path $app 'neoaprs-app.exe')"]
+    signin_set = install_script(
+        "update", *signin_lines, f"Set-ItemProperty -LiteralPath {ps_quote(RUN_KEY)} -Name NeoAPRS -Value $signin"
+    )
+    run_value = f"(Get-ItemProperty -LiteralPath {ps_quote(RUN_KEY)} -ErrorAction SilentlyContinue).NeoAPRS"
     update = install_script(
         "update",
         *setup_lines(up.new_setup, up.new_log),
@@ -1755,6 +1765,24 @@ def upgrade_steps(
         fail_unless(
             f"$entry.DisplayVersion -eq {ps_quote(new_version)}", f"the Apps list does not say NeoAPRS {new_version}"
         ),
+    )
+    kept = install_script(
+        "update",
+        *signin_lines,
+        fail_unless(
+            f"{run_value} -ceq $signin",
+            "the update changed the start at sign-in",
+            f'"the start at sign-in: $({run_value})"',
+        ),
+        "'the update kept the start at sign-in with its data folder'",
+        f"Remove-ItemProperty -LiteralPath {ps_quote(RUN_KEY)} -Name NeoAPRS -ErrorAction SilentlyContinue",
+        *setup_lines(up.new_setup, up.new_log.removesuffix(".log") + "-again.log"),
+        fail_unless(
+            f"$null -eq {run_value}",
+            "the update brought back a removed start at sign-in",
+            f'"the start at sign-in: $({run_value})"',
+        ),
+        "'the update left a removed start at sign-in removed'",
     )
     migrate = install_script(
         "migrate", *station_folder, *daemon_lines(), *clean_log_lines(), moved, *migration, no_devices=True
@@ -1781,7 +1809,10 @@ def upgrade_steps(
     )
     times = {"old": 600.0, "update": 600.0, "uninstall": 600.0}
     scripts = dict(
-        zip(UPGRADE_STEP_NAMES, (old, station, update, migrate, data, daemon, uninstall_script(up.uninstall_log)))
+        zip(
+            UPGRADE_STEP_NAMES,
+            (old, station, (signin_set, update, kept), migrate, data, daemon, uninstall_script(up.uninstall_log)),
+        )
     )
     return [
         (name, script if isinstance(script, tuple) else (script,), times.get(name, 300.0))

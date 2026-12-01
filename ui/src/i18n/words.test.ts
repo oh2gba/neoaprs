@@ -120,6 +120,10 @@ for (const locale of LOCALES) {
       expect(ANY_RADIO.filter((id) => !has(id, RADIO[locale.code] ?? "") || /TNC/.test(say(id)))).toEqual([]);
     });
 
+    it("never say RF: the radio by its name or kind", () => {
+      expect(Object.keys(messages).filter((id) => /\bRF\b/.test(say(id)))).toEqual([]);
+    });
+
     it("call the program NeoAPRS, never the daemon", () => {
       expect(PROGRAM.filter((id) => !say(id).includes("NeoAPRS"))).toEqual([]);
       expect(Object.keys(messages).filter((id) => /daemon|démon|デーモン/i.test(say(id)))).toEqual([]);

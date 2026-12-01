@@ -1052,7 +1052,6 @@ export const fr: Catalogue = {
   "channel.title_join": "{first} ; {second}",
   "channel.ago": "{channel} {when}",
   "station.table.rf_only": "entendues sur radio seulement",
-  "station.table.rf_only_title": "Masquer les stations connues seulement par internet",
   "station.field.messages": "Messages",
   "station.messages_internet_only": "Impossible : entendue seulement par internet, et les messages partent par radio",
   "station.hover.via": "Entendue par",

@@ -280,7 +280,7 @@ def test_a_daemon_that_holds_the_folder_is_said_so_and_its_state_is_in_the_bundl
     assert "waiting" in section(summary, "Radio 1: Packet") and "no radio found" in section(
         summary, "Radio 1: Packet"
     ), "the radio's state is under the radio"
-    assert "no_fix" in summary and "TNC not connected" in summary and "127.0.0.1, port 7303" in summary
+    assert "no_fix" in summary and "TNC not connected" in summary and "this computer, port 7303" in summary
     assert json.loads(members["state.json"])["radios"][0]["tnc"]["state"] == "waiting"
     assert "state.json" in members["README.txt"]
 
@@ -539,9 +539,9 @@ def test_a_bundle_of_stored_radios_has_a_section_for_each_by_its_name_with_its_o
     assert re.search(r"On:\s+no", section(summary, "Radio 2: Mercury")) and "vox" in section(
         summary, "Radio 2: Mercury"
     ), "its own settings, from its rows"
-    assert "10.0.0.9:8100" in section(summary, f"Radio {third}: Base") and "the server does not answer" in section(
-        summary, f"Radio {third}: Base"
-    )
+    assert re.search(
+        r"device \d+:8100", section(summary, f"Radio {third}: Base")
+    ) and "the server does not answer" in section(summary, f"Radio {third}: Base")
     settings = json.loads(members["settings.json"])
     assert [(r["id"], r["log_name"], r["enabled"], r["removed_at"] is not None) for r in settings["radios"]] == [
         (1, "Packet", True, False),
@@ -824,6 +824,35 @@ def test_the_access_key_is_in_no_member_of_the_zip_whatever_put_it_there(tmp_pat
     plain = KEY.replace("-", "")
     for text in list(members.values()) + [raw.decode("latin-1")]:
         assert KEY not in text and KEY.upper() not in text and plain not in text.lower()
+
+
+def test_no_member_of_the_zip_names_an_address_each_is_one_tag_across_the_bundle_and_this_computer_is_said_so(
+    tmp_path: Path,
+) -> None:
+    data = fake_folder(tmp_path)
+    log = data / "neoaprs.log"
+    log.write_text(
+        log.read_text(encoding="utf-8")
+        + "2026-10-21 12:30:00Z  WARNING  a wrong access key from 192.168.1.20\n"
+        + "2026-10-21 12:30:01Z  INFO  page connected from 127.0.0.1, then from fe80::1c2b:3aff:fe4d:5e6f%eth0\n"
+        + "2026-10-21 12:30:02Z  INFO  page connected from ::ffff:192.168.1.20 at 12:30:02.5, MAC 00:11:22:33:44:55\n",
+        encoding="utf-8",
+    )
+    page_errors = [{"message": "failed to fetch http://192.168.1.20:8080/assets/x.js", "stack": "at [2001:db8::7]:80"}]
+    path, members = made(tmp_path, data, page_errors=page_errors, live={"peer": "10.1.2.3"})
+    shown = members["logs/neoaprs.log"]
+    lan = re.search(r"a wrong access key from (device \d+)\n", shown)
+    link = re.search(r"page connected from this computer, then from (device \d+)\n", shown)
+    assert lan and link and lan[1] != link[1]
+    assert f"page connected from {lan[1]} at 12:30:02.5, MAC 00:11:22:33:44:55\n" in shown, "the same address, one tag"
+    errors = json.loads(members["page-errors.json"])
+    assert errors[0]["message"] == f"failed to fetch http://{lan[1]}:8080/assets/x.js"
+    assert re.fullmatch(r"at \[device \d+\]:80", errors[0]["stack"]) and lan[1] not in errors[0]["stack"]
+    assert re.fullmatch(r"device \d+", json.loads(members["state.json"])["peer"])
+    with zipfile.ZipFile(path) as bundle:
+        raw = b"".join(bundle.read(name) for name in bundle.namelist()).decode("utf-8")
+    for address in ("192.168.1.20", "127.0.0.1", "fe80::", "2001:db8::7", "10.1.2.3"):
+        assert address not in raw, address
 
 
 def test_a_short_value_is_not_hunted_for_in_the_text() -> None:

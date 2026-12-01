@@ -86,9 +86,8 @@ function openGuideOnce(config: Readonly<Ref<ConfigValues | null>>, guide: SetupG
   );
 }
 
-function useDerived(daemon: ReturnType<typeof useDaemon>) {
+function useDerived(daemon: ReturnType<typeof useDaemon>, radios: ReturnType<typeof useShellRadios>) {
   const { config, status, lastError, send } = daemon;
-  const radios = useShellRadios(daemon);
   const settings = useSettings(config, lastError, send, daemon, {
     byId: (id: number) => radios.all.value.find((radio) => radio.id === id),
   });
@@ -310,7 +309,8 @@ export function useAppShell() {
   const daemon = useDaemon();
   const { config, connection, lastError, send } = daemon;
   askPortsOnOpen(daemon);
-  const derived = useDerived(daemon);
+  const shellRadios = useShellRadios(daemon);
+  const derived = useDerived(daemon, shellRadios);
   const guide = useSetupGuide(config, lastError, send, daemon.radios, connection, daemon.saved);
   openGuideOnce(config, guide);
   const panel = usePanel();
@@ -347,7 +347,6 @@ export function useAppShell() {
   const igateLook = useIgateLook(send, connection, pageVisible());
   const mapwrap = ref<HTMLElement | null>(null);
   const mapWidth = useElementWidth(mapwrap);
-  const shellRadios = useShellRadios(daemon);
   const repeatable = computed(() => digiOffered(shellRadios.all.value, derived.settings.values.value));
   const overlays = useMapOverlays(scope.available, repeatable, layout.phone, mapWidth);
   const traffic = useLayerThings({

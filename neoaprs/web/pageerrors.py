@@ -61,7 +61,6 @@ class PageErrors:
             {
                 "received_at": iso(now),
                 "at": report.at,
-                "from": conn.ip,
                 "source": report.source,
                 "build": report.build,
                 "message": report.message,

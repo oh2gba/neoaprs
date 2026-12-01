@@ -215,7 +215,8 @@ class Service:
 
 doctor.available_ports = lambda: []
 doctor.serial_group_check = lambda: hostcheck.GroupCheck("ok", "dialout", "")
-doctor.brltty_installed = doctor.modemmanager_installed = lambda: False
+doctor.modemmanager_installed = lambda: False
+doctor.brltty_grabs = lambda: []
 doctor.firefox_flatpak = lambda: None
 servicecmd.appimage_file = lambda: "/opt/NeoAPRS-x86_64.AppImage"
 doctor.servicecmd.backend_for = lambda system: Service()

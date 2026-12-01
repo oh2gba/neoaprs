@@ -53,6 +53,28 @@ describe("useChat", () => {
     expect(chat.busy.value).toBe(false);
   });
 
+  it("settles a line answered after Send was offered again once: the late line clears the box, the text is not sent twice", async () => {
+    vi.useFakeTimers();
+    try {
+      chat = effectScope().run(() => useChat(daemon, daemon.panel, announce))!;
+      await tell(daemon, { chatLines: table(line(1)) });
+      chat.draft.value = "slow";
+      expect(chat.say()).toBe(true);
+      vi.advanceTimersByTime(20_000);
+      expect(chat.busy.value).toBe(true);
+      expect(chat.say()).toBe(false);
+      expect(vi.mocked(daemon.send).mock.calls.filter(([c]) => c.cmd === "chat_say")).toHaveLength(1);
+      chat.draft.value = "slow, really";
+      expect(chat.busy.value).toBe(false);
+      chat.draft.value = "slow";
+      await tell(daemon, { chatLines: table(line(1), line(2, { text: "slow", ours: true })) });
+      expect(chat.draft.value).toBe("");
+      expect(chat.busy.value).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("rings for a new line of others only while the HF tests tab is not in front", async () => {
     await tell(daemon, { chatFresh: fresh });
     expect(announce).toHaveBeenCalledTimes(1);

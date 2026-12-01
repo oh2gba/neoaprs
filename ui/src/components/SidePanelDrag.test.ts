@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SidePanel from "@/components/SidePanel.vue";
 import { PANEL_MIN, panelMax } from "@/lib/layout";
 
@@ -66,6 +66,14 @@ describe("SidePanel drag", () => {
       wrapper.unmount();
     },
   );
+
+  it("takes its listeners off the handle when the panel goes in the middle of a drag", () => {
+    const { wrapper, handle } = open();
+    const removed = vi.spyOn(handle, "removeEventListener");
+    handle.dispatchEvent(pointer("pointerdown", 800));
+    wrapper.unmount();
+    expect(removed.mock.calls.map(([type]) => type).sort()).toEqual(["pointercancel", "pointermove", "pointerup"]);
+  });
 
   it("does not start a drag the window cannot do (a handle that is not an element) and is not a handle on a tablet or a phone", () => {
     const tablet = mount(SidePanel, {

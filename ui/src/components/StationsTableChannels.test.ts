@@ -137,7 +137,7 @@ describe("how a station was heard, in the Stations table", () => {
   });
 });
 
-describe("the tickbox heard on RF only", () => {
+describe("the tickbox heard by radio only", () => {
   const boxes = (wrapper: ReturnType<typeof make>): string[] =>
     wrapper.findAll("input[type='checkbox']").map((c) => c.element.parentElement?.textContent?.trim() ?? "");
 
@@ -147,7 +147,7 @@ describe("the tickbox heard on RF only", () => {
 
   it("is there from the first station received over the internet, next to the other two, and unticked", () => {
     const wrapper = make(me, rf, both);
-    expect(boxes(wrapper)).toEqual(["hide timed out", "direct only", "heard on RF only"]);
+    expect(boxes(wrapper)).toEqual(["hide timed out", "direct only", "heard by radio only"]);
     expect(wrapper.findAll<HTMLInputElement>("input[type='checkbox']")[2]?.element.checked).toBe(false);
     expect(wrapper.findAll("tbody tr[data-call]")).toHaveLength(3);
   });
@@ -170,10 +170,8 @@ describe("the tickbox heard on RF only", () => {
     expect(labels(again).map(([call]) => call)).toEqual(["OH2GBA", "OH2BOTH"]);
   });
 
-  it("has a title that says what it leaves out", () => {
-    expect(make(net).find("label[title]").attributes("title")).toBe(
-      "Leave out the stations known only from the internet",
-    );
+  it("has no hover text: its words say what it does", () => {
+    expect(make(net).findAll("label[title]")).toHaveLength(0);
   });
 });
 

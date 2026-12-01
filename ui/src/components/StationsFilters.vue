@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The group box over the Stations table that narrows it: the filter box (Esc clears it; when
 // empty Esc goes on to close the newest card), the tickboxes "hide timed out", "direct only"
-// and "heard on RF only" (shown once an internet-only station has been received), and
+// and "heard by radio only" (shown once an internet-only station has been received), and
 // "On map for" [3 h], the daemon's setting for how long a station stays on the map, changed at
 // once with an Undo. Text and tickboxes belong to the table (StationsTable).
 import { computed } from "vue";
@@ -57,7 +57,7 @@ function clearFilter(event: KeyboardEvent): void {
           ><input v-model="hideTimedOut" type="checkbox" /> {{ t("station.table.hide_timed_out") }}</label
         >
         <label class="check"><input v-model="directOnly" type="checkbox" /> {{ t("station.table.direct_only") }}</label>
-        <label v-if="internetKnown" class="check" :title="t('station.table.rf_only_title')"
+        <label v-if="internetKnown" class="check"
           ><input v-model="rfOnly" type="checkbox" /> {{ t("station.table.rf_only") }}</label
         >
         <label class="check onmap"

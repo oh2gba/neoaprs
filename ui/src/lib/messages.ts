@@ -105,7 +105,6 @@ export function textBytes(text: string): number {
   return encoder.encode(text).length;
 }
 
-/** The bytes of text an encrypted message holds where `textMax` characters fit on the radio (neoaprs/cipher.py). */
 /** The markers RFONLY is not put after (neoaprs/route.py `rf_only_path`). */
 const NO_GATE = new Set(["NOGATE", LIMITS.path.rfOnly]);
 
@@ -123,6 +122,7 @@ export function textByPath(room: number | null, typed: string, rfOnly: boolean):
   return room - LIMITS.path.hopBytes * addresses;
 }
 
+/** The bytes of text an encrypted message holds where `textMax` characters fit on the radio (neoaprs/cipher.py). */
 export function lockedRoom(textMax: number): number {
   const { lockMark, lockedOverhead } = LIMITS.message;
   return Math.max(0, Math.floor(((textMax - lockMark) * 6) / 8) - lockedOverhead);

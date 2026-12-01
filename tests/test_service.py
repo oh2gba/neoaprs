@@ -76,10 +76,10 @@ def test_the_unit_has_the_effect_of_the_reference_unit(linux: Linux, capsys: pyt
     )
     wrote = servicesystemd.effect(text)
     reference = servicesystemd.effect(reference_unit(linux.clone))
-    reference_start = f"ExecStart={linux.clone}/.venv/bin/python -m neoaprs --data {linux.clone}/data"
+    reference_start = f"ExecStart={linux.clone}/.venv/bin/python -I -m neoaprs --data {linux.clone}/data"
     assert reference_start in reference and f"WorkingDirectory={linux.clone}" in reference
     assert wrote == [
-        line.replace(reference_start, f"ExecStart={sys.executable} -m neoaprs --data {linux.clone}/data")
+        line.replace(reference_start, f"ExecStart={sys.executable} -I -m neoaprs --data {linux.clone}/data")
         for line in reference
     ], "what the unit does is what the reference unit does, with this interpreter in place of the clone's venv"
     assert f"Documentation=file://{linux.clone}/README.md" in text and (linux.clone / "data").is_dir()
@@ -93,7 +93,7 @@ def test_without_a_clone_there_is_no_working_directory_and_the_documentation_is_
     plan = servicecmd.Plan("/home/u/.local/share/uv/tools/neoaprs/bin/python", tmp_path / "data")
     text = servicesystemd.render(plan)
     assert "WorkingDirectory" not in text and "Documentation=https://github.com/oh2gba/neoaprs\n" in text
-    assert f"ExecStart=/home/u/.local/share/uv/tools/neoaprs/bin/python -m neoaprs --data {tmp_path}/data\n" in text
+    assert f"ExecStart=/home/u/.local/share/uv/tools/neoaprs/bin/python -I -m neoaprs --data {tmp_path}/data\n" in text
 
 
 # The unit is written for Linux, with the paths of a Linux user
@@ -102,7 +102,7 @@ def test_a_path_with_a_space_or_a_percent_is_quoted_for_systemd(tmp_path: Path) 
     folder = tmp_path / "my clone 100%"
     text = servicesystemd.render(servicecmd.Plan(str(folder / "py thon"), folder / "da$ta", clone=folder))
     escaped = str(folder).replace("%", "%%")
-    assert f'ExecStart="{escaped}/py thon" -m neoaprs --data "{escaped}/da$$ta"\n' in text
+    assert f'ExecStart="{escaped}/py thon" -I -m neoaprs --data "{escaped}/da$$ta"\n' in text
     assert f"WorkingDirectory={escaped}\n" in text
     assert "Documentation=file://" + urllib.parse.quote(str(folder)).replace("%", "%%") + "/README.md\n" in text
     assert servicesystemd.quote("/plain/path-1.2") == "/plain/path-1.2" and servicesystemd.quote('a"b') == '"a\\"b"'
@@ -345,9 +345,9 @@ def test_windows_install_sets_the_run_key_to_the_windowless_script_and_starts_it
 def test_windows_without_the_script_runs_pythonw_with_the_module(windows: Windows) -> None:
     plan = servicecmd.Plan(windows.plan.python, windows.data, pythonw=windows.plan.pythonw)
     assert servicewindows.install(plan) == 0
-    assert windows.values["NeoAPRS"] == f'"{plan.pythonw}" -m neoaprs run --data "{windows.data}"'
+    assert windows.values["NeoAPRS"] == f'"{plan.pythonw}" -I -m neoaprs run --data "{windows.data}"'
     bare = servicecmd.Plan(r"C:\Python313\python.exe", windows.data)
-    assert servicewindows.launch_argv(bare)[:3] == [r"C:\Python313\python.exe", "-m", "neoaprs"]
+    assert servicewindows.launch_argv(bare)[:3] == [r"C:\Python313\python.exe", "-I", "-m"]
 
 
 def test_windows_install_does_not_start_a_second_daemon_on_the_same_folder(
@@ -429,6 +429,7 @@ def test_macos_install_writes_the_agent_and_loads_it(mac: Linux, capsys: pytest.
     content: dict[str, Any] = plistlib.loads(path.read_bytes())
     assert content["Label"] == "eu.oh2gba.neoaprs" and content["ProgramArguments"] == [
         sys.executable,
+        "-I",
         "-m",
         "neoaprs",
         "--data",

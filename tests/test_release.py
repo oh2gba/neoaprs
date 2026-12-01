@@ -164,8 +164,8 @@ def test_verify_fails_early_on_an_unfinished_changelog_a_page_that_is_not_the_so
 def test_the_installer_script_is_per_user_and_does_what_the_manual_says() -> None:
     assert "PrivilegesRequired=lowest" in INSTALLER and r"DefaultDirName={localappdata}\Programs\NeoAPRS" in INSTALLER
     assert "OutputBaseFilename=NeoAPRS-Setup-{#AppVersion}" in INSTALLER
-    assert 'Name: "autostart"; Description: "Start NeoAPRS when I sign in"; Flags: checkedonce\n' in INSTALLER, (
-        "the task is on by default, and an update keeps what the user chose"
+    assert 'Name: "autostart"; Description: "Start NeoAPRS when I sign in"; Check: FirstInstall\n' in INSTALLER, (
+        "the task is on by default and offered only by a first install"
     )
     assert 'Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked' in INSTALLER, (
         "the desktop shortcut is a task that is off by default"
@@ -194,9 +194,6 @@ def test_the_installer_script_is_per_user_and_does_what_the_manual_says() -> Non
         and "Tasks: autostart" in registry
         and "uninsdeletevalue" in registry
     ), "start at sign-in is the app in the tray, not the daemon"
-    assert 'Name: "autostart"; Description: "Start NeoAPRS when I sign in"; Flags: checkedonce' in INSTALLER, (
-        "an update leaves the start at sign-in as the tray set it"
-    )
     run, uninstall = INSTALLER.split("[Run]", 1)[1].split("[UninstallRun]", 1)
     assert (
         "service install" not in run
@@ -220,6 +217,26 @@ def test_the_installer_script_is_per_user_and_does_what_the_manual_says() -> Non
         "procedure CurStepChanged"
     ), "the app and the daemon are ended before Setup looks for files in use, and again before the files are replaced"
     assert "UninstallDelete" not in INSTALLER, "the data folder is not the installer's to delete"
+
+
+def test_an_update_leaves_the_start_at_sign_in_as_it_found_it_with_its_data_folder_or_removed() -> None:
+    """Only a first install writes the Run value; an update would drop --data or bring back a removed entry."""
+    app_id = re.search(r"^AppId=\{(\{[0-9A-F-]+\})$", INSTALLER, re.M)
+    assert app_id
+    code = INSTALLER.split("[Code]", 1)[1]
+    setup = code[code.index("function InitializeSetup(): Boolean;") : code.index("function FirstInstall(")]
+    assert (
+        f"Updating := RegKeyExists(HKCU, 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{app_id[1]}_is1');"
+        in setup
+    ), "an earlier install of this AppId makes it an update"
+    first = code[code.index("function FirstInstall(): Boolean;") :].split("end;", 1)[0]
+    assert "Result := not Updating;" in first
+    tasks = [line for line in INSTALLER.split("[Tasks]", 1)[1].split("\n[", 1)[0].splitlines() if "autostart" in line]
+    assert tasks == ['Name: "autostart"; Description: "Start NeoAPRS when I sign in"; Check: FirstInstall']
+    registry = INSTALLER.split("[Registry]", 1)[1].split("[Run]", 1)[0]
+    assert "Tasks: autostart" in registry and 'ValueName: "NeoAPRS"' in registry, (
+        "the value is written by the task alone"
+    )
 
 
 def test_the_installer_asks_restart_manager_about_no_program_so_a_silent_run_by_hand_ends_as_update_nows_does() -> None:
@@ -469,7 +486,12 @@ def test_the_wheel_and_the_sdist_are_named_by_the_pep_440_form_of_the_version_an
         and "dist/neoaprs-$wheel_version.tar.gz" in wheel_job
     )
     assemble = WORKFLOW.split("\n  assemble:\n", 1)[1].split("\n  release:\n", 1)[0]
-    assert "rm -f -- neoaprs-*.whl" not in assemble and "packaging/install.sh.in > install.sh" in assemble, (
+    assert (
+        "rm -f -- neoaprs-*.whl" not in assemble
+        and 'scripts/render-install.py "$version" "neoaprs-$wheel_version-py3-none-any.whl" "$RUNNER_TEMP/install-requirements.txt" > install.sh'
+        in assemble
+        and 'uv export --frozen --no-dev --no-emit-project -q -o "$RUNNER_TEMP/install-requirements.txt"' in assemble
+    ), (
         "the wheel and install.sh stay files of the release: the update of a copy installed with the install line before 0.16 runs it"
     )
     assert (

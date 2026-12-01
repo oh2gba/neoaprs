@@ -5,6 +5,7 @@ ModemManager (which grab USB serial adapters), and Firefox as a Flatpak on KDE."
 
 import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,12 @@ BRLTTY_FILES = (
     "/usr/lib/udev/rules.d/85-brltty.rules",
     "/lib/udev/rules.d/85-brltty.rules",
 )
+# brltty's udev rules: each braille display's USB vendor and product, among them those of common USB serial adapters
+BRLTTY_RULES = ("/usr/lib/udev/rules.d/85-brltty.rules", "/lib/udev/rules.d/85-brltty.rules")
+LOCAL_RULES = "/etc/udev/rules.d"
+USB_DEVICES = "/sys/bus/usb/devices"
+_PRODUCT = re.compile(r'ENV\{PRODUCT\}=="([0-9a-fA-F]{1,4})/([0-9a-fA-F]{1,4})/')
+_ATTRS = re.compile(r'ATTRS\{idVendor\}=="([0-9a-fA-F]{4})".*?ATTRS\{idProduct\}=="([0-9a-fA-F]{4})"')
 MODEMMANAGER_FILES = (
     "/usr/sbin/ModemManager",
     "/usr/bin/ModemManager",
@@ -106,6 +113,55 @@ def _installed(program: str, files: tuple[str, ...]) -> bool:
 
 def brltty_installed() -> bool:
     return sys.platform == "linux" and _installed("brltty", BRLTTY_FILES)
+
+
+def _masked(rule: Path, local: Path) -> bool:
+    """Whether a rule of the same name in /etc/udev/rules.d replaces it with nothing (a link to /dev/null or empty)."""
+    mask = local / rule.name
+    try:
+        return mask.resolve() == Path(os.devnull) or (mask.is_file() and mask.stat().st_size == 0)
+    except OSError:
+        return False
+
+
+def brltty_claimed(rules: tuple[str, ...] = BRLTTY_RULES, local: str = LOCAL_RULES) -> set[tuple[int, int]]:
+    """The USB vendor and product pairs brltty's udev rules take, unless the rule is masked."""
+    claimed: set[tuple[int, int]] = set()
+    for name in rules:
+        rule = Path(name)
+        if _masked(rule, Path(local)):
+            continue
+        try:
+            text = rule.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            if line.lstrip().startswith("#"):
+                continue
+            for vendor, product in [*_PRODUCT.findall(line), *_ATTRS.findall(line)]:
+                claimed.add((int(vendor, 16), int(product, 16)))
+    return claimed
+
+
+def usb_attached(root: str = USB_DEVICES) -> set[tuple[int, int]]:
+    """The vendor and product of each USB device plugged in now."""
+    found = set()
+    for device in Path(root).glob("*"):
+        try:
+            vendor = (device / "idVendor").read_text(encoding="ascii").strip()
+            product = (device / "idProduct").read_text(encoding="ascii").strip()
+            found.add((int(vendor, 16), int(product, 16)))
+        except (OSError, ValueError):
+            continue
+    return found
+
+
+def brltty_grabs() -> list[str]:
+    """The USB devices plugged in now that brltty takes for a braille display, as `1a86:7523`; none off Linux."""
+    if not brltty_installed():
+        return []
+    taken = brltty_claimed(BRLTTY_RULES, LOCAL_RULES) & usb_attached(USB_DEVICES)
+    return [f"{vendor:04x}:{product:04x}" for vendor, product in sorted(taken)]
 
 
 def modemmanager_installed() -> bool:

@@ -4,7 +4,8 @@
 ; The Start menu gets "NeoAPRS" (the desktop app neoaprs-app.exe: a window and a tray icon that starts the
 ; daemon itself), "Stop NeoAPRS" and "NeoAPRS support logs" (neoaprs.exe support: the logs in one file on
 ; the Desktop). A task makes a desktop shortcut and a task, on by default, starts the app in the tray at
-; sign-in (value NeoAPRS of the user's Run key, `neoaprs-app.exe --tray`). The data folder
+; sign-in (value NeoAPRS of the user's Run key, `neoaprs-app.exe --tray`). Only a first install offers
+; and writes it: an update leaves the value as it finds it (the tray's checkbox owns it). The data folder
 ; (%LOCALAPPDATA%\NeoAPRS) is never touched by the installer or uninstaller.
 ; Build from the repository root after packaging/windows/neoaprs.spec has made dist\NeoAPRS:
 ;     iscc /DAppVersion=0.1.0 /Qp packaging\windows\neoaprs.iss        (makes dist-installer\NeoAPRS-Setup-0.1.0.exe)
@@ -51,7 +52,7 @@ OutputDir=..\..\dist-installer
 CloseApplications=no
 
 [Tasks]
-Name: "autostart"; Description: "Start NeoAPRS when I sign in"; Flags: checkedonce
+Name: "autostart"; Description: "Start NeoAPRS when I sign in"; Check: FirstInstall
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked
 
 ; The folders of the carried programs are made again by every install, so DLLs of an older Mercury
@@ -98,18 +99,27 @@ Filename: "{app}\neoaprs.exe"; Parameters: "service remove"; Flags: runhidden wa
 [Code]
 var
   Encryption: Boolean;
+  Updating: Boolean;
 
 // Whether NeoAPRS runs with encrypted messages (`--encryption`), read before anything is written: Update
 // now passes it (/NEOAPRSENCRYPTION=1), and an update by hand finds it in the start at sign-in this installer
-// or the app's tray wrote. Without it an update would drop the flag from the start at sign-in.
+// or the app's tray wrote. Without it the restart after an update would drop the flag.
 function InitializeSetup(): Boolean;
 var
   SignIn: String;
 begin
+  Updating := RegKeyExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{5AE53960-2902-4F1B-99E1-03E486EA7B36}_is1');
   Encryption := ExpandConstant('{param:NEOAPRSENCRYPTION|}') = '1';
   if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'NeoAPRS', SignIn) and (Pos('--encryption', SignIn) > 0) then
     Encryption := True;
   Result := True;
+end;
+
+// No NeoAPRS installed yet: only then is the start at sign-in offered and written. An update keeps the
+// value as it is, with its --data and other arguments, or absent when the user removed it.
+function FirstInstall(): Boolean;
+begin
+  Result := not Updating;
 end;
 
 // ` --encryption` when NeoAPRS ran with encrypted messages, else nothing: for the restart, the start at sign-in and Open NeoAPRS now.

@@ -290,6 +290,6 @@ def test_a_station_that_runs_neoaprs_has_the_mark_at_its_symbol_on_the_map_and_a
     neo, old = marks["Q7NEO"], marks["Q7OLD"]
     assert neo["shown"] and not old["shown"], marks
     right, bottom, share = neo["corner"]
-    assert 0 <= right <= 3 and 0 <= bottom <= 3 and 0.25 <= share <= 0.4, f"small, at the lower right: {neo}"
+    assert 0 <= right <= 5 and 0 <= bottom <= 5 and 0.45 <= share <= 0.55, f"half the symbol, at the lower right: {neo}"
     assert neo["label"] == old["label"], "the call stands where it does without the mark"
     assert neo["target"] and old["target"], "the symbol is the marker's target"

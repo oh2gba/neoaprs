@@ -49,7 +49,7 @@ from .daemonstate import describe
 from .doctorkeying import check_keying_ports
 from .doctorrig import check_rig_controls
 from .doctorservice import app_starts, service_finding
-from .hostcheck import brltty_installed, firefox_flatpak, modemmanager_installed, serial_group_check
+from .hostcheck import brltty_grabs, firefox_flatpak, modemmanager_installed, serial_group_check
 from .radiosettings import RADIO_ROWS_FROM, in_force, radio_tables, reached
 
 if TYPE_CHECKING:
@@ -305,12 +305,13 @@ def check_group() -> Finding | None:
 
 def check_grabbers() -> list[Finding]:
     found = []
-    if brltty_installed():
+    grabbed = brltty_grabs()
+    if grabbed:
         found.append(
             Finding(
                 "warn",
-                "brltty is installed: it takes USB serial adapters (CH340, CP210x, FTDI) for a braille display, and the port vanishes as the adapter is plugged in",
-                "remove it: sudo apt remove brltty   (or the same with your package manager)",
+                f"brltty takes the USB serial adapter {', '.join(grabbed)} for a braille display, and its port vanishes as it is plugged in",
+                "if you use no braille display: sudo apt remove brltty   (or the same with your package manager)",
             )
         )
     if modemmanager_installed():

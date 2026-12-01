@@ -2,8 +2,9 @@
 // change of tab: the lines oldest first, the state, the text being written and Send, and the count of
 // lines of others not seen yet. A line is seen while the tab is on show; the newest id seen is kept in
 // the browser, and in a browser with none the first lines count as seen. Send keeps the text until
-// the daemon's answer is the line itself (a newer line of ours); a refusal or a closed socket leaves
-// it as it was. New lines of others (`chat_fresh`, which the daemon sends only while its notification
+// the daemon's answer is the line itself (a newer line of ours), even one that comes after Send was
+// offered again; a refusal or a closed socket leaves it as it was. The same text is not sent again
+// while its line is still on its way. New lines of others (`chat_fresh`, which the daemon sends only while its notification
 // is on) go to the browser's alert unless the tab is in front. `mark` is what the chat's head shows
 // of the connection to the server: "ok" after a read went well, "offline" while trying or failing,
 // null while the chat is off or closed.
@@ -16,7 +17,7 @@ import { readStored, writeStored } from "@/lib/storage";
 import type { ChatFreshMessage, ChatLineRow, ChatState, Command } from "@/protocol/protocol";
 
 const KEY = "chatseen";
-/** The longest a line waits for its answer before Send is offered again; the text stays. */
+/** The longest a line waits for its answer before Send is offered again for another text; the text stays. */
 const SAY_WAIT_MS = 20_000;
 
 interface ChatParts {
@@ -41,8 +42,10 @@ export function useChat(parts: ChatParts, panel: Panel, announce: (fresh: ChatFr
     state.value === "ok" ? "ok" : state.value === "offline" || state.value === "connecting" ? "offline" : null,
   );
   const draft = ref("");
-  const busy = ref(false);
-  let pending: string | null = null;
+  const waiting = ref(false);
+  // the line on its way until the daemon answers, refuses, or the socket closes
+  const pending = ref<string | null>(null);
+  const busy = computed(() => waiting.value || (pending.value !== null && chatText(draft.value) === pending.value));
   // the newest id of ours when the line was sent: the line said is a newer one
   let oursBefore = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -72,25 +75,25 @@ export function useChat(parts: ChatParts, panel: Panel, announce: (fresh: ChatFr
 
   function land(): void {
     clearTimeout(timer);
-    busy.value = false;
-    pending = null;
+    waiting.value = false;
+    pending.value = null;
   }
 
   /** Send the line; false when there is nothing to say, a line is on its way, or the socket is closed. */
   function say(): boolean {
     const text = chatText(draft.value);
     if (text === "" || busy.value || !parts.send({ cmd: "chat_say", text: draft.value })) return false;
-    pending = text;
+    pending.value = text;
     oursBefore = Math.max(0, ...lines.value.filter((row) => row.ours).map((row) => row.id));
-    busy.value = true;
+    waiting.value = true;
     clearTimeout(timer);
-    timer = setTimeout(land, SAY_WAIT_MS);
+    timer = setTimeout(() => (waiting.value = false), SAY_WAIT_MS);
     return true;
   }
 
   watch(lines, (now) => {
-    if (pending === null) return;
-    const said = pending;
+    const said = pending.value;
+    if (said === null) return;
     if (now.some((row) => row.ours && row.id > oursBefore)) {
       if (chatText(draft.value) === said) draft.value = "";
       land();

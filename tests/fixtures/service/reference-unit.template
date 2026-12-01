@@ -12,7 +12,7 @@ StartLimitBurst=5
 [Service]
 Type=simple
 WorkingDirectory=@ROOT@
-ExecStart=@ROOT@/.venv/bin/python -m neoaprs --data @ROOT@/data
+ExecStart=@ROOT@/.venv/bin/python -I -m neoaprs --data @ROOT@/data
 Environment=PYTHONUNBUFFERED=1
 # the message alert runs a command of the operator's (messages/alert_command, notify-send by default), and a user service does not inherit the desktop session's environment: notify-send finds the desktop's message bus here
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus

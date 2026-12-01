@@ -52,7 +52,7 @@ def this_computer(monkeypatch: pytest.MonkeyPatch) -> None:
         lambda: [PortInfo("/dev/ttyUSB0", "FT232R USB UART", "USB VID:PID=0403:6001", 0x0403, 0x6001)],
     )
     monkeypatch.setattr(doctor, "serial_group_check", lambda: hostcheck.GroupCheck("ok", "dialout", ""))
-    monkeypatch.setattr(doctor, "brltty_installed", lambda: False)
+    monkeypatch.setattr(doctor, "brltty_grabs", lambda: [])
     monkeypatch.setattr(doctor, "modemmanager_installed", lambda: False)
     monkeypatch.setattr(doctor, "firefox_flatpak", lambda: None)
 

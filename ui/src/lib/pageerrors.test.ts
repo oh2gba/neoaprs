@@ -8,6 +8,7 @@ import {
   SENDS_PER_MINUTE,
   installErrorCapture,
   windowBootstrap,
+  withoutOrigin,
 } from "@/lib/pageerrors";
 import type { PageErrorCommand } from "@/protocol/protocol";
 
@@ -79,6 +80,22 @@ describe("the ring of errors", () => {
     expect(messages).toHaveLength(RING_SIZE);
     expect(messages[0]).toBe("e5");
     expect(messages.at(-1)).toBe(`e${RING_SIZE + 4}`);
+  });
+
+  it("keeps no origin of the page, neither address nor name nor port, in the message or the stack", () => {
+    const { errors, sent } = make();
+    const thrown = Object.assign(
+      new TypeError("Failed to fetch dynamically imported module: http://192.168.1.20:8080/assets/Map-abc.js"),
+      { stack: "at load (http://192.168.1.20:8080/assets/index-abc.js:1:2)\nat https://[fe80::1]:8443/x.js:3:4" },
+    );
+    errors.record(thrown, "promise");
+    errors.record(new Error("socket ws://neo.lan:8080 closed"), "window");
+    const [first, second] = errors.entries();
+    expect(first?.message).toBe("Failed to fetch dynamically imported module: /assets/Map-abc.js");
+    expect(first?.stack).toBe("at load (/assets/index-abc.js:1:2)\nat /x.js:3:4");
+    expect(second?.message).toBe("socket / closed");
+    expect(JSON.stringify(sent)).not.toMatch(/192\.168|fe80|neo\.lan|:8080|:8443/);
+    expect(withoutOrigin("no address here: a.js:1:2")).toBe("no address here: a.js:1:2");
   });
 
   it("cuts a message to 2000 characters, a stack to 8000 and the build to 64", () => {
@@ -212,11 +229,7 @@ describe("installErrorCapture", () => {
     expect(
       errors
         .entries()
-        .map((e) => [
-          e.source,
-          e.message,
-          e.stack.startsWith("at https://cdn.example/x.js:3:9") || e.stack.includes("Error"),
-        ]),
+        .map((e) => [e.source, e.message, e.stack.startsWith("at /x.js:3:9") || e.stack.includes("Error")]),
     ).toEqual([
       ["window", "from window", true],
       ["window", "Script error.", true],

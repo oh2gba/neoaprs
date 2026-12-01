@@ -3,6 +3,7 @@
 The lock is `fcntl.flock` on POSIX and `msvcrt.locking` on Windows; the system releases it when the
 process ends, so a crash leaves nothing to clean up."""
 
+import errno
 import os
 import sys
 from pathlib import Path
@@ -11,8 +12,17 @@ LOCK_NAME = "neoaprs.lock"
 APP_LOCK_NAME = "neoaprs-app.lock"  # the desktop app's lock of the data folder
 
 
+# what flock and msvcrt.locking say of a lock another process holds
+HELD_ERRNOS = frozenset({errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES, errno.EDEADLK})
+
+
 class AlreadyRunning(Exception):
     """Another NeoAPRS holds the lock of the data folder."""
+
+
+class NoLocking(AlreadyRunning):
+    """The folder's file system refuses the lock (some network or FUSE mounts): no NeoAPRS is known to
+    hold it, and one cannot be kept from starting beside this one."""
 
 
 class InstanceLock:
@@ -21,7 +31,8 @@ class InstanceLock:
         self._fd: int | None = None
 
     def acquire(self) -> None:
-        """Take the lock or raise AlreadyRunning. A second call on the same object does nothing."""
+        """Take the lock or raise AlreadyRunning (NoLocking when the file system refuses locks). A second call on
+        the same object does nothing."""
         if self._fd is not None:
             return
         fd = os.open(self.path, os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o600)
@@ -29,6 +40,10 @@ class InstanceLock:
             self._lock(fd)
         except OSError as e:
             os.close(fd)
+            if e.errno not in HELD_ERRNOS:
+                raise NoLocking(
+                    f"the data folder {self.path.parent} cannot be locked ({e.strerror or e}): its file system refuses locks; give NeoAPRS a folder on a local disk with --data"
+                ) from e
             raise AlreadyRunning(
                 f"another NeoAPRS is already running with the data folder {self.path.parent} (lock file {self.path.name}); stop it first, or give this one another folder with --data"
             ) from e

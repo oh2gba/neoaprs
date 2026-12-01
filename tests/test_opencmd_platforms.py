@@ -1,5 +1,5 @@
 """`neoaprs open` (neoaprs/cli/opencmd.py) where it branches on the system or the daemon's state,
-with the platform said and Popen, the Windows API and the daemon state faked. Nothing is started.
+with the platform said and Popen, the Windows API and the daemon state faked. Nothing is started but `--version`.
 """
 
 import ctypes
@@ -171,3 +171,22 @@ def test_a_page_that_is_not_up_yet_is_waited_for_and_the_address_comes_when_it_a
     monkeypatch.setattr(opencmd, "page_url", lambda data: (next_state(), current[0])[1])
     monkeypatch.setattr(opencmd, "page_answers", lambda url: current[1])
     assert opencmd.wait_for_page(tmp_path, None, 5.0) == "http://127.0.0.1:7303/"
+
+
+def test_off_windows_a_source_install_runs_the_daemon_isolated_so_a_file_in_its_folder_cannot_shadow_a_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(servicecmd, "appimage_file", lambda: None)
+    argv = opencmd.daemon_argv(tmp_path / "data")
+    assert argv == [os.path.abspath(sys.executable), "-I", "-m", "neoaprs", "run", "--data", str(tmp_path / "data")]
+    (tmp_path / "argparse.py").write_text("raise SystemExit('shadowed')\n", encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+    said = subprocess.run(
+        [*argv[:4], "--version"], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60, check=False
+    )
+    assert said.returncode == 0 and said.stdout.startswith("NeoAPRS "), said.stderr
+    shadowed = subprocess.run(
+        [argv[0], "-m", "neoaprs", "--version"], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60
+    )
+    assert shadowed.returncode != 0 and "shadowed" in shadowed.stderr, "without -I the folder comes first"

@@ -244,7 +244,6 @@ export const stations: Record<keyof typeof source, Message> = {
   "channel.title_join": "{first}、{second}",
   "channel.ago": "{channel} {when}",
   "station.table.rf_only": "無線で受信したもののみ",
-  "station.table.rf_only_title": "インターネットでしか知られていない局を隠す",
   "station.field.messages": "メッセージ",
   "station.messages_internet_only": "送信できません: インターネットでしか受信しておらず、メッセージは無線で送られます",
   "station.hover.via": "受信経路",

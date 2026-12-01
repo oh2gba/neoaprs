@@ -44,6 +44,7 @@ def test_without_the_script_it_is_this_python_with_the_module(tmp_path: Path) ->
     python = str(tmp_path / "bin" / "python")
     assert app_command(default_data_dir(), "linux", False, python, which=lambda name: None) == [
         python,
+        "-I",
         "-m",
         "neoaprs",
         "app",

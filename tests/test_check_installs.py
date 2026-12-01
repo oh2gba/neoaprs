@@ -72,7 +72,7 @@ SHARED = (
     '[ "$status" -ge 126 ]',
     "grep -q 'error while loading' /tmp/z.txt",
     "grep -q 'keeps the old version until it is restarted'",
-    "^ExecStart=/opt/neoaprs/bin/python3 -m neoaprs ",
+    "^ExecStart=/opt/neoaprs/bin/python3 -I -m neoaprs ",
 )
 
 

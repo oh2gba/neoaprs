@@ -32,13 +32,13 @@ def domain() -> str:
 
 
 def render(plan: Plan) -> bytes:
-    """Return the plist running `-m neoaprs --data DIR` with this interpreter.
+    """Return the plist running `-I -m neoaprs --data DIR` with this interpreter.
 
     Output from before the daemon logs (a traceback) goes to launchd.log in the data folder."""
     return plistlib.dumps(
         {
             "Label": LABEL,
-            "ProgramArguments": [plan.python, "-m", "neoaprs", "--data", str(plan.data)],
+            "ProgramArguments": [plan.python, "-I", "-m", "neoaprs", "--data", str(plan.data)],
             "RunAtLoad": True,
             "KeepAlive": {"SuccessfulExit": False},
             "ThrottleInterval": RESTART_AFTER_SEC,

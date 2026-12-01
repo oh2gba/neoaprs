@@ -71,7 +71,7 @@ def test_install_writes_the_reference_unit_for_the_clone_and_enables_lingering(s
         "the same unit in effect: the clone's python, the clone's data, the clone as working directory"
     )
     assert (
-        f"ExecStart={s.clone}/.venv/bin/python -m neoaprs --data {s.clone}/data\n" in text
+        f"ExecStart={s.clone}/.venv/bin/python -I -m neoaprs --data {s.clone}/data\n" in text
         and f"WorkingDirectory={s.clone}\n" in text
         and f"Documentation=file://{s.clone}/README.md\n" in text
     )

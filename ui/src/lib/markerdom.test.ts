@@ -144,7 +144,9 @@ describe("the NeoAPRS mark on the map", () => {
     expect(dom.label.parentElement).toBe(dom.root);
     expect(cssRule(".stn-neo")).toMatch(/position:\s*absolute/);
     expect(cssRule(".stn-neo")).toMatch(/pointer-events:\s*none/);
-    expect(cssRule(".stn-neo")).toMatch(/width:\s*9px/);
+    expect(cssRule(".stn-neo")).toMatch(/width:\s*13px/);
+    expect(cssRule(".stn-neo")).toMatch(/height:\s*13px/);
+    expect(cssRule(".stn-icon")).toMatch(/width:\s*26px/);
   });
 
   it("is not there for a station that does not run it or of a daemon that does not tell, and goes when the row says so", () => {

@@ -8,16 +8,19 @@
 - **New:** choosing Wide for a radio's digipeater asks first whether the station has the range for it.
 - **Changed:** Feedback in the top bar is a button with the word; on a phone it and the Masterclass are under More.
 - **Changed:** on Linux the AppImage's update shows as one step: the window restarts once.
+- **Changed:** the tray menu and its notices speak your system's language, one of the page's nine.
+- **Changed:** each radio acks a limited number of messages a minute, an HF or LoRa radio far fewer; stations you wrote to come first.
+- **Changed:** the message board keeps 20 entries of one sender and 500 in all, and lets go of one not heard for 30 days.
 - **Fixed:** a frame damaged on its way from the radio (cut short, zeros in its bytes) is no longer a packet: its radio counts it.
 - **Fixed:** the log says a Bluetooth radio is switched off or out of range, not that it lists no serial port.
 - **Fixed:** HF tests: with a tall chat, Past tests opens whole above it; the chat is shorter while they are open.
-- **Changed:** each radio acks a limited number of messages a minute, an HF or LoRa radio far fewer; stations you wrote to come first.
-- **Changed:** the message board keeps 20 entries of one sender and 500 in all, and lets go of one not heard for 30 days.
 - **Fixed:** a radio keyed by RTS or DTR of its CAT port is no longer keyed for a moment when its radio control starts (Linux).
 - **Fixed:** a clock set far ahead no longer deletes the packet log, the weather and the stations; they wait until that time held for hours.
 - **Fixed:** after the clock is set back, beacons, objects, message retries and queries no longer wait the time it was set back.
 - **Fixed:** on a new Windows installation the AISStream ships layer connects.
 - **Fixed:** in a container, wrong access keys from one device no longer shut every device out for five minutes.
+- **Fixed:** on Windows an update keeps the start at sign-in as it was: with its own data folder, or off if you turned it off.
+- **Fixed:** the support file names no network address: each device is a tag such as "device 1".
 
 ## 0.32.0
 

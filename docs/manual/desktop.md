@@ -69,6 +69,6 @@ The app chooses what the computer can run and says what it chose, and why, in `n
 
 ## Files in the data folder
 
-`neoaprs-app.log` (the app's log, rotating, 1 MB), `neoaprs-app.json` (the window's size, place and whether it is maximized; on Windows also `normal`, the rectangle of Windows' window placement in Windows' own pixels), `neoaprs-app.lock` and `neoaprs-app.port` (the one-app rule), and the web view's storage (`webkit/` on Linux, `webview/` on Windows). The daemon's own lock, `neoaprs.lock`, is separate.
+`neoaprs-app.log` (the app's log, rotating, 1 MB), `neoaprs-app.json` (the window's size, place and whether it is maximized; on Windows also `normal`, the rectangle of Windows' window placement in Windows' own pixels), `neoaprs-app.lock`, `neoaprs-app.port` and `neoaprs-app.secret` (the one-app rule: a second app tells the first one to show its window only with the secret, readable by you alone), and the web view's storage (`webkit/` on Linux, `webview/` on Windows). The daemon's own lock, `neoaprs.lock`, is separate.
 
 On Windows, the app is `neoaprs-app.exe`, not `NeoAPRS.exe`, because Windows file names ignore case and that would be the console program `neoaprs.exe`.

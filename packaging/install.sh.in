@@ -6,14 +6,16 @@
 #
 # Nothing here needs root. Run it again to update NeoAPRS; your data (settings, messages, packets,
 # the map) is not touched. This file is rendered from packaging/install.sh.in by the release
-# workflow; its SHA-256 is in SHA256SUMS on the release page. NEOAPRS_WHEEL_URL (a wheel's address)
-# replaces the wheel of the release, which is how the workflow tests this script before the release
-# exists.
+# workflow (scripts/render-install.py); its SHA-256 is in SHA256SUMS on the release page. Each download
+# is checked before it is used: uv's installer (which checks uv's own archive) and the wheel by their
+# SHA-256, and the wheel's dependencies by the hashes of the release's uv.lock, written below.
 set -eu
 
 VERSION="@VERSION@"
-WHEEL_URL="${NEOAPRS_WHEEL_URL:-@WHEEL_URL@}"
+WHEEL_URL="@WHEEL_URL@"
+WHEEL_SHA256="@WHEEL_SHA256@"
 UV_INSTALLER="https://astral.sh/uv/0.13.10/install.sh"
+UV_INSTALLER_SHA256="51781aafe6950cc659f79873e1bdca55fbb9da6e0ef650bf98093a0f0aaaf453"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'install.sh: %s\n' "$*" >&2; exit 1; }
@@ -24,6 +26,24 @@ case "$(uname -s)" in
     *) fail "this script is for Linux and macOS; on Windows run NeoAPRS-Setup-$VERSION.exe from https://github.com/oh2gba/neoaprs/releases/latest" ;;
 esac
 command -v curl >/dev/null 2>&1 || fail "curl is needed (on Debian and Ubuntu: sudo apt install curl)"
+
+sha256_of() {
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1; else shasum -a 256 "$1" | cut -d ' ' -f 1; fi
+}
+# fetch URL FILE SHA256: the download, kept only when it is the file this script names
+fetch() {
+    curl -LsSf -o "$2" "$1" || fail "could not download $1"
+    [ "$(sha256_of "$2")" = "$3" ] || fail "$1 is not the file this script expects (its SHA-256 differs); nothing was installed"
+}
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+# the dependencies of the wheel as the release's uv.lock has them, each with its hashes
+requirements() {
+    cat <<'REQUIREMENTS'
+@REQUIREMENTS@
+REQUIREMENTS
+}
 
 # uv: the one on the PATH, else one that an earlier run or Astral's installer put in the usual
 # folders, else install it.
@@ -40,7 +60,8 @@ find_uv() {
 find_uv
 if [ -z "$UV" ]; then
     say "Installing uv, which runs NeoAPRS (https://docs.astral.sh/uv/) ..."
-    curl -LsSf "$UV_INSTALLER" | sh
+    fetch "$UV_INSTALLER" "$WORK/uv-installer.sh" "$UV_INSTALLER_SHA256"
+    sh "$WORK/uv-installer.sh"
     find_uv
     [ -n "$UV" ] || fail "uv was installed but is not where it is expected; open a new terminal and run this again"
 fi
@@ -49,7 +70,14 @@ UPDATING=no
 if "$UV" tool list 2>/dev/null | grep -q '^neoaprs '; then UPDATING=yes; fi
 
 say "Installing NeoAPRS $VERSION (uv fetches Python 3.13 if the computer has none) ..."
-"$UV" tool install --force --python 3.13 "$WHEEL_URL"
+WHEEL="$WORK/${WHEEL_URL##*/}"
+fetch "$WHEEL_URL" "$WHEEL" "$WHEEL_SHA256"
+requirements > "$WORK/requirements.txt"
+# uv's tool install pins each dependency to the lock's version but checks no hash: the second
+# install puts in each one again from a download checked against the lock's hashes
+"$UV" tool install --force --python 3.13 --constraints "$WORK/requirements.txt" "$WHEEL"
+"$UV" pip install --python "$("$UV" tool dir)/neoaprs/bin/python" --require-hashes --no-deps --reinstall \
+    -r "$WORK/requirements.txt" || fail "a dependency of NeoAPRS is not the one its release names; run this again later"
 BIN="$("$UV" tool dir --bin)"
 NEOAPRS="$BIN/neoaprs"
 [ -x "$NEOAPRS" ] || fail "uv did not make $NEOAPRS"

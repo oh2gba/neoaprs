@@ -56,7 +56,7 @@ def daemon_argv(data: Path, encryption: bool = False) -> list[str]:
         return (
             [plan.python, "run", "--data", str(data), *extra]
             if frozen
-            else [plan.python, "-m", "neoaprs", "run", "--data", str(data), *extra]
+            else [plan.python, "-I", "-m", "neoaprs", "run", "--data", str(data), *extra]
         )
 
 
