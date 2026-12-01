@@ -46,6 +46,9 @@
   --btn-bg: #ebeeef; /* petrol 8% on white: a plain button */
   --btn-hover-bg: #dde1e4; /* petrol 14% on white: a plain button under the pointer */
   --btn-active-bg: #ced4d8; /* petrol 20% on white: a plain button pressed */
+  --rxonly-bg: #fb6432; /* orange: the RX only switch while on */
+  --rxonly-fg: #0a2a3d; /* petrol */
+  --rxonly-flash: #fda284; /* orange 40% toward white: its blink */
   --accent: #266b99; /* blue #2972a3 10% toward petrol */
   --accent-text: #ffffff; /* white */
   --ok: #0a2a3d; /* the plain text */
@@ -162,6 +165,9 @@
     --btn-bg: #233f50; /* white 10% on petrol */
     --btn-hover-bg: #2c4858; /* white 14% on petrol */
     --btn-active-bg: #365060; /* white 18% on petrol */
+    --rxonly-bg: #fb6432; /* orange */
+    --rxonly-fg: #0a2a3d; /* petrol */
+    --rxonly-flash: #fda284; /* orange 40% toward white */
     --accent: #60addb; /* blue */
     --accent-text: #0e1f2c; /* the site's dark page */
     --ok: #ffffff; /* the plain text */

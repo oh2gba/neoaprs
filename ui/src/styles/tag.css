@@ -85,3 +85,31 @@ button.tag:disabled {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* RX only on: the orange plate, and every ten seconds a double blink of a lighter orange (colour only,
+   so nothing moves), still under the pointer and the keyboard and with reduced motion */
+.rxswitch.rxon {
+  background: var(--rxonly-bg);
+  color: var(--rxonly-fg);
+  animation: rx-blink 10s linear infinite;
+}
+.rxswitch.rxon:hover,
+.rxswitch.rxon:focus-visible {
+  animation-play-state: paused;
+}
+@keyframes rx-blink {
+  0%,
+  6%,
+  12%,
+  100% {
+    background: var(--rxonly-bg);
+  }
+  3%,
+  9% {
+    background: var(--rxonly-flash);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rxswitch.rxon {
+    animation: none;
+  }
+}

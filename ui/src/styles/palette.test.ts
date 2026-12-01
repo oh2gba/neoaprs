@@ -105,6 +105,8 @@ const PLATES: [string, string][] = [
   ["--text", "--btn-bg"],
   ["--text", "--btn-hover-bg"],
   ["--text", "--btn-active-bg"],
+  ["--rxonly-fg", "--rxonly-bg"],
+  ["--rxonly-fg", "--rxonly-flash"],
   ["--map-sign-ink", "--map-sign-bg"],
 ];
 /** A word of the map's own colours, drawn with its halo: the palette does not reach it. */

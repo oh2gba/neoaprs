@@ -191,12 +191,9 @@ describe("the Radio group of a station of six radios", () => {
     expect(ids).not.toContain("set-radio-4-tune"); // (the Dummy HF radio has no modem to tune)
   });
 
-  it("has the rules of settings.css that keep a Name of eight letters whole, wrap Remove and Add under their field where the row is narrow, and never cut a legend", () => {
+  it("has the rules of settings.css that give Remove and Add the one slot after their field, and never cut a legend", () => {
     const css = readFileSync(STYLES, "utf-8");
-    expect(css).toMatch(
-      /\.radioname \.field-control,\s*\.radioadd \.field-control,\s*\.pathfield \.field-control \{\s*flex-wrap: wrap;\s*\}/,
-    );
-    expect(css).toMatch(/\.radioname \.field-control \.input \{\s*flex: 1 1 9em;\s*\}/);
+    expect(css).toMatch(/\.field-control > \.input ~ :is\(\.btn, \.unit\) \{\s*flex: 0 0 var\(--slot-w\);/);
     expect(css).not.toMatch(/\.subbox legend[^{]*\{[^}]*(text-overflow|white-space: nowrap|overflow: hidden)/);
     const { box } = make();
     expect(box("WWWWWWWW").find("legend").text()).toBe("WWWWWWWW");

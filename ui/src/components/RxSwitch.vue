@@ -57,6 +57,7 @@ function press(): void {
     :id="RX_SWITCH_ID"
     as="button"
     class="rxswitch"
+    :class="{ rxon: rx.face === 'rx' }"
     :tone="rx.face === 'rx' ? 'warn' : 'neutral'"
     :title="t(rx.title)"
     :disabled="rx.act === 'none'"

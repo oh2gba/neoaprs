@@ -82,11 +82,17 @@ fieldset:has(.field-control > .input ~ :is(.btn, .unit)) {
 .field-control:has(> .input, > .callrow):not(:has(> .input ~ :is(.btn, .unit))) > .infotip {
   margin-left: var(--row-slot);
 }
-.field-control:has(> .input, > .callrow):not(:has(> .infotip)) {
-  padding-right: calc(var(--info-w) + 6px);
+.field-control:has(> .input, > .callrow) {
+  --own-info: calc(var(--info-w) + 6px);
+  --own-slot: var(--row-slot);
+  padding-right: calc(var(--own-info) + var(--own-slot));
 }
-.field-control:has(> .input, > .callrow):not(:has(> .infotip, > .input ~ :is(.btn, .unit))) {
-  padding-right: calc(var(--info-w) + 6px + var(--row-slot));
+.field-control:has(> .input ~ :is(.btn, .unit)) {
+  --own-slot: 0px;
+}
+.field-control:has(> .infotip) {
+  --own-info: 0px;
+  --own-slot: 0px;
 }
 /* a row whose field or state is not there now keeps its room, so nothing moves when it comes (the AISStream key) */
 .field.field-room,
@@ -531,7 +537,9 @@ fieldset:has(.field-control > .input ~ :is(.btn, .unit)) {
 .statusflat.radiostatus,
 .statusflat.receiverstatus,
 .statusflat.keystatus,
-.igatestatus > .statushead {
+.statusflat.pskstatus,
+.igatestatus > .statushead,
+.pskstatus > .statushead {
   align-items: flex-start;
   min-height: calc(2.8em + 4px);
 }
@@ -539,11 +547,14 @@ fieldset:has(.field-control > .input ~ :is(.btn, .unit)) {
 .statusflat.radiostatus::before,
 .statusflat.receiverstatus::before,
 .statusflat.keystatus::before,
-.igatestatus > .statushead::before {
+.statusflat.pskstatus::before,
+.igatestatus > .statushead::before,
+.pskstatus > .statushead::before {
   margin-top: calc(0.7em - 5px);
 }
 .radiostatus[open] > .statushead::before,
-.igatestatus[open] > .statushead::before {
+.igatestatus[open] > .statushead::before,
+.pskstatus[open] > .statushead::before {
   margin-top: calc(0.7em - 4px);
 }
 /* a line in parts (StatusLine.vue `parts`, a connected radio's): its two lines are the row's, the
@@ -640,6 +651,16 @@ fieldset:has(.field-control > .input ~ :is(.btn, .unit)) {
 .rxswitch.attend {
   animation-name: attend-ring;
   border-radius: var(--radius-pill);
+}
+.rxswitch.rxon.attend {
+  animation:
+    attend-ring 1.2s ease-in-out,
+    rx-blink 10s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rxswitch.rxon.attend {
+    animation: attend-ring 1.2s ease-in-out;
+  }
 }
 @keyframes attend-ring {
   0% {

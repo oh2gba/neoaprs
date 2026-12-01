@@ -259,7 +259,7 @@ button,
   margin-left: var(--row-slot);
 }
 .size-phone .field-control:has(> .input ~ .btn):not(:has(> .infotip, > .input ~ .unit)) {
-  padding-right: calc(var(--info-w) + 6px + var(--row-slot));
+  --own-slot: var(--row-slot);
 }
 
 /* on a phone the button of an action row fills the control column, as other rows' inputs do */
