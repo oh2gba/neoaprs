@@ -103,13 +103,15 @@ def with_radio_values(base: Config, values: Mapping[str, str]) -> Config:
     Raise SettingError naming the first wrong key.
     """
     own: dict[RadioId, dict[str, str]] = {}
-    for key, text in values.items():
+    # the digipeater's choices depend on the type in force, which the batch's other keys may change
+    for key, text in sorted(values.items(), key=lambda item: item[0].endswith("/digipeat")):
         found = radio_key_of(key)
         assert found is not None, key
         id, field = found
         spec = base.radio(id)
         if spec is None or spec.removed:
             raise no_radio(key, id, base.radios)
+        spec = replace(spec, settings={**spec.settings, **own.get(id, {})})
         if (own_field := kind_field(spec.kind, field)) is None:
             name = log_name(spec, base.radios)
             raise SettingError(

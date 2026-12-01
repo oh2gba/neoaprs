@@ -10,9 +10,11 @@ import pytest
 from neoaprs.config import Config
 from neoaprs.configradios import path_text
 from neoaprs.mercury import FRAME_SEC
+from neoaprs.radioedits import with_settings
 from neoaprs.radiospec import RadioError, RadioSpec
 from neoaprs.services.passrows import digipeat_mode
 from neoaprs.services.radioset import path_on
+from neoaprs.web.confighandlers import with_radio_values
 from tests.support.env import ON_AIR
 from tests.support.seamshapes import LiveShape
 from tests.support.stubtnc import StubTnc
@@ -115,3 +117,14 @@ def test_packet_at_1200_baud_goes_by_the_symbols_path_when_its_path_is_left_empt
     spec = RadioSpec(6, "fm", "kiss", "", True, 6)
     config = replace(ON_AIR, radios=(spec,))
     assert path_text((spec,), 6) == "" and config.path_calls(6) == tuple(config.default_path.split(","))
+
+
+def test_a_batch_that_unticks_on_hf_may_choose_wide_in_the_same_batch() -> None:
+    spec = SLOW["tnc on hf"]
+    config = replace(ON_AIR, radios=(spec,))
+    batch = {"digipeat": "wide", "on_hf": "false"}
+    assert with_settings(config, spec.id, batch).settings["digipeat"] == "wide"
+    flat = with_radio_values(config, {f"radio/{spec.id}/{key}": text for key, text in batch.items()})
+    assert flat.radio(spec.id).settings["digipeat"] == "wide"  # type: ignore[union-attr]
+    with pytest.raises(RadioError):
+        with_settings(config, spec.id, {"digipeat": "wide"})

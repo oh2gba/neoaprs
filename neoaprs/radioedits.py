@@ -243,9 +243,10 @@ def with_settings(config: Config, id: RadioId, values: Mapping[str, str]) -> Rad
     Raise RadioError naming `radio/<id>/<key>` for the first wrong one.
     """
     spec = live_radio(config, id)
-    after = replace(
-        spec, settings={**spec.settings, **{key: Config.check_radio(spec, key, text) for key, text in values.items()}}
-    )
+    after = spec
+    # the digipeater's choices depend on the type in force, which the batch's other keys may change
+    for key, text in sorted(values.items(), key=lambda item: item[0] == "digipeat"):
+        after = replace(after, settings={**after.settings, key: Config.check_radio(after, key, text)})
     try:
         return settled(spec, after, same_port)
     except SettingError as e:
