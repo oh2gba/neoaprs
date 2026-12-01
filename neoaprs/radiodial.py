@@ -13,7 +13,6 @@ from .configradios import radio_state_key
 from .radiospec import RadioId, RadioSpec
 from .radiotype import RadioTypeError
 from .rigcontrol import RigControl
-from .station import BandSince
 
 __all__ = ["BANDS", "Dial", "Dials", "band_key", "band_of", "control_of", "dial_of", "mhz_text", "dial_read_key"]
 
@@ -100,7 +99,6 @@ class Dials:
         self._written: dict[RadioId, datetime] = {}  # when each radio's dial was last written
         self._unwritten: set[RadioId] = set()
         self._controls_of: dict[RadioId, tuple[str, ...]] = {}  # the control each remembered dial is of
-        self._bands = BandSince()  # in memory: after a restart what was heard before counts again
 
     async def start(self) -> None:
         """Read the dials the controls read last."""
@@ -119,15 +117,10 @@ class Dials:
         if self._kept is not None:
             await self._kept.flush()
 
-    def since(self, radio: RadioId) -> datetime | None:
-        """Return since when the radio's dial is on the band it is on now; None: as far back as is known."""
-        return self._bands.note(radio, self.band(radio), self._clock())
-
     def noted(self, radio: RadioId) -> None:
-        """Note the radio's band, and keep the dial its control reads now when it is a new one: written at once
+        """Keep the dial its control reads now when it is a new one: written at once
         when none was for a minute, else when the minute is over, the control goes silent or the daemon stops."""
         self._forget_another_control(radio)
-        self.since(radio)
         control = self._controls(radio)
         reading = None if control is None or control.state != "answers" else control.reading
         if reading is None or reading.hz is None:

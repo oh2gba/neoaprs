@@ -7,7 +7,6 @@ type (`restart`) and is the one place that chooses a radio for a message, a pack
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Generic, Protocol, TypeVar, runtime_checkable
 
@@ -22,7 +21,7 @@ from .mercurydriver import MercuryDriver
 from .mercurymodem import Mercury
 from .packet import Packet
 from .radiodriver import RadioDriver, RunOverrides
-from .radiospec import RadioHeard, RadioId, RadioSpec, live, log_label, log_name, told, transmits
+from .radiospec import RadioId, RadioSpec, live, log_label, log_name, told, transmits
 from .radiotype import Allowed, Kind, Limits, RadioType, RadioTypeError, type_label
 from .signal import Signal
 from .source import Source
@@ -274,8 +273,6 @@ class RadioRegistry(StationChoices, Generic[B]):
         self.why: dict[RadioId, str] = {}
         # set by the wiring: connects a radio's signals when it is made or re-driven
         self.wire: Callable[[LiveRadio[B]], None] = lambda radio: None
-        # since when each radio's dial is on the band it is on now (radiodial.Dials.since); None: as far as known
-        self.band_since: Callable[[RadioId], datetime | None] = lambda radio: None
         self._unknown: set[tuple[RadioId, str]] = set()
 
     # ---- the radios there are
@@ -316,16 +313,12 @@ class RadioRegistry(StationChoices, Generic[B]):
         return self._of(
             messagerule.message_radio(
                 self.choice(call),
-                self.heard_now(station),
+                station.heard_by,
                 config.radios,
                 self._clock(),
                 (station.reply_radio, station.reply_at),
             )
         )
-
-    def heard_now(self, station: Station) -> dict[RadioId, RadioHeard]:
-        """Return what each radio heard of the station on the band it is on now."""
-        return messagerule.on_present_band(station.heard_by, self.band_since)
 
     def station_of(self, call: str) -> Station | None:
         """Return the station as the book has it, including what each radio heard of it."""

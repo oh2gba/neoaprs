@@ -846,22 +846,8 @@ async def test_the_pages_radio_of_a_message_is_the_one_its_next_attempt_takes_wh
     ), "said once, by the attempt"
 
 
-def test_a_station_heard_on_a_radio_before_it_changed_band_is_not_heard_on_it_for_the_choice_of_the_radio() -> None:
+def test_a_station_heard_on_one_radio_keeps_that_radio_whatever_band_its_dial_is_on_now() -> None:
     r, book, _ = radios()
     book.seed([replace(station("OH2FAR", hf=3), heard_by={HF_ID: RadioHeard(3, T0)})])
     assert id_for(r, "OH2FAR") == HF_ID
-    r.band_since = lambda radio: T0 + timedelta(hours=1) if radio == HF_ID else None
-    assert id_for(r, "OH2FAR") == FM_ID, "heard on Mercury on the band it left"
-    found = book.get("OH2FAR")
-    assert found is not None and r.heard_now(found) == {} and found.heard_by[HF_ID].count == 3, "the book keeps it"
-    r.band_since = lambda radio: T0 - timedelta(hours=1)
-    assert id_for(r, "OH2FAR") == HF_ID, "heard after the change"
-
-
-def test_a_radio_that_heard_the_station_only_on_another_band_takes_no_message_over_from_a_stand_in() -> None:
-    heard = {FM_ID: RadioHeard(4, T0), HF_ID: RadioHeard(2, T0 + timedelta(minutes=5))}
-    since = {HF_ID: T0 + timedelta(minutes=10)}
-    now = messagerule.on_present_band(heard, since.get)
-    assert now == {FM_ID: heard[FM_ID]}
-    assert messagerule.stood_in(HF_ID, None, now, T0, T0 + timedelta(minutes=20)), "HF heard it on another band"
-    assert not messagerule.stood_in(HF_ID, None, heard, T0, T0 + timedelta(minutes=20))
+    assert not hasattr(r, "band_since") and not hasattr(messagerule, "on_present_band"), "no band rule in the choice"

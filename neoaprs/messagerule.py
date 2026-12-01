@@ -74,18 +74,6 @@ def _latest(entries: list[Entry], at: Callable[[RadioHeard], datetime | None]) -
     return max(entries, key=when)[1].id
 
 
-def on_present_band(
-    heard: Mapping[RadioId, RadioHeard], since: Callable[[RadioId], datetime | None]
-) -> dict[RadioId, RadioHeard]:
-    """Return what each radio heard of a station on the band it is on now: what a radio heard before its dial
-    changed band (`since`) was heard on another band, and counts as not heard on it."""
-    return {
-        radio: found
-        for radio, found in heard.items()
-        if (at := since(radio)) is None or (found.last_at is not None and found.last_at >= at)
-    }
-
-
 def stood_in(
     radio: RadioId,
     choice: RadioId | None,

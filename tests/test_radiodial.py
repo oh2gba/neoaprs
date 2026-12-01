@@ -220,22 +220,3 @@ async def test_the_dial_a_control_read_is_forgotten_when_the_radio_gets_another_
     await dials.stop()
     assert dials.remembered(HF_ID) is None and kept.rows[dial_read_key(HF_ID)] == ""
     assert dials.on(HF_ID) is None, "the other control's dial is not shown"
-
-
-def test_since_when_a_radio_is_on_its_band_is_the_first_note_after_its_dial_changed_band(tmp_path: Path) -> None:
-    config = with_radio(DEFAULTS, HF_ID, "mercury", True, rig="hamlib:1040", rig_port="/dev/ttyUSB0")
-    clock = FixedClock()
-    running = {HF_ID: control(tmp_path, 14_107_000)}
-    dials = Dials(lambda: config, running.get, None, clock)
-    dials.noted(HF_ID)
-    assert dials.since(HF_ID) is None, "as far back as is known"
-    clock.advance(seconds=60)
-    running[HF_ID] = control(tmp_path, 14_074_000)
-    dials.noted(HF_ID)
-    assert dials.since(HF_ID) is None, "the same band"
-    clock.advance(seconds=60)
-    changed = clock()
-    running[HF_ID] = control(tmp_path, 7_054_100)
-    dials.noted(HF_ID)
-    clock.advance(seconds=60)
-    assert dials.since(HF_ID) == changed
