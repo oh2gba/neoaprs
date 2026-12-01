@@ -29,7 +29,7 @@ The box of a radio that is on reads from the top as you use it:
 - **Spectrum**, **PSK Reporter** and **Terminal**, each a closed row that opens by its arrow, where the type has it (Spectrum and PSK Reporter are a Mercury radio's);
 - last, **Set-up**: everything the type needs to reach the radio, such as the sound card or the port with **Find my radio**, Radio control and the mode, Keying with its **Test**, **Tune**, the levels and the suggested frequencies. Each type shows only what it has.
 
-Once the radio works you rarely need Set-up, so it is closed while the radio is connected. It opens by itself while the radio is not connected, when one of its fields has a complaint, and when the page leads you to something in it.
+Once the radio works you rarely need Set-up, so it is closed while the radio is connected. It opens by itself while the radio is not connected, when one of its settings (a field, a level, the radio control) has a complaint, and when the page leads you to something in it. The **PSK Reporter** row opens by itself for a complaint about its tick or its frequency.
 
 The box of a radio that is off is its Enable alone (with its Name and Remove). A box folds by the arrow in front of its name, and the page remembers in this browser which ones you folded. A box opens by itself while its radio is on and not connected, when the daemon refuses one of its settings, and when the page leads you to it.
 
