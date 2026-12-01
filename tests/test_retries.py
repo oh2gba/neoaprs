@@ -156,6 +156,27 @@ def test_the_time_away_runs_from_the_first_tick_that_found_the_radio_away_to_the
     assert s.retries._due[1] == at + timedelta(seconds=WAIT_SEC + 20), "away from +0 to +20, seen at three ticks"
 
 
+def test_a_time_away_that_began_before_the_attempt_moves_the_retry_on_and_never_brings_it_at_once() -> None:
+    """On HF the channel is busy, the message goes the moment it is free and the radio is keyed for it:
+    the ticker counts one time away from before the attempt, longer than the time since it."""
+    s = Station()
+    s.away(FM_ID)
+    s.retries.tick()
+    s.clock.advance(3)
+    at = s.clock()
+    sent = record(1, "OH2B", at)
+    s.host.records[1] = sent
+    s.retries.plan(sent)
+    s.retries.tick()
+    s.clock.advance(5)
+    s.retries.tick()
+    s.away()
+    s.clock.advance(1)
+    s.retries.tick()
+    assert s.host.attempted == [], "the retry is 32 s after the attempt, moved on by the time away"
+    assert s.retries._due[1] == at + timedelta(seconds=WAIT_SEC + 8)
+
+
 def test_a_radio_seen_away_at_one_tick_alone_moves_nothing_and_is_not_told(caplog: pytest.LogCaptureFixture) -> None:
     at = FixedClock()()
     s = Station(record(1, "OH2B", at))

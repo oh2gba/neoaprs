@@ -208,5 +208,6 @@ class Retries:
             radio = self._host.radio_of(record)
             if radio is not None and radio.id == key:
                 self._due[number] = due + away
+                self._span[number] = self._span.get(number, timedelta(0)) + away
                 moved += 1  # pragma: no mutate
         return moved
