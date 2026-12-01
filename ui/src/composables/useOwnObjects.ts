@@ -1,6 +1,6 @@
 // The Objects tab: the form under the list, which adds a new object or changes the selected one
 // (`editing`), the draft, the radios it goes out on, the place the form asks for (`placing`; `pin`
-// shows it meanwhile) and the commands that make, move and kill an object. The daemon holds the
+// shows it meanwhile) and the commands that make, move, pause, resume and kill an object. The daemon holds the
 // objects (topic `own_objects`). The form keeps what was typed until the daemon has the object
 // as saved, so a daemon error leaves it for correction. `cancel` leaves the selection and clears
 // the form. The map moves only for a picked place or a selected object. A change from a card
@@ -89,6 +89,14 @@ export function useOwnObjects(
     if (editing.value === name) cancel();
   }
 
+  function pause(name: string): void {
+    send({ cmd: "object_pause", name });
+  }
+
+  function resume(name: string): void {
+    send({ cmd: "object_resume", name });
+  }
+
   function move(name: string, lat: number, lon: number): void {
     const row = rows.get(name);
     if (row !== undefined) send(moveCommand(row, lat, lon));
@@ -111,6 +119,8 @@ export function useOwnObjects(
     togglePlacing,
     save,
     kill,
+    pause,
+    resume,
     move,
   });
 }

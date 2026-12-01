@@ -371,7 +371,7 @@ A packet is `rf-gated` exactly when it came on the radio as a third-party packet
 
 ## Objects and bulletins of our own
 
-The commands are `object_set`, `object_kill`, `bulletin_post` and `bulletin_unpost`; the topics are `own_objects` and `own_bulletins`. Both services are
+The commands are `object_set`, `object_kill`, `object_pause`, `object_resume`, `bulletin_post` and `bulletin_unpost`; the topics are `own_objects` and `own_bulletins`. Both services are
 `neoaprs/services/repeater.py`'s ticker and send through `neoaprs/services/sender.py`, which holds back everything while the call is not set or the radio is not
 usable, and puts a pause between two frames of ours.
 
@@ -380,6 +380,9 @@ usable, and puts a pause between two frames of ours.
   for the post's own hours (`ownbulletin.SENT_FOR`: 1, 2, 4, 8 or 12; 24, 72 or 168; the kind's last choice in `bulletins/sent_for_hours`). A post takes the lowest
   slot of its kind (of its group) that holds none of ours (`ownbulletin.free_slot`); nothing of ours is replaced. Once its hours after the first packet have passed it
   is over, also when they passed while the daemon was stopped; a last packet stamped after now (a clock set back) makes it due at once. An object's repeats are held on HF and LoRa to the radio's own floor (beaconrule.repeat_floor_sec, 30 minutes); the decay of its first sends stays.
+- **Paused** (`own_object.paused`, migration 43). A paused object has no due time, so the ticker, a radio coming back and a restart send nothing of it, and
+  `?APRSO` and QRU leave it out (`OwnObject.live`); nothing is sent for the pause. `resume` is a `set` of the same object (sent at once, the decay anew), a
+  `set` keeps the pause, and a kill clears it and goes out as for any object.
 - **The interlock** is `config.can_transmit`, with the Tnc's own check. The log says `no object sent: set your call first` once.
 - **Limits** are in `neoaprs/ownobject.py` (`OBJECT_NAME`, `ITEM_NAME`, `NAME_FORBIDDEN`, `COMMENT_MAX`, `COMMENT_MAX_MOTION`, `COURSE_MAX`, `SPEED_MAX_KMH`, `QRU_GROUP_MAX`, `QRU_RESERVED`)
   and `neoaprs/ownbulletin.py` (`GROUP_MAX`, `MAX_POSTED`); the page takes them from the daemon (`LIMITS` of `ui/src/protocol/lists.ts`).

@@ -26,6 +26,7 @@ OBJECT_COLUMNS = (
     "qru_group",
     "on_request",
     "radios",
+    "paused",
 )
 BULLETIN_COLUMNS = (
     "slot",

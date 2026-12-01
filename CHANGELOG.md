@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **New:** your own objects can be paused and resumed.
+
 ## 0.33.0
 
 - **New:** a Masterclass link in the top bar opens the Masterclass in your language; on a phone it and Feedback are under More.

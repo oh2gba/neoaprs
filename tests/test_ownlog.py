@@ -97,8 +97,11 @@ def test_an_object_gives_its_row_and_the_row_gives_the_object_back(shape: bool) 
         "RP70",
         1,
         fm,
+        0,
     )
     assert object_of(object_row(full)) == full
+    paused = replace(full, alive=True, paused=True)
+    assert object_row(paused)[-1] == 1 and object_of(object_row(paused)) == paused
     plain = obj("AID", kind="item")
     assert (
         object_of(object_row(plain)) == plain
@@ -106,22 +109,25 @@ def test_an_object_gives_its_row_and_the_row_gives_the_object_back(shape: bool) 
         and object_row(plain)[14] is None
     )
     assert (
-        object_row(plain)[15:] == ("", 0, fm)
+        object_row(plain)[15:] == ("", 0, fm, 0)
         and not object_of(object_row(plain)).on_request
         and object_of(object_row(plain)).radios == (1,)
     )
-    assert len(object_row(plain)) == len(object_columns()) and object_columns()[-1] == ("radios" if shape else "radio")
+    assert len(object_row(plain)) == len(object_columns()) and object_columns()[-2:] == (
+        "radios" if shape else "radio",
+        "paused",
+    )
     for word, ids in (("fm", "1"), ("hf", "2"), ("both", "1,2")):
         chosen = obj(radios=tuple(int(i) for i in ids.split(",")))
         assert (
-            object_row(chosen)[-1] == (ids if shape else word)
+            object_row(chosen)[-2] == (ids if shape else word)
             and object_of(object_row(chosen)) == chosen
             and object_of(object_row(chosen)).radios == tuple(int(i) for i in ids.split(","))
         )
-        assert object_of((*object_row(chosen)[:-1], ids)) == chosen, "the row of the ids gives the object"
+        assert object_of((*object_row(chosen)[:-2], ids, 0)) == chosen, "the row of the ids gives the object"
         with pytest.raises(ValueError, match="radios"):
             # The word of a database before migration 33 is no row of this program
-            object_of((*object_row(chosen)[:-1], word))
+            object_of((*object_row(chosen)[:-2], word, 0))
 
 
 def test_a_bulletin_gives_its_row_and_the_row_gives_the_bulletin_back() -> None:
@@ -260,4 +266,4 @@ async def test_an_object_on_a_third_radio_is_read_and_written_as_it_is_and_the_t
             await sql(store, "UPDATE own_object SET radios = ? WHERE name = 'ONFM'", refused)
     for wrong in ("", "0", "2,1", "1,1", "both,1", "fm", "1,02", " 1", None):
         with pytest.raises(ValueError, match="radios"):
-            object_of((*object_row(obj())[:-1], wrong))
+            object_of((*object_row(obj())[:-2], wrong, 0))

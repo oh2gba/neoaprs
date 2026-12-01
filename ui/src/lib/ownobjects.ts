@@ -286,10 +286,11 @@ export function sentText(sent: number): string {
 
 /**
  * The list text for an object of ours: how often sent and when next, "waiting" once that time has
- * passed (no call set or radio away), "killing" while its kill goes out, or "sent only when asked".
+ * passed (no call set or radio away), "killing" while its kill goes out, "paused", or "sent only when asked".
  */
 export function stateText(row: OwnObjectRow, nowMs: number): string {
   if (row.state === "killing") return t("schedule.killing", { n: row.sent });
+  if (row.state === "paused") return t("schedule.paused");
   if (row.on_request) return t("schedule.on_request");
   const due = row.next_at === null ? NaN : Date.parse(row.next_at);
   if (Number.isNaN(due)) return sentText(row.sent);

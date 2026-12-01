@@ -265,6 +265,13 @@ async def test_the_page_makes_changes_and_kills_an_object_and_posts_and_deletes_
     await page.expect("error")
     await page.send({**values, "name": "OH2GBA"})
     assert "our own call" in (await page.expect("error"))["text"]
+    await page.send({"cmd": "object_pause", "name": "LEADER"})
+    await page.until(lambda: page.topics["own_objects"]["LEADER"]["state"] == "paused")
+    assert page.topics["own_objects"]["LEADER"]["next_at"] is None and page.topics["stations"]["LEADER"]["own"] is True
+    await page.send({"cmd": "object_pause", "name": "NOBODY"})
+    assert (await page.expect("error"))["code"] == "object.unknown"
+    await page.send({"cmd": "object_resume", "name": "LEADER"})
+    await page.until(lambda: page.topics["own_objects"]["LEADER"]["state"] == "live")
     await page.send({"cmd": "object_kill", "name": "LEADER"})
     await page.until(
         lambda: (
@@ -274,6 +281,8 @@ async def test_the_page_makes_changes_and_kills_an_object_and_posts_and_deletes_
     )
     await page.send({"cmd": "object_kill", "name": "NOBODY"})
     assert "no object or item" in (await page.expect("error"))["text"]
+    await page.send({"cmd": "object_resume", "name": "LEADER"})
+    assert (await page.expect("error"))["code"] == "object.killing"
 
     await page.send({"cmd": "bulletin_post", "kind": "group", "group": "hams", "text": "Net tonight 20:00", "hours": 2})
     await page.until(lambda: "BLN0HAMS" in page.topics["own_bulletins"])

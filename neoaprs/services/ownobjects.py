@@ -1,7 +1,8 @@
 """The operator's own objects and items: stored, shown on the map, and repeated on air.
 
-`set` makes or changes an object or item and restarts its decay; `kill` ends one. Sends follow
-the schedule in decay.py; another station reporting an object of our name takes it over."""
+`set` makes or changes an object or item and restarts its decay; `kill` ends one; `pause` keeps one
+off the air until `resume`. Sends follow the schedule in decay.py; another station reporting an
+object of our name takes it over."""
 
 import logging
 from collections.abc import Callable, Iterable, Mapping
@@ -163,13 +164,37 @@ class OwnObjects(Repeater[str]):
         self._store(obj)
         return obj
 
+    def pause(self, name: str) -> OwnObject:
+        """Stop sending the object until it is resumed; nothing is sent for the pause itself.
+
+        Raise OwnError if unknown or being killed."""
+        obj = self._alive(name)
+        if obj.paused:
+            return obj
+        paused = replace(obj, paused=True)
+        self._new_round(name)
+        self._refused.pop(name, None)
+        self._store(paused)
+        return paused
+
+    def resume(self, name: str) -> OwnObject:
+        """Send a paused object again at once, its decay started anew as by `set`.
+
+        Raise OwnError if unknown, being killed or nothing may be sent."""
+        obj = self._alive(name)
+        if not obj.paused:
+            return obj
+        if refusal := transmit_refusal(self._config(), OwnError):
+            raise refusal
+        resumed = replace(obj, paused=False, sent=0, updated_at=self.clock())
+        self._store(resumed)
+        return resumed
+
     def kill(self, name: str) -> OwnObject | None:
         """Send the killed form three times, then forget the object.
 
         Return None if it was never sent and is removed at once; raise OwnError if unknown."""
-        obj = self._objects.get(name)
-        if obj is None:
-            raise OwnError(f"there is no object or item {name!r} of ours", "object.unknown", name=name)
+        obj = self._known(name)
         if not obj.alive:
             return obj
         if obj.last_sent_at is None or obj.on_request:
@@ -178,6 +203,18 @@ class OwnObjects(Repeater[str]):
         killed = obj.killed(self.clock())
         self._store(killed)
         return killed
+
+    def _known(self, name: str) -> OwnObject:
+        obj = self._objects.get(name)
+        if obj is None:
+            raise OwnError(f"there is no object or item {name!r} of ours", "object.unknown", name=name)
+        return obj
+
+    def _alive(self, name: str) -> OwnObject:
+        obj = self._known(name)
+        if not obj.alive:
+            raise OwnError(f"{name} is being killed: it cannot be paused or resumed", "object.killing", name=name)
+        return obj
 
     def _store(self, obj: OwnObject) -> None:
         if obj.sent == 0:
@@ -203,7 +240,7 @@ class OwnObjects(Repeater[str]):
 
     def _due(self, key: str) -> datetime | None:
         obj = self._objects.get(key)
-        if obj is None or (obj.on_request and obj.alive):
+        if obj is None or (obj.alive and (obj.on_request or obj.paused)):
             return None
         radios = self._radios_of(obj)
         # New, changed or killed: due once its last packet is a minute old.

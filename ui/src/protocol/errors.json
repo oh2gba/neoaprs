@@ -58,6 +58,7 @@
  "object.course": {"params": ["max", "value"], "text": ["the course {value} is not between 0 and {max} degrees"]},
  "object.full": {"params": ["max"], "text": ["{max} objects and items are being sent: kill one first"]},
  "object.is_station": {"params": ["name"], "text": ["{name} is a station, not the name of an object"]},
+ "object.killing": {"params": ["name"], "text": ["{name} is being killed: it cannot be paused or resumed"]},
  "object.kind": {"params": ["value"], "text": ["'{value}' is not an object or an item"]},
  "object.name_chars": {"params": ["name"], "text": ["the name '{name}' has a blank at an end or a character that cannot be in it ({*} and anything but printable ASCII)"]},
  "object.name_length": {"params": ["kind", "length", "max", "min"], "text": ["the name of {*} is {min} to {max} characters, not {length}"]},

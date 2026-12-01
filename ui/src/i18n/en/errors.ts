@@ -212,6 +212,7 @@ export const errors = {
   "error.object.own_call": "{name} is our own call",
   "error.object.is_station": "{name} is a station, not the name of an object",
   "error.object.full": "{max} objects and items are being sent: kill one first",
+  "error.object.killing": "{name} is being killed: it cannot be paused or resumed",
   "error.message.reads_as_ack": "the text reads as an ack or a reject",
   "error.message.own_call": "{call} is our own call",
   "error.message.busy": "{count} messages are being sent at once: no message id is free",

@@ -73,9 +73,15 @@ class OwnObject:
     on_request: bool = False
     # ids of the radios it goes out on, ascending, at least one
     radios: tuple[RadioId, ...] = (FM_ID,)
+    paused: bool = False  # kept but not sent until resumed
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "radios", radio_set(self.radios))
+
+    @property
+    def live(self) -> bool:
+        """Return whether it goes on the air: alive and not paused."""
+        return self.alive and not self.paused
 
     @property
     def path_calls(self) -> tuple[str, ...] | None:
@@ -96,7 +102,7 @@ class OwnObject:
 
     def killed(self, now: datetime) -> "OwnObject":
         """Return the object as killed; the kill starts its own count."""
-        return replace(self, alive=False, updated_at=now, sent=0)
+        return replace(self, alive=False, paused=False, updated_at=now, sent=0)
 
 
 def _name(name: str, kind: str) -> str:
@@ -189,7 +195,7 @@ def make_object(
 ) -> OwnObject:
     """Return the object of these values, or raise OwnError.
 
-    With `before` the creation time is kept and the decay restarts.
+    With `before` the creation time and a pause are kept and the decay restarts.
     """
     if kind not in KINDS:
         raise OwnError(f"{kind!r} is not an object or an item", "object.kind", value=kind)
@@ -225,7 +231,7 @@ def make_object(
         on_request=on_request,
         radios=radio_set(radios),
     )
-    return made if before is None else replace(made, sent=0, last_sent_at=before.last_sent_at)
+    return made if before is None else replace(made, sent=0, last_sent_at=before.last_sent_at, paused=before.paused)
 
 
 def _motion_text(obj: OwnObject) -> bytes:

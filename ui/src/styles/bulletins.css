@@ -67,12 +67,14 @@
 .bulletin.mine {
   border-color: var(--accent);
 }
-.ownobject.killing {
+.ownobject.killing,
+.ownobject.paused .own-main,
+.ownobject.paused .own-tags {
   opacity: 0.6;
 }
 /* the Objects tab: three group boxes in a column, the tab scrolling as a whole; a My objects row
    is selectable like a Nearby row, with its category as a tag in its own column (same left
-   edge in every row) left of the delete button */
+   edge in every row) and its Pause and delete buttons in the last column */
 .objectlist {
   flex: 1;
   min-height: 0;
@@ -84,7 +86,7 @@
 }
 .board.ownobjects {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) fit-content(13em);
+  grid-template-columns: minmax(0, 1fr) fit-content(13em) auto;
   gap: 6px 8px;
 }
 .ownobject {
@@ -97,7 +99,13 @@
   min-width: 0;
 }
 .own-tags {
-  padding: 3px 34px 0 0;
+  padding: 3px 0 0;
+}
+.ownobject .bulletin-actions {
+  position: static;
+  grid-row: 1;
+  grid-column: 3;
+  margin: -3px -7px 0 0;
 }
 /* while several radios are on, a row's tags are its category and the radios it goes out on (two
    names and "+n" at most): from the column's left edge, wrapping once the column is 13em (the

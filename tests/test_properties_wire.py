@@ -341,6 +341,8 @@ PAGE_SENDS: list[dict[str, Any]] = [
         "radios": [1],
     },
     {"cmd": "object_kill", "name": "REPEATER"},
+    {"cmd": "object_pause", "name": "REPEATER"},
+    {"cmd": "object_resume", "name": "REPEATER"},
     # skeds.ts cuts the time to the second
     {
         "cmd": "sked_post",

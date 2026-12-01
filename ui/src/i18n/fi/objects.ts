@@ -21,6 +21,7 @@ export const objects: Record<keyof typeof source, Message> = {
     other: "poistetaan, lähetetty {n} kertaa",
   },
   "schedule.on_request": "lähetetään vain pyydettäessä",
+  "schedule.paused": "keskeytetty",
 
   "objects.none": "Ei kohteita.",
   "objects.list": "Kohteet",
@@ -36,6 +37,20 @@ export const objects: Record<keyof typeof source, Message> = {
     object: "Poista kohde {name}",
     item: "Poista APRS-item {name}",
     other: "Poista kohde {name}",
+  },
+  "objects.pause": "Keskeytä",
+  "objects.resume": "Jatka",
+  "objects.pause_label": {
+    select: "kind",
+    object: "Keskeytä kohde {name}",
+    item: "Keskeytä APRS-item {name}",
+    other: "Keskeytä kohde {name}",
+  },
+  "objects.resume_label": {
+    select: "kind",
+    object: "Jatka kohdetta {name}",
+    item: "Jatka APRS-itemiä {name}",
+    other: "Jatka kohdetta {name}",
   },
   "objects.kind_word": { select: "kind", object: "kohde", item: "APRS-item", other: "kohde" },
   "objects.in_group": "Luokka: {group}",

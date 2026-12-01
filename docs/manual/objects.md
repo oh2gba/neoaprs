@@ -37,7 +37,9 @@ A field with something wrong is orange and says what. The main button waits unti
 
 **Changing one.** Click its row, as you would a row of the Nearby tab: the row is highlighted, the object is selected on the map (its card opens and the map goes to it; on a phone the tab stays, the map has it when you go there), and the form under the list has it. The name stays, as it is the object's identity; the main button now reads **Save**. When the daemon has the changed object the selection is let go of and the form is clear for the next one. **Esc** and **Cancel** leave the selection. An object whose kill is going out cannot be selected.
 
-**In the Objects tab** each object has an x that asks twice (the second press after "sure?") and kills it. A row says how often the object was sent and when it goes out next ("sent 3 times, next in 12 min"), "waiting" when that time has passed because the radio is away, "killing" for an object whose kill is going out, and "sent only when asked" for one that is never sent on the schedule. An object with a category shows it after its kind.
+**In the Objects tab** each object has an x that asks twice (the second press after "sure?") and kills it. A row says how often the object was sent and when it goes out next ("sent 3 times, next in 12 min"), "waiting" when that time has passed because the radio is away, "killing" for an object whose kill is going out, "paused" for one you paused, and "sent only when asked" for one that is never sent on the schedule. An object with a category shows it after its kind.
+
+**Pause** beside the x stops sending an object without killing it: it stays in your list and on your map, dimmed, and other stations keep seeing it until it fades from their maps by itself. **Resume** in the same place sends it again at once and starts its schedule anew; a change made while it was paused goes out then, and killing a paused object still sends the kill.
 
 ## The packet
 
@@ -112,7 +114,7 @@ Every station that keeps objects in a category answers, if it is in range. The o
 - Only a request heard on the radio is answered. One that came over the internet is not (the asker is not in your radio range).
 - The same request from the same station within 30 seconds is answered once.
 - A request for local info is not kept in Messages. While you have no object with a category it is a message to another station like any, and is kept as one you overheard. Your own server waits about 5 seconds before its first answer, so that the digipeaters have finished repeating the request.
-- `?APRSO` also gives these objects.
+- `?APRSO` also gives these objects. A paused object is given to nobody.
 - You can have 50 objects and items at once, these among them.
 
 ## Asking for local info
@@ -140,4 +142,4 @@ The specification's "Replacement" is kept: any station may take over reporting a
 
 ## Kept
 
-Your objects are kept in the database after every change and every packet. A restart goes on where the schedule stopped: the objects are on the map at once, nothing is sent for the restart, a kill that was not sent yet is sent, and the next packet is due when the schedule says. They are not in the station cache.
+Your objects are kept in the database after every change and every packet. A restart goes on where the schedule stopped: the objects are on the map at once, nothing is sent for the restart, a kill that was not sent yet is sent, a paused object stays paused, and the next packet is due when the schedule says. They are not in the station cache.

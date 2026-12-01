@@ -5,6 +5,7 @@ answers never given.
 
 import asyncio
 import logging
+from dataclasses import replace
 from datetime import datetime
 
 import pytest
@@ -464,3 +465,23 @@ async def test_the_copies_of_the_request_that_come_while_the_answer_waits_are_no
         await rig.qru.stop()
         await asyncio.sleep(FIRST_WAIT_SEC * 2)
         assert len(rig.tnc.sent) == 1, "an answer that is waiting is not sent when the server stops"
+
+
+async def test_a_paused_object_is_in_no_group_and_never_sent_in_an_answer() -> None:
+    rig = Rig()
+    rig.add("PUMP", "FUEL")
+    rig.add("RESTED", "FUEL")
+    rig.objects.held[-1] = replace(rig.objects.held[-1], paused=True)
+    rig.add("ASLEEP", "WATER")
+    rig.objects.held[-1] = replace(rig.objects.held[-1], paused=True)
+    rig.ask("OH2RDG", "INFO")
+    rig.ask("OH2RDG", "FUEL")
+    await until(lambda: len(rig.tnc.sent) == 3)
+    await idle_for(0.1)
+    assert rig.names() == ["PUMP"] and rig.texts() == [
+        "de OH2GBA:FUEL(1) Max 5@50km",
+        "Sent 1 FUEL Objects Max 5@50km de OH2GBA",
+    ]
+    rig.objects.held = rig.objects.held[1:2]
+    rig.clock.advance(60)
+    assert rig.ask("OH2RDG", "INFO") is False, "with every object of a group paused, no group is served"

@@ -10,6 +10,7 @@ export const objects = {
   "schedule.waiting": { "=0": "not sent yet, waiting", "=1": "sent once, waiting", other: "sent {n} times, waiting" },
   "schedule.killing": { "=0": "killing, not sent yet", "=1": "killing, sent once", other: "killing, sent {n} times" },
   "schedule.on_request": "sent only when asked",
+  "schedule.paused": "paused",
 
   "objects.none": "No objects.",
   "objects.list": "Objects",
@@ -25,6 +26,20 @@ export const objects = {
     object: "Delete the object {name}",
     item: "Delete the item {name}",
     other: "Delete the object {name}",
+  },
+  "objects.pause": "Pause",
+  "objects.resume": "Resume",
+  "objects.pause_label": {
+    select: "kind",
+    object: "Pause the object {name}",
+    item: "Pause the item {name}",
+    other: "Pause the object {name}",
+  },
+  "objects.resume_label": {
+    select: "kind",
+    object: "Resume the object {name}",
+    item: "Resume the item {name}",
+    other: "Resume the object {name}",
   },
   "objects.kind_word": { select: "kind", object: "object", item: "item", other: "object" },
   "objects.in_group": "Category: {group}",

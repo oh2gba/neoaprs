@@ -118,7 +118,7 @@ class Qru:
             not packet.on_air
             or packet.via == RF_GATED
             or request is None
-            or not any(o.alive and o.qru_group for o in self._objects.records())
+            or not any(o.live and o.qru_group for o in self._objects.records())
         ):
             return False
         asker, key = packet.sender, f"QRU {request.word} {request.km or ''}".strip()
@@ -160,7 +160,7 @@ class Qru:
         near = [
             o
             for o in self._objects.records()
-            if o.alive and o.qru_group and (where is None or distance_km(*where, o.lat, o.lon) <= km)
+            if o.live and o.qru_group and (where is None or distance_km(*where, o.lat, o.lon) <= km)
         ]
         if request.word == "INFO":
             counts = sorted(Counter(o.qru_group for o in near).items())

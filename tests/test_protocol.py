@@ -1347,6 +1347,8 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
         "radios": [1, 3],
     },
     "object_kill": {"cmd": "object_kill", "name": "LEADER"},
+    "object_pause": {"cmd": "object_pause", "name": "LEADER"},
+    "object_resume": {"cmd": "object_resume", "name": "LEADER"},
     "bulletin_post": {
         "cmd": "bulletin_post",
         "kind": "group",

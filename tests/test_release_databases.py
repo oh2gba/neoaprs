@@ -122,6 +122,7 @@ async def test_a_releases_database_is_migrated_and_keeps_its_settings_radios_sta
         put = row["own_object"]
         objects = {o.name: o for o in await own.objects()}
         assert put["name"] in objects and objects[put["name"]].comment == put["comment"], f"{tag}: our object"
+        assert not objects[put["name"]].paused, f"{tag}: an object of before the pause is not paused"
         assert (objects[put["name"]].lat, objects[put["name"]].lon) == pytest.approx((put["lat"], put["lon"]))
 
 

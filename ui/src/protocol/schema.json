@@ -4289,6 +4289,48 @@
       "title": "ObjectKillCommand",
       "type": "object"
     },
+    "ObjectPause": {
+      "additionalProperties": false,
+      "description": "Pauses an object or an item of ours: it is kept, on our map too, but not sent until it is resumed; nothing is sent for the pause, so other stations keep it until it fades on their maps. One that is paused\nalready stays so. A change to a paused object (`object_set`) is kept and sent on resuming. Answered by the `set` of its row in `own_objects` (`state` `paused`), or by an `error` (no such object of ours,\n`object.unknown`; one being killed, `object.killing`).",
+      "properties": {
+        "cmd": {
+          "const": "object_pause",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 9,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "cmd",
+        "name"
+      ],
+      "title": "ObjectPauseCommand",
+      "type": "object"
+    },
+    "ObjectResume": {
+      "additionalProperties": false,
+      "description": "Resumes a paused object or item of ours: it is sent at once (never sooner than a minute after its last packet) and its schedule starts again, as after `object_set`. One that is not paused is left as it\nis. Nothing is sent while the call is not set. Answered by the `set` of its row in `own_objects` (`state` `live`), or by an `error` (no such object of ours, `object.unknown`; one being killed,\n`object.killing`; nothing may be sent).",
+      "properties": {
+        "cmd": {
+          "const": "object_resume",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 9,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "cmd",
+        "name"
+      ],
+      "title": "ObjectResumeCommand",
+      "type": "object"
+    },
     "ObjectSet": {
       "additionalProperties": false,
       "description": "Makes an object or an item of ours, or changes the one of that name (a changed object starts its schedule again, and is sent at once, never sooner than a minute after its last packet). `name` is 1 to 9\ncharacters for an object and 3 to 9 for an item, printable ASCII without `!`, `_`, `|` and `~` and without a blank at either end, and not our own call or the call of a station; `lat` and `lon` the position in decimal\ndegrees; the symbol is a table character and a code character; `comment` at most 43 characters (36 with a course or speed); `course_deg` and `speed_kmh` the course and speed, each or both or none; `path` the digipeaters, calls\nseparated by commas, or `DIRECT` for none at all (null or empty: `beacon/path`); `qru_group` the group of QRU it belongs to (up to 8 letters and digits, not `INFO` or `NEXT`; empty for none) and `on_request` true to send it\nonly to a station that asks for it, never on the schedule; `radios` the radios it goes out on (their ids). Nothing is sent while the call is not set. Answered by the `set` of its row in `own_objects` and `stations`, or by an `error` that names the reason.",
@@ -4521,7 +4563,7 @@
     },
     "OwnObjectRow": {
       "additionalProperties": false,
-      "description": "One object or item of ours: what we send and where its schedule stands. The rows are the values of the topic `own_objects`, keyed by `name`: an object that is made or changed, and each time it is sent,\nis a `set` of its row, one that is gone (the kill was sent three times, or another station took the name over) a `del`. A live object is also a row of the topic `stations` with `own` true, which is what the\nmap shows; a killed one leaves that topic at once and stays here, as `killing`, until its kill has been sent.",
+      "description": "One object or item of ours: what we send and where its schedule stands. The rows are the values of the topic `own_objects`, keyed by `name`: an object that is made or changed, and each time it is sent,\nis a `set` of its row, one that is gone (the kill was sent three times, or another station took the name over) a `del`. A live or paused object is also a row of the topic `stations` with `own` true, which is\nwhat the map shows; a killed one leaves that topic at once and stays here, as `killing`, until its kill has been sent.",
       "properties": {
         "name": {
           "description": "the name of the object (1 to 9 characters) or of the item (3 to 9), as it is sent: case-sensitive",
@@ -4600,9 +4642,10 @@
           "type": "array"
         },
         "state": {
-          "description": "`live`: it is being sent on the decay schedule; `killing`: it was killed and its killed form is being sent (three times), then it is forgotten",
+          "description": "`live`: it is being sent on the decay schedule; `paused`: it is kept but not sent until it is resumed (`object_resume`); `killing`: it was killed and its killed form is being sent (three times), then it is forgotten",
           "enum": [
             "live",
+            "paused",
             "killing"
           ],
           "type": "string"
@@ -4646,7 +4689,7 @@
               "type": "null"
             }
           ],
-          "description": "when it is sent next: 1, 2, 4 ... minutes after the slot of the last packet, never more than the net cycle time of its path apart (30 minutes on Mercury and LoRa: the radio's floor), plus the radio's random pause, which is never longer than the wait; a time that has passed means it waits for the radio or for the call; null for one that is `on_request`"
+          "description": "when it is sent next: 1, 2, 4 ... minutes after the slot of the last packet, never more than the net cycle time of its path apart (30 minutes on Mercury and LoRa: the radio's floor), plus the radio's random pause, which is never longer than the wait; a time that has passed means it waits for the radio or for the call; null for one that is `on_request` or `paused`"
         }
       },
       "required": [
@@ -10722,6 +10765,8 @@
           "message_retry": "#/$defs/MessageRetry",
           "message_send_now": "#/$defs/MessageSendNow",
           "object_kill": "#/$defs/ObjectKill",
+          "object_pause": "#/$defs/ObjectPause",
+          "object_resume": "#/$defs/ObjectResume",
           "object_set": "#/$defs/ObjectSet",
           "overheard_delete": "#/$defs/OverheardDelete",
           "packet_history": "#/$defs/PacketHistory",
@@ -10895,6 +10940,12 @@
         },
         {
           "$ref": "#/$defs/ObjectKill"
+        },
+        {
+          "$ref": "#/$defs/ObjectPause"
+        },
+        {
+          "$ref": "#/$defs/ObjectResume"
         },
         {
           "$ref": "#/$defs/BulletinPost"
