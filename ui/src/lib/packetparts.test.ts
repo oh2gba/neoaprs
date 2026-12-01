@@ -27,6 +27,7 @@ describe("the path of a packet in hops", () => {
         { call: "OH2RCH-2", state: "now" },
         { call: "WIDE2-1", state: "left" },
       ],
+      internet: false,
     });
   });
 
@@ -37,6 +38,7 @@ describe("the path of a packet in hops", () => {
         { call: "WIDE1-1", state: "left" },
         { call: "WIDE2-1", state: "left" },
       ],
+      internet: false,
     });
   });
 
@@ -44,8 +46,21 @@ describe("the path of a packet in hops", () => {
     expect(pathParts(packet(1, { path: [] }))).toEqual({ kind: "direct" });
     expect(pathParts(packet(1, { via: "is", path: [] }))).toEqual({ kind: "internet" });
     expect(pathParts(packet(1, { path: ["TCPIP*", "qAC", "T2FINLAND"] }))).toEqual({ kind: "internet" });
-    expect(pathParts(packet(1, { path: ["OH2X", "qAR", "OH2Y"] }))).toEqual({ kind: "internet" });
+    expect(pathParts(packet(1, { path: ["qAR", "OH2Y"] }))).toEqual({ kind: "internet" });
+    expect(pathParts(packet(1, { path: ["qAr", "OH2Y"] })), "a lower-case q construct").toEqual({ kind: "internet" });
+    expect(pathParts(packet(1, { via: "is", path: ["qAo", "OH2Y"] }))).toEqual({ kind: "internet" });
     expect(pathParts(packet(1, { path: ["QUALITY"] })).kind).toBe("hops");
+  });
+
+  it("keeps the hops a packet took on the air before an iGate put it on the internet, then the internet", () => {
+    expect(pathParts(packet(1, { via: "is", path: ["OH2RDK-7*", "WIDE2-1", "qAR", "OH2IGT"] }))).toEqual({
+      kind: "hops",
+      hops: [
+        { call: "OH2RDK-7", state: "now" },
+        { call: "WIDE2-1", state: "left" },
+      ],
+      internet: true,
+    });
   });
 });
 
@@ -64,6 +79,14 @@ describe("the data of a packet", () => {
     const utf8 = String.fromCharCode(...new TextEncoder().encode("!6011.50N/02446.10E[Pyöräilemässä"));
     expect(dataField(packet(1, { tnc2: `OH2LRA-5>APLRT1:${utf8}` }))).toBe("6011.50N/02446.10E[Pyöräilemässä");
     expect(dataField(packet(1, { tnc2: "OH2LRA-5>S32UVT:`(_f\u00e9Oj/" }))).toBe("(_f\u00e9Oj/");
+  });
+
+  it("reads each run of UTF-8 as letters, so that one stray byte or a cut letter spoils nothing else", () => {
+    const bytes = (text: string) => String.fromCharCode(...new TextEncoder().encode(text));
+    const cut = bytes(">Pyörä-ajelulla ö").slice(0, -1);
+    expect(dataField(packet(1, { tnc2: `OH2LRA-5>APLRT1:${cut}` }))).toBe("Pyörä-ajelulla \u00c3");
+    const stray = `${bytes(">Pyörä")}\u00e9${bytes(" ö")}`;
+    expect(dataField(packet(1, { tnc2: `OH2LRA-5>APLRT1:${stray}` }))).toBe("Pyörä\u00e9 ö");
   });
 });
 

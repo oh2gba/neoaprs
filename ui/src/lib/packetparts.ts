@@ -8,21 +8,27 @@ interface Hop {
   call: string;
   state: HopState;
 }
-export type PathParts = { kind: "direct" } | { kind: "internet" } | { kind: "hops"; hops: Hop[] };
+/** `internet`: the hops are those before the packet reached the internet, which follows them. */
+export type PathParts = { kind: "direct" } | { kind: "internet" } | { kind: "hops"; hops: Hop[]; internet: boolean };
 
-const INTERNET = /^(TCPIP|TCPXX)\*?$|^q[A-Z]{2}$/;
+// TCPIP and TCPXX, and the q constructs of APRS-IS (qAR, qAC, and the lower-case qAr, qAo)
+const INTERNET = /^(TCPIP|TCPXX)\*?$|^q[A-Z][A-Za-z]$/;
 
-/** The path as hops: the `*` marks the last used one; for an empty path Direct. */
+/** The path as hops: the `*` marks the last used one; for an empty path Direct; the hops a packet
+ * took on the air before an iGate put it on the internet, then the internet. */
 export function pathParts(row: PacketRow): PathParts {
-  if (row.via === "is" || row.path.some((element) => INTERNET.test(element))) return { kind: "internet" };
-  if (row.path.length === 0) return { kind: "direct" };
-  const last = row.path.reduce((found, element, i) => (element.endsWith("*") ? i : found), -1);
+  const gate = row.path.findIndex((element) => INTERNET.test(element));
+  const air = gate < 0 ? row.path : row.path.slice(0, gate);
+  const internet = gate >= 0 || row.via === "is";
+  if (air.length === 0) return internet ? { kind: "internet" } : { kind: "direct" };
+  const last = air.reduce((found, element, i) => (element.endsWith("*") ? i : found), -1);
   return {
     kind: "hops",
-    hops: row.path.map((element, i) => ({
+    hops: air.map((element, i) => ({
       call: element.replace(/\*$/, ""),
       state: i < last ? "used" : i === last ? "now" : "left",
     })),
+    internet,
   };
 }
 
@@ -34,18 +40,37 @@ export function infoField(row: PacketRow): string {
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
 
+/** The length of the UTF-8 sequence a lead byte starts; 0 for a byte that starts none. */
+const sequenceLength = (lead: number): number =>
+  lead >= 0xc2 && lead <= 0xdf ? 2 : lead >= 0xe0 && lead <= 0xef ? 3 : lead >= 0xf0 && lead <= 0xf4 ? 4 : 0;
+
+/** The letter of the UTF-8 sequence at `at`, or null where none is valid there. */
+function letterAt(bytes: Uint8Array, at: number): string | null {
+  const length = sequenceLength(bytes[at] ?? 0);
+  if (length === 0 || at + length > bytes.length) return null;
+  try {
+    return UTF8.decode(bytes.subarray(at, at + length));
+  } catch {
+    return null;
+  }
+}
+
 /**
- * The information field after its type character. The line carries each byte as a Latin-1 letter: bytes
- * that are UTF-8 (a comment with accented letters) are read as such, any others are left as they came.
+ * The information field after its type character. The line carries each byte as a Latin-1 letter: each
+ * run of bytes that is UTF-8 (accented letters of a comment) is read as such, any other byte is left as
+ * it came, so that one stray byte or a letter cut by a length limit spoils nothing else.
  */
 export function dataField(row: PacketRow): string {
   const data = infoField(row).slice(1);
   if (!/[\u0080-\u00ff]/.test(data) || [...data].some((c) => c.charCodeAt(0) > 0xff)) return data;
-  try {
-    return UTF8.decode(Uint8Array.from(data, (c) => c.charCodeAt(0)));
-  } catch {
-    return data;
+  const bytes = Uint8Array.from(data, (c) => c.charCodeAt(0));
+  let text = "";
+  for (let at = 0; at < bytes.length;) {
+    const letter = (bytes[at] ?? 0) < 0x80 ? null : letterAt(bytes, at);
+    text += letter ?? data[at];
+    at += letter === null ? 1 : new TextEncoder().encode(letter).length;
   }
+  return text;
 }
 
 const OTHER: Record<DecodedOther["kind"], MessageId> = {
