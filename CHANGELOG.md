@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a message went out on the wrong radio after the radio that heard the station changed band.
+
 ## 0.34.0
 
 - **New:** the window zooms with Ctrl + and Ctrl -.
