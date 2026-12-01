@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.33.0
+
 - **New:** a Masterclass link in the top bar opens the Masterclass in your language; on a phone it and Feedback are under More.
 - **New:** stations that run NeoAPRS are marked on the map, in the Stations list and on their card.
 - **New:** a digipeater's card and its row in the Stations list say Fill-in or Wide, from its beacon and what it repeats.
