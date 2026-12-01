@@ -14,6 +14,13 @@ fieldset.composebox {
   border: 1px solid var(--border);
   border-radius: var(--radius-box);
 }
+/* the boxes of the Settings tab and the setup guide's radio boxes have a 2 px line; the padding gives
+   the pixel back at the sides and below (the legend sets the top), so that nothing inside or around them moves */
+.settings fieldset,
+.setup fieldset.subbox {
+  padding: 4px 9px 7px;
+  border-width: 2px;
+}
 .settings legend,
 .nearbypane legend,
 .objectspane legend,
@@ -502,6 +509,14 @@ fieldset:has(.field-control > .input ~ .btn) {
 .setup fieldset.folded {
   padding-bottom: 0;
 }
+/* (and a folded box gives it back below it) */
+.settings fieldset.folded {
+  margin-bottom: 7px;
+}
+.settings fieldset.subbox.folded,
+.setup fieldset.subbox.folded {
+  margin-bottom: 3px;
+}
 .statushead .statetext {
   flex: none;
 }
@@ -670,11 +685,6 @@ fieldset:has(.field-control > .input ~ .btn) {
 .rxswitch.rxon.attend:hover,
 .rxswitch.rxon.attend:focus-visible {
   animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rxswitch.rxon.attend {
-    animation: attend-ring 1.2s ease-in-out;
-  }
 }
 @keyframes attend-ring {
   0% {

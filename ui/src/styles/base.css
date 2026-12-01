@@ -146,9 +146,9 @@ h4,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Feedback and the Masterclass link (components/AppHeader.vue): words after the count and before the RX
-   only switch, never folded, the header's gap between them and on both sides; pushed right themselves
-   when nothing stands before them. Feedback is a button as high as the marks, Masterclass a link */
+/* the Masterclass link beside the name and Feedback at the right end (components/AppHeader.vue): words that
+   never fold. Feedback is a button as high as the marks, after the RX only switch at the header's gap, and
+   pushed right itself when nothing stands before it */
 .headword {
   flex: none;
 }
@@ -161,7 +161,7 @@ h4,
 }
 .appheader .headpills ~ .headfeedback,
 .appheader .headmail ~ .headfeedback,
-.appheader .headword ~ .rxswitch {
+.appheader .rxswitch ~ .headfeedback {
   margin-left: 0;
 }
 .main {
