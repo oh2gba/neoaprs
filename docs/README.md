@@ -34,7 +34,6 @@ Every Markdown file of the repository. `tests/test_hygiene.py` fails when a docu
 | `docs/direwolf.md` | for developers: every number NeoAPRS fixes for the Sound card type and its Direwolf, where each comes from, and how the program is built, started and checked |
 | `docs/mercury.md` | for developers: every number NeoAPRS fixes for the Mercury modem, where each comes from and what was measured |
 | `docs/hamlib.md` | for developers: the Hamlib rigctld NeoAPRS carries: the pin and its source, the build per target, how it is started and ended, the model list, the tests, and the hand check on real radios |
-| `masterclass/README.md` | for everyone: the Masterclass, short animated slide decks that explain APRS; the decks, and how the site's copy is made |
 | `docs/realmodems.md` | for developers: the workflow that runs five daemons with the real Direwolf and Mercury on virtual sound cables, what it proves and what it does not |
 | `docs/modem-updates.md` | for developers: what proves a new Direwolf or Mercury, per system, and what is still by hand; the recordings and the previous Mercury |
 | `docs/satellites.md` | for developers: the map's satellites layer: the data flow from CelesTrak through the project's server to the page, the provider's rules, where the list lives and how to add a satellite |
