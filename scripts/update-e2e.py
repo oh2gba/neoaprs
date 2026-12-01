@@ -1673,6 +1673,7 @@ def run(args: argparse.Namespace) -> None:
             f"update-e2e: FAILED: {e}\n--- the end of the log ---\n{read_log(data)[-6000:]}\n--- the fake release was asked for ---\n{release.requests}",
             file=sys.stderr,
         )
+        e.told = True  # type: ignore[attr-defined]
         raise
     finally:
         if daemon is not None and daemon.poll() is None:
@@ -1726,7 +1727,9 @@ def main() -> int:
         )
     try:
         run(args)
-    except Failure:
+    except Failure as e:
+        if not getattr(e, "told", False):
+            print(f"update-e2e: FAILED: {e}", file=sys.stderr)
         return 1
     say("ok")
     return 0

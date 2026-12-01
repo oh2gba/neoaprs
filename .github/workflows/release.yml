@@ -418,7 +418,7 @@ jobs:
       - name: "Update now, end to end: installed, updated by its daemon to the next version, started again on the same data folder"
         run: >-
           build-venv/Scripts/python.exe scripts/update-e2e.py windows
-          "dist-installer/NeoAPRS-Setup-${{ steps.version.outputs.version }}.exe" "dist-e2e-installer/NeoAPRS-Setup-${{ steps.next.outputs.version }}.exe" --work "$RUNNER_TEMP/update-e2e"
+          "dist-installer/NeoAPRS-Setup-${{ steps.version.outputs.version }}.exe" "dist-e2e-installer/NeoAPRS-Setup-${{ steps.next.outputs.version }}.exe" --work "$RUNNER_TEMP/update-e2e/own"
       - name: The logs of setup and uninstall
         if: failure()
         shell: pwsh

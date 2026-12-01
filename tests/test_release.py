@@ -1141,6 +1141,32 @@ def test_the_update_test_holds_that_the_new_appimage_runs_mounted_or_unpacked_as
         runs("0.20.2", False, False, "/", "/")
 
 
+def test_the_update_test_says_why_it_fails_before_anything_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    e2e = update_e2e()
+    work = tmp_path / "work"
+    (work / "from-previous").mkdir(parents=True)
+    old, new = tmp_path / "NeoAPRS-0.32.0-x86_64.AppImage", tmp_path / "NeoAPRS-0.32.1-x86_64.AppImage"
+    monkeypatch.setattr(sys, "argv", ["update-e2e.py", "appimage", str(old), str(new), "--work", str(work)])
+    assert e2e.main() == 1
+    assert f"update-e2e: FAILED: the work folder {work} is not empty" in capsys.readouterr().err
+
+
+def test_each_update_e2e_of_a_job_has_a_work_folder_of_its_own_inside_no_other() -> None:
+    """update-e2e.py refuses a work folder that is not empty: one inside another's fails the second run."""
+    for name in ("windows", "appimage-update"):
+        folders = [
+            folder.replace("$env:RUNNER_TEMP", "$RUNNER_TEMP").replace("\\", "/")
+            for folder in re.findall(r'update-e2e\.py [^\n]*?--work "([^"]+)"', job(name).replace("\n", " "))
+        ]
+        assert len(folders) >= 2, name
+        for a in folders:
+            for b in folders:
+                assert a == b or not (a + "/").startswith(b + "/"), f"{name}: {a} is inside {b}"
+        assert len(set(folders)) == len(folders), name
+
+
 def test_each_package_is_updated_from_the_previous_release_the_pin_names_and_checks_its_file_first() -> None:
     """The Windows installer, the AppImage (its daemon and its app), the macOS app and the .deb of both
     architectures each start from the release of packaging/ci/old-release.json, fetched from the
