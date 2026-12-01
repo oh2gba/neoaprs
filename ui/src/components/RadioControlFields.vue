@@ -18,7 +18,7 @@ import { t } from "@/i18n";
 import { mhzText } from "@/lib/dial";
 import { holderOf } from "@/lib/portchoice";
 import type { PageRadio } from "@/lib/radios";
-import { rigAddress, rigChoices, rigKind, rigModel, speedChoices, withAddress } from "@/lib/rigcontrol";
+import { rigAddress, rigChoices, rigKind, rigModel, speedChoices, usualAddress, withAddress } from "@/lib/rigcontrol";
 import type { FieldInfo } from "@/lib/settings";
 import { boxIds, inputId } from "@/lib/settingsradio";
 
@@ -53,7 +53,7 @@ const speedInfo = computed<FieldInfo>(() => ({
   kind: "choice",
   choices: speedChoices(model.value),
 }));
-const addressInfo = computed<FieldInfo>(() => ({ label: t("settings.rig.address") }));
+const addressInfo = computed<FieldInfo>(() => ({ label: t("settings.rig.address"), empty: usualAddress(kind.value) }));
 
 /** The address as it is typed; null while the setting's own is shown. */
 const addressDraft = ref<string | null>(null);
@@ -61,7 +61,8 @@ const address = computed(() => addressDraft.value ?? rigAddress(rig.value));
 function commitAddress(): void {
   const typed = address.value;
   addressDraft.value = null;
-  if (typed.trim() !== rigAddress(rig.value)) props.form.choose({ [rigKey.value]: withAddress(kind.value, typed) });
+  const next = withAddress(kind.value, typed);
+  if (next !== withAddress(kind.value, rigAddress(rig.value))) props.form.choose({ [rigKey.value]: next });
 }
 function chooseRig(value: string): void {
   addressDraft.value = null;
@@ -130,8 +131,7 @@ const answer = computed(() => {
     <div v-else class="field field-room" aria-hidden="true" inert>
       <label>{{ t("settings.rig.port") }}</label>
       <div class="field-control">
-        <select class="input"></select
-        ><span class="btn">{{ t("settings.port.refresh") }}</span>
+        <select class="input"></select>
       </div>
     </div>
     <SettingsField

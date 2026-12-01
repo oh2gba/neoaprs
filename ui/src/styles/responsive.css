@@ -234,9 +234,32 @@ button,
 .size-phone .field-control .input.ssid {
   flex-basis: 100%;
 }
-/* Add radio's list has the whole line, its Add under it */
-.size-phone .radioadd .field-control > select.input {
-  flex-basis: 100%;
+/* on a phone the button after a field has the line under it, at the slot's width, the (i) staying at the
+   end of the field's line; the slot beside the fields is a unit's, kept in a box where a row has a unit */
+.size-phone fieldset:has(.field-control > .input ~ :is(.btn, .unit)) {
+  --row-slot: 0px;
+}
+.size-phone fieldset:has(.field-control > .input ~ .unit) {
+  --row-slot: calc(var(--unit-w) + 6px);
+}
+.size-phone .field-control > .input ~ .unit {
+  flex-basis: var(--unit-w);
+}
+.size-phone .field-control:has(> .input, > .callrow) {
+  flex-wrap: wrap;
+}
+.size-phone .field-control:has(> .input, > .callrow) > .infotip {
+  order: 1;
+}
+.size-phone .field-control > .input ~ .btn {
+  order: 2;
+  margin-right: calc(100% - var(--slot-w));
+}
+.size-phone .field-control:has(> .input ~ .btn):not(:has(> .input ~ .unit)) > .infotip {
+  margin-left: var(--row-slot);
+}
+.size-phone .field-control:has(> .input ~ .btn):not(:has(> .infotip, > .input ~ .unit)) {
+  padding-right: calc(var(--info-w) + 6px + var(--row-slot));
 }
 
 /* on a phone the button of an action row fills the control column, as other rows' inputs do */

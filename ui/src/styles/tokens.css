@@ -43,6 +43,9 @@
   --row-selected: #ddedf6; /* sky 50% on white */
   --selection: #bbdaed; /* sky: a drag across text, apart from every ground it is dragged over */
   --input-bg: #ffffff; /* white */
+  --btn-bg: #ebeeef; /* petrol 8% on white: a plain button */
+  --btn-hover-bg: #dde1e4; /* petrol 14% on white: a plain button under the pointer */
+  --btn-active-bg: #ced4d8; /* petrol 20% on white: a plain button pressed */
   --accent: #266b99; /* blue #2972a3 10% toward petrol */
   --accent-text: #ffffff; /* white */
   --ok: #0a2a3d; /* the plain text */
@@ -129,6 +132,11 @@
   /* Least width of a row's action button (Beacon now, Test sound, Check now, Choose on map); a
      button after a field (Test, Download map) is as wide as its words. */
   --action-w: 11em;
+  /* The slot after a Settings field for its button or unit: an action button's width at a button's 14 px,
+     room for the longest of these buttons' words in every language. */
+  --slot-w: 154px;
+  --info-w: 20px; /* the (i) beside a field */
+  --unit-w: 40px; /* a field's unit on a phone (baud, MHz) */
   /* The page's font (styles/fonts.css), then the system's for what it lacks and for Japanese. */
   --font: "Atkinson Hyperlegible Next", var(--font-system);
   --font-system:
@@ -151,6 +159,9 @@
     --row-selected: #173e55; /* blue #60addb 15% on petrol */
     --selection: #2c5e7c; /* blue #60addb 40% on petrol */
     --input-bg: #0e1f2c; /* the site's dark page */
+    --btn-bg: #233f50; /* white 10% on petrol */
+    --btn-hover-bg: #2c4858; /* white 14% on petrol */
+    --btn-active-bg: #365060; /* white 18% on petrol */
     --accent: #60addb; /* blue */
     --accent-text: #0e1f2c; /* the site's dark page */
     --ok: #ffffff; /* the plain text */

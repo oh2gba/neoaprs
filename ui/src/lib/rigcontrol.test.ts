@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rigAddress, rigChoices, rigKind, rigModel, speedChoices, withAddress } from "@/lib/rigcontrol";
+import { rigAddress, rigChoices, rigKind, rigModel, speedChoices, usualAddress, withAddress } from "@/lib/rigcontrol";
 import { rigModelRow } from "@/test/fixtures";
 
 describe("Radio control's list", () => {
@@ -48,6 +48,20 @@ describe("a radio's control setting", () => {
       "flrig:10.0.0.2:12345",
       "rigctld",
     ]);
+  });
+
+  it("names the address a program is reached at with none typed, and takes that address typed as none", () => {
+    expect([usualAddress("rigctld"), usualAddress("flrig"), usualAddress("hamlib"), usualAddress("")]).toEqual([
+      "localhost:4532",
+      "localhost:12345",
+      "",
+      "",
+    ]);
+    expect([
+      withAddress("rigctld", " localhost:4532 "),
+      withAddress("flrig", "LOCALHOST:12345"),
+      withAddress("flrig", "localhost:4532"),
+    ]).toEqual(["rigctld", "flrig", "flrig:localhost:4532"]);
   });
 
   it("offers the model's speeds after the default, which is the empty value", () => {

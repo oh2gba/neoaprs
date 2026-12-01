@@ -30,9 +30,18 @@ export function rigAddress(setting: string): string {
   return !(PROGRAMS as readonly string[]).includes(rigKind(setting)) || at < 0 ? "" : setting.slice(at + 1).trim();
 }
 
-/** The setting of a program with the address typed; an empty one leaves the program's own. */
-export const withAddress = (kind: RigKind, address: string): string =>
-  address.trim() === "" ? kind : `${kind}:${address.trim()}`;
+/** Where a program listens when its address is left empty (neoaprs/mercury.py RIG_ADDRESS). */
+const USUAL_PORT = { rigctld: 4532, flrig: 12345 } as const;
+
+/** The address a program is reached at with none typed, "" for a control that is no program. */
+export const usualAddress = (kind: RigKind): string =>
+  kind === "rigctld" || kind === "flrig" ? `localhost:${USUAL_PORT[kind]}` : "";
+
+/** The setting of a program with the address typed; an empty one, or the usual one, leaves the program's own. */
+export const withAddress = (kind: RigKind, address: string): string => {
+  const typed = address.trim();
+  return typed === "" || typed.toLowerCase() === usualAddress(kind) ? kind : `${kind}:${typed}`;
+};
 
 /**
  * Radio control's list: None, rigctld and flrig, then each maker's models under its name, a model not

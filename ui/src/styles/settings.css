@@ -66,18 +66,32 @@ fieldset.composebox > legend {
 .field-control .input {
   flex: 1;
 }
+/* A row whose list or field takes the row: the control, one slot of one width for its button or unit, and
+   the column of the (i). A box where any row uses the slot keeps it in every such row, and a row without
+   an (i) keeps that column, so the lists and fields of a box end at one edge. */
+fieldset {
+  --row-slot: 0px;
+}
+fieldset:has(.field-control > .input ~ :is(.btn, .unit)) {
+  --row-slot: calc(var(--slot-w) + 6px);
+}
+.field-control > .input ~ :is(.btn, .unit) {
+  flex: 0 0 var(--slot-w);
+  white-space: nowrap;
+}
+.field-control:has(> .input, > .callrow):not(:has(> .input ~ :is(.btn, .unit))) > .infotip {
+  margin-left: var(--row-slot);
+}
+.field-control:has(> .input, > .callrow):not(:has(> .infotip)) {
+  padding-right: calc(var(--info-w) + 6px);
+}
+.field-control:has(> .input, > .callrow):not(:has(> .infotip, > .input ~ :is(.btn, .unit))) {
+  padding-right: calc(var(--info-w) + 6px + var(--row-slot));
+}
 /* a row whose field or state is not there now keeps its room, so nothing moves when it comes (the AISStream key) */
 .field.field-room,
 .statusflat.field-room,
 .statusfold.field-room {
-  visibility: hidden;
-}
-/* the room of the first sound field's Refresh and (i) beside the second, so the two selects line up */
-.soundroom-after {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
   visibility: hidden;
 }
 /* a layer's second row (the receiver's address or the AISStream key) is two label lines high, so a
@@ -494,20 +508,9 @@ fieldset.composebox > legend {
   grid-column: 2;
   justify-self: start;
 }
-/* a radio's Name (RadioBox.vue): room for a name of eight wide letters, and Remove beside it
-   where the column has room, under it where not (a phone with the label beside the field); the
-   same for Add radio's Add */
-.radioname .field-control,
-.radioadd .field-control,
+/* the path's choice: the whole chosen text, its buttons under it on a phone */
 .pathfield .field-control {
   flex-wrap: wrap;
-}
-.radioname .field-control .input {
-  flex: 1 1 9em;
-}
-/* Add radio's type and the path's choice: the whole chosen text, the buttons under it on a phone */
-.radioadd .field-control > select.input {
-  flex: 1 1 10em;
 }
 .pathfield .field-control > select.input {
   flex: 1 1 14em;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Changed:** Settings: dropdowns, fields and their buttons line up in every box, the buttons one width.
+- **Changed:** buttons have a grey fill, so they stand out.
+- **Changed:** the rigctld and flrig address fields show the usual address.
+
 ## 0.33.0
 
 - **New:** a Masterclass link in the top bar opens the Masterclass in your language; on a phone it and Feedback are under More.

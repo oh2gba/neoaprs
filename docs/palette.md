@@ -22,6 +22,9 @@ Every tone that stands as a small word (`--text`, `--muted`, `--accent`, `--ok`,
 | `--row-selected` | `#ddedf6` | `#173e55` | sky 50% on white / blue #60addb 15% on petrol | the selected row, our own bubble |
 | `--selection` | `#bbdaed` | `#2c5e7c` | sky / blue #60addb 40% on petrol | a drag across text (with `--text` on it): told from every ground it is dragged over, the selected row and our own bubble among them |
 | `--input-bg` | `#ffffff` | `#0e1f2c` | white / the site's dark page | the inside of an input |
+| `--btn-bg` | `#ebeeef` | `#233f50` | petrol 8% on white / white 10% on petrol | a plain button (`--text` on it), told from the page and from a field |
+| `--btn-hover-bg` | `#dde1e4` | `#2c4858` | petrol 14% on white / white 14% on petrol | a plain button under the pointer |
+| `--btn-active-bg` | `#ced4d8` | `#365060` | petrol 20% on white / white 18% on petrol | a plain button pressed |
 | `--accent` | `#266b99` | `#60addb` | blue #2972a3 10% toward petrol / blue | the one accent, the blue: a primary button, the selected tab, a link, a tickbox, our own packets |
 | `--accent-text` | `#ffffff` | `#0e1f2c` | white / the site's dark page | the text read on the accent |
 | `--ok` | `#0a2a3d` | `#ffffff` | the plain text | ok: the plain text (the word says it, with its check mark); a line |
@@ -116,6 +119,9 @@ The corners are three tokens, the site's: `--radius` for a control, `--radius-bo
 | `--tag-font` | `11px` | `11px` | the page's own | the text size of the tag; 14 px, the body's, in the header |
 | `--tag-pad` | `6px` | `6px` | the page's own | the side padding of the tag; 10 px in the header |
 | `--action-w` | `11em` | `11em` | the page's own | the least width of the button that is the action of a row |
+| `--slot-w` | `154px` | `154px` | the page's own | the slot after a Settings field for its button or unit: an action button's width, room for the longest of these buttons' words in every language |
+| `--info-w` | `20px` | `20px` | the page's own | the (i) beside a field, whose column a row without one keeps |
+| `--unit-w` | `40px` | `40px` | the page's own | a field's unit on a phone, whose room the other rows of its box keep |
 | `--font` | `"Atkinson Hyperlegible Next", var(--font-system)` | `"Atkinson Hyperlegible Next", var(--font-system)` | the page's own | the page's text: Atkinson Hyperlegible Next, which the page brings (`styles/fonts.css`), the system's stack behind it |
 | `--font-system` | `system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans", Ubuntu, Cantarell, "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif` | `system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Noto Sans", Ubuntu, Cantarell, "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif` | the site's stack, Japanese faces before the generic | what the page's font lacks (a few symbols, Japanese), and all text when the font came too late to be used |
 | `--mono` | `"Atkinson Hyperlegible Mono", var(--mono-system)` | `"Atkinson Hyperlegible Mono", var(--mono-system)` | the page's own | figures, calls and packets: Atkinson Hyperlegible Mono, which the page brings (every column of figures is measured in it) |

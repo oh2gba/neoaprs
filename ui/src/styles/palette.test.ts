@@ -102,6 +102,9 @@ const PLATES: [string, string][] = [
   ["--accent-text", "--accent"],
   ["--on-strong", "--bad"],
   ["--panel", "--text"],
+  ["--text", "--btn-bg"],
+  ["--text", "--btn-hover-bg"],
+  ["--text", "--btn-active-bg"],
   ["--map-sign-ink", "--map-sign-bg"],
 ];
 /** A word of the map's own colours, drawn with its halo: the palette does not reach it. */
@@ -155,6 +158,9 @@ describe("the palette", () => {
       "--selection",
       "--raised",
       "--input-bg",
+      "--btn-bg",
+      "--btn-hover-bg",
+      "--btn-active-bg",
       "--attention-bg",
     ])
       expect(dark, strong).toHaveProperty(strong);

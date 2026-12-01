@@ -57,7 +57,7 @@ tbody tr:focus-visible {
   padding: 5px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--btn-bg);
   color: var(--text);
   font: inherit;
   font-size: 14px;
@@ -90,6 +90,10 @@ tbody tr:focus-visible {
    only, never the size */
 .btn:not(.primary):not(.danger):not(:disabled):hover {
   border-color: var(--accent);
+  background: var(--btn-hover-bg);
+}
+.btn:not(.primary):not(.danger):not(:disabled):active {
+  background: var(--btn-active-bg);
 }
 .btn.primary:not(:disabled):hover,
 .btn.danger:not(:disabled):hover {
