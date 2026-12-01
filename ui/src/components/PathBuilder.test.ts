@@ -245,6 +245,15 @@ describe("the path builder", () => {
     expect([said(), button("Use")?.disabled]).toEqual(["A PATH has 7 elements at most", true]);
   });
 
+  it("takes a typed RFONLY out where the field's owner adds it, so that it never goes twice", async () => {
+    const wrapper = make({ value: "WIDE2-2,RFONLY", offerRadioOnly: false, most: 7 });
+    await open(wrapper);
+    expect(field()?.value).toBe("WIDE2-2");
+    await type("WIDE2-1,RFONLY");
+    await click(button("Use"));
+    expect(wrapper.emitted("use")).toEqual([["WIDE2-1"]]);
+  });
+
   it("warns of our own call in the PATH", async () => {
     const wrapper = make(
       { value: "" },

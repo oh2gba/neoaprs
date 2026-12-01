@@ -14,6 +14,7 @@ import PathBuilderDialog from "@/components/PathBuilderDialog.vue";
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { t } from "@/i18n";
+import { callList } from "@/lib/calls";
 import { hopsOf } from "@/lib/pathbuilder";
 import { LIMITS } from "@/protocol/lists";
 import type { StationRow } from "@/protocol/protocol";
@@ -37,6 +38,7 @@ const props = withDefaults(
   },
 );
 const emit = defineEmits<{ use: [path: string] }>();
+const RFONLY = "RFONLY";
 
 const page = inject(DAEMON_KEY, null);
 const radios = useRadios();
@@ -54,15 +56,18 @@ const open = ref(false);
 const trigger = ref<InstanceType<typeof IconButton> | null>(null);
 const opener = computed(() => (trigger.value?.$el as HTMLElement | undefined) ?? null);
 const atDefault = computed(() => props.value.trim() === "");
-const usualHops = computed(() => hopsOf(props.usual));
-const start = computed(() => (atDefault.value ? usualHops.value : hopsOf(props.value)));
+/** Where the owner adds RFONLY itself, the PATH is shown and given without it. */
+const owned = (hops: string[]): string[] => (props.offerRadioOnly ? hops : hops.filter((hop) => hop !== RFONLY));
+const usualHops = computed(() => owned(hopsOf(props.usual)));
+const start = computed(() => (atDefault.value ? usualHops.value : owned(hopsOf(props.value))));
 
 function close(): void {
   open.value = false;
 }
 
 function use(path: string): void {
-  emit("use", path);
+  const kept = path === "" ? [] : owned(callList(path));
+  emit("use", path === "" ? "" : kept.length > 0 ? kept.join(",") : LIMITS.path.direct);
   close();
 }
 </script>
