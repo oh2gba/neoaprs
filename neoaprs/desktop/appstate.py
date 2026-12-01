@@ -1,13 +1,15 @@
 """What the app keeps in the data folder, beside the database.
 
-The window geometry, the app log and the web engine's storage folders. A file that cannot be
+The window geometry and zoom, the app log and the web engine's storage folders. A file that cannot be
 read gives the default, never an error: the window must open."""
 
 import json
 import logging
 import logging.handlers
+import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeGuard
 
 from neoaprs.cli.logfile import APP_LOG_NAME
 
@@ -22,6 +24,9 @@ MAX_SIZE = (16000, 16000)
 TITLE_POINT = (64, 16)
 # Windows puts a minimised window at -32000.
 MAX_PLACE = 30_000
+ZOOM_RANGE = (0.5, 3.0)
+# The size keepers and the zoom write the same file from different threads.
+_writing = threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -115,6 +120,43 @@ def save_window(data: Path, state: WindowState) -> None:
     normal = rect(list(state.normal)) if state.normal is not None else None
     if normal is not None:
         kept["normal"] = list(normal)
+    with _writing:
+        zoom = _saved(data).get("zoom")
+        if _holds(zoom):
+            kept["zoom"] = zoom
+        _write(data, kept)
+
+
+def zoom_level(value: object) -> float:
+    """Return the zoom level if it is a number in ZOOM_RANGE, else 1."""
+    return float(value) if _holds(value) else 1.0
+
+
+def _holds(value: object) -> TypeGuard[int | float]:
+    return isinstance(value, int | float) and not isinstance(value, bool) and ZOOM_RANGE[0] <= value <= ZOOM_RANGE[1]
+
+
+def load_zoom(data: Path) -> float:
+    return zoom_level(_saved(data).get("zoom"))
+
+
+def save_zoom(data: Path, level: float) -> None:
+    """Save the zoom level beside the window's size; a failed write is only logged."""
+    with _writing:
+        kept = _saved(data)
+        kept["zoom"] = zoom_level(level)
+        _write(data, kept)
+
+
+def _saved(data: Path) -> dict[str, object]:
+    try:
+        saved = json.loads((data / STATE_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return saved if isinstance(saved, dict) else {}
+
+
+def _write(data: Path, kept: dict[str, object]) -> None:
     try:
         (data / STATE_NAME).write_text(json.dumps(kept) + "\n", encoding="utf-8")
     except OSError:

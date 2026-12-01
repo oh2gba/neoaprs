@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs.desktop import appstate, gtkenv, loading, sizekeep, trayicon, webdesk, webnav, webshell, winplace
+from neoaprs.desktop import appstate, gtkenv, loading, sizekeep, trayicon, webdesk, webnav, webshell, webzoom, winplace
 from neoaprs.desktop.menu import AUTOSTART, KEEPS_RUNNING, OPEN, QUIT
 from neoaprs.desktop.traywords import WORDS
 from neoaprs.desktop.session import Opening, Session
@@ -312,6 +312,9 @@ class Rig:
         monkeypatch.setattr(webnav, "mac_take_over", lambda judge: None)
         monkeypatch.setattr(webnav, "gtk_take_over", lambda judge: None)
         monkeypatch.setattr(webnav, "gtk_check", lambda window: None)
+        # (nor are the web views that zoom: tests/test_desktop_webzoom.py)
+        self.zoomed: list[tuple[webzoom.Zoom, Any, str]] = []
+        monkeypatch.setattr(webzoom, "attach", lambda zoom, window, system: self.zoomed.append((zoom, window, system)))
         # whether the tray's toolkit loaded (Launch.tray)
         self.tray = True
         self.toolkits = Toolkits(monkeypatch, start_fails, user32, system)
@@ -836,9 +839,10 @@ def test_the_page_is_given_a_script_that_hands_other_sites_to_the_browser(
     window = rig.toolkits.windows[0]
     (loaded,) = window.events.loaded.handlers
     loaded()
+    scripts = [webshell.LINK_SCRIPT, webzoom.ZOOM_SCRIPT]
     assert (
-        window.scripts == [webshell.LINK_SCRIPT]
-        and window.evaluated == ([webshell.LINK_SCRIPT] if webshell.SYSTEM == "win32" else [])
+        window.scripts == scripts
+        and window.evaluated == (scripts if webshell.SYSTEM == "win32" else [])
         and "pywebview.api.open_external" in webshell.LINK_SCRIPT
         and "location.origin" in webshell.LINK_SCRIPT
     )
@@ -852,6 +856,27 @@ def test_the_page_is_given_a_script_that_hands_other_sites_to_the_browser(
     )
     assert opened == ["https://www.qrz.com/db/OH2GBA"]
     quit_through_the_menu(rig, thread)
+
+
+def test_the_window_zooms_with_the_level_kept_beside_its_size_and_the_page_can_ask_only_for_a_step(rig: Rig) -> None:
+    appstate.save_zoom(rig.data, 1.25)
+    thread = launch(rig)
+    window = rig.toolkits.windows[0]
+    assert rig.zoomed == []
+    for handler in window.events.before_show.handlers:
+        handler()
+    ((zoom, zoomed, system),) = rig.zoomed
+    assert zoomed is window and system == webshell.SYSTEM and zoom.level == 1.25
+    levels: list[float] = []
+    zoom.attach(levels.append)
+    api = window.kwargs["js_api"]
+    api.zoom("in")
+    api.zoom("window.close()")
+    api.zoom("out")
+    api.zoom("out")
+    assert levels == [1.25, 1.5, 1.25, 1.1] and appstate.load_zoom(rig.data) == 1.1
+    quit_through_the_menu(rig, thread)
+    assert appstate.load_zoom(rig.data) == 1.1, "the size saved at Quit keeps the zoom"
 
 
 @pytest.mark.expects_errors

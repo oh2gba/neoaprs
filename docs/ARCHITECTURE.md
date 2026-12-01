@@ -30,7 +30,7 @@ Besides the direction:
 * bleak (the extra `ble`) only in `neoaprs/btle.py`.
 * Tornado only in `neoaprs/web/`.
 * pydantic only in the wire modules of `neoaprs/web/`: `neoaprs/web/beaconwire.py`, `neoaprs/web/bulletinwire.py`, `neoaprs/web/chatwire.py`, `neoaprs/web/configwire.py`, `neoaprs/web/digiwire.py`, `neoaprs/web/dispatch.py`, `neoaprs/web/doctorwire.py`, `neoaprs/web/generalwire.py`, `neoaprs/web/gpswire.py`, `neoaprs/web/historywire.py`, `neoaprs/web/hostwire.py`, `neoaprs/web/hubwire.py`, `neoaprs/web/igatewire.py`, `neoaprs/web/layerwire.py`, `neoaprs/web/mapwire.py`, `neoaprs/web/messagewire.py`, `neoaprs/web/outbound.py`, `neoaprs/web/ownwire.py`, `neoaprs/web/packetwire.py`, `neoaprs/web/portwire.py`, `neoaprs/web/prefwire.py`, `neoaprs/web/protocol.py`, `neoaprs/web/qruwire.py`, `neoaprs/web/radiowire.py`, `neoaprs/web/replaywire.py`, `neoaprs/web/satellitewire.py`, `neoaprs/web/skedwire.py`, `neoaprs/web/stationwire.py`, `neoaprs/web/supportwire.py`, `neoaprs/web/tncwire.py`, `neoaprs/web/updatewire.py`, `neoaprs/web/weatherwire.py`, `neoaprs/web/wirebase.py`.
-* The desktop app's toolkits (`AppKit Foundation PIL PyObjCTools WebKit gi objc pystray webview`, the extra `app`) only in the shells: `neoaprs/desktop/webdesk.py`, `neoaprs/desktop/webnav.py`, `neoaprs/desktop/webshell.py`.
+* The desktop app's toolkits (`AppKit Foundation PIL PyObjCTools WebKit gi objc pystray webview`, the extra `app`) only in the shells: `neoaprs/desktop/webdesk.py`, `neoaprs/desktop/webnav.py`, `neoaprs/desktop/webshell.py`, `neoaprs/desktop/webzoom.py`.
 <!-- /doc-arch -->
 
 No import cycle at all. Every module of `neoaprs/` has a layer (a new file fails the test until you place it).
@@ -145,9 +145,10 @@ What each layer is for:
   * `neoaprs/desktop/`: the desktop app, `neoaprs app` and `neoaprs-app`, the page of the daemon in a window and a tray icon. `cmd.py` runs it; `session.py`
     attaches to the daemon of the data folder or starts one with the code of `neoaprs open`; `menu.py` is the tray menu as data and what it does; `links.py`
     decides which addresses stay in the window and gives the window's address the fragment `#app`, by which the page knows it is the app (and shows no Server mark: page and daemon are one); `autostart.py`, `single.py` and `appstate.py` are start at sign-in, the one-app lock and what the app remembers; `loading.py` is the page the window shows from the moment it is made until the daemon's page answers. `renew.py` starts the app of an AppImage again as the new version after Update now, the owner of the daemon it started.
-    `entry.py` writes the AppImage's menu entry and icon at each start. The toolkits are imported by `webshell.py`, `webdesk.py` and `webnav.py` (pywebview and
+    `entry.py` writes the AppImage's menu entry and icon at each start. The toolkits are imported by `webshell.py`, `webdesk.py`, `webnav.py` and `webzoom.py` (pywebview and
     pystray on every system, `gi` on Linux, whose GTK ground `gtkenv.py` lays, pyobjc on macOS) and by nothing else (`TOOLKIT_HOMES` in the test). `webnav.py`
-    applies the rule of `links.py` in the web view's own navigation on Linux and macOS and connects WebKitGTK's signals, so it is a place for `connect` too.
+    applies the rule of `links.py` in the web view's own navigation on Linux and macOS and connects WebKitGTK's signals, so it is a place for `connect` too;
+    `webzoom.py` zooms the web view with Ctrl + and Ctrl - (Cmd on the Mac) and keeps the level, and connects a signal of WebKitGTK's view as well.
   * `neoaprs/daemon.py`, the process, which names `neoaprs.web.server.WebServer` as the controller's page, and `neoaprs/__main__.py`, which is `python -m neoaprs`.
 
   Each package of the delivery layer is that layer whole (`DELIVERY_PACKAGES` in the test): a new module of `neoaprs/web/`, `neoaprs/cli/` or `neoaprs/desktop/`

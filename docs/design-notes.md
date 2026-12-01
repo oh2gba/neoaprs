@@ -345,6 +345,17 @@ checkout it is `endafter.py` run isolated by the base interpreter (`sys._base_ex
 python.exe on Windows is a launcher, and a watchdog started through it would be the launcher's child,
 refuse the app's id and never end it.
 
+## neoaprs/desktop/webzoom.py
+
+The zoom is the web view's own (WebKitGTK's zoom level, WKWebView's pageZoom, WebView2's
+ZoomFactor), never CSS in the page: the page is laid out again and the map's clicks stay where they
+point. WebKitGTK and WKWebView have no zoom keys, so the keys are taken before the page sees them: a
+`key-press-event` handler on the GTK view, a local key monitor of NSEvent on the Mac. WebView2 has
+them, but they are among the browser keys pywebview turns off, so there the page is given a script
+that hands Ctrl + - 0 to the script API; Ctrl and the wheel stay WebView2's own, and its level is
+taken as the new one. WebView2 drops a user's zoom at each navigation, so the level is given again at
+every load, on every system. Alt (AltGr on Windows) with Ctrl is never a zoom.
+
 ## neoaprs/desktop/winplace.py
 
 pywebview delivers each window event on its own thread, so a `resized` to full-screen size can
