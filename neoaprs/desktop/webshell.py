@@ -14,7 +14,7 @@ from pathlib import Path
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from . import appstate, endafter, loading, splash, webdesk, webnav
+from . import appstate, endafter, loading, splash, webdesk, webnav, webzoom
 from .links import LINK_SCRIPT, LinkApi, window_url
 from .sizekeep import SizeKeeper
 from .trayicon import IcoFile, QuietNotifier, icon_path
@@ -65,7 +65,8 @@ class WebFrame:
         self.icon: Any = None
         self.actions: AppActions | None = None  # set once the session is there
         self.words: Mapping[str, str] = ENGLISH  # the tray's, before the session is there
-        self.api = LinkApi()
+        self.zoom: webzoom.Zoom | None = None  # the window's, once it is made
+        self.api = LinkApi(zoom=lambda key: None if self.zoom is None else self.zoom.press(key))
         self.quitting = threading.Event()
         # Set when the app is to end; the main thread waits on it without a window.
         self.done = threading.Event()
@@ -307,6 +308,7 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
         background_color=loading.background(system_dark()),
     )
     frame.window = window
+    frame.zoom = webzoom.hook(window, launch.data, SYSTEM)
     if SYSTEM == "win32":
         keep_placement(frame, window, WindowKeeper(launch.data, state, window))
     else:

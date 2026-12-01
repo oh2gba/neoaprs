@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **New:** the window zooms with Ctrl + and Ctrl -.
+
 ## 0.33.0
 
 - **New:** a Masterclass link in the top bar opens the Masterclass in your language; on a phone it and Feedback are under More.

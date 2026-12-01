@@ -547,6 +547,7 @@ TOOLKIT_HOMES: set[str] = {
     "neoaprs.desktop.webshell",
     "neoaprs.desktop.webdesk",
     "neoaprs.desktop.webnav",
+    "neoaprs.desktop.webzoom",
 }
 # bleak (the extra `ble` of pyproject.toml) only in the BLE port, which imports it when a ble://
 # port is opened
@@ -596,12 +597,13 @@ ALLOWED: dict[tuple[str, str], str] = {}
 # Signal.connect is wiring and wiring is in one place: the composition root and the page's API. A
 # file that is neither is listed with how many connects it still has. neoaprs/web/topics.py connects
 # the daemon's signals to the page's hub; the capture command makes one serial port and wires it to
-# a file; the web window connects WebKitGTK's own signal of its view (not neoaprs.signal)
+# a file; the web window connects WebKitGTK's own signals of its view (not neoaprs.signal)
 COMPOSITION_ROOTS: set[str] = {
     "neoaprs/wiring.py",
     "neoaprs/web/topics.py",
     "neoaprs/cli/capturecmd.py",
     "neoaprs/desktop/webnav.py",
+    "neoaprs/desktop/webzoom.py",
 }
 # the root builds the services; the map command is the command line of the base map's service (the
 # page's Download button, as a command)

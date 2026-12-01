@@ -5,8 +5,13 @@ address bar. Windows routes link clicks with `route`; the Linux and Mac window e
 `in_window`."""
 
 import webbrowser
+from collections.abc import Callable
 from typing import Literal
 from urllib.parse import unquote, urldefrag, urlsplit
+
+from .webzoom import Key
+
+ZOOM_KEYS: dict[str, Key] = {"in": "in", "out": "out", "normal": "normal"}
 
 Route = Literal["window", "browser", "block"]
 INSIDE = ("about:blank", "about:srcdoc")
@@ -119,8 +124,13 @@ LINK_SCRIPT = """(function () {
 class LinkApi:
     """The only API the page's script may call; it opens only what `route` sends to the browser."""
 
-    def __init__(self, page_url: str = "") -> None:
+    def __init__(self, page_url: str = "", zoom: Callable[[Key], None] | None = None) -> None:
         self.page_url = page_url
+        self._zoom = zoom
 
     def open_external(self, url: str) -> bool:
         return open_external(str(url), self.page_url)
+
+    def zoom(self, key: str) -> None:
+        if self._zoom is not None and key in ZOOM_KEYS:
+            self._zoom(ZOOM_KEYS[key])
