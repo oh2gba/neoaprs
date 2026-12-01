@@ -42,7 +42,7 @@ WORDS: Mapping[str, Mapping[str, str]] = {
     "es": {
         "open": "Abrir NeoAPRS",
         "browser": "Abrir en el navegador",
-        "autostart": "Iniciar al iniciar sesión",
+        "autostart": "Abrir al iniciar sesión",
         "support": "Reunir registros para soporte",
         "stop_quit": "Detener y salir",
         "quit_keeps": "Salir (NeoAPRS sigue funcionando como servicio)",
@@ -50,7 +50,7 @@ WORDS: Mapping[str, Mapping[str, str]] = {
         "support_saved": "Archivo de soporte guardado: {name}",
         "support_failed": "No se pudo crear el archivo de soporte",
         "not_stopped": "NeoAPRS no se detuvo",
-        "autostart_failed": "No se pudo cambiar el inicio al iniciar sesión",
+        "autostart_failed": "No se pudo cambiar el arranque al iniciar sesión",
     },
     "fi": {
         "open": "Avaa NeoAPRS",
