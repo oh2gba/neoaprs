@@ -96,6 +96,7 @@ button.tag:disabled {
 .rxswitch.rxon:focus-visible {
   animation-play-state: paused;
 }
+/* each flash is held a fifth of a second at its lightest */
 @keyframes rx-blink {
   0%,
   6%,
@@ -103,8 +104,10 @@ button.tag:disabled {
   100% {
     background: var(--rxonly-bg);
   }
-  3%,
-  9% {
+  2%,
+  4%,
+  8%,
+  10% {
     background: var(--rxonly-flash);
   }
 }
