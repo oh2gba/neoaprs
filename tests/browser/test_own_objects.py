@@ -21,7 +21,7 @@ OBJECT = {
     "lon": drive.HOME[1] + 0.01,
     "symbol_table": "/",
     "symbol_code": ";",
-    "comment": "Field day camp, talk-in on the local repeater",
+    "comment": "Field day camp, talk-in on 145.500 MHz",
     "course_deg": None,
     "speed_kmh": None,
     "path": None,
@@ -39,14 +39,26 @@ SIDEWAYS = """row => {
 }"""
 
 
-def made(page: Any) -> None:
-    page.evaluate("c => window.__neoSocket.current.send(JSON.stringify(c))", OBJECT)
-    page.locator(ROW).wait_for()
+# The daemon's answers to the commands sent here, kept as they come
+ANSWERS = """c => { const s = window.__neoSocket.current; window.__answers = window.__answers || [];
+  s.addEventListener("message", e => { const m = JSON.parse(e.data); if (m.type === "error") window.__answers.push(m); });
+  s.send(JSON.stringify(c)); }"""
+
+
+def made(page: Any, radio: int) -> None:
+    page.evaluate(ANSWERS, {**OBJECT, "radios": [radio]})
+    drive.until(
+        lambda: page.locator(ROW).count() == 1 or page.evaluate("window.__answers.length"),
+        10,
+        "the object in the list",
+    )
+    assert page.locator(ROW).count() == 1, page.evaluate("JSON.stringify(window.__answers)")
     drive.settle(page, PANE)
 
 
 def state(page: Any) -> str:
-    return str(page.evaluate("() => window.__neoSocket.last.own_objects?.CAMP?.state ?? ''"))
+    """The row's state as the list shows it."""
+    return "paused" if "paused" in (page.locator(ROW).get_attribute("class") or "").split() else "live"
 
 
 def press(page: Any, then: str) -> None:
@@ -62,7 +74,7 @@ def test_pause_reads_resume_in_the_same_box_the_row_says_paused_and_the_row_fits
 ) -> None:
     with drive.opened(browser, own_demo.url, faults, language=language, width=width, tab="objects") as page:
         drive.show_tab(page, "objects")
-        made(page)
+        made(page, own_demo.radios["dummy"])
         if state(page) == "paused":
             press(page, "live")
         before = page.evaluate(BOX, PAUSE)

@@ -80,6 +80,7 @@
   min-height: 0;
   padding: 0 10px 10px;
   overflow-y: auto;
+  container-type: inline-size;
 }
 .objectlist .composebar.boxed {
   padding: 0;
@@ -106,6 +107,26 @@
   grid-row: 1;
   grid-column: 3;
   margin: -3px -7px 0 0;
+}
+/* on a phone the tags go under the text, which keeps the width beside the buttons */
+@container (max-width: 520px) {
+  .board.ownobjects {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ownobject .bulletin-actions {
+    grid-column: 2;
+  }
+  .ownobject .own-tags {
+    display: flex;
+    flex-wrap: wrap;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    gap: 4px;
+    padding: 0;
+  }
+  .ownobject .own-tags:empty {
+    display: none;
+  }
 }
 /* while several radios are on, a row's tags are its category and the radios it goes out on (two
    names and "+n" at most): from the column's left edge, wrapping once the column is 13em (the
