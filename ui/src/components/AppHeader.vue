@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// The top line: the title link, the "no call set" button, the status marks (lib/pills.ts, each a
-// button that opens where it is set), the count of unseen messages (not on a phone, whose tab bar
-// always carries it on the Messages and Email tabs or More), Feedback (a button with the word that
-// opens the page's feedback window) and the Masterclass link (on a phone both are in the tab bar's
-// More menu, lib/layout.ts `wordsInHeader`) and, last, the RX only switch; the words and the
-// switch never fold. The call and the version are shown in Settings, not here. The marks keep their
+// The top line: the title link and the Masterclass link beside it, the "no call set" button, the status
+// marks (lib/pills.ts, each a button that opens where it is set), the count of unseen messages (not on a
+// phone, whose tab bar always carries it on the Messages and Email tabs or More), the RX only switch and,
+// last, Feedback (a button with the word that opens the page's feedback window); on a phone the two words
+// are in the tab bar's More menu (lib/layout.ts `wordsInHeader`). The words and the switch never fold. The call and the version are shown in Settings, not here. The marks keep their
 // order; when the row is too narrow the ones `foldAway` names are not drawn and a radio's mark with its
 // frequency (DialMark) is drawn short. Their widths come from a hidden copy of the row, each form of
 // each mark, measured whenever it or the room changes, before the frame is painted.
@@ -97,6 +96,14 @@ onBeforeUnmount(() => sizes?.disconnect());
         >Neo<b>APRS</b></a
       >
     </h1>
+    <a
+      v-if="words"
+      class="headword headmasterclass"
+      :href="masterclassUrl(locale)"
+      target="_blank"
+      rel="noopener noreferrer"
+      >{{ t("header.masterclass") }}</a
+    >
     <button v-if="call === ''" type="button" class="nocall" :title="t('header.no_call_title')" @click="emit('setup')">
       <span class="nocall-text">{{ t("header.no_call") }}</span>
     </button>
@@ -131,23 +138,19 @@ onBeforeUnmount(() => sizes?.disconnect());
     >
       <MessageGlyph :size="16" /> {{ unread }}<span class="sr-only"> {{ unreadText(unread) }}</span>
     </TagMark>
-    <template v-if="words">
-      <button
-        type="button"
-        class="btn headword headfeedback"
-        @click="emit('feedback', $event.currentTarget as HTMLElement)"
-      >
-        {{ t("settings.help.label") }}
-      </button>
-      <a class="headword headmasterclass" :href="masterclassUrl(locale)" target="_blank" rel="noopener noreferrer">{{
-        t("header.masterclass")
-      }}</a>
-    </template>
     <RxSwitch
       v-if="rx"
       :rx="rx"
       @transmit="emit('transmit', $event)"
       @open="(target, focus) => emit('open', target, focus)"
     />
+    <button
+      v-if="words"
+      type="button"
+      class="btn headword headfeedback"
+      @click="emit('feedback', $event.currentTarget as HTMLElement)"
+    >
+      {{ t("settings.help.label") }}
+    </button>
   </header>
 </template>

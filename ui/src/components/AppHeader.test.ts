@@ -104,7 +104,7 @@ describe("AppHeader", () => {
     expect(marks.every((m) => m.element.tagName === "BUTTON" && m.classes().includes("tag"))).toBe(true);
     expect(marks.every((m) => (m.attributes("title") ?? "") !== "")).toBe(true);
     expect(wrapper.find(".headpills").element.nextElementSibling?.classList.contains("headmail")).toBe(true);
-    expect(wrapper.find(".headpills").element.previousElementSibling?.tagName).toBe("H1");
+    expect(wrapper.find(".headpills").element.previousElementSibling?.classList.contains("headmasterclass")).toBe(true);
   });
 
   it("shows the Daemon mark as a mark that says and does not open, and the Radio mark as a button that opens Settings → Radio with its group flashed", async () => {
@@ -192,7 +192,8 @@ describe("AppHeader", () => {
     };
     const gap = parseFloat(/gap:\s*(\d+)px/.exec(cssRule(".size-phone .appheader"))?.[1] ?? "0");
     expect(cssRule(".appheader .headmail ~ .headfeedback")).toMatch(/margin-left:\s*0/);
-    expect(cssRule(".appheader .headword ~ .rxswitch")).toMatch(/margin-left:\s*0/);
+    expect(cssRule(".appheader .rxswitch ~ .headfeedback")).toMatch(/margin-left:\s*0/);
+    expect(cssRule(".appheader .headword ~ .rxswitch")).toBe("");
     expect(mediaRule("(pointer: coarse)", ".headword::after")).toMatch(/inset:\s*-12px 0;?/);
     expect(reach(".headmail::after", "right")).toBeLessThanOrEqual(gap);
     expect(reach(".rxswitch::after", "left")).toBeLessThanOrEqual(gap);
@@ -201,17 +202,16 @@ describe("AppHeader", () => {
     expect(header({ call: "" }).find(".nocall .nocall-text").exists()).toBe(true);
   });
 
-  it("has the RX only switch last, after the count and the words, and outside the marks that fold", async () => {
+  it("has the RX only switch after the count and before Feedback, and outside the marks that fold", async () => {
     const rx = { face: "tx", act: "toggle", title: "header.rx.tx_title", focus: "" } as const;
     const wrapper = header({ unread: 2, pills: pills({ "gps/source": "gpsd" }), rx });
     const button = wrapper.find("#rx-switch");
     expect(button.element.parentElement).toBe(wrapper.element);
-    expect(wrapper.find(".appheader").element.lastElementChild).toBe(button.element);
+    expect(button.element.nextElementSibling?.classList.contains("headfeedback")).toBe(true);
+    expect(wrapper.find(".appheader").element.lastElementChild?.classList.contains("headfeedback")).toBe(true);
     // (the switch's spoken state stands just before it)
     const before = button.element.previousElementSibling?.previousElementSibling;
-    expect(before?.classList.contains("headmasterclass")).toBe(true);
-    expect(before?.previousElementSibling?.classList.contains("headfeedback")).toBe(true);
-    expect(before?.previousElementSibling?.previousElementSibling?.classList.contains("headmail")).toBe(true);
+    expect(before?.classList.contains("headmail")).toBe(true);
     expect(wrapper.find(".headpills #rx-switch").exists()).toBe(false);
     expect(cssRule(".rxswitch")).toMatch(/flex:\s*none/);
     expect(cssRule(".headmail ~ .rxswitch")).toMatch(/margin-left:\s*6px/);
@@ -221,8 +221,17 @@ describe("AppHeader", () => {
     expect(header().find("#rx-switch").exists()).toBe(false);
   });
 
-  it("has Feedback as a button with the word after the count, with no icon and no title, and asks for the window with itself to focus back", async () => {
-    const wrapper = header({ unread: 2 });
+  it("blinks the RX only switch under reduced motion too, a change of colour only, paused under the pointer and the keys' focus", () => {
+    expect(cssRule(".rxswitch.rxon")).toMatch(/animation:\s*rx-blink 10s/);
+    expect(mediaRule("(prefers-reduced-motion: reduce)", ".rxswitch.rxon")).toBe("");
+    expect(mediaRule("(prefers-reduced-motion: reduce)", ".rxswitch.rxon.attend")).toBe("");
+    expect(cssRule(".rxswitch.rxon:hover")).toMatch(/animation-play-state:\s*paused/);
+    expect(cssRule(".rxswitch.rxon:focus-visible")).toMatch(/animation-play-state:\s*paused/);
+  });
+
+  it("has Feedback as a button with the word last, after the RX only switch, with no icon and no title, and asks for the window with itself to focus back", async () => {
+    const rx = { face: "tx", act: "toggle", title: "header.rx.tx_title", focus: "" } as const;
+    const wrapper = header({ unread: 2, rx });
     const button = wrapper.get(".headfeedback");
     expect(button.element.tagName).toBe("BUTTON");
     expect(button.classes()).toContain("btn");
@@ -231,13 +240,19 @@ describe("AppHeader", () => {
     expect(button.attributes("title")).toBeUndefined();
     expect(button.attributes("aria-label")).toBeUndefined();
     expect(button.element.parentElement).toBe(wrapper.element);
-    expect(button.element.previousElementSibling?.classList.contains("headmail")).toBe(true);
+    expect(button.element.previousElementSibling?.id).toBe("rx-switch");
+    expect(button.element.nextElementSibling).toBeNull();
+    expect(
+      header({ unread: 2 }).get(".headfeedback").element.previousElementSibling?.classList.contains("headmail"),
+    ).toBe(true);
     await button.trigger("click");
     expect(wrapper.emitted("feedback")).toEqual([[button.element]]);
   });
 
-  it("has the Masterclass beside Feedback as a link that opens the site's Masterclass in the page's language in the browser", async () => {
-    const link = header().get(".headmasterclass");
+  it("has the Masterclass beside the name as a link that opens the site's Masterclass in the page's language in the browser", async () => {
+    const link = header({ call: "" }).get(".headmasterclass");
+    expect(link.element.previousElementSibling?.tagName).toBe("H1");
+    expect(link.element.nextElementSibling?.classList.contains("nocall")).toBe(true);
     expect(link.element.tagName).toBe("A");
     expect(link.text()).toBe("Masterclass");
     expect(link.attributes()).toMatchObject({
@@ -263,6 +278,7 @@ describe("AppHeader", () => {
     expect(cssRule(".headfeedback")).toMatch(/margin-left:\s*auto/);
     expect(cssRule(".appheader .headpills ~ .headfeedback")).toMatch(/margin-left:\s*0/);
     expect(cssRule(".appheader .headfeedback")).toMatch(/height:\s*var\(--tag-h\)/);
+    expect(cssRule(".rxswitch")).toMatch(/margin-left:\s*auto/);
   });
 
   it("has neither word on a phone, where they are in the tab bar's More menu", () => {

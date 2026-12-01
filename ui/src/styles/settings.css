@@ -14,6 +14,13 @@ fieldset.composebox {
   border: 1px solid var(--border);
   border-radius: var(--radius-box);
 }
+/* the boxes of the Settings tab and the setup guide's radio boxes have a 2 px line; the padding gives
+   the pixel back at the sides and below (the legend sets the top), so that nothing inside or around them moves */
+.settings fieldset,
+.setup fieldset.subbox {
+  padding: 4px 9px 7px;
+  border-width: 2px;
+}
 .settings legend,
 .nearbypane legend,
 .objectspane legend,
@@ -502,6 +509,14 @@ fieldset:has(.field-control > .input ~ .btn) {
 .setup fieldset.folded {
   padding-bottom: 0;
 }
+/* (and a folded box gives it back below it) */
+.settings fieldset.folded {
+  margin-bottom: 7px;
+}
+.settings fieldset.subbox.folded,
+.setup fieldset.subbox.folded {
+  margin-bottom: 3px;
+}
 .statushead .statetext {
   flex: none;
 }
@@ -537,12 +552,11 @@ fieldset:has(.field-control > .input ~ .btn) {
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-/* a radio's status row (RadioStatus.vue) is two lines high in every state, its words from the top,
+/* a radio's status line (RadioStatus.vue) is two lines high in every state, its words from the top,
    so nothing under it moves when the radio's line changes: connected, silent, Connecting…, a
    modem that stops and starts (a reason longer than two lines is read whole: it does not change
    with every packet); the Internet group's row and a layer's receiver or key row likewise, whose
    lines wrap on a phone */
-.radiostatus > .statushead,
 .statusflat.radiostatus,
 .statusflat.receiverstatus,
 .statusflat.keystatus,
@@ -552,7 +566,6 @@ fieldset:has(.field-control > .input ~ .btn) {
   align-items: flex-start;
   min-height: calc(2.8em + 4px);
 }
-.radiostatus > .statushead::before,
 .statusflat.radiostatus::before,
 .statusflat.receiverstatus::before,
 .statusflat.keystatus::before,
@@ -561,7 +574,6 @@ fieldset:has(.field-control > .input ~ .btn) {
 .pskstatus > .statushead::before {
   margin-top: calc(0.7em - 5px);
 }
-.radiostatus[open] > .statushead::before,
 .igatestatus[open] > .statushead::before,
 .pskstatus[open] > .statushead::before {
   margin-top: calc(0.7em - 4px);
@@ -670,11 +682,6 @@ fieldset:has(.field-control > .input ~ .btn) {
 .rxswitch.rxon.attend:hover,
 .rxswitch.rxon.attend:focus-visible {
   animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rxswitch.rxon.attend {
-    animation: attend-ring 1.2s ease-in-out;
-  }
 }
 @keyframes attend-ring {
   0% {

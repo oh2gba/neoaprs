@@ -923,13 +923,10 @@ HF_WORLD = (57.9, 20.2, 4.5)
 
 
 async def shot_settings_hf(s: Shots, _: str) -> None:
-    """Settings, the Radio group scrolled to the HF radio's box "40 m", opened by the arrow of
-    its status line: the Dummy HF type's fields, with the LoRa box and Add radio under it."""
+    """Settings, the Radio group scrolled to the HF radio's box "40 m": the Dummy HF type, its status
+    line and its Terminal, with the LoRa box and Add radio under it."""
     page = await s.page(DESKTOP, tab="settings", view=CITY, panel=560)
     await made_up_web(page)
-    box = page.locator(f'#pane-settings fieldset.subbox[data-radio="{s.radios["hf"]}"]')
-    await box.locator(".radiostatus .statushead").first.click()
-    await settle(page, 600)
     await whole_groups(page, f'fieldset.subbox[data-radio="{s.radios["hf"]}"]')
     await s.save(page, "settings-hf")
 

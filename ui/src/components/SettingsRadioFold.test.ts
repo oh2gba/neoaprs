@@ -134,11 +134,11 @@ describe("the boxes of the two radios", () => {
     expect(shown(fm())).toBe(false);
   });
 
-  it("do not make a fold of the other boxes of the Settings tab, and the fold under the status line inside each box is as it was", () => {
+  it("do not make a fold of the other boxes of the Settings tab, and Set-up inside each box folds by itself", () => {
     const { wrapper, fm, hf } = make();
     expect(wrapper.findAll("fieldset.subbox button.groupfold")).toHaveLength(2);
-    for (const box of [fm(), hf()]) expect(box.find("details.radiostatus").exists()).toBe(true);
-    expect(fm().get<HTMLDetailsElement>("details.radiostatus").element.open).toBe(false);
+    for (const box of [fm(), hf()]) expect(box.find("details.radiosetup").exists()).toBe(true);
+    expect(fm().get<HTMLDetailsElement>("details.radiosetup").element.open).toBe(false);
   });
 });
 
@@ -155,6 +155,16 @@ describe("a box that is folded opens by itself", () => {
     expect(localStorage.getItem(KEY("radio-2"))).toBe("open");
     await arrow(hf()).trigger("click");
     expect(shown(hf())).toBe(false);
+  });
+
+  it("with its Set-up, for a complaint of the daemon about a field in it while the radio is connected", async () => {
+    const { wrapper, daemon, fm, hf } = make();
+    const setUp = (box: Box) => box.get<HTMLDetailsElement>("details.radiosetup").element;
+    expect([setUp(fm()).open, setUp(hf()).open]).toEqual([false, false]);
+    await wrapper.find("#set-radio-1-baud").setValue("4800");
+    await wrapper.find("#set-radio-1-baud").trigger("keydown", { key: "Enter" });
+    await tell(daemon, { lastError: toastOf("set_config: radio/1/baud: 4800 is too slow for this TNC") });
+    expect([setUp(fm()).open, setUp(hf()).open]).toEqual([true, false]);
   });
 
   it("for a complaint about a setting of the Packet radio", async () => {

@@ -86,7 +86,7 @@ button.tag:disabled {
   outline-offset: 2px;
 }
 /* RX only on: the orange plate, and every ten seconds a double blink of a lighter orange (colour only,
-   so nothing moves), still under the pointer and the keyboard and with reduced motion */
+   so nothing moves, and the same under reduced motion), still under the pointer and the keyboard */
 .rxswitch.rxon {
   background: var(--rxonly-bg);
   color: var(--rxonly-fg);
@@ -96,6 +96,7 @@ button.tag:disabled {
 .rxswitch.rxon:focus-visible {
   animation-play-state: paused;
 }
+/* each flash is held a fifth of a second at its lightest */
 @keyframes rx-blink {
   0%,
   6%,
@@ -103,13 +104,10 @@ button.tag:disabled {
   100% {
     background: var(--rxonly-bg);
   }
-  3%,
-  9% {
+  2%,
+  4%,
+  8%,
+  10% {
     background: var(--rxonly-flash);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rxswitch.rxon {
-    animation: none;
   }
 }

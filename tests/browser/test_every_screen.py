@@ -238,8 +238,9 @@ def test_the_top_bar_has_feedback_and_the_masterclass_as_words_on_one_row_and_fo
         drive.settle(page)
         alone = page.evaluate(WORDS)["marks"]
     assert bar["rows"] == 1 and bar["inside"], f"{language} at {width} px: {bar}"
-    assert "rxswitch" in bar["names"][-1].split() and "headmasterclass" in bar["names"][-2].split(), bar["names"]
-    assert len(words["words"]) == 2 and words["words"][1] == "Masterclass" and words["words"][0], words
+    assert "headfeedback" in bar["names"][-1].split() and "rxswitch" in bar["names"][-2].split(), bar["names"]
+    assert bar["names"][0] == "H1" and "headmasterclass" in bar["names"][1].split(), bar["names"]
+    assert len(words["words"]) == 2 and words["words"][0] == "Masterclass" and words["words"][1], words
     assert words["href"] == f"https://neo.oh2gba.eu/masterclass/?lang={language}", words
     assert words["marks"] == alone, f"{language} at {width} px: a mark folded for the words: {words} / {alone}"
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])

@@ -1,4 +1,4 @@
-"""The PSK Reporter box of a Mercury radio: Enable, the dial rows only where the radio has no control, and the
+"""The PSK Reporter row of a Mercury radio's box, opened: Enable, the dial rows only where the radio has no control, and the
 status of the reports, whose room is kept, so the box keeps its height when Enable is ticked or the state
 changes; a controlled radio's box has no empty rows."""
 
@@ -34,7 +34,7 @@ def psk_demo(tmp_path: Path, browser: Any) -> Iterator[Demo]:
 
 
 def box(page: Any, radio: int) -> Any:
-    return page.locator(f'fieldset.subbox[data-radio="{radio}"] fieldset.pskbox')
+    return page.locator(f'fieldset.subbox[data-radio="{radio}"] details.pskfold')
 
 
 def line_of(page: Any, radio: int) -> str:

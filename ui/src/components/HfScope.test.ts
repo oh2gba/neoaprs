@@ -115,13 +115,17 @@ afterEach(() => {
 });
 
 describe("the fold of the scope", () => {
-  it("is one row with the page's arrow, folded at first, under Tune and the Transmit level in the Mercury radio's box", () => {
+  it("is one row with the page's arrow, folded at first, of the Mercury radio's box: after the status line, before PSK Reporter, Terminal and Set-up", () => {
     const { box } = make();
     const fold = box.find<HTMLDetailsElement>("details.hf-scope");
     expect(fold.exists()).toBe(true);
     expect(fold.element.open).toBe(false);
     expect(fold.find("summary").text()).toBe("Spectrum");
-    const labels = box.findAll(".field label").map((l) => l.text());
+    const rows = [...box.find(".box-body").element.children];
+    expect(rows[rows.indexOf(fold.element) - 1]?.classList.contains("radiodamaged")).toBe(true);
+    expect(rows[rows.indexOf(fold.element) + 1]?.classList.contains("pskfold")).toBe(true);
+    expect(rows.at(-1)?.classList.contains("radiosetup")).toBe(true);
+    const labels = box.findAll(".radiosetup .field label").map((l) => l.text());
     expect(labels.indexOf("Transmit level")).toBe(labels.indexOf("Tuning tone") + 1);
     expect(box.findAll("details.hf-scope")).toHaveLength(1);
   });
