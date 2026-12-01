@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// A Mercury radio's reports to PSK Reporter, a box of its own (SettingsBox) at the end of its box:
-// Enable (`radio/<id>/psk_report`) and, for a radio without a control, the dial it is tuned to
+// A Mercury radio's reports to PSK Reporter, a row of its box that opens (DisclosureBox, as Spectrum
+// and Terminal): Enable (`radio/<id>/psk_report`) and, for a radio without a control, the dial it is tuned to
 // (`radio/<id>/dial`, in Hz), chosen as the HF tests form chooses one (DialSelect and DialNumber: a
 // suggested dial of the box, or Other and the number). With a control the radio's mark in the top bar
 // is where the frequency is chosen, and the box has no dial rows. Last the status of the reports
@@ -12,8 +12,8 @@
 import { computed, ref } from "vue";
 import DialNumber from "@/components/DialNumber.vue";
 import DialSelect from "@/components/DialSelect.vue";
+import DisclosureBox from "@/components/DisclosureBox.vue";
 import PskReportStatus from "@/components/PskReportStatus.vue";
-import SettingsBox from "@/components/SettingsBox.vue";
 import SettingsField from "@/components/SettingsField.vue";
 import type { Settings } from "@/composables/useSettings";
 import type { SettingsFormState } from "@/composables/useSettingsForm";
@@ -78,7 +78,7 @@ function finish(): void {
 </script>
 
 <template>
-  <SettingsBox class="pskbox" :title="t('settings.psk_report.box')">
+  <DisclosureBox class="pskfold" :title="t('settings.psk_report.box')">
     <SettingsField
       :id="ids(inputId(tickKey))"
       :info="tickInfo"
@@ -115,5 +115,5 @@ function finish(): void {
       :inert="!on || undefined"
       :aria-hidden="!on || undefined"
     />
-  </SettingsBox>
+  </DisclosureBox>
 </template>

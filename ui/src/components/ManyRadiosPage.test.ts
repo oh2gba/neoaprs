@@ -132,7 +132,7 @@ describe("the Radio group of a station of six radios", () => {
     expect(rows.at(-2)?.matches("fieldset.subbox")).toBe(true);
   });
 
-  it("has in each box its Enable first, then its Name with Remove, then its status, and the Name's placeholder is what the radio is called without one", () => {
+  it("has in each box its Enable first, then its Name with Remove, then its type and its status, and the Name's placeholder is what the radio is called without one", () => {
     const { box } = make();
     for (const [legend, id, placeholder] of [
       ["Packet radio", 1, "Packet"],
@@ -148,7 +148,8 @@ describe("the Radio group of a station of six radios", () => {
       const name = box(legend).find<HTMLInputElement>(`#set-radio-${id}-name`);
       expect(name.attributes("placeholder"), legend).toBe(placeholder);
       expect(box(legend).find(`#set-radio-${id}-remove`).text(), legend).toContain("Remove");
-      expect(fields[1]?.element.nextElementSibling?.matches("details.radiostatus"), legend).toBe(true);
+      expect(fields[2]?.find("label").text(), legend).toBe("Radio type");
+      expect(fields[2]?.element.nextElementSibling?.matches(".radiostatus"), legend).toBe(true);
     }
     expect(box("WWWWWWWW").find<HTMLInputElement>("#set-radio-6-name").element.value).toBe("WWWWWWWW");
   });
@@ -230,7 +231,8 @@ describe("a radio other than those of before, in its box", () => {
     expect(send).toHaveBeenLastCalledWith({ cmd: "radio_change", radio: 3, name: "Car" });
     await box("Mobile").find("#set-radio-3-enabled").setValue(false);
     expect(send).toHaveBeenLastCalledWith({ cmd: "radio_change", radio: 3, enabled: false });
-    expect(box("Mobile").find("details.radiostatus").exists()).toBe(false);
+    expect(box("Mobile").find(".radiostatus").exists()).toBe(false);
+    expect(box("Mobile").find("details.radiosetup").exists()).toBe(false);
   });
 
   it("checks a radio's own number as the same field of before is checked, and sends the host and the port of a TNC over TCP together", async () => {
@@ -459,9 +461,9 @@ describe("a radio other than those of before, in its box", () => {
       }),
     });
     expect(box("Mobile").find(".tncstatus").text()).toBe("Last packet 30 s ago");
-    expect(box("Mobile").find<HTMLDetailsElement>("details.radiostatus").element.open).toBe(false);
+    expect(box("Mobile").find<HTMLDetailsElement>("details.radiosetup").element.open).toBe(false);
     expect(box("Packet radio 3").find(".tncstatus").text()).toBe("Not connected");
-    expect(box("Packet radio 3").find<HTMLDetailsElement>("details.radiostatus").element.open).toBe(true);
+    expect(box("Packet radio 3").find<HTMLDetailsElement>("details.radiosetup").element.open).toBe(true);
     expect(box("20 m").find(".statetext").text()).toBe("Dummy");
     expect(box("20 m").find(".tncstatus").text()).toBe(
       "Dummy Mercury radio: made-up distant stations, your frames on the speakers, nothing goes on the air",
@@ -472,7 +474,8 @@ describe("a radio other than those of before, in its box", () => {
 describe("a radio that is off, removed or the only one on", () => {
   it("is, while it is off, its Enable and its Name with Remove, and no status; ticking it sends its Enable", async () => {
     const { box, send } = make({ radios: sixRadios({ 3: { enabled: false, state: "stopped" } }) });
-    expect(box("Mobile").find("details.radiostatus").exists()).toBe(false);
+    expect(box("Mobile").find(".radiostatus").exists()).toBe(false);
+    expect(box("Mobile").find("details.radiosetup").exists()).toBe(false);
     expect(box("Mobile").find("#set-radio-3-name").exists()).toBe(true);
     expect(box("Mobile").find<HTMLInputElement>("#set-radio-3-enabled").element.checked).toBe(false);
     await box("Mobile").find("#set-radio-3-enabled").setValue(true);

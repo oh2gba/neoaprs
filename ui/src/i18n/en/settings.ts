@@ -502,6 +502,7 @@ export const settings = {
     other: "{n} frames held back: too many in a burst",
   },
   "settings.radio.damaged": { one: "{n} damaged frame", other: "{n} damaged frames" },
+  "settings.radio.setup": "Set-up",
   "settings.pair.legend": "{first} and {second}",
   "settings.pair.name": "Gateway",
   "settings.pair.call": "Call",

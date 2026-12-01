@@ -1858,7 +1858,7 @@ describe("the radios that are on", () => {
     const fm = legends(make().wrapper);
     expect(fm).not.toContain("Digipeater");
     expect(legends(make({}, "settings", FM_OFF).wrapper)).toEqual(
-      fm.flatMap((l) => (l === "Packet radio" ? [l, "Mercury radio", "PSK Reporter"] : [l])),
+      fm.flatMap((l) => (l === "Packet radio" ? [l, "Mercury radio"] : [l])),
     );
   });
 

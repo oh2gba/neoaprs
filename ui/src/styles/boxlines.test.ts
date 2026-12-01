@@ -22,7 +22,7 @@ describe("the lines of the Settings boxes", () => {
     const thin = sides(declared(cssRule(".nearbypane fieldset"), "padding"));
     const thick = sides(declared(cssRule(".settings fieldset"), "padding"));
     // (the legend, taller than the line, sets the top)
-    expect(thick).toEqual([thin[0], thin[1]! - 1, thin[2]! - 1, thin[3]! - 1]);
+    expect(thick).toEqual([thin[0], thin[1] - 1, thin[2] - 1, thin[3] - 1]);
     expect(declared(cssRule(".settings fieldset.folded"), "margin-bottom")).toBe("7px");
     expect(declared(cssRule(".settings fieldset.subbox.folded"), "margin-bottom")).toBe("3px");
     expect(sides(declared(cssRule(".settings fieldset.subbox"), "margin"))[2]).toBe(4);

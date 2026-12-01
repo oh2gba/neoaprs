@@ -94,7 +94,13 @@ describe("the line of a connected radio", () => {
     const first = shape();
     expect(first).toEqual(["statuspart", "statuspart-dot", "statuspart statuspart-more"]);
     expect(wrapper.find(".tncstatus").classes()).toContain("statusparts");
-    expect(wrapper.find("summary").classes()).toEqual(["statushead", "statushead-parts"]);
+    expect(wrapper.find(".radiostatus").classes()).toEqual([
+      "statusfold",
+      "statushead",
+      "statusflat",
+      "statushead-parts",
+      "radiostatus",
+    ]);
     for (const [, modem] of DOINGS) {
       for (const last of AGES) {
         await wrapper.setProps({ row: soundCard(modem, last) });
@@ -108,9 +114,8 @@ describe("the line of a connected radio", () => {
 
   it("is a sentence that may wrap while the radio is not connected, in the row of a radio (which keeps two lines' room)", () => {
     const wrapper = mount(RadioStatus, { props: { row: fmRow({ state: "waiting", problem: null }), now: NOW } });
-    expect(wrapper.classes()).toContain("radiostatus");
+    expect(wrapper.find(".radiostatus").classes()).toEqual(["statusfold", "statushead", "statusflat", "radiostatus"]);
     expect(wrapper.find(".tncstatus").classes()).not.toContain("statusparts");
-    expect(wrapper.find("summary").classes()).toEqual(["statushead"]);
     expect(wrapper.findAll(".statuspart")).toHaveLength(0);
     expect(wrapper.find(".tncstatus").attributes("title")).toBe("11 packets heard, 2.0 kB in, 0 B out, 0 digipeated");
   });
@@ -119,7 +124,7 @@ describe("the line of a connected radio", () => {
 describe("the rules that keep a radio's box still", () => {
   it("keep a radio's status row two lines high in every state, its words from the top", () => {
     const row = rule(SETTINGS, ".pskstatus > .statushead"); // (the last of the rows that share the rule)
-    expect(SETTINGS).toMatch(/\.radiostatus > \.statushead,\n\.statusflat\.radiostatus[,\s][^{]*\{/);
+    expect(SETTINGS).toMatch(/\n\.statusflat\.radiostatus,\n[^{]*\{\n\s*align-items: flex-start;\n\s*min-height/);
     expect(row).toMatch(/min-height: calc\(2\.8em \+ 4px\)/);
     expect(row).toMatch(/align-items: flex-start/);
   });

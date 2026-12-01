@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import RadioStatus from "@/components/RadioStatus.vue";
+import TncTerminal from "@/components/TncTerminal.vue";
 import { clockText } from "@/lib/format";
 import { NOW, ago, fmRow, hfRow, radioRow } from "@/test/fixtures";
 import { cssRule } from "@/test/css";
@@ -8,40 +9,30 @@ import { cssRule } from "@/test/css";
 const lines = (...texts: string[]) =>
   texts.map((text, i) => ({ at: new Date(NOW - (texts.length - i) * 1000).toISOString(), text }));
 const radio = (row: ReturnType<typeof fmRow>) => mount(RadioStatus, { props: { row, now: NOW } });
+const terminal = (row: ReturnType<typeof fmRow>) => mount(TncTerminal, { props: { tnc: row } });
 
 describe("RadioStatus", () => {
-  it("has the state and one plain line in the heading of a fold, the line and the counters as its hover title, and no Reconnect", () => {
+  it("is one plain line with the state, the line and the counters as its hover title, with no arrow, nothing behind it and no Reconnect", () => {
     const wrapper = radio(fmRow());
-    const head = wrapper.find("summary.statushead");
+    const head = wrapper.find(".statusflat.radiostatus");
     expect(head.find(".statetext").text()).toBe("connected");
     expect(head.find(".tncstatus").text()).toBe("Last packet 30 s ago");
     expect(head.find(".tncstatus").attributes("title")).toBe(
       "Last packet 30 s ago\n11 packets heard, 2.0 kB in, 0 B out, 0 digipeated",
     );
-    expect(head.find("button").exists()).toBe(false);
+    expect(wrapper.find("details").exists()).toBe(false);
+    expect(wrapper.find("summary").exists()).toBe(false);
+    expect(wrapper.find("button").exists()).toBe(false);
     expect(wrapper.text()).not.toContain("Reconnect");
+    expect(wrapper.text()).not.toContain("Terminal");
     for (const word of ["Opened", "Bytes", "Frames", "Keep-alive", "Speed", "Last error", "Details"])
       expect(wrapper.text()).not.toContain(word);
   });
 
-  it("keeps the Terminal and what is given for the fold behind its arrow, closed unless the radio is not connected", async () => {
-    const wrapper = mount(RadioStatus, {
-      props: { row: fmRow(), now: NOW },
-      slots: { default: "<p class='fields'>the fields</p>" },
-    });
-    const fold = wrapper.find<HTMLDetailsElement>("details.radiostatus");
-    expect(fold.element.open).toBe(false);
-    expect(fold.find(".fields").exists()).toBe(true);
-    expect(wrapper.findAll("summary").map((s) => s.find("button").exists())).toEqual([false, false]);
-    expect(wrapper.findAll("summary")[1]?.text()).toBe("Terminal");
-    expect(wrapper.findAll<HTMLDetailsElement>("details").map((d) => d.element.open)).toEqual([false, false]);
-    await wrapper.setProps({ open: true });
-    expect(fold.element.open).toBe(true);
-    expect(
-      mount(RadioStatus, { props: { row: fmRow(), now: NOW, open: true } }).find<HTMLDetailsElement>(
-        "details.radiostatus",
-      ).element.open,
-    ).toBe(true);
+  it("is a plain line also while the radio is not connected", () => {
+    const wrapper = radio(fmRow({ state: "waiting", problem: { code: "radio.searching", params: {} } }));
+    expect(wrapper.find(".statusflat.radiostatus").exists()).toBe(true);
+    expect(wrapper.find("details").exists()).toBe(false);
   });
 
   it("says why it is not connected in the line, in the page's words of the daemon's code", () => {
@@ -77,33 +68,28 @@ describe("RadioStatus", () => {
     expect(wrapper.find(".tncstatus").text()).toMatch(/^nothing heard since \d\d:\d\d \(7 min\)$/);
   });
 
-  it("says it is searching, and has nothing behind a click but the Terminal", () => {
+  it("says it is searching", () => {
     const wrapper = radio(fmRow({ state: "waiting", problem: { code: "radio.searching", params: {} } }));
     expect(wrapper.find(".tncstatus").text()).toBe("Searching for the radio…");
-    expect(
-      radio(fmRow())
-        .findAll("details details")
-        .map((d) => d.find("summary").text()),
-    ).toEqual(["Terminal"]);
   });
 
   it("shows the lines of the terminal with their time in the viewer's time", () => {
     const at = new Date(NOW - 20_000).toISOString();
-    const wrapper = radio(fmRow({ lines: [{ at, text: "NeoAPRS: opened /dev/brainbox_3" }] }));
+    const wrapper = terminal(fmRow({ lines: [{ at, text: "NeoAPRS: opened /dev/brainbox_3" }] }));
     expect(wrapper.find(".tnclines").text()).toBe(`${clockText(at)}  NeoAPRS: opened /dev/brainbox_3`);
   });
 
   it("follows the end of the lines, unless they were scrolled up", async () => {
-    const wrapper = mount(RadioStatus, { props: { row: fmRow(), now: NOW }, attachTo: document.body });
+    const wrapper = mount(TncTerminal, { props: { tnc: fmRow() }, attachTo: document.body });
     const box = wrapper.find<HTMLElement>(".tnclines").element;
     Object.defineProperty(box, "scrollHeight", { value: 1000, configurable: true });
     Object.defineProperty(box, "clientHeight", { value: 100, configurable: true });
     box.scrollTop = 900;
-    await wrapper.setProps({ row: fmRow({ lines: lines("a", "b", "c") }) });
+    await wrapper.setProps({ tnc: fmRow({ lines: lines("a", "b", "c") }) });
     await wrapper.vm.$nextTick();
     expect(box.scrollTop).toBe(1000);
     box.scrollTop = 100;
-    await wrapper.setProps({ row: fmRow({ lines: lines("a", "b", "c", "d") }) });
+    await wrapper.setProps({ tnc: fmRow({ lines: lines("a", "b", "c", "d") }) });
     await wrapper.vm.$nextTick();
     expect(box.scrollTop).toBe(100);
     wrapper.unmount();
@@ -124,7 +110,7 @@ describe("RadioStatus", () => {
   });
 
   it("has the terminal of the Dummy radio like any radio's", () => {
-    const wrapper = radio(
+    const wrapper = terminal(
       radioRow(1, "dummy", {
         lines: lines("NeoAPRS: opened the dummy radio", "Q1ABC>APRS:=6010.95N/02458.58E-Home station  ->  position"),
       }),
@@ -132,27 +118,16 @@ describe("RadioStatus", () => {
     expect(wrapper.find("pre.tnclines").text()).toContain("Q1ABC>APRS");
   });
 
-  it("has no terminal for a radio whose type says it has none", () => {
-    const row = radioRow(1, "kiss", { lines: lines("NeoAPRS: opened /dev/ttyUSB0") });
-    expect(
-      radio({ ...row, can: { ...row.can, terminal: false } })
-        .find("pre.tnclines")
-        .exists(),
-    ).toBe(false);
-    expect(radio(row).find("pre.tnclines").exists()).toBe(true);
-  });
-
   describe("the count of damaged frames", () => {
     const damaged = (n: number) => ({ ...fmRow(), damaged: n });
-    const line = (wrapper: ReturnType<typeof radio>) => wrapper.find("details.radiostatus .radiodamaged");
+    const line = (wrapper: ReturnType<typeof radio>) => wrapper.find(".radiostatus + .radiodamaged");
 
-    it("is one line in the fold, first, with the number in the language's plural", async () => {
+    it("is one line right under the status line, with the number in the language's plural", async () => {
       const wrapper = radio(damaged(12));
       expect(line(wrapper).text()).toBe("12 damaged frames");
-      expect(line(wrapper).element.parentElement?.firstElementChild).toBe(line(wrapper).element);
       await wrapper.setProps({ row: damaged(1) });
       expect(line(wrapper).text()).toBe("1 damaged frame");
-      expect(wrapper.find("summary").text()).not.toContain("damaged");
+      expect(wrapper.find(".radiostatus").text()).not.toContain("damaged");
     });
 
     it("keeps its line empty while there are none, also from a daemon that does not tell them, so that one coming moves nothing", () => {

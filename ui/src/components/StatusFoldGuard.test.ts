@@ -31,8 +31,11 @@ function vueFiles(dir: string): string[] {
 }
 
 /** Each component that draws a StatusFold: a row with nothing behind it (null if it always has
- * something) and a row with something. */
-const ROWS: Record<string, { bare: (() => ReturnType<typeof mount>) | null; full: () => ReturnType<typeof mount> }> = {
+ * something) and a row with something (null if it never has). */
+const ROWS: Record<
+  string,
+  { bare: (() => ReturnType<typeof mount>) | null; full: (() => ReturnType<typeof mount>) | null }
+> = {
   BeaconStatus: {
     bare: () =>
       mount(BeaconStatus, {
@@ -89,8 +92,8 @@ const ROWS: Record<string, { bare: (() => ReturnType<typeof mount>) | null; full
       }),
   },
   RadioStatus: {
-    bare: null,
-    full: () => mount(RadioStatus, { props: { row: fmRow(), now: NOW } }),
+    bare: () => mount(RadioStatus, { props: { row: fmRow(), now: NOW } }),
+    full: null,
   },
 };
 
@@ -104,6 +107,7 @@ describe("every status row", () => {
 
   for (const [name, { bare, full }] of Object.entries(ROWS)) {
     it(`${name} has the arrow when something is behind it`, () => {
+      if (full === null) return; // (a row that never has anything behind it: a radio's status line)
       const wrapper = full();
       expect(wrapper.find("details.statusfold > summary.statushead").exists()).toBe(true);
       expect(wrapper.find(".statusflat").exists()).toBe(false);

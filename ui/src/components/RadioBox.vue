@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // The box of one radio in the Radio group (also in the setup guide), folding by its arrow.
-// It holds, in order: Enable, Name and Remove (when the station has several radios), the status
-// line, and behind the arrow the type, its fields (the sound card and the keying first), Find,
-// the tools (Tune, the levels, the scope), then the suggested frequencies of a Mercury radio without a
-// control (a row that opens them; with one they are on its mark's menu) and its box of PSK Reporter last.
+// It holds, in order: Enable, Name and Remove (when the station has several radios), and while the
+// radio is on its Radio type, the status line, the rows that open (Spectrum, PSK Reporter, Terminal,
+// each where the type has it) and last Set-up: the type's fields (the sound card and the keying
+// first), Find, Tune, the levels and the suggested frequencies of a Mercury radio without a control
+// (with one they are on its mark's menu). Set-up opens by itself while the radio is not connected or
+// a field in it has a complaint, and when the page leads to a control inside it.
 // Settings are the radio's own (`radio/3/port`); `radio_change` sends Enable, type and name.
 // The daemon's refusal appears under the field it is about, in the box that asked last.
 // Ids and fold state come from lib/settingsradio.ts BOX_IDS.
 import { computed, nextTick, ref, watch } from "vue";
+import DisclosureBox from "@/components/DisclosureBox.vue";
 import FindRadioRow from "@/components/FindRadioRow.vue";
 import HfFrequencies from "@/components/HfFrequencies.vue";
 import HfLevelRow from "@/components/HfLevelRow.vue";
@@ -19,6 +22,7 @@ import SoundCardLevel from "@/components/SoundCardLevel.vue";
 import SettingsBox from "@/components/SettingsBox.vue";
 import SettingsField from "@/components/SettingsField.vue";
 import SettingsRadioFields from "@/components/SettingsRadioFields.vue";
+import TncTerminal from "@/components/TncTerminal.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
@@ -213,22 +217,34 @@ function typing(text: string): void {
 const sure = useSure<"remove">();
 const remove = (): void => sure.press("remove", () => send({ cmd: "radio_remove", radio: props.radio.id }));
 
-/**
- * The box opens by itself when the radio is on and not connected, or a field has a complaint or a
- * refusal.
- */
-const look = computed(() => {
-  const mine = fields.value;
-  return (
-    (enabled.value && !connected.value) ||
-    mine.some((key) => (props.settings.errors[key] ?? "") !== "" || props.form.question.value?.key === key) ||
-    refusal.value !== null ||
-    nameProblem.value !== ""
-  );
-});
-const foldId = computed(() => ids(`radio-${props.radio.id}`));
+/** A field of Set-up has a complaint, a question or the daemon's refusal of the type. */
+const troubled = computed(
+  () =>
+    fields.value.some((key) => (props.settings.errors[key] ?? "") !== "" || props.form.question.value?.key === key) ||
+    refusal.value?.part === "type",
+);
+/** The box opens by itself when the radio is on and not connected, or something in it is wrong. */
+const look = computed(
+  () => (enabled.value && !connected.value) || troubled.value || refusal.value !== null || nameProblem.value !== "",
+);
 const gainKey = computed(() => `radio/${props.radio.id}/tx_gain_db`);
 const hasGain = computed(() => can.value.tx_gain && gainKey.value in props.settings.values.value);
+const setupOpen = computed(() => !connected.value || troubled.value);
+/** What Set-up holds for this type; a type with none of it has no Set-up. */
+const frequencies = computed(() => can.value.frequencies && props.radio.row.modem !== null && !controlled.value);
+const setupHas = computed(
+  () =>
+    fields.value.length > 0 ||
+    findable.value ||
+    can.value.rig_control ||
+    frequencies.value ||
+    (props.tools && (can.value.tune || can.value.rx_level || hasGain.value)),
+);
+/** The page leads to a control inside Set-up (lib/attention.ts REVEAL_EVENT): it opens first. */
+function reveal(event: Event): void {
+  if (event.currentTarget instanceof HTMLDetailsElement) event.currentTarget.open = true;
+}
+const foldId = computed(() => ids(`radio-${props.radio.id}`));
 </script>
 
 <template>
@@ -281,7 +297,7 @@ const hasGain = computed(() => can.value.tx_gain && gainKey.value in props.setti
         </button>
       </template>
     </SettingsField>
-    <RadioStatus v-if="enabled" :row="radio.row" :now="now" :open="!connected">
+    <template v-if="enabled">
       <SettingsField
         :id="ids(radioElementId(radio, 'type'))"
         :info="typeInfo"
@@ -292,23 +308,33 @@ const hasGain = computed(() => can.value.tx_gain && gainKey.value in props.setti
         :apply="true"
         @choose="choose"
       />
-      <SettingsRadioFields :keys="fields" :settings="settings" :form="form" :defaults="defaults" :radio="radio" />
-      <FindRadioRow v-if="findable" :id="ids(radioElementId(radio, 'find'))" />
-      <template v-if="tools">
-        <HfTuneRow v-if="can.tune" :id="ids(radioElementId(radio, 'tune'))" :radio="radio" />
-        <SoundCardLevel v-if="can.rx_level" :radio="radio" :form="form" />
-        <HfLevelRow
-          v-if="hasGain"
-          :id="ids(radioElementId(radio, 'txlevel'))"
-          :settings="settings"
-          :form="form"
-          :radio="radio"
-          :setting-key="gainKey"
-        />
-        <HfScope v-if="can.scope" :radio="radio.id" :card="{ radio, form }" />
-      </template>
-      <HfFrequencies v-if="can.frequencies && radio.row.modem && !controlled" :radio="radio" />
+      <RadioStatus :row="radio.row" :now="now" />
+      <HfScope v-if="tools && can.scope" :radio="radio.id" :card="{ radio, form }" />
       <PskReportRows v-if="reports" :radio="radio" :settings="settings" :form="form" />
-    </RadioStatus>
+      <TncTerminal v-if="radio.row.can.terminal" :tnc="radio.row" />
+      <DisclosureBox
+        v-if="setupHas"
+        class="radiosetup"
+        :title="t('settings.radio.setup')"
+        :open="setupOpen"
+        @neoaprs-reveal="reveal"
+      >
+        <SettingsRadioFields :keys="fields" :settings="settings" :form="form" :defaults="defaults" :radio="radio" />
+        <FindRadioRow v-if="findable" :id="ids(radioElementId(radio, 'find'))" />
+        <template v-if="tools">
+          <HfTuneRow v-if="can.tune" :id="ids(radioElementId(radio, 'tune'))" :radio="radio" />
+          <SoundCardLevel v-if="can.rx_level" :radio="radio" :form="form" />
+          <HfLevelRow
+            v-if="hasGain"
+            :id="ids(radioElementId(radio, 'txlevel'))"
+            :settings="settings"
+            :form="form"
+            :radio="radio"
+            :setting-key="gainKey"
+          />
+        </template>
+        <HfFrequencies v-if="frequencies" :radio="radio" />
+      </DisclosureBox>
+    </template>
   </SettingsBox>
 </template>

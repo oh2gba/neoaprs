@@ -552,12 +552,11 @@ fieldset:has(.field-control > .input ~ .btn) {
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-/* a radio's status row (RadioStatus.vue) is two lines high in every state, its words from the top,
+/* a radio's status line (RadioStatus.vue) is two lines high in every state, its words from the top,
    so nothing under it moves when the radio's line changes: connected, silent, Connecting…, a
    modem that stops and starts (a reason longer than two lines is read whole: it does not change
    with every packet); the Internet group's row and a layer's receiver or key row likewise, whose
    lines wrap on a phone */
-.radiostatus > .statushead,
 .statusflat.radiostatus,
 .statusflat.receiverstatus,
 .statusflat.keystatus,
@@ -567,7 +566,6 @@ fieldset:has(.field-control > .input ~ .btn) {
   align-items: flex-start;
   min-height: calc(2.8em + 4px);
 }
-.radiostatus > .statushead::before,
 .statusflat.radiostatus::before,
 .statusflat.receiverstatus::before,
 .statusflat.keystatus::before,
@@ -576,7 +574,6 @@ fieldset:has(.field-control > .input ~ .btn) {
 .pskstatus > .statushead::before {
   margin-top: calc(0.7em - 5px);
 }
-.radiostatus[open] > .statushead::before,
 .igatestatus[open] > .statushead::before,
 .pskstatus[open] > .statushead::before {
   margin-top: calc(0.7em - 4px);

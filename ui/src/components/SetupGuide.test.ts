@@ -822,7 +822,7 @@ describe("SetupGuide: the radio, on a station of six radios, on a phone (375 px)
         .map((e) => e.attributes("id")),
     ).toEqual(["setup-radio-3-enabled", "setup-radio-3-name"]);
     expect(boxOf(wrapper, "Packet radio 3").find(".tncstatus").text()).toBe("Not connected");
-    expect(boxOf(wrapper, "Packet radio 3").find<HTMLDetailsElement>("details.radiostatus").element.open).toBe(true);
+    expect(boxOf(wrapper, "Packet radio 3").find<HTMLDetailsElement>("details.radiosetup").element.open).toBe(true);
   });
 
   it("sends a radio's own change by its id, as the Settings tab does", async () => {
@@ -885,7 +885,7 @@ describe("SetupGuide: the radio, on a station with no radio (a fresh installatio
     const box = boxOf(wrapper, "Mercury radio");
     expect(box.find<HTMLInputElement>("#setup-radio-1-enabled").element.disabled).toBe(true);
     expect(box.find(".radiostatus .tncstatus").exists()).toBe(true);
-    expect(box.find<HTMLDetailsElement>("details.radiostatus").element.open).toBe(true);
+    expect(box.find<HTMLDetailsElement>("details.radiosetup").element.open).toBe(true);
     expect(box.find<HTMLSelectElement>("#setup-radio-1-type").element.value).toBe("mercury");
     expect(box.findAll("#setup-radio-1-type option").map((o) => o.attributes("value"))).toEqual(
       typeChoices("hf").map((c) => c.value),
