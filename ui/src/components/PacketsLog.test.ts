@@ -2,8 +2,8 @@ import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PacketsLog from "@/components/PacketsLog.vue";
 import { saveFile } from "@/lib/savefile";
-import { usePacketFilter } from "@/composables/usePacketFilter";
-import { PACKETS_TABLE } from "@/lib/layout";
+import { usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
+import { PACKETS_PARTS_TABLE, PACKETS_TABLE } from "@/lib/layout";
 import { cssRule } from "@/test/css";
 import type { RadioRow } from "@/protocol/protocol";
 import { fakeDaemon, withDaemon } from "@/test/context";
@@ -29,6 +29,7 @@ vi.mock("@/lib/savefile", () => ({ saveFile: vi.fn() }));
 
 afterEach(() => {
   usePacketFilter().value = "";
+  usePacketsRaw().value = false;
   vi.mocked(saveFile).mockClear();
 });
 
@@ -49,46 +50,88 @@ describe("PacketsLog", () => {
     expect(box.find("input[type='search']").attributes("placeholder")).toBe("Call, text, kind");
   });
 
-  it("lists the newest packet first, with the direction, the line and the summary", () => {
+  it("lists the newest packet first, each in its parts: the source as sent, the type in one word, the data after it", () => {
     const rows = mount(PacketsLog, { props: { packets } }).findAll("tbody tr");
     expect(rows).toHaveLength(3);
-    expect(rows[0]?.text()).toContain("our beacon");
-    expect(rows[0]?.text()).toContain("out");
-    expect(rows[2]?.text(), "the summary in the page's words").toContain("Position report · 60.12000 N 24.49000 E");
-    expect(rows[2]?.text()).toContain("OH2RDG>APN391");
+    const parts = (n: number) => ["dir", "source", "type", "data"].map((cell) => rows[n]?.find(`td.${cell}`).text());
+    expect(parts(0)).toEqual(["out", "OH2GBA", "Position", "6007.47N/02429.82E- our beacon"]);
+    expect(parts(1)).toEqual(["in", "OH2PU-9", "Status", "on air"]);
+    expect(parts(2)).toEqual(["in", "OH2RDG", "Position", "6007.47NN02429.82E#"]);
   });
 
-  it("has a Route column: the route of a packet that was heard, nothing for one we sent, the internet for a third-party packet", () => {
-    const wrapper = mount(PacketsLog, {
-      props: {
-        packets: new Map([
-          ["1", packet(1, { route: "via OH2RCH-2" })],
-          [
-            "2",
-            packet(2, {
-              route: "via OH7JHF-1 (internet) → OH2RCH-3",
-              via: "rf-gated",
-              gate: "OH7JHF-1",
-              source: "OH7JHF-1",
-            }),
-          ],
-          ["3", packet(3, { direction: "out", route: "" })],
-        ]),
-      },
-    });
+  it("has the columns Time, Dir, Via, Source, Destination, Path, Type and Data: no Route, no Summary, no whole line", () => {
+    const wrapper = mount(PacketsLog, { props: { packets } });
     expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual([
       "Time",
       "Dir",
       "Via",
-      "Packet",
-      "Route",
-      "Summary",
+      "Source",
+      "Destination",
+      "Path",
+      "Type",
+      "Data",
     ]);
-    expect(wrapper.findAll("tbody tr").map((tr) => tr.findAll("td")[4]?.text())).toEqual([
-      "",
-      "via OH7JHF-1 (internet) → OH2RCH-3",
-      "via OH2RCH-2",
+    expect(wrapper.find("tr.packet-row").findAll("td")).toHaveLength(8);
+    expect(wrapper.find("td.route-cell").exists()).toBe(false);
+    expect(wrapper.find("td.summary").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("OH2RDG>APN391");
+  });
+
+  it("names the destination by the program or radio it stands for, with the code as its title, else gives the code as sent", () => {
+    const wrapper = mount(PacketsLog, {
+      props: {
+        packets: new Map([
+          ["1", packet(1, { destination: "APDR16", device: "APRSdroid" })],
+          ["2", packet(2, { destination: "S32UVT" })],
+        ]),
+      },
+    });
+    const cells = wrapper.findAll("td.destination");
+    expect(cells.map((td) => td.text())).toEqual(["S32UVT", "APRSdroid"]);
+    expect(cells.map((td) => td.attributes("title"))).toEqual([undefined, "APDR16"]);
+    expect(cells.map((td) => td.classes().includes("mono"))).toEqual([true, false]);
+  });
+
+  it("draws the path as blocks only there: a hop each, waves on the one with the *, an outline for one not used yet; Direct and Internet as one block", () => {
+    const wrapper = mount(PacketsLog, {
+      props: {
+        packets: new Map([
+          ["1", packet(1, { path: ["OH2RDK-7", "OH2RCH-2*", "WIDE2-1"] })],
+          ["2", packet(2, { path: [] })],
+          ["3", packet(3, { via: "is", path: ["TCPIP*", "qAC", "T2FINLAND"] })],
+          ["4", packet(4, { direction: "out", path: ["WIDE1-1", "WIDE2-1"] })],
+        ]),
+      },
+    });
+    const paths = wrapper.findAll("td.path");
+    const hops = (n: number) => paths[n]?.findAll(".hop").map((hop) => [hop.text(), hop.classes().join(" ")]);
+    expect(hops(0)).toEqual([
+      ["WIDE1-1", "hop call left"],
+      ["WIDE2-1", "hop call left"],
     ]);
+    expect(hops(1)).toEqual([["Internet", "hop"]]);
+    expect(hops(2)).toEqual([["Direct", "hop"]]);
+    expect(hops(3)).toEqual([
+      ["OH2RDK-7", "hop call used"],
+      ["OH2RCH-2", "hop call now"],
+      ["WIDE2-1", "hop call left"],
+    ]);
+    expect(paths[3]?.findAll(".hop svg.waves")).toHaveLength(1);
+    expect(paths[3]?.find(".hop.now svg.waves").attributes("aria-hidden")).toBe("true");
+    expect(wrapper.findAll(".hop").every((hop) => hop.element.closest("td.path") !== null)).toBe(true);
+  });
+
+  it("colours a hop in the path colour, light and dark, a hop not used yet as a dashed outline, and cuts the data at the end of the line", () => {
+    const hop = cssRule(".hop");
+    expect(hop).toMatch(/background:\s*var\(--hop\)/);
+    expect(hop).toMatch(/color:\s*var\(--hop-text\)/);
+    const left = cssRule(".hop.left");
+    expect(left).toMatch(/background:\s*transparent/);
+    expect(left).toMatch(/border-style:\s*dashed/);
+    const data = cssRule(".grid.packets.parts td.data");
+    expect(data).toMatch(/text-overflow:\s*ellipsis/);
+    expect(data).toMatch(/white-space:\s*nowrap/);
+    expect(data).toMatch(/max-width:\s*0/);
   });
 
   it("has a Via column with how every packet came: the radio's name for the radio's and for ours (Packet, also with one radio on), iGate, Internet; with what it means as the title (ours: sent on it)", () => {
@@ -229,14 +272,8 @@ describe("PacketsLog", () => {
     expect(wrapper.find(".packet-detail").exists()).toBe(false);
   });
 
-  it("never breaks a callsign in a route, in the list or in the detail: the line breaks between the words only", async () => {
+  it("never breaks a callsign in a route in the detail: the line breaks between the words only", async () => {
     const wrapper = mount(PacketsLog, { props: { packets: new Map([["1", packet(1, { route: "via OH2RCH-2" })]]) } });
-    expect(
-      wrapper
-        .find("td.route-cell")
-        .findAll(".nowrap")
-        .map((w) => w.text()),
-    ).toEqual(["via", "OH2RCH-2"]);
     expect(cssRule(".grid .route-cell")).not.toMatch(/break-all|anywhere/);
     await wrapper.find("tbody tr").trigger("click");
     expect(
@@ -273,6 +310,45 @@ describe("PacketsLog", () => {
   });
 });
 
+describe("PacketsLog Show raw", () => {
+  const tick = (wrapper: ReturnType<typeof mount>) => wrapper.find("fieldset.filters .toolbar label.check input");
+
+  it("is a tick box in the filter box, after Save, unticked at first", () => {
+    const wrapper = mount(PacketsLog, { props: { packets } });
+    const label = wrapper.find("fieldset.filters .toolbar label.check");
+    expect(label.text()).toBe("Show raw");
+    expect(label.element.previousElementSibling?.matches("button.packets-save")).toBe(true);
+    expect((tick(wrapper).element as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("ticked, has the columns Time, Dir, Via and Packet, each line the raw packet and nothing else; unticked, the parts again", async () => {
+    const wrapper = mount(PacketsLog, { props: { packets } });
+    await tick(wrapper).setValue(true);
+    expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual(["Time", "Dir", "Via", "Packet"]);
+    const row = wrapper.findAll("tr.packet-row")[2];
+    expect(row?.findAll("td")).toHaveLength(4);
+    expect(row?.find("td.line").text()).toBe("OH2RDG>APN391,OH2RCH-2*:!6007.47NN02429.82E#");
+    expect(wrapper.find(".hop").exists()).toBe(false);
+    await row?.trigger("click");
+    expect(wrapper.find("tr.detail td").attributes("colspan")).toBe("4");
+    expect(wrapper.find("tr.detail .packet-detail").exists()).toBe(true);
+    await tick(wrapper).setValue(false);
+    expect(wrapper.findAll("thead th")).toHaveLength(8);
+    expect(wrapper.find("tr.detail td").attributes("colspan")).toBe("8");
+  });
+
+  it("is remembered on this device and is one for the tab and the card", async () => {
+    const tab = mount(PacketsLog, { props: { packets } });
+    const card = mount(PacketsLog, { props: { packets } });
+    await tick(tab).setValue(true);
+    expect(localStorage.getItem("NeoAPRS.packetsraw")).toBe("raw");
+    expect(card.findAll("thead th")).toHaveLength(4);
+    expect((tick(card).element as HTMLInputElement).checked).toBe(true);
+    await tick(card).setValue(false);
+    expect(localStorage.getItem("NeoAPRS.packetsraw")).toBe("parts");
+  });
+});
+
 describe("PacketsLog on a narrow tab", () => {
   let width: ReturnType<typeof stubWidth> | undefined;
   afterEach(() => width?.restore());
@@ -287,7 +363,7 @@ describe("PacketsLog on a narrow tab", () => {
   };
 
   it("is the table of columns while the tab is wide enough, and when its width is not known", async () => {
-    const wide = await narrow(PACKETS_TABLE);
+    const wide = await narrow(PACKETS_PARTS_TABLE);
     expect(wide.find("table").classes()).not.toContain("stacked");
     expect(wide.find("thead").classes()).not.toContain("sr-only");
     wide.unmount();
@@ -296,21 +372,37 @@ describe("PacketsLog on a narrow tab", () => {
   });
 
   it("stacks each packet as one block below that width: the header row for a screen reader only, every cell still there", async () => {
-    const wrapper = await narrow(PACKETS_TABLE - 1);
+    const wrapper = await narrow(PACKETS_PARTS_TABLE - 1);
     expect(wrapper.find("table").classes()).toContain("stacked");
     expect(wrapper.find("thead").classes()).toContain("sr-only");
-    expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual([
-      "Time",
-      "Dir",
-      "Via",
-      "Packet",
-      "Route",
-      "Summary",
-    ]);
+    expect(wrapper.findAll("thead th")).toHaveLength(8);
     const row = wrapper.findAll("tbody tr")[2];
-    expect(row?.findAll("td")).toHaveLength(6);
-    expect(row?.find("td.line").text()).toContain("OH2RDG>APN391");
-    expect(row?.find("td.summary").text()).toBe("Position report · 60.12000 N 24.49000 E");
+    expect(row?.findAll("td")).toHaveLength(8);
+    expect(row?.find("td.source").text()).toBe("OH2RDG");
+    expect(row?.find("td.data").text()).toBe("6007.47NN02429.82E#");
+    wrapper.unmount();
+  });
+
+  it("flows the parts of a stacked packet over a line or two, the data taking the rest of the last line", () => {
+    const block = cssRule(".grid.packets.parts.stacked tr.packet-row");
+    expect(block).toMatch(/display:\s*flex/);
+    expect(block).toMatch(/flex-wrap:\s*wrap/);
+    expect(cssRule(".grid.packets.parts.stacked td.data")).toMatch(/flex:\s*1 1 8em/);
+    expect(cssRule(".grid.packets.parts.stacked td.path .hops")).toMatch(/flex-wrap:\s*wrap/);
+    expect(cssRule(".grid.packets.parts td.path .hops"), "the table keeps a path on one line").toMatch(
+      /flex-wrap:\s*nowrap/,
+    );
+  });
+
+  it("is the table of the raw lines from the narrower width of the lines, as before", async () => {
+    usePacketsRaw().value = true;
+    const wide = await narrow(PACKETS_TABLE);
+    expect(wide.find("table").classes()).not.toContain("stacked");
+    wide.unmount();
+    width?.restore();
+    const wrapper = await narrow(PACKETS_TABLE - 1);
+    expect(wrapper.find("table").classes()).toContain("stacked");
+    expect(wrapper.find("tr.packet-row td.line").text()).toBe("OH2GBA>APZNEO:!6007.47N/02429.82E- our beacon");
     wrapper.unmount();
   });
 

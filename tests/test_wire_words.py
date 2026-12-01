@@ -284,6 +284,7 @@ NAME = {
 # first line an alert command wrote.
 DEVICE = {
     "AlertResultMsg.line",
+    "PacketRow.device",
     "PacketRow.tnc2",
     "PortRow.description",
     "PortRow.hwid",

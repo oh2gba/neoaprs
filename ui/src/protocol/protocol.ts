@@ -1205,6 +1205,8 @@ export interface PacketRow {
   /** the station the packet is from: `source`, or for a third-party packet the source of the packet inside it */
   sender: string;
   destination: string;
+  /** the program or radio the `destination` names, as the APRS device identification list names it (NeoAPRS for its own); empty when the list does not know it, and for a Mic-E packet, whose destination is its latitude */
+  device: string;
   /** the digipeaters, the one that repeated it marked with `*`; for a packet from the internet everything between the destination and the colon of the line (`TCPIP*`, the q-construct `qAC`, the server `T2FINLAND`) */
   path: string[];
   /** a telemetry report is `other`; its `decoded.type` is `telemetry` */

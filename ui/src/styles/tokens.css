@@ -121,6 +121,8 @@
   --wx-rain: #1565c0;
   --speed: #2e7d32; /* the speed graph of a moving station's card */
   --signal: #ad1457; /* the signal graph of a station's card */
+  --hop: #2e7d4f; /* a hop of a packet's path (PacketPath.vue): the Masterclass's path colour */
+  --hop-text: #ffffff; /* the call on a hop */
   --code-field: #ffffff; /* the phone code (components/PhoneCode.vue): white in both themes */
   --code-dark: #0a2a3d; /* the phone code's dark modules: petrol, the same in both themes */
   --radius: 4px; /* a control: a button, an input, a small box in a line */
@@ -221,5 +223,7 @@
     --wx-rain: #64b5f6;
     --speed: #81c784;
     --signal: #f48fb1;
+    --hop: #6cc58f;
+    --hop-text: #0e1f2c;
   }
 }

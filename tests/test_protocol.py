@@ -384,6 +384,7 @@ PACKET: dict[str, Any] = {
     "source": "OH2RDK-7",
     "sender": "OH2RDK-7",
     "destination": "APRX29",
+    "device": "Aprx",
     "path": ["OH2RCH-2*"],
     "route": "via OH2RCH-2",
     "via": "rf",

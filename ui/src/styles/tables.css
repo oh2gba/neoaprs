@@ -545,3 +545,100 @@
 .grid.packets td.via.internet .tag {
   font-style: italic;
 }
+/* the packet in its parts (PacketLines form parts): the data is cut at the end of the line, a long
+   name of the destination too; the hops of a path stay on one line */
+.grid.packets.parts td {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.grid.packets.parts td.path .hops {
+  flex-wrap: nowrap;
+}
+.grid.packets.parts td.destination {
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.grid.packets.parts td.data {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* on a narrow tab the parts flow in their order over a line or two, the data taking what is left
+   of the last line */
+.grid.packets.parts.stacked tr.packet-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.grid.packets.parts.stacked td.time,
+.grid.packets.parts.stacked td.dir,
+.grid.packets.parts.stacked td.via {
+  font-size: 12px;
+}
+.grid.packets.parts.stacked td.destination {
+  max-width: 100%;
+}
+.grid.packets.parts.stacked td.path .hops {
+  flex-wrap: wrap;
+}
+.grid.packets.parts.stacked td.data {
+  flex: 1 1 8em;
+  width: auto;
+  max-width: 100%;
+  overflow-wrap: normal;
+}
+/* the path (PacketPath.vue): a block per hop in the Masterclass's path colour, the one that sent it
+   last with its waves, one not used yet as a dashed outline; a long path wraps between its hops */
+.hops {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  vertical-align: middle;
+}
+.hop {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 2px solid var(--hop);
+  border-radius: var(--radius);
+  background: var(--hop);
+  color: var(--hop-text);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.hop.call {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.hop.left {
+  background: transparent;
+  color: var(--text);
+  border-style: dashed;
+}
+.hop + .hop::before {
+  content: "\203a";
+  position: absolute;
+  left: -13px;
+  color: var(--muted);
+  font-family: var(--font);
+  font-weight: 700;
+}
+.hop .waves {
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}

@@ -25,7 +25,7 @@ MARK = "OH9CLK>APRS:>the clock of the browser suite"
 KEPT = """() => { const s = window.__neoSocket.current; window.__neoKept = []; const send = s.send.bind(s);
     s.send = (d) => JSON.parse(d).cmd === "sked_post" ? window.__neoKept.push(JSON.parse(d)) : send(d); }"""
 TIMES = """() => ({
-    packet: [...document.querySelectorAll('#pane-packets tr')].find(r => r.textContent.includes('OH9CLK>APRS'))
+    packet: [...document.querySelectorAll('#pane-packets tr')].find(r => r.textContent.includes('the clock of the browser suite'))
         ?.querySelector('td.time')?.textContent ?? null,
     chat: [...document.querySelectorAll('#pane-skeds .chat-at')].map(e => e.textContent),
     skeds: [...document.querySelectorAll('#pane-skeds .sked-when strong')].map(e => e.textContent) })"""

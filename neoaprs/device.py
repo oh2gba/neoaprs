@@ -8,7 +8,7 @@ import re
 from collections.abc import Iterable
 from functools import cache
 
-from . import NEO_TOCALLS
+from . import NEO_TOCALLS, PROGRAM
 from .aprsmice import mice_type
 from .devicedata import MICE, MICE_LEGACY, TOCALLS
 from .packet import Packet, Position
@@ -89,3 +89,14 @@ def packet_device(packet: Packet, devices: DeviceTable | None = None) -> str:
     if info[:1] in MICE_IDENTIFIERS and isinstance(packet.decoded, Position):
         return devices.by_mice(info[MICE_BODY:].decode("latin-1"))
     return devices.by_tocall(packet.destination if packet.third_party is None else packet.third_party.destination)
+
+
+def tocall_name(packet: Packet, devices: DeviceTable | None = None) -> str:
+    """Return what the destination call of the frame names (NeoAPRS for its own), or "" if unknown.
+
+    A Mic-E packet names nothing: its destination is its latitude."""
+    if packet.info[:1] in MICE_IDENTIFIERS:
+        return ""
+    if packet.destination.partition("-")[0].upper() in NEO_TOCALLS:
+        return PROGRAM
+    return (devices or table()).by_tocall(packet.destination)

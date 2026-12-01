@@ -50,7 +50,7 @@ export async function open() {
     type: "state",
     topic: "packets",
     rev: 0,
-    value: { "1": packet(1), "2": packet(2, { tnc2: "OH2SEC>APRS:!6007.20N/02429.40E-" }) },
+    value: { "1": packet(1), "2": packet(2, { source: "OH2SEC", tnc2: "OH2SEC>APRS:!6007.20N/02429.40E-" }) },
   });
   socket.say({ type: "state", topic: "radios", rev: 0, value: Object.fromEntries(radiosOf()) });
   socket.say({ type: "state", topic: "config", rev: 0, value: configValues() });

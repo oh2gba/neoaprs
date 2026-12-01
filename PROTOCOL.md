@@ -1347,6 +1347,7 @@ One packet heard or sent. The rows are the values of the topic `packets`, keyed 
 | `source` | string |  | who sent the frame we heard; for a third-party packet the iGate (see `gate`); for a packet from the internet the station that sent it |
 | `sender` | string |  | the station the packet is from: `source`, or for a third-party packet the source of the packet inside it |
 | `destination` | string |  |  |
+| `device` | string |  | the program or radio the `destination` names, as the APRS device identification list names it (NeoAPRS for its own); empty when the list does not know it, and for a Mic-E packet, whose destination is its latitude |
 | `path` | string[] |  | the digipeaters, the one that repeated it marked with `*`; for a packet from the internet everything between the destination and the colon of the line (`TCPIP*`, the q-construct `qAC`, the server `T2FINLAND`) |
 | `kind` | "position" \| "message" \| "object" \| "item" \| "status" \| "other" \| "undecoded" |  | a telemetry report is `other`; its `decoded.type` is `telemetry` |
 | `route` | string |  | how a packet that was heard on the radio reached us: `direct`, `via OH2RCH-2`, `via ? → OH2RCH-2`, `via OH7JHF-1 (internet)` for a third-party packet; empty for a packet of ours and for one from the internet |

@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 import pytest
 
 from neoaprs.aprsparse import parse
-from neoaprs.device import DeviceTable, packet_device, table
+from neoaprs.device import DeviceTable, packet_device, table, tocall_name
 from neoaprs.packet import Message, Packet, ThirdParty
 
 NOW = datetime(2026, 10, 21, 12, 0, tzinfo=UTC)
@@ -125,6 +125,20 @@ def test_a_third_party_packet_is_named_by_the_packet_inside() -> None:
     unnamed = b"}OH2DPN>APRS,TCPIP*:!4903.50N/07201.75W-Test"
     # (the iGate's own destination says nothing of the station)
     assert packet_device(heard(unnamed, "APDR15", "OH7JHF-1", ThirdParty("OH2DPN", "APRS", ("TCPIP*",)))) == ""
+
+
+def test_the_destination_of_a_frame_is_named_by_the_tocall_list_and_ours_is_neoaprs() -> None:
+    assert tocall_name(heard(b"!4903.50N/07201.75W-Test", "APDR15")) == "APRSdroid"
+    assert tocall_name(heard(b"!4903.50N/07201.75W-Test", "APZNEO-1")) == "NeoAPRS"
+    assert tocall_name(heard(b"!4903.50N/07201.75W-Test", "APRS")) == ""
+    # (a Mic-E destination is its latitude: no name, even where a comment names the radio)
+    assert tocall_name(heard(b"`" + WORKED + b">Hello^", "S32UVT")) == ""
+    # (a third-party frame is named by its own destination, the iGate's)
+    inside = b"}OH2DPN>APDR15,TCPIP*:!4903.50N/07201.75W-Test"
+    assert (
+        tocall_name(heard(inside, "APK004", "OH7JHF-1", ThirdParty("OH2DPN", "APDR15", ("TCPIP*",))))
+        == "Kenwood TH-D74"
+    )
 
 
 def test_the_snapshot_is_credited_to_its_source() -> None:

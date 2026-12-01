@@ -108,6 +108,7 @@ const PLATES: [string, string][] = [
   ["--rxonly-fg", "--rxonly-bg"],
   ["--rxonly-fg", "--rxonly-flash"],
   ["--map-sign-ink", "--map-sign-bg"],
+  ["--hop-text", "--hop"],
 ];
 /** A word of the map's own colours, drawn with its halo: the palette does not reach it. */
 const MAP_WORDS = ["--map-label", "--map-own"];

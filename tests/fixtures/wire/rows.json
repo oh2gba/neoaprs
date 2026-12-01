@@ -1049,6 +1049,7 @@
     "weather": null
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1106,6 +1107,7 @@
     }
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1138,6 +1140,7 @@
     "type": "telemetry"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1166,6 +1169,7 @@
     "weather": null
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1191,6 +1195,7 @@
     "weather": null
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1216,6 +1221,7 @@
     "weather": null
    },
    "destination": "S32UVT",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1240,6 +1246,7 @@
     "type": "undecoded"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1265,6 +1272,7 @@
     "type": "message"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "OH7JHF-1",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1307,6 +1315,7 @@
     "weather": null
    },
    "destination": "APNEO0",
+   "device": "nesdr-aprs-igate",
    "direction": "out",
    "gate": "",
    "heard_at": "2026-10-21T12:00:07Z",
@@ -1335,6 +1344,7 @@
     "type": "message"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1386,6 +1396,7 @@
     "weather": null
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1426,6 +1437,7 @@
     "weather": null
    },
    "destination": "APK004",
+   "device": "Kenwood TH-D74",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1485,6 +1497,7 @@
     "type": "object"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1538,6 +1551,7 @@
     "type": "object"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1582,6 +1596,7 @@
     "type": "item"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1622,6 +1637,7 @@
     "weather": null
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1666,6 +1682,7 @@
     "weather": null
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1708,6 +1725,7 @@
     "weather": null
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1760,6 +1778,7 @@
     "weather": null
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1806,6 +1825,7 @@
     "weather": null
    },
    "destination": "APDR15",
+   "device": "APRSdroid",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1838,6 +1858,7 @@
     "type": "status"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1885,6 +1906,7 @@
     "type": "object"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1931,6 +1953,7 @@
     "type": "item"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -1987,6 +2010,7 @@
     "type": "object"
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",
@@ -2026,6 +2050,7 @@
     }
    },
    "destination": "APRS",
+   "device": "",
    "direction": "in",
    "gate": "",
    "heard_at": "2026-10-21T12:00:00Z",

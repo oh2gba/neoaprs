@@ -1,28 +1,39 @@
 <script setup lang="ts">
 // The packets as lines, newest first, shared by the Packets tab and a station's traffic panel. Each
-// line shows time, direction, channel, the TNC2 text, the route and the daemon's summary. A click
-// or Enter opens PacketDetail under the line; a right-click offers to copy the line and call. With
+// line shows time, direction and channel, then by `form`: the TNC2 text, the route and the daemon's
+// summary (`lines`); the packet in its parts (`parts`); the TNC2 text alone (`raw`). A click or
+// Enter opens PacketDetail under the line; a right-click offers to copy the line and call. With
 // `stacked` each packet is one block and the header row is for screen readers only.
 import TagMark from "@/components/TagMark.vue";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import PacketDetail from "@/components/PacketDetail.vue";
+import PacketPath from "@/components/PacketPath.vue";
 import RouteText from "@/components/RouteText.vue";
 import { useCopyMenu } from "@/composables/useCopyMenu";
 import { t } from "@/i18n";
 import { packetTag } from "@/lib/channels";
 import { useRadios } from "@/composables/useRadios";
 import { clockText } from "@/lib/format";
+import { dataField, typeWord } from "@/lib/packetparts";
 import { summaryText } from "@/lib/packetview";
 import { routeWords } from "@/lib/routes";
 import type { PacketRow } from "@/protocol/protocol";
 
 const props = withDefaults(
-  defineProps<{ rows: readonly PacketRow[]; stacked: boolean; empty: string; keyOf?: (row: PacketRow) => string }>(),
+  defineProps<{
+    rows: readonly PacketRow[];
+    stacked: boolean;
+    empty: string;
+    keyOf?: (row: PacketRow) => string;
+    form?: "lines" | "parts" | "raw";
+  }>(),
   {
     keyOf: (row: PacketRow) => String(row.id),
+    form: "lines",
   },
 );
+const columns = computed(() => ({ lines: 6, parts: 8, raw: 4 })[props.form]);
 const radios = useRadios();
 const tagOf = (row: PacketRow) => packetTag(row, radios.all.value);
 defineSlots<{ note?: (props: { row: PacketRow }) => unknown }>();
@@ -45,15 +56,24 @@ function toggle(key: string): void {
 </script>
 
 <template>
-  <table role="table" class="grid packets" :class="{ stacked }">
+  <table role="table" class="grid packets" :class="[form, { stacked }]">
     <thead role="rowgroup" :class="{ 'sr-only': stacked }">
       <tr role="row">
         <th role="columnheader">{{ t("packets.col.time") }}</th>
         <th role="columnheader">{{ t("packets.col.dir") }}</th>
         <th role="columnheader">{{ t("packets.col.via") }}</th>
-        <th role="columnheader">{{ t("packets.col.packet") }}</th>
-        <th role="columnheader">{{ t("packets.col.route") }}</th>
-        <th role="columnheader">{{ t("packets.col.summary") }}</th>
+        <template v-if="form === 'parts'">
+          <th role="columnheader">{{ t("packets.col.source") }}</th>
+          <th role="columnheader">{{ t("packets.col.destination") }}</th>
+          <th role="columnheader">{{ t("packets.col.path") }}</th>
+          <th role="columnheader">{{ t("packets.col.type") }}</th>
+          <th role="columnheader">{{ t("packets.col.data") }}</th>
+        </template>
+        <th v-else role="columnheader">{{ t("packets.col.packet") }}</th>
+        <template v-if="form === 'lines'">
+          <th role="columnheader">{{ t("packets.col.route") }}</th>
+          <th role="columnheader">{{ t("packets.col.summary") }}</th>
+        </template>
       </tr>
     </thead>
     <tbody role="rowgroup">
@@ -73,18 +93,34 @@ function toggle(key: string): void {
           <td role="cell" class="via" :class="{ internet: row.via === 'is' }" :title="tagOf(row)?.title">
             <TagMark v-if="tagOf(row)" :tone="tagOf(row)?.tone ?? 'neutral'">{{ tagOf(row)?.label }}</TagMark>
           </td>
-          <td role="cell" class="mono wrap line">{{ row.tnc2 }}</td>
-          <td role="cell" class="muted route-cell"><RouteText :text="routeWords(row.route)" /></td>
-          <td role="cell" class="wrap summary">{{ summaryText(row) }}<slot name="note" :row="row" /></td>
+          <template v-if="form === 'parts'">
+            <td role="cell" class="mono nowrap source">{{ row.source }}</td>
+            <td
+              role="cell"
+              class="destination"
+              :class="{ mono: row.device === '' }"
+              :title="row.device === '' ? undefined : row.destination"
+            >
+              {{ row.device === "" ? row.destination : row.device }}
+            </td>
+            <td role="cell" class="path"><PacketPath :row="row" /></td>
+            <td role="cell" class="nowrap type">{{ t(typeWord(row)) }}</td>
+            <td role="cell" class="mono data">{{ dataField(row) }}</td>
+          </template>
+          <td v-else role="cell" class="mono wrap line">{{ row.tnc2 }}</td>
+          <template v-if="form === 'lines'">
+            <td role="cell" class="muted route-cell"><RouteText :text="routeWords(row.route)" /></td>
+            <td role="cell" class="wrap summary">{{ summaryText(row) }}<slot name="note" :row="row" /></td>
+          </template>
         </tr>
         <tr v-if="open === keyOf(row)" role="row" class="detail">
-          <td role="cell" colspan="6">
+          <td role="cell" :colspan="columns">
             <PacketDetail :row="row" />
           </td>
         </tr>
       </template>
       <tr v-if="rows.length === 0" role="row">
-        <td role="cell" colspan="6" class="empty">{{ empty }}</td>
+        <td role="cell" :colspan="columns" class="empty">{{ empty }}</td>
       </tr>
     </tbody>
   </table>
