@@ -54,6 +54,15 @@ describe("the gateways offered", () => {
     ]);
   });
 
+  it("keep the gateway in force when one of its radios is switched off, and offer no new one with it", () => {
+    const off = radioOf(2, "mercury", { enabled: false });
+    const values = { ...told([1, 2], [1, 3], [2, 3]), "pair/1/2/enabled": "true" };
+    const offered = gateways([FM, off, LORA], values);
+    expect(offered.map((g) => g.enabled)).toEqual(["pair/1/2/enabled", "pair/1/3/enabled"]);
+    expect(gatewayInForce(offered, values)?.enabled).toBe("pair/1/2/enabled");
+    expect(gateways([FM, off, LORA], told([1, 2], [1, 3], [2, 3])).map((g) => g.enabled)).toEqual(["pair/1/3/enabled"]);
+  });
+
   it("are none for a radio that only receives, a Dummy beside a real one, a radio that is off or removed, and a pair the daemon did not tell", () => {
     const values = told([1, 2], [1, 3], [1, 4], [1, 5], [2, 3]);
     expect(gateways([FM, radioOf(2, "tnc-text")], values)).toEqual([]);

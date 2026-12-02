@@ -307,9 +307,17 @@ describe("the Gateway group", () => {
     expect(shown?.textContent).toContain("Mercury radio");
   });
 
-  it("is not there for a radio that is off", () => {
+  it("keeps showing the gateway in force with its status row while one of its radios is off", () => {
     const radios = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury", { enabled: false }));
     const made = make({ "pair/1/2/enabled": "true" }, { radios });
+    const value = (id: string) => (made.wrapper.find(id).element as HTMLSelectElement).value;
+    expect([value("#gateway-first"), value("#gateway-second")]).toEqual(["1", "2"]);
+    expect(made.gateways()?.find(".statusfold").exists()).toBe(true);
+  });
+
+  it("is not there for a radio that is off and no gateway", () => {
+    const radios = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury", { enabled: false }));
+    const made = make({ "pair/1/2/enabled": "false" }, { radios });
     expect([made.gateways(), made.wrapper.find("#gateway-first").exists()]).toEqual([undefined, false]);
   });
 });

@@ -3,7 +3,7 @@
 // whose next unused hop is the station's call (the setting `pair/<low>/<high>/enabled` that is on; at most
 // one is). The daemon tells the key of every two radios that may form one; the page offers only those.
 import type { PairLink } from "@/lib/digistatus";
-import { senders, type PageRadio, type RadioId } from "@/lib/radios";
+import { typeOf, type PageRadio, type RadioId } from "@/lib/radios";
 import { boxTitle } from "@/lib/settingsradio";
 
 /** A radio that may repeat: its key and its name as a row says it. */
@@ -27,16 +27,17 @@ export interface Gateway {
 }
 
 /**
- * The gateways offered, in box order: two enabled radios that can send, both Dummy or both real,
- * whose key the daemon reports in `values`.
+ * The gateways offered, in box order: two radios that can send, both Dummy or both real, whose key the
+ * daemon reports in `values`; both on, or the gateway in force with a radio switched off.
  */
 export function gateways(radios: readonly PageRadio[], values: Readonly<Record<string, string>>): Gateway[] {
-  const on = senders(radios).filter((radio) => !radio.removed);
-  return on.flatMap((first, i) =>
-    on.slice(i + 1).flatMap((second) => {
+  const live = radios.filter((radio) => !radio.removed && typeOf(radio)?.can.transmit !== false);
+  return live.flatMap((first, i) =>
+    live.slice(i + 1).flatMap((second) => {
       const [low, high] = first.id < second.id ? [first.id, second.id] : [second.id, first.id];
       const enabled = `pair/${low}/${high}/enabled`;
-      return first.dummy === second.dummy && enabled in values ? [{ first, second, enabled }] : [];
+      const shown = (first.enabled && second.enabled) || values[enabled] === "true";
+      return first.dummy === second.dummy && enabled in values && shown ? [{ first, second, enabled }] : [];
     }),
   );
 }
