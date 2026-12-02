@@ -865,6 +865,8 @@ def test_no_member_of_the_zip_names_an_address_each_is_one_tag_across_the_bundle
         "OH2DPN>APJYC1,OH2RDK-7,WIDE2*::BLN0TBN  :TBN Members: Monitor this for updates..",
         "OH7JHF-1>APRS,WIDE1*:}OH2DPN>APJYC1,TCPIP,OH7JHF-1*::BLN0TBN  :TBN Members",
         "OH2DPN>APJYC1,WIDE3-2,OH2RCH-3,OH2RCH-3::OH2GBA   :ackCQ}EI",
+        "sent OH2GAX-2>APZNEO,OH2GBA,F1AB::OH2GAX-2 :hi",
+        "HG7WHD>APZNEO,DD1A::OH2GBA   :ack12",
     ],
 )
 def test_a_packets_message_addressee_is_not_taken_for_an_address(line: str) -> None:

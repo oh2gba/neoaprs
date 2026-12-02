@@ -26,8 +26,9 @@ def shown_value(key: str, value: str) -> str:
 _OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 _IPV4 = re.compile(rf"(?<![\w.]){_OCTET}(?:\.{_OCTET}){{3}}(?![\w]|\.\d)")
 # two colons at least; what is not an address (a time of day, a MAC) fails ipaddress and stays;
-# after `-` or `*` it is a packet's `::` before a message's addressee (`WIDE2-2::OH2GAX-2`)
-_IPV6 = re.compile(r"(?<![\w:.%*-])(?=[0-9A-Fa-f.]*:[0-9A-Fa-f.]*:)[0-9A-Fa-f:.]+(?:%[\w-]+)?")
+# after `-` or `*`, or followed by a letter, it is a packet's `::` before a message's addressee
+# (`WIDE2-2::OH2GAX-2`, `F1AB::OH2GAX-2`)
+_IPV6 = re.compile(r"(?<![\w:.%*-])(?=[0-9A-Fa-f.]*:[0-9A-Fa-f.]*:)[0-9A-Fa-f:.]+(?:%[\w-]+)?(?![\w:])")
 THIS_COMPUTER = "this computer"
 
 
