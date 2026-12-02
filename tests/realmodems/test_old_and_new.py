@@ -1,7 +1,7 @@
 """Tests for the Mercury pinned now against the one pinned before (neoaprs/mercury.py PREVIOUS_*), the two
 on one HF cable: operators run other versions beside ours. A, G and B as in test_digipeating.py, once
 with B's daemon on the previous Mercury and once with G's; each time a message crosses from A to B by
-way of the pair's call and its ack comes back, and the same from B to A."""
+way of the gateway's call and its ack comes back, and the same from B to A."""
 
 # The cases are one story told in order on one set of stations (tests/realmodems/conftest.py).
 
@@ -14,7 +14,7 @@ import pytest
 import pytest_asyncio
 
 from neoaprs import mercury
-from tests.realmodems.stations import A, B, G, World, exchange, heard_over_the_pair, programs, read_machine, refusal
+from tests.realmodems.stations import A, B, G, World, exchange, heard_over_the_gateway, programs, read_machine, refusal
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -52,5 +52,5 @@ async def test_a_message_from_a_reaches_b_and_its_ack_comes_back_across_the_two_
 
 
 async def test_a_message_from_b_reaches_a_and_its_ack_comes_back_across_the_two_versions(world: World) -> None:
-    await heard_over_the_pair(world, A.call, B.call)  # (B answers by the way it heard A, whatever ran before)
+    await heard_over_the_gateway(world, A.call, B.call)  # (B answers by the way it heard A, whatever ran before)
     await exchange(world, B.call, A.call, f"old and new B to A, {sorted(world.previous)[0]} old")

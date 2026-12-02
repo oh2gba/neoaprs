@@ -19,7 +19,6 @@ from tests.support.realmercury import Failure, Page, stop, wait_for_page
 ENV = "NEOAPRS_REAL_MODEMS"
 CARDS = Path("/proc/asound/cards")
 ASOUNDRC = Path(__file__).with_name("asoundrc")  # the workflow copies it to ~/.asoundrc
-PAIR_SSID = 12
 START_SEC = 180.0  # a daemon up and its modems running
 CROSS_SEC = 240.0  # a message and its ack: two Mercury frames of about 4 s each, and the retries' pauses
 _CARD_LINE = re.compile(r"^\s*(\d+) \[(\S+)\s*\]: (\S+) - ")
@@ -48,14 +47,14 @@ G = Station(
     60.20,
     24.90,
     (Radio("direwolf", "vhf_g"), Radio("mercury", "hf_g")),
-    live={"pair/1/2/enabled": "true", "pair/1/2/ssid": str(PAIR_SSID)},
+    live={"pair/1/2/enabled": "true"},
 )
 B = Station("OH2BB", 61.50, 23.80, (Radio("mercury", "hf_b"),))
 # classic APRS at 300 baud on HF, on a cable of their own
 H1 = Station("OH2HA", 60.45, 22.27, (Radio("direwolf-300", "p300_h1"),))
 H2 = Station("OH2HB", 62.24, 25.75, (Radio("direwolf-300", "p300_h2"),))
 STATIONS = (A, G, B, H1, H2)
-PAIR_CALL = f"{G.call}-{PAIR_SSID}"
+GATEWAY_CALL = G.call  # a packet whose next hop is the gateway station's own call crosses
 
 
 def cards(text: str) -> dict[str, str]:
@@ -296,17 +295,17 @@ class World:
 
 
 def crossed(page: StationPage, after: int, sender: str, kind: str) -> list[dict[str, object]]:
-    """The packets of `sender` this station heard after `after` that came by way of the pair's call."""
-    return [p for p in page.packets(after, direction="in", sender=sender, kind=kind) if f"{PAIR_CALL}*" in p["path"]]
+    """The packets of `sender` this station heard after `after` that came by way of the gateway's call."""
+    return [p for p in page.packets(after, direction="in", sender=sender, kind=kind) if f"{GATEWAY_CALL}*" in p["path"]]
 
 
-async def heard_over_the_pair(world: World, sender: str, hearer: str) -> None:
-    """`hearer` hears a beacon of `sender` by way of the pair's call: a station on an HF radio has no path of
-    its own and answers by the way it heard (prefbook.path_for)."""
+async def heard_over_the_gateway(world: World, sender: str, hearer: str) -> None:
+    """`hearer` hears a beacon of `sender` by way of the gateway's call: a station on a Mercury radio answers
+    by the way back through the gateway it heard (prefbook.path_for)."""
     page, far = world[sender], world[hearer]
-    if any(f"{PAIR_CALL}*" in p["path"] for p in far.packets(0, direction="in", sender=sender)):
+    if any(f"{GATEWAY_CALL}*" in p["path"] for p in far.packets(0, direction="in", sender=sender)):
         return  # heard so already (the gateway passes no copy of a beacon it passed lately)
-    await page.set_config({"radio/1/path": PAIR_CALL})
+    await page.set_config({"radio/1/path": GATEWAY_CALL})
     after = far.last_packet()
     # a beacon the gateway heard in the last DIGI_DUPLICATE_SEC (another test's) makes this one a copy it
     # rightly does not pass: the beacon is said again once that time is over
@@ -314,7 +313,7 @@ async def heard_over_the_pair(world: World, sender: str, hearer: str) -> None:
         await page.send({"cmd": "beacon_now"})
         try:
             await far.until(
-                f"{hearer} hearing {sender} over the pair",
+                f"{hearer} hearing {sender} over the gateway",
                 lambda: bool(crossed(far, after, sender, "position")),
                 DIGI_DUPLICATE_SEC + CROSS_SEC / 4,
             )
@@ -325,11 +324,11 @@ async def heard_over_the_pair(world: World, sender: str, hearer: str) -> None:
 
 
 async def exchange(world: World, sender: str, addressee: str, text: str) -> None:
-    """`sender` sends `text` to `addressee` by way of the pair's call; it arrives and its ack comes back."""
+    """`sender` sends `text` to `addressee` by way of the gateway's call; it arrives and its ack comes back."""
     page, far = world[sender], world[addressee]
-    await page.set_path(addressee, PAIR_CALL)
+    await page.set_path(addressee, GATEWAY_CALL)
     after = far.last_packet()
     await page.send({"cmd": "send_message", "to": addressee, "text": text})
     await far.until(f"{addressee} receiving {text!r}", lambda: far.message("in", text) is not None, CROSS_SEC)
     await page.until(f"the ack of {text!r} at {sender}", lambda: page.state_of(text) == "acked", CROSS_SEC)
-    assert crossed(far, after, sender, "message"), "the message came over the gateway's pair"
+    assert crossed(far, after, sender, "message"), "the message came over the gateway"

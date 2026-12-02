@@ -1501,9 +1501,10 @@ per pair and direction in the radio's stats.
 A station that answers from Mercury names the gateway's call and a WIDE alias at most, which
 reaches one digipeater; the sender may be several away. So the rows keep, for ten minutes and at
 most 200 stations, the used hops each station's passed packet came by, and a message, ack or rej to
-it from Mercury onto the other radio gets those hops in reverse in place of unused aliases. Every
-call in the trail is a hop of the way back, with or without an SSID, since a gateway is named by a
-base call. Hops the sender named are its own choice and stay. Every copy of one message, ack or rej
+it, passed either way, gets those hops in reverse in place of unused aliases. Every amateur call in
+the trail is a hop of the way back, with or without an SSID, since a gateway is named by a base call;
+an old alias or a word (CITY, SGATE) ends it with WIDE2-1, and neither the sender nor the addressee
+is ever a hop. Hops the sender named are its own choice and stay. Every copy of one message, ack or rej
 goes the way its first copy went (passback.Turns). The gateway passes only while it is on, both
 radios are senders and may pair (both transmit, both Dummy or both real) and the station call
 parses. On its two radios the digipeater leaves the station's call to it; elsewhere the digipeater

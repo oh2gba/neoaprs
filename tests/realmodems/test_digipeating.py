@@ -1,6 +1,6 @@
-"""Tests for a gateway's pair through the real modems: A (Direwolf) and G share the VHF cable, G (Direwolf
-and Mercury, its pair on) and B (Mercury) the HF cable. Messages and acks cross both ways, a WIDE path
-alone and a message to G itself stay off HF, and a beacon by way of the pair's call reaches B. H1 and H2
+"""Tests for a gateway through the real modems: A (Direwolf) and G share the VHF cable, G (Direwolf and
+Mercury, its gateway on, by its own call) and B (Mercury) the HF cable. Messages and acks cross both ways, a
+WIDE path alone and a message to G itself stay off HF, and a beacon by way of G's call reaches B. H1 and H2
 (Direwolf at 300 baud) share a cable of their own: a message and its ack."""
 
 # The cases are one story told in order on one set of stations (tests/realmodems/conftest.py).
@@ -21,11 +21,11 @@ from tests.realmodems.stations import (
     G,
     H1,
     H2,
-    PAIR_CALL,
+    GATEWAY_CALL,
     World,
     crossed,
     exchange,
-    heard_over_the_pair,
+    heard_over_the_gateway,
     programs,
     read_machine,
     refusal,
@@ -59,11 +59,11 @@ async def world(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[World
 async def test_a_message_from_a_reaches_b_over_mercury_and_bs_ack_comes_back(world: World) -> None:
     await exchange(world, A.call, B.call, "realmodems A to B")
     acks = [p for p in world[A.call].packets(direction="in", sender=B.call) if ":ack" in str(p["tnc2"])]
-    assert acks and f"{PAIR_CALL}*" in acks[-1]["path"], "B's ack came back by way of the pair's call"
+    assert acks and f"{GATEWAY_CALL}*" in acks[-1]["path"], "B's ack came back by way of the gateway's call"
 
 
 async def test_a_message_from_b_reaches_a_over_the_gateway_and_as_ack_comes_back(world: World) -> None:
-    await heard_over_the_pair(world, A.call, B.call)  # (B answers by the way it heard A, whatever ran before)
+    await heard_over_the_gateway(world, A.call, B.call)  # (B answers by the way it heard A, whatever ran before)
     await exchange(world, B.call, A.call, "realmodems B to A")
 
 
@@ -94,7 +94,7 @@ async def test_a_beacon_with_wide1_1_alone_is_heard_by_g_and_does_not_cross_onto
 async def test_a_message_to_g_itself_is_acked_by_g_and_not_passed_on(world: World) -> None:
     a, g, b = world[A.call], world[G.call], world[B.call]
     text = "realmodems A to G"
-    await a.set_path(G.call, PAIR_CALL)
+    await a.set_path(G.call, GATEWAY_CALL)
     g_after, b_after = g.last_packet(), b.last_packet()
     await a.send({"cmd": "send_message", "to": G.call, "text": text})
     await g.until("G receiving the message", lambda: g.message("in", text) is not None, HEARD_SEC)
@@ -102,9 +102,9 @@ async def test_a_message_to_g_itself_is_acked_by_g_and_not_passed_on(world: Worl
     await quiet_on_hf(world, g_after, b_after)
 
 
-async def test_a_beacon_from_a_with_the_pair_call_in_its_path_is_heard_by_b(world: World) -> None:
+async def test_a_beacon_from_a_with_the_gateway_call_in_its_path_is_heard_by_b(world: World) -> None:
     a, b = world[A.call], world[B.call]
-    await a.set_config({"radio/1/path": PAIR_CALL})
+    await a.set_config({"radio/1/path": GATEWAY_CALL})
     after = b.last_packet()
     await a.send({"cmd": "beacon_now"})
     await b.until("B hearing A's beacon over HF", lambda: bool(crossed(b, after, A.call, "position")), CROSS_SEC)
