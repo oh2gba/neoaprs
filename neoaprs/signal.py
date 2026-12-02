@@ -15,8 +15,12 @@ class Signal(Generic[P]):
         self._handlers: list[Callable[P, object]] = []
         self.name = name
 
-    def connect(self, handler: Callable[P, object]) -> None:
-        self._handlers.append(handler)
+    def connect(self, handler: Callable[P, object], *, first: bool = False) -> None:
+        """Add the handler last, or with `first` before the others."""
+        if first:
+            self._handlers.insert(0, handler)
+        else:
+            self._handlers.append(handler)
 
     def disconnect(self, handler: Callable[P, object]) -> None:
         # Compare by equality: a bound method is a new object on every read, so `is` never matches.
