@@ -29,7 +29,7 @@ def _before(at: datetime, radio: RadioId, since: Since) -> bool:
 
 @dataclass(frozen=True)
 class Passed:
-    """A message passed from radio `heard_on` to radio `sent_on` at `at`."""
+    """A message passed from radio `heard_on` to radio `sent_on` at `at`, with its text."""
 
     source: str
     addressee: str
@@ -37,6 +37,7 @@ class Passed:
     heard_on: RadioId
     sent_on: RadioId
     at: datetime
+    text: str
 
 
 def _key(source: str, addressee: str, msg_id: str) -> tuple[str, str, str]:
@@ -90,7 +91,8 @@ class PassedMessages:
 
 @dataclass(frozen=True)
 class Answer:
-    """The ack or rej of a passed message as it went back on radio `sent_on` at `at`."""
+    """The ack or rej of a passed message as it went back on radio `sent_on` at `at`; `text` is the
+    message's own, so that another message that reuses the id is not taken for a copy."""
 
     sent_on: RadioId
     frame: ax25.Frame
@@ -98,6 +100,7 @@ class Answer:
     packet: Packet
     was: str
     at: datetime
+    text: str
 
 
 class Answers:
@@ -115,9 +118,17 @@ class Answers:
             del self._answers[next(iter(self._answers))]
 
     def of(
-        self, source: str, addressee: str, msg_id: str, heard_on: RadioId, now: datetime, since: Since = always
+        self,
+        source: str,
+        addressee: str,
+        msg_id: str,
+        text: str,
+        heard_on: RadioId,
+        now: datetime,
+        since: Since = always,
     ) -> Answer | None:
-        """Return the answer to a copy of the message heard on `heard_on` within PASS_BACK_SEC, else None."""
+        """Return the answer to a copy of the message (the same text) heard on `heard_on` within
+        PASS_BACK_SEC, else None."""
         key = _key(source, addressee, msg_id)
         found = self._answers.get(key)
         if found is None:
@@ -125,7 +136,7 @@ class Answers:
         if not 0 <= (now - found.at).total_seconds() < PASS_BACK_SEC or _before(found.at, found.sent_on, since):
             del self._answers[key]
             return None
-        return found if found.sent_on == heard_on else None
+        return found if found.sent_on == heard_on and found.text == text else None
 
 
 class Ways:

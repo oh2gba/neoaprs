@@ -57,6 +57,14 @@ def not_to_pass(packet: Packet, ours: Collection[str], onto_slow: bool) -> bool:
     return asks and onto_slow
 
 
+def answered_id(packet: Packet) -> str | None:
+    """Return the message id an ack or rej answers; None for any other packet."""
+    decoded = packet.decoded
+    if not isinstance(decoded, Message):
+        return None
+    return decoded.ack_id if decoded.ack_id is not None else decoded.rej_id
+
+
 def message_id(packet: Packet) -> str | None:
     """Return the id of a message an ack can answer, else None."""
     decoded = packet.decoded

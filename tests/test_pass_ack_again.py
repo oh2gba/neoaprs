@@ -87,3 +87,14 @@ def test_a_copy_heard_on_the_other_radio_or_another_message_gets_no_ack_again() 
     assert len(rig.hf.sent) == 2 and len(rig.tnc.sent) == 1, "another id is another message"
     rig.hear(frame_of(TO_HF.replace(b"OH2GBA", b"WIDE2-1")))
     assert len(rig.tnc.sent) == 1, "a copy that does not ask for the gateway is no request"
+
+
+def test_another_message_with_the_id_of_one_acked_crosses_and_is_not_answered_with_the_old_ack() -> None:
+    rig = pair_rig()
+    rig.hear(frame_of(TO_HF))
+    rig.clock.advance(20)
+    rig.hear(frame_of(ACK_ON_HF), radio_id=HF_ID)
+    rig.clock.advance(AGAIN)
+    rig.hear(frame_of(b"OH2GAX-2>APZNEO,OH2RDG,OH2RCH-2*,OH2GBA::HG7WHD   :A different message{CT}"))
+    assert len(rig.tnc.sent) == 1, "no ack goes back for a message that has not crossed"
+    assert len(rig.hf.sent) == 2 and rig.hf.lines()[-1].endswith(":A different message{CT}")

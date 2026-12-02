@@ -21,6 +21,7 @@ from neoaprs.crossrule import (
     came_by,
     cross,
     first_unused,
+    answered_id,
     message_id,
     not_to_pass,
     rest_of,
@@ -86,6 +87,7 @@ class _Offer:
     due: datetime | None = None
     answered_by: str = WIDE  # a repeat's: the choice that answers its hop at the least
     trapped: int | None = None
+    answers: str | None = None  # an ack's or rej's: the text of the passed message it answers
 
     @property
     def gateway(self) -> str:
@@ -136,14 +138,6 @@ def own_call(call: str) -> tuple[str, int] | None:
 def calls_of(calls: Collection[str]) -> set[tuple[str, int]]:
     """Return the calls as (call, SSID), skipping those that do not parse."""
     return {parsed for call in calls if (parsed := own_call(call)) is not None}
-
-
-def _answered(packet: Packet) -> str | None:
-    """Return the message id an ack or rej answers; None for any other packet."""
-    decoded = packet.decoded
-    if not isinstance(decoded, Message):
-        return None
-    return decoded.ack_id if decoded.ack_id is not None else decoded.rej_id
 
 
 class Passer:
@@ -309,7 +303,7 @@ class Passer:
         decoded, msg_id = packet.decoded, message_id(packet)
         if msg_id is None or not isinstance(decoded, Message):
             return False
-        answer = self._answers.of(packet.source, decoded.addressee, msg_id, row.heard, now, self._since)
+        answer = self._answers.of(packet.source, decoded.addressee, msg_id, decoded.text, row.heard, now, self._since)
         if answer is None:
             return False
         back = PairRow(row.sent, row.heard, row.call)
@@ -338,7 +332,7 @@ class Passer:
 
     def _back(self, heard_on: RadioId, heard: ax25.Frame, packet: Packet, now: datetime) -> None:
         """Send an ack or rej for a passed message back once to the radio it came from."""
-        decoded, answered = packet.decoded, _answered(packet)
+        decoded, answered = packet.decoded, answered_id(packet)
         if not isinstance(decoded, Message) or answered is None:
             return
         # Not taken yet: only a copy that goes uses the entry up.
@@ -376,7 +370,8 @@ class Passer:
         # With no path the source carried the end-of-address mark, which must not stay.
         raw = spliced(packet.raw, heard, out) if heard.path else ax25.encode(out)
         self._passed.forget(passed)
-        self._offer(_Offer(row, out, raw, packet, _key(packet), heard.path_text, came_by(heard), way), now)
+        offer = _Offer(row, out, raw, packet, _key(packet), heard.path_text, came_by(heard), way, answers=passed.text)
+        self._offer(offer, now)
 
     def _offer(self, offer: _Offer, now: datetime) -> None:
         """Check an offer, then send, wait or hold it; a repeat always waits its pause."""
@@ -577,18 +572,20 @@ class Passer:
     def _remember(self, offer: _Offer, now: datetime) -> None:
         """Keep the way the packet came, which way a message, ack or rej went, and a passed message for
         its ack; a passed ack or rej uses up the entry."""
-        packet, decoded = offer.packet, offer.packet.decoded
-        self._ways.note(packet.source, offer.row.heard, offer.row.sent, offer.came, now)
+        packet, decoded, row = offer.packet, offer.packet.decoded, offer.row
+        self._ways.note(packet.source, row.heard, row.sent, offer.came, now)
         if offer.retraced is not None and isinstance(decoded, Message) and (turn := turn_of(packet.source, decoded)):
-            self._turns.note(turn, rest_of(offer.frame), offer.row.sent, now)
+            self._turns.note(turn, rest_of(offer.frame), row.sent, now)
         if not isinstance(decoded, Message):
             return
         if (msg_id := message_id(packet)) is not None:
-            self._passed.note(Passed(packet.source, decoded.addressee, msg_id, offer.row.heard, offer.row.sent, now))
-        elif (answered := _answered(packet)) is not None:
-            self._passed.answer(packet.source, decoded.addressee, answered, offer.row.heard, now, since=self._since)
-            answer = Answer(offer.row.sent, offer.frame, offer.raw, packet, offer.was, now)
-            self._answers.note(decoded.addressee, packet.source, answered, answer)
+            self._passed.note(Passed(packet.source, decoded.addressee, msg_id, row.heard, row.sent, now, decoded.text))
+        elif (answered := answered_id(packet)) is not None:
+            found = self._passed.answer(packet.source, decoded.addressee, answered, row.heard, now, since=self._since)
+            text = found.text if found is not None else offer.answers
+            if text is not None:
+                answer = Answer(row.sent, offer.frame, offer.raw, packet, offer.was, now, text)
+                self._answers.note(decoded.addressee, packet.source, answered, answer)
 
     def _turned(self, row: PairRow, frame: ax25.Frame, packet: Packet, now: datetime, why: Held) -> None:
         """Tell a packet that asked for a gateway and is left unsent before it is offered."""

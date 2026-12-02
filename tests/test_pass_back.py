@@ -22,7 +22,7 @@ from tests.support.clock import FixedClock
 
 
 def passed(at: datetime, msg_id: str = "12", source: str = "OH3ABC-9", addressee: str = "OH2XYZ-1") -> Passed:
-    return Passed(source, addressee, msg_id, heard_on=1, sent_on=2, at=at)
+    return Passed(source, addressee, msg_id, heard_on=1, sent_on=2, at=at, text="hi")
 
 
 def test_the_ack_answers_the_message_once_and_a_second_copy_answers_nothing() -> None:
@@ -166,7 +166,7 @@ def test_the_oldest_ways_go_first_when_too_many_are_kept() -> None:
 
 def answer(at: datetime, sent_on: int = 1) -> Answer:
     frame = ax25.Frame(ax25.Address("APZNEO"), ax25.Address("OH2XYZ", 1), (), info=b":OH3ABC-9 :ack12")
-    return Answer(sent_on, frame, ax25.encode(frame), None, "", at)  # type: ignore[arg-type]
+    return Answer(sent_on, frame, ax25.encode(frame), None, "", at, "hi")  # type: ignore[arg-type]
 
 
 def test_the_ack_of_a_message_is_kept_ten_minutes_for_a_copy_heard_on_the_radio_the_message_came_on() -> None:
@@ -174,17 +174,21 @@ def test_the_ack_of_a_message_is_kept_ten_minutes_for_a_copy_heard_on_the_radio_
     answers = Answers()
     kept = answer(clock.now)
     answers.note("OH3ABC-9", "OH2XYZ-1", "12", kept)
-    assert answers.of("oh3abc-9", "OH2XYZ-1", "12", 1, clock.now) == kept
-    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", 1, clock.now) == kept, "for every copy"
-    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", 2, clock.now) is None, "another radio"
-    assert answers.of("OH3ABC-9", "OH2XYZ-1", "13", 1, clock.now) is None, "another message"
-    assert answers.of("OH2XYZ-1", "OH3ABC-9", "12", 1, clock.now) is None, "the other way"
+    assert answers.of("oh3abc-9", "OH2XYZ-1", "12", "hi", 1, clock.now) == kept
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", "hi", 1, clock.now) == kept, "for every copy"
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", "hi", 2, clock.now) is None, "another radio"
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "13", "hi", 1, clock.now) is None, "another message"
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", "other", 1, clock.now) is None, "another text with the id"
+    assert answers.of("OH2XYZ-1", "OH3ABC-9", "12", "hi", 1, clock.now) is None, "the other way"
     assert (
-        answers.of("OH3ABC-9", "OH2XYZ-1", "12", 1, clock.now, lambda radio: clock.now + timedelta(seconds=1)) is None
+        answers.of("OH3ABC-9", "OH2XYZ-1", "12", "hi", 1, clock.now, lambda radio: clock.now + timedelta(seconds=1))
+        is None
     )
     answers.note("OH3ABC-9", "OH2XYZ-1", "12", kept)
-    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", 1, clock.now + timedelta(seconds=PASS_BACK_SEC)) is None
-    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", 1, clock.now) is None, "an old entry is dropped when looked for"
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", "hi", 1, clock.now + timedelta(seconds=PASS_BACK_SEC)) is None
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", "hi", 1, clock.now) is None, (
+        "an old entry is dropped when looked for"
+    )
 
 
 def test_at_most_so_many_acks_are_kept_the_oldest_go_first() -> None:
@@ -192,8 +196,8 @@ def test_at_most_so_many_acks_are_kept_the_oldest_go_first() -> None:
     answers = Answers()
     for n in range(PASSED_KEEP_MAX + 1):
         answers.note("OH3ABC-9", "OH2XYZ-1", str(n), answer(clock.now))
-    assert answers.of("OH3ABC-9", "OH2XYZ-1", "0", 1, clock.now) is None
-    assert answers.of("OH3ABC-9", "OH2XYZ-1", "1", 1, clock.now) is not None
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "0", "hi", 1, clock.now) is None
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "1", "hi", 1, clock.now) is not None
 
 
 def test_a_message_without_an_id_has_no_turn() -> None:
