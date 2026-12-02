@@ -11,6 +11,8 @@ from neoaprs.messagelog import MessageLog
 from neoaprs.packet import Packet, ThirdParty
 from neoaprs.policy import ACK_SETTLE_MAX_SEC, ACK_SETTLE_RANDOM_SEC, ACK_SETTLE_SEC
 from neoaprs.radiotypes import type_of
+from neoaprs.services.acks import ACK_HOLD_MAX_SEC
+from neoaprs.source import Source
 from tests.support.storedb import log_at
 from tests.support.stubtnc import StubTnc
 from tests.test_messaging import Rig, started_rig
@@ -123,3 +125,13 @@ async def test_on_a_slow_radio_the_ack_goes_at_once(tmp_path: Path) -> None:
     rig = await rig_with(tmp_path, tnc=StubTnc(rtype=type_of("mercury"), max_frame=123))
     rig.m.on_packet(message(rig))
     assert [line.rsplit(":", 1)[1] for line in rig.tnc.lines()] == ["ack12"]
+
+
+async def test_an_ack_that_fell_due_while_no_radio_could_send_is_dropped_not_sent_long_after(tmp_path: Path) -> None:
+    rig = await rig_with(tmp_path)
+    rig.m.on_packet(message(rig))
+    await rig.radio(Source.State.WAITING)
+    await rig.pass_time(ACK_SETTLE_MAX_SEC + ACK_HOLD_MAX_SEC + 1)
+    await rig.radio(Source.State.CONNECTED)
+    await rig.pass_time(1)
+    assert rig.tnc.sent == [] and rig.m.acks.settling == {}

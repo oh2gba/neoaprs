@@ -4,7 +4,7 @@ An ack goes back on the radio the message came on, with RFONLY when the message 
 it is dropped while the interlock is shut and waits (`flush`, ACK_HOLD_MAX_SEC) while the radio is
 briefly unusable. Each radio has an ack budget (AckBudget); an ack over it is not sent. The ack of a
 message that came through a digipeater or an iGate on a fast radio waits until its copies are over
-(`settle`, `copy`, policy.ACK_SETTLE_SEC).
+(`settle`, `copy`, policy.ACK_SETTLE_SEC), and is dropped once ACK_HOLD_MAX_SEC past due.
 """
 
 import logging
@@ -213,6 +213,14 @@ class Acks:
             if held.due > now:
                 continue
             del self.settling[to, msg_id]
+            if (now - held.due).total_seconds() > ACK_HOLD_MAX_SEC:
+                log.info(
+                    "the ack of message %s from %s fell due over %d s ago while nothing could send and is dropped",
+                    msg_id,
+                    to,
+                    ACK_HOLD_MAX_SEC,
+                )
+                continue
             if self._interlock.refused("ack"):
                 continue
             radio = radios.get(held.radio)
