@@ -1583,7 +1583,7 @@ export interface RadioChoices {
   ask: boolean;
   /** Local info's Send on: the request to QRU that names no radio (`qru_ask`) goes out on this radio; read as `status` is */
   local_info: boolean;
-  /** the digipeaters of its frames as the setting holds them (empty: the Default, WIDE2-2 on Packet and WIDE1-1 on LoRa and on Packet on HF, `DIRECT`: none); null for a kind that has no path */
+  /** the digipeaters of its frames as the setting holds them (empty: the Default, WIDE2-2 on Packet and WIDE1-1 on Mercury, on LoRa and on Packet on HF, `DIRECT`: none); null for a kind that has no path */
   path: string | null;
   /** what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide), as in force: a stored `wide` on a radio without Wide (`allowed.digipeat_wide`) is `fillin`; null for a kind that may not repeat */
   digipeat: "off" | "fillin" | "wide" | null;

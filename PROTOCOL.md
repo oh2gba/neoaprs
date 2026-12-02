@@ -2314,7 +2314,7 @@ The operator's own values of the radio where its kind has them (`radio/<id>/beac
 | `status` | boolean |  | the status's Send on: the status report goes out on this radio; false by default (with one radio that can send on, on that one whatever this says; with several, while none that is on is ticked, on none); false for a radio that only receives |
 | `ask` | boolean |  | Ask around's Send on: a general query (`general_query`) goes out on this radio; read as `status` is |
 | `local_info` | boolean |  | Local info's Send on: the request to QRU that names no radio (`qru_ask`) goes out on this radio; read as `status` is |
-| `path` | string \| null |  | the digipeaters of its frames as the setting holds them (empty: the Default, WIDE2-2 on Packet and WIDE1-1 on LoRa and on Packet on HF, `DIRECT`: none); null for a kind that has no path |
+| `path` | string \| null |  | the digipeaters of its frames as the setting holds them (empty: the Default, WIDE2-2 on Packet and WIDE1-1 on Mercury, on LoRa and on Packet on HF, `DIRECT`: none); null for a kind that has no path |
 | `digipeat` | "off" \| "fillin" \| "wide" \| null |  | what its digipeater repeats: `off` nothing (Disabled), `fillin` WIDE1-1 and our call (Fill-in), `wide` WIDEn-N too (Wide), as in force: a stored `wide` on a radio without Wide (`allowed.digipeat_wide`) is `fillin`; null for a kind that may not repeat |
 
 ### RadioHold

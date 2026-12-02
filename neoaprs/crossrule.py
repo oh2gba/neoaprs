@@ -105,7 +105,7 @@ def way_back(came: Sequence[str], ours: Collection[str], to: str) -> tuple[str, 
 
 
 def reply_path(last_path: Sequence[str], ours: Collection[str], to: str) -> tuple[str, ...]:
-    """Return the path of our message or ack to station `to` on a radio that carries no path, or ().
+    """Return the path of our message or ack to station `to` on a Mercury radio by its gateway, or ().
 
     The gateway (the last used hop) first, then the way the packet came to it, in reverse."""
     used = [hop[:-1] for hop in used_path(tuple(last_path)) if hop.endswith("*") and not is_marker(hop)]

@@ -409,7 +409,7 @@ class Services:
         return None if found is None else found.deliveries
 
     def _gateway_path(self, call: str, radio: RadioId) -> tuple[str, ...]:
-        """Return the reply path to a station on a radio that carries no path (via its gateway)."""
+        """Return the reply path to a station on a Mercury radio (via its gateway)."""
         found = self.stationbook.get(call)
         if found is None:
             return ()
