@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **New:** each radio has its own Path, in its box in Settings, Radio; beacon, status, objects, Ask around and Local info go by it.
+- **New:** a gateway that already sent a message's ack sends that ack again for a retried copy, without crossing the slow radio again.
+- **Changed:** the gateway answers your station's own call: a packet with your call in its path crosses to the gateway's other radio.
+- **Changed:** a gateway's former own call, like OH2GBA-15, no longer makes a packet cross.
+- **Changed:** one gateway per station, chosen with two radio lists in the Repeating tab; a gateway made earlier keeps the first one that was on.
+- **Changed:** making a gateway sends your beacon on both of its radios.
+- **Changed:** a Mercury radio has a path, WIDE1-1 by default, so its beacon now asks for one hop.
+- **Changed:** an object has no path of its own; it goes by each radio's path, and a path kept on an object is dropped.
+- **Changed:** Ask around and Local info have no Path field; they go by each radio's path.
+- **Changed:** a beacon, status or object too long for a Mercury or LoRa radio with its path is sent with its text shortened.
+- **Changed:** the ack of a message that came through a digipeater or an iGate waits a few seconds, until its other copies are over.
+- **Fixed:** every copy of an answer through the gateway goes back the same way, also by a call without an SSID.
+- **Fixed:** in the Packets list a packet the digipeater or the gateway sent on stands above the packet it came from.
+- **Fixed:** the support file no longer damages the packet lines of messages in its log.
+
 ## 0.35.0
 
 - **New:** the path builder is made again: a picture of the packet's way, one PATH field, the digipeaters heard, and buttons for fill-in and wide-area.
