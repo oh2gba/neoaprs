@@ -23,7 +23,7 @@ The map under the guide is the world, from the first second. When you press **Ne
 
 The radius (150 km unless you change it) and the **Download map** button are in Settings → Map ([page.md](page.md#the-base-map)).
 
-The Radio step shows each radio's box as the Settings tab does, with its status line, so you see at once whether it is connected. Its **Set-up** is open while the radio is not connected, so what to fill in is in view, and closes once it works. It has the helpers of its box:
+The Radio step shows each radio's box as the Settings tab does, with its Path at Default ([radio.md](radio.md#the-path)) and its status line, so you see at once whether it is connected. Its **Set-up** is open while the radio is not connected, so what to fill in is in view, and closes once it works. It has the helpers of its box:
 
 - **Find my radio**, for a radio on a serial line, tries the ports and, when it finds the radio, fills in the type, the port and the speed (Linux, Windows, macOS).
 - **Terminal**, a row closed until you open it, shows what the TNC saw and did.

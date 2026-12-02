@@ -104,7 +104,7 @@ A new installation has no radio until you add one: in the setup guide, in the Se
 
 The keys of the radios in versions before 0.20 (`tnc/profile`, `serial/port`, `hf/enabled`, `mercury/keying` ...) are no settings any more: the first start of this version made each the radio's own (a `tnc/enter_kiss` of `true` with no `tnc/profile` made the radio's type `kenwood-tnc2`), and `neoaprs db set` of one names its new key.
 
-Two radios that both send, and are both Dummy radios or both real ones, can be the station's gateway, which passes packets between them (the Gateway group of the Repeating tab, [repeating.md](repeating.md#gateways)). The gateway is the row `pair/<a>/<b>/enabled` that is `true`, with the radios' numbers as a and b, the lower first: the last table below. They are set in the Repeating tab only; `neoaprs db set` does not take them.
+Two radios that both send, and are both Dummy radios or both real ones, can be the station's gateway, which passes packets between them (the Gateway group of the Repeating tab, [repeating.md](repeating.md#gateways)). The gateway is the row `pair/<a>/<b>/enabled` that is `true`, with the radios' numbers as a and b, the lower first: the last table below. It is set in the Repeating tab only; `neoaprs db set` does not take it.
 
 <!-- doc-settings:radios -->
 | type | kind | what it is | its own settings |

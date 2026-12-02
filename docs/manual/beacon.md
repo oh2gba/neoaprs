@@ -3,7 +3,7 @@
 The My station tab holds what your station says on the air. A setting applies as you change it ([start.md](start.md#how-settings-apply)). From top to bottom:
 
 - the **Station** group (call with its SSID, **Position**, location, symbol);
-- the **Beacon** group (the **Beacon** choice, under it the state of the beacon and the row **Send now** with **Beacon now** ([Beacon now](#beacon-now)), what you travel as for a moving station, the comment, a closed **Antenna** heading for a fixed station and a closed **Advanced** heading with the path choice);
+- the **Beacon** group (the **Beacon** choice, under it the state of the beacon and the row **Send now** with **Beacon now** ([Beacon now](#beacon-now)), what you travel as for a moving station, the comment, and a closed **Antenna** heading for a fixed station);
 - the **Status** group (the choice, under it the status as a row, and **Send now** with **Send status now** at its end).
 
 **Position** is the one choice that decides what kind of station you are, and the tab shows only what applies to it. **Fixed** is a fixed station: the beacon is the location below, sent at the interval of the Beacon group, with the antenna's PHG. **A GPS via gpsd** and **A GPS on a serial port** make a moving station: the beacon follows the GPS and goes when SmartBeaconing says, with no interval to choose and no PHG ([Mobile operation](#mobile-operation)).
@@ -22,9 +22,9 @@ While the beacon is **Off**:
 
 * **No automatic beacon goes out.** There is no timer and no SmartBeaconing. **Beacon now** still sends, and so does **Send status now**, each with its usual second press: Off is no automatic beacon, not a lock.
 * **No automatic status report goes out** either, because the status is the beacon's companion; a status that came due meanwhile is sent once, at the first poll after you switch the beacon on again.
-* **Everything else goes on as it does.** Messages and emails are sent and acknowledged, queries to your call are answered, your objects and bulletins are sent, and the digipeater and the gateways go on ([repeating.md](repeating.md)). Off is not [RX only](#rx-only): your station still takes part, it just does not announce itself by the clock.
+* **Everything else goes on as it does.** Messages and emails are sent and acknowledged, queries to your call are answered, your objects and bulletins are sent, and the digipeater and the gateway go on ([repeating.md](repeating.md)). Off is not [RX only](#rx-only): your station still takes part, it just does not announce itself by the clock.
 * The **state of the beacon** under the Beacon choice reads **off: No automatic beacon · Beacon now still sends** for a fixed station. For a station that follows a GPS it keeps showing the GPS (its state and the fix line) and says the same behind its arrow, so that you can watch the fix while nothing is sent.
-* Only the **timing** is shown **greyed out, with its value kept**: **Travelling** and the status's **Every**. What is sent (the location, the symbol, the comment, the antenna, the path, the status text) stays editable, for **Beacon now** sends it. A header mark **Beacon off** (grey) says so, and opens this tab.
+* Only the **timing** is shown **greyed out, with its value kept**: **Travelling** and the status's **Every**. What is sent (the location, the symbol, the comment, the antenna, the status text) stays editable, for **Beacon now** sends it. A header mark **Beacon off** (grey) says so, and opens this tab.
 
 Choosing an interval, or **On**, turns it all on again. Choosing **On** for a moving station that was off stores the interval of 30 minutes, which a moving station does not use but which keeps the setting valid.
 
@@ -36,7 +36,7 @@ With one radio on, the beacon goes out on it and nothing here applies. With seve
 - **The interval** is the one you chose, raised for each radio to that radio's own floor. A fixed station's beacon on a Mercury or a LoRa radio goes every 30 minutes at the most often, a moving station's on a LoRa radio follows SmartBeaconing, as on a packet radio on VHF. A packet radio on VHF or UHF keeps the interval chosen: 20 minutes is 20 minutes there, beside a Mercury radio that sends every 30; a packet radio on HF is held to 30 minutes as a Mercury radio is. The random pause ([below](#the-random-pause)) is the radio's own.
 - **The state of the beacon** says the latest and the soonest of the radios, and behind its arrow a line for each radio, by its name, with its last and next beacon and its own interval.
 - **SmartBeaconing** is one plan for the station, the GPS's. It applies on each radio that allows it (a packet radio on VHF or UHF, and LoRa); a Mercury radio or a packet radio on HF sends the timed beacon with the latest fix, at the stored interval (On stores 30 minutes), and nothing without a fresh fix.
-- **The path** is each radio's own: under Advanced there is a **Path** row for each radio that may carry one, labelled by its name ("Packet: path"). A Mercury radio has none: every frame of it goes direct.
+- **The path** is each radio's own, the row **Path** in its box in Settings, Radio ([radio.md](radio.md#the-path)).
 - **Beacon now** goes on every ticked radio and is on while one of them is connected. **Send status now** goes on the radios of the status's own Send on ([The status](#the-status)), and so does the timed status.
 
 ## RX only
@@ -63,7 +63,7 @@ The first beacon goes out 30 seconds after the daemon starts, so that the radio 
 - **A frame the TNC refuses** (it is settling after entering KISS, or the write failed) is tried again 5 seconds later, six refusals in all. Then that interval is skipped and the next is the first interval boundary after now.
 - **Beacon now** and a changed interval count from the kept time. Saving a new interval takes effect at once, and 0 (Off) stops the timer.
 
-The beacon is a packet from your call to the tocall `APZNEO`, by the digipeaters of that radio's **Path** (Advanced; `radio/<id>/path`). Its information field starts with `=` (a station that takes messages), then your position rounded to the hundredth of a minute, your symbol and your comment. With the defaults (a house, on a Packet radio at Default) it is:
+The beacon is a packet from your call to the tocall `APZNEO`, by the digipeaters of that radio's **Path** (Settings, Radio; `radio/<id>/path`). Its information field starts with `=` (a station that takes messages), then your position rounded to the hundredth of a minute, your symbol and your comment. With the defaults (a house, on a Packet radio at Default) it is:
 
 ```
 OH2GBA>APZNEO,WIDE2-2:=6010.20N/02456.40E-NeoAPRS
@@ -71,19 +71,7 @@ OH2GBA>APZNEO,WIDE2-2:=6010.20N/02456.40E-NeoAPRS
 
 A station that stays sends the plain uncompressed form, which every receiver reads; a moving station sends a compressed position ([Mobile operation](#mobile-operation)). `APZNEO` is in the experimental range of destination calls; a registered one is requested. Every frame NeoAPRS sends carries it: the beacon, status, messages and their acks, answers to queries, objects and bulletins.
 
-The **path** (Advanced) is one choice, for each radio that may carry a path (with several radios on, one row for each, labelled by its name):
-
-- **Default**, which names the path it sends: **Default (WIDE2-2)** on a Packet radio, whatever your symbol, so that a wide-area digipeater carries your packet two hops; **Default (WIDE1-1)** on a LoRa radio and on Packet on HF, where one hop by any digipeater is the custom. A Mercury radio sends with no path and has no row.
-- **Direct only (no digipeaters)**, for a station that everyone you talk to hears directly.
-- **Custom...**, which shows a field for up to 8 calls separated by commas, each a call with an optional SSID: `WIDE1-1,WIDE2-1`, say. A path that is neither of the first two shows as Custom.
-
-Default and Direct only apply at once; the custom calls apply on Enter or when the field is left. An empty custom field is Default again. The button beside the choice opens the [path builder](messages.md#the-path-builder), which starts from the path in force; **Use** applies the path built at once (the builder's **Default** is Default, no digipeater is Direct only, any other path Custom).
-
-In the database each radio's own setting `radio/<id>/path` is the calls, `DIRECT` for direct only, and empty for Default: **an empty path is never "no digipeaters"**, that is always said with the word `DIRECT`. A path you set yourself is never changed by an update.
-
-Older versions took an empty path to mean none; a database that has one is changed once to `DIRECT` by the update, so that nothing starts to digipeat. Older versions also stored `WIDE1-1,WIDE2-1` as the default of every save, so the update changes that stored value to empty, which is Default; any other path you have is kept. Up to 0.34 Default followed the symbol, `WIDE1-1,WIDE2-1` for a car and the like; it is `WIDE2-2` for every symbol now. To keep the old path on a moving station, choose Custom and type `WIDE1-1,WIDE2-1`.
-
-The same path is what status reports, objects without a path of their own, bulletins and the answers to queries use, and what a message goes by for its last two attempts (below, in [messages](messages.md#how-the-path-of-a-message-is-chosen)).
+The radio's path ([radio.md](radio.md#the-path)) is also what status reports, objects, bulletins and the answers to queries use, and what a message goes by for its last two attempts (below, in [messages](messages.md#how-the-path-of-a-message-is-chosen)).
 
 The **comment** is printable ASCII without `|` and `~`, at most 43 characters, and 36 when the PHG extension is sent. Right of the field the counter says how many are left, as in the box of a message, and the field takes no more: a paste is cut at the limit. A comment that is already longer (a power was set after it) is shown as it is, the counter says how many are over, and it can only be shortened. A save that breaks this is refused with the reason, and a beacon whose comment is too long is not sent.
 
@@ -229,7 +217,7 @@ A symbol made to carry a letter or a digit (a digipeater, a car, a gateway) has 
 
 ## The status
 
-A status report is a text line that tells what you are doing. It goes out on the radios its Send on ticks ([radio.md](radio.md#what-goes-on-which-radio)), as one packet from your call to the tocall, by the beacon's path: `>`, the day, hour and minute in UTC and a `z`, then the text.
+A status report is a text line that tells what you are doing. It goes out on the radios its Send on ticks ([radio.md](radio.md#what-goes-on-which-radio)), as one packet from your call to the tocall, by the path of each radio it goes on: `>`, the day, hour and minute in UTC and a `z`, then the text.
 
 **Where it comes from** is the choice **Status**, the setting `status/source`:
 
@@ -274,13 +262,13 @@ The status line at the top of the group shows the status last sent and, with the
 
 ## Answers to queries
 
-A message to your call whose text is one of these queries is answered by NeoAPRS. The text is read without regard to case or blanks. The answers are packets of their own, not messages: none is kept as a message, retried or waited for. They go back on the radio the query came in on, by the path of the station that asked on that radio (its own path, else the beacon's; for a packet an iGate wrapped, the sender inside). On a Mercury radio that is no path, or `RFONLY` alone where the answer is Radio only.
+A message to your call whose text is one of these queries is answered by NeoAPRS. The text is read without regard to case or blanks. The answers are packets of their own, not messages: none is kept as a message, retried or waited for. They go back on the radio the query came in on, by the path of the station that asked on that radio (its own path, else the beacon's; for a packet an iGate wrapped, the sender inside). Where the answer is Radio only, `RFONLY` comes after the path.
 
 | query | the answer |
 |---|---|
 | `?APRSP` | your position packet, the beacon's own frame (a moving station's with the position as it is now, and nothing while it has no GPS fix) |
 | `?APRSS` | your status report as it was last sent, with the time of the answer; nothing while none has been sent |
-| `?APRSD` | a message to the asker with the calls the radio it was asked on heard direct in the last hour (on a Mercury radio every call it heard, since every frame comes direct there), the one heard last first: `Directs= OH2RCH-2 OH2PU-9`, or `Directs= none`. At most 67 bytes; if the calls do not fit it is two messages, each starting `Directs=`, and what does not fit in two is left out |
+| `?APRSD` | a message to the asker with the calls the radio it was asked on heard direct in the last hour, the one heard last first: `Directs= OH2RCH-2 OH2PU-9`, or `Directs= none`. At most 67 bytes; if the calls do not fit it is two messages, each starting `Directs=`, and what does not fit in two is left out |
 | `?APRST`, `?PING?` | a message to the asker with the header of the query as you heard it, with the digipeaters it went by and their stars, as the specification's example writes it: `OH2RDG>APZNEO,WIDE1*,OH2RCH-2*,WIDE2-1:`. The last digipeaters go when it would be over 67 bytes |
 | `?APRSH N0QBF` | a message to the asker that tells in which of the last 8 hours that station was heard, as the specification's example has it: `N0QBF HEARD: 1 3 2 . . 4 5 6`. The numbers are the packets heard from it, the last 60 minutes first, then the 60 before them, and so on; a dot is an hour with none. A station you never heard is answered `N0QBF NOT HEARD`. The call may follow the query with or without a blank. The specification also has the answer carry the station's position as an object; NeoAPRS leaves that out, because an object named like a station is the one thing it never makes |
 | `?APRSO` | your live objects and items, each once as it is now, at most 5, 10 seconds apart; also those you keep to send only when asked ([Objects](objects.md#objects-sent-only-when-asked)) |
@@ -294,7 +282,7 @@ It may carry the specification's target footprint, `?APRS?V34.02,-117.15,0200`: 
 
 The general query `?IGATE?` asks the iGates for their capabilities. It is answered only while your iGate puts what the radios hear on APRS-IS: **Send what I hear** ticked, logged in and verified ([Internet (APRS-IS)](igate.md#answering-igate)).
 
-The answer to `?IGATE?` is one packet, `<IGATE,MSG_CNT=0,LOC_CNT=3,UPL_CNT=812`: no message sent from the internet to the radio (the iGate is receive only), the stations heard direct in the last hour on the radios that may carry a path, Packet and LoRa and the packets put on APRS-IS since NeoAPRS started. It is taken as `?APRS?` is: a packet and not the text of a message, after a random wait of 0 to 120 seconds, not again for 10 minutes (its own 10 minutes, apart from those of `?APRS?`), with the same footprint.
+The answer to `?IGATE?` is one packet, `<IGATE,MSG_CNT=0,LOC_CNT=3,UPL_CNT=812`: no message sent from the internet to the radio (the iGate is receive only), the stations heard direct in the last hour on the Packet and LoRa radios, and the packets put on APRS-IS since NeoAPRS started. It is taken as `?APRS?` is: a packet and not the text of a message, after a random wait of 0 to 120 seconds, not again for 10 minutes (its own 10 minutes, apart from those of `?APRS?`), with the same footprint.
 
 The general query `?WX?` (asking the weather stations for a weather report) is recognised and never answered: NeoAPRS has no weather report of its own to send, and a station that has nothing relevant need not answer. The log notes it at the debug level and the packet is an ordinary packet in the packet log.
 

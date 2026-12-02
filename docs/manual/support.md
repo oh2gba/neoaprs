@@ -56,7 +56,7 @@ The zip holds plain text files. `README.txt` inside it says the same as here. Op
 | `README.txt` | what the file is and what to do with it |
 | `summary.txt` | one screen: the version, the system, the station, every radio (with a Mercury radio's frames, its stalls and restarts and what it said of its sound devices; the sound cards with the chosen one first, many combinations of one virtual mixer as one line), the GPS, the map layers' sources, the web page, the database, and the warnings and errors of the log, each message once with how many times and when last |
 | `logs/` | the log of the program, the rotated ones too, the log of the desktop app when there is one, and on Linux what the system's journal has of the service |
-| `settings.json` | every setting with its value, every radio and every gateway (its call, and whether its two radios can make one now); the access key is only said to be set |
+| `settings.json` | every setting with its value, every radio and every stored pair of radios (whether it is the gateway, and whether its two radios can make one now); the access key is only said to be set |
 | `state.json` | what the running daemon knows now: every radio, the GPS, the beacon, the base map, the update, the serial ports and who holds them |
 | `doctor.txt` | the checks of `neoaprs doctor` ([commands.md](commands.md#neoaprs-doctor)) |
 | `database.txt` | the version of the database, the number of rows in each table, the sizes of the files and whether the file is sound |
@@ -71,7 +71,7 @@ The zip holds plain text files. `README.txt` inside it says the same as here. Op
 - **Your messages as the program keeps them,** and **the database file itself.** They are yours, and a fault is found without them. `database.txt` says what is in the database.
 - **The base map.** It is large and a fault is not in it.
 
-Know what is in it before you send it; Send feedback / logs sends exactly this file. The log and `packets.txt` have the packets heard and sent, which on APRS are public, with the texts of messages to and from other stations and their calls. `settings.json` has the position your beacon sends. No network address is in the file: each device that opened the page is a tag of its own, "device 1", "device 2", and the computer NeoAPRS runs on is "this computer".
+Know what is in it before you send it; Send feedback / logs sends exactly this file. The log and `packets.txt` have the packets heard and sent, which on APRS are public, with the texts of messages to and from other stations and their calls. `settings.json` has the position your beacon sends. No network address is in the file: each device that opened the page is a tag of its own, "device 1", "device 2", and the computer NeoAPRS runs on is "this computer". The packets in the log are left as they were, calls and paths and all.
 
 ## Feedback
 

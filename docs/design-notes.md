@@ -775,14 +775,15 @@ for a week of rows.
 
 ## neoaprs/pairsetting.py
 
-A pair's call is the station's base call with the pair's SSID (1 to 15). A save refuses a
-non-pair key, a pair with a receive-only radio, a Dummy radio beside a real one, a bad value, and an
-SSID that is the station's own or another enabled pair's. A pair left enabled with no SSID sent gets
-the highest free SSID counting down from 15 when it has none stored or the stored one is taken
-(by the station's call as it was before the save, or by another enabled pair); a free SSID that a
-disabled pair still stores is avoided when possible, because that pair keeps its call when it is
-switched on again. A pair the values do not name is never changed, and a pair whose SSID this save
-chooses again is not counted as holding its old one.
+The gateway has no call of its own: it answers the station's call, SSID and all, because digipeaters
+such as aprx with a known-station rule repeat a frame only when they know the position of its source
+and of every used hop, and they know the station from its beacon (measured on the air, 2 Dec 2026).
+So a station has one gateway: at most one pair is on, and a save that turns one on turns every other
+off; two turned on in one save are refused. A save refuses a non-pair key, a pair with a
+receive-only radio, a Dummy radio beside a real one and a bad value. A gateway made by a save ticks
+the beacon on both its radios (web/confighandlers.py), so that the digipeaters on both sides learn
+the station; the operator may untick it. Migration 45 kept the first pair that was on (else the
+first) and dropped the others and every `pair/*/ssid` row.
 
 ## neoaprs/pmtilescut.py
 
@@ -839,11 +840,11 @@ The numbers of the kinds (radiotypes/common.py makes the `Limits` and `Allowed` 
 
 - Packet (`fm`) on VHF and UHF: paths and the fill-in digipeater of the VHF network, SmartBeaconing for a moving station,
   beacons from 20 minutes (the net cycle of a 2-hop path), AX.25's own frame limit.
-- HF (Mercury): no path, because every station hears every frame direct and a path costs bytes of
-  a 123-byte frame. The exception is a message or an ack to one station heard through a gateway (a
-  pair): it goes back by the gateway and the digipeaters the station's packet came by, or by a path
-  the operator set for that station, because the gateway passes it on to a radio where the path
-  counts. Beacons, status, objects, bulletins and the queries to all stations stay without. The fill-in digipeater
+- HF (Mercury): a path, WIDE1-1 by default, so that a Mercury fill-in digipeater can help and a
+  station can name another station's gateway to cross onto its other radio; each call costs 7 bytes
+  of a 123-byte frame, and what does not fit is cut from the end of its text. A message or an ack to
+  a station heard through a gateway goes back by the gateway and the digipeaters the station's
+  packet came by, unless the operator set a path for that station. The fill-in digipeater
   is allowed, off until ticked, for stations on the frequency that cannot hear each other; it waits a random
   pause and shares the pairs' budget (services/passrows.py). No SmartBeaconing, because a report every few tens of seconds would take the channel from
   everyone. The station's one beacon interval has a floor of 30 minutes (a 3.8 s frame on a shared
@@ -1156,9 +1157,9 @@ radio that is unusable is settling after KISS ON, so the wait is quiet.
 Frames are built from the settings for any radio and differ between radios only by the radio's
 digipeater path and by a comment cut to fit its frame. The position is always the uncompressed
 form with the PHG extension when `beacon/power_w` is set. A moving station sends the GPS fix of
-now, and with no fresh fix there is no frame; the home position is never substituted. The status
-report is never cut; one too long for a radio is no frame for that radio. A position frame too long
-for a radio with a fixed frame size has its comment cut, logged once per radio and cut. The
+now, and with no fresh fix there is no frame; the home position is never substituted. A frame too long
+for a radio with its path has the end of its text cut (a position's comment, a status's text),
+logged once per radio; a status of which nothing fits is no frame for that radio. The
 position field for the receive-only iGate transmits nothing, so the interlock is not asked. A radio
 may still arrive as the old `services/common.Radio` shape, which is wrapped as an AirRadio; with
 the legacy flag any radio that has an `rtype` is treated as old-shape, so its choices come from the
@@ -1193,7 +1194,8 @@ entry, the hop is counted down without it (AX.25 carries eight). TRACEn-N, RELAY
 without N and the state aliases (SSn-N) are not answered.
 
 Never repeated: our own packets, a packet already showing one of our calls as used, and packets the
-filters stop (services/repeatfilter.py). A third-party packet counts only by the path before the `}`
+filters stop (services/repeatfilter.py). On a radio of the gateway a packet whose first unused hop is
+our call is the gateway's, not the digipeater's. A third-party packet counts only by the path before the `}`
 (APRS 1.2, chapter 17). Only the path is re-encoded; every other byte of the heard frame is kept.
 
 On a fast radio a Wide digipeater repeats at once; a Fill-in holds the packet FILL_IN_WAIT_SEC and
@@ -1419,8 +1421,15 @@ telemetry definition is not kept.
 Every message is held in memory as well as in the database and none leaves on its own. A start
 loads the latest messages up to a limit and warns if there were more.
 
+The ack of a message that came through a digipeater or an iGate waits ACK_SETTLE_SEC plus up to
+ACK_SETTLE_RANDOM_SEC after the latest copy heard, never more than ACK_SETTLE_MAX_SEC after the first
+(services/acks.py): an ack sent in the same second as the message collided with the copies the other
+digipeaters and iGates were still sending (19 of 26 acks lost on the air, 2 Dec 2026). The copies
+heard during the wait get that one ack. A message heard direct, and one on a slow radio, is acked at
+once.
+
 A station may have its own path (preference book); otherwise attempts 1 and 2 use the recently
-heard path, else the beacon path. Every message and ack to a station uses it, with RFONLY after it
+heard path, else the radio's path. Every message and ack to a station uses it, with RFONLY after it
 for a Radio only station. A path that would exceed 8 digipeaters with it is no path: a new message
 is refused, an attempt waits, an ack is not sent.
 
@@ -1452,8 +1461,9 @@ A kill sends the killed form three times, then the object is forgotten; one neve
 removed. An object marked on-request is shown on the map but only sent as an answer to a query,
 so killing it is removal too.
 
-An object goes out on its radios as the set is in force, in one round. Its path is used on each
-radio that may carry one (none on HF); the wait is the longest of those radios. A new object
+An object goes out on its radios as the set is in force, in one round, by each radio's own path:
+an object has no path of its own (migration 45 dropped the stored ones); the wait is the longest of
+those radios. A new object
 without named radios uses the last saved set; a changed one keeps its own. A kill goes on its radios
 in force plus every radio that took a live frame of it in this run (kept in memory only).
 
@@ -1465,7 +1475,8 @@ take nothing over.
 ## neoaprs/services/passback.py
 
 A passed message is remembered for 600 s, longer than the sender's own retry schedule of about 6
-minutes, so an ack heard on the far radio can be sent back once.
+minutes, so an ack heard on the far radio can be sent back once; the ack that went back is kept as
+long, so that a further copy of its message is answered with it (`Answers`).
 
 ## neoaprs/services/passlimits.py
 
@@ -1479,21 +1490,29 @@ at PTT ON.
 
 ## neoaprs/services/passrows.py
 
-A packet heard on one radio of a pair (a gateway, in every text a person reads) goes out once on
-the other when its path names the pair's call; the filters of repeatfilter.py apply first, so that a
+A packet heard on one radio of the gateway (the pair that is on) goes out once on the other when
+the first unused hop of its path is the station's call; the filters of repeatfilter.py apply first, so that a
 station cannot use a gateway to put its beacon on HF every minute. A packet that already went through
 this gateway, or is ours, is not passed; one that our digipeater repeated may still cross. Each radio
 has its own table of what it heard and sent, the limits of the target radio apply,
 one frame may wait for a slow radio, the ack of a passed message goes back once, and counts are kept
 per pair and direction in the radio's stats.
 
-A station that answers from a radio without paths names the pair's call and a WIDE alias at most,
-which reaches one digipeater; the sender may be several away. So the rows keep, for ten minutes and
-at most 200 stations, the used hops each station's passed packet came by, and a message, ack or rej
-to it from a radio without paths onto one with paths gets those hops in reverse in place of unused
-aliases. Hops the sender named are its own choice and stay. A pair passes only while it is enabled, both radios
-are senders and may pair (both transmit, both Dummy or both real), the station call parses and the
-pair's call is neither the station call nor another enabled pair's. Nothing is logged at WARNING,
+A station that answers from Mercury names the gateway's call and a WIDE alias at most, which
+reaches one digipeater; the sender may be several away. So the rows keep, for ten minutes and at
+most 200 stations, the used hops each station's passed packet came by, and a message, ack or rej to
+it from Mercury onto the other radio gets those hops in reverse in place of unused aliases. Every
+call in the trail is a hop of the way back, with or without an SSID, since a gateway is named by a
+base call. Hops the sender named are its own choice and stay. Every copy of one message, ack or rej
+goes the way its first copy went (passback.Turns). The gateway passes only while it is on, both
+radios are senders and may pair (both transmit, both Dummy or both real) and the station call
+parses. On its two radios the digipeater leaves the station's call to it; elsewhere the digipeater
+answers the call as before.
+
+Once the ack or rej of a passed message has gone back, a further copy of that message heard on the
+radio it first came in on within PASS_BACK_SEC is not passed again: the same ack frame is sent again
+on that radio (passback.Answers), paced as a pass and in no station's share of a slow radio. The
+sender's retry after a lost ack is answered where it is, and the far side hears the message once. Nothing is logged at WARNING,
 as the operator cannot act on a held frame; each one is a line at INFO and an entry of the repeating
 log.
 
@@ -1510,10 +1529,10 @@ Radio only appends RFONLY to every path used for the station; the e-mail gateway
 and can never be Radio only.
 
 A path is set per radio. The entry's own path is radio 1's; the paths of other radios are kept
-through a separate path log, and without one they cannot be set. A radio whose type has no path
-setting gets the station's path set there, else the reply path (crossrule.py `reply_path`): the
-gateway, then the digipeaters before it in reverse while each is a call with an SSID, WIDE2-1 for
-the rest. A message whose frame would leave no room for a reply-ack by that path goes by the gateway
+through a separate path log, and without one they cannot be set. On a Mercury radio a station gets
+the path set for it there, else the reply path (crossrule.py `reply_path`): the gateway, then the
+digipeaters before it in reverse while each is a call, WIDE2-1 for the rest; else the radio's own
+path. A path heard on Mercury is not used for the early attempts. A message whose frame would leave no room for a reply-ack by that path goes by the gateway
 and WIDE2-1 (`short_path`), and the text room counts that shorter path, so nothing is cut. Forgetting an entry forgets radio 1's path, never
 the paths of the other radios.
 

@@ -25,6 +25,7 @@ The box of a radio that is on reads from the top as you use it:
 
 - **Enable**, and **Name** with **Remove** while the station has several radios ([below](#name-enable-remove));
 - **Radio type**;
+- **Path**, for a radio that sends ([below](#the-path));
 - the status line, which says how the radio is doing ([The radio status](#the-radio-status));
 - **Spectrum**, **PSK Reporter** and **Terminal**, each a closed row that opens by its arrow, where the type has it (Spectrum and PSK Reporter are a Mercury radio's);
 - last, **Set-up**: everything the type needs to reach the radio, such as the sound card or the port with **Find my radio**, Radio control and the mode, Keying with its **Test**, **Tune**, the levels and the suggested frequencies. Each type shows only what it has.
@@ -47,6 +48,22 @@ A new radio is on. To change a radio's kind, add a radio of the other kind and r
 - **Name** and **Remove** are in every box once the station has more than one. The name is at most 8 characters, such as `20 m` or `Mobile`, and is saved when you leave the field or press Enter. Its placeholder is what the radio is called without one. A name another radio has, or the name of a kind ("Packet", "LoRa 2"), is refused under the field.
 - **Remove** asks twice: it reads **Really remove?** after the first press. It is off for the only radio that is on. A removed radio's packets and messages keep its name, and its box is gone.
 
+### The path
+
+Your beacon on 2 m should reach the wide-area digipeaters two hops out; on a quiet HF frequency one hop is plenty, and a station that everyone hears direct needs none. So each radio has its own **Path**, under its Radio type: the digipeaters that may repeat what the radio sends to everyone, the beacon, the status, your objects and bulletins, Ask around, Local info and the answers to queries. A message goes by it when nothing better is known for the station ([messages.md](messages.md#how-the-path-of-a-message-is-chosen)). A radio that only receives has none. The Path is one choice:
+
+- **Default**, which names the path it sends: **Default (WIDE2-2)** on a Packet radio, whatever your symbol, so that a wide-area digipeater carries your packet two hops; **Default (WIDE1-1)** on a Mercury radio, a LoRa radio and Packet on HF, where one hop by any digipeater is the custom.
+- **Direct only (no digipeaters)**, for a station that everyone you talk to hears directly.
+- **Custom...**, which shows a field for up to 8 calls separated by commas, each a call with an optional SSID: `WIDE1-1,WIDE2-1`, say. A path that is neither of the first two shows as Custom.
+
+Default and Direct only apply at once; the custom calls apply on Enter or when the field is left. An empty custom field is Default again. The button beside the choice opens the [path builder](messages.md#the-path-builder), which starts from the path in force; **Use** applies the path built at once (the builder's **Default** is Default, no digipeater is Direct only, any other path Custom).
+
+A Mercury frame is short (123 bytes), and each call of the path takes 7 of them. A beacon, a status or an object that does not fit with its path is sent with the end of its text cut, and the log says so once; a status of which nothing fits is not sent on that radio. To have your Mercury packets cross another station's [gateway](repeating.md#gateways) onto its other radio, put that station's call in your Mercury radio's path (`Q2GATE`, or `Q2GATE,WIDE1-1`).
+
+In the database each radio's own setting `radio/<id>/path` is the calls, `DIRECT` for direct only, and empty for Default: **an empty path is never "no digipeaters"**, that is always said with the word `DIRECT`. A path you set yourself is never changed by an update, apart from that of a Mercury radio, which earlier versions sent without one: it starts at Default.
+
+Older versions took an empty path to mean none; a database that has one is changed once to `DIRECT` by the update, so that nothing starts to digipeat. Older versions also stored `WIDE1-1,WIDE2-1` as the default of every save, so the update changes that stored value to empty, which is Default; any other path you have is kept. Up to 0.34 Default followed the symbol, `WIDE1-1,WIDE2-1` for a car and the like; it is `WIDE2-2` for every symbol now. To keep the old path on a moving station, choose Custom and type `WIDE1-1,WIDE2-1`.
+
 ### What goes on which radio
 
 All radios are equal: each thing the station sends of its own has its own radios.
@@ -68,8 +85,8 @@ Each radio has its own:
 
 - **beacon tick.** While several radios are on, **Send on** in the Beacon group of the My station tab has a tick for each of them ([beacon.md](beacon.md#the-beacon-on-several-radios)). The beacon goes out on every radio that is ticked.
 - **beacon interval in force.** The station has one interval; a radio that has a floor raises it to that floor. A fixed station's beacon on a Mercury or a LoRa radio goes every 30 minutes at the most often; a moving station's on a LoRa radio follows SmartBeaconing, as on a packet radio on VHF. A packet radio on VHF or UHF keeps the interval you chose; one on HF is held to 30 minutes as a Mercury radio is. Every timed send has a random pause: up to 30 seconds on a packet radio on VHF or UHF, up to 5 minutes on HF, Mercury and LoRa ([beacon.md](beacon.md#the-random-pause)).
-- **path.** A radio that may carry a path has its own **Path** row in the My station tab, under Advanced. A Mercury radio sends its frames direct, with no path; only a message or an ack to a station that was heard through a gateway goes back the way it came, by the gateway's call and the digipeaters before it ([how](repeating.md#messages-and-their-answers)), or by a path you set for that station in its Path box, and what is Radio only goes with `RFONLY` ([Radio only](messages.md#radio-only)).
-- **digipeater.** The Digipeater group of the Repeating tab has a choice, Disabled, Fill-in or Wide, for each Packet radio on VHF or UHF, and a tick that repeats as Fill-in at the slow pace for each Mercury radio, LoRa radio and Packet radio on HF that is on ([repeating.md](repeating.md#the-digipeater)). A packet reaches one radio from another only through a [gateway](repeating.md#gateways), which the Gateways group of the same tab makes.
+- **path.** Each radio that sends has its own **Path**, in its box ([above](#the-path)). On a Mercury radio a message or an ack to a station that was heard through a gateway goes back the way it came, by the gateway station's call and the digipeaters before it ([how](repeating.md#messages-and-their-answers)), unless you set a path for that station in its Path box; what is Radio only goes with `RFONLY` after the path ([Radio only](messages.md#radio-only)).
+- **digipeater.** The Digipeater group of the Repeating tab has a choice, Disabled, Fill-in or Wide, for each Packet radio on VHF or UHF, and a tick that repeats as Fill-in at the slow pace for each Mercury radio, LoRa radio and Packet radio on HF that is on ([repeating.md](repeating.md#the-digipeater)). A packet reaches one radio from another only through the station's [gateway](repeating.md#gateways), which the Gateway group of the same tab makes.
 - **status line, statistics and Terminal**, and what it heard of each station: when, by which route, and the path that reaches it.
 
 The station has once: the call, the position and the symbol, the comment, the beacon interval, the GPS and SmartBeaconing, the status text and its interval, **RX only**, Internet (APRS-IS) (whose Send what I hear gates what every radio hears) and the alerts.
@@ -177,7 +194,7 @@ NeoAPRS starts no Mercury of its own for this radio. It is a Mercury radio in ev
 
 **Choose:** *Yaesu FTM, receive only* under Packet (for a TNC in monitor mode too), then **Port** and **Speed** (9600 for an FTM). On the FTM set Setup → DATA → COM PORT SETTING to OUTPUT PACKET at 9600. What to set on each TNC is in [`docs/RADIOS.md`](../RADIOS.md).
 
-**When it works:** what the radio hears is on the map, and with Send what I hear on the station gates what it hears to APRS-IS. NeoAPRS writes nothing to the line, not even a carriage return. The radio is never a message's, the beacon's, an object's or a bulletin's: it has no Path row in the My station tab and no row in the Repeating tab, and it is left out of every choice of radio ([above](#what-each-radio-does-and-what-the-station-does-once)). While it is the only radio on, nothing is sent and the switch at the top right of the page reads **RX only**.
+**When it works:** what the radio hears is on the map, and with Send what I hear on the station gates what it hears to APRS-IS. NeoAPRS writes nothing to the line, not even a carriage return. The radio is never a message's, the beacon's, an object's or a bulletin's: it has no Path row and no row in the Repeating tab, and it is left out of every choice of radio ([above](#what-each-radio-does-and-what-the-station-does-once)). While it is the only radio on, nothing is sent and the switch at the top right of the page reads **RX only**.
 
 ### The Dummy radios
 
@@ -260,7 +277,7 @@ On Windows and macOS NeoAPRS listens to no port it was not told of, because it c
 
 ## The radio status
 
-Each box of a radio that is on has one line under its Radio type, the radio status, that says at a glance whether the radio works.
+Each box of a radio that is on has one line under its Radio type and Path, the radio status, that says at a glance whether the radio works.
 
 - The state is a coloured word: connected, waiting, silent, and so on.
 - One plain line follows: "Last packet 2 min ago", "Searching for the radio…", "Not connected" with the reason, or for a silent radio since when it said nothing. The packet and byte counts are its hover text.
@@ -300,9 +317,9 @@ A radio whose Mercury is not running sends nothing and is not shown connected: w
 - *Keying port not found*: that serial port is not there (unplugged, or another number since). Plug the interface in or choose the port again in **Keying**.
 - *Another program is already using the modem's ports*: a program listens on the network where NeoAPRS starts its Mercury, most likely a Mercury you started yourself (the one NeoAPRS starts listens on this computer only, so a second NeoAPRS is no such program). NeoAPRS does not start a second one beside it, nor send a frame to it. Close that program, or choose [*Your own program*](#your-own-mercury) as the radio's type to work through it.
 
-- A Mercury radio sends its own frames direct, with no path, except that a message or an ack to a station heard through a gateway goes back the way it came ([how](repeating.md#messages-and-their-answers)), or by the path you set for the station in its Path box, and what is Radio only (Ask around, Local info, a station marked Radio only) goes with `RFONLY`, after that path where there is one. Where a path is chosen beside a Mercury radio for Ask around, Local info or an object, it is greyed, its value kept.
+- A Mercury radio sends its own frames by its [path](#the-path), `WIDE1-1` at Default, except that a message or an ack to a station heard through a gateway goes back the way it came ([how](repeating.md#messages-and-their-answers)), or by the path you set for the station in its Path box. What is Radio only (Ask around, Local info, a station marked Radio only) goes with `RFONLY` after the path.
 - The beacon of a Mercury radio goes every 30 minutes at the most often, each timed send with a random pause of up to five minutes, and is a timed one: SmartBeaconing is for the radios that allow it, and a moving station's Mercury beacon says where it is now.
-- A beacon's comment is cut to the modem's frame (123 bytes) when it would not fit; the longest message always fits.
+- A beacon's comment, a status or an object's comment is cut to the modem's frame (123 bytes) with its path when it would not fit; the longest message fits by the Default path.
 - On macOS the system asks once whether NeoAPRS may use the microphone, which is what a sound input is to it. Allow it, or the radio hears nothing.
 
 ### PSK Reporter
