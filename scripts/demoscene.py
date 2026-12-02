@@ -303,12 +303,11 @@ class Scene:
         lon: float,
         symbol: str,
         comment: str,
-        path: str | None = None,
         qru_group: str = "",
     ) -> None:
         """Make an object or item (the Objects tab's `object_set`) on the DemoRadio's radio."""
         self.ctl.ownobjects.set(
-            name, kind, lat, lon, symbol[0], symbol[1], comment, path=path, qru_group=qru_group, radios=(DEMO_RADIO,)
+            name, kind, lat, lon, symbol[0], symbol[1], comment, qru_group=qru_group, radios=(DEMO_RADIO,)
         )
         await _until(lambda: (held := self.ctl.ownobjects.get(name)) is not None and held.sent >= 1)
 
