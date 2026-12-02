@@ -2,13 +2,12 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import ObjectForm from "@/components/ObjectForm.vue";
-import { setLocale, t } from "@/i18n";
 import { useOwnObjects } from "@/composables/useOwnObjects";
 import type { Panel } from "@/composables/usePanel";
 import type { Command, OwnObjectRow, RadioRow } from "@/protocol/protocol";
 import { cssRule } from "@/test/css";
 import { fakeDaemon, ofRadios, tell, withDaemon, type Given } from "@/test/context";
-import { configValues, ownObject, radioRow, radiosTopic, status } from "@/test/fixtures";
+import { ownObject, radioRow, radiosTopic, status } from "@/test/fixtures";
 
 /** The form with a place picked (60.17, 24.94), unless `placed` is false: a new object has none
  * to start with. */
@@ -46,22 +45,19 @@ describe("ObjectForm", () => {
       "Comment",
       "Course",
       "Speed",
-      "Path",
       "Category",
     ]);
     expect(wrapper.find("p").exists()).toBe(false);
   });
 
-  it("starts with no place, with the repeater and the path of its radio as the placeholder", async () => {
-    const { wrapper, input, field, coordinate, view } = form([], false);
+  it("starts with no place and the repeater", async () => {
+    const { wrapper, field, coordinate, view } = form([], false);
     expect(wrapper.find(".location-place").text()).toBe("Not set");
     expect(view.draft).toMatchObject({ lat: "", lon: "" });
     expect((await coordinate("Latitude"))?.find("input").element.value).toBe("");
     expect((await coordinate("Longitude"))?.find("input").element.value).toBe("");
     expect((await coordinate("Locator"))?.find("input").element.value).toBe("");
     expect(field("Symbol")?.find(".symbolfield-name").text()).toBe("Antenna");
-    expect(input("Path")?.attributes("placeholder")).toBe("Default (WIDE1-1,WIDE2-1)");
-    expect(input("Path")?.element.value).toBe("");
   });
 
   it("has Add off, with Choose a place first as its title, while there is no place or it is wrong, however much else is filled in", async () => {
@@ -89,7 +85,6 @@ describe("ObjectForm", () => {
     await input("Name")?.setValue("MARK");
     await input("Comment")?.setValue("typed");
     await input("Speed")?.setValue("40");
-    await input("Path")?.setValue("WIDE1-1");
     await field("Symbol")?.find("button.symbolbtn").trigger("click");
     await wrapper
       .findAll(".sympick-symbol")
@@ -99,8 +94,8 @@ describe("ObjectForm", () => {
     await wrapper.vm.$nextTick();
     expect(cancel()?.attributes("disabled")).toBeUndefined();
     await cancel()?.trigger("click");
-    expect(view.draft).toMatchObject({ name: "", comment: "", speed: "", path: "", lat: "", lon: "", symbol: "/r" });
-    expect(["Name", "Comment", "Speed", "Path"].map((label) => input(label)?.element.value)).toEqual(["", "", "", ""]);
+    expect(view.draft).toMatchObject({ name: "", comment: "", speed: "", lat: "", lon: "", symbol: "/r" });
+    expect(["Name", "Comment", "Speed"].map((label) => input(label)?.element.value)).toEqual(["", "", ""]);
     expect(wrapper.find(".location-place").text()).toBe("Not set");
     expect(field("Symbol")?.find(".symbolfield-name").text()).toBe("Antenna");
     expect(cancel()?.attributes("disabled")).toBeDefined();
@@ -108,7 +103,7 @@ describe("ObjectForm", () => {
 
   it("drops the unsaved changes of an object being changed with Cancel, and leaves the form as a new one", async () => {
     const { wrapper, input, view, sent } = form(
-      [ownObject("LEADER", { comment: "Rescue 1", path: "WIDE2-1", qru_group: "NET" })],
+      [ownObject("LEADER", { comment: "Rescue 1", qru_group: "NET" })],
       false,
     );
     const cancel = () => wrapper.findAll("button").find((b) => b.text() === "Cancel");
@@ -120,19 +115,9 @@ describe("ObjectForm", () => {
     expect(view.editing).toBeNull();
     expect(input("Name")?.element.value).toBe("");
     expect(input("Comment")?.element.value).toBe("");
-    expect(input("Path")?.element.value).toBe("");
     expect(wrapper.find(".location-place").text()).toBe("Not set");
     expect(wrapper.find("button[type='submit']").text()).toBe("Add");
     expect(sent).toEqual([]);
-  });
-
-  it("says direct in the path when its radio goes direct", () => {
-    const view = useOwnObjects(new Map(), () => true, { show: vi.fn(), tab: ref("objects") } as unknown as Panel);
-    const wrapper = mount(ObjectForm, {
-      props: { form: view },
-      global: withDaemon(fakeDaemon({ config: configValues({}, { "radio/1/path": "DIRECT" }) })),
-    });
-    expect(wrapper.find("input[placeholder='Default (direct)']").exists()).toBe(true);
   });
 
   it("has Add, off until the draft is ready, for a new object, and Save for the one that is selected, and a plain Cancel beside it", async () => {
@@ -338,7 +323,6 @@ describe("ObjectForm", () => {
     await input("Comment")?.setValue("Rescue 1");
     await input("Course")?.setValue("88");
     await input("Speed")?.setValue("40");
-    await input("Path")?.setValue("wide2-1");
     await wrapper.find("form").trigger("submit");
     expect(sent).toEqual([
       {
@@ -352,7 +336,6 @@ describe("ObjectForm", () => {
         comment: "Rescue 1",
         course_deg: 88,
         speed_kmh: 40,
-        path: "WIDE2-1",
         qru_group: "",
         on_request: false,
         radios: [1],
@@ -451,32 +434,30 @@ describe("ObjectForm", () => {
     expect(moving?.element.open).toBe(false);
     expect(moving?.findAll("label").map((l) => l.text())).toEqual(["Course", "Speed"]);
     expect(field("Course")?.element.closest("details")).toBe(moving?.element);
-    expect(field("Path")?.element.closest("details")).not.toBe(moving?.element);
+    expect(field("Category")?.element.closest("details")).not.toBe(moving?.element);
   });
 
-  it("keeps Path and Category behind a closed fold, Advanced, as the My station tab does, for a new object", () => {
+  it("keeps Category behind a closed fold, Advanced, for a new object, and has no Path: an object goes by its radios' paths", () => {
     const { wrapper, field } = form();
     const folds = wrapper.findAll<HTMLDetailsElement>("details");
     expect(folds.map((d) => d.find("summary").text())).toEqual(["Moving", "Advanced"]);
     const advanced = folds[1];
     expect(advanced.element.open).toBe(false);
-    expect(advanced.findAll("label").map((l) => l.text())).toEqual(["Path", "Category"]);
-    for (const label of ["Path", "Category"]) expect(field(label)?.element.closest("details")).toBe(advanced.element);
+    expect(advanced.findAll("label").map((l) => l.text())).toEqual(["Category"]);
+    expect(field("Category")?.element.closest("details")).toBe(advanced.element);
+    expect(field("Path")).toBeUndefined();
     expect(folds.every((d) => d.classes().includes("disclosure") && d.classes().includes("settings-fold"))).toBe(true);
   });
 
-  it("opens Advanced by itself for an object that has a path, a group or the tick, and keeps it closed for one that has none", async () => {
+  it("opens Advanced by itself for an object that has a group or the tick, and keeps it closed for one that has none", async () => {
     const { view, wrapper } = form([
       ownObject("PLAIN"),
-      ownObject("ROUTED", { path: "WIDE2-1" }),
       ownObject("GROUP", { qru_group: "FOOD" }),
       ownObject("ASKED", { on_request: true }),
     ]);
     const open = () =>
       wrapper.findAll<HTMLDetailsElement>("details").find((d) => d.find("summary").text() === "Advanced")?.element.open;
     for (const [name, expected] of [
-      ["PLAIN", false],
-      ["ROUTED", true],
       ["PLAIN", false],
       ["GROUP", true],
       ["PLAIN", false],
@@ -491,7 +472,7 @@ describe("ObjectForm", () => {
 
   it("has an (i) after every field that is ours, each of one short line, named About and the field", async () => {
     const { wrapper, field } = form();
-    for (const label of ["Name", "Comment", "Course", "Speed", "Path", "Category"]) {
+    for (const label of ["Name", "Comment", "Course", "Speed", "Category"]) {
       const tip = field(label)?.find(".info-toggle");
       expect(tip?.attributes("aria-label"), label).toBe(`About ${label}`);
       await tip?.trigger("click");
@@ -667,7 +648,7 @@ describe("Send on, the radios of an object", () => {
       advanced()
         ?.findAll(".field")
         .map((f) => f.find("label, .field-label").text()),
-    ).toEqual(["Send on", "Path", "Category"]);
+    ).toEqual(["Send on", "Category"]);
     expect(advanced()?.element.open).toBe(false); // (the ticks a new object has)
     expect(sendOn().find(".info-toggle").exists(), "the row of the Beacon group's Send on: no (i) of its own").toBe(
       false,
@@ -691,69 +672,25 @@ describe("Send on, the radios of an object", () => {
     ]);
   });
 
-  it("sends the radios ticked, greys the last tick that is left, and greys the Path, in its place with its value kept, while no radio ticked may carry one", async () => {
-    const { wrapper, field, sent, ticks, tick, view } = withRadios(ofRadios(FM, HF));
-    await field("Path")?.find("input").setValue("WIDE1-1");
+  it("sends the radios ticked and greys the last tick that is left", async () => {
+    const { wrapper, sent, ticks, tick, view } = withRadios(ofRadios(FM, HF));
     await tick("Mercury");
     expect(ticks()).toEqual([
       ["Packet", true, false],
       ["Mercury", true, false],
     ]);
-    expect(field("Path")?.classes()).not.toContain("disabled");
     await tick("Packet");
     expect(ticks()).toEqual([
       ["Packet", false, false],
       ["Mercury", true, true],
     ]);
-    expect(field("Path")?.classes()).toContain("disabled");
-    expect(field("Path")?.find<HTMLInputElement>("input").element.disabled).toBe(true);
-    expect(field("Path")?.find<HTMLInputElement>("input").element.value).toBe("WIDE1-1");
-    expect(field("Path")?.find<HTMLButtonElement>("button.pathbuild-open").element.disabled).toBe(true);
-    expect(field("Path")?.attributes("title"), "the reason, as Route's greyed Path has it").toBe("Mercury: no path");
-    expect(
-      field("Path")?.find("button.pathbuild-open").attributes("title"),
-      "the path builder's button says why it is off, as its row does",
-    ).toBe("Mercury: no path");
-    expect(field("Path")?.element.previousElementSibling).toBe(wrapper.find(".field.send-on").element);
     await wrapper.find("form").trigger("submit");
-    expect(sent.at(-1)).toMatchObject({ cmd: "object_set", name: "MARK", radios: [2], path: "WIDE1-1" });
+    expect(sent.at(-1)).toMatchObject({ cmd: "object_set", name: "MARK", radios: [2] });
+    expect(sent.at(-1)).not.toHaveProperty("path");
     expect(view.draft.radios).toEqual([2]);
     await tick("Packet");
-    expect(field("Path")?.classes()).not.toContain("disabled");
-    expect(field("Path")?.find<HTMLButtonElement>("button.pathbuild-open").element.disabled).toBe(false);
     await wrapper.find("form").trigger("submit");
     expect(sent.at(-1)).toMatchObject({ radios: [1, 2] });
-  });
-
-  it("names the radios ticked that carry no path as the page's language lists names", async () => {
-    const { field, tick } = withRadios(ofRadios(FM, HF, radioRow(3, "dummy-hf", { number: 2 })));
-    await tick("Mercury");
-    await tick("Mercury 2");
-    await tick("Packet");
-    const path = field("Path");
-    expect(path?.attributes("title")).toBe("Mercury and Mercury 2: no path");
-    setLocale("ja");
-    await nextTick();
-    expect(path?.attributes("title")).toBe(t("radio.no_path", { name: "Mercury、Mercury 2" }));
-    setLocale("en");
-  });
-
-  it("leaves the Path row out while no radio that is on may carry a path, as with the Mercury radio alone (plan 6: left out only when no enabled radio may carry one)", () => {
-    expect(withRadios(ofRadios({ ...FM, enabled: false }, HF)).field("Path")).toBeUndefined();
-    expect(withRadios(ofRadios(HF, radioRow(3, "dummy-hf", { number: 2 }))).field("Path")).toBeUndefined();
-    expect(withRadios(ofRadios(FM)).field("Path")?.exists()).toBe(true);
-  });
-
-  it("does not open Advanced for a path kept from before while the Path row is left out, and opens it for that path where the row is there", async () => {
-    const rows = [ownObject("KEPT", { path: "WIDE1-1" })];
-    const hfAlone = withRadios(ofRadios({ ...FM, enabled: false }, HF), rows);
-    hfAlone.view.edit("KEPT");
-    await hfAlone.wrapper.vm.$nextTick();
-    expect(hfAlone.advanced()?.element.open).toBe(false);
-    const fm = withRadios(ofRadios(FM, { ...HF, enabled: false }), rows);
-    fm.view.edit("KEPT");
-    await fm.wrapper.vm.$nextTick();
-    expect(fm.advanced()?.element.open).toBe(true);
   });
 
   it("opens Advanced for an object being changed whose radios differ from those a new object has, with its ticks; a radio of its own that is off is kept and not shown", async () => {
@@ -803,7 +740,7 @@ describe("Send on, the radios of an object", () => {
 
   it("shows no tick ticked and none greyed for an object none of whose radios is on, keeps it as it is on Save, and sends the radio ticked once one is", async () => {
     const rows = [ownObject("GONE", { radios: [3] })];
-    const { wrapper, view, ticks, tick, advanced, sent, field } = withRadios(
+    const { wrapper, view, ticks, tick, advanced, sent } = withRadios(
       ofRadios(FM, HF, radioRow(3, "kiss", { number: 2, enabled: false })),
       rows,
     );
@@ -814,12 +751,6 @@ describe("Send on, the radios of an object", () => {
       ["Mercury", false, false],
     ]);
     expect(advanced()?.element.open).toBe(true);
-    expect(
-      field("Path")?.classes(),
-      "ticked nowhere: the path waits for a tick, not greyed with a reason that names no radio",
-    ).not.toContain("disabled");
-    expect(field("Path")?.attributes("title")).toBeUndefined();
-    expect(field("Path")?.find("input").attributes("placeholder")).toBe("Default");
     await tick("Mercury");
     expect(ticks()).toEqual([
       ["Packet", false, false],
@@ -827,19 +758,6 @@ describe("Send on, the radios of an object", () => {
     ]);
     await wrapper.find("form").trigger("submit");
     expect(sent.at(-1)).toMatchObject({ name: "GONE", radios: [2] });
-  });
-
-  it("has as its Path placeholder the path its ticked radios share, as the daemon gives each, and the page's word for the default while theirs differ", async () => {
-    const LORA = radioRow(3, "lora-tcp", { name: "LoRa" });
-    const { field, tick } = withRadios(ofRadios(FM, HF, LORA), [], { status: status({ new_object_radios: [3] }) });
-    const placeholder = () => field("Path")?.find("input").attributes("placeholder");
-    expect(placeholder(), "a LoRa radio with no path of its own goes by WIDE1-1").toBe("Default (WIDE1-1)");
-    await tick("Mercury");
-    expect(placeholder(), "the Mercury radio carries no path: the LoRa radio's alone counts").toBe("Default (WIDE1-1)");
-    await tick("Packet");
-    expect(placeholder(), "Packet by its own, LoRa by its own").toBe("Default");
-    await tick("LoRa");
-    expect(placeholder()).toBe("Default (WIDE1-1,WIDE2-1)");
   });
 
   it("follows the radios as they are turned on and off: the ticks come and go, and the form's own ticks stay", async () => {

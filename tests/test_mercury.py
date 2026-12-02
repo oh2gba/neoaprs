@@ -28,6 +28,7 @@ from neoaprs.web.messagewire import MessageRow
 from neoaprs.web.views import message_row
 from tests.support.clock import FixedClock
 from tests.support.env import ON_AIR
+from tests.support.radioconfig import with_radio
 from tests.support.stubtnc import HF_WITH_PATHS, StubTnc
 from tests.test_beaconframe import capped_with_paths, radio_of
 from tests.test_messaging import Rig, started_rig
@@ -136,21 +137,23 @@ def test_the_beacon_cuts_its_comment_to_the_radios_frame_and_says_so_once(caplog
         station_comment="A comment as long as the settings allow, 43",
         beacon_path="WIDE1-1,WIDE2-1,WIDE3-1,WIDE4-1,WIDE5-1,WIDE6-1,WIDE7-1",
     )
-    # A radio with a frame cap that carries paths: over HF itself no path goes, and a beacon with
-    # its 43-character comment is 86 bytes at most, under the cap
+    # The FM radio given Mercury's frame cap: a beacon with its 43-character comment and Mercury's
+    # one hop is 93 bytes, under the cap; seven hops are not
     radio = capped_with_paths(long.radios[0])
     frames = BeaconFrames(lambda: long, None, FixedClock())
     frame = frames.position(radio)
     assert (
         len(ax25.encode(frame)) == 123 and frame.info == b"=6010.20N/02456.40E-A comment as long as the settings allo"
     )
-    assert len([r for r in caplog.records if "its comment is cut" in r.message]) == 1
+    assert len([r for r in caplog.records if "its text is cut" in r.message]) == 1
     frames.position(radio)
-    assert len([r for r in caplog.records if "its comment is cut" in r.message]) == 1, "said once for the same cut"
+    assert len([r for r in caplog.records if "its text is cut" in r.message]) == 1, "said once for the same cut"
     assert len(ax25.encode(frames.position(radio_of(long, FM_ID)))) > 123, "a radio with no limit sends it whole"
-    assert Beacon(StubTnc(max_frame=123, rtype=HF_WITH_PATHS), lambda: long, FixedClock()).frame() == frame, (
-        "a line of the old shape with the same cap and rules: the same cut"
-    )
+    assert (
+        Beacon(StubTnc(max_frame=123, rtype=HF_WITH_PATHS), lambda: long, FixedClock()).frame()
+        == frames.position(radio_of(long, HF_ID))
+        == our_frame(long, ("WIDE1-1",), frame.info[:20] + b"A comment as long as the settings allow, 43")
+    ), "a line of the old shape is the Mercury radio: by its one hop the whole comment fits"
 
 
 def test_the_sender_cuts_an_objects_comment_and_refuses_what_cannot_be_cut() -> None:
@@ -162,11 +165,11 @@ def test_the_sender_cuts_an_objects_comment_and_refuses_what_cannot_be_cut() -> 
         sender.frame(b"T#005," + b"1," * 60, ("WIDE1-1", "WIDE2-1"))
 
 
-async def test_a_message_that_the_radio_would_cut_is_refused_with_the_reason_and_a_message_that_fits_goes(
+async def test_a_message_too_long_by_the_way_back_goes_by_the_shorter_path_and_with_none_is_refused_with_the_reason(
     tmp_path: Path,
 ) -> None:
-    # A radio with a frame cap that carries paths: over HF itself no path goes, and the longest
-    # message, 67 characters to a 9-character addressee with a reply-ack, is 100 bytes
+    # The longest message, 67 characters to a 9-character addressee with a reply-ack, is 100 bytes
+    # direct
     rig = await started_rig(
         tmp_path,
         tnc=StubTnc(max_frame=123, rtype=HF_WITH_PATHS),
@@ -174,13 +177,19 @@ async def test_a_message_that_the_radio_would_cut_is_refused_with_the_reason_and
         fm_enabled=False,
         beacon_path="WIDE1-1,WIDE2-1,WIDE3-1,WIDE4-1",
     )
-    # The path a radio without a path setting is given is the reply path: here four hops, to count
-    # them
+    # The way back by the gateway on a Mercury radio: here four hops, to count them
     rig.prefs._gateway = lambda call, radio: ("WIDE1-1", "WIDE2-1", "WIDE3-1", "WIDE4-1")
     sent = await rig.m.send("OH2RDG", "Hello Pekka")
     assert sent.state == "sending" and rig.lines() == [
         "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,WIDE3-1,WIDE4-1::OH2RDG   :Hello Pekka{01}"
     ]
+    shorter = await rig.m.send("OH2RDG-11", "x" * 67)
+    assert shorter.state == "sending" and rig.tnc.sent[-1].path_text == "WIDE1-1,WIDE2-1", (
+        "no room on the way back: the gateway and one wide hop"
+    )
+    # No way back, and the radio's own path four hops: there is no shorter path to fall back to
+    rig.prefs._gateway = lambda call, radio: ()
+    rig.config = with_radio(rig.config, HF_ID, path="WIDE1-1,WIDE2-1,WIDE3-1,WIDE4-1")
     with pytest.raises(MessagingError) as refused:
         await rig.m.send("OH2RDG-10", "x" * 67)
     assert refused.value.code == "message.too_long_for_radio" and refused.value.params == {
@@ -188,7 +197,7 @@ async def test_a_message_that_the_radio_would_cut_is_refused_with_the_reason_and
         "max": 123,
         "cut": 8,
     }, "the frame (126 bytes) and the five of the longest reply-ack number a later attempt may carry"
-    assert len(rig.tnc.sent) == 1 and rig.m.get(2) is None, "nothing was kept or sent"
+    assert len(rig.tnc.sent) == 2 and rig.m.get(3) is None, "nothing was kept or sent"
     fits = await rig.m.send("OH2RDG-10", "x" * 59)
     assert fits.state == "sending" and len(ax25.encode(rig.tnc.sent[-1])) == 118, (
         "with the five bytes of room it is 123: the last that fits"
@@ -668,38 +677,41 @@ def test_the_lines_of_the_control_port_are_read_as_mercury_writes_them() -> None
     assert mercury.split_control_lines(buffer) == ["SN 3.0"] and not buffer
 
 
-# ---- HF radio rules: no path, no digipeater, no moving station, the beacon's own interval
+# ---- HF radio rules: the fill-in path, no moving station, the beacon's own interval
 
 
-def test_over_mercury_every_frame_goes_direct_whatever_the_path_settings_say_and_the_settings_are_kept() -> None:
+def test_over_mercury_every_frame_goes_by_the_radios_path_and_the_fm_radios_path_setting_is_its_own() -> None:
     hf = replace(HF_CONFIG, beacon_path="WIDE1-1,WIDE2-1")
     tnc = StubTnc(max_frame=123)
     frames = BeaconFrames(lambda: hf, None, FixedClock())
-    assert frames.position(radio_of(hf, HF_ID, tnc)).path == () and hf.beacon_path_calls == ("WIDE1-1", "WIDE2-1"), (
-        "the frame is direct, the setting untouched"
-    )
+    assert frames.position(radio_of(hf, HF_ID, tnc)).path_text == "WIDE1-1" and hf.beacon_path_calls == (
+        "WIDE1-1",
+        "WIDE2-1",
+    ), "the frame goes by Mercury's path, WIDE1-1 by default; the FM radio's setting is untouched"
     status = frames.status("QRV", radio_of(hf, HF_ID, tnc))
-    assert status is not None and status.path == ()
+    assert status is not None and status.path_text == "WIDE1-1"
     sender = Sender(tnc, lambda: hf, FixedClock())
-    assert sender.frame(b">status", ("WIDE1-1",)).path == () and sender.frame(b">status", None).path == ()
-    assert frames.position(radio_of(hf, FM_ID)).path_text == "WIDE1-1,WIDE2-1", "the FM radio carries it"
+    assert sender.frame(b">status", ("OH2RCH-2",)).path_text == "OH2RCH-2", "a path given is taken"
+    assert frames.position(radio_of(hf, FM_ID)).path_text == "WIDE1-1,WIDE2-1", "the FM radio carries its own"
 
 
-async def test_over_mercury_a_message_and_its_ack_go_direct_even_to_a_station_with_a_path_of_its_own(
+async def test_over_mercury_a_message_and_its_ack_go_by_the_radios_path_not_by_the_stations_path_on_fm(
     tmp_path: Path,
 ) -> None:
     rig = await started_rig(
         tmp_path, tnc=StubTnc(max_frame=123), hf_enabled=True, fm_enabled=False, beacon_path="WIDE1-1,WIDE2-1"
     )
-    await rig.prefs.set_path("OH2RDG", "OH2RCH-2,WIDE2-1")
+    await rig.prefs.set_path("OH2RDG", "OH2RCH-2,WIDE2-1", FM_ID)
     record = await rig.m.send("OH2RDG", "x" * 67)
-    assert record.attempts == 1 and rig.lines() == ["OH2GBA>APZNEO::OH2RDG   :" + "x" * 67 + "{01}"], (
-        "the longest message fits the frame with room for a reply-ack number, and goes direct"
+    assert record.attempts == 1 and rig.lines() == ["OH2GBA>APZNEO,WIDE1-1::OH2RDG   :" + "x" * 67 + "{01}"], (
+        "the longest message fits the frame by WIDE1-1 with room for a reply-ack number"
     )
     rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12"))
     await rig.settled()
-    assert rig.lines()[-1] == "OH2GBA>APZNEO::OH2RDG   :ack12"
-    assert [a.path for a in rig.m.delivery.attempts_of(record.id)] == [()], "the chain of the message shows direct only"
+    assert rig.lines()[-1] == "OH2GBA>APZNEO,WIDE1-1::OH2RDG   :ack12"
+    assert [a.path for a in rig.m.delivery.attempts_of(record.id)] == [("WIDE1-1",)], (
+        "the chain of the message shows the radio's path"
+    )
 
 
 def test_over_mercury_a_moving_station_sends_its_timed_beacon_at_the_fix_and_the_one_interval_has_a_random_pause() -> (
@@ -734,7 +746,7 @@ def test_over_mercury_a_moving_station_sends_its_timed_beacon_at_the_fix_and_the
         HF_LIMITS.beacon_min_min == 30
         and HF_LIMITS.beacon_jitter_sec == 300
         and not HF_ALLOWED.smart_beacon
-        and not HF_ALLOWED.paths
+        and HF_ALLOWED.paths
         and HF_ALLOWED.digipeat
     )
     assert (
@@ -834,7 +846,7 @@ async def test_the_ack_of_a_message_heard_while_the_radio_is_held_waits_and_goes
     assert rig.lines() == [], "held still: nothing goes"
     tnc.held = ""
     await rig.pass_time(1)
-    assert rig.lines() == ["OH2GBA>APZNEO::OH2RDG   :ack12"] and rig.m.acks.waiting == []
+    assert rig.lines() == ["OH2GBA>APZNEO,WIDE1-1::OH2RDG   :ack12"] and rig.m.acks.waiting == []
     assert "would not take it" not in caplog.text
 
 

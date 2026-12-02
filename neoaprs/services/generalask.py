@@ -105,9 +105,8 @@ class GeneralAsk:
             (SentOn(kind, radio, at) for (radio, kind), at in self._sent.items()), key=lambda s: (s.at, s.radio)
         )
 
-    def ask(self, kind: Kind, path: str | None = None, rf_only: bool = True) -> GeneralAsked:
-        """Send the query on each ticked radio that takes frames now (the answer names them); empty `path` is each
-        radio's own.
+    def ask(self, kind: Kind, rf_only: bool = True) -> GeneralAsked:
+        """Send the query on each ticked radio that takes frames now (the answer names them), by each radio's path.
 
         Raise MessagingError, sending nothing on any radio, if none takes frames, one is inside ASK_EVERY_SEC, or
         input is invalid.
@@ -128,7 +127,7 @@ class GeneralAsk:
                 f"too soon for another {query}: wait {seconds} s", "general.too_soon", query=query, seconds=seconds
             )
         # All frames are built before any is sent, so a bad path sends nothing.
-        frames = [(radio, self._frame(radio, query, path, rf_only)) for radio in on]
+        frames = [(radio, self._frame(radio, query, rf_only)) for radio in on]
         went = sent_on(frames, "asking around")
         asked = self._asked[kind] = GeneralAsked(
             kind,
@@ -157,11 +156,11 @@ class GeneralAsk:
         """Seconds left before the kind may go on the radio again; zero or less if now."""
         return wait_left(self._sent.get((radio, kind)), now, ASK_EVERY_SEC)
 
-    def _frame(self, radio: AirRadio, query: str, path: str | None, rf_only: bool) -> ax25.Frame:
-        """Build the query frame: the given path, else the radio's own, with RFONLY if asked."""
+    def _frame(self, radio: AirRadio, query: str, rf_only: bool) -> ax25.Frame:
+        """Build the query frame by the radio's path, with RFONLY if asked."""
         config = self._config()
         try:
-            calls = path_on(radio, config, request_path(path, path_on(radio, config, None), rf_only), rf_only=rf_only)
+            calls = path_on(radio, config, request_path(None, path_on(radio, config, None), rf_only), rf_only=rf_only)
         except CodedError as e:
             raise MessagingError(str(e), e.code, **e.params) from None
         try:

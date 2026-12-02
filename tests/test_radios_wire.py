@@ -159,7 +159,6 @@ async def test_every_refusal_of_the_radio_commands_has_its_code(tmp_path: Path) 
                 "comment": "",
                 "course_deg": None,
                 "speed_kmh": None,
-                "path": None,
                 "qru_group": "",
                 "on_request": False,
                 "radios": [FM_ID, 9],
@@ -397,7 +396,7 @@ async def test_a_station_is_given_a_radio_and_a_path_on_it_and_its_row_says_both
     await e.stop()
 
 
-async def test_a_stations_row_says_the_reply_path_on_a_radio_without_paths_without_rfonly(tmp_path: Path) -> None:
+async def test_a_stations_row_says_the_way_back_on_a_mercury_radio_without_rfonly(tmp_path: Path) -> None:
     e, page = await started(tmp_path)
     id = await added(page, "dummy-hf")
     await page.send({"cmd": "set_station_rf_only", "call": "OH2XYZ", "on": True})
@@ -415,7 +414,7 @@ async def test_a_stations_row_says_the_reply_path_on_a_radio_without_paths_witho
     await e.stop()
 
 
-async def test_a_path_set_for_a_station_on_a_radio_without_paths_is_its_reply_path_counts_in_its_room_and_never_beacons(
+async def test_a_path_set_for_a_station_on_a_mercury_radio_counts_in_its_room_and_the_beacon_goes_by_the_radios_path(
     tmp_path: Path,
 ) -> None:
     e, page = await started(tmp_path)
@@ -429,9 +428,11 @@ async def test_a_path_set_for_a_station_on_a_radio_without_paths_is_its_reply_pa
     await page.send({"cmd": "set_station_path", "call": "OH2XYZ", "path": "OH2GBA-12,OH2RCH-2,OH2RDK-7", "radio": id})
     await page.until(lambda: page.topics["stations"]["OH2XYZ"]["paths"] == {str(id): "OH2GBA-12,OH2RCH-2,OH2RDK-7"})
     row = page.topics["stations"]["OH2XYZ"]
-    assert row["replies"] == {str(id): "OH2GBA-12,OH2RCH-2,OH2RDK-7"} and row["text_max"] == 87 - 3 * 7
+    assert row["replies"] == {} and row["text_max"] == 87 - 3 * 7, "the way back is for a station with no path set"
     radio = e.ctl.radios.get(id)
-    assert radio is not None and e.ctl.beacon_frames.position(radio).path == (), "a beacon carries none"
+    assert radio is not None and e.ctl.beacon_frames.position(radio).path_text == "WIDE1-1", (
+        "a beacon goes by the radio's path"
+    )
     await page.send({"cmd": "set_station_path", "call": "OH3NEW", "path": "OH2GBA-12", "radio": id})
     await page.until(lambda: "OH3NEW" in page.topics["call_routes"])
     assert page.topics["call_routes"]["OH3NEW"]["text_room"] is None, "a message to a call never heard goes on radio 1"
@@ -467,7 +468,7 @@ async def test_ask_around_goes_on_its_ticked_radios_and_local_info_on_the_radio_
     id = await added(page, "dummy", "Shack")
     await page.until(lambda: page.topics["radios"][str(id)]["state"] == "connected")
     assert page.topics["general"]["by_radio"] == []
-    error = await refused(page, {"cmd": "general_query", "kind": "aprs", "path": None, "rf_only": True})
+    error = await refused(page, {"cmd": "general_query", "kind": "aprs", "rf_only": True})
     assert (error["code"], error["params"]["radio"]) == ("radio.not_connected", FM_ID), (
         "the radio added took over none of the ticks: Ask around stays on the first box, which is not connected here"
     )
@@ -478,7 +479,7 @@ async def test_ask_around_goes_on_its_ticked_radios_and_local_info_on_the_radio_
         FM_ID: "false",
         id: "true",
     }, "each tick sent is stored, the one taken away too"
-    await page.send({"cmd": "general_query", "kind": "aprs", "path": None, "rf_only": True})
+    await page.send({"cmd": "general_query", "kind": "aprs", "rf_only": True})
     await page.until(lambda: [a["radios"] for a in page.topics["general"]["asked"]] == [[id]])
     two = await added(page, "dummy", "Two")
     await page.until(lambda: page.topics["radios"][str(two)]["state"] == "connected")
@@ -486,7 +487,7 @@ async def test_ask_around_goes_on_its_ticked_radios_and_local_info_on_the_radio_
         page.topics["radios"][str(two)]["choices"]["ask"],
         page.topics["radios"][str(two)]["choices"]["local_info"],
     ) == (False, False), "a radio added later starts with its beacon only"
-    error = await refused(page, {"cmd": "general_query", "kind": "aprs", "path": None, "rf_only": True, "radio": two})
+    error = await refused(page, {"cmd": "general_query", "kind": "aprs", "rf_only": True, "radio": two})
     assert error["code"] == "invalid", "Ask around names no radio: its Send on says them"
     await page.send(
         {
@@ -499,7 +500,7 @@ async def test_ask_around_goes_on_its_ticked_radios_and_local_info_on_the_radio_
             page.topics["radios"][str(two)]["choices"]["ask"] and not page.topics["radios"][str(id)]["choices"]["ask"]
         )
     )
-    await page.send({"cmd": "general_query", "kind": "aprs", "path": None, "rf_only": True})
+    await page.send({"cmd": "general_query", "kind": "aprs", "rf_only": True})
     await page.until(
         lambda: [(a["radio"], a["kind"]) for a in page.topics["general"]["by_radio"]] == [(id, "aprs"), (two, "aprs")]
     )
@@ -531,7 +532,6 @@ async def test_an_object_goes_on_the_radios_named_and_its_row_says_them(tmp_path
         "comment": "",
         "course_deg": None,
         "speed_kmh": None,
-        "path": None,
         "qru_group": "",
         "on_request": True,
     }
@@ -810,7 +810,6 @@ async def test_an_object_on_a_radio_that_is_removed_is_told_without_it(tmp_path:
         "comment": "",
         "course_deg": None,
         "speed_kmh": None,
-        "path": None,
         "qru_group": "",
         "on_request": True,
     }
@@ -969,7 +968,7 @@ async def test_with_no_radio_that_sends_a_command_that_names_none_is_refused_wit
     monkeypatch.setattr(RadioRegistry, "senders", lambda self: [])
     for command in (
         {"cmd": "qru_ask", "text": "INFO"},
-        {"cmd": "general_query", "kind": "aprs", "path": None, "rf_only": True},
+        {"cmd": "general_query", "kind": "aprs", "rf_only": True},
     ):
         error = await refused(page, command)
         assert (error["code"], error["params"]) == ("radio.none", {}), command

@@ -322,8 +322,8 @@ describe("the path builder", () => {
     expect(wrapper.emitted("use")).toEqual([["OH2RDK-7,OH2RCH-2"]]);
   });
 
-  it("offers only the digipeaters a radio that may carry a path heard (plan 6b): one heard direct on Mercury alone is none, one heard on Packet too is", async () => {
-    // OH2HFD has a digipeater's symbol and was heard direct, 400 km away, by the HF radio only;
+  it("offers only the digipeaters a radio that may carry a path heard: one heard direct by a text monitor alone is none, one heard on Packet too is", async () => {
+    // OH2HFD has a digipeater's symbol and was heard direct, 400 km away, by the text monitor only;
     // OH2BTH by both radios
     const rows = new Map(STATIONS);
     rows.set(
@@ -348,7 +348,7 @@ describe("the path builder", () => {
     );
     const both = fakeDaemon({
       stations: rows,
-      radios: radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury")),
+      radios: radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "tnc-text")),
     });
     const wrapper = mount(PathBuilder, {
       props: { value: "DIRECT", usual: "WIDE2-2" },
@@ -366,7 +366,7 @@ describe("the path builder", () => {
           stations: rows,
           radios: radiosTopic(
             radioRow(1, "kenwood-tnc2"),
-            radioRow(2, "mercury", { enabled: false, state: "stopped" }),
+            radioRow(2, "tnc-text", { enabled: false, state: "stopped" }),
           ),
         }),
       ),

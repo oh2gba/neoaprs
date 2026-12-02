@@ -19,7 +19,7 @@ from neoaprs.messagelog import MessageLog
 from neoaprs.pref import ALERT_KM_MAX, ALERT_KM_MIN, Alert, Pref
 from neoaprs.radiospec import RadioSpec
 from neoaprs.radiotype import FM_ID, RadioId, RadioTypeError
-from neoaprs.radiotypes import kind_field, recommended_path
+from neoaprs.radiotypes import recommended_path
 from neoaprs.route import Deliveries, automatic_path, rf_only_path
 from neoaprs.signal import Signal
 
@@ -27,12 +27,10 @@ from neoaprs.signal import Signal
 log = logging.getLogger("neoaprs.messaging")
 
 
-def _has_path(spec: RadioSpec) -> bool:
-    """Return whether the radio's type, or its kind for an unknown type, has a "path" field."""
-    try:
-        return spec.rtype.field("path") is not None
-    except RadioTypeError:
-        return kind_field(spec.kind, "path") is not None
+def _by_gateway(spec: RadioSpec) -> bool:
+    """Return whether what is sent on the radio to a station goes back the way of the gateway its packets
+    came by (a Mercury radio's)."""
+    return spec.kind == "hf"
 
 
 def _recommended(spec: RadioSpec) -> str:
@@ -110,15 +108,15 @@ class PrefBook:
     def path_for(self, call: str, attempt: int | None = None, radio_id: RadioId = FM_ID) -> tuple[str, ...]:
         """Return the path for what is sent to the station on the radio.
 
-        Order: own, lately heard (early attempts), radio's; on a radio that carries no path, own, then
-        the reply path. Raise MessagingError if too long."""
+        Order: own, lately heard (early attempts), radio's; on a Mercury radio own, then the way back by
+        the gateway, then the radio's. Raise MessagingError if too long."""
         try:
             key = normal_name(call)
             own, path = self._own.get(key), self.path_on(key, radio_id)
         except ValueError:
             key, own, path = "", None, None
-        if (spec := self._config().radio(radio_id)) is not None and not _has_path(spec):
-            path = self._gateway(key, radio_id) if path is None else path
+        if (spec := self._config().radio(radio_id)) is not None and _by_gateway(spec):
+            path = (self._gateway(key, radio_id) or None) if path is None else path
         elif path is None and attempt is not None and key != EMAIL_GATEWAY:
             path = automatic_path(self._heard(key), self._clock(), attempt)
         if path is None:
@@ -135,10 +133,22 @@ class PrefBook:
             )
         return added
 
+    def way_back(self, call: str, radio_id: RadioId) -> tuple[str, ...]:
+        """Return the way back by the gateway the station's packets came by, which what is sent to it on a
+        Mercury radio takes while it has no path of its own there; () for none."""
+        spec = self._config().radio(radio_id)
+        try:
+            key = normal_name(call)
+        except ValueError:
+            return ()
+        if spec is None or not _by_gateway(spec) or self.path_on(key, radio_id) is not None:
+            return ()
+        return self._gateway(key, radio_id)
+
     def short_path(self, call: str, radio_id: RadioId) -> tuple[str, ...] | None:
-        """Return the shorter reply path a message too long for `path_for`'s takes on a radio that
-        carries no path: the gateway and WIDE2-1. None where there is none, or a path is set."""
-        if (spec := self._config().radio(radio_id)) is None or _has_path(spec):
+        """Return the shorter reply path a message too long for `path_for`'s takes on a Mercury radio:
+        the gateway and WIDE2-1. None where there is none, or a path is set."""
+        if (spec := self._config().radio(radio_id)) is None or not _by_gateway(spec):
             return None
         try:
             key = normal_name(call)

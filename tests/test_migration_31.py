@@ -556,8 +556,8 @@ def test_every_settings_row_of_the_radios_becomes_the_radios_own_with_its_revisi
         "and the settings read every one of them back from the radios"
     )
     hf = after.radio(2)
-    assert hf is not None and "path" not in hf.settings, (
-        "the HF radio's kept path is no setting of its kind today: it waits in the table"
+    assert hf is not None and hf.settings.get("path") == "WIDE2-2", (
+        "the HF radio's kept path waits in the table, until migration 45 takes it away"
     )
 
 

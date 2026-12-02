@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The box of one radio in the Radio group (also in the setup guide), folding by its arrow.
 // It holds, in order: Enable, Name and Remove (when the station has several radios), and while the
-// radio is on its Radio type, the status line, the rows that open (Spectrum, PSK Reporter, Terminal,
-// each where the type has it) and last Set-up: the type's fields (the sound card and the keying
+// radio is on its Radio type, its Path (a type that sends), the status line, the rows that open
+// (Spectrum, PSK Reporter, Terminal, each where the type has it) and last Set-up: the type's fields (the sound card and the keying
 // first), Find, Tune, the levels and the suggested frequencies of a Mercury radio without a control
 // (with one they are on its mark's menu). Set-up opens by itself while the radio is not connected or
 // a field in it has a complaint, and when the page leads to a control inside it.
@@ -21,6 +21,7 @@ import RadioStatus from "@/components/RadioStatus.vue";
 import SoundCardLevel from "@/components/SoundCardLevel.vue";
 import SettingsBox from "@/components/SettingsBox.vue";
 import SettingsField from "@/components/SettingsField.vue";
+import SettingsPath from "@/components/SettingsPath.vue";
 import SettingsRadioFields from "@/components/SettingsRadioFields.vue";
 import TncTerminal from "@/components/TncTerminal.vue";
 import TwoWords from "@/components/TwoWords.vue";
@@ -32,8 +33,8 @@ import { useSure } from "@/composables/useSure";
 import { t } from "@/i18n";
 import { errorReason } from "@/i18n/errortext";
 import { isPrintable } from "@/lib/messages";
-import { KIND_WORDS, typeOf, type PageRadio } from "@/lib/radios";
-import { FIELDS, type FieldInfo } from "@/lib/settings";
+import { KIND_WORDS, recommendedFor, typeOf, type PageRadio } from "@/lib/radios";
+import { FIELDS, fieldFor, type FieldInfo } from "@/lib/settings";
 import {
   askedOn,
   boxIds,
@@ -148,6 +149,13 @@ function tick(text: string): void {
   change("enabled", { enabled: text === "true" });
 }
 
+/** The radio's own path, for a type whose frames carry one; null for none. */
+const pathKey = computed(() =>
+  typeOf({ type: type.value })?.allowed.paths === true ? `radio/${props.radio.id}/path` : null,
+);
+/** What Default sends on the radio: its type's path, else the station's (WIDE2-2). */
+const recommended = computed(() => recommendedFor(props.radio, LIMITS.path.default));
+
 /** The Radio type of the radio: the types of its kind. */
 const typeInfo = computed<FieldInfo>(() => ({
   ...(FIELDS[props.radio.kind === "hf" ? "hf/profile" : "tnc/profile"] ?? { label: t("settings.profile.label") }),
@@ -227,7 +235,12 @@ const troubled = computed(
 );
 /** The box opens by itself when the radio is on and not connected, or something in it is wrong. */
 const look = computed(
-  () => (enabled.value && !connected.value) || troubled.value || refusal.value !== null || nameProblem.value !== "",
+  () =>
+    (enabled.value && !connected.value) ||
+    troubled.value ||
+    refusal.value !== null ||
+    nameProblem.value !== "" ||
+    (pathKey.value !== null && askedOf(pathKey.value)),
 );
 const gainKey = computed(() => `radio/${props.radio.id}/tx_gain_db`);
 const hasGain = computed(() => can.value.tx_gain && gainKey.value in props.settings.values.value);
@@ -309,6 +322,19 @@ const foldId = computed(() => ids(`radio-${props.radio.id}`));
         :changed="false"
         :apply="true"
         @choose="choose"
+      />
+      <SettingsPath
+        v-if="pathKey !== null"
+        :id="ids(radioElementId(radio, 'path'))"
+        :info="fieldFor(pathKey)"
+        :model-value="settings.draft[pathKey] ?? ''"
+        :error="settings.errors[pathKey] ?? ''"
+        :changed="form.changed(pathKey)"
+        :recommended="recommended"
+        @update:model-value="settings.edit(pathKey, $event)"
+        @choose="form.choose({ [pathKey]: $event })"
+        @commit="form.finish(pathKey, $event)"
+        @cancel="settings.cancel(pathKey)"
       />
       <RadioStatus :row="radio.row" :now="now" />
       <HfScope v-if="tools && can.scope" :radio="radio.id" :card="{ radio, form }" />

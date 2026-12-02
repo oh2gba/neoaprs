@@ -172,7 +172,9 @@ async def test_a_radio_whose_send_on_is_not_ticked_sends_nothing_refuses_beacon_
         assert hf.interval_min == 30 and hf.next_due == hf._started + timedelta(seconds=hf.first_delay_sec), (
             "ticked again: planned at once, as a changed interval is"
         )  # type: ignore[operator]
-        assert hf.send_now() and hf.radio.line.lines() == ["OH2GBA>APZNEO:" + POSITION], "the Mercury radio direct"  # type: ignore[attr-defined]
+        assert hf.send_now() and hf.radio.line.lines() == ["OH2GBA>APZNEO,WIDE1-1:" + POSITION], (  # type: ignore[attr-defined]
+            "the Mercury radio by its own path"
+        )
     finally:
         for b in (fm, hf):
             await b.stop()
@@ -187,7 +189,7 @@ def test_smartbeaconing_goes_on_the_radio_that_has_it_and_the_other_sends_the_la
     assert fm._mobile(moving) and not hf._mobile(moving) and hf.interval_min == 30, (
         "one plan for the station's GPS, on the radio where SmartBeaconing is allowed; the Mercury radio's timed beacon at its floor"
     )
-    assert hf.send_now() and hf.radio.line.lines() == ["OH2GBA>APZNEO:=//w5#TW?M>eM[/A=000103NeoAPRS"], (  # type: ignore[attr-defined]
+    assert hf.send_now() and hf.radio.line.lines() == ["OH2GBA>APZNEO,WIDE1-1:=//w5#TW?M>eM[/A=000103NeoAPRS"], (  # type: ignore[attr-defined]
         "the Mercury beacon by time carries the fix of now"
     )  # type: ignore[attr-defined]
     assert hf.next_due is None and hf.mobile.last is None, (

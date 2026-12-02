@@ -21,7 +21,6 @@ def values(name: str, kind: str = "object", **changes: object) -> dict[str, obje
         "comment": f"{name} here",
         "course_deg": None,
         "speed_kmh": None,
-        "path": None,
         "qru_group": "",
         "on_request": False,
         "radios": [1],

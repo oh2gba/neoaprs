@@ -38,7 +38,6 @@ describe("emptyDraft and draftOf", () => {
       comment: "",
       course: "",
       speed: "",
-      path: "",
       qru: "",
       onRequest: false,
       radios: [],
@@ -53,7 +52,6 @@ describe("emptyDraft and draftOf", () => {
       comment: "Rescue 1",
       course_deg: 88,
       speed_kmh: 66.672,
-      path: "WIDE2-1",
       lat: 60.1700001,
     });
     expect(draftOf(row)).toEqual({
@@ -65,7 +63,6 @@ describe("emptyDraft and draftOf", () => {
       comment: "Rescue 1",
       course: "88",
       speed: "66.7",
-      path: "WIDE2-1",
       qru: "",
       onRequest: false,
       radios: [1],
@@ -74,7 +71,6 @@ describe("emptyDraft and draftOf", () => {
       kind: "item",
       course: "",
       speed: "",
-      path: "",
     });
   });
 });
@@ -121,20 +117,10 @@ describe("draftProblems and draftReady", () => {
         symbol: "!!",
         course: "360",
         speed: "-1",
-        path: "A,B,C,D,E,F,G,H,I",
         comment: "a|b",
       }),
     );
-    expect(Object.keys(problems).sort()).toEqual([
-      "comment",
-      "course",
-      "lat",
-      "lon",
-      "name",
-      "path",
-      "speed",
-      "symbol",
-    ]);
+    expect(Object.keys(problems).sort()).toEqual(["comment", "course", "lat", "lon", "name", "speed", "symbol"]);
     expect(problems.lat).toBe("Between -90 and 90");
     expect(problems.lon).toBe("Not a number");
     expect(problems.course).toBe("0 to 359 degrees");
@@ -155,22 +141,12 @@ describe("draftProblems and draftReady", () => {
     expect(draftProblems(ready({ comment: "x".repeat(44) })).comment).toBe("At most 43 characters");
     expect(draftProblems(ready({ comment: "x".repeat(37), speed: "5" })).comment).toBe("At most 36 characters");
   });
-
-  it("reads a path as the settings do: up to eight calls separated by commas, empty for the beacon's", () => {
-    expect(draftProblems(ready({ path: "wide1-1, wide2-1" }))).toEqual({});
-    expect(draftProblems(ready({ path: "WIDE1-1,,BAD CALL" })).path).toBe("Calls separated by commas, at most 8");
-    expect(draftProblems(ready({ path: "direct" }))).toEqual({});
-    expect(draftProblems(ready({ path: "DIRECT,WIDE1-1" })).path).toBe("Calls separated by commas, at most 8");
-  });
 });
 
 describe("objectCommand", () => {
   it("is the command that makes the object, every field as the daemon takes it", () => {
     expect(
-      objectCommand(
-        ready({ kind: "item", symbol: "\\+", comment: " First aid ", course: "90", speed: "12,5", path: "wide2-1" }),
-        [1],
-      ),
+      objectCommand(ready({ kind: "item", symbol: "\\+", comment: " First aid ", course: "90", speed: "12,5" }), [1]),
     ).toEqual({
       cmd: "object_set",
       name: "LEADER",
@@ -182,20 +158,16 @@ describe("objectCommand", () => {
       comment: "First aid",
       course_deg: 90,
       speed_kmh: 12.5,
-      path: "WIDE2-1",
       qru_group: "",
       on_request: false,
       radios: [1],
     });
   });
 
-  it("leaves the course, the speed and the path null when they are empty", () => {
-    expect(objectCommand(ready(), [1])).toMatchObject({ course_deg: null, speed_kmh: null, path: null, comment: "" });
+  it("leaves the course and the speed null when they are empty, and carries no path: the object goes by its radios' paths", () => {
+    expect(objectCommand(ready(), [1])).toMatchObject({ course_deg: null, speed_kmh: null, comment: "" });
+    expect(objectCommand(ready(), [1])).not.toHaveProperty("path");
     expect(objectCommand(ready({ course: "0" }), [1])).toMatchObject({ course_deg: 0 });
-  });
-
-  it("says no digipeaters with the word DIRECT, never with an empty path", () => {
-    expect(objectCommand(ready({ path: " direct " }), [1])).toMatchObject({ path: "DIRECT" });
   });
 
   it("is none while the draft is not ready", () => {
@@ -225,7 +197,7 @@ describe("objectCommand", () => {
 
 describe("moveCommand", () => {
   it("is the object as it is with the place new, to five decimals", () => {
-    const row = ownObject("LEADER", { comment: "Rescue 1", course_deg: 88, speed_kmh: 40, path: "WIDE2-1" });
+    const row = ownObject("LEADER", { comment: "Rescue 1", course_deg: 88, speed_kmh: 40 });
     expect(moveCommand(row, 60.123456789, 24.987654321)).toEqual({
       cmd: "object_set",
       name: "LEADER",
@@ -237,7 +209,6 @@ describe("moveCommand", () => {
       comment: "Rescue 1",
       course_deg: 88,
       speed_kmh: 40,
-      path: "WIDE2-1",
       qru_group: "",
       on_request: false,
       radios: [1],

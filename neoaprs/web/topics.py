@@ -28,7 +28,6 @@ from neoaprs.route import digipeaters, through_gateway
 from neoaprs.shown import Shown
 from neoaprs.signal import Signal
 from neoaprs.station import Station
-from neoaprs.stationbook import carries_path
 
 from .callroutes import CallRoutes
 from .chatwire import ChatFreshMsg, ChatLineRow
@@ -96,7 +95,7 @@ def psk_topic(hub: StateHub, ctl: Controller) -> Callable[[], None]:
 
 def default_path_on(config: Config, radio: RadioId | None) -> str:
     """Return the path Default sends on the radio (its own path setting, else its type's or the station's)."""
-    if radio is None or not carries_path(config.live_radios, radio):
+    if radio is None or config.radio(radio) is None:
         return config.default_path
     return ",".join(config.path_calls(radio))
 
@@ -269,16 +268,12 @@ class Topics:
         return {id: path for id, path in found if path is not None}
 
     def _replies_of(self, call: str) -> dict[RadioId, tuple[str, ...]]:
-        """Return our message or ack path to the station, without RFONLY.
+        """Return the way back by a gateway that our message or ack to the station takes, without RFONLY.
 
-        One entry per live radio that carries no path.
+        One entry per live radio where there is one (PrefBook.way_back).
         """
-        live = self.ctl.config.live_radios
-        return {
-            spec.id: digipeaters(self.ctl.prefbook.path_for(call, None, spec.id))
-            for spec in live
-            if not carries_path(live, spec.id)
-        }
+        found = ((spec.id, self.ctl.prefbook.way_back(call, spec.id)) for spec in self.ctl.config.live_radios)
+        return {id: digipeaters(path) for id, path in found if path}
 
     def _radios(self) -> dict[str, Any]:
         rows = ((str(spec.id), self._radio_of(spec.id)) for spec in self.ctl.config.radios)

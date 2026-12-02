@@ -38,7 +38,6 @@ describe("useOwnObjects", () => {
       symbol: "/>",
       course: "90",
       speed: "5",
-      path: "WIDE1-1",
       qru: "NET",
       onRequest: true,
     });
@@ -56,7 +55,6 @@ describe("useOwnObjects", () => {
       comment: "",
       course: "",
       speed: "",
-      path: "",
       qru: "",
       onRequest: false,
       radios: [],
@@ -85,9 +83,7 @@ describe("useOwnObjects", () => {
   });
 
   it("selects an object: the form has what the daemon has of it and the Objects tab is put in front", () => {
-    const { view, show } = setUp([
-      ownObject("LEADER", { comment: "Rescue 1", course_deg: 88, speed_kmh: 40, path: "WIDE2-1" }),
-    ]);
+    const { view, show } = setUp([ownObject("LEADER", { comment: "Rescue 1", course_deg: 88, speed_kmh: 40 })]);
     view.edit("LEADER");
     expect(show).toHaveBeenCalledWith("objects");
     expect(view.editing).toBe("LEADER");
@@ -97,7 +93,6 @@ describe("useOwnObjects", () => {
       comment: "Rescue 1",
       course: "88",
       speed: "40",
-      path: "WIDE2-1",
       lat: "60.2",
       lon: "24.9",
     });
@@ -185,7 +180,6 @@ describe("useOwnObjects", () => {
         comment: "Rescue 1",
         course_deg: null,
         speed_kmh: 40,
-        path: null,
         qru_group: "",
         on_request: false,
         radios: [1],
@@ -286,9 +280,7 @@ describe("useOwnObjects", () => {
   });
 
   it("moves an object to where its marker was dropped, everything else as it is", () => {
-    const { view, sent } = setUp([
-      ownObject("LEADER", { comment: "Rescue 1", course_deg: 88, speed_kmh: 40, path: "WIDE2-1" }),
-    ]);
+    const { view, sent } = setUp([ownObject("LEADER", { comment: "Rescue 1", course_deg: 88, speed_kmh: 40 })]);
     view.move("LEADER", 60.5, 25.5);
     expect(sent).toEqual([
       {
@@ -302,7 +294,6 @@ describe("useOwnObjects", () => {
         comment: "Rescue 1",
         course_deg: 88,
         speed_kmh: 40,
-        path: "WIDE2-1",
         qru_group: "",
         on_request: false,
         radios: [1],

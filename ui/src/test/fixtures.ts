@@ -388,7 +388,6 @@ export function ownObject(name: string, extra: Partial<OwnObjectRow> = {}): OwnO
     comment: "",
     course_deg: null,
     speed_kmh: null,
-    path: null,
     qru_group: "",
     on_request: false,
     radios: [1],

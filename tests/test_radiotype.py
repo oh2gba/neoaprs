@@ -72,7 +72,7 @@ def test_every_type_is_todays_profile_and_the_rules_of_its_kind_field_by_field()
             }[kind]
         ), f"{t.key}: classic APRS on HF is paced as Mercury, with AX.25's own frames"
         sends = {
-            "hf": (False, True, False),
+            "hf": (True, True, False),
             "lora": (True, True, True),
             "fm": (True, True, False) if slow else (True, True, True),
         }[kind]
@@ -283,7 +283,7 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
     assert (
         keys["dummy"] == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
         and keys["dummy-lora"] == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
-        and keys["dummy-hf"] == ["dial", "rig_mode", "beacon", "status", "ask", "local_info", "digipeat"]
+        and keys["dummy-hf"] == ["dial", "rig_mode", "beacon", "status", "ask", "local_info", "path", "digipeat"]
     )
     assert keys["mercury"] == [
         "sound_card",
@@ -301,6 +301,7 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
         "status",
         "ask",
         "local_info",
+        "path",
         "digipeat",
     ]
     assert (keys["lora-tcp"], keys["lora-serial"], keys["lora-console"]) == (
@@ -356,6 +357,7 @@ def test_a_radio_of_a_kind_may_store_the_fields_of_every_type_of_it_each_the_sam
         "status",
         "ask",
         "local_info",
+        "path",
         "digipeat",
     ]
     assert [f.key for f in kind_fields("lora")] == [
@@ -460,9 +462,12 @@ def test_the_sound_card_type_and_the_dummy_lora_type_stand_side_by_side_in_the_o
         (),
         ("direwolf", "direwolf-300"),
     ]
-    assert (sound.recommended_path, recommended_path("fm"), recommended_path("lora")) == ("", "", "WIDE1-1"), (
-        "the Sound card type's empty path is FM's (the symbol's), LoRa's is its own"
-    )
+    assert (sound.recommended_path, recommended_path("fm"), recommended_path("lora"), recommended_path("hf")) == (
+        "",
+        "",
+        "WIDE1-1",
+        "WIDE1-1",
+    ), "the Sound card type's empty path is FM's (the symbol's), LoRa's and Mercury's are their own"
     assert (
         [f.key for f in sound.fields]
         == [

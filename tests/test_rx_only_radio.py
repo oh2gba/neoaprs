@@ -98,9 +98,7 @@ async def test_alone_every_sending_service_refuses_with_rx_only_and_not_one_byte
         await refused(page, {"cmd": "send_message", "to": "EMAIL-2", "text": "oh2gba@example.org hello"})
         == "transmit.off"
     )
-    assert (
-        await refused(page, {"cmd": "general_query", "kind": "aprs", "path": None, "rf_only": True}) == "transmit.off"
-    )
+    assert await refused(page, {"cmd": "general_query", "kind": "aprs", "rf_only": True}) == "transmit.off"
     assert await refused(page, {"cmd": "qru_ask", "text": "INFO"}) == "transmit.off"
     assert await refused(page, {"cmd": "query", "call": HEARD, "kind": "position"}) == "transmit.off"
     assert (
@@ -120,7 +118,6 @@ async def test_alone_every_sending_service_refuses_with_rx_only_and_not_one_byte
             "comment": "",
             "course_deg": None,
             "speed_kmh": None,
-            "path": None,
             "qru_group": "",
             "on_request": False,
             "radios": [1],
@@ -187,7 +184,6 @@ async def test_beside_a_dummy_fm_radio_everything_goes_on_that_one_an_ack_too_an
             "comment": "",
             "course_deg": None,
             "speed_kmh": None,
-            "path": None,
             "qru_group": "",
             "on_request": False,
             "radios": [1, fm],

@@ -132,7 +132,7 @@ describe("the Radio group of a station of six radios", () => {
     expect(rows.at(-2)?.matches("fieldset.subbox")).toBe(true);
   });
 
-  it("has in each box its Enable first, then its Name with Remove, then its type and its status, and the Name's placeholder is what the radio is called without one", () => {
+  it("has in each box its Enable first, then its Name with Remove, then its type, its Path and its status, and the Name's placeholder is what the radio is called without one", () => {
     const { box } = make();
     for (const [legend, id, placeholder] of [
       ["Packet radio", 1, "Packet"],
@@ -149,7 +149,9 @@ describe("the Radio group of a station of six radios", () => {
       expect(name.attributes("placeholder"), legend).toBe(placeholder);
       expect(box(legend).find(`#set-radio-${id}-remove`).text(), legend).toContain("Remove");
       expect(fields[2]?.find("label").text(), legend).toBe("Radio type");
-      expect(fields[2]?.element.nextElementSibling?.matches(".radiostatus"), legend).toBe(true);
+      expect(fields[3]?.find("label").text(), legend).toBe("Path");
+      expect(fields[3]?.find(`#set-radio-${id}-path`).exists(), legend).toBe(true);
+      expect(fields[3]?.element.nextElementSibling?.matches(".radiostatus"), legend).toBe(true);
     }
     expect(box("WWWWWWWW").find<HTMLInputElement>("#set-radio-6-name").element.value).toBe("WWWWWWWW");
   });

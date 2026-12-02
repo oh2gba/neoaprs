@@ -36,7 +36,10 @@ def test_the_database_of_0_33_0_is_of_version_42_and_keeps_its_object_with_the_r
         GOLDEN[43],
     )
     assert shape(migrated.db) == shape(fresh.db)
-    assert migrated.db.execute("SELECT * FROM own_object ORDER BY name").fetchall() == [(*row, 0) for row in rows]
+    # the path (the tenth column) goes in migration 45
+    assert migrated.db.execute("SELECT * FROM own_object ORDER BY name").fetchall() == [
+        (*row[:9], *row[10:], 0) for row in rows
+    ]
     migrated.close()
     fresh.close()
 

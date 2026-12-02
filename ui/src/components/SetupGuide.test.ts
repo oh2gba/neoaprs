@@ -486,7 +486,7 @@ describe("SetupGuide: the symbol", () => {
 // saved as it is made, and Finish waiting for one enabled radio with no field in error. Left out:
 // RX only, Tune, the level and the scope.
 describe("SetupGuide: the radio, on a station of one radio", () => {
-  it("is the Radio group's one box as the Settings tab has it: its Enable ticked and greyed, its status line, behind the arrow the type, the port, the speed, Find my radio and the Terminal; then Add radio", async () => {
+  it("is the Radio group's one box as the Settings tab has it: its Enable ticked and greyed, its Path, its status line, behind the arrow the type, the port, the speed, Find my radio and the Terminal; then Add radio", async () => {
     const { wrapper, stand } = make({ radios: oneRadio(), ports: ports() });
     await stand(3);
     expect(legends(wrapper)).toEqual(["Packet radio"]);
@@ -509,7 +509,7 @@ describe("SetupGuide: the radio, on a station of one radio", () => {
     expect(wrapper.find("#setup-radio-1-baud").attributes("placeholder")).toBe("9600");
     expect(wrapper.find("#setup-radio-1-find").text()).toBe("Find my radio");
     expect(wrapper.findAll("summary").map((s) => s.text())).toContain("Terminal");
-    expect(labels(wrapper)).toEqual(["Enable", "Radio type", "Port", "Speed", "On HF", "Add radio"]);
+    expect(labels(wrapper)).toEqual(["Enable", "Radio type", "Path", "Port", "Speed", "On HF", "Add radio"]);
     // named only where the station has several radios
     expect(wrapper.find("#setup-radio-1-name").exists()).toBe(false);
     expect(wrapper.find("#setup-radio-add").exists()).toBe(true);

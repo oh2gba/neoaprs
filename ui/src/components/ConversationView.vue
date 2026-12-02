@@ -53,7 +53,6 @@ const {
   auto,
   fixed,
   pathShown,
-  pathless,
   reply,
   textMax: radioMax,
   textRoom,
@@ -161,7 +160,6 @@ onMounted(() => {
         :auto="auto"
         :fixed="fixed"
         :path-shown="pathShown"
-        :pathless="pathless"
         :reply="reply"
         :room="textRoom"
         @draft="typed = $event"

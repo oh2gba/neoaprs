@@ -2,8 +2,8 @@
 // Path field for messages to one station. Empty means automatic: the first two attempts use the
 // path last heard to reach the station (`heard`), the rest use the beacon path (`fallback`).
 // DIRECT is an own path with no digipeaters. Saved on change or Enter; the clear button
-// restores the automatic choice. While the radio in force carries no path (`pathless`) the
-// automatic choice is the reply path (`reply`) or direct. With `room`, the bytes of text a message
+// restores the automatic choice. Where the station came by a gateway on a Mercury radio the automatic
+// choice is the way back through it (`reply`). With `room`, the bytes of text a message
 // holds with no path, a path that leaves none is marked and not saved; `draft` says what is typed.
 import { computed, ref, useId, watch } from "vue";
 import PathBuilder from "@/components/PathBuilder.vue";
@@ -18,14 +18,12 @@ const props = withDefaults(
     paths: ReadonlyMap<string, string>;
     fallback: string;
     heard?: string | null;
-    pathless?: string;
     reply?: string;
     room?: number | null;
     rfOnly?: boolean;
   }>(),
   {
     heard: null,
-    pathless: undefined,
     reply: "",
     room: null,
     rfOnly: false,
@@ -49,8 +47,7 @@ watch(draft, (path) => emit("draft", path));
 const line = computed(() => {
   const word = (path: string): string => (path === "" ? t("route.direct") : path);
   if (effective.value.own) return t("route.own", { path: word(effective.value.text) });
-  if (props.pathless !== undefined)
-    return t("route.auto", { path: props.reply === "" ? t("route.direct") : t("route.via", { hops: props.reply }) });
+  if (props.reply !== "") return t("route.auto", { path: t("route.via", { hops: props.reply }) });
   if (props.heard === null || props.heard === props.fallback) return t("route.auto", { path: word(props.fallback) });
   if (props.heard === "") return t("route.auto_direct", { path: word(props.fallback) });
   return t("route.auto_via", { heard: props.heard, path: word(props.fallback) });
@@ -93,7 +90,7 @@ function build(path: string): void {
     />
     <PathBuilder
       :value="draft"
-      :usual="pathless !== undefined ? reply : fallback"
+      :usual="reply || fallback"
       :station="call"
       :offer-radio-only="false"
       :most="rfOnly ? LIMITS.path.maxCalls - 1 : LIMITS.path.maxCalls"

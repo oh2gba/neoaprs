@@ -54,15 +54,17 @@ OldRouteGroup = tuple[str, tuple[str, ...], str, int, datetime, datetime | None]
 
 
 def carries_path(specs: Iterable[RadioSpec], radio: RadioId) -> bool:
-    """Return whether our frames on the radio may carry a path (its type's `allowed.paths`).
+    """Return whether the radio's routes count in the station's as a whole, which the automatic path
+    of a message reads: a radio whose frames carry a path, but not a Mercury radio, whose messages go
+    back by the gateway instead.
 
-    An unknown radio counts as one that may; an unknown type as one that may not.
+    An unknown radio counts; an unknown type does not.
     """
     spec = next((s for s in specs if s.id == radio), None)
     if spec is None:
         return True
     try:
-        return spec.rtype.allowed.paths
+        return spec.rtype.allowed.paths and spec.kind != "hf"
     except RadioTypeError:
         return False
 
@@ -337,12 +339,7 @@ class StationBook:
             obj.lat,
             obj.lon,
         )
-        station.course_deg, station.speed_kmh, station.last_comment, station.own_path = (
-            obj.course_deg,
-            obj.speed_kmh,
-            obj.comment,
-            obj.path_calls or (),
-        )
+        station.course_deg, station.speed_kmh, station.last_comment = obj.course_deg, obj.speed_kmh, obj.comment
         self.changed.emit(station)
         return station
 

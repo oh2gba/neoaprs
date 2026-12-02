@@ -7,7 +7,6 @@ fresh fix a moving station has no frame (`NoFix`). `air_of` wraps an old-shape r
 import logging
 import math
 import re
-from dataclasses import replace
 from typing import Any, TypeIs, cast
 
 from neoaprs import ax25
@@ -25,7 +24,6 @@ from neoaprs.radiotypes import kind_field
 from neoaprs.services.common import ConfigSource, Radio, old_id, old_spec
 from neoaprs.services.mobilebeacon import Positions, mobile_info
 from neoaprs.services.radioset import FRAME_ERRORS, AirRadio, fit_frame, fixed_prefix, our_frame, path_on
-from neoaprs.tnc2line import text_of
 from neoaprs.source import Source
 from neoaprs.tncwatchdog import TncStats
 from neoaprs.units import FOOT_M
@@ -142,7 +140,7 @@ class BeaconFrames:
         self._config = config
         self.gps = gps
         self.clock = clock
-        # per radio, the last cut information field, so each cut is logged once
+        # per radio, the text a frame was last cut to (after its report and time), so each cut is logged once
         self._cut_told: dict[RadioId, bytes] = {}
 
     def position(self, radio: AirRadio) -> ax25.Frame:
@@ -209,7 +207,8 @@ class BeaconFrames:
             raise BeaconError.of(e) from None
 
     def status(self, text: str, radio: AirRadio) -> ax25.Frame | None:
-        """Return a status frame (`>`, `DDHHMMz`, text); None if empty; BeaconError if none."""
+        """Return a status frame (`>`, `DDHHMMz`, text), its text cut to what the radio carries with its path;
+        None if empty; BeaconError if none."""
         if not text:
             return None
         if refusal := over_the_air_refusal(text):
@@ -222,7 +221,13 @@ class BeaconFrames:
                 max=MAX_STATUS,
             )
         info = b">" + self.clock().strftime("%d%H%M").encode("ascii") + b"z" + text.encode("ascii")
-        if over := self._over(radio, info):
+        try:
+            frame: ax25.Frame | None = self.frame_for(radio, info)
+        except BeaconError as e:
+            if e.code != "other":  # a coded refusal of the settings, not a frame too long
+                raise
+            frame = None
+        if frame is None or len(frame.info) <= fixed_prefix(info):
             fits_not = Reason(
                 f"the status is too long for radio {radio.name}",
                 "status.too_long_for_radio",
@@ -230,18 +235,9 @@ class BeaconFrames:
                 name=radio.name,
             )
             raise BeaconError.of(
-                fits_not, f"the status is longer than the radio carries ({over}): it is not cut, and not sent there"
+                fits_not, "no character of the status fits the radio with its path: it is not sent there"
             )
-        return self.frame_for(radio, info)
-
-    def _over(self, radio: AirRadio, info: bytes) -> str:
-        """Return why the frame is longer than the radio carries (Limits.too_long), or ""."""
-        c = self._config()
-        try:
-            frame = our_frame(c, path_on(radio, c, None), info)
-        except FRAME_ERRORS:
-            return ""
-        return replace(radio.limits, max_frame=radio.max_frame).too_long(ax25.encode(frame), text_of(frame)) or ""
+        return frame
 
     def frame_for(self, radio: AirRadio, info: bytes) -> ax25.Frame:
         """Return our frame for `info` on `radio` by its path, cut to fit; BeaconError if none."""
@@ -262,13 +258,13 @@ class BeaconFrames:
             fitted = fit_frame(frame, radio.max_frame, radio.limits.max_text, radio.limits.max_kiss)
         except FRAME_ERRORS as e:
             raise BeaconError.of(e) from None
-        if fitted is not frame and self._cut_told.get(radio.id) != fitted.info:
-            self._cut_told[radio.id] = fitted.info
+        kept = fitted.info[fixed_prefix(info) :]
+        if fitted is not frame and self._cut_told.get(radio.id) != kept:
+            self._cut_told[radio.id] = kept
             log.warning(
-                "the beacon is %d bytes more than the radio carries (%d): its comment is cut to %r",
-                len(ax25.encode(frame)),
-                radio.max_frame,
-                fitted.info[fixed_prefix(info) :].decode("ascii", "replace"),
+                "the frame is longer than radio %s carries with its path: its text is cut to %r",
+                radio.name,
+                kept.decode("ascii", "replace"),
             )
         return fitted
 

@@ -68,8 +68,7 @@ class Asking:
 
     def path_for(self, call: str, attempt: int | None, radio: RadioId) -> tuple[str, ...]:
         """The path of messages to a station on the radio: here the radio's own."""
-        spec = self.config.radio(radio)
-        return tuple(hop for hop in ("" if spec is None else spec.settings.get("path", "")).split(",") if hop)
+        return self.config.path_calls(radio)
 
     def put(self, *specs: RadioSpec) -> None:
         self.config = replace(
@@ -142,9 +141,10 @@ async def test_with_one_radio_that_can_send_everything_goes_on_it_whatever_is_st
         assert station.general.ask("aprs").radios == (2,)
         station.qru.ask("INFO")
         assert station.frames() == {2: 2, 4: 0, 1: 0}
-        assert station.tnc2(2) == ["OH2GBA>APZNEO,RFONLY:?APRS?", "OH2GBA>APZNEO,RFONLY::QRU      :INFO"], (
-            "Mercury carries no path: RFONLY alone"
-        )
+        assert station.tnc2(2) == [
+            "OH2GBA>APZNEO,WIDE1-1,RFONLY:?APRS?",
+            "OH2GBA>APZNEO,WIDE1-1,RFONLY::QRU      :INFO",
+        ], "Mercury's own path, then RFONLY"
 
 
 # ---- Ask around ----------------------------------------------------------------------------------
@@ -158,31 +158,30 @@ def test_a_query_goes_once_on_each_ticked_radio_and_on_no_unticked_receive_only_
         "a radio that only receives and one that is off are not even offered the frame"
     )
     assert station.tnc2(1) == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY:?APRS?"] and station.tnc2(2) == [
-        "OH2GBA>APZNEO,RFONLY:?APRS?"
-    ], "each by the path it carries: Mercury RFONLY alone"
-    assert (asked.radios, asked.path) == ((1, 2), ("WIDE1-1", "WIDE2-1", "RFONLY")), (
-        "the record holds its radios, and the path of the one that carries a path"
+        "OH2GBA>APZNEO,WIDE1-1,RFONLY:?APRS?"
+    ], "each by the path of its radio"
+    assert (asked.radios, asked.path) == ((1, 2), None), (
+        "the record holds its radios, and no path as the radios' differ"
     )
     assert [(s.kind, s.radio) for s in station.general.sent_on()] == [("aprs", 1), ("aprs", 2)]
 
 
-def test_a_path_typed_goes_on_the_radios_that_carry_a_path_and_each_radios_own_differ_when_none_is_typed() -> None:
+def test_each_radio_takes_its_own_path_and_rfonly_only_when_asked() -> None:
     station = Asking(ticked(FM), ticked(HF), ticked(LORA))
-    typed = station.general.ask("aprs", "OH2RDK-7,OH2RCH-2", False)
+    station.general.ask("aprs", False)
     assert [station.tnc2(id) for id in (1, 2, 3)] == [
-        ["OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2:?APRS?"],
-        ["OH2GBA>APZNEO:?APRS?"],
-        ["OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2:?APRS?"],
+        ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1:?APRS?"],
+        ["OH2GBA>APZNEO,WIDE1-1:?APRS?"],
+        ["OH2GBA>APZNEO,WIDE1-1:?APRS?"],
     ]
-    assert typed.path == ("OH2RDK-7", "OH2RCH-2")
     own = station.general.ask("wx")
     assert [station.tnc2(id)[-1] for id in (1, 2, 3)] == [
         "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY:?WX?",
-        "OH2GBA>APZNEO,RFONLY:?WX?",
         "OH2GBA>APZNEO,WIDE1-1,RFONLY:?WX?",
-    ], "none typed: each radio's own (LoRa's WIDE1-1)"
+        "OH2GBA>APZNEO,WIDE1-1,RFONLY:?WX?",
+    ]
     assert own.path is None and own.radios == (1, 2, 3), (
-        "the FM radio's own path and the LoRa radio's differ: the record names none"
+        "the FM radio's own path and the others' differ: the record names none"
     )
 
 
@@ -218,14 +217,14 @@ def test_a_press_is_all_or_nothing_while_a_ticked_radio_is_inside_its_minute() -
     assert station.frames() == {1: 3, 2: 4}
 
 
-def test_a_path_that_is_none_or_a_ticked_radio_that_waits_sends_nothing_on_any_radio() -> None:
-    station = Asking(ticked(FM), ticked(HF))
-    for path, code in (("OH2RDK-7,???", "call.shape"), ("A1,A2,A3,A4,A5,A6,A7,A8", "path.too_long_rf_only")):
-        with pytest.raises(MessagingError) as refused:
-            station.general.ask("aprs", path, True)
-        assert refused.value.code == code
+def test_a_path_of_a_ticked_radio_too_long_with_rfonly_sends_nothing_on_any_radio() -> None:
+    long = replace(ticked(FM), settings={**ticked(FM).settings, "path": "A1,A2,A3,A4,A5,A6,A7,A8"})
+    station = Asking(long, ticked(HF))
+    with pytest.raises(MessagingError) as refused:
+        station.general.ask("aprs", True)
+    assert refused.value.code == "path.too_long_rf_only"
     assert station.frames() == {1: 0, 2: 0} and station.general.asked() == [], (
-        "the Mercury radio would have taken its frame, which carries no path: nothing went"
+        "the Mercury radio would have taken its frame: nothing went"
     )
     assert station.lines[1].asked == 0 and station.lines[2].asked == 0
 
@@ -355,7 +354,7 @@ def test_the_log_says_each_radio_a_query_went_on_and_a_radio_that_did_not_take_i
     assert [(r.name, r.levelname, r.getMessage()) for r in caplog.records] == [
         ("neoaprs.services", "WARNING", "asking around: the LoRa radio (radio 3) did not take the frame"),
         ("neoaprs.queries", "INFO", "asked around: ?APRS? by WIDE1-1,WIDE2-1,RFONLY on Packet"),
-        ("neoaprs.queries", "INFO", "asked around: ?APRS? by RFONLY on Mercury"),
+        ("neoaprs.queries", "INFO", "asked around: ?APRS? by WIDE1-1,RFONLY on Mercury"),
     ]
 
 
@@ -371,7 +370,7 @@ async def test_the_request_info_goes_once_on_each_ticked_radio_and_on_no_unticke
         and station.lines[5].asked == 0
     )
     assert station.tnc2(1) == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::QRU      :INFO 50"] and station.tnc2(2) == [
-        "OH2GBA>APZNEO,RFONLY::QRU      :INFO 50"
+        "OH2GBA>APZNEO,WIDE1-1,RFONLY::QRU      :INFO 50"
     ]
     assert isinstance(station.qru.asked, AskedOn) and station.qru.asked.radios == (1, 2), (
         "the request records its radios"
@@ -508,7 +507,7 @@ async def test_a_daemon_with_fm_and_mercury_asks_on_the_fm_radio_ticked_when_mer
     } == {1: ("true", "true"), 2: (None, None)}
     asks = lambda: Counter((id, info) for id, info in out if info.startswith((b"?", b":QRU")))  # noqa: E731
 
-    await page.send({"cmd": "general_query", "kind": "aprs", "path": None, "rf_only": True})
+    await page.send({"cmd": "general_query", "kind": "aprs", "rf_only": True})
     await page.send({"cmd": "qru_ask", "text": "INFO"})
     await until(lambda: sum(asks().values()) == 2)
     assert asks() == Counter({(1, b"?APRS?"): 1, (1, b":QRU      :INFO"): 1}), "on the FM radio alone"
@@ -520,7 +519,7 @@ async def test_a_daemon_with_fm_and_mercury_asks_on_the_fm_radio_ticked_when_mer
         spec.id: (spec.settings.get("ask"), spec.settings.get("local_info")) for spec in await e.ctl.store.read_radios()
     } == {1: ("true", "true"), 2: ("true", None)}
     clock.advance(ASK_EVERY_SEC)
-    await page.send({"cmd": "general_query", "kind": "aprs", "path": None, "rf_only": True})
+    await page.send({"cmd": "general_query", "kind": "aprs", "rf_only": True})
     await page.until(lambda: [a["radios"] for a in page.topics["general"]["asked"]] == [[1, 2]])
     await page.send({"cmd": "qru_ask", "text": "INFO"})
     await until(lambda: sum(asks().values()) == 5)

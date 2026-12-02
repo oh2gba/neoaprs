@@ -1,9 +1,8 @@
-// What the parts with a Send on share: why nothing may go on its radios, their names in a line, the
-// title of a path none of them carries (Ask around in Nearby, Local info in Objects, the Post box
-// of Bulletins), and the Send on bound to a draft that the thing's own Save or Post applies (an
+// What the parts with a Send on share (Ask around in Nearby, Local info in Objects, the Post box of
+// Bulletins): why nothing may go on its radios, their names in a line, and the Send on bound to a draft that the thing's own Save or Post applies (an
 // object's, a bulletin's): the radios in force of a stored set, its ticks, and the set after a
 // tick.
-import { listText, t } from "@/i18n";
+import { listText } from "@/i18n";
 import { notConnectedWhy, type SendOnTick } from "@/lib/beaconstatus";
 import { radioBlockedReason } from "@/lib/compose";
 import type { PageRadio, RadioId } from "@/lib/radios";
@@ -37,14 +36,6 @@ export function radiosNamed(
     .map((id) => byId(id)?.name ?? "")
     .filter((name) => name !== "");
   return names.length === 0 ? "" : listText(names);
-}
-
-/**
- * Why a path fold is greyed while none of these radios carries one, as Route says it ("Mercury: no
- * path"); undefined for no radio.
- */
-export function radiosPathless(on: readonly PageRadio[]): string | undefined {
-  return on.length === 0 ? undefined : t("radio.no_path", { name: listText(on.map((radio) => radio.name)) });
 }
 
 /**

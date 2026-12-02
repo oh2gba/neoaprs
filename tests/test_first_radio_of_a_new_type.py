@@ -139,7 +139,7 @@ async def test_a_text_monitor_alone_makes_the_station_receive_only_refuses_every
             {"cmd": "beacon_now"},
             {"cmd": "status_now"},
             {"cmd": "send_message", "to": "OH2ABC-7", "text": "Hello"},
-            {"cmd": "general_query", "kind": "aprs", "path": None, "rf_only": True},
+            {"cmd": "general_query", "kind": "aprs", "rf_only": True},
         ):
             await page.send(command)
             answer = await page.expect("error")

@@ -14,9 +14,7 @@ from neoaprs.aprsposition import north_as_360, uncompressed_position
 from neoaprs.config import MAX_COMMENT, MAX_COMMENT_PHG, SYMBOL_TABLES
 from neoaprs.coded import CodedError
 from neoaprs.configtypes import over_the_air_refusal
-from neoaprs.message import path_choice
 from neoaprs.radiotype import FM_ID, RadioId
-from neoaprs.route import DIRECT_ONLY
 from neoaprs.units import KNOT_KMH
 
 Kind = Literal["object", "item"]
@@ -64,8 +62,6 @@ class OwnObject:
     comment: str = ""
     course_deg: int | None = None
     speed_kmh: float | None = None
-    # "WIDE2-2", or DIRECT for none; None: the beacon's path
-    path: str | None = None
     alive: bool = True  # False once killed: the kill is being sent
     sent: int = 0  # since last changed or killed
     last_sent_at: datetime | None = None
@@ -82,10 +78,6 @@ class OwnObject:
     def live(self) -> bool:
         """Return whether it goes on the air: alive and not paused."""
         return self.alive and not self.paused
-
-    @property
-    def path_calls(self) -> tuple[str, ...] | None:
-        return None if self.path is None else () if self.path == DIRECT_ONLY else tuple(self.path.split(","))
 
     def same_content(self, other: "OwnObject") -> bool:
         """Return whether the two say the same on the air (ignoring times and sent count)."""
@@ -167,14 +159,6 @@ def _qru_group(group: str) -> str:
     return found
 
 
-def _path(path: str | None) -> str | None:
-    try:
-        calls = path_choice(path or "")
-        return None if calls is None else DIRECT_ONLY if not calls else ",".join(calls)
-    except CodedError as e:
-        raise OwnError(f"the path: {e}", e.code, **e.params) from None
-
-
 def make_object(
     now: datetime,
     name: str,
@@ -186,7 +170,6 @@ def make_object(
     comment: str = "",
     course_deg: int | None = None,
     speed_kmh: float | None = None,
-    path: str | None = None,
     before: OwnObject | None = None,
     qru_group: str = "",
     on_request: bool = False,
@@ -226,7 +209,6 @@ def make_object(
         comment,
         course_deg,
         speed_kmh,
-        _path(path),
         qru_group=_qru_group(qru_group),
         on_request=on_request,
         radios=radio_set(radios),

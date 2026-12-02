@@ -418,6 +418,6 @@ def test_a_route_with_no_call_suggests_the_default_path_of_the_radio_that_heard_
         "WIDE1-1",
         "WIDE2-2",
         "OH2RDK-7",
+        "WIDE1-1",
         "WIDE2-2",
-        "WIDE2-2",
-    ], "LoRa's own Default, Packet's, a radio's own path, and the station's for a radio with no path or none"
+    ], "LoRa's own Default, Packet's, a radio's own path, Mercury's own Default, and the station's for no radio"

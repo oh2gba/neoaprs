@@ -23,7 +23,7 @@ import type { CallRoute, MessageRow, StationRow } from "@/protocol/protocol";
  * The radio whose path for a station the topic `station_prefs` carries; the target of a path
  * command naming no radio.
  */
-export const PREFS_RADIO: RadioId = 1;
+const PREFS_RADIO: RadioId = 1;
 
 /**
  * The radio an incoming message came on, where radios are named; null for none or for one of ours.
@@ -94,14 +94,8 @@ export function useStationRadio(
     /** The bytes of text a message holds on the radio now with no path; null where it has no frame limit. */
     textRoom: computed(() => route.value?.text_room ?? null),
     pathShown,
-    pathless: computed(() =>
-      pathShown.value && over.value !== null && !over.value.carriesPath
-        ? t("radio.no_path", { name: over.value.name })
-        : undefined,
-    ),
-    reply: computed(() =>
-      over.value === null || over.value.carriesPath ? "" : (row()?.replies[String(over.value.id)] ?? ""),
-    ),
+    /** The way back through a gateway the station came by on the radio now (Mercury); "" for none. */
+    reply: computed(() => (over.value === null ? "" : (row()?.replies[String(over.value.id)] ?? ""))),
     shown: computed(() => pathShown.value || choices.value.length > 0),
     paths,
     fallback,

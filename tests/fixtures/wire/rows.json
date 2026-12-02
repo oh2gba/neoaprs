@@ -111,6 +111,7 @@
     "radio/2/digipeat": "off",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
+    "radio/2/path": "",
     "radio/2/psk_report": "false",
     "radio/2/rig": "",
     "radio/2/rig_mode": "",
@@ -155,6 +156,7 @@
     "radio/2/digipeat": "off",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
+    "radio/2/path": "",
     "radio/2/psk_report": "false",
     "radio/2/rig": "",
     "radio/2/rig_mode": "",
@@ -310,6 +312,7 @@
     "radio/2/digipeat": "off",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
+    "radio/2/path": "",
     "radio/2/psk_report": "false",
     "radio/2/rig": "",
     "radio/2/rig_mode": "",
@@ -354,6 +357,7 @@
     "radio/2/digipeat": "off",
     "radio/2/keying": "",
     "radio/2/local_info": "false",
+    "radio/2/path": "",
     "radio/2/psk_report": "false",
     "radio/2/rig": "",
     "radio/2/rig_mode": "",
@@ -964,7 +968,6 @@
    "name": "AID",
    "next_at": null,
    "on_request": true,
-   "path": null,
    "qru_group": "FOOD",
    "radios": [
     1
@@ -987,7 +990,6 @@
    "name": "GONE",
    "next_at": "2026-10-21T12:01:00Z",
    "on_request": false,
-   "path": null,
    "qru_group": "",
    "radios": [
     1
@@ -1010,7 +1012,6 @@
    "name": "LEADER",
    "next_at": "2026-10-21T12:04:00Z",
    "on_request": false,
-   "path": "WIDE1-1",
    "qru_group": "",
    "radios": [
     1
@@ -2251,7 +2252,7 @@
     "digipeat": true,
     "digipeat_wide": false,
     "gateway_heard": false,
-    "paths": false,
+    "paths": true,
     "shared_channel": false,
     "smart_beacon": false
    },
@@ -2287,7 +2288,7 @@
     "beacon": false,
     "digipeat": "off",
     "local_info": false,
-    "path": null,
+    "path": "",
     "status": false
    },
    "damaged": 0,
@@ -3139,9 +3140,7 @@
    "last_dummy_at": null,
    "last_heard": "2026-10-21T12:02:00Z",
    "last_is_at": null,
-   "last_path": [
-    "WIDE1-1"
-   ],
+   "last_path": [],
    "last_path_radio": null,
    "last_position_at": "2026-10-21T12:01:00Z",
    "last_rf_at": null,

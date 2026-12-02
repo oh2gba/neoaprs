@@ -217,8 +217,8 @@ async def test_each_attempt_goes_on_the_radio_the_station_is_reached_on_now_and_
     near = await rig.m.send("OH2NEAR", "on fm")
     far = await rig.m.send("OH2FAR", "over hf")
     assert rig.tnc.lines() == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2NEAR  :on fm{01}"] and hf.lines() == [
-        "OH2GBA>APZNEO::OH2FAR   :over hf{02}"
-    ], "each on its station's radio, built for it: no path on Mercury"
+        "OH2GBA>APZNEO,WIDE1-1::OH2FAR   :over hf{02}"
+    ], "each on its station's radio, built for it: Mercury's path WIDE1-1"
     assert radio_ids(rig, near.id) == [FM_ID] and radio_ids(rig, far.id) == [HF_ID]
     held = rig.m.get(far.id)
     assert held is not None and rig.m.retries._due[far.id] == held.at + timedelta(seconds=32) + retry_pause(
@@ -246,7 +246,7 @@ async def test_an_ack_goes_back_on_the_radio_the_message_came_on_and_waits_for_i
     )
     hf.held = ""
     await rig.pass_time(1)
-    assert hf.lines() == ["OH2GBA>APZNEO::OH2NEAR  :ack7"] and rig.m.acks.waiting == [] and rig.tnc.sent == []
+    assert hf.lines() == ["OH2GBA>APZNEO,WIDE1-1::OH2NEAR  :ack7"] and rig.m.acks.waiting == [] and rig.tnc.sent == []
 
 
 async def test_an_email_goes_on_the_email_radio_once_and_with_no_radio_a_mail_and_a_message_are_refused(
@@ -359,7 +359,7 @@ def test_what_the_services_are_given_until_the_registry_is_read_as_a_radio_pick_
     ] == [old.hf, old.fm, old.hf, old.fm, old.hf]  # type: ignore[union-attr, attr-defined]
     assert (
         pick.get(HF_ID).limits == HF_LIMITS
-        and not pick.get(HF_ID).allowed.paths
+        and pick.get(HF_ID).allowed.paths
         and pick.get(FM_ID).allowed.paths
         and pick.get(3) is None
     )  # type: ignore[union-attr]

@@ -18,7 +18,6 @@ import StationTraffic from "@/components/StationTraffic.vue";
 import { useAlertDraft } from "@/composables/useAlertDraft";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useReceiveOnly } from "@/composables/useReceiveOnly";
-import { useRadios } from "@/composables/useRadios";
 import { useStationRadio } from "@/composables/useStationRadio";
 import { t } from "@/i18n";
 import { qrzUrl } from "@/lib/calls";
@@ -47,7 +46,6 @@ const {
   auto,
   fixed,
   pathShown,
-  pathless,
   reply,
   textRoom,
   setPath,
@@ -59,15 +57,12 @@ const {
 );
 const rxOnly = useReceiveOnly();
 
-/** The query that asks for a path, which a radio without paths cannot carry. */
-const PATH_QUERY: PanelItem = "ask_trace";
-const { allowsPath } = useRadios();
-const items = computed(() => panelItems(props.row).filter((item) => item !== PATH_QUERY || allowsPath.value));
-/** Why a query is off: RX only, radio not connected or without paths; undefined if allowed. */
+const items = computed(() => panelItems(props.row));
+/** Why a query is off: RX only or radio not connected; undefined if allowed. */
 function blocked(item: PanelItem): string | undefined {
   if (item === "message") return undefined;
   if (rxOnly.value) return rxOnlyReason();
-  return offline.value ?? (item === PATH_QUERY ? pathless.value : undefined);
+  return offline.value;
 }
 const talk = computed(() => items.value.filter(talksTo));
 const rest = computed(() => items.value.filter((item) => !talksTo(item)));
@@ -181,7 +176,6 @@ function onEsc(event: KeyboardEvent): void {
               :auto="auto"
               :fixed="fixed"
               :path-shown="pathShown"
-              :pathless="pathless"
               :reply="reply"
               :room="textRoom"
               @path="setPath"

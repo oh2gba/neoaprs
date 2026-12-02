@@ -17,15 +17,11 @@ export function shownFor(key: string, network = true): boolean {
 /** Settings for a moving station (SmartBeaconing). */
 const MOVING_KEYS = ["beacon/travel"];
 
-/** The key the Beacon group's Path fold is drawn by; the paths are per radio. */
-const PATH_FOLD = "beacon/path";
-
-/** Whether a setting applies to the radios that are on (beacon interval, SmartBeaconing, path). */
+/** Whether a setting applies to the radios that are on (beacon interval, SmartBeaconing). */
 export function shownByRadios(key: string, radios: readonly PageRadio[]): boolean {
   const on = enabledRadios(radios);
   if (key === "beacon/interval_min") return on.length > 0;
   if (MOVING_KEYS.includes(key)) return on.some((radio) => radio.row.allowed.smart_beacon);
-  if (key === PATH_FOLD) return on.some((radio) => radio.carriesPath);
   return true;
 }
 
@@ -71,7 +67,7 @@ const SEND_ON = ["beacon", "status", "ask", "local_info"];
 /** The radio's control: drawn as one group of its own, never as fields of the box. */
 const RIG_CONTROL = ["rig", "rig_port", "rig_speed", "rig_mode"];
 
-/** Radio fields not drawn as fields of the box: Send on ticks, path, digipeater, levels, PSK Reporter, the control and the dial. */
+/** Radio fields not drawn as fields of Set-up: Send on ticks, path (its own row), digipeater, levels, PSK Reporter, the control and the dial. */
 const ELSEWHERE = [
   ...SEND_ON,
   "path",
@@ -104,8 +100,8 @@ export const setupKeys = (radio: Pick<PageRadio, "id" | "type">): string[] => [
   ...["tx_gain_db", "tx_card", "rx_card", ...RIG_CONTROL].map((field) => `radio/${radio.id}/${field}`),
 ];
 
-/** Radio fields that are not in the box: Send on ticks, path and digipeater. */
-const NOT_BOXED = [...SEND_ON, "path", "digipeat"];
+/** Radio fields that are not in the box: Send on ticks and digipeater. */
+const NOT_BOXED = [...SEND_ON, "digipeat"];
 
 /** Whether a key is a field in a radio's box in the Radio group. */
 export const boxedKey = (key: string): boolean => key.startsWith("radio/") && !NOT_BOXED.includes(fieldOfKey(key));

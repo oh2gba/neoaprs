@@ -41,13 +41,8 @@ describe("a radio that only listens beside radios that send", () => {
   it("has a box with its port and its speed alone: no Find my radio, no path, and no port found automatically", () => {
     const wrapper = settings(TEXT, DUMMY);
     expect(wrapper.find("#set-radio-1-find").exists()).toBe(false);
-    const beacon = mount(SettingsForm, {
-      props: { scope: "beacon" },
-      global: withDaemon(daemonOf(TEXT, DUMMY, KISS)),
-      attachTo: document.body,
-    });
-    // a Path row for each radio on that may carry one: not the text radio
-    expect([beacon.find("#set-radio-1-path").exists(), beacon.find("#set-radio-3-path").exists()]).toEqual([
+    // a Path row in the box of each radio that may carry one: not the text radio's
+    expect([wrapper.find("#set-radio-1-path").exists(), wrapper.find("#set-radio-3-path").exists()]).toEqual([
       false,
       true,
     ]);

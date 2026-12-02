@@ -249,7 +249,7 @@ async def test_a_new_bulletin_goes_on_the_first_radio_that_can_send_the_fm_one_w
     rig.run(10)
     sent = rig.tnc.sent if on == "fm" else rig.hf.sent
     assert len(sent) == 1 and (rig.hf.sent if on == "fm" else rig.tnc.sent) == []
-    assert sent[0].path_text == ("WIDE1-1,WIDE2-1" if on == "fm" else ""), "beacon/path on the FM radio, no path on HF"
+    assert sent[0].path_text == ("WIDE1-1,WIDE2-1" if on == "fm" else "WIDE1-1"), "each radio's own path"
 
 
 async def test_the_post_boxs_ticks_go_with_the_text_and_a_post_without_ticks_starts_as_the_one_posted_last(

@@ -185,7 +185,16 @@ def test_the_stored_radios_are_read_with_the_settings_of_their_kind_and_a_wrong_
             None,
             {"port": "/dev/ttyUSB0", "path": "WIDE2-2", "sound_card": "plughw:1,0"},
         ),
-        RadioSpec(2, "hf", "mercury", "20 m", False, 1, None, {"sound_card": "plughw:1,0", "tx_gain_db": "-6"}),
+        RadioSpec(
+            2,
+            "hf",
+            "mercury",
+            "20 m",
+            False,
+            1,
+            None,
+            {"sound_card": "plughw:1,0", "tx_gain_db": "-6", "path": "WIDE2-2"},
+        ),
         RadioSpec(3, "fm", "kiss-tcp", "Shack", True, 3, T0, {}),
     ), (
         "by id; a key that is no setting of the kind is left in the table, and the removed radio is among them with its time"

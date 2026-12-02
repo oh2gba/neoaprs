@@ -545,6 +545,15 @@ fieldset:has(.field-control > .input ~ .btn) {
 .pathfield .field-control > select.input {
   flex: 1 1 14em;
 }
+/* the typed calls of Custom: room for a path of several calls, on a line of its own on a phone; the
+   row's slot is theirs */
+.pathfield .field-control > input.input {
+  flex: 1 1 8em;
+}
+/* (as specific as the rule of the slot it takes back) */
+.pathfield .field-control:has(> input.input):not(:has(> .input ~ .btn)) > .infotip {
+  margin-left: 0;
+}
 .tncstatus {
   flex: 1;
   min-width: 0;

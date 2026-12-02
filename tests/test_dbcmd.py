@@ -640,7 +640,7 @@ def test_a_radios_own_setting_is_checked_by_its_field_and_stored_with_its_revisi
         "neoaprs db: radio/1/baud: "
     )
     assert (
-        db("set", "radio/2/path", "WIDE1-1", data=stored) == 2
+        db("set", "radio/2/baud", "4800", data=stored) == 2
         and "a radio of the kind hf has no such setting" in capsys.readouterr().err
     )
     assert db("set", "radio/1/last_port", "/dev/ttyUSB1", data=stored) == 2, (

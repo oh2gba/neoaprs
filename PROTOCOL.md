@@ -318,18 +318,17 @@ station sends: a packet (the station's card changes) or a message (a row `in`). 
 
 Asks the stations near us for local info (repeaters, events, places): one message to the addressee `QRU` (the services/qruask.py of the daemon), whose `text` is `INFO` (which groups are served near
 us?), `NEXT` (the next objects of the group asked for last) or a group of 1 to 8 upper-case letters and digits (`RP70`), with a distance in kilometres, 1 to 20000, after it (`INFO 250`). A request to QRU is a
-broadcast: it is sent once, with no message id, is not kept as a message and is not sent again; it goes by `path` when one is given (digipeater calls or aliases separated by commas, checked as a radio's
-path is, or `DIRECT` for none), else by the path of messages to the station QRU (its own path, else the radio's), with RFONLY after it unless `rf_only` is false: by radio only. With no `radio` it goes
+broadcast: it is sent once, with no message id, is not kept as a message and is not sent again; it goes by the path of messages
+to the station QRU on each radio (its own path there, else the radio's), with RFONLY after it unless `rf_only` is false: by radio only. With no `radio` it goes
 once on each radio of Local info's Send on (the radios whose `radio/<id>/local_info` is ticked; with one radio that can send, that one) that takes
 frames now; with `radio`, on that radio alone. The answers come as messages to us (they are rows of the topic `messages` like any message) and as the topic `qru`; the objects arrive as objects. All or
 nothing: answered with an `error`, and nothing is sent on any radio, when the text is none, the station is RX only or no call is set (`transmit.off`, or the interlock's reason), there is no radio
 (`radio.none`) or none takes frames now, a request to QRU went on one of its radios less than 60 seconds ago with the same text or any less than 10 seconds ago (`qru.too_soon`, with the `seconds` that
-are left, the longest), or the path is no path or too long with RFONLY (`path.*`, `call.*`).
+are left, the longest), or the path is too long with RFONLY (`path.too_long_rf_only`).
 
 | field | type | | description |
 |---|---|---|---|
 | `text` | string |  | (max 32 chars, min 1 chars) |
-| `path` | string \| null | optional | the path the request goes by; left out (or null, or empty) the path of messages to QRU (default `null`; max 256 chars) |
 | `rf_only` | boolean | optional | RFONLY after the path; left out it is true. The page no longer sends it (the request always goes with RFONLY); a page of an older build may (default `true`) |
 | `radio` | integer \| null | optional | the one radio the request goes on, its id: the radio a server answered on (`QruServer.radio`), for a request of a group it listed or one asked again; left out: the radios of Local info's Send on. Refused with `radio.unknown` for a radio that is none, `radio.off` for one that is off, `radio.receive_only` for one that only receives and `radio.not_connected` for one that is not connected (default `null`; >= 1) |
 
@@ -338,16 +337,14 @@ are left, the longest), or the path is no path or too long with RFONLY (`path.*`
 Asks the stations in radio range a general query of APRS 1.0.1 (the services/generalask.py of the daemon): one frame from our call to our tocall whose information field is exactly `?APRS?` (`kind`
 `aprs`: who is around? the stations answer with their positions), `?IGATE?` (`igate`: the iGates answer with their capabilities) or `?WX?` (`wx`: the weather stations answer with their weather). It goes
 once on each radio of asking around's Send on (the radios whose `radio/<id>/ask` is ticked; with one radio that can send, that one) that takes
-frames now, by `path` (digipeater calls or aliases separated by commas, `OH2RDK-7,OH2RCH-2` or `WIDE1-1,WIDE2-1`, checked as a radio's path is, or `DIRECT` for none; null or empty is each radio's own
-path, and a radio that carries no path goes without one) with `RFONLY` after it when `rf_only`. The answers are ordinary packets (rows of `stations` and `packets`); the topic `general` tells the query and the
+frames now, by the radio's own path, with `RFONLY` after it when `rf_only`. The answers are ordinary packets (rows of `stations` and `packets`); the topic `general` tells the query and the
 stations heard after it. All or nothing: answered with an `error`, and nothing is sent on any radio, when the station is RX only or no call is set (`transmit.off`, or the interlock's reason), there is no
-radio (`radio.none`) or none of them takes frames now, the path is no path (`path.*`, `call.*`) or is too long with RFONLY (`path.too_long_rf_only`), or the query of that kind went on one of those
+radio (`radio.none`) or none of them takes frames now, a radio's path is too long with RFONLY (`path.too_long_rf_only`), or the query of that kind went on one of those
 radios less than 60 seconds ago (`general.too_soon`, with the `seconds` that are left, the longest).
 
 | field | type | | description |
 |---|---|---|---|
 | `kind` | "aprs" \| "igate" \| "wx" |  |  |
-| `path` | string \| null |  | (max 256 chars) |
 | `rf_only` | boolean | optional | RFONLY after the path; left out it is true. The page no longer sends it (the request always goes with RFONLY); a page of an older build may (default `true`) |
 
 ### `message_retry`
@@ -533,8 +530,8 @@ the `del`, or by an `error` (no such entry).
 
 Makes an object or an item of ours, or changes the one of that name (a changed object starts its schedule again, and is sent at once, never sooner than a minute after its last packet). `name` is 1 to 9
 characters for an object and 3 to 9 for an item, printable ASCII without `!`, `_`, `|` and `~` and without a blank at either end, and not our own call or the call of a station; `lat` and `lon` the position in decimal
-degrees; the symbol is a table character and a code character; `comment` at most 43 characters (36 with a course or speed); `course_deg` and `speed_kmh` the course and speed, each or both or none; `path` the digipeaters, calls
-separated by commas, or `DIRECT` for none at all (null or empty: `beacon/path`); `qru_group` the group of QRU it belongs to (up to 8 letters and digits, not `INFO` or `NEXT`; empty for none) and `on_request` true to send it
+degrees; the symbol is a table character and a code character; `comment` at most 43 characters (36 with a course or speed); `course_deg` and `speed_kmh` the course and speed, each or both or none; it goes by the path of each
+radio it goes out on; `qru_group` the group of QRU it belongs to (up to 8 letters and digits, not `INFO` or `NEXT`; empty for none) and `on_request` true to send it
 only to a station that asks for it, never on the schedule; `radios` the radios it goes out on (their ids). Nothing is sent while the call is not set. Answered by the `set` of its row in `own_objects` and `stations`, or by an `error` that names the reason.
 
 | field | type | | description |
@@ -548,7 +545,6 @@ only to a station that asks for it, never on the schedule; `radios` the radios i
 | `comment` | string |  | (max 43 chars) |
 | `course_deg` | integer \| null |  | (>= 0, <= 359) |
 | `speed_kmh` | number \| null |  | (>= 0, <= 1850.148) |
-| `path` | string \| null |  | (max 256 chars) |
 | `qru_group` | string |  | (max 8 chars) |
 | `on_request` | boolean |  |  |
 | `radios` | integer[] |  | the radios it goes out on, their ids (max 64 items) |
@@ -1328,7 +1324,7 @@ row has a new distance and bearing, and the topic is told whole again.
 | `may_not_message` | boolean |  | the station's latest position says it takes no messages (it began with `!` or `/`, or was a Mic-E one whose comment begins with the type code `'`) and it never sent a message or an ack: the conversation says a message may not be read there |
 | `radio_choice` | integer \| null |  | the radio the operator chose for messages to the station (`station_radio`), its id, while that radio is enabled; null for the daemon's choice (plan rule 3.2), and while the radio chosen is off |
 | `radio_now` | integer \| null |  | the radio a message to the station goes out on now, its id: the choice while it is in force, else the radio the station's latest message to us came on direct within 30 minutes, else among the radios that heard it direct (not through a digipeater or an iGate) the one that did most recently within six hours, a local one (Packet, LoRa) before Mercury, else the one that did last; with no direct hearing the same by every packet of it; else the first radio that can send, in the order of the boxes; the email radio for the email gateway. Null for a station that takes no message and while there is no radio. A message on its way keeps its own (`radio_now` of its row). The page shows Route, the path and the radio's state of this radio |
-| `replies` | { [key: string]: string } |  | the path a message or an ack of ours to the station goes by on each radio that carries no path (Mercury), by the radio's id as text: the path set for it there (`paths`), else the gateway its latest packet there came by, then the digipeaters it came by before the gateway in reverse, WIDE2-1 for a hop that names no digipeater and for the rest; calls separated by commas, without RFONLY; a radio that carries a path, and one on which they go direct, has no entry |
+| `replies` | { [key: string]: string } |  | the path a message or an ack of ours to the station goes by on each Mercury radio where it has no path of its own (`paths`) and its latest packet there came by a gateway, by the radio's id as text: the gateway, then the digipeaters it came by before the gateway in reverse, WIDE2-1 for a hop that names no digipeater and for the rest; calls separated by commas, without RFONLY; every other radio has no entry, and its messages go by the radio's path |
 | `paths` | { [key: string]: string } |  | the path the operator set for the station on each radio (`set_station_path` with `radio`), by the radio's id as text: calls separated by commas, empty for direct; a radio with none set has no entry (radio 1's is `path` of the topic `station_prefs` too) |
 | `text_max` | integer \| null |  | the bytes of text a message to the station holds on the radio of `radio_now`, where its frame leaves room for fewer than a message may have (Mercury's 123 bytes with a reply path and RFONLY); null where the whole text fits, and for a station that takes no message (>= 0) |
 | `text_room` | integer \| null |  | the bytes of text a message to the station would hold on the radio of `radio_now` with no path; each address of a path (RFONLY too) takes `LIMITS.path.hopBytes` from it. Null where that radio has no frame limit, and for a station that takes no message (>= 0) |
@@ -2140,7 +2136,6 @@ what the map shows; a killed one leaves that topic at once and stays here, as `k
 | `comment` | string |  | at most 43 characters, 36 when it follows a course and speed |
 | `course_deg` | integer \| null |  | the course in degrees from north (0 to 359); null for none |
 | `speed_kmh` | number \| null |  | the speed in km/h; null for none |
-| `path` | string \| null |  | the digipeaters it goes by, calls separated by commas, or `DIRECT` for none at all; null: the path of the setting `beacon/path` is used |
 | `qru_group` | string |  | the group of QRU (1 to 8 upper-case letters and digits) a station that asks the addressee `QRU` for it is answered with this object in; empty for none |
 | `on_request` | boolean |  | true: it is never sent on the decay schedule, only to a station that asks for it (`?APRSO`, or its QRU group); false: it is sent on the schedule |
 | `radios` | integer[] |  | the radios it is set to go out on (Send on), their ids, ascending, one at least, kept also while off; the radios it goes on now are those of them that are on and can send (with one radio that can send, that one; with none of them on, none) |

@@ -43,4 +43,4 @@ export function disabledByValues(key: string, values: Readonly<Record<string, st
 /** What the timer decides: the preset of a moving station and how often the status goes. */
 const TIMING = ["beacon/travel", "status/interval_min"];
 /** What the beacon says. */
-const SENT = ["station/comment", "beacon/path", ...ANTENNA];
+const SENT = ["station/comment", ...ANTENNA];

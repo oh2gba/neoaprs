@@ -1,23 +1,16 @@
 <script setup lang="ts">
-// The beacon's path as one choice: Default (the empty setting; the default path, `recommended`
-// from the form), Direct only, and Custom with a field for calls. Default and Direct only apply
-// at once (`choose`); custom calls apply on Enter or blur (`commit`), Esc (`cancel`) restores the
-// path in force. A path that is neither of the first two shows as Custom. An empty custom field is
-// Default again. The PathBuilder button builds from the path in force; Use applies it at once.
-// With radios: one Path row per radio that is on and may carry a path (lib/beaconstatus.ts
-// `pathRows`), each radio's own setting (`radio/<id>/path`); its Default is the path that radio
-// really takes while its own is empty. Without context there is one row from the props.
-import { computed, inject, ref, watch } from "vue";
+// A radio's path (`radio/<id>/path`, in its box under Radio type) as one choice: Default (the empty
+// setting; the path the radio takes then, `recommended`), Direct only, and Custom with a field for
+// calls. Default and Direct only apply at once (`choose`); custom calls apply on Enter or blur
+// (`commit`), Esc (`cancel`) restores the path in force. A path that is neither of the first two shows
+// as Custom. An empty custom field is Default again. The PathBuilder button builds from the path in
+// force; Use applies it at once.
+import { computed, ref, watch } from "vue";
 import PathBuilder from "@/components/PathBuilder.vue";
 import SettingsField from "@/components/SettingsField.vue";
-import { DAEMON_KEY } from "@/composables/useDaemonContext";
-import { useRadios } from "@/composables/useRadios";
 import { t } from "@/i18n";
-import { pathRows, radioValueOf } from "@/lib/beaconstatus";
 import { DIRECT, callListText } from "@/lib/calls";
-import { problemOf } from "@/lib/fieldcheck";
 import { confirms } from "@/lib/ime";
-import { fieldId, recommendedFor } from "@/lib/radios";
 import type { Choice } from "@/lib/settingchoices";
 import type { FieldInfo } from "@/lib/settings";
 
@@ -29,8 +22,6 @@ const props = defineProps<{
   changed: boolean;
   recommended: string;
   disabled?: boolean;
-  /** one radio's row of the rows drawn for the radios: drawn as it is, with no rows of its own */
-  row?: boolean;
 }>();
 const emit = defineEmits<{
   "update:modelValue": [value: string];
@@ -38,37 +29,6 @@ const emit = defineEmits<{
   commit: [next: EventTarget | null];
   cancel: [];
 }>();
-
-const page = inject(DAEMON_KEY, null);
-const radios = useRadios();
-/** The rows of the radios; null for the one row of the props. */
-const rows = computed(() => (props.row || page === null ? null : pathRows(radios.enabled.value)));
-const settings = page?.settings;
-const inForce = (key: string): string => radioValueOf(page?.config.value ?? null, key) ?? "";
-const valueOf = (key: string): string => settings?.draft[key] ?? inForce(key);
-const changedOf = (key: string): boolean => settings !== undefined && valueOf(key) !== settings.expected(key);
-const infoOf = (name: string | null): FieldInfo =>
-  name === null ? props.info : { ...props.info, label: t("settings.path.on_radio", { name }) };
-const idOf = (key: string): string => `set-${fieldId(key)}`;
-/**
- * What a radio's Default is: its type's path (LoRa and Packet on HF WIDE1-1), else WIDE2-2: what the daemon
- * sends while its own path is empty.
- */
-const recommendedOf = (id: number): string => {
-  const radio = radios.byId(id);
-  return radio === undefined ? props.recommended : recommendedFor(radio, props.recommended);
-};
-/** A radio's typed path is checked as the beacon's is, and sent. */
-function commitRow(key: string): void {
-  if (settings === undefined) return;
-  const problem = problemOf("beacon/path", settings.draft[key] ?? "");
-  if (problem !== "") settings.errors[key] = problem;
-  else settings.commit([key]);
-}
-function cancelRow(key: string): void {
-  if (settings === undefined) return;
-  settings.cancel(key);
-}
 
 const RECOMMENDED_CHOICE = "recommended";
 const DIRECT_CHOICE = "direct";
@@ -167,26 +127,7 @@ watch(
 </script>
 
 <template>
-  <template v-if="rows !== null && settings !== undefined">
-    <SettingsPath
-      v-for="one in rows"
-      :id="idOf(one.key)"
-      :key="one.key"
-      row
-      :info="infoOf(one.name)"
-      :model-value="valueOf(one.key)"
-      :error="settings.errors[one.key] ?? ''"
-      :changed="changedOf(one.key)"
-      :recommended="recommendedOf(one.radio)"
-      :disabled="disabled"
-      @update:model-value="settings.edit(one.key, $event)"
-      @choose="settings.change({ [one.key]: $event })"
-      @commit="commitRow(one.key)"
-      @cancel="cancelRow(one.key)"
-    />
-  </template>
   <SettingsField
-    v-else
     :id="id"
     class="pathfield"
     :info="field"

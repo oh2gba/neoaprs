@@ -320,7 +320,6 @@ OWN_OBJECT_ROW: dict[str, Any] = {
     "comment": "Rescue 1",
     "course_deg": 88,
     "speed_kmh": 66.7,
-    "path": None,
     "qru_group": "",
     "on_request": False,
     "radios": [1],
@@ -1306,8 +1305,8 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "status_now": {"cmd": "status_now"},
     "send_message": {"cmd": "send_message", "to": "OH2RDG", "text": "hello"},
     "query": {"cmd": "query", "call": "OH2RDG", "kind": "status"},
-    "qru_ask": {"cmd": "qru_ask", "text": "RP70 150", "path": "OH2RDK-7,OH2RCH-2", "rf_only": False, "radio": 2},
-    "general_query": {"cmd": "general_query", "kind": "aprs", "path": "WIDE1-1,WIDE2-1", "rf_only": True},
+    "qru_ask": {"cmd": "qru_ask", "text": "RP70 150", "rf_only": False, "radio": 2},
+    "general_query": {"cmd": "general_query", "kind": "aprs", "rf_only": True},
     "message_retry": {"cmd": "message_retry", "id": 3},
     "message_cancel": {"cmd": "message_cancel", "id": 3},
     "message_send_now": {"cmd": "message_send_now", "id": 3},
@@ -1349,7 +1348,6 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
         "comment": "Rescue 1",
         "course_deg": 88,
         "speed_kmh": 67,
-        "path": "WIDE1-1",
         "qru_group": "RP70",
         "on_request": True,
         "radios": [1, 3],
@@ -1603,7 +1601,7 @@ def test_a_command_with_an_extra_field_or_a_missing_one_or_a_wrong_type_is_refus
         if info.is_required():
             broken += [without]
         # A field the command may leave out, added after the command was out: packet_history's call,
-        # qru_ask's path and rf_only, release_notes' since; a page of before means its default
+        # qru_ask's rf_only, release_notes' since; a page of before means its default
         else:
             assert getattr(COMMANDS.validate_python(without), field) == info.get_default(call_default_factory=True)
     for command in broken:

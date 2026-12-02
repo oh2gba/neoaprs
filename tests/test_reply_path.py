@@ -1,6 +1,6 @@
-"""The reply path: a message or ack of ours on a radio that carries no path goes by the gateway its
-latest packet on that radio came by (services/radioset.py `reply_path_on`, prefbook.py `path_for`,
-app.py).
+"""The reply path: a message or ack of ours on a Mercury radio goes by the gateway the station's latest
+packet on that radio came by, else by the radio's own path, WIDE1-1 by default (services/radioset.py
+`reply_path_on`, prefbook.py `path_for`, app.py).
 """
 
 from dataclasses import replace
@@ -97,8 +97,8 @@ async def sent_path(rig: GatewayRig, text: str = "Moi") -> str:
         ("OH2GBA*,OH2GBA-12*", "OH2GBA-12,WIDE2-1"),
         ("OH2GBA-2*,OH2GBA-12*", "OH2GBA-12,OH2GBA-2"),
         ("WIDE1*,OH2GBA-12*", "OH2GBA-12,WIDE2-1"),
-        ("", ""),
-        ("WIDE1*", ""),
+        ("", "WIDE1-1"),
+        ("WIDE1*", "WIDE1-1"),
         ("OH2GBA-12*,WIDE1-1", "OH2GBA-12"),
         ("OH2RDK-7,OH2RCH-2,OH2GBA-15*,RFONLY", "OH2GBA-15,OH2RCH-2,OH2RDK-7"),
     ],
@@ -114,16 +114,16 @@ async def sent_path(rig: GatewayRig, text: str = "Moi") -> str:
         "two-digis",
     ],
 )
-async def test_a_message_on_hf_goes_by_the_gateway_the_stations_latest_packet_came_by(
+async def test_a_message_on_hf_goes_by_the_gateway_the_stations_latest_packet_came_by_else_by_the_radios_path(
     rig: GatewayRig, heard: str, reply: str
 ) -> None:
     rig.hear(heard)
     assert await sent_path(rig) == reply
 
 
-async def test_a_station_never_heard_on_hf_gets_no_path_there(rig: GatewayRig) -> None:
+async def test_a_station_never_heard_on_hf_gets_the_radios_path_there(rig: GatewayRig) -> None:
     rig.hear("OH2RCH-2*,OH2GBA-12*", radio=FM_ID)
-    assert await sent_path(rig) == "", "what FM heard is not how the station reaches us on HF"
+    assert await sent_path(rig) == "WIDE1-1", "what FM heard is not how the station reaches us on HF"
 
 
 async def test_the_latest_packet_on_hf_is_the_route_now(rig: GatewayRig) -> None:
@@ -135,10 +135,10 @@ async def test_the_latest_packet_on_hf_is_the_route_now(rig: GatewayRig) -> None
     assert await sent_path(rig, "later") == "OH2GBA-12,OH2RCH-2"
 
 
-async def test_a_last_hop_that_is_one_of_our_own_calls_gives_no_path(rig: GatewayRig) -> None:
+async def test_a_last_hop_that_is_one_of_our_own_calls_gives_the_radios_path(rig: GatewayRig) -> None:
     rig.app.config = rig.config = replace(rig.config, pairs=(PairSpec(FM_ID, HF_ID, True, 12),), station_call="OH2GBA")
     rig.hear("OH2GBA-12*")
-    assert await sent_path(rig) == "", "our own pair call is no gateway to reply by"
+    assert await sent_path(rig) == "WIDE1-1", "our own pair call is no gateway to reply by"
 
 
 async def test_an_rf_only_station_gets_rfonly_after_a_reply_path_and_nothing_after_none(rig: GatewayRig) -> None:
@@ -147,17 +147,17 @@ async def test_an_rf_only_station_gets_rfonly_after_a_reply_path_and_nothing_aft
     assert await sent_path(rig) == "OH2GBA-12,RFONLY"
 
 
-async def test_an_rf_only_station_heard_direct_on_hf_gets_rfonly_as_the_only_entry(rig: GatewayRig) -> None:
+async def test_an_rf_only_station_heard_direct_on_hf_gets_the_radios_path_and_rfonly(rig: GatewayRig) -> None:
     await rig.prefs.set_rf_only(STATION, True)
     rig.hear("")
-    assert await sent_path(rig) == "RFONLY"
-    assert rig.prefs.path_for(STATION, None, HF_ID) == ("RFONLY",)
+    assert await sent_path(rig) == "WIDE1-1,RFONLY"
+    assert rig.prefs.path_for(STATION, None, HF_ID) == ("WIDE1-1", "RFONLY")
 
 
-async def test_an_rf_only_station_never_heard_on_hf_gets_rfonly_there_too(rig: GatewayRig) -> None:
+async def test_an_rf_only_station_never_heard_on_hf_gets_the_radios_path_and_rfonly_there_too(rig: GatewayRig) -> None:
     await rig.prefs.set_rf_only(STATION, True)
     assert rig.book.get(STATION) is None
-    assert await sent_path(rig) == "RFONLY"
+    assert await sent_path(rig) == "WIDE1-1,RFONLY"
 
 
 async def test_the_ack_of_a_message_that_came_rf_only_goes_rf_only_and_of_one_that_did_not_without(
@@ -167,8 +167,8 @@ async def test_the_ack_of_a_message_that_came_rf_only_goes_rf_only_and_of_one_th
     rig.m.on_packet(replace(rig.heard(STATION, "OH3XYZ", "Moi!", "12"), path=("RFONLY",), radio_id=HF_ID))
     rig.m.on_packet(replace(rig.heard(STATION, "OH3XYZ", "Toinen", "13"), path=(), radio_id=HF_ID))
     assert [(f.path_text, f.info) for f in rig.hf.sent] == [
-        ("RFONLY", f":{STATION:<9}:ack12".encode()),
-        ("", f":{STATION:<9}:ack13".encode()),
+        ("WIDE1-1,RFONLY", f":{STATION:<9}:ack12".encode()),
+        ("WIDE1-1", f":{STATION:<9}:ack13".encode()),
     ]
 
 
@@ -187,7 +187,7 @@ async def test_the_ack_of_a_message_an_igate_put_on_the_air_takes_no_rfonly_from
         via=RF_GATED,
     )
     rig.m.on_packet(gated)
-    assert [f.path_text for f in rig.hf.sent] == [""] and rig.hf.sent[0].info == f":{STATION:<9}:ack12".encode()
+    assert [f.path_text for f in rig.hf.sent] == ["WIDE1-1"] and rig.hf.sent[0].info == f":{STATION:<9}:ack12".encode()
 
 
 async def test_the_ack_of_a_message_heard_on_hf_goes_back_by_the_gateway(rig: GatewayRig) -> None:
@@ -249,20 +249,24 @@ async def test_a_message_accepted_for_hf_still_fits_when_it_carries_a_five_chara
     )
 
 
-async def test_a_beacon_an_object_or_an_answer_on_hf_stays_without_a_path(rig: GatewayRig) -> None:
+async def test_a_beacon_or_an_object_on_hf_goes_by_the_radios_path_and_a_path_given_is_taken(rig: GatewayRig) -> None:
     rig.hear("OH2GBA-12*")
-    air = frozen_air(rig.config.radio(HF_ID))  # type: ignore[arg-type]
-    assert reply_path_on(air, rig.config, None) == (), "no reply path given: none"
-    assert path_on(air, rig.config, ("OH2GBA-12",)) == (), (
-        "the answers, the queries and QRU go through path_on, which gives none on HF whatever the book says"
+    spec = rig.config.radio(HF_ID)
+    assert spec is not None
+    air = frozen_air(spec)
+    assert reply_path_on(air, rig.config, None) == path_on(air, rig.config, None) == ("WIDE1-1",), (
+        "no path given: the radio's own, WIDE1-1 by default"
     )
-    assert rig.prefs.path_for(STATION, None, HF_ID) == ("OH2GBA-12",), "what the book gives for HF is the reply path"
-    assert path_on(air, rig.config, ("OH2GBA-12", "RFONLY"), rf_only=True) == ("RFONLY",), (
-        "RF only keeps RFONLY as the frame's only path entry"
+    own = frozen_air(replace(spec, settings={**spec.settings, "path": "WIDE2-1"}))
+    assert path_on(own, rig.config, None) == ("WIDE2-1",), "the path set on the radio"
+    assert path_on(air, rig.config, ("OH2GBA-12",)) == ("OH2GBA-12",), (
+        "the answers, the queries and QRU go through path_on, which takes the path given"
     )
+    assert rig.prefs.path_for(STATION, None, HF_ID) == ("OH2GBA-12",), "what the book gives for HF is the way back"
+    assert path_on(air, rig.config, ("OH2GBA-12", "RFONLY"), rf_only=True) == ("OH2GBA-12", "RFONLY")
 
 
-async def test_an_answer_on_hf_to_a_station_heard_by_a_gateway_goes_without_a_path(rig: GatewayRig) -> None:
+async def test_an_answer_on_hf_to_a_station_heard_by_a_gateway_goes_back_by_the_gateway(rig: GatewayRig) -> None:
     rig.hear("OH2RCH-2*,OH2GBA-12*")
     asked = QueriesRig()
     asked.q = Queries(
@@ -271,7 +275,7 @@ async def test_an_answer_on_hf_to_a_station_heard_by_a_gateway_goes_without_a_pa
     remember_stop(asked.q.stop)
     asked.q.on_packet(replace(asked.packet(STATION, Message("OH3XYZ", "?APRSP", None)), radio_id=HF_ID))
     await until(lambda: len(rig.hf.sent) == 1)
-    assert rig.hf.sent[0].path_text == ""
+    assert rig.hf.sent[0].path_text == "OH2GBA-12,OH2RCH-2"
 
 
 async def test_loras_own_paths_are_unchanged_for_a_station_heard_by_a_gateway(rig: GatewayRig) -> None:
@@ -290,8 +294,13 @@ async def test_loras_own_paths_are_unchanged_for_a_station_heard_by_a_gateway(ri
 def test_a_radio_that_carries_paths_takes_path_ons_path_and_a_radio_that_carries_none_the_one_given() -> None:
     config = Config.from_data({})
     fm, hf = (frozen_air(config.radio(i)) for i in (FM_ID, HF_ID))  # type: ignore[arg-type]
-    assert reply_path_on(fm, config, ("A",)) == ("A",) and reply_path_on(hf, config, ("A",)) == ("A",)
-    assert reply_path_on(hf, config, None) == () and reply_path_on(fm, config, None) == tuple(config.beacon_path_calls)
+    text = frozen_air(RadioSpec(LORA_ID, "fm", "tnc-text", "", True, 3))
+    assert reply_path_on(fm, config, ("A",)) == reply_path_on(hf, config, ("A",)) == ("A",)
+    assert reply_path_on(hf, config, None) == ("WIDE1-1",) and reply_path_on(fm, config, None) == tuple(
+        config.beacon_path_calls
+    )
+    assert not text.allowed.paths and reply_path_on(text, config, ("A",)) == ("A",)
+    assert reply_path_on(text, config, None) == ()
 
 
 def test_the_app_reads_the_gateway_from_the_stations_latest_packet_on_the_radio() -> None:

@@ -3,16 +3,10 @@
 // which saves it as it saves typed text; Default gives the field back its empty Default; Cancel
 // leaves the field as it was. Radio only is offered where the field's owner does not add RFONLY.
 import { mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
-import ObjectForm from "@/components/ObjectForm.vue";
-import RequestPath from "@/components/RequestPath.vue";
+import { afterEach, describe, expect, it } from "vitest";
 import SettingsPath from "@/components/SettingsPath.vue";
 import StationPath from "@/components/StationPath.vue";
-import { useOwnObjects } from "@/composables/useOwnObjects";
-import type { Panel } from "@/composables/usePanel";
 import { FIELDS } from "@/lib/settings";
-import { fakeDaemon, withDaemon } from "@/test/context";
 
 const dialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>(".pathbuild");
 const button = (text: string): HTMLButtonElement | undefined =>
@@ -62,10 +56,10 @@ describe("the path builder of each path field", () => {
     expect(wrapper.find<HTMLInputElement>("input").element.value, "back to Default: the field is empty").toBe("");
   });
 
-  it("of the beacon's path starts from the default one, applies at once, and Default empties it", async () => {
+  it("of a radio's path starts from the default one, applies at once, and Default empties it", async () => {
     const wrapper = mount(SettingsPath, {
       props: {
-        id: "set-beacon-path",
+        id: "set-radio-1-path",
         info: FIELDS["beacon/path"],
         modelValue: "",
         error: "",
@@ -97,10 +91,10 @@ describe("the path builder of each path field", () => {
     expect(wrapper.emitted("choose")?.[3]).toEqual(["DIRECT"]);
   });
 
-  it("of the beacon's path is off while the field is", () => {
+  it("of a radio's path is off while the field is", () => {
     const wrapper = mount(SettingsPath, {
       props: {
-        id: "set-beacon-path",
+        id: "set-radio-1-path",
         info: FIELDS["beacon/path"],
         modelValue: "",
         error: "",
@@ -110,45 +104,5 @@ describe("the path builder of each path field", () => {
       },
     });
     expect(wrapper.find("button.pathbuild-open").attributes("disabled")).toBeDefined();
-  });
-
-  it("of a request's Path gives it the path built, with no Radio only tick and no room for one too long for it", async () => {
-    const wrapper = mount(RequestPath, {
-      props: { path: "", usual: "", problem: "" },
-      attachTo: document.body,
-    });
-    expect(wrapper.find("input[type='text']").attributes("placeholder")).toBe("Default (direct)");
-    await wrapper.find("button.pathbuild-open").trigger("click");
-    expect(field()?.value).toBe("");
-    expect(radioOnly()).toBeNull();
-    const input = field();
-    if (!input) throw new Error("no PATH field");
-    input.value = "OH2A,OH2B,OH2C,OH2D,OH2E,OH2F,OH2G,OH2H";
-    input.dispatchEvent(new Event("input"));
-    await flush();
-    expect(button("Use")?.disabled).toBe(true);
-    expect(dialog()?.querySelector(".pathbuild-judgement")?.textContent).toBe("A PATH has 7 elements at most");
-    await pick("Direct", "Fill-in digipeater", "Use");
-    expect(wrapper.emitted("update:path")).toEqual([["WIDE1-1"]]);
-  });
-
-  it("of an object puts the path built into the form, Radio only too", async () => {
-    const view = useOwnObjects(new Map(), () => true, { show: vi.fn(), tab: ref("objects") } as unknown as Panel);
-    const wrapper = mount(ObjectForm, {
-      props: { form: view },
-      attachTo: document.body,
-      global: withDaemon(fakeDaemon()),
-    });
-    const opener = wrapper.findAll("button.pathbuild-open");
-    expect(opener).toHaveLength(1);
-    await opener[0]?.trigger("click");
-    await pick("Direct", "Fill-in digipeater", "Cancel");
-    expect(view.draft.path).toBe("");
-    await opener[0]?.trigger("click");
-    await pick("Direct", "Fill-in digipeater");
-    radioOnly()?.click();
-    await flush();
-    await pick("Use");
-    expect(view.draft.path).toBe("WIDE1-1,RFONLY");
   });
 });

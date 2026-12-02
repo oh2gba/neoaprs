@@ -48,7 +48,11 @@ async def test_a_beacon_of_one_station_reaches_the_other_two_after_one_frame_on_
             and heard.heard_is == 0
         )
     frame = sent_by(w, "OH2A")[0]
-    assert frame.path == () and frame.info.startswith(b"=6010.20N/02456.40E-") and len(ax25.encode(frame)) <= 123
+    assert (
+        frame.path_text == "WIDE1-1"
+        and frame.info.startswith(b"=6010.20N/02456.40E-")
+        and len(ax25.encode(frame)) <= 123
+    )
     assert w.air.collisions == 0 and w.air.truncated == []
     assert w["OH2A"].mercury.frames_keyed == 1 and w["OH2B"].mercury.frames_keyed == 0
 
@@ -152,7 +156,7 @@ async def test_a_station_that_gates_puts_what_it_hears_over_mercury_on_aprs_is_a
         await server.stop()
 
 
-async def test_over_the_air_every_frame_is_direct_and_whole_whatever_the_path_settings_say_and_the_longest_message_fits(
+async def test_over_the_air_every_frame_goes_by_mercurys_path_whole_whatever_the_fm_path_says_and_the_longest_message_fits(
     tmp_path: Path,
 ) -> None:
     w = World(tmp_path, frame_sec=0.1)
@@ -170,17 +174,17 @@ async def test_over_the_air_every_frame_is_direct_and_whole_whatever_the_path_se
     record = await a.ctl.messaging.send("OH2B", "x" * 67)
     await w.until(lambda: a.ctl.messaging.get(record.id).state == "acked")  # type: ignore[union-attr]
     message = ax25.decode(w.air.delivered[0][2])
-    assert message.path == () and len(ax25.encode(message)) == 98, (
-        "the longest message, 67 characters with its number, is 98 bytes direct: under the frame with room to spare"
+    assert message.path_text == "WIDE1-1" and len(ax25.encode(message)) == 105, (
+        "the longest message, 67 characters with its number, is 105 bytes by WIDE1-1: under the frame with room to spare"
     )
     assert a.beacon_2.send_now()
     await w.until(lambda: len(w.air.delivered) == 3)
     beacon = sent_by(w, "OH2A")[-1]
     assert (
-        beacon.path == ()
+        beacon.path_text == "WIDE1-1"
         and beacon.info.endswith(b"A comment as long as the settings allow, 43")
-        and len(ax25.encode(beacon)) == 79
-    ), "direct, whole, the path setting ignored and kept"
+        and len(ax25.encode(beacon)) == 86
+    ), "by Mercury's path, whole; the FM radio's path setting is its own and kept"
     assert w.air.truncated == [] and a.ctl.config.beacon_path_calls[0] == "WIDE1-1"
     # B decodes the beacon a moment after the air delivered it
     await w.until(
@@ -210,7 +214,9 @@ async def test_the_beacon_of_the_hf_radio_goes_out_at_the_one_interval_with_the_
     w.pass_time(120)
     await w.until(lambda: len(w.air.delivered) == 1)
     first = sent_by(w, "OH2A")[0]
-    assert first.path == () and first.info.startswith(b"=6010.20N/02456.40E-"), "the home position, direct"
+    assert first.path_text == "WIDE1-1" and first.info.startswith(b"=6010.20N/02456.40E-"), (
+        "the home position, by Mercury's path"
+    )
     slot = a.beacon_2._started + timedelta(seconds=30)  # type: ignore[operator]
     assert a.beacon_2.next_due == slot + timedelta(minutes=30, seconds=120), "the next slot counts from the first's"
     w.pass_time(30 * 60 - 30)
@@ -271,7 +277,7 @@ async def test_an_ack_lost_on_its_way_back_is_sent_again_for_the_retry_and_the_m
 
 
 @pytest.mark.slow("runs made-up Mercury modems on the loopback with real time on the air")
-async def test_a_station_that_never_acks_gets_the_four_attempts_of_the_schedule_each_a_whole_direct_frame_and_the_message_fails(
+async def test_a_station_that_never_acks_gets_the_four_attempts_of_the_schedule_each_a_whole_frame_and_the_message_fails(
     tmp_path: Path,
 ) -> None:
     w = World(tmp_path, frame_sec=0.1)
@@ -300,9 +306,9 @@ async def test_a_station_that_never_acks_gets_the_four_attempts_of_the_schedule_
     frames = sent_by(w, "OH2A")
     assert (
         len(frames) == 4
-        and all(f.path == () and len(ax25.encode(f)) <= 123 for f in frames)
+        and all(f.path_text == "WIDE1-1" and len(ax25.encode(f)) <= 123 for f in frames)
         and len({f.info for f in frames}) == 1
-    ), "the same frame four times, direct and whole"
+    ), "the same frame four times, by the radio's path and whole"
     assert a.mercury.frames_keyed == 4 and w.air.collisions == 0
 
 

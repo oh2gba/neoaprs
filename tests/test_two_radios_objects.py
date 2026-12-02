@@ -51,7 +51,7 @@ async def test_an_object_goes_out_on_the_radio_it_was_given_and_on_both_when_ask
     fm_names = {f.info[1:10].rstrip() for f in frames_of(a.radio) if f.info.startswith(b";")}
     hf_names = {f.info[1:10].rstrip() for f in frames_of(a.hf_radio) if f.info.startswith(b";")}
     assert fm_names == {b"FMONLY", b"BOTH"} and hf_names == {b"HFONLY", b"BOTH"}
-    assert all(f.path == () for f in frames_of(a.hf_radio)), "over HF every frame is direct, the object's path too"
+    assert {f.path_text for f in frames_of(a.hf_radio)} == {"WIDE1-1"}, "over HF every frame goes by the radio's path"
     assert a.ctl.ownobjects.get("HFONLY") is not None and a.ctl.ownobjects.get("HFONLY").radios == (HF_ID,)  # type: ignore[union-attr]
     assert [a.ctl.ownobjects.get(name).radios for name in ("FMONLY", "HFONLY", "BOTH")] == [
         (FM_ID,),

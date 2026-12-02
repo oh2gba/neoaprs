@@ -77,7 +77,7 @@ def everything(path: Path) -> dict[str, list[tuple[Any, ...]]]:
 
 def run_the_runner(path: Path) -> None:
     found = opened(path, FixedClock())
-    assert found.version() == SCHEMA_VERSION == 44 and [(n, name) for n, name, *_ in found.history()][-14:] == [
+    assert found.version() == SCHEMA_VERSION == 45 and [(n, name) for n, name, *_ in found.history()][-15:] == [
         (31, "_v31"),
         (32, "_v32"),
         (33, "_v33"),
@@ -92,6 +92,7 @@ def run_the_runner(path: Path) -> None:
         (42, "_v42"),
         (43, "_v43"),
         (44, "_v44"),
+        (45, "_v45"),
     ]
     found.close()
 

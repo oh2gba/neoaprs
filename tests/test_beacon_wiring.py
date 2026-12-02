@@ -64,8 +64,8 @@ async def test_each_radio_has_its_own_beacon_and_its_frames_are_the_one_makers(t
     ), "each its radio's own row, where migration 31 put those of radios 1 and 2"
     assert e.ctl.rigstatus.frames is fm.frames, "the status report's maker is the beacons'"
     assert hf.frames is fm.frames, "one maker for every radio's beacon"
-    assert fm.position_info() == fm.frames.position_info() == INFO and fm.frame(hf.radio).path == (), (
-        "the iGate's position field, and the frame for the HF radio without its path"
+    assert fm.position_info() == fm.frames.position_info() == INFO and fm.frame(hf.radio).path_text == "WIDE1-1", (
+        "the iGate's position field, and the frame for the HF radio by its own path"
     )
     assert hf.frames.position(hf.radio) == fm.frames.position(hf.radio), (
         "the HF beacon's frame is the one maker's for radio 2"

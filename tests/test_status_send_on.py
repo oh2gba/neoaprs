@@ -45,12 +45,12 @@ def ticked(spec: RadioSpec, on: bool = True) -> RadioSpec:
 
 
 class Short(LiveShape):
-    """A radio whose type carries less text than our status (no type does: the status is at most 55
-    characters, a LoRa packet 252 bytes of text)."""
+    """A radio whose type carries less text than our status frame (no type does: the status is at most
+    55 characters, a LoRa packet 252 bytes of text)."""
 
     @property
     def limits(self) -> Limits:
-        return replace(super().limits, max_text=30)
+        return replace(super().limits, max_text=36)
 
 
 class Registry:
@@ -207,7 +207,9 @@ async def test_both_ticked_the_fm_radio_sends_at_the_interval_and_the_hf_radio_a
     station = Station(ticked(FM), ticked(HF))
     await station.day()
     assert station.reports() == {1: 96, 2: 48}
-    assert all(f.tnc2().startswith("OH2GBA>APZNEO:>") for f in station.lines[2].sent), "HF carries no path"
+    assert all(f.tnc2().startswith("OH2GBA>APZNEO,WIDE1-1:>") for f in station.lines[2].sent), (
+        "HF goes by its own path, WIDE1-1 by default"
+    )
     texts = {f.info[8:] for line in station.lines.values() for f in line.sent}
     assert texts == {b"QRV 145.500"}, "the same text on every radio"
 
@@ -261,16 +263,19 @@ async def test_a_radio_that_only_receives_is_never_sent_on() -> None:
     assert await station.status.send_now() == "" and station.lines[4].asked == 0
 
 
-async def test_a_text_too_long_for_a_radio_is_not_sent_there_nor_reported_sent(
+async def test_a_text_too_long_for_a_radio_is_cut_to_fit_and_sent_there_and_the_log_says_the_cut(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    caplog.set_level(logging.INFO, "neoaprs.status")
+    caplog.set_level(logging.INFO, "neoaprs")
     station = Station(ticked(FM), ticked(LORA), short=(3,))
     await station.day()
-    assert station.reports() == {1: 96, 3: 0} and station.lines[3].asked == 0
-    assert station.status.on_radio(3)[0] is None and station.status.sent_on.get(3) is None, "not reported sent"
-    told = [r.getMessage() for r in caplog.records if "longer than the radio carries" in r.getMessage()]
-    assert len(told) == 1 and "it is not cut, and not sent there" in told[0], "said once"
+    assert station.reports() == {1: 96, 3: 48}
+    assert {f.info[8:] for f in station.lines[3].sent} == {b"QRV 14"} and all(
+        len(f.tnc2()) == 36 for f in station.lines[3].sent
+    ), "the end of the text is cut to what the radio carries"
+    assert station.status.sent_on.get(3) is not None, "reported sent"
+    told = [r.getMessage() for r in caplog.records if "its text is cut" in r.getMessage()]
+    assert told and all(t.endswith("its text is cut to 'QRV 14'") for t in told)
 
 
 async def test_a_radio_that_is_not_connected_is_waited_for_and_gets_one_report_when_it_is_back() -> None:
@@ -337,10 +342,9 @@ async def test_why_send_status_now_sent_nothing_is_a_code_with_its_values_never_
     assert await why(Station(ticked(FM), status_source="off")) == ("status.off", {})
     assert await why(Station(ticked(FM), station_status="")) == ("status.no_text", {})
     assert await why(Station(ticked(FM), station_status="x" * 56)) == ("status.too_long", {"length": 56, "max": 55})
-    assert await why(Station(ticked(LORA), short=(3,))) == (
-        "status.too_long_for_radio",
-        {"radio": 3, "name": "LoRa"},
-    ), "the radio by its id: the page says its own name for it"
+    assert await Station(ticked(LORA), short=(3,)).status.send_now() == "", (
+        "a text too long for the radio is cut and sent: there is nothing to say"
+    )
     refusing = Station(ticked(FM), ticked(HF))
     refusing.lines[1].takes = refusing.lines[2].takes = False
     assert await why(refusing) == ("radio.not_taken", {"radio": 1, "name": "Packet"}), (

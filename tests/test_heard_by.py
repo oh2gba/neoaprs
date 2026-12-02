@@ -29,7 +29,7 @@ from tests.support.storedb import store_at
 T0 = utc(2026, 11, 14, 12, 0, 0)
 LORA_ID = 3  # a third radio: it has no old word and no old name
 DIGI = ("OH2RCH-2*",)
-# an FM radio and an HF radio, whose frames carry no path
+# an FM radio and an HF radio
 TWO = (RadioSpec(FM_ID, "fm", "kiss", "", True, 1), RadioSpec(HF_ID, "hf", "mercury", "", True, 2))
 
 
@@ -454,15 +454,13 @@ def test_the_path_of_the_packet_noted_last_is_the_latest_on_one_radio_and_with_t
     assert (copy.last_path, s.last_path) == (("A*",), ("OH2LGW*",))
 
 
-def test_an_object_of_ours_has_the_path_we_send_it_by_and_no_radio_heard_it() -> None:
+def test_an_object_of_ours_has_no_path_of_its_own_and_no_radio_heard_it() -> None:
     book = StationBook()
     book.set_me("OH2GBA", 60.0, 24.0)
-    mine = book.own_object(
-        OwnObject("LEADER", "object", 60.2, 24.9, "/", ">", T0, T0, path="WIDE1-1,WIDE2-1", radios=(FM_ID, LORA_ID))
+    mine = book.own_object(OwnObject("LEADER", "object", 60.2, 24.9, "/", ">", T0, T0, radios=(FM_ID, LORA_ID)))
+    assert mine is not None and mine.heard_by == {} and mine.last_path == () == mine.own_path, (
+        "it goes by the path of each radio it goes out on"
     )
-    assert mine is not None and mine.heard_by == {} and mine.last_path == ("WIDE1-1", "WIDE2-1") == mine.own_path
-    direct = book.own_object(OwnObject("LEADER", "object", 60.2, 24.9, "/", ">", T0, T0, path="DIRECT"))
-    assert direct is not None and direct.last_path == ()
 
 
 # ---- what reads the field

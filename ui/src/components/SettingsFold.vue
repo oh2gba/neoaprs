@@ -1,14 +1,12 @@
 <script setup lang="ts">
-// A closed heading in a form group with fields under it (the Beacon group's Antenna and Advanced).
+// A closed heading in a form group with fields under it (the Beacon group's Antenna).
 // The fields work as in the form; a field the form greys out is shown with its value and can't be
 // changed.
 import DisclosureBox from "@/components/DisclosureBox.vue";
 import SettingsField from "@/components/SettingsField.vue";
-import SettingsPath from "@/components/SettingsPath.vue";
 import type { Settings } from "@/composables/useSettings";
 import { fieldId, type SettingsFormState } from "@/composables/useSettingsForm";
 import { FIELDS } from "@/lib/settings";
-import { LIMITS } from "@/protocol/lists";
 
 defineProps<{
   title: string;
@@ -23,22 +21,7 @@ defineProps<{
 <template>
   <DisclosureBox v-if="keys.length > 0" class="settings-fold" :title="title">
     <template v-for="key in keys" :key="key">
-      <SettingsPath
-        v-if="key === 'beacon/path'"
-        :id="fieldId(key)"
-        :info="FIELDS[key] ?? { label: key }"
-        :model-value="settings.draft[key] ?? ''"
-        :error="settings.errors[key] ?? ''"
-        :changed="form.changed(key)"
-        :recommended="LIMITS.path.default"
-        :disabled="disabled?.(key)"
-        @update:model-value="settings.edit(key, $event)"
-        @choose="form.choose({ [key]: $event })"
-        @commit="form.finish(key, $event)"
-        @cancel="settings.cancel(key)"
-      />
       <SettingsField
-        v-else
         :id="fieldId(key)"
         :info="FIELDS[key] ?? { label: key }"
         :model-value="settings.draft[key] ?? ''"

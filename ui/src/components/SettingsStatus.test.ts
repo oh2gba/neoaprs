@@ -168,7 +168,6 @@ describe("the (i) of a field", () => {
       "Antenna height",
       "Antenna gain",
       "Antenna direction",
-      "Path",
       "Status",
       "Every",
       "Text",

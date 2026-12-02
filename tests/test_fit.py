@@ -43,19 +43,35 @@ def capped(air: FrozenAir, max_frame: int) -> FrozenAir:
 # ---- the path
 
 
+def no_paths(air: FrozenAir) -> FrozenAir:
+    """The radio as one that may carry no path."""
+    return replace(air, allowed=replace(air.allowed, paths=False))
+
+
 def test_a_radio_that_may_carry_no_path_sends_every_frame_direct_whatever_path_is_asked() -> None:
-    hf = radio(STATION, HF_ID)
-    assert not hf.allowed.paths
+    none = no_paths(radio(STATION, HF_ID))
     for path in (None, (), ("WIDE1-1",), ("OH2RCH-2", "WIDE2-1")):
-        assert fit(hf, STATION, b">status", path).path == (), path
+        assert fit(none, STATION, b">status", path).path == (), path
+
+
+def test_mercury_takes_the_path_given_and_its_own_when_none_is() -> None:
+    hf = radio(STATION, HF_ID)
+    assert hf.allowed.paths
+    assert fit(hf, STATION, b">status", ("OH2RCH-2", "WIDE2-1")).path_text == "OH2RCH-2,WIDE2-1"
+    assert fit(hf, STATION, b">status", ()).path == (), "an empty path given is no digipeater"
+    assert fit(hf, STATION, b">status", None).path_text == "WIDE1-1", "Mercury's own path: WIDE1-1 by default"
 
 
 def test_a_reply_path_is_taken_by_a_radio_that_carries_none_and_the_radios_own_rules_by_one_that_does() -> None:
-    hf, fm = radio(STATION, HF_ID), radio(STATION, FM_ID)
+    hf, fm, none = radio(STATION, HF_ID), radio(STATION, FM_ID), no_paths(radio(STATION, HF_ID))
     assert (
         reply_path_on(hf, STATION, ("OH2GBA-12", "WIDE2-1")) == ("OH2GBA-12", "WIDE2-1")
-        and reply_path_on(hf, STATION, None) == ()
+        and reply_path_on(hf, STATION, None) == ("WIDE1-1",)
         and reply_path_on(hf, STATION, ()) == ()
+    )
+    assert (
+        reply_path_on(none, STATION, ("OH2GBA-12", "WIDE2-1")) == ("OH2GBA-12", "WIDE2-1")
+        and reply_path_on(none, STATION, None) == ()
     )
     assert reply_path_on(fm, STATION, ("OH2RCH-2",)) == ("OH2RCH-2",) and reply_path_on(fm, STATION, None) == (
         "WIDE1-1",
@@ -100,7 +116,7 @@ def test_on_the_hf_radio_the_comment_is_cut_to_123_bytes_the_report_is_kept_and_
     caplog.set_level(logging.WARNING, "neoaprs.radioset")
     hf = radio(STATION, HF_ID)
     frame = fit(hf, STATION, LONG, None)
-    assert hf.max_frame == 123 and len(ax25.encode(frame)) == 123 and frame.path == ()
+    assert hf.max_frame == 123 and len(ax25.encode(frame)) == 123 and frame.path_text == "WIDE1-1"
     assert frame.info == LONG[: len(frame.info)] and len(frame.info) > fixed_prefix(LONG), (
         "the end of the comment is cut, the position is whole"
     )
@@ -154,9 +170,11 @@ def test_the_senders_frame_is_the_fit_for_its_radio_and_the_first_that_can_send_
     assert sender.frame(LONG, None) == fit(fm, STATION, LONG, None), "the first radio that can send, the FM radio"
     only_hf = replace(STATION, fm_enabled=False)
     assert (
-        Sender(RegistryShape([radio(only_hf, FM_ID), radio(only_hf, HF_ID)]), lambda: only_hf).frame(LONG, None).path  # type: ignore[list-item]
-        == ()
-    )  # type: ignore[list-item]
+        Sender(RegistryShape([radio(only_hf, FM_ID), radio(only_hf, HF_ID)]), lambda: only_hf)  # type: ignore[list-item]
+        .frame(LONG, None)
+        .path_text
+        == "WIDE1-1"
+    ), "the Mercury radio, by its own path"
 
 
 def test_without_a_radio_the_sender_makes_no_frame_and_sends_nothing() -> None:
