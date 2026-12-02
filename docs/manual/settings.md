@@ -153,7 +153,7 @@ Two radios that both send, and are both Dummy radios or both real ones, can be t
 
 | key | default | where | what it is |
 | --- | --- | --- | --- |
-| `pair/<a>/<b>/enabled` | `false` | Repeating tab, Gateway (First radio and Second radio) | `true`: radio a and radio b are the station's gateway: a packet heard on either whose next unused hop is the station's call, SSID and all, is sent once on the other radio, with the call marked used ([repeating.md](repeating.md#gateways)). At most one pair is on: choosing another switches this one off. `false` by default. Set in the Repeating tab only |
+| `pair/<a>/<b>/enabled` | `false` | Repeating tab, Gateway (Radios: the two lists) | `true`: radio a and radio b are the station's gateway: a packet heard on either whose next unused hop is the station's call, SSID and all, is sent once on the other radio, with the call marked used ([repeating.md](repeating.md#gateways)). At most one pair is on: choosing another switches this one off. `false` by default. Set in the Repeating tab only |
 <!-- /doc-settings -->
 
 ## Values the program decides

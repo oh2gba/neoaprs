@@ -484,7 +484,7 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
 # page, what it is). The order is the order of the table.
 PAIR_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     "enabled": (
-        "Repeating tab, Gateway (First radio and Second radio)",
+        "Repeating tab, Gateway (Radios: the two lists)",
         "`true`: radio a and radio b are the station's gateway: a packet heard on either whose next unused hop is the station's call, SSID and all, is sent once on the other radio, with the call marked used ([repeating.md](repeating.md#gateways)). At most one pair is on: choosing another switches this one off. `false` by default. Set in the Repeating tab only",
     ),
 }

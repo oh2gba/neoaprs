@@ -73,7 +73,7 @@ The (i) in the group's title shows with pictures that a packet with your call in
 
 On the two radios of the gateway your call in a path means "across": the digipeater of the radio that heard the packet does not also repeat it there. On any other radio, and while there is no gateway, your digipeater answers your call as it always did ([Fill-in](#fill-in)).
 
-A gateway made in an earlier version keeps working, now by your station's call. Its own call of before (Q2HOME-12, say) no longer answers, so tell the stations that used it. Where there were several gateways, the first that was on is kept and the others are gone.
+A gateway made in an earlier version keeps working, now by your station's call. Its own call of before (Q2HOME-12, say) no longer answers, so tell the stations that used it. Where there were several gateways, the first that was on is kept and the others are gone; where none was on, the first is kept, switched off.
 
 ### What is passed
 
@@ -93,16 +93,16 @@ Never passed:
 
 - A Packet radio on VHF or UHF takes at most 4 frames sent again in any 10 seconds, its digipeater's and the gateway's together.
 - A radio that sends slowly, a Mercury radio, a Packet radio on HF or a LoRa radio, takes at most 4 frames for other stations in any 5 minutes. Positions, status, objects, bulletins and telemetry take at most 2 of the 4, so that messages and acks always keep the other 2; from one station at most 2 messages in those 5 minutes (its acks do not count in its 2). A packet other than a message or an ack goes at most once in 30 minutes for a station. What is over a limit is not sent, and not kept for later.
-- A directed query (`?APRSP` to one station) is not passed onto a Mercury radio.
+- A directed query (`?APRSP` to one station) is not passed onto a radio that sends slowly: Mercury, LoRa or Packet on HF.
 - A slow radio is handed one frame at a time. A frame passed while the radio is keyed or the channel is busy, or within 3.8 seconds of the frame before, waits for it, one frame for each radio, and goes when the radio is free if that is within 30 seconds of when the packet was heard.
 
 ### Messages and their answers
 
 An ack of a message that went across comes back across once by itself, when it is heard on the radio the message went out on within 10 minutes. It goes back with the hops it has already been through and your call marked as used; its unused hops are dropped (a Kenwood's `WIDE1-1,WIDE2-1` ack heard direct goes back as `Q2HOME*`).
 
-An ack is the frame most easily lost, and its sender then tries again. For 10 minutes after an ack or a reject went back, a further copy of its message heard on the radio the message first came in on does not cross a second time: the gateway sends the same ack again on that radio. It works both ways, and on a slow radio it does not count in the sender's share.
+An ack is the frame most easily lost, and its sender then tries again. For 10 minutes after an ack or a reject went back, a further copy of its message (the same text with the same id) heard on the radio the message first came in on does not cross a second time: the gateway sends the same ack again on that radio. It works both ways, and on a slow radio it does not count in the sender's share.
 
-An answer goes back the way its message came. When the gateway passes a message, an ack or a reject from Mercury onto your other radio, to a station whose packet it passed the other way in the last 10 minutes, and the path after your call is empty or only `WIDE1-1`, `WIDE2-1` and the like, those hops are replaced by the digipeaters the station's packet came by, in reverse.
+An answer goes back the way its message came. When the gateway passes a message, an ack or a reject onto its other radio, either way, to a station whose packet it passed the other way in the last 10 minutes, and the path after your call is empty or only `WIDE1-1`, `WIDE2-1` and the like, those hops are replaced by the digipeaters the station's packet came by, in reverse.
 
 A message of OH2DPN that came `OH2RDK-7,OH2RCH-2*,Q2HOME` is answered on 40 m by `Q2HOME,WIDE2-1`, and that answer goes out on 2 m as `Q2HOME*,OH2RCH-2,OH2RDK-7`. `RFONLY` and `NOGATE` stay after them. A path that names a call after yours is sent as it is. Every copy of one message, ack or reject goes the way its first copy went.
 

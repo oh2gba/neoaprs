@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from neoaprs import ax25, mercury
+from neoaprs.aprsmessage import MAX_TEXT, format_message
 from neoaprs.config import DEFAULTS, Config
 from neoaprs.configlegacy import with_legacy
 from neoaprs.message import MessagingError
@@ -957,3 +958,14 @@ def test_a_windows_radio_whose_two_devices_carry_different_numbers_is_one_card_a
     assert all(not (c.playback and c.capture) for c in unsure), (
         "which playing device goes with the microphone nobody can tell: each stays alone"
     )
+
+
+def test_the_longest_message_with_a_reply_ack_fits_a_mercury_frame_by_its_default_path_and_rfonly() -> None:
+    modem = type_of("mercury")
+    path = (*modem.recommended_path.split(","), "RFONLY")
+    info = b":" + format_message("OH2XYZ-15", "x" * MAX_TEXT, "AB", "CD")
+    frame = ax25.Frame(
+        ax25.Address("APZNEO"), ax25.Address("OH2GBA", 15), tuple(ax25.Address.parse(hop) for hop in path), info=info
+    )
+    assert modem.recommended_path == "WIDE1-1"
+    assert modem.limits.oversize(ax25.encode(frame), info) is None
