@@ -756,7 +756,6 @@ async def shot_objects_form(s: Shots, _: str) -> None:
 async def shot_beacon(s: Shots, _: str) -> None:
     await s.since_start(45)
     page = await s.page(DESKTOP, tab="beacon", view=CITY, panel=WIDE_PANEL)
-    await page.locator("#pane-beacon summary", has_text="Advanced").click()
     await settle(page, 400)
     await s.save(page, "beacon")
 
@@ -766,7 +765,6 @@ async def shot_beacon_de(s: Shots, _: str) -> None:
     language."""
     await s.since_start(45)
     page = await s.page(DESKTOP, tab="beacon", view=CITY, panel=WIDE_PANEL, locale="de-DE")
-    await page.locator("#pane-beacon summary").filter(has_text="Erweitert").click()
     await settle(page, 400)
     await s.save(page, "beacon-de")
 
