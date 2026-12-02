@@ -10,13 +10,14 @@ from dataclasses import replace
 import pytest
 
 from neoaprs.coded import Reason
+from neoaprs.pairsetting import PairSpec
 from neoaprs.radiotype import FM_ID, HF_ID
 from neoaprs.recent import KEEP_MAX
 from neoaprs.services.passlimits import BURST_MAX, SLOW_HANDOVER_SEC, SLOW_PASS_MAX
 from neoaprs.services import digipeater
 from neoaprs.source import Source
 from tests.test_digipeater import frame
-from tests.test_pass_rows import msg, pair_rig
+from tests.test_pass_rows import THREE, msg, own_rig, pair_rig
 from tests.support.env import until
 from tests.support.logs import warnings_in
 
@@ -279,3 +280,11 @@ async def test_a_failing_round_of_the_digipeaters_timer_is_logged_by_its_name_an
     assert [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR] == [
         "the digipeater's wait failed: RuntimeError: boom"
     ]
+
+
+def test_a_directed_query_is_not_passed_onto_lora_either_and_a_message_is() -> None:
+    rig = own_rig(THREE, PairSpec(1, 3, True))
+    rig.hear(frame("OH2GBA", info=b":OH2GAX   :?APRSP"))
+    assert rig.line(3).sent == [] and rig.line(3).stats.passed == {}
+    rig.hear(frame("OH2GBA", info=msg()))
+    assert len(rig.line(3).sent) == 1
