@@ -40,7 +40,7 @@ const RFONLY = "RFONLY";
 
 const page = inject(DAEMON_KEY, null);
 const radios = useRadios();
-/** A station counts when a radio that may carry a path heard it (an unknown radio counts too). */
+/** A station counts when a radio that can send heard it, not one that only listens (an unknown radio counts too). */
 const counts = (row: StationRow): boolean => {
   const heard = Object.keys(row.heard ?? {});
   return heard.length === 0 || heard.some((id) => radios.byId(Number(id))?.carriesPath ?? true);

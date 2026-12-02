@@ -21,7 +21,6 @@ const props = defineProps<{
   error: string;
   changed: boolean;
   recommended: string;
-  disabled?: boolean;
 }>();
 const emit = defineEmits<{
   "update:modelValue": [value: string];
@@ -135,7 +134,6 @@ watch(
     fallback=""
     :error="error"
     :changed="changed"
-    :disabled="disabled"
     @update:model-value="pick"
   >
     <template #after>
@@ -147,7 +145,6 @@ watch(
         autocomplete="off"
         spellcheck="false"
         :value="text"
-        :disabled="disabled"
         :placeholder="recommended"
         :aria-label="t('settings.path.custom_label')"
         @input="type"
@@ -155,7 +152,7 @@ watch(
         @keydown.enter="enter"
         @keydown.esc="escape"
       />
-      <PathBuilder :value="modelValue" :usual="recommended" :disabled="disabled" @use="build" />
+      <PathBuilder :value="modelValue" :usual="recommended" @use="build" />
     </template>
   </SettingsField>
 </template>

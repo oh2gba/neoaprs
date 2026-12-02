@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { pairField, pairFieldOf } from "@/lib/settingspair";
 
 describe("pairFieldOf", () => {
-  it("takes a pair's key apart into its two radios and its field", () => {
+  it("takes a pair's key apart into its two radios", () => {
     expect([pairFieldOf("pair/1/2/enabled"), pairFieldOf("pair/3/12/enabled")]).toEqual([
-      { low: 1, high: 2, field: "enabled" },
-      { low: 3, high: 12, field: "enabled" },
+      { low: 1, high: 2 },
+      { low: 3, high: 12 },
     ]);
   });
 

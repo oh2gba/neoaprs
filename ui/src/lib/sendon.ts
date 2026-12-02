@@ -1,6 +1,6 @@
 // What the parts with a Send on share (Ask around in Nearby, Local info in Objects, the Post box of
-// Bulletins): why nothing may go on its radios, their names in a line, and the Send on bound to a draft that the thing's own Save or Post applies (an
-// object's, a bulletin's): the radios in force of a stored set, its ticks, and the set after a
+// Bulletins): why nothing may go on its radios, their names in a line, and the Send on bound to a
+// draft that the thing's own Save or Post applies (an object's, a bulletin's): the radios in force of a stored set, its ticks, and the set after a
 // tick.
 import { listText } from "@/i18n";
 import { notConnectedWhy, type SendOnTick } from "@/lib/beaconstatus";

@@ -33,14 +33,13 @@ const BOTH = topic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury"));
 describe("useRadios", () => {
   it("has no radio before the daemon has told the topic `radios`", () => {
     const { seen } = read(fakeDaemon({ radios: null }));
-    const { told, all, enabled, several, unheard, allowsPath, byId } = seen().radios;
-    expect([told.value, all.value, enabled.value, several.value, unheard.value, allowsPath.value, byId(1)]).toEqual([
+    const { told, all, enabled, several, unheard, byId } = seen().radios;
+    expect([told.value, all.value, enabled.value, several.value, unheard.value, byId(1)]).toEqual([
       false,
       [],
       [],
       false,
       null,
-      false,
       undefined,
     ]);
   });
@@ -48,7 +47,7 @@ describe("useRadios", () => {
   it("reads the topic once it is told, follows it as it changes, and the radio of a call no radio heard from the status", async () => {
     const daemon = fakeDaemon({ radios: null });
     const { seen } = read(daemon);
-    const { told, all, enabled, several, unheard, allowsPath, byId } = seen().radios;
+    const { told, all, enabled, several, unheard, byId } = seen().radios;
     expect([told.value, ids(enabled.value), several.value]).toEqual([false, [], false]);
     await tell(daemon, {
       radios: topic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury", { position: 0 })),
@@ -66,7 +65,7 @@ describe("useRadios", () => {
       radios: topic(radioRow(1, "kenwood-tnc2", { enabled: false }), radioRow(2, "mercury")),
       status: status({ unheard_radio: 2 }),
     });
-    expect([ids(enabled.value), several.value, unheard.value?.id, allowsPath.value]).toEqual([[2], false, 2, true]);
+    expect([ids(enabled.value), several.value, unheard.value?.id]).toEqual([[2], false, 2]);
   });
 
   it("has no radio in a pane mounted without the page's context", () => {

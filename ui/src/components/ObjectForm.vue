@@ -3,8 +3,8 @@
 // With an object selected it changes that object and the button reads Save; otherwise it adds
 // one and reads Add. Cancel and Esc clear the form and the selection; Add is off until there is
 // a place. Course and speed are behind the fold Moving; Send on, the category and
-// "sent only when asked" behind Advanced; the object goes by the path of each radio it goes out on. Save is on with a name, a place and a symbol and
-// nothing wrong; the daemon checks again. While several sending radios are on, Send on
+// "sent only when asked" behind Advanced; the object goes by the path of each radio it goes out on.
+// Save is on with a name, a place and a symbol and nothing wrong; the daemon checks again. While several sending radios are on, Send on
 // (SendOn.vue, bound to the draft and applied by Save) starts as the last object saved
 // (`status.new_object_radios`); the last tick is greyed so that an object always goes out
 // somewhere.

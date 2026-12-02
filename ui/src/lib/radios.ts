@@ -240,12 +240,6 @@ export function radioPath(radio: Pick<PageRadio, "kind" | "settings">, defaultPa
   return (pathCalls(text, recommendedFor(radio, defaultPath)) ?? [text]).join(",");
 }
 
-/** The path these radios share, or null when they differ or none carries a path. */
-export function sharedPath(radios: readonly PageRadio[], pathOf: (radio: PageRadio) => string): string | null {
-  const paths = new Set(radios.filter((radio) => radio.carriesPath).map(pathOf));
-  return paths.size === 1 ? ([...paths][0] ?? null) : null;
-}
-
 /** Whether the radio with that id exists and is on. */
 export const isOn = (radios: readonly PageRadio[], id: RadioId): boolean =>
   radios.some((radio) => radio.id === id && radio.enabled);

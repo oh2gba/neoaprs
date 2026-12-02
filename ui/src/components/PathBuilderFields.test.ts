@@ -90,19 +90,4 @@ describe("the path builder of each path field", () => {
     await pick("Direct", "Use");
     expect(wrapper.emitted("choose")?.[3]).toEqual(["DIRECT"]);
   });
-
-  it("of a radio's path is off while the field is", () => {
-    const wrapper = mount(SettingsPath, {
-      props: {
-        id: "set-radio-1-path",
-        info: FIELDS["beacon/path"],
-        modelValue: "",
-        error: "",
-        changed: false,
-        recommended: "WIDE2-1",
-        disabled: true,
-      },
-    });
-    expect(wrapper.find("button.pathbuild-open").attributes("disabled")).toBeDefined();
-  });
 });

@@ -67,7 +67,8 @@ const SEND_ON = ["beacon", "status", "ask", "local_info"];
 /** The radio's control: drawn as one group of its own, never as fields of the box. */
 const RIG_CONTROL = ["rig", "rig_port", "rig_speed", "rig_mode"];
 
-/** Radio fields not drawn as fields of Set-up: Send on ticks, path (its own row), digipeater, levels, PSK Reporter, the control and the dial. */
+/** Radio fields not drawn as fields of Set-up: Send on ticks, path (its own row), digipeater, levels,
+ * PSK Reporter, the control and the dial. */
 const ELSEWHERE = [
   ...SEND_ON,
   "path",

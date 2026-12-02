@@ -3,12 +3,12 @@
 import { t } from "@/i18n";
 import type { FieldInfo } from "@/lib/settings";
 
-/** Split `pair/1/2/enabled` into radios 1 and 2 and its field; null for other keys or radios not in order. */
-export function pairFieldOf(key: string): { low: number; high: number; field: "enabled" } | null {
+/** Split `pair/1/2/enabled` into radios 1 and 2; null for other keys or radios not in order. */
+export function pairFieldOf(key: string): { low: number; high: number } | null {
   const found = /^pair\/([1-9][0-9]*)\/([1-9][0-9]*)\/enabled$/.exec(key);
   if (found === null) return null;
   const [low, high] = [Number(found[1]), Number(found[2])];
-  return low < high ? { low, high, field: "enabled" } : null;
+  return low < high ? { low, high } : null;
 }
 
 /** A pair's description: a tickbox (the two lists of the Gateway group set it); undefined for other keys. */

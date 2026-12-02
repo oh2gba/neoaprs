@@ -2,10 +2,11 @@
 // The box of one radio in the Radio group (also in the setup guide), folding by its arrow.
 // It holds, in order: Enable, Name and Remove (when the station has several radios), and while the
 // radio is on its Radio type, its Path (a type that sends), the status line, the rows that open
-// (Spectrum, PSK Reporter, Terminal, each where the type has it) and last Set-up: the type's fields (the sound card and the keying
-// first), Find, Tune, the levels and the suggested frequencies of a Mercury radio without a control
-// (with one they are on its mark's menu). Set-up opens by itself while the radio is not connected or
-// a field in it has a complaint, and when the page leads to a control inside it.
+// (Spectrum, PSK Reporter, Terminal, each where the type has it) and last Set-up: the type's fields
+// (the sound card and the keying first), Find, Tune, the levels and the suggested frequencies of a
+// Mercury radio without a control (with one they are on its mark's menu). Set-up opens by itself
+// while the radio is not connected or a field in it has a complaint, and when the page leads to a
+// control inside it.
 // Settings are the radio's own (`radio/3/port`); `radio_change` sends Enable, type and name.
 // The daemon's refusal appears under the field it is about, in the box that asked last.
 // Ids and fold state come from lib/settingsradio.ts BOX_IDS.

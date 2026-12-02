@@ -30,7 +30,7 @@ const rxOnly = (values: Readonly<Record<string, string>>): boolean => values["st
 /**
  * Whether a field is greyed out (shown with its value, not changeable) for these settings. While
  * the beacon is Off only its timing (Travelling and the status's Every); the fields for what is
- * sent (place, symbol, comment, path, antenna, status text) stay, as Beacon now still sends them.
+ * sent (place, symbol, comment, antenna, status text) stay, as Beacon now still sends them.
  * While transmitting is off (RX only), all the beacon says. `receiveOnly`: no radio that is on can
  * send (the page's `receiveOnly`); it greys as RX only does.
  */

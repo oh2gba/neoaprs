@@ -6,9 +6,8 @@
 // With the beacon Off (interval 0) a fixed station shows the pill off and "no automatic beacon";
 // a moving station keeps showing the GPS. In RX only the pill is off in the warn colour.
 // With several radios on, a line per radio shows its own interval. The end of the file serves the
-// Beacon group's radios (BeaconPane.vue, SettingsPath.vue): Send on ticks and Path rows. The Send
-// on ticks of status, ask and local info are the same per-radio fields, read through
-// `sendOnRadios`.
+// Beacon group's Send on ticks (BeaconPane.vue); the Send on ticks of status, ask and local info are
+// the same per-radio fields, read through `sendOnRadios`.
 import { t } from "@/i18n";
 import { dateTimeText, agoWords, untilText } from "@/lib/format";
 import { beaconOff } from "@/lib/beaconoff";
@@ -188,7 +187,7 @@ export function beaconBlock(
   return fixedBlock(status, radios, nowMs);
 }
 
-// ---- the radios of the Beacon group: Send on ticks and Path rows
+// ---- the radios of the Beacon group: Send on ticks
 
 /** The per-radio field a Send on tick sets. */
 export type SendOnField = "beacon" | "status" | "ask" | "local_info";

@@ -11,7 +11,6 @@ import {
   enabledRadios,
   isNamed,
   radioPath,
-  sharedPath,
   messageRadio,
   pageRadios,
   sameRadio,
@@ -32,9 +31,7 @@ export interface Radios {
   severalSenders: ComputedRef<boolean>;
   unheard: ComputedRef<PageRadio | null>;
   email: ComputedRef<PageRadio | null>;
-  allowsPath: ComputedRef<boolean>;
   pathOf: (radio: PageRadio) => string;
-  sharedPath: (radios: readonly PageRadio[]) => string | null;
   added: ComputedRef<PageRadio | null>;
   byId: (id: RadioId) => PageRadio | undefined;
   named: (id: RadioId) => boolean;
@@ -84,9 +81,7 @@ function make(context: DaemonContext | null): Radios {
     severalSenders: computed(() => sending.value.length > 1),
     unheard,
     email: computed(() => emailRadio(all.value, context?.status.value ?? null)),
-    allowsPath: computed(() => enabled.value.some((radio) => radio.carriesPath)),
     pathOf,
-    sharedPath: (radios) => sharedPath(radios, pathOf),
     added: computed(() => {
       const id = context?.radioAdded.value?.id;
       return id === undefined ? null : (byId(id) ?? null);
