@@ -25,7 +25,6 @@ OBJECT = {
     "comment": "Field day camp, talk-in on 145.500 MHz",
     "course_deg": None,
     "speed_kmh": None,
-    "path": None,
     "qru_group": "CLUB",
     "on_request": False,
     "radios": [1],

@@ -1,4 +1,4 @@
-"""The path builder, opened from an object's Path: the window keeps its size and place whatever the line under
+"""The path builder, opened from a radio's Path in Settings: the window keeps its size and place whatever the line under
 the PATH says (nothing, a warning, a PATH that cannot be sent) and however many hops the picture draws, and
 nothing in it sticks out sideways, on a phone too."""
 
@@ -9,7 +9,7 @@ import pytest
 
 from tests.browser import drive
 
-PANE = "#pane-objects"
+PANE = "#pane-settings"
 DIALOG = ".pathbuild"
 BOX = "s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }"
 # The parts of the window past its own right edge, and the page's own scroll sideways
@@ -22,11 +22,8 @@ SIDEWAYS = """s => {
 
 
 def opened_builder(page: Any) -> None:
-    drive.show_tab(page, "objects")
-    fold = page.locator(f"{PANE} form details.settings-fold").filter(has_text="Advanced").first
-    if fold.get_attribute("open") is None:
-        fold.locator("summary").click()
-    fold.locator("button.pathbuild-open").click()
+    drive.show_tab(page, "settings")
+    page.locator(f"{PANE} .pathfield button.pathbuild-open").first.click()
     page.locator(DIALOG).wait_for()
     drive.settle(page, DIALOG)
 
@@ -35,7 +32,7 @@ def opened_builder(page: Any) -> None:
 def test_the_window_keeps_its_size_whatever_the_line_under_the_path_says(
     browser: Any, own_demo: Any, faults: Any, width: int
 ) -> None:
-    with drive.opened(browser, own_demo.url, faults, width=width, tab="objects") as page:
+    with drive.opened(browser, own_demo.url, faults, width=width, tab="settings") as page:
         opened_builder(page)
         field = page.locator(f"{DIALOG} .pathbuild-field")
         line = page.locator(f"{DIALOG} .pathbuild-judgement")
