@@ -3,13 +3,8 @@ import type { digipeater as source } from "@/i18n/en/digipeater";
 import type { Message } from "@/i18n/message";
 
 export const digipeater: Record<keyof typeof source, Message> = {
-  "digipeater.gateways.title": "ゲートウェイ",
-  "digipeater.gateways.add_label": "新しいゲートウェイ",
   "digipeater.gateways.first": "1台目の無線機",
   "digipeater.gateways.second": "2台目の無線機",
-  "digipeater.gateways.add": "追加",
-  "digipeater.gateways.remove": "{first}と{second}の間のゲートウェイを削除",
-  "digipeater.sender_path": "送信局に伝える経路",
   "digipeater.wide.caution": "ワイドは、高いアンテナと広い見通しがあり、とても遠くまで届く局のためのものです。",
   "digipeater.wide.keep": "ワイドのままにする",
   "digipeater.wide.back": "フィルインに戻す",

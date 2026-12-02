@@ -121,7 +121,6 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.changed": "Polku: ei oletus",
   "route.path": "Polku",
   "route.calls_hint": "Kutsut pilkuilla erotettuina, enintään {max}",
-  "route.default": "Oletus",
   "route.use_auto": "Oletuspolku",
   "route.automatic": "Oletus",
   "route.auto": "Oletus: {path}",
@@ -129,10 +128,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.auto_direct": "Oletus: suoraan, sitten {path}",
   "route.auto_via": "Oletus: {heard} kautta, sitten {path}",
   "route.own": "Oma polkusi: {path}",
-  "route.default_path": "Oletus ({path})",
   "route.rf_only": "Vain radio",
-  "route.request_path_tip":
-    "Kutsut tai aliakset pilkuilla erotettuina (OH2RDK-7,OH2RCH-2 tai WIDE1-1,WIDE2-1), DIRECT jos ei yhtään. Tyhjä on Oletus.",
   "pathbuilder.open": "Rakenna polku",
   "pathbuilder.title": "Polun rakentaja",
   "pathbuilder.cancel": "Peruuta",

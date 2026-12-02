@@ -113,7 +113,6 @@ export const objects: Readonly<Record<keyof typeof en, Message>> = {
   "objects.field.course": "Rotta",
   "objects.field.speed": "Velocità",
   "objects.field.moving": "In movimento",
-  "objects.field.path": "Percorso",
   "objects.field.category": "Categoria",
   "objects.field.category_code": "Codice",
   "objects.field.on_request": "Invia solo su richiesta",
@@ -127,7 +126,6 @@ export const objects: Readonly<Record<keyof typeof en, Message>> = {
   "objects.tip.comment": "Mostrato accanto all’oggetto sulla mappa. Caratteri stampabili, niente | né ~.",
   "objects.tip.course": "La direzione in cui si muove, in gradi dal nord: 90 è est.",
   "objects.tip.speed": "A che velocità si muove, in km/h. Lascia vuoti entrambi per un oggetto fermo.",
-  "objects.tip.path": "I digipeater richiesti dai suoi pacchetti. Vuoto è Predefinito: il percorso del tuo beacon.",
   "objects.tip.category": "Dai una categoria a un oggetto per offrirlo alle stazioni che chiedono info locali.",
   "objects.tip.category_code":
     "La tua categoria: al massimo {max} lettere o cifre, non INFO né NEXT. Le stazioni la chiedono con questa parola.",

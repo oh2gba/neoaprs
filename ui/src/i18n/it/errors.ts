@@ -114,9 +114,6 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.object.symbol": "il simbolo “{table}” “{symbol}” non è una tabella (/ \\ A-Z 0-9) e un carattere stampabile",
   "error.pair.receive_only": "la radio {name} riceve soltanto",
   "error.pair.dummy_and_real": "una radio Dummy e una vera non fanno un gateway",
-  "error.pair.call_is_station": "{call} è il nominativo della stazione",
-  "error.pair.call_taken": "{call} è il nominativo di un altro gateway",
-  "error.pair.no_free_call": "tutti gli SSID da 1 a 15 sono occupati",
   "error.path.too_long": "{count} digipeater sono più dei {max} che un percorso può avere",
   "error.path.too_long_rf_only":
     "percorso troppo lungo per solo radio: {count} digipeater e RFONLY sono più dei {max} che un percorso può avere",
@@ -129,7 +126,6 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.path.direct_alone": "{word} non è un digipeater: scritto da solo significa nessun digipeater",
   "error.setting.comment_too_long":
     "{length} caratteri sono più dei {limit} consentiti con l’estensione PHG (svuota beacon/power_w per non inviarla)",
-  "error.setting.call_of_pair": "{call} è il nominativo di uno dei tuoi gateway",
   "error.setting.keying_model_no_ptt": "il {model} non si può commutare con il suo controllo",
   "error.setting.keying_needs_control": "“{value}” richiede un controllo della radio che commuti così",
   "error.setting.keying_on_cat_port": "{value} è la porta CAT della radio e non può commutarla",

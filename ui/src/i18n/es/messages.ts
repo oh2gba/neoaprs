@@ -119,7 +119,6 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
   "route.changed": "Ruta: no la predeterminada",
   "route.path": "Ruta",
   "route.calls_hint": "Indicativos separados por comas, como máximo {max}",
-  "route.default": "Predeterminada",
   "route.use_auto": "Ruta predeterminada",
   "route.automatic": "Predeterminada",
   "route.auto": "Predeterminada: {path}",
@@ -127,10 +126,7 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
   "route.auto_direct": "Predeterminada: directa, luego {path}",
   "route.auto_via": "Predeterminada: vía {heard}, luego {path}",
   "route.own": "Tu ruta: {path}",
-  "route.default_path": "Predeterminada ({path})",
   "route.rf_only": "Solo radio",
-  "route.request_path_tip":
-    "Indicativos o alias separados por comas (OH2RDK-7,OH2RCH-2 o WIDE1-1,WIDE2-1), DIRECT para ninguno. Vacío es Predeterminada.",
   "pathbuilder.open": "Construir la ruta",
   "pathbuilder.title": "Construir una ruta",
   "pathbuilder.cancel": "Cancelar",

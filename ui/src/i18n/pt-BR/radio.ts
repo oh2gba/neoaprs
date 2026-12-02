@@ -34,7 +34,6 @@ export const radio: Readonly<Record<keyof typeof en, Message>> = {
   "dial.radio_settings": "Ajustes do rádio",
   "dial.sked": "{dial} ({call})",
   "dial.unit": "MHz",
-  "radio.no_path": "{name}: sem caminho",
   "radio.heard_on": "Ouvida no rádio {name}",
   "radio.more": "+{n}",
   "radio.type.direwolf": "placa de som, 1200",

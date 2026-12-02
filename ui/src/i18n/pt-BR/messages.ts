@@ -120,7 +120,6 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.changed": "Caminho: não é o padrão",
   "route.path": "Caminho",
   "route.calls_hint": "Indicativos separados por vírgulas, no máximo {max}",
-  "route.default": "Padrão",
   "route.use_auto": "Caminho padrão",
   "route.automatic": "Padrão",
   "route.auto": "Padrão: {path}",
@@ -128,10 +127,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.auto_direct": "Padrão: direto, depois {path}",
   "route.auto_via": "Padrão: via {heard}, depois {path}",
   "route.own": "Seu caminho: {path}",
-  "route.default_path": "Padrão ({path})",
   "route.rf_only": "Só rádio",
-  "route.request_path_tip":
-    "Indicativos ou aliases separados por vírgulas (OH2RDK-7,OH2RCH-2 ou WIDE1-1,WIDE2-1), DIRECT para nenhum. Vazio é Padrão.",
   "pathbuilder.open": "Montar o caminho",
   "pathbuilder.title": "Montar um caminho",
   "pathbuilder.cancel": "Cancelar",

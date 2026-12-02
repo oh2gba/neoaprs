@@ -433,7 +433,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     "On: SmartBeaconing invia la posizione GPS, più spesso quanto più vai veloce e a ogni curva. Off: nessun beacon automatico.",
   "settings.path.name": "Percorso del beacon",
   "settings.path.label": "Percorso",
-  "settings.path.on_radio": "{name}: percorso",
   "settings.path.recommended": "Predefinito ({path})",
   "settings.path.direct": "Solo diretto (senza digipeater)",
   "settings.path.custom": "Personalizzato…",
@@ -512,9 +511,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   },
   "settings.radio.damaged": { one: "{n} frame danneggiato", other: "{n} frame danneggiati" },
   "settings.radio.setup": "Configurazione",
-  "settings.pair.legend": "{first} e {second}",
   "settings.pair.name": "Gateway",
-  "settings.pair.call": "Nominativo",
   "settings.explain.close": "Chiudi",
   "settings.pair.line.none": "Ancora nulla passato",
   "settings.pair.line.count": {
@@ -522,8 +519,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     other: "{n} pacchetti passati · l’ultimo {span} fa",
   },
   "settings.pair.line.rx_only": "Solo RX: nulla viene passato",
-  "settings.pair.explain.label": "Come funziona il gateway tra {first} e {second}",
-  "settings.pair.explain.title": "Il gateway tra {first} e {second}",
   "settings.pair.explain.picture":
     "Una stazione su {first} trasmette con {call} nel percorso: il gateway {call} inoltra il pacchetto una volta su {second}, con {call} segnato come usato.",
   "settings.pair.explain.picture_stop":

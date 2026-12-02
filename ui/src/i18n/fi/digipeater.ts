@@ -3,13 +3,8 @@ import type { digipeater as source } from "@/i18n/en/digipeater";
 import type { Message } from "@/i18n/message";
 
 export const digipeater: Record<keyof typeof source, Message> = {
-  "digipeater.gateways.title": "Yhdyskäytävät",
-  "digipeater.gateways.add_label": "Uusi yhdyskäytävä",
   "digipeater.gateways.first": "Ensimmäinen radio",
   "digipeater.gateways.second": "Toinen radio",
-  "digipeater.gateways.add": "Lisää",
-  "digipeater.gateways.remove": "Poista yhdyskäytävä radioiden {first} ja {second} väliltä",
-  "digipeater.sender_path": "Reitti lähettäjälle",
   "digipeater.wide.caution":
     "Laaja on tarkoitettu asemalle, jonka kuuluvuus on erittäin hyvä: korkea antenni ja laaja näkymä.",
   "digipeater.wide.keep": "Pidä Laaja",

@@ -429,7 +429,6 @@ export const settings: Record<keyof typeof source, Message> = {
     "Ligado: o SmartBeaconing envia a posição GPS, mais vezes quanto mais rápido você vai e em cada curva. Desligado: sem beacon automático.",
   "settings.path.name": "Caminho do beacon",
   "settings.path.label": "Caminho",
-  "settings.path.on_radio": "{name}: caminho",
   "settings.path.recommended": "Padrão ({path})",
   "settings.path.direct": "Somente direto (sem digipeaters)",
   "settings.path.custom": "Personalizado…",
@@ -508,9 +507,7 @@ export const settings: Record<keyof typeof source, Message> = {
   },
   "settings.radio.damaged": { one: "{n} quadro danificado", other: "{n} quadros danificados" },
   "settings.radio.setup": "Configuração",
-  "settings.pair.legend": "{first} e {second}",
   "settings.pair.name": "Gateway",
-  "settings.pair.call": "Indicativo",
   "settings.explain.close": "Fechar",
   "settings.pair.line.none": "Nada passado ainda",
   "settings.pair.line.count": {
@@ -518,8 +515,6 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} pacotes passados · último há {span}",
   },
   "settings.pair.line.rx_only": "Só RX: nada é passado",
-  "settings.pair.explain.label": "Como funciona o gateway entre {first} e {second}",
-  "settings.pair.explain.title": "O gateway entre {first} e {second}",
   "settings.pair.explain.picture":
     "Uma estação em {first} transmite com {call} no caminho: o gateway {call} envia o pacote uma vez em {second}, com {call} marcado como usado.",
   "settings.pair.explain.picture_stop":

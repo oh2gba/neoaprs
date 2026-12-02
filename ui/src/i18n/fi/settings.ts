@@ -425,7 +425,6 @@ export const settings: Record<keyof typeof source, Message> = {
     "Päällä: SmartBeaconing lähettää GPS-sijainnin, sitä useammin mitä nopeammin kuljet ja joka käänteessä. Pois: ei automaattista majakkaa.",
   "settings.path.name": "Majakan polku",
   "settings.path.label": "Polku",
-  "settings.path.on_radio": "{name}: polku",
   "settings.path.recommended": "Oletus ({path})",
   "settings.path.direct": "Vain suoraan (ei digipeatereita)",
   "settings.path.custom": "Oma…",
@@ -504,9 +503,7 @@ export const settings: Record<keyof typeof source, Message> = {
   },
   "settings.radio.damaged": { one: "{n} vioittunut kehys", other: "{n} vioittunutta kehystä" },
   "settings.radio.setup": "Käyttöönotto",
-  "settings.pair.legend": "{first} ja {second}",
   "settings.pair.name": "Yhdyskäytävä",
-  "settings.pair.call": "Kutsu",
   "settings.explain.close": "Sulje",
   "settings.pair.line.none": "Ei vielä välitettyjä",
   "settings.pair.line.count": {
@@ -514,8 +511,6 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} pakettia välitetty · viimeisin {span} sitten",
   },
   "settings.pair.line.rx_only": "Vain RX: mitään ei välitetä",
-  "settings.pair.explain.label": "Miten yhdyskäytävä radioiden {first} ja {second} välillä toimii",
-  "settings.pair.explain.title": "Yhdyskäytävä radioiden {first} ja {second} välillä",
   "settings.pair.explain.picture":
     "Asema radiolla {first} lähettää kutsulla {call} polussaan: yhdyskäytävä {call} lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
   "settings.pair.explain.picture_stop":

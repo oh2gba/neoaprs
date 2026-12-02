@@ -433,7 +433,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     "Activada: SmartBeaconing envía la posición GPS, más a menudo cuanto más rápido vas y en cada giro. Desactivada: sin baliza automática.",
   "settings.path.name": "Ruta de la baliza",
   "settings.path.label": "Ruta",
-  "settings.path.on_radio": "{name}: ruta",
   "settings.path.recommended": "Predeterminada ({path})",
   "settings.path.direct": "Solo directa (sin digipeaters)",
   "settings.path.custom": "Personalizada…",
@@ -512,9 +511,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   },
   "settings.radio.damaged": { one: "{n} trama dañada", other: "{n} tramas dañadas" },
   "settings.radio.setup": "Configuración",
-  "settings.pair.legend": "{first} y {second}",
   "settings.pair.name": "Pasarela",
-  "settings.pair.call": "Indicativo",
   "settings.explain.close": "Cerrar",
   "settings.pair.line.none": "Aún no se ha pasado nada",
   "settings.pair.line.count": {
@@ -522,8 +519,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     other: "{n} paquetes pasados · último hace {span}",
   },
   "settings.pair.line.rx_only": "Solo RX: no se pasa nada",
-  "settings.pair.explain.label": "Cómo funciona la pasarela entre {first} y {second}",
-  "settings.pair.explain.title": "La pasarela entre {first} y {second}",
   "settings.pair.explain.picture":
     "Una estación en {first} transmite con {call} en su ruta: la pasarela {call} envía el paquete una vez en {second}, con {call} marcado como usado.",
   "settings.pair.explain.picture_stop":

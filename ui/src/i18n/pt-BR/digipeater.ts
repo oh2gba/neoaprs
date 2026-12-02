@@ -3,13 +3,8 @@ import type { digipeater as source } from "@/i18n/en/digipeater";
 import type { Message } from "@/i18n/message";
 
 export const digipeater: Record<keyof typeof source, Message> = {
-  "digipeater.gateways.title": "Gateways",
-  "digipeater.gateways.add_label": "Novo gateway",
   "digipeater.gateways.first": "Primeiro rádio",
   "digipeater.gateways.second": "Segundo rádio",
-  "digipeater.gateways.add": "Adicionar",
-  "digipeater.gateways.remove": "Remover o gateway entre {first} e {second}",
-  "digipeater.sender_path": "Caminho para um remetente",
   "digipeater.wide.caution": "Amplo é para uma estação com alcance muito bom: uma antena alta e uma vista ampla.",
   "digipeater.wide.keep": "Manter Amplo",
   "digipeater.wide.back": "Voltar para Preenchimento",

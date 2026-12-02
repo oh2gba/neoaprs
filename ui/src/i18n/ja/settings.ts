@@ -411,7 +411,6 @@ export const settings: Record<keyof typeof source, Message> = {
     "オン:SmartBeaconingがGPS位置を送ります。速いほど、曲がるたびに多く送ります。オフ:自動のビーコンは送りません。",
   "settings.path.name": "ビーコンのパス",
   "settings.path.label": "パス",
-  "settings.path.on_radio": "{name}: パス",
   "settings.path.recommended": "既定({path})",
   "settings.path.direct": "直接のみ(デジピーターなし)",
   "settings.path.custom": "カスタム…",
@@ -483,15 +482,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digi.fold.held": { other: "{n}フレームを保留: 一度に多すぎます" },
   "settings.radio.damaged": { other: "破損したフレーム{n}件" },
   "settings.radio.setup": "セットアップ",
-  "settings.pair.legend": "{first}と{second}",
   "settings.pair.name": "ゲートウェイ",
-  "settings.pair.call": "コールサイン",
   "settings.explain.close": "閉じる",
   "settings.pair.line.none": "まだ受け渡しなし",
   "settings.pair.line.count": { other: "{n}パケット受け渡し · 最終は{span}前" },
   "settings.pair.line.rx_only": "受信のみ: 受け渡ししません",
-  "settings.pair.explain.label": "{first}と{second}の間のゲートウェイのしくみ",
-  "settings.pair.explain.title": "{first}と{second}の間のゲートウェイ",
   "settings.pair.explain.picture":
     "{first}の局がパスに{call}を入れて送信すると、ゲートウェイ{call}はそのパケットを{call}を使用済みにして{second}から一度だけ送信します。",
   "settings.pair.explain.picture_stop":

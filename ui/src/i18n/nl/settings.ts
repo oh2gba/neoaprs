@@ -439,7 +439,6 @@ export const settings: Record<keyof typeof source, Message> = {
     "Aan: SmartBeaconing verzendt de GPS-positie, vaker naarmate je sneller gaat, en in elke bocht. Uit: geen automatisch baken.",
   "settings.path.name": "Bakenpad",
   "settings.path.label": "Pad",
-  "settings.path.on_radio": "{name}: pad",
   "settings.path.recommended": "Standaard ({path})",
   "settings.path.direct": "Alleen direct (geen digipeaters)",
   "settings.path.custom": "Eigen…",
@@ -518,9 +517,7 @@ export const settings: Record<keyof typeof source, Message> = {
   },
   "settings.radio.damaged": { one: "{n} beschadigd frame", other: "{n} beschadigde frames" },
   "settings.radio.setup": "Instellen",
-  "settings.pair.legend": "{first} en {second}",
   "settings.pair.name": "Gateway",
-  "settings.pair.call": "Roepnaam",
   "settings.explain.close": "Sluiten",
   "settings.pair.line.none": "Nog niets doorgegeven",
   "settings.pair.line.count": {
@@ -528,8 +525,6 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} pakketten doorgegeven · laatste {span} geleden",
   },
   "settings.pair.line.rx_only": "Alleen RX: er wordt niets doorgegeven",
-  "settings.pair.explain.label": "Hoe de gateway tussen {first} en {second} werkt",
-  "settings.pair.explain.title": "De gateway tussen {first} en {second}",
   "settings.pair.explain.picture":
     "Een station op {first} zendt met {call} in zijn pad: de gateway {call} zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
   "settings.pair.explain.picture_stop":

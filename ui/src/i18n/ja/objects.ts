@@ -102,7 +102,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.field.course": "進行方向",
   "objects.field.speed": "速度",
   "objects.field.moving": "移動中",
-  "objects.field.path": "パス",
   "objects.field.category": "カテゴリ",
   "objects.field.category_code": "コード",
   "objects.field.on_request": "要求があったときだけ送る",
@@ -116,7 +115,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.tip.comment": "地図上でオブジェクトの横に表示されます。印字可能な文字のみ、| と ~ は不可。",
   "objects.tip.course": "進む方向を、北からの度数で指定します。90 は東です。",
   "objects.tip.speed": "移動の速さを km/h で指定します。動かないオブジェクトは両方とも空欄のままにします。",
-  "objects.tip.path": "そのパケットが要求するデジピーターです。空欄は既定で、ビーコンのパスを使います。",
   "objects.tip.category": "オブジェクトにカテゴリを付けると、ローカル情報を問い合わせた局に提供されます。",
   "objects.tip.category_code":
     "独自のカテゴリ: 英数字{max}文字まで、INFO と NEXT は使えません。局はこの単語で問い合わせます。",

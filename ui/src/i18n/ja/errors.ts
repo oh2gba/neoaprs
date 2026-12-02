@@ -112,9 +112,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.symbol": "シンボル「{table}」「{symbol}」は、テーブル(/ \\ A-Z 0-9)と表示可能な1文字ではありません",
   "error.pair.receive_only": "無線機{name}は受信のみです",
   "error.pair.dummy_and_real": "Dummy無線機と実機ではゲートウェイになりません",
-  "error.pair.call_is_station": "{call}は自局のコールサインです",
-  "error.pair.call_taken": "{call}は別のゲートウェイのコールサインです",
-  "error.pair.no_free_call": "SSID 1から15まですべて使われています",
   "error.path.too_long": "デジピーター{count}個は、パスに入れられる最大{max}個を超えています",
   "error.path.too_long_rf_only":
     "無線のみには長すぎるパスです: デジピーター{count}個とRFONLYで、パスに入れられる最大{max}個を超えます",
@@ -127,7 +124,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.path.direct_alone": "{word}はデジピーターではありません。単独で書くとデジピーターなしを意味します",
   "error.setting.comment_too_long":
     "{length}文字は、PHG拡張を付けるときの上限{limit}文字を超えています(送らない場合は beacon/power_w を空にしてください)",
-  "error.setting.call_of_pair": "{call}はあなたのゲートウェイの一つのコールサインです",
   "error.setting.keying_model_no_ptt": "{model}は制御で送信切替できません",
   "error.setting.keying_needs_control": "「{value}」にはその方法で送信切替する無線機制御が必要です",
   "error.setting.keying_on_cat_port": "{value}は無線機のCATポートなので送信切替に使えません",

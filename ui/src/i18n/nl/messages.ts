@@ -121,7 +121,6 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.changed": "Pad: niet standaard",
   "route.path": "Pad",
   "route.calls_hint": "Roepnamen gescheiden door komma's, maximaal {max}",
-  "route.default": "Standaard",
   "route.use_auto": "Standaardpad",
   "route.automatic": "Standaard",
   "route.auto": "Standaard: {path}",
@@ -129,10 +128,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.auto_direct": "Standaard: direct, dan {path}",
   "route.auto_via": "Standaard: via {heard}, dan {path}",
   "route.own": "Eigen pad: {path}",
-  "route.default_path": "Standaard ({path})",
   "route.rf_only": "Alleen radio",
-  "route.request_path_tip":
-    "Roepnamen of aliassen gescheiden door komma's (OH2RDK-7,OH2RCH-2 of WIDE1-1,WIDE2-1), DIRECT voor geen. Leeg laten is Standaard.",
   "pathbuilder.open": "Pad samenstellen",
   "pathbuilder.title": "Pad samenstellen",
   "pathbuilder.cancel": "Annuleren",

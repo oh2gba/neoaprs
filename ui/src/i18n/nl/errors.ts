@@ -110,9 +110,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.symbol": "het symbool ‘{table}’ ‘{symbol}’ is geen tabel (/ \\ A-Z 0-9) plus één afdrukbaar teken",
   "error.pair.receive_only": "radio {name} ontvangt alleen",
   "error.pair.dummy_and_real": "een Dummy-radio en een echte radio vormen geen gateway",
-  "error.pair.call_is_station": "{call} is de eigen roepnaam van het station",
-  "error.pair.call_taken": "{call} is de roepnaam van een andere gateway",
-  "error.pair.no_free_call": "alle SSID's van 1 tot 15 zijn in gebruik",
   "error.path.too_long": "{count} digipeaters zijn meer dan de {max} die een pad mag hebben",
   "error.path.too_long_rf_only":
     "pad te lang voor alleen radio: {count} digipeaters en RFONLY zijn samen meer dan de {max} die een pad mag hebben",
@@ -125,7 +122,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.path.direct_alone": "{word} is geen digipeater: als het alleen staat, betekent het helemaal geen digipeaters",
   "error.setting.comment_too_long":
     "{length} tekens is meer dan de {limit} die met de PHG-uitbreiding zijn toegestaan (maak beacon/power_w leeg om geen PHG te verzenden)",
-  "error.setting.call_of_pair": "{call} is de roepnaam van een van je gateways",
   "error.setting.keying_model_no_ptt": "de PTT van de {model} kan niet via zijn besturing worden bediend",
   "error.setting.keying_needs_control": "‘{value}’ vraagt een radiobesturing die de PTT zo bedient",
   "error.setting.keying_on_cat_port": "{value} is de CAT-poort van de radio en kan de PTT niet bedienen",

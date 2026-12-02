@@ -116,7 +116,6 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.changed": "パス: 既定と異なります",
   "route.path": "パス",
   "route.calls_hint": "コールサインをカンマで区切ります(最大{max}個)",
-  "route.default": "既定",
   "route.use_auto": "既定のパス",
   "route.automatic": "既定",
   "route.auto": "既定: {path}",
@@ -124,10 +123,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.auto_direct": "既定: 直接、その後 {path}",
   "route.auto_via": "既定: {heard} 経由、その後 {path}",
   "route.own": "指定したパス: {path}",
-  "route.default_path": "既定({path})",
   "route.rf_only": "無線のみ",
-  "route.request_path_tip":
-    "コールサインまたはエイリアスをカンマ区切りで (OH2RDK-7,OH2RCH-2 や WIDE1-1,WIDE2-1)。なしはDIRECT。空欄は既定。",
   "pathbuilder.open": "パスを組み立てる",
   "pathbuilder.title": "パスの組み立て",
   "pathbuilder.cancel": "キャンセル",
