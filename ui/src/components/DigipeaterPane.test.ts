@@ -309,6 +309,14 @@ describe("the Gateway group", () => {
     expect(shown?.textContent).toContain("Mercury radio");
   });
 
+  it("draws its scenes with N0CALL while the station has no call", async () => {
+    const made = make({ ...OFFERED, "station/call": "", "pair/1/2/enabled": "true" }, { radios: THREE });
+    await made.gateways()?.find("legend button.info-toggle").trigger("click");
+    const scene = [...document.querySelectorAll("[role='dialog'] svg.pairpic-crosses")].at(-1);
+    expect(scene?.textContent).toContain("N0CALL,WIDE2-1");
+    expect(scene?.getAttribute("aria-label")).toContain("N0CALL");
+  });
+
   it("keeps showing the gateway in force with its status row while one of its radios is off", () => {
     const radios = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury", { enabled: false }));
     const made = make({ "pair/1/2/enabled": "true" }, { radios });

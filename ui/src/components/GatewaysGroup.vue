@@ -15,6 +15,7 @@ import { t } from "@/i18n";
 import { gatewayChanges, gatewayInForce, gatewayView, gateways, radioChoices } from "@/lib/gateways";
 import type { RadioId } from "@/lib/radios";
 import { boxTitle } from "@/lib/settingsradio";
+import { LIMITS } from "@/protocol/lists";
 
 const { settings } = useDaemonContext();
 const { draft, errors } = settings;
@@ -48,7 +49,8 @@ const view = computed(() => {
   const shown = inForce.value ?? offered.value[0];
   return shown === undefined ? undefined : gatewayView(shown);
 });
-const call = computed(() => draft["station/call"] ?? "");
+// the scenes need a call: a placeholder stands in while the station has none
+const call = computed(() => draft["station/call"]?.trim() || LIMITS.call.placeholders[1]);
 /** A refusal of a pair's key, shown under the row. */
 const refused = computed(() => offered.value.map((gateway) => errors[gateway.enabled] ?? "").find(Boolean) ?? "");
 // a refusal with no gateway before it puts both lists back at None
