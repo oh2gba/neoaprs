@@ -17,6 +17,7 @@ from neoaprs import VERSION
 from neoaprs.childenv import windows_program
 from neoaprs.clock import utc
 from neoaprs.cli import supportbundle, supportgather
+from neoaprs.cli.redaction import AddressTags
 from neoaprs.cli.supportbundle import (
     Member,
     bundle_name,
@@ -854,6 +855,22 @@ def test_no_member_of_the_zip_names_an_address_each_is_one_tag_across_the_bundle
         raw = b"".join(bundle.read(name) for name in bundle.namelist()).decode("utf-8")
     for address in ("192.168.1.20", "127.0.0.1", "fe80::", "2001:db8::7", "10.1.2.3"):
         assert address not in raw, address
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "sent OH2GAX-2>APZNEO,OH2RDG,OH2RCH-2,OH2GBA-15::HG7WHD   :Hello! test via John HF GW, de Otso{CT}",
+        "OH2GBA>APZNEO,OH2RCH-2,WIDE2-2::OH2GAX-2 :Path test E{TE}",
+        "OH2DPN>APJYC1,OH2RDK-7,WIDE2*::BLN0TBN  :TBN Members: Monitor this for updates..",
+        "OH7JHF-1>APRS,WIDE1*:}OH2DPN>APJYC1,TCPIP,OH7JHF-1*::BLN0TBN  :TBN Members",
+        "OH2DPN>APJYC1,WIDE3-2,OH2RCH-3,OH2RCH-3::OH2GBA   :ackCQ}EI",
+    ],
+)
+def test_a_packets_message_addressee_is_not_taken_for_an_address(line: str) -> None:
+    tags = AddressTags()
+    assert tags.sub(line) == line
+    assert tags.sub(f"{line} from fe80::1 and 2001:db8::") == f"{line} from device 1 and device 2"
 
 
 def test_a_short_value_is_not_hunted_for_in_the_text() -> None:
