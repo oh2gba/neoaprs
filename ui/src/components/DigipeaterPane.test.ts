@@ -237,8 +237,12 @@ describe("the Gateway group", () => {
     expect(rows[0]?.find(".field-label").text()).toBe("Radios");
     expect(options(made, "#gateway-first")).toEqual(["None", "Packet radio", "Mercury radio", "Mobile"]);
     expect(options(made, "#gateway-second")).toEqual(["None", "Packet radio", "Mercury radio", "Mobile"]);
-    expect(made.wrapper.find("#gateway-first").attributes("aria-label")).toBe("First radio");
-    expect(made.wrapper.find("#gateway-second").attributes("aria-label")).toBe("Second radio");
+    const named = (id: string) =>
+      (made.wrapper.find(id).attributes("aria-labelledby") ?? "")
+        .split(" ")
+        .map((part) => document.getElementById(part)?.textContent)
+        .join(" ");
+    expect([named("#gateway-first"), named("#gateway-second")]).toEqual(["Radios First radio", "Radios Second radio"]);
     expect(chosen(made)).toEqual(["", ""]);
     expect(made.gateways()?.find(".statusfold").exists()).toBe(false);
     expect(made.wrapper.findAll("button").map((b) => b.text())).not.toContain("Add");

@@ -3,8 +3,8 @@
 // with None; the second leaves out the first. Both chosen, the two radios are the station's gateway at
 // once (the pair's key true, the gateway before it false); None in either switches it off. The group's
 // (i) says what crosses (PairInfo); the gateway's status row is under the row while it is on. A refusal
-// shows under the row, the lists back at the gateway in force (None for none). Not there while the daemon
-// offers no gateway.
+// shows under the row, the lists back at the gateway in force (None for none). Each list's name holds
+// the row's visible label too (WCAG 2.5.3, label in name). Not there while the daemon offers no gateway.
 import { computed, ref, watch } from "vue";
 import DigipeaterStatus from "@/components/DigipeaterStatus.vue";
 import PairInfo from "@/components/PairInfo.vue";
@@ -78,11 +78,13 @@ function pick(which: "first" | "second", event: Event): void {
     /></template>
     <div class="field gateway-row" :class="{ invalid: refused !== '' }">
       <span id="gateway-radios-label" class="field-label">{{ t("digipeater.gateway.radios") }}</span>
+      <span id="gateway-first-name" class="sr-only">{{ t("digipeater.gateways.first") }}</span>
+      <span id="gateway-second-name" class="sr-only">{{ t("digipeater.gateways.second") }}</span>
       <div class="field-control" role="group" aria-labelledby="gateway-radios-label">
         <select
           id="gateway-first"
           class="input"
-          :aria-label="t('digipeater.gateways.first')"
+          aria-labelledby="gateway-radios-label gateway-first-name"
           :value="first === null ? '' : String(first)"
           @change="pick('first', $event)"
         >
@@ -94,7 +96,7 @@ function pick(which: "first" | "second", event: Event): void {
         <select
           id="gateway-second"
           class="input"
-          :aria-label="t('digipeater.gateways.second')"
+          aria-labelledby="gateway-radios-label gateway-second-name"
           :value="second === null ? '' : String(second)"
           @change="pick('second', $event)"
         >
