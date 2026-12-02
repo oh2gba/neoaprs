@@ -1209,6 +1209,9 @@ export const fr: Catalogue = {
   "packets.says.refuses": "refuse le message {id}",
   "packets.object_down": "{name} (retiré)",
   "packets.report_number": "numéro {number}",
+  "digipeater.gateway.title": "Passerelle",
+  "digipeater.gateway.radios": "Radios",
+  "digipeater.gateway.none": "Aucune",
   "digipeater.gateways.first": "Première radio",
   "digipeater.gateways.second": "Deuxième radio",
   "digipeater.wide.caution":
@@ -1962,14 +1965,16 @@ export const fr: Catalogue = {
   "settings.beacon_interval.tip2": "30 minutes conviennent à une station qui reste en place.",
   "settings.beacon_interval.tip_moving":
     "Activé : SmartBeaconing envoie la position GPS, plus souvent quand vous allez vite et à chaque virage. Désactivé : pas de balise automatique.",
-  "settings.path.name": "Chemin de la balise",
+  "settings.path.name": "Chemin",
   "settings.path.label": "Chemin",
   "settings.path.recommended": "Par défaut ({path})",
   "settings.path.direct": "Direct seulement (sans digipeater)",
   "settings.path.custom": "Personnalisé…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1": "Par défaut : WIDE2-2 sur Packet, et WIDE1-1 sur LoRa et sur Packet en HF.",
-  "settings.path.tip2": "Direct seulement si tous vos interlocuteurs vous entendent directement.",
+  "settings.path.tip1":
+    "Votre balise, votre statut et vos objets l'empruntent sur cette radio, tout comme Demander alentour et Infos locales.",
+  "settings.path.tip2": "Par défaut : WIDE2-2 sur Packet, et WIDE1-1 sur Mercury, sur LoRa et sur Packet en HF.",
+  "settings.path.tip3": "Direct seulement si tous vos interlocuteurs vous entendent directement.",
 
   "settings.confirm.label": "Confirmer",
   "settings.confirm.yes": "Oui",
@@ -2050,12 +2055,14 @@ export const fr: Catalogue = {
     other: "{n} paquets passés · dernier il y a {span}",
   },
   "settings.pair.line.rx_only": "RX seul : rien n'est passé",
+  "settings.pair.explain.about": "Comment fonctionne la passerelle",
+  "settings.pair.explain.heading": "La passerelle",
   "settings.pair.explain.picture":
-    "Une station sur {first} émet avec {call} dans son chemin : la passerelle {call} envoie le paquet une fois sur {second}, avec {call} marqué comme utilisé.",
+    "Une station sur {first} émet avec {call} dans son chemin : votre station {call} envoie le paquet une fois sur {second}, avec {call} marqué comme utilisé.",
   "settings.pair.explain.picture_stop":
     "Une station sur {first} émet sans {call} dans son chemin : le paquet reste sur {first}.",
   "settings.pair.explain.line1":
-    "Un paquet dont le chemin nomme {call} passe une fois sur l'autre radio. Cela marche dans les deux sens.",
+    "Un paquet avec votre indicatif {call} dans son chemin passe une fois sur l'autre radio. Cela marche dans les deux sens.",
   "settings.pair.explain.line2": "Une position, un statut, un message ou un accusé passe.",
   "settings.pair.explain.line3":
     "Un paquet dont le chemin ne nomme pas {call} reste sur sa radio, et un message qui vous est adressé reste chez vous.",

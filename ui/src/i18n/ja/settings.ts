@@ -409,14 +409,16 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.beacon_interval.tip2": "動かない局なら30分が適当です。",
   "settings.beacon_interval.tip_moving":
     "オン:SmartBeaconingがGPS位置を送ります。速いほど、曲がるたびに多く送ります。オフ:自動のビーコンは送りません。",
-  "settings.path.name": "ビーコンのパス",
+  "settings.path.name": "パス",
   "settings.path.label": "パス",
   "settings.path.recommended": "既定({path})",
   "settings.path.direct": "直接のみ(デジピーターなし)",
   "settings.path.custom": "カスタム…",
   "settings.path.custom_label": "デジピーター",
-  "settings.path.tip1": "既定は、Packetでは WIDE2-2、LoRaとHFのPacketでは WIDE1-1 です。",
-  "settings.path.tip2": "話す相手の全員に直接届くときだけ「直接のみ」にします。",
+  "settings.path.tip1":
+    "この無線機では、ビーコン、ステータス、オブジェクトがこのパスで送信され、周囲に問い合わせとローカル情報も同じです。",
+  "settings.path.tip2": "既定は、Packetでは WIDE2-2、Mercury、LoRa、HFのPacketでは WIDE1-1 です。",
+  "settings.path.tip3": "話す相手の全員に直接届くときだけ「直接のみ」にします。",
 
   "settings.confirm.label": "確認",
   "settings.confirm.yes": "はい",
@@ -487,12 +489,14 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.line.none": "まだ受け渡しなし",
   "settings.pair.line.count": { other: "{n}パケット受け渡し · 最終は{span}前" },
   "settings.pair.line.rx_only": "受信のみ: 受け渡ししません",
+  "settings.pair.explain.about": "ゲートウェイの仕組み",
+  "settings.pair.explain.heading": "ゲートウェイ",
   "settings.pair.explain.picture":
-    "{first}の局がパスに{call}を入れて送信すると、ゲートウェイ{call}はそのパケットを{call}を使用済みにして{second}から一度だけ送信します。",
+    "{first}の局がパスに{call}を入れて送信すると、あなたの局{call}はそのパケットを{call}を使用済みにして{second}から一度だけ送信します。",
   "settings.pair.explain.picture_stop":
     "{first}の局がパスに{call}を入れずに送信すると、パケットは{first}に留まります。",
   "settings.pair.explain.line1":
-    "パスに{call}を含むパケットは、もう一方の無線機へ一度だけ渡ります。どちらの向きでも同じです。",
+    "パスにあなたのコール{call}を含むパケットは、もう一方の無線機へ一度だけ渡ります。どちらの向きでも同じです。",
   "settings.pair.explain.line2": "位置、ステータス、メッセージ、ACKが中継されます。",
   "settings.pair.explain.line3":
     "パスに{call}を含まないパケットは元の無線機に留まり、あなた宛てのメッセージはあなたのところに留まります。",

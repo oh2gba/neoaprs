@@ -423,14 +423,16 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.beacon_interval.tip2": "30 minuuttia sopii asemalle, joka pysyy paikallaan.",
   "settings.beacon_interval.tip_moving":
     "Päällä: SmartBeaconing lähettää GPS-sijainnin, sitä useammin mitä nopeammin kuljet ja joka käänteessä. Pois: ei automaattista majakkaa.",
-  "settings.path.name": "Majakan polku",
+  "settings.path.name": "Polku",
   "settings.path.label": "Polku",
   "settings.path.recommended": "Oletus ({path})",
   "settings.path.direct": "Vain suoraan (ei digipeatereita)",
   "settings.path.custom": "Oma…",
   "settings.path.custom_label": "Digipeaterit",
-  "settings.path.tip1": "Oletus on WIDE2-2 Packetissa sekä WIDE1-1 LoRassa ja HF:n Packetissa.",
-  "settings.path.tip2": "Vain suoraan, jos kaikki, joiden kanssa puhut, kuulevat sinut suoraan.",
+  "settings.path.tip1":
+    "Majakkasi, tilasi ja objektisi kulkevat sen mukaan tällä radiolla, samoin Kysy ympäriltä ja Paikallistieto.",
+  "settings.path.tip2": "Oletus on WIDE2-2 Packetissa sekä WIDE1-1 Mercuryssa, LoRassa ja HF:n Packetissa.",
+  "settings.path.tip3": "Vain suoraan, jos kaikki, joiden kanssa puhut, kuulevat sinut suoraan.",
 
   "settings.confirm.label": "Vahvista",
   "settings.confirm.yes": "Kyllä",
@@ -511,12 +513,14 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} pakettia välitetty · viimeisin {span} sitten",
   },
   "settings.pair.line.rx_only": "Vain RX: mitään ei välitetä",
+  "settings.pair.explain.about": "Miten yhdyskäytävä toimii",
+  "settings.pair.explain.heading": "Yhdyskäytävä",
   "settings.pair.explain.picture":
-    "Asema radiolla {first} lähettää kutsulla {call} polussaan: yhdyskäytävä {call} lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
+    "Asema radiolla {first} lähettää kutsulla {call} polussaan: oma asemasi {call} lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
   "settings.pair.explain.picture_stop":
     "Asema radiolla {first} lähettää ilman kutsua {call} polussaan: paketti jää radiolle {first}.",
   "settings.pair.explain.line1":
-    "Paketti, jonka polku nimeää kutsun {call}, menee kerran toiselle radiolle. Se toimii kumpaankin suuntaan.",
+    "Paketti, jonka polussa on kutsusi {call}, menee kerran toiselle radiolle. Se toimii kumpaankin suuntaan.",
   "settings.pair.explain.line2": "Sijainti, tila, viesti tai kuittaus menee yli.",
   "settings.pair.explain.line3":
     "Paketti, jonka polku ei nimeä kutsua {call}, jää omalle radiolleen, ja sinulle osoitettu viesti jää sinulle.",

@@ -431,14 +431,16 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.beacon_interval.tip2": "30 minutos van bien para una estación que no se mueve.",
   "settings.beacon_interval.tip_moving":
     "Activada: SmartBeaconing envía la posición GPS, más a menudo cuanto más rápido vas y en cada giro. Desactivada: sin baliza automática.",
-  "settings.path.name": "Ruta de la baliza",
+  "settings.path.name": "Ruta",
   "settings.path.label": "Ruta",
   "settings.path.recommended": "Predeterminada ({path})",
   "settings.path.direct": "Solo directa (sin digipeaters)",
   "settings.path.custom": "Personalizada…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1": "Lo predeterminado es WIDE2-2 en Packet, y WIDE1-1 en LoRa y en Packet en HF.",
-  "settings.path.tip2": "Solo directo si todos con quienes hablas te oyen directamente.",
+  "settings.path.tip1":
+    "Tu baliza, tu estado y tus objetos salen por ella en esta radio, y también Preguntar alrededor e Info local.",
+  "settings.path.tip2": "Lo predeterminado es WIDE2-2 en Packet, y WIDE1-1 en Mercury, en LoRa y en Packet en HF.",
+  "settings.path.tip3": "Solo directo si todos con quienes hablas te oyen directamente.",
 
   "settings.confirm.label": "Confirmar",
   "settings.confirm.yes": "Sí",
@@ -519,12 +521,14 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     other: "{n} paquetes pasados · último hace {span}",
   },
   "settings.pair.line.rx_only": "Solo RX: no se pasa nada",
+  "settings.pair.explain.about": "Cómo funciona la pasarela",
+  "settings.pair.explain.heading": "La pasarela",
   "settings.pair.explain.picture":
-    "Una estación en {first} transmite con {call} en su ruta: la pasarela {call} envía el paquete una vez en {second}, con {call} marcado como usado.",
+    "Una estación en {first} transmite con {call} en su ruta: tu estación {call} envía el paquete una vez en {second}, con {call} marcado como usado.",
   "settings.pair.explain.picture_stop":
     "Una estación en {first} transmite sin {call} en su ruta: el paquete se queda en {first}.",
   "settings.pair.explain.line1":
-    "Un paquete cuya ruta nombra {call} cruza una vez a la otra radio. Funciona en ambos sentidos.",
+    "Un paquete con tu indicativo {call} en su ruta cruza una vez a la otra radio. Funciona en ambos sentidos.",
   "settings.pair.explain.line2": "Cruza una posición, un estado, un mensaje o un acuse.",
   "settings.pair.explain.line3":
     "Un paquete cuya ruta no nombra {call} se queda en su radio, y un mensaje dirigido a ti se queda contigo.",

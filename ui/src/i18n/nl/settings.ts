@@ -437,14 +437,15 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.beacon_interval.tip2": "30 minuten past bij een station dat op zijn plek blijft.",
   "settings.beacon_interval.tip_moving":
     "Aan: SmartBeaconing verzendt de GPS-positie, vaker naarmate je sneller gaat, en in elke bocht. Uit: geen automatisch baken.",
-  "settings.path.name": "Bakenpad",
+  "settings.path.name": "Pad",
   "settings.path.label": "Pad",
   "settings.path.recommended": "Standaard ({path})",
   "settings.path.direct": "Alleen direct (geen digipeaters)",
   "settings.path.custom": "Eigen…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1": "Standaard is WIDE2-2 op Packet, en WIDE1-1 op LoRa en op Packet op HF.",
-  "settings.path.tip2": "Alleen direct past als iedereen met wie je praat je direct hoort.",
+  "settings.path.tip1": "Je bakens, status en objecten gaan hierlangs op deze radio, en Rondvraag en Lokale info ook.",
+  "settings.path.tip2": "Standaard is WIDE2-2 op Packet, en WIDE1-1 op Mercury, op LoRa en op Packet op HF.",
+  "settings.path.tip3": "Alleen direct past als iedereen met wie je praat je direct hoort.",
 
   "settings.confirm.label": "Bevestigen",
   "settings.confirm.yes": "Ja",
@@ -525,12 +526,14 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} pakketten doorgegeven · laatste {span} geleden",
   },
   "settings.pair.line.rx_only": "Alleen RX: er wordt niets doorgegeven",
+  "settings.pair.explain.about": "Hoe de gateway werkt",
+  "settings.pair.explain.heading": "De gateway",
   "settings.pair.explain.picture":
-    "Een station op {first} zendt met {call} in zijn pad: de gateway {call} zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
+    "Een station op {first} zendt met {call} in zijn pad: jouw station {call} zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
   "settings.pair.explain.picture_stop":
     "Een station op {first} zendt zonder {call} in zijn pad: het pakket blijft op {first}.",
   "settings.pair.explain.line1":
-    "Een pakket waarvan het pad {call} noemt, gaat één keer over naar de andere radio. Dat werkt in beide richtingen.",
+    "Een pakket met jouw call {call} in het pad gaat één keer over naar de andere radio. Dat werkt in beide richtingen.",
   "settings.pair.explain.line2": "Een positie, een status, een bericht of een ack gaat over.",
   "settings.pair.explain.line3":
     "Een pakket waarvan het pad {call} niet noemt, blijft op zijn radio, en een bericht aan jou blijft bij jou.",

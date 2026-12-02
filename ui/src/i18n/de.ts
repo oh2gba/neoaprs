@@ -1272,6 +1272,9 @@ export const de: Catalogue = {
   "packets.says.refuses": "lehnt Nachricht {id} ab",
   "packets.object_down": "{name} (zurückgezogen)",
   "packets.report_number": "Nummer {number}",
+  "digipeater.gateway.title": "Gateway",
+  "digipeater.gateway.radios": "Funkgeräte",
+  "digipeater.gateway.none": "Keines",
   "digipeater.gateways.first": "Erstes Funkgerät",
   "digipeater.gateways.second": "Zweites Funkgerät",
   "digipeater.wide.caution":
@@ -2030,14 +2033,16 @@ export const de: Catalogue = {
   "settings.beacon_interval.tip2": "30 Minuten passen für eine Station, die an ihrem Platz bleibt.",
   "settings.beacon_interval.tip_moving":
     "An: SmartBeaconing sendet die GPS-Position, öfter je schneller du fährst und bei jeder Kurve. Aus: keine automatische Bake.",
-  "settings.path.name": "Bakenpfad",
+  "settings.path.name": "Pfad",
   "settings.path.label": "Pfad",
   "settings.path.recommended": "Standard ({path})",
   "settings.path.direct": "Nur direkt (keine Digipeater)",
   "settings.path.custom": "Eigener…",
   "settings.path.custom_label": "Digipeater",
-  "settings.path.tip1": "Standard ist WIDE2-2 auf Packet und WIDE1-1 auf LoRa und auf Packet über KW.",
-  "settings.path.tip2": "Nur direkt, wenn alle, mit denen du sprichst, dich direkt hören.",
+  "settings.path.tip1":
+    "Deine Bake, dein Status und deine Objekte gehen auf diesem Funkgerät darüber, ebenso Rundfrage und Ortsinfo.",
+  "settings.path.tip2": "Standard ist WIDE2-2 auf Packet und WIDE1-1 auf Mercury, auf LoRa und auf Packet über KW.",
+  "settings.path.tip3": "Nur direkt, wenn alle, mit denen du sprichst, dich direkt hören.",
 
   "settings.confirm.label": "Bestätigen",
   "settings.confirm.yes": "Ja",
@@ -2118,12 +2123,14 @@ export const de: Catalogue = {
     other: "{n} Pakete übergeben · zuletzt vor {span}",
   },
   "settings.pair.line.rx_only": "Nur RX: nichts wird übergeben",
+  "settings.pair.explain.about": "Wie das Gateway funktioniert",
+  "settings.pair.explain.heading": "Das Gateway",
   "settings.pair.explain.picture":
-    "Eine Station auf {first} sendet mit {call} im Pfad: das Gateway {call} sendet das Paket einmal auf {second} weiter, mit {call} als benutzt markiert.",
+    "Eine Station auf {first} sendet mit {call} im Pfad: deine Station {call} sendet das Paket einmal auf {second} weiter, mit {call} als benutzt markiert.",
   "settings.pair.explain.picture_stop":
     "Eine Station auf {first} sendet ohne {call} im Pfad: das Paket bleibt auf {first}.",
   "settings.pair.explain.line1":
-    "Ein Paket, dessen Pfad {call} nennt, geht einmal auf das andere Funkgerät hinüber. Das geht in beide Richtungen.",
+    "Ein Paket mit deinem Rufzeichen {call} im Pfad geht einmal auf das andere Funkgerät hinüber. Das geht in beide Richtungen.",
   "settings.pair.explain.line2": "Eine Position, ein Status, eine Nachricht oder eine Bestätigung geht hinüber.",
   "settings.pair.explain.line3":
     "Ein Paket, dessen Pfad {call} nicht nennt, bleibt auf seinem Funkgerät, und eine Nachricht an dich bleibt bei dir.",

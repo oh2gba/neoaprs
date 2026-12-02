@@ -3,6 +3,9 @@ import type { digipeater as source } from "@/i18n/en/digipeater";
 import type { Message } from "@/i18n/message";
 
 export const digipeater: Record<keyof typeof source, Message> = {
+  "digipeater.gateway.title": "ゲートウェイ",
+  "digipeater.gateway.radios": "無線機",
+  "digipeater.gateway.none": "なし",
   "digipeater.gateways.first": "1台目の無線機",
   "digipeater.gateways.second": "2台目の無線機",
   "digipeater.wide.caution": "ワイドは、高いアンテナと広い見通しがあり、とても遠くまで届く局のためのものです。",

@@ -427,14 +427,16 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.beacon_interval.tip2": "30 minutos servem para uma estação que fica parada.",
   "settings.beacon_interval.tip_moving":
     "Ligado: o SmartBeaconing envia a posição GPS, mais vezes quanto mais rápido você vai e em cada curva. Desligado: sem beacon automático.",
-  "settings.path.name": "Caminho do beacon",
+  "settings.path.name": "Caminho",
   "settings.path.label": "Caminho",
   "settings.path.recommended": "Padrão ({path})",
   "settings.path.direct": "Somente direto (sem digipeaters)",
   "settings.path.custom": "Personalizado…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1": "O padrão é WIDE2-2 em Packet, e WIDE1-1 em LoRa e em Packet em HF.",
-  "settings.path.tip2": "Só direto se todos com quem você fala ouvem você diretamente.",
+  "settings.path.tip1":
+    "Seu beacon, seu status e seus objetos seguem por ele neste rádio, e também Perguntar ao redor e Info local.",
+  "settings.path.tip2": "O padrão é WIDE2-2 em Packet, e WIDE1-1 em Mercury, em LoRa e em Packet em HF.",
+  "settings.path.tip3": "Só direto se todos com quem você fala ouvem você diretamente.",
 
   "settings.confirm.label": "Confirmar",
   "settings.confirm.yes": "Sim",
@@ -515,12 +517,14 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "{n} pacotes passados · último há {span}",
   },
   "settings.pair.line.rx_only": "Só RX: nada é passado",
+  "settings.pair.explain.about": "Como o gateway funciona",
+  "settings.pair.explain.heading": "O gateway",
   "settings.pair.explain.picture":
-    "Uma estação em {first} transmite com {call} no caminho: o gateway {call} envia o pacote uma vez em {second}, com {call} marcado como usado.",
+    "Uma estação em {first} transmite com {call} no caminho: sua estação {call} envia o pacote uma vez em {second}, com {call} marcado como usado.",
   "settings.pair.explain.picture_stop":
     "Uma estação em {first} transmite sem {call} no caminho: o pacote fica em {first}.",
   "settings.pair.explain.line1":
-    "Um pacote cujo caminho nomeia {call} passa uma vez para o outro rádio. Funciona nos dois sentidos.",
+    "Um pacote com o seu indicativo {call} no caminho passa uma vez para o outro rádio. Funciona nos dois sentidos.",
   "settings.pair.explain.line2": "Uma posição, um status, uma mensagem ou uma confirmação passa.",
   "settings.pair.explain.line3":
     "Um pacote cujo caminho não nomeia {call} fica no seu rádio, e uma mensagem endereçada a você fica com você.",
