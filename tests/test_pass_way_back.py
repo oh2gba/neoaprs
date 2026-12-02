@@ -207,3 +207,13 @@ def test_between_two_radios_that_both_carry_paths_the_way_back_is_put_in_too() -
     rig.hear(frame_of(b"OH2DPN>APZNEO,OH2RCH-2*,OH2GBA::HG7WHD   :Hei{3"))
     rig.hear(frame_of(b"HG7WHD>APZNEO,OH2GBA,WIDE2-1::OH2DPN   :ack3"), radio_id=3)
     assert rig.tnc.lines() == ["HG7WHD>APZNEO,OH2GBA*,OH2RCH-2::OH2DPN   :ack3"]
+
+
+def test_a_copy_goes_the_way_its_first_copy_went_also_when_the_first_had_no_way_back_to_take() -> None:
+    rig = pair_rig()
+    rig.hear(frame_of(REPLY), radio_id=HF_ID)
+    rig.clock.advance(26)
+    crossed(rig)
+    rig.clock.advance(DIGI_DUPLICATE_SEC + 1)
+    rig.hear(frame_of(REPLY), radio_id=HF_ID)
+    assert [line.split(">", 1)[1] for line in rig.tnc.lines()] == ["APZNEO,OH2GBA*,WIDE2-1::OH2DPN   :ACK :){08}BX"] * 2

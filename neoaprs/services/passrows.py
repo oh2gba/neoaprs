@@ -574,7 +574,7 @@ class Passer:
         its ack; a passed ack or rej uses up the entry."""
         packet, decoded, row = offer.packet, offer.packet.decoded, offer.row
         self._ways.note(packet.source, row.heard, row.sent, offer.came, now)
-        if offer.retraced is not None and isinstance(decoded, Message) and (turn := turn_of(packet.source, decoded)):
+        if isinstance(decoded, Message) and (turn := turn_of(packet.source, decoded)):
             self._turns.note(turn, rest_of(offer.frame), row.sent, now)
         if not isinstance(decoded, Message):
             return
