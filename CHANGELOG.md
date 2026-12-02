@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.36.0
+
 - **New:** each radio has its own Path, in its box in Settings, Radio; beacon, status, objects, Ask around and Local info go by it.
 - **New:** a gateway that already sent a message's ack sends that ack again for a retried copy, without crossing the slow radio again.
 - **Changed:** the gateway answers your station's own call: a packet with your call in its path crosses to the gateway's other radio.
