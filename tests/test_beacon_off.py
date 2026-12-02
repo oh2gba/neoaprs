@@ -34,7 +34,7 @@ async def test_with_the_beacon_off_no_beacon_and_no_status_go_but_a_message_an_a
     sent = await e.ctl.messaging.send("OH2RDG", "Hello")
     e.ctl.ownobjects.set("LEADER", "object", lat=60.17, lon=24.94, symbol_table="/", symbol_code=">")
     e.now.advance(3 * 3600)  # type: ignore[attr-defined]
-    e.feed(on_air("OH2RDG", message_info("OH2GBA", "Moi!", "12"), path="OH2RCH-2*"))
+    e.feed(on_air("OH2RDG", message_info("OH2GBA", "Moi!", "12")))
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSP"), path="OH2RCH-2*"))
     e.feed(on_air("OH2XYZ", BUSY, path="WIDE1-1,WIDE2-1"))
     await until(lambda: e.tnc.stats.packets == 3)

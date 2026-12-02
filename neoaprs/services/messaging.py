@@ -34,7 +34,7 @@ from neoaprs.services.common import ConfigSource, FRAME_ERRORS, Radio, our_call,
 from neoaprs.services.acks import Acks
 from neoaprs.radiospec import told
 from neoaprs.radiotype import RadioId
-from neoaprs.route import NO_GATE_MARKERS
+from neoaprs.route import NO_GATE_MARKERS, route_of
 from neoaprs.services.answers import as_pick
 from neoaprs.services.asking import Asking
 from neoaprs.services.delivery import Delivery
@@ -582,7 +582,8 @@ class Messaging:
         """Acknowledge message `msg_id` of station `to` on the radio the message (`packet`) came on.
 
         The ack is `ackMM`, or `ackMM}` / `ackMM}AA` when the message carried a reply-ack. It is RF
-        only when the message was; one that came over the Internet connection is acked there."""
+        only when the message was; one that came over the Internet connection is acked there. One that
+        came through a digipeater or an iGate is acked once its copies are over (Acks.copy)."""
         if packet is not None and packet.via == IS:
             self.services.ack(to, msg_id, reply_ack)
             return
@@ -592,4 +593,5 @@ class Messaging:
             reply_ack,
             None if packet is None else ack_radio(as_pick(self._given, self._config), packet, to),
             rf_only=came_no_gate(packet),
+            settle=packet is not None and not route_of(packet.path, packet.gate).direct,
         )

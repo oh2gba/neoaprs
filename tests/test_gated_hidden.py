@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from neoaprs.clock import iso, utc
+from neoaprs.policy import ACK_SETTLE_MAX_SEC
 from neoaprs.packet import IS, RF, RF_GATED, Decoded, Message, Packet, Position, Status, ThirdParty, Via
 from neoaprs.route import received_text, through_gateway
 from neoaprs.shown import Shown
@@ -46,6 +47,8 @@ async def start(tmp_path: Path, show: bool = True) -> tuple[Env, WsClient]:
         e.feed(frame)
     await until(lambda: len([p for p in e.ctl.stationbook.stations() if p.call == "OH2BTH" and p.packets == 2]) == 1)
     await until(lambda: e.ctl.stationbook.get("OH2MSG") is not None and e.ctl.stationbook.get("OH2NET") is not None)
+    e.now.advance(ACK_SETTLE_MAX_SEC)  # type: ignore[attr-defined]  # the ack of the gated message to us goes
+    await until(lambda: not e.ctl.messaging.acks.settling)
     await e.settled()
     return e, page
 

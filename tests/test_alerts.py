@@ -263,7 +263,7 @@ async def started(tmp_path: Path) -> tuple[Env, Path]:
 
 async def test_a_message_to_us_runs_the_alert_once_for_the_first_copy_only(tmp_path: Path) -> None:
     e, out = await started(tmp_path)
-    e.feed(on_air("OH2RDG-7", message_info("OH2GBA", "Moi!", "12"), path="OH2RCH-2*"))
+    e.feed(on_air("OH2RDG-7", message_info("OH2GBA", "Moi!", "12")))
     assert (await until_written(out)).splitlines() == ["OH2RDG-7", "Moi!", "2026-10-21T12:00:00Z", "12", "end"]
     assert (await said(e))[0].tnc2().endswith("::OH2RDG-7 :ack12"), "and it is acked as before"
     out.unlink()

@@ -1300,9 +1300,12 @@ nothing is transmitted.
 
 ## neoaprs/services/inbox.py
 
-A message to us is kept as received and, if it has an id, acked at once. The same id and text from
-the same station within the duplicate window is not kept again, and is acked again only after the
-ack-again interval. A packet from our own call (a digipeater's or iGate's copy) is handed to the
+A message to us is kept as received and, if it has an id, acked: at once when it was heard direct or on a
+slow radio; when it came through a digipeater or an iGate, once its copies are over (the ack waits
+`ACK_SETTLE_SEC` plus a random part after the latest copy, `ACK_SETTLE_MAX_SEC` at most after the first:
+an ack sent in the second the message is heard goes out while other digipeaters and iGates still send their
+copies, and is lost). The same id and text from the same station within the duplicate window is not kept
+again, and is acked again only after the ack-again interval. A packet from our own call (a digipeater's or iGate's copy) is handed to the
 host, which links it to the sent message.
 
 Text such as `ack12` or `rej3` is an ack or reject only if it quotes a message of ours to that

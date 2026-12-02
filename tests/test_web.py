@@ -19,7 +19,7 @@ from neoaprs.clock import iso
 from neoaprs.config import DEFAULTS, STATION_KEYS
 from neoaprs.web.views import CONFIG_KEYS
 from neoaprs.source import Source
-from tests.support.air import ack_info, message_info, on_air, reject_info
+from tests.support.air import ack_info, message_info, on_air, reject_info, said
 from tests.support.env import Env, idle_for, ON_AIR, OPERATOR, until
 from tests.support.wsclient import WsClient
 from neoaprs.web import handlers as web_handlers
@@ -272,6 +272,27 @@ async def test_a_restarted_daemon_opens_with_the_packets_the_database_kept(tmp_p
         and {r["source"] for r in rows} == {"OH2RDG", "OH2RDK-7", "OH2RDS", "OH2PU-9"}
     )
     assert len(page.topics["stations"]) == 5
+
+
+async def test_a_repeat_sent_in_the_second_it_was_heard_has_a_higher_id_than_what_it_repeats(tmp_path: Path) -> None:
+    def in_then_out(rows: dict[str, Any]) -> list[str]:
+        return [r["direction"] for r in sorted(rows.values(), key=lambda r: r["id"]) if r["source"] == "OH2XYZ"]
+
+    first = Env(tmp_path, web=True, settings={"digi/enabled": "wide"})
+    await first.start()
+    page = await first.ws()
+    await page.until(lambda: len(page.of("state")) == len(TOPIC_NAMES))
+    first.feed(on_air("OH2XYZ", b">heard and repeated", path="WIDE1-1,WIDE2-1"))
+    await said(first)
+    await page.until(lambda: len(in_then_out(page.topics["packets"])) == 2)
+    assert in_then_out(page.topics["packets"]) == ["in", "out"]
+    await first.stop()
+    second = Env(tmp_path, web=True)
+    await second.start()
+    again = await second.ws()
+    await again.until(lambda: len(again.of("state")) == len(TOPIC_NAMES))
+    assert in_then_out(again.topics["packets"]) == ["in", "out"]
+    await second.stop()
 
 
 # ---- the commands --------------------------------------------------------------------------------

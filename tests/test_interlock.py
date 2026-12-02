@@ -140,7 +140,7 @@ async def test_with_a_call_set_the_same_things_go_out_and_a_waiting_beacon_goes_
     await until(lambda: e.beacon.last_sent is not None)
     [beacon] = await said(e)
     assert beacon.tnc2() == "OH2GBA>APZNEO,WIDE2-2:=6010.20N/02456.40E-NeoAPRS"
-    e.feed(on_air("OH2RDG", message_info("OH2GBA", "Moi!", "12"), path="OH2RCH-2*"))
+    e.feed(on_air("OH2RDG", message_info("OH2GBA", "Moi!", "12")))
     await until(lambda: e.tnc.stats.packets == 1)
     [ack] = await said(e)
     assert ack.tnc2() == "OH2GBA>APZNEO,WIDE2-2::OH2RDG   :ack12"

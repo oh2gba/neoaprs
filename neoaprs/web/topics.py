@@ -402,7 +402,8 @@ class Topics:
             return
         self.connected = True
         for signal, handler in self._followed():
-            signal.connect(handler)
+            # a packet a handler sends while one is heard (a repeat, a pass) must number after it
+            signal.connect(handler, first=handler == self._packet)
 
     def disconnect(self) -> None:
         if not self.connected:
