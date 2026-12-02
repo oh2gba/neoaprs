@@ -46,6 +46,11 @@ def parse_call(text: str) -> tuple[str, int]:
     return base, ssid
 
 
+def is_amateur_call(base: str) -> bool:
+    """Return whether a call's base has the shape of an amateur call (3 to 6 characters, a digit and a letter)."""
+    return _AMATEUR_CALL.fullmatch(base) is not None
+
+
 def format_call(call: str, ssid: int) -> str:
     """Return 'OH2GBA-7', or 'OH2GBA' when the SSID is 0."""
     return call if ssid == 0 else f"{call}-{ssid}"
@@ -78,6 +83,6 @@ def call_problem(call: str) -> str:
         return Reason(f"{call!r} is not a call: {SET_CALL_FIRST}", "call.not_call", call=call)
     if base in PLACEHOLDER_CALLS:
         return Reason(f"{base} is a placeholder, not a call: {SET_CALL_FIRST}", "call.placeholder", call=base)
-    if _AMATEUR_CALL.fullmatch(base) is None:
+    if not is_amateur_call(base):
         return Reason(f"{call} is not an amateur call: {SET_CALL_FIRST}", "call.not_amateur", call=call)
     return ""

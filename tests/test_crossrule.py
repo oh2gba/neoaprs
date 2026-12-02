@@ -319,3 +319,21 @@ def test_a_fill_in_digipeater_that_marks_its_own_call_used_is_answered_by_the_ga
     assert reply_path(("OH2DPN-1*", "OH2GBA-15*"), {"OH2ABC"}, "OH2DPN-1") == ("OH2GBA-15",)
     out = retraced(frame("OH2GBA-12*,WIDE2-1"), ("OH2DPN-1", "OH2RCH-2", "OH2RCH-2"), {"OH2GBA"}, "OH2DPN-1")
     assert out is not None and out.path_text == "OH2GBA-12*,OH2RCH-2"
+
+
+def test_neither_the_sender_nor_the_addressee_is_a_hop_of_a_way_back_or_a_reply_path() -> None:
+    assert reply_path(("HG7WHD*",), {"OH2GBA"}, "HG7WHD") == (), "the station itself is no gateway to it"
+    reply = ax25.Frame(
+        ax25.Address("APZNEO"),
+        ax25.Address("HG7WHD"),
+        (ax25.Address("OH2GBA", 0, True), ax25.Address("WIDE2", 1)),
+        info=b":OH2GAX-2 :yo{2",
+    )
+    out = retraced(reply, ("HG7WHD",), {"OH2GBA"}, "OH2GAX-2")
+    assert out is not None and out.path_text == "OH2GBA*", "the sender of the reply is not its own hop"
+
+
+@pytest.mark.parametrize("word", ["ID", "HAM", "CITY", "SS", "UHF", "LOCAL", "SGATE", "DIRECT", "K1", "N1", "CQ", "V1"])
+def test_an_old_alias_or_a_word_is_no_digipeater_on_a_way_back_or_a_gateway(word: str) -> None:
+    assert reply_path(("OH2RDG*", f"{word}*"), {"OH2GBA"}, STATION) == ()
+    assert way_back(("OH2RDG", word), {"OH2GBA"}, STATION) == ("WIDE2-1",)

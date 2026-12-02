@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from neoaprs import ax25
 from neoaprs.bulletin import board_slot
-from neoaprs.callsign import CallsignError, format_call, parse_call
+from neoaprs.callsign import CallsignError, format_call, is_amateur_call, parse_call
 from neoaprs.message import is_query, is_telemetry_definition, same_call
 from neoaprs.packet import Message, Packet
 from neoaprs.radiotype import Limits
@@ -83,13 +83,14 @@ def slow_channel(limits: Limits) -> bool:
 
 
 def _is_call(hop: str) -> bool:
+    """Return whether the hop is an amateur call; an alias, a marker or a word of old paths (CITY, SGATE) is not."""
     if parse_alias(hop) is not None or is_marker(hop):
         return False
     try:
-        parse_call(hop)
+        base, _ = parse_call(hop)
     except CallsignError:
         return False
-    return True
+    return is_amateur_call(base)
 
 
 def _is_digipeater(hop: str, ours: Collection[str]) -> bool:
@@ -97,14 +98,14 @@ def _is_digipeater(hop: str, ours: Collection[str]) -> bool:
     return _is_call(hop) and not any(same_call(hop, call) for call in ours)
 
 
-def way_back(came: Sequence[str], ours: Collection[str], to: str) -> tuple[str, ...]:
+def way_back(came: Sequence[str], ours: Collection[str], to: str, sender: str = "") -> tuple[str, ...]:
     """Return the hops a packet came by (the sender's end first) in reverse order, to station `to`.
 
-    `to` itself and a digipeater already on the way are left out. From the first hop that names no
-    digipeater on, WIDE2-1 stands for the rest."""
+    `to`, the `sender` and a digipeater already on the way are left out. From the first hop that names
+    no digipeater on, WIDE2-1 stands for the rest."""
     back: list[str] = []
     for hop in reversed(came):
-        if same_call(hop, to) or any(same_call(hop, seen) for seen in back):
+        if same_call(hop, to) or (sender and same_call(hop, sender)) or any(same_call(hop, seen) for seen in back):
             continue
         if not _is_digipeater(hop, ours):
             return (*back, REPLY_WIDE)
@@ -117,7 +118,7 @@ def reply_path(last_path: Sequence[str], ours: Collection[str], to: str) -> tupl
 
     The gateway (the last used hop) first, then the way the packet came to it, in reverse."""
     used = [hop[:-1] for hop in used_path(tuple(last_path)) if hop.endswith("*") and not is_marker(hop)]
-    if not used or not _is_call(used[-1]) or any(same_call(used[-1], call) for call in ours):
+    if not used or not _is_call(used[-1]) or any(same_call(used[-1], call) for call in (*ours, to)):
         return ()
     gateway = used[-1]
     path = (gateway, *way_back(used[:-1], ours, to))
@@ -148,7 +149,8 @@ def retraced(frame: ax25.Frame, came: Sequence[str], ours: Collection[str], to: 
     rest = [format_call(hop.call, hop.ssid) for hop in frame.path[at + 1 :]]
     if any(not is_marker(hop) and parse_alias(hop) is None for hop in rest):
         return None
-    hops = (*way_back(came, ours, to), *(hop for hop in rest if is_marker(hop)))
+    sender = format_call(frame.source.call, frame.source.ssid)
+    hops = (*way_back(came, ours, to, sender), *(hop for hop in rest if is_marker(hop)))
     if at + 1 + len(hops) > ax25.MAX_PATH:
         return None
     return replace(frame, path=frame.path[: at + 1] + tuple(ax25.Address.parse(hop) for hop in hops))
