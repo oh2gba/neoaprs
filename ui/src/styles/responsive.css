@@ -252,6 +252,10 @@ button,
   order: 2;
   margin-right: calc(100% - var(--slot-w));
 }
+.size-phone .pathfield .field-control > .pathbuild-open {
+  order: 2;
+  margin-right: calc(100% - var(--control-h));
+}
 
 /* on a phone the button of an action row fills the control column, as other rows' inputs do */
 .size-phone .action-row .field-control > .btn:first-child {

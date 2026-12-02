@@ -62,6 +62,7 @@ REVEALS: dict[str, str] = {
     "alert-mode": "the sound and its test show while the browser notifies",
     "set-status-source": "each source of the status has fields of its own",
     "set-beacon-interval_min": "a beacon that is off greys what it does not time",
+    r"set-radio-\d+-path": "Custom shows the field for the path's calls",
 }
 
 # Controls whose choice gives other groups under them fields of another kind by design: nothing above them
