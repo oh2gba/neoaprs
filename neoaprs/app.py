@@ -276,7 +276,7 @@ class Services:
             budget=answer_budget,
             short=self.prefbook.short_path,
         )
-        self.qruask = QruAsk(self.radios, lambda: self.config, self.prefbook.path_for, clock)
+        self.qruask = QruAsk(self.radios, lambda: self.config, clock)
         self.generalask = GeneralAsk(self.radios, lambda: self.config, self.stationbook, clock)
         self.messaging = Messaging(
             self.radios,

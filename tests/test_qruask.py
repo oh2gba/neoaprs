@@ -101,24 +101,15 @@ def test_the_closing_lines_of_a_server_are_read() -> None:
 class Rig(ServiceRig):
     def __init__(self, **changes: object) -> None:
         super().__init__(**changes)
-        self.paths: dict[str, tuple[str, ...]] = {}
-        # The call, the attempt and the radio the path of messages was asked for
-        self.paths_asked: list[tuple[str, int | None, int]] = []
         # The station's radios as the registry gives them: radio 1 on the stub line
         self.radios = pick_of(self)
-        self.qru = QruAsk(self.radios, lambda: self.config, self.path_for, self.clock)
+        self.qru = QruAsk(self.radios, lambda: self.config, self.clock)
         remember_stop(self.qru.stop)
         self.told = 0
         self.qru.changed.connect(self.tell)
 
     def tell(self) -> None:
         self.told += 1
-
-    def path_for(self, call: str, attempt: int | None, radio: int) -> tuple[str, ...]:
-        """The path of messages to the station on the radio (PrefBook.path_for): the one the test
-        set, else beacon/path."""
-        self.paths_asked.append((call, attempt, radio))
-        return self.paths.get(call, self.config.beacon_path_calls)
 
     def hear(self, source: str, text: str, to: str = "OH2GBA", via: Via = "rf", msg_id: str | None = None) -> None:
         info = b":" + format_message(to, text, msg_id, None if msg_id is None else "")
@@ -149,9 +140,8 @@ async def test_a_request_is_one_message_to_qru_without_an_id_by_the_path_of_mess
     assert len(rig.tnc.sent) == 1, "once, and never again"
 
 
-async def test_a_request_goes_by_the_path_set_for_qru_with_rfonly_after_it() -> None:
-    rig = Rig()
-    rig.paths["QRU"] = ("OH2RCH-2",)
+async def test_a_request_goes_by_the_radios_path_with_rfonly_after_it() -> None:
+    rig = Rig(beacon_path="OH2RCH-2")
     rig.qru.ask("rp70 150")
     assert rig.lines() == ["OH2GBA>APZNEO,OH2RCH-2,RFONLY::QRU      :RP70 150"]
 
@@ -159,18 +149,17 @@ async def test_a_request_goes_by_the_path_set_for_qru_with_rfonly_after_it() -> 
 @pytest.mark.parametrize(
     "path, rf_only, line",
     [
-        (("OH2RDK-7", "OH2RCH-2"), True, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2,RFONLY::QRU      :INFO"),
-        (("OH2RDK-7", "OH2RCH-2"), False, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2::QRU      :INFO"),
-        (("WIDE1-1", "WIDE2-1"), True, "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::QRU      :INFO"),
-        ((), False, "OH2GBA>APZNEO::QRU      :INFO"),
-        ((), True, "OH2GBA>APZNEO,RFONLY::QRU      :INFO"),
+        ("OH2RDK-7,OH2RCH-2", True, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2,RFONLY::QRU      :INFO"),
+        ("OH2RDK-7,OH2RCH-2", False, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2::QRU      :INFO"),
+        ("WIDE1-1,WIDE2-1", True, "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::QRU      :INFO"),
+        ("DIRECT", False, "OH2GBA>APZNEO::QRU      :INFO"),
+        ("DIRECT", True, "OH2GBA>APZNEO,RFONLY::QRU      :INFO"),
     ],
 )
-async def test_a_request_goes_by_the_path_of_messages_to_qru_and_rfonly_only_when_asked(
-    path: tuple[str, ...], rf_only: bool, line: str
+async def test_a_request_goes_by_the_radios_path_and_rfonly_only_when_asked(
+    path: str, rf_only: bool, line: str
 ) -> None:
-    rig = Rig()
-    rig.paths["QRU"] = path
+    rig = Rig(beacon_path=path)
     rig.qru.ask("INFO", rf_only)
     assert rig.lines() == [line]
 
@@ -204,7 +193,7 @@ async def test_a_request_goes_on_the_one_radio_that_can_send_and_with_both_on_on
     # The HF radio alone: the one radio that can send
     rig.radios.on = {HF_ID}
     rig.qru.ask("INFO")
-    assert hf.lines() == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::QRU      :INFO"] and rig.tnc.sent == []
+    assert hf.lines() == ["OH2GBA>APZNEO,WIDE1-1,RFONLY::QRU      :INFO"] and rig.tnc.sent == []
     rig.set(fm_enabled=True)
     # Both on, no tick stored: ticked nowhere, nothing goes
     rig.radios.on.add(FM_ID)
@@ -224,10 +213,9 @@ async def test_a_request_goes_on_the_radio_named_and_records_it(
     rig = Rig(hf_enabled=True)
     hf = with_hf(rig, rig.radios)
     rig.qru.ask("INFO", radio=HF_ID)
-    assert hf.lines() == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::QRU      :INFO"] and rig.tnc.sent == [], (
-        "on the radio named, by the path of messages to QRU there"
+    assert hf.lines() == ["OH2GBA>APZNEO,WIDE1-1,RFONLY::QRU      :INFO"] and rig.tnc.sent == [], (
+        "on the radio named, by its path"
     )
-    assert rig.paths_asked == [("QRU", None, HF_ID)], "the path of messages to QRU is asked for that radio"
     assert isinstance(rig.qru.asked, AskedOn) and (rig.qru.asked.text, rig.qru.asked.radios) == ("INFO", (HF_ID,)), (
         "the request records its radio"
     )

@@ -32,7 +32,6 @@ from neoaprs import ax25
 from neoaprs.services.common import (
     FRAME_ERRORS,
     ConfigSource,
-    Paths,
     Radio,
     asked_radios,
     on_words,
@@ -74,10 +73,9 @@ def _on_radio(radios: tuple[RadioId, ...], came: RadioId | None) -> bool:
 
 
 class QruAsk:
-    def __init__(self, radios: RadioPick | Radio, config: ConfigSource, paths: Paths, clock: Clock = utcnow) -> None:
+    def __init__(self, radios: RadioPick | Radio, config: ConfigSource, clock: Clock = utcnow) -> None:
         self._given = radios
         self._config = config
-        self._paths = paths
         self.clock = clock
         self.changed: Signal[[]] = Signal("qru_changed")
         self.asked: Asked | None = None
@@ -124,13 +122,13 @@ class QruAsk:
         self._told()
 
     def _frame(self, radio: AirRadio, request: str, rf_only: bool) -> ax25.Frame:
-        """Return the request as a message to QRU for the radio, by the path of messages to QRU there."""
+        """Return the request as a message to QRU for the radio, by the radio's path."""
         config = self._config()
         try:
             calls = path_on(
                 radio,
                 config,
-                request_path(None, self._paths(ADDRESSEE, None, radio.id), rf_only),
+                request_path(None, path_on(radio, config, None), rf_only),
                 rf_only=rf_only,
             )
         except CodedError as e:

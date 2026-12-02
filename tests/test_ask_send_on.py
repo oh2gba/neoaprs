@@ -60,7 +60,7 @@ class Asking:
         # It reads the settings, the lines and `short`, which this has as the status's station does
         self.radios = Registry(self)  # type: ignore[arg-type]
         self.general = GeneralAsk(self.radios, lambda: self.config, self, self.clock)
-        self.qru = QruAsk(self.radios, lambda: self.config, self.path_for, self.clock)
+        self.qru = QruAsk(self.radios, lambda: self.config, self.clock)
         remember_stop(self.qru.stop)
 
     def stations(self) -> list[Station]:
