@@ -130,35 +130,35 @@ def test_the_bytes_sent_again_are_the_heard_ones_with_only_the_path_changed() ->
 
 def test_a_third_party_packet_is_never_passed_a_dummy_radios_too() -> None:
     info = b"}OH2XYZ>APRS,TCPIP,OH7JHF-1*::OH2ABC   :hi{12"
-    assert not_to_pass(packet_for(info, source="OH7JHF-1"), {"OH2GBA"}, True)
-    assert not_to_pass(packet_for(info, source="OH7JHF-1", dummy=True), {"OH2GBA"}, True)
+    assert not_to_pass(packet_for(info, source="OH7JHF-1"), {"OH2GBA"}, False)
+    assert not_to_pass(packet_for(info, source="OH7JHF-1", dummy=True), {"OH2GBA"}, False)
 
 
 def test_a_general_query_is_never_passed() -> None:
-    assert not_to_pass(packet_for(b"?APRS?"), {"OH2GBA"}, True)
-    assert not_to_pass(packet_for(b"?IGATE?"), {"OH2GBA"}, False)
+    assert not_to_pass(packet_for(b"?APRS?"), {"OH2GBA"}, False)
+    assert not_to_pass(packet_for(b"?IGATE?"), {"OH2GBA"}, True)
 
 
 def test_a_message_to_one_of_our_calls_is_never_passed_whatever_it_is() -> None:
     ours = {"OH2GBA", "OH2GBA-12"}
-    assert not_to_pass(packet_for(message_info("OH2GBA", "hi", "1")), ours, True)
-    assert not_to_pass(packet_for(message_info("OH2GBA-12", "hi", "1")), ours, True)
-    assert not_to_pass(packet_for(ack_info("OH2GBA-12", "1")), ours, True)
-    assert not_to_pass(packet_for(reject_info("OH2GBA", "1")), ours, True)
-    assert not_to_pass(packet_for(message_info("OH2GBA-12", "?APRSP")), ours, True)
+    assert not_to_pass(packet_for(message_info("OH2GBA", "hi", "1")), ours, False)
+    assert not_to_pass(packet_for(message_info("OH2GBA-12", "hi", "1")), ours, False)
+    assert not_to_pass(packet_for(ack_info("OH2GBA-12", "1")), ours, False)
+    assert not_to_pass(packet_for(reject_info("OH2GBA", "1")), ours, False)
+    assert not_to_pass(packet_for(message_info("OH2GBA-12", "?APRSP")), ours, False)
 
 
 def test_a_message_to_another_station_and_a_position_are_passed() -> None:
     ours = {"OH2GBA", "OH2GBA-12"}
-    assert not not_to_pass(packet_for(message_info("OH2ABC-9", "hi", "1")), ours, False)
-    assert not not_to_pass(packet_for(ack_info("OH2ABC-9", "1")), ours, False)
-    assert not not_to_pass(packet_for(POSITION), ours, False)
+    assert not not_to_pass(packet_for(message_info("OH2ABC-9", "hi", "1")), ours, True)
+    assert not not_to_pass(packet_for(ack_info("OH2ABC-9", "1")), ours, True)
+    assert not not_to_pass(packet_for(POSITION), ours, True)
 
 
-def test_a_directed_query_is_refused_onto_a_radio_without_paths_and_passes_onto_one_with_paths() -> None:
+def test_a_directed_query_is_refused_onto_a_slow_radio_and_passes_onto_any_other() -> None:
     query = packet_for(message_info("OH2ABC-9", "?APRSP"))
-    assert not_to_pass(query, {"OH2GBA"}, False)
-    assert not not_to_pass(query, {"OH2GBA"}, True)
+    assert not_to_pass(query, {"OH2GBA"}, True)
+    assert not not_to_pass(query, {"OH2GBA"}, False)
 
 
 def test_the_id_of_a_message_to_a_station_is_what_an_ack_can_answer() -> None:

@@ -321,12 +321,12 @@ class Passer:
     def _way_back(
         self, row: PairRow, out: ax25.Frame, packet: Packet, own: Collection[str], now: datetime
     ) -> tuple[ax25.Frame, bool | None]:
-        """Return the frame with the way back to its addressee, onto a radio that carries a path, if the
-        addressee's packet crossed the other way lately; and whether it takes it (None: no way to choose).
+        """Return the frame with the way back to its addressee, if the addressee's packet crossed the other
+        way lately; and whether it takes it (None: no way to choose).
 
         Every copy of a message, ack or rej goes the way its first copy went."""
         target, decoded = self._radios.get(row.sent), packet.decoded
-        if target is None or not target.allowed.paths or not isinstance(decoded, Message):
+        if target is None or not isinstance(decoded, Message):
             return out, None
         turn = turn_of(packet.source, decoded)
         if turn is not None and (rest := self._turns.rest(turn, now, self._since)) is not None:
@@ -429,7 +429,7 @@ class Passer:
         packet = offer.packet
         if from_internet(offer.frame):
             return held("internet")
-        if not_to_pass(packet, own_calls(config.station_call), target.allowed.paths):
+        if not_to_pass(packet, own_calls(config.station_call), slow_channel(target.limits)):
             decoded = packet.decoded
             for_us = isinstance(decoded, Message) and not packet.info.startswith(b"?") and packet.third_party is None
             return held("internet" if packet.third_party is not None else "for_us" if for_us else "query")

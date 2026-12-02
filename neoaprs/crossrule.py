@@ -43,8 +43,9 @@ def cross(
     return replace(frame, path=path[:at] + (replace(path[at], repeated=True),) + path[at + 1 :])
 
 
-def not_to_pass(packet: Packet, ours: Collection[str], target_paths: bool) -> bool:
-    """Return whether the packet is never passed: third-party, queries, messages to `ours`."""
+def not_to_pass(packet: Packet, ours: Collection[str], onto_slow: bool) -> bool:
+    """Return whether the packet is never passed: third-party, queries, messages to `ours`; a directed
+    query not onto a slow radio either, whose channel the answers would hold."""
     if packet.third_party is not None or packet.info.startswith(b"?"):
         return True
     decoded = packet.decoded
@@ -53,7 +54,7 @@ def not_to_pass(packet: Packet, ours: Collection[str], target_paths: bool) -> bo
     if any(same_call(decoded.addressee, call) for call in ours):
         return True
     asks = decoded.ack_id is None and decoded.rej_id is None and is_query(decoded.text)
-    return asks and not target_paths
+    return asks and onto_slow
 
 
 def message_id(packet: Packet) -> str | None:
