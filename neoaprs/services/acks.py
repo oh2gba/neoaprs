@@ -166,12 +166,19 @@ class Acks:
     def _pause(self) -> timedelta:
         return timedelta(seconds=ACK_SETTLE_SEC + self.draws.uniform(0.0, ACK_SETTLE_RANDOM_SEC))
 
-    def copy(self, to: str, msg_id: str) -> None:
-        """A further copy of the message was heard: its waiting ack waits again, up to ACK_SETTLE_MAX_SEC."""
+    def copy(self, to: str, msg_id: str, direct: bool = False) -> None:
+        """A further copy of the message was heard: its waiting ack waits again, up to ACK_SETTLE_MAX_SEC;
+        a copy heard direct lets it go at once."""
         held = self.settling.get((to, msg_id))
-        if held is not None:
-            due = min(self._clock() + self._pause(), held.first + timedelta(seconds=ACK_SETTLE_MAX_SEC))
-            self.settling[(to, msg_id)] = replace(held, due=max(held.due, due))
+        if held is None:
+            return
+        now = self._clock()
+        if direct:
+            self.settling[(to, msg_id)] = replace(held, due=now)
+            self._flush_settled()
+            return
+        due = min(now + self._pause(), held.first + timedelta(seconds=ACK_SETTLE_MAX_SEC))
+        self.settling[(to, msg_id)] = replace(held, due=max(held.due, due))
 
     def _within_budget(self, to: str, radio: AirRadio) -> bool:
         """Take one ack of the radio's budget; a station we did not write to leaves the reserve."""

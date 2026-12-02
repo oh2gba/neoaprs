@@ -26,7 +26,7 @@ from neoaprs.message import (
 )
 from neoaprs.messagelog import MessageLog
 from neoaprs.packet import Message, Packet
-from neoaprs.route import received_text
+from neoaprs.route import received_text, route_of
 from neoaprs.services.acks import Acks
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.delivery import Delivery
@@ -170,7 +170,7 @@ class Inbox:
         if self.heard.ack_due(record, packet.heard_at):
             self._host.ack(packet.sender, msg_id, reply, packet)
             return
-        self._host.acks.copy(packet.sender, msg_id)
+        self._host.acks.copy(packet.sender, msg_id, direct=packet.on_air and route_of(packet.path, packet.gate).direct)
         log.debug(
             "message %s from %s heard again within %d s of our ack: not acked again",
             msg_id,

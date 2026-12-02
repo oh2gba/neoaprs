@@ -135,3 +135,12 @@ async def test_an_ack_that_fell_due_while_no_radio_could_send_is_dropped_not_sen
     await rig.radio(Source.State.CONNECTED)
     await rig.pass_time(1)
     assert rig.tnc.sent == [] and rig.m.acks.settling == {}
+
+
+async def test_a_copy_heard_direct_while_the_ack_waits_lets_it_go_at_once(tmp_path: Path) -> None:
+    rig = await rig_with(tmp_path, part=1.0)
+    rig.m.on_packet(message(rig))
+    await rig.pass_time(1)
+    rig.m.on_packet(replace(message(rig), path=()))
+    await rig.pass_time(0)
+    assert len(rig.tnc.sent) == 1, "a station heard direct is acked as one heard direct is"
