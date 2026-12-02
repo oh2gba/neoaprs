@@ -51,7 +51,7 @@ async def test_aprsp_gives_the_beacons_position_frame_on_the_line(tmp_path: Path
 async def test_aprsp_goes_by_the_path_the_operator_set_for_the_asker(tmp_path: Path) -> None:
     e = await started(tmp_path)
     await e.ctl.prefbook.set_path("OH2RDG", "OH2RCH-2")
-    e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSP", "7"), path="OH2RCH-2*"))
+    e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSP", "7")))
     await heard(e, 1)
     # The query carries an id, so it is acked too, by the same path
     frames = await said(e, 2)
@@ -67,7 +67,7 @@ async def test_the_answer_to_an_rf_only_asker_ends_with_rfonly_and_one_that_cann
 ) -> None:
     e = await started(tmp_path)
     await e.ctl.prefbook.set_rf_only("OH2RDG", True)
-    e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSP", "7"), path="OH2RCH-2*"))
+    e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSP", "7")))
     await heard(e, 1)
     # The ack of the numbered query goes the same way
     frames = await said(e, 2)
@@ -78,7 +78,7 @@ async def test_the_answer_to_an_rf_only_asker_ends_with_rfonly_and_one_that_cann
     await e.ctl.prefbook.set_path("OH2RDG", ",".join(f"OH2RC{n}" for n in range(8)))
     e.now.advance(600)  # type: ignore[attr-defined]
     with caplog.at_level(logging.WARNING, "neoaprs.queries"):
-        e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSP", "8"), path="OH2RCH-2*"))
+        e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSP", "8")))
         await heard(e, 2)
     assert await said(e, 1, 0.3) == [] and any("path too long for Radio only" in r.getMessage() for r in caplog.records)
     await e.stop()

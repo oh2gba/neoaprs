@@ -27,6 +27,7 @@ from neoaprs.message import (
 from neoaprs.messagelog import MessageLog
 from neoaprs.packet import Message, Packet
 from neoaprs.route import received_text
+from neoaprs.services.acks import Acks
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.delivery import Delivery
 from neoaprs.services.heard import ACK_AGAIN_SEC, Heard
@@ -65,6 +66,7 @@ class Host(Protocol):
     def internet_open(self) -> bool: ...
 
     delivery: Delivery
+    acks: Acks
 
 
 class Inbox:
@@ -131,8 +133,8 @@ class Inbox:
                 0, packet.heard_at, "in", packet.sender, message.addressee, message.text, message.msg_id, "received"
             )
             # A numbered query is acked: without an ack the sender retries five times.
-            if message.msg_id is not None and self.heard.ack_due(asked, packet.heard_at):
-                self._host.ack(packet.sender, message.msg_id, reply, packet)
+            if message.msg_id is not None:
+                self._ack(packet, message.msg_id, reply, asked)
             return
         if reply:
             self._settle(packet, reply, "acked")
@@ -155,21 +157,26 @@ class Inbox:
         )
         fresh = self.heard.note(record, packet.heard_at)
         if message.msg_id is not None:
-            if self.heard.ack_due(record, packet.heard_at):
-                self._host.ack(packet.sender, message.msg_id, reply, packet)
-            else:
-                log.debug(
-                    "message %s from %s heard again within %d s of our ack: not acked again",
-                    message.msg_id,
-                    packet.sender,
-                    ACK_AGAIN_SEC,
-                )
+            self._ack(packet, message.msg_id, reply, record)
             if reply is not None:
                 self.heard.owe_reply(_station(packet.sender), message.msg_id, packet.heard_at)
         if fresh:
             self.tasks.spawn(self._keep(record), "message-keep")
             if self._alert is not None:
                 self._alert(record)
+
+    def _ack(self, packet: Packet, msg_id: str, reply: str | None, record: MessageRecord) -> None:
+        """Ack the message, or tell a waiting ack that a further copy came."""
+        if self.heard.ack_due(record, packet.heard_at):
+            self._host.ack(packet.sender, msg_id, reply, packet)
+            return
+        self._host.acks.copy(packet.sender, msg_id)
+        log.debug(
+            "message %s from %s heard again within %d s of our ack: not acked again",
+            msg_id,
+            packet.sender,
+            ACK_AGAIN_SEC,
+        )
 
     def _elsewhere(self, packet: Packet, message: Message) -> None:
         """Route a message to another station: to the QRU server, the board, or overheard."""

@@ -6,6 +6,7 @@ reply-ack settles.
 from pathlib import Path
 
 from neoaprs.message import MessageRecord
+from neoaprs.policy import ACK_SETTLE_MAX_SEC
 from tests.support.air import ack_info, message_info, on_air, said
 from tests.support.env import Env, quick_start, until
 
@@ -37,7 +38,7 @@ async def test_a_message_with_a_reply_ack_number_is_acked_with_a_copy_of_the_num
     await e.ctl.messaging.send("OH2RDG", "Hello Pekka")  # {01}
     await said(e)
     # Their message 05, with the reply-ack 01: "I have your 01"
-    e.feed(on_air("OH2RDG", message_info("OH2GBA", "Hei Pekka", "05", "01"), path="OH2RCH-2*"))
+    e.feed(on_air("OH2RDG", message_info("OH2GBA", "Hei Pekka", "05", "01")))
     await until(lambda: e.tnc.stats.packets == 1)
     [ack] = await said(e)
     assert ack.tnc2() == SENT + "ack05}01", "the ack is the number as it came"
@@ -132,6 +133,7 @@ async def test_a_reply_ack_over_the_internet_works_the_same(tmp_path: Path) -> N
     await said(e)
     e.feed(on_air("OH7JHF-1", b"}OH2BEA-9>APY300,TCPIP,OH7JHF-1*::OH2GBA   :Test ok{06}01", path="OH2RCH-3*"))
     await until(lambda: e.ctl.messaging.records()[0].state == "acked")
+    e.now.advance(ACK_SETTLE_MAX_SEC)  # type: ignore[attr-defined]
     [ack] = await said(e)
     assert ack.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2BEA-9 :ack06}01"
     await e.stop()

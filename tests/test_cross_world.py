@@ -8,6 +8,7 @@ import pytest
 
 from neoaprs import ax25
 from neoaprs.radiospec import FM_ID, HF_ID
+from neoaprs.policy import ACK_SETTLE_MAX_SEC
 from tests.support.env import Env, idle_for
 from tests.support.mercuryworld import World
 
@@ -78,6 +79,8 @@ async def test_the_reply_message_goes_back_through_the_gateway_the_same_way_and_
     w.pass_time(30)
     await w.settled("OH2H")
     reply = await hf.ctl.messaging.send("OH2F", "Moi FM")
+    await w.until(lambda: [m for m in fm.ctl.messaging.records() if m.direction == "in"])
+    w.pass_time(ACK_SETTLE_MAX_SEC)  # it came through the gateway: the ack waits for the copies
     await w.until(lambda: hf.ctl.messaging.get(reply.id).state == "acked")  # type: ignore[union-attr]
     on_hf = hf_frames(w, "OH2H")
     assert len(messages(on_hf)) == 1 and [(a.call, a.ssid) for a in messages(on_hf)[0].path] == [("OH2GBA", 12)], (

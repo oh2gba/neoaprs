@@ -12,6 +12,7 @@ import pytest
 from neoaprs.clock import utc
 from neoaprs.message import MessageRecord, MessagingError
 from neoaprs.packet import Message
+from neoaprs.policy import ACK_SETTLE_MAX_SEC
 from neoaprs.source import Source
 from tests.support.air import ack_info, message_info, on_air, reject_info, said
 from tests.support.env import Env, idle_for, quick_start, until
@@ -21,6 +22,11 @@ WORKED = "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2RDG   :Hello Pekka{01}"
 
 async def started(tmp_path: Path) -> Env:
     return await quick_start(tmp_path, messaging=True, unpaced=True)
+
+
+def copies_over(e: Env) -> None:
+    """The time an ack of a message that came through a digipeater or an iGate waits has run out."""
+    e.now.advance(ACK_SETTLE_MAX_SEC)  # type: ignore[attr-defined]
 
 
 async def kept(e: Env) -> list[MessageRecord]:
@@ -228,6 +234,7 @@ async def test_a_message_the_internet_sent_is_received_once_and_acked_to_the_inn
     e = await started(tmp_path)
     e.feed(on_air("OH7JHF-1", GATED_MESSAGE, path="OH2RCH-3*"))
     await until(lambda: e.tnc.stats.packets == 1)
+    copies_over(e)
     [ack] = await said(e)
     assert ack.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2BEA-9 :ack06", (
         "the ack goes to the sender inside, not to the iGate"
@@ -268,6 +275,7 @@ async def test_a_message_from_an_internet_station_whose_name_is_no_ax25_call_is_
     e = await started(tmp_path)
     e.feed(on_air("OH7JHF-1", f"}}{sender}>APRS,TCPIP,OH7JHF-1*::OH2GBA   :Moi!{{12".encode(), path="OH2RCH-3*"))
     await until(lambda: e.tnc.stats.packets == 1)
+    copies_over(e)
     [ack] = await said(e)
     assert ack.tnc2() == f"OH2GBA>APZNEO,WIDE1-1,WIDE2-1::{sender:<9}:ack12"
     await until(lambda: len(e.ctl.messaging.records()) == 1)
@@ -295,19 +303,21 @@ async def test_our_own_message_gated_back_to_us_is_ignored_like_an_echo(tmp_path
     await e.stop()
 
 
-async def test_three_copies_of_a_message_within_six_seconds_are_one_ack_on_the_line(tmp_path: Path) -> None:
+async def test_three_copies_of_a_message_within_six_seconds_are_one_ack_on_the_line_after_them(tmp_path: Path) -> None:
     e = await started(tmp_path)
     e.feed(on_air("OH2RDG-7", message_info("OH2GBA", "Moi!", "12"), path="OH2RCH-2*"))
     await until(lambda: e.tnc.stats.packets == 1)
-    [ack] = await said(e)
-    assert ack.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2RDG-7 :ack12"
     e.now.advance(3)  # type: ignore[attr-defined]
     e.feed(on_air("OH2RDG-7", message_info("OH2GBA", "Moi!", "12"), path="OH2RCH-3*"))
     await until(lambda: e.tnc.stats.packets == 2)
     e.now.advance(3)  # type: ignore[attr-defined]
     e.feed(on_air("OH7JHF-1", b"}OH2RDG-7>APRS,TCPIP,OH7JHF-1*::OH2GBA   :Moi!{12", path="OH2RCH-3*"))
     await until(lambda: e.tnc.stats.packets == 3)
-    assert await said(e, 1, 0.3) == [], "the other two copies are not acked"
+    assert await said(e, 1, 0.3) == [], "no ack while the copies come"
+    copies_over(e)
+    [ack] = await said(e)
+    assert ack.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2RDG-7 :ack12"
+    assert await said(e, 1, 0.3) == [], "one ack for the three copies"
     await until(lambda: len(e.ctl.messaging.records()) == 1)
     assert len(await kept(e)) == 1
     await e.stop()

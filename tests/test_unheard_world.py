@@ -8,6 +8,7 @@ import pytest
 
 from neoaprs import ax25
 from neoaprs.radiospec import FM_ID
+from neoaprs.policy import ACK_SETTLE_MAX_SEC
 from tests.support.mercuryworld import World
 
 PAIR = {"pair/1/2/enabled": "true", "pair/1/2/ssid": "12"}
@@ -35,6 +36,8 @@ async def test_a_message_to_a_call_never_heard_goes_by_the_digipeater_typed_for_
     assert a.ctl.stationbook.get("OH3XYZ") is None
     await a.ctl.prefbook.set_path("OH3XYZ", "OH2GBA", FM_ID)
     record = await a.ctl.messaging.send("OH3XYZ", "Moi via OH2GBA")
+    await w.until(lambda: [m.text for m in c.ctl.messaging.records() if m.direction == "in"] == ["Moi via OH2GBA"])
+    w.pass_time(ACK_SETTLE_MAX_SEC)  # it came through a digipeater: the ack waits for the copies
     await w.until(lambda: a.ctl.messaging.get(record.id).state == "acked")  # type: ignore[union-attr]
     [sent] = [f for f in fm_from(w, "OH2DPN") if b"{" in f.info]
     assert sent.path_text == "OH2GBA", "the path typed for the call, alone"

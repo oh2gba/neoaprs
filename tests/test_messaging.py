@@ -15,6 +15,7 @@ import pytest
 from neoaprs import ax25
 from neoaprs.config import Config
 from neoaprs.message import MSG_IDS, MessageRecord, MessagingError
+from neoaprs.policy import ACK_SETTLE_MAX_SEC
 from neoaprs.messagelog import MessageLog
 from neoaprs.packet import Message, Packet, ThirdParty
 from neoaprs.radiospec import KIND_WORDS, log_name
@@ -223,8 +224,9 @@ class Rig(ServiceRig):
         rej: str | None = None,
         direction: str = "in",
         reply: str | None = None,
+        path: tuple[str, ...] = ("WIDE1-1", "WIDE2-2"),
     ) -> Packet:
-        """A packet of a message heard: `reply` is the reply-ack part of its number
+        """A packet of a message heard by `path`: `reply` is the reply-ack part of its number
         (`{msg_id}reply`; "" for `{msg_id}`), and the information field is what the air would have
         had."""
         decoded = Message(addressee, text, msg_id, ack, rej)
@@ -236,7 +238,7 @@ class Rig(ServiceRig):
             else text + ("" if msg_id is None else f"{{{msg_id}" + ("" if reply is None else f"}}{reply}"))
         )
         info = f":{addressee:<9}:{line}".encode()
-        return Packet(self.clock(), direction, b"", source, "APRS", ("WIDE1*", "OH2RCH-2*", "WIDE2-2"), info, decoded)  # type: ignore[arg-type]
+        return Packet(self.clock(), direction, b"", source, "APRS", path, info, decoded)  # type: ignore[arg-type]
 
     def state(self, number: int = 1) -> MessageRecord:
         record = self.m.get(number)
@@ -1014,9 +1016,7 @@ async def test_a_message_to_us_is_kept_and_answered_at_once_with_an_ack(rig: Rig
     assert frame.info == b":OH2RDG-7 :ack12"
     await rig.settled()
     [record] = rig.m.records()
-    assert record == MessageRecord(
-        1, rig.clock(), "in", "OH2RDG-7", "OH2GBA", "Moi!", "12", "received", route="via ? → OH2RCH-2"
-    )
+    assert record == MessageRecord(1, rig.clock(), "in", "OH2RDG-7", "OH2GBA", "Moi!", "12", "received", route="direct")
     assert await rig.log.recent() == [record] and rig.changed == [record]
 
 
@@ -1157,8 +1157,9 @@ async def test_a_copy_an_igate_put_on_the_air_within_thirty_seconds_of_our_ack_i
     assert len(rig.tnc.sent) == 1, "the sender inside the frame is the same station: the same message"
     rig.clock.advance(26)
     rig.m.on_packet(replace(gated, heard_at=rig.clock()))
+    await rig.pass_time(ACK_SETTLE_MAX_SEC)
     await rig.settled()
-    assert len(rig.tnc.sent) == 2 and len(rig.m.records()) == 1 and rig.m.records()[0].route == "via ? → OH2RCH-2"
+    assert len(rig.tnc.sent) == 2 and len(rig.m.records()) == 1 and rig.m.records()[0].route == "direct"
 
 
 async def test_a_message_without_an_id_is_never_acked_whatever_the_time(rig: Rig) -> None:
@@ -1593,7 +1594,7 @@ async def test_a_message_to_another_station_is_kept_as_overheard_and_never_acked
     assert rig.tnc.sent == []
     [record] = rig.m.records()
     assert record == MessageRecord(
-        1, rig.clock(), "in", "OH2RDG", "OH2XYZ", "not for us", "3", "overheard", route="via ? → OH2RCH-2"
+        1, rig.clock(), "in", "OH2RDG", "OH2XYZ", "not for us", "3", "overheard", route="direct"
     )
     assert await rig.log.recent() == [] and await rig.log.recent(overheard=True) == [record] and rig.changed == [record]
 

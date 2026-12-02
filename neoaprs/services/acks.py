@@ -2,10 +2,13 @@
 
 An ack goes back on the radio the message came on, with RFONLY when the message had RFONLY or NOGATE;
 it is dropped while the interlock is shut and waits (`flush`, ACK_HOLD_MAX_SEC) while the radio is
-briefly unusable. Each radio has an ack budget (AckBudget); an ack over it is not sent.
+briefly unusable. Each radio has an ack budget (AckBudget); an ack over it is not sent. The ack of a
+message that came through a digipeater or an iGate on a fast radio waits until its copies are over
+(`settle`, `copy`, policy.ACK_SETTLE_SEC).
 """
 
 import logging
+import random
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -16,7 +19,16 @@ from neoaprs.clock import Clock, utcnow
 from neoaprs.crossrule import slow_channel
 from neoaprs.interlock import Interlock
 from neoaprs.message import MSG_IDS, MessageRecord, MessagingError, next_msg_id
-from neoaprs.policy import ACK_BUCKET, ACK_BUCKET_EVERY_SEC, ACK_RESERVE, ACK_SLOW_BUCKET, ACK_SLOW_BUCKET_EVERY_SEC
+from neoaprs.policy import (
+    ACK_BUCKET,
+    ACK_BUCKET_EVERY_SEC,
+    ACK_RESERVE,
+    ACK_SETTLE_MAX_SEC,
+    ACK_SETTLE_RANDOM_SEC,
+    ACK_SETTLE_SEC,
+    ACK_SLOW_BUCKET,
+    ACK_SLOW_BUCKET_EVERY_SEC,
+)
 from neoaprs.radiotype import RadioId
 from neoaprs.route import rf_only_path
 from neoaprs.services.radioset import NO_RADIO, AirRadio, RadioPick, first_sender
@@ -64,6 +76,15 @@ class Waiting:
     rf_only: bool = False
 
 
+@dataclass(frozen=True)
+class Settling:
+    reply_ack: str | None
+    radio: RadioId
+    rf_only: bool
+    first: datetime
+    due: datetime
+
+
 class Acks:
     def __init__(
         self,
@@ -72,6 +93,7 @@ class Acks:
         frame: Callable[[bytes, str, AirRadio], ax25.Frame],
         clock: Clock = utcnow,
         written_to: Callable[[str], bool] = lambda call: False,
+        draws: random.Random | None = None,
     ) -> None:
         self._radios = radios
         self._written_to = written_to
@@ -83,6 +105,8 @@ class Acks:
         self._clock = clock
         self._last_id: str | None = None
         self.waiting: list[Waiting] = []
+        self.settling: dict[tuple[str, str], Settling] = {}  # by (to, msg_id)
+        self.draws = draws if draws is not None else random.Random()  # noqa: S311 (not for security)
         self._told_full: dict[tuple[str, str], bool] = {}  # acks whose RFONLY had no room, told once
 
     def resume(self, records: Iterable[MessageRecord]) -> None:
@@ -104,9 +128,16 @@ class Acks:
         return ident
 
     def send(
-        self, to: str, msg_id: str, reply_ack: str | None = None, radio: AirRadio | None = None, rf_only: bool = False
+        self,
+        to: str,
+        msg_id: str,
+        reply_ack: str | None = None,
+        radio: AirRadio | None = None,
+        rf_only: bool = False,
+        settle: bool = False,
     ) -> None:
-        """Ack message `msg_id` of `to` on `radio` (default: first sender), now or once usable."""
+        """Ack message `msg_id` of `to` on `radio` (default: first sender), now or once usable; with
+        `settle` on a fast radio once the copies of the message are over."""
         if self._interlock.refused("ack"):
             return
         radio = radio or first_sender(self._radios())
@@ -114,6 +145,11 @@ class Acks:
             log.warning("no ack for message %s from %s: %s", msg_id, to, NO_RADIO)
             return
         if not self._within_budget(to, radio):
+            return
+        if settle and not slow_channel(radio.limits):
+            now = self._clock()
+            self.settling[(to, msg_id)] = Settling(reply_ack, radio.id, rf_only, now, now + self._pause())
+            log.debug("the ack of message %s from %s waits for the copies of the message", msg_id, to)
             return
         if radio.state is Source.State.CONNECTED and not radio.usable:
             # A copy of the message arriving while its ack waits gets that one ack.
@@ -126,6 +162,16 @@ class Acks:
                 log.info("the ack of message %s from %s waits: %s", msg_id, to, radio.why_unusable())
             return
         self._transmit(to, msg_id, reply_ack, radio, rf_only)
+
+    def _pause(self) -> timedelta:
+        return timedelta(seconds=ACK_SETTLE_SEC + self.draws.uniform(0.0, ACK_SETTLE_RANDOM_SEC))
+
+    def copy(self, to: str, msg_id: str) -> None:
+        """A further copy of the message was heard: its waiting ack waits again, up to ACK_SETTLE_MAX_SEC."""
+        held = self.settling.get((to, msg_id))
+        if held is not None:
+            due = min(self._clock() + self._pause(), held.first + timedelta(seconds=ACK_SETTLE_MAX_SEC))
+            self.settling[(to, msg_id)] = replace(held, due=max(held.due, due))
 
     def _within_budget(self, to: str, radio: AirRadio) -> bool:
         """Take one ack of the radio's budget; a station we did not write to leaves the reserve."""
@@ -153,9 +199,33 @@ class Acks:
         return False
 
     def flush(self) -> None:
-        """Send waiting acks whose radio is usable again; drop those older than ACK_HOLD_MAX_SEC."""
-        if not self.waiting:
-            return
+        """Send waiting acks whose radio is usable again, dropping those older than ACK_HOLD_MAX_SEC;
+        then the settling acks that are due."""
+        if self.waiting:
+            self._flush_waiting()
+        if self.settling:
+            self._flush_settled()
+
+    def _flush_settled(self) -> None:
+        now = self._clock()
+        radios = self._radios()
+        for (to, msg_id), held in list(self.settling.items()):
+            if held.due > now:
+                continue
+            del self.settling[to, msg_id]
+            if self._interlock.refused("ack"):
+                continue
+            radio = radios.get(held.radio)
+            if radio is None:
+                log.warning("no ack for message %s from %s: %s", msg_id, to, NO_RADIO)
+            elif radio.state is Source.State.CONNECTED and not radio.usable:
+                until = now + timedelta(seconds=ACK_HOLD_MAX_SEC)
+                self.waiting.append(Waiting(to, msg_id, held.reply_ack, until, radio.id, held.rf_only))
+                log.info("the ack of message %s from %s waits: %s", msg_id, to, radio.why_unusable())
+            else:
+                self._transmit(to, msg_id, held.reply_ack, radio, held.rf_only)
+
+    def _flush_waiting(self) -> None:
         now = self._clock()
         waiting, self.waiting = self.waiting, []
         radios = self._radios()

@@ -92,6 +92,14 @@ ACK_BUCKET_EVERY_SEC = 6
 ACK_SLOW_BUCKET = 5
 ACK_SLOW_BUCKET_EVERY_SEC = 20
 ACK_RESERVE = 1
+# the ack of a message that came through a digipeater or from an iGate waits while further copies of it
+# may be on the air (other digipeaters and iGates send theirs within a few seconds), so that it does not
+# go out over them and is lost: this long after the latest copy ...
+ACK_SETTLE_SEC = 4.0
+# ... plus a random part up to this, so that acks do not keep step with the copies of other stations ...
+ACK_SETTLE_RANDOM_SEC = 2.0
+# ... and never longer than this after the first copy: the sender's first retry comes about 30 s after
+ACK_SETTLE_MAX_SEC = 10.0
 # a WIDEn-N asking more hops than this is sent on once with our call and used up (trapped)
 WIDE_HOPS_MAX = 3
 # AX.25 carries eight digipeater addresses
