@@ -1,6 +1,6 @@
 """A message to a station never heard, with the path typed for its call (tests/support/mercuryworld.py):
 on Packet through a NeoAPRS digipeater named in the path, and from a Packet-only station through a
-gateway's pair to a station on Mercury; the ack comes back the same way."""
+gateway to a station on Mercury; the ack comes back the same way."""
 
 from pathlib import Path
 
@@ -11,7 +11,7 @@ from neoaprs.radiospec import FM_ID
 from neoaprs.policy import ACK_SETTLE_MAX_SEC
 from tests.support.mercuryworld import World
 
-PAIR = {"pair/1/2/enabled": "true", "pair/1/2/ssid": "12"}
+PAIR = {"pair/1/2/enabled": "true"}
 
 
 def fm_from(w: World, call: str) -> list[ax25.Frame]:
@@ -49,7 +49,7 @@ async def test_a_message_to_a_call_never_heard_goes_by_the_digipeater_typed_for_
 
 
 @pytest.mark.slow("runs made-up Mercury modems on the loopback with real time on the air")
-async def test_a_packet_station_writes_to_a_mercury_station_it_never_heard_through_the_gateways_pair_call(
+async def test_a_packet_station_writes_to_a_mercury_station_it_never_heard_through_the_gateway(
     tmp_path: Path,
 ) -> None:
     w = World(tmp_path, frame_sec=0.2)
@@ -58,11 +58,11 @@ async def test_a_packet_station_writes_to_a_mercury_station_it_never_heard_throu
     far = await w.add("EA8EE-2", 28.10, -15.40, fm=False, hf=True)
     await w.start()
     assert nick.ctl.stationbook.get("EA8EE-2") is None
-    await nick.ctl.prefbook.set_path("EA8EE-2", "OH2GBA-12", FM_ID)
+    await nick.ctl.prefbook.set_path("EA8EE-2", "OH2GBA", FM_ID)
     record = await nick.ctl.messaging.send("EA8EE-2", "Hola via HF")
     await w.until(lambda: nick.ctl.messaging.get(record.id).state == "acked")  # type: ignore[union-attr]
     [crossing] = [f for f in hf_from(w, "OH2GBA") if f.source.call == "OH2DPN" and b"{" in f.info]
-    assert crossing.path_text == "OH2GBA-12*", "the pair passed it to HF, its call marked used"
+    assert crossing.path_text == "OH2GBA*", "the gateway passed it to HF, its call marked used"
     [ack] = [f for f in hf_from(w, "EA8EE-2") if b":ack" in f.info]
-    assert ack.path_text == "OH2GBA-12", "the ack goes back by the gateway it came through"
+    assert ack.path_text == "OH2GBA", "the ack goes back by the gateway it came through"
     await w.until(lambda: [m.text for m in far.ctl.messaging.records() if m.direction == "in"] == ["Hola via HF"])

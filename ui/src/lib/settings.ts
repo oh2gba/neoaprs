@@ -560,7 +560,7 @@ export const reasonOf = (error: Failure, radios?: RadioNames): string => errorRe
 /**
  * What the field of a key says of itself for these settings. A moving station's beacon choice is
  * Off or On (SmartBeaconing). A radio's setting (`radio/3/port`) uses the shared radio-field words,
- * or its kind's (`kind`). A pair's setting (`pair/1/2/ssid`) uses lib/settingspair.ts. An unknown
+ * or its kind's (`kind`). A pair's setting (`pair/1/2/enabled`) uses lib/settingspair.ts. An unknown
  * key is its own label.
  */
 export function fieldFor(
@@ -571,7 +571,7 @@ export function fieldFor(
   const flat = flatKeyOf(radioFieldOf(key)?.field ?? "", kind);
   return key === "beacon/interval_min" && isMoving(values)
     ? MOVING_BEACON
-    : (FIELDS[key] ?? pairField(key, values) ?? (flat === null ? undefined : FIELDS[flat]) ?? { label: key });
+    : (FIELDS[key] ?? pairField(key) ?? (flat === null ? undefined : FIELDS[flat]) ?? { label: key });
 }
 
 /**

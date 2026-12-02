@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { addChoices, digiOffered, gatewayOf, gatewayView, gateways, repeaters } from "@/lib/gateways";
+import {
+  digiOffered,
+  gatewayChanges,
+  gatewayInForce,
+  gatewayOf,
+  gatewayView,
+  gateways,
+  radioChoices,
+  repeaters,
+} from "@/lib/gateways";
 import { pageRadio } from "@/lib/radios";
 import type { RadioRow } from "@/protocol/protocol";
 import { radioRow } from "@/test/fixtures";
@@ -65,45 +74,49 @@ describe("the gateways offered", () => {
     expect(gatewayOf(offered, 1, null)).toBeUndefined();
   });
 
-  it("say their radios' names, the call a sender puts in the path, the slow radios and the counts of both", () => {
-    const values = { "station/call": "OH2GBA-9", "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
-    const [gateway] = gateways([FM, HF], values);
-    const view = gateway === undefined ? null : gatewayView(gateway, values);
-    expect([view?.first, view?.second, view?.call, view?.slow]).toEqual([
-      "Packet radio",
-      "Mercury radio",
-      "OH2GBA-12",
-      ["Mercury radio"],
-    ]);
+  it("say their radios' names, the slow radios and the counts of both", () => {
+    const [gateway] = gateways([FM, HF], { "pair/1/2/enabled": "true" });
+    const view = gateway === undefined ? null : gatewayView(gateway);
+    expect([view?.first, view?.second, view?.slow]).toEqual(["Packet radio", "Mercury radio", ["Mercury radio"]]);
     expect([view?.link.first.id, view?.link.second.id, view?.link.second.stats]).toEqual([1, 2, HF.row.stats]);
-    // a gateway just switched on has the call its Enable gives it, before the daemon fills it
-    const fresh = gateways([FM, HF], { "station/call": "OH2GBA", "pair/1/2/enabled": "true" })[0];
-    expect(fresh === undefined ? "" : gatewayView(fresh, { "station/call": "OH2GBA" }).call).toBe("OH2GBA-15");
+  });
+
+  it("have one in force, the first that is on, as the daemon takes it", () => {
+    const offered = gateways([FM, HF, LORA], { ...told([1, 2], [1, 3], [2, 3]), "pair/2/3/enabled": "true" });
+    expect(gatewayInForce(offered, { "pair/2/3/enabled": "true" })?.enabled).toBe("pair/2/3/enabled");
+    expect(gatewayInForce(offered, { "pair/1/3/enabled": "true", "pair/2/3/enabled": "true" })?.enabled).toBe(
+      "pair/1/3/enabled",
+    );
+    expect(gatewayInForce(offered, told([1, 2]))).toBeUndefined();
   });
 });
 
-describe("the choices of the row that makes a gateway", () => {
+describe("the two lists of the Gateway group", () => {
   const MOBILE = radioOf(4, "kiss", { name: "Mobile" });
   const radios = [FM, HF, LORA, MOBILE];
-  const values = { ...told([1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]), "pair/1/2/enabled": "true" };
   const ids = (list: { id: number }[]) => list.map((radio) => radio.id);
 
-  it("offer every radio that forms a gateway that is off while the other choice is empty, in box order", () => {
-    expect(ids(addChoices(radios, gateways(radios, values), values, null))).toEqual([1, 2, 3, 4]);
+  it("offer every radio of a gateway offered while the other list is None, in box order", () => {
+    const values = told([1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]);
+    expect(ids(radioChoices(radios, gateways(radios, values), null))).toEqual([1, 2, 3, 4]);
   });
 
-  it("leave out the radio of the other choice and each radio that already forms a gateway with it", () => {
+  it("leave out the radio of the other list, and offer only what forms a gateway with it", () => {
+    const values = told([1, 2], [1, 3], [2, 3]);
     const offered = gateways(radios, values);
-    expect(ids(addChoices(radios, offered, values, 1))).toEqual([3, 4]);
-    expect(ids(addChoices(radios, offered, values, 3))).toEqual([1, 2, 4]);
+    expect(ids(radioChoices(radios, offered, 1))).toEqual([2, 3]);
+    expect(ids(radioChoices(radios, offered, 4))).toEqual([]);
+    expect(ids(radioChoices(radios, offered, null))).toEqual([1, 2, 3]);
   });
 
-  it("offer only what the daemon offers: a radio that forms no gateway is never a choice", () => {
-    const two = told([1, 2]);
-    expect(ids(addChoices(radios, gateways(radios, two), two, null))).toEqual([1, 2]);
-    expect(ids(addChoices(radios, gateways(radios, two), two, 3))).toEqual([]);
-    const on = { "pair/1/2/enabled": "true" };
-    expect(ids(addChoices(radios, gateways(radios, on), on, null))).toEqual([]);
+  it("switch the gateway chosen on and the one in force off, at once, and nothing while one list is None", () => {
+    const values = { ...told([1, 2], [1, 3], [2, 3]), "pair/1/2/enabled": "true" };
+    const offered = gateways(radios, values);
+    expect(gatewayChanges(offered, told([1, 2], [1, 3]), 3, 1)).toEqual({ "pair/1/3/enabled": "true" });
+    expect(gatewayChanges(offered, values, 2, 1), "the gateway in force, either way round").toEqual({});
+    expect(gatewayChanges(offered, values, 3, 2)).toEqual({ "pair/1/2/enabled": "false", "pair/2/3/enabled": "true" });
+    expect(gatewayChanges(offered, values, 1, null)).toEqual({ "pair/1/2/enabled": "false" });
+    expect(gatewayChanges(offered, told([1, 2]), null, 2)).toEqual({});
   });
 });
 

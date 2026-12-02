@@ -192,16 +192,16 @@ def test_the_sound_card_and_the_fm_types_are_fast_and_mercury_is_slow() -> None:
         (("OH2GBA-12*",), ("OH2GBA-12",)),
         (("OH2RCH-2*", "OH2GBA-12*"), ("OH2GBA-12", "OH2RCH-2")),
         (("WIDE1*", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
-        (("OH2GBA*", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
+        (("OH2GBA*", "OH2GBA-12*"), ("OH2GBA-12", "OH2GBA")),
         (("OH2GBA-2*", "OH2GBA-12*"), ("OH2GBA-12", "OH2GBA-2")),
-        (("OH2RCH-2*", "OH2GBA*", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
-        (("OH2GBA*", "OH2RCH-2*", "OH2GBA-12*"), ("OH2GBA-12", "OH2RCH-2", "WIDE2-1")),
+        (("OH2RCH-2*", "OH2GBA*", "OH2GBA-12*"), ("OH2GBA-12", "OH2GBA", "OH2RCH-2")),
+        (("OH2GBA*", "OH2RCH-2*", "OH2GBA-12*"), ("OH2GBA-12", "OH2RCH-2", "OH2GBA")),
         ((), ()),
         (("WIDE1*",), ()),
         (("OH2RCH-2*", "WIDE2-1*"), ()),
         (("OH2GBA-12*", "OH2ABC-3"), ("OH2GBA-12",)),
         (("OH2RCH-2", "OH2GBA-12*"), ("OH2GBA-12", "OH2RCH-2")),
-        (("OH2GBA", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
+        (("OH2GBA", "OH2GBA-12*"), ("OH2GBA-12", "OH2GBA")),
         (("WIDE1", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
         (("OH2RDK-7", "OH2RCH-2", "OH2GBA-15*", "RFONLY"), ("OH2GBA-15", "OH2RCH-2", "OH2RDK-7")),
         (("OH2RCH-2*", "OH2ABC-1*", "OH2GBA-12*"), ("OH2GBA-12", "WIDE2-1")),
@@ -296,17 +296,23 @@ def test_a_way_back_is_cut_at_a_hop_of_ours_and_never_makes_a_path_longer_than_e
     [
         (("OH2DPN-1",), ()),
         (("OH2DPN-1", "OH2RCH-2"), ("OH2RCH-2",)),
-        (("OH2DPN", "OH2RCH-2"), ("OH2RCH-2", "WIDE2-1")),
+        (("OH2DPN", "OH2RCH-2"), ("OH2RCH-2", "OH2DPN")),
         (("OH2RCH-2", "OH2RDK-7", "OH2RCH-2"), ("OH2RCH-2", "OH2RDK-7")),
         (("OH2RDK-7", "OH2RCH-2", "OH2RCH-2"), ("OH2RCH-2", "OH2RDK-7")),
         (("OH2RCH-2", "OH2DPN-1", "OH2RCH-2"), ("OH2RCH-2",)),
     ],
-    ids=["itself-alone", "itself-first", "no-ssid-no-digipeater", "repeated-apart", "repeated-in-turn", "both"],
+    ids=["itself-alone", "itself-first", "no-ssid-a-digipeater", "repeated-apart", "repeated-in-turn", "both"],
 )
 def test_the_station_answered_is_never_a_hop_of_its_way_back_and_a_digipeater_is_on_it_once(
     came: tuple[str, ...], back: tuple[str, ...]
 ) -> None:
     assert way_back(came, {"OH2GBA"}, "OH2DPN-1") == back
+
+
+def test_a_call_without_an_ssid_is_on_the_way_back_at_both_ends_of_a_gateway_by_the_station_call() -> None:
+    assert reply_path(("OH2RDG*", "OH2RCH-2*", "OH2GBA*"), {"HG7WHD"}, "OH2GAX-2") == ("OH2GBA", "OH2RCH-2", "OH2RDG")
+    out = retraced(frame("OH2GBA*,WIDE2-1"), ("OH2RDG", "OH2RCH-2"), {"OH2GBA"}, "OH2GAX-2")
+    assert out is not None and out.path_text == "OH2GBA*,OH2RCH-2,OH2RDG"
 
 
 def test_a_fill_in_digipeater_that_marks_its_own_call_used_is_answered_by_the_gateway_alone() -> None:

@@ -258,24 +258,19 @@ def two_radios(first: str, second: str) -> supportgather.StoredRadios:
     return supportgather.StoredRadios(rows=[(1, "fm", first, "", 1, 1, None), (2, "hf", second, "", 1, 2, None)])
 
 
-PAIR_ROWS = {"station/call": "OH2GBA", "pair/1/2/enabled": "true", "pair/1/2/ssid": "12"}
+PAIR_ROWS = {"station/call": "OH2GBA", "pair/1/2/enabled": "true"}
 
 
-def test_a_pair_is_told_as_a_pair_with_its_call_and_whether_its_radios_may_pair_now() -> None:
+def test_a_pair_is_told_as_a_pair_with_whether_its_radios_may_pair_now() -> None:
     told = json.loads(supportgather.settings_json(PAIR_ROWS, two_radios("dummy", "dummy-hf")))
-    assert told["pairs"] == [
-        {"low": 1, "high": 2, "enabled": True, "ssid": 12, "call": "OH2GBA-12", "may_pair_now": True}
-    ]
-    assert told["other_rows"]["pair/1/2/ssid"] == "12", "(the stored rows are told as before)"
+    assert told["pairs"] == [{"low": 1, "high": 2, "enabled": True, "may_pair_now": True}]
+    assert told["other_rows"]["pair/1/2/enabled"] == "true", "(the stored rows are told as before)"
 
 
 def test_a_pair_of_a_dummy_radio_and_a_real_one_or_of_a_radio_that_is_not_there_may_not_pair_now() -> None:
     mixed = json.loads(supportgather.settings_json(PAIR_ROWS, two_radios("dummy", "mercury")))
-    assert mixed["pairs"][0]["may_pair_now"] is False and mixed["pairs"][0]["call"] == "OH2GBA-12"
+    assert mixed["pairs"][0]["may_pair_now"] is False
     gone = json.loads(
         supportgather.settings_json({**PAIR_ROWS, "pair/1/7/enabled": "true"}, two_radios("dummy", "dummy-hf"))
     )
-    assert [(p["high"], p["may_pair_now"], p["call"]) for p in gone["pairs"]] == [
-        (2, True, "OH2GBA-12"),
-        (7, False, ""),
-    ]
+    assert [(p["high"], p["may_pair_now"]) for p in gone["pairs"]] == [(2, True), (7, False)]

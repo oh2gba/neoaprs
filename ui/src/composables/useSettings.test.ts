@@ -6,7 +6,6 @@ import type { Toast } from "@/composables/useDaemon";
 import type { Connection } from "@/lib/hub";
 import type { Command, ConfigValues, SavedMessage } from "@/protocol/protocol";
 import { configValues, toastOf } from "@/test/fixtures";
-import { pairField } from "@/lib/settingspair";
 
 function setUp(extra: Record<string, string> = {}) {
   const config = ref<ConfigValues | null>(configValues(extra));
@@ -401,32 +400,28 @@ describe("useSettings: the radios' own settings", () => {
 });
 
 // A pair of radios' keys (`pair/1/3/enabled`) are sent for the radios that exist; when the daemon
-// stops sending them, the form stops counting the pair's call as taken.
+// stops sending them, the form lets them go.
 describe("useSettings: the keys of a pair that is gone", () => {
-  const both = { "pair/1/2/enabled": "true", "pair/1/2/ssid": "14", "pair/1/3/enabled": "true", "pair/1/3/ssid": "15" };
-  const callsOf = (draft: Record<string, string>) =>
-    pairField("pair/1/2/ssid", draft)?.choices?.map((choice) => (typeof choice === "string" ? choice : choice.value));
+  const both = { "pair/1/2/enabled": "true", "pair/1/3/enabled": "false" };
 
-  it("leave the draft, and the call the pair held is free again", async () => {
+  it("leave the draft", async () => {
     const { config, settings } = setUp();
     config.value = configValues(both);
     await nextTick();
-    expect(callsOf(settings.draft)).not.toContain("15");
-    config.value = configValues({ "pair/1/2/enabled": "true", "pair/1/2/ssid": "14" });
+    expect(settings.draft["pair/1/3/enabled"]).toBe("false");
+    config.value = configValues({ "pair/1/2/enabled": "true" });
     await nextTick();
     expect(Object.keys(settings.draft).filter((key) => key.startsWith("pair/1/3/"))).toEqual([]);
-    expect(callsOf(settings.draft)).toContain("15");
   });
 
   it("stay while one is edited or waits for its answer", async () => {
     const { config, settings } = setUp();
     config.value = configValues(both);
     await nextTick();
-    settings.change({ "pair/1/3/ssid": "13" });
-    config.value = configValues({ "pair/1/2/enabled": "true", "pair/1/2/ssid": "14" });
+    settings.change({ "pair/1/3/enabled": "true" });
+    config.value = configValues({ "pair/1/2/enabled": "true" });
     await nextTick();
-    expect(settings.draft["pair/1/3/ssid"]).toBe("13");
-    expect(settings.draft["pair/1/3/enabled"]).toBeUndefined();
+    expect(settings.draft["pair/1/3/enabled"]).toBe("true");
   });
 });
 

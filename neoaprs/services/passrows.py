@@ -1,12 +1,11 @@
-"""The gateways between two radios (the pairs of the settings), and the repeats of a slow radio.
+"""The station's gateway between two radios (the pair of the settings that is on), and the repeats of a slow radio.
 
-A packet heard on one radio of a gateway goes out once on the other when its path names the
-gateway's call. The filters (repeatfilter.py) and the target radio's limits apply, and the ack of a
-passed message goes back once. A slow radio's own repeats share its budget and its one waiting place
-with the gateways."""
+A packet heard on one radio of the gateway goes out once on the other when the first unused hop of its
+path is the station's call. The filters (repeatfilter.py) and the target radio's limits apply; the ack
+of a passed message goes back once and is given again for a further copy of the message. A slow radio's
+own repeats share its budget and its one waiting place with the gateway."""
 
 import logging
-from collections import Counter
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -24,13 +23,15 @@ from neoaprs.crossrule import (
     first_unused,
     message_id,
     not_to_pass,
+    rest_of,
     retraced,
     slow_channel,
+    with_rest,
     spliced,
 )
 from neoaprs.interlock import Interlock
 from neoaprs.packet import DuplicateKey, Message, Packet, Undecoded, duplicate_key
-from neoaprs.pairsetting import PairSpec, may_pair, own_calls
+from neoaprs.pairsetting import gateway, may_pair, own_calls
 from neoaprs.policy import DIGI_DUPLICATE_SEC
 from neoaprs.radiospec import RadioError
 from neoaprs.radiotype import RadioId
@@ -38,7 +39,7 @@ from neoaprs.radiotypes.common import DIGIPEAT_OFF, FILL_IN, WIDE, digipeat_in_f
 from neoaprs.recent import Recent
 from neoaprs.route import INTERNET_MARKERS
 from neoaprs.services.common import ConfigSource
-from neoaprs.services.passback import Passed, PassedMessages, Turns, Ways, turn_of
+from neoaprs.services.passback import Answer, Answers, Passed, PassedMessages, Turns, Ways, turn_of
 from neoaprs.services.passlimits import SLOW_HANDOVER_SEC, Burst, HoldReason, SlowBudget, pass_kind
 from neoaprs.station import BandSince
 from neoaprs.services.radioset import AirRadio, RadioPick
@@ -80,7 +81,7 @@ class _Offer:
     was: str
     came: tuple[str, ...] = ()
     retraced: bool | None = None
-    kind: Literal["repeat", "pass"] = "pass"
+    kind: Literal["repeat", "pass", "again"] = "pass"  # again: the ack of a message given again
     at: datetime | None = None
     due: datetime | None = None
     answered_by: str = WIDE  # a repeat's: the choice that answers its hop at the least
@@ -109,28 +110,15 @@ def repeats(radio: AirRadio) -> bool:
     return digipeat_mode(radio) != DIGIPEAT_OFF
 
 
-def _passes(pair: PairSpec, config: Config, on: Collection[RadioId], own_ssid: int, ssids: Counter[int | None]) -> bool:
-    """Return whether the enabled pair passes now: it has a distinct SSID and both radios are on."""
-    low, high = config.radio(pair.low), config.radio(pair.high)
-    if pair.ssid in (None, own_ssid) or ssids[pair.ssid] > 1 or pair.low not in on or pair.high not in on:
-        return False
-    return low is not None and high is not None and may_pair(low, high)
-
-
 def rows_in_force(config: Config, senders: Sequence[AirRadio]) -> tuple[PairRow, ...]:
-    """Return both directions of each passing pair (contract 1.1), ordered by (low, high)."""
-    try:
-        base, own_ssid = parse_call(config.station_call)
-    except ValueError:
+    """Return both directions of the gateway while both its radios send, else ()."""
+    call, pair = own_call(config.station_call), gateway(config.pairs)
+    if call is None or pair is None or not {pair.low, pair.high} <= {radio.id for radio in senders}:
         return ()
-    on = {radio.id for radio in senders}
-    enabled = sorted((pair for pair in config.pairs if pair.enabled), key=lambda pair: (pair.low, pair.high))
-    ssids = Counter(pair.ssid for pair in enabled)
-    rows: list[PairRow] = []
-    for pair in enabled:
-        if pair.ssid is not None and _passes(pair, config, on, own_ssid, ssids):
-            rows += [PairRow(pair.low, pair.high, (base, pair.ssid)), PairRow(pair.high, pair.low, (base, pair.ssid))]
-    return tuple(rows)
+    low, high = config.radio(pair.low), config.radio(pair.high)
+    if low is None or high is None or not may_pair(low, high):
+        return ()
+    return PairRow(pair.low, pair.high, call), PairRow(pair.high, pair.low, call)
 
 
 def _key(packet: Packet) -> DuplicateKey:
@@ -191,6 +179,7 @@ class Passer:
         self._passed = PassedMessages()
         self._ways = Ways()
         self._turns = Turns()
+        self._answers = Answers()
 
     def table(self, radio: RadioId) -> Recent[DuplicateKey]:
         """Return the radio's table of packets heard and sent lately."""
@@ -268,7 +257,7 @@ class Passer:
         # A packet from the internet was never on air, so nothing of it crosses.
         if packet.on_air:
             self._since(radio.id)
-            self._request(radio.id, frame, raw, packet, self._clock())
+            self._request(radio.id, frame, raw, packet, self._clock(), repeated_by_us=True)
 
     def tick(self) -> None:
         """Send each waiting frame once its radio can take it, or drop or hold it."""
@@ -281,50 +270,71 @@ class Passer:
         """Drop waiting frames without counting them."""
         self._waiting.clear()
 
-    def _request(self, heard_on: RadioId, frame: ax25.Frame, raw: bytes, packet: Packet, now: datetime) -> bool:
+    def _request(
+        self,
+        heard_on: RadioId,
+        frame: ax25.Frame,
+        raw: bytes,
+        packet: Packet,
+        now: datetime,
+        repeated_by_us: bool = False,
+    ) -> bool:
         """Offer the frame to the row whose call is its first unused hop; return if one did."""
         config = self._config()
-        own = own_calls(config.station_call, config.pairs)
+        own = own_calls(config.station_call)
         for row in rows_in_force(config, self._radios.senders()):
             at = first_unused(frame)
             if row.heard != heard_on or at is None or (frame.path[at].call, frame.path[at].ssid) != row.call:
                 continue
             # Ours, or through this gateway already; a repeat by our digipeater may still cross.
-            if (frame.source.call, frame.source.ssid) in calls_of(own) or ours_already(frame, {row.call}):
+            if (frame.source.call, frame.source.ssid) in calls_of(own) or (
+                not repeated_by_us and ours_already(frame, {row.call})
+            ):
                 return False
             if from_internet(frame):
                 self._turned(row, frame, packet, now, held("internet"))
                 return True
-            if (out := cross(frame, row.call, calls_of(own))) is not None:
+            if (out := cross(frame, row.call, calls_of(own), repeated_by_us)) is not None:
+                if self._again(row, packet, now):
+                    return True
                 out, way = self._way_back(row, out, packet, own, now)
                 raw = spliced(raw, frame, out)
                 self._offer(_Offer(row, out, raw, packet, _key(packet), frame.path_text, came_by(frame), way), now)
                 return True
         return False
 
+    def _again(self, row: PairRow, packet: Packet, now: datetime) -> bool:
+        """Send the ack or rej that went back for this message again in place of passing a copy of it;
+        return whether there was one."""
+        decoded, msg_id = packet.decoded, message_id(packet)
+        if msg_id is None or not isinstance(decoded, Message):
+            return False
+        answer = self._answers.of(packet.source, decoded.addressee, msg_id, row.heard, now, self._since)
+        if answer is None:
+            return False
+        back = PairRow(row.sent, row.heard, row.call)
+        self._offer(
+            _Offer(back, answer.frame, answer.raw, answer.packet, _key(answer.packet), answer.was, kind="again"), now
+        )
+        return True
+
     def _way_back(
         self, row: PairRow, out: ax25.Frame, packet: Packet, own: Collection[str], now: datetime
     ) -> tuple[ax25.Frame, bool | None]:
-        """Return the frame with the way back to its addressee, from a radio that carries no path to one
-        that does, if the addressee's packet crossed the other way lately; and whether it takes it.
+        """Return the frame with the way back to its addressee, onto a radio that carries a path, if the
+        addressee's packet crossed the other way lately; and whether it takes it (None: no way to choose).
 
-        A copy of a message, ack or rej whose last copy took the way back goes as it came, so a wrong
-        or broken way costs one try."""
-        heard, target, decoded = self._radios.get(row.heard), self._radios.get(row.sent), packet.decoded
-        if heard is None or target is None:  # pragma: no mutate
-            return out, None
-        if heard.allowed.paths or not target.allowed.paths:
-            return out, None
-        if (
-            not isinstance(decoded, Message)
-            or (came := self._ways.way(decoded.addressee, row.sent, row.heard, now, self._since)) is None
-            or (back := retraced(out, came, own, decoded.addressee)) is None
-        ):
+        Every copy of a message, ack or rej goes the way its first copy went."""
+        target, decoded = self._radios.get(row.sent), packet.decoded
+        if target is None or not target.allowed.paths or not isinstance(decoded, Message):
             return out, None
         turn = turn_of(packet.source, decoded)
-        if turn is not None and self._turns.retraced(turn, now):
-            return out, False
-        return back, True
+        if turn is not None and (rest := self._turns.rest(turn, now, self._since)) is not None:
+            return with_rest(out, rest), True
+        if (came := self._ways.way(decoded.addressee, row.sent, row.heard, now, self._since)) is None:
+            return out, None
+        back = retraced(out, came, own, decoded.addressee)
+        return (out, False) if back is None else (back, True)
 
     def _back(self, heard_on: RadioId, heard: ax25.Frame, packet: Packet, now: datetime) -> None:
         """Send an ack or rej for a passed message back once to the radio it came from."""
@@ -346,9 +356,7 @@ class Passer:
             ),
             None,
         )
-        if row is None or (heard.source.call, heard.source.ssid) in calls_of(
-            own_calls(config.station_call, config.pairs)
-        ):
+        if row is None or (heard.source.call, heard.source.ssid) in calls_of(own_calls(config.station_call)):
             return
         if any(
             hop.call in INTERNET_MARKERS or (hop.repeated and (hop.call, hop.ssid) == row.call) for hop in heard.path
@@ -363,7 +371,7 @@ class Passer:
                 ax25.MAX_PATH,
             )
             return
-        own = own_calls(config.station_call, config.pairs)
+        own = own_calls(config.station_call)
         out, way = self._way_back(row, replace(heard, path=path), packet, own, now)
         # With no path the source carried the end-of-address mark, which must not stay.
         raw = spliced(packet.raw, heard, out) if heard.path else ax25.encode(out)
@@ -421,7 +429,7 @@ class Passer:
         packet = offer.packet
         if from_internet(offer.frame):
             return held("internet")
-        if not_to_pass(packet, own_calls(config.station_call, config.pairs), target.allowed.paths):
+        if not_to_pass(packet, own_calls(config.station_call), target.allowed.paths):
             decoded = packet.decoded
             for_us = isinstance(decoded, Message) and not packet.info.startswith(b"?") and packet.third_party is None
             return held("internet" if packet.third_party is not None else "for_us" if for_us else "query")
@@ -435,7 +443,7 @@ class Passer:
         waiting = self._waiting.get(target.id)
         if waiting is None:
             return True
-        if offer.kind == "repeat" or waiting.kind == "pass":
+        if offer.kind == "repeat" or waiting.kind != "repeat":
             self._hold(offer, target, now, held("busy"))
             return False
         del self._waiting[target.id]
@@ -449,7 +457,7 @@ class Passer:
             del self._waiting[radio]
             log.debug("a packet of %s waiting for %s is dropped: the clock went back", packet.source, self._name(radio))
             return
-        if target is not None and offer.kind == "pass" and self.table(target.id).lately(offer.key, now):
+        if target is not None and offer.kind != "repeat" and self.table(target.id).lately(offer.key, now):
             del self._waiting[radio]
             self._hold(offer, target, now, held("heard_again"))
             return
@@ -461,7 +469,9 @@ class Passer:
                 self._name(radio),
             )
             return
-        if (now - packet.heard_at).total_seconds() > DIGI_DUPLICATE_SEC:
+        # An ack given again is due from the copy that asked for it, not from when the ack was heard.
+        since = offer.at if offer.kind == "again" and offer.at is not None else packet.heard_at
+        if (now - since).total_seconds() > DIGI_DUPLICATE_SEC:
             del self._waiting[radio]
             self._hold(offer, target, now, held("busy"))
             return
@@ -516,7 +526,9 @@ class Passer:
         """Return the limit holding the frame (budget, repeats, share, floor, burst), or None."""
         packet = offer.packet
         if slow_channel(target.limits):
-            return self._budget(target).refusal(packet.source, pass_kind(packet), now, offer.kind == "repeat")
+            return self._budget(target).refusal(
+                packet.source, pass_kind(packet), now, offer.kind == "repeat", offer.kind == "again"
+            )
         return "burst" if self._burst.full(target.id, now) else None
 
     def _ready(self, target: AirRadio, now: datetime) -> Ready:
@@ -544,7 +556,7 @@ class Passer:
         self._handed[target.id] = now
         repeat = offer.kind == "repeat"
         if slow_channel(target.limits):
-            self._budget(target).take(packet.source, pass_kind(packet), now, repeat)
+            self._budget(target).take(packet.source, pass_kind(packet), now, repeat, offer.kind == "again")
         else:
             self._burst.take(target.id, now)
         target.stats.digipeated += 1
@@ -557,7 +569,8 @@ class Passer:
             count.sent += 1
             count.sent_at = now
             self.teller.passed(now, offer.row.heard, target.id, offer.gateway, packet, offer.was, offer.frame.path_text)
-            self._remember(offer, now)
+            if offer.kind == "pass":
+                self._remember(offer, now)
         self._counted.emit(target.id)
         self.sent_on(target, offer.frame, offer.raw, packet)
 
@@ -567,13 +580,15 @@ class Passer:
         packet, decoded = offer.packet, offer.packet.decoded
         self._ways.note(packet.source, offer.row.heard, offer.row.sent, offer.came, now)
         if offer.retraced is not None and isinstance(decoded, Message) and (turn := turn_of(packet.source, decoded)):
-            self._turns.note(turn, offer.retraced, now)
+            self._turns.note(turn, rest_of(offer.frame), offer.row.sent, now)
         if not isinstance(decoded, Message):
             return
         if (msg_id := message_id(packet)) is not None:
             self._passed.note(Passed(packet.source, decoded.addressee, msg_id, offer.row.heard, offer.row.sent, now))
         elif (answered := _answered(packet)) is not None:
             self._passed.answer(packet.source, decoded.addressee, answered, offer.row.heard, now, since=self._since)
+            answer = Answer(offer.row.sent, offer.frame, offer.raw, packet, offer.was, now)
+            self._answers.note(decoded.addressee, packet.source, answered, answer)
 
     def _turned(self, row: PairRow, frame: ax25.Frame, packet: Packet, now: datetime, why: Held) -> None:
         """Tell a packet that asked for a gateway and is left unsent before it is offered."""

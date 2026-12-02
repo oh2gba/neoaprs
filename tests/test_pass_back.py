@@ -1,13 +1,16 @@
-"""The messages a pair passed lately: the ack of one answers it once, on the radio it was sent on,
-within ten minutes."""
+"""The messages the gateway passed lately: the ack of one answers it once, on the radio it was sent on,
+within ten minutes; the ack that went back, kept for a further copy; the way each answer's first copy went."""
 
 from datetime import datetime, timedelta
 
+from neoaprs import ax25
 from neoaprs.packet import Message
 from neoaprs.services.passback import (
     PASS_BACK_SEC,
     PASSED_KEEP_MAX,
     WAYS_KEEP_MAX,
+    Answer,
+    Answers,
     Passed,
     PassedMessages,
     Turn,
@@ -102,7 +105,7 @@ def test_a_later_crossing_replaces_the_way_and_the_oldest_ways_go_first_when_too
     assert len(ways) == WAYS_KEEP_MAX
 
 
-# ---- which way an answer passed back last went
+# ---- the way the first copy of an answer passed back went
 
 
 def ack(addressee: str, id: str) -> Message:
@@ -119,38 +122,78 @@ def msg(id: str) -> Turn:
     return key("HG7WHD", Message("OH2DPN", "Moi", id))
 
 
-def test_the_way_an_answer_last_went_is_kept_ten_minutes_for_the_same_message_only() -> None:
+WAY = (ax25.Address("OH2RCH", 2), ax25.Address("OH2RDK", 7))
+WIDE = (ax25.Address("WIDE2", 1),)
+
+
+def test_the_way_the_first_copy_went_is_kept_ten_minutes_for_the_same_message_only() -> None:
     clock = FixedClock()
     turns = Turns()
     turn = key("hg7whd", ack("OH2DPN-0", "BX"))
     assert turn == key("HG7WHD", ack("OH2DPN", "BX"))
-    assert not turns.retraced(turn, clock.now), "never passed"
-    turns.note(turn, True, clock.now)
-    assert turns.retraced(turn, clock.now + timedelta(seconds=PASS_BACK_SEC - 1))
+    assert turns.rest(turn, clock.now) is None, "never passed"
+    turns.note(turn, WAY, 1, clock.now)
+    assert turns.rest(turn, clock.now + timedelta(seconds=PASS_BACK_SEC - 1)) == WAY
     for other in (
         Message("OH2DPN", "Moi", "BX"),
         Message("OH2DPN", "", rej_id="BX"),
         ack("OH2DPN", "BY"),
         ack("OH2DPN-1", "BX"),
     ):
-        assert not turns.retraced(key("HG7WHD", other), clock.now), other
-    assert not turns.retraced(key("OH2DPN", ack("HG7WHD", "BX")), clock.now)
-    turns.note(turn, False, clock.now)
-    assert not turns.retraced(turn, clock.now), "the last copy went as written"
-    turns.note(turn, True, clock.now)
-    assert not turns.retraced(turn, clock.now + timedelta(seconds=PASS_BACK_SEC))
+        assert turns.rest(key("HG7WHD", other), clock.now) is None, other
+    assert turns.rest(key("OH2DPN", ack("HG7WHD", "BX")), clock.now) is None
+    turns.note(turn, WIDE, 1, clock.now)
+    assert turns.rest(turn, clock.now) == WAY, "a later copy does not change the way"
+    assert turns.rest(turn, clock.now, since=lambda radio: clock.now + timedelta(seconds=1)) is None, (
+        "its radio left the band"
+    )
+    turns.note(turn, WAY, 1, clock.now)
+    assert turns.rest(turn, clock.now + timedelta(seconds=PASS_BACK_SEC)) is None
     assert len(turns) == 0, "an old entry is dropped when it is looked for"
 
 
-def test_the_oldest_answers_go_first_when_too_many_are_kept_and_a_noted_one_is_the_newest() -> None:
+def test_the_oldest_ways_go_first_when_too_many_are_kept() -> None:
     clock = FixedClock()
     turns = Turns()
-    for n in ("0", *(str(n) for n in range(1, WAYS_KEEP_MAX)), "0", "new"):
-        turns.note(msg(n), True, clock.now)
+    for n in ("0", *(str(n) for n in range(1, WAYS_KEEP_MAX)), "new"):
+        turns.note(msg(n), WAY, 1, clock.now)
     assert len(turns) == WAYS_KEEP_MAX
-    assert turns.retraced(msg("0"), clock.now)
-    assert not turns.retraced(msg("1"), clock.now)
-    assert turns.retraced(msg("2"), clock.now)
+    assert turns.rest(msg("0"), clock.now) is None and turns.rest(msg("1"), clock.now) == WAY
+
+
+# ---- the ack that went back, given again
+
+
+def answer(at: datetime, sent_on: int = 1) -> Answer:
+    frame = ax25.Frame(ax25.Address("APZNEO"), ax25.Address("OH2XYZ", 1), (), info=b":OH3ABC-9 :ack12")
+    return Answer(sent_on, frame, ax25.encode(frame), None, "", at)  # type: ignore[arg-type]
+
+
+def test_the_ack_of_a_message_is_kept_ten_minutes_for_a_copy_heard_on_the_radio_the_message_came_on() -> None:
+    clock = FixedClock()
+    answers = Answers()
+    kept = answer(clock.now)
+    answers.note("OH3ABC-9", "OH2XYZ-1", "12", kept)
+    assert answers.of("oh3abc-9", "OH2XYZ-1", "12", 1, clock.now) == kept
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", 1, clock.now) == kept, "for every copy"
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", 2, clock.now) is None, "another radio"
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "13", 1, clock.now) is None, "another message"
+    assert answers.of("OH2XYZ-1", "OH3ABC-9", "12", 1, clock.now) is None, "the other way"
+    assert (
+        answers.of("OH3ABC-9", "OH2XYZ-1", "12", 1, clock.now, lambda radio: clock.now + timedelta(seconds=1)) is None
+    )
+    answers.note("OH3ABC-9", "OH2XYZ-1", "12", kept)
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", 1, clock.now + timedelta(seconds=PASS_BACK_SEC)) is None
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "12", 1, clock.now) is None, "an old entry is dropped when looked for"
+
+
+def test_at_most_so_many_acks_are_kept_the_oldest_go_first() -> None:
+    clock = FixedClock()
+    answers = Answers()
+    for n in range(PASSED_KEEP_MAX + 1):
+        answers.note("OH3ABC-9", "OH2XYZ-1", str(n), answer(clock.now))
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "0", 1, clock.now) is None
+    assert answers.of("OH3ABC-9", "OH2XYZ-1", "1", 1, clock.now) is not None
 
 
 def test_a_message_without_an_id_has_no_turn() -> None:

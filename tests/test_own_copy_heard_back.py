@@ -120,14 +120,12 @@ def test_the_routes_the_log_kept_leave_out_our_own_copies() -> None:
     )
 
 
-def test_the_app_gives_the_book_the_station_call_and_the_enabled_pairs_calls(tmp_path: Path) -> None:
+def test_the_app_gives_the_book_the_station_call_which_is_the_gateways_too(tmp_path: Path) -> None:
     services = app.Services(tmp_path)
-    services.config = Config(
-        station_call="OH2GBA", pairs=(PairSpec(FM_ID, HF_ID, True, 12), PairSpec(FM_ID, 3, False, 11))
-    )
+    services.config = Config(station_call="OH2GBA", pairs=(PairSpec(FM_ID, HF_ID, True),))
     services.stationbook.take(packet(HF_ID, 0, ()))
-    services.stationbook.take(packet(FM_ID, 1, ("OH2GBA-12*", "OH2RCH-2*")))
-    services.stationbook.take(packet(FM_ID, 2, ("OH2GBA-11*", "OH2RCH-2*"), source="OH3ABC-9"))
+    services.stationbook.take(packet(FM_ID, 1, ("OH2GBA*", "OH2RCH-2*")))
+    services.stationbook.take(packet(FM_ID, 2, ("OH2GBA-12*", "OH2RCH-2*"), source="OH3ABC-9"))
     assert (
         FM_ID not in heard(services.stationbook).heard_by and FM_ID in heard(services.stationbook, "OH3ABC-9").heard_by
-    ), "a pair that is off holds no call of ours"
+    ), "another SSID of the station's call is no call of ours"

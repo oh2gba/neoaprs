@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 
 from neoaprs import ax25
 from neoaprs.clock import Clock, utcnow
-from neoaprs.crossrule import slow_channel, spliced
+from neoaprs.crossrule import first_unused, slow_channel, spliced
 from neoaprs.digilog import DigiLog
 from neoaprs.interlock import Interlock
 from neoaprs.mercury import FRAME_SEC
@@ -25,7 +25,7 @@ from neoaprs.radiotypes.common import FILL_IN
 from neoaprs.recent import Recent
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.passlimits import BURST_MAX, BURST_WINDOW_SEC, REPEAT_SLOTS, Burst
-from neoaprs.services.passrows import Passer, calls_of, digipeat_mode, own_call, repeats
+from neoaprs.services.passrows import Passer, calls_of, digipeat_mode, own_call, repeats, rows_in_force
 from neoaprs.services.radioset import AirRadio, RadioPick
 from neoaprs.services.repeatfilter import (
     UNCOUNTED,
@@ -188,8 +188,12 @@ class Digipeater:
         except ax25.Ax25Error:
             return
         mode = digipeat_mode(radio)
-        own = calls_of(own_calls(config.station_call, config.pairs)) | {ours}
-        if ours_already(heard, own) or (rep := repeat_path(heard, ours, mode)) is None:
+        own = calls_of(own_calls(config.station_call)) | {ours}
+        if (
+            ours_already(heard, own)
+            or self._across(radio.id, heard, ours)
+            or (rep := repeat_path(heard, ours, mode)) is None
+        ):
             return
         if self._interlock.refused("digipeat"):
             return
@@ -204,6 +208,13 @@ class Digipeater:
             self._waits.append(_Wait(radio.id, heard, rep, raw, packet, key, now + self.fill_in_wait))
         else:
             self._send(radio, heard, rep, raw, packet, now)
+
+    def _across(self, radio: RadioId, heard: ax25.Frame, ours: tuple[str, int]) -> bool:
+        """Whether the frame asks the gateway to cross: our call is its first unused hop, heard on a radio of it."""
+        at = first_unused(heard)
+        if at is None or (heard.path[at].call, heard.path[at].ssid) != ours:
+            return False
+        return any(row.heard == radio for row in rows_in_force(self._config(), self._radios.senders()))
 
     def _stop(
         self, radio: AirRadio, heard: ax25.Frame, packet: Packet, twin: Held | None, now: datetime

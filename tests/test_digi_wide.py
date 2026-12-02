@@ -226,33 +226,33 @@ def test_a_packet_from_the_internet_that_asks_for_us_is_an_entry_and_counted_hel
 def test_a_gateway_passes_a_position_onto_a_slow_radio_once_in_five_minutes(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO, "neoaprs.digipeater")
     rig = hf_rig(PAIR)
-    rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>"))
+    rig.hear(frame("OH2GBA", info=b"!6010.20N/02456.40E>"))
     rig.clock.advance(REPEAT_POSITION_SEC + 60)
-    rig.hear(frame("OH2GBA-12", info=b"!6011.20N/02456.40E>"))
+    rig.hear(frame("OH2GBA", info=b"!6011.20N/02456.40E>"))
     assert len(rig.hf.sent) == 1 and rig.hf.stats.passed[FM_ID].held == 1
     entry = rig.digi.digi_log.entries()[-1]
     assert (entry.kind, entry.gateway, entry.heard_on, entry.sent_on, entry.reason, entry.params) == (
         "filtered",
-        "OH2GBA-12",
+        "OH2GBA",
         FM_ID,
         HF_ID,
         "position_soon",
         (("min", 3), ("every", 5)),
     )
     assert (
-        "not passed by the gateway OH2GBA-12 from Packet to Mercury: OH2XYZ's position: its last position went on"
+        "not passed by the gateway OH2GBA from Packet to Mercury: OH2XYZ's position: its last position went on"
         " 3 min ago (5 min between positions)"
     ) in caplog.messages
 
 
 def test_a_gateway_passes_a_message_and_then_the_senders_position_whatever_the_fifteen_minutes_say() -> None:
     rig = hf_rig(PAIR)
-    rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>"), radio_id=HF_ID)
+    rig.hear(frame("OH2GBA", info=b"!6010.20N/02456.40E>"), radio_id=HF_ID)
     rig.clock.advance(REPEAT_POSITION_SEC)
-    rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>a"), radio_id=HF_ID)
-    rig.hear(frame("OH2GBA-12", info=b":OH2GAX   :hello{7"), radio_id=HF_ID)
-    rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>b"), radio_id=HF_ID)
-    rig.hear(frame("OH2GBA-12", info=b"!6010.20N/02456.40E>c"), radio_id=HF_ID)
+    rig.hear(frame("OH2GBA", info=b"!6010.20N/02456.40E>a"), radio_id=HF_ID)
+    rig.hear(frame("OH2GBA", info=b":OH2GAX   :hello{7"), radio_id=HF_ID)
+    rig.hear(frame("OH2GBA", info=b"!6010.20N/02456.40E>b"), radio_id=HF_ID)
+    rig.hear(frame("OH2GBA", info=b"!6010.20N/02456.40E>c"), radio_id=HF_ID)
     assert [f.info[-2:] for f in rig.tnc.sent] == [b"E>", b"{7", b">b"], (
         "the position held before the message, the message, the position after it, and no more"
     )

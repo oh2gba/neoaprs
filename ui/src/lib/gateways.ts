@@ -1,10 +1,9 @@
 // What the Repeating tab shows (components/DigipeaterPane.vue): each radio that may repeat with its
-// digipeater's setting `radio/<id>/digipeat`, and the gateways, two radios that pass on a packet whose
-// path names the gateway's call (the settings `pair/<low>/<high>/enabled` and `/ssid`). The daemon
-// tells both keys of every two radios that may form one; the page offers only those.
+// digipeater's setting `radio/<id>/digipeat`, and the station's gateway, two radios that pass on a packet
+// whose next unused hop is the station's call (the setting `pair/<low>/<high>/enabled` that is on; at most
+// one is). The daemon tells the key of every two radios that may form one; the page offers only those.
 import type { PairLink } from "@/lib/digistatus";
 import { senders, type PageRadio, type RadioId } from "@/lib/radios";
-import { pairCall } from "@/lib/settingspair";
 import { boxTitle } from "@/lib/settingsradio";
 
 /** A radio that may repeat: its key and its name as a row says it. */
@@ -20,17 +19,16 @@ export const repeaters = (radios: readonly PageRadio[]): Repeater[] =>
     .filter((radio) => !radio.removed && radio.row.allowed.digipeat && radio.enabled)
     .map((radio) => ({ radio, key: `radio/${radio.id}/digipeat`, name: boxTitle(radio, true) }));
 
-/** Two radios that may form a gateway, the first the one whose box comes first, with its two keys. */
+/** Two radios that may form the gateway, the first the one whose box comes first, with its key. */
 export interface Gateway {
   first: PageRadio;
   second: PageRadio;
   enabled: string;
-  ssid: string;
 }
 
 /**
  * The gateways offered, in box order: two enabled radios that can send, both Dummy or both real,
- * whose Enable the daemon reports in `values`.
+ * whose key the daemon reports in `values`.
  */
 export function gateways(radios: readonly PageRadio[], values: Readonly<Record<string, string>>): Gateway[] {
   const on = senders(radios).filter((radio) => !radio.removed);
@@ -38,16 +36,20 @@ export function gateways(radios: readonly PageRadio[], values: Readonly<Record<s
     on.slice(i + 1).flatMap((second) => {
       const [low, high] = first.id < second.id ? [first.id, second.id] : [second.id, first.id];
       const enabled = `pair/${low}/${high}/enabled`;
-      return first.dummy === second.dummy && enabled in values
-        ? [{ first, second, enabled, ssid: `pair/${low}/${high}/ssid` }]
-        : [];
+      return first.dummy === second.dummy && enabled in values ? [{ first, second, enabled }] : [];
     }),
   );
 }
 
 /** Whether a gateway is on. */
-export const gatewayOn = (gateway: Gateway, values: Readonly<Record<string, string>>): boolean =>
+const gatewayOn = (gateway: Gateway, values: Readonly<Record<string, string>>): boolean =>
   values[gateway.enabled] === "true";
+
+/** The station's gateway: the first offered that is on, as the daemon takes it. */
+export const gatewayInForce = (
+  offered: readonly Gateway[],
+  values: Readonly<Record<string, string>>,
+): Gateway | undefined => offered.find((gateway) => gatewayOn(gateway, values));
 
 /** The gateway of two radios among those offered, either way round. */
 export const gatewayOf = (offered: readonly Gateway[], a: RadioId | null, b: RadioId | null): Gateway | undefined =>
@@ -57,21 +59,39 @@ export const gatewayOf = (offered: readonly Gateway[], a: RadioId | null, b: Rad
   );
 
 /**
- * The radios one choice of the add row offers, in box order: those that form a gateway that is off
- * with `other`, or with any radio while `other` is none.
+ * The radios a list of the Gateway row offers, in box order: those that form a gateway with `other`,
+ * or every radio of a gateway offered while `other` is none; never `other` itself.
  */
-export function addChoices(
+export function radioChoices(
   radios: readonly PageRadio[],
   offered: readonly Gateway[],
-  values: Readonly<Record<string, string>>,
   other: RadioId | null,
 ): PageRadio[] {
   const found = new Set<RadioId>();
-  for (const gateway of offered.filter((one) => !gatewayOn(one, values))) {
+  for (const gateway of offered) {
     if (other === null || gateway.second.id === other) found.add(gateway.first.id);
     if (other === null || gateway.first.id === other) found.add(gateway.second.id);
   }
+  found.delete(other ?? -1);
   return radios.filter((radio) => found.has(radio.id));
+}
+
+/**
+ * The keys a choice of the two lists changes: the gateway in force off when it is no longer the one
+ * chosen, the one chosen on when both radios are chosen; empty when nothing changes.
+ */
+export function gatewayChanges(
+  offered: readonly Gateway[],
+  values: Readonly<Record<string, string>>,
+  first: RadioId | null,
+  second: RadioId | null,
+): Record<string, string> {
+  const now = gatewayInForce(offered, values);
+  const chosen = gatewayOf(offered, first, second);
+  const changes: Record<string, string> = {};
+  if (now !== undefined && now !== chosen) changes[now.enabled] = "false";
+  if (chosen !== undefined && chosen !== now) changes[chosen.enabled] = "true";
+  return changes;
 }
 
 /** One radio of a gateway as its status row reads it; the counts are read live. */
@@ -83,13 +103,12 @@ const linkEnd = (radio: PageRadio) => ({
   },
 });
 
-/** What a gateway's box shows: the two radios' names, its call, the slow radios' names, its counts. */
-export function gatewayView(gateway: Gateway, values: Readonly<Record<string, string>>) {
+/** What the Gateway group shows of a gateway: its two radios' names, the slow radios' names, its counts. */
+export function gatewayView(gateway: Gateway) {
   const ends = [gateway.first, gateway.second];
   return {
     first: boxTitle(gateway.first, true),
     second: boxTitle(gateway.second, true),
-    call: pairCall(gateway.ssid, values),
     slow: ends.filter((radio) => radio.row.limits.slow).map((radio) => boxTitle(radio, true)),
     link: { first: linkEnd(gateway.first), second: linkEnd(gateway.second) } satisfies PairLink,
   };

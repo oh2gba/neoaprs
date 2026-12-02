@@ -1,13 +1,11 @@
-// The Repeating tab: the gateways (the add row, the path for a sender under a gateway), and the list
-// of what was repeated or passed, also a card on the map.
+// The Repeating tab: the gateway (its two lists of radios), and the list of what was repeated or
+// passed, also a card on the map.
 export const digipeater = {
-  "digipeater.gateways.title": "Gateways",
-  "digipeater.gateways.add_label": "New gateway",
+  "digipeater.gateway.title": "Gateway",
+  "digipeater.gateway.radios": "Radios",
+  "digipeater.gateway.none": "None",
   "digipeater.gateways.first": "First radio",
   "digipeater.gateways.second": "Second radio",
-  "digipeater.gateways.add": "Add",
-  "digipeater.gateways.remove": "Remove the gateway between {first} and {second}",
-  "digipeater.sender_path": "Path for a sender",
   "digipeater.wide.caution": "Wide is meant for a station with a very good range: a high antenna and a wide view.",
   "digipeater.wide.keep": "Keep Wide",
   "digipeater.wide.back": "Back to Fill-in",

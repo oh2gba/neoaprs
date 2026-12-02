@@ -66,7 +66,6 @@ from neoaprs.rigchecks import settled
 from neoaprs.db import READ_WAIT_MS, Db
 from neoaprs.dberror import DbClosed, SqlError, StoreError
 from neoaprs.dbopen import open_connection
-from neoaprs.pairsetting import call_refusal
 from neoaprs.instancelock import is_file
 from neoaprs.migrations import SCHEMA_VERSION, schema_version
 from neoaprs.migrationlog import MIGRATION_LOG
@@ -285,9 +284,7 @@ async def store_setting(store: Store, key: str, value: str, text: str) -> int:
         return no_setting_now(key, radios, rows)
     try:
         if key != NOT_COUNTED:
-            config = Config.checked(in_force(rows, radios), {key: value})
-            if key == "station/call" and (refusal := call_refusal(config.station_call, config.pairs)):
-                raise refusal
+            Config.checked(in_force(rows, radios), {key: value})
     except ValueError as e:
         say(f"{PROG}: {e}")
         return 2

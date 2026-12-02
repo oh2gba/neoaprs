@@ -267,27 +267,27 @@ def split_values(values: Mapping[str, str]) -> tuple[dict[str, str], dict[str, s
     return flat, own, pairs
 
 
-def with_pairs(base: Config, after: Config, pairs: Mapping[str, str], flat: Mapping[str, str]) -> Config:
-    """Return the settings with the pairs' values put in; raise SettingError on the first wrong key."""
+def with_pairs(base: Config, after: Config, pairs: Mapping[str, str]) -> Config:
+    """Return the settings with the pairs' values put in; raise SettingError on the first wrong key.
+
+    A gateway made now has the beacon sent on both its radios, so that digipeaters on both sides know the station."""
     for key in pairs:
         for id in (pairsetting.pair_key_of(key) or ())[:2]:
             if (spec := base.radio(id)) is None or spec.removed:
                 raise no_radio(key, id, base.radios)
     try:
-        config = replace(
-            after,
-            pairs=pairsetting.with_pair_values(
-                after.station_call, after.radios, after.pairs, pairs, was_call=base.station_call
-            ),
-        )
-        if (
-            "station/call" in flat
-            and (refusal := pairsetting.call_refusal(config.station_call, config.pairs)) is not None
-        ):
-            raise refusal
+        config = replace(after, pairs=pairsetting.with_pair_values(after.radios, after.pairs, pairs))
     except pairsetting.PairError as e:
         raise SettingError(e.key, e.code, e.params, str(e)) from None
-    return config
+    made = pairsetting.newly_on(base.pairs, config.pairs)
+    if made is None:
+        return config
+    beacons = {
+        f"radio/{id}/beacon": "true"
+        for id in (made.low, made.high)
+        if (spec := config.radio(id)) is not None and kind_field(spec.kind, "beacon") is not None
+    }
+    return with_radio_values(config, beacons)
 
 
 def log_pair_changes(before: Config, after: Config) -> None:
@@ -328,7 +328,7 @@ async def set_config(ctx: Ctx, cmd: SetConfig) -> None:
         nonlocal before, after
         before = base
         refuse_flat(flat, base)
-        after = with_pairs(base, with_radio_values(Config.checked(base, flat), own), pairs, flat)
+        after = with_pairs(base, with_radio_values(Config.checked(base, flat), own), pairs)
         _name_radios(base, after, flat)
         refuse_held(base, after, ctx.ctl.radios.claims)
         refuse_from_afar(

@@ -24,14 +24,18 @@ def first_unused(frame: ax25.Frame) -> int | None:
     return next((i for i, hop in enumerate(frame.path) if not hop.repeated), None)
 
 
-def cross(frame: ax25.Frame, call: tuple[str, int], ours: Collection[tuple[str, int]]) -> ax25.Frame | None:
-    """Return the frame as it goes out on the other radio of the pair with call `call`, or None.
+def cross(
+    frame: ax25.Frame, call: tuple[str, int], ours: Collection[tuple[str, int]], repeated_by_us: bool = False
+) -> ax25.Frame | None:
+    """Return the frame as it goes out on the other radio of the gateway with call `call`, or None.
 
-    The first unused hop must be the pair call; it is marked used and nothing else changes."""
+    The first unused hop must be the call; it is marked used and nothing else changes. A frame that
+    shows the call used already does not cross, unless our digipeater has just put it there."""
     if not frame.is_ui or (frame.source.call, frame.source.ssid) in ours:
         return None
     path = frame.path
-    if any(hop.call in INTERNET_MARKERS or (hop.repeated and (hop.call, hop.ssid) == call) for hop in path):
+    used = not repeated_by_us and any(hop.repeated and (hop.call, hop.ssid) == call for hop in path)
+    if used or any(hop.call in INTERNET_MARKERS for hop in path):
         return None
     at = first_unused(frame)
     if at is None or (path[at].call, path[at].ssid) != call:
@@ -80,8 +84,8 @@ def _is_call(hop: str) -> bool:
 
 
 def _is_digipeater(hop: str, ours: Collection[str]) -> bool:
-    """Return whether the hop names one digipeater: a call with an SSID that is none of ours."""
-    return _is_call(hop) and parse_call(hop)[1] != 0 and not any(same_call(hop, call) for call in ours)
+    """Return whether the hop names one digipeater: a call, with or without an SSID, that is none of ours."""
+    return _is_call(hop) and not any(same_call(hop, call) for call in ours)
 
 
 def way_back(came: Sequence[str], ours: Collection[str], to: str) -> tuple[str, ...]:
@@ -139,6 +143,20 @@ def retraced(frame: ax25.Frame, came: Sequence[str], ours: Collection[str], to: 
     if at + 1 + len(hops) > ax25.MAX_PATH:
         return None
     return replace(frame, path=frame.path[: at + 1] + tuple(ax25.Address.parse(hop) for hop in hops))
+
+
+def rest_of(frame: ax25.Frame) -> tuple[ax25.Address, ...]:
+    """Return the hops after the frame's last used one."""
+    at = max((i for i, hop in enumerate(frame.path) if hop.repeated), default=-1)
+    return frame.path[at + 1 :]
+
+
+def with_rest(frame: ax25.Frame, rest: Sequence[ax25.Address]) -> ax25.Frame:
+    """Return the frame with `rest` after its last used hop; as it is where the path would be too long."""
+    at = max((i for i, hop in enumerate(frame.path) if hop.repeated), default=-1)
+    if at + 1 + len(rest) > ax25.MAX_PATH:
+        return frame
+    return replace(frame, path=frame.path[: at + 1] + tuple(rest))
 
 
 def back_path(path: Sequence[ax25.Address], call: tuple[str, int]) -> tuple[ax25.Address, ...]:

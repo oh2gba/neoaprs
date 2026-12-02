@@ -22,7 +22,7 @@ from neoaprs.configradios import radios_from_rows
 from neoaprs.dberror import Row, SqlError
 from neoaprs.migrations import MIGRATIONS, SCHEMA_VERSION, history, schema_version, source_hash
 from neoaprs.packetcodec import PacketRow
-from neoaprs.pairsetting import PairSpec, call_of, may_pair
+from neoaprs.pairsetting import PairSpec, may_pair
 from neoaprs.radiospec import RadioSpec, log_name
 from neoaprs.radiosql import radio_rows, radio_settings
 from neoaprs.store import DB_NAME
@@ -119,7 +119,7 @@ def settings_json(rows: dict[str, str], radios: StoredRadios | None = None) -> s
     }
     if radios is not None:
         out["radios"] = [radio_json(spec, specs, own) for spec in specs]
-        out["pairs"] = [pair_json(pair, specs, config.station_call) for pair in config.pairs]
+        out["pairs"] = [pair_json(pair, specs) for pair in config.pairs]
         if radios.problem:
             out["radios_problem"] = radios.problem
     return json.dumps(out, indent=2, ensure_ascii=False) + "\n"
@@ -145,15 +145,13 @@ def radio_json(spec: RadioSpec, specs: Sequence[RadioSpec], own: dict[tuple[int,
     }
 
 
-def pair_json(pair: PairSpec, specs: Sequence[RadioSpec], station_call: str) -> dict[str, Any]:
-    """Return one pair for settings.json: its radios, SSID, call, and whether they may pair now."""
+def pair_json(pair: PairSpec, specs: Sequence[RadioSpec]) -> dict[str, Any]:
+    """Return one pair for settings.json: its radios, whether it is on, and whether they may pair now."""
     low, high = (next((spec for spec in specs if spec.id == id), None) for id in (pair.low, pair.high))
     return {
         "low": pair.low,
         "high": pair.high,
         "enabled": pair.enabled,
-        "ssid": pair.ssid,
-        "call": call_of(station_call, pair.ssid),
         "may_pair_now": low is not None and high is not None and may_pair(low, high),
     }
 
