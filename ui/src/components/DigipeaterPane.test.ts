@@ -282,7 +282,7 @@ describe("the Gateway group", () => {
     expect(made.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "pair/1/3/enabled": "false" } });
   });
 
-  it("shows a refusal under the row, and lets it go at the next choice", async () => {
+  it("shows a refusal under the row with both lists back at None, and lets it go at the next choice", async () => {
     const made = make(OFFERED, { radios: THREE });
     await made.wrapper.find("#gateway-first").setValue("1");
     await made.wrapper.find("#gateway-second").setValue("2");
@@ -292,6 +292,8 @@ describe("the Gateway group", () => {
       }),
     });
     expect(made.wrapper.find(".gateway-row .field-error").text()).toBe("radio Packet radio only receives");
+    expect(chosen(made)).toEqual(["", ""]);
+    await made.wrapper.find("#gateway-first").setValue("1");
     await made.wrapper.find("#gateway-second").setValue("3");
     expect(made.wrapper.find(".gateway-row .field-error").exists()).toBe(false);
   });

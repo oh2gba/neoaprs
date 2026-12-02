@@ -3,7 +3,8 @@
 // with None; the second leaves out the first. Both chosen, the two radios are the station's gateway at
 // once (the pair's key true, the gateway before it false); None in either switches it off. The group's
 // (i) says what crosses (PairInfo); the gateway's status row is under the row while it is on. A refusal
-// shows under the row. Not there while the daemon offers no gateway.
+// shows under the row, the lists back at the gateway in force (None for none). Not there while the daemon
+// offers no gateway.
 import { computed, ref, watch } from "vue";
 import DigipeaterStatus from "@/components/DigipeaterStatus.vue";
 import PairInfo from "@/components/PairInfo.vue";
@@ -50,6 +51,10 @@ const view = computed(() => {
 const call = computed(() => draft["station/call"] ?? "");
 /** A refusal of a pair's key, shown under the row. */
 const refused = computed(() => offered.value.map((gateway) => errors[gateway.enabled] ?? "").find(Boolean) ?? "");
+// a refusal with no gateway before it puts both lists back at None
+watch(refused, (now) => {
+  if (now !== "" && inForce.value === undefined) [first.value, second.value] = [null, null];
+});
 const idOf = (text: string): RadioId | null => (text === "" ? null : Number(text));
 
 function pick(which: "first" | "second", event: Event): void {
