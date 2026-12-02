@@ -33,7 +33,6 @@ export const radio = {
   "dial.radio_settings": "Radio settings",
   "dial.sked": "{dial} ({call})",
   "dial.unit": "MHz",
-  "radio.no_path": "{name}: no path",
   "radio.heard_on": "Heard on radio {name}",
   "radio.more": "+{n}",
 

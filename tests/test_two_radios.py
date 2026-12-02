@@ -60,8 +60,8 @@ async def test_a_beacon_goes_out_on_both_radios_and_each_neighbour_hears_the_sta
     assert [radio.id for radio in a.ctl.radios.all()] == [radio.id for radio in c.ctl.radios.all()] == [FM_ID, HF_ID], (
         "a radio that is off has its place in the registry all the same"
     )
-    assert frames_of(a.radio)[0].path and not frames_of(a.hf_radio)[0].path, (
-        "the FM beacon by its path, the HF one direct"
+    assert (frames_of(a.radio)[0].path_text, frames_of(a.hf_radio)[0].path_text) == ("WIDE1-1,WIDE2-1", "WIDE1-1"), (
+        "each beacon by its radio's path"
     )
 
 
@@ -207,7 +207,7 @@ async def test_an_ack_to_a_station_heard_on_both_radios_for_a_message_that_came_
     tmp_path: Path,
 ) -> None:
     """The station is reached on FM (it is near), but this message came over HF and its ack goes
-    back over HF: no path, within the frame."""
+    back over HF: by Mercury's path, within the frame."""
     w = World(tmp_path, frame_sec=0.2)
     await w.add("OH2A", 60.17, 24.94, fm=True, hf=True)
     await w.add("OH2D", 60.20, 24.90, fm=True, hf=True)
@@ -228,7 +228,7 @@ async def test_an_ack_to_a_station_heard_on_both_radios_for_a_message_that_came_
     await w.until(lambda: any(r.direction == "in" and r.msg_id == "07" for r in a.ctl.messaging.records()), 15.0)
     await w.until(lambda: any(b":ack07" in f.info for f in frames_of(a.hf_radio)), 15.0)
     ack = next(f for f in frames_of(a.hf_radio) if b":ack07" in f.info)
-    assert ack.path == () and len(ax25.encode(ack)) <= 123, (
+    assert ack.path_text == "WIDE1-1" and len(ax25.encode(ack)) <= 123, (
         "built for the HF radio it goes back on, not for the FM radio the station is otherwise reached on"
     )
     assert not any(b":ack07" in f.info for f in frames_of(a.radio))

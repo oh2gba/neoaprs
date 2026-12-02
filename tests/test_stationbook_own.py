@@ -48,7 +48,7 @@ def test_our_object_is_a_station_of_its_own_marked_ours_with_what_we_send() -> N
     b, changed, _ = book()
     station = b.own_object(
         replace(
-            ours(comment="Rescue 1", course_deg=88, speed_kmh=40.0, path="WIDE2-1"),
+            ours(comment="Rescue 1", course_deg=88, speed_kmh=40.0),
             sent=2,
             last_sent_at=T0 + timedelta(seconds=60),
         )
@@ -68,7 +68,7 @@ def test_our_object_is_a_station_of_its_own_marked_ours_with_what_we_send() -> N
         2,
         T0 + timedelta(seconds=60),
         T0,
-        ("WIDE2-1",),
+        (),
         [],
     )
     assert station.has_position and b.distance_km(station) is not None

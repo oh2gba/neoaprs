@@ -21,7 +21,6 @@ const props = withDefaults(
     auto?: string | null;
     fixed?: boolean;
     pathShown?: boolean;
-    pathless?: string;
     reply?: string;
     room?: number | null;
   }>(),
@@ -33,7 +32,6 @@ const props = withDefaults(
     auto: null,
     fixed: false,
     pathShown: true,
-    pathless: undefined,
     reply: "",
     room: null,
   },
@@ -89,7 +87,6 @@ watch(
         :auto="auto"
         :fixed="fixed"
         :path-shown="pathShown"
-        :pathless="pathless"
         :reply="reply"
         :room="room"
         @draft="emit('draft', $event)"

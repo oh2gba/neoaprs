@@ -238,7 +238,6 @@ async def test_the_page_makes_changes_and_kills_an_object_and_posts_and_deletes_
         "comment": "Rescue 1",
         "course_deg": 88,
         "speed_kmh": 40,
-        "path": None,
         "qru_group": "",
         "on_request": False,
         "radios": [1],
@@ -247,7 +246,7 @@ async def test_the_page_makes_changes_and_kills_an_object_and_posts_and_deletes_
     await page.until(lambda: "LEADER" in page.topics["own_objects"] and "LEADER" in page.topics["stations"])
     row = OwnObjectRow.model_validate(page.topics["own_objects"]["LEADER"])
     assert (
-        (row.state, row.kind, row.course_deg, row.path) == ("live", "object", 88, None)
+        (row.state, row.kind, row.course_deg) == ("live", "object", 88)
         and page.topics["stations"]["LEADER"]["own"] is True
         and page.topics["stations"]["LEADER"]["reported_by"] == "OH2GBA"
     )
@@ -321,7 +320,6 @@ async def test_the_page_gives_an_object_a_qru_group_and_the_flag_and_is_told_a_g
         "comment": "Pub",
         "course_deg": None,
         "speed_kmh": None,
-        "path": None,
         "qru_group": "FOOD",
         "on_request": True,
         "radios": [1],

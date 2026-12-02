@@ -57,32 +57,6 @@ describe("SettingsFold", () => {
     wrapper.unmount();
   });
 
-  it("has the path as one choice (Default, Direct only, Custom) in the place of a field, with the default path whatever the symbol", async () => {
-    const { wrapper, daemon } = make(["beacon/path"], { "station/symbol_table": "/", "station/symbol_code": ">" });
-    expect(wrapper.find("#set-beacon-path").exists()).toBe(true);
-    expect(wrapper.findAll("option").map((o) => o.text())).toEqual([
-      "Default (WIDE2-2)",
-      "Direct only (no digipeaters)",
-      "Custom…",
-    ]);
-    await wrapper.find("select").setValue("direct");
-    expect(sent(daemon)).toEqual([{ cmd: "set_config", values: { "beacon/path": "DIRECT" } }]);
-    wrapper.unmount();
-  });
-
-  it("types a custom path, sends it when it is left, and Esc brings the stored one back", async () => {
-    const { wrapper, daemon } = make(["beacon/path"], { "beacon/path": "WIDE2-1" });
-    const typed = wrapper.find<HTMLInputElement>("#set-beacon-path-typed");
-    await typed.setValue("WIDE2-2");
-    expect(daemon.settings.draft["beacon/path"]).toBe("WIDE2-2");
-    await typed.trigger("keydown", { key: "Escape" });
-    expect(daemon.settings.draft["beacon/path"]).toBe("WIDE2-1");
-    await typed.setValue("WIDE2-2");
-    await typed.trigger("keydown", { key: "Enter" });
-    expect(sent(daemon)).toEqual([{ cmd: "set_config", values: { "beacon/path": "WIDE2-2" } }]);
-    wrapper.unmount();
-  });
-
   it("shows a field the form greys out with its value, and leaves the fold open to the person all the same", async () => {
     const { wrapper } = make(["beacon/power_w"], { "beacon/power_w": "5" }, () => true);
     expect(wrapper.find<HTMLInputElement>("#set-beacon-power_w").element.disabled).toBe(true);
@@ -103,13 +77,10 @@ describe("SettingsFold", () => {
     wrapper.unmount();
   });
 
-  it("shows a key the page has no description of with its own name as the label and an empty value, and the path with no symbol chosen as the Recommended one", () => {
+  it("shows a key the page has no description of with its own name as the label and an empty value", () => {
     const { wrapper } = make(["beacon/not_a_setting"]);
     expect(wrapper.find(".field > label").text()).toBe("beacon/not_a_setting");
     expect(wrapper.find<HTMLInputElement>("#set-beacon-not_a_setting").element.value).toBe("");
-    const bare = make(["beacon/path"], { "station/symbol_table": "", "station/symbol_code": "" });
-    expect(bare.wrapper.find<HTMLSelectElement>("select").element.value).toBe("recommended");
     wrapper.unmount();
-    bare.wrapper.unmount();
   });
 });

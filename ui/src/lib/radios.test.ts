@@ -46,7 +46,7 @@ describe("the radios of the topic", () => {
       topic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury"), radioRow(3, "dummy-hf", { number: 2 })),
       null,
     );
-    expect(radios.map((radio) => radio.carriesPath)).toEqual([true, false, false]);
+    expect(radios.map((radio) => radio.carriesPath)).toEqual([true, true, true]);
   });
 
   it("are none when the daemon told none", () => {
@@ -155,6 +155,7 @@ describe("what the page calls a radio", () => {
         "digipeat",
         "keying",
         "local_info",
+        "path",
         "psk_report",
         "rig",
         "rig_mode",
@@ -374,14 +375,14 @@ describe("the radio of a message", () => {
 });
 
 describe("the path a radio uses while its own is empty", () => {
-  it("is WIDE1-1 on LoRa and on Packet on HF, the Default's WIDE2-2 on Packet at 1200 baud and on Mercury", () => {
+  it("is WIDE1-1 on LoRa, on Mercury and on Packet on HF, the Default's WIDE2-2 on Packet at 1200 baud", () => {
     const tnc = radioRow(5, "kiss");
     const onHf = { ...tnc, limits: { ...tnc.limits, slow: true } };
     expect(
       [radioRow(1, "lora-tcp"), radioRow(2, "direwolf-300"), onHf, tnc, radioRow(3, "mercury")].map((row) =>
         recommendedFor(pageRadio(row), "WIDE2-2"),
       ),
-    ).toEqual(["WIDE1-1", "WIDE1-1", "WIDE1-1", "WIDE2-2", "WIDE2-2"]);
+    ).toEqual(["WIDE1-1", "WIDE1-1", "WIDE1-1", "WIDE2-2", "WIDE1-1"]);
     expect(recommendedFor({ kind: "fm" }, "WIDE2-2")).toBe("WIDE2-2");
   });
 });

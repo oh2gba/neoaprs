@@ -53,7 +53,7 @@ describe("groupKeys", () => {
       "map/ships_key",
     ]);
   });
-  it("gives the My station tab the station keys first (the call, the place, the symbol), then how often and what the beacon says, the antenna and the path, and the status keys", () => {
+  it("gives the My station tab the station keys first (the call, the place, the symbol), then how often and what the beacon says, the antenna, and the status keys", () => {
     const groups = groupKeys([...CONFIG_KEYS].reverse(), "beacon");
     expect(groups.map((g) => g.id)).toEqual(["station", "beacon", "status"]);
     expect(groups[0]?.keys).toEqual([
@@ -76,10 +76,7 @@ describe("groupKeys", () => {
       "beacon/antenna_gain_db",
       "beacon/antenna_direction",
     ]);
-    expect(BEACON_FOLDS.map((f) => [f.group, f.title, f.keys.length])).toEqual([
-      ["beacon", "Antenna", 4],
-      ["beacon", "Advanced", 1],
-    ]);
+    expect(BEACON_FOLDS.map((f) => [f.group, f.title, f.keys.length])).toEqual([["beacon", "Antenna", 4]]);
     expect(groups[2]?.keys).toEqual(["status/source", "status/interval_min", "station/status", "status/template"]);
   });
   it("has no Mobile group: the position choice and what it needs are in the Station group, Travelling in the Beacon group, and the old keys are gone", () => {
@@ -392,7 +389,6 @@ describe("shownFor", () => {
 describe("shownByRadios", () => {
   const keys = [
     "beacon/interval_min",
-    "beacon/path",
     "gps/source",
     "gps/host",
     "gps/device",
@@ -406,13 +402,13 @@ describe("shownByRadios", () => {
     expect(shown([radioOf(1, "kiss")])).toEqual(keys);
     expect(shown([radioOf(1, "kiss"), radioOf(2, "mercury")])).toEqual(keys);
   });
-  it("keeps the one Beacon choice and the Position's keys while only radios without SmartBeaconing and paths are on, and leaves out Travelling and the Path", () => {
+  it("keeps the one Beacon choice and the Position's keys while only radios without SmartBeaconing are on, and leaves out Travelling", () => {
     expect(shown([radioOf(2, "mercury"), radioOf(1, "kiss", { enabled: false })])).toEqual(
-      keys.filter((k) => k !== "beacon/travel" && k !== "beacon/path"),
+      keys.filter((k) => k !== "beacon/travel"),
     );
   });
   it("shows no Beacon choice while no radio is on, nor before the daemon has told one", () => {
-    const none = keys.filter((k) => k !== "beacon/travel" && k !== "beacon/interval_min" && k !== "beacon/path");
+    const none = keys.filter((k) => k !== "beacon/travel" && k !== "beacon/interval_min");
     expect(shown([radioOf(1, "kiss", { enabled: false })])).toEqual(none);
     expect(shown([])).toEqual(none);
   });
@@ -532,7 +528,6 @@ describe("the beacon being Off", () => {
     "beacon/antenna_height_m",
     "beacon/antenna_gain_db",
     "beacon/antenna_direction",
-    "beacon/path",
   ];
   const statusKeys = ["status/source", "status/rigctld", "status/template", "status/interval_min", "station/status"];
 

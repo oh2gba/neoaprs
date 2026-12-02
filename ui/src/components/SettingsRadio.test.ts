@@ -102,11 +102,13 @@ describe("the Radio group of the Settings tab", () => {
       expect(first.find("label").text()).toBe("Enable");
       expect(first.find("input").attributes("type")).toBe("checkbox");
       expect(first.find("input").attributes("id")).toBe(id);
-      // with both radios on, each box has its Name and Remove between its Enable and its type, then its status
+      // with both radios on, each box has its Name and Remove between its Enable and its type, then its Path and its status
       const name = first.element.nextElementSibling;
       expect(name?.querySelector("label")?.textContent).toBe("Name");
-      expect(name?.nextElementSibling?.querySelector("label")?.textContent).toBe("Radio type");
-      expect(name?.nextElementSibling?.nextElementSibling).toBe(box.find(".radiostatus").element);
+      const type = name?.nextElementSibling;
+      expect(type?.querySelector("label")?.textContent).toBe("Radio type");
+      expect(type?.nextElementSibling?.querySelector("label")?.textContent).toBe("Path");
+      expect(type?.nextElementSibling?.nextElementSibling).toBe(box.find(".radiostatus").element);
     }
     expect(group.find<HTMLInputElement>("#set-radio-1-enabled").element.checked).toBe(true);
     expect(group.find<HTMLInputElement>("#set-radio-2-enabled").element.checked).toBe(true);
@@ -187,6 +189,7 @@ describe("the Radio group of the Settings tab", () => {
       "set-radio-1-enabled",
       "set-radio-1-name",
       "set-radio-1-type",
+      "set-radio-1-path",
       undefined,
     ]);
     expect(fm(group).find(".tnclines").element.closest("details")?.querySelector("summary")?.textContent).toBe(
@@ -580,7 +583,7 @@ describe("the Mercury radio's type, Tune and the keying test", () => {
       hf(group)
         .findAll("select, input")
         .map((e) => e.attributes("id")),
-    ).toEqual(["set-radio-2-enabled", "set-radio-2-name", "set-radio-2-type"]);
+    ).toEqual(["set-radio-2-enabled", "set-radio-2-name", "set-radio-2-type", "set-radio-2-path"]);
     expect(hfFold(group).exists()).toBe(false);
     expect(tune(group).exists()).toBe(false);
     expect(keyTest(group).exists()).toBe(false);
@@ -747,12 +750,13 @@ describe("the order of a radio's box", () => {
       .map((e) => e.attributes("id"))
       .filter((id) => id !== undefined && !id.endsWith("-test"));
 
-  it("is Enable, Name, Radio type, the status line and its damaged frames, PSK Reporter, Terminal, and Set-up last", () => {
+  it("is Enable, Name, Radio type, Path, the status line and its damaged frames, PSK Reporter, Terminal, and Set-up last", () => {
     const { group } = make({}, BOTH);
     expect(rows(hf(group))).toEqual([
       "set-radio-2-enabled",
       "set-radio-2-name",
       "set-radio-2-type",
+      "set-radio-2-path",
       "statusfold",
       "igatefold",
       "PSK Reporter",
@@ -763,6 +767,7 @@ describe("the order of a radio's box", () => {
       "set-radio-1-enabled",
       "set-radio-1-name",
       "set-radio-1-type",
+      "set-radio-1-path",
       "statusfold",
       "igatefold",
       "Terminal",
@@ -801,5 +806,81 @@ describe("the order of a radio's box", () => {
   it("has no Set-up and no status for a radio that is off: its Enable and its Name alone", () => {
     const { group } = make();
     expect(rows(hf(group))).toEqual(["set-radio-2-enabled", "set-radio-2-name"]);
+  });
+});
+
+describe("the Path row of a radio's box", () => {
+  const select = (group: ReturnType<typeof make>["group"], id: number) =>
+    group.find<HTMLSelectElement>(`#set-radio-${id}-path`);
+  const typed = (group: ReturnType<typeof make>["group"], id: number) =>
+    group.find<HTMLInputElement>(`#set-radio-${id}-path-typed`);
+  const sets = (send: ReturnType<typeof make>["send"]) =>
+    send.mock.calls.map(([command]) => command).filter((command) => command.cmd === "set_config");
+
+  it("is one row in the box of a radio that is on and carries a path, right after Radio type, labelled Path", () => {
+    const { group } = make({}, BOTH);
+    for (const [box, id] of [
+      [fm(group), 1],
+      [hf(group), 2],
+    ] as const) {
+      const row = box.find(`#set-radio-${id}-path`).element.closest(".field");
+      expect(row?.querySelector("label")?.textContent).toBe("Path");
+      expect(row?.previousElementSibling?.querySelector("label")?.textContent).toBe("Radio type");
+    }
+    expect(
+      make({}, [fmRow(), radioRow(2, "tnc-text")])
+        .group.find("#set-radio-2-path")
+        .exists(),
+    ).toBe(false);
+    expect(make().group.find("#set-radio-2-path").exists()).toBe(false);
+  });
+
+  it("says in Default the path that radio takes while its own is empty: WIDE2-2 on Packet, WIDE1-1 on Mercury", () => {
+    const { group } = make({}, BOTH);
+    expect(select(group, 1).findAll("option")[0]?.text()).toBe("Default (WIDE2-2)");
+    expect(select(group, 2).findAll("option")[0]?.text()).toBe("Default (WIDE1-1)");
+    expect(
+      select(group, 2)
+        .findAll("option")
+        .map((o) => o.text()),
+    ).toEqual(["Default (WIDE1-1)", "Direct only (no digipeaters)", "Custom…"]);
+  });
+
+  it("applies Direct only and Default at once, each to its own radio's setting", async () => {
+    const { group, send } = make({}, BOTH, hfValues({ "radio/2/path": "WIDE1-1" }));
+    expect(select(group, 2).element.value).toBe("custom");
+    await select(group, 1).setValue("direct");
+    expect(sets(send)).toEqual([{ cmd: "set_config", values: { "radio/1/path": "DIRECT" } }]);
+    const other = make({}, BOTH, hfValues({ "radio/2/path": "WIDE1-1" }));
+    await select(other.group, 2).setValue("recommended");
+    expect(sets(other.send)).toEqual([{ cmd: "set_config", values: { "radio/2/path": "" } }]);
+  });
+
+  it("sends a typed path when the field is left, and Esc brings the stored one back", async () => {
+    const { group, send } = make({}, BOTH);
+    await select(group, 1).setValue("custom");
+    await typed(group, 1).setValue("OH2RDK-7");
+    expect(sets(send)).toEqual([]);
+    await typed(group, 1).trigger("keydown", { key: "Escape" });
+    expect(sets(send)).toEqual([]);
+    await select(group, 1).setValue("custom");
+    await typed(group, 1).setValue("OH2RDK-7,WIDE2-1");
+    await typed(group, 1).trigger("blur");
+    expect(sets(send)).toEqual([{ cmd: "set_config", values: { "radio/1/path": "OH2RDK-7,WIDE2-1" } }]);
+  });
+
+  it("shows a wrong path's complaint under its row, sends nothing and opens the box", async () => {
+    localStorage.setItem("NeoAPRS.settings.fold.radio-1", "folded");
+    const { group, send } = make({}, BOTH);
+    expect(fm(group).classes()).toContain("folded");
+    await select(group, 1).setValue("custom");
+    await typed(group, 1).setValue("OH2RDK-7,NOT A CALL");
+    await typed(group, 1).trigger("blur");
+    expect(sets(send)).toEqual([]);
+    expect(select(group, 1).element.closest(".field")?.querySelector(".field-error")?.textContent).toBe(
+      "Calls separated by commas, 8 at the most",
+    );
+    expect(fm(group).classes()).not.toContain("folded");
+    localStorage.clear();
   });
 });

@@ -178,7 +178,7 @@
     },
     "AskQru": {
       "additionalProperties": false,
-      "description": "Asks the stations near us for local info (repeaters, events, places): one message to the addressee `QRU` (the services/qruask.py of the daemon), whose `text` is `INFO` (which groups are served near\nus?), `NEXT` (the next objects of the group asked for last) or a group of 1 to 8 upper-case letters and digits (`RP70`), with a distance in kilometres, 1 to 20000, after it (`INFO 250`). A request to QRU is a\nbroadcast: it is sent once, with no message id, is not kept as a message and is not sent again; it goes by `path` when one is given (digipeater calls or aliases separated by commas, checked as a radio's\npath is, or `DIRECT` for none), else by the path of messages to the station QRU (its own path, else the radio's), with RFONLY after it unless `rf_only` is false: by radio only. With no `radio` it goes\nonce on each radio of Local info's Send on (the radios whose `radio/<id>/local_info` is ticked; with one radio that can send, that one) that takes\nframes now; with `radio`, on that radio alone. The answers come as messages to us (they are rows of the topic `messages` like any message) and as the topic `qru`; the objects arrive as objects. All or\nnothing: answered with an `error`, and nothing is sent on any radio, when the text is none, the station is RX only or no call is set (`transmit.off`, or the interlock's reason), there is no radio\n(`radio.none`) or none takes frames now, a request to QRU went on one of its radios less than 60 seconds ago with the same text or any less than 10 seconds ago (`qru.too_soon`, with the `seconds` that\nare left, the longest), or the path is no path or too long with RFONLY (`path.*`, `call.*`).",
+      "description": "Asks the stations near us for local info (repeaters, events, places): one message to the addressee `QRU` (the services/qruask.py of the daemon), whose `text` is `INFO` (which groups are served near\nus?), `NEXT` (the next objects of the group asked for last) or a group of 1 to 8 upper-case letters and digits (`RP70`), with a distance in kilometres, 1 to 20000, after it (`INFO 250`). A request to QRU is a\nbroadcast: it is sent once, with no message id, is not kept as a message and is not sent again; it goes by the path of messages\nto the station QRU on each radio (its own path there, else the radio's), with RFONLY after it unless `rf_only` is false: by radio only. With no `radio` it goes\nonce on each radio of Local info's Send on (the radios whose `radio/<id>/local_info` is ticked; with one radio that can send, that one) that takes\nframes now; with `radio`, on that radio alone. The answers come as messages to us (they are rows of the topic `messages` like any message) and as the topic `qru`; the objects arrive as objects. All or\nnothing: answered with an `error`, and nothing is sent on any radio, when the text is none, the station is RX only or no call is set (`transmit.off`, or the interlock's reason), there is no radio\n(`radio.none`) or none takes frames now, a request to QRU went on one of its radios less than 60 seconds ago with the same text or any less than 10 seconds ago (`qru.too_soon`, with the `seconds` that\nare left, the longest), or the path is too long with RFONLY (`path.too_long_rf_only`).",
       "properties": {
         "cmd": {
           "const": "qru_ask",
@@ -189,19 +189,6 @@
           "minLength": 1,
           "pattern": "^[A-Za-z0-9]{1,8}( \\d{1,5})?$",
           "type": "string"
-        },
-        "path": {
-          "anyOf": [
-            {
-              "maxLength": 256,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "the path the request goes by; left out (or null, or empty) the path of messages to QRU"
         },
         "rf_only": {
           "default": true,
@@ -2302,7 +2289,7 @@
     },
     "GeneralQuery": {
       "additionalProperties": false,
-      "description": "Asks the stations in radio range a general query of APRS 1.0.1 (the services/generalask.py of the daemon): one frame from our call to our tocall whose information field is exactly `?APRS?` (`kind`\n`aprs`: who is around? the stations answer with their positions), `?IGATE?` (`igate`: the iGates answer with their capabilities) or `?WX?` (`wx`: the weather stations answer with their weather). It goes\nonce on each radio of asking around's Send on (the radios whose `radio/<id>/ask` is ticked; with one radio that can send, that one) that takes\nframes now, by `path` (digipeater calls or aliases separated by commas, `OH2RDK-7,OH2RCH-2` or `WIDE1-1,WIDE2-1`, checked as a radio's path is, or `DIRECT` for none; null or empty is each radio's own\npath, and a radio that carries no path goes without one) with `RFONLY` after it when `rf_only`. The answers are ordinary packets (rows of `stations` and `packets`); the topic `general` tells the query and the\nstations heard after it. All or nothing: answered with an `error`, and nothing is sent on any radio, when the station is RX only or no call is set (`transmit.off`, or the interlock's reason), there is no\nradio (`radio.none`) or none of them takes frames now, the path is no path (`path.*`, `call.*`) or is too long with RFONLY (`path.too_long_rf_only`), or the query of that kind went on one of those\nradios less than 60 seconds ago (`general.too_soon`, with the `seconds` that are left, the longest).",
+      "description": "Asks the stations in radio range a general query of APRS 1.0.1 (the services/generalask.py of the daemon): one frame from our call to our tocall whose information field is exactly `?APRS?` (`kind`\n`aprs`: who is around? the stations answer with their positions), `?IGATE?` (`igate`: the iGates answer with their capabilities) or `?WX?` (`wx`: the weather stations answer with their weather). It goes\nonce on each radio of asking around's Send on (the radios whose `radio/<id>/ask` is ticked; with one radio that can send, that one) that takes\nframes now, by the radio's own path, with `RFONLY` after it when `rf_only`. The answers are ordinary packets (rows of `stations` and `packets`); the topic `general` tells the query and the\nstations heard after it. All or nothing: answered with an `error`, and nothing is sent on any radio, when the station is RX only or no call is set (`transmit.off`, or the interlock's reason), there is no\nradio (`radio.none`) or none of them takes frames now, a radio's path is too long with RFONLY (`path.too_long_rf_only`), or the query of that kind went on one of those\nradios less than 60 seconds ago (`general.too_soon`, with the `seconds` that are left, the longest).",
       "properties": {
         "cmd": {
           "const": "general_query",
@@ -2316,17 +2303,6 @@
           ],
           "type": "string"
         },
-        "path": {
-          "anyOf": [
-            {
-              "maxLength": 256,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "rf_only": {
           "default": true,
           "description": "RFONLY after the path; left out it is true. The page no longer sends it (the request always goes with RFONLY); a page of an older build may",
@@ -2335,8 +2311,7 @@
       },
       "required": [
         "cmd",
-        "kind",
-        "path"
+        "kind"
       ],
       "title": "GeneralQueryCommand",
       "type": "object"
@@ -4333,7 +4308,7 @@
     },
     "ObjectSet": {
       "additionalProperties": false,
-      "description": "Makes an object or an item of ours, or changes the one of that name (a changed object starts its schedule again, and is sent at once, never sooner than a minute after its last packet). `name` is 1 to 9\ncharacters for an object and 3 to 9 for an item, printable ASCII without `!`, `_`, `|` and `~` and without a blank at either end, and not our own call or the call of a station; `lat` and `lon` the position in decimal\ndegrees; the symbol is a table character and a code character; `comment` at most 43 characters (36 with a course or speed); `course_deg` and `speed_kmh` the course and speed, each or both or none; `path` the digipeaters, calls\nseparated by commas, or `DIRECT` for none at all (null or empty: `beacon/path`); `qru_group` the group of QRU it belongs to (up to 8 letters and digits, not `INFO` or `NEXT`; empty for none) and `on_request` true to send it\nonly to a station that asks for it, never on the schedule; `radios` the radios it goes out on (their ids). Nothing is sent while the call is not set. Answered by the `set` of its row in `own_objects` and `stations`, or by an `error` that names the reason.",
+      "description": "Makes an object or an item of ours, or changes the one of that name (a changed object starts its schedule again, and is sent at once, never sooner than a minute after its last packet). `name` is 1 to 9\ncharacters for an object and 3 to 9 for an item, printable ASCII without `!`, `_`, `|` and `~` and without a blank at either end, and not our own call or the call of a station; `lat` and `lon` the position in decimal\ndegrees; the symbol is a table character and a code character; `comment` at most 43 characters (36 with a course or speed); `course_deg` and `speed_kmh` the course and speed, each or both or none; it goes by the path of each\nradio it goes out on; `qru_group` the group of QRU it belongs to (up to 8 letters and digits, not `INFO` or `NEXT`; empty for none) and `on_request` true to send it\nonly to a station that asks for it, never on the schedule; `radios` the radios it goes out on (their ids). Nothing is sent while the call is not set. Answered by the `set` of its row in `own_objects` and `stations`, or by an `error` that names the reason.",
       "properties": {
         "cmd": {
           "const": "object_set",
@@ -4399,17 +4374,6 @@
             }
           ]
         },
-        "path": {
-          "anyOf": [
-            {
-              "maxLength": 256,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "qru_group": {
           "maxLength": 8,
           "type": "string"
@@ -4438,7 +4402,6 @@
         "comment",
         "course_deg",
         "speed_kmh",
-        "path",
         "qru_group",
         "on_request",
         "radios"
@@ -4615,17 +4578,6 @@
           ],
           "description": "the speed in km/h; null for none"
         },
-        "path": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "the digipeaters it goes by, calls separated by commas, or `DIRECT` for none at all; null: the path of the setting `beacon/path` is used"
-        },
         "qru_group": {
           "description": "the group of QRU (1 to 8 upper-case letters and digits) a station that asks the addressee `QRU` for it is answered with this object in; empty for none",
           "type": "string"
@@ -4702,7 +4654,6 @@
         "comment",
         "course_deg",
         "speed_kmh",
-        "path",
         "qru_group",
         "on_request",
         "radios",
@@ -9327,7 +9278,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "the path a message or an ack of ours to the station goes by on each radio that carries no path (Mercury), by the radio's id as text: the path set for it there (`paths`), else the gateway its latest packet there came by, then the digipeaters it came by before the gateway in reverse, WIDE2-1 for a hop that names no digipeater and for the rest; calls separated by commas, without RFONLY; a radio that carries a path, and one on which they go direct, has no entry",
+          "description": "the path a message or an ack of ours to the station goes by on each Mercury radio where it has no path of its own (`paths`) and its latest packet there came by a gateway, by the radio's id as text: the gateway, then the digipeaters it came by before the gateway in reverse, WIDE2-1 for a hop that names no digipeater and for the rest; calls separated by commas, without RFONLY; every other radio has no entry, and its messages go by the radio's path",
           "type": "object"
         },
         "paths": {

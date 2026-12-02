@@ -108,7 +108,7 @@ def test_the_radios_are_in_the_order_of_their_positions_and_a_radio_reads_the_se
         type_of("mercury"),
         123,
         30,
-        False,
+        True,
     )
     assert (
         rig.put(

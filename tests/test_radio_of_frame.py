@@ -243,7 +243,7 @@ async def test_an_object_on_both_radios_goes_on_the_radio_that_takes_it_and_a_he
     assert len(fm.sent) == 1, "FM does not send the object again while HF owes its copy"
     hf.held = ""
     objects.tick()
-    assert len(hf.sent) == 1 and len(fm.sent) == 1 and hf.sent[0].path == ()
+    assert len(hf.sent) == 1 and len(fm.sent) == 1 and hf.sent[0].path_text == "WIDE1-1"
     found = objects.get("BOTHWAYS")
     assert found is not None and found.sent == 1 and found.last_sent_at == clock(), (
         "the round is done when every radio has taken it"
@@ -341,7 +341,8 @@ class Rig(ServiceRig):
             self.beacon,
             self.status.status_frame,
             self.book,
-            lambda call, attempt=None, radio=1: self.config.beacon_path_calls,
+            # what the book gives a station with no path of its own: radio 1's path on FM, Mercury's on HF
+            lambda call, attempt=None, radio=1: self.config.beacon_path_calls if radio == FM_ID else ("WIDE1-1",),
             self.clock,
             delay=lambda: 0.0,
             heard=Log({}),
@@ -391,7 +392,7 @@ def test_a_query_asked_over_hf_is_answered_with_frames_built_for_hf_and_the_same
     rig.ask("?APRSS", HF_ID)
     assert len(rig.radios.hf.sent) == 2 and rig.radios.fm.sent == []
     for frame in rig.radios.hf.sent:
-        assert frame.path == () and len(ax25.encode(frame)) <= 60, frame.tnc2()
+        assert frame.path_text == "WIDE1-1" and len(ax25.encode(frame)) <= 60, frame.tnc2()
     assert (
         rig.radios.hf.sent[0].info.startswith(b"=6010.20N/02456.40E-a comment")
         and rig.radios.hf.sent[1].info.startswith(b">")
@@ -407,19 +408,19 @@ def test_a_query_asked_over_hf_is_answered_with_frames_built_for_hf_and_the_same
 
 
 @pytest.mark.parametrize("old", [False, True], ids=["by id", "the old set"])
-async def test_the_general_query_and_the_heard_query_asked_over_hf_are_answered_on_hf_alone_with_no_path(
+async def test_the_general_query_and_the_heard_query_asked_over_hf_are_answered_on_hf_alone_by_its_path(
     old: bool,
 ) -> None:
     rig = Rig(old)
     rig.ask_around("?APRS?", HF_ID)
     await until(lambda: len(rig.radios.hf.sent) == 2)
     assert [f.info[:1] for f in rig.radios.hf.sent] == [b"=", b">"] and all(
-        f.path == () and len(ax25.encode(f)) <= 60 for f in rig.radios.hf.sent
+        f.path_text == "WIDE1-1" and len(ax25.encode(f)) <= 60 for f in rig.radios.hf.sent
     ), "our position and status, built for HF"
     rig.ask("?APRSH OH2X", HF_ID)
     await until(lambda: len(rig.radios.hf.sent) == 3)
     heard = rig.radios.hf.sent[2]
-    assert heard.path == () and heard.info.startswith(b":OH2RDG   :OH2X NOT HEARD"), heard.tnc2()
+    assert heard.path_text == "WIDE1-1" and heard.info.startswith(b":OH2RDG   :OH2X NOT HEARD"), heard.tnc2()
     await idle_for(0.05)
     assert rig.radios.fm.sent == [], "nothing on FM"
 
@@ -431,7 +432,7 @@ def test_the_status_report_is_built_for_the_radio_it_goes_on() -> None:
     rig.set(fm_enabled=False, station_status="QRV 14.074 MHz USB", status_source="text")
     assert rig.status._try(rig.config) == ""
     [frame] = rig.radios.hf.sent
-    assert frame.path == () and len(ax25.encode(frame)) <= 60 and rig.radios.fm.sent == []
+    assert frame.path_text == "WIDE1-1" and len(ax25.encode(frame)) <= 60 and rig.radios.fm.sent == []
 
 
 async def test_an_object_on_fm_repeats_by_the_net_cycle_of_its_path_one_on_hf_alone_keeps_hfs_floor_and_one_on_both_the_longer_of_the_two(

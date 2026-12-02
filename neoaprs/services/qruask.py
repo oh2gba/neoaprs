@@ -96,7 +96,7 @@ class QruAsk:
         await self.tasks.cancel_all()
 
     # ---- asking
-    def ask(self, text: str, path: str | None = None, rf_only: bool = True, *, radio: RadioId | None = None) -> None:
+    def ask(self, text: str, rf_only: bool = True, *, radio: RadioId | None = None) -> None:
         """Send the request on each radio of Local info's Send on, or on `radio` if named.
 
         Raise MessagingError, sending nothing, if a target radio is in a wait or makes no frame."""
@@ -112,7 +112,7 @@ class QruAsk:
                 f"too soon for another request for local info: wait {seconds} s", "qru.too_soon", seconds=seconds
             )
         # every frame is made before any is sent: a path that fails on one radio sends nothing
-        frames = [(one, self._frame(one, request, path, rf_only)) for one in on]
+        frames = [(one, self._frame(one, request, rf_only)) for one in on]
         went = [one for one, _ in sent_on(frames, "asking QRU")]
         self.asked = AskedOn(request, now, tuple(one.id for one in went))
         self._requests = [*self._requests, self.asked][-REQUESTS_MAX:]
@@ -123,14 +123,14 @@ class QruAsk:
             log.info("asked QRU: %s%s", request, on_words(one, self._given, self._config))
         self._told()
 
-    def _frame(self, radio: AirRadio, request: str, path: str | None, rf_only: bool) -> ax25.Frame:
-        """Return the request as a message to QRU for the radio, by the given or usual path."""
+    def _frame(self, radio: AirRadio, request: str, rf_only: bool) -> ax25.Frame:
+        """Return the request as a message to QRU for the radio, by the path of messages to QRU there."""
         config = self._config()
         try:
             calls = path_on(
                 radio,
                 config,
-                request_path(path, () if path and path.strip() else self._paths(ADDRESSEE, None, radio.id), rf_only),
+                request_path(None, self._paths(ADDRESSEE, None, radio.id), rf_only),
                 rf_only=rf_only,
             )
         except CodedError as e:

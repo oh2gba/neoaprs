@@ -115,7 +115,6 @@ class OwnObjects(Repeater[str]):
         comment: str = "",
         course_deg: int | None = None,
         speed_kmh: float | None = None,
-        path: str | None = None,
         qru_group: str = "",
         on_request: bool = False,
         *,
@@ -153,7 +152,6 @@ class OwnObjects(Repeater[str]):
             comment,
             course_deg,
             speed_kmh,
-            path,
             before,
             qru_group,
             on_request,
@@ -239,10 +237,6 @@ class OwnObjects(Repeater[str]):
     def _keys(self) -> list[str]:
         return list(self._objects)
 
-    def path_of(self, obj: OwnObject) -> tuple[str, ...]:
-        """Return the object's own path, else the path of radio 1 (`radio/1/path`)."""
-        return self._config().path_calls(FM_ID) if obj.path_calls is None else obj.path_calls
-
     def _due(self, key: str) -> datetime | None:
         obj = self._objects.get(key)
         if obj is None or (obj.alive and (obj.on_request or obj.paused)):
@@ -270,10 +264,10 @@ class OwnObjects(Repeater[str]):
         radios = self._sender.radios_for(obj.radios)
         return max(
             (
-                object_wait_sec(obj.sent, path_on(radio, config, obj.path_calls), repeat_floor_sec(radio.limits))
+                object_wait_sec(obj.sent, path_on(radio, config, None), repeat_floor_sec(radio.limits))
                 for radio in radios
             ),
-            default=object_wait_sec(obj.sent, self.path_of(obj)),
+            default=object_wait_sec(obj.sent, config.path_calls(FM_ID)),
         )
 
     def _transmit(self, key: str, now: datetime) -> bool:
@@ -281,7 +275,7 @@ class OwnObjects(Repeater[str]):
 
         A killed object sent KILL_SENDS times is forgotten."""
         obj = self._objects[key]
-        done, went = self._round(key, self._radios_of(obj), info_of(obj, now), obj.path_calls, now)
+        done, went = self._round(key, self._radios_of(obj), info_of(obj, now), None, now)
         if obj.alive and went:
             self._went.setdefault(key, set()).update(went)
         if not done:

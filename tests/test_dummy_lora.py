@@ -225,9 +225,9 @@ def test_the_dummy_lora_type_is_of_the_kind_lora_with_the_limits_and_the_choices
     ), "its digipeater to turn on, as a real board's"
     assert (
         t.recommended_path == recommended_path("lora") == recommended_path("lora", slow=True) == "WIDE1-1"
-        and recommended_path("fm") == recommended_path("hf") == ""
-        and recommended_path("fm", slow=True) == "WIDE1-1"
-    ), "Packet at 1200 baud and HF go by the station's symbol; Packet on HF by the fill-in hop, as LoRa"
+        and recommended_path("fm") == ""
+        and recommended_path("fm", slow=True) == recommended_path("hf") == "WIDE1-1"
+    ), "Packet at 1200 baud goes by the station's symbol; Packet on HF and Mercury by the fill-in hop, as LoRa"
     assert (
         PROFILES[t.profile] is DUMMY_LORA
         and Tnc("", profile=DUMMY_LORA).rtype is t

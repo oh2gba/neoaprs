@@ -426,8 +426,8 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "`true`: Local info's Ask sends its request on this radio. Read as `radio/<id>/status` is",
     ),
     "path": (
-        "My station tab, Beacon, Advanced",
-        "the digipeaters of the beacon on this radio: up to 8 calls separated by commas, each a call with an optional SSID. Empty is the Default: `WIDE2-2` on a Packet radio, whatever the symbol; `WIDE1-1` on a LoRa radio, the path of the LoRa networks, and on Packet on HF. `DIRECT` is no digipeaters at all. Only a type that may carry a path has it",
+        "Settings tab, Radio (Path)",
+        "the digipeaters of what this radio sends to no station in particular (the beacon, the status, our objects, Ask around, Local info), and of a message to a station with no path of its own: up to 8 calls separated by commas, each a call with an optional SSID. Empty is the Default: `WIDE2-2` on a Packet radio, whatever the symbol; `WIDE1-1` on a Mercury radio, on a LoRa radio (the path of the LoRa networks) and on Packet on HF. `DIRECT` is no digipeaters at all. What no longer fits a Mercury or LoRa frame with the path is cut from the end of its comment or text",
     ),
     "digipeat": (
         "Repeating tab, Digipeater",

@@ -119,7 +119,6 @@ export const messages = {
   "route.changed": "Path: not the default",
   "route.path": "Path",
   "route.calls_hint": "Calls separated by commas, at most {max}",
-  "route.default": "Default",
   "route.use_auto": "Default path",
   "route.automatic": "Default",
   "route.auto": "Default: {path}",
@@ -127,10 +126,7 @@ export const messages = {
   "route.auto_direct": "Default: direct, then {path}",
   "route.auto_via": "Default: via {heard}, then {path}",
   "route.own": "Your path: {path}",
-  "route.default_path": "Default ({path})",
   "route.rf_only": "Radio only",
-  "route.request_path_tip":
-    "Calls or aliases separated by commas (OH2RDK-7,OH2RCH-2 or WIDE1-1,WIDE2-1), DIRECT for none. Empty is Default.",
   "pathbuilder.open": "Build the path",
   "pathbuilder.title": "Path builder",
   "pathbuilder.cancel": "Cancel",

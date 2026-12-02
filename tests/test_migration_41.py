@@ -109,6 +109,7 @@ def test_a_station_of_version_39_goes_through_40_and_41(tmp_path: Path) -> None:
         (43, "_v43", GOLDEN[43]),
         (44, "_v44", GOLDEN[44]),
         (45, "_v45", GOLDEN[45]),
+        (46, "_v46", GOLDEN[46]),
     ]
     s.close()
     db = sqlite3.connect(path)

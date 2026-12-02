@@ -2,12 +2,12 @@
 // The form for an object or item of ours, the first group box of the Objects tab (ComposeBar).
 // With an object selected it changes that object and the button reads Save; otherwise it adds
 // one and reads Add. Cancel and Esc clear the form and the selection; Add is off until there is
-// a place. Course and speed are behind the fold Moving; Send on, the path, the category and
-// "sent only when asked" behind Advanced. Save is on with a name, a place and a symbol and
+// a place. Course and speed are behind the fold Moving; Send on, the category and
+// "sent only when asked" behind Advanced; the object goes by the path of each radio it goes out on. Save is on with a name, a place and a symbol and
 // nothing wrong; the daemon checks again. While several sending radios are on, Send on
 // (SendOn.vue, bound to the draft and applied by Save) starts as the last object saved
 // (`status.new_object_radios`); the last tick is greyed so that an object always goes out
-// somewhere. The Path row is greyed with its value kept while no ticked radio may carry a path.
+// somewhere.
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { useDraftSendOn } from "@/composables/useSendOn";
@@ -18,10 +18,9 @@ import ComposeBar from "@/components/ComposeBar.vue";
 import DisclosureBox from "@/components/DisclosureBox.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import LocationField from "@/components/LocationField.vue";
-import PathBuilder from "@/components/PathBuilder.vue";
 import SendOn from "@/components/SendOn.vue";
 import SymbolField from "@/components/SymbolField.vue";
-import { listText, t } from "@/i18n";
+import { t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
 import type { OwnObjectsView } from "@/composables/useOwnObjects";
 import { leftTitle } from "@/lib/compose";
@@ -43,7 +42,7 @@ const page = inject(DAEMON_KEY, null);
 /** Send on shows while several sending radios are on (a form mounted without the page's context
  * has one). */
 const radios = useRadios();
-const { severalSenders: several, senders, allowsPath, pathOf, sharedPath, all } = radios;
+const { severalSenders: several, senders, all } = radios;
 /** The radios a new object starts with: the only sending radio, else those of the object saved
  * last (none if the station has none). */
 const start = computed<readonly RadioId[]>(() =>
@@ -58,20 +57,6 @@ const ownRadios = (): readonly RadioId[] => (draft.radios.length > 0 ? draft.rad
 /** Send on, bound to the draft: the ticks and the radios the object goes out on (none while none
  * is on). */
 const { ticks, radios: ticked, tick } = useDraftSendOn(ownRadios, (ids) => (draft.radios = ids), "object", radios);
-/** No radio it goes out on may carry a path: the Path row is greyed (not while it goes out on
- * none: it waits for a tick). */
-const noPath = computed(() => ticked.value.length > 0 && !ticked.value.some((radio) => radio.carriesPath));
-/** Why Path is greyed, as Route says it: "HF: no path" for the ticked radios. */
-const pathless = computed(() => t("radio.no_path", { name: listText(ticked.value.map((radio) => radio.name)) }));
-/** The path used when the object has none: the one its radios share; null while they differ (the
- * placeholder is then the default). */
-const usual = computed(() => sharedPath(several.value ? ticked.value : senders.value));
-/** Where the path builder starts with no path typed: the shared path, else a ticked radio's
- * path. */
-const builderStart = computed(() => {
-  const carrying = ticked.value.find((radio) => radio.carriesPath);
-  return usual.value ?? (carrying === undefined ? "" : pathOf(carrying));
-});
 const ready = computed(() => draftReady(draft));
 /** The draft's place in words (the text beside the button); null while there is none. */
 const place = computed(() => placeOfText(draft.lat, draft.lon));
@@ -84,11 +69,10 @@ const startTicks = computed(() =>
     senders.value.map((radio) => radio.id),
   ).join(","),
 );
-/** The Advanced fold is open while the draft has any of its content (the path only while its row
- * is shown), or Send on ticks that differ from a new object's. */
+/** The Advanced fold is open while the draft has any of its content, or Send on ticks that differ
+ * from a new object's. */
 const advanced = computed(
   () =>
-    (allowsPath.value && draft.path.trim() !== "") ||
     draft.qru.trim() !== "" ||
     draft.onRequest ||
     (several.value && ticked.value.map((radio) => radio.id).join(",") !== startTicks.value),
@@ -113,7 +97,7 @@ function choose(value: string): void {
   draft.qru = value === OTHER ? (isStandardCategory(draft.qru) ? "" : draft.qru) : value;
   if (value === "") draft.onRequest = false;
 }
-/** The name of an (i) for a screen reader: "About Path". */
+/** The name of an (i) for a screen reader: "About Category". */
 const about = (field: MessageId) => t("settings.about", { label: t(field) });
 /** The comment's character limit, lower behind a course or speed (lib/textlimit.ts). */
 const limit = computed<TextLimit>(() => ({ max: commentLimit(draft), measure: trimmedCharacters, kind: "comment" }));
@@ -228,38 +212,6 @@ const left = computed(() => leftOf(draft.comment, limit.value));
       :open="advanced"
     >
       <SendOn v-if="ticks.length > 0" :id="`${id}-sendon`" class="send-on" :ticks="ticks" error="" @tick="tick" />
-      <div
-        v-if="allowsPath"
-        class="field"
-        :class="{ invalid: problems.path, disabled: noPath }"
-        :title="problems.path || (noPath ? pathless : undefined)"
-      >
-        <label :for="`${id}-path`">{{ t("objects.field.path") }}</label>
-        <div class="field-control">
-          <input
-            :id="`${id}-path`"
-            v-model="draft.path"
-            class="input mono"
-            type="text"
-            :placeholder="
-              usual === null ? t('route.default') : t('route.default_path', { path: usual || t('route.direct') })
-            "
-            :disabled="noPath"
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <PathBuilder
-            :value="draft.path"
-            :usual="builderStart"
-            :disabled="noPath"
-            :why="pathless"
-            @use="draft.path = $event"
-          />
-          <InfoTip :label="about('objects.field.path')"
-            ><span class="info-line">{{ t("objects.tip.path") }}</span></InfoTip
-          >
-        </div>
-      </div>
       <div class="field">
         <label :for="`${id}-category`">{{ t("objects.field.category") }}</label>
         <div class="field-control">

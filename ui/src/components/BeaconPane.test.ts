@@ -68,7 +68,6 @@ describe("BeaconPane", () => {
       "Beacon",
       "Comment",
       "Power",
-      "Path",
       "Status",
       "Every",
       "Text",
@@ -490,24 +489,23 @@ describe("the beacon status of a moving station", () => {
       "Antenna height",
       "Antenna gain",
       "Antenna direction",
-      "Path",
     ]);
     expect(
       group(fixed, "Beacon")
         ?.findAll("details:not(.statusfold) > summary")
         .map((l) => l.text()),
-    ).toEqual(["Antenna", "Advanced"]);
+    ).toEqual(["Antenna"]);
     const car = pane(
       { "gps/source": "serial", "beacon/power_w": "5" },
       { gps: gpsState({ source: "serial" }) },
     ).wrapper;
     expect(stationLabels(car)).toEqual(["Call", "Position", "GPS port", "GPS speed", "Symbol"]);
-    expect(beaconLabels(car)).toEqual(["Beacon", "Travelling", "Comment", "Path"]);
+    expect(beaconLabels(car)).toEqual(["Beacon", "Travelling", "Comment"]);
     expect(
       group(car, "Beacon")
         ?.findAll("details:not(.statusfold) > summary")
         .map((l) => l.text()),
-    ).toEqual(["Advanced"]);
+    ).toEqual([]);
     expect(car.find("#set-beacon-interval_min").exists()).toBe(true);
     expect(car.find("#set-beacon-power_w").exists()).toBe(false);
   });
@@ -1165,93 +1163,22 @@ describe("BeaconPane with several radios", () => {
     });
   });
 
-  describe("the Path rows of Advanced", () => {
-    const pathLabels = (wrapper: Wrapper) =>
-      group(wrapper, "Beacon")
-        ?.findAll(".settings-fold .field > label")
-        .map((l) => l.text())
-        .filter((text) => /path/i.test(text));
-
-    it("is one row, Path, with one radio, and none for the Mercury radio alone", () => {
-      expect(pathLabels(pane().wrapper)).toEqual(["Path"]);
-      expect(pathLabels(radiosPane([FM({ enabled: false }), HF()]).wrapper)).toEqual([]);
-    });
-
-    it("is a row for each radio that may carry a path, named while several radios are on: none for Mercury", () => {
-      const { wrapper } = radiosPane([
-        FM(),
-        HF(),
-        FM3({
-          choices: {
-            beacon: true,
-            status: false,
-            ask: false,
-            local_info: false,
-            path: "WIDE2-2",
-            digipeat: "off" as const,
-          },
-        }),
-      ]);
-      expect(pathLabels(wrapper)).toEqual(["Packet: path", "Packet 2: path"]);
-      expect(wrapper.find("#set-radio-1-path").exists()).toBe(true);
-      expect(wrapper.find<HTMLSelectElement>("#set-radio-3-path").element.value).toBe("custom");
-      expect(wrapper.find<HTMLInputElement>("#set-radio-3-path-typed").element.value).toBe("WIDE2-2");
-      expect(pathLabels(radiosPane([FM(), HF()]).wrapper)).toEqual(["Packet: path"]);
-    });
-
-    it("says in each row's Default the path that radio really gets while its own is empty: a LoRa radio's WIDE1-1, the Packet radio's WIDE2-2", () => {
-      const lora = radioRow(4, "lora-tcp", {
-        choices: { beacon: true, status: false, ask: false, local_info: false, path: "", digipeat: null },
-      });
-      const { wrapper } = radiosPane([FM(), lora]);
-      expect(pathLabels(wrapper)).toEqual(["Packet: path", "LoRa: path"]);
-      const recommended = (id: number) => wrapper.findAll(`#set-radio-${id}-path option`)[0]?.text();
-      expect(recommended(1)).toBe("Default (WIDE2-2)");
-      expect(
-        recommended(4),
-        "the daemon sends WIDE1-1 on a LoRa radio whose own path is empty (neoaprs/radiotypes LORA_PATH)",
-      ).toBe("Default (WIDE1-1)");
-    });
-
-    it("sends each row as its radio's own setting: Direct only at once, a typed path when it is left, checked first as the beacon's path is", async () => {
-      const { wrapper, send, daemon } = radiosPane([FM(), HF(), FM3()], {}, { attach: true });
-      const answer = async (values: Record<string, string>) => {
-        const base = daemon.config.value;
-        if (base === null) throw new Error("no config");
-        const flat = Object.fromEntries(Object.entries(values).filter(([key]) => !key.startsWith("radio/")));
-        await tell(daemon, {
-          config: { ...base, values: { ...base.values, ...flat }, radio_values: { ...base.radio_values, ...values } },
-        });
-      };
-      await wrapper.find("#set-radio-3-path").setValue("direct");
-      await answer({ "radio/3/path": "DIRECT" });
-      expect(wrapper.find<HTMLSelectElement>("#set-radio-3-path").element.value).toBe("direct");
-      await wrapper.find("#set-radio-1-path").setValue("direct");
-      await answer({ "radio/1/path": "DIRECT" });
-      expect(configs(send)).toEqual([
-        { cmd: "set_config", values: { "radio/3/path": "DIRECT" } },
-        { cmd: "set_config", values: { "radio/1/path": "DIRECT" } },
-      ]);
-      await wrapper.find("#set-radio-3-path").setValue("custom");
-      const typed = wrapper.find<HTMLInputElement>("#set-radio-3-path-typed");
-      await typed.setValue("OH2RDK-7,NOT A CALL");
-      await typed.trigger("blur");
-      expect(configs(send)).toHaveLength(2);
-      expect(
-        wrapper.find("#set-radio-3-path").element.closest(".field")?.querySelector(".field-error")?.textContent,
-      ).toBe("Calls separated by commas, 8 at the most");
-      await typed.setValue("OH2RDK-7");
-      await typed.trigger("blur");
-      expect(configs(send)[2]).toEqual({ cmd: "set_config", values: { "radio/3/path": "OH2RDK-7" } });
-      wrapper.unmount();
-    });
-
-    it("is the one row, Path, of the one radio that is on when it is not radio 1, and sends that radio's own setting", async () => {
-      const { wrapper, send } = radiosPane([FM({ removed: true, enabled: false }), FM3()]);
-      expect(pathLabels(wrapper)).toEqual(["Path"]);
-      expect(wrapper.find("#set-beacon-path").exists()).toBe(false);
-      await wrapper.find("#set-radio-3-path").setValue("direct");
-      expect(configs(send)).toEqual([{ cmd: "set_config", values: { "radio/3/path": "DIRECT" } }]);
+  describe("the Beacon group without a path", () => {
+    it("has no Path row, whatever radios are on: each radio's path is in its own box", () => {
+      for (const rows of [
+        [FM(), HF(), FM3()],
+        [FM({ enabled: false }), HF()],
+        [FM({ removed: true, enabled: false }), FM3()],
+      ]) {
+        const { wrapper } = radiosPane(rows);
+        expect(wrapper.find("[id^='set-radio-'][id$='-path']").exists()).toBe(false);
+        expect(
+          group(wrapper, "Beacon")
+            ?.findAll(".field > label")
+            .map((l) => l.text())
+            .filter((text) => /path/i.test(text)),
+        ).toEqual([]);
+      }
     });
 
     it("has Travelling while a radio that is on does SmartBeaconing, and not for the Mercury radio alone", () => {
@@ -1260,44 +1187,6 @@ describe("BeaconPane with several radios", () => {
       expect(travelling(radiosPane([FM({ removed: true, enabled: false }), FM3()], moving).wrapper)).toBe(true);
       expect(travelling(radiosPane([FM({ enabled: false }), HF()], moving).wrapper)).toBe(false);
       expect(travelling(radiosPane([FM(), HF()], moving).wrapper)).toBe(true);
-    });
-
-    it("sends Recommended for a radio's own path, chosen or by emptying its Custom field", async () => {
-      const custom = {
-        choices: {
-          beacon: true,
-          status: false,
-          ask: false,
-          local_info: false,
-          path: "WIDE2-2",
-          digipeat: "off" as const,
-        },
-      };
-      const { wrapper, send, daemon } = radiosPane([FM(), HF(), FM3(custom)], {}, { attach: true });
-      const answer = async (path: string) => {
-        const base = daemon.config.value;
-        if (base === null) throw new Error("no config");
-        await tell(daemon, { config: { ...base, radio_values: { ...base.radio_values, "radio/3/path": path } } });
-      };
-      await wrapper.find("#set-radio-3-path").setValue("recommended");
-      expect(configs(send)).toEqual([{ cmd: "set_config", values: { "radio/3/path": "" } }]);
-      await answer("");
-      expect(wrapper.find<HTMLSelectElement>("#set-radio-3-path").element.value).toBe("recommended");
-      await answer("WIDE2-2"); // (another page sets it again)
-      expect(wrapper.find<HTMLSelectElement>("#set-radio-3-path").element.value).toBe("custom");
-      const typed = wrapper.find<HTMLInputElement>("#set-radio-3-path-typed");
-      await typed.setValue("");
-      await typed.trigger("blur");
-      expect(configs(send)[1]).toEqual({ cmd: "set_config", values: { "radio/3/path": "" } });
-      wrapper.unmount();
-    });
-
-    it("greys every row in RX only, as it greys the one", () => {
-      const { wrapper } = radiosPane([FM(), HF(), FM3()], { "station/transmit": "false" });
-      expect(["#set-radio-1-path", "#set-radio-3-path"].map((id) => wrapper.find(id).attributes("disabled"))).toEqual([
-        "",
-        "",
-      ]);
     });
   });
 });

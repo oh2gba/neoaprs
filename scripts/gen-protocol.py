@@ -400,10 +400,9 @@ def symbols_text() -> str:
 
 
 def _path_text_max() -> int:
-    """The most characters a path typed for a request may have: the length the `qru_ask` command
-    takes for its `path`."""
-    path = build_schema()["$defs"]["AskQru"]["properties"]["path"]
-    return int(next(option["maxLength"] for option in path["anyOf"] if "maxLength" in option))
+    """The most characters a typed path may have: the length the `set_station_path` command takes for its
+    `path`."""
+    return int(build_schema()["$defs"]["SetStationPath"]["properties"]["path"]["maxLength"])
 
 
 def _sent_for() -> dict[str, Any]:

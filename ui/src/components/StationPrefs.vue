@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // How messages to one station are sent (Path of a conversation and of the station panel): the
 // radio (when more than one is on; "Automatic" names the radio it gives now), then the path and
-// Radio only. While the radio in force carries no path (`pathless`) the Default path is the reply
-// path (`reply`), RFONLY alone or after it. The radio row is shown greyed where it cannot be
+// Radio only. Where the station came by a gateway on a Mercury radio the automatic path is the way back
+// through it (`reply`). The radio row is shown greyed where it cannot be
 // chosen (`fixed`: the email gateway). `room` is what a message holds there with no path.
 // `heard` is the path last heard to reach the station (null: none).
 import { useId } from "vue";
@@ -28,8 +28,7 @@ withDefaults(
     fixed?: boolean;
     /** the path and Radio only are offered (a radio that sends is on) */
     pathShown?: boolean;
-    pathless?: string;
-    /** the reply path through a gateway on the radio in force with no path; empty for none */
+    /** the way back through a gateway on the radio in force (Mercury); empty for none */
     reply?: string;
     room?: number | null;
   }>(),
@@ -41,7 +40,6 @@ withDefaults(
     auto: null,
     fixed: false,
     pathShown: true,
-    pathless: undefined,
     reply: "",
     room: null,
   },
@@ -87,7 +85,6 @@ function picked(event: Event, call: string, choice: RadioId | null): void {
       :paths="paths"
       :fallback="fallbackPath"
       :heard="heard"
-      :pathless="pathless"
       :reply="reply"
       :room="room"
       :rf-only="rfOnly.has(call)"

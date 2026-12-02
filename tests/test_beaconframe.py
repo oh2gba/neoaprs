@@ -49,8 +49,7 @@ def third(path: str = "WIDE2-1", kind: str = "fm", type: str = "kiss", enabled: 
 
 
 def capped_with_paths(spec: RadioSpec) -> FrozenAir:
-    """A radio with a frame cap that carries paths (no type has both: over Mercury itself no path
-    goes)."""
+    """The radio with Mercury's frame cap, by its own path (radio 1's: beacon/path)."""
     air = frozen_air(spec)
     return replace(air, limits=replace(air.limits, max_frame=123), allowed=replace(air.allowed, paths=True))
 
@@ -62,7 +61,9 @@ def test_the_position_is_the_same_on_every_radio_but_the_path_which_the_radio_de
     frames = BeaconFrames(lambda: BOTH, None, FixedClock())
     fm, hf = frames.position(radio_of(BOTH, FM_ID)), frames.position(radio_of(BOTH, HF_ID))
     assert fm.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:" + POSITION.decode()
-    assert hf.tnc2() == "OH2GBA>APZNEO:" + POSITION.decode(), "Mercury carries no path, whatever beacon/path says"
+    assert hf.tnc2() == "OH2GBA>APZNEO,WIDE1-1:" + POSITION.decode(), (
+        "Mercury goes by its own path, WIDE1-1 by default, not radio 1's beacon/path"
+    )
     assert fm.info == hf.info and fm.source == hf.source and fm.destination == hf.destination
 
 
@@ -84,7 +85,7 @@ def test_the_status_is_the_text_with_its_time_on_any_radio_by_that_radios_path()
     frames = BeaconFrames(lambda: BOTH, None, clock)
     fm, hf = frames.status("QRV 145.500", radio_of(BOTH, FM_ID)), frames.status("QRV 145.500", radio_of(BOTH, HF_ID))
     assert fm is not None and fm.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:>211200zQRV 145.500"
-    assert hf is not None and hf.tnc2() == "OH2GBA>APZNEO:>211200zQRV 145.500"
+    assert hf is not None and hf.tnc2() == "OH2GBA>APZNEO,WIDE1-1:>211200zQRV 145.500"
     assert frames.status("", radio_of(BOTH, HF_ID)) is None
     with pytest.raises(BeaconError, match="56 characters"):
         frames.status("x" * 56, radio_of(BOTH, HF_ID))
@@ -104,19 +105,17 @@ def test_the_comment_is_cut_to_each_radios_frame_and_each_cut_is_said_once_for_t
     assert len(ax25.encode(cut)) == 123 and cut.info == b"=6010.20N/02456.40E-A comment as long as the settings allo"
     frames.position(capped)
     assert frames.position(other) == cut
-    told = [r.getMessage() for r in caplog.records if "its comment is cut" in r.getMessage()]
+    told = [r.getMessage() for r in caplog.records if "its text is cut" in r.getMessage()]
     assert len(told) == 2 and all(
-        "more than the radio carries (123): its comment is cut to 'A comment as long as the settings allo'" in t
-        for t in told
+        "carries with its path: its text is cut to 'A comment as long as the settings allo'" in t for t in told
     ), "once for each radio, not once for each frame"
     assert len(ax25.encode(frames.position(radio_of(long, FM_ID)))) > 123, "a radio with no cap sends it whole"
 
 
-def test_a_radio_that_may_carry_no_path_gets_none_and_a_frame_that_does_not_fit_even_without_its_comment_is_refused() -> (
-    None
-):
+def test_mercury_goes_by_its_path_and_a_frame_that_does_not_fit_even_without_its_comment_is_refused() -> None:
     frames = BeaconFrames(lambda: BOTH, None, FixedClock())
-    assert frames.frame_for(radio_of(BOTH, HF_ID), b">" + b"x" * 100).path == ()
+    status = frames.frame_for(radio_of(BOTH, HF_ID), b">" + b"x" * 100)
+    assert status.path_text == "WIDE1-1" and len(ax25.encode(status)) == 123, "its text cut to the frame"
     with pytest.raises(BeaconError, match="more than the 256"):
         frames.frame_for(radio_of(BOTH, FM_ID), b"=" + b"x" * 256)
     with pytest.raises(BeaconError, match="shortening its comment is not enough"):
@@ -188,11 +187,11 @@ def test_a_radio_of_the_old_shape_is_read_as_the_registrys_radio_of_its_kind() -
         "hf",
         "Mercury",
         123,
-        False,
+        True,
         300,
     )
-    assert capped.allowed.paths and capped.choice("path") == "WIDE1-1,WIDE2-1", (
-        "a Mercury radio that carries paths has radio 1's, for its kind has none"
+    assert capped.allowed.paths and capped.choice("path") == hf.choice("path") == "", (
+        "a Mercury radio has a path of its own, empty for its default, not radio 1's"
     )
     live = radio_of(BOTH, HF_ID)
     assert air_of(live, lambda: BOTH) is live and air_of(live, lambda: BOTH, old=True) is live, (

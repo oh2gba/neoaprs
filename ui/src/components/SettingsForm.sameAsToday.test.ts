@@ -2,8 +2,8 @@
 // tab (which has the Digipeater group the Settings tab had) and the My station tab draw the same
 // ids and fields as with a single radio, and the header marks stay
 // the same. Do not edit the expectations to make a change pass. What the radios' own settings
-// changed is noted where it applies (radio 1's digipeater and path ids are `set-radio-1-digipeat`
-// and `set-radio-1-path`).
+// changed is noted where it applies (radio 1's digipeater id is `set-radio-1-digipeat`; its path is a row of
+// its own box, not of the My station tab).
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import AppHeader from "@/components/AppHeader.vue";
@@ -130,9 +130,7 @@ describe("the Settings tab and the My station tab with the Packet radio alone", 
   it("draw the My station tab as before", () => {
     const fixed = {
       Station: box(STATION, 4, ["Station"]),
-      Beacon: box(["set-beacon-interval_min", "set-station-comment", "set-beacon-power_w", "set-radio-1-path"], 4, [
-        "Beacon",
-      ]),
+      Beacon: box(["set-beacon-interval_min", "set-station-comment", "set-beacon-power_w"], 3, ["Beacon"]),
       Status: box(["set-status-source"], 1, ["Status"]),
     };
     expect(drawn({}, "beacon")).toEqual(fixed);
@@ -152,14 +150,12 @@ describe("the Settings tab and the My station tab with the Packet radio alone", 
         5,
         ["Station"],
       ),
-      Beacon: box(["set-beacon-interval_min", "set-beacon-travel", "set-station-comment", "set-radio-1-path"], 4, [
-        "Beacon",
-      ]),
+      Beacon: box(["set-beacon-interval_min", "set-beacon-travel", "set-station-comment"], 3, ["Beacon"]),
       Status: box(["set-status-source"], 1, ["Status"]),
     });
   });
 
-  it("draw the My station tab of a fixed station with a power as before: the antenna and the path", () => {
+  it("draw the My station tab of a fixed station with a power as before: the antenna", () => {
     expect(drawn({ "beacon/power_w": "5", "beacon/interval_min": "0" }, "beacon")).toEqual({
       Station: box(STATION, 4, ["Station"]),
       Beacon: box(
@@ -170,9 +166,8 @@ describe("the Settings tab and the My station tab with the Packet radio alone", 
           "set-beacon-antenna_height_m",
           "set-beacon-antenna_gain_db",
           "set-beacon-antenna_direction",
-          "set-radio-1-path",
         ],
-        7,
+        6,
         ["Beacon"],
       ),
       Status: box(["set-status-source"], 1, ["Status"]),

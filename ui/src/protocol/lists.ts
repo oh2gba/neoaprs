@@ -1034,9 +1034,9 @@ export const RADIO_TYPES = [
     "dummy": false,
     "text": "radio.type.mercury",
     "can": {"find": false, "terminal": true, "tune": true, "key_test": true, "scope": true, "tx_gain": true, "frequencies": true, "transmit": true, "rx_level": false, "rig_control": true, "dial": true},
-    "allowed": {"paths": false, "digipeat": true, "smart_beacon": false, "gateway_heard": false, "shared_channel": false, "digipeat_wide": false},
+    "allowed": {"paths": true, "digipeat": true, "smart_beacon": false, "gateway_heard": false, "shared_channel": false, "digipeat_wide": false},
     "limits": {"max_frame": 123, "beacon_min_min": 30, "slow": true},
-    "recommended_path": "",
+    "recommended_path": "WIDE1-1",
     "band": "",
     "fields": [
       {
@@ -1175,6 +1175,15 @@ export const RADIO_TYPES = [
         "text": "radio.field.local_info",
       },
       {
+        "key": "path",
+        "kind": "path",
+        "range": null,
+        "choices": [],
+        "default": "",
+        "together": "",
+        "text": "radio.field.path",
+      },
+      {
         "key": "digipeat",
         "kind": "choice",
         "range": null,
@@ -1192,9 +1201,9 @@ export const RADIO_TYPES = [
     "dummy": false,
     "text": "radio.type.mercury_own",
     "can": {"find": false, "terminal": true, "tune": false, "key_test": false, "scope": false, "tx_gain": false, "frequencies": true, "transmit": true, "rx_level": false, "rig_control": true, "dial": true},
-    "allowed": {"paths": false, "digipeat": true, "smart_beacon": false, "gateway_heard": false, "shared_channel": false, "digipeat_wide": false},
+    "allowed": {"paths": true, "digipeat": true, "smart_beacon": false, "gateway_heard": false, "shared_channel": false, "digipeat_wide": false},
     "limits": {"max_frame": 123, "beacon_min_min": 30, "slow": true},
-    "recommended_path": "",
+    "recommended_path": "WIDE1-1",
     "band": "",
     "fields": [
       {
@@ -1306,6 +1315,15 @@ export const RADIO_TYPES = [
         "text": "radio.field.local_info",
       },
       {
+        "key": "path",
+        "kind": "path",
+        "range": null,
+        "choices": [],
+        "default": "",
+        "together": "",
+        "text": "radio.field.path",
+      },
+      {
         "key": "digipeat",
         "kind": "choice",
         "range": null,
@@ -1323,9 +1341,9 @@ export const RADIO_TYPES = [
     "dummy": true,
     "text": "radio.type.dummy_hf",
     "can": {"find": false, "terminal": true, "tune": false, "key_test": false, "scope": false, "tx_gain": false, "frequencies": true, "transmit": true, "rx_level": false, "rig_control": false, "dial": true},
-    "allowed": {"paths": false, "digipeat": true, "smart_beacon": false, "gateway_heard": false, "shared_channel": false, "digipeat_wide": false},
+    "allowed": {"paths": true, "digipeat": true, "smart_beacon": false, "gateway_heard": false, "shared_channel": false, "digipeat_wide": false},
     "limits": {"max_frame": 123, "beacon_min_min": 30, "slow": true},
-    "recommended_path": "",
+    "recommended_path": "WIDE1-1",
     "band": "",
     "fields": [
       {
@@ -1381,6 +1399,15 @@ export const RADIO_TYPES = [
         "default": "false",
         "together": "",
         "text": "radio.field.local_info",
+      },
+      {
+        "key": "path",
+        "kind": "path",
+        "range": null,
+        "choices": [],
+        "default": "",
+        "together": "",
+        "text": "radio.field.path",
       },
       {
         "key": "digipeat",

@@ -362,7 +362,7 @@ const SPECS: Record<string, FieldSpec> = {
   "beacon/path": {
     name: "settings.path.name",
     label: "settings.path.label",
-    tip: ["settings.path.tip1", "settings.path.tip2"],
+    tip: ["settings.path.tip1", "settings.path.tip2", "settings.path.tip3"],
     picture: "path",
   },
   "gps/source": {
@@ -438,18 +438,12 @@ export const SUBGROUPS: Record<
   ...LAYER_BOXES,
 };
 
-/**
- * What the My station tab keeps behind a closed heading in the Beacon group: the antenna (PHG) and
- * the path.
- */
+/** What the My station tab keeps behind a closed heading in the Beacon group: the antenna (PHG). */
 export const BEACON_FOLDS: readonly {
   readonly group: string;
   readonly title: string;
   readonly keys: readonly string[];
-}[] = [
-  lazyText({ group: "beacon", keys: ANTENNA }, { title: () => t("settings.fold.antenna") }),
-  lazyText({ group: "beacon", keys: ["beacon/path"] }, { title: () => t("settings.fold.advanced") }),
-];
+}[] = [lazyText({ group: "beacon", keys: ANTENNA }, { title: () => t("settings.fold.antenna") })];
 
 interface Group {
   id: string;

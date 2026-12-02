@@ -264,11 +264,11 @@ async def test_aprsd_is_answered_with_what_the_radio_it_came_on_heard_direct() -
     )
 
 
-async def test_an_rf_only_answer_on_a_radio_that_carries_no_path_goes_back_by_the_gateway_the_asker_came_through() -> (
+async def test_an_answer_on_mercury_goes_back_by_the_gateway_the_asker_came_through_and_rf_only_with_rfonly_after_it() -> (
     None
 ):
-    """On Mercury an answer goes with no path; one that is RF only goes back through the pair of radios
-    the asker came by, with RFONLY after its call, never in its place."""
+    """On Mercury an answer goes back through the gateway the asker came by; one that is RF only too,
+    with RFONLY after its call, never in its place."""
     rig = Rig()
     hf = StubTnc(max_frame=123)
     pick = pick_of(rig, hf)
@@ -284,7 +284,7 @@ async def test_an_rf_only_answer_on_a_radio_that_carries_no_path_goes_back_by_th
     remember_stop(rig.q.stop)
     rig.q.on_packet(replace(rig.packet("OH2FAR", Message("OH2GBA", "?APRSD", None)), radio_id=HF_ID))
     await until(lambda: len(hf.sent) == 1)
-    assert hf.sent[0].path_text == ""
+    assert hf.sent[0].path_text == "OH3GWX-12"
     frame = rig.q._answers.message("OH2FAR", "hello")
     assert rig.q._answers.deliver("OH2FAR", "qru", [frame], rig.clock(), False, rf_only=True, radio=pick.radios[-1])
     await until(lambda: len(hf.sent) == 2)
@@ -389,10 +389,13 @@ async def test_an_answer_goes_by_the_askers_path_on_the_radio_it_is_sent_on() ->
     assert (rig.tnc.sent[0].path_text, third.sent[0].path_text) == ("WIDE1-1", "OH2RD3")
 
 
-async def test_an_rf_only_asker_whose_fm_path_is_too_long_for_rfonly_is_answered_over_hf_direct(tmp_path: Path) -> None:
+async def test_an_rf_only_asker_whose_fm_path_is_too_long_for_rfonly_is_answered_over_hf_by_its_path(
+    tmp_path: Path,
+) -> None:
     """The operator's path belongs to the radio it was set on: a path of eight digipeaters set on FM
     for an RF-only station leaves no room for RFONLY there, so the answer on FM is not sent; over
-    HF, whose frames carry no path, the same question is answered, direct."""
+    HF, where the station has no path of its own and no way back, the same question is answered by
+    Mercury's path."""
     rig = Rig()
     hf = StubTnc(max_frame=123)
     store = await store_at(tmp_path / DB_NAME, rig.clock)
@@ -409,4 +412,4 @@ async def test_an_rf_only_asker_whose_fm_path_is_too_long_for_rfonly_is_answered
     rig.q.on_packet(replace(rig.packet("OH2RDG", Message("OH2GBA", "?APRSP", None)), radio_id=HF_ID))
     await until(lambda: len(hf.sent) == 1)
     await idle_for(0.1)
-    assert rig.tnc.sent == [] and hf.sent[0].path_text == "RFONLY", "direct, RF only"
+    assert rig.tnc.sent == [] and hf.sent[0].path_text == "WIDE1-1,RFONLY", "by Mercury's path, RF only"

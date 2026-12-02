@@ -3,58 +3,38 @@
 // near us (the daemon sends it once with RFONLY, at most once a minute, and refuses it in RX
 // only) with a distance in km starting at the map's radius. While several sending radios are on,
 // Send on follows (SendOn.vue, `radio/<id>/local_info`): the request goes once on each ticked
-// connected radio. A server's row carries the tag of the radio it answered on, and its group
-// buttons and Ask again use that radio. Under Send on is the closed fold of the request's Path
-// (RequestPath.vue, shared with Ask around). One status row (StatusFold) follows,
+// connected radio, by the path of messages to QRU there. A server's row carries the tag of the radio
+// it answered on, and its group buttons and Ask again use that radio. One status row (StatusFold) follows,
 // then a row per answering server with its groups as tags and how many objects it sent and how
 // many arrived. The objects arrive as ordinary objects (map, Stations tab with the Local info
 // tag).
 import { computed, ref, watch } from "vue";
 import InfoTip from "@/components/InfoTip.vue";
-import RequestPath from "@/components/RequestPath.vue";
 import SendOn from "@/components/SendOn.vue";
 import StatusFold from "@/components/StatusFold.vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useCommandInFlight } from "@/composables/useInFlight";
 import { useRadios } from "@/composables/useRadios";
-import { useRequestPath } from "@/composables/useRequestPath";
 import { useSendOn } from "@/composables/useSendOn";
-import { PREFS_RADIO } from "@/composables/useStationRadio";
 import { t } from "@/i18n";
 import { errorReason } from "@/i18n/errortext";
 import { attend } from "@/lib/attention";
 import { radioTone } from "@/lib/channels";
 import { confirms } from "@/lib/ime";
-import { effectivePath } from "@/lib/messages";
 import { askWait, kmWrong, qruLook, requestText, sentLine } from "@/lib/qru";
 import { categoryLabel, groupName } from "@/lib/qrucategories";
-import { firstPath, sharedPath, type PageRadio } from "@/lib/radios";
-import { radiosBlockedReason, radiosNamed, radiosPathless } from "@/lib/sendon";
+import type { PageRadio } from "@/lib/radios";
+import { radiosBlockedReason, radiosNamed } from "@/lib/sendon";
 import { stationRowId } from "@/lib/stations";
 import { LIMITS } from "@/protocol/lists";
 import type { Command, QruServer } from "@/protocol/protocol";
 
-const { qru, receiveOnly, send, config, lastError, now, panel, prefs } = useDaemonContext();
+const { qru, receiveOnly, send, config, lastError, now, panel } = useDaemonContext();
 const radios = useRadios();
-const { told, severalSenders: several, senders, allowsPath, byId, named, pathOf } = radios;
+const { told, severalSenders: several, senders, byId, named } = radios;
 /** Local info's Send on: its ticks and the radios INFO goes on. */
 const { ticks, radios: on, error: tickError, tick } = useSendOn("local_info", radios);
-/** A request's path, remembered by this browser apart from Ask around's: one for all
- * radios. */
-const request = useRequestPath("qru");
-/** Whether a request on these radios has a path to set: some radio that is on may
- * carry one (else no fold), and one of these does (else greyed). */
-const routable = (to: readonly PageRadio[]): boolean =>
-  allowsPath.value && (to.length === 0 || to.some((radio) => radio.carriesPath));
-/** The path a request uses on a radio when none is typed: on radio 1 the one set for the station
- * QRU (topic `station_prefs`), else the radio's own. */
-const qruPath = (radio: PageRadio): string =>
-  radio.id === PREFS_RADIO ? effectivePath(prefs.paths.value, pathOf(radio), "QRU").text : pathOf(radio);
-/** The path INFO uses when none is typed: the one the radios share; null while they differ. */
-const usual = computed(() => sharedPath(on.value, qruPath));
-/** Where the path builder starts while the radios differ: the first radio's path. */
-const first = computed(() => firstPath(on.value, qruPath));
 const typed = ref<string | null>(null); // typed text; null until typed (the field is then the map's radius)
 const km = computed({
   get: () => typed.value ?? config.value?.values["map/radius_km"] ?? "",
@@ -95,19 +75,16 @@ const look = computed(() => {
   const name = refusal.value !== "" ? "" : radiosNamed(asked.value?.radios ?? [], byId, named);
   return found === null || name === "" ? found : { ...found, state: t("radio.line", { name, line: found.state }) };
 });
-/** Why a request on the radios that waits `seconds` may not go (RX only, radios, path, wait);
+/** Why a request on the radios that waits `seconds` may not go (RX only, radios, wait);
  * undefined when it may; "" while it goes on no radio that is on. */
-const heldBy = (to: readonly PageRadio[], seconds: number): string | undefined => {
-  const problem = routable(to) ? request.problem.value : "";
-  return receiveOnly.value
+const heldBy = (to: readonly PageRadio[], seconds: number): string | undefined =>
+  receiveOnly.value
     ? t("error.transmit.off")
     : several.value && to.length === 0
       ? ""
-      : (radiosBlockedReason(to, named, told.value) ??
-        (problem !== "" ? problem : seconds > 0 ? t("objects.qru_wait", { seconds }) : undefined));
-};
+      : (radiosBlockedReason(to, named, told.value) ?? (seconds > 0 ? t("objects.qru_wait", { seconds }) : undefined));
 const why = computed(() => heldBy(on.value, waitOn(on.value, requestText("INFO", km.value))));
-/** Why a group's button is off (RX only, the server's radio, the path or its own wait);
+/** Why a group's button is off (RX only, the server's radio or its own wait);
  * undefined when it may be pressed. */
 const groupWhy = (server: QruServer, word: string): string | undefined =>
   heldBy(toServer(server), waitOn(toServer(server), requestText(word, km.value)));
@@ -123,17 +100,14 @@ watch(
   () => (refusal.value = ""),
 );
 
-/** The request as the command carries it: the text, the path only when one is typed, and the
- * single radio of a request to a server while several are on (none: Send on's radios). */
-function command(text: string, to: readonly PageRadio[], one: PageRadio | null): Command {
-  const radio = several.value && one !== null ? { radio: one.id } : {};
-  return !routable(to) || request.sent.value === null
-    ? { cmd: "qru_ask", text, ...radio }
-    : { cmd: "qru_ask", text, path: request.sent.value, ...radio };
+/** The request as the command carries it: the text, and the single radio of a request to a server
+ * while several are on (none: Send on's radios). */
+function command(text: string, one: PageRadio | null): Command {
+  return { cmd: "qru_ask", text, ...(several.value && one !== null ? { radio: one.id } : {}) };
 }
 
 /** Send the INFO request with the field's distance on Send on's radios, unless held (RX only,
- * radios, path, wait). */
+ * radios, wait). */
 function askOnEnter(event: KeyboardEvent): void {
   if (confirms(event)) ask();
 }
@@ -142,7 +116,7 @@ function ask(): void {
   const text = requestText("INFO", km.value);
   if (text === null || why.value !== undefined) return;
   refusal.value = "";
-  asking.run(() => send(command(text, on.value, null)));
+  asking.run(() => send(command(text, null)));
 }
 
 /** Send the request for a server's group with the field's distance on the radio the server
@@ -151,10 +125,10 @@ function askGroup(server: QruServer, word: string): void {
   const text = requestText(word, km.value);
   if (text === null || groupWhy(server, word) !== undefined) return;
   refusal.value = "";
-  asking.run(() => send(command(text, toServer(server), radioOf(server))));
+  asking.run(() => send(command(text, radioOf(server))));
 }
 
-/** Why Ask again is off (RX only, the server's radio, the path or that request's wait);
+/** Why Ask again is off (RX only, the server's radio or that request's wait);
  * undefined when it may be pressed. */
 const againWhy = (server: QruServer, text: string): string | undefined =>
   heldBy(toServer(server), waitOn(toServer(server), text));
@@ -163,7 +137,7 @@ const againWhy = (server: QruServer, text: string): string | undefined =>
 function again(server: QruServer, text: string): void {
   if (againWhy(server, text) !== undefined) return;
   refusal.value = "";
-  asking.run(() => send(command(text, toServer(server), radioOf(server))));
+  asking.run(() => send(command(text, radioOf(server))));
 }
 
 /** The Stations tab, with the row of the first arrived object flashed. */
@@ -209,15 +183,6 @@ function inStations(names: readonly string[]): void {
       }}</InfoTip>
     </div>
     <SendOn v-if="ticks.length > 0" id="qru-send-on" :ticks="ticks" :error="tickError" @tick="tick" />
-    <RequestPath
-      v-if="allowsPath"
-      v-model:path="request.path.value"
-      :usual="usual"
-      :first="first"
-      :problem="routable(on) ? request.problem.value : ''"
-      :disabled="!routable(on)"
-      :pathless="radiosPathless(on)"
-    />
     <StatusFold v-if="look" class="qrustatus" :state="look.state" :tone="look.tone" :line="look.line">
       <template v-if="asked" #default>
         <p class="igatefold">{{ t("objects.qru_request", { text: asked.text }) }}</p>

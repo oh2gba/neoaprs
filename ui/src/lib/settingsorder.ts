@@ -16,9 +16,9 @@ const TNC_ORDER = ["serial/last_port"];
 const STATUS_ORDER = ["status/source", "status/interval_min", "station/status", "status/template"];
 /**
  * The Beacon group: the Beacon choice (a fixed station's interval, Off or On for a moving one),
- * what it travels as, what it says, then the folds (antenna, path).
+ * what it travels as, what it says, then the antenna's fold.
  */
-const BEACON_ORDER = ["beacon/interval_min", "beacon/travel", "station/comment", ...ANTENNA, "beacon/path"];
+const BEACON_ORDER = ["beacon/interval_min", "beacon/travel", "station/comment", ...ANTENNA];
 /**
  * The Station group: the call, where the position comes from and what that needs (gpsd address, or
  * serial port and speed), the place (only for a fixed station) and the symbol.

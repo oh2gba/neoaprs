@@ -3,8 +3,6 @@ import {
   beaconBlock,
   beaconRadios,
   notConnectedWhy,
-  pathKey,
-  pathRows,
   radioValueOf,
   sendOnTicks,
   statusRadios,
@@ -386,21 +384,6 @@ describe("the radios of the Beacon group", () => {
       { id: 1, key: "radio/1/status", name: "Packet", on: false, last: false },
       { id: 2, key: "radio/2/status", name: "Mercury", on: false, last: false },
     ]);
-  });
-
-  it("have a Path row for each radio that is on and may carry a path, named while several are on", () => {
-    expect(pathRows([fm(1)])).toEqual([{ key: "radio/1/path", radio: 1, name: null }]);
-    expect(pathRows([hf(2)])).toEqual([]);
-    expect(pathRows([fm(1), hf(2)])).toEqual([{ key: "radio/1/path", radio: 1, name: "Packet" }]);
-    expect(pathRows([fm(1), hf(2), fm(3, { number: 2 })])).toEqual([
-      { key: "radio/1/path", radio: 1, name: "Packet" },
-      { key: "radio/3/path", radio: 3, name: "Packet 2" },
-    ]);
-    expect(pathRows([fm(3)])).toEqual([{ key: "radio/3/path", radio: 3, name: null }]);
-    expect(pathRows([pageRadio(radioRow(1, "mercury")), fm(4)])).toEqual([
-      { key: "radio/4/path", radio: 4, name: "Packet 4" },
-    ]);
-    expect(pathKey({ id: 1 })).toBe("radio/1/path");
   });
 
   it("read a radio's own setting in the settings' values once they hold it, else in radio_values", () => {

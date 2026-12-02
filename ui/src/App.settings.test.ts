@@ -79,12 +79,12 @@ describe("App: the Settings tab", () => {
       socket.say({ type: "state", topic: "config", rev: 1, value: configValues(own(false), own(true)) });
     };
 
-    it("has one queue for the tabs of settings (here the Repeating tab and the My station tab): the second change waits for the answer to the first", async () => {
+    it("has one queue for the tabs of settings (here the Repeating tab and a radio's Path in the Settings tab): the second change waits for the answer to the first", async () => {
       const { wrapper, socket } = await open();
       await wrapper.find("#pane-digipeater #set-radio-1-digipeat").setValue("fillin");
-      await wrapper.find("#pane-beacon #set-radio-1-path").setValue("custom");
-      await wrapper.find("#pane-beacon #set-radio-1-path-typed").setValue("WIDE2-2");
-      await wrapper.find("#pane-beacon #set-radio-1-path-typed").trigger("blur");
+      await wrapper.find("#pane-settings #set-radio-1-path").setValue("custom");
+      await wrapper.find("#pane-settings #set-radio-1-path-typed").setValue("WIDE2-2");
+      await wrapper.find("#pane-settings #set-radio-1-path-typed").trigger("blur");
       expect(sets(socket)).toEqual([{ cmd: "set_config", values: { "radio/1/digipeat": "fillin" } }]);
       told(socket, { "radio/1/digipeat": "fillin" });
       await flushPromises();

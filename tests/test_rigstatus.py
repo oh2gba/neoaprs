@@ -351,7 +351,9 @@ async def test_settings_that_make_no_frame_send_nothing_and_do_not_stop_the_time
 async def test_the_status_goes_on_the_one_radio_that_is_on_the_hf_one_while_the_fm_one_is_off_and_by_its_path() -> None:
     rig = Rig(None, station_status="QRV 145.500", fm_enabled=False, hf_enabled=True)
     await rig.status.poll()
-    assert rig.tnc.sent == [] and rig.hf.lines() == ["OH2GBA>APZNEO:>211200zQRV 145.500"], "HF carries no path"
+    assert rig.tnc.sent == [] and rig.hf.lines() == ["OH2GBA>APZNEO,WIDE1-1:>211200zQRV 145.500"], (
+        "HF goes by its own path, WIDE1-1 by default"
+    )
     on_fm = rig.status.status_frame(rig.radios.get(FM_ID))
     assert on_fm is not None and on_fm.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:>211200zQRV 145.500", (
         "?APRSS heard on the FM radio is answered for it"

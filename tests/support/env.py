@@ -64,7 +64,7 @@ OPERATOR = {
     "beacon/path": "WIDE1-1,WIDE2-1",
 }
 # The rows an Env's settings say its radios in, and where each goes: the radio's type or tickbox, or
-# its own setting (the HF radio's path as its own too, as migration 31 kept it)
+# its own setting
 RADIO_ROWS: dict[str, tuple[RadioId, str]] = {
     "tnc/profile": (FM_ID, "type"),
     "fm/enabled": (FM_ID, "enabled"),
@@ -97,11 +97,7 @@ def first_radios(rows: dict[str, str], hf: bool) -> list[tuple[Kind, str, bool, 
     for id in (FM_ID, *((HF_ID,) if hf or any(key.startswith(("hf/", "mercury/")) for key in rows) else ())):
         kind, homes = (
             RADIO_KINDS[id],
-            {
-                key: home
-                for key, (radio, home) in RADIO_ROWS.items()
-                if radio == id or (key == "beacon/path" and id == HF_ID)
-            },
+            {key: home for key, (radio, home) in RADIO_ROWS.items() if radio == id},
         )
         found = {home: rows[key] for key, home in homes.items() if key in rows}
         type = found.pop("type", "")

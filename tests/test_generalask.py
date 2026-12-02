@@ -1,5 +1,5 @@
 """Tests for Asking around (neoaprs/services/generalask.py, `general_query`, topic `general`): the
-frame byte for byte, path, refusals, the one-per-minute limit and the stations that answer.
+frame byte for byte, the radio's path, refusals, the one-per-minute limit and the stations that answer.
 Send on with several radios is in tests/test_ask_send_on.py.
 """
 
@@ -105,40 +105,29 @@ def test_each_query_is_one_frame_from_our_call_to_our_tocall_with_the_query_alon
     "path, rf_only, line",
     [
         ("OH2RDK-7,OH2RCH-2", True, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2,RFONLY:?APRS?"),
-        (" oh2rdk-7 , oh2rch-2 ", False, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2:?APRS?"),
+        ("OH2RDK-7,OH2RCH-2", False, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2:?APRS?"),
         ("WIDE2-2", True, "OH2GBA>APZNEO,WIDE2-2,RFONLY:?APRS?"),
         ("DIRECT", True, "OH2GBA>APZNEO,RFONLY:?APRS?"),
-        ("direct", False, "OH2GBA>APZNEO:?APRS?"),
-        ("", False, "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:?APRS?"),
-        (None, True, "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY:?APRS?"),
+        ("DIRECT", False, "OH2GBA>APZNEO:?APRS?"),
+        ("", False, "OH2GBA>APZNEO,WIDE2-2:?APRS?"),
     ],
 )
-def test_the_path_is_the_one_given_explicit_calls_aliases_or_direct_else_the_beacon_path(
-    path: str | None, rf_only: bool, line: str
+def test_the_query_goes_by_the_path_of_its_radio_with_rfonly_after_it_if_asked(
+    path: str, rf_only: bool, line: str
 ) -> None:
-    rig = Rig()
-    rig.general.ask("aprs", path, rf_only)
+    rig = Rig(beacon_path=path)
+    rig.general.ask("aprs", rf_only)
     assert rig.lines() == [line]
 
 
-@pytest.mark.parametrize(
-    "path, code",
-    [
-        ("OH2RDK-7,???", "call.shape"),
-        ("A1,A2,A3,A4,A5,A6,A7,A8,A9", "path.too_long"),
-        ("WIDE1-1,DIRECT", "path.direct_alone"),
-        ("A1,A2,A3,A4,A5,A6,A7,A8", "path.too_long_rf_only"),
-    ],
-)
-def test_a_path_that_is_none_or_too_long_with_rfonly_sends_nothing(path: str, code: str) -> None:
-    rig = Rig()
+def test_a_path_of_the_radio_too_long_with_rfonly_sends_nothing() -> None:
+    rig = Rig(beacon_path="A1,A2,A3,A4,A5,A6,A7,A8")
     with pytest.raises(MessagingError) as refused:
-        rig.general.ask("aprs", path, True)
-    assert refused.value.code == code and rig.tnc.sent == [] and rig.general.asked() == [] and rig.told == 0
-    if code == "path.too_long_rf_only":
-        assert refused.value.params == {"count": 8, "max": 8}
-        rig.general.ask("aprs", path, False)  # (eight digipeaters fit without RFONLY)
-        assert len(rig.tnc.sent) == 1
+        rig.general.ask("aprs", True)
+    assert refused.value.code == "path.too_long_rf_only" and refused.value.params == {"count": 8, "max": 8}
+    assert rig.tnc.sent == [] and rig.general.asked() == [] and rig.told == 0
+    rig.general.ask("aprs", False)  # (eight digipeaters fit without RFONLY)
+    assert len(rig.tnc.sent) == 1
 
 
 def test_nothing_is_asked_in_rx_only_without_a_call_or_with_the_radio_away() -> None:
@@ -164,18 +153,16 @@ def test_nothing_is_asked_in_rx_only_without_a_call_or_with_the_radio_away() -> 
         rig.general.ask("aprs")
 
 
-def test_a_query_goes_on_the_one_radio_that_can_send_by_the_path_it_carries_and_with_both_on_on_the_ticked_one() -> (
-    None
-):
+def test_a_query_goes_on_the_one_radio_that_can_send_by_its_path_and_with_both_on_on_the_ticked_one() -> None:
     rig = Rig(hf_enabled=True, fm_enabled=False)
     hf = with_hf(rig, rig.radios)
-    # (the HF radio alone: the one radio that can send, which carries no path)
+    # (the HF radio alone: the one radio that can send)
     rig.radios.on = {HF_ID}
     asked = rig.general.ask("aprs")
     assert (
-        hf.lines() == ["OH2GBA>APZNEO,RFONLY:?APRS?"]
+        hf.lines() == ["OH2GBA>APZNEO,WIDE1-1,RFONLY:?APRS?"]
         and rig.tnc.sent == []
-        and (asked.path, asked.radios) == ((), (HF_ID,))
+        and (asked.path, asked.radios) == (("WIDE1-1", "RFONLY"), (HF_ID,))
     )
     rig.set(fm_enabled=True)
     # (both on, no tick stored: ticked nowhere, nothing goes)
@@ -198,7 +185,7 @@ def test_a_kind_goes_once_a_minute_and_the_others_are_not_held_by_it() -> None:
     rig.general.ask("aprs")
     rig.clock.advance(ASK_EVERY_SEC - 15)
     with pytest.raises(MessagingError) as refused:
-        rig.general.ask("aprs", "OH2RCH-2", False)
+        rig.general.ask("aprs", False)
     assert (refused.value.code, refused.value.params, str(refused.value)) == (
         "general.too_soon",
         {"query": "?APRS?", "seconds": 15},
@@ -317,48 +304,40 @@ def _out(page: object) -> list[str]:
 async def test_the_command_sends_the_query_and_the_topic_tells_it_and_who_spoke_after_it(tmp_path: Path) -> None:
     e, page = await with_page(tmp_path)
     assert page.topics["general"] == {"asked": [], "by_radio": []}
-    await page.send({"cmd": "general_query", "kind": "aprs", "path": "OH2RDK-7,OH2RCH-2", "rf_only": True})
+    await page.send({"cmd": "general_query", "kind": "aprs", "rf_only": True})
     await page.until(lambda: page.topics["general"]["asked"] != [])
     [asked] = page.topics["general"]["asked"]
     assert (asked["kind"], asked["query"], asked["path"], asked["new"]) == (
         "aprs",
         "?APRS?",
-        ["OH2RDK-7", "OH2RCH-2", "RFONLY"],
+        ["WIDE1-1", "WIDE2-1", "RFONLY"],
         [],
     )
-    await until(lambda: _out(page) == ["OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2,RFONLY:?APRS?"])
+    await until(lambda: _out(page) == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY:?APRS?"])
     e.feed(on_air("OH2DPN", b"!6010.00N/02450.00E-here", path="OH2RDK-7*,OH2RCH-2*"))
     await page.until(lambda: page.topics["general"]["asked"][0]["new"] == ["OH2DPN"])
-    await page.send({"cmd": "general_query", "kind": "aprs", "path": None, "rf_only": True})
+    await page.send({"cmd": "general_query", "kind": "aprs", "rf_only": True})
     error = await page.expect("error")
     assert (error["cmd"], error["code"], error["params"]["query"]) == (
         "general_query",
         "general.too_soon",
         "?APRS?",
     ) and error["params"]["seconds"] > 0
-    await page.send({"cmd": "general_query", "kind": "wx", "path": "", "rf_only": False})
+    await page.send({"cmd": "general_query", "kind": "wx", "rf_only": False})
     await page.until(lambda: len(page.topics["general"]["asked"]) == 2)
     await until(lambda: _out(page)[-1] == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:?WX?")
 
 
-async def test_the_pages_command_has_no_rf_only_and_goes_with_rfonly_and_a_path_too_long_for_it_is_refused(
-    tmp_path: Path,
-) -> None:
+async def test_the_pages_command_has_no_rf_only_and_goes_with_rfonly(tmp_path: Path) -> None:
     e, page = await with_page(tmp_path)
-    await page.send({"cmd": "general_query", "kind": "igate", "path": "A1,A2,A3,A4,A5,A6,A7,A8"})
-    error = await page.expect("error")
-    assert (error["cmd"], error["code"]) == ("general_query", "path.too_long_rf_only")
-    await page.send({"cmd": "general_query", "kind": "aprs", "path": None})
+    await page.send({"cmd": "general_query", "kind": "aprs"})
     await until(lambda: _out(page) == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY:?APRS?"])
 
 
-async def test_the_command_is_refused_in_rx_only_and_with_a_path_that_is_none(tmp_path: Path) -> None:
+async def test_the_command_is_refused_in_rx_only(tmp_path: Path) -> None:
     e, page = await with_page(tmp_path)
-    await page.send({"cmd": "general_query", "kind": "igate", "path": "OH2RDK-7,WIDE1-1,DIRECT", "rf_only": True})
-    error = await page.expect("error")
-    assert (error["cmd"], error["code"]) == ("general_query", "path.direct_alone")
     assert await e.ctl.save_config(replace(e.ctl.config, station_transmit=False))
-    await page.send({"cmd": "general_query", "kind": "igate", "path": None, "rf_only": True})
+    await page.send({"cmd": "general_query", "kind": "igate", "rf_only": True})
     error = await page.expect("error")
     assert (error["cmd"], error["code"]) == ("general_query", "transmit.off")
     await page.quiet(0.2)

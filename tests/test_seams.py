@@ -164,6 +164,7 @@ def test_the_radios_of_the_settings_are_todays_fm_and_hf_radio_made_of_the_flat_
         "status",
         "ask",
         "local_info",
+        "path",
         "digipeat",
     }
     today = "fm" if config.fm_enabled else "hf" if config.hf_enabled else None
@@ -313,7 +314,10 @@ def test_our_frame_for_a_radio_is_the_one_the_sender_makes_today(path: str) -> N
         assert fit(air, config, info, None) == Sender(Today(type_of(key)), lambda: config).frame(info, None)  # type: ignore[arg-type]
         assert fit(air, config, info, ("OH2X",)) == Sender(Today(type_of(key)), lambda: config).frame(info, ("OH2X",))  # type: ignore[arg-type]
     hf_frame = fit(Air(config, "mercury", HF_ID), config, info, ("OH2X",))
-    assert hf_frame.path == () and len(ax25.encode(hf_frame)) == type_of("mercury").limits.max_frame
+    assert (
+        hf_frame.path == (ax25.Address.parse("OH2X"),)
+        and len(ax25.encode(hf_frame)) == type_of("mercury").limits.max_frame
+    ), "Mercury carries the path asked and cuts the comment to its frame"
     assert (
         fit(Air(config, "kiss", FM_ID), config, b">x", None)
         == our_frame(config, config.beacon_path_calls, b">x")
@@ -389,5 +393,5 @@ def test_a_tnc_is_the_radio_of_its_kind_until_its_driver_says_and_the_modem_keep
     assert RunOverrides() == RunOverrides("", "", "", TNC_CHECK_SEC)
     assert (
         Limits(None, 20, 30, 0) == type_of("kiss").limits
-        and Allowed(False, True, False, False, False) == type_of("dummy-hf").allowed
+        and Allowed(True, True, False, False, False) == type_of("dummy-hf").allowed
     )

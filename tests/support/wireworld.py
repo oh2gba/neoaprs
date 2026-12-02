@@ -147,7 +147,6 @@ def book() -> StationBook:
             "Mine",
             90,
             20.5,
-            "WIDE1-1",
             True,
             3,
             T0 + timedelta(minutes=2),
@@ -347,7 +346,6 @@ def own_objects() -> list[tuple[OwnObject, datetime | None]]:
                 "Moved",
                 90,
                 20.5,
-                "WIDE1-1",
                 True,
                 2,
                 T0 + timedelta(minutes=2),
@@ -356,7 +354,7 @@ def own_objects() -> list[tuple[OwnObject, datetime | None]]:
         ),
         (OwnObject("AID", "item", 60.3, 24.8, "/", "+", T0, T0, qru_group="FOOD", on_request=True), None),
         (
-            OwnObject("GONE", "object", 60.1, 24.7, "\\", "k", T0, T0, "", None, None, None, False, 1, T0),
+            OwnObject("GONE", "object", 60.1, 24.7, "\\", "k", T0, T0, "", None, None, False, 1, T0),
             T0 + timedelta(minutes=1),
         ),
     ]

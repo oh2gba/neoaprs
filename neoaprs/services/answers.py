@@ -236,17 +236,10 @@ class Answers:
         try:
             calls = self._paths(asker, None, tnc.id)
             rf_only = rf_only or any(call in NO_GATE_MARKERS for call in calls)
-            if tnc.allowed.paths:
-                calls = path_on(tnc, self._config(), rf_only_path(calls) if rf_only else calls)
-            else:
-                # no path, but what is RF only keeps the way back through a gateway before RFONLY
-                calls = rf_only_path(calls) if rf_only else ()
+            calls = path_on(tnc, self._config(), rf_only_path(calls) if rf_only else calls)
             if len(calls) > ax25.MAX_PATH:
                 raise MessagingError(f"path too long for Radio only: {len(calls)} digipeaters")
-            path = tuple(ax25.Address.parse(call) for call in calls)
-            out = replace(frame, path=path)
-            if not tnc.allowed.paths and path:
-                out = self._fitted(asker, tnc, out)
+            out = self._fitted(asker, tnc, replace(frame, path=tuple(ax25.Address.parse(call) for call in calls)))
         except (MessagingError, ValueError) as e:
             log.warning("a query of %s is not answered: %s", asker, e)
             return False
@@ -256,8 +249,8 @@ class Answers:
         return True
 
     def _fitted(self, asker: str, tnc: AirRadio, frame: ax25.Frame) -> ax25.Frame:
-        """Return the answer on a radio that carries no path: by the shorter path where the way back
-        leaves it no room, its comment cut only if it does not fit even so."""
+        """Return the answer as the radio carries it: by the shorter path where the way back leaves it no
+        room (Mercury), its comment cut only if it does not fit even so."""
         limit = tnc.max_frame
         if limit is not None and len(ax25.encode(frame)) > limit and (short := self._short(asker, tnc.id)):
             frame = replace(frame, path=tuple(ax25.Address.parse(call) for call in rf_only_path(short)))

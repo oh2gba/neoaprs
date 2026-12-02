@@ -65,10 +65,10 @@ describe("the (i) of the Settings tab", () => {
     expect(text).toMatch(/next group is this browser/);
   });
 
-  it("keeps every text to one or two short lines and puts none under a field", () => {
+  it("keeps every text to two short lines (the Path's to three) and puts none under a field", () => {
     for (const [key, info] of Object.entries(FIELDS)) {
       if (!info.tip) continue;
-      expect(info.tip.length, key).toBeLessThanOrEqual(2);
+      expect(info.tip.length, key).toBeLessThanOrEqual(key === "beacon/path" ? 3 : 2);
       expect(Math.max(...info.tip.map((line) => line.length)), key).toBeLessThanOrEqual(125);
     }
     const wrapper = make(NETWORK);

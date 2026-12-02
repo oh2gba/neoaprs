@@ -186,8 +186,6 @@ def test_a_name_of_the_right_length_without_the_forbidden_characters_is_taken_wi
         {"comment": "x" * 37, "speed_kmh": 1.0},
         {"comment": "a|b"},
         {"comment": "åäö"},
-        {"path": ",".join(["WIDE1-1"] * 9)},
-        {"path": "WIDE1-1,BAD CALL"},
     ],
 )
 def test_values_that_make_no_packet_are_refused(values: dict[str, object]) -> None:
@@ -198,18 +196,6 @@ def test_values_that_make_no_packet_are_refused(values: dict[str, object]) -> No
 def test_the_comment_may_be_43_characters_or_36_behind_the_course_and_speed() -> None:
     assert len(made(comment="x" * 43).comment) == 43 and len(made(comment="x" * 36, course_deg=1).comment) == 36
     assert len(info_of(made(comment="x" * 36, course_deg=1, speed_kmh=1800.0), NOW)) < ax25.MAX_INFO
-
-
-def test_the_path_is_written_the_way_a_frame_carries_it_and_empty_means_the_beacons() -> None:
-    assert made(path="wide1-1, wide2-1").path == "WIDE1-1,WIDE2-1" and made(path="wide1-1").path_calls == ("WIDE1-1",)
-    assert made(path=None).path is None and made(path="  ").path is None and made().path_calls is None
-
-
-def test_direct_is_said_with_the_word_and_is_a_path_of_no_digipeaters_not_the_beacons() -> None:
-    assert made(path="direct").path == "DIRECT" and made(path="DIRECT").path_calls == ()
-    with pytest.raises(OwnError) as e:
-        made(path="DIRECT,WIDE1-1")
-    assert e.value.code == "path.direct_alone"
 
 
 def test_a_changed_object_keeps_when_it_was_made_and_last_sent_and_starts_its_count_again() -> None:
@@ -269,7 +255,7 @@ def test_an_object_takes_its_radios_by_name_and_in_their_place() -> None:
     by_name = OwnObject("LEADER", "object", LAT, LON, "/", ">", NOW, NOW, radios=(HF_ID, FM_ID))
     # As neoaprs/ownlog.py reads a row
     in_place = OwnObject(
-        "LEADER", "object", LAT, LON, "/", ">", NOW, NOW, "", None, None, None, True, 0, None, "", False, (FM_ID, HF_ID)
+        "LEADER", "object", LAT, LON, "/", ">", NOW, NOW, "", None, None, True, 0, None, "", False, (FM_ID, HF_ID)
     )
     assert by_name == in_place and by_name.radios == (FM_ID, HF_ID)
     assert (

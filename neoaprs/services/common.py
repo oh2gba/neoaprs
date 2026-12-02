@@ -34,7 +34,7 @@ log = logging.getLogger("neoaprs.services")
 ConfigSource = Callable[[], Config]
 # (call, attempt, radio id) -> digipeaters; PrefBook.path_for.
 Paths = Callable[[str, int | None, RadioId], tuple[str, ...]]
-# (call, radio id) -> the shorter path on a radio that carries no path, or None; PrefBook.short_path.
+# (call, radio id) -> the shorter path on a Mercury radio, or None; PrefBook.short_path.
 ShortPaths = Callable[[str, RadioId], tuple[str, ...] | None]
 
 

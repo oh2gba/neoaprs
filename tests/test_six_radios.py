@@ -87,11 +87,12 @@ OUT = {
     LORA: {"beacon": 48, "object": 50, "query": 1, "message": 1, "ack": 1},
 }
 # The paths our own frames went by on each radio, by kind (the digipeater's repeats aside): the
-# radio's own path (FM1 the station's, FM2 none of its own: the symbol's WIDE2-2, LoRa its WIDE1-1,
-# HF none at all) for what is not a message, a query with RFONLY after it; the first attempts of a
-# message by the path the station was heard by (direct, for a world's home station:
+# radio's own path (FM1 the station's, FM2 none of its own: the symbol's WIDE2-2, LoRa and HF their
+# WIDE1-1) for what is not a message, a query with RFONLY after it; on FM and LoRa the first attempts
+# of a message by the path the station was heard by (direct, for a world's home station:
 # policy.HEARD_PATH_ATTEMPTS), the later ones and those to a station nobody heard by the radio's own
-# path.
+# path; on HF a message and an ack by the way back through a gateway, else (a station heard direct)
+# by the radio's own path.
 PATHS = {
     FM1: {
         ("beacon", "WIDE1-1,WIDE2-1"): 72,
@@ -102,10 +103,10 @@ PATHS = {
         ("message", "WIDE1-1,WIDE2-1"): 4,
         ("ack", "WIDE1-1,WIDE2-1"): 1,
     },
-    HF1: {("beacon", ""): 44, ("message", ""): 3, ("ack", ""): 1},
+    HF1: {("beacon", "WIDE1-1"): 44, ("message", "WIDE1-1"): 3, ("ack", "WIDE1-1"): 1},
     FM2: {("object", "WIDE2-2"): 50, ("message", ""): 1, ("ack", "WIDE2-2"): 1},
-    HF2: {("beacon", ""): 48},
-    HF3: {("beacon", ""): 48, ("message", ""): 2},
+    HF2: {("beacon", "WIDE1-1"): 48},
+    HF3: {("beacon", "WIDE1-1"): 48, ("message", "WIDE1-1"): 2},
     LORA: {
         ("beacon", "WIDE1-1"): 48,
         ("object", "WIDE1-1"): 50,

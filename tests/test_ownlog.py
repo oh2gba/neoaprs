@@ -71,7 +71,6 @@ def test_an_object_gives_its_row_and_the_row_gives_the_object_back(shape: bool) 
         comment="Rescue 1 åäö"[:12],
         course_deg=0,
         speed_kmh=12.5,
-        path="WIDE2-1",
         alive=False,
         sent=3,
         last_sent_at=T0 + timedelta(minutes=2),
@@ -88,7 +87,6 @@ def test_an_object_gives_its_row_and_the_row_gives_the_object_back(shape: bool) 
         "Rescue 1 åäö",
         0,
         12.5,
-        "WIDE2-1",
         0,
         "2026-10-21T12:00:00.000000Z",
         "2026-10-21T12:01:00.000000Z",
@@ -105,11 +103,11 @@ def test_an_object_gives_its_row_and_the_row_gives_the_object_back(shape: bool) 
     plain = obj("AID", kind="item")
     assert (
         object_of(object_row(plain)) == plain
-        and object_row(plain)[7:10] == (None, None, None)
-        and object_row(plain)[14] is None
+        and object_row(plain)[7:9] == (None, None)
+        and object_row(plain)[13] is None
     )
     assert (
-        object_row(plain)[15:] == ("", 0, fm, 0)
+        object_row(plain)[14:] == ("", 0, fm, 0)
         and not object_of(object_row(plain)).on_request
         and object_of(object_row(plain)).radios == (1,)
     )

@@ -306,6 +306,7 @@ LAYERS: dict[str, list[str]] = {
         "migrationsteps43",
         "migrationsteps44",
         "migrationsteps45",
+        "migrationsteps46",
     ],
     "services": [],
     "app": ["controller", "app", "wiring", "radioregistry", "radioedits", "radioflows", "radiohealth"],
@@ -648,6 +649,7 @@ SQL_HOMES: dict[str, str] = {
     "neoaprs/migrationsteps43.py": "migration 43, an object of ours can be paused, frozen: migration code",
     "neoaprs/migrationsteps44.py": "migration 44, a slow radio's digipeater is on or off, frozen: migration code",
     "neoaprs/migrationsteps45.py": "migration 45, one gateway for the station, by its own call, frozen: migration code",
+    "neoaprs/migrationsteps46.py": "migration 46, an object's own path goes, frozen: migration code",
     "neoaprs/migrationsteps31.py": "migration 31, the radios as rows, frozen beside migrations.py: migration code",
     "neoaprs/migrationsteps32.py": "migrations 32 and 33, frozen: the air rows' radio as an id, the stations' history and paths by radio, the objects' radios",
     "neoaprs/migrationsteps34.py": "migration 34, frozen: no main radio, the ticks it stood for written, a bulletin's radios",
@@ -996,12 +998,17 @@ RADIO_WORDS: dict[str, tuple[int, str, str]] = {
         "radio 1's path for an object of no path whose radios are none (FM_ID)",
     ),
     "neoaprs/services/prefbook.py": (
-        13,
+        14,
         "open",
-        "radio 1's path kept in the station's entry of before (FM_ID as the default radio, and radio 1's own path for a radio with none)",
+        "radio 1's path kept in the station's entry of before (FM_ID as the default radio, and radio 1's own path for a radio with none);"
+        " a Mercury radio's way back by a gateway (hf)",
     ),
     "neoaprs/services/radiofinder.py": (2, "open", "radio 1 when the page names no radio"),
-    "neoaprs/stationbook.py": (2, "open", "radio 1 as the radio of a packet with none"),
+    "neoaprs/stationbook.py": (
+        3,
+        "open",
+        "radio 1 as the radio of a packet with none; a Mercury radio's routes left out of the station's whole (hf)",
+    ),
     "neoaprs/stationnotes.py": (2, "open", "a packet with no radio as radio 1's"),
     "neoaprs/tnc.py": (
         10,

@@ -137,7 +137,7 @@ class Messaging:
         self._log = messagelog
         # Digipeaters for attempt n of a message on a radio (PrefBook.path_for).
         self._paths = paths
-        # The shorter path on a radio that carries no path for a message too long for the first (PrefBook.short_path).
+        # The shorter path on a Mercury radio for a message too long for the first (PrefBook.short_path).
         self._short = short
         self.clock, self.tick_sec = clock, tick_sec
         self.pace = Pace(clock, spacing_sec)
@@ -480,7 +480,7 @@ class Messaging:
     ) -> ax25.Frame:
         """Return our frame to the station on `radio` (default: the station's own), as `message_frame`."""
         radio = radio or self.message_radios.station(to)
-        short = None if radio.allowed.paths else self._short(to, radio.id)
+        short = self._short(to, radio.id)
         return message_frame(self._config(), radio, self._paths(to, attempt, radio.id), short, field, room, shortest)
 
     def attempt(self, record: MessageRecord) -> MessageRecord:

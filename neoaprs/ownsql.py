@@ -17,7 +17,6 @@ OBJECT_COLUMNS = (
     "comment",
     "course_deg",
     "speed_kmh",
-    "path",
     "alive",
     "created_at",
     "updated_at",

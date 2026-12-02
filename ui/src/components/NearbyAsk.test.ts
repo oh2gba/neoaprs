@@ -1,7 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import NearbyAsk from "@/components/NearbyAsk.vue";
-import PathBuilder from "@/components/PathBuilder.vue";
 import { clockText } from "@/lib/format";
 import { fakeDaemon, ofRadios, tell, withDaemon } from "@/test/context";
 import { cssRule } from "@/test/css";
@@ -16,8 +15,6 @@ function make(given: Parameters<typeof fakeDaemon>[0] = {}) {
 type Wrapper = ReturnType<typeof make>["wrapper"];
 const ask = (wrapper: Wrapper) => wrapper.find(".ask-row button.btn");
 const choice = (wrapper: Wrapper) => wrapper.find("select.ask-kind");
-const fold = (wrapper: Wrapper) => wrapper.find("details.disclosure");
-const pathField = (wrapper: Wrapper) => wrapper.find("details input[type='text']");
 const lines = (wrapper: Wrapper) => wrapper.findAll("p.ask-line");
 const sent = (daemon: ReturnType<typeof make>["daemon"]) => daemon.send.mock.calls.map(([command]) => command);
 
@@ -65,7 +62,7 @@ describe("Ask around in the Nearby tab", () => {
     expect(ask(wrapper).attributes("title")).toBe("Send ?APRS? once, by radio");
   });
 
-  it("sends the query chosen by the beacon's path, with no RF only in the command (the daemon adds RFONLY)", async () => {
+  it("sends the query chosen, with no path in the command: each radio goes by its own", async () => {
     const { wrapper, daemon } = make();
     await ask(wrapper).trigger("click");
     await tell(daemon, { general: general(askedOf()) });
@@ -73,99 +70,29 @@ describe("Ask around in the Nearby tab", () => {
     expect(ask(wrapper).attributes("title")).toBe("Send ?WX? once, by radio");
     await ask(wrapper).trigger("click");
     expect(sent(daemon)).toEqual([
-      { cmd: "general_query", kind: "aprs", path: null },
-      { cmd: "general_query", kind: "wx", path: null },
+      { cmd: "general_query", kind: "aprs" },
+      { cmd: "general_query", kind: "wx" },
     ]);
   });
 
-  it("has the path alone in a closed fold titled Advanced, its placeholder its radio's path, and no RF only tick; the path goes with the query", async () => {
+  it("has no path field and no Advanced fold: the query goes with its kind alone", async () => {
     const { wrapper, daemon } = make();
-    expect(fold(wrapper).attributes("open")).toBeUndefined();
-    expect(fold(wrapper).find("summary").text()).toBe("Advanced");
-    expect(
-      fold(wrapper)
-        .findAll("label")
-        .map((l) => l.text()),
-    ).toEqual(["Path"]);
-    expect(fold(wrapper).find("input[type='checkbox']").exists()).toBe(false);
-    expect(pathField(wrapper).attributes("placeholder")).toBe("Default (WIDE1-1,WIDE2-1)");
-    await pathField(wrapper).setValue(" oh2rdk-7,OH2RCH-2 ");
+    expect(wrapper.find("details").exists()).toBe(false);
+    expect(wrapper.find("input[type='text']").exists()).toBe(false);
+    expect(wrapper.find("input[type='checkbox']").exists()).toBe(false);
     await choice(wrapper).setValue("igate");
     await ask(wrapper).trigger("click");
-    expect(sent(daemon)).toEqual([{ cmd: "general_query", kind: "igate", path: "oh2rdk-7,OH2RCH-2" }]);
+    expect(sent(daemon)).toEqual([{ cmd: "general_query", kind: "igate" }]);
   });
 
-  it("says direct as the placeholder when its radio's path is direct", () => {
-    const { wrapper } = make({ config: configValues({}, { "radio/1/path": "DIRECT" }) });
-    expect(pathField(wrapper).attributes("placeholder")).toBe("Default (direct)");
-  });
-
-  it("has as its placeholder the path its ticked radios share, each as the daemon gives it, and the page's word for the default while theirs differ", async () => {
-    const ticked = { beacon: true, status: false, ask: true, local_info: false, path: "", digipeat: "off" as const };
-    const FM = radioRow(1, "kenwood-tnc2", { choices: ticked });
-    const LORA = radioRow(3, "lora-tcp", { choices: { ...ticked, digipeat: null } });
-    const config = (lora: string) =>
-      configValues({}, { "radio/1/path": "", "radio/1/ask": "true", "radio/3/path": lora, "radio/3/ask": "true" });
-    const { wrapper, daemon } = make({ ...ofRadios(FM, LORA), config: config("") });
-    expect(
-      pathField(wrapper).attributes("placeholder"),
-      "Packet by the station's symbol (WIDE1-1,WIDE2-1 here), LoRa by WIDE1-1",
-    ).toBe("Default");
-    await tell(daemon, { config: config("WIDE1-1,WIDE2-1") });
-    expect(pathField(wrapper).attributes("placeholder")).toBe("Default (WIDE1-1,WIDE2-1)");
-    await tell(daemon, {
-      radios: radiosTopic(FM, radioRow(2, "mercury", { choices: { ...ticked, path: null, digipeat: null } })),
-    });
-    expect(pathField(wrapper).attributes("placeholder"), "the Mercury radio carries no path: Packet's alone").toBe(
-      "Default (WIDE1-1,WIDE2-1)",
-    );
-  });
-
-  it("starts the path builder from the first radio's path while the radios' paths differ", () => {
-    const ticked = { beacon: true, status: false, ask: true, local_info: false, path: "", digipeat: "off" as const };
-    const FM = radioRow(1, "kenwood-tnc2", { choices: ticked });
-    const LORA = radioRow(3, "lora-tcp", { choices: { ...ticked, digipeat: null } });
-    const config = configValues(
-      {},
-      { "radio/1/path": "", "radio/1/ask": "true", "radio/3/path": "", "radio/3/ask": "true" },
-    );
-    const { wrapper } = make({ ...ofRadios(FM, LORA), config, fallbackPath: "WIDE2-2" });
-    expect(pathField(wrapper).attributes("placeholder")).toBe("Default");
-    expect(wrapper.findComponent(PathBuilder).props("usual"), "Packet's Default, not Direct").toBe("WIDE2-2");
-  });
-
-  it("remembers the query and the path in this browser, and opens the fold when a path is typed", async () => {
+  it("remembers the query in this browser", async () => {
     const first = make();
     await choice(first.wrapper).setValue("igate");
-    await pathField(first.wrapper).setValue("OH2RDK-7,OH2RCH-2");
     first.wrapper.unmount();
     const { wrapper, daemon } = make();
     expect((choice(wrapper).element as HTMLSelectElement).value).toBe("igate");
-    expect((pathField(wrapper).element as HTMLInputElement).value).toBe("OH2RDK-7,OH2RCH-2");
-    expect(fold(wrapper).attributes("open")).toBeDefined();
     await ask(wrapper).trigger("click");
-    expect(sent(daemon)).toEqual([{ cmd: "general_query", kind: "igate", path: "OH2RDK-7,OH2RCH-2" }]);
-    expect(localStorage.getItem("NeoAPRS.qru.path")).toBeNull();
-  });
-
-  it("shows a wrong path the way the other path fields do, and keeps Ask off with the reason", async () => {
-    const { wrapper, daemon } = make();
-    for (const wrong of ["OH2RDK-7,???", "WIDE1-1,DIRECT", "A1,A2,A3,A4,A5,A6,A7,A8,A9"]) {
-      await pathField(wrapper).setValue(wrong);
-      expect(wrapper.find("details .field").classes(), wrong).toContain("invalid");
-      expect(wrapper.find("details .field").attributes("title"), wrong).toBe("Calls separated by commas, at most 8");
-      expect(ask(wrapper).attributes("disabled"), wrong).toBeDefined();
-      expect(ask(wrapper).attributes("title"), wrong).toBe("Calls separated by commas, at most 8");
-    }
-    await pathField(wrapper).setValue("A1,A2,A3,A4,A5,A6,A7,A8");
-    expect(ask(wrapper).attributes("title")).toBe(
-      "path too long for Radio only: 8 digipeaters and RFONLY make more than the 8 a path may have",
-    );
-    expect(ask(wrapper).attributes("disabled")).toBeDefined();
-    await pathField(wrapper).setValue("direct");
-    expect(wrapper.find("details .field").classes()).not.toContain("invalid");
-    await ask(wrapper).trigger("click");
-    expect(sent(daemon)).toEqual([{ cmd: "general_query", kind: "aprs", path: "direct" }]);
+    expect(sent(daemon)).toEqual([{ cmd: "general_query", kind: "igate" }]);
   });
 
   it("keeps Ask off in RX only, and for the minute after a query of the same kind, with the seconds left; another kind may go", async () => {
@@ -253,17 +180,16 @@ describe("Ask around in the Nearby tab", () => {
     expect(lines(wrapper)[0]?.text()).toMatch(/^Asked who is around/);
   });
 
-  it("does not hold Ask for a stored path that is wrong while the Packet radio is off and the fold is not there, and sends no path", async () => {
+  it("is not held by a path stored in this browser, with the Packet radio on or off, and sends none", async () => {
     localStorage.setItem("NeoAPRS.ask.path", "not a path!");
     const { wrapper, daemon } = make({
       radios: radiosTopic(radioRow(1, "kenwood-tnc2", { enabled: false, state: "stopped" }), radioRow(2, "mercury")),
     });
-    expect(fold(wrapper).exists()).toBe(false);
     expect(ask(wrapper).attributes("disabled")).toBeUndefined();
     await ask(wrapper).trigger("click");
-    expect(sent(daemon)).toEqual([{ cmd: "general_query", kind: "aprs", path: null }]);
+    expect(sent(daemon)).toEqual([{ cmd: "general_query", kind: "aprs" }]);
     const withFm = make();
-    expect(ask(withFm.wrapper).attributes("disabled")).toBeDefined();
+    expect(ask(withFm.wrapper).attributes("disabled")).toBeUndefined();
   });
 });
 
@@ -301,11 +227,11 @@ describe("the Send on of Ask around", () => {
         rows.length === 2 && rows.every((row) => row.enabled) ? /^Packet: Asked who is around/ : /^Asked who is around/,
       );
       await ask(wrapper).trigger("click");
-      expect(sent(daemon)).toEqual([{ cmd: "general_query", kind: "aprs", path: null }]);
+      expect(sent(daemon)).toEqual([{ cmd: "general_query", kind: "aprs" }]);
     }
   });
 
-  it("is the beacon's row on a row of its own under Ask, before the fold: a tick for each radio that can send, by its name, and no select of a radio", () => {
+  it("is the beacon's row on a row of its own under Ask, before the two lines: a tick for each radio that can send, by its name, and no select of a radio", () => {
     const { wrapper } = on({}, FM, HF, radioRow(4, "tnc-text"), { ...Mobile, enabled: false });
     const row = sendOn(wrapper);
     expect(row?.querySelector(".field-label")?.textContent).toBe("Send on");
@@ -313,7 +239,7 @@ describe("the Send on of Ask around", () => {
     expect(row?.getAttribute("aria-labelledby")).toBe("ask-send-on");
     expect(row?.querySelector(".field-control")?.classList.contains("toolbar-checks")).toBe(true);
     expect(row?.previousElementSibling).toBe(wrapper.find(".ask-row").element);
-    expect(row?.nextElementSibling).toBe(fold(wrapper).element);
+    expect(row?.nextElementSibling).toBe(wrapper.find("p.ask-line").element);
     expect(ticks(wrapper).map((tick) => tick.attributes("id"))).toEqual(["set-radio-1-ask", "set-radio-2-ask"]);
     expect([...(row?.querySelectorAll("label.check") ?? [])].map((label) => label.textContent)).toEqual([
       "Packet",
@@ -350,7 +276,7 @@ describe("the Send on of Ask around", () => {
     ]);
     expect(ask(wrapper).attributes("disabled")).toBeUndefined();
     await ask(wrapper).trigger("click");
-    expect(queries(daemon)).toEqual([{ cmd: "general_query", kind: "aprs", path: null }]);
+    expect(queries(daemon)).toEqual([{ cmd: "general_query", kind: "aprs" }]);
   });
 
   it("ticks as the daemon has it, greys the last one ticked, and applies a tick at once", async () => {
@@ -367,45 +293,6 @@ describe("the Send on of Ask around", () => {
       [true, true],
       [false, false],
     ]);
-  });
-
-  it("has one Path fold for every radio, kept by the browser under the key of before, greyed with its value kept while no ticked radio carries a path", async () => {
-    const { wrapper, daemon } = on({}, ticked(FM), ticked(HF), Mobile);
-    await pathField(wrapper).setValue("OH2RDK-7");
-    expect(localStorage.getItem("NeoAPRS.ask.path")).toBe("OH2RDK-7");
-    expect(Object.keys(localStorage).filter((key) => /ask\.\d/.test(key))).toEqual([]);
-    expect(fold(wrapper).find(".field").classes()).not.toContain("disabled");
-    await ask(wrapper).trigger("click");
-    expect(queries(daemon)).toEqual([{ cmd: "general_query", kind: "aprs", path: "OH2RDK-7" }]);
-    await tell(daemon, { general: general(askedOf()) });
-    await ticks(wrapper)[0]?.setValue(false); // (Mercury alone, which carries no path)
-    expect(
-      fold(wrapper)
-        .findAll(".field")
-        .every((field) => field.classes().includes("disabled")),
-    ).toBe(true);
-    expect((pathField(wrapper).element as HTMLInputElement).value).toBe("OH2RDK-7");
-    expect((pathField(wrapper).element as HTMLInputElement).disabled).toBe(true);
-    expect(
-      fold(wrapper)
-        .findAll(".field")
-        .map((field) => field.attributes("title")),
-    ).toEqual(["Mercury: no path"]);
-    await choice(wrapper).setValue("igate");
-    await ask(wrapper).trigger("click");
-    expect(queries(daemon)[1]).toEqual({ cmd: "general_query", kind: "igate", path: null });
-    await ticks(wrapper)[2]?.setValue(true); // (and the Mobile radio, which carries one)
-    expect(fold(wrapper).find(".field").classes()).not.toContain("disabled");
-    expect((pathField(wrapper).element as HTMLInputElement).value).toBe("OH2RDK-7");
-  });
-
-  it("does not hold Ask for a wrong path while no ticked radio carries one", async () => {
-    const { wrapper } = on({}, ticked(FM), ticked(HF));
-    await pathField(wrapper).setValue("OH2RDK-7,???");
-    expect(ask(wrapper).attributes("disabled")).toBeDefined();
-    await ticks(wrapper)[0]?.setValue(false);
-    expect(fold(wrapper).find(".field").classes()).not.toContain("invalid");
-    expect(ask(wrapper).attributes("disabled")).toBeUndefined();
   });
 
   it("holds Ask while one of the ticked radios is inside its minute for the kind, and not for the minute of a radio that is not ticked", async () => {

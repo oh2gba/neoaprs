@@ -101,7 +101,7 @@ FM_ALLOWED = Allowed(
 )
 # The slow radios (Mercury, LoRa, Packet on HF) repeat as a fill-in or not at all, on the slow-channel
 # limits (services/passrows.py); Wide is Packet's alone.
-HF_ALLOWED = Allowed(paths=False, digipeat=True, smart_beacon=False, gateway_heard=False, shared_channel=False)
+HF_ALLOWED = Allowed(paths=True, digipeat=True, smart_beacon=False, gateway_heard=False, shared_channel=False)
 # every LoRa type shares these (radiotypes/dummylora.py)
 LORA_LIMITS = Limits(
     LORA_MAX_FRAME, LORA_BEACON_MIN_MIN, LORA_BEACON_JITTER_SEC, LORA_RETRY_JITTER_SEC, MAX_TEXT, max_kiss=LORA_MAX_KISS
@@ -112,8 +112,8 @@ SLOW_PACKET_LIMITS = Limits(None, HF_BEACON_MIN_MIN, HF_BEACON_JITTER_SEC, HF_RE
 SLOW_PACKET_ALLOWED = Allowed(paths=True, digipeat=True, smart_beacon=False, gateway_heard=True, shared_channel=False)
 # a KISS TNC on an HF radio: ticked, the radio is paced as SLOW_PACKET_LIMITS (radiotypes.in_force)
 ON_HF = Field("on_hf", "bool", boolean, "false", text="radio.field.on_hf")
-# the fill-in hop: the path of the LoRa networks, which their iGates repeat, and of Packet on HF
-LORA_PATH = SLOW_PACKET_PATH = "WIDE1-1"
+# the fill-in hop: the path of the LoRa networks, which their iGates repeat, of Packet on HF and of Mercury
+LORA_PATH = SLOW_PACKET_PATH = MERCURY_PATH = "WIDE1-1"
 
 
 @cache

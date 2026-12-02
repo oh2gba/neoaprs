@@ -4,7 +4,7 @@
 // while it is empty). `use` writes the path built back to the field, "" for Default.
 // The dialog is teleported to the body so that no form or box around the field styles it, submits
 // on Enter, or closes on a press that it takes for a press outside.
-// `why` is the reason the button is off. `station` names the station whose path this is.
+// `station` names the station whose path this is.
 // `offerRadioOnly` is off where the field's owner adds RFONLY itself or has its own tick for it;
 // `most` is how many elements the path may have there.
 // The digipeaters offered come from stations heard by a radio that may carry a path.
@@ -25,14 +25,12 @@ const props = withDefaults(
     usual: string;
     station?: string;
     disabled?: boolean;
-    why?: string;
     offerRadioOnly?: boolean;
     most?: number;
   }>(),
   {
     station: undefined,
     disabled: false,
-    why: undefined,
     offerRadioOnly: true,
     most: LIMITS.path.maxCalls,
   },
@@ -78,7 +76,6 @@ function use(path: string): void {
     kind="path"
     class="pathbuild-open"
     :label="t('pathbuilder.open')"
-    :title="disabled ? why : undefined"
     :disabled="disabled"
     @click="open = true"
   />

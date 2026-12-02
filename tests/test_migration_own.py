@@ -27,14 +27,13 @@ OBJECT = (
     "Rescue 1",
     88,
     40.0,
-    "WIDE1-1,WIDE2-1",
     1,
     STAMP,
     STAMP,
     2,
     STAMP,
 )
-INSERT_OBJECT = "INSERT INTO own_object (name, kind, lat, lon, symbol_table, symbol_code, comment, course_deg, speed_kmh, path, alive, created_at, updated_at, sent, last_sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+INSERT_OBJECT = "INSERT INTO own_object (name, kind, lat, lon, symbol_table, symbol_code, comment, course_deg, speed_kmh, alive, created_at, updated_at, sent, last_sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 BULLETIN = ("BLN3HAMS", "HAMS", "Net tonight 20:00", STAMP, 2, STAMP, "2026-10-21T12:02:00.000000Z")
 INSERT_BULLETIN = "INSERT INTO own_bulletin (slot, group_name, text, created_at, sent, first_sent_at, last_sent_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
 
@@ -108,21 +107,19 @@ def test_a_database_of_version_twelve_gets_the_two_empty_tables_and_keeps_everyt
     copy.close()
 
 
-def test_the_object_table_takes_an_object_and_an_item_with_and_without_a_path_and_has_each_name_once(
+def test_the_object_table_takes_an_object_and_an_item_and_has_each_name_once(
     tmp_path: Path,
 ) -> None:
     s = newest(tmp_path / DB_NAME)
     s.db.execute(INSERT_OBJECT, OBJECT)
-    s.db.execute(
-        INSERT_OBJECT, ("AID", "item", -33.9, 151.2, "\\", "+", "", None, None, None, 0, STAMP, STAMP, 0, None)
-    )
-    s.db.execute(INSERT_OBJECT, ("A", "object", 0, 0, "5", "k", "x" * 43, 0, 0, None, 1, STAMP, STAMP, 0, None))
+    s.db.execute(INSERT_OBJECT, ("AID", "item", -33.9, 151.2, "\\", "+", "", None, None, 0, STAMP, STAMP, 0, None))
+    s.db.execute(INSERT_OBJECT, ("A", "object", 0, 0, "5", "k", "x" * 43, 0, 0, 1, STAMP, STAMP, 0, None))
     with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
         s.db.execute(INSERT_OBJECT, OBJECT)
-    assert s.db.execute("SELECT name, kind, path, alive FROM own_object ORDER BY name").fetchall() == [
-        ("A", "object", None, 1),
-        ("AID", "item", None, 0),
-        ("LEADER", "object", "WIDE1-1,WIDE2-1", 1),
+    assert s.db.execute("SELECT name, kind, alive FROM own_object ORDER BY name").fetchall() == [
+        ("A", "object", 1),
+        ("AID", "item", 0),
+        ("LEADER", "object", 1),
     ]
     s.close()
 
@@ -144,18 +141,13 @@ def test_the_object_table_takes_an_object_and_an_item_with_and_without_a_path_an
         ({7: -1}, "own_object_course_range"),
         ({8: 1851.0}, "own_object_speed_range"),
         ({8: -1.0}, "own_object_speed_range"),
-        ({9: "wide1-1"}, "own_object_path_form"),
-        ({9: ""}, "own_object_path_form"),
-        ({9: ",WIDE1-1"}, "own_object_path_form"),
-        ({9: "WIDE1-1,"}, "own_object_path_form"),
-        ({9: "A,,B"}, "own_object_path_form"),
-        ({10: 2}, "own_object_alive"),
-        ({10: None}, "NOT NULL"),
-        ({11: "noon"}, "own_object_created_form"),
-        ({12: "2026-10-21"}, "own_object_updated_form"),
-        ({13: -1}, "own_object_sent_count"),
-        ({13: 1, 14: None}, "own_object_sent_has_time"),
-        ({14: "yesterday"}, "own_object_last_sent_form"),
+        ({9: 2}, "own_object_alive"),
+        ({9: None}, "NOT NULL"),
+        ({10: "noon"}, "own_object_created_form"),
+        ({11: "2026-10-21"}, "own_object_updated_form"),
+        ({12: -1}, "own_object_sent_count"),
+        ({12: 1, 13: None}, "own_object_sent_has_time"),
+        ({13: "yesterday"}, "own_object_last_sent_form"),
         ({1: "item", 0: "AB"}, "own_object_item_name"),
         ({2: "north"}, "cannot store"),
         ({0: None}, "NOT NULL"),

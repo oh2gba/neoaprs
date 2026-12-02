@@ -369,14 +369,14 @@ async def query_station(ctx: Ctx, cmd: QueryStation) -> None:
 async def qru_ask(ctx: Ctx, cmd: AskQru) -> None:
     radio = sending_radio(ctx, cmd.cmd, cmd.radio)
     with refused(cmd.cmd):
-        ctx.ctl.qruask.ask(cmd.text, cmd.path, cmd.rf_only, radio=radio)
+        ctx.ctl.qruask.ask(cmd.text, cmd.rf_only, radio=radio)
 
 
 @command(GeneralQuery)
 async def general_query(ctx: Ctx, cmd: GeneralQuery) -> None:
     sending_radio(ctx, cmd.cmd, None)
     with refused(cmd.cmd):
-        ctx.ctl.generalask.ask(cmd.kind, cmd.path, cmd.rf_only)
+        ctx.ctl.generalask.ask(cmd.kind, cmd.rf_only)
 
 
 @command(MessageRetry)
@@ -518,7 +518,6 @@ async def object_set(ctx: Ctx, cmd: ObjectSet) -> None:
             cmd.comment,
             cmd.course_deg,
             cmd.speed_kmh,
-            cmd.path,
             cmd.qru_group,
             cmd.on_request,
             radios=cmd.radios,

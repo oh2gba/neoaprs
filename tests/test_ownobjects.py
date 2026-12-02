@@ -106,43 +106,42 @@ async def test_a_new_object_goes_out_at_once_then_after_1_2_4_minutes_and_on_to_
 @pytest.mark.parametrize(
     "path, expected", [("WIDE2-1", [0, 60, 180, 420, 900, 1500, 2100]), ("WIDE3-3", [0, 60, 180, 420, 900, 1860, 3660])]
 )
-async def test_the_net_cycle_time_follows_the_path_of_the_object(rig: Rig, path: str, expected: list[int]) -> None:
-    rig.make(path=path)
+async def test_the_net_cycle_time_follows_the_path_of_the_radio(tmp_path: Path, path: str, expected: list[int]) -> None:
+    rig = await rig_at(tmp_path, beacon_path=path)
+    rig.make()
     rig.run(3700 if path == "WIDE3-3" else 2100)
     assert rig.offsets() == expected
     assert rig.tnc.sent[0].path_text == path
 
 
-async def test_an_object_goes_by_its_own_path_else_by_the_beacons(tmp_path: Path) -> None:
+async def test_an_object_goes_by_the_path_of_its_radio(tmp_path: Path) -> None:
     rig = await rig_at(tmp_path, beacon_path="WIDE2-2")
     rig.make("ONE")
-    rig.make("TWO", path="OH2RCH-2")
+    rig.make("TWO")
     rig.run(20)
-    assert [f.path_text for f in rig.tnc.sent] == ["WIDE2-2", "OH2RCH-2"]
+    assert [f.path_text for f in rig.tnc.sent] == ["WIDE2-2", "WIDE2-2"]
 
 
 @pytest.mark.parametrize(
     ("table", "code", "path"), [("/", "-", "WIDE2-2"), ("/", ">", "WIDE2-2"), ("\\", "s", "WIDE2-2")]
 )
-async def test_an_object_without_a_path_goes_by_the_default_path_whatever_the_stations_symbol(
+async def test_an_object_goes_by_the_default_path_of_its_radio_whatever_the_stations_symbol(
     tmp_path: Path, table: str, code: str, path: str
 ) -> None:
     rig = await rig_at(tmp_path, beacon_path="", station_symbol_table=table, station_symbol_code=code)
     rig.make("ONE")
-    rig.make("TWO", path="OH2RCH-2")
+    rig.make("TWO", symbol_table="\\", symbol_code="s")
     rig.run(20)
-    assert [f.path_text for f in rig.tnc.sent] == [path, "OH2RCH-2"], (
+    assert [f.path_text for f in rig.tnc.sent] == [path, path], (
         "the symbol of the object does not matter: the station's does"
     )
 
 
-async def test_a_path_with_rfonly_or_nogate_is_taken_and_they_count_no_digipeater_for_the_net_cycle_time(
-    rig: Rig,
-) -> None:
-    rig.make("ONE", path="WIDE2-1,RFONLY")
-    rig.make("TWO", path="OH2RCH-2,NOGATE")
+async def test_rfonly_and_nogate_in_the_radios_path_count_no_digipeater_for_the_net_cycle_time(tmp_path: Path) -> None:
+    rig = await rig_at(tmp_path, beacon_path="WIDE2-1,RFONLY")
+    rig.make("ONE")
     rig.run(1000)
-    assert [f.path_text for f in rig.tnc.sent[:2]] == ["WIDE2-1,RFONLY", "OH2RCH-2,NOGATE"]
+    assert rig.tnc.sent[0].path_text == "WIDE2-1,RFONLY"
     assert [t for t, info in rig.sent if info[1:4] == b"ONE"] == [0, 60, 180, 420, 900], (
         "one digipeater: a net cycle of 10 minutes, whatever follows it"
     )
@@ -329,16 +328,13 @@ async def test_several_objects_that_are_due_together_go_out_one_after_the_other_
     assert [(t, info[1:6].strip()) for t, info in rig.sent] == [(3, b"ONE"), (13, b"TWO"), (23, b"THREE")]
 
 
-async def test_a_frame_that_cannot_be_made_is_told_once_and_does_not_hold_the_others_up(
+async def test_a_frame_that_cannot_be_made_is_told_once_and_waits(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    rig = await rig_at(tmp_path, Capped)
-    rig.make("BAD", path=",".join(["WIDE1-1"] * 8))
-    rig.make("GOOD", path="WIDE2-1")
+    rig = await rig_at(tmp_path, Capped, beacon_path=",".join(["WIDE1-1"] * 8))
+    rig.make("BAD")
     rig.run(30)
-    assert [f.path_text for f in rig.tnc.sent] == ["WIDE2-1"], (
-        "the object with one digipeater goes out, the one whose eight digipeaters leave no room in the radio's 100 bytes cannot"
-    )
+    assert rig.tnc.sent == [], "eight digipeaters leave no room in the radio's 100 bytes"
     assert caplog.text.count("cannot be sent") == 1 and "shortening its comment is not enough" in caplog.text, (
         "told once, not at every look"
     )
@@ -416,13 +412,13 @@ async def test_a_kill_that_was_not_sent_yet_is_still_sent_after_a_restart(tmp_pa
 
 async def test_the_objects_are_kept_with_their_values_and_what_is_sent(tmp_path: Path) -> None:
     rig = await rig_at(tmp_path)
-    rig.make("AID", "item", symbol_table="\\", symbol_code="+", comment="First aid", path="WIDE2-1")
+    rig.make("AID", "item", symbol_table="\\", symbol_code="+", comment="First aid")
     rig.make("LEADER", comment="Rescue 1", course_deg=0, speed_kmh=12.5)
     rig.run(20)
     await rig.settled()
     kept = {o.name: o for o in await rig.log.objects()}
     assert kept["AID"] == rig.objects.get("AID") and kept["LEADER"] == rig.objects.get("LEADER")
-    assert (kept["AID"].kind, kept["AID"].path, kept["AID"].sent) == ("item", "WIDE2-1", 1) and (
+    assert (kept["AID"].kind, kept["AID"].sent) == ("item", 1) and (
         kept["LEADER"].course_deg,
         kept["LEADER"].speed_kmh,
     ) == (0, 12.5)

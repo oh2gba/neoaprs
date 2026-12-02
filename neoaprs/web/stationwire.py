@@ -275,9 +275,9 @@ class StationRow(_Model):
         "(`radio_now` of its row). The page shows Route, the path and the radio's state of this radio"
     )
     replies: dict[str, str] = Field(
-        description="the path a message or an ack of ours to the station goes by on each radio that carries no path (Mercury), by the radio's id as text: the path set for it there (`paths`), else the gateway "
-        "its latest packet there came by, then the digipeaters it came by before the gateway in reverse, WIDE2-1 for a hop that names no digipeater and for the rest; calls separated by commas, without RFONLY; "
-        "a radio that carries a path, and one on which they go direct, has no entry"
+        description="the path a message or an ack of ours to the station goes by on each Mercury radio where it has no path of its own (`paths`) and its latest packet there came by a gateway, by the radio's id as text: the gateway, "
+        "then the digipeaters it came by before the gateway in reverse, WIDE2-1 for a hop that names no digipeater and for the rest; calls separated by commas, without RFONLY; "
+        "every other radio has no entry, and its messages go by the radio's path"
     )
     paths: dict[str, str] = Field(
         description="the path the operator set for the station on each radio (`set_station_path` with `radio`), by the radio's id as text: calls separated by commas, empty for direct; a radio with none set has no entry (radio 1's is `path` of the topic `station_prefs` too)"

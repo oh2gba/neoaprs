@@ -9,7 +9,7 @@ from neoaprs.bulletin import GROUP_MAX
 from neoaprs.ownbulletin import SENT_FOR, Kind
 from neoaprs.ownobject import COMMENT_MAX, COURSE_MAX, OBJECT_NAME, QRU_GROUP_MAX, SPEED_MAX_KMH
 
-from .wirebase import Iso, MessageText, PathText, _Command, _Model
+from .wirebase import Iso, MessageText, _Command, _Model
 
 # "BLN" plus an identifier, up to a five-character group.
 SLOT_LENGTH = (4, 3 + 1 + GROUP_MAX)
@@ -36,9 +36,6 @@ class OwnObjectRow(_Model):
     comment: str = Field(description="at most 43 characters, 36 when it follows a course and speed")
     course_deg: int | None = Field(description="the course in degrees from north (0 to 359); null for none")
     speed_kmh: float | None = Field(description="the speed in km/h; null for none")
-    path: str | None = Field(
-        description="the digipeaters it goes by, calls separated by commas, or `DIRECT` for none at all; null: the path of the setting `beacon/path` is used"
-    )
     qru_group: str = Field(
         description="the group of QRU (1 to 8 upper-case letters and digits) a station that asks the addressee `QRU` for it is answered with this object in; empty for none"
     )
@@ -89,8 +86,8 @@ class OwnBulletinRow(_Model):
 class ObjectSet(_Command):
     """Makes an object or an item of ours, or changes the one of that name (a changed object starts its schedule again, and is sent at once, never sooner than a minute after its last packet). `name` is 1 to 9
     characters for an object and 3 to 9 for an item, printable ASCII without `!`, `_`, `|` and `~` and without a blank at either end, and not our own call or the call of a station; `lat` and `lon` the position in decimal
-    degrees; the symbol is a table character and a code character; `comment` at most 43 characters (36 with a course or speed); `course_deg` and `speed_kmh` the course and speed, each or both or none; `path` the digipeaters, calls
-    separated by commas, or `DIRECT` for none at all (null or empty: `beacon/path`); `qru_group` the group of QRU it belongs to (up to 8 letters and digits, not `INFO` or `NEXT`; empty for none) and `on_request` true to send it
+    degrees; the symbol is a table character and a code character; `comment` at most 43 characters (36 with a course or speed); `course_deg` and `speed_kmh` the course and speed, each or both or none; it goes by the path of each
+    radio it goes out on; `qru_group` the group of QRU it belongs to (up to 8 letters and digits, not `INFO` or `NEXT`; empty for none) and `on_request` true to send it
     only to a station that asks for it, never on the schedule; `radios` the radios it goes out on (their ids). Nothing is sent while the call is not set. Answered by the `set` of its row in `own_objects` and `stations`, or by an `error` that names the reason."""
 
     cmd: Literal["object_set"]
@@ -103,7 +100,6 @@ class ObjectSet(_Command):
     comment: str = Field(max_length=COMMENT_MAX)
     course_deg: int | None = Field(ge=0, le=COURSE_MAX)
     speed_kmh: float | None = Field(ge=0, le=SPEED_MAX_KMH)
-    path: PathText | None
     qru_group: str = Field(max_length=QRU_GROUP_MAX)
     on_request: bool
     radios: list[int] = Field(min_length=1, max_length=64, description="the radios it goes out on, their ids")

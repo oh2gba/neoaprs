@@ -247,23 +247,6 @@ export function sendOnTicks(
   return on.length === 1 ? ticks.map((tick) => (tick.on ? { ...tick, last: true } : tick)) : ticks;
 }
 
-/** One Path row: its setting key, its radio and the radio's name (null with one radio on). */
-export interface PathRow {
-  key: string;
-  radio: RadioId;
-  name: string | null;
-}
-
-/** The setting key of a radio's path. */
-export const pathKey = (radio: Pick<PageRadio, "id">): string => radioKey(radio.id, "path");
-
-/** One Path row per enabled radio that can carry a path; named only while several radios are on. */
-export function pathRows(enabled: readonly PageRadio[]): PathRow[] {
-  const carrying = enabled.filter((radio) => radio.carriesPath);
-  const several = enabled.length > 1;
-  return carrying.map((radio) => ({ key: pathKey(radio), radio: radio.id, name: several ? radio.name : null }));
-}
-
 /** A radio's own setting in force: from the settings' values, else `config.radio_values`. */
 export function radioValueOf(
   config: Pick<ConfigValues, "values" | "radio_values"> | null,

@@ -66,7 +66,7 @@ describe("useRadios", () => {
       radios: topic(radioRow(1, "kenwood-tnc2", { enabled: false }), radioRow(2, "mercury")),
       status: status({ unheard_radio: 2 }),
     });
-    expect([ids(enabled.value), several.value, unheard.value?.id, allowsPath.value]).toEqual([[2], false, 2, false]);
+    expect([ids(enabled.value), several.value, unheard.value?.id, allowsPath.value]).toEqual([[2], false, 2, true]);
   });
 
   it("has no radio in a pane mounted without the page's context", () => {
@@ -140,8 +140,8 @@ describe("useRadios", () => {
     expect(ids(enabled.value)).toEqual([1, 2, 4, 5, 3, 6]);
     expect([ids(senders.value), severalSenders.value, unheard.value?.id]).toEqual([[1, 2, 3, 6], true, 1]);
     expect(all.value.map((radio) => named(radio.id))).toEqual([true, true, true, true, true, true]);
-    // A LoRa board carries WIDE1-1; the two that only receive carry none.
-    expect(all.value.map((radio) => radio.carriesPath)).toEqual([true, false, false, false, true, true]);
+    // Mercury and a LoRa board carry a path; the two that only receive carry none.
+    expect(all.value.map((radio) => radio.carriesPath)).toEqual([true, true, false, false, true, true]);
   });
 
   it("gives the radio a station or a message goes on, any radio by its id, and for a call nothing is known of the radio the daemon names for a call no radio heard", () => {

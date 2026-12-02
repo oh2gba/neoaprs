@@ -2,7 +2,6 @@
 // makes and the wording of a list row. The daemon checks everything again (neoaprs/ownobject.py);
 // the page only keeps the user from sending what would be refused.
 import { t } from "@/i18n";
-import { DIRECT, parsePathSetting } from "@/lib/calls";
 import { untilText } from "@/lib/format";
 import { parseNumber, symbolProblem } from "@/lib/fieldcheck";
 import { isPrintable } from "@/lib/messages";
@@ -30,7 +29,7 @@ const DEFAULT_SYMBOL = "/r";
 const OVERDUE_MS = 5000;
 
 /**
- * The form's fields as typed. `symbol` is table plus code (`/>`); `path` is empty for the beacon's.
+ * The form's fields as typed. `symbol` is table plus code (`/>`).
  */
 export interface ObjectDraft {
   name: string;
@@ -41,7 +40,6 @@ export interface ObjectDraft {
   comment: string;
   course: string;
   speed: string;
-  path: string;
   /** The QRU group as typed (sent in capitals), empty for none. */
   qru: string;
   /** Send only when a station asks for it. */
@@ -67,7 +65,6 @@ export function emptyDraft(): ObjectDraft {
     comment: "",
     course: "",
     speed: "",
-    path: "",
     qru: "",
     onRequest: false,
     radios: [],
@@ -85,7 +82,6 @@ export function draftOf(row: OwnObjectRow): ObjectDraft {
     comment: row.comment,
     course: row.course_deg === null ? "" : String(row.course_deg),
     speed: row.speed_kmh === null ? "" : String(Math.round(row.speed_kmh * 10) / 10),
-    path: row.path ?? "",
     qru: row.qru_group,
     onRequest: row.on_request,
     radios: [...row.radios],
@@ -173,7 +169,6 @@ export function draftProblems(draft: ObjectDraft): DraftProblems {
       ? ""
       : t("objects.problem.speed", { max: SPEED_MAX_KMH }),
   );
-  set("path", parsePathSetting(draft.path) === null ? t("route.calls_hint", { max: LIMITS.path.maxCalls }) : "");
   set("qru", qruProblem(draft.qru));
   return found;
 }
@@ -215,7 +210,6 @@ export function objectCommand(draft: ObjectDraft, start: readonly RadioId[] = []
   const lat = parseNumber(draft.lat);
   const lon = parseNumber(draft.lon);
   if (!draftReady(draft) || lat === null || lon === null) return null;
-  const setting = parsePathSetting(draft.path);
   const speed = parseNumber(draft.speed);
   const radios = [...(draft.radios.length > 0 ? draft.radios : start)].sort((a, b) => a - b);
   if (radios.length === 0) return null;
@@ -230,8 +224,6 @@ export function objectCommand(draft: ObjectDraft, start: readonly RadioId[] = []
     comment: draft.comment.trim(),
     course_deg: draft.course.trim() === "" ? null : Number(draft.course),
     speed_kmh: speed === null ? null : speed,
-    path:
-      setting === null || setting.kind === "auto" ? null : setting.kind === "direct" ? DIRECT : setting.calls.join(","),
     qru_group: draft.qru.trim().toUpperCase(),
     on_request: draft.onRequest,
     radios,
@@ -252,7 +244,6 @@ export function isObjectOf(row: OwnObjectRow, command: ObjectCommand): boolean {
     row.comment === command.comment &&
     row.course_deg === command.course_deg &&
     near(row.speed_kmh, command.speed_kmh) &&
-    row.path === command.path &&
     row.qru_group === command.qru_group &&
     row.on_request === command.on_request &&
     sameRadios(row, command)
@@ -272,7 +263,6 @@ export function moveCommand(row: OwnObjectRow, lat: number, lon: number): Object
     comment: row.comment,
     course_deg: row.course_deg,
     speed_kmh: row.speed_kmh,
-    path: row.path,
     qru_group: row.qru_group,
     on_request: row.on_request,
     radios: [...row.radios],

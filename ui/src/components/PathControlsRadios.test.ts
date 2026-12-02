@@ -2,9 +2,8 @@
 // panel holds the station's radio as its first row where more than one radio is on (with
 // "Automatic", which names the radio it gives), then Path and RF only: present while a radio that
 // sends is on, live on a radio that carries no path too. A path belongs to the radio it was set on. The station panel's queries go on the station's radio: off
-// while it is not connected, Trace the route greyed while it carries no path and left out while no
-// radio that is on may carry one. Advanced of Ask around and Local info is there while the Packet radio
-// is on.
+// while it is not connected, Trace the route among them. Ask around and Local info have no path of
+// their own: the radio's is used.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { mount, type VueWrapper } from "@vue/test-utils";
@@ -110,7 +109,7 @@ describe("Route in a conversation", () => {
     expect([path.element.disabled, path.attributes("title")]).toEqual([false, undefined]);
     expect(box.find<HTMLInputElement>(".rfonly input").element.disabled).toBe(false);
     expect(box.find(".rfonly").attributes("title")).toBeUndefined();
-    expect(box.find(".path-line").text()).toBe("Default: direct");
+    expect(box.find(".path-line").text()).toBe("Default: WIDE1-1");
     expect(box.find<HTMLButtonElement>(".pathbox button").element.disabled).toBe(false);
     await path.setValue("OH2GBA-15,OH2RCH-2");
     expect(sent("set_station_path")).toEqual([
@@ -155,7 +154,7 @@ describe("Route in a conversation", () => {
     expect([
       wrapper.find(".path-line").text(),
       wrapper.find<HTMLInputElement>(".rfonly input").element.disabled,
-    ]).toEqual(["Default: direct", false]);
+    ]).toEqual(["Default: WIDE1-1", false]);
   });
 
   it("keeps the path of the Packet radio while the station goes over Mercury, and shows it again once it goes over Packet", async () => {
@@ -419,7 +418,7 @@ describe("the queries of the station panel", () => {
     ]).toEqual([true, "The radio is not connected"]);
   });
 
-  it("grey Trace the route for a station whose radio carries no path, in its place, and leave the others", () => {
+  it("leave Trace the route live for a station on Mercury, in its place with the others", () => {
     const wrapper = panel(BOTH, hfHeard);
     expect(
       wrapper
@@ -428,28 +427,23 @@ describe("the queries of the station panel", () => {
         .slice(0, 5),
     ).toEqual(["message", ...queries]);
     expect([query(wrapper, "ask_trace").element.disabled, query(wrapper, "ask_trace").attributes("title")]).toEqual([
-      true,
-      "Mercury: no path",
+      false,
+      undefined,
     ]);
     expect(query(wrapper, "ask_heard").element.disabled).toBe(false);
   });
 
-  it("leave Trace the route out while no radio that is on may carry a path", () => {
-    expect(panel(FM_OFF, hfHeard).find("[data-item='ask_trace']").exists()).toBe(false);
+  it("keep Trace the route while only Mercury is on", () => {
+    expect(panel(FM_OFF, hfHeard).find("[data-item='ask_trace']").exists()).toBe(true);
     expect(panel(FM_OFF, hfHeard).find("[data-item='ask_heard']").exists()).toBe(true);
   });
 });
 
-describe("the path of Ask around and of Local info", () => {
-  it("is there while the Packet radio is on, with Mercury on or off", () => {
-    for (const values of [FM, BOTH]) {
-      expect(hasAdvanced(askPath(values)), "ask around").toBe(true);
-      expect(hasAdvanced(qruPath(values)), "local info").toBe(true);
+describe("Ask around and Local info", () => {
+  it("have no Advanced fold with a path, whichever radios are on", () => {
+    for (const values of [FM, BOTH, FM_OFF]) {
+      expect(hasAdvanced(askPath(values)), "ask around").toBe(false);
+      expect(hasAdvanced(qruPath(values)), "local info").toBe(false);
     }
-  });
-
-  it("is not there while the Packet radio is off", () => {
-    expect(hasAdvanced(askPath(FM_OFF))).toBe(false);
-    expect(hasAdvanced(qruPath(FM_OFF))).toBe(false);
   });
 });

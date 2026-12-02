@@ -159,44 +159,20 @@ async def test_a_request_goes_by_the_path_set_for_qru_with_rfonly_after_it() -> 
 @pytest.mark.parametrize(
     "path, rf_only, line",
     [
-        ("OH2RDK-7,OH2RCH-2", True, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2,RFONLY::QRU      :INFO"),
-        ("oh2rdk-7, oh2rch-2", False, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2::QRU      :INFO"),
-        ("WIDE1-1,WIDE2-1", True, "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::QRU      :INFO"),
-        ("DIRECT", False, "OH2GBA>APZNEO::QRU      :INFO"),
-        ("", True, "OH2GBA>APZNEO,OH2RCH-2,RFONLY::QRU      :INFO"),
-        (None, False, "OH2GBA>APZNEO,OH2RCH-2::QRU      :INFO"),
+        (("OH2RDK-7", "OH2RCH-2"), True, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2,RFONLY::QRU      :INFO"),
+        (("OH2RDK-7", "OH2RCH-2"), False, "OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2::QRU      :INFO"),
+        (("WIDE1-1", "WIDE2-1"), True, "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::QRU      :INFO"),
+        ((), False, "OH2GBA>APZNEO::QRU      :INFO"),
+        ((), True, "OH2GBA>APZNEO,RFONLY::QRU      :INFO"),
     ],
 )
-async def test_a_request_goes_by_the_path_given_else_the_path_of_messages_to_qru_and_rfonly_only_when_asked(
-    path: str | None, rf_only: bool, line: str
+async def test_a_request_goes_by_the_path_of_messages_to_qru_and_rfonly_only_when_asked(
+    path: tuple[str, ...], rf_only: bool, line: str
 ) -> None:
     rig = Rig()
-    rig.paths["QRU"] = ("OH2RCH-2",)
-    rig.qru.ask("INFO", path, rf_only)
+    rig.paths["QRU"] = path
+    rig.qru.ask("INFO", rf_only)
     assert rig.lines() == [line]
-
-
-@pytest.mark.parametrize(
-    "path, code",
-    [
-        ("OH2RDK-7,WIDE1-1,DIRECT", "path.direct_alone"),
-        ("A1,A2,A3,A4,A5,A6,A7,A8", "path.too_long_rf_only"),
-        ("not a call", "call.shape"),
-    ],
-)
-async def test_a_request_by_a_path_that_is_none_sends_nothing(path: str, code: str) -> None:
-    rig = Rig()
-    with pytest.raises(MessagingError) as refused:
-        rig.qru.ask("INFO", path)
-    assert refused.value.code == code and rig.tnc.sent == [] and rig.qru.asked is None
-
-
-async def test_a_path_that_rfonly_makes_too_long_sends_nothing() -> None:
-    rig = Rig()
-    rig.paths["QRU"] = tuple(f"A{n}" for n in range(8))
-    with pytest.raises(MessagingError, match="path too long"):
-        rig.qru.ask("INFO")
-    assert rig.tnc.sent == [] and rig.qru.asked is None
 
 
 async def test_nothing_is_asked_in_rx_only_without_a_call_or_with_the_radio_away() -> None:
@@ -222,15 +198,13 @@ async def test_nothing_is_asked_in_rx_only_without_a_call_or_with_the_radio_away
         rig.qru.ask("INFO")
 
 
-async def test_a_request_goes_on_the_one_radio_that_can_send_by_the_path_it_carries_and_with_both_on_on_the_ticked_one() -> (
-    None
-):
+async def test_a_request_goes_on_the_one_radio_that_can_send_and_with_both_on_on_the_ticked_one() -> None:
     rig = Rig(hf_enabled=True, fm_enabled=False)
     hf = with_hf(rig, rig.radios)
-    # The HF radio alone: the one radio that can send, which carries no path
+    # The HF radio alone: the one radio that can send
     rig.radios.on = {HF_ID}
     rig.qru.ask("INFO")
-    assert hf.lines() == ["OH2GBA>APZNEO,RFONLY::QRU      :INFO"] and rig.tnc.sent == []
+    assert hf.lines() == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::QRU      :INFO"] and rig.tnc.sent == []
     rig.set(fm_enabled=True)
     # Both on, no tick stored: ticked nowhere, nothing goes
     rig.radios.on.add(FM_ID)
@@ -243,15 +217,15 @@ async def test_a_request_goes_on_the_one_radio_that_can_send_by_the_path_it_carr
     assert rig.tnc.lines() == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::QRU      :INFO"] and len(hf.sent) == 1
 
 
-async def test_a_request_goes_on_the_radio_named_by_its_path_there_and_records_it(
+async def test_a_request_goes_on_the_radio_named_and_records_it(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.INFO, "neoaprs.qru")
     rig = Rig(hf_enabled=True)
     hf = with_hf(rig, rig.radios)
     rig.qru.ask("INFO", radio=HF_ID)
-    assert hf.lines() == ["OH2GBA>APZNEO,RFONLY::QRU      :INFO"] and rig.tnc.sent == [], (
-        "on the radio named (Mercury: RFONLY alone)"
+    assert hf.lines() == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::QRU      :INFO"] and rig.tnc.sent == [], (
+        "on the radio named, by the path of messages to QRU there"
     )
     assert rig.paths_asked == [("QRU", None, HF_ID)], "the path of messages to QRU is asked for that radio"
     assert isinstance(rig.qru.asked, AskedOn) and (rig.qru.asked.text, rig.qru.asked.radios) == ("INFO", (HF_ID,)), (
@@ -590,20 +564,16 @@ async def test_qru_ask_over_the_socket_sends_one_request_by_radio_only_and_keeps
     assert (error["cmd"], error["code"]) == ("qru_ask", "qru.too_soon") and error["params"]["seconds"] > 0
 
 
-async def test_qru_ask_over_the_socket_goes_by_the_path_given_and_without_rfonly_when_told(tmp_path: Path) -> None:
+async def test_qru_ask_over_the_socket_goes_without_rfonly_when_told(tmp_path: Path) -> None:
     e, page = await with_page(tmp_path)
-    await page.send({"cmd": "qru_ask", "text": "INFO", "path": "OH2RDK-7,OH2RCH-2", "rf_only": False})
+    await page.send({"cmd": "qru_ask", "text": "INFO", "rf_only": False})
     await page.until(lambda: page.topics["qru"]["asked"] is not None)
     await until(
         lambda: (
             [p["tnc2"] for p in page.topics["packets"].values() if p["direction"] == "out"]
-            == ["OH2GBA>APZNEO,OH2RDK-7,OH2RCH-2::QRU      :INFO"]
+            == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1::QRU      :INFO"]
         )
     )
-    e.now.advance(ASK_EVERY_SEC)  # type: ignore[attr-defined]
-    await page.send({"cmd": "qru_ask", "text": "INFO", "path": "OH2RDK-7,???", "rf_only": True})
-    error = await page.expect("error")
-    assert (error["cmd"], error["code"]) == ("qru_ask", "call.shape")
 
 
 async def test_qru_ask_is_refused_in_rx_only_and_with_a_text_that_is_none(tmp_path: Path) -> None:

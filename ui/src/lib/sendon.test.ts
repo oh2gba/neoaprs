@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLocale } from "@/i18n";
-import { draftTicks, inForce, radiosBlockedReason, radiosNamed, radiosPathless, ticked } from "@/lib/sendon";
+import { draftTicks, inForce, radiosBlockedReason, radiosNamed, ticked } from "@/lib/sendon";
 import { pageRadios, type PageRadio, type RadioId } from "@/lib/radios";
 import { radioRow, radiosTopic } from "@/test/fixtures";
 
@@ -36,13 +36,6 @@ describe("what the panes that ask on the radios of a Send on share", () => {
     expect(radiosNamed([], byId, several)).toBe("");
     setLocale("ja");
     expect(radiosNamed([1, 2], byId, several)).toBe("Packet、Mercury");
-  });
-
-  it("says why a path is greyed for radios that carry none, as Route does", () => {
-    if (hf === undefined) throw new Error("no radio");
-    expect(radiosPathless([hf])).toBe("Mercury: no path");
-    expect(radiosPathless([hf, { ...hf, name: "40m" }])).toBe("Mercury and 40m: no path");
-    expect(radiosPathless([])).toBeUndefined();
   });
 });
 
