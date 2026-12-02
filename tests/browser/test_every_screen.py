@@ -340,9 +340,9 @@ WHATS = ("position", "message", "ack", "weather", "status", "telemetry", "object
 
 def digi_log(packet: int, mercury: int, first: int, last: int) -> dict[str, Any]:
     """Entries of the topic `digi_log`: repeats on the Packet radio and on the Mercury radio, passes from one
-    to the other through the gateway OH2TST-12, and packets left unsent by the digipeater and by the gateway
+    to the other through the gateway OH2TST, and packets left unsent by the digipeater and by the gateway
     with their reasons, the long paths of a WIDE7-7 among them; the newest last."""
-    long_in = "OH2RCH-2*,OH2RDK-7*,OH3RCJ-11*,WIDE3-1,OH2GBA-12"
+    long_in = "OH2RCH-2*,OH2RDK-7*,OH3RCJ-11*,WIDE3-1,OH2TST"
 
     def one(n: int) -> dict[str, Any]:
         kind = "filtered" if n % 5 == 0 else "passed" if n % 3 == 0 else "repeated"
@@ -366,12 +366,12 @@ def digi_log(packet: int, mercury: int, first: int, last: int) -> dict[str, Any]
             if n % 7 == 0
             else long_in
             if n % 4 == 0
-            else "OH2TST-12,WIDE2-1"
+            else "OH2TST,WIDE2-1"
             if across
             else "WIDE1-1,WIDE2-1",
-            "path_out": "" if kind == "filtered" else "OH2TST-12*,WIDE2-1" if across else "OH2TST*,WIDE2-1",
+            "path_out": "" if kind == "filtered" else "OH2TST*,WIDE2-1",
             "what": WHATS[n % len(WHATS)],
-            "gateway": "OH2TST-12" if across else "",
+            "gateway": "OH2TST" if across else "",
             "reason": reason,
             "params": params,
         }
@@ -379,18 +379,18 @@ def digi_log(packet: int, mercury: int, first: int, last: int) -> dict[str, Any]
     return {str(n): one(n) for n in range(first, last + 1)}
 
 
-def pair_on(page: Any, *pairs: tuple[int, int]) -> None:
-    """The page told these gateways are on, each with its call: the shared daemon keeps its settings."""
+def pair_on(page: Any, a: int, b: int) -> None:
+    """The page told radios a and b are the gateway: the shared daemon keeps its settings."""
     config = page.evaluate("window.__neoSocket.last.config")
-    for n, (a, b) in enumerate(pairs):
-        low, high = min(a, b), max(a, b)
-        config["radio_values"].update({f"pair/{low}/{high}/enabled": "true", f"pair/{low}/{high}/ssid": str(12 - n)})
+    values = config["radio_values"]
+    values.update({key: "false" for key in values if key.startswith("pair/")})
+    values[f"pair/{min(a, b)}/{max(a, b)}/enabled"] = "true"
     digi_tell(page, "config", config)
 
 
 @pytest.mark.parametrize("width", (360, *WIDTHS))
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_the_repeating_tab_holds_together_empty_and_with_two_gateways_and_its_list_and_its_name_fits_the_bar_and_more(
+def test_the_repeating_tab_holds_together_empty_and_with_its_gateway_and_its_list_and_its_name_fits_the_bar_and_more(
     browser: Any, demo: Any, faults: Any, language: str, width: int
 ) -> None:
     packet, mercury = demo.radios["dummy"], demo.radios["dummy-hf"]
@@ -407,15 +407,13 @@ def test_the_repeating_tab_holds_together_empty_and_with_two_gateways_and_its_li
         found += [f"the bar: {line}" for line in findings(page, language)]
         assert page.locator("#pane-digipeater td.empty").count() == 1, "the empty list says so"
         found += [f"empty: {line}" for line in findings(page, language)]
-        pair_on(page, (packet, mercury), (mercury, demo.radios["dummy-lora"]))
+        pair_on(page, packet, mercury)
         digi_tell(page, "digi_log", digi_log(packet, mercury, 1, 200))
         page.locator("#pane-digipeater tr.digilog-row").nth(199).wait_for()
         drive.settle(page)
-        assert page.locator("#pane-digipeater fieldset.gateway .sender-path").count() == 2, (
-            "two gateways, each its path"
-        )
+        assert page.locator("#pane-digipeater .gateway-row ~ .statusfold").count() == 1, "the gateway, its status row"
         assert page.locator("#pane-digipeater tr.digilog-filtered").count() > 0, "the rows left unsent are there"
-        found += [f"two gateways and 200 rows: {line}" for line in findings(page, language)]
+        found += [f"the gateway and 200 rows: {line}" for line in findings(page, language)]
         open_everything(page, "digipeater")
         found += [f"all open: {line}" for line in findings(page, language)]
     found = list(dict.fromkeys(found))

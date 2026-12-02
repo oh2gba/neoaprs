@@ -39,11 +39,11 @@ def test_a_repeat_on_mercury_is_one_entry_when_it_is_sent_and_none_while_it_wait
 
 
 def test_a_pass_is_one_entry_from_the_radio_heard_on_to_the_other() -> None:
-    rig = hf_rig(PairSpec(FM_ID, HF_ID, True, 12))
-    rig.hear(frame("OH2RCH-2*,OH2GBA-12", source="OH3ABC", info=msg()))
+    rig = hf_rig(PairSpec(FM_ID, HF_ID, True))
+    rig.hear(frame("OH2RCH-2*,OH2GBA", source="OH3ABC", info=msg()))
     [entry] = rig.digi.digi_log.entries()
     assert (entry.kind, entry.heard_on, entry.sent_on, entry.source) == ("passed", FM_ID, HF_ID, "OH3ABC")
-    assert (entry.path_in, entry.path_out) == ("OH2RCH-2*,OH2GBA-12", "OH2RCH-2,OH2GBA-12*")
+    assert (entry.path_in, entry.path_out) == ("OH2RCH-2*,OH2GBA", "OH2RCH-2,OH2GBA*")
 
 
 def test_what_is_held_or_dropped_is_an_entry_with_the_reason_as_a_code_and_its_values() -> None:
@@ -80,7 +80,7 @@ def test_two_hundred_and_one_entries_keep_the_newest_two_hundred_and_the_signal_
 
 def test_an_entry_is_a_row_of_its_model() -> None:
     ring = DigiLog()
-    entry = ring.add(FixedClock()(), "passed", 1, 2, "OH3ABC-9", "", "OH2GBA-12*", what="message", gateway="OH2GBA-12")
+    entry = ring.add(FixedClock()(), "passed", 1, 2, "OH3ABC-9", "", "OH2GBA*", what="message", gateway="OH2GBA")
     assert DigiLogRow.of(entry) == {
         "at": "2026-10-21T12:00:00Z",
         "kind": "passed",
@@ -88,9 +88,9 @@ def test_an_entry_is_a_row_of_its_model() -> None:
         "sent_on": 2,
         "source": "OH3ABC-9",
         "path_in": "",
-        "path_out": "OH2GBA-12*",
+        "path_out": "OH2GBA*",
         "what": "message",
-        "gateway": "OH2GBA-12",
+        "gateway": "OH2GBA",
         "reason": None,
         "params": {},
     }

@@ -353,22 +353,14 @@ def test_set_applies_the_rules_between_settings_against_the_stored_ones_as_a_sav
     )
 
 
-def test_set_refuses_a_station_call_that_is_the_call_of_an_enabled_pair_with_the_pages_refusal(
+def test_set_takes_a_station_call_with_any_ssid_while_a_gateway_is_on(
     data: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     store = sqlite3.connect(data / DB_NAME, isolation_level=None)
-    store.executemany(
-        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-        [("pair/1/2/enabled", "true"), ("pair/1/2/ssid", "15")],
-    )
+    store.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('pair/1/2/enabled', 'true')")
     store.close()
-    capsys.readouterr()
-    assert db("set", "station/call", "OH2GBA-15", data=data) == 2
-    assert "OH2GBA-15 is the call of one of your gateways" in capsys.readouterr().err
-    assert db("get", "station/call", data=data) == 0 and capsys.readouterr().out.strip() == "OH2GBA", (
-        "and nothing was stored"
-    )
-    assert db("set", "station/call", "OH2GBA-9", data=data) == 0
+    assert db("set", "station/call", "OH2GBA-15", data=data) == 0
+    assert db("get", "station/call", data=data) == 0 and capsys.readouterr().out.strip().endswith("OH2GBA-15")
 
 
 def test_a_database_error_while_reading_is_told_not_raised(

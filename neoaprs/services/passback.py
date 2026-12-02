@@ -1,13 +1,14 @@
-"""Recently passed messages, so an ack heard on the far radio goes back once; the way each
-station's passed packet came, so an answer to it goes back the same way; and which way each
-answer last went, so its retry takes the other. Each holds only while the radio the packet came on
-is still on the band it came on (`since`: station.BandSince)."""
+"""Recently passed messages, so an ack heard on the far radio goes back once, and the ack that went
+back, so a further copy of its message is answered with it; the way each station's passed packet
+came, so an answer to it goes back the same way; and the way each message went, so its copies follow.
+Each holds only while the radio the packet came on is still on the band it came on (station.BandSince)."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from neoaprs.packet import Message
+from neoaprs import ax25
+from neoaprs.packet import Message, Packet
 from neoaprs.radiotype import RadioId
 from neoaprs.services.passlimits import source_name
 
@@ -87,6 +88,46 @@ class PassedMessages:
         self._passed.pop(_key(passed.source, passed.addressee, passed.msg_id), None)
 
 
+@dataclass(frozen=True)
+class Answer:
+    """The ack or rej of a passed message as it went back on radio `sent_on` at `at`."""
+
+    sent_on: RadioId
+    frame: ax25.Frame
+    raw: bytes
+    packet: Packet
+    was: str
+    at: datetime
+
+
+class Answers:
+    """The acks and rejs that went back, by the (source, addressee, id) of the message they answer;
+    at most PASSED_KEEP_MAX, the oldest first."""
+
+    def __init__(self) -> None:
+        self._answers: dict[tuple[str, str, str], Answer] = {}
+
+    def note(self, source: str, addressee: str, msg_id: str, answer: Answer) -> None:
+        key = _key(source, addressee, msg_id)
+        self._answers.pop(key, None)
+        self._answers[key] = answer
+        while len(self._answers) > PASSED_KEEP_MAX:
+            del self._answers[next(iter(self._answers))]
+
+    def of(
+        self, source: str, addressee: str, msg_id: str, heard_on: RadioId, now: datetime, since: Since = always
+    ) -> Answer | None:
+        """Return the answer to a copy of the message heard on `heard_on` within PASS_BACK_SEC, else None."""
+        key = _key(source, addressee, msg_id)
+        found = self._answers.get(key)
+        if found is None:
+            return None
+        if not 0 <= (now - found.at).total_seconds() < PASS_BACK_SEC or _before(found.at, found.sent_on, since):
+            del self._answers[key]
+            return None
+        return found if found.sent_on == heard_on else None
+
+
 class Ways:
     """The used hops before the pair's call of each station's latest packet a pair passed, by
     (station, radio heard on, radio sent on); at most WAYS_KEEP_MAX, the oldest first."""
@@ -128,27 +169,30 @@ def turn_of(source: str, message: Message) -> Turn | None:
 
 
 class Turns:
-    """Whether each message, ack or rej last went by the way back, by `turn_of`; at most
-    WAYS_KEEP_MAX, the oldest first."""
+    """The hops after the gateway's of the first copy of each message, ack or rej passed, by
+    `turn_of`, so that every copy goes the same way; at most WAYS_KEEP_MAX, the oldest first."""
 
     def __init__(self) -> None:
-        self._turns: dict[Turn, tuple[bool, datetime]] = {}
+        self._turns: dict[Turn, tuple[tuple[ax25.Address, ...], RadioId, datetime]] = {}
 
     def __len__(self) -> int:
         return len(self._turns)
 
-    def note(self, turn: Turn, retraced: bool, at: datetime) -> None:
-        self._turns.pop(turn, None)
-        self._turns[turn] = (retraced, at)
+    def note(self, turn: Turn, rest: tuple[ax25.Address, ...], sent_on: RadioId, at: datetime) -> None:
+        """Keep the way of a copy sent on radio `sent_on` unless an earlier copy's is kept."""
+        if turn in self._turns:
+            return
+        self._turns[turn] = (rest, sent_on, at)
         while len(self._turns) > WAYS_KEEP_MAX:
             del self._turns[next(iter(self._turns))]
 
-    def retraced(self, turn: Turn, now: datetime) -> bool:
-        """Return whether the last copy, within PASS_BACK_SEC, went by the way back."""
+    def rest(self, turn: Turn, now: datetime, since: Since = always) -> tuple[ax25.Address, ...] | None:
+        """Return the hops after the gateway's of the first copy, passed within PASS_BACK_SEC while its
+        radio stayed on its band, else None."""
         found = self._turns.get(turn)
         if found is None:
-            return False
-        if (now - found[1]).total_seconds() >= PASS_BACK_SEC:
+            return None
+        if not 0 <= (now - found[2]).total_seconds() < PASS_BACK_SEC or _before(found[2], found[1], since):
             del self._turns[turn]
-            return False
+            return None
         return found[0]

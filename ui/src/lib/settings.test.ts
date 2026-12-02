@@ -714,20 +714,20 @@ describe("the keys of a radio's box", () => {
 
 describe("the keys of the pairs of radios", () => {
   it("are the radios' keys, in no group of the form", () => {
-    expect([isRadioKey("pair/1/2/enabled"), isRadioKey("pair/1/2/ssid")]).toEqual([true, true]);
+    expect(isRadioKey("pair/1/2/enabled")).toBe(true);
     expect(
-      groupKeys([...CONFIG_KEYS, "pair/1/2/enabled", "pair/1/2/ssid"], "settings")
+      groupKeys([...CONFIG_KEYS, "pair/1/2/enabled"], "settings")
         .flatMap((g) => g.keys)
         .filter((k) => k.startsWith("pair/")),
     ).toEqual([]);
   });
 
   it("say what lib/settingspair.ts says of them", () => {
-    const values = { "station/call": "OH2GBA", "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
+    const values = { "station/call": "OH2GBA", "pair/1/2/enabled": "true" };
     expect(fieldFor("pair/1/2/enabled", values)).toEqual(
       expect.objectContaining({ label: "Enable", kind: "bool", name: "Gateway" }),
     );
-    expect(fieldFor("pair/1/2/ssid", values)).toEqual(expect.objectContaining({ label: "Call", kind: "choice" }));
-    expect(fieldFor("pair/2/1/ssid", values)).toEqual({ label: "pair/2/1/ssid" });
+    expect(fieldFor("pair/1/2/ssid", values)).toEqual({ label: "pair/1/2/ssid" });
+    expect(fieldFor("pair/2/1/enabled", values)).toEqual({ label: "pair/2/1/enabled" });
   });
 });

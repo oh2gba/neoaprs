@@ -1,4 +1,4 @@
-"""Tests for a gateway with an FM and an HF radio and its pair switched on, between an FM-only and
+"""Tests for a station with an FM and an HF radio and its gateway on, between an FM-only and
 an HF-only station (tests/support/mercuryworld.py): messages and acks cross in each direction, and a
 WIDE path alone puts nothing on HF."""
 
@@ -11,8 +11,8 @@ from neoaprs.radiospec import FM_ID, HF_ID
 from tests.support.env import Env, idle_for
 from tests.support.mercuryworld import World
 
-PAIR_CALL = "OH2GBA-12"
-PAIR = {"pair/1/2/enabled": "true", "pair/1/2/ssid": "12"}
+PAIR_CALL = "OH2GBA"
+PAIR = {"pair/1/2/enabled": "true"}
 
 
 def sent(radio: object) -> list[ax25.Frame]:
@@ -43,7 +43,7 @@ async def three(tmp_path: Path, path: str = PAIR_CALL) -> tuple[World, Env, Env,
 
 
 @pytest.mark.slow("runs made-up Mercury modems on the loopback with real time on the air")
-async def test_a_message_with_the_pair_call_as_its_path_reaches_the_hf_station_in_one_hf_frame_and_its_ack_comes_back_through_the_gateway(
+async def test_a_message_with_the_gateway_call_as_its_path_reaches_the_hf_station_in_one_hf_frame_and_its_ack_comes_back_through_the_gateway(
     tmp_path: Path,
 ) -> None:
     w, gateway, fm, hf = await three(tmp_path)
@@ -54,13 +54,13 @@ async def test_a_message_with_the_pair_call_as_its_path_reaches_the_hf_station_i
     assert (
         crossing.source.call == "OH2F"
         and [a.call for a in crossing.path] == ["OH2GBA"]
-        and crossing.path[0].ssid == 12
+        and crossing.path[0].ssid == 0
         and crossing.path[0].repeated
     )
     assert len(acks(hf_frames(w, "OH2H"))) == 1, "one HF frame carried the ack back to the gateway"
     ack = acks(hf_frames(w, "OH2H"))[0]
-    assert [(a.call, a.ssid) for a in ack.path] == [("OH2GBA", 12)] and not ack.path[0].repeated, (
-        "the reply path names the gateway's pair call"
+    assert [(a.call, a.ssid) for a in ack.path] == [("OH2GBA", 0)] and not ack.path[0].repeated, (
+        "the reply path names the gateway's call"
     )
     assert len(acks(sent(gateway.radio))) == 1 and len(messages(sent(gateway.radio))) == 0, (
         "one FM frame carried the ack on to the station"
@@ -80,8 +80,8 @@ async def test_the_reply_message_goes_back_through_the_gateway_the_same_way_and_
     reply = await hf.ctl.messaging.send("OH2F", "Moi FM")
     await w.until(lambda: hf.ctl.messaging.get(reply.id).state == "acked")  # type: ignore[union-attr]
     on_hf = hf_frames(w, "OH2H")
-    assert len(messages(on_hf)) == 1 and [(a.call, a.ssid) for a in messages(on_hf)[0].path] == [("OH2GBA", 12)], (
-        "the reply goes on HF with the pair call as its path"
+    assert len(messages(on_hf)) == 1 and [(a.call, a.ssid) for a in messages(on_hf)[0].path] == [("OH2GBA", 0)], (
+        "the reply goes on HF with the gateway's call as its path"
     )
     crossed = [f for f in messages(sent(gateway.radio)) if f.source.call == "OH2H"]
     assert len(crossed) == 1 and crossed[0].path[0].repeated, "one FM frame carried the reply across"

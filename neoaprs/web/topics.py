@@ -84,7 +84,7 @@ def radios_in_force(config: Config) -> tuple[object, ...]:
     return (
         tuple((s.id, s.kind, s.type, s.enabled, s.position, s.removed) for s in config.radios),
         config.email_choice,
-        pairsetting.own_calls(config.station_call, config.pairs),
+        pairsetting.own_calls(config.station_call),
     )
 
 

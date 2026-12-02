@@ -533,12 +533,10 @@ def test_a_third_party_frame_is_not_repeated_on_mercury_and_still_is_on_packet()
     assert rig.hf.sent == [] and rig.tnc.lines() == [f"OH7JHF-1>APRS,OH2GBA*:{info.decode()}"]
 
 
-@pytest.mark.parametrize(
-    "info", [b":OH2GBA   :for us{3", b":OH2GBA-12:for our pair{3", b":OH2GAX   :?APRSP", b"?APRS?"]
-)
+@pytest.mark.parametrize("info", [b":OH2GBA   :for us{3", b":OH2GAX   :?APRSP", b"?APRS?"])
 def test_a_message_to_us_and_a_query_are_not_repeated_on_mercury_and_still_are_on_packet(info: bytes) -> None:
     rig = mercury()
-    rig.set(pairs=(PairSpec(FM_ID, HF_ID, True, 12),))
+    rig.set(pairs=(PairSpec(FM_ID, HF_ID, True),))
     rig.hear(frame("WIDE1-1", info=info), radio_id=HF_ID)
     rig.hear(frame("WIDE1-1", info=info))
     send(rig)

@@ -141,7 +141,7 @@ class Services:
         self.stationbook = StationBook(
             clock,
             carries_path=lambda radio: carries_path(self.config.radios, radio),
-            own_calls=lambda: pairsetting.own_calls(self.config.station_call, self.config.pairs),
+            own_calls=lambda: pairsetting.own_calls(self.config.station_call),
         )
         self.radio_packet: Signal[[Packet]] = Signal("radio.packet")
         self.radio_changed: Signal[[RadioId]] = Signal("radio.changed")
@@ -413,9 +413,7 @@ class Services:
         found = self.stationbook.get(call)
         if found is None:
             return ()
-        return reply_path(
-            found.heard_on(radio).last_path, pairsetting.own_calls(self.config.station_call, self.config.pairs), call
-        )
+        return reply_path(found.heard_on(radio).last_path, pairsetting.own_calls(self.config.station_call), call)
 
     async def _radio_ports(self) -> list[str]:
         """Return the ports Find my radio tries: the search's candidates, less held ones."""

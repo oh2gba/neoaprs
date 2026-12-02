@@ -18,17 +18,15 @@ describe("the (i) of a gateway (PairInfo)", () => {
   it("is the notes' (i): a label for screen readers and no hover text", () => {
     const button = info().find("button.info-toggle");
     expect(button.text()).toBe("i");
-    expect(button.attributes("aria-label")).toBe("How the gateway between Packet and HF 40 m works");
+    expect(button.attributes("aria-label")).toBe("How the gateway works");
     expect(button.attributes("title")).toBeUndefined();
     expect(dialog()).toBeNull();
   });
 
-  it("opens a dialog titled by the gateway's two radios, with two scenes: the path that names its call crosses, the one that does not stays", async () => {
+  it("opens a dialog with two scenes between the two radios: the path that names the call crosses, the one that does not stays", async () => {
     await info().find("button").trigger("click");
     const shown = dialog() as HTMLElement;
-    expect(document.getElementById(shown.getAttribute("aria-labelledby") ?? "")?.textContent).toBe(
-      "The gateway between Packet and HF 40 m",
-    );
+    expect(document.getElementById(shown.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("The gateway");
     const [crosses, stays] = [...shown.querySelectorAll("svg.pairpic")] as SVGElement[];
     expect([crosses?.classList.contains("pairpic-crosses"), stays?.classList.contains("pairpic-stays")]).toEqual([
       true,
@@ -36,7 +34,7 @@ describe("the (i) of a gateway (PairInfo)", () => {
     ]);
     expect(crosses?.getAttribute("role")).toBe("img");
     expect(crosses?.getAttribute("aria-label")).toBe(
-      "A station on Packet sends with OH2GBA-15 in its path: the gateway OH2GBA-15 sends the packet on once on HF 40 m, with OH2GBA-15 marked used.",
+      "A station on Packet sends with OH2GBA-15 in its path: your station OH2GBA-15 sends the packet on once on HF 40 m, with OH2GBA-15 marked used.",
     );
     expect(stays?.getAttribute("aria-label")).toBe(
       "A station on Packet sends without OH2GBA-15 in its path: the packet stays on Packet.",
@@ -59,7 +57,7 @@ describe("the (i) of a gateway (PairInfo)", () => {
     );
     expect(parts).toEqual([
       "hp pairpic pairpic-crosses",
-      "A packet whose path names OH2GBA-15 crosses to the other radio, once. It works both ways.",
+      "A packet with your call OH2GBA-15 in its path crosses to the other radio, once. It works both ways.",
       "A position, a status, a message or an ack crosses.",
       "hp pairpic pairpic-stays",
       "A packet whose path does not name OH2GBA-15 stays on its radio, and a message addressed to you stays with you.",
@@ -74,11 +72,8 @@ describe("the (i) of a gateway (PairInfo)", () => {
     expect(dialog()?.textContent).not.toContain("at most");
   });
 
-  it("cuts a long radio name in the picture, never in the title", async () => {
+  it("cuts a long radio name in the picture", async () => {
     await info([], "Packet", "Kenwood TM-D710").find("button").trigger("click");
-    expect(document.getElementById(dialog()?.getAttribute("aria-labelledby") ?? "")?.textContent).toBe(
-      "The gateway between Packet and Kenwood TM-D710",
-    );
     expect(dialog()?.querySelector("svg.pairpic")?.textContent).toContain("Kenwood TM-D7…");
   });
 

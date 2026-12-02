@@ -504,9 +504,7 @@ export const settings = {
   },
   "settings.radio.damaged": { one: "{n} damaged frame", other: "{n} damaged frames" },
   "settings.radio.setup": "Set-up",
-  "settings.pair.legend": "{first} and {second}",
   "settings.pair.name": "Gateway",
-  "settings.pair.call": "Call",
   "settings.explain.close": "Close",
   "settings.pair.line.none": "None passed yet",
   "settings.pair.line.count": {
@@ -514,14 +512,14 @@ export const settings = {
     other: "{n} packets passed · last {span} ago",
   },
   "settings.pair.line.rx_only": "RX only: nothing is passed",
-  "settings.pair.explain.label": "How the gateway between {first} and {second} works",
-  "settings.pair.explain.title": "The gateway between {first} and {second}",
+  "settings.pair.explain.about": "How the gateway works",
+  "settings.pair.explain.heading": "The gateway",
   "settings.pair.explain.picture":
-    "A station on {first} sends with {call} in its path: the gateway {call} sends the packet on once on {second}, with {call} marked used.",
+    "A station on {first} sends with {call} in its path: your station {call} sends the packet on once on {second}, with {call} marked used.",
   "settings.pair.explain.picture_stop":
     "A station on {first} sends without {call} in its path: the packet stays on {first}.",
   "settings.pair.explain.line1":
-    "A packet whose path names {call} crosses to the other radio, once. It works both ways.",
+    "A packet with your call {call} in its path crosses to the other radio, once. It works both ways.",
   "settings.pair.explain.line2": "A position, a status, a message or an ack crosses.",
   "settings.pair.explain.line3":
     "A packet whose path does not name {call} stays on its radio, and a message addressed to you stays with you.",

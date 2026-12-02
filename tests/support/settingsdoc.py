@@ -484,12 +484,8 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
 # page, what it is). The order is the order of the table.
 PAIR_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     "enabled": (
-        "Repeating tab, Gateways (Add, and the trash can of its box)",
-        "`true`: the gateway between radio a and radio b is on: a packet heard on either whose path names the gateway's call as its next unused hop is sent once on the other radio, with the call marked used ([repeating.md](repeating.md#gateways)). `false` by default. Set in the Repeating tab only",
-    ),
-    "ssid": (
-        "Repeating tab, Gateways (Call)",
-        "the SSID (1 to 15) of the gateway's call on the station's base call, `OH2GBA-12`; empty until the gateway is first added, which takes the highest SSID that is neither the station's nor another gateway's",
+        "Repeating tab, Gateway (First radio and Second radio)",
+        "`true`: radio a and radio b are the station's gateway: a packet heard on either whose next unused hop is the station's call, SSID and all, is sent once on the other radio, with the call marked used ([repeating.md](repeating.md#gateways)). At most one pair is on: choosing another switches this one off. `false` by default. Set in the Repeating tab only",
     ),
 }
 

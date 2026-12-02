@@ -15,6 +15,7 @@ from neoaprs.mercury import FRAME_SEC
 from neoaprs.packet import DuplicateKey, duplicate_key
 from neoaprs.pairsetting import PairSpec
 from neoaprs.radiotype import FM_ID, HF_ID
+from neoaprs.tnc2line import frame_of
 from neoaprs.services.passlimits import SLOW_PASS_MAX, SLOW_PASS_WINDOW_SEC, SLOW_REPEAT_MAX
 from tests.support.clock import FixedClock
 from tests.test_digipeater import Rig, frame, hf_rig
@@ -51,7 +52,7 @@ class Channel:
         self.mode = mode
         self.stations: dict[str, Rig] = {
             call: hf_rig(
-                *((PairSpec(FM_ID, HF_ID, True, 12),) if call == B else ()),
+                *((PairSpec(FM_ID, HF_ID, True),) if call == B else ()),
                 slot=None,
                 station_call=call,
                 clock=self.clock,
@@ -68,11 +69,14 @@ class Channel:
         self.trace: list[Sent] = []
         self._read = {(call, radio): 0 for call in self.stations for radio in (FM_ID, HF_ID)}
         self._step = 0
+        self.on_packet: set[DuplicateKey] = set()  # what was heard on Packet, which B's gateway may cross
         # (first step, step after the last, sender, frame)
         self._air: list[tuple[int, int, str, ax25.Frame]] = []
 
     def hear(self, f: ax25.Frame, by: tuple[str, ...] = (A, B, C), radio: int = HF_ID) -> None:
         """A frame of a station outside the three, heard by those named."""
+        if radio == FM_ID:
+            self.on_packet.add(key(f))
         for call in by:
             self.stations[call].hear(f, radio_id=radio)
 
@@ -123,16 +127,18 @@ class Channel:
         for (call, _radio), sent in frames.items():
             assert max(Counter(key(f) for f in sent).values(), default=0) <= 1, f"{call} sent a packet twice"
         crossed = {key(f) for f in frames[(B, FM_ID)]} | {
-            key(f) for f in frames[(B, HF_ID)] if any(h.repeated and (h.call, h.ssid) == (B, 12) for h in f.path)
+            key(f) for f in frames[(B, HF_ID)] if key(f) in self.on_packet
         }
         repeated = {
             key(f)
             for (call, radio), sent in frames.items()
             for f in sent
-            if radio == HF_ID and any(h.repeated and h.call == call and h.ssid == 0 for h in f.path)
+            if radio == HF_ID
+            and key(f) not in self.on_packet
+            and any(h.repeated and h.call == call and h.ssid == 0 for h in f.path)
         }
         assert not crossed & repeated, "nothing is both crossed and repeated"
-        ours = {(A, 0), (B, 0), (C, 0), (B, 12)}
+        ours = {(A, 0), (B, 0), (C, 0)}
         for sent in frames.values():
             for f in sent:
                 used = Counter((h.call, h.ssid) for h in f.path if h.repeated and (h.call, h.ssid) in ours)
@@ -140,7 +146,7 @@ class Channel:
                 assert self.mode == "wide" or sum(used.values()) <= 1, f"{f.tnc2()} went through two fill-ins"
         for call in self.stations:
             times: list[tuple[float, bool]] = [
-                (s.at, f"{call}*" in s.line.split(":")[0])
+                (s.at, f"{call}*" in s.line.split(":")[0] and key(frame_of(s.line.encode())) not in self.on_packet)
                 for s in self.trace
                 if (s.station, s.radio) == (call, "Mercury")
             ]
@@ -183,26 +189,26 @@ def test_a_wide1_1_frame_heard_by_one_station_only_is_repeated_by_it_and_its_cop
 
 def test_a_frame_naming_one_stations_call_is_repeated_by_that_station_alone() -> None:
     air = Channel()
-    air.hear(frame("OH2BBB", source="OH3XYZ", info=b">for B"))
+    air.hear(frame("OH2CCC", source="OH3XYZ", info=b">for C"))
     air.run()
     air.check()
-    assert air.trace == [Sent(19.0, B, "Mercury", "OH3XYZ>APRS,OH2BBB*:>for B")]
+    assert air.trace == [Sent(22.8, C, "Mercury", "OH3XYZ>APRS,OH2CCC*:>for C")]
 
 
-def test_a_frame_for_the_pairs_call_crosses_once_and_is_repeated_by_nobody() -> None:
+def test_a_frame_naming_the_call_of_the_station_with_the_gateway_crosses_once_and_is_repeated_by_nobody() -> None:
     air = Channel()
-    air.hear(frame("OH2BBB-12", source="OH3XYZ", info=msg()))
+    air.hear(frame("OH2BBB", source="OH3XYZ", info=msg()))
     air.run()
     air.check()
-    assert air.trace == [Sent(0.1, B, "Packet", f"OH3XYZ>APRS,OH2BBB-12*:{msg().decode()}")]
+    assert air.trace == [Sent(0.1, B, "Packet", f"OH3XYZ>APRS,OH2BBB*:{msg().decode()}")]
 
 
-def test_a_frame_for_the_pairs_call_from_packet_crosses_onto_mercury_and_no_station_repeats_it() -> None:
+def test_a_frame_for_the_gateway_from_packet_crosses_onto_mercury_and_no_station_repeats_it() -> None:
     air = Channel()
-    air.hear(frame("OH2BBB-12,WIDE2-1", source="OH3XYZ", info=msg()), by=(B,), radio=FM_ID)
+    air.hear(frame("OH2BBB,WIDE2-1", source="OH3XYZ", info=msg()), by=(B,), radio=FM_ID)
     air.run()
     air.check()
-    assert air.trace == [Sent(0.1, B, "Mercury", f"OH3XYZ>APRS,OH2BBB-12*,WIDE2-1:{msg().decode()}")]
+    assert air.trace == [Sent(0.1, B, "Mercury", f"OH3XYZ>APRS,OH2BBB*,WIDE2-1:{msg().decode()}")]
 
 
 def test_an_ack_with_wide1_1_is_repeated_once() -> None:
@@ -221,9 +227,9 @@ def test_every_case_again_and_again_for_six_minutes_keeps_each_station_within_it
     for n in range(4):
         air.hear(frame("WIDE1-1", source=f"OH3AB{n}", info=b">hello"), by=heard_by)
         air.run(30)
-        air.hear(frame("OH2BBB", source=f"OH3AC{n}", info=b">for B"))
+        air.hear(frame("WIDE1-1", source=f"OH3AC{n}", info=b">for B"), by=(B,))
         air.run(30)
-        air.hear(frame("OH2BBB-12", source=f"OH3AD{n}", info=msg(n)), by=(B,), radio=FM_ID)
+        air.hear(frame("OH2BBB", source=f"OH3AD{n}", info=msg(n)), by=(B,), radio=FM_ID)
         air.run(30)
     air.check()
     held = air.stations[B].hf.stats

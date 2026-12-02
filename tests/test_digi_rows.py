@@ -1,6 +1,6 @@
 """Tests for the digipeater rows (neoaprs/services/digipeater.py `DigiRow`, `digi_rows`): one row
 for each enabled radio that may repeat and has its digipeater on (Mercury too), none for an off radio, and
-the rows between radios of a pair (neoaprs/services/passrows.py `rows_in_force`)."""
+the rows between the two radios of the gateway (neoaprs/services/passrows.py `rows_in_force`)."""
 
 from dataclasses import replace
 
@@ -101,7 +101,7 @@ def test_the_digipeaters_rows_are_the_enabled_radios_and_follow_the_settings_in_
     assert (len(lines[3].sent), len(lines[1].sent)) == (1, 0), "a packet goes through the rows of the radio it came on"
 
 
-# ---- the rows between two radios of a pair
+# ---- the rows between the two radios of the gateway
 
 FOUR = (
     radio(1, {}, type="kenwood-tnc2"),
@@ -116,39 +116,30 @@ def rows(*pairs: PairSpec, specs: tuple[RadioSpec, ...] = FOUR, call: str = "OH2
     return rows_in_force(config, RegistryShape([LiveShape(spec, specs, StubTnc()) for spec in specs]).senders())  # type: ignore[arg-type]
 
 
-def test_each_pair_that_passes_is_both_its_directions_in_the_order_of_the_pairs() -> None:
-    found = rows(PairSpec(2, 3, True, 11), PairSpec(1, 2, True, 12), PairSpec(1, 4, False, 10))
-    assert found == (
-        PairRow(1, 2, ("OH2GBA", 12)),
-        PairRow(2, 1, ("OH2GBA", 12)),
-        PairRow(2, 3, ("OH2GBA", 11)),
-        PairRow(3, 2, ("OH2GBA", 11)),
-    ), "a pair that is off has none"
-    assert rows(PairSpec(1, 4, True, 9)) == (PairRow(1, 4, ("OH2GBA", 9)), PairRow(4, 1, ("OH2GBA", 9))), (
-        "two FM radios are a pair like any other"
-    )
+def test_the_gateway_is_both_its_directions_by_the_station_call() -> None:
+    found = rows(PairSpec(1, 4, False), PairSpec(2, 3, True), PairSpec(1, 2, True))
+    assert found == (PairRow(2, 3, ("OH2GBA", 0)), PairRow(3, 2, ("OH2GBA", 0))), "the first that is on, the only one"
+    assert rows(PairSpec(1, 4, True), call="OH2GBA-7") == (
+        PairRow(1, 4, ("OH2GBA", 7)),
+        PairRow(4, 1, ("OH2GBA", 7)),
+    ), "two FM radios make a gateway like any other; the SSID is the station's"
+    assert rows(PairSpec(1, 2, False)) == (), "a pair that is off is no gateway"
 
 
 def test_a_pair_with_a_radio_off_removed_or_receive_only_has_no_row() -> None:
     off = tuple(replace(s, enabled=s.id != 2) for s in FOUR)
-    assert rows(PairSpec(1, 2, True, 12), specs=off) == ()
+    assert rows(PairSpec(1, 2, True), specs=off) == ()
     receive_only = tuple(replace(s, type="tnc-text") if s.id == 4 else s for s in FOUR)
-    assert rows(PairSpec(1, 4, True, 12), specs=receive_only) == ()
-    assert rows(PairSpec(1, 5, True, 12)) == (), "a radio the station does not have"
+    assert rows(PairSpec(1, 4, True), specs=receive_only) == ()
+    assert rows(PairSpec(1, 5, True)) == (), "a radio the station does not have"
 
 
 def test_a_dummy_radio_facing_a_real_one_has_no_row_and_two_dummies_have() -> None:
     dummies = (radio(1, {}, type="dummy"), radio(2, {}, "hf", "dummy-hf"), radio(3, {}, type="kiss"))
-    assert rows(PairSpec(1, 3, True, 12), specs=dummies) == ()
-    assert len(rows(PairSpec(1, 2, True, 12), specs=dummies)) == 2
+    assert rows(PairSpec(1, 3, True), specs=dummies) == ()
+    assert len(rows(PairSpec(1, 2, True), specs=dummies)) == 2
 
 
-@pytest.mark.parametrize("call", ["OH2GBA-12", "", "not a call"])
-def test_a_station_call_that_has_the_pairs_ssid_or_does_not_parse_gives_no_row(call: str) -> None:
-    assert rows(PairSpec(1, 2, True, 12), call=call) == ()
-
-
-def test_two_enabled_pairs_with_one_ssid_pass_nothing_and_a_disabled_one_takes_none() -> None:
-    assert rows(PairSpec(1, 2, True, 12), PairSpec(1, 3, True, 12)) == ()
-    assert len(rows(PairSpec(1, 2, True, 12), PairSpec(1, 3, False, 12))) == 2
-    assert rows(PairSpec(1, 2, True, None)) == (), "no SSID chosen yet"
+@pytest.mark.parametrize("call", ["", "not a call"])
+def test_a_station_call_that_does_not_parse_gives_no_row(call: str) -> None:
+    assert rows(PairSpec(1, 2, True), call=call) == ()

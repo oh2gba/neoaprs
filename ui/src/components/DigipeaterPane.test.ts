@@ -20,7 +20,7 @@ function make(extra: Record<string, string> = {}, more: Given = {}) {
   mounted.push(wrapper);
   const named = (title: string) =>
     wrapper.findAll("form > fieldset").find((f) => f.find("legend").text().startsWith(title));
-  return { wrapper, daemon, send: daemon.send, group: () => named("Digipeater"), gateways: () => named("Gateways") };
+  return { wrapper, daemon, send: daemon.send, group: () => named("Digipeater"), gateways: () => named("Gateway") };
 }
 type Made = ReturnType<typeof make>;
 
@@ -32,17 +32,17 @@ const PACKETS = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "kiss"));
 const OFFERED = { "pair/1/2/enabled": "false", "pair/1/3/enabled": "false", "pair/2/3/enabled": "false" };
 
 describe("the Repeating tab", () => {
-  it("has the Digipeater group, the Gateways group and the list of what was repeated and passed, in that order", () => {
+  it("has the Digipeater group, the Gateway group and the list of what was repeated and passed, in that order", () => {
     const { wrapper } = make({ "pair/1/2/enabled": "false" }, { radios: TWO });
     expect(wrapper.findAll("form > fieldset > legend").map((l) => l.text())).toEqual([
       "Digipeater i",
-      "Gateways",
+      "Gateway i",
       "Repeated and passed",
     ]);
     expect(wrapper.find(".settings-setup").exists()).toBe(false);
   });
 
-  it("has no Gateways group while the daemon offers no gateway, and no Digipeater group while no radio may repeat", () => {
+  it("has no Gateway group while the daemon offers no gateway, and no Digipeater group while no radio may repeat", () => {
     expect(make({}, { radios: TWO }).gateways()).toBeUndefined();
     const listening = make({}, { radios: radiosTopic(radioRow(1, "tnc-text"), radioRow(2, "lora-console")) });
     expect([listening.group(), listening.gateways()]).toEqual([undefined, undefined]);
@@ -221,239 +221,101 @@ describe("the status row of a radio's digipeater", () => {
   });
 });
 
-describe("the row that makes a gateway", () => {
+describe("the Gateway group", () => {
   const options = (made: Made, id: string) =>
     made.wrapper
       .find<HTMLSelectElement>(id)
       .findAll("option")
       .map((o) => o.text());
-  const add = (made: Made) => made.wrapper.find<HTMLButtonElement>("#gateway-add");
+  const chosen = (made: Made) =>
+    ["#gateway-first", "#gateway-second"].map((id) => made.wrapper.find<HTMLSelectElement>(id).element.value);
 
-  it("is the Gateways group's first row: two choices of a radio and Add, which is off until two radios are chosen", async () => {
+  it("is one row of two lists, First radio and Second radio, each with None, and no other row while no gateway is on", () => {
     const made = make(OFFERED, { radios: THREE });
     const rows = made.gateways()?.findAll(".field") ?? [];
-    expect(rows[0]?.classes()).toContain("gateway-add");
-    expect(rows[0]?.find(".field-label").text()).toBe("New gateway");
-    expect(options(made, "#gateway-add-first")).toEqual(["Choose", "Packet radio", "Mercury radio", "Mobile"]);
-    expect(options(made, "#gateway-add-second")).toEqual(["Choose", "Packet radio", "Mercury radio", "Mobile"]);
-    expect(made.wrapper.find("#gateway-add-first").attributes("aria-label")).toBe("First radio");
-    expect(made.wrapper.find("#gateway-add-second").attributes("aria-label")).toBe("Second radio");
-    expect(add(made).text()).toBe("Add");
-    expect(add(made).element.disabled).toBe(true);
-    await made.wrapper.find("#gateway-add-first").setValue("1");
-    expect(add(made).element.disabled).toBe(true);
-    await made.wrapper.find("#gateway-add-second").setValue("3");
-    expect(add(made).element.disabled).toBe(false);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.find(".field-label").text()).toBe("Radios");
+    expect(options(made, "#gateway-first")).toEqual(["None", "Packet radio", "Mercury radio", "Mobile"]);
+    expect(options(made, "#gateway-second")).toEqual(["None", "Packet radio", "Mercury radio", "Mobile"]);
+    expect(made.wrapper.find("#gateway-first").attributes("aria-label")).toBe("First radio");
+    expect(made.wrapper.find("#gateway-second").attributes("aria-label")).toBe("Second radio");
+    expect(chosen(made)).toEqual(["", ""]);
+    expect(made.gateways()?.find(".statusfold").exists()).toBe(false);
+    expect(made.wrapper.findAll("button").map((b) => b.text())).not.toContain("Add");
   });
 
-  it("leaves out of each choice the radio of the other and each radio that already forms a gateway with it", async () => {
-    const made = make({ ...OFFERED, "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" }, { radios: THREE });
-    await made.wrapper.find("#gateway-add-first").setValue("1");
-    expect(options(made, "#gateway-add-second")).toEqual(["Choose", "Mobile"]);
-    await made.wrapper.find("#gateway-add-second").setValue("3");
-    expect(options(made, "#gateway-add-first")).toEqual(["Choose", "Packet radio", "Mercury radio"]);
-  });
-
-  it("offers only the radios the daemon offers gateways for, and nothing once every gateway is made", () => {
+  it("leaves the first radio out of the second list, and offers only the radios the daemon offers a gateway for", async () => {
+    const made = make(OFFERED, { radios: THREE });
+    await made.wrapper.find("#gateway-first").setValue("1");
+    expect(options(made, "#gateway-second")).toEqual(["None", "Mercury radio", "Mobile"]);
     const one = make({ "pair/1/3/enabled": "false" }, { radios: THREE });
-    expect(options(one, "#gateway-add-first")).toEqual(["Choose", "Packet radio", "Mobile"]);
-    const all = make({ "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" }, { radios: TWO });
-    expect(all.wrapper.find<HTMLSelectElement>("#gateway-add-first").element.disabled).toBe(true);
-    expect(add(all).element.disabled).toBe(true);
+    expect(options(one, "#gateway-first")).toEqual(["None", "Packet radio", "Mobile"]);
   });
 
-  it("switches the gateway on with Add, the tick alone (the daemon chooses the call), and stays where it was while its box comes under it", async () => {
+  it("makes the gateway at once when both radios are chosen, in the order chosen, and switches it off with None", async () => {
     const made = make(OFFERED, { radios: THREE });
-    const button = add(made).element;
-    const top = () => made.gateways()?.find(".group-body").element.firstElementChild;
-    expect(top()).toBe(made.wrapper.find(".gateway-add").element);
-    await made.wrapper.find("#gateway-add-first").setValue("3");
-    await made.wrapper.find("#gateway-add-second").setValue("2");
-    await add(made).trigger("click");
+    await made.wrapper.find("#gateway-first").setValue("3");
+    expect(made.send).not.toHaveBeenCalledWith(expect.objectContaining({ cmd: "set_config" }));
+    await made.wrapper.find("#gateway-second").setValue("2");
     expect(made.send).toHaveBeenCalledWith({ cmd: "set_config", values: { "pair/2/3/enabled": "true" } });
-    expect(made.wrapper.findAll("fieldset.gateway").map((f) => f.attributes("data-gateway"))).toEqual([
-      "pair/2/3/enabled",
-    ]);
-    expect(add(made).element).toBe(button);
-    expect(top()).toBe(made.wrapper.find(".gateway-add").element);
-    expect(
-      made.wrapper.find(".gateway-add").element.compareDocumentPosition(made.wrapper.find("fieldset.gateway").element),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    // the choices are empty again, and the gateway made is no choice any more
-    expect(made.wrapper.find<HTMLSelectElement>("#gateway-add-first").element.value).toBe("");
-    expect(add(made).element.disabled).toBe(true);
+    expect(chosen(made)).toEqual(["3", "2"]);
+    await tell(made.daemon, { config: configValues({}, { ...OFFERED, "pair/2/3/enabled": "true" }) });
+    expect(made.gateways()?.find(".statusfold").exists()).toBe(true);
+    expect(chosen(made)).toEqual(["3", "2"]);
+    await made.wrapper.find("#gateway-second").setValue("");
+    expect(made.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "pair/2/3/enabled": "false" } });
+    expect(chosen(made)).toEqual(["3", ""]);
   });
 
-  it("shows a refusal of a gateway's switch under it", async () => {
-    const made = make(OFFERED, { radios: THREE });
-    await made.wrapper.find("#gateway-add-first").setValue("1");
-    await made.wrapper.find("#gateway-add-second").setValue("2");
-    await add(made).trigger("click");
-    await tell(made.daemon, {
-      lastError: toastOf("set_config: pair/1/2/enabled: every SSID from 1 to 15 is taken", "pair.no_free_call"),
+  it("shows the gateway in force, and a change of a radio moves it in one save: the old one off, the new one on", async () => {
+    const made = make({ ...OFFERED, "pair/1/2/enabled": "true" }, { radios: THREE });
+    expect(chosen(made)).toEqual(["1", "2"]);
+    await made.wrapper.find("#gateway-second").setValue("3");
+    expect(made.send).toHaveBeenLastCalledWith({
+      cmd: "set_config",
+      values: { "pair/1/2/enabled": "false", "pair/1/3/enabled": "true" },
     });
-    expect(made.wrapper.find(".gateway-add .field-error").text()).toBe("every SSID from 1 to 15 is taken");
+    await tell(made.daemon, { config: configValues({}, { ...OFFERED, "pair/1/3/enabled": "true" }) });
+    expect(chosen(made)).toEqual(["1", "3"]);
+    await made.wrapper.find("#gateway-first").setValue("3");
+    expect(chosen(made)).toEqual(["3", ""]);
+    expect(made.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "pair/1/3/enabled": "false" } });
   });
-});
 
-describe("a refusal of Add or Remove", () => {
-  const refuse = (made: Made, key: string) =>
-    tell(made.daemon, {
-      lastError: toastOf(`set_config: ${key}: every SSID from 1 to 15 is taken`, "pair.no_free_call"),
-    });
-
-  it("goes from the add row when a choice changes, and when another gateway is added", async () => {
+  it("shows a refusal under the row, and lets it go at the next choice", async () => {
     const made = make(OFFERED, { radios: THREE });
-    await made.wrapper.find("#gateway-add-first").setValue("1");
-    await made.wrapper.find("#gateway-add-second").setValue("2");
-    await made.wrapper.find("#gateway-add").trigger("click");
-    await refuse(made, "pair/1/2/enabled");
-    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(true);
-    await made.wrapper.find("#gateway-add-first").setValue("3");
-    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(false);
-    await made.wrapper.find("#gateway-add-first").setValue("1");
-    await made.wrapper.find("#gateway-add-second").setValue("2");
-    await made.wrapper.find("#gateway-add").trigger("click");
-    await refuse(made, "pair/1/2/enabled");
-    await made.wrapper.find("#gateway-add-first").setValue("1");
-    await made.wrapper.find("#gateway-add-second").setValue("3");
-    await made.wrapper.find("#gateway-add").trigger("click");
-    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(false);
-  });
-
-  it("of a Remove shows in the gateway's own box", async () => {
-    const made = make({ ...OFFERED, "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" }, { radios: THREE });
-    await made.wrapper.find("fieldset.gateway legend .xbtn").trigger("click");
-    await refuse(made, "pair/1/2/enabled");
-    expect(made.wrapper.find(".gateway-add .field-error").exists()).toBe(false);
-    expect(made.wrapper.find("fieldset.gateway .field-error").text()).toBe("every SSID from 1 to 15 is taken");
-  });
-});
-
-describe("the place and the focus around Add and Remove", () => {
-  const TWO_ON = { ...OFFERED, "pair/1/2/enabled": "true", "pair/1/2/ssid": "12", "pair/1/3/enabled": "true" };
-  const boxes = (made: Made) => made.wrapper.findAll("fieldset.gateway");
-
-  it("puts the focus on the new gateway's Call after Add", async () => {
-    const made = make(OFFERED, { radios: THREE });
-    await made.wrapper.find("#gateway-add-first").setValue("1");
-    await made.wrapper.find("#gateway-add-second").setValue("2");
-    await made.wrapper.find("#gateway-add").trigger("click");
-    await flushPromises();
-    expect(document.activeElement?.id).toBe("set-pair-1-2-ssid");
-  });
-
-  it("puts the focus on the add row's first choice after Remove", async () => {
-    const made = make(TWO_ON, { radios: THREE });
-    await boxes(made)[0]?.find("legend .xbtn").trigger("click");
-    await flushPromises();
-    expect(document.activeElement?.id).toBe("gateway-add-first");
-  });
-
-  it("keeps the room of a gateway removed under the pointer, empty, until the pointer leaves the group", async () => {
-    const made = make(TWO_ON, { radios: THREE });
-    const group = made.gateways();
-    await group?.trigger("pointerenter");
-    await boxes(made)[0]?.find("legend .xbtn").trigger("click");
-    await flushPromises();
-    expect(boxes(made).map((b) => [b.attributes("data-gateway"), b.classes().includes("held")])).toEqual([
-      ["pair/1/2/enabled", true],
-      ["pair/1/3/enabled", false],
-    ]);
-    expect(boxes(made)[0]?.attributes("inert")).toBeDefined();
-    await group?.trigger("pointerleave");
-    expect(boxes(made).map((b) => b.attributes("data-gateway"))).toEqual(["pair/1/3/enabled"]);
-  });
-});
-
-describe("a gateway", () => {
-  const ON = { "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
-  const box = (made: Made) => made.wrapper.find("fieldset.gateway");
-
-  it("is shown only while it is on: a box named by its two radios, with its (i) and a delete button without a title", () => {
-    const off = make({ ...OFFERED }, { radios: THREE });
-    expect(off.wrapper.findAll("fieldset.gateway")).toHaveLength(0);
-    expect(off.gateways()?.findAll(".field")).toHaveLength(1);
-    const made = make({ ...OFFERED, ...ON }, { radios: THREE });
-    const words = (legend: Element) => {
-      const copy = legend.cloneNode(true) as Element;
-      copy.querySelectorAll(".infotip, .info-toggle, .xbtn").forEach((part) => part.remove());
-      return copy.textContent?.trim();
-    };
-    expect(made.wrapper.findAll("fieldset.gateway legend").map((l) => words(l.element))).toEqual([
-      "Packet radio and Mercury radio",
-    ]);
-    const remove = box(made).find("legend .xbtn");
-    expect(remove.attributes("aria-label")).toBe("Remove the gateway between Packet radio and Mercury radio");
-    expect(remove.attributes("title")).toBeUndefined();
-    expect(box(made).find("legend .info-toggle").attributes("aria-label")).toBe(
-      "How the gateway between Packet radio and Mercury radio works",
-    );
-  });
-
-  it("is switched off by its delete button at once, without a question, and its box goes", async () => {
-    const made = make({ ...OFFERED, ...ON }, { radios: THREE });
-    await box(made).find("legend .xbtn").trigger("click");
-    expect(made.send).toHaveBeenCalledWith({ cmd: "set_config", values: { "pair/1/2/enabled": "false" } });
-    expect(made.wrapper.findAll("fieldset.gateway")).toHaveLength(0);
-    expect(made.wrapper.text()).not.toContain("sure?");
-  });
-
-  it("has the Call, the path for a sender and the status row, the Call a choice without the station's own call", () => {
-    const made = make({ ...ON, "station/call": "OH2GBA-15" }, { radios: TWO });
-    const select = made.wrapper.find<HTMLSelectElement>("#set-pair-1-2-ssid");
-    expect(made.wrapper.find("label[for='set-pair-1-2-ssid']").text()).toBe("Call");
-    expect(select.element.value).toBe("12");
-    expect([...select.element.options].map((o) => o.text).slice(0, 3)).toEqual(["OH2GBA-14", "OH2GBA-13", "OH2GBA-12"]);
-    const fields = box(made).findAll(".field");
-    expect(fields).toHaveLength(2);
-    expect([fields[1]?.find(".field-label").text(), fields[1]?.find(".mono").text()]).toEqual([
-      "Path for a sender",
-      "OH2GBA-12",
-    ]);
-    expect(fields[1]?.find("input, select, button").exists()).toBe(false);
-    const fold = box(made).find(".statusfold");
-    expect(fields[1]?.element.compareDocumentPosition(fold.element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(fold.find(".tncstatus").text()).toBe("None passed yet");
-  });
-
-  it("sends the call chosen, and shows the daemon's refusal under the Call", async () => {
-    const made = make(ON, { radios: TWO });
-    await made.wrapper.find("#set-pair-1-2-ssid").setValue("11");
-    expect(made.send).toHaveBeenCalledWith({ cmd: "set_config", values: { "pair/1/2/ssid": "11" } });
+    await made.wrapper.find("#gateway-first").setValue("1");
+    await made.wrapper.find("#gateway-second").setValue("2");
     await tell(made.daemon, {
-      lastError: toastOf("set_config: pair/1/2/ssid: OH2GBA-11 is the call of another gateway", "pair.call_taken", {
-        call: "OH2GBA-11",
+      lastError: toastOf("set_config: pair/1/2/enabled: radio Packet radio only receives", "pair.receive_only", {
+        name: "Packet radio",
       }),
     });
-    expect(
-      made.wrapper.find("#set-pair-1-2-ssid").element.closest(".field")?.querySelector(".field-error")?.textContent,
-    ).toBe("OH2GBA-11 is the call of another gateway");
+    expect(made.wrapper.find(".gateway-row .field-error").text()).toBe("radio Packet radio only receives");
+    await made.wrapper.find("#gateway-second").setValue("3");
+    expect(made.wrapper.find(".gateway-row .field-error").exists()).toBe(false);
   });
 
-  it("has an (i) that opens the two scenes with its call and its radios, outside the box", async () => {
-    const made = make({ ...ON, "station/call": "OH2GBA" }, { radios: TWO });
-    await box(made).find("legend .info-toggle").trigger("click");
+  it("has an (i) in its legend, without a hover text, that opens the two scenes with the station's call", async () => {
+    const made = make({ ...OFFERED, "station/call": "OH2GBA", "pair/1/2/enabled": "true" }, { radios: THREE });
+    const button = made.gateways()?.find("legend button.info-toggle");
+    expect(button?.attributes("aria-label")).toBe("How the gateway works");
+    expect(button?.attributes("title")).toBeUndefined();
+    await button?.trigger("click");
     const shown = document.querySelector("[role='dialog']");
-    expect(shown?.textContent).toContain("The gateway between Packet radio and Mercury radio");
-    expect(shown?.querySelector("svg.pairpic-crosses")?.textContent).toContain("OH2GBA-12,WIDE2-1");
-    expect(shown?.textContent).toContain("Onto Mercury radio, at most 4 packets in 5 minutes.");
-    expect(box(made).element.contains(shown)).toBe(false);
-    shown?.querySelector<HTMLButtonElement>(".xbtn")?.click();
+    expect(shown?.querySelector("svg.pairpic-crosses")?.textContent).toContain("OH2GBA,WIDE2-1");
+    expect(shown?.textContent).toContain("Mercury radio");
   });
 
   it("is not there for a radio that is off", () => {
-    const radios = radiosTopic(
-      radioRow(1, "kenwood-tnc2"),
-      radioRow(2, "mercury", { enabled: false, state: "stopped" }),
-    );
-    const made = make(ON, { radios });
-    expect([made.gateways(), made.wrapper.find("#set-pair-1-2-ssid").exists()]).toEqual([undefined, false]);
+    const radios = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury", { enabled: false }));
+    const made = make({ "pair/1/2/enabled": "true" }, { radios });
+    expect([made.gateways(), made.wrapper.find("#gateway-first").exists()]).toEqual([undefined, false]);
   });
 });
 
 describe("the status row of a gateway", () => {
-  const ON = { "pair/1/2/enabled": "true", "pair/1/2/ssid": "12" };
+  const ON = { "pair/1/2/enabled": "true" };
   const onto = (heard_on: number, extra: Partial<PassStats> = {}): PassStats[] => [
     { heard_on, sent: 0, sent_at: null, held: 0, too_long: 0, ...extra },
   ];
@@ -463,7 +325,7 @@ describe("the status row of a gateway", () => {
       fmRow({ stats: lineStats({ passed: ontoFm }) }),
       radioRow(2, "mercury", { stats: lineStats({ passed: ontoHf }) }),
     );
-  const row = (made: Made) => made.wrapper.find("fieldset.gateway").element.querySelector(".statusfold");
+  const row = (made: Made) => made.gateways()?.element.querySelector(".statusfold");
 
   it("says on and how many went both ways, and behind the arrow each way and what each radio held back or found too long", () => {
     const radios = pairOf(

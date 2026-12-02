@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The Repeating tab: the Digipeater group (each radio's choice), the Gateways group (the add row and
-// each gateway that is on), and the list of what was repeated and passed (DigiLog), which folds by
+// The Repeating tab: the Digipeater group (each radio's choice), the Gateway group (its two lists of
+// radios), and the list of what was repeated and passed (DigiLog), which folds by
 // its arrow and is also a card on the map. A choice applies at once, as in Settings (useSettings).
 import DigiLog from "@/components/DigiLog.vue";
 import DigiRadios from "@/components/DigiRadios.vue";
@@ -20,7 +20,7 @@ const form = useSettingsForm(config, settings);
       ><span :key="settings.announcement.value.n">{{ settings.announcement.value.text }}</span></span
     >
     <DigiRadios :form="form" />
-    <GatewaysGroup :form="form" />
+    <GatewaysGroup />
     <SettingsGroup id="digilog" :title="t('digipeater.log.title')">
       <DigiLog />
     </SettingsGroup>

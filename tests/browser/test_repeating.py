@@ -1,5 +1,5 @@
-"""The Repeating tab and the card of its list on the map: a gateway added or removed moves nothing under the
-pointer, the tab holds together with one radio and with six in every language at a phone's and a desktop's
+"""The Repeating tab and the card of its list on the map: the gateway made and unmade by its two lists moves
+nothing above them, the tab holds together with one radio and with six in every language at a phone's and a desktop's
 width, the gateway's two scenes are readable on a phone, the list's card comes from the map's menu and is sized,
 kept after a reload and closed, stands beside the Packets card where the map has room, and axe finds nothing
 serious on the tab and the card."""
@@ -15,6 +15,7 @@ from tests.browser.test_axe import findings as axe_findings
 from tests.browser.test_every_screen import digi_log, digi_tell, findings, open_everything, pair_on
 
 PANE = "#pane-digipeater"
+GATEWAY_INFO = f"{PANE} fieldset:has(.gateway-row) legend .info-toggle"
 ROWS = f"{PANE} tr.digilog-row"
 
 
@@ -43,9 +44,9 @@ def radio_ids(page: Any) -> list[int]:
 
 
 def filled(page: Any, ids: list[int]) -> None:
-    """Two gateways on (when there are two radios or more) and 200 rows of all three kinds in the list."""
-    if len(ids) > 2:
-        pair_on(page, (ids[0], ids[1]), (ids[1], ids[2]))
+    """The gateway on (when there are two radios or more) and 200 rows of all three kinds in the list."""
+    if len(ids) > 1:
+        pair_on(page, ids[0], ids[1])
     digi_tell(page, "digi_log", digi_log(ids[0], ids[1] if len(ids) > 1 else ids[0], 1, 200))
     page.locator(ROWS).nth(199).wait_for()
     drive.settle(page)
@@ -66,8 +67,8 @@ def holds_together(browser: Any, demo: Demo, faults: Any, language: str, width: 
         assert (choices + ticks, choices) == (may, wide), (
             "a row a radio that may repeat: the choice where Wide is, else a tick"
         )
-        assert page.locator(f"{PANE} fieldset.gateway").count() == gateways
-        assert page.locator(f"{PANE} .gateway-add").count() == (1 if gateways else 0)
+        assert page.locator(f"{PANE} .gateway-row").count() == gateways
+        assert page.locator(f"{PANE} .gateway-row ~ .statusfold").count() == gateways
         found = [f"filled: {line}" for line in findings(page, language)]
         open_everything(page, "digipeater")
         found += [f"all open: {line}" for line in findings(page, language)]
@@ -85,10 +86,10 @@ def test_the_repeating_tab_holds_together_with_one_radio_and_its_list(
 
 @pytest.mark.parametrize("width", (360, 1280))
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_the_repeating_tab_holds_together_with_six_radios_two_gateways_and_its_list(
+def test_the_repeating_tab_holds_together_with_six_radios_the_gateway_and_its_list(
     browser: Any, six_radios: Demo, faults: Any, language: str, width: int
 ) -> None:
-    holds_together(browser, six_radios, faults, language, width, gateways=2)
+    holds_together(browser, six_radios, faults, language, width, gateways=1)
 
 
 def box_of(page: Any, selector: str) -> dict[str, float]:
@@ -99,36 +100,29 @@ def box_of(page: Any, selector: str) -> dict[str, float]:
 
 @pytest.mark.parametrize("width", (360, 1280))
 @pytest.mark.parametrize("language", ("en", *LONGEST))
-def test_a_gateway_added_and_removed_moves_nothing_under_the_pointer(
+def test_the_gateway_made_and_unmade_by_its_lists_moves_nothing_above_them(
     browser: Any, own_demo: Any, faults: Any, language: str, width: int
 ) -> None:
     with drive.opened(browser, own_demo.url, faults, language=language, width=width, tab="messages") as page:
         drive.show_tab(page, "digipeater")
         ids = radio_ids(page)
-        page.locator("#gateway-add-first").select_option(str(ids[0]))
-        page.locator("#gateway-add-second").select_option(str(ids[1]))
+        page.locator("#gateway-first").select_option(str(ids[0]))
         drive.settle(page)
-        add = page.locator("#gateway-add")
-        add.scroll_into_view_if_needed()
-        add.hover()
+        lists = ("#gateway-first", "#gateway-second")
+        was = {part: box_of(page, part) for part in lists}
+        second = page.locator("#gateway-second")
+        moved, _ = drive.changes(page, PANE, "#gateway-second", lambda: second.select_option(str(ids[1])))
+        page.locator(f"{PANE} .gateway-row ~ .statusfold").wait_for()
         drive.settle(page)
-        was = {part: box_of(page, part) for part in ("#gateway-add", "#gateway-add-first", "#gateway-add-second")}
-        moved, _ = drive.changes(page, PANE, "#gateway-add", add.click)
-        page.locator(f"{PANE} fieldset.gateway").wait_for()
-        drive.settle(page)
-        assert {part: box_of(page, part) for part in was} == was, "the add row stands where it stood"
+        assert {part: box_of(page, part) for part in lists} == was, "the lists stand where they stood"
         above = [str(c) for c in moved if c.now is not None and not c.after and not c.holds]
         assert not above, "moved above the gateway that came:\n  " + "\n  ".join(above)
-        assert page.locator("#gateway-add").is_disabled(), "the two choices are empty again"
-        remove = page.locator(f"{PANE} fieldset.gateway .gateway-remove")
-        remove.hover()
-        moved, _ = drive.changes(page, PANE, f"{PANE} fieldset.gateway .gateway-remove", remove.click)
-        page.mouse.move(0, 0)
-        page.locator(f"{PANE} fieldset.gateway").wait_for(state="detached")
+        moved, _ = drive.changes(page, PANE, "#gateway-second", lambda: second.select_option(""))
+        page.locator(f"{PANE} .gateway-row ~ .statusfold").wait_for(state="detached")
         drive.settle(page)
         above = [str(c) for c in moved if c.now is not None and not c.after and not c.holds]
         assert not above, "moved above the gateway that went:\n  " + "\n  ".join(above)
-        assert box_of(page, "#gateway-add") == was["#gateway-add"]
+        assert {part: box_of(page, part) for part in lists} == was
 
 
 # set_config is kept here, not sent: the shared daemon keeps its gateways
@@ -136,26 +130,24 @@ KEPT = """() => { const s = window.__neoSocket.current; window.__neoKept = []; c
     s.send = (d) => JSON.parse(d).cmd === "set_config" ? window.__neoKept.push(JSON.parse(d)) : send(d); }"""
 
 
-def test_a_double_click_on_the_first_gateways_delete_button_removes_that_one_alone(
-    browser: Any, demo: Any, faults: Any
-) -> None:
+def test_another_radio_chosen_moves_the_gateway_in_one_save(browser: Any, demo: Any, faults: Any) -> None:
     with drive.opened(browser, demo.url, faults, tab="messages") as page:
         drive.show_tab(page, "digipeater")
         ids = radio_ids(page)
-        pair_on(page, (ids[0], ids[1]), (ids[1], ids[2]))
-        page.locator(f"{PANE} fieldset.gateway").nth(1).wait_for()
+        pair_on(page, ids[0], ids[1])
+        page.locator(f"{PANE} .gateway-row ~ .statusfold").wait_for()
         drive.settle(page)
         page.evaluate(KEPT)
-        first = page.locator(f"{PANE} fieldset.gateway").first
-        key = first.get_attribute("data-gateway")
-        first.locator(".gateway-remove").dblclick()
+        page.locator("#gateway-second").select_option(str(ids[2]))
         drive.settle(page)
         kept = [{k: v for k, v in sent.items() if k != "id"} for sent in page.evaluate("window.__neoKept")]
-        page.mouse.move(0, 0)
-        drive.settle(page)
-        left = page.locator(f"{PANE} fieldset.gateway").evaluate_all("bs => bs.map(b => b.dataset.gateway)")
-    assert kept == [{"cmd": "set_config", "values": {key: "false"}}], kept
-    assert len(left) == 1 and left[0] != key, left
+    low, high = sorted((ids[0], ids[2]))
+    assert kept == [
+        {
+            "cmd": "set_config",
+            "values": {f"pair/{ids[0]}/{ids[1]}/enabled": "false", f"pair/{low}/{high}/enabled": "true"},
+        }
+    ], kept
 
 
 SCENE_TEXT = """() => [...document.querySelectorAll('[role=dialog] svg.pairpic')].map(svg => {
@@ -173,8 +165,8 @@ def test_the_gateways_two_scenes_are_readable_on_a_phone(browser: Any, demo: Any
     with drive.opened(browser, demo.url, faults, language=language, width=360, tab="messages") as page:
         drive.show_tab(page, "digipeater")
         ids = radio_ids(page)
-        pair_on(page, (ids[0], ids[1]))
-        page.locator(f"{PANE} fieldset.gateway legend .info-toggle").click()
+        pair_on(page, ids[0], ids[1])
+        page.locator(GATEWAY_INFO).click()
         page.locator("[role=dialog] svg.pairpic-stays").wait_for()
         drive.settle(page)
         scenes = page.evaluate(SCENE_TEXT)
@@ -210,8 +202,8 @@ def test_every_text_of_the_gateways_scenes_stays_in_its_box(
     with drive.opened(browser, demo.url, faults, language=language, width=width, tab="messages") as page:
         drive.show_tab(page, "digipeater")
         ids = radio_ids(page)
-        pair_on(page, (ids[0], ids[1]))
-        page.locator(f"{PANE} fieldset.gateway legend .info-toggle").click()
+        pair_on(page, ids[0], ids[1])
+        page.locator(GATEWAY_INFO).click()
         page.locator("[role=dialog] svg.pairpic-stays").wait_for()
         drive.settle(page)
         texts = page.evaluate(IN_BOXES)
@@ -297,7 +289,7 @@ def test_no_serious_finding_of_axe_on_the_tab_with_its_gateways_and_its_list(
         drive.show_tab(page, "digipeater")
         filled(page, radio_ids(page))
         found = axe_findings(page)
-        page.locator(f"{PANE} fieldset.gateway legend .info-toggle").first.click()
+        page.locator(GATEWAY_INFO).click()
         page.locator("[role=dialog] svg.pairpic-stays").wait_for()
         drive.settle(page)
         found += [f"the gateway's (i): {line}" for line in axe_findings(page)]

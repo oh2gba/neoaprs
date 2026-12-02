@@ -94,7 +94,7 @@ async def sent_path(rig: GatewayRig, text: str = "Moi") -> str:
     [
         ("OH2GBA-12*", "OH2GBA-12"),
         ("OH2RCH-2*,OH2GBA-12*", "OH2GBA-12,OH2RCH-2"),
-        ("OH2GBA*,OH2GBA-12*", "OH2GBA-12,WIDE2-1"),
+        ("OH2GBA*,OH2GBA-12*", "OH2GBA-12,OH2GBA"),
         ("OH2GBA-2*,OH2GBA-12*", "OH2GBA-12,OH2GBA-2"),
         ("WIDE1*,OH2GBA-12*", "OH2GBA-12,WIDE2-1"),
         ("", ""),
@@ -105,7 +105,7 @@ async def sent_path(rig: GatewayRig, text: str = "Moi") -> str:
     ids=[
         "alone",
         "via-digi",
-        "gateway-fill-in",
+        "digi-without-ssid",
         "own-hill-digi",
         "wide-first",
         "direct",
@@ -136,9 +136,9 @@ async def test_the_latest_packet_on_hf_is_the_route_now(rig: GatewayRig) -> None
 
 
 async def test_a_last_hop_that_is_one_of_our_own_calls_gives_no_path(rig: GatewayRig) -> None:
-    rig.app.config = rig.config = replace(rig.config, pairs=(PairSpec(FM_ID, HF_ID, True, 12),), station_call="OH2GBA")
-    rig.hear("OH2GBA-12*")
-    assert await sent_path(rig) == "", "our own pair call is no gateway to reply by"
+    rig.app.config = rig.config = replace(rig.config, pairs=(PairSpec(FM_ID, HF_ID, True),), station_call="OH2GBA")
+    rig.hear("OH2GBA*")
+    assert await sent_path(rig) == "", "our own call is no gateway to reply by"
 
 
 async def test_an_rf_only_station_gets_rfonly_after_a_reply_path_and_nothing_after_none(rig: GatewayRig) -> None:
@@ -297,7 +297,7 @@ def test_a_radio_that_carries_paths_takes_path_ons_path_and_a_radio_that_carries
 def test_the_app_reads_the_gateway_from_the_stations_latest_packet_on_the_radio() -> None:
     book = StationBook(lambda: T0)
     app = SimpleNamespace(
-        stationbook=book, config=replace(Config.from_data({}), station_call="OH3XYZ", pairs=(PairSpec(1, 2, True, 12),))
+        stationbook=book, config=replace(Config.from_data({}), station_call="OH3XYZ", pairs=(PairSpec(1, 2, True),))
     )
     assert Services._gateway_path(app, "OH3ABC-9", HF_ID) == ()  # type: ignore[arg-type]
     info = b">status"
@@ -318,7 +318,7 @@ def test_the_app_reads_the_gateway_from_the_stations_latest_packet_on_the_radio(
         Services._gateway_path(app, "OH3ABC-9", HF_ID) == ("OH2GBA-12", "OH2RCH-2")
         and Services._gateway_path(app, "OH3ABC-9", FM_ID) == ()
     )  # type: ignore[arg-type]
-    assert pairsetting.own_calls("OH3XYZ", app.config.pairs) == ("OH3XYZ", "OH3XYZ-12")
+    assert pairsetting.own_calls("OH3XYZ") == ("OH3XYZ",)
 
 
 # The packet of OH2DPN as the pair OH2GBA-15 passed it to Mercury (the owner's log, 29 Nov 2026).

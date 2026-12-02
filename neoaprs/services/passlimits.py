@@ -89,12 +89,17 @@ class SlowBudget:
         for name in [n for n, at in self._others.items() if not timedelta(0) <= now - at < self._floor]:
             del self._others[name]
 
-    def refusal(self, source: str, kind: PassKind, now: datetime, repeat: bool = False) -> HoldReason | None:
-        """Return what holds the frame (a repeat when `repeat`), or None if it may go. Records nothing."""
+    def refusal(
+        self, source: str, kind: PassKind, now: datetime, repeat: bool = False, again: bool = False
+    ) -> HoldReason | None:
+        """Return what holds the frame (a repeat when `repeat`, an ack given again, which no station's
+        share holds, when `again`), or None if it may go. Records nothing."""
         self._prune(now)
         name = source_name(source)
         if len(self._taken) >= SLOW_PASS_MAX:
             return "budget"
+        if again:
+            return None
         if repeat and sum(1 for *_, r in self._taken if r) >= SLOW_REPEAT_MAX:
             return "repeats"
         if kind == "other":
@@ -105,10 +110,10 @@ class SlowBudget:
             return "share"
         return None
 
-    def take(self, source: str, kind: PassKind, now: datetime, repeat: bool = False) -> None:
-        """Record a frame of that source and kind as sent (a repeat when `repeat`)."""
+    def take(self, source: str, kind: PassKind, now: datetime, repeat: bool = False, again: bool = False) -> None:
+        """Record a frame of that source and kind as sent (a repeat when `repeat`; `again` counts in no share)."""
         self._prune(now)
-        name = source_name(source)
+        name = "" if again else source_name(source)
         self._taken.append((now, name, kind, repeat))
         if kind == "other":
             self._others[name] = now
