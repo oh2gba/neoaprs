@@ -9,6 +9,7 @@ import pytest
 
 from tests.browser import drive
 from tests.browser.drive import LONGEST, PHONE_WIDTHS
+from tests.support.patience import PATIENCE_SEC
 
 PANE = "#pane-objects"
 ROW = f'{PANE} li.ownobject[data-name="CAMP"]'
@@ -136,12 +137,14 @@ def test_the_forms_note_and_symbol_picker_open_in_the_window_where_they_belong(
         page.keyboard.press("Escape")
 
 
-def test_a_row_being_killed_keeps_the_columns_of_the_list(browser: Any, own_demo: Any, faults: Any) -> None:
-    with drive.opened(browser, own_demo.url, faults, width=1280, tab="objects") as page:
+def test_a_row_being_killed_keeps_the_columns_of_the_list(browser: Any, fresh_demo: Any, faults: Any) -> None:
+    with drive.opened(browser, fresh_demo.url, faults, width=1280, tab="objects") as page:
         drive.show_tab(page, "objects")
-        made(page, own_demo.radios["dummy"])
-        if state(page) == "paused":
-            press(page, "live")
+        made(page, fresh_demo.radios["dummy"])
+        # The kill of an object not sent yet forgets it at once, with no row left killing. A new object goes out at
+        # once, a changed one within a minute of its last packet waits out the minute: hence a daemon of its own.
+        meta = f"{ROW} .bulletin-meta"
+        drive.until(lambda: "sent once" in page.locator(meta).inner_text(), PATIENCE_SEC, "the object sent")
         others = page.locator(f"{PANE} li.ownobject:not(.killing)").count()
         assert others == 1, "the one row with buttons"
         before = page.evaluate(BOX, f"{ROW} .own-main")
