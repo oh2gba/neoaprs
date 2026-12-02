@@ -1627,7 +1627,7 @@ export const de: Catalogue = {
   "settings.hf_enabled.name": "Mercury-Funkgerät",
   "settings.hf_enabled.tip_label": "Über das Mercury-Funkgerät",
   "settings.hf_enabled.tip1":
-    "Ein Funkgerät an einer Soundkarte mit dem Mercury-Modem in NeoAPRS: nur Stationen mit Mercury hören es, und jeder Rahmen geht direkt.",
+    "Ein Funkgerät an einer Soundkarte mit dem Mercury-Modem in NeoAPRS: nur Stationen mit Mercury hören es.",
   "settings.hf_enabled.tip2":
     "Mehrere Funkgeräte können an sein: jede gehörte Station ist auf der Karte, und ihr Pfad zeigt, über welches Funkgerät Nachrichten gehen.",
   "settings.lora_enabled.tip_label": "Über das LoRa-Funkgerät",

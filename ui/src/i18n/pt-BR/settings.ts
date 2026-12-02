@@ -31,7 +31,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_enabled.name": "Rádio Mercury",
   "settings.hf_enabled.tip_label": "Sobre o rádio Mercury",
   "settings.hf_enabled.tip1":
-    "Um rádio em uma placa de som com o modem Mercury que vem no NeoAPRS: só estações com Mercury o ouvem, e todo quadro sai direto.",
+    "Um rádio em uma placa de som com o modem Mercury que vem no NeoAPRS: só estações com Mercury o ouvem.",
   "settings.hf_enabled.tip2":
     "Vários rádios podem estar ligados: toda estação ouvida por qualquer um está no mapa, e o seu Caminho diz por qual rádio vão as mensagens.",
   "settings.lora_enabled.tip_label": "Sobre o rádio LoRa",

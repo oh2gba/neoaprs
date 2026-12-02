@@ -31,7 +31,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_enabled.name": "Mercury無線機",
   "settings.hf_enabled.tip_label": "Mercury無線機について",
   "settings.hf_enabled.tip1":
-    "サウンドカードにつないだ無線機とMercuryモデム（NeoAPRSに同梱）：受信できるのはMercuryの局だけで、すべてのフレームは直接送られます。",
+    "サウンドカードにつないだ無線機とMercuryモデム（NeoAPRSに同梱）：受信できるのはMercuryの局だけです。",
   "settings.hf_enabled.tip2":
     "複数の無線機をオンにできます。どれかで受信した局はすべて地図に載り、その局へのメッセージをどの無線機で送るかは「パス」で決まります。",
   "settings.lora_enabled.tip_label": "LoRa無線機について",

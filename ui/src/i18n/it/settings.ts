@@ -30,7 +30,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.hf_enabled.name": "Radio Mercury",
   "settings.hf_enabled.tip_label": "Informazioni sulla radio Mercury",
   "settings.hf_enabled.tip1":
-    "Una radio su scheda audio con il modem Mercury incluso in NeoAPRS: la ricevono solo le stazioni con Mercury, e ogni frame esce in diretta.",
+    "Una radio su scheda audio con il modem Mercury incluso in NeoAPRS: la ricevono solo le stazioni con Mercury.",
   "settings.hf_enabled.tip2":
     "Più radio possono essere attive: ogni stazione ricevuta da una di esse è sulla mappa, e il suo Percorso dice su quale radio vanno i messaggi.",
   "settings.lora_enabled.tip_label": "Informazioni sulla radio LoRa",

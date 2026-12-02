@@ -1561,7 +1561,7 @@ export const fr: Catalogue = {
   "settings.hf_enabled.name": "Radio Mercury",
   "settings.hf_enabled.tip_label": "À propos de la radio Mercury",
   "settings.hf_enabled.tip1":
-    "Une radio sur carte son avec le modem Mercury intégré à NeoAPRS : seules les stations avec Mercury l'entendent, et chaque trame part en direct.",
+    "Une radio sur carte son avec le modem Mercury intégré à NeoAPRS : seules les stations avec Mercury l'entendent.",
   "settings.hf_enabled.tip2":
     "Plusieurs radios peuvent être activées : toute station entendue est sur la carte, et son Chemin dit sur quelle radio partent les messages.",
   "settings.lora_enabled.tip_label": "À propos de la radio LoRa",

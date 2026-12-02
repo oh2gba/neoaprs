@@ -30,8 +30,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_band.tip1": "Perinteisen APRS:n tavallinen taajuus HF:llä on 10,1476 MHz USB.",
   "settings.hf_enabled.name": "Mercury-radio",
   "settings.hf_enabled.tip_label": "Tietoa: Mercury-radio",
-  "settings.hf_enabled.tip1":
-    "Radio äänikortilla ja NeoAPRS:n Mercury-modeemi: vain Mercury-asemat kuulevat sen, ja jokainen kehys lähtee suoraan.",
+  "settings.hf_enabled.tip1": "Radio äänikortilla ja NeoAPRS:n Mercury-modeemi: vain Mercury-asemat kuulevat sen.",
   "settings.hf_enabled.tip2":
     "Useita radioita voi olla käytössä: kaikki niiden kuulemat asemat näkyvät kartalla, ja aseman Polku kertoo, millä radiolla viestit lähtevät.",
   "settings.lora_enabled.tip_label": "Tietoa: LoRa-radio",

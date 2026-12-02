@@ -29,7 +29,7 @@ export const settings = {
   "settings.hf_enabled.name": "Mercury radio",
   "settings.hf_enabled.tip_label": "About the Mercury radio",
   "settings.hf_enabled.tip1":
-    "A radio on a sound card with the Mercury modem inside NeoAPRS: only stations with Mercury hear it; every frame goes direct.",
+    "A radio on a sound card with the Mercury modem inside NeoAPRS: only stations with Mercury hear it.",
   "settings.hf_enabled.tip2":
     "Several radios can be on: every station any of them hears is on the map, and its Path says which radio messages go on.",
   "settings.lora_enabled.tip_label": "About the LoRa radio",

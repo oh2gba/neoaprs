@@ -31,7 +31,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_enabled.name": "Mercury-radio",
   "settings.hf_enabled.tip_label": "Over de Mercury-radio",
   "settings.hf_enabled.tip1":
-    "Een radio op een geluidskaart met het Mercury-modem in NeoAPRS: alleen stations met Mercury horen hem, en elk frame gaat direct.",
+    "Een radio op een geluidskaart met het Mercury-modem in NeoAPRS: alleen stations met Mercury horen hem.",
   "settings.hf_enabled.tip2":
     "Meerdere radio's kunnen aanstaan: elk station dat op een ervan gehoord is, staat op de kaart, en zijn Pad bepaalt via welke radio berichten gaan.",
   "settings.lora_enabled.tip_label": "Over de LoRa-radio",
