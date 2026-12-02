@@ -554,9 +554,14 @@ fieldset:has(.field-control > .input ~ .btn) {
 .pathfield .field-control:has(> input.input):not(:has(> .input ~ .btn)) > .infotip {
   margin-left: 0;
 }
-/* the path builder's button stands in the row's slot, so the choice ends where the other rows' fields do */
+/* the path builder's button stands in the row's slot, so the choice ends where the other rows' fields do,
+   and on the row's one line in a narrow panel too */
 .pathfield .field-control:has(> .pathbuild-open):not(:has(> input.input)) > .infotip {
   margin-left: max(0px, calc(var(--row-slot) - var(--control-h) - 6px));
+}
+.pathfield .field-control:not(:has(> input.input)) > select.input {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .tncstatus {
   flex: 1;
