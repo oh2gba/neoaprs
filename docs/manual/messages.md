@@ -64,9 +64,10 @@ Some stations never ack to you. The email gateway's acks reach you only if an iG
 A message is for you when its addressee is your call with its SSID, exactly. No SSID and `-0` are the same. With OH2GBA-7, a message to OH2GBA-7 is yours; those to OH2GBA and OH2GBA-9 are other stations'.
 
 - A text that is a [query](beacon.md#answers-to-queries), or the definition of the channels of a telemetry station (it begins `PARM.`, `UNIT.`, `EQNS.` or `BITS.`), is neither kept nor acked, whatever id it carries. The Packets tab has it.
-- Any other message is kept (direction in, from the packet's source). When it carries an id it is answered at once with an ack by the sender's path. For message 12 from OH2RDG-7: `OH2GBA>APZNEO,WIDE2-2::OH2RDG-7 :ack12`.
+- Any other message is kept (direction in, from the packet's source). When it carries an id it is answered with an ack by the sender's path. For message 12 from OH2RDG-7: `OH2GBA>APZNEO,WIDE2-2::OH2RDG-7 :ack12`.
+- The ack goes out at once for a message heard direct, and for one heard on a Mercury radio, a LoRa radio or Packet on HF. A message that came through a digipeater or an iGate is acked a few seconds later: 4 to 6 seconds after the last copy of it was heard, never more than 10 seconds after the first. Other digipeaters and iGates send their copies of the message in those seconds, and an ack sent in the middle of them is lost on the air, so the sender would never see it.
 - A text that reads as an ack or a reject (`ack12`, `rej12`) is one only when it quotes the id of a message of yours to that station. Otherwise it is the words of a person ("rejoin", "ackbar"), kept as a message without an id and not acked.
-- One ack goes out for each burst of copies. The first copy is acked at once. A further copy of the same message (same sender, id and text, such as a digipeater's copy or an iGate's) is acked again only when it arrives 30 seconds or more after your last ack of it, which is a sender that did not hear you and tries again (the digipeaters drop a copy of the same packet within 30 seconds). So three copies in six seconds cost one ack on the air.
+- One ack goes out for each burst of copies: the copies heard while the ack waits get that one ack. A further copy of the same message (same sender, id and text, such as a digipeater's copy or an iGate's) is acked again only when it arrives 30 seconds or more after your last ack of it, which is a sender that did not hear you and tries again (the digipeaters drop a copy of the same packet within 30 seconds). So three copies in six seconds cost one ack on the air.
 - The same id and text from the same station within 30 minutes is a repeat and is kept once. After 31 minutes it is a new message and is acked at once, and so is a new text with an id that was used (a sender that began its numbering again).
 - A message without an id is kept and not acked. A repeat of it within 30 minutes (the same sender, addressee and text, which is what two digipeaters' copies of an auto-reply look like) is not kept again.
 - The time of your last ack of a message is held in memory, so after a restart the first copy is acked again.
@@ -144,7 +145,7 @@ Under a message of yours the thread shows the digipeaters its latest attempt wen
 - A copy of your message that the radio hears again (also one an iGate gated back) is linked to the attempt it belongs to, and each hop of the path that a copy was heard with is marked as used. A hop that is used implies the hops before it, so `OH2RCH-2,OH2RDG*` shows both.
 - A hop heard has a check. A hop not heard is grey with a `?`; its title says "beyond what this station can hear" when that digipeater was never heard direct. A hop seen only in a copy gated back from the internet is blue with `internet`.
 - The recipient at the end is plain on the ack, orange on failure and grey while the message waits.
-- While several radios are on, the chain says the radio of the attempt after the first chip ("sent 12:03 on radio Mercury" is its hover text): `you Mercury → OH2CUB-7`. An attempt on a Mercury radio has no digipeater in it, because nothing repeats it, except the way back to a station heard through a gateway ([how](repeating.md#messages-and-their-answers)) and a path you set for the station there.
+- While several radios are on, the chain says the radio of the attempt after the first chip ("sent 12:03 on radio Mercury" is its hover text): `you Mercury → OH2CUB-7`. An attempt on a Mercury radio shows the path it went by: the radio's, the way back to a station heard through a gateway ([how](repeating.md#messages-and-their-answers)), or a path you set for the station there.
 - Acks and copies of other messages are not linked. The chain goes with the message when it or its conversation is deleted, and a retry starts a new chain.
 
 ### One text to several stations
@@ -161,7 +162,9 @@ You do not have to choose. Each attempt of a message to a station picks its path
 
 1. If you gave the station a path of its own (below), every attempt goes by it.
 2. Otherwise, if there is a **good heard path** to the station, attempts 1 and 2 go by it and attempts 3 and 4 by the path of the radio the message goes on.
-3. Otherwise every attempt goes by the path of the radio (its path in My station, Advanced; at **Default** that is `WIDE2-2` on a Packet radio, `WIDE1-1` on a LoRa radio and on Packet on HF).
+3. Otherwise every attempt goes by the path of the radio (its **Path** in Settings, Radio; at **Default** that is `WIDE2-2` on a Packet radio, `WIDE1-1` on a Mercury radio, a LoRa radio and Packet on HF).
+
+On a Mercury radio step 2 is the way back through a gateway, for a station heard there through one ([below](#the-radio-of-a-message)); a path heard on Mercury is not used.
 
 A heard path is **good** when it is recent and repeated, in plain words:
 
@@ -176,7 +179,7 @@ The numbers (60 minutes, 2 packets, 3 digipeaters, 2 attempts) are fixed in the 
 
 A station can have a path of its own, which overrides the Default choice above: the digipeaters that everything you send to it goes by, which means its messages (every attempt), their repeats and the acks of the messages it sends you.
 
-It is up to 8 digipeater calls separated by commas, checked as a radio's path is, or the word `DIRECT` for no digipeaters at all. An empty field is not a path: it is **Default**, the choice above. The requests to all stations round you (the Nearby tab's Ask around and the Objects tab's Local info) have a path of their own under their Advanced, checked the same way.
+It is up to 8 digipeater calls separated by commas, checked as a radio's path is, or the word `DIRECT` for no digipeaters at all. An empty field is not a path: it is **Default**, the choice above. The requests to all stations round you (the Nearby tab's Ask around and the Objects tab's Local info) go by the path of each radio they go on.
 
 The path belongs to the call as written, so OH2RDG and OH2RDG-7 have one each, and to the radio it was set on: with several radios a station may have one path on each. A change counts from the next frame, and a message that is being sent goes on by the new path. The paths are yours, kept in the database apart from the station cache, so they survive a rebuilt cache and a restart.
 
@@ -189,7 +192,7 @@ One line under the field says what the messages go by:
 - **Default: WIDE2-2**: nothing good was heard.
 - **Your path: ...** when you set one.
 
-`WIDE2-2` is the path of a Packet radio at Default, as in these examples; on a LoRa radio or Packet on HF it is `WIDE1-1`.
+`WIDE2-2` is the path of a Packet radio at Default, as in these examples; on a Mercury radio, a LoRa radio or Packet on HF it is `WIDE1-1`.
 
 The line is worked out when the station's row is sent, so it follows the station's next packet.
 
@@ -197,7 +200,7 @@ The line is worked out when the station's row is sent, so it follows the station
 
 You are about to set a path and want to see what it does before it goes on the air: will a small digipeater near you pick it up, how far will it go? 
 
-Every field that takes a path has a small button beside it, the same everywhere: a station's path under **Path** (in its conversation and in the Stations tab's panel), each radio's path (My station, Advanced), the **Path** of Ask around and of Local info, and the path of an object. It opens the **path builder** over the page. It starts from the path in the field, or, while the field is at **Default**, from the path Default sends, and changes nothing until you press **Use**. From the top:
+Every field that takes a path has a small button beside it, the same everywhere: a station's path under **Path** (in its conversation and in the Stations tab's panel) and each radio's **Path** (Settings, Radio). It opens the **path builder** over the page. It starts from the path in the field, or, while the field is at **Default**, from the path Default sends, and changes nothing until you press **Use**. From the top:
 
 - **The picture** draws the path as the packet travels: you at the left, one station for each hop, and the station it is for at the right. A fill-in digipeater (`WIDE1-1`) is a house with an antenna, a wide-area digipeater or one named by its call a tower. Under each is the element as it reads when the packet reaches it, so `WIDE2-2` is two towers, `WIDE2-2` and then `WIDE2-1`, and under that, while there is room, **fill-in**, **wide-area** or **digipeater**.
 - The picture plays in a loop: the reach and the waves of each station that sends, one after the other, then a tick at the far station. The x on a hop takes it out (of `WIDE2-2`, one hop: it becomes `WIDE2-1`).
@@ -209,7 +212,7 @@ Every field that takes a path has a small button beside it, the same everywhere:
 - **Direct** takes every hop out: the packet goes with no digipeater.
 - **Default** puts the field back to Default: what NeoAPRS sends by itself, which the PATH then shows. It is off while the path is at Default.
 - **As its packets come**, in a station's Path only, takes the route most of its packets came by, turned round (the suggested path of its card). It is off while no route of the station is known. When a station's packets reach you via `OH2RCH-2 → OH2RDK-7` (a wide-area digipeater, then the fill-in one near you), the path back is `OH2RDK-7,OH2RCH-2`, which the plain `WIDE2-1` or `WIDE2-2` may not take, as a fill-in digipeater relays only a packet that names it.
-- **Radio only** puts `RFONLY` last in the path, so that the iGates keep the packet off the internet. It is offered for a radio's path and an object's. A station's Path has its own Radio only tick beside it ([below](#radio-only)), and Ask around and Local info always add `RFONLY`, so the builder has none there and takes a typed `RFONLY` out.
+- **Radio only** puts `RFONLY` last in the path, so that the iGates keep the packet off the internet. It is offered for a radio's path. A station's Path has its own Radio only tick beside it ([below](#radio-only)), so the builder has none there and takes a typed `RFONLY` out. Ask around and Local info always add `RFONLY`.
 
 A path that is not usual is drawn as it is and gets a warning, never a refusal: **Use** still takes it.
 
@@ -225,7 +228,7 @@ The (i) beside the title says in four lines what the PATH is, what the fill-in a
 
 The APRS-IS rules say that an iGate does not put on the internet a packet whose path holds `NOGATE` or `RFONLY`. An iGate may honour that; it is not required to.
 
-A station marked **Radio only** (the tickbox beside the path, under **Path** in the header of a conversation) gets `RFONLY` as the last element of the path of every frame you send to it: each attempt of a message, each ack of one of its messages and each answer to one of its queries. On a radio that carries no path (Mercury) `RFONLY` is the frame's only path entry, or comes after the path to the gateway; no digipeater repeats it there. A path that holds `RFONLY` or `NOGATE` already gets no second one.
+A station marked **Radio only** (the tickbox beside the path, under **Path** in the header of a conversation) gets `RFONLY` as the last element of the path of every frame you send to it: each attempt of a message, each ack of one of its messages and each answer to one of its queries. With a path of Direct only `RFONLY` is the frame's only path entry. A path that holds `RFONLY` or `NOGATE` already gets no second one.
 
 A message that came to you with `RFONLY` or `NOGATE` in its path is acked with `RFONLY` too.
 
@@ -246,14 +249,14 @@ A radio whose frequency has moved to another band since it heard the station cou
 A message keeps the radio of its first attempt for all its retries, after a restart too. It moves when you choose another radio in Path, or when its radio is switched off or removed; a message that went on another radio only because its own was off goes back to its own once that is on again. A message that no longer fits the radio it moves to fails with its reason.
 
 - **Path** starts with the row **Radio**: **Automatic**, which names the radio it gives now ("Automatic: Mercury"), then each radio that is on and can send, by its name. A choice applies from the next attempt and is kept for the call across a restart; forgetting the station forgets it too.
-- **Path and Radio only** under it belong to the radio in force. On a radio that carries no path (Mercury) the line under the path says "Default: direct", or for a station heard there through a gateway the way back, "Default: via OH2GBA-12,OH2RCH-2". Radio only stays yours to tick there.
-- **A path on Mercury** is for that station only: its messages and acks go by it instead; beacons, objects, the status and Ask around stay without one. From a Mercury radio, to reach a station behind another station's gateway, put the gateway's call first and then the digipeaters on the far side in the order your message must take them: `OH2GBA-15,OH2RCH-2,OH2RDK-7`. The answer comes back by itself, through the same digipeaters.
+- **Path and Radio only** under it belong to the radio in force. On a Mercury radio the line under the path says the radio's path ("Default: WIDE1-1"), or for a station heard there through a gateway the way back, "Default: via Q2GATE,OH2RCH-2".
+- **A path on Mercury** is for that station only: its messages and acks go by it instead of the radio's. From a Mercury radio, to reach a station behind another station's gateway, put that station's call first and then the digipeaters on the far side in the order your message must take them: `Q2GATE,OH2RCH-2,OH2RDK-7`. The answer comes back by itself, through the same digipeaters.
 - **The bytes left** under the text follow the path as you type it, and a path that leaves no room for any text is orange and not saved. The path you set for a station on one radio is not used on another.
 - **A call that was never heard** has the same Path box. Automatic names the radio the message will go on ("Automatic: Packet"), so you see it before Send; the radio and the path you choose are kept for that call and stay once it is heard.
-- **The station panel** of the Stations tab has the same Path box, and its questions go on the station's radio. **Trace the route** is greyed on a radio that carries no path.
+- **The station panel** of the Stations tab has the same Path box, and its questions go on the station's radio.
 - **An ack or an answer** goes back on the radio the message came in on, whatever the conversation's radio is. A message heard only on a radio that receives, or on one switched off or removed since, is acked on the radio a message to that station would take; a query heard only there is not answered.
 - **Email** (`EMAIL-2`) goes on the one radio chosen in the Email tab ([email.md](email.md#which-radio)). The Path box of the gateway shows that radio greyed: it is chosen there and nowhere else.
-- **The length.** Every message of 67 characters fits a Mercury frame at Default; a path you set there takes 7 bytes a call from it. A message that does not fit the frame of its radio fails at once, and its state reads "too long for the radio" in place of the attempts; **Retry** says by how many characters to shorten it.
+- **The length.** Every message of 67 characters fits a Mercury frame by the radio's Default path; each call of a longer path takes 7 bytes from it. A message that does not fit the frame of its radio fails at once, and its state reads "too long for the radio" in place of the attempts; **Retry** says by how many characters to shorten it.
 
 ## Encrypted messages
 

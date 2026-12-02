@@ -20,12 +20,10 @@ The form is at the bottom of the tab, under the list of your objects (oldest fir
 - **Location.** As in the My station tab and the setup guide ([beacon.md](beacon.md#the-location)): a plain **Choose on map** button and a click on the map (Cancel while the map waits), the place as text beside the button, and the latitude, longitude and locator behind a click on the place (closed until you click it, and open by itself when a coordinate is wrong). A new object has no place until you give one: the map shows a pin where it is, and moves to it, only when you click the map or type a place or pick the locator, never just because the tab opens.
 - **Comment.** 43 characters, 36 behind a course and speed.
 - **Moving.** A closed heading with the **course** in degrees and the **speed** in km/h: each, both or neither. It is open when the object you change already has a course or a speed; empty, the object does not move. In either field Up and Down step the value by one, with Shift by ten; the course goes round at 360, the speed stops at 0 and at its most.
-- **Advanced.** A closed heading, as in the My station tab, with the rarely needed fields under it. It is open by itself when the object you change has a path of its own, a category, the tick or radios other than those a new object starts with, and closed for a new object.
+- **Advanced.** A closed heading, as in the My station tab, with the rarely needed fields under it. It is open by itself when the object you change has a category, the tick or radios other than those a new object starts with, and closed for a new object.
   - **Send on.** Only while several radios that can send are on: a tick for each of them, by its name, the radios the object goes out on, kept with the object and applied by the main button. A new object is ticked as the one saved last ([radio.md](radio.md#what-goes-on-which-radio)); the last tick ticked is greyed. With one radio on the row is not there and the object goes on that radio, whatever is kept.
     - An object none of whose radios is on has no tick ticked and none greyed, and its row says "waiting" until you tick one or its radio is on again.
-    - While only radios that carry no path (Mercury) are ticked, the Path row below is greyed in its place, its value kept.
     - In My objects each object has the tags of its radios beside its category while several radios are on.
-  - **Path.** Empty is **Default**: each radio's own path (at its Default `WIDE2-2` on a Packet radio, `WIDE1-1` on a LoRa radio and on Packet on HF). The placeholder names it while the radios ticked share it, "Default (WIDE2-2)", and says **Default** alone while they go by different paths. Up to 8 digipeaters, or the word `DIRECT` for none at all. `RFONLY` or `NOGATE` in it keeps the iGates from putting it on the internet. The button beside it opens the [path builder](messages.md#the-path-builder), whose **Default** empties the field again.
   - **Category.** What kind of place the object is, to offer it to the stations that ask for local info ([below](#objects-sent-only-when-asked)). The choice has the usual kinds in plain words (2 m repeater, 70 cm repeater, fuel station, food, hospital, ham radio club and more), **None** first, which offers nothing, and **Other…** last, which shows a field **Code** for a word of your own: 1 to 8 letters and digits, written in capitals, and not `INFO` or `NEXT`. What goes on the air is the standard code of the kind (`RP70`, `FOOD`), so that other programs find it too.
   - **Send only when asked.** Shown once there is a category. Off: the object is sent on the schedule as always. On: it is kept and shown, and sent only to a station that asks for it.
 
@@ -43,7 +41,7 @@ A field with something wrong is orange and says what. The main button waits unti
 
 ## The packet
 
-A packet from your call to `APZNEO`, by the object's path, else the path of each radio it goes on. The information field is the object's `;`, its name padded with blanks to nine characters, `*` for a live object, the time stamp, the position, the course and speed when it has them, and the comment.
+A packet from your call to `APZNEO`, by the path of each radio it goes on ([radio.md](radio.md#the-path)): an object has no path of its own, and one it had in an earlier version is gone. The information field is the object's `;`, its name padded with blanks to nine characters, `*` for a live object, the time stamp, the position, the course and speed when it has them, and the comment.
 
 - The time stamp is the day, hour and minute of the moment of sending, in UTC with a `z`. Each copy carries its own.
 - The position is the uncompressed form rounded to the hundredth of a minute.
@@ -65,7 +63,7 @@ A killed object or item is the same packet with `_` where the `*` or the `!` was
 
 ## When it is sent
 
-The schedule is the decay algorithm of the specification's "Packet Timing" (chapter 2): transmit a new packet once and n seconds later, double n each time, and when n reaches the net cycle time continue at that rate. A new or changed object goes out at once, then after 1, 2, 4, 8 minutes and so on, never more than the net cycle time of its path apart, and on a Mercury or LoRa radio every 30 minutes at most once the first sends are out (the radio's beacon floor; an object on an FM and a Mercury radio together keeps that pace on both), until it is changed (the decay starts again) or killed.
+The schedule is the decay algorithm of the specification's "Packet Timing" (chapter 2): transmit a new packet once and n seconds later, double n each time, and when n reaches the net cycle time continue at that rate. A new or changed object goes out at once, then after 1, 2, 4, 8 minutes and so on, never more than the net cycle time of its path apart, and on a Mercury or LoRa radio every 30 minutes at most once the first sends are out (the radio's beacon floor; an object on a Packet and a Mercury radio together keeps that pace on both), until it is changed (the decay starts again) or killed.
 
 The net cycle time follows the number of digipeaters of the path (chapter 2, point 4):
 
@@ -77,7 +75,7 @@ The net cycle time follows the number of digipeaters of the path (chapter 2, poi
 
 A `WIDEn-N` counts the N hops it has left. `RFONLY`, `NOGATE` and the markers of the internet count none.
 
-So with `WIDE1-1,WIDE2-1` the packets go out at minute 0, 1, 3, 7, 15, 31 and then every 20 minutes (51, 71 ...). With `WIDE2-2`, a Packet radio's Default, they go at 0, 1, 3, 7, 15, 31 and then every 20 minutes (51, 71 ...), as with `WIDE1-1,WIDE2-1`. With `WIDE2-1` they go at 0, 1, 3, 7, 15, 25 and then every 10. With `WIDE3-3` they go at 0, 1, 3, 7, 15, 31, 61 and then every 30. On a Mercury radio a frame goes direct, without the path, so an object on one alone goes every 10 minutes; one on several radios keeps the rate of the longest path among them, the same on each.
+So with `WIDE1-1,WIDE2-1` the packets go out at minute 0, 1, 3, 7, 15, 31 and then every 20 minutes (51, 71 ...). With `WIDE2-2`, a Packet radio's Default, they go at 0, 1, 3, 7, 15, 31 and then every 20 minutes (51, 71 ...), as with `WIDE1-1,WIDE2-1`. With `WIDE2-1` they go at 0, 1, 3, 7, 15, 25 and then every 10. With `WIDE3-3` they go at 0, 1, 3, 7, 15, 31, 61 and then every 30. On a Mercury radio, a LoRa radio and Packet on HF the Default path is `WIDE1-1`, one hop. An object on several radios keeps the rate of the longest path among them, the same on each.
 
 - No packet of one object goes out less than a minute after the one before it, a change included. A change asked for sooner waits.
 - At most one packet of yours of this kind (an object or a bulletin) goes out every 10 seconds on each radio, whatever is due. A restart with many objects, or a radio that comes back, sends no burst. An object on two radios may go out on one a few seconds after the other.
@@ -89,7 +87,7 @@ Nothing is made or sent while the call is not set (the log says `no object sent:
 
 What is due then is not skipped and not made up. The log says once for the outage `the object is due and the radio is silent: it goes out when the radio is back`. The first moment the radio is usable one packet goes out for each object that was due, however many intervals went by, and the schedule goes on from there.
 
-A frame that cannot be made, such as a beacon path of more than 8 digipeaters, is told once. The objects that have a path of their own are not held up by it.
+A frame that cannot be made is told once.
 
 The first transmission is not tried by NeoAPRS's tests: make an object, then look for it on aprs.fi or on another station's screen, before you leave objects on the air.
 
@@ -121,13 +119,10 @@ Every station that keeps objects in a category answers, if it is in range. The o
 
 The group box **Local info**, the last of this tab, asks the stations round you for their objects: repeaters, events and places. **Ask** sends `INFO`, with the distance in km of the field (it starts at the map radius); each station that answers is listed with its categories in plain words and the number of objects in each, and a press on one asks for it (the code is in its hover text). The objects arrive as ordinary objects on the map and in the Stations tab, with the tag **Local info**. The answers of the stations are shown here only, not in Messages.
 
-- A request is one message, sent once by radio only (`RFONLY` after your message path), with no id. It is not kept as a message of yours and not sent again.
+- A request is one message, sent once by radio only (`RFONLY` after the path), with no id. It is not kept as a message of yours and not sent again.
 - **Send on.** While several radios that can send are on, **Send on** stands under Ask, the beacon's row of ticks, as in the Nearby tab's Ask around. The request goes once on every radio ticked that is connected, and on none while none is ticked. The status row then begins with the names of the radios the request went on.
 - While several radios are on, a station that answers has the tag of the radio it answered on. A press on one of its categories, and **Ask again**, go on that radio.
-- Under Send on, closed, is **Advanced**, as in Ask around: the **Path** the request goes by, one for every radio. An empty path is the path of messages to the station `QRU` on each radio (its own path if you gave it one, else the radio's), shown in the field while the radios ticked share it ("Default (WIDE2-2)"), else **Default**. Type the calls of the digipeaters, `OH2RDK-7,OH2RCH-2`, when your station reaches the others only through a fill-in digipeater that relays it when it is named; `DIRECT` is none.
-- The request always goes with `RFONLY` after the path, so that the iGates keep it off the internet; there is no tick for it.
-- The browser remembers both, apart from Ask around's; a wrong path keeps Ask off. While no ticked radio carries a path (Mercury) they are greyed, their values kept.
-  - The button beside the path opens the [path builder](messages.md#the-path-builder).
+- The request goes on each radio by the path of messages to the station `QRU` there: the path you gave `QRU` in its Path box, else the radio's ([radio.md](radio.md#the-path)). It always goes with `RFONLY` after the path, so that the iGates keep it off the internet; there is no tick for it.
 - Nothing is sent while the station is **RX only**, your call is not set or no ticked radio is connected. One request goes on the air per minute on each radio, whatever it says: Ask waits for the minute of every radio the request goes on, and the daemon refuses another sooner (the status row says why).
 - Under a station's categories its row says **sent 1 · 1 arrived**: how many objects its closing line says it sent and how many were heard. When fewer arrived, once 30 seconds have passed since that line, the row is on a lime plate and **Ask again** asks for the same once more (the same waits as Ask: the same request once a minute, any two ten seconds apart). A request can lose an object to a collision with the stations still repeating it. **in Stations** opens the Stations tab and flashes the first of them.
 - A station with nothing within its range (50 km unless you named a distance) stays silent: "no answer" in the status row means that, or that none is in radio range.
