@@ -28,11 +28,11 @@ from tests.support.fakemercury import Air
 from tests.support.storedb import store_at
 
 ROOT = Path(__file__).resolve().parent.parent
-FILE = b'{"frequencies": [{"band": "80 m", "dial": "3.5850 MHz USB"}, {"band": "40 m", "dial": "7.0541 MHz USB"}, {"band": "20 m", "dial": "14.1070 MHz USB"}, {"band": "6 m", "dial": "50.6200 MHz USB"}, {"band": "10 m", "dial": "28.1800 MHz USB"}]}'
+FILE = b'{"frequencies": [{"band": "80 m", "dial": "3.5850 MHz USB"}, {"band": "40 m", "dial": "7.0410 MHz USB"}, {"band": "20 m", "dial": "14.1070 MHz USB"}, {"band": "6 m", "dial": "50.6200 MHz USB"}, {"band": "10 m", "dial": "28.1800 MHz USB"}]}'
 # (the name is older than 6 m and 80 m: the project's list as shipped, by band)
 TWO = [
     Frequency("80 m", "3.5850 MHz USB"),
-    Frequency("40 m", "7.0541 MHz USB"),
+    Frequency("40 m", "7.0410 MHz USB"),
     Frequency("20 m", "14.1070 MHz USB"),
     Frequency("10 m", "28.1800 MHz USB"),
     Frequency("6 m", "50.6200 MHz USB"),
@@ -95,17 +95,17 @@ def test_every_entry_is_checked_and_a_bad_one_is_dropped_a_band_once_and_five_at
     good = {"band": "30 m", "dial": "10.1462 MHz USB"}
     assert parse_frequencies(json.dumps({"frequencies": [good]})) == [Frequency("30 m", "10.1462 MHz USB")]
     for bad in (
-        {"band": "40", "dial": "7.0541 MHz USB"},
-        {"band": "40 m", "dial": "7.0541"},
-        {"band": "40 m", "dial": "7.0541 MHz FM"},
-        {"band": "<b>40 m</b>", "dial": "7.0541 MHz USB"},
+        {"band": "40", "dial": "7.0410 MHz USB"},
+        {"band": "40 m", "dial": "7.0410"},
+        {"band": "40 m", "dial": "7.0410 MHz FM"},
+        {"band": "<b>40 m</b>", "dial": "7.0410 MHz USB"},
         {"band": "40 m"},
-        {"dial": "7.0541 MHz USB"},
-        {"band": 40, "dial": "7.0541 MHz USB"},
-        "7.0541 MHz USB",
+        {"dial": "7.0410 MHz USB"},
+        {"band": 40, "dial": "7.0410 MHz USB"},
+        "7.0410 MHz USB",
         None,
         {"band": "40 m", "dial": "1234.5 MHz USB"},
-        {"band": "1000 m", "dial": "7.0541 MHz USB"},
+        {"band": "1000 m", "dial": "7.0410 MHz USB"},
     ):
         assert parse_frequencies(json.dumps({"frequencies": [bad, good]})) == [Frequency("30 m", "10.1462 MHz USB")], (
             bad
@@ -118,7 +118,7 @@ def test_every_entry_is_checked_and_a_bad_one_is_dropped_a_band_once_and_five_at
         json.dumps(
             {
                 "frequencies": [
-                    entry("40 m", "7.0541 MHz USB"),
+                    entry("40 m", "7.0410 MHz USB"),
                     entry("40 m", "7.0600 MHz USB"),
                     entry(" 20 m ", " 14.1070 MHz USB "),
                     entry("30 m", "10.1462 MHz USB"),
@@ -130,7 +130,7 @@ def test_every_entry_is_checked_and_a_bad_one_is_dropped_a_band_once_and_five_at
         )
     )
     assert found == [
-        Frequency("40 m", "7.0541 MHz USB"),
+        Frequency("40 m", "7.0410 MHz USB"),
         Frequency("30 m", "10.1462 MHz USB"),
         Frequency("20 m", "14.1070 MHz USB"),
         Frequency("17 m", "18.1000 MHz USB"),
@@ -146,7 +146,7 @@ def test_a_file_that_is_no_list_or_has_no_good_entry_is_none() -> None:
         b"",
         b"not json",
         b"[]",
-        b'{"frequencies": "7.0541"}',
+        b'{"frequencies": "7.0410"}',
         b'{"frequencies": []}',
         b'{"frequencies": [{"band": "x"}]}',
         b'{"other": 1}',
@@ -197,7 +197,7 @@ async def test_the_server_is_asked_a_minute_after_the_start_and_the_list_is_told
         await until(lambda: made.listed == TWO)
     assert told == [TWO] and server.asked == [(FREQUENCIES_URL, "0.17.0", "linux", 8192)] and made.asked == 1
     assert any(
-        "the project suggests the frequencies 80 m 3.5850 MHz USB, 40 m 7.0541 MHz USB, 20 m 14.1070 MHz USB, 10 m 28.1800 MHz USB, 6 m 50.6200 MHz USB (was none)"
+        "the project suggests the frequencies 80 m 3.5850 MHz USB, 40 m 7.0410 MHz USB, 20 m 14.1070 MHz USB, 10 m 28.1800 MHz USB, 6 m 50.6200 MHz USB (was none)"
         in r.getMessage()
         for r in caplog.records
     ), "a change of the list is a line at INFO"
@@ -308,7 +308,7 @@ async def test_the_modem_of_the_hf_radio_has_the_list_and_a_page_that_shows_the_
     await page.until(lambda: modem().get("state") == "running")
     assert modem()["frequencies"] == [
         {"band": "80 m", "dial": "3.5850 MHz USB"},
-        {"band": "40 m", "dial": "7.0541 MHz USB"},
+        {"band": "40 m", "dial": "7.0410 MHz USB"},
         {"band": "20 m", "dial": "14.1070 MHz USB"},
         {"band": "10 m", "dial": "28.1800 MHz USB"},
         {"band": "6 m", "dial": "50.6200 MHz USB"},
@@ -334,7 +334,7 @@ async def test_five_frequencies_go_through_the_topics_radios_and_skeds_as_the_wi
     # (not the built-in five: the change is seen)
     five = [
         {"band": "80 m", "dial": "3.5850 MHz USB"},
-        {"band": "40 m", "dial": "7.0541 MHz USB"},
+        {"band": "40 m", "dial": "7.0410 MHz USB"},
         {"band": "30 m", "dial": "10.1462 MHz USB"},
         {"band": "20 m", "dial": "14.1070 MHz USB"},
         {"band": "10 m", "dial": "28.1800 MHz USB"},

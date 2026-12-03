@@ -15,7 +15,7 @@ from tests.support.wsclient import WsClient
 
 BUILT_IN = [
     {"band": "80 m", "dial": "3.5850 MHz USB"},
-    {"band": "40 m", "dial": "7.0541 MHz USB"},
+    {"band": "40 m", "dial": "7.0410 MHz USB"},
     {"band": "20 m", "dial": "14.1070 MHz USB"},
     {"band": "10 m", "dial": "28.1800 MHz USB"},
     {"band": "6 m", "dial": "50.6200 MHz USB"},
@@ -31,7 +31,7 @@ def post(**more: Any) -> dict[str, Any]:
         "cmd": "sked_post",
         "from": when(2),
         "to": when(4),
-        "dial": "7.0541 MHz USB",
+        "dial": "7.0410 MHz USB",
         "note": "Mercury, 10 W",
         **more,
     }
@@ -100,7 +100,7 @@ async def test_a_post_is_told_with_ours_and_a_delete_takes_it_off_and_a_row_of_s
     mine = next(r for r in page.topics["skeds"]["rows"] if r["call"] == "OH2GBA")
     assert (
         mine["ours"] is True
-        and mine["dial"] == "7.0541 MHz USB"
+        and mine["dial"] == "7.0410 MHz USB"
         and mine["note"] == "Mercury, 10 W"
         and set(mine) == {"id", "call", "from", "to", "dial", "note", "ours"}
     )
@@ -187,7 +187,7 @@ async def test_a_test_that_ends_while_the_page_is_open_moves_from_the_board_to_t
             "call": "OH2GBA",
             "from": when(-30),
             "to": when(-29),
-            "dial": "7.0541 MHz USB",
+            "dial": "7.0410 MHz USB",
             "note": "",
         }
     ]
@@ -235,8 +235,8 @@ async def test_a_post_with_no_call_is_refused_and_a_command_that_is_not_right_is
         "coded: the page says it in its language"
     )
     for broken in (
-        post(dial="7.0541 MHz FM"),
-        post(dial="7.0541 MHz USB\n"),
+        post(dial="7.0410 MHz FM"),
+        post(dial="7.0410 MHz USB\n"),
         post(**{"from": "2026-02-30T18:00:00Z"}),
         post(**{"from": when(4), "to": when(2)}),
         post(**{"from": when(2), "to": when(30)}),
@@ -262,7 +262,7 @@ async def test_a_past_test_taken_off_goes_for_every_page_and_nothing_is_posted_a
     server.rows = [
         {"id": "7f3a9c21d4e0", "call": "OH2XYZ", "from": when(1), "to": when(3), "dial": "14.1070 MHz USB", "note": ""}
     ]
-    gone = {"call": "OH2XYZ", "from": when(-30), "to": when(-29), "dial": "7.0541 MHz USB", "note": ""}
+    gone = {"call": "OH2XYZ", "from": when(-30), "to": when(-29), "dial": "7.0410 MHz USB", "note": ""}
     server.past = [
         {**gone, "id": "0123456789ab"},
         {**gone, "id": "0123456789ac", "call": "OH3ABC"},

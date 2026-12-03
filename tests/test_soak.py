@@ -324,7 +324,7 @@ async def test_a_week_of_a_station_with_everything_on_holds_level_and_logs_nothi
                         "call": "OH2SKD",
                         "from": iso(clock() + timedelta(hours=2)) or "",
                         "to": iso(clock() + timedelta(hours=4)) or "",
-                        "dial": "7.0541 MHz USB",
+                        "dial": "7.0410 MHz USB",
                         "note": "Mercury, 10 W",
                     }
                 ]

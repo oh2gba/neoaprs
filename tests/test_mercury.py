@@ -74,14 +74,14 @@ def test_the_hf_dials_are_in_the_region_1_digimode_segments_and_not_the_300_baud
     assert 3.582 <= dials[80] + 0.0012 and dials[80] + 0.0018 <= 3.590, (
         "80 m: inside 3580-3590 kHz, above WSPR, FT8, FT4, JS8 and PSK31 (below about 3582) and below the automatic segment from 3590"
     )
-    assert 7.050 <= dials[40] + 0.0012 and dials[40] + 0.0018 <= 7.060
+    assert 7.040 <= dials[40] + 0.0012 and dials[40] + 0.0018 <= 7.047, "40 m: 7.0410 by John on 3 Dec 2026, the earlier 7.0541 was too busy"
     assert 14.101 <= dials[20] + 0.0012 and dials[20] + 0.0018 <= 14.112
     assert 28.070 <= dials[10] + 0.0012 and dials[10] + 0.0018 <= 28.190
     assert all(not dial.startswith("10.14") for _, dial in mercury.SUGGESTED)
 
 
 def test_the_dial_of_the_page_is_the_forty_metre_one_with_its_mode_spelled_out() -> None:
-    assert mercury.DIAL_BAND == 40 and mercury.DIAL_TEXT == "7.0541 MHz USB"
+    assert mercury.DIAL_BAND == 40 and mercury.DIAL_TEXT == "7.0410 MHz USB"
     assert mercury.DIAL_TEXT in dict(mercury.SUGGESTED).values() and mercury.DIAL_TEXT.endswith(" USB")
 
 

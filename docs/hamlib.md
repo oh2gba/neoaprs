@@ -166,7 +166,7 @@ Icom (IC-7300 or IC-705). Each step: what to do, then what to see.
 2. Watch the radio while pressing Test: its VFO, split and mode do not change and it does not transmit.
 3. Note the mode word Test shows in DATA-U and in plain USB (expected `PKTUSB` and `USB`; on the Icom in USB-D).
 4. Choose 14.1070 on the mark's menu: the radio goes to 14.107.00, mode and filter as before.
-5. From 14.107 choose 7.0541: the band changes and the mode stays (no band-stack recall); the antenna is the one used on 40 m.
+5. From 14.107 choose 7.0410: the band changes and the mode stays (no band-stack recall); the antenna is the one used on 40 m.
 6. Turn the dial by hand: the mark follows within 2 s; the next PSK Reporter spot has the new frequency.
 7. Choose a frequency, then turn the dial at once: the mark ends where you turned it; the radio is not put back.
 8. Set the radio to LSB, then CW: the mark turns to the warning colour; a beacon still goes out.

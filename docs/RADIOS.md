@@ -230,7 +230,7 @@ NeoAPRS can send and receive its normal APRS packets over HF with the [Mercury](
 | Band | Dial (USB) |
 |---|---|
 | 80 m | 3.5850 MHz |
-| 40 m | 7.0541 MHz |
+| 40 m | 7.0410 MHz |
 | 20 m | 14.1070 MHz |
 | 10 m | 28.1800 MHz |
 | 6 m | 50.6200 MHz |

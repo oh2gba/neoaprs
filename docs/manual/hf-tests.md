@@ -11,7 +11,7 @@ The tests are kept on a public board on the project's page, neo.oh2gba.eu. Nothi
 A test is a call, a start and an end, a dial and a short note. The tab lists the tests to come, the nearest first. A row has:
 
 - the time in your own time with its offset from UTC, such as "Sat 14 Nov 20:00 to 22:00 UTC+2", or with **Use UTC** (Settings) in UTC, "Sat 14 Nov 18:00 to 20:00 UTC"; and how long until it starts ("in 3 h", "now" while it runs);
-- the dial, such as `7.0541 MHz USB`;
+- the dial, such as `7.0410 MHz USB`;
 - the calls that will be there. Tests with the same times and the same dial are one row that lists their calls;
 - the note, on one line. The whole note is in the hover text.
 
@@ -68,7 +68,7 @@ The project can close the board. The tab then shows the tests without the box.
 
 ## Chat
 
-Under the tests is the chat: one room for every station that uses the tab, to say "QRV on 7.0541, anyone?" or "heard you, 5 by 9" without leaving NeoAPRS. It goes over the Internet, through the project's server, and never on the air.
+Under the tests is the chat: one room for every station that uses the tab, to say "QRV on 7.0410, anyone?" or "heard you, 5 by 9" without leaving NeoAPRS. It goes over the Internet, through the project's server, and never on the air.
 
 - The lines are listed oldest first, each with its time, on the clock the page uses (the whole date in the hover text), the call and the text. The list shows its newest line; while you scroll back to read older ones it stays where you are when a line comes.
 - The chat's title says **Connected** while NeoAPRS reaches the chat and **Not connected** while it does not.
