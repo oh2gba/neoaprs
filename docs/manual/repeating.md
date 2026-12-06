@@ -103,7 +103,7 @@ Messages and acks the gateway passes are never held back by these limits: a conv
 
 An ack of a message that went across comes back across once by itself, when it is heard on the radio the message went out on within 10 minutes. It goes back with the hops it has already been through and your call marked as used; its unused hops are dropped (a Kenwood's `WIDE1-1,WIDE2-1` ack heard direct goes back as `Q2HOME*`).
 
-A message the gateway passed is sent once more by the gateway itself when no ack, reject or answer from the station it is for is heard within 12 to 16 seconds. A fresh copy from the sender in that time goes in place of that retry.
+A message the gateway passed is sent once more by the gateway itself when no ack, reject or answer from the station it is for is heard within 20 to 24 seconds. A fresh copy from the sender in that time goes in place of that retry.
 
 An ack is the frame most easily lost, and its sender then tries again. For 10 minutes after an ack or a reject went back, a further copy of its message (the same text with the same id) heard on the radio the message first came in on does not cross a second time: the gateway sends the same ack again on that radio, through the same digipeaters. It works both ways.
 
