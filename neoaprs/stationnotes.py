@@ -11,7 +11,7 @@ from datetime import datetime
 from .aprstelemetry import Telemetry, TelemetryDefinition, apply_definition, is_definition
 from .bulletin import board_slot
 from .device import MICE_BODY, MICE_DUMB, MICE_IDENTIFIERS
-from .packet import DUMMY, IS, RF_GATED, ItemReport, Message, ObjectReport, Other, Packet, Position
+from .packet import DUMMY, IS, RF_GATED, ItemReport, Message, ObjectReport, Other, Packet, Position, duplicate_key
 from .radiotype import FM_ID, RadioId
 from .message import same_call
 from .reach import mark_of, pushed, reach_of
@@ -73,7 +73,12 @@ def note_heard(
     station.last_via = packet.gate
     if route:
         station.note_route(
-            radio, route_of(packet.path, packet.gate), 1, packet.heard_at, carries_path=carries_path(radio)
+            radio,
+            route_of(packet.path, packet.gate),
+            1,
+            packet.heard_at,
+            carries_path=carries_path(radio),
+            key=duplicate_key(packet.source, packet.destination, packet.info),
         )
     if (
         station.kind == "station"

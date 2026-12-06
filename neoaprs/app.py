@@ -403,10 +403,10 @@ class Services:
         self.ownobjects.forget_radio(id)
         self.ownbulletins.forget_radio(id)
 
-    def _deliveries(self, call: str) -> Deliveries | None:
-        """Return how the station's packets reached us (for a message path); None if unknown."""
+    def _deliveries(self, call: str, radio: RadioId) -> Deliveries | None:
+        """Return how the station's packets reached us on the radio (for a message path); None if unknown."""
         found = self.stationbook.get(call)
-        return None if found is None else found.deliveries
+        return None if found is None else found.routes_on(radio)
 
     def _gateway_path(self, call: str, radio: RadioId) -> tuple[str, ...]:
         """Return the reply path to a station on a Mercury radio (via its gateway)."""

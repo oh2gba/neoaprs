@@ -171,7 +171,7 @@ class Rig(ServiceRig):
         self.log = log
         # How the packets of each station reached us (the station book's, here by hand)
         self.deliveries: dict[str, Deliveries] = {}
-        self.prefs = PrefBook(log, lambda: self.config, self.deliveries.get, clock)
+        self.prefs = PrefBook(log, lambda: self.config, lambda call, radio: self.deliveries.get(call), clock)
         self.board: list[tuple[Packet, Message]] = []  # what messaging handed to the message board
         # The station's radios as the registry gives them: the stub line's radio
         self.radios = pick_of(self)
@@ -1404,14 +1404,17 @@ async def run_out(rig: Rig) -> None:
         await rig.pass_time(seconds + 1)
 
 
-async def test_the_first_two_attempts_go_by_the_path_heard_and_the_last_two_by_the_beacon_path(rig: Rig) -> None:
+async def test_the_first_two_attempts_go_by_the_route_heard_and_the_last_two_by_the_beacon_path_and_its_first_hop(
+    rig: Rig,
+) -> None:
     hear(rig, "OH2RDG", "OH2RCH-1*", "OH2RCH-3*", minutes_ago=20)
     hear(rig, "OH2RDG", "OH2RCH-1*", "OH2RCH-3*", minutes_ago=5)
     await rig.m.send("OH2RDG", "a")
     await run_out(rig)
-    assert sent_paths(rig) == ["OH2RCH-3,OH2RCH-1", "OH2RCH-3,OH2RCH-1", "WIDE1-1,WIDE2-1", "WIDE1-1,WIDE2-1"]
+    wide = "WIDE1-1,WIDE2-1,OH2RCH-1"
+    assert sent_paths(rig) == ["OH2RCH-3,OH2RCH-1", "OH2RCH-3,OH2RCH-1", wide, wide]
     assert [a.path for a in rig.m.delivery.attempts_of(1)] == [("OH2RCH-3", "OH2RCH-1")] * 2 + [
-        ("WIDE1-1", "WIDE2-1")
+        ("WIDE1-1", "WIDE2-1", "OH2RCH-1")
     ] * 2, "the chain records the path of each attempt"
 
 
@@ -1432,14 +1435,12 @@ async def test_a_path_learned_while_the_message_is_being_sent_counts_for_the_att
     assert sent_paths(rig) == ["WIDE1-1,WIDE2-1", "OH2RCH-2"]
 
 
-async def test_a_path_that_goes_stale_between_attempts_is_not_used(rig: Rig) -> None:
+async def test_a_route_heard_over_an_hour_ago_is_still_the_way_back_while_nothing_newer_came(rig: Rig) -> None:
     hear(rig, "OH2RDG", "OH2RCH-2*", minutes_ago=59.5)
     hear(rig, "OH2RDG", "OH2RCH-2*", minutes_ago=58)
     await rig.m.send("OH2RDG", "a")
     await rig.pass_time(121)
-    assert sent_paths(rig) == ["OH2RCH-2", "WIDE1-1,WIDE2-1"], (
-        "when the second attempt is made one of the two packets is more than an hour old"
-    )
+    assert sent_paths(rig) == ["OH2RCH-2", "OH2RCH-2"]
 
 
 async def test_nothing_heard_is_the_beacon_path_for_every_attempt(rig: Rig) -> None:
@@ -1481,7 +1482,8 @@ async def test_rf_only_is_added_to_the_path_of_every_attempt_whichever_it_is(rig
     await rig.prefs.set_rf_only("OH2RDG", True)
     await rig.m.send("OH2RDG", "a")
     await run_out(rig)
-    assert sent_paths(rig) == ["OH2RCH-2,RFONLY", "OH2RCH-2,RFONLY", "WIDE1-1,WIDE2-1,RFONLY", "WIDE1-1,WIDE2-1,RFONLY"]
+    wide = "WIDE1-1,WIDE2-1,OH2RCH-2,RFONLY"
+    assert sent_paths(rig) == ["OH2RCH-2,RFONLY", "OH2RCH-2,RFONLY", wide, wide]
     assert [a.path for a in rig.m.delivery.attempts_of(1)][0] == ("OH2RCH-2",), "RFONLY is no hop"
 
 
@@ -1501,7 +1503,7 @@ async def test_the_beacon_path_that_is_direct_only_is_the_fallback_and_no_path_i
     hear(rig, "OH2RDG", "OH2RCH-2*", minutes_ago=2)
     await rig.m.send("OH2RDG", "a")
     await run_out(rig)
-    assert sent_paths(rig) == ["OH2RCH-2", "OH2RCH-2", "", ""]
+    assert sent_paths(rig) == ["OH2RCH-2"] * 4, "the wide path is the radio's, none, and the hop that carried it"
     rig.config = replace(rig.config, beacon_path="")
     await rig.m.send("OH2XYZ", "b")
     assert sent_paths(rig)[-1] == "WIDE2-2", (

@@ -1,6 +1,7 @@
 """How a packet reached us: the route read from its AX.25 path, and a station's route counts."""
 
 import re
+from collections.abc import Hashable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import NamedTuple
@@ -20,6 +21,7 @@ DEFAULT_PATH = "WIDE2-2"
 DIRECT_ONLY = "DIRECT"
 TIMES_KEPT = 2
 ROUTES_KEPT = 8
+ARRIVALS_KEPT = 200
 RF_ONLY = "RFONLY"
 NO_GATE = "NOGATE"
 INTERNET_MARKERS = frozenset({"TCPIP", "TCPXX"})
@@ -145,9 +147,22 @@ class Deliveries:
     gated: int = 0
     by_route: dict[tuple[str, ...], int] = field(default_factory=dict)
     times: dict[tuple[str, ...], list[datetime]] = field(default_factory=dict)
+    # each copy heard while running: when, its route (() direct) and what tells copies of one packet; not stored
+    arrivals: list[tuple[datetime, tuple[str, ...], Hashable]] = field(default_factory=list, compare=False)
 
-    def note(self, route: Route, count: int = 1, at: datetime | None = None, before: datetime | None = None) -> None:
-        """Count `count` packets by the route, the latest at `at`, the one before at `before`."""
+    def note(
+        self,
+        route: Route,
+        count: int = 1,
+        at: datetime | None = None,
+        before: datetime | None = None,
+        key: Hashable = None,
+    ) -> None:
+        """Count `count` packets by the route, the latest at `at`, the one before at `before`; `key` tells the
+        copies of one packet."""
+        if count == 1 and at is not None and not route.gate:
+            self.arrivals.append((at, route.hops, key))
+            del self.arrivals[:-ARRIVALS_KEPT]
         if route.direct:
             self.direct += count
             if at is not None and (self.last_direct_at is None or at > self.last_direct_at):

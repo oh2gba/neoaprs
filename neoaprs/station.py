@@ -3,7 +3,7 @@
 stationbook.py is the book of them.
 """
 
-from collections.abc import Iterable
+from collections.abc import Hashable, Iterable
 from dataclasses import KW_ONLY, dataclass, field, replace
 from datetime import datetime
 from typing import Any
@@ -183,11 +183,12 @@ class Station:
         before: datetime | None = None,
         *,
         carries_path: bool = True,
+        key: Hashable = None,
     ) -> None:
         """Note `count` packets on the radio by the route; also `deliveries` if `carries_path`."""
-        self.routes.setdefault(radio, Deliveries()).note(route, count, at, before)
+        self.routes.setdefault(radio, Deliveries()).note(route, count, at, before, key)
         if carries_path:
-            self.deliveries.note(route, count, at, before)
+            self.deliveries.note(route, count, at, before, key)
 
     def routes_on(self, radio: RadioId) -> Deliveries | None:
         return self.routes.get(radio)

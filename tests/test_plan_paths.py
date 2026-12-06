@@ -29,7 +29,6 @@ SLOW = pytest.mark.slow("runs whole stations and made-up Mercury modems on the t
 BACK = f"{RDG},{RCH},{GW}"
 
 
-@pytest.mark.xfail(strict=True, reason="needs part A")
 @SLOW
 async def test_t1_hf_writes_to_2m_through_the_gateway_and_the_ack_and_reply_go_back_by_the_reversed_route(
     tmp_path: Path,
@@ -92,7 +91,6 @@ async def test_t4_hf_never_heard_2m_and_types_only_the_gateway_delivered(tmp_pat
     assert state(s.hf, record) == "acked" and received(s.two, HF) == ["Moi"]
 
 
-@pytest.mark.xfail(strict=True, reason="needs part A")
 @SLOW
 async def test_t5_a_one_way_digipeater_the_wide_path_delivers_and_two_hours_later_the_acked_path_is_the_start(
     tmp_path: Path,
@@ -123,7 +121,6 @@ async def test_t5_a_one_way_digipeater_the_wide_path_delivers_and_two_hours_late
     assert attempts(a, second)[0] == "WIDE2-2,OH2DA", "not by the dead one alone"
 
 
-@pytest.mark.xfail(strict=True, reason="needs part A")
 @SLOW
 async def test_t6_two_direct_packets_and_fifty_by_a_digipeater_the_first_attempt_goes_by_the_digipeater(
     tmp_path: Path,
@@ -144,7 +141,6 @@ async def test_t6_two_direct_packets_and_fifty_by_a_digipeater_the_first_attempt
     assert attempts(a, record)[0] == "OH2DD"
 
 
-@pytest.mark.xfail(strict=True, reason="needs part A")
 @SLOW
 async def test_t7_a_radio_path_with_rfonly_and_a_station_heard_direct_the_message_leaves_direct_with_rfonly(
     tmp_path: Path,
@@ -162,7 +158,6 @@ async def test_t7_a_radio_path_with_rfonly_and_a_station_heard_direct_the_messag
     assert [path(f) for f in messages(w.packet_sent_by("OH2AA"), "OH2BB")] == ["RFONLY"]
 
 
-@pytest.mark.xfail(strict=True, reason="needs part A")
 @SLOW
 async def test_t8_two_hf_stations_on_a_solid_direct_link_send_with_no_path_and_a_third_repeats_nothing(
     tmp_path: Path,
@@ -184,7 +179,6 @@ async def test_t8_two_hf_stations_on_a_solid_direct_link_send_with_no_path_and_a
     assert c.ctl.radios.get(HF_ID) is not None
 
 
-@pytest.mark.xfail(strict=True, reason="needs part A")
 @SLOW
 async def test_t18_a_digipeater_that_drops_the_second_copy_kills_the_named_path_and_the_wide_path_delivers(
     tmp_path: Path,
@@ -216,26 +210,26 @@ async def test_t18_a_digipeater_that_drops_the_second_copy_kills_the_named_path_
     assert attempts(a, second)[0] == "WIDE2-2,OH2D3"
 
 
-@pytest.mark.xfail(strict=True, reason="needs part A")
 @SLOW
 async def test_t23_two_hf_stations_the_next_message_ninety_minutes_later_starts_by_the_way_packets_come_now(
     tmp_path: Path,
 ) -> None:
     w = AirWorld(tmp_path)
     a = await w.add("OK1AA")
-    b = await w.add("OK1BB", 50.5, 14.9, **{"hf/path": "WIDE1-1"})
+    b = await w.add("OK1BB", 50.5, 14.9)
     await w.add("OK1CC", 49.2, 16.6, **{"hf/digipeat": "fillin"})
     w.hf_link("OK1AA", "OK1CC")
     w.hf_link("OK1BB", "OK1CC")
-    w.hf_link("OK1AA", "OK1BB", loss=1.0)
+    w.hf_link("OK1BB", "OK1AA", one_way=True)
+    w.hf_link("OK1AA", "OK1BB", loss=1.0, one_way=True)
     await w.start()
     assert b.beacon_2.send_now()
     await w.run(60)
     first = await a.ctl.messaging.send("OK1BB", "Moi")
-    assert await w.run(200, stop=lambda: state(a, first) == "acked")
-    assert attempts(a, first)[0] == "OK1CC"
+    assert await w.run(400, stop=lambda: state(a, first) == "acked")
+    assert attempts(a, first) == ["", "", "WIDE1-1"], "B does not hear A direct; the wide path is acked"
     w.pass_time(90 * 60)
-    w.hf_link("OK1AA", "OK1BB")
+    w.hf_link("OK1AA", "OK1BB", one_way=True)
     for _ in range(2):
         assert b.beacon_2.send_now()
         await w.run(31)

@@ -368,7 +368,7 @@ class RadioRig(Rig):
         super().__init__(log, **changes)
         self.config = three_radios(self.config)
         self.paths = paths
-        self.book = PrefBook(log, lambda: self.config, lambda call: heard, FixedClock(), paths=paths)
+        self.book = PrefBook(log, lambda: self.config, lambda call, radio: heard, FixedClock(), paths=paths)
         self.book.changed.connect(lambda call, pref: self.told.append((call, pref)))
         self.paths_told: list[tuple[str, int]] = []
         self.book.path_changed.connect(lambda call, radio_id: self.paths_told.append((call, radio_id)))
@@ -446,7 +446,7 @@ async def test_a_station_with_no_path_on_a_radio_gets_that_radios_own_path(rig: 
     assert r.book.path_for("OH2RDG", None, SECOND_FM) == ()
 
 
-async def test_the_path_lately_heard_comes_before_a_radios_own_path_and_after_the_one_set_on_it(rig: Rig) -> None:
+async def test_the_route_heard_comes_before_a_radios_own_path_and_after_the_one_set_on_it(rig: Rig) -> None:
     clock = FixedClock()
     heard = Deliveries()
     for _ in range(2):
@@ -455,7 +455,10 @@ async def test_the_path_lately_heard_comes_before_a_radios_own_path_and_after_th
     assert r.book.path_for("OH2RDG", 1, SECOND_FM) == ("OH2RCH-2",) == r.book.path_for("OH2RDG", 1), (
         "the first attempts go by the path that reached us"
     )
-    assert r.book.path_for("OH2RDG", None, SECOND_FM) == ("WIDE2-1",), "no attempt named: the radio's own"
+    assert r.book.path_for("OH2RDG", None, SECOND_FM) == ("OH2RCH-2",), "an ack or answer: the route heard too"
+    assert r.book.path_for("OH2RDG", 3, SECOND_FM) == ("WIDE2-1", "OH2RCH-2"), (
+        "the third attempt: the radio's own and the hop that carried the station's packets"
+    )
     await r.book.set_path("OH2RDG", "OH2RDS", SECOND_FM)
     assert r.book.path_for("OH2RDG", 1, SECOND_FM) == ("OH2RDS",) and r.book.path_for("OH2RDG", 1) == ("OH2RCH-2",), (
         "a path set on a radio wins on that radio alone"

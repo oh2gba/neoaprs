@@ -84,6 +84,7 @@ LAYERS: dict[str, list[str]] = {
         "tncprofile",
         "pref",
         "route",
+        "learnedpath",
         "digikind",
         "crossrule",
         "reach",
