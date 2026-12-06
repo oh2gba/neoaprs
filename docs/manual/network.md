@@ -7,9 +7,10 @@ By default the page answers on this computer only. To open it from another devic
 It counts at once, with no restart. The page now also listens on every interface (IPv4 and IPv6), on the same port. The group shows:
 
 - the **access key**: three groups of four letters and digits, such as `k7m2-x9pq-4hrt`, made when the switch is first turned on;
-- **Open on a phone**: a code to point a phone's camera at; it opens the page there, logged in ([On a phone](#on-a-phone)).
+- **Open on a phone**: a code to point a phone's camera at; it opens the page there, logged in ([On a phone](#on-a-phone));
+- **Link**: the same address as text, with **Copy**, for a device without a camera, such as another laptop. Paste it into that device's browser and the page opens there, logged in, as from the code.
 
-Another device, such as a laptop, opens `http://NAME.local:7303/` with the name of the computer, or the address the log says (`other devices open the page at ...`), and types the key into the one field of the key screen. The browser keeps the login for a year, so each device asks once. `neoaprs db get web/key` prints the key on a computer with no screen.
+Without the link, another device opens `http://NAME.local:7303/` with the name of the computer, or the address the log says (`other devices open the page at ...`), and types the key into the one field of the key screen. The browser keeps the login for a year, so each device asks once. `neoaprs db get web/key` prints the key on a computer with no screen.
 
 ### On a phone
 
@@ -32,7 +33,7 @@ Switching the network off closes the pages that came in by it. On a page opened 
 
 The alert command runs on the NeoAPRS computer, and the page alerts in the browser it is open in ([notifications.md](notifications.md)).
 
-A page on another device changes every setting but the ones that name a program or an address NeoAPRS runs or fetches from: the alert command (and its **Test**), `update/url`, `map/source` and `web/allowed_hosts`. It does not show them, and keeps the Notify me tickbox. On a computer without a screen set them there, for example `neoaprs db set messages/alert_command "LINE"`, then restart NeoAPRS.
+A page on another device changes every setting but the ones that name a program or an address NeoAPRS runs or fetches from: the alert command (and its **Test**), `update/url`, `map/source` and `web/allowed_hosts`. It does not show them, nor the box **On the NeoAPRS computer**; **Notify me of** and **In this browser** are there. On a computer without a screen set them there, for example `neoaprs db set messages/alert_command "LINE"`, then restart NeoAPRS.
 
 ### What is refused
 

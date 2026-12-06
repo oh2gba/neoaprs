@@ -243,7 +243,7 @@ The page is on port 7303, on this computer only unless you allow access from the
 
 ## Verify your download
 
-**Update now** checks every file it downloads. A file you download yourself you can check the same way, in two steps: the file against the list of checksums, and the list against the project's key. Download `SHA256SUMS` and `SHA256SUMS.sig` from the release page into the folder of the file, and open a terminal there.
+**Update now** checks every file it downloads. You can check a file you downloaded yourself the same way, in two steps: the file against the list of checksums, and the list against the project's key. Download `SHA256SUMS` and `SHA256SUMS.sig` from the release page into the folder of the file, and open a terminal there.
 
 ### The file against the list
 

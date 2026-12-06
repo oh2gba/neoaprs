@@ -59,7 +59,7 @@ It checks:
 
 ## Your own program
 
-A program of your own on the same computer can follow every packet, station and message and send messages, as the page does, through the same socket. [`PROTOCOL.md`](../../PROTOCOL.md) describes it, with a short working example at the top. It changes from one version to the next, with no notice.
+A program of your own on the same computer can follow every packet, station and message, and send a message, the beacon or a chat line, as the page does. It connects the way the page does, with no key. [`PROTOCOL.md`](../../PROTOCOL.md) describes every message, with a short working example at the top. It can change in any version, with no notice, so a program written against it may stop working at an update.
 
 ## When something does not work
 

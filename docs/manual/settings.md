@@ -8,9 +8,7 @@ The settings are rows of the database, read at the start. Most are on the page, 
 
 The daemon may be running while you use them. `db set` refuses a key that is not a setting, except `update/not_counted`; `db get` also shows a row of the state below, such as `update/install_id`, the number of this installation.
 
-The settings the page does not show (`map/maxzoom`, `map/source`, `update/url`, `serial/pattern`, `serial/skip`, `web/port`, `web/allowed_hosts`, `igate/server`, `igate/password`) are for the command line only. The first five went back to their defaults once, when this version first started on a database; each reset is a line in the log with the old value, and a value you set afterwards with `neoaprs db set` stays. `web/port` and `web/allowed_hosts` were never reset.
-
-What an earlier version stored for a setting that no longer exists (the number of attempts, the keep-alive, the log's days, the update check's switch, the map's timeout, the destination call, the compressed form, the DAO) was deleted then, and is ignored.
+The settings the page does not show (`map/maxzoom`, `map/source`, `update/url`, `serial/pattern`, `serial/skip`, `web/port`, `web/allowed_hosts`, `igate/server`, `igate/password`) are for the command line only.
 
 The table below is made from the program, so it lists every setting there is, with its default, and cannot drift. The column "where" says where on the page the setting is.
 
@@ -105,7 +103,7 @@ Each radio keeps settings of its own, under `radio/<id>/<key>`. `neoaprs db radi
 
 A new installation has no radio until you add one: in the setup guide, in the Settings tab, or with `neoaprs db radios add TYPE` (`neoaprs db radios add kiss`, or `neoaprs db radios add mercury --off`, a name after the type if you like). The radio is added after the others and gets the next number, which no radio had before. The data folder is made if it is not there, so a station can be set up before its first start; the daemon takes the radio at its next start.
 
-The keys of the radios in versions before 0.20 (`tnc/profile`, `serial/port`, `hf/enabled`, `mercury/keying` ...) are no settings any more: the first start of this version made each the radio's own (a `tnc/enter_kiss` of `true` with no `tnc/profile` made the radio's type `kenwood-tnc2`), and `neoaprs db set` of one names its new key.
+Keys such as `tnc/profile`, `serial/port`, `hf/enabled` and `mercury/keying` are no settings any more: each belongs to a radio, and `neoaprs db set` of one names the radio's key to use.
 
 Two radios that both send, and are both Dummy radios or both real ones, can be the station's gateway, which passes packets between them (the Gateway group of the Repeating tab, [repeating.md](repeating.md#gateways)). The gateway is the row `pair/<a>/<b>/enabled` that is `true`, with the radios' numbers as a and b, the lower first: the last table below. It is set in the Repeating tab only; `neoaprs db set` does not take it.
 

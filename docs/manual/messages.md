@@ -1,8 +1,8 @@
 # Messages
 
-The Messages tab sends APRS text messages to other stations and shows the ones sent to you, as conversations, one for each other call. Every message is kept in the database, so a restart goes on where the daemon stopped.
+The Messages tab is where you talk. It sends APRS text messages to other stations and shows the ones sent to you, as conversations, one for each other call. On top of the list each radio has a CQ chat, a line to everyone who hears that radio. At the foot are two conversations over the internet: Sked, the chat of the NeoAPRS stations, and Neo, where you ask questions and give feedback.
 
-Messages to bulletins and groups belong to the [message board](bulletins.md), and mail to the [email gateway](email.md) has its own tab. A first message on the air is not tried by NeoAPRS's tests: check it live with a station that answers, and look at the Packets tab for the message, the ack and the repeats.
+Every message is kept in the database, so a restart goes on where NeoAPRS stopped. Bulletins belong to the [message board](bulletins.md), and mail to the [email gateway](email.md) has its own tab. To try a first message on the air, write to a station that answers, and look at the Packets tab for the message, the ack and the repeats.
 
 ## Sending
 
@@ -16,13 +16,15 @@ The message gets the next message id: two characters, `01` to `99`, then `A0` to
 OH2GBA>APZNEO,WIDE2-2::OH2RDG   :Hello Pekka{01}
 ```
 
-A message to a bulletin or a group (`BLN0` to `BLNZ`, `BLN3HAMS`, `ALL`, `CQ`, `QST`, `NWS-xxxxx`, `SKY`, `CWA`) goes out once, without an id, and is never retried. It is kept as *unconfirmed* with one attempt.
+A line to `CQ` from a CQ chat ([below](#the-cq-chats)) goes out once, without an id, and is never retried. It is kept as *unconfirmed* with one attempt. So is a message to a bulletin (`BLN0` to `BLNZ`, `BLN3HAMS`, `NWS-xxxxx`, `SKY`, `CWA`).
 
 A query that you ask from the menu of the Stations table (`?APRSP`, `?APRSS`, `?APRSD`, `?APRST`: see [Page](page.md)) is the same: a message to the station sent once, with no id, never retried, kept as *unconfirmed*. The thread shows it as a small grey line in the middle, "You asked for its status" and the time, and not as a bubble with the query in it. The answer is the station's own: a packet, or a message that is a bubble like any other. The same query to the same station is not sent twice within 60 seconds.
 
 ### Attempts
 
-The same frame is sent again until the addressee answers: 4 times in all, and 2 times for the email gateway, because its acks rarely reach you. There is no setting for this. The waits double: the 4 attempts are made 0, 32, 64 and 128 seconds after the first, the 2 to the gateway at 0 and 32 (not 30: the digipeaters drop a copy of the same packet within 30 seconds). The answer to the last attempt is waited for 240 seconds, then the message has *failed*. A message that was given only 1 or 2 attempts (the gateway's, a bulletin's) is *unconfirmed* instead, since no ack was expected.
+The message is sent again until the addressee answers: 4 times in all, and 2 times for the email gateway, because its acks rarely reach you. There is no setting for this. The waits double: the 4 attempts are made 0, 32, 64 and 128 seconds after the first, the 2 to the gateway at 0 and 32 (not 30: the digipeaters drop a copy of the same packet within 30 seconds). The answer to the last attempt is waited for 240 seconds, then the message has *failed*. A message that was given only 1 or 2 attempts (the gateway's, a bulletin's) is *unconfirmed* instead, since no ack was expected.
+
+The first two attempts go by the path that is known to reach the station, the third and fourth by a wider one ([below](#how-the-path-of-a-message-is-chosen)), so a message that did not get through the short way still has a chance.
 
 An ack from the addressee that quotes your id makes the message *acked*. A reject makes it *rejected*. Either ends the attempts, and one that comes late still settles a message that has failed, is unconfirmed or was cancelled.
 
@@ -36,7 +38,7 @@ While the message's radio is not connected, an attempt that is due waits for it.
 
 Only one of your messages to a station is on the air at a time. When you write a second one while the first has not been acked, the second waits, with no attempt made, and goes as soon as the first is acked, rejected, failed or cancelled. So the station gets them in the order you wrote them, and a station that does not answer is not sent several at once to fill the channel. The waiting message is *queued*: a quiet bubble with a clock, "waits for the message before". **Cancel** on the first lets the next one go at once; Cancel on a queued one stops it before it was ever sent.
 
-Messages to different stations do not wait for each other (another SSID is another station). A message that is not expected to be acked never waits and holds nothing up: the email gateway's, a bulletin, a group message and a query. A failed message that you Retry while another to the station is on the air waits its turn too, and goes before the messages written after it.
+Messages to different stations do not wait for each other (another SSID is another station). A message that is not expected to be acked never waits and holds nothing up: the email gateway's, a bulletin, a line to CQ and a query. A failed message that you Retry while another to the station is on the air waits its turn too, and goes before the messages written after it.
 
 ### The pace
 
@@ -103,13 +105,26 @@ Resize the panel and the layout follows, with the same conversation open.
 
 ### The list
 
-- The conversations are listed with the newest message first. A row has the call (an overheard pair as "OH2AAA > OH2BBB"), the age, the last text on one line ("You: " before one of yours; "You asked for its status" for a query you sent), the number of messages that came in since you last looked, and a trash can at its right end.
-- The open conversation is the filled row. A conversation with messages not seen that is not the open one has its text in bold and a bar at its left. A row is a button, so Tab walks the list.
-- A chat starts from a station: the **Message** button of its card on the map or in the Stations table opens the conversation, or creates it.
+From the top, the list has:
+
+1. **The CQ chats**, one for each radio that can send, always first ([below](#the-cq-chats)). While several radios can send, each is named by the tag of its radio.
+2. **The conversations** with stations, the newest message first.
+3. Under a line, **Sked** and **Neo**, the two conversations that go over the internet ([Sked](#sked), [Neo](#neo)). They stay at the foot, whatever came in last.
+4. **The foot line**: the number of conversations at the left and **Delete all** at the right ([below](#deleting)).
+
+- A row has the name (a call, an overheard pair, CQ, Sked or Neo), the age, the last text on one line ("You: " before one of yours; "You asked for its status" for a query you sent), the number of lines that came in since you last looked, and a trash can at its right end.
+- The open conversation is the filled row. A conversation with messages not seen that is not the open one has its text in bold and a bar at its left. A row is a button, so Tab walks the list. A right click on the row of a conversation copies its call, or both calls of an overheard pair.
+- A conversation starts from a station: the **Message** button of its card on the map or in the Stations table opens the conversation, or creates it.
 - **+** at the top of the list opens the window **New conversation**, for any call: type the **Call**, and while several radios that can send are on, the **Radio** the messages go on. For a station already heard the radio is filled in, the one its messages would go on now. For a call no radio heard the list says **Choose** until you pick one. **Write** (or Enter) opens the conversation; **Cancel**, the cross or Esc close the window.
-- Write is off while the call is not one a message can go to, or is your own, and while no radio is chosen. A radio you choose there is kept for the call, as a choice in its **Path** is; the radio filled in for a station heard is not stored, so the rule [below](#the-radio-of-a-message) goes on choosing. A message to the email gateway goes on the radio of the Email tab, shown in the window and not chosen there.
-- **Show overheard** (with an (i)) at the top of the list is off by default and remembered.
+- Write is off while the call is not one a message can go to, or is your own, and while no radio is chosen. A radio you choose there is kept for the call, as a choice in its **Path** is; the radio filled in for a station heard is not stored, so the rule [below](#the-radio-of-a-message) goes on choosing. A message to the email gateway goes the way the Email tab sends mail, shown in the window and not chosen there.
+- **Show overheard** (with an (i)) at the top of the list is off by default and remembered. When it is on, the messages that two other stations sent each other are listed too, as one conversation for the pair, "OH2AAA > OH2BBB", named by the one who wrote first. Its thread has both directions in the order they were heard, each line with who wrote it.
 - **Services** under it starts a message to a service station without remembering its format ([below](#messages-to-services)).
+
+### A conversation on the map
+
+A conversation with a station, a CQ chat or Sked can stand over the map as a card, so that you can follow it beside the map, the Packets card and the Monitor card. Drag its row from the list onto the map: with a mouse, press and move; on a touch screen, press and hold the row a moment, then move. A plain drag on a touch screen keeps scrolling the list, and a plain click still opens the conversation in the tab.
+
+The card has the conversation's lines and its box to write in. It moves, changes size and closes as the other cards do (its cross, or Esc), and its place and size are remembered. One conversation is a card at a time: a second one dropped takes its place, and a conversation on the map is not also open in the tab. Opening it in the tab takes it off the map. On a phone, where the map and the panel are never on screen together, there are no such cards.
 
 ### Messages to services
 
@@ -128,16 +143,16 @@ Pick a service in **Services** at the top of the list and press **Write**: the c
 
 ### The conversation
 
-- The header has the call (and the back arrow on a narrow tab) and a small **Path** button at its right. It opens a box under the header with the radio the messages go on (while several radios that can send are on), the path they go by and the **Radio only** tickbox ([below](#the-radio-of-a-message)); Esc or a click outside closes it. A dot on the button says that something in it is not the default. An overheard pair has no Path.
+- The header has the call (and the back arrow on a narrow tab) and a small **Path** button at its right. It opens a box under the header with the radio the messages go on (while several radios that can send are on) and the path they go by, which ends in `RFONLY` while the station is [Radio only](#radio-only) ([below](#the-radio-of-a-message)); Esc or a click outside closes it. A dot on the button says that something in it is not the default. An overheard pair has no Path.
 - While several radios that can send are on, the tag of the radio the messages go on stands after the call, such as **Packet** or **20 m**. Its hover text says "Messages to this station go on radio 20 m". The tag keeps the room of the longest name, so nothing beside it moves when the radio changes.
 - The thread is bubbles, yours at the right and theirs at the left, filling the height and scrolled to the newest. Under your message, small, are the time, the mark and state with the attempts ("attempt 3 of 4" while it is being sent), **Retry** or **Cancel** where they apply, and the chain of digipeaters its packet went by. A message that came in shows the route it came by in small type ("via OH2RCH-2"), and while several radios are on the tag of the radio it came on before its route words.
 - When the radio measured the signal of a packet that came in, the SNR ends that line ("Mercury direct · SNR −3 dB", in whole dB; RSSI in dBm too for a radio that gives it, a LoRa board); a radio that measures none, a KISS TNC, leaves it out.
 - Each message of yours has a mark: a clock while it is being sent or is queued; a check once it is acked (the title has the time of the ack and the SNR of the ack, when the radio measured it); a hollow check, a ring with a check in it, when it was sent and no ack is expected; a cross when it failed or was rejected; a dash when it was cancelled. A message that came in has its time only.
-- The box to write in is at the bottom, always in view, in one line: the text, the bytes left of the 67 ("67 left") and **Send**. Send is off while the radio the messages go on is not connected (its title says "The TNC is not connected", or "Mercury: not connected" with the radio's name while several are on), or the text is empty or too long. There is no To field: the conversation is the station.
+- The box to write in is at the bottom, always in view, in one line: the text, the bytes left of the 67 ("67 left") and **Send**. Send is off while the radio the messages go on is not connected (its title says "The radio is not connected", or "Mercury: not connected" with the radio's name while several are on), or the text is empty or too long. There is no To field: the conversation is the station.
 - An overheard pair has no box to write in and no Path, only the bubbles, since the messages are not yours to answer.
 - What you typed stays in its own conversation when you go back to the list or open another one, and is there again when you come back.
 - **Esc** deselects the open conversation, on a wide tab as on a narrow one. The Path box, if it is open, takes the first Esc. A text box with text in it keeps the text and the conversation; with it empty, Esc goes through.
-- The **trash can** on a row deletes the whole conversation after two clicks ("sure?" for 5 seconds). On an overheard pair it deletes every overheard message of the pair. A single message has no delete button.
+- The **trash can** on a row deletes the whole conversation after two clicks ("sure?" for 5 seconds). On an overheard pair it deletes every overheard message of the pair, both ways. On a CQ chat it empties the chat, which stays. Sked and Neo have none. A single message of yours that failed, was rejected, was cancelled or got no ack has its own small trash can beside **Retry**.
 
 ### The chain of a message
 
@@ -157,28 +172,87 @@ Its header has the recipients as chips, each taken out by a click (the last one 
 
 Send makes one ordinary message to each recipient, each with its own id, ack, attempts and conversation, exactly as if sent one by one. They leave one after the other at the pace above. The compose then closes and nothing is opened. What you typed in it is kept apart from the drafts of the conversations.
 
+### The CQ chats
+
+A CQ chat is a party line on one radio: what you write there, every station that hears that radio reads, and what they write to everyone, you read. Each radio that can send has one, named **CQ**, at the top of the list.
+
+- The chat shows the lines heard on that radio that were written to `CQ`, `ALL` or `QST`, oldest first, each with its time, who wrote it and the text. A copy of a line that a digipeater repeats is the same line, shown once.
+- Lines that reach NeoAPRS only over the internet are not shown: Sked is the chat of the internet.
+- A line you write goes out once on that radio, as a message to `CQ` by that radio's path. It is at most 67 characters, the counter shows what is left, and nobody acks it, so it has no mark. **Send** is off while the station is RX only.
+- Digipeaters repeat these lines like any packet. A gateway between two of your radios does not pass them, since it passes only what is addressed to it ([repeating.md](repeating.md)).
+- A line from another station counts as new, and tells you, as a message does, under the tick **Chats** of the notifications ([notifications.md](notifications.md)).
+- The trash can on the row empties the chat after two clicks; the chat stays.
+
+### Sked
+
+Sked is the chat of the stations that run NeoAPRS, over the internet. Use it to agree on a time and a frequency to try a contact, "QRV on 7.0410, anyone?", or to say "heard you, 5 by 9" without leaving NeoAPRS. It goes through the project's server and never on the air. The frequencies the project suggests for such tests are in the menu of the radio in the top bar ([radio-control.md](radio-control.md)).
+
+- The lines are listed oldest first, each with its time on the clock the page uses (the whole date in the hover text), the call and the text. The list shows its newest line; while you scroll back to read older ones it stays where you are when a line comes.
+- The head says **Connected** while NeoAPRS reaches the chat and **Not connected** while it does not.
+- Write in the line at the bottom and press Enter or **Send**. Your lines carry the call of the My station tab, with its SSID. Without a call the line is off; reading works.
+- Type `@` and a list of the calls in the chat opens over the lines: pick one with the arrows and Enter or Tab, or with a click, and it is written in for you.
+- A line is at most 200 characters. Emoji are welcome, flags and joined ones too; characters that show nothing are taken out. Other people's lines are shown as text, as they wrote them.
+- The text stays until the chat has your line. If it could not be said (too many lines from here in a minute, the chat closed, the server not reached), the short note at the bottom of the page says why and the text stays for you to send again.
+- The chat keeps the newest 100 lines, so a station that was off for a while still finds what was said.
+- The project can close the chat: it then says "Sked is closed." and the line is off; what was said stays to read.
+
+NeoAPRS reads the chat every 15 seconds while it runs, whether a page is open or not. A line of another station counts as new, and tells you under the tick **Chats** ([notifications.md](notifications.md)), once for the lines that came together and at most once a minute. Your own lines, and those that were there when you first started NeoAPRS, never tell you.
+
+Only a line you write is sent, with your call and the number your installation sends with its update check. A new installation can write about ten minutes after its first start. Sked's row has no trash can: the chat belongs to everyone, and **Delete all** leaves it alone.
+
+### Neo
+
+Neo is where you ask how to do something in NeoAPRS, say what does not work, or send an idea. It is the last conversation of the list. **Feedback** and **Help** in the top bar both open it (on a phone they are under **More**), and so does **Feedback** in the window of **Check this computer** ([support.md](support.md#check-this-computer)).
+
+The conversation starts with a line from NeoAPRS and a few examples of what to ask. Write your question or your feedback in the line at the bottom, at most 1000 characters, and press **Send**.
+
+- Under your line is its state: **Sent**, **Queued** while it waits its turn, **Working** while the answer is made.
+- The answer comes back in the same conversation, in the language of the page, and tells you as a message does ([notifications.md](notifications.md)). Feedback is thanked and kept for the developer. When no answer can be made at once, Neo says "Thank you, received. We will come back to you." and the developer answers there later.
+- A version older than the latest is asked to update first.
+
+With each line goes, without asking: the line itself, the logs and the radio traffic of the last hours (the packets heard and sent, and the file that **Download logs** makes, [support.md](support.md#saving-the-file)), the language of the page, the version of NeoAPRS and the kind of system. Your message and the logs go to the project's server and are analysed by AI.
+
+- Without an internet connection the line stays as sent and goes when the connection is back.
+- At most 20 lines a day go to Neo from one installation. Past that the page says so, and the next day it works again.
+- A copy of NeoAPRS run from the source code, or with the update check switched off, cannot write to Neo: its line is off.
+
+Neo's row has no trash can, and **Delete all** leaves Neo alone.
+
+### Deleting
+
+- **The trash can of a row** removes every message of the conversation after two clicks: the messages you sent to the station and the ones it sent you, from the database and from every page. Messages still being sent are cancelled first. Messages you only overheard stay, and so do the station's path and Radio only. For an overheard pair it removes the overheard messages of the pair, both ways; your conversations are not touched.
+- **Delete all** in the foot line, pressed twice ("Really delete all?"), removes every conversation, the overheard ones too, and empties the CQ chats, which stay. It leaves Sked, Neo and the mail of the Email tab, and the paths and Radio only you set for stations. It is off while there is nothing to delete.
+
+A message that is deleted and heard again within 30 minutes is not kept again.
+
 ## How the path of a message is chosen
 
-You do not have to choose. Each attempt of a message to a station picks its path when it is sent:
+You do not have to choose. NeoAPRS learns, for each station and each radio, the path that reaches it, and each attempt of a message picks its path when it is sent:
 
-1. If you gave the station a path of its own (below), every attempt goes by it.
-2. Otherwise, if there is a **good heard path** to the station, attempts 1 and 2 go by it and attempts 3 and 4 by the path of the radio the message goes on.
+1. If you gave the station a path of its own on that radio (below), every attempt goes by it.
+2. Otherwise, if a path to the station is **learned** on that radio, attempts 1 and 2 go by it, and attempts 3 and 4 by a **wide path**.
 3. Otherwise every attempt goes by the path of the radio (its **Path** in Settings, Radio; at **Default** that is `WIDE2-2` on a Packet radio, `WIDE1-1` on a Mercury radio, a LoRa radio and Packet on HF).
 
-On a Mercury radio step 2 is the way back through a gateway, for a station heard there through one ([below](#the-radio-of-a-message)); a path heard on Mercury is not used.
+The **learned path** to a station on a radio is, in this order:
 
-A heard path is **good** when it is recent and repeated, in plain words:
+- the path of the attempt the station last acked on that radio, so that the next message starts on a path that worked. It is kept while NeoAPRS runs; on a Mercury radio for an hour;
+- else the way the station's packets come on that radio, turned round: no digipeaters when most of its packets of the last hour came direct, else the latest route they came by (heard "via OH2RCH-1 → OH2RCH-3", sent by `OH2RCH-3,OH2RCH-1`). With nothing heard in the last hour, the latest of the routes kept for the station counts;
+- on a Mercury radio, for a station heard there through a gateway, the way back through it ([below](#the-radio-of-a-message)).
 
-- The station was heard **direct** (no digipeater repeated its packet) at least twice in the last 60 minutes: the path is then no digipeaters at all.
-- Otherwise, take the latest route by which at least two of its packets came within the last 60 minutes, and send by it turned round (heard "via OH2RCH-1 → OH2RCH-3", send by `OH2RCH-3,OH2RCH-1`). A route with a hop that has no call (`WIDE1*`), a packet that came through an iGate from the internet, or more than 3 digipeaters is never used.
+A route with a hop whose call is not known (`WIDE1*`), and a packet that came from the internet through an iGate, are never used. Copies of one packet that came by several digipeaters count as one packet.
 
-One packet is luck, an hour-old route may be gone, so the choice is made again at every attempt: a route learned while the message is being sent counts for the next attempt, one that has gone stale does not. The message to the email gateway `EMAIL-2`, bulletins and groups, and the answers to queries always go by the radio's path. The path of each attempt is in the delivery chain of the message (the chips of its details). An ack goes by the station's own path, else the radio's.
+The **wide path** of attempts 3 and 4 is the radio's path with the digipeater that carried the station's packets first added after it, so that a fill-in digipeater near the station that only takes a packet naming it still takes this one: with `WIDE2-2` and a station heard via `OH2RCH-1 → OH2RCH-3`, it is `WIDE2-2,OH2RCH-1`. On a Mercury radio it is the gateway nearest you and `WIDE2-2`. Where the station was heard direct, or the call would not fit, it is the radio's path alone.
 
-The numbers (60 minutes, 2 packets, 3 digipeaters, 2 attempts) are fixed in the program; they are not settings.
+- An `RFONLY` or `NOGATE` in the radio's path stays at the end of every one of these paths.
+- An ack goes back the way the station's packets come, else by the path last acked, else by the radio's path; a path you set for the station comes first.
+- The message to the email gateway `EMAIL-2`, bulletins, lines to CQ and the answers to queries always go by the radio's path.
+- The path of each attempt is in the delivery chain of the message (the chips of its details).
+
+The choice is made again at every attempt, so a path learned while the message is being sent counts for the next attempt. The numbers (an hour, 2 attempts) are fixed in the program; they are not settings.
 
 ## A path for each station
 
-A station can have a path of its own, which overrides the Default choice above: the digipeaters that everything you send to it goes by, which means its messages (every attempt), their repeats and the acks of the messages it sends you.
+A station can have a path of its own, which overrides the choice above: the digipeaters that everything you send to it goes by, which means its messages (every attempt), their repeats and the acks of the messages it sends you.
 
 It is up to 8 digipeater calls separated by commas, checked as a radio's path is, or the word `DIRECT` for no digipeaters at all. An empty field is not a path: it is **Default**, the choice above. The requests to all stations round you (the Nearby tab's Ask around and the Objects tab's Local info) go by the path of each radio they go on.
 
@@ -186,11 +260,11 @@ The path belongs to the call as written, so OH2RDG and OH2RDG-7 have one each, a
 
 Set it in the field under **Path** of a conversation, or build it with the [path builder](#the-path-builder) beside the field. It is saved when you change the field and leave it (Enter does it). The x beside the field, the builder's **Default**, or emptying the field gives the choice back to Default.
 
-One line under the field says what the messages go by:
+The empty field shows in grey the path the next message takes. One line under the field says what the messages go by:
 
-- **Default: via OH2RDG,OH2RCH-2, then WIDE2-2**: the heard path for attempts 1 and 2, then the radio's.
+- **Default: via OH2RDG,OH2RCH-2, then WIDE2-2**: the learned path for attempts 1 and 2, then the radio's path, which the wide path starts with.
 - **Default: direct, then WIDE2-2**: the station is heard direct.
-- **Default: WIDE2-2**: nothing good was heard.
+- **Default: WIDE2-2**: nothing was learned.
 - **Your path: ...** when you set one.
 
 `WIDE2-2` is the path of a Packet radio at Default, as in these examples; on a Mercury radio, a LoRa radio or Packet on HF it is `WIDE1-1`.
@@ -206,14 +280,14 @@ Every field that takes a path has a small button beside it, the same everywhere:
 - **The picture** draws the path as the packet travels: you at the left, one station for each hop, and the station it is for at the right. A fill-in digipeater (`WIDE1-1`) is a house with an antenna, a wide-area digipeater or one named by its call a tower. Under each is the element as it reads when the packet reaches it, so `WIDE2-2` is two towers, `WIDE2-2` and then `WIDE2-1`, and under that, while there is room, **fill-in**, **wide-area** or **digipeater**.
 - The picture plays in a loop: the reach and the waves of each station that sends, one after the other, then a tick at the far station. The x on a hop takes it out (of `WIDE2-2`, one hop: it becomes `WIDE2-1`).
 - **PATH** is the path as text, to read or to type in; it is written in capitals, and Enter is **Use**. The line under it says the first thing that is wrong with it, and at its right the hops in all ("2 hops", or **Direct** for none). The line keeps its room, empty while all is well.
-- **Digipeaters heard** lists the digipeaters your station hears direct: the calls that were the last hop of a route you heard, and the stations with a digipeater's symbol whose packets came direct. The one that repeated the most packets for you comes first; each line has that number, when it was last heard direct and how far it is. A click names it in the path in the place of the generic hops, keeping the hops in all (two at most): `WIDE1-1,WIDE2-1` becomes `OH2RDK-7,WIDE2-1`.
+- **Digipeaters heard** lists the digipeaters that the radio of the path heard: the calls that were the last hop of a route it heard, and the stations with a digipeater's symbol. Those heard in the last hour come first, the one that repeated the most packets for you first among them; each line has that number, when it was last heard direct and how far it is. A click names it in the path in the place of the generic hops, keeping the hops in all (two at most): `WIDE1-1,WIDE2-1` becomes `OH2RDK-7,WIDE2-1`.
 - With a digipeater named, the list becomes **Next to OH2RDK-7**: the digipeaters seen next to it in the routes NeoAPRS counted for the stations, the one seen there for the most stations first, for a second named hop. With two named it is off.
 - **Fill-in digipeater** puts `WIDE1-1` in the path, which any digipeater near you takes, the small fill-in ones too. It is there only while the path has no hop: `WIDE1-1` goes first, and once.
 - **Wide-area digipeater** adds `WIDE2-1`, a hop that only the wide-area digipeaters take; a second press makes it `WIDE2-2`. It is off once the path has two hops, and where it would make a path that is not recommended (after `RELAY`, say).
 - **Direct** takes every hop out: the packet goes with no digipeater.
 - **Default** puts the field back to Default: what NeoAPRS sends by itself, which the PATH then shows. It is off while the path is at Default.
 - **As its packets come**, in a station's Path only, takes the route most of its packets came by, turned round (the suggested path of its card). It is off while no route of the station is known. When a station's packets reach you via `OH2RCH-2 → OH2RDK-7` (a wide-area digipeater, then the fill-in one near you), the path back is `OH2RDK-7,OH2RCH-2`, which the plain `WIDE2-1` or `WIDE2-2` may not take, as a fill-in digipeater relays only a packet that names it.
-- **Radio only** puts `RFONLY` last in the path, so that the iGates keep the packet off the internet. It is offered for a radio's path. A station's Path has its own Radio only tick beside it ([below](#radio-only)), so the builder has none there and takes a typed `RFONLY` out. Ask around and Local info always add `RFONLY`.
+- **Radio only**, a tick under the buttons, puts `RFONLY` last in the path, so that the iGates keep the packet off the internet ([below](#radio-only)). Every builder has it, a radio's and a station's. In a station's builder it can go with **Default**: the station keeps the Default path and gets `RFONLY` at its end. Ask around and Local info always add `RFONLY`.
 
 A path that is not usual is drawn as it is and gets a warning, never a refusal: **Use** still takes it.
 
@@ -229,7 +303,11 @@ The (i) beside the title says in four lines what the PATH is, what the fill-in a
 
 The APRS-IS rules say that an iGate does not put on the internet a packet whose path holds `NOGATE` or `RFONLY`. An iGate may honour that; it is not required to.
 
-A station marked **Radio only** (the tickbox beside the path, under **Path** in the header of a conversation) gets `RFONLY` as the last element of the path of every frame you send to it: each attempt of a message, each ack of one of its messages and each answer to one of its queries. With a path of Direct only `RFONLY` is the frame's only path entry. A path that holds `RFONLY` or `NOGATE` already gets no second one.
+Radio only is part of the path. Tick **Radio only** in the path builder of a station's **Path**, or type `RFONLY` at the end of the field: the field then shows it last, `OH2RCH-2,RFONLY`, or `DEFAULT,RFONLY` for a station left on Default, which goes on following the Default path. Like the path, it is kept for each radio apart. The x beside the field takes the path and Radio only off together.
+
+A station marked so gets `RFONLY` as the last element of the path of every frame you send to it on that radio: each attempt of a message, each ack of one of its messages and each answer to one of its queries. With a path of Direct only `RFONLY` is the frame's only path entry. A path that holds `RFONLY` or `NOGATE` already gets no second one.
+
+A radio's own **Path** can end in `RFONLY` in the same way (its builder has the same tick); then everything that radio sends by its path carries it.
 
 A message that came to you with `RFONLY` or `NOGATE` in its path is acked with `RFONLY` too.
 
@@ -243,21 +321,21 @@ With one radio on, every message goes on it and nothing here applies. With sever
 2. else, for half an hour after the station's last message to you that came direct, the radio that message came in on, so that your reply goes back the way the message came;
 3. else among the radios that heard the station itself (not a copy through a digipeater or an iGate) the one that did in the last six hours, a local one (Packet, LoRa) before a Mercury radio when both did, else the one that did last;
 4. else, for a station heard only through others, the radio that heard it in the last six hours, local first, else the one that heard it last. A copy that an iGate put on the air from the internet counts here, never as heard direct;
-5. a call no radio heard goes on a radio that can send, by the order of the boxes in Settings → Radio: the topmost one that is on ([radio.md](radio.md#what-goes-on-which-radio)). So does a text to `CQ`, `ALL` or `QST`, which is no station.
+5. a call no radio heard goes on a radio that can send, by the order of the boxes in Settings → Radio: the topmost one that is on ([radio.md](radio.md#what-goes-on-which-radio)). A line to `CQ` goes on the radio of its CQ chat.
 
 A radio whose frequency has moved to another band since it heard the station counts as not having heard it, in steps 2 to 4 and for an answer back through a gateway: the station was heard on the band the radio has left. The band is that of the radio's frequency, as its Radio control reads it ([radio-control.md](radio-control.md)) or as it was chosen, and is followed only while NeoAPRS runs: after a restart what was heard before counts again.
 
-A message keeps the radio of its first attempt for all its retries, after a restart too. It moves when you choose another radio in Path, or when its radio is switched off or removed; a message that went on another radio only because its own was off goes back to its own once that is on again. A message that no longer fits the radio it moves to fails with its reason.
+A message keeps the radio of its first attempt for all its retries, after a restart too. It moves when you choose another radio in Path, or when its radio is switched off or removed; a message that went on another radio only because its own was off goes back to its own once that is on again. A message that does not fit the radio it moves to fails with its reason.
 
 - **Path** starts with the row **Radio**: **Automatic**, which names the radio it gives now ("Automatic: Mercury"), then each radio that is on and can send, by its name. A choice applies from the next attempt and is kept for the call across a restart; forgetting the station forgets it too.
-- **Path and Radio only** under it belong to the radio in force. On a Mercury radio the line under the path says the radio's path ("Default: WIDE1-1"), or for a station heard there through a gateway the way back, "Default: via Q2GATE,OH2RCH-2".
+- **Path**, with Radio only in it, belongs to the radio in force. On a Mercury radio the line under the path says the radio's path ("Default: WIDE1-1"), or for a station heard there through a gateway the way back, "Default: via Q2GATE,OH2RCH-2".
 - **A path on Mercury** is for that station only: its messages and acks go by it instead of the radio's. From a Mercury radio, to reach a station behind another station's gateway, put that station's call first and then the digipeaters on the far side in the order your message must take them: `Q2GATE,OH2RCH-2,OH2RDK-7`. The answer comes back by itself, through the same digipeaters.
 - **The bytes left** under the text follow the path as you type it, and a path that leaves no room for any text is orange and not saved. The path you set for a station on one radio is not used on another.
 - **A call that was never heard** has the same Path box. Automatic names the radio the message will go on ("Automatic: Packet"), so you see it before Send; the radio and the path you choose are kept for that call and stay once it is heard.
 - **The station panel** of the Stations tab has the same Path box, and its questions go on the station's radio.
 - **An ack or an answer** goes back on the radio the message came in on, whatever the conversation's radio is. A message heard only on a radio that receives, or on one switched off or removed since, is acked on the radio a message to that station would take; a query heard only there is not answered.
-- **Email** (`EMAIL-2`) goes on the one radio chosen in the Email tab ([email.md](email.md#which-radio)). The Path box of the gateway shows that radio greyed: it is chosen there and nowhere else.
-- **The length.** Every message of 67 characters fits a Mercury frame by the radio's Default path; each call of a longer path takes 7 bytes from it. A message that does not fit the frame of its radio fails at once, and its state reads "too long for the radio" in place of the attempts; **Retry** says by how many characters to shorten it.
+- **Email** (`EMAIL-2`) goes the one way chosen in the Email tab, a radio or the internet ([email.md](email.md#which-radio)). The Path box of the gateway shows that radio greyed: it is chosen there and nowhere else. The services `ANSRVR` and `OTA` go the same way when the internet is chosen there.
+- **The length.** On a Mercury radio a message of 67 characters always fits: NeoAPRS packs it into the frame, and where the way back through a gateway is too long for the frame it takes a shorter one, the gateway and `WIDE2-1`. Only a long path you set for the station yourself can leave too little room. A message that does not fit the frame of its radio fails at once, and its state reads "too long for the radio" in place of the attempts; **Retry** says by how many characters to shorten it.
 
 ## Encrypted messages
 
@@ -313,18 +391,14 @@ From then on the sender is the station inside the wrapper:
 
 A station on the internet may have a name that is no radio call: a D-STAR gateway's `OH2XYZ-L`, an SSID above 15 (`OH2XYZ-20`), or more than six characters (`WINLINK`). Its messages are shown and acked like any other, and you can answer them; your answers go out on the radio for an iGate to pass on. Your own call and the stations you hear on the radio are always radio calls.
 
-The route of such a packet starts at the gate: "via OH7JHF-1 (internet)", or "via OH7JHF-1 (internet) → OH2RCH-3" when the gate's frame was repeated. It counts as "from the internet" and **never for the suggested path**: the gate is not a digipeater of the way back, because the sender is on the internet and nothing says it can be reached by RF through that gate.
+The route of such a packet starts at the gate: "via OH7JHF-1 (internet)", or "via OH7JHF-1 (internet) → OH2RCH-3" when the gate's frame was repeated. It counts as "from the internet" and **never for the suggested path**: the gate is not a digipeater of the way back, because the sender is on the internet and nothing says it can be reached by radio through that gate.
 
 ## What is kept
 
 Every message is stored while the daemon runs: each message to you, each message you send with every change of its state and attempts, and the ack or reject you receive.
 
-A message to another station that you only hear is kept too, as *overheard*. A message to a bulletin, announcement, group, `ALL`, `CQ`, `QST` or the weather service belongs to the board, not here. A query and a telemetry definition are in the packet log only. An overheard message is kept once for a repeat or a digipeater's copy within 30 minutes, and never acked. The acks and rejects of other stations are not messages.
+A message to another station that you only hear is kept too, as *overheard*. A line to `ALL`, `CQ` or `QST` is kept in the CQ chat of the radio that heard it. A message to a bulletin, an announcement, a group bulletin or the weather service belongs to the board, not here. A query and a telemetry definition are in the packet log only. An overheard message is kept once for a repeat or a digipeater's copy within 30 minutes, and never acked. The acks and rejects of other stations are not messages.
 
-Overheard messages are no conversation. The page lists them only when **Show overheard** is on, a pair of stations at a time.
+The page lists the overheard messages only when **Show overheard** is on, one conversation for each pair of stations.
 
-Nothing is dropped. Every message, overheard ones included, is held and shown, and the daily clean-up leaves messages alone. A message goes only when you delete it. The one bound is a database with more than 10000 messages: a start then takes the latest 10000 and says so in the log as a warning, and the older ones stay in the database.
-
-**Deleting.** The x of a conversation row removes every message of the conversation: the messages you sent to the station and the ones it sent you, from the database and from every page. Messages still being sent are cancelled first. Messages you only overheard stay, and so do the station's path and timeout. The call is read as a call (`oh2rdg` is `OH2RDG`), and SSIDs are different stations. For an overheard pair the x removes every overheard message from the first call to the second; your conversations are not touched.
-
-A message that is deleted and heard again within 30 minutes is not kept again.
+Nothing is dropped. Every message, overheard ones included, is held and shown, and the daily clean-up leaves messages alone. A message goes only when you delete it ([Deleting](#deleting)). The one bound is a database with more than 10000 messages: a start then takes the latest 10000 and says so in the log as a warning, and the older ones stay in the database.
