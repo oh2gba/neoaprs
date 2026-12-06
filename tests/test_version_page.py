@@ -216,6 +216,17 @@ async def test_github_is_asked_once_an_hour_and_the_last_good_answer_stands_whil
     )
 
 
+async def test_a_version_named_in_the_hold_file_is_the_latest_until_the_file_goes(page: Page) -> None:
+    hold = page.folder / "site" / "log" / "hold.txt"
+    hold.write_text("0.1.5\n")
+    assert (await page.ask())["version"] == "0.1.5" and not page.github.requests
+    hold.write_text("<not a version>")
+    assert (await page.ask())["version"] == "0.2.0", "a file that names no version holds nothing"
+    hold.write_text("0.1.5")
+    hold.unlink()
+    assert (await page.ask())["version"] == "0.2.0"
+
+
 async def test_without_a_cache_and_with_github_down_the_version_is_zero_and_the_call_is_logged_all_the_same(
     page: Page,
 ) -> None:

@@ -57,6 +57,11 @@ function neoaprs_latest_version(): string
 {
     $releases = neoaprs_env('RELEASES_URL', 'https://api.github.com/repos/oh2gba/neoaprs/releases/latest');
     $cache    = __DIR__ . '/log/latest.json';
+    // a release held back: while log/hold.txt names a version, that one is the latest (deleted, GitHub's is again)
+    $hold = trim((string)@file_get_contents(__DIR__ . '/log/hold.txt'));
+    if (preg_match(VERSION_RE, $hold)) {
+        return $hold;
+    }
     $known = json_decode((string)@file_get_contents($cache), true);
     $known = is_array($known) && preg_match(VERSION_RE, (string)($known['version'] ?? '')) ? (string)$known['version'] : '';
     $age = $known !== '' ? time() - (int)@filemtime($cache) : PHP_INT_MAX;
