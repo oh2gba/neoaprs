@@ -114,6 +114,17 @@ describe("App: messages", () => {
     expect(wrapper.find("#pane-messages .cqconvo").exists()).toBe(true);
   });
 
+  it("stands a conversation's card left of the map's cards that are open, in their row", async () => {
+    localStorage.setItem("NeoAPRS.chatcard", "sked");
+    localStorage.setItem("NeoAPRS.packets", "open");
+    const { wrapper } = await open();
+    const card = wrapper.find<HTMLElement>(".mapwrap .chatcard");
+    expect(wrapper.find(".mapwrap .packetscard").exists()).toBe(true);
+    expect(card.element.style.right).toBe("580px");
+    await wrapper.find(".packetscard .card-close").trigger("click");
+    expect(card.element.style.right).toBe("10px");
+  });
+
   describe("messages not seen", () => {
     const show = (state: "visible" | "hidden") => {
       Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });

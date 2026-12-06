@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A conversation of the Messages tab as a card over the map (dragged there from the list): the same view
 // as in the tab, Sked as ChatBox, Neo as NeoBox, a CQ chat as CqChat, any other as ConversationView, with its line to
-// write. It moves, sizes and closes as the monitor card does (useFreeDrag.ts, useCardSize.ts, its cross or
+// write. It stands in the row of the map's cards, left of those open (`right`), and moves, sizes and closes as the monitor card does (useFreeDrag.ts, useCardSize.ts, its cross or
 // Esc), its place and size remembered. Its head names the conversation, so the view's own name is not
 // shown again under it.
 import { computed, ref } from "vue";
@@ -29,8 +29,10 @@ const props = withDefaults(
     cqLines?: readonly CqLine[];
     cqName?: string | null;
     movable?: boolean;
+    /** px from the map's right edge while it is not moved: left of the other cards that are open */
+    right?: number;
   }>(),
-  { thread: () => [], cqLines: () => [], cqName: null, movable: false },
+  { thread: () => [], cqLines: () => [], cqName: null, movable: false, right: 10 },
 );
 const emit = defineEmits<{
   close: [];
@@ -67,7 +69,7 @@ const listeners = {
     ref="root"
     class="card chatcard"
     :class="{ moved: drag.moved.value, movable, sized: sizing.sized.value }"
-    :style="{ ...drag.style.value, ...sizing.style.value }"
+    :style="{ ...(drag.moved.value ? {} : { right: `${right}px` }), ...drag.style.value, ...sizing.style.value }"
     :aria-keyshortcuts="movable ? SIZE_KEYS : undefined"
     :aria-label="title"
     :data-call="id"

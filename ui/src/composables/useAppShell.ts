@@ -288,6 +288,8 @@ function useMapOverlays(
     return [cards.length > 0, closeReplay()].some(Boolean);
   };
   const isShown = (card: Overlay) => computed(() => shown.value.includes(card));
+  /** Where a conversation's card stands from the map's right edge: left of the cards shown, as they stand side by side. */
+  const chatRight = computed(() => shown.value.reduce((px, card) => px + CARD_PX[card] + MARGIN_PX, MARGIN_PX));
   return {
     statsOpen: open.stats,
     packetsOpen: open.packets,
@@ -297,6 +299,7 @@ function useMapOverlays(
     packetsShown: isShown("packets"),
     monitorShown: isShown("monitor"),
     repeatingShown: isShown("repeating"),
+    chatRight,
     replayOpen,
     closeOverlays,
   };
