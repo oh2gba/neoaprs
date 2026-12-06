@@ -5,6 +5,7 @@ answering gives the fixed reply, an old version is told to update, and only an i
 check saw ten minutes ago may write."""
 
 import fcntl
+import sys
 import hashlib
 import json
 import os
@@ -21,7 +22,9 @@ from typing import Any
 
 import pytest
 
+from neoaprs.services.neo import ENV_URL, NeoChat
 from neoaprs.updatefetch import multipart
+from tests.support.env import remember_stop
 from tests.support.phpserver import PHP, free_port
 from tests.support.ptyline import posix_only
 
@@ -192,7 +195,7 @@ class Server:
 
     def worker_busy(self) -> bool:
         lock = self.store / "worker.lock"
-        if not lock.exists():
+        if sys.platform == "win32" or not lock.exists():
             return False
         with lock.open("r") as h:
             try:
@@ -309,11 +312,18 @@ def test_whatever_keeps_claude_from_answering_gives_the_fixed_reply_and_its_reas
     elif setup == "none":
         server.claude({"none": True})
     elif setup == "ceiling":
-        (server.store / "calls.json").write_text(json.dumps({"month": time.strftime("%Y-%m", time.gmtime()), "count": 300, "recent": []}))
+        (server.store / "calls.json").write_text(
+            json.dumps({"month": time.strftime("%Y-%m", time.gmtime()), "count": 300, "recent": []})
+        )
     elif setup == "pace":
         (server.store / "calls.json").write_text(json.dumps({"month": "", "count": 0, "recent": [now - 30, now - 29]}))
     elif setup == "form":
-        server.claude({"status": 200, "body": json.dumps({"stop_reason": "end_turn", "content": [{"type": "text", "text": "plain words"}]})})
+        server.claude(
+            {
+                "status": 200,
+                "body": json.dumps({"stop_reason": "end_turn", "content": [{"type": "text", "text": "plain words"}]}),
+            }
+        )
     elif setup == "refusal":
         server.claude({"status": 200, "body": json.dumps({"stop_reason": "refusal", "content": []})})
     server.say(ident)
@@ -362,6 +372,8 @@ def test_twenty_lines_a_day_from_one_installation(server: Server) -> None:
 
 
 def test_one_worker_at_a_time_and_the_next_run_is_asked_for_while_the_queue_is_not_empty(server: Server) -> None:
+    if sys.platform == "win32":
+        pytest.skip("the server runs on Linux")
     first, second = server.seen(install_id()), server.seen(install_id())
     server.store.mkdir(parents=True, exist_ok=True)
     with (server.store / "worker.lock").open("w") as held:
@@ -386,10 +398,21 @@ def test_a_line_whose_runs_never_finished_gets_the_fixed_reply(server: Server) -
     ident = server.seen(install_id())
     queue = server.store / "queue"
     queue.mkdir(parents=True)
-    chat = {"v": 1, "lines": [{"id": 1, "at": "2026-12-06T10:00:00Z", "from": "user", "text": "hi", "state": "working"}]}
+    chat = {
+        "v": 1,
+        "lines": [{"id": 1, "at": "2026-12-06T10:00:00Z", "from": "user", "text": "hi", "state": "working"}],
+    }
     server.chat_file(ident).parent.mkdir(parents=True, exist_ok=True)
     server.chat_file(ident).write_text(json.dumps(chat))
-    item = {"hash": digest(ident), "line": 1, "text": "hi", "version": LATEST, "platform": "linux", "lang": "en", "tries": 2}
+    item = {
+        "hash": digest(ident),
+        "line": 1,
+        "text": "hi",
+        "version": LATEST,
+        "platform": "linux",
+        "lang": "en",
+        "tries": 2,
+    }
     (queue / "20261206-100000-aaaaaa.json").write_text(json.dumps(item))
     server.tick()
     assert server.answered(ident, 2)["lines"][1]["code"] == "received"
@@ -404,7 +427,9 @@ def test_our_own_line_from_the_outbox_goes_into_the_chat(server: Server) -> None
     (outbox / "not-a-hash.1.txt").write_text("dropped")
     server.tick()
     chat = server.answered(ident, 1)
-    assert chat["lines"] == [{"id": 1, "at": chat["lines"][0]["at"], "from": "neo", "text": "Hello from the project.\nSecond line."}]
+    assert chat["lines"] == [
+        {"id": 1, "at": chat["lines"][0]["at"], "from": "neo", "text": "Hello from the project.\nSecond line."}
+    ]
     assert list(outbox.iterdir()) == []
 
 
@@ -425,7 +450,9 @@ def test_the_update_check_keeps_when_it_first_saw_an_installation(server: Server
     ident = install_id()
 
     def check(sent: str) -> None:
-        with urllib.request.urlopen(f"http://127.0.0.1:{server.port}/version.php?v=0.40.0&os=linux&id={sent}", timeout=10) as r:
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{server.port}/version.php?v=0.40.0&os=linux&id={sent}", timeout=10
+        ) as r:
             assert json.loads(r.read())["version"] == LATEST
 
     check(ident)
@@ -437,3 +464,39 @@ def test_the_update_check_keeps_when_it_first_saw_an_installation(server: Server
     assert kept.read_text() == str(int(first) - 1000), "the first time stays"
     check("0")
     assert len(list(kept.parent.iterdir())) == 1, "a run not counted is not kept"
+
+
+async def test_the_daemon_says_a_line_and_reads_the_answer_from_the_server_also_when_its_id_was_too_new(
+    server: Server,
+) -> None:
+    """From the daemon's seat, with its own reading and posting against this server."""
+    ident = server.seen(install_id(), seconds_ago=300)
+
+    async def install() -> str:
+        return ident
+
+    neo = NeoChat("0.40.0", "linux", install, environ={ENV_URL: f"http://127.0.0.1:{server.port}/neo/"})
+    remember_stop(neo.stop)
+
+    async def report(page: dict[str, Any]) -> tuple[str, tuple[str, bytes] | None]:
+        return "THE LOGS", ("neoaprs-support.zip", b"PK\x03\x04zip")
+
+    neo.report = report
+    await neo.start()
+    await neo.poll()
+    assert neo.state == "ok" and neo.lines() == (), "no chat yet"
+    await neo.say("Where is the beacon set?", "de", {})
+    assert [(p.text, p.due > 0) for p in neo.pending()] == [("Where is the beacon set?", True)], "too new: it waits"
+    server.seen(ident, seconds_ago=3600)
+    for waiting in neo.pending():
+        waiting.due = 0
+    await neo.retry()
+    assert neo.pending() == [] and [line.state for line in neo.lines()] == ["queued"]
+    server.answered(ident, 2)
+    await neo.poll()
+    assert [(line.sender, line.text, line.state) for line in neo.lines()] == [
+        ("user", "Where is the beacon set?", "done"),
+        ("neo", "Open Settings, Radio.", "done"),
+    ]
+    assert "THE LOGS" in server.requests()[0]["request"]["messages"][0]["content"]
+    assert "Language of the reply: de" in server.requests()[0]["request"]["messages"][0]["content"]

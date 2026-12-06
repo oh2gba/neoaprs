@@ -14,6 +14,7 @@ from typing import Any, Protocol
 import tornado.web
 
 from neoaprs.controller import Controller
+from neoaprs.neo import digest_of
 
 from .headers import refuse_foreign_origin
 from .pagefiles import HostGate, SecurityHeaders, refuse_foreign_host, refuse_plain, refuse_unless_logged_in
@@ -82,6 +83,12 @@ class Bundler:
             return await asyncio.to_thread(build)
         finally:
             self.busy = False
+
+    async def report(self, page: dict[str, Any]) -> tuple[str, tuple[str, bytes] | None]:
+        """Return the logs as text and the bundle, for a line of Neo (neoaprs/services/neo.py)."""
+        name, data = await self.make(page)
+        log.info("support bundle made for a line of Neo: %s, %d KB", name, max(1, len(data) // 1024))
+        return digest_of(data), (name, data)
 
 
 @tornado.web.stream_request_body

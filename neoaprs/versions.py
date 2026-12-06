@@ -16,7 +16,6 @@ NOT_COUNTED = "update/not_counted"
 FREQUENCIES_URL = "https://neo.oh2gba.eu/frequencies.json"
 # the last good list, kept in the settings table (not a setting)
 FREQUENCIES_ROW = "update/frequencies"
-SUPPORT_URL = "https://neo.oh2gba.eu/support/send.php"
 MAX_MESSAGE = 200
 # an HF dial as the page names it: "7.0541 MHz USB"
 DIAL_PATTERN = r"^\d{1,2}\.\d{3,4} MHz (USB|LSB)$"

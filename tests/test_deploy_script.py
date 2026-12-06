@@ -373,7 +373,9 @@ def test_the_key_of_neo_goes_outside_the_web_root_from_a_file_that_is_gone_after
     (tools / "bws").write_text(KEYED_BWS, encoding="utf-8")
     done, args = run(repo, tools, "--site")
     assert done.returncode == 0, done.stderr
-    [local] = [flag for flag, to in zip(args, args[1:], strict=False) if to == "sftp://host.invalid/neo-private/claude.key"]
+    [local] = [
+        flag for flag, to in zip(args, args[1:], strict=False) if to == "sftp://host.invalid/neo-private/claude.key"
+    ]
     assert (repo.parent / "curl-args.txt.key").read_text().strip() == "sk-made-up-key"
     assert "-chmod 600 /neo-private/claude.key" in args
     assert not any("sk-made-up-key" in a for a in args), "the key is never on curl's command line"

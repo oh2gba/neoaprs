@@ -216,7 +216,7 @@ async def stand_ins(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[dict[str, 
         ("NEOAPRS_SATELLITES_URL", layers.url + SATELLITES_PATH),
         ("NEOAPRS_LAYERS_URL", layers.url),
         ("NEOAPRS_AISSTREAM_URL", layers.url),
-        ("NEOAPRS_SUPPORT_URL", layers.url),
+        ("NEOAPRS_NEO_URL", layers.url + "/neo/"),
     ):
         monkeypatch.setenv(name, url)
     yield {"aprsis": aprsis, "gpsd": gpsd, "layers": layers, "chat": chat, "version": version.url}

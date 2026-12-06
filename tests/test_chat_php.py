@@ -73,7 +73,11 @@ class Endpoint(PhpServer):
             return e.code, json.loads(e.read())
 
     def say(
-        self, text: object = "QRV on 7.0541", key: str | None = None, call: object = "OH2GBA", seen_ago: float | None = 3600
+        self,
+        text: object = "QRV on 7.0541",
+        key: str | None = None,
+        call: object = "OH2GBA",
+        seen_ago: float | None = 3600,
     ) -> tuple[int, dict[str, Any]]:
         key = key or token()
         if seen_ago is not None:

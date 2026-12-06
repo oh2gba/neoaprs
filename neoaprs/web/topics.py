@@ -31,6 +31,7 @@ from neoaprs.station import Station
 
 from .callroutes import CallRoutes
 from .chatwire import ChatFreshMsg, ChatLineRow
+from .neowire import NeoState
 from .digiwire import digi_topic
 from .hub import StateHub, Topic
 from .layerfeed import LayerLooks
@@ -189,6 +190,7 @@ class Topics:
                 "chat_lines", lambda: {str(line.id): self._chat_row(line) for line in ctl.chat.lines()}, self._chat_line
             )
         )
+        hub.add(Topic("neo", lambda: NeoState.of(ctl.neo.state, ctl.neo.can_say, ctl.neo.lines(), ctl.neo.pending())))
         hub.add(Topic("digi_log", *digi_topic(ctl.digipeater.digi_log)))
         hub.add(Topic("general", lambda: general_state(ctl.generalask.asked(), ctl.generalask.sent_on())))
         hub.add(Topic("call_routes", self.call_routes.whole, self.call_routes.item))
@@ -382,6 +384,7 @@ class Topics:
             (ctl.chat.changed, self._chat_changed),
             (ctl.chat.lines_changed, self._chat_lines_changed),
             (ctl.chat.fresh, self._chat_fresh),
+            (ctl.neo.changed, self._neo_changed),
             (ctl.digipeater.digi_log.changed, self._digi_log_changed),
             (ctl.mapfetch.changed, self._map_changed),
             (ctl.aloha.changed, self._map_changed),
@@ -502,6 +505,9 @@ class Topics:
 
     def _chat_changed(self) -> None:
         self.hub.changed("chat")
+
+    def _neo_changed(self) -> None:
+        self.hub.changed("neo")
 
     def _chat_lines_changed(self, ids: list[int]) -> None:
         for ident in ids:

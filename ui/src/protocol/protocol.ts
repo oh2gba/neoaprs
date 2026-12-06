@@ -1,7 +1,7 @@
 // The types of the wire protocol between the daemon and the page, written from the models of neoaprs/web/protocol.py by scripts/gen-protocol.py: never edited by hand.
 // `Command` is what the page sends (tagged by `cmd`), `Message` what the daemon sends (tagged by `type`), `TopicValues` the value of each topic the page follows.
 
-export type Command = PingCommand | AskStatusCommand | CheckUpdateCommand | ReleaseNotesCommand | SubscribeCommand | UnsubscribeCommand | ForgetStationCommand | ForgetAllStationsCommand | ListPortsCommand | FindRadioCommand | FindRadioCancelCommand | SetConfigCommand | BeaconNowCommand | StatusNowCommand | SendMessageCommand | SendKeyCommand | ForgetStationKeyCommand | NewMessageKeyCommand | QueryStationCommand | AskQruCommand | GeneralQueryCommand | MessageRetryCommand | MessageSendNowCommand | MessageCancelCommand | MessageDeleteCommand | ConversationDeleteCommand | OverheardDeleteCommand | GroupDeleteCommand | MessagesDeleteAllCommand | SetStationPathCommand | ClearStationPathCommand | SetStationRfOnlyCommand | SetStationAlertCommand | WeatherSeriesCommand | PacketHistoryCommand | PacketStatsCommand | PositionHistoryCommand | SpeedSeriesCommand | SignalSeriesCommand | StationTrafficCommand | AlertTestCommand | BulletinDeleteCommand | ObjectSetCommand | ObjectKillCommand | ObjectPauseCommand | ObjectResumeCommand | BulletinPostCommand | BulletinUnpostCommand | MapEstimateCommand | MapFetchCommand | MapWantedCommand | MapCancelCommand | UpdateNowCommand | UpdateCancelCommand | ChatSayCommand | PageErrorCommand | RadioAddCommand | RadioRemoveCommand | RadioChangeCommand | RadioTuneCommand | RadioKeyTestCommand | RadioScopeCommand | RadioLevelCommand | RadioDialCommand | RadioRigTestCommand | RigModelsCommand | StationRadioCommand | FrequenciesCommand | StationTrackCommand | LayerLookCommand | SatelliteLookCommand | IgateLookCommand | DoctorRunCommand;
+export type Command = PingCommand | AskStatusCommand | CheckUpdateCommand | ReleaseNotesCommand | SubscribeCommand | UnsubscribeCommand | ForgetStationCommand | ForgetAllStationsCommand | ListPortsCommand | FindRadioCommand | FindRadioCancelCommand | SetConfigCommand | BeaconNowCommand | StatusNowCommand | SendMessageCommand | SendKeyCommand | ForgetStationKeyCommand | NewMessageKeyCommand | QueryStationCommand | AskQruCommand | GeneralQueryCommand | MessageRetryCommand | MessageSendNowCommand | MessageCancelCommand | MessageDeleteCommand | ConversationDeleteCommand | OverheardDeleteCommand | GroupDeleteCommand | MessagesDeleteAllCommand | SetStationPathCommand | ClearStationPathCommand | SetStationRfOnlyCommand | SetStationAlertCommand | WeatherSeriesCommand | PacketHistoryCommand | PacketStatsCommand | PositionHistoryCommand | SpeedSeriesCommand | SignalSeriesCommand | StationTrafficCommand | AlertTestCommand | BulletinDeleteCommand | ObjectSetCommand | ObjectKillCommand | ObjectPauseCommand | ObjectResumeCommand | BulletinPostCommand | BulletinUnpostCommand | MapEstimateCommand | MapFetchCommand | MapWantedCommand | MapCancelCommand | UpdateNowCommand | UpdateCancelCommand | ChatSayCommand | NeoSayCommand | NeoLookCommand | PageErrorCommand | RadioAddCommand | RadioRemoveCommand | RadioChangeCommand | RadioTuneCommand | RadioKeyTestCommand | RadioScopeCommand | RadioLevelCommand | RadioDialCommand | RadioRigTestCommand | RigModelsCommand | StationRadioCommand | FrequenciesCommand | StationTrackCommand | LayerLookCommand | SatelliteLookCommand | IgateLookCommand | DoctorRunCommand;
 
 export type Message = HelloMessage | StatusMessage | PongMessage | ErrorMessage | SavedMessage | PortsMessage | StateMessage | PatchMessage | WeatherSeriesMessage | PacketHistoryMessage | PacketStatsMessage | PositionHistoryMessage | SpeedSeriesMessage | SignalSeriesMessage | StationTrafficMessage | AlertResultMessage | UpdateResultMessage | ReleaseNotesMessage | RadioSearchMessage | StationAlertMessage | ChatFreshMessage | RadioAddedMessage | StationTrackMessage | RadioLevelMessage | RigTestMessage | RigModelsMessage | LayerThingsMessage | SatellitesMessage | IgateSentMessage | DoctorResultMessage;
 
@@ -1066,6 +1066,48 @@ export interface ModemState {
   tx_peak_dbfs: number | null;
   /** the receive level as it is now, on Direwolf's own scale (0 to about 200: about 50 for most stations, under 5 too low, over 110 too high; `LIMITS.sound_card` has the zones): said every two seconds and at each packet heard; null while its Direwolf does not run, and for a modem that has none */
   rx_level: number | null;
+}
+
+/** A line of the conversation, checked by the daemon. The page shows the text as text, never as markup. */
+export interface NeoLineRow {
+  /** the server's id of the line, which grows by one with each line; negative for a line said here that the server has not taken yet */
+  id: number;
+  /** when the server took it (by the server's clock), or when it was said here */
+  at: string;
+  /** `user`: the operator of this installation; `neo`: Neo or the project */
+  sender: "user" | "neo";
+  /** what was said; empty for a fixed line of Neo (`code`) */
+  text: string;
+  /** a fixed line of Neo the page says in its own words: `received` (thank you, received, we will come back to you), `update` (update NeoAPRS first); empty for a line with a text */
+  code: "" | "received" | "update";
+  /** of a line of the user: `sent` (the daemon has it and is getting it to the server, or the server cannot be reached), `queued` (on the server's queue), `working` (being answered), `done`; `done` for a line of Neo */
+  state: "sent" | "queued" | "working" | "done";
+}
+
+/** The page opened Neo's conversation: the daemon reads the chat from the server now (else it reads every 5 seconds for 5 minutes after a line was said, and once an hour). */
+export interface NeoLookCommand {
+  cmd: "neo_look";
+}
+
+/** Says a line to Neo: the daemon posts it to the project's server, over the Internet and never by radio, with this installation's id, the version, the page's language, the logs and the radio traffic of the last hours as text, and the support bundle (made from `page`, as the download of the logs is). The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. An `error` when this copy has no installation id (`neo.off`), twenty lines were said today (`neo.day`), or the server did not take the line (`neo.refused`). */
+export interface NeoSayCommand {
+  cmd: "neo_say";
+  /** the line; not empty once cleaned (white space made single spaces, at most 1000 characters) */
+  text: string;
+  /** the page's language (`en`, `fi`, `pt-BR`), in which Neo answers */
+  lang: string;
+  /** what the page knows of itself, as for the download of the logs */
+  page: { [key: string]: unknown };
+}
+
+/** Neo's conversation for this installation, as the project's server keeps it, and the lines said here that it has not taken yet. The value of the topic `neo`, told whole as it changes. */
+export interface NeoState {
+  /** `off`: no installation id (a run from the source tree, a copy not counted) or the update check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known */
+  state: "off" | "connecting" | "ok" | "offline";
+  /** a line can be said (`neo_say`): false while `state` is `off` */
+  can_say: boolean;
+  /** the lines oldest first: the server's, then those said here that it has not taken yet */
+  lines: NeoLineRow[];
 }
 
 /** Makes a new key pair of ours in place of the old: the stations that have the old key must be sent the new one (`send_key`) before they can read us again. The fingerprint of the new key comes with the next `status`. Answered by that `status`, or by an `error` when the key could not be kept. */
@@ -2552,6 +2594,8 @@ export interface TopicValues {
   chat: ChatState;
   /** the lines of the chat by id (as text), the newest 100 the server keeps, all of them sent with the first `state`: a line read or said is a `set` of its row, one the server no longer has a `del`. Read every 15 seconds while the daemon runs */
   chat_lines: { [key: string]: ChatLineRow };
+  /** Neo, the help and feedback conversation of this installation, as the project's server keeps it: read every 5 seconds for 5 minutes after a line, else once an hour; told whole as it changes */
+  neo: NeoState;
   /** the latest 50 packets this station repeated or passed, by a running number (as text) that grows by one with each, in memory only: one sent again is a `set` of its row, the oldest beyond 50 a `del` */
   digi_log: { [key: string]: DigiLogRow };
   /** asking around: the last general query of each kind sent from here (?APRS?, ?IGATE?, ?WX?) and the stations heard after it that had been quiet before it; told whole as it changes */
