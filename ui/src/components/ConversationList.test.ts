@@ -193,6 +193,14 @@ describe("ConversationList: the chats and the foot line", () => {
     expect(wrapper.find('[data-call="CQ:3"] .conv-radio').text()).toBe("Mercury");
   });
 
+  it("names the radio of a CQ chat in its bin's label where several radios send", () => {
+    const wrapper = list({ pinned: [cq(1, { radio: "Mobile", clearable: true }), cq(2, { clearable: true })] });
+    expect(wrapper.findAll(".chat-item .conv-delete").map((bin) => bin.attributes("aria-label"))).toEqual([
+      "Delete the lines of Mobile: CQ",
+      "Delete the lines of CQ",
+    ]);
+  });
+
   it("empties a CQ chat with its bin pressed twice; an empty one keeps the bin's room", async () => {
     const wrapper = list({ pinned: [cq(1, { clearable: true }), cq(2)] });
     const bins = wrapper.findAll(".chat-item .conv-delete");
@@ -221,5 +229,7 @@ describe("ConversationList: the chats and the foot line", () => {
     expect(empty.find(".convs-foot .footcount").text()).toBe("0 conversations");
     const lines = list({ conversations: [], pinned: [cq(1, { clearable: true })] });
     expect(lines.find(".convs-foot .deleteall").attributes("disabled")).toBeUndefined();
+    const hidden = list({ conversations: [], overheardHidden: true });
+    expect(hidden.find(".convs-foot .deleteall").attributes("disabled")).toBeUndefined();
   });
 });

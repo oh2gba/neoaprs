@@ -88,6 +88,10 @@ export function useConversations(
   const selected = ref<string | null>(null);
   const list = computed(() => conversations(messages.values(), marks.readUpTo, showOverheard.value));
   const unread = computed(() => unreadTotal(list.value));
+  /** Overheard messages are there while they are not listed: Delete all has them to delete too. */
+  const overheardHidden = computed(
+    () => !showOverheard.value && [...messages.values()].some((row) => row.state === "overheard"),
+  );
   const thread = computed(() => (selected.value === null ? [] : threadOf(messages.values(), selected.value)));
 
   watch(
@@ -108,5 +112,5 @@ export function useConversations(
     { immediate: true },
   );
 
-  return { list, unread, selected, thread };
+  return { list, unread, overheardHidden, selected, thread };
 }

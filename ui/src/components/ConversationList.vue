@@ -40,8 +40,10 @@ const props = withDefaults(
     fixed?: readonly ChatEntry[];
     /** a row may be dragged onto the map as a card (not on a phone) */
     cards?: boolean;
+    /** overheard messages are there while they are not listed: Delete all deletes them too */
+    overheardHidden?: boolean;
   }>(),
-  { ours: null, pinned: () => [], fixed: () => [], cards: false },
+  { ours: null, pinned: () => [], fixed: () => [], cards: false, overheardHidden: false },
 );
 const emit = defineEmits<{
   select: [call: string];
@@ -62,11 +64,15 @@ const toMap = useDragToMap(
   (id) => emit("toCard", id),
   () => props.cards,
 );
-const chatName = (chat: ChatEntry): string => (chat.radio === null ? chat.name : `${chat.name} ${chat.radio}`);
+/** A chat's name, with its radio's where several radios send ("Packet: CQ", as its card's head says). */
+const chatName = (chat: ChatEntry): string =>
+  chat.radio === null ? chat.name : t("radio.line", { name: chat.radio, line: chat.name });
 
 const sure = useSure<string>();
 const sureAll = useSure<"all">();
-const anything = computed(() => props.conversations.length > 0 || props.pinned.some((chat) => chat.clearable));
+const anything = computed(
+  () => props.conversations.length > 0 || props.overheardHidden || props.pinned.some((chat) => chat.clearable),
+);
 const deleteAll = (): void => sureAll.press("all", () => emit("deleteAll"));
 
 /** The + that opened the dialog of a new conversation; null while it is closed. */
@@ -159,7 +165,7 @@ function remove(call: string): void {
           :tabindex="c.clearable ? undefined : -1"
           :aria-hidden="!c.clearable || undefined"
           :armed="sure.armed.value === c.id"
-          :label="t('messages.clear_chat', { name: c.name })"
+          :label="t('messages.clear_chat', { name: chatName(c) })"
           @click="c.clearable && sure.press(c.id, () => emit('clearChat', c.id))"
         />
       </li>
@@ -226,7 +232,7 @@ function remove(call: string): void {
           :tabindex="c.clearable ? undefined : -1"
           :aria-hidden="!c.clearable || undefined"
           :armed="sure.armed.value === c.id"
-          :label="t('messages.clear_chat', { name: c.name })"
+          :label="t('messages.clear_chat', { name: chatName(c) })"
           @click="c.clearable && sure.press(c.id, () => emit('clearChat', c.id))"
         />
       </li>

@@ -211,6 +211,7 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
             :selected="talk.selected.value"
             :thread="talk.thread.value"
             :show-overheard="talk.showOverheard.value"
+            :overheard-hidden="talk.overheardHidden.value"
             :group="talk.group.value"
             :pinned="cq.entries.value"
             :cq-lines="cq.linesOf(cqRadio(talk.selected.value) ?? 0)"

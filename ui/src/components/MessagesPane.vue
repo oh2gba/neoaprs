@@ -39,8 +39,10 @@ const props = withDefaults(
     cqLines?: readonly CqLine[];
     /** a conversation may be dragged onto the map as a card */
     cards?: boolean;
+    /** overheard messages are there while they are not listed */
+    overheardHidden?: boolean;
   }>(),
-  { group: null, pinned: () => [], cqLines: () => [], cards: false },
+  { group: null, pinned: () => [], cqLines: () => [], cards: false, overheardHidden: false },
 );
 const emit = defineEmits<{
   /** a conversation was picked; null: the open one was left (back on a narrow page) */
@@ -187,6 +189,7 @@ function sent(send: () => void): void {
       :pinned="pinned"
       :fixed="fixed"
       :cards="cards"
+      :overheard-hidden="overheardHidden"
       @select="emit('select', $event)"
       @to-card="emit('toCard', $event)"
       @clear-chat="clearChat"
