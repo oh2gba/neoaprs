@@ -99,6 +99,8 @@ export function useStationRadio(
   const choices = computed<readonly PageRadio[]>(() => (radios.severalSenders.value ? radios.senders.value : []));
   const pathShown = computed(() => radios.senders.value.length > 0);
   const radioOf = (): RadioId | undefined => (onPrefs.value ? undefined : over.value?.id);
+  /** The radio whose path, and Radio only, the Route shows. */
+  const radioId = computed<RadioId>(() => over.value?.id ?? PREFS_RADIO);
   return {
     over,
     named,
@@ -117,6 +119,10 @@ export function useStationRadio(
     /** The bytes of text a message holds on the radio now with no path; null where it has no frame limit. */
     textRoom: computed(() => route.value?.text_room ?? null),
     pathShown,
+    radioId,
+    /** The station is Radio only on the radio now. */
+    rfOnly: computed(() => prefs.rfOnlyOn(normalizeCall(call()), radioId.value)),
+    setRfOnly: (to: string, on: boolean): void => void prefs.setRfOnly(to, on, radioId.value),
     /** The way back through a gateway the station came by on the radio now (Mercury); "" for none. */
     reply: computed(() => (over.value === null ? "" : (row()?.replies[String(over.value.id)] ?? ""))),
     shown: computed(() => pathShown.value || choices.value.length > 0),

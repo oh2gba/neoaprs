@@ -277,7 +277,7 @@ class PrefBook:
             self.path_changed.emit(key, radio_id)
 
     # ---- RF only
-    async def set_rf_only(self, call: str, on: bool, radio_id: RadioId = FM_ID) -> None:
+    async def set_rf_only(self, call: str, on: bool, radio_id: RadioId) -> None:
         """Make what is sent to the station on the radio RF only, or not.
 
         Raise MessagingError for an invalid call or the email gateway."""

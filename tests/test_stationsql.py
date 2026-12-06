@@ -180,9 +180,11 @@ async def test_what_is_said_of_a_station_is_kept_replaced_and_forgotten_and_an_e
     clock.advance(60)
     assert await log.save_pref("OH2RDG", "OH2RCH-2")
     assert (await log.prefs())["OH2RDG"] == ("OH2RCH-2", frozenset(), None)
-    assert await log.save_pref("OH2ABC", None, (1,)) and (await log.prefs())["OH2ABC"] == (None, frozenset({1}), None), (
-        "the path taken away, RF only stays"
-    )
+    assert await log.save_pref("OH2ABC", None, (1,)) and (await log.prefs())["OH2ABC"] == (
+        None,
+        frozenset({1}),
+        None,
+    ), "the path taken away, RF only stays"
     assert await log.save_pref("OH2ABC", "WIDE2-1", ()) and (await log.prefs())["OH2ABC"] == (
         "WIDE2-1",
         frozenset(),

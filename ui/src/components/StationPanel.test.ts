@@ -158,15 +158,14 @@ describe("its own query", () => {
 });
 
 describe("the settings in the panel", () => {
-  it("send the station's path and RF only as they are changed", async () => {
+  it("send the station's path and Radio only as they are changed", async () => {
     make(station("OH2RDG"));
     expect(wrapper.find(".path-line").text()).toBe("Default: WIDE1-1,WIDE2-1");
     const path = wrapper.find(".stationpanel-settings input[type='text']");
     await path.setValue("OH2RCH-2");
-    await path.trigger("change");
     expect(send).toHaveBeenCalledWith({ cmd: "set_station_path", call: "OH2RDG", path: "OH2RCH-2" });
-    await wrapper.find(".rfonly input").setValue(true);
-    expect(send).toHaveBeenCalledWith({ cmd: "set_station_rf_only", call: "OH2RDG", on: true });
+    await path.setValue("OH2RCH-2,RFONLY");
+    expect(send).toHaveBeenCalledWith({ cmd: "set_station_rf_only", call: "OH2RDG", on: true, radio: 1 });
   });
 
   it("send the whole alert as a tickbox is ticked or cleared, and the distance once it is in the daemon's range, which is marked and not written out", async () => {
@@ -220,7 +219,7 @@ describe("the settings in the panel", () => {
   it("show the alert the station has, and take in a change of it from the daemon", async () => {
     make(station("OH2RDG"));
     expect((tick("on_air").element as HTMLInputElement).checked).toBe(false);
-    book.set("OH2RDG", { path: null, rf_only: false, alert: { on_air: false, within_km: 5, direct: true } });
+    book.set("OH2RDG", { path: null, rf_only: [], alert: { on_air: false, within_km: 5, direct: true } });
     await nextTick();
     expect(
       [tick("on_air"), tick("within"), tick("direct")].map((t) => (t.element as HTMLInputElement).checked),

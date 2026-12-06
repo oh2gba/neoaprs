@@ -313,6 +313,7 @@ LAYERS: dict[str, list[str]] = {
         "migrationsteps46",
         "migrationsteps47",
         "migrationsteps48",
+        "migrationsteps49",
     ],
     "services": [],
     "app": ["controller", "app", "wiring", "radioregistry", "radioedits", "radioflows", "radiohealth"],
@@ -658,6 +659,7 @@ SQL_HOMES: dict[str, str] = {
     "neoaprs/migrationsteps46.py": "migration 46, an object's own path goes, frozen: migration code",
     "neoaprs/migrationsteps47.py": "migration 47, e-mail goes out on one way, the Internet one to choose, frozen: migration code",
     "neoaprs/migrationsteps48.py": "migration 48, a packet says its path was cut to fit the Mercury radio, frozen: migration code",
+    "neoaprs/migrationsteps49.py": "migration 49, Radio only of a station is kept for each radio, frozen: migration code",
     "neoaprs/migrationsteps31.py": "migration 31, the radios as rows, frozen beside migrations.py: migration code",
     "neoaprs/migrationsteps32.py": "migrations 32 and 33, frozen: the air rows' radio as an id, the stations' history and paths by radio, the objects' radios",
     "neoaprs/migrationsteps34.py": "migration 34, frozen: no main radio, the ticks it stood for written, a bulletin's radios",
@@ -1028,9 +1030,9 @@ RADIO_WORDS: dict[str, tuple[int, str, str]] = {
     "neoaprs/tncprofile.py": (8, "W3", "the profiles by kind (HF_PROFILES, HF_BY_KEY, hf_profile_of, HF_DEFAULT)"),
     "neoaprs/tncsearch.py": (2, "open", "radio 1 as the default holder of a search"),
     "neoaprs/web/handlers.py": (
-        4,
+        3,
         "W3",
-        "radio 1 where the page names none: Find my radio's and a station's path (FM_ID, imported and used three times)",
+        "radio 1 where the page names none: Find my radio's and a station's path and Radio only (FM_ID, imported and used twice)",
     ),
     "neoaprs/web/tncwire.py": (
         3,

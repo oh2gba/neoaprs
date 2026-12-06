@@ -166,10 +166,9 @@ describe("Route of a call no radio heard", () => {
       callRoutes: routes({ [NEW]: { radio_choice: 2, radio_now: 2, paths: {}, text_max: null, text_room: null } }),
     });
     const box = await opened(wrapper);
-    const rfOnly = box.find<HTMLInputElement>(".rfonly input");
-    expect(rfOnly.element.disabled).toBe(false);
-    await rfOnly.setValue(true);
-    expect(sent("set_station_rf_only")).toEqual([{ cmd: "set_station_rf_only", call: NEW, on: true }]);
+    const path = box.find<HTMLInputElement>(".pathbox input[type='text']");
+    await path.setValue("RFONLY");
+    expect(sent("set_station_rf_only")).toEqual([{ cmd: "set_station_rf_only", call: NEW, on: true, radio: 2 }]);
   });
 
   it("takes a path on Mercury, and the room for the text follows it as it is typed", async () => {

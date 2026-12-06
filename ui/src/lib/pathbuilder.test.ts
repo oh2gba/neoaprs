@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { firstHops, hopsOf, nextHops, pathOf, reversedRoute } from "@/lib/pathbuilder";
+import { firstHops, hopsOf, nextHops, pathOf, reversedRoute, stationStart, stationText } from "@/lib/pathbuilder";
 import type { StationRow } from "@/protocol/protocol";
-import { ago, station } from "@/test/fixtures";
+import { NOW, ago, station } from "@/test/fixtures";
 
 /** A station with no known route except what a test gives. */
 const quiet = (call: string, extra: Partial<StationRow> = {}): StationRow =>
@@ -85,5 +85,61 @@ describe("as its packets come", () => {
     expect(reversedRoute(rows, "OH2NEAR")).toEqual([]);
     expect(reversedRoute(rows, "OH2NONE")).toBeNull();
     expect(reversedRoute(rows, "OH2GONE")).toBeNull();
+  });
+});
+
+describe("a station's field as the builder holds it", () => {
+  it("starts from the hops with RFONLY last, and at Default for an empty field, DEFAULT or RFONLY alone", () => {
+    expect(stationStart("")).toEqual({ hops: [], isDefault: true });
+    expect(stationStart("DEFAULT,RFONLY")).toEqual({ hops: ["RFONLY"], isDefault: true });
+    expect(stationStart("DIRECT")).toEqual({ hops: [], isDefault: false });
+    expect(stationStart("DIRECT,RFONLY")).toEqual({ hops: ["RFONLY"], isDefault: false });
+    expect(stationStart("OH2RCH-2,WIDE2-1,RFONLY")).toEqual({
+      hops: ["OH2RCH-2", "WIDE2-1", "RFONLY"],
+      isDefault: false,
+    });
+  });
+
+  it("is written back with DEFAULT,RFONLY for Default with the tick, DIRECT for no hop", () => {
+    expect(stationText([], true)).toBe("");
+    expect(stationText(["WIDE2-2", "RFONLY"], true)).toBe("DEFAULT,RFONLY");
+    expect(stationText([], false)).toBe("DIRECT");
+    expect(stationText(["RFONLY"], false)).toBe("DIRECT,RFONLY");
+    expect(stationText(["OH2RCH-2", "RFONLY"], false)).toBe("OH2RCH-2,RFONLY");
+  });
+});
+
+describe("the digipeaters of a radio", () => {
+  const heardOn = (radio: number, minutes: number): StationRow["heard"] => ({
+    [String(radio)]: { count: 4, last_at: ago(minutes * 60) },
+  });
+
+  it("are those that radio heard, those of the last hour first", () => {
+    const rows = [
+      digi("OH2OLD-1", { heard: heardOn(3, 300), heard_via: [] }),
+      digi("OH2NEW-2", { heard: heardOn(3, 10) }),
+      digi("OH2OTH-3", { heard: heardOn(4, 5) }),
+      quiet("OH2DPN", { heard_via: [["OH2OLD-1", 20]] }),
+    ];
+    expect(firstHops(rows, 3, NOW).map((choice) => choice.call)).toEqual(["OH2NEW-2", "OH2OLD-1"]);
+    expect(firstHops(rows, 4, NOW).map((choice) => choice.call)).toEqual(["OH2OTH-3"]);
+  });
+
+  it("offer after a named one only those the radio heard", () => {
+    const rows = [
+      digi("OH2RCH-2", { heard: heardOn(3, 10) }),
+      digi("OH2RDK-7", { heard: heardOn(3, 10) }),
+      digi("OH2FAR-1", { heard: heardOn(4, 10) }),
+      quiet("OH2DPN", {
+        best_route: "via OH2RCH-2 → OH2RDK-7",
+        route_marks: [mark(["OH2RCH-2", "OH2FAR-1"]), mark(["OH2RCH-2", "OH2RDK-7"])],
+      }),
+    ];
+    expect(nextHops(rows, "OH2RCH-2", ["OH2RCH-2"], 3).map((choice) => choice.call)).toEqual(["OH2RDK-7"]);
+    expect(
+      nextHops(rows, "OH2RCH-2", ["OH2RCH-2"])
+        .map((choice) => choice.call)
+        .sort(),
+    ).toEqual(["OH2FAR-1", "OH2RDK-7"]);
   });
 });

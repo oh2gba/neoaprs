@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from neoaprs.radiotype import FM_ID
 from neoaprs.message import MessagingError
 from neoaprs.messagelog import MessageLog
 from neoaprs.ownobject import OwnObject
@@ -221,14 +222,14 @@ async def test_our_own_station_and_our_own_objects_have_no_alert(rig: Rig) -> No
 async def test_an_alert_that_watches_nothing_takes_it_away_and_the_entry_goes_when_nothing_else_is_set(
     rig: Rig,
 ) -> None:
-    await rig.prefs.set_rf_only("OH2XYZ", True)
+    await rig.prefs.set_rf_only("OH2XYZ", True, FM_ID)
     await rig.alerts.set("OH2XYZ", Alert(on_air=True, within_km=25))
     assert rig.prefs.all()["OH2XYZ"].alert == Alert(on_air=True, within_km=25)
     await rig.alerts.set("OH2XYZ", Alert())
     assert rig.prefs.all()["OH2XYZ"].alert is None and rig.alerts.alerts() == {}
     rig.hear()
     assert rig.fired == []
-    await rig.prefs.set_rf_only("OH2XYZ", False)
+    await rig.prefs.set_rf_only("OH2XYZ", False, FM_ID)
     assert rig.prefs.all() == {}
     with pytest.raises(MessagingError, match="1 to 1000 km"):
         await rig.prefs.set_alert("OH2XYZ", Alert(within_km=0))

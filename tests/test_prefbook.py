@@ -64,7 +64,7 @@ async def test_a_path_and_rf_only_are_kept_by_the_call_and_read_back_by_the_next
     rig: Rig, restart: Callable[[], Rig]
 ) -> None:
     assert await rig.book.set_path(" oh2rdg ", "oh2rch-2, wide2-1") == ("OH2RCH-2", "WIDE2-1")
-    await rig.book.set_rf_only("OH2PU-9", True)
+    await rig.book.set_rf_only("OH2PU-9", True, FM_ID)
     assert await rig.book.set_path("OH2XYZ", "DIRECT") == ()
     assert rig.book.all() == {"OH2RDG": Pref(("OH2RCH-2", "WIDE2-1")), "OH2PU-9": Pref(None, ON_1), "OH2XYZ": Pref(())}
     assert rig.book.path_for("oh2rdg") == ("OH2RCH-2", "WIDE2-1")
@@ -158,7 +158,7 @@ async def test_up_to_eight_digipeaters_are_a_path(rig: Rig) -> None:
 
 
 async def test_a_station_that_is_not_a_call_can_have_no_path_and_no_rf_only(rig: Rig) -> None:
-    for action in (rig.book.set_path("Big Storm", "WIDE1-1"), rig.book.set_rf_only("Big Storm", True)):
+    for action in (rig.book.set_path("Big Storm", "WIDE1-1"), rig.book.set_rf_only("Big Storm", True, FM_ID)):
         with pytest.raises(MessagingError, match="call"):
             await action
     assert rig.book.path_for("STORM") == ("WIDE1-1", "WIDE2-1") and rig.book.all() == {}
@@ -168,12 +168,12 @@ async def test_clearing_one_part_keeps_the_other_and_clearing_the_last_removes_t
     rig: Rig, restart: Callable[[], Rig]
 ) -> None:
     await rig.book.set_path("OH2RDG", "WIDE2-1")
-    await rig.book.set_rf_only("OH2RDG", True)
+    await rig.book.set_rf_only("OH2RDG", True, FM_ID)
     await rig.book.clear_path("OH2RDG")
     assert rig.book.all() == {"OH2RDG": Pref(None, ON_1)} and await rig.log.prefs() == {"OH2RDG": (None, ON_1, None)}
     assert rig.book.path_for("OH2RDG") == ("WIDE1-1", "WIDE2-1", "RFONLY")
     await rig.book.set_path("OH2RDG", "DIRECT")
-    await rig.book.set_rf_only("OH2RDG", False)
+    await rig.book.set_rf_only("OH2RDG", False, FM_ID)
     assert rig.book.all() == {"OH2RDG": Pref(())} and await rig.log.prefs() == {"OH2RDG": ("", frozenset(), None)}, (
         "an empty path is something"
     )
@@ -188,9 +188,9 @@ async def test_what_is_told_is_each_set_and_each_clearing_that_changed_something
     await rig.book.set_path("OH2RDG", "WIDE2-1")
     # Set again: told again, the page is waiting for the answer
     await rig.book.set_path("OH2RDG", "WIDE2-1")
-    await rig.book.set_rf_only("OH2RDG", True)
-    await rig.book.set_rf_only("OH2RDG", False)
-    await rig.book.set_rf_only("OH2RDG", False)  # (nothing to clear: not told)
+    await rig.book.set_rf_only("OH2RDG", True, FM_ID)
+    await rig.book.set_rf_only("OH2RDG", False, FM_ID)
+    await rig.book.set_rf_only("OH2RDG", False, FM_ID)  # (nothing to clear: not told)
     await rig.book.clear_path("OH2RDG")
     await rig.book.clear_path("OH2RDG")
     await rig.book.clear_path("NOBODY")
@@ -204,7 +204,7 @@ async def test_what_is_told_is_each_set_and_each_clearing_that_changed_something
 
 
 async def test_two_changes_at_once_for_one_station_both_land(rig: Rig) -> None:
-    await asyncio.gather(rig.book.set_path("OH2RDG", "WIDE2-1"), rig.book.set_rf_only("OH2RDG", True))
+    await asyncio.gather(rig.book.set_path("OH2RDG", "WIDE2-1"), rig.book.set_rf_only("OH2RDG", True, FM_ID))
     assert rig.book.all() == {"OH2RDG": Pref(("WIDE2-1",), ON_1)} and await rig.log.prefs() == {
         "OH2RDG": ("WIDE2-1", ON_1, None)
     }
@@ -215,7 +215,7 @@ async def test_a_database_that_is_not_open_keeps_nothing_and_the_caller_is_told(
     with pytest.raises(MessagingError, match="the database is not open"):
         await closed.book.set_path("OH2RDG", "WIDE2-1")
     with pytest.raises(MessagingError, match="the database is not open"):
-        await closed.book.set_rf_only("OH2RDG", True)
+        await closed.book.set_rf_only("OH2RDG", True, FM_ID)
     await closed.book.clear_path("OH2RDG")  # (nothing there to clear: nothing to write)
     assert closed.book.all() == {} and closed.told == []
 
@@ -244,7 +244,7 @@ async def test_rf_only_is_set_kept_read_back_by_the_next_start_and_cleared(
     rig: Rig, restart: Callable[[], Rig]
 ) -> None:
     assert rig.book.path_for("OH2RDG") == ("WIDE1-1", "WIDE2-1")
-    await rig.book.set_rf_only("oh2rdg", True)
+    await rig.book.set_rf_only("oh2rdg", True, FM_ID)
     assert rig.book.all() == {"OH2RDG": Pref(rf_only=ON_1)} and await rig.log.prefs() == {"OH2RDG": (None, ON_1, None)}
     assert rig.told == [("OH2RDG", Pref(rf_only=ON_1))]
     again = restart()
@@ -255,14 +255,14 @@ async def test_rf_only_is_set_kept_read_back_by_the_next_start_and_cleared(
         "RFONLY",
     )
     assert again.book.path_for("OH2XYZ") == ("WIDE1-1", "WIDE2-1"), "the others are not RF only"
-    await rig.book.set_rf_only("OH2RDG", False)
+    await rig.book.set_rf_only("OH2RDG", False, FM_ID)
     assert rig.book.all() == {} and await rig.log.prefs() == {}, "nothing left in it: the row is deleted"
     assert rig.told[-1] == ("OH2RDG", None) and rig.book.path_for("OH2RDG") == ("WIDE1-1", "WIDE2-1")
 
 
 async def test_rf_only_goes_after_the_stations_own_path_and_direct_with_rf_only_is_just_rfonly(rig: Rig) -> None:
     await rig.book.set_path("OH2RDG", "OH2RCH-2,WIDE2-1")
-    await rig.book.set_rf_only("OH2RDG", True)
+    await rig.book.set_rf_only("OH2RDG", True, FM_ID)
     assert rig.book.path_for("OH2RDG") == ("OH2RCH-2", "WIDE2-1", "RFONLY")
     await rig.book.set_path("OH2RDG", "DIRECT")
     assert rig.book.path_for("OH2RDG") == ("RFONLY",)
@@ -274,29 +274,29 @@ async def test_rf_only_goes_after_the_stations_own_path_and_direct_with_rf_only_
 
 async def test_rf_only_sits_beside_the_path_and_the_entry_goes_when_the_last_of_them_does(rig: Rig) -> None:
     await rig.book.set_path("OH2RDG", "WIDE2-1")
-    await rig.book.set_rf_only("OH2RDG", True)
+    await rig.book.set_rf_only("OH2RDG", True, FM_ID)
     assert rig.book.all() == {"OH2RDG": Pref(("WIDE2-1",), ON_1)}
     await rig.book.clear_path("OH2RDG")
     assert rig.book.all() == {"OH2RDG": Pref(rf_only=ON_1)}, "RF only keeps the entry"
     await rig.book.set_path("OH2RDG", "WIDE2-2")
-    await rig.book.set_rf_only("OH2RDG", False)
+    await rig.book.set_rf_only("OH2RDG", False, FM_ID)
     assert rig.book.all() == {"OH2RDG": Pref(("WIDE2-2",))}
-    await rig.book.set_rf_only("OH2RDG", False)  # (already off: nothing to tell)
+    await rig.book.set_rf_only("OH2RDG", False, FM_ID)  # (already off: nothing to tell)
     assert rig.told[-1] == ("OH2RDG", Pref(("WIDE2-2",))) and len(rig.told) == 5
 
 
 async def test_the_email_gateway_can_never_be_rf_only_and_the_reason_is_told(rig: Rig) -> None:
     with pytest.raises(MessagingError, match="EMAIL-2 cannot be Radio only: the email gateway is on the internet"):
-        await rig.book.set_rf_only("email-2", True)
+        await rig.book.set_rf_only("email-2", True, FM_ID)
     assert rig.book.all() == {} and rig.told == [] and await rig.log.prefs() == {}
-    await rig.book.set_rf_only("EMAIL-2", False)  # (off is no error)
+    await rig.book.set_rf_only("EMAIL-2", False, FM_ID)  # (off is no error)
     assert rig.told == []
 
 
 @pytest.mark.parametrize("call", ["", "OH2 RDG", "TOOLONGCALL"])
 async def test_rf_only_is_for_a_call_and_a_name_that_is_none_is_refused(rig: Rig, call: str) -> None:
     with pytest.raises(MessagingError):
-        await rig.book.set_rf_only(call, True)
+        await rig.book.set_rf_only(call, True, FM_ID)
     assert rig.book.all() == {}
 
 
@@ -304,7 +304,7 @@ async def test_a_path_that_rfonly_would_make_longer_than_eight_is_refused_with_t
     eight = ",".join(f"OH2RC{n}" for n in range(8))
     await rig.book.set_path("OH2RDG", eight)
     assert rig.book.path_for("OH2RDG") == tuple(eight.split(","))
-    await rig.book.set_rf_only("OH2RDG", True)
+    await rig.book.set_rf_only("OH2RDG", True, FM_ID)
     with pytest.raises(MessagingError, match="path too long for Radio only"):
         rig.book.path_for("OH2RDG")
     await rig.book.set_path("OH2RDG", ",".join(eight.split(",")[:7]))
@@ -470,13 +470,13 @@ async def test_the_route_heard_comes_before_a_radios_own_path_and_after_the_one_
 
 async def test_rf_only_is_the_stations_on_each_radio_it_is_ticked_for_and_on_no_other(rig: Rig) -> None:
     r = RadioRig(rig.log, Paths())
-    await r.book.set_rf_only("OH2RDG", True)
+    await r.book.set_rf_only("OH2RDG", True, FM_ID)
     await r.book.set_path("OH2RDG", "OH2RDS", SECOND_FM)
     assert r.book.path_for("OH2RDG", None, SECOND_FM) == ("OH2RDS",), "the tick of radio 1 is not the other radio's"
     assert r.book.path_for("OH2RDG") == ("WIDE1-1", "WIDE2-1", "RFONLY")
     await r.book.set_rf_only("OH2RDG", True, SECOND_FM)
     assert r.book.path_for("OH2RDG", None, SECOND_FM) == ("OH2RDS", "RFONLY")
-    await r.book.set_rf_only("OH2RDG", False)
+    await r.book.set_rf_only("OH2RDG", False, FM_ID)
     assert r.book.path_for("OH2RDG") == ("WIDE1-1", "WIDE2-1")
     assert r.book.path_for("OH2RDG", None, SECOND_FM) == ("OH2RDS", "RFONLY"), "each radio keeps its own tick"
     await r.book.set_path("OH2RDG", ",".join(f"OH2D{n}" for n in range(8)), SECOND_FM)
@@ -541,7 +541,7 @@ async def test_a_path_set_cleared_or_changed_on_radio_1_is_told_with_its_radio_t
 ) -> None:
     r = RadioRig(rig.log, Paths())
     await r.book.set_path("OH2RDG", "OH2RCH-2")
-    await r.book.set_rf_only("OH2RDG", True)
+    await r.book.set_rf_only("OH2RDG", True, FM_ID)
     await r.book.set_path("OH2RDG", "OH2RCH-2")  # (the same again: no change of the path)
     await r.book.clear_path("OH2RDG")
     with pytest.raises(MessagingError):
@@ -602,10 +602,10 @@ async def test_a_path_on_another_radio_that_could_not_be_kept_again_is_said_in_t
     paths = Paths()
     r = RadioRig(rig.log, paths)
     await r.book.set_path("OH2RDG", "OH2RDS", SECOND_FM)
-    await r.book.set_rf_only("OH2RDG", True)
+    await r.book.set_rf_only("OH2RDG", True, FM_ID)
     monkeypatch.setattr(rig.log, "forget_pref", ForgetsAll(rig.log, paths))
     paths.open = False
-    await r.book.set_rf_only("OH2RDG", False)
+    await r.book.set_rf_only("OH2RDG", False, FM_ID)
     assert (
         r.book.all() == {} and r.book.path_on("OH2RDG", SECOND_FM) is None and r.paths_told[-1] == ("OH2RDG", SECOND_FM)
     )

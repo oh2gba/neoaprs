@@ -59,7 +59,7 @@ export async function open() {
     type: "state",
     topic: "station_prefs",
     rev: 0,
-    value: { OH2RDG: { path: "OH2RCH-2", rf_only: false, alert: null } },
+    value: { OH2RDG: { path: "OH2RCH-2", rf_only: [], alert: null } },
   });
   socket.say(status());
   await flushPromises();

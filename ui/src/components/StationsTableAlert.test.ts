@@ -19,7 +19,7 @@ const make = (home: { lat: number; lon: number } | null = { lat: 60.17, lon: 24.
   send = vi.fn((_command: Command) => true);
   book = shallowReactive(
     new Map<string, StationPref>([
-      ["OH2XYZ", { path: null, rf_only: false, alert: { on_air: true, within_km: 10, direct: false } }],
+      ["OH2XYZ", { path: null, rf_only: [], alert: { on_air: true, within_km: 10, direct: false } }],
     ]),
   );
   const daemon = fakeDaemon({ stations: rows, send, home, prefs: useStationPrefs(book, send) });
@@ -52,7 +52,7 @@ describe("the bell of a station with an alert set", () => {
 
   it("comes and goes with the station's entry of the daemon", async () => {
     make();
-    book.set("OH2RDG", { path: null, rf_only: false, alert: { on_air: false, within_km: null, direct: true } });
+    book.set("OH2RDG", { path: null, rf_only: [], alert: { on_air: false, within_km: null, direct: true } });
     book.delete("OH2XYZ");
     await nextTick();
     expect(row("OH2RDG").find(".alert-bell svg").attributes("aria-label")).toBe("Alert when heard direct");

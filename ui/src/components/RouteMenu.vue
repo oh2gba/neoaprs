@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // "Path" in a conversation header: a button that opens a box with the radio the messages go on,
-// the path and the Radio only tickbox (StationPrefs). Esc, an outside click or tap, or focus leaving
+// the path, which says Radio only (StationPrefs). Esc, an outside click or tap, or focus leaving
 // closes it. A dot on the button says the path is not the default.
 import { computed, ref, watch } from "vue";
 import StationPrefs from "@/components/StationPrefs.vue";
@@ -14,7 +14,8 @@ const props = withDefaults(
     call: string;
     paths: ReadonlyMap<string, string>;
     fallbackPath: string;
-    rfOnly?: ReadonlySet<string>;
+    rfOnly?: boolean;
+    radioId?: RadioId | null;
     heard?: string | null;
     radios?: readonly PageRadio[];
     choice?: RadioId | null;
@@ -25,7 +26,8 @@ const props = withDefaults(
     room?: number | null;
   }>(),
   {
-    rfOnly: () => new Set<string>(),
+    rfOnly: false,
+    radioId: null,
     heard: null,
     radios: () => [],
     choice: null,
@@ -48,10 +50,7 @@ const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const button = ref<HTMLButtonElement | null>(null);
 const changed = computed(
-  () =>
-    props.choice !== null ||
-    effectivePath(props.paths, props.fallbackPath, props.call).own ||
-    props.rfOnly.has(props.call),
+  () => props.choice !== null || effectivePath(props.paths, props.fallbackPath, props.call).own || props.rfOnly,
 );
 
 /** Esc closes the box and is not passed on (on a narrow page it would also go back to the list). */
@@ -81,6 +80,7 @@ watch(
         :paths="paths"
         :fallback-path="fallbackPath"
         :rf-only="rfOnly"
+        :radio-id="radioId"
         :heard="heard"
         :radios="radios"
         :choice="choice"

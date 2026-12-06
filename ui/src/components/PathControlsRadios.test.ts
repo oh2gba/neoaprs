@@ -97,18 +97,16 @@ describe("Route in a conversation", () => {
 
   it("holds, with one radio on, the path and RF only as today, and no radio to choose", async () => {
     const box = await opened(conversation(FM, "OH2FM"));
-    expect(box.findAll("label").map((l) => l.text())).toEqual(["Path", "Radio only"]);
+    expect(box.findAll("label").map((l) => l.text())).toEqual(["Path"]);
     expect(box.find("select").exists()).toBe(false);
   });
 
   it("is there for a station messaged on Mercury while the Packet radio is on too: its radio first, then the path live as on Packet, RF only live, and the line saying what the messages go by (plan section 6)", async () => {
     const box = await opened(conversation(BOTH, "OH2HF"));
-    expect(box.findAll("label").map((l) => l.text())).toEqual(["Radio", "Path", "Radio only"]);
+    expect(box.findAll("label").map((l) => l.text())).toEqual(["Radio", "Path"]);
     expect(options(box)).toEqual(["Automatic: Mercury", "Packet", "Mercury"]);
     const path = box.find<HTMLInputElement>(".pathbox input[type='text']");
     expect([path.element.disabled, path.attributes("title")]).toEqual([false, undefined]);
-    expect(box.find<HTMLInputElement>(".rfonly input").element.disabled).toBe(false);
-    expect(box.find(".rfonly").attributes("title")).toBeUndefined();
     expect(box.find(".path-line").text()).toBe("Default: WIDE1-1");
     expect(box.find<HTMLButtonElement>(".pathbox button").element.disabled).toBe(false);
     await path.setValue("OH2GBA-15,OH2RCH-2");
@@ -129,10 +127,10 @@ describe("Route in a conversation", () => {
     expect(plain.find(".compose-left").text()).toBe("67 left");
     await typed(plain, "OH2GBA-15,OH2RCH-2,OH2RDK-7");
     expect(plain.find(".compose-left").text()).toBe("66 left");
-    const prefs = useStationPrefs(new Map([["OH2HF", { path: null, rf_only: true, alert: null }]]), () => true);
+    const prefs = useStationPrefs(new Map([["OH2HF", { path: null, rf_only: [2], alert: null }]]), () => true);
     const wrapper = conversation(BOTH, "OH2HF", stations(hf), { prefs });
     const left = () => wrapper.find(".compose-left").text();
-    const field = await typed(wrapper, "OH2GBA-15,OH2RCH-2,OH2RDK-7");
+    const field = await typed(wrapper, "OH2GBA-15,OH2RCH-2,OH2RDK-7,RFONLY");
     expect(left(), "RFONLY after the path").toBe("59 left");
     await tell(daemon, { stations: stations({ ...hf, paths: { "2": "OH2GBA-15,OH2RCH-2,OH2RDK-7" }, text_max: 59 }) });
     expect(left()).toBe("59 left");
@@ -146,26 +144,22 @@ describe("Route in a conversation", () => {
     const box = await opened(wrapper);
     expect(box.find(".path-line").text()).toBe("Default: via OH2GBA-12,OH2RCH-2");
     expect(box.find<HTMLInputElement>(".pathbox input[type='text']").element.disabled).toBe(false);
-    const rfOnly = box.find<HTMLInputElement>(".rfonly input");
-    expect([rfOnly.element.disabled, box.find(".rfonly").attributes("title")]).toEqual([false, undefined]);
-    await rfOnly.setValue(true);
-    expect(sent("set_station_rf_only")).toEqual([{ cmd: "set_station_rf_only", call: "OH2HF", on: true }]);
+    const field = box.find<HTMLInputElement>(".pathbox input[type='text']");
+    await field.setValue("RFONLY");
+    expect(sent("set_station_rf_only")).toEqual([{ cmd: "set_station_rf_only", call: "OH2HF", on: true, radio: 2 }]);
+    expect(sent("set_station_path")).toEqual([]);
     await tell(daemon, { stations: stations(hfHeard) });
-    expect([
-      wrapper.find(".path-line").text(),
-      wrapper.find<HTMLInputElement>(".rfonly input").element.disabled,
-    ]).toEqual(["Default: WIDE1-1", false]);
+    expect(wrapper.find(".path-line").text()).toBe("Default: WIDE1-1");
   });
 
   it("keeps the path of the Packet radio while the station goes over Mercury, and shows it again once it goes over Packet", async () => {
-    const prefs = useStationPrefs(new Map([["OH2BOTH", { path: "OH2RCH-2", rf_only: true, alert: null }]]), () => true);
+    const prefs = useStationPrefs(new Map([["OH2BOTH", { path: "OH2RCH-2", rf_only: [1], alert: null }]]), () => true);
     const wrapper = conversation(BOTH, "OH2BOTH", stations({ ...bothHeard, radio_now: 2 }), { prefs });
     let box = await opened(wrapper);
     expect(box.find<HTMLInputElement>(".pathbox input[type='text']").element.value).toBe("");
-    expect(box.find<HTMLInputElement>(".rfonly input").element.checked).toBe(true);
     await tell(daemon, { stations: stations({ ...bothHeard, radio_now: 1 }) });
     box = wrapper.find(".route-box");
-    expect(box.find<HTMLInputElement>(".pathbox input[type='text']").element.value).toBe("OH2RCH-2");
+    expect(box.find<HTMLInputElement>(".pathbox input[type='text']").element.value).toBe("OH2RCH-2,RFONLY");
     expect(box.find<HTMLInputElement>(".pathbox input[type='text']").element.disabled).toBe(false);
     expect([sent("clear_station_path"), sent("set_station_rf_only")]).toEqual([[], []]);
   });
@@ -176,7 +170,7 @@ describe("Route in a conversation", () => {
       expect(
         box.findAll("label").map((l) => l.text()),
         call,
-      ).toEqual(["Path", "Radio only"]);
+      ).toEqual(["Path"]);
       expect(hasRoute(conversation(NONE, call)), call).toBe(false);
     }
   });
@@ -239,12 +233,7 @@ describe("Route in a conversation", () => {
       box.find(".route-radio").classes(),
       options(box),
       box.findAll("label").map((l) => l.text()),
-    ]).toEqual([
-      false,
-      ["pathbox", "route-radio"],
-      ["Automatic: Packet", "Packet", "Mercury"],
-      ["Radio", "Path", "Radio only"],
-    ]);
+    ]).toEqual([false, ["pathbox", "route-radio"], ["Automatic: Packet", "Packet", "Mercury"], ["Radio", "Path"]]);
     const before = box.findAll(".prefs > *").map((row) => row.classes()[0]);
     await tell(daemon, { stations: stations(fmHeard, station("OH2NEW", { heard: heardBy([1, 1]), radio_now: 1 })) });
     const now = wrapper.find(".route-box");
@@ -276,7 +265,7 @@ describe("Route in a conversation", () => {
     const dimmed =
       sheet.match(/([^{}]*)\{\s*opacity: 0\.5;\s*\}/g)?.find((rule) => rule.includes(".field.disabled label")) ?? "";
     expect(dimmed).toContain(".pathbox.disabled .path-label");
-    expect(dimmed, "RF only stays live on a radio that carries no path").not.toContain(".rfonly");
+    expect(dimmed).not.toContain(".rfonly");
   });
 
   it("sets and clears the path of the radio in force: radio 1's as before, another's with the radio named, its own path setting as the automatic one", async () => {

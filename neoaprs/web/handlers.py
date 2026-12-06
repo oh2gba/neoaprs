@@ -434,24 +434,28 @@ async def messages_delete_all(ctx: Ctx, cmd: MessagesDeleteAll) -> None:
         await ctx.ctl.messaging.delete_all()
 
 
+def station_radio(ctx: Ctx, cmd: SetStationPath | ClearStationPath | SetStationRfOnly) -> int:
+    """Return the radio a station's path or Radio only is for: radio 1 when none is named; `radio.unknown` once it is removed, so no row names a gone radio."""
+    return named_radio(ctx, cmd.cmd, FM_ID if cmd.radio is None else cmd.radio).id
+
+
 @command(SetStationPath)
 async def set_station_path(ctx: Ctx, cmd: SetStationPath) -> None:
-    # Radio 1 when none is named; `radio.unknown` once it is removed, so no row names a gone radio.
-    radio = named_radio(ctx, cmd.cmd, FM_ID if cmd.radio is None else cmd.radio).id
+    radio = station_radio(ctx, cmd)
     with refused(cmd.cmd):
         await ctx.ctl.prefbook.set_path(cmd.call, cmd.path, radio)
 
 
 @command(ClearStationPath)
 async def clear_station_path(ctx: Ctx, cmd: ClearStationPath) -> None:
-    radio = named_radio(ctx, cmd.cmd, FM_ID if cmd.radio is None else cmd.radio).id
+    radio = station_radio(ctx, cmd)
     with refused(cmd.cmd):
         await ctx.ctl.prefbook.clear_path(cmd.call, radio)
 
 
 @command(SetStationRfOnly)
 async def set_station_rf_only(ctx: Ctx, cmd: SetStationRfOnly) -> None:
-    radio = named_radio(ctx, cmd.cmd, FM_ID if cmd.radio is None else cmd.radio).id
+    radio = station_radio(ctx, cmd)
     with refused(cmd.cmd):
         await ctx.ctl.prefbook.set_rf_only(cmd.call, cmd.on, radio)
 

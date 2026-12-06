@@ -46,6 +46,9 @@ const {
   auto,
   fixed,
   pathShown,
+  radioId,
+  rfOnly,
+  setRfOnly,
   reply,
   textRoom,
   setPath,
@@ -169,7 +172,8 @@ function onEsc(event: KeyboardEvent): void {
               :call="row.call"
               :paths="paths"
               :fallback-path="fallback"
-              :rf-only="prefs.rfOnly.value"
+              :rf-only="rfOnly"
+              :radio-id="radioId"
               :heard="heardPaths.get(row.call) ?? null"
               :radios="choices"
               :choice="choice"
@@ -180,7 +184,7 @@ function onEsc(event: KeyboardEvent): void {
               :room="textRoom"
               @path="setPath"
               @clear-path="clearPath"
-              @set-rf-only="prefs.setRfOnly"
+              @set-rf-only="setRfOnly"
               @radio="chooseRadio"
             />
           </fieldset>
