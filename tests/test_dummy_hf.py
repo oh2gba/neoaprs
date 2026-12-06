@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import sqlite3
 import sys
 import threading
 import time
@@ -35,7 +36,7 @@ from neoaprs.tncmode import read_frame
 from neoaprs.tncprofile import DUMMY_HF, HF_PROFILES, MERCURY, MERCURY_OWN, hf_profile_of
 from tests.support import fakemercury
 from tests.support.clock import FixedClock
-from tests.support.env import Env, until_started
+from tests.support.env import Env, until, until_started
 from tests.support.hfchannel import NONBLOCK
 from tests.support.modemports import own_ports
 from tests.support.mercuryworld import World
@@ -509,11 +510,11 @@ async def test_our_position_is_withheld_from_the_internet_while_any_radio_that_i
 
 
 @pytest.mark.parametrize("leave", [{"hf_profile": "mercury"}, {"hf_enabled": False, "fm_enabled": True}])
-async def test_a_dummy_hf_radio_that_stops_being_one_cancels_what_was_being_sent_to_its_stations_and_forgets_them(
+async def test_a_dummy_hf_radio_that_stops_being_one_takes_its_stations_and_what_was_being_sent_to_them_along(
     tmp_path: Path, fast: None, caplog: pytest.LogCaptureFixture, leave: dict[str, object]
 ) -> None:
     """Nothing made up stays once a real radio is on: when the radio gets another type or is
-    switched off, retries to its made-up stations are cancelled so that they cannot hold the real
+    switched off, its stations go with the messages to them, so that no retry can hold the real
     channel."""
     caplog.set_level(logging.INFO, logger="neoaprs")
     e = Env(
@@ -552,17 +553,14 @@ async def test_a_dummy_hf_radio_that_stops_being_one_cancels_what_was_being_sent
         "and forgets none of its stations"
     )
     assert await e.ctl.change_config(lambda c: replace(c, **leave))
-    assert getattr(e.ctl.messaging.get(kuopio.id), "state", "") == "cancelled"
+    await until(lambda: e.ctl.messaging.get(kuopio.id) is None)
     assert getattr(e.ctl.messaging.get(real.id), "state", "") == "sending", (
         "a message to a real station is the operator's to cancel"
     )
     assert [s.call for s in e.ctl.stationbook.stations() if s.call.startswith("Q")] == [], (
         "the made-up stations are gone"
     )
-    assert (
-        "cancelled: the Dummy Mercury radio that makes Q1KUO up is left" in caplog.text
-        and "forgot the made-up stations of the Dummy Mercury radio: " in caplog.text
-    )
+    assert "forgot what radio 2 made up" in caplog.text
     radio = e.ctl.radios.get(HF_ID)
     assert radio is not None and not (radio.spec.enabled and radio.rtype.dummy) and radio.line is e.hf, (
         "the same radio and the same line, a Dummy no longer"
@@ -570,12 +568,12 @@ async def test_a_dummy_hf_radio_that_stops_being_one_cancels_what_was_being_sent
     await e.stop()
 
 
-async def test_an_fm_dummy_radio_that_stops_being_one_takes_nothing_along(
+async def test_an_fm_dummy_radio_that_stops_being_one_takes_its_stations_along(
     tmp_path: Path, fast: None, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The FM Dummy's stations are made round the station under calls that are not its own to
-    forget: they stay until the daily prune."""
-    caplog.set_level(logging.INFO, logger="neoaprs.controller")
+    """The stations the plain Dummy radio made up go with it, though their calls are made round the
+    station: the radio that heard them is the one that leaves."""
+    caplog.set_level(logging.INFO, logger="neoaprs.pretend")
     e = Env(
         tmp_path,
         radio=False,
@@ -598,10 +596,21 @@ async def test_an_fm_dummy_radio_that_stops_being_one_takes_nothing_along(
     radio = e.ctl.radios.get(FM_ID)
     assert radio is not None and radio.rtype.dummy and radio.driver_key == "tnc"
     assert await e.ctl.change_config(lambda c: replace(c, tnc_profile="kiss"))
-    assert not radio.rtype.dummy and getattr(e.ctl.messaging.get(sent.id), "state", "") == "sending"
-    assert (
-        set(heard) <= {s.call for s in e.ctl.stationbook.stations()}
-        and "forgot the made-up stations" not in caplog.text
-        and "cancelled" not in caplog.text
-    )
+    assert not radio.rtype.dummy
+    await until(lambda: e.ctl.messaging.get(sent.id) is None)
+    assert not {s.call for s in e.ctl.stationbook.stations() if s.call.startswith("Q")}
+    assert "forgot what radio 1 made up" in caplog.text
+    db = e.ctl.store.db
+    assert db is not None
+
+    def left(c: sqlite3.Connection) -> tuple[int, int, int, int]:
+        one = lambda q: int(c.execute(q).fetchone()[0])  # noqa: E731
+        return (
+            one("SELECT COUNT(*) FROM packet WHERE radio = 1"),
+            one("SELECT COUNT(*) FROM station WHERE call LIKE 'Q%'"),
+            one("SELECT COUNT(*) FROM station_radio WHERE radio_id = 1"),
+            one("SELECT COUNT(*) FROM message WHERE radio = 1 OR to_call LIKE 'Q%'"),
+        )
+
+    assert await db.read(left) == (0, 0, 0, 0), "nothing of it stays in the database to come back after a restart"
     await e.stop()

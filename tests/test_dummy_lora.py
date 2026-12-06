@@ -522,9 +522,9 @@ async def test_a_dummy_lora_radio_added_from_the_page_runs_hears_its_stations_be
     tracker = await e.ctl.messaging.send(call_of("Q9TRK-7", id), "a tracker takes no messages")
     await page.send({"cmd": "radio_change", "radio": id, "enabled": False})
     await page.until(lambda: not page.topics["radios"][str(id)]["enabled"])
-    assert getattr(e.ctl.messaging.get(tracker.id), "state", "") == "cancelled", (
-        "a radio that leaves its made-up world takes the messages to it along"
+    await until(lambda: e.ctl.messaging.get(tracker.id) is None)
+    assert not {s.call for s in e.ctl.stationbook.stations()} & made_up_calls("dummy-lora", id), (
+        "a radio that leaves its made-up world takes the messages to it and its stations along"
     )
-    assert not {s.call for s in e.ctl.stationbook.stations()} & made_up_calls("dummy-lora", id), "and its stations"
-    assert "forgot the made-up stations of the Dummy LoRa radio: " in caplog.text
+    assert f"forgot what radio {id} made up" in caplog.text
     await e.stop()
