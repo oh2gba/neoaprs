@@ -74,6 +74,7 @@ const MODEM_WAITING: Record<ModemState["reason"], MessageId> = {
   ports_taken: "settings.tnc.hf.ports_taken",
   receive_stalled: "settings.tnc.hf.receive_stalled",
   sound_card_in_use: "settings.tnc.hf.sound_card_in_use",
+  no_answer: "settings.tnc.hf.no_answer",
 };
 
 /** The hover title's addition: how much has come in and gone out. */

@@ -39,6 +39,7 @@ REASONS = (
     "ports_taken",
     "receive_stalled",
     "sound_card_in_use",
+    "no_answer",
 )
 PORTS_TAKEN = "another program is already using Mercury's ports: NeoAPRS does not start a second Mercury beside it"
 KEYING_WORDS = {

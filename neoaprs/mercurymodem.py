@@ -64,6 +64,7 @@ OPEN_TO_NETWORK = (
 )
 # Mercury runs deaf and mute when its sound card fails, so the program is ended.
 SOUND_CARD_FAILED = "the sound card could not be opened: choose another one in the Sound card field"
+NO_ANSWER = "the Mercury run by something else at {address} does not answer"
 RECEIVE_RESTART = "Mercury heard nothing (its receive side stalled) and is started again"
 RECEIVE_STALLED = (
     "Mercury hears nothing: its receive side stalled again after three restarts in an hour; restart the radio"
@@ -430,8 +431,14 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, StartGuard, ModemLif
             self._control_state,
             self._control_backoff,
             self._control_refused,
+            self._control_unreached,
         )
         self._control.start()
+
+    def _control_unreached(self, why: str) -> None:
+        """A Mercury run by something else that cannot be reached is waited for, and the radio says so."""
+        if self.attached and self.state == "starting":
+            self._set("waiting", f"{NO_ANSWER.format(address=self.attached)} ({why})", "no_answer")
 
     def _control_state(self, up: bool, why: str) -> None:
         if up:

@@ -58,7 +58,7 @@ def modem_settings(
     return ModemSettings(
         attached or ("" if no_line else tcp_url(HOST, modem_port)),
         profile,
-        (spec.value("sound_card"), spec.value("keying")),
+        (spec.value("sound_card"), spec.value("keying") if spec.rtype.field("keying") else ""),
     )
 
 

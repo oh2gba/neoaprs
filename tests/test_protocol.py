@@ -1577,6 +1577,7 @@ def test_the_firewall_of_windows_is_no_part_of_the_protocol_any_more() -> None:
         "ports_taken",
         "receive_stalled",
         "sound_card_in_use",
+        "no_answer",
     }
     assert "lets_in" not in reasons and "allowing" not in reasons
 

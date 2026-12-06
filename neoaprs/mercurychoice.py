@@ -40,11 +40,19 @@ def left_out(config: Config, but: RadioId) -> tuple[str, ...]:
 
 
 def own_choice(config: Config, holder: RadioId) -> tuple[str, str, int]:
-    """Return the radio's own sound card, keying and gain; "", "" and 0 where it has none."""
+    """Return the radio's own sound card, keying and gain; "", "" and 0 where it has none.
+
+    A type without the field (the operator's own Mercury, which keys the radio itself) has none, whatever an earlier
+    type of the radio left stored."""
     spec = config.radio(holder)
     if spec is None or spec.removed or kind_field(spec.kind, "sound_card") is None:
         return "", "", 0
-    return str(spec.value("sound_card")), str(spec.value("keying")), int(spec.value("tx_gain_db"))
+    own = spec.rtype.field
+    return (
+        str(spec.value("sound_card")) if own("sound_card") else "",
+        str(spec.value("keying")) if own("keying") else "",
+        int(spec.value("tx_gain_db")),
+    )
 
 
 def proposal(

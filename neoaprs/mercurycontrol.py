@@ -32,10 +32,12 @@ class ControlLine:
         on_state: Callable[[bool, str], None],
         backoff: Backoff | None = None,
         refuses: Callable[[], bool | Awaitable[bool]] = lambda: False,
+        unreached: Callable[[str], None] = lambda why: None,
     ) -> None:
         self.host, self.port = host, port
         self._on_event, self._on_state = on_event, on_state
         self._refuses = refuses  # asked before each connect: True keeps the line from the port
+        self._unreached = unreached  # told of each connect that fails
         self.backoff = backoff or Backoff([1.0, 2.0, 5.0])
         self._tasks = TaskSet(log, "mercury control")
         self.connected = False
@@ -73,8 +75,9 @@ class ControlLine:
                 nodevices.check_host(self.host, "the control port of a Mercury")
                 reader, writer = await asyncio.wait_for(asyncio.open_connection(self.host, self.port), CONNECT_SEC)
             except (OSError, TimeoutError, OverflowError, ValueError) as e:  # (a port beyond 65535 overflows)
-                await asyncio.sleep(self.backoff.next_delay_sec())
                 log.debug("mercury control port %d: %s", self.port, os_error_text(e))
+                self._unreached(os_error_text(e))
+                await asyncio.sleep(self.backoff.next_delay_sec())
                 continue
             # After an empty close, report up only once Mercury writes (a held port flaps otherwise).
             up = not empty

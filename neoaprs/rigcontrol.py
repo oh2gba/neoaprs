@@ -91,7 +91,7 @@ def spec_of(spec: RadioSpec) -> RigSpec | None:
     except ValueError:
         return None
     kind, device = keying_parts(str(spec.settings.get("keying", "")))
-    by_control = kind == CONTROL
+    by_control = kind == CONTROL and spec.rtype.field("keying") is not None
     if rig.kind == HAMLIB:
         line: Line = "rts" if by_control and device == "rts" else "dtr" if by_control and device == "dtr" else ""
         return RigSpec(
