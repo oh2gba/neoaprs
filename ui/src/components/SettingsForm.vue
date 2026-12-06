@@ -4,15 +4,14 @@
 // applies at once and a typed field on Enter or blur, after the page's check and then the daemon's;
 // a wrong one shows under its field with the typed text kept. The Undo toast and screen-reader line
 // belong to useSettings, shared with the other tab. The slot `after` adds to a field of the page's
-// (the My station tab's Send on). The alert command has a
-// Test button; a page of another device has neither the command nor the test. The Map group has
+// (the My station tab's Send on). The Map group has
 // Radius and the Detailed map row with MapFetchButton and MapFetchNotes. The My station Station
 // group starts with where the position comes from (gps/source) and shows the place only for Fixed;
 // the Beacon group has the Beacon choice and, for a moving station, Travelling. Notifications
-// group: BrowserAlerts. The Internet group has its two tickboxes, which cannot be ticked until the
+// group: SettingsNotify. The Internet group has its two tickboxes, which cannot be ticked until the
 // call is set, and a status row. The Web page group has the access key with a New key button and the PhoneCode.
 // The Encrypted messages group appears only while the daemon runs with --encryption.
-import BrowserAlerts from "@/components/BrowserAlerts.vue";
+import SettingsNotify from "@/components/SettingsNotify.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import ConfirmRow from "@/components/ConfirmRow.vue";
 import MapFetchButton from "@/components/MapFetchButton.vue";
@@ -39,7 +38,6 @@ import SymbolField from "@/components/SymbolField.vue";
 import SettingsRadio from "@/components/SettingsRadio.vue";
 import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
-import { ALERT_KEY, useAlertTest } from "@/composables/useAlertTest";
 import { KEY_KEY, useNewKey } from "@/composables/useNewKey";
 import { useSure } from "@/composables/useSure";
 import { useUpdateCheck } from "@/composables/useUpdateCheck";
@@ -75,43 +73,14 @@ const props = withDefaults(defineProps<{ scope?: Scope; picking?: boolean; picke
 });
 const emit = defineEmits<{ setup: []; update: []; notes: []; pickPosition: [] }>();
 
-const {
-  config,
-  lastError,
-  send,
-  settings,
-  alertResult,
-  updateResult,
-  map,
-  alerts,
-  ports,
-  say,
-  igate,
-  stations,
-  keys,
-  local,
-  connection,
-  install,
-} = useDaemonContext();
+const { config, lastError, send, settings, updateResult, map, ports, say, igate, stations, keys, connection, install } =
+  useDaemonContext();
 // New key asks twice: stations holding the old key must be sent the new one.
 const newMessageKey = useSure<string>();
 const encryption = __ENCRYPTION__;
 const { draft, errors } = settings;
 const form = useSettingsForm(config, settings, props.scope);
 const { groups, question, defaults } = form;
-const alertTest = useAlertTest(
-  alertResult,
-  lastError,
-  send,
-  draft,
-  computed(() => config.value?.values[ALERT_KEY]),
-  connection,
-);
-/** The alert's Test; in the app's window that has no alert of its own, the window's chime too. */
-function testAlert(): void {
-  alertTest.test();
-  if (alerts.daemonAlone) void alerts.chimeNow();
-}
 const updateCheck = useUpdateCheck(updateResult, lastError, send, connection);
 const newKey = useNewKey();
 const RADIUS_KEY = "map/radius_km";
@@ -143,7 +112,7 @@ const phoneLink = computed(() => keyLink(config.value?.urls[0] ?? "", config.val
 const call = computed(() => (config.value?.values["station/call"] ?? "").trim());
 // the answers of the buttons (Test, New key) are said in the toast so that nothing moves; the
 // answer of Check now is in its row
-for (const answer of [alertTest.result, newKey.result]) watch(answer, (result) => result && say(result.text));
+for (const answer of [newKey.result]) watch(answer, (result) => result && say(result.text));
 /**
  * The keys the Beacon group keeps behind closed headings (antenna, path); they are not in its own
  * list.
@@ -155,7 +124,6 @@ const shown = (keys: readonly string[], inGroup = true) =>
       key !== SYMBOL_CODE &&
       !(key === "station/lon" && props.scope === "beacon") &&
       !(inGroup && folded.has(key)) &&
-      (key !== ALERT_KEY || local.value) &&
       !((key === "web/network" || key === "web/https") && install.value?.kind === "container") &&
       shownFor(key, network.value) &&
       shownByRadios(key, radios.all.value) &&
@@ -260,7 +228,7 @@ function typed(key: string, text: string): void {
     >
       <SettingsRadio v-if="group.id === 'serial'" :settings="settings" :form="form" :defaults="defaults" />
       <SettingsBox
-        v-for="box in boxesOf(group.id === 'serial' ? [] : shown(group.keys))"
+        v-for="box in boxesOf(group.id === 'serial' || group.id === 'notifications' ? [] : shown(group.keys))"
         :key="box.id"
         :title="box.sub?.text"
         :hover="box.sub?.title"
@@ -325,17 +293,7 @@ function typed(key: string, text: string): void {
             @commit="form.finish(key, $event)"
             @cancel="settings.cancel(key)"
           >
-            <template v-if="key === ALERT_KEY" #after>
-              <button
-                class="btn"
-                type="button"
-                :disabled="alertTest.running.value || alertTest.stale.value"
-                @click="testAlert"
-              >
-                {{ t("settings.alert_test") }}
-              </button>
-            </template>
-            <template v-else-if="key === KEY_KEY" #after>
+            <template v-if="key === KEY_KEY" #after>
               <button
                 class="btn"
                 :class="{ danger: newKey.armed.value }"
@@ -396,7 +354,7 @@ function typed(key: string, text: string): void {
           :disabled="greyed"
         />
       </template>
-      <BrowserAlerts v-if="group.id === 'notifications'" :alerts="alerts" :https="config.https" :say="say" />
+      <SettingsNotify v-if="group.id === 'notifications'" :settings="settings" :form="form" :defaults="defaults" />
     </SettingsGroup>
     <SettingsGroup
       v-if="encryption && scope === 'settings' && keys.on.value"

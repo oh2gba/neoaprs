@@ -595,7 +595,11 @@ async def test_the_alert_runs_for_the_chat_only_while_its_kind_is_on() -> None:
     chat = chat_of({"v": 1, "lines": [line(1)]})
     assert chat is not None
     for value, runs in (("false", 0), ("true", 1)):
-        alerts = Alerts(lambda v=value: Config.from_data({"messages/chat_alert": v, "messages/alert_command": "true"}))  # type: ignore[misc]
+        alerts = Alerts(
+            lambda v=value: Config.from_data(
+                {"messages/chat_alert": v, "messages/alert_command_on": "true", "messages/alert_command": "true"}
+            )
+        )  # type: ignore[misc]
         remember_stop(alerts.stop)
         alerts.chat(list(chat.lines))
         assert len(alerts._tasks) == runs, value

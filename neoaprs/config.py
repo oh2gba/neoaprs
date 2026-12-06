@@ -8,7 +8,6 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
-from .alertcommand import DEFAULT_ALERT_COMMAND
 from .callsign import call_problem
 from .coded import CodedError, Param, Reason
 from .configlegacy import with_legacy, with_network
@@ -193,9 +192,12 @@ SETTINGS: tuple[Setting, ...] = (
     ),
     # Empty: the Default path (WIDE2-2; a radio's type may have its own); DIRECT: none.
     Setting("beacon_path", "beacon/path", digipeater_path),
-    # A new line of the chat of the HF tests tab notifies (the alert command and the pages).
+    # Notify me of: a new line of a chat (Sked, the CQ chats) and a message to us (a reply of Neo too); an alert
+    # set on a station always notifies. The pop-up and the command run on this computer.
     Setting("messages_chat_alert", "messages/chat_alert", boolean),
     Setting("messages_alert", "messages/alert", boolean),
+    Setting("messages_alert_popup", "messages/alert_popup", boolean),
+    Setting("messages_alert_command_on", "messages/alert_command_on", boolean),
     Setting("messages_alert_command", "messages/alert_command", text_of(MAX_ALERT_COMMAND)),
     # off, text or rig. Empty: see Config.status_choice.
     Setting("status_source", "status/source", status_source),
@@ -276,7 +278,9 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
     beacon_interval_min: int = 0
     messages_chat_alert: bool = True
     messages_alert: bool = True
-    messages_alert_command: str = DEFAULT_ALERT_COMMAND
+    messages_alert_popup: bool = True
+    messages_alert_command_on: bool = False
+    messages_alert_command: str = ""
     status_source: str = ""
     status_interval_min: int = 30
     status_template: str = DEFAULT_STATUS_TEMPLATE

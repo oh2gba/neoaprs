@@ -57,14 +57,6 @@ describe("the (i) of the Settings tab", () => {
     expect(wrapper.find(".info-text").exists()).toBe(false);
   });
 
-  it("explains the two alerts under the heading of the NeoAPRS computer: its own command, and the browser's sound and notification", async () => {
-    const wrapper = make();
-    await wrapper.find<HTMLButtonElement>("fieldset.subbox > legend .info-toggle").trigger("click");
-    const text = wrapper.find(".info-text").text();
-    expect(text).toMatch(/runs the Command for each new message.*a sound and a notification/s);
-    expect(text).toMatch(/next group is this browser/);
-  });
-
   it("keeps every text to two short lines (the Path's to three) and puts none under a field", () => {
     for (const [key, info] of Object.entries(FIELDS)) {
       if (!info.tip) continue;
@@ -76,9 +68,15 @@ describe("the (i) of the Settings tab", () => {
     expect(wrapper.find(".info-text").exists()).toBe(false);
   });
 
-  it("has a one-line (i) on the alert and its command too, which the group's (i) explains further", async () => {
+  it("has a one-line (i) on Messages, Chats, the Sound, the Command and its line", async () => {
     const wrapper = make();
-    for (const id of ["set-messages-alert_command", "set-messages-alert"])
+    for (const id of [
+      "set-messages-alert",
+      "set-messages-chat_alert",
+      "set-messages-alert_command_on",
+      "set-messages-alert_command",
+      "alert-sound",
+    ])
       expect(tipOf(wrapper, id), id).not.toBeNull();
     await new DOMWrapper(tipOf(wrapper, "set-messages-alert_command")).trigger("click");
     expect(wrapper.find(".info-text").text()).toContain("NEOAPRS_TITLE and NEOAPRS_TEXT");
@@ -117,6 +115,7 @@ describe("the pictures in the notes of the Settings fields", () => {
     ["mercury/keying", "mercury"],
     ["fm/enabled", "tworadios"],
     ["hf/enabled", "tworadios"],
+    ["messages/alert", "notifications"],
   ];
 
   it.each(withPicture)("%s shows the picture %s under its text", async (key, picture) => {

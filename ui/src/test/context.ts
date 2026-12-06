@@ -240,7 +240,12 @@ export function fakeDaemon(over: Given = {}): FakeDaemon {
   let alerts = over.alerts;
   Object.defineProperty(context, "alerts", {
     enumerable: true,
-    get: () => (alerts ??= useBrowserAlerts(() => undefined)),
+    get: () =>
+      (alerts ??= useBrowserAlerts(
+        {},
+        () => ({ messages: true, chats: true }),
+        () => ({ local: false, popup: false }),
+      )),
   });
   return context as unknown as FakeDaemon;
 }

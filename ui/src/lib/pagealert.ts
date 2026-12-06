@@ -4,6 +4,7 @@
 // lib/chime.ts; the switches and notification are composables/useBrowserAlerts.ts; the tab is
 // composables/useTabAlert.ts.
 import { t } from "@/i18n";
+import { isGroupCall } from "@/lib/chats";
 import type { MessageRow } from "@/protocol/protocol";
 
 /**
@@ -20,6 +21,11 @@ function isForUs(row: MessageRow): boolean {
   return row.direction === "in" && row.state === "received";
 }
 
+/** A line of a CQ chat that another station sent: to CQ, ALL or QST, heard on a radio. */
+function isGroupLine(row: MessageRow): boolean {
+  return row.direction === "in" && row.radio_id !== null && isGroupCall(row.to_call);
+}
+
 /**
  * What the page has already announced: ids up to `mark`. `null` before the first state of the topic
  * (the baseline).
@@ -28,6 +34,8 @@ export interface Scan {
   mark: number | null;
   /** The messages to us that arrived after the mark, oldest first. */
   fresh: MessageRow[];
+  /** The lines of CQ chats of others that arrived after the mark, oldest first. */
+  group: MessageRow[];
 }
 
 /**
@@ -38,10 +46,11 @@ export interface Scan {
 export function scan(rows: Iterable<MessageRow>, mark: number | null): Scan {
   const all = [...rows];
   const top = all.reduce((most, row) => Math.max(most, row.id), 0);
-  if (mark === null || (all.length > 0 && top < mark)) return { mark: top, fresh: [] };
+  if (mark === null || (all.length > 0 && top < mark)) return { mark: top, fresh: [], group: [] };
   return {
     mark: Math.max(top, mark),
     fresh: all.filter((row) => row.id > mark && isForUs(row)).sort((a, b) => a.id - b.id),
+    group: all.filter((row) => row.id > mark && isGroupLine(row)).sort((a, b) => a.id - b.id),
   };
 }
 

@@ -75,4 +75,24 @@ describe("usePageAlerts", () => {
     await nextTick();
     expect(announce).not.toHaveBeenCalled();
   });
+
+  it("tells a CQ line that others sent, once for each radio, and not the ones the page loaded with", async () => {
+    const messages = shallowReactive(new Map<string, MessageRow>());
+    const loaded = ref(false);
+    const announce = vi.fn();
+    const cq = vi.fn();
+    usePageAlerts(messages, loaded, announce, cq);
+    const line = (id: number, radio: number, text: string): MessageRow =>
+      incoming(id, "OH2RDG", { state: "overheard", to_call: "CQ", radio_id: radio, text });
+    messages.set("1", line(1, 1, "old"));
+    loaded.value = true;
+    await nextTick();
+    expect(cq).not.toHaveBeenCalled();
+    messages.set("2", line(2, 1, "QRV"));
+    messages.set("3", line(3, 1, "QRV too"));
+    messages.set("4", line(4, 2, "other radio"));
+    await nextTick();
+    expect(cq.mock.calls.map((call) => call[0] as number).sort()).toEqual([1, 2]);
+    expect(announce).not.toHaveBeenCalled();
+  });
 });

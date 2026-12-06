@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from neoaprs import migrationsteps22on
-from neoaprs.alertcommand import WINDOWS_ALERT_COMMAND
+from neoaprs.migrationsteps50 import _DEFAULT_WINDOWS50 as WINDOWS_ALERT_COMMAND
 from neoaprs.migrationlog import MIGRATION_LOG
 from neoaprs.migrations import MIGRATIONS, SCHEMA_VERSION
 from neoaprs.store import DB_NAME
@@ -84,6 +84,7 @@ def migrate(folder: Path, command: str | None = None) -> sqlite3.Connection:
         (47, "_v47", GOLDEN[47]),
         (48, "_v48", GOLDEN[48]),
         (49, "_v49", GOLDEN[49]),
+        (50, "_v50", GOLDEN[50]),
     ]
     fresh.close()
     return migrated.db

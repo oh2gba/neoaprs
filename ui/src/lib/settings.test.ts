@@ -43,7 +43,13 @@ describe("groupKeys", () => {
     expect(groups[1]?.title).toBe("Internet (APRS-IS)");
     expect(groups[1]?.keys).toEqual(["igate/enabled", "igate/gate", "igate/show_gated"]); // Igate/server and igate/password are left to the shell
     expect(groups[3]?.title).toBe("Notifications");
-    expect(groups[3]?.keys).toEqual(["messages/chat_alert", "messages/alert", "messages/alert_command"]);
+    expect(groups[3]?.keys).toEqual([
+      "messages/chat_alert",
+      "messages/alert",
+      "messages/alert_popup",
+      "messages/alert_command_on",
+      "messages/alert_command",
+    ]);
     expect(groups[4]?.keys).toEqual([
       "map/radius_km",
       "map/aircraft",
@@ -139,12 +145,12 @@ describe("groupKeys", () => {
       ["other", ["mystery/key"]],
     ]);
   });
-  it("heads the daemon's own alert in the Notifications group with a line that says where it runs", () => {
-    expect(SUBGROUPS["messages/alert"]?.text).toBe("On the NeoAPRS computer");
-    expect(Object.keys(SUBGROUPS)).toEqual(["messages/alert", "map/aircraft", "map/ships"]);
-    expect([FIELDS["messages/alert"]?.label, FIELDS["messages/alert_command"]?.label]).toEqual([
-      "Notify me",
+  it("names what the station tells of, Messages and Chats, and the tick of the command, with its line", () => {
+    expect(Object.keys(SUBGROUPS)).toEqual(["map/aircraft", "map/ships"]);
+    expect([FIELDS["messages/alert"]?.label, FIELDS["messages/chat_alert"]?.label]).toEqual(["Messages", "Chats"]);
+    expect([FIELDS["messages/alert_command_on"]?.label, FIELDS["messages/alert_command"]?.label]).toEqual([
       "Command",
+      "Command line",
     ]);
   });
   it("heads each of the map's layers with its own box, named as the layer, with no (i) and no hover text", () => {
@@ -152,24 +158,6 @@ describe("groupKeys", () => {
     expect(SUBGROUPS["map/ships"]).toMatchObject({ text: "Ships", title: "", tipLabel: "", tip: [] });
     expect([FIELDS["map/aircraft"]?.label, FIELDS["map/ships"]?.label]).toEqual(["Source", "Source"]);
     expect([FIELDS["map/aircraft"]?.name, FIELDS["map/ships"]?.name]).toEqual(["Aircraft", "Ships"]);
-  });
-  it("names the NeoAPRS computer in the (i) of the daemon's alert in a browser and this computer, alone, in the app's own window, after a reload too; the (i) of Notify me names neither", () => {
-    const tips = () => [...(SUBGROUPS["messages/alert"]?.tip ?? []), ...(FIELDS["messages/alert"]?.tip ?? [])];
-    sessionStorage.clear();
-    expect(FIELDS["messages/alert"]?.tip).toEqual(["With Notify me on, the Command is run when a message arrives."]);
-    expect(tips().filter((line) => line.includes("NeoAPRS computer"))).toHaveLength(1);
-    expect(tips().join(" ")).not.toMatch(/this computer|window/);
-    const browser = location.href;
-    const at = (url: string) => (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(url);
-    at("http://127.0.0.1:7303/#app");
-    expect(tips().filter((line) => line.includes("this computer"))).toHaveLength(1);
-    // The window's reload, without the fragment: the window still knows.
-    at("http://127.0.0.1:7303/");
-    expect(tips().join(" ")).toMatch(/this computer/);
-    expect(tips().join(" ")).not.toMatch(/NeoAPRS computer|browser|next group/); // One box: no word of a next group
-    expect(tips().join(" ")).toMatch(/this window plays NeoAPRS's chime/); // its Notify me is the window's too
-    sessionStorage.clear();
-    at(browser);
   });
   it("keeps the radius of the map in a group of its own, and leaves off the page the detail and the source, which stay settings for neoaprs db set", () => {
     expect(groupKeys(["web/network", "map/radius_km"]).map((g) => g.id)).toEqual(["web", "map"]);
@@ -224,11 +212,11 @@ describe("groupKeys", () => {
       expect(FIELDS[key]?.title, key).toBeUndefined();
     }
   });
-  it("shows the alert command only while the alert is on (an alert the values do not mention is on)", () => {
-    expect(shownByValues("messages/alert_command", { "messages/alert": "true" })).toBe(true);
-    expect(shownByValues("messages/alert_command", {})).toBe(true);
-    expect(shownByValues("messages/alert_command", { "messages/alert": "false" })).toBe(false);
-    expect(shownByValues("messages/alert", { "messages/alert": "false" })).toBe(true);
+  it("shows the command line only while the command is ticked", () => {
+    expect(shownByValues("messages/alert_command", { "messages/alert_command_on": "true" })).toBe(true);
+    expect(shownByValues("messages/alert_command", {})).toBe(false);
+    expect(shownByValues("messages/alert_command", { "messages/alert_command_on": "false" })).toBe(false);
+    expect(shownByValues("messages/alert_command_on", {})).toBe(true);
   });
   it("gives the numbers and the examples in the (i) of the fields that have them", () => {
     const tip = (key: string) => (FIELDS[key]?.tip ?? []).join(" ");

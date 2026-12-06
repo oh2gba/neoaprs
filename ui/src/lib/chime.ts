@@ -1,13 +1,52 @@
-// The chime of the page's alert, made with the Web Audio API when it plays (two short soft tones, a
-// rising fourth): no sound file. A browser lets a page make sound only after a click or key press,
-// so `unlock` is called from the first one, and `play` stays silent, and says so, while the audio
-// is still locked.
-const NOTES: readonly (readonly [hz: number, at: number])[] = [
-  [784, 0],
-  [1047, 0.16],
-];
-const NOTE_SEC = 0.45;
+// The sounds of the page's alert, made with the Web Audio API when they play (short soft tones): no
+// sound file. A browser lets a page make sound only after a click or key press, so `unlock` is
+// called from the first one, and `play` stays silent, and says so, while the audio is still locked.
+
+/** One tone of a sound: pitch in Hz, when it starts and how long it lasts (seconds), and its wave. */
+type Tone = readonly [hz: number, at: number, sec: number, wave?: OscillatorType];
+
+/** The sounds NeoAPRS makes itself, in the order of the list: the first is the default. */
+export const SOUNDS = {
+  chime: [
+    [784, 0, 0.45],
+    [1047, 0.16, 0.45],
+  ],
+  bell: [
+    [1319, 0, 1.1],
+    [2637, 0, 0.5],
+  ],
+  ping: [[1568, 0, 0.3]],
+  drop: [
+    [1175, 0, 0.18],
+    [880, 0.14, 0.18],
+    [659, 0.28, 0.3],
+  ],
+  rise: [
+    [523, 0, 0.18],
+    [659, 0.14, 0.18],
+    [784, 0.28, 0.3],
+  ],
+  doorbell: [
+    [988, 0, 0.5],
+    [784, 0.4, 0.7],
+  ],
+  pulse: [
+    [880, 0, 0.12, "triangle"],
+    [880, 0.22, 0.12, "triangle"],
+    [880, 0.44, 0.12, "triangle"],
+  ],
+  beep: [[1000, 0, 0.35, "square"]],
+} as const satisfies Record<string, readonly Tone[]>;
+
+export type SoundName = keyof typeof SOUNDS;
+export const SOUND_NAMES = Object.keys(SOUNDS) as readonly SoundName[];
+export const DEFAULT_SOUND: SoundName = "chime";
+
+/** Whether the text names one of the sounds. */
+export const isSoundName = (name: string | null): name is SoundName => name !== null && name in SOUNDS;
+
 const PEAK = 0.18;
+const PEAK_SQUARE = 0.06;
 
 interface AudioWindow {
   AudioContext?: typeof AudioContext;
@@ -38,29 +77,30 @@ export class Chime {
     return this.context?.state === "running";
   }
 
-  /** Unlocks the audio if it may run and plays the chime; false, and silent, where it may not. */
-  async playNow(): Promise<boolean> {
-    return (await this.unlock()) && this.play();
+  /** Unlocks the audio if it may run and plays the sound; false, and silent, where it may not. */
+  async playNow(name: SoundName = DEFAULT_SOUND): Promise<boolean> {
+    return (await this.unlock()) && this.play(name);
   }
 
-  /** Plays the chime; false, and silent, while the audio is locked. */
-  play(): boolean {
+  /** Plays the sound; false, and silent, while the audio is locked. */
+  play(name: SoundName = DEFAULT_SOUND): boolean {
     const context = this.context;
     if (context === null || context.state !== "running") return false;
     try {
       const start = context.currentTime;
-      for (const [hz, at] of NOTES) {
+      for (const [hz, at, sec, wave] of SOUNDS[name] as readonly Tone[]) {
         const tone = context.createOscillator();
         const level = context.createGain();
-        tone.type = "sine";
+        const peak = wave === "square" ? PEAK_SQUARE : PEAK;
+        tone.type = wave ?? "sine";
         tone.frequency.value = hz;
         level.gain.setValueAtTime(0.0001, start + at);
-        level.gain.exponentialRampToValueAtTime(PEAK, start + at + 0.02);
-        level.gain.exponentialRampToValueAtTime(0.0001, start + at + NOTE_SEC);
+        level.gain.exponentialRampToValueAtTime(peak, start + at + 0.02);
+        level.gain.exponentialRampToValueAtTime(0.0001, start + at + sec);
         tone.connect(level);
         level.connect(context.destination);
         tone.start(start + at);
-        tone.stop(start + at + NOTE_SEC + 0.05);
+        tone.stop(start + at + sec + 0.05);
       }
       return true;
     } catch {

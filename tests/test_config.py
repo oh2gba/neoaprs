@@ -10,7 +10,6 @@ import pytest
 from neoaprs.clock import utc
 from neoaprs.config import (
     BY_KEY,
-    DEFAULT_ALERT_COMMAND,
     DEFAULTS,
     KEYS,
     LAST_PORT,
@@ -73,7 +72,9 @@ def test_the_defaults_are_the_ones_of_the_brief() -> None:
         "beacon/interval_min": "0",
         "beacon/path": "",
         "messages/alert": "true",
-        "messages/alert_command": DEFAULT_ALERT_COMMAND,
+        "messages/alert_command": "",
+        "messages/alert_command_on": "false",
+        "messages/alert_popup": "true",
         "messages/chat_alert": "true",
         "status/source": "",
         "status/interval_min": "30",
@@ -184,6 +185,8 @@ def test_nothing_in_the_database_is_the_defaults_and_what_is_written_is_read_bac
         beacon_interval_min=30,
         beacon_path="WIDE2-2",
         messages_alert=False,
+        messages_alert_popup=False,
+        messages_alert_command_on=True,
         messages_alert_command="echo $NEOAPRS_FROM",
         status_source="rig",
         status_interval_min=1440,
@@ -542,8 +545,10 @@ def test_the_tocall_the_position_format_are_not_settings_and_what_an_older_datab
 def test_the_alert_and_status_settings_have_their_defaults_and_are_read_back() -> None:
     assert (
         DEFAULTS.messages_alert is True
-        and DEFAULTS.messages_alert_command == DEFAULT_ALERT_COMMAND
-        and "NEOAPRS_TITLE" in DEFAULTS.messages_alert_command
+        and DEFAULTS.messages_chat_alert is True
+        and DEFAULTS.messages_alert_popup is True
+        and DEFAULTS.messages_alert_command_on is False
+        and DEFAULTS.messages_alert_command == ""
     )
     assert (DEFAULTS.status_source, DEFAULTS.status_interval_min, DEFAULTS.status_template) == (
         "",

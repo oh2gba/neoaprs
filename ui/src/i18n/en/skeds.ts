@@ -17,4 +17,9 @@ export const skeds = {
     one: "Sked: {n} new line, from {call}",
     other: "Sked: {n} new lines, the last from {call}",
   },
+  "skeds.cq_popup": "CQ: {call}",
+  "skeds.cq_popup_more": {
+    one: "CQ: {n} new line, from {call}",
+    other: "CQ: {n} new lines, the last from {call}",
+  },
 } as const;

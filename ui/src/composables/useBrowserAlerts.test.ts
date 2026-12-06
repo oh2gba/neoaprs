@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick } from "vue";
-import { useBrowserAlerts } from "@/composables/useBrowserAlerts";
+import { useBrowserAlerts, type Computer, type Opens } from "@/composables/useBrowserAlerts";
+import type { Sources } from "@/lib/alertmode";
+import { SOUNDS, type SoundName } from "@/lib/chime";
 import {
   APP_WINDOWS,
   FakeAudioContext,
@@ -16,10 +18,14 @@ import type { ChatFreshMessage, StationAlertMessage } from "@/protocol/protocol"
 
 const scopes: { stop: () => void }[] = [];
 
-function make(open: (call: string) => void = vi.fn(), daemonNotifies: () => boolean = () => true) {
+function make(
+  opens: Partial<Opens> = {},
+  sources: () => Sources = () => ({ messages: true, chats: true }),
+  computer: () => Computer = () => ({ local: false, popup: false }),
+) {
   const scope = effectScope();
   scopes.push(scope);
-  const alerts = scope.run(() => useBrowserAlerts(open, undefined, daemonNotifies));
+  const alerts = scope.run(() => useBrowserAlerts(opens, sources, computer));
   if (alerts === undefined) throw new Error("no scope");
   return alerts;
 }
@@ -32,6 +38,8 @@ const STATION: StationAlertMessage = {
   km: null,
 };
 const chat = (count: number): ChatFreshMessage => ({ type: "chat_fresh", id: 9, call: "IK2XYA", count, text: "QRV" });
+/** The tones one play of a sound makes. */
+const tones = (name: SoundName): number => SOUNDS[name].length;
 
 /** Lets the audio's promises settle. */
 async function flush(): Promise<void> {
@@ -43,6 +51,13 @@ async function click(): Promise<void> {
   window.dispatchEvent(new Event("pointerdown"));
   await Promise.resolve();
   await Promise.resolve();
+}
+
+/** What a device kept: the sound and its name, and the notification. */
+function kept(sound: "on" | "off", popup: "on" | "off", name = "chime"): void {
+  localStorage.setItem("NeoAPRS.alert.sound.on", sound);
+  localStorage.setItem("NeoAPRS.alert.popup.on", popup);
+  localStorage.setItem("NeoAPRS.alert.sound.name", name);
 }
 
 beforeEach(() => {
@@ -58,71 +73,69 @@ afterEach(() => {
   document.title = "NeoAPRS";
 });
 
-describe("the default of this browser", () => {
-  it("is off for a page on the loopback, where the daemon's own alert notifies", () => {
-    for (const host of ["127.0.0.1", "localhost", "[::1]"]) {
+describe("the default of a device", () => {
+  it("is the sound on, in every browser, also on the computer itself, and the notification where the browser can show one", () => {
+    for (const host of ["127.0.0.1", "localhost", "192.168.1.20"]) {
       localStorage.clear();
       openedAt(host);
-      expect(make().mode.value, host).toBe("off");
+      const alerts = make();
+      expect(alerts.device.value, host).toEqual({ sound: true, name: "chime", popup: true });
+      expect(alerts.why.value, host).toBeUndefined();
     }
   });
 
-  it("is sound and notification for a page from another device where a notification is allowed", () => {
-    openedAt("192.168.1.20");
-    const alerts = make();
-    expect(alerts.mode.value).toBe("both");
-    expect(alerts.why.value).toBeUndefined();
-  });
-
-  it("is sound alone where the address does not allow a notification, or the browser blocked it", () => {
+  it("has no notification where the address does not allow one, or the browser blocked it", () => {
     openedAt("192.168.1.20");
     stubBrowser({ secure: false });
-    expect(make().mode.value).toBe("sound");
+    expect(make().device.value).toEqual({ sound: true, name: "chime", popup: false });
     stubBrowser();
     FakeNotification.permission = "denied";
-    expect(make().mode.value).toBe("sound");
+    expect(make().device.value.popup).toBe(false);
   });
 
-  it("is what the person chose, kept in the browser", async () => {
+  it("is what the person chose, kept in the browser, the sound and its name and the notification", async () => {
     openedAt("192.168.1.20");
-    await make().choose("off");
-    expect(localStorage.getItem("NeoAPRS.alert.mode")).toBe("off");
-    expect(make().mode.value).toBe("off");
-    openedAt("127.0.0.1");
-    localStorage.setItem("NeoAPRS.alert.mode", "sound");
-    expect(make().mode.value).toBe("sound");
+    const alerts = make();
+    alerts.setSound(false);
+    alerts.setName("bell");
+    await alerts.setPopup(false);
+    expect([
+      localStorage.getItem("NeoAPRS.alert.sound.on"),
+      localStorage.getItem("NeoAPRS.alert.sound.name"),
+      localStorage.getItem("NeoAPRS.alert.popup.on"),
+    ]).toEqual(["off", "bell", "off"]);
+    expect(make().device.value).toEqual({ sound: false, name: "bell", popup: false });
   });
 
-  it("is made from the switches of an earlier page, once", () => {
+  it("is made from the one choice of an earlier page, once, as its two ticks", () => {
     openedAt("192.168.1.20");
-    localStorage.setItem("NeoAPRS.alert.web", "on");
-    localStorage.setItem("NeoAPRS.alert.sound", "off");
-    localStorage.setItem("NeoAPRS.alert.notify", "on");
-    expect(make().mode.value).toBe("popup");
-    expect(localStorage.getItem("NeoAPRS.alert.mode")).toBe("popup");
-    expect(localStorage.getItem("NeoAPRS.alert.web")).toBeNull();
+    localStorage.setItem("NeoAPRS.alert.mode", "popup");
+    expect(make().device.value).toEqual({ sound: false, name: "chime", popup: true });
+    expect(localStorage.getItem("NeoAPRS.alert.mode")).toBeNull();
+    expect(localStorage.getItem("NeoAPRS.alert.popup.on")).toBe("on");
   });
 });
 
 describe("a message to us", () => {
   beforeEach(() => openedAt("192.168.1.20"));
 
-  it("is a notification when one can be shown, with the chime for sound and notification, and no flash of the tab", async () => {
+  it("is a silent notification when one can be shown, with the sound the device chose, and no flash of the tab", async () => {
     FakeNotification.permission = "granted";
+    kept("on", "on", "ping");
     const alerts = make();
     await click();
     alerts.announce([incoming(5, "OH2DPN", { text: "Moi!" })]);
     await nextTick();
-    expect(FakeNotification.shown.map((n) => [n.title, n.options.body])).toEqual([
-      ["APRS message from OH2DPN", "Moi!"],
+    expect(FakeNotification.shown.map((n) => [n.title, n.options.body, n.options.silent])).toEqual([
+      ["APRS message from OH2DPN", "Moi!", true],
     ]);
-    expect(FakeAudioContext.played()).toBeGreaterThan(0);
+    expect(FakeAudioContext.played()).toBe(tones("ping"));
     expect(alerts.tabTitle.value).toBeNull();
   });
 
-  it("is a notification without the chime for notification only", async () => {
+  it("is a notification without the sound where the sound is unticked", async () => {
     FakeNotification.permission = "granted";
-    localStorage.setItem("NeoAPRS.alert.mode", "popup");
+    kept("off", "on");
     const alerts = make();
     await click();
     alerts.announce([incoming(5, "OH2DPN")]);
@@ -130,20 +143,20 @@ describe("a message to us", () => {
     expect(FakeAudioContext.played()).toBe(0);
   });
 
-  it("is the chime and the alert of the browser tab, and no notification, for sound", async () => {
+  it("is the sound and the alert of the browser tab, and no notification, where the notification is unticked", async () => {
     FakeNotification.permission = "granted";
-    localStorage.setItem("NeoAPRS.alert.mode", "sound");
+    kept("on", "off", "doorbell");
     const alerts = make();
     await click();
     alerts.announce([incoming(5, "OH2DPN")]);
     expect(FakeNotification.shown).toEqual([]);
-    expect(FakeAudioContext.played()).toBe(2);
+    expect(FakeAudioContext.played()).toBe(tones("doorbell"));
     expect(alerts.tabTitle.value).toBe("✉ OH2DPN");
   });
 
-  it("is nothing for off, not even the tab", async () => {
+  it("is nothing where both are unticked, not even the tab", async () => {
     FakeNotification.permission = "granted";
-    localStorage.setItem("NeoAPRS.alert.mode", "off");
+    kept("off", "off");
     const alerts = make();
     await click();
     alerts.announce([incoming(5, "OH2DPN")]);
@@ -163,7 +176,7 @@ describe("a message to us", () => {
     expect(alerts.tabTitle.value).not.toBeNull();
   });
 
-  it("is the chime and the tab alert where no notification can be shown, and where the permission was not given", async () => {
+  it("is the sound and the tab alert where no notification can be shown, and where the permission was not given", async () => {
     stubBrowser({ secure: false });
     const alerts = make();
     await click();
@@ -190,7 +203,7 @@ describe("a message to us", () => {
     expect(alerts.popupOn.value).toBe(false);
   });
 
-  it("is the chime again when the browser refuses the notification", async () => {
+  it("is the sound again, and the tab, when the browser refuses the notification", async () => {
     FakeNotification.permission = "granted";
     FakeNotification.refuses = true;
     const alerts = make();
@@ -210,21 +223,78 @@ describe("a message to us", () => {
 
   it("opens the conversation when the notification is clicked", () => {
     FakeNotification.permission = "granted";
-    const open = vi.fn();
+    const conversation = vi.fn();
     const focus = vi.spyOn(window, "focus").mockImplementation(() => undefined);
-    make(open).announce([incoming(5, "OH2DPN")]);
+    make({ conversation }).announce([incoming(5, "OH2DPN")]);
     const note = FakeNotification.shown[0];
     expect(note).toBeDefined();
     note?.onclick?.();
     expect(focus).toHaveBeenCalled();
     expect(note?.closed).toBe(true);
-    expect(open).toHaveBeenCalledWith("OH2DPN");
+    expect(conversation).toHaveBeenCalledWith("OH2DPN");
   });
 
   it("is one notification for each message, the same tag for the same one", () => {
     FakeNotification.permission = "granted";
     make().announce([incoming(5, "OH2DPN"), incoming(6, "OH2RDG")]);
     expect(FakeNotification.shown.map((n) => n.options.tag)).toEqual(["neoaprs-5", "neoaprs-6"]);
+  });
+});
+
+describe("what is told of is the station's, on every device", () => {
+  beforeEach(() => {
+    openedAt("192.168.1.20");
+    FakeNotification.permission = "granted";
+  });
+
+  it("tells a message only while Messages is ticked, and a line of a chat only while Chats is ticked", async () => {
+    const alerts = make({}, () => ({ messages: false, chats: true }));
+    await click();
+    alerts.announce([incoming(5, "OH2DPN")]);
+    alerts.announceNeo("Hello");
+    expect(FakeNotification.shown).toEqual([]);
+    expect(FakeAudioContext.played()).toBe(0);
+    alerts.announceChat(chat(1));
+    alerts.announceCq(1, chat(1));
+    expect(FakeNotification.shown).toHaveLength(2);
+    const chats = make({}, () => ({ messages: true, chats: false }));
+    FakeNotification.shown = [];
+    chats.announceChat(chat(1));
+    chats.announceCq(1, chat(1));
+    expect(FakeNotification.shown).toEqual([]);
+    chats.announce([incoming(6, "OH2DPN")]);
+    expect(FakeNotification.shown).toHaveLength(1);
+  });
+
+  it("tells an alert set on a station whatever is ticked", async () => {
+    const alerts = make({}, () => ({ messages: false, chats: false }));
+    await click();
+    alerts.announceStation({ ...STATION, text: "OH2DPN is on the air" } as StationAlertMessage);
+    expect(FakeNotification.shown).toHaveLength(1);
+    expect(FakeAudioContext.played()).toBeGreaterThan(0);
+  });
+
+  it("tells a line of a CQ chat as a chat, with its own title, and opens that radio's chat on a click", async () => {
+    const cq = vi.fn();
+    const alerts = make({ cq });
+    await click();
+    alerts.announceCq(2, chat(1));
+    expect(FakeNotification.shown.map((n) => n.title)).toEqual(["CQ: IK2XYA"]);
+    FakeNotification.shown[0]?.onclick?.();
+    expect(cq).toHaveBeenCalledWith(2);
+    alerts.announceCq(2, chat(3));
+    expect(FakeNotification.shown[1]?.title).toBe("CQ: 3 new lines, the last from IK2XYA");
+  });
+
+  it("tells a reply of Neo as a message and opens Neo on a click", async () => {
+    const neo = vi.fn();
+    const alerts = make({ neo });
+    await click();
+    alerts.announceNeo("It is in Settings");
+    expect(FakeNotification.shown.map((n) => [n.title, n.options.body])).toEqual([["Neo", "It is in Settings"]]);
+    FakeNotification.shown[0]?.onclick?.();
+    expect(neo).toHaveBeenCalled();
+    expect(FakeAudioContext.played()).toBe(2);
   });
 });
 
@@ -239,7 +309,7 @@ describe("an alert set on a station", () => {
     km: 8.2,
   };
 
-  it("is a notification of its own, not a message's, with the chime for sound and notification", async () => {
+  it("is a notification of its own, not a message's, with the sound", async () => {
     FakeNotification.permission = "granted";
     const alerts = make();
     await click();
@@ -251,7 +321,7 @@ describe("an alert set on a station", () => {
   });
 
   it("flashes the browser tab with a bell, not the envelope of a message, where no notification is shown", async () => {
-    localStorage.setItem("NeoAPRS.alert.mode", "sound");
+    kept("on", "off");
     const alerts = make();
     await click();
     alerts.announceStation({ ...fired, kind: "on_air", km: null });
@@ -260,9 +330,9 @@ describe("an alert set on a station", () => {
     expect(alerts.tabTitle.value).toBe("🔔 OH2XYZ");
   });
 
-  it("is nothing for off, as a message is", async () => {
+  it("is nothing where both are unticked, as a message is", async () => {
     FakeNotification.permission = "granted";
-    localStorage.setItem("NeoAPRS.alert.mode", "off");
+    kept("off", "off");
     const alerts = make();
     await click();
     alerts.announceStation(fired);
@@ -272,7 +342,39 @@ describe("an alert set on a station", () => {
   });
 });
 
-describe("the choice of a notification", () => {
+describe("a browser on the NeoAPRS computer", () => {
+  beforeEach(() => {
+    openedAt("127.0.0.1");
+    FakeNotification.permission = "granted";
+  });
+
+  it("has its own sound, and shows no notification where the computer shows its pop-up: never two", async () => {
+    const alerts = make({}, undefined, () => ({ local: true, popup: true }));
+    await click();
+    expect(alerts.computersOwn.value).toBe(true);
+    alerts.announce([incoming(5, "OH2DPN")]);
+    expect(FakeNotification.shown).toEqual([]);
+    expect(FakeAudioContext.played()).toBe(2);
+  });
+
+  it("shows its own notification where the computer has no pop-up", async () => {
+    const alerts = make({}, undefined, () => ({ local: true, popup: false }));
+    await click();
+    alerts.announce([incoming(5, "OH2DPN")]);
+    expect(FakeNotification.shown).toHaveLength(1);
+  });
+
+  it("is a phone or a laptop's, with both, where the page is not on the computer", async () => {
+    openedAt("192.168.1.20");
+    const alerts = make({}, undefined, () => ({ local: false, popup: true }));
+    await click();
+    alerts.announce([incoming(5, "OH2DPN")]);
+    expect(FakeNotification.shown).toHaveLength(1);
+    expect(FakeAudioContext.played()).toBe(2);
+  });
+});
+
+describe("the notification tick", () => {
   beforeEach(() => openedAt("192.168.1.20"));
 
   it("is impossible outside a secure context, or in a browser without the API, and says why", () => {
@@ -291,51 +393,44 @@ describe("the choice of a notification", () => {
     expect(make().why.value).toBe("Notifications are blocked for this page in the browser");
   });
 
-  it("never asks for the permission by itself, only in the click that chooses it", async () => {
-    localStorage.setItem("NeoAPRS.alert.mode", "sound");
+  it("never asks for the permission by itself, only in the click that ticks it", async () => {
+    kept("on", "off");
     const alerts = make();
     await click();
     alerts.announce([incoming(5, "OH2DPN")]);
     await nextTick();
     expect(FakeNotification.asked).toBe(0);
-    await alerts.choose("both");
+    await alerts.setPopup(true);
     expect(FakeNotification.asked).toBe(1);
-    expect(alerts.mode.value).toBe("both");
+    expect(alerts.device.value.popup).toBe(true);
     expect(alerts.popupOn.value).toBe(true);
     expect(alerts.note.value).toBe("");
   });
 
-  it("does not ask for the choices without a notification", async () => {
+  it("does not ask when unticked, nor again where the browser has answered", async () => {
     const alerts = make();
-    await alerts.choose("sound");
-    await alerts.choose("off");
+    await alerts.setPopup(false);
     expect(FakeNotification.asked).toBe(0);
-  });
-
-  it("does not ask again where the browser has answered", async () => {
     FakeNotification.permission = "granted";
-    const alerts = make();
-    await alerts.choose("popup");
+    await alerts.setPopup(true);
     expect(FakeNotification.asked).toBe(0);
-    expect(alerts.mode.value).toBe("popup");
+    expect(alerts.device.value.popup).toBe(true);
   });
 
-  it("falls back to sound, and says so, when the permission is refused", async () => {
+  it("goes back to unticked, and says the notifications are blocked, when the permission is refused", async () => {
     FakeNotification.answer = "denied";
+    kept("on", "off");
     const alerts = make();
-    await alerts.choose("both");
-    expect(alerts.mode.value).toBe("sound");
-    expect(localStorage.getItem("NeoAPRS.alert.mode")).toBe("sound");
-    expect(alerts.note.value).toBe("notifications refused: sound only");
+    await alerts.setPopup(true);
+    expect(alerts.device.value.popup).toBe(false);
+    expect(localStorage.getItem("NeoAPRS.alert.popup.on")).toBe("off");
     expect(alerts.why.value).toBe("Notifications are blocked for this page in the browser");
-    await alerts.choose("off");
-    expect(alerts.note.value).toBe("");
   });
 
-  it("says in a few words that a notification is chosen but not yet allowed, or blocked", () => {
+  it("says in a few words that it is ticked but not yet allowed, or blocked", () => {
     expect(make().note.value).toBe("notifications not allowed yet");
     FakeNotification.permission = "denied";
-    localStorage.setItem("NeoAPRS.alert.mode", "popup");
+    kept("on", "on");
     expect(make().note.value).toBe("notifications blocked");
     FakeNotification.permission = "granted";
     expect(make().note.value).toBe("");
@@ -345,12 +440,12 @@ describe("the choice of a notification", () => {
 describe("Test sound", () => {
   beforeEach(() => openedAt("192.168.1.20"));
 
-  it("plays the chime now, unlocking the audio itself, whatever the choice is, and says played for a few seconds", async () => {
-    localStorage.setItem("NeoAPRS.alert.mode", "off");
+  it("plays the chosen sound now, unlocking the audio itself, whatever is ticked, and says played for a few seconds", async () => {
+    kept("off", "off", "drop");
     const alerts = make();
     vi.useFakeTimers();
     await alerts.testSound();
-    expect(FakeAudioContext.played()).toBe(2);
+    expect(FakeAudioContext.played()).toBe(tones("drop"));
     expect(alerts.soundStatus.value).toBe("played");
     expect(alerts.popupStatus.value).toBe("");
     vi.advanceTimersByTime(6000);
@@ -372,16 +467,21 @@ describe("Test sound", () => {
     expect(FakeNotification.shown).toEqual([]);
     expect(alerts.tabTitle.value).toBeNull();
   });
+
+  it("has eight sounds, each of its own tones, and the first is the default", () => {
+    expect(Object.keys(SOUNDS)).toHaveLength(8);
+    expect(Object.keys(SOUNDS)[0]).toBe("chime");
+  });
 });
 
 describe("Test notification", () => {
   beforeEach(() => openedAt("192.168.1.20"));
 
-  it("shows a notification now, whatever the choice is, and says notification sent; a click on it opens no conversation", async () => {
+  it("shows a notification now, whatever is ticked, and says notification sent; a click on it opens no conversation", async () => {
     FakeNotification.permission = "granted";
-    localStorage.setItem("NeoAPRS.alert.mode", "off");
-    const open = vi.fn();
-    const alerts = make(open);
+    kept("on", "off");
+    const conversation = vi.fn();
+    const alerts = make({ conversation });
     setSeen(true);
     await alerts.testPopup();
     expect(FakeNotification.shown.map((n) => [n.title, n.options.body])).toEqual([
@@ -390,7 +490,7 @@ describe("Test notification", () => {
     expect(alerts.popupStatus.value).toBe("notification sent");
     expect(FakeAudioContext.played()).toBe(0);
     FakeNotification.shown[0]?.onclick?.();
-    expect(open).not.toHaveBeenCalled();
+    expect(conversation).not.toHaveBeenCalled();
   });
 
   it("asks for the permission in its click when the browser has not been asked", async () => {
@@ -435,43 +535,47 @@ describe("Test notification", () => {
   });
 });
 
-describe("the alert of the desktop app's own window", () => {
-  it("is off by default, as on the loopback (the sound on a Mac, where the daemon's command has nothing to run), and is never a notification: the window cannot show one, so none is asked for", async () => {
+describe("the desktop app's own window", () => {
+  it("has the sound on and no notification of its own, on every system: it cannot show one, so none is asked for", async () => {
     for (const [name, agent] of Object.entries(APP_WINDOWS)) {
       localStorage.clear();
       stubBrowser();
       FakeNotification.permission = "granted"; // (even an engine that would say yes is not asked)
       openedInApp(agent);
       const alerts = make();
-      expect([alerts.app, alerts.possible, alerts.mode.value], name).toEqual([
+      expect([alerts.app, alerts.possible, alerts.device.value], name).toEqual([
         true,
         false,
-        name.startsWith("macOS") ? "sound" : "off",
+        { sound: true, name: "chime", popup: false },
       ]);
-      await alerts.choose("both");
+      await alerts.setPopup(true);
       expect(FakeNotification.asked, name).toBe(0);
       await alerts.testPopup();
       expect(FakeNotification.shown, name).toEqual([]);
     }
   });
 
-  it("is the chime alone under the daemon's Notify me where the daemon's own alert tells (Linux and Windows), whatever the window kept before, and keeps what it had kept", async () => {
-    for (const stored of ["off", "sound", "both", "popup"]) {
-      for (const agent of ["Windows, WebView2", "Linux, WebKitGTK"] as const) {
-        const said = `${stored}, ${agent}`;
-        localStorage.setItem("NeoAPRS.alert.mode", stored);
-        FakeAudioContext.reset();
-        FakeNotification.permission = "granted";
-        openedInApp(APP_WINDOWS[agent]);
-        const alerts = make();
-        expect([alerts.daemonAlone, alerts.mode.value], said).toEqual([true, "off"]);
-        alerts.announce([incoming(5, "OH2DPN")]);
-        await flush();
-        expect(FakeNotification.shown, said).toEqual([]);
-        expect(FakeAudioContext.played(), said).toBe(2);
-        expect(document.title, said).toBe("NeoAPRS");
-        expect(localStorage.getItem("NeoAPRS.alert.mode"), said).toBe(stored);
-      }
+  it("does not read the one choice an earlier version kept there: it never counted", () => {
+    localStorage.setItem("NeoAPRS.alert.mode", "off");
+    openedInApp(APP_WINDOWS["Linux, WebKitGTK"]);
+    expect(make().device.value.sound).toBe(true);
+  });
+
+  it("sounds for a message, a station alert and the lines of a chat, on every system, with the sound of its choice", async () => {
+    for (const agent of Object.values(APP_WINDOWS)) {
+      FakeAudioContext.reset();
+      localStorage.clear();
+      kept("on", "off", "rise");
+      openedInApp(agent);
+      const alerts = make();
+      alerts.announce([incoming(5, "OH2DPN")]);
+      alerts.announceStation(STATION);
+      alerts.announceChat(chat(3));
+      alerts.announceCq(1, chat(1));
+      await flush();
+      expect(FakeAudioContext.played(), agent).toBe(tones("rise") * 4);
+      expect(FakeNotification.shown, agent).toEqual([]);
+      expect(document.title, agent).toBe("NeoAPRS");
     }
   });
 
@@ -485,25 +589,26 @@ describe("the alert of the desktop app's own window", () => {
     expect(FakeAudioContext.played()).toBe(2);
   });
 
-  it("is the chime once for a station alert and once for the chat lines of one reading, as for a message", async () => {
-    openedInApp(APP_WINDOWS["Linux, WebKitGTK"]);
-    const alerts = make();
+  it("is silent for what is not ticked, but not for an alert set on a station", async () => {
+    openedInApp(APP_WINDOWS["Windows, WebView2"]);
+    const alerts = make({}, () => ({ messages: false, chats: false }));
+    await click();
+    alerts.announce([incoming(5, "OH2DPN")]);
+    alerts.announceChat(chat(1));
+    await flush();
+    expect(FakeAudioContext.played()).toBe(0);
     alerts.announceStation(STATION);
     await flush();
     expect(FakeAudioContext.played()).toBe(2);
-    alerts.announceChat(chat(3));
-    await flush();
-    expect(FakeAudioContext.played()).toBe(4);
-    expect(FakeNotification.shown).toEqual([]);
   });
 
-  it("is silent where the daemon's Notify me is off", async () => {
+  it("is silent where the sound is unticked", async () => {
+    kept("off", "off");
     openedInApp(APP_WINDOWS["Windows, WebView2"]);
-    const alerts = make(vi.fn(), () => false);
+    const alerts = make();
     await click();
     alerts.announce([incoming(5, "OH2DPN")]);
     alerts.announceStation(STATION);
-    alerts.announceChat(chat(1));
     await flush();
     expect(FakeAudioContext.played()).toBe(0);
   });
@@ -520,31 +625,6 @@ describe("the alert of the desktop app's own window", () => {
     alerts.announce([incoming(6, "OH2DPN")]);
     await flush();
     expect(FakeAudioContext.played()).toBe(2);
-  });
-
-  it("plays the window's chime for the Test of the daemon's alert", async () => {
-    openedInApp(APP_WINDOWS["Windows, WebView2"]);
-    expect(await make().chimeNow()).toBe(true);
-    expect(FakeAudioContext.played()).toBe(2);
-  });
-
-  it("is the chime for a message to us on a Mac, where a kept choice had the sound and a notification", async () => {
-    localStorage.setItem("NeoAPRS.alert.mode", "both");
-    FakeNotification.permission = "granted";
-    openedInApp(APP_WINDOWS["macOS, WKWebView"]);
-    const alerts = make();
-    expect([alerts.daemonAlone, alerts.mode.value]).toEqual([false, "sound"]);
-    expect(alerts.note.value).toBe("");
-    await click();
-    alerts.announce([incoming(5, "OH2DPN")]);
-    expect(FakeNotification.shown).toEqual([]);
-    expect(FakeAudioContext.played()).toBe(2);
-  });
-
-  it("is nothing on a Mac where a kept choice was the notification alone", () => {
-    localStorage.setItem("NeoAPRS.alert.mode", "popup");
-    openedInApp(APP_WINDOWS["macOS, WKWebView"]);
-    expect(make().mode.value).toBe("off");
   });
 
   it("is a browser's again for a page of the same computer opened in a browser", () => {

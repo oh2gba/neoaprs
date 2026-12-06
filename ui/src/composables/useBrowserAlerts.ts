@@ -1,32 +1,43 @@
-// The alert of this browser for a message to us and for a station alert, and its one choice
-// (Settings, "Notifications", "In this browser", kept in localStorage per device): off, sound,
-// sound and notification, or notification only. The default is off on the machine the daemon
-// runs on (the daemon's own alert command notifies there; on a Mac the window starts at the
-// sound) and elsewhere sound and notification where the browser can show one, else sound. The
-// sound is the chime (the first click or key press unlocks the audio). Where no notification is
-// shown, or it fails, the browser tab alerts (useTabAlert). The permission is asked only in a
-// click: on choosing a notification and on Test notification. The Test buttons say what happened
-// for a few seconds.
-// The desktop app's own window has no notification: nothing in it answers a page that asks for
-// one (WebKitGTK leaves the question unanswered, WebView2 has no handler). Where the daemon's own
-// alert notifies (Linux and Windows, `daemonAlone`) the window plays the chime under the daemon's
-// Notify me (`daemonNotifies`) and has no choice of its own: an earlier one stays unread in
-// storage. On a Mac the window's alert is the chime alone, a stored choice with a notification is
-// read without it, and the permission is never asked. The app's engines let the audio run without
-// a click (neoaprs/desktop), so the window unlocks it at once.
+// What this device does when something tells (Settings, Notifications): the Sound, with the sound
+// of its choice, and in a browser the Notification, each a tick kept in the browser's storage so
+// that each device decides (lib/alertmode.ts). What is told of belongs to the station: a message to
+// us (a reply of Neo too) while Messages is ticked, a line of a chat (Sked, a radio's CQ chat)
+// while Chats is ticked, and an alert set on a station always. The sound is made by the page (the
+// first click or key press unlocks the audio). The notification is the browser's own and is shown
+// only where the browser can show one, and not in a browser on the NeoAPRS computer when that
+// computer shows a pop-up of its own (never two). Where no notification is shown, the browser tab
+// alerts (useTabAlert). The permission is asked only in a click: on ticking the notification and
+// on Test notification. The Test buttons say what happened for a few seconds.
+// The desktop app's own window has no notification (nothing in it answers a page that asks for
+// one: WebKitGTK leaves the question unanswered, WebView2 has no handler): there the pop-up is the
+// computer's, shown by the daemon. The app's engines let the audio run without a click
+// (neoaprs/desktop), so the window unlocks it at once.
 import { computed, onScopeDispose, getCurrentScope, ref, type Ref } from "vue";
 import { t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
 import { useTabAlert } from "@/composables/useTabAlert";
-import { Chime } from "@/lib/chime";
-import { storedMode, popupWhy, wantsPopup, wantsSound, MODE_KEY, type AlertMode } from "@/lib/alertmode";
+import { Chime, type SoundName } from "@/lib/chime";
+import { keep, popupWhy, storedDevice, type Device, type Sources } from "@/lib/alertmode";
 import { isLoopbackHost, notificationTitle } from "@/lib/pagealert";
-import { daemonTells, inApp } from "@/lib/shell";
-import { writeStored } from "@/lib/storage";
+import { inApp } from "@/lib/shell";
 import { firedText } from "@/lib/stationalert";
 import type { ChatFreshMessage, MessageRow, StationAlertMessage } from "@/protocol/protocol";
 
 export type Alerted = Pick<MessageRow, "id" | "from_call" | "text">;
+
+/** What a click on a notification opens. */
+export interface Opens {
+  conversation: (call: string) => void;
+  chat: () => void;
+  cq: (radio: number) => void;
+  neo: () => void;
+}
+
+/** Where the page is: on the NeoAPRS computer, and whether that computer shows a pop-up of its own. */
+export interface Computer {
+  local: boolean;
+  popup: boolean;
+}
 
 const testMessage = (): Alerted => ({ id: 0, from_call: "NEOAPRS", text: t("settings.alert.test_message") });
 /**
@@ -60,7 +71,7 @@ function useStatus() {
  */
 function notify(title: string, body: string, tag: string, then: () => void, failed: () => void): boolean {
   try {
-    const popup = new Notification(title, { body, tag });
+    const popup = new Notification(title, { body, tag, silent: true });
     popup.onerror = failed;
     popup.onclick = () => {
       window.focus();
@@ -87,13 +98,13 @@ function showStationPopup(fired: StationAlertMessage, failed: () => void): boole
   return notify(t("station.alert.popup_title", { call: fired.call }), firedText(fired), tag, () => undefined, failed);
 }
 
-/** The notification of new lines of the chat, one for the lines of one reading; a click opens the tab. */
-function showChatPopup(fresh: ChatFreshMessage, open: () => void, failed: () => void): boolean {
+/** The notification of new lines of a chat, one for the lines of one reading; a click opens the chat. */
+function showChatPopup(chat: "sked" | "cq", fresh: ChatFreshMessage, open: () => void, failed: () => void): boolean {
   const title =
     fresh.count === 1
-      ? t("skeds.chat_popup", { call: fresh.call })
-      : t("skeds.chat_popup_more", { n: fresh.count, call: fresh.call });
-  return notify(title, fresh.text, `neoaprs-chat-${fresh.id}`, open, failed);
+      ? t(chat === "sked" ? "skeds.chat_popup" : "skeds.cq_popup", { call: fresh.call })
+      : t(chat === "sked" ? "skeds.chat_popup_more" : "skeds.cq_popup_more", { n: fresh.count, call: fresh.call });
+  return notify(title, fresh.text, `neoaprs-${chat}-${fresh.id}`, open, failed);
 }
 
 /** What the browser lets the page do with notifications now; denied where it cannot show one. */
@@ -121,15 +132,10 @@ function useAudioUnlock(chime: Chime, now: boolean): void {
   if (now) unlock();
 }
 
-function useNote(
-  mode: Ref<AlertMode>,
-  refused: Ref<boolean>,
-  permission: Ref<NotificationPermission>,
-  possible: boolean,
-) {
+/** What stands beside the Notification tick: why it cannot be had yet, else nothing. */
+function useNote(device: Ref<Device>, permission: Ref<NotificationPermission>, possible: boolean) {
   return computed(() => {
-    if (refused.value) return t("settings.alert.note_refused");
-    if (!wantsPopup(mode.value) || !possible) return "";
+    if (!device.value.popup || !possible) return "";
     return permission.value === "denied"
       ? t("settings.alert.note_blocked")
       : permission.value === "default"
@@ -138,76 +144,63 @@ function useNote(
   });
 }
 
+const EVERYTHING: Sources = { messages: true, chats: true };
+const ELSEWHERE: Computer = { local: false, popup: false };
+
 export function useBrowserAlerts(
-  openConversation: (call: string) => void,
-  openChat: () => void = () => undefined,
-  daemonNotifies: () => boolean = () => true,
+  opens: Partial<Opens> = {},
+  sources: () => Sources = () => EVERYTHING,
+  computer: () => Computer = () => ELSEWHERE,
 ) {
   const chime = new Chime();
   const tab = useTabAlert();
   const app = inApp();
-  /**
-   * In the app's window only the daemon's own alert tells (lib/shell.ts); a stored choice stays
-   * unread.
-   */
-  const daemonAlone = daemonTells();
 
   const secure = window.isSecureContext === true;
   /** Notifications can be shown: a secure context with the API, and not the app's window. */
   const possible = !app && typeof Notification !== "undefined" && secure;
   const permission = ref<NotificationPermission>(permissionNow(possible));
   const why = computed(() => popupWhy(possible, permission.value));
-  const mode = ref<AlertMode>(
-    daemonAlone ? "off" : storedMode(isLoopbackHost(location.hostname), popupWhy(possible, permission.value), app),
+  const device = ref<Device>(
+    storedDevice(isLoopbackHost(location.hostname), popupWhy(possible, permission.value), app),
   );
-  const refused = ref(false);
-  const popupOn = computed(() => possible && wantsPopup(mode.value) && permission.value === "granted");
-  const note = useNote(mode, refused, permission, possible);
+  /** The computer shows its own pop-up and this browser is on it: this browser shows none. */
+  const computersOwn = computed(() => computer().local && computer().popup);
+  const popupOn = computed(
+    () => possible && device.value.popup && permission.value === "granted" && !computersOwn.value,
+  );
+  const note = useNote(device, permission, possible);
   const soundStatus = useStatus();
   const popupStatus = useStatus();
 
   useAudioUnlock(chime, app);
 
-  function keep(next: AlertMode): void {
-    mode.value = next;
-    writeStored(MODE_KEY, next);
+  function change(next: Partial<Device>): void {
+    device.value = { ...device.value, ...next };
+    keep(device.value);
+  }
+
+  const allow = async (): Promise<boolean> => possible && (await askPermission(permission)) === "granted";
+
+  /** The tick, in a click: it asks for the permission and stays unticked if refused. */
+  async function setPopup(on: boolean): Promise<void> {
+    change({ popup: on });
+    if (on && !(await allow())) change({ popup: false });
   }
 
   /**
-   * Ask the browser for the permission unless it was asked, and read the answer. Only in a click.
+   * The sound if the device has it ticked, notifications where they can be shown, else the tab
+   * alert for `call`. Nothing for a source that is not ticked: a station alert is never one.
    */
-  async function allow(): Promise<boolean> {
-    if (!possible) return false;
-    if (Notification.permission === "default")
-      permission.value = (await Notification.requestPermission()) ?? Notification.permission;
-    else permission.value = Notification.permission;
-    return permission.value === "granted";
-  }
-
-  /**
-   * The choice, in a click: a notification choice asks for the permission and falls back to sound
-   * if refused.
-   */
-  async function choose(next: AlertMode): Promise<void> {
-    if (daemonAlone) return;
-    refused.value = false;
-    keep(next);
-    if (!wantsPopup(next) || (await allow())) return;
-    keep("sound");
-    refused.value = true;
-  }
-
-  /**
-   * The chime if the choice has sound, notifications where they can be shown, else the tab alert
-   * for `call`.
-   */
-  function ring(call: string, popups: (failed: () => void) => boolean[], bell = false): void {
-    if (daemonAlone) {
-      if (daemonNotifies()) void chime.playNow();
-      return;
-    }
-    if (mode.value === "off") return;
-    if (wantsSound(mode.value)) chime.play();
+  function ring(
+    source: keyof Sources | "station",
+    call: string,
+    popups: (failed: () => void) => boolean[],
+    bell = false,
+  ): void {
+    if (source !== "station" && !sources()[source]) return;
+    if (device.value.sound) void (app ? chime.playNow(device.value.name) : chime.play(device.value.name));
+    if (app || !(device.value.sound || device.value.popup)) return;
     const tabAlert = () => tab.start(call, false, bell);
     permission.value = permissionNow(possible);
     const shown = popupOn.value && popups(tabAlert).includes(true);
@@ -217,13 +210,26 @@ export function useBrowserAlerts(
   function announce(fresh: readonly Alerted[]): void {
     const last = fresh[fresh.length - 1];
     if (last !== undefined)
-      ring(last.from_call, (failed) =>
-        fresh.slice(-POPUPS_MAX).map((message) => showPopup(message, openConversation, failed)),
+      ring("messages", last.from_call, (failed) =>
+        fresh.slice(-POPUPS_MAX).map((message) => showPopup(message, opens.conversation ?? noop, failed)),
       );
   }
 
+  /** New lines of Sked, told by the daemon (`chat_fresh`). */
+  const announceChat = (fresh: ChatFreshMessage): void =>
+    ring("chats", fresh.call, (failed) => [showChatPopup("sked", fresh, opens.chat ?? noop, failed)]);
+
+  /** New lines of a radio's CQ chat. */
+  const announceCq = (radio: number, fresh: ChatFreshMessage): void =>
+    ring("chats", fresh.call, (failed) => [showChatPopup("cq", fresh, () => opens.cq?.(radio), failed)]);
+
+  /** A new reply of Neo, as a message. */
+  function announceNeo(text: string): void {
+    ring("messages", "Neo", (failed) => [notify("Neo", text, `neoaprs-neo-${Date.now()}`, opens.neo ?? noop, failed)]);
+  }
+
   async function testSound(): Promise<void> {
-    const ok = await chime.playNow();
+    const ok = await chime.playNow(device.value.name);
     soundStatus.set(ok ? "settings.alert.sound_played" : "settings.alert.sound_locked");
   }
 
@@ -244,31 +250,43 @@ export function useBrowserAlerts(
 
   return {
     app,
-    daemonAlone,
-    mode,
+    device,
     why,
     note,
     popupOn,
     possible,
     secure,
+    computersOwn,
     soundStatus: soundStatus.text,
     popupStatus: popupStatus.text,
     tabTitle: tab.shown,
     announce,
     /**
-     * What a station alert does in this browser: the chime, its own notification, or the tab bell.
+     * What a station alert does in this browser: the sound, its own notification, or the tab bell.
      */
     announceStation: (fired: StationAlertMessage): void =>
-      ring(fired.call, (failed) => [showStationPopup(fired, failed)], true),
-    /** What new lines of the chat do in this browser: the chimes, a notification, or the tab alert. */
-    announceChat: (fresh: ChatFreshMessage): void =>
-      ring(fresh.call, (failed) => [showChatPopup(fresh, openChat, failed)]),
-    choose,
+      ring("station", fired.call, (failed) => [showStationPopup(fired, failed)], true),
+    announceChat,
+    announceCq,
+    announceNeo,
+    setSound: (on: boolean): void => change({ sound: on }),
+    setName: (name: SoundName): void => change({ name }),
+    setPopup,
     testSound,
     testPopup,
-    /** The chime now, unlocking the audio itself: the window's part of the daemon alert's Test. */
-    chimeNow: (): Promise<boolean> => chime.playNow(),
   };
+}
+
+/** Ask the browser for the permission unless it was asked, and read the answer. Only in a click. */
+async function askPermission(permission: Ref<NotificationPermission>): Promise<NotificationPermission> {
+  if (Notification.permission === "default")
+    permission.value = (await Notification.requestPermission()) ?? Notification.permission;
+  else permission.value = Notification.permission;
+  return permission.value;
+}
+
+function noop(): void {
+  return undefined;
 }
 
 export type BrowserAlerts = ReturnType<typeof useBrowserAlerts>;

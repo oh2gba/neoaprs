@@ -84,7 +84,15 @@ function surfaces() {
       fallbackPath: "WIDE1-1",
     },
   });
-  const alerts = mount(BrowserAlerts, { props: { alerts: useBrowserAlerts(() => undefined) } });
+  const alerts = mount(BrowserAlerts, {
+    props: {
+      alerts: useBrowserAlerts(
+        {},
+        () => ({ messages: true, chats: true }),
+        () => ({ local: false, popup: false }),
+      ),
+    },
+  });
   return [
     ...settings.map((w) => w.element as Element),
     repeating.element as Element,
@@ -115,7 +123,7 @@ describe("the controls of the Settings tab, the My station tab, the Repeating ta
     }
   });
 
-  it("have a tickbox first in the group of every feature that can be switched on or off, labelled with its name: Enable (the Packet radio, the Mercury radio), Show Internet stations (the first of the two of Internet), Notify me (on the computer and in the browser); the Digipeater's is its choice", () => {
+  it("have a tickbox first in the group of every feature that can be switched on or off, labelled with its name: Enable (the Packet radio, the Mercury radio), Show Internet stations (the first of the two of Internet), Messages (of Notify me of), Sound (in the browser), Command (on the computer); the Digipeater's is its choice", () => {
     const groups = (root: Element) =>
       [...root.querySelectorAll("fieldset")].map((f) => ({
         legend: f.querySelector("legend")?.textContent?.replace(/\s*i$/, "").trim() ?? "",
@@ -127,8 +135,9 @@ describe("the controls of the Settings tab, the My station tab, the Repeating ta
       ["Packet radio", "Enable"],
       ["Mercury radio", "Enable"],
       ["Internet (APRS-IS)", "Show Internet stations"],
-      ["On the NeoAPRS computer", "Notify me"],
-      ["In this browser", "Notify me"],
+      ["Notify me of", "Messages"],
+      ["In this browser", "Sound"],
+      ["On the NeoAPRS computer", "Command"],
     ]) {
       const found = all.find((g) => g.legend === legend);
       expect(found, legend).toBeDefined();

@@ -31,7 +31,9 @@ async def started(tmp_path: Path, command: str, **changes: object) -> tuple[Env,
     e = Env(tmp_path, web=True)
     await e.start()
     e.ctl.alerts.timeout_sec = TIMEOUT_SEC
-    assert await e.ctl.save_config(replace(e.ctl.config, messages_alert_command=command, **changes))  # type: ignore[arg-type]
+    assert await e.ctl.save_config(
+        replace(e.ctl.config, messages_alert_command=command, messages_alert_command_on=True, **changes)
+    )  # type: ignore[arg-type]
     page = await e.ws()
     await page.until(lambda: len(page.of("state")) == len(TOPIC_NAMES))
     return e, page
@@ -47,6 +49,7 @@ async def test_the_command_runs_with_the_made_up_message_in_its_environment_and_
     await page.send({"cmd": "alert_test"})
     assert await page.expect("alert_result", timeout=RESULT_SEC) == {
         "type": "alert_result",
+        "test": "command",
         "ok": True,
         "outcome": "ran",
         "status": 0,
@@ -85,6 +88,7 @@ async def test_a_failing_command_is_ok_false_with_the_exit_code_and_the_first_li
     await page.send({"cmd": "alert_test"})
     assert await page.expect("alert_result", timeout=RESULT_SEC) == {
         "type": "alert_result",
+        "test": "command",
         "ok": False,
         "outcome": "exit",
         "status": 3,
@@ -117,6 +121,7 @@ async def test_a_command_that_runs_out_of_time_is_killed_and_the_answer_says_so(
     await page.send({"cmd": "alert_test"})
     assert await page.expect("alert_result", timeout=RESULT_SEC) == {
         "type": "alert_result",
+        "test": "command",
         "ok": False,
         "outcome": "timeout",
         "status": 0,

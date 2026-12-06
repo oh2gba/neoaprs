@@ -289,6 +289,7 @@ class Services:
             clock,
             board=self.bulletins.heard,
             alert=self.alerts.alert,
+            group=self.alerts.group,
             qru=self.qru.heard,
             qru_answer=self.qruask.answers,
             keyring=self.keyring,

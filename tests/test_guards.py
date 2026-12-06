@@ -152,12 +152,10 @@ def test_connects_to_the_kiss_port_of_a_real_direwolf_and_swallows_the_error():
     except OSError:
         pass
 
-def test_the_default_alert_command_is_not_run_and_a_command_of_the_tests_own_is(monkeypatch):
-    from dataclasses import replace
-    monkeypatch.setattr("neoaprs.nodevices.on", lambda: False)                  # (the switch lifted, as tests/conftest.py devices_are_fakes has it)
+def test_the_popup_is_not_shown_and_a_popup_of_the_tests_own_is_kept(monkeypatch):
     from neoaprs.config import DEFAULTS
     from neoaprs.services.alerts import Alerts
-    assert Alerts(lambda: DEFAULTS)._command() == "" and Alerts(lambda: replace(DEFAULTS, messages_alert_command="true"))._command() == "true"
+    assert Alerts(lambda: DEFAULTS)._popup_script() == "" and Alerts(lambda: DEFAULTS, popup="true")._popup_script() == "true"
 
 def test_the_journal_of_this_machine_is_not_read():
     import inspect
@@ -359,7 +357,7 @@ def child_outcomes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, str]:
         "test_the_logging_is_as_it_was_before_the_test_that_changed_it",
         "test_marked_for_the_real_direwolf_keeps_its_folder_and_finds_no_mercury",
         "test_marked_realrig_may_start_the_shipped_rigctld_on_the_dummy",
-        "test_the_default_alert_command_is_not_run_and_a_command_of_the_tests_own_is",
+        "test_the_popup_is_not_shown_and_a_popup_of_the_tests_own_is_kept",
         "test_the_journal_of_this_machine_is_not_read",
         "test_a_module_fixture_that_talks_to_the_loopback_is_left_alone",
     ],
@@ -1128,32 +1126,19 @@ def test_the_journal_is_not_read_by_the_module_nor_by_the_function_bound_before(
         guards.no_journal(mp.setattr, types.SimpleNamespace(journal_text=other))
 
 
-def test_the_default_alert_command_is_shut_and_a_command_of_the_tests_own_runs() -> None:
-    from dataclasses import replace
-
-    from neoaprs.alertcommand import DEFAULT_ALERT_COMMAND
+def test_the_popup_is_shut_and_a_popup_or_command_of_the_tests_own_runs() -> None:
     from neoaprs.config import DEFAULTS
     from neoaprs.services import alerts
 
-    class Unswitched(alerts.Alerts):
-        def _command(self) -> str:
-            return self._config().messages_alert_command.strip()  # (as with the no-devices switch lifted)
+    from neoaprs.alertcommand import POPUP_COMMAND
 
-    assert Unswitched(lambda: DEFAULTS)._command() == DEFAULT_ALERT_COMMAND
     with pytest.MonkeyPatch.context() as mp:
-        guards.no_default_alert(mp.setattr, Unswitched)
-        assert (
-            Unswitched(lambda: DEFAULTS)._command() == ""
-            and Unswitched(lambda: replace(DEFAULTS, messages_alert_command=" echo hi "))._command() == "echo hi"
-        )
-        for wrapped in (
-            f"true; {DEFAULT_ALERT_COMMAND}",
-            f"{DEFAULT_ALERT_COMMAND} # mine",
-            "notify-send x; paplay /usr/share/sounds/freedesktop/stereo/message-new-instant.oga",
-        ):
-            assert (
-                Unswitched(lambda wrapped=wrapped: replace(DEFAULTS, messages_alert_command=wrapped))._command() == ""
-            ), wrapped
+        mp.setattr(alerts, "POPUP_COMMAND", POPUP_COMMAND)
+        assert alerts.Alerts(lambda: DEFAULTS)._popup_script() == POPUP_COMMAND != ""
+        guards.no_default_alert(mp.setattr)
+        assert alerts.Alerts(lambda: DEFAULTS)._popup_script() == ""
+        assert alerts.Alerts(lambda: DEFAULTS, popup="echo hi")._popup_script() == "echo hi"
+    assert alerts.Alerts(lambda: DEFAULTS)._popup_script() == "", "the test's own guard is back after the block"
 
 
 # ---- the doors the guards did not watch: a COM port, the starts that are not a Popen, and the

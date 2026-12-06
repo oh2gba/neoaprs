@@ -77,6 +77,8 @@ KEPT = {
     "messages/alert": "false",
     "messages/chat_alert": "false",
     "messages/alert_command": "echo hi",
+    "messages/alert_popup": "false",
+    "messages/alert_command_on": "true",
     "status/source": "rig",
     "status/rigctld": "127.0.0.1:4532",
     "status/interval_min": "60",

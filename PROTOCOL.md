@@ -190,7 +190,7 @@ TypeScript types for both unions are in `ui/src/protocol/protocol.ts`, the JSON 
 
 ## Client to server
 
-75 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
+76 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
 
 ### `ping`
 
@@ -283,7 +283,7 @@ map. A radio's own setting is `radio/<id>/<key>` (a key of `radio_values`): it i
 alone where its driver says so; a radio that is none or removed is refused with `radio.unknown` (a removed one with its `name` and `removed` 1), a key its kind has not with `radio.no_setting` (its `name` and id,
 `radio`), `email/radio` changed to name no radio with `radio.unknown`, a device another radio holds or is set to, or the GPS receiver holds, with `radio.resource_held` (`resource`, `holder`, and the holder's
 id `held_by`, 0 for the GPS receiver), and the last radio that is on switched off with `radio.last_enabled` (the radio's id, `radio`), each with the key. A key of a radio's setting that does not name the
-radio (`serial/port`, `hf/enabled`) is refused with `setting.unknown`: the radio's own key is `radio/<id>/<key>`, its type and Enable are `radio_change`'s. A page of another device is refused with `setting.local_only` for `messages/alert_command`, `update/url`, `map/source`, `web/allowed_hosts` and `web/proxy`.
+radio (`serial/port`, `hf/enabled`) is refused with `setting.unknown`: the radio's own key is `radio/<id>/<key>`, its type and Enable are `radio_change`'s. A page of another device is refused with `setting.local_only` for `messages/alert_command`, `messages/alert_command_on`, `messages/alert_popup`, `update/url`, `map/source`, `web/allowed_hosts` and `web/proxy`.
 
 | field | type | | description |
 |---|---|---|---|
@@ -579,6 +579,10 @@ that came from APRS-IS is read, as the topic shows none. Answered with a `statio
 Runs the alert command as it is saved in the settings (`messages/alert_command`), exactly as for a message to us (the same shell, the same environment, the 20 s limit) with a made-up message: `NEOAPRS_FROM`
 is `NEOAPRS`, `NEOAPRS_TEXT` is `This is a test of the NeoAPRS alert`, `NEOAPRS_AT` is now and `NEOAPRS_MSG_ID` is empty. `messages/alert` is not asked: a test is explicit. Waits for the command and answers the page
 that asked with `alert_result`, or with an `error` when the command is empty (`no alert command`). A page of another device is refused with `setting.local_only`.
+
+### `popup_test`
+
+Shows NeoAPRS's own pop-up for a made-up message (`APRS message from NEOAPRS`, the same text as `alert_test`), as it is shown for a real one: silent. `messages/alert_popup` is not asked: a test is explicit. Answers the page that asked with `alert_result` (`test` is `popup`), or with an `error` where this computer has no pop-up (`alert.no_popup`). A page of another device is refused with `setting.local_only`.
 
 ### `bulletin_delete`
 
@@ -917,7 +921,7 @@ The first message of a connection; `status` and the `state` of every topic follo
 | `version` | string |  | the version of the daemon, which the page shows (Settings → Update check); the page has no version of its own and does not compare this one |
 | `page` | string |  | the build of the page this daemon serves, the name of its main script (`index-<hash>.js` of assets/); the daemon serves the page it took when it started, so this is the build a browser gets from it. A page of another build loads itself again, once for each build, and shows a notice when that does not help; empty when the daemon has no built page |
 | `install` | InstallInfo |  | how this daemon was installed, for the steps of an update |
-| `local` | boolean |  | whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, update/url, map/source, web/allowed_hosts, web/proxy) and runs the alert's Test; a page of another device does not show them |
+| `local` | boolean |  | whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, messages/alert_command_on, messages/alert_popup, update/url, map/source, web/allowed_hosts, web/proxy) and runs the alert's Tests; a page of another device does not show them |
 | `topics` | string[] |  | the topics the page is following from the start: all of them (a page may `unsubscribe` from one) |
 
 ### `status`
@@ -940,6 +944,7 @@ What the daemon is, for the status bar: sent after `hello`, every 10 s, when ask
 | `email_radio` | integer \| null |  | the radio an email to the gateway goes out on (its id), of any kind: the one radio that can send; else the one chosen (`email/radio`, the select of the E-mail tab) while it is on and can send; else the first radio that can send, in the order of the boxes. Null while no radio that can send is on, and Send of an email is off, and while the Internet connection is the way chosen (`email/radio` is `0`) |
 | `unavailable_types` | string[] |  | the types of radio (keys of `RADIO_TYPES`) whose program this kind of installation does not carry (a Mac carries no Direwolf): the page does not offer them, and `radio_add` refuses them (`radio.unknown_type`) |
 | `hamlib` | string |  | the version of Hamlib whose rigctld this installation carries, for About; empty where it carries none |
+| `popup` | boolean |  | whether this computer can show NeoAPRS's own pop-up for an alert (Windows; Linux with a notifier and a desktop's session): the Settings page offers the Notification row of the computer only then. A Mac and a computer without a desktop (a container, a service on a bare machine) have none |
 | `new_object_radios` | integer[] |  | the radios a new object is ticked for (their ids, ascending), when `object_set` names none: with one radio that can send, that one; else those of the object saved last with radios named while one of them is on, else the first radio that can send |
 | `new_bulletin_radios` | integer[] |  | the radios a new bulletin goes on (their ids, ascending), when `bulletin_post` names none: as `new_object_radios`, by the bulletin posted last with radios named |
 | `new_bulletin_hours` | PostHours |  | how long a new post of each kind is sent for, in hours, when `bulletin_post` names no `hours`: the one posted last of that kind |
@@ -1105,10 +1110,11 @@ The latest packets of one station (at most 50), the answer to `station_traffic`,
 
 ### `alert_result`
 
-The answer to `alert_test`, when the command has ended or run out of its 20 s.
+The answer to `alert_test` and `popup_test`, when the command has ended or run out of its 20 s.
 
 | field | type | | description |
 |---|---|---|---|
+| `test` | "command" \| "popup" |  | which test it answers: the operator's command or the pop-up |
 | `ok` | boolean |  | the command ended with exit code 0 |
 | `outcome` | "ran" \| "exit" \| "timeout" \| "no_start" |  | how it ended, which the page says in its words: `ran` it worked; `exit` it ended with the exit code `status`; `timeout` it did not end within `seconds` and was killed; `no_start` it could not start (the log says why) |
 | `status` | integer |  | the exit code for `exit`; 0 otherwise |

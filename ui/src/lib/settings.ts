@@ -12,7 +12,6 @@ import type { PictureName } from "@/help/names";
 import { isMoving } from "@/lib/gpsstatus";
 import { LAYER_BOXES, LAYER_SPECS, layerShown } from "@/lib/layersettings";
 import { lazyText } from "@/lib/lazytext";
-import { alertLegend } from "@/lib/alertlegend";
 import { GROUP_ORDER, rank } from "@/lib/settingsorder";
 import type { PageRadio } from "@/lib/radios";
 import { flatKeyOf, isRadioKey, radioFieldOf, typeChoices, typeText } from "@/lib/settingsradio";
@@ -313,22 +312,35 @@ const SPECS: Record<string, FieldSpec> = {
     tip: ["settings.igate.show_gated_tip1"],
     picture: "gated",
   },
-  "messages/chat_alert": {
-    name: "settings.chat_alert.name",
-    label: "settings.chat_alert.name",
-    kind: "bool",
-    tip: ["settings.chat_alert.tip1"],
-  },
   "messages/alert": {
-    name: "settings.browser.mode",
-    label: "settings.browser.mode",
+    name: "settings.notify.messages",
+    label: "settings.notify.messages",
     kind: "bool",
-    tip: ["settings.alert.tip1"],
+    tip: ["settings.notify.messages_tip1"],
+    picture: "notifications",
+  },
+  "messages/chat_alert": {
+    name: "settings.notify.chats",
+    label: "settings.notify.chats",
+    kind: "bool",
+    tip: ["settings.notify.chats_tip1"],
+  },
+  "messages/alert_popup": {
+    name: "settings.browser.popup",
+    label: "settings.browser.popup",
+    kind: "bool",
+    tip: ["settings.notify.popup_tip1"],
+  },
+  "messages/alert_command_on": {
+    name: "settings.notify.command",
+    label: "settings.notify.command",
+    kind: "bool",
+    tip: ["settings.notify.command_tip1"],
   },
   "messages/alert_command": {
     name: "settings.alert_command.name",
     label: "settings.alert_command.label",
-    tip: ["settings.alert_command.tip1"],
+    tip: ["settings.notify.command_line_tip1"],
   },
   "status/source": {
     label: "settings.status_source.label",
@@ -405,10 +417,16 @@ export const FIELDS: Record<string, FieldInfo> = Object.fromEntries(
 );
 
 /**
- * The daemon's own alert settings, which the Notifications group shows beside the browser's alert: the
- * chat's tickbox first, for both, then the box of the alert command.
+ * The station's alert settings, which the Notifications group shows (SettingsNotify): what is told of,
+ * then the computer's pop-up and command.
  */
-const ALERT = ["messages/chat_alert", "messages/alert", "messages/alert_command"];
+const ALERT = [
+  "messages/alert",
+  "messages/chat_alert",
+  "messages/alert_popup",
+  "messages/alert_command_on",
+  "messages/alert_command",
+];
 /**
  * Whether either tick of the Internet (APRS-IS) group, Show Internet stations or Send what I hear,
  * is on in these values, so that APRS-IS is logged in to; off unless they say so.
@@ -417,11 +435,11 @@ export const igateOn = (values: Readonly<Record<string, string>>): boolean =>
   values["igate/enabled"] === "true" || values["igate/gate"] === "true";
 
 /**
- * Whether a setting that depends on a switch is shown: the alert's command and Test button only
- * while the alert is on (default on).
+ * Whether a setting that depends on a switch is shown: the command's line and Test button only
+ * while the Command is ticked (default off).
  */
 const shownBySwitch = (key: string, values: Readonly<Record<string, string>>): boolean =>
-  key !== "messages/alert_command" || values["messages/alert"] !== "false";
+  key !== "messages/alert_command" || values["messages/alert_command_on"] === "true";
 
 /** The legend of the box that starts at a key inside its group (components/SettingsBox.vue). */
 export const SUBGROUPS: Record<
@@ -434,7 +452,6 @@ export const SUBGROUPS: Record<
     readonly picture?: PictureName;
   }
 > = {
-  "messages/alert": alertLegend,
   ...LAYER_BOXES,
 };
 

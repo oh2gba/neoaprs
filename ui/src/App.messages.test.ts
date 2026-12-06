@@ -148,6 +148,7 @@ describe("App: messages", () => {
     });
 
     it("keeps counting a message in the open conversation while the page is hidden, and has seen it when the page is back", async () => {
+      localStorage.setItem("NeoAPRS.alert.sound.on", "off");
       const { wrapper, socket } = await open();
       await tabButton(wrapper, "Messages")?.trigger("click");
       await wrapper.find("#pane-messages .conv:not(.chatrow)").trigger("click");

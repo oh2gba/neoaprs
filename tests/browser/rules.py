@@ -58,8 +58,7 @@ NOT_TRIED: dict[str, str] = {
 REVEALS: dict[str, str] = {
     r"set-radio-\d+-enabled": "a radio's box shows its fields while it is on",
     r"set-radio-\d+-digipeat": "the digipeater's status row shows while it repeats",
-    "set-messages-alert": "the command shows while the alert is on",
-    "alert-mode": "the sound and its test show while the browser notifies",
+    "set-messages-alert_command_on": "the command line and its test show while the command is ticked",
     "set-status-source": "each source of the status has fields of its own",
     "set-beacon-interval_min": "a beacon that is off greys what it does not time",
     r"set-radio-\d+-path": "Custom shows the field for the path's calls",

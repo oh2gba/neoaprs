@@ -70,6 +70,7 @@ def test_every_object_there_is_keeps_its_values_and_gets_no_group_and_the_schedu
         (47, "_v47", GOLDEN[47]),
         (48, "_v48", GOLDEN[48]),
         (49, "_v49", GOLDEN[49]),
+        (50, "_v50", GOLDEN[50]),
     ]
     assert shape(migrated.db) == shape(fresh.db), (
         "a migrated database has exactly the tables, indexes and checks of a new one"

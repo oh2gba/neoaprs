@@ -34,7 +34,6 @@ function make(extra: Record<string, string> = {}, scope: Scope = "settings", mor
  * This browser alerts with the sound and a notification, so the page shows both tests (a page on
  * the loopback starts at off, which shows none).
  */
-const alertWithBoth = () => localStorage.setItem("NeoAPRS.alert.mode", "both");
 afterEach(() => localStorage.clear());
 
 /**
@@ -43,7 +42,7 @@ afterEach(() => localStorage.clear());
 const notificationBoxes = (wrapper: ReturnType<typeof make>["wrapper"]) =>
   wrapper
     .findAll("fieldset.subbox")
-    .filter((box) => !["Packet radio", "Mercury radio"].includes(box.find("legend").text()));
+    .filter((box) => !["Packet radio", "Mercury radio", "Aircraft", "Ships"].includes(box.find("legend").text()));
 
 const row = (device: string, description: string) => portRow(device, description);
 const portList = (extra: Partial<PortsMessage> = {}): PortsMessage => ({
@@ -59,7 +58,6 @@ const portList = (extra: Partial<PortsMessage> = {}): PortsMessage => ({
 
 describe("SettingsForm", () => {
   it("has a field for every key of the Settings tab, in groups, and none of the beacon's or the Digipeater tab's", () => {
-    alertWithBoth();
     const { wrapper } = make();
     expect(wrapper.findAll("fieldset legend").map((l) => l.text())).toEqual([
       "Radio",
@@ -67,8 +65,9 @@ describe("SettingsForm", () => {
       "Internet (APRS-IS)",
       "Web page",
       "Notifications",
-      "On the NeoAPRS computer i",
+      "Notify me of",
       "In this browser",
+      "On the NeoAPRS computer",
       "Map",
       "Aircraft",
       "Ships",
@@ -110,7 +109,8 @@ describe("SettingsForm", () => {
         // the New version row of the Update check group and the Logs row of the Help group, which
         // are no settings
         2 +
-        3 + // (the browser's own: Notify me, Sound, Notification)
+        2 - // (the browser's own: Sound, Notification)
+        1 + // (the computer's Notification: only where the computer has a pop-up, which this one has not)
         1 + // (Language)
         -1 + // (the Ships box's receiver's address: in the key's place only with My own receiver)
         1, // (Add radio, the last row of the Radio group; one radio has no Name)
@@ -1093,85 +1093,78 @@ describe("SettingsForm", () => {
   });
 
   describe("the Notifications group", () => {
-    it("has the daemon's own alert in a box of its own (a fieldset with its legend, in the style of the group's), with no Messaging group beside it, and the browser's fields in a box after it", () => {
-      alertWithBoth();
+    it("has Notify me of, then the browser's box and the computer's box, each a fieldset in the style of the group's, and no field outside them", () => {
       const wrapper = mount(SettingsForm, { global: withDaemon() });
       const groups = wrapper.findAll("form > fieldset");
       const titles = groups.map((g) => g.find("legend").text());
       expect(titles).toContain("Notifications");
       const group = groups[titles.indexOf("Notifications")];
       const boxes = group?.findAll("fieldset") ?? [];
-      expect(boxes).toHaveLength(2);
-      expect(boxes.map((b) => b.classes())).toEqual([["subbox"], ["subbox"]]);
+      expect(boxes.map((b) => b.classes())).toEqual([["subbox"], ["subbox"], ["subbox"]]);
+      expect(boxes.map((b) => b.find("legend").text())).toEqual([
+        "Notify me of",
+        "In this browser",
+        "On the NeoAPRS computer",
+      ]);
       expect(boxes.map((b) => b.element.parentElement)).toEqual([
         group?.find(".group-body").element,
         group?.find(".group-body").element,
+        group?.find(".group-body").element,
       ]);
-      expect(boxes[0]?.find("legend").text()).toBe("On the NeoAPRS computer i");
-      expect(boxes[0]?.find("legend").attributes("title")).toBeTruthy();
-      expect(boxes[0]?.findAll("label").map((l) => l.text())).toEqual(["Notify me", "Command"]);
-      expect(boxes[0]?.find("legend .info-toggle").exists()).toBe(true);
-      expect(boxes[1]?.find("legend").text()).toBe("In this browser");
-      expect(boxes[1]?.findAll("label").map((l) => l.text())).toEqual(["Notify me", "Sound", "Notification"]);
-      expect(boxes[1]?.find("#alert-mode").exists()).toBe(true);
-      // every field of the group is in one of the two boxes
+      expect(boxes[0]?.findAll("label").map((l) => l.text())).toEqual(["Messages", "Chats"]);
+      expect(boxes[1]?.findAll("label").map((l) => l.text())).toEqual(["Sound", "Notification"]);
+      expect(boxes[2]?.findAll("label").map((l) => l.text())).toEqual(["Command", "Command line"]);
       expect(group?.findAll(":scope > .field")).toHaveLength(0);
       expect(group?.find("h3").exists()).toBe(false);
       expect(titles).not.toContain("Messaging");
-      expect(wrapper.findAll("#alert-mode")).toHaveLength(1);
     });
-    it("keeps the Test button of the command and the tests of the browser, with the fields and the tips, each in its box", () => {
-      alertWithBoth();
+    it("keeps the Test of the command with its line, and the tests of the browser in its box", () => {
       const wrapper = mount(SettingsForm, { global: withDaemon() });
-      const [computer, browser] = notificationBoxes(wrapper);
+      const [, browser, computer] = notificationBoxes(wrapper);
       expect(computer?.findAll("button:not(.info-toggle):not(.groupfold)").map((b) => b.text())).toEqual(["Test"]);
       expect(browser?.findAll("button:not(.info-toggle):not(.groupfold)").map((b) => b.text())).toEqual(
-        expect.arrayContaining(["Test sound", "Test notification"]),
+        expect.arrayContaining(["Test", "Test"]),
       );
       expect(computer?.find("#set-messages-alert_command").exists()).toBe(true);
       expect(browser?.find("#set-messages-alert_command").exists()).toBe(false);
     });
-    it("hides the Command and its Test button while Notify me is off, and shows them the moment it is ticked", async () => {
-      const { wrapper } = make({ "messages/alert": "false" });
-      const box = () => notificationBoxes(wrapper)[0];
-      expect(box()?.find("legend").text()).toBe("On the NeoAPRS computer i");
+    it("hides the command line and its Test while Command is unticked, and shows them the moment it is ticked", async () => {
+      const { wrapper } = make({ "messages/alert_command_on": "false" });
+      const box = () => notificationBoxes(wrapper)[2];
       expect(
         box()
           ?.findAll("label")
           .map((l) => l.text()),
-      ).toEqual(["Notify me"]);
-      expect(box()?.find("legend .info-toggle").exists()).toBe(true);
+      ).toEqual(["Command"]);
       expect(wrapper.find("#set-messages-alert_command").exists()).toBe(false);
       expect(box()?.findAll("button:not(.info-toggle):not(.groupfold)")).toHaveLength(0);
-      await wrapper.find("#set-messages-alert").setValue(true);
+      await wrapper.find("#set-messages-alert_command_on").setValue(true);
       expect(
         box()
           ?.findAll("label")
           .map((l) => l.text()),
-      ).toEqual(["Notify me", "Command"]);
+      ).toEqual(["Command", "Command line"]);
       expect(
         box()
           ?.findAll("button:not(.info-toggle):not(.groupfold)")
           .map((b) => b.text()),
       ).toEqual(["Test"]);
-      await wrapper.find("#set-messages-alert").setValue(false);
+      await wrapper.find("#set-messages-alert_command_on").setValue(false);
       expect(wrapper.find("#set-messages-alert_command").exists()).toBe(false);
     });
-    it("shows the Command and its Test button while Notify me is on", () => {
-      const { wrapper } = make({ "messages/alert": "true" });
-      expect(wrapper.find("#set-messages-alert_command").exists()).toBe(true);
+    it("shows the Notification row of the computer where the computer can show a pop-up", () => {
+      const wrapper = mount(SettingsForm, { global: withDaemon(fakeDaemon({ status: status({ popup: true }) })) });
       expect(
-        notificationBoxes(wrapper)[0]
-          ?.findAll("button:not(.info-toggle):not(.groupfold)")
-          .map((b) => b.text()),
-      ).toEqual(["Test"]);
+        notificationBoxes(wrapper)[2]
+          ?.findAll("label")
+          .map((l) => l.text()),
+      ).toEqual(["Notification", "Command", "Command line"]);
     });
-    it("has no Command and no Test button on a page of another device, which keeps the Notify me tickbox", () => {
-      const { wrapper } = make({ "messages/alert": "true" }, "settings", { local: false });
-      const box = notificationBoxes(wrapper)[0];
+    it("has no computer box on a page of another device, which keeps Notify me of and its own box", () => {
+      const { wrapper } = make({}, "settings", { local: false });
+      const boxes = notificationBoxes(wrapper);
+      expect(boxes.map((b) => b.find("legend").text())).toEqual(["Notify me of", "In this browser"]);
       expect(wrapper.find("#set-messages-alert_command").exists()).toBe(false);
-      expect(box?.findAll("label").map((l) => l.text())).toEqual(["Notify me"]);
-      expect(box?.findAll("button:not(.info-toggle):not(.groupfold)")).toHaveLength(0);
       expect(wrapper.find("#set-messages-alert").exists()).toBe(true);
     });
     it("has the style of the group boxes for the boxes in it", () => {
@@ -1275,14 +1268,63 @@ describe("SettingsForm", () => {
     });
   });
 
+  describe("the Test of the Notification of the computer", () => {
+    const popup = (extra: Partial<ReturnType<typeof status>> = {}) => {
+      const daemon = fakeDaemon({ config: cfg({}), status: status({ popup: true, ...extra }) });
+      const wrapper = mount(SettingsForm, { props: { scope: "settings" }, global: withDaemon(daemon) });
+      return { wrapper, daemon, button: () => wrapper.find("#set-messages-alert_popup + button") };
+    };
+
+    it("sends popup_test, waits while it runs, and says in the toast that it was shown", async () => {
+      const { button, daemon } = popup();
+      await button().trigger("click");
+      expect(daemon.send).toHaveBeenCalledWith({ cmd: "popup_test" });
+      expect(button().attributes("disabled")).toBeDefined();
+      await tell(daemon, {
+        alertResult: {
+          type: "alert_result",
+          test: "popup",
+          ok: true,
+          outcome: "ran",
+          status: 0,
+          seconds: 20,
+          line: "",
+        },
+      });
+      expect(daemon.say).toHaveBeenCalledExactlyOnceWith("The notification was shown");
+      expect(button().attributes("disabled")).toBeUndefined();
+    });
+
+    it("does not take the answer of the command's test for its own", async () => {
+      const { button, daemon } = popup();
+      await button().trigger("click");
+      await tell(daemon, {
+        alertResult: {
+          type: "alert_result",
+          test: "command",
+          ok: true,
+          outcome: "ran",
+          status: 0,
+          seconds: 20,
+          line: "",
+        },
+      });
+      expect(daemon.say).not.toHaveBeenCalledWith("The notification was shown");
+    });
+
+    it("has no Notification row where the computer cannot show a pop-up", () => {
+      const { wrapper } = popup({ popup: false });
+      expect(wrapper.find("#set-messages-alert_popup").exists()).toBe(false);
+    });
+  });
+
   describe("the Test button of the alert", () => {
     const button = (wrapper: ReturnType<typeof make>["wrapper"]) =>
       wrapper.find("#set-messages-alert_command").element.closest(".field")?.querySelector("button");
     const beside = (wrapper: ReturnType<typeof make>["wrapper"]) =>
       wrapper.find("#set-messages-alert_command").element.closest(".field")?.querySelector("[role='status']");
 
-    it("is right of the alert command, and of no other field but the update check's and the (i) of the digipeater, and not in the My station tab", () => {
-      alertWithBoth();
+    it("is right of the command line, and of no other field but the update check's and the (i) of the digipeater, and not in the My station tab", () => {
       const { wrapper } = make();
       expect(button(wrapper)?.textContent?.trim()).toBe("Test");
       expect(wrapper.findAll(".field button:not(.info-toggle)").map((b) => b.text())).toEqual([
@@ -1290,10 +1332,10 @@ describe("SettingsForm", () => {
         "Refresh", // (the radio's port; one radio has no Name and no Remove, and Add radio has its Add)
         "Add",
         "Change", // (the Internet filter's window)
-        "Test",
-        "Test sound",
-        "Test notification",
+        "Test", // (the browser's Sound)
+        "Test", // (the browser's Notification)
         "Enable notifications…",
+        "Test", // (the command)
         "Check now",
         "CheckChecking…", // (Check of Check this computer, its two faces in one place)
       ]);
@@ -1312,7 +1354,15 @@ describe("SettingsForm", () => {
       await wrapper.find("#set-messages-alert_command + button").trigger("click");
       expect(send.mock.calls.filter(([c]) => c.cmd === "alert_test")).toHaveLength(1);
       await tell(daemon, {
-        alertResult: { type: "alert_result", ok: true, outcome: "ran", status: 0, seconds: 20, line: "" },
+        alertResult: {
+          type: "alert_result",
+          test: "command",
+          ok: true,
+          outcome: "ran",
+          status: 0,
+          seconds: 20,
+          line: "",
+        },
       });
       expect(button(wrapper)?.hasAttribute("disabled")).toBe(false);
       expect(daemon.say).toHaveBeenCalledExactlyOnceWith("The alert command ran");
@@ -1323,7 +1373,15 @@ describe("SettingsForm", () => {
       const { wrapper, daemon } = make();
       await wrapper.find("#set-messages-alert_command + button").trigger("click");
       await tell(daemon, {
-        alertResult: { type: "alert_result", ok: false, outcome: "exit", status: 3, seconds: 20, line: "no display" },
+        alertResult: {
+          type: "alert_result",
+          test: "command",
+          ok: false,
+          outcome: "exit",
+          status: 3,
+          seconds: 20,
+          line: "no display",
+        },
       });
       expect(daemon.say).toHaveBeenCalledExactlyOnceWith("The alert command ended with exit code 3: no display");
       expect(beside(wrapper)).toBeNull();

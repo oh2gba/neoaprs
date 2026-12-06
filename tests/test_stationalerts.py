@@ -264,7 +264,11 @@ async def test_the_daemon_tells_every_page_and_runs_the_alert_command_and_the_al
     tmp_path: Path,
 ) -> None:
     out = tmp_path / "alert.txt"
-    e = Env(tmp_path, web=True, settings={"messages/alert_command": writing_titled(out)})
+    e = Env(
+        tmp_path,
+        web=True,
+        settings={"messages/alert_command": writing_titled(out), "messages/alert_command_on": "true"},
+    )
     await e.start()
     await e.until_usable()
     page, other = await e.ws(), await e.ws()

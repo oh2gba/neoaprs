@@ -97,6 +97,7 @@ def run_the_runner(path: Path) -> None:
         (47, "_v47"),
         (48, "_v48"),
         (49, "_v49"),
+        (50, "_v50"),
     ]
     found.close()
 

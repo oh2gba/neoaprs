@@ -100,6 +100,7 @@ class Api:
             "email_radio": None if (email := self.ctl.radios.email()) is None else email.id,
             "unavailable_types": list(unavailable_types()),
             "hamlib": hamlib.VERSION if righandlers.finder() is not None else "",
+            "popup": self.ctl.alerts.popup_possible,
             "new_object_radios": list(self.ctl.ownobjects.new_radios()),
             "new_bulletin_radios": list(self.ctl.ownbulletins.new_radios()),
             "new_bulletin_hours": self.ctl.ownbulletins.new_hours(),

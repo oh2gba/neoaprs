@@ -8,6 +8,7 @@
 import { computed, ref, watch, type Ref } from "vue";
 import type { Toast } from "@/composables/useDaemon";
 import { locale } from "@/i18n";
+import { neoLineText } from "@/lib/neo";
 import type { Connection } from "@/lib/hub";
 import { readStored, writeStored } from "@/lib/storage";
 import type { Command, NeoLineRow, NeoState } from "@/protocol/protocol";
@@ -33,7 +34,12 @@ function storedSeen(): number {
 
 const userLines = (lines: readonly NeoLineRow[]): number => lines.filter((line) => line.sender === "user").length;
 
-export function useNeo(parts: NeoParts, viewing: Readonly<Ref<boolean>>, page: () => Record<string, unknown>) {
+export function useNeo(
+  parts: NeoParts,
+  viewing: Readonly<Ref<boolean>>,
+  page: () => Record<string, unknown>,
+  announce: (text: string) => void = () => undefined,
+) {
   const lines = computed<readonly NeoLineRow[]>(() => parts.neoState.value?.lines ?? []);
   const canSay = computed(() => parts.neoState.value?.can_say === true);
   const draft = ref("");
@@ -62,6 +68,20 @@ export function useNeo(parts: NeoParts, viewing: Readonly<Ref<boolean>>, page: (
     { immediate: true },
   );
   watch(viewing, (showing) => showing && parts.send({ cmd: "neo_look" }), { immediate: true });
+  // a reply that comes while the page is open tells as a message does; what the first read brings is not new
+  let told: number | null = null;
+  watch(
+    [newest, read],
+    ([top, reading]) => {
+      if (!reading) return;
+      if (told !== null && top > told && !viewing.value) {
+        const line = lines.value.find((l) => l.sender === "neo" && l.id === top);
+        if (line !== undefined) announce(neoLineText(line));
+      }
+      told = top;
+    },
+    { immediate: true },
+  );
   const unread = computed(() =>
     viewing.value ? 0 : lines.value.filter((line) => line.sender === "neo" && line.id > seen.value).length,
   );
