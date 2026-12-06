@@ -5,12 +5,12 @@
 import { ref } from "vue";
 import { t } from "@/i18n";
 import { OTHER_DIAL } from "@/lib/dials";
-import type { SkedFrequency } from "@/protocol/protocol";
+import type { FrequencyRow } from "@/protocol/protocol";
 
 withDefaults(
   defineProps<{
     id: string;
-    frequencies: readonly SkedFrequency[];
+    frequencies: readonly FrequencyRow[];
     choice: string;
     disabled?: boolean;
     blank?: boolean;

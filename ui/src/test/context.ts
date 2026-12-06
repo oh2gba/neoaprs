@@ -159,7 +159,7 @@ export function fakeDaemon(over: Given = {}): FakeDaemon {
     ...igateOf(over, sender, connection),
     qru: part(over.qru, null),
     general: part(over.general, null),
-    skeds: part(over.skeds, null),
+    frequencies: part(over.frequencies, null),
     digiLog: part(over.digiLog, null),
     map,
     selfUpdate: part(over.selfUpdate, null),

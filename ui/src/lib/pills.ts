@@ -14,7 +14,7 @@ import { silentText } from "@/lib/format";
 import type { Connection } from "@/lib/hub";
 import { enabledRadios, problemText, type PageRadio, type RadioId } from "@/lib/radios";
 import { enableId } from "@/lib/settingsradio";
-import type { GpsState, IgateState, MapState, RadioRow, SkedsState, UpdateInfo } from "@/protocol/protocol";
+import type { GpsState, IgateState, MapState, RadioRow, FrequencyRow, UpdateInfo } from "@/protocol/protocol";
 import type { TagTone } from "@/components/TagMark.vue";
 
 /** Where a mark leads: a Settings tab (Radio, Internet) or the My station tab (beacon, GPS). */
@@ -63,8 +63,8 @@ export interface Link {
   inApp: boolean;
   radios: readonly PageRadio[];
   told: boolean;
-  /** The sked board, whose skeds of now a radio's menu offers. */
-  skeds?: SkedsState | null;
+  /** The suggested frequencies a radio's menu offers when its modem has none. */
+  frequencies?: readonly FrequencyRow[];
 }
 
 /**
@@ -143,7 +143,7 @@ const whyTitle = (text: string) =>
 
 /** The dial of a radio whose mark has a menu, while the page is connected. */
 const dialOf = (link: Link, radio: PageRadio | undefined): RadioDial | null =>
-  radio === undefined || link.connection !== "open" ? null : radioDial(radio, link.skeds ?? null, link.now);
+  radio === undefined || link.connection !== "open" ? null : radioDial(radio, link.frequencies ?? []);
 
 /** A mark with a radio's frequency part and menu; a mode that warns gives an ok mark the warn tone. */
 function withDial(mark: HeaderPill, dial: RadioDial | null): HeaderPill {

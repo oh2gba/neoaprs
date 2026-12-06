@@ -32,7 +32,6 @@ export const radio: Readonly<Record<keyof typeof en, Message>> = {
   "radio.retuning": "周波数を変更中…",
   "dial.other": "その他",
   "dial.radio_settings": "無線機の設定",
-  "dial.sked": "{dial} ({call})",
   "dial.unit": "MHz",
   "radio.heard_on": "無線機「{name}」で受信",
   "radio.more": "+{n}",

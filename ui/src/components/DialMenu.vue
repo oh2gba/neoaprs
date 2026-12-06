@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The menu of a radio's mark in the top bar (lib/dial.ts): the suggested frequencies, the skeds of now,
+// The menu of a radio's mark in the top bar (lib/dial.ts): the suggested frequencies,
 // the frequency the rig is on when it is none of them, Other (a number in MHz, chosen on Enter), and Radio
 // settings. The line the rig is on is checked; a mode that warns is said on it as the radio reports it.
 // With several radios (the Radios mark) it first lists each radio with its frequency, and a choice puts

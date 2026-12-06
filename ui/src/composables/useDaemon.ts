@@ -10,7 +10,7 @@ import type {
   ConfigValues,
   ErrorMessage,
   GeneralState,
-  SkedsState,
+  FrequenciesState,
   GpsState,
   HelloMessage,
   IgateSentLine,
@@ -95,7 +95,7 @@ function useWholeTopics() {
     igateSent: shallowRef<readonly IgateSentLine[]>([]),
     qru: shallowRef<QruState | null>(null),
     general: shallowRef<GeneralState | null>(null),
-    skeds: shallowRef<SkedsState | null>(null),
+    frequencies: shallowRef<FrequenciesState | null>(null),
     chatState: shallowRef<ChatState | null>(null),
   };
   const handlers: Pick<
@@ -108,7 +108,7 @@ function useWholeTopics() {
     | "replacePskReporter"
     | "replaceQru"
     | "replaceGeneral"
-    | "replaceSkeds"
+    | "replaceFrequencies"
     | "replaceChat"
     | "replaceRadios"
     | "setRadio"
@@ -133,7 +133,7 @@ function useWholeTopics() {
     replacePskReporter: (value) => (refs.pskReporter.value = value),
     replaceQru: (value) => (refs.qru.value = value),
     replaceGeneral: (value) => (refs.general.value = value),
-    replaceSkeds: (value) => (refs.skeds.value = value),
+    replaceFrequencies: (value) => (refs.frequencies.value = value),
     replaceChat: (value) => (refs.chatState.value = value),
     ...radios.handlers,
     ...layers.handlers,

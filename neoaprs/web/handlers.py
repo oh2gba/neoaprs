@@ -39,7 +39,6 @@ from .beaconwire import BeaconNow, StatusNow
 from .bulletinwire import BulletinDelete
 from . import historyhandlers  # noqa: F401  (importing registers the log-answered commands)
 from . import confighandlers  # noqa: F401  (importing registers set_config and alert_test)
-from . import skedhandlers  # noqa: F401  (importing registers the sked commands)
 from . import chathandlers  # noqa: F401  (importing registers chat_say)
 from . import igatehandlers  # noqa: F401  (importing registers igate_look)
 from . import doctorhandlers  # noqa: F401  (importing registers doctor_run)

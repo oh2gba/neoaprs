@@ -46,7 +46,7 @@ import type {
   RadioRow,
   ReleaseNotesMessage,
   RigModelsMessage,
-  SkedsState,
+  FrequenciesState,
   ChatFreshMessage,
   ChatLineRow,
   ChatState,
@@ -87,7 +87,7 @@ export interface DaemonContext {
   igateLook: IgateLook;
   qru: Read<QruState | null>;
   general: Read<GeneralState | null>;
-  skeds: Read<SkedsState | null>;
+  frequencies: Read<FrequenciesState | null>;
   chatState: Read<ChatState | null>;
   chatLines: Read<ReadonlyMap<string, ChatLineRow> | null>;
   chatFresh: Read<ChatFreshMessage | null>;

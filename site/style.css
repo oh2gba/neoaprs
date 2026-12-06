@@ -252,13 +252,6 @@ h3 { margin: 0 0 4px; font-size: 1.12rem; }
 .freqs th { font: 400 0.95rem/1.3 var(--mono); color: var(--muted); white-space: pre; }
 .freqs td { font: 700 1.25rem/1.3 var(--mono); white-space: nowrap; }
 .hfshots { display: grid; gap: 16px; }
-/* the sked board under the HF band: a table of the stations that will be on the air (site.js shows the section when it read one) */
-table.skeds { margin-bottom: 0; }
-h3.skeds-past { margin: 28px 0 10px; }
-table.skeds tbody th { width: auto; font: 700 1rem/1.3 var(--mono); white-space: nowrap; }
-table.skeds td { white-space: nowrap; }
-table.skeds td.dial { font-family: var(--mono); font-weight: 650; }
-@media (max-width: 640px) { table.skeds th, table.skeds td { padding: 9px 10px; } table.skeds td { white-space: normal; } }
 @media (max-width: 1100px) { .hfgrid { grid-template-columns: minmax(0, 1fr); } .hfshots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .merc.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 26px; }
 .merc.three h3 { font-size: 1.2rem; }
@@ -331,7 +324,7 @@ footer p { margin: 0; }
 .compare thead th:last-child { color: var(--muted); }
 .compare thead th:nth-child(2) { color: var(--blue); }
 /* on a phone each row is a card: its first cell on top, the others under it at the card's full width; a
-   table whose columns need naming there names them itself (.vs and .compare below), the sked board none */
+   table whose columns need naming there names them itself (.vs and .compare below) */
 @media (max-width: 720px) {
   .why thead { display: none; }
   .why, .why tbody, .why tr, .why th, .why td { display: block; width: auto; }

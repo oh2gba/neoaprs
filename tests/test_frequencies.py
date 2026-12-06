@@ -325,7 +325,7 @@ async def test_the_modem_of_the_hf_radio_has_the_list_and_a_page_that_shows_the_
     await air.aclose()
 
 
-async def test_five_frequencies_go_through_the_topics_radios_and_skeds_as_the_wire_says_one_to_five(
+async def test_five_frequencies_go_through_the_topics_radios_and_frequencies_as_the_wire_says_one_to_five(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """versions.MAX_FREQUENCIES is five (the box keeps room for five lines): the wire's lists take
@@ -354,7 +354,7 @@ async def test_five_frequencies_go_through_the_topics_radios_and_skeds_as_the_wi
     await page.send({"cmd": "frequencies"})
     await page.until(lambda: page.topics["radios"]["2"]["modem"]["frequencies"] == five)
     await page.until(
-        lambda: [{"band": f["band"], "dial": f["dial"]} for f in page.topics["skeds"]["frequencies"]] == five
+        lambda: [{"band": f["band"], "dial": f["dial"]} for f in page.topics["frequencies"]["frequencies"]] == five
     )
     assert len(server.asked) == 1 and not page.of("error")
     await e.stop()

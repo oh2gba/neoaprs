@@ -69,7 +69,7 @@ from .services.sender import Sender
 from .services.stationalerts import StationAlerts
 from .services.frequencies import Frequencies
 from .services.chat import ChatRoom
-from .services.skeds import Skeds
+from .services.installtoken import InstallToken
 from .services.updatecheck import UpdateCheck
 from .signal import Signal
 from .stationbook import StationBook, carries_path
@@ -136,6 +136,7 @@ class Services:
         self.lines = dict(lines or {})
         claims = Claims()
         self.suggested_frequencies = [Frequency(band, dial) for band, dial in SUGGESTED]
+        self.frequencies_shown: Signal[[]] = Signal("frequencies.shown")
         interlock = Interlock(lambda: self.config)
         # Only radios that may carry a path give routes; own copies heard back are ignored.
         self.stationbook = StationBook(
@@ -334,18 +335,11 @@ class Services:
             developer=install.kind == "source",
         )
         self.frequencies = Frequencies(VERSION, where, memory=self.store)
-        self.skeds = Skeds(
-            VERSION,
-            where,
-            lambda: self.config,
-            lambda: self.suggested_frequencies,
-            memory=self.store,
-        )
         self.chat = ChatRoom(
             VERSION,
             where,
             lambda: self.config,
-            self.skeds.token,
+            InstallToken(self.store),
             memory=self.store,
         )
         self.layers = Layers(

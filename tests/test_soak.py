@@ -38,7 +38,6 @@ from tests.support.env import Env, until, until_started
 from tests.support.fakeaprsis import FakeAprsIs, fake_aprsis
 from tests.support.fakechat import FakeChat, chat_server
 from tests.support.fakelayers import SATELLITES_PATH, FakeLayers, layers_server, satellites_file
-from tests.support.fakeskeds import FakeSkeds, skeds_server
 from tests.support.fakeversionpage import version_page
 from tests.support.gps import FakeGpsd, fake_gpsd, tpv
 from tests.support.wsclient import WsClient
@@ -208,13 +207,11 @@ async def stand_ins(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[dict[str, 
     layers.route(
         "/frequencies.json", body=json.dumps({"frequencies": [{"band": "30 m", "dial": "10.1462 MHz USB"}]}).encode()
     )
-    chat, skeds = await chat_server(), await skeds_server()
-    skeds.rows = []
+    chat = await chat_server()
     version = await version_page({"version": "0.0.1", "url": "https://oh2gba.github.io/neoaprs/", "message": ""})
     monkeypatch.setenv("NEOAPRS_UPDATE_CHECK", "1")
     for name, url in (
         ("NEOAPRS_CHAT_URL", chat.url),
-        ("NEOAPRS_SKEDS_URL", skeds.url),
         ("NEOAPRS_FREQUENCIES_URL", layers.url + "/frequencies.json"),
         ("NEOAPRS_SATELLITES_URL", layers.url + SATELLITES_PATH),
         ("NEOAPRS_LAYERS_URL", layers.url),
@@ -222,7 +219,7 @@ async def stand_ins(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[dict[str, 
         ("NEOAPRS_SUPPORT_URL", layers.url),
     ):
         monkeypatch.setenv(name, url)
-    yield {"aprsis": aprsis, "gpsd": gpsd, "layers": layers, "chat": chat, "skeds": skeds, "version": version.url}
+    yield {"aprsis": aprsis, "gpsd": gpsd, "layers": layers, "chat": chat, "version": version.url}
 
 
 def forget_what_the_stand_ins_kept(page: WsClient, stand: dict[str, Any]) -> None:
@@ -234,8 +231,6 @@ def forget_what_the_stand_ins_kept(page: WsClient, stand: dict[str, Any]) -> Non
     stand["aprsis"].received.clear()
     stand["gpsd"].received.clear()
     stand["layers"].requests.clear()
-    stand["skeds"].gets.clear()
-    stand["skeds"].posts.clear()
 
 
 def quick(monkeypatch: pytest.MonkeyPatch, station: list[Station], clock: FixedClock) -> None:
@@ -284,7 +279,6 @@ async def test_a_week_of_a_station_with_everything_on_holds_level_and_logs_nothi
     record = Path(os.environ.get("NEOAPRS_SOAK_RECORD") or tmp_path / "soak-hours.jsonl")
     rng = random.Random(7)
     chat: FakeChat = stand_ins["chat"]
-    skeds: FakeSkeds = stand_ins["skeds"]
     try:
         await e.start(connected=False)
         for type in ("dummy", "dummy-hf", "dummy-lora", "dummy-lora"):
@@ -318,16 +312,6 @@ async def test_a_week_of_a_station_with_everything_on_holds_level_and_logs_nothi
                 e.ctl.ownbulletins.post("bulletin", f"net tonight, day {day + 1}")
             if hour % 6 == 2:
                 chat.add("OH2CHT", f"hour {hour}", at=iso(clock()) or "")
-                skeds.rows = [
-                    {
-                        "id": f"{hour:012x}",
-                        "call": "OH2SKD",
-                        "from": iso(clock() + timedelta(hours=2)) or "",
-                        "to": iso(clock() + timedelta(hours=4)) or "",
-                        "dial": "7.0410 MHz USB",
-                        "note": "Mercury, 10 W",
-                    }
-                ]
             for minute in range(60):
                 for _ in range(FEED_PER_STEP):
                     stand_ins["aprsis"].send(internet_line(rng, day))

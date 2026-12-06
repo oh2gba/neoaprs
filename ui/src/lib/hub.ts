@@ -156,7 +156,7 @@ export interface Store {
   replacePskReporter(value: TopicValues["psk_reporter"]): void;
   replaceQru(value: TopicValues["qru"]): void;
   replaceGeneral(value: TopicValues["general"]): void;
-  replaceSkeds(value: TopicValues["skeds"]): void;
+  replaceFrequencies(value: TopicValues["frequencies"]): void;
   replaceChat(value: TopicValues["chat"]): void;
   replaceChatLines(rows: Record<string, ChatLineRow>): void;
   replaceDigiLog(rows: Record<string, DigiLogRow>): void;
@@ -206,7 +206,7 @@ const REPLACERS: Record<TopicName, keyof Store> = {
   psk_reporter: "replacePskReporter",
   qru: "replaceQru",
   general: "replaceGeneral",
-  skeds: "replaceSkeds",
+  frequencies: "replaceFrequencies",
   chat: "replaceChat",
   chat_lines: "replaceChatLines",
   digi_log: "replaceDigiLog",

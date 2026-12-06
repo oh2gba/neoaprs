@@ -28,7 +28,6 @@ TABS = (
     "nearby",
     "email",
     "bulletins",
-    "skeds",
     "objects",
     "beacon",
     "packets",
@@ -268,6 +267,14 @@ LIVE = (
     ".mapwrap, .grid, .packets, .convlist, .bubbles, .headpills, .nearby-head, .nearby-section:not(.nearby-ask),"
     " .tncstatus, .statetext, time, .age"
 )
+
+
+def open_sked(page: Any) -> None:
+    """Open Sked, the Internet chat, as a person does: the Messages tab and the row at the foot of its list."""
+    show_tab(page, "messages")
+    page.locator('.conv.chatrow[data-call="sked"]').click()
+    page.locator(".chatconvo").wait_for()
+    settle(page)
 
 
 def show_tab(page: Any, tab: str) -> None:

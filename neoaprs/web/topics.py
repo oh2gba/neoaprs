@@ -40,8 +40,8 @@ from .levelfeed import LevelFeed, Leveled, RadioLevels
 from .mapview import map_state
 from .packetwindow import PACKETS_KEPT, PacketWindow
 from .scopefeed import RadioScopes, ScopeFeed
+from .tncwire import frequencies_state
 from .views import NO_PLAN
-from .skedview import skeds_state
 from .updatewire import UpdateState
 from .pskwire import psk_state
 from .radioview import radio_row
@@ -182,7 +182,7 @@ class Topics:
         hub.add(Topic("igate", lambda: igate_state(ctl.config, ctl.igate), interval=IGATE_EVERY_SEC))
         self._psk_changed = psk_topic(hub, ctl)
         hub.add(Topic("qru", lambda: qru_state(ctl.qruask)))
-        hub.add(Topic("skeds", lambda: skeds_state(ctl.skeds)))
+        hub.add(Topic("frequencies", lambda: frequencies_state(ctl.suggested_frequencies)))
         hub.add(Topic("chat", lambda: {"state": ctl.chat.state}))
         hub.add(
             Topic(
@@ -378,7 +378,7 @@ class Topics:
             (ctl.keyring.own_changed, self._own_key_changed),
             (ctl.qruask.changed, self._qru_changed),
             (ctl.generalask.changed, self._general_changed),
-            (ctl.skeds.changed, self._skeds_changed),
+            (ctl.frequencies_shown, self._frequencies_changed),
             (ctl.chat.changed, self._chat_changed),
             (ctl.chat.lines_changed, self._chat_lines_changed),
             (ctl.chat.fresh, self._chat_fresh),
@@ -497,8 +497,8 @@ class Topics:
     def _general_changed(self) -> None:
         self.hub.changed("general")
 
-    def _skeds_changed(self) -> None:
-        self.hub.changed("skeds")
+    def _frequencies_changed(self) -> None:
+        self.hub.changed("frequencies")
 
     def _chat_changed(self) -> None:
         self.hub.changed("chat")
@@ -588,8 +588,6 @@ class Topics:
         self.hub.changed("config")
         self.hub.changed("gps")
         self.hub.changed("igate")
-        # a call the server blocked is a closed board for that call only
-        self.hub.changed("skeds")
         self.hub.changed("chat")
         self.hub.changed("chat_lines")  # our call decides which lines are ours
         self.hub.changed("map")  # area, zoom and whether there is a position
