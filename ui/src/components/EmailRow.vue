@@ -2,20 +2,23 @@
 // One row of the Email tab's list (lib/mailitems.ts): "To jane@example.com" or "From EMAIL-2"
 // over the text; a click shows the whole row. For ours it shows the state with its mark and
 // Retry or Cancel. The corner trash asks twice. An unseen incoming row is bold with a bar
-// (`fresh`). Retry is off while the mail cannot go (`offline`). Right-click copies (CopyMenu).
+// (`fresh`). Retry is off while the mail cannot go (`offline`), and asks twice for a mail that was sent and got no
+// answer, which may well have arrived. Right-click copies (CopyMenu). A mail of ours names the way it goes or went.
 import { computed, ref } from "vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import IconButton from "@/components/IconButton.vue";
 import MessageChain from "@/components/MessageChain.vue";
 import MessageMark from "@/components/MessageMark.vue";
 import TagMark from "@/components/TagMark.vue";
+import TwoWords from "@/components/TwoWords.vue";
 import { t } from "@/i18n";
 import { useCopyMenu } from "@/composables/useCopyMenu";
-import { useCameOn } from "@/composables/useStationRadio";
+import { useCameOn, useWentOn } from "@/composables/useStationRadio";
 import { routeWords } from "@/lib/routes";
 import { useSure } from "@/composables/useSure";
 import { dateTimeText } from "@/lib/format";
 import { mailState, mailTime, type MailItem } from "@/lib/mailitems";
+import { sentNoAnswer } from "@/lib/email";
 import { canCancel, canRetry } from "@/lib/messages";
 
 const props = withDefaults(
@@ -33,6 +36,10 @@ const state = computed(() => mailState(row.value));
 /** The radio an incoming mail came on, where radios are named. */
 const cameOn = useCameOn();
 const on = computed(() => cameOn(row.value));
+/** The way a mail of ours goes or went: the Internet, or the radio by its name. */
+const wentOn = useWentOn();
+const way = computed(() => wentOn(row.value));
+const asks = computed(() => canRetry(row.value) && sentNoAnswer(row.value));
 /** The copy menu of the row: its text and address, when present. */
 const copy = useCopyMenu(() => [
   ...(props.item.text === "" ? [] : [{ kind: "message" as const, text: props.item.text }]),
@@ -67,16 +74,22 @@ const copy = useCopyMenu(() => [
         <span class="mail-state" :class="`tone-${state.tone}`">{{ state.word }}</span>
         <span aria-hidden="true">·</span>
       </template>
+      <TagMark v-if="way" :tone="way.tone" :title="way.title">{{ way.label }}</TagMark>
       <span :title="dateTimeText(row.at)">{{ mailTime(row.at, now) }}</span>
       <button
         v-if="canRetry(row)"
         type="button"
         class="btn small"
+        :class="{ danger: asks && sure.armed.value === -row.id }"
         :disabled="offline !== undefined"
         :title="offline"
-        @click="emit('retry', row.id)"
+        @click="asks ? sure.press(-row.id, () => emit('retry', row.id)) : emit('retry', row.id)"
       >
-        {{ t("messages.retry") }}
+        <TwoWords v-if="asks" :second="sure.armed.value === -row.id">
+          <template #first>{{ t("messages.retry") }}</template>
+          <template #second>{{ t("iconbutton.sure") }}</template>
+        </TwoWords>
+        <template v-else>{{ t("messages.retry") }}</template>
       </button>
       <button v-if="canCancel(row)" type="button" class="btn small" @click="emit('cancel', row.id)">
         {{ t("messages.cancel") }}

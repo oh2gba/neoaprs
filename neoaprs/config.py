@@ -161,7 +161,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("serial_skip", "serial/skip", text_of(500)),
     Setting("station_call", "station/call", call_or_empty),
     Setting("station_transmit", "station/transmit", boolean),
-    Setting("email_choice", EMAIL_RADIO, optional_int(1, 2**31 - 1)),
+    Setting("email_choice", EMAIL_RADIO, optional_int(0, 2**31 - 1)),
     Setting("fm_enabled", "fm/enabled", boolean),
     Setting("station_lat", "station/lat", optional_float(*LATITUDE)),
     Setting("station_lon", "station/lon", optional_float(*LONGITUDE)),

@@ -1,28 +1,36 @@
 <script setup lang="ts">
 // The Email tab: a mail list laid out like the Bulletins tab. Check email (`get`) asks the
-// gateway to resend the mail it kept. While several sending radios are on, a Send on list
-// chooses the radio email goes on (setting `email/radio`, applied at once). The list (EmailList)
-// fills the tab; the compose box (EmailCompose) is always at the bottom. Everything goes as
-// messages to EMAIL-2 (composables/useEmail.ts).
+// gateway to resend the mail it kept. While there is more than one way for a mail to leave (several sending radios,
+// or a radio and the Internet while it carries), a Send on list chooses it (setting `email/radio`, applied at once;
+// "0" is the Internet): a mail goes out on that way and no other. The people who may mail the station are a fold
+// under the bar. The list (EmailList) fills the tab; the compose box (EmailCompose) is always at the bottom.
+// Everything goes as messages to EMAIL-2 (composables/useEmail.ts).
 import { computed, useId } from "vue";
 import EmailCompose from "@/components/EmailCompose.vue";
 import EmailList from "@/components/EmailList.vue";
+import EmailPeople from "@/components/EmailPeople.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { radioBlockedReason } from "@/lib/compose";
 import { internetCarries } from "@/lib/messages";
-import { checkingMail } from "@/lib/email";
+import { INTERNET_CHOICE, checkingMail, mailWay, type MailPerson } from "@/lib/email";
 import type { MessageRow } from "@/protocol/protocol";
 
 const props = withDefaults(
-  defineProps<{ thread: readonly MessageRow[]; addresses: readonly string[]; freshAfter?: number }>(),
+  defineProps<{
+    thread: readonly MessageRow[];
+    addresses: readonly string[];
+    people?: readonly MailPerson[];
+    freshAfter?: number;
+  }>(),
   {
     freshAfter: Number.MAX_SAFE_INTEGER,
+    people: () => [],
   },
 );
-const { heardDirect, settings, igate } = useDaemonContext();
+const { heardDirect, settings, igate, status, connected } = useDaemonContext();
 const emit = defineEmits<{
   send: [to: string, text: string];
   forget: [name: string];
@@ -30,32 +38,48 @@ const emit = defineEmits<{
   retry: [id: number];
   cancel: [id: number];
   delete: [id: number];
+  addPerson: [name: string, address: string];
+  removePerson: [name: string];
 }>();
 
-/** The setting that holds the email radio's id. */
+/** The setting that holds the email radio's id, or "0" for the Internet. */
 const KEY = "email/radio";
 const radios = useRadios();
-/** The radio email goes on, as the daemon reports it; null while no sending radio is on. */
+/** The radio email goes on, as the daemon reports it; null while no sending radio is on or the Internet is the way. */
 const mail = computed(() => radios.email.value);
 const named = computed(() => mail.value !== null && radios.named(mail.value.id));
-/** Why email cannot go: no radio to send on, or its link is down; undefined when it can (or goes over the Internet
- * connection). */
+const carries = computed(() => internetCarries(igate.value));
+const chosen = computed(() => settings.draft[KEY] ?? "");
+/** How a mail leaves now, as the daemon decides it; null while there is no way. */
+const way = computed(() => mailWay(chosen.value, mail.value, radios.senders.value.length, carries.value));
+/** Why email cannot go: the Internet does not carry, or no radio to send on, or its link is down; undefined when it can. */
 const offline = computed(() =>
-  internetCarries(igate.value) ? undefined : radioBlockedReason(mail.value, named.value),
+  way.value?.kind === "internet"
+    ? carries.value
+      ? undefined
+      : t("email.internet_down")
+    : radioBlockedReason(mail.value, named.value),
 );
-/** The radios offered in the list: every sending radio while several are on; none with one. */
-const choices = computed(() => (radios.severalSenders.value ? radios.senders.value : []));
+/** The Internet is offered while it carries, and while it is the choice. */
+const internetListed = computed(() => carries.value || chosen.value === INTERNET_CHOICE);
+/** The ways offered in the list: every sending radio, and the Internet; none while there is only one way. */
+const choices = computed(() => {
+  const ways = [
+    ...radios.senders.value.map((radio) => ({ value: String(radio.id), name: radio.name })),
+    ...(internetListed.value ? [{ value: INTERNET_CHOICE, name: t("email.internet") }] : []),
+  ];
+  return ways.length > 1 ? ways : [];
+});
 /** The list's id, which the label Send on points at. */
 const listId = useId();
-/** The radio the list shows: the one the setting names (or the one just picked), else the one in
- * force. */
+/** The way the list shows: the one the setting names (or the one just picked), else the one in force. */
 const shown = computed(() => {
-  const chosen = settings.draft[KEY] ?? "";
-  if (choices.value.some((radio) => String(radio.id) === chosen)) return chosen;
-  return mail.value === null ? "" : String(mail.value.id);
+  if (choices.value.some((one) => one.value === chosen.value)) return chosen.value;
+  const now = way.value;
+  return now === null ? "" : now.kind === "internet" ? INTERNET_CHOICE : String(now.radio.id);
 });
 
-/** A radio picked in the list is stored at once; it reverts when the daemon refuses it. */
+/** A way picked in the list is stored at once; it reverts when the daemon refuses it. */
 function pick(event: Event): void {
   if (event.target instanceof HTMLSelectElement) settings.change({ [KEY]: event.target.value });
 }
@@ -72,7 +96,7 @@ const away = computed(() => offline.value ?? (checking.value ? t("email.checking
       <div v-if="choices.length > 0" class="pathbox mail-radio">
         <label :for="listId" class="path-label">{{ t("radio.send_on") }}</label>
         <select :id="listId" class="input" :value="shown" @change="pick">
-          <option v-for="radio in choices" :key="radio.id" :value="String(radio.id)">{{ radio.name }}</option>
+          <option v-for="one in choices" :key="one.value" :value="one.value">{{ one.name }}</option>
         </select>
       </div>
       <span class="grow" />
@@ -81,8 +105,16 @@ const away = computed(() => offline.value ?? (checking.value ? t("email.checking
         <span class="info-line">{{ t("email.about_check", { check: t("email.check") }) }}</span>
       </InfoTip>
     </div>
+    <EmailPeople
+      :people="people"
+      :call="status?.call ?? ''"
+      :connected="connected"
+      @add="(name, address) => emit('addPerson', name, address)"
+      @remove="emit('removePerson', $event)"
+    />
     <EmailList
       :thread="thread"
+      :people="people"
       :fresh-after="freshAfter"
       :heard-direct="heardDirect"
       :offline="offline"
@@ -94,6 +126,7 @@ const away = computed(() => offline.value ?? (checking.value ? t("email.checking
       :connected="offline === undefined"
       :offline="offline"
       :addresses="addresses"
+      :names="people.map((person) => person.name)"
       @send="(to, text) => emit('send', to, text)"
       @forget="emit('forget', $event)"
     />

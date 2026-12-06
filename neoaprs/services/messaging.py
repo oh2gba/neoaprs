@@ -13,6 +13,7 @@ from neoaprs.bulletin import board_slot, is_group_call
 from neoaprs.aprsmessage import MAX_TEXT, MessageError
 from neoaprs.callsign import CallsignError, normal_name
 from neoaprs.clock import Clock, days, utcnow
+from neoaprs import emailrule
 from neoaprs.config import Config
 from neoaprs.interlock import Interlock
 from neoaprs.message import (
@@ -142,7 +143,9 @@ class Messaging:
         self._short = short
         self.clock, self.tick_sec = clock, tick_sec
         self.pace = Pace(clock, spacing_sec)
-        self.services = ServiceRoute(internet, interlock, clock)
+        self.services = ServiceRoute(
+            internet, interlock, clock, lambda: emailrule.by_internet((c := config()).radios, c.email_choice)
+        )
         self.internet_open, self.by_internet = self.services.open, self.services.takes
         self.changed: Signal[[MessageRecord]] = Signal("messaging_changed")
         self.removed: Signal[[MessageRecord]] = Signal("messaging_removed")

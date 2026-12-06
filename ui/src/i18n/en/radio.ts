@@ -33,6 +33,7 @@ export const radio = {
   "dial.radio_settings": "Radio settings",
   "dial.unit": "MHz",
   "radio.heard_on": "Heard on radio {name}",
+  "radio.sent_on": "Sent on radio {name}",
   "radio.more": "+{n}",
 
   // A type's name says what the operator has in hand (a model, or the class word: sound card, KISS TNC, device), as Add radio's list says it under its kind's heading, and in the case it has in the middle of a

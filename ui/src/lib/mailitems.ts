@@ -4,7 +4,7 @@
 // email address, the mail it forwards. The gateway's acks are no rows: the daemon uses them to
 // settle the mail they belong to.
 import { t } from "@/i18n";
-import { isCheck } from "@/lib/email";
+import { isCheck, shortcutOf, type MailPerson } from "@/lib/email";
 import { dateTimeText, dayOfMonth, hourMinuteText, monthShort, sameDay } from "@/lib/format";
 import type { MessageRow } from "@/protocol/protocol";
 
@@ -24,7 +24,7 @@ export interface MailItem {
 }
 
 export interface MailState {
-  /** the words: "Sending (1 of 2)", "Delivered", "Not confirmed", "Rejected", "Cancelled" */
+  /** the words: "Sending (1 of 2)", "Delivered", "Sent, no answer heard", "Rejected", "Cancelled" */
   word: string;
   /** the colour of the words: ok (plain text), bad (orange) or plain */
   tone: "ok" | "bad" | "plain";
@@ -44,10 +44,21 @@ function outgoing(row: MessageRow): MailItem {
 
 /**
  * What came in from the gateway: text starting with an email address (`<jane@example.com>` and
- * `jane@example.com:` too) is a forwarded mail from it; else the gateway's own reply.
+ * `jane@example.com:` too) is a forwarded mail from it; so is text starting with the shortcut name of a person
+ * (`neo Mail test one.`), from that person's address; else the gateway's own reply.
  */
-function incoming(row: MessageRow): MailItem {
+function incoming(row: MessageRow, people: readonly MailPerson[]): MailItem {
   const line = row.text.trim();
+  const short = shortcutOf(line, people);
+  if (short !== null)
+    return {
+      row,
+      kind: "forwarded",
+      title: t("email.from", { address: short.person.address }),
+      text: short.rest,
+      line,
+      address: short.person.address,
+    };
   const forwarded = /^<?([^\s@<>]+@[^\s@<>:]+?)>?:?\s+(.+)$/.exec(line);
   const from = forwarded?.[1];
   const text = forwarded?.[2];
@@ -57,13 +68,13 @@ function incoming(row: MessageRow): MailItem {
 }
 
 /** The list row for a message to or from the gateway. */
-export function mailItem(row: MessageRow): MailItem {
-  return row.direction === "in" ? incoming(row) : outgoing(row);
+export function mailItem(row: MessageRow, people: readonly MailPerson[] = []): MailItem {
+  return row.direction === "in" ? incoming(row, people) : outgoing(row);
 }
 
 /** The rows, oldest first, so the newest is next to the form (as in the Messages tab). */
-export function mailItems(thread: readonly MessageRow[]): MailItem[] {
-  return [...thread].sort((a, b) => a.id - b.id).map(mailItem);
+export function mailItems(thread: readonly MessageRow[], people: readonly MailPerson[] = []): MailItem[] {
+  return [...thread].sort((a, b) => a.id - b.id).map((row) => mailItem(row, people));
 }
 
 /**

@@ -30,10 +30,22 @@ export const email = {
   "email.state.delivered": "Delivered",
   "email.state.rejected": "Rejected",
   "email.state.cancelled": "Cancelled",
-  "email.state.unconfirmed": "Not confirmed",
+  "email.state.unconfirmed": "Sent, no answer heard",
   "email.state.too_long_for_radio": "Too long for the radio",
-  "email.not_confirmed":
-    "sent, not confirmed: the gateway's ack reaches you only through an iGate, so the mail may well have gone through",
+  "email.not_confirmed": "Sent, no answer heard",
+
+  "email.internet": "Internet",
+  "email.internet_down": "The Internet connection is not up",
+
+  "email.people": "Who may email you",
+  "email.people.name": "Name",
+  "email.people.add": "Add",
+  "email.people.waiting": "Waiting for the gateway",
+  "email.people.copy": "Copy the text for them",
+  "email.people.copied": "Copied",
+  "email.people.remove": "Remove {name}",
+  "email.people.instructions":
+    "To email my radio station {call}, send a mail like this (a plain reply to my mail does not get through):\n\nFrom: {address}\nTo: {mailbox}\nSubject: {call}:your text\n\nIn the body of the mail, write: userid:{name}:",
 
   "email.date_time": "{day} {month} {time}",
 } as const;

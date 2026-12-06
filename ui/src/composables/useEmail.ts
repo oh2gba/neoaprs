@@ -2,9 +2,10 @@
 // shown), the addressees used before and the messages it sends: mail, and `get` (Check email).
 import { computed, shallowRef, watch, type Ref } from "vue";
 import { useAddressBook } from "@/composables/useAddressBook";
+import { usePeople } from "@/composables/usePeople";
 import { useReadMarks } from "@/composables/useConversations";
 import { useViewing, type Panel } from "@/composables/usePanel";
-import { GET_HELD, emailLine } from "@/lib/email";
+import { GET_HELD, addLine, canAddPerson, emailLine, isAddedAnswer, removeLine } from "@/lib/email";
 import { seenAtStart } from "@/lib/firststart";
 import { EMAIL_GATEWAY, newestIncomingId, threadOf, threadUnread } from "@/lib/messages";
 import type { Command, MessageRow } from "@/protocol/protocol";
@@ -19,6 +20,7 @@ export function useEmail(
   const viewing = useViewing(panel, "email");
   const marks = useReadMarks();
   const book = useAddressBook();
+  const list = usePeople();
   const thread = computed(() => threadOf(messages.values(), EMAIL_GATEWAY));
   const unread = computed(() => threadUnread(thread.value, marks.readUpTo(EMAIL_GATEWAY)));
   watch(
@@ -57,6 +59,29 @@ export function useEmail(
 
   const checkMail = (): void => viaGateway(null, GET_HELD);
 
+  // A person waits for the gateway's answer "name added."; the answer settles it, also one that came before the page
+  // was opened.
+  watch(
+    [thread, list.people],
+    () => {
+      for (const person of list.people.value)
+        if (!person.added && thread.value.some((row) => row.direction === "in" && isAddedAnswer(row.text, person.name)))
+          list.confirm(person.name);
+    },
+    { immediate: true },
+  );
+
+  /** Tell the gateway `name address`; the person is on the list at once and is set up when it answers. */
+  function addPerson(name: string, address: string): void {
+    if (canAddPerson(name, address) && toGateway(addLine({ name: name.trim(), address: address.trim() })))
+      list.add(name.trim(), address.trim());
+  }
+
+  /** Tell the gateway `name R`; the person leaves the list. */
+  function removePerson(name: string): void {
+    if (toGateway(removeLine(name))) list.remove(name);
+  }
+
   /** Delete a row (a mail still being sent is cancelled first). */
   const remove = (id: number): void => void send({ cmd: "message_delete", id });
 
@@ -65,6 +90,9 @@ export function useEmail(
     unread,
     freshAfter,
     remove,
+    people: list.people,
+    addPerson,
+    removePerson,
     addresses: book.addresses,
     forget: book.forget,
     sendMail,

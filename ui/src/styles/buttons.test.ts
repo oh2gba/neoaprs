@@ -90,6 +90,7 @@ describe("the sizes of the buttons", () => {
     const allowed = new Set([
       "ConversationThread",
       "EmailRow",
+      "EmailPeople",
       "CopyField",
       "PopupHelp",
       "UpdateSteps",

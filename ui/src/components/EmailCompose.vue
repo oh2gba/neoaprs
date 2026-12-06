@@ -9,7 +9,6 @@ import ComposeBar from "@/components/ComposeBar.vue";
 import IconButton from "@/components/IconButton.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import { t } from "@/i18n";
-import { useRadios } from "@/composables/useRadios";
 import { useSocketOpen } from "@/composables/useInFlight";
 import { useReceiveOnly } from "@/composables/useReceiveOnly";
 import { errorReason } from "@/i18n/errortext";
@@ -19,9 +18,13 @@ import { textRefusal } from "@/lib/recipients";
 import { bytes, leftOf, type TextLimit, typedInto } from "@/lib/textlimit";
 import { LIMITS } from "@/protocol/lists";
 
-const props = withDefaults(defineProps<{ connected: boolean; addresses: readonly string[]; offline?: string }>(), {
-  offline: undefined,
-});
+const props = withDefaults(
+  defineProps<{ connected: boolean; addresses: readonly string[]; names?: readonly string[]; offline?: string }>(),
+  {
+    names: () => [],
+    offline: undefined,
+  },
+);
 const emit = defineEmits<{ send: [to: string, text: string]; forget: [name: string] }>();
 
 const to = ref("");
@@ -37,11 +40,8 @@ const limit = computed<TextLimit>(() => ({
 }));
 const left = computed(() => leftOf(text.value, limit.value));
 const rxOnly = useReceiveOnly();
-const radios = useRadios();
-/** No radio that can send is on: there is none for email to go on. */
-const none = computed(() => radios.email.value === null);
 const socketOpen = useSocketOpen();
-/** Why Send is off (no connection, RX only, no email radio, link down); undefined if none. */
+/** Why Send is off (no connection, RX only, no way for the mail to leave, link down); undefined if none. */
 const blocked = computed(() =>
   !socketOpen.value
     ? t("pill.daemon_offline")
@@ -57,10 +57,15 @@ const refusedIn = (value: string): string => {
 const toRefused = computed(() => refusedIn(to.value));
 const textRefused = computed(() => refusedIn(text.value));
 const ready = computed(() => canSendEmail(props.connected, to.value, text.value));
-/** Earlier addresses that match what is typed, other than the one typed in full. */
+/** The names of the people who may mail the station, then earlier addresses, that match what is typed, other than the
+ * one typed in full; a name cannot be forgotten here (it leaves with its person). */
 const suggestions = computed(() => {
   const typed = to.value.trim().toLowerCase();
-  return props.addresses.filter((a) => a.toLowerCase() !== typed && a.toLowerCase().includes(typed));
+  const matches = (a: string): boolean => a.toLowerCase() !== typed && a.toLowerCase().includes(typed);
+  return [
+    ...props.names.filter(matches).map((text) => ({ text, name: true })),
+    ...props.addresses.filter(matches).map((text) => ({ text, name: false })),
+  ];
 });
 const shown = computed(() => listed.value && suggestions.value.length > 0);
 
@@ -88,7 +93,7 @@ function escape(): void {
 
 /** The text clears only once it went to the daemon; Send is off while the socket is closed. */
 function submit(): void {
-  if (!ready.value || rxOnly.value || none.value || !socketOpen.value) return;
+  if (!ready.value || rxOnly.value || !socketOpen.value) return;
   emit("send", to.value.trim(), text.value);
   text.value = "";
   textBox.value?.focus();
@@ -123,13 +128,14 @@ function submit(): void {
             @input="listed = true"
           />
           <ul v-if="shown" class="suggestions" :aria-label="t('email.used_before')" @mousedown.prevent>
-            <li v-for="a in suggestions" :key="a" class="suggestion">
-              <button type="button" class="suggestion-pick mono" @click="pick(a)">{{ a }}</button>
+            <li v-for="a in suggestions" :key="a.text" class="suggestion">
+              <button type="button" class="suggestion-pick mono" @click="pick(a.text)">{{ a.text }}</button>
               <IconButton
+                v-if="!a.name"
                 kind="delete"
-                :label="t('email.forget', { address: a })"
-                :title="t('email.forget', { address: a })"
-                @click="emit('forget', a)"
+                :label="t('email.forget', { address: a.text })"
+                :title="t('email.forget', { address: a.text })"
+                @click="emit('forget', a.text)"
               />
             </li>
           </ul>
@@ -156,7 +162,7 @@ function submit(): void {
       </div>
     </div>
     <template #buttons>
-      <button type="submit" class="btn primary" :disabled="!ready || rxOnly || none || !socketOpen" :title="blocked">
+      <button type="submit" class="btn primary" :disabled="!ready || rxOnly || !socketOpen" :title="blocked">
         {{ t("email.send") }}
       </button>
     </template>
