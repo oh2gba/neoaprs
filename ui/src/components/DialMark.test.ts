@@ -225,7 +225,7 @@ describe("the menu of every radio's mark", () => {
     wrapper.unmount();
   });
 
-  it("is not there while the page is not connected: the mark leads straight to the radio's settings", async () => {
+  it("is not there while the page is not connected: the mark leads straight to the radio's settings", () => {
     const closed = { ...link(fmRow()), connection: "closed" } as const;
     const wrapper = mount(AppHeader, {
       props: { call: "OH2GBA", unread: 0, pills: headerPills({}, null, null, null, closed) },
