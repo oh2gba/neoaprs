@@ -408,7 +408,9 @@ def test_no_request_to_the_chat_is_answered_with_a_php_error_and_a_refused_one_s
     """Mutations of the say and the refresh NeoAPRS posts, with any method and type, get a documented answer."""
     site.fresh()
     base = (
-        json.loads(chat_body(TOKEN, "OH2GBA", "QRV on 7.0541")) if data.draw(st.booleans()) else {"action": "refresh"}
+        json.loads(chat_body(TOKEN, "OH2GBA", "QRV on 7.0541", "0123456789abcdef"))
+        if data.draw(st.booleans())
+        else {"action": "refresh"}
     )
     method, kind, body = data.draw(requests(base))
     before = site.kept(site.site / "chat.json", site.site / "private" / "chat")

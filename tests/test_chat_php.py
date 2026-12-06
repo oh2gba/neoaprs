@@ -78,11 +78,13 @@ class Endpoint(PhpServer):
         key: str | None = None,
         call: object = "OH2GBA",
         seen_ago: float | None = 3600,
+        line_key: object = None,
     ) -> tuple[int, dict[str, Any]]:
         key = key or token()
         if seen_ago is not None:
             self.seen(key, seen_ago)
-        return self.post({"action": "say", "token": key, "call": call, "text": text})
+        body = {"action": "say", "token": key, "call": call, "text": text}
+        return self.post(body if line_key is None else body | {"key": line_key})
 
     def seen(self, key: str, seconds_ago: float) -> None:
         """The update check saw this installation id `seconds_ago` (version.php's file)."""
@@ -418,3 +420,45 @@ def test_a_blocked_installation_is_refused_and_its_lines_go_whatever_call_it_use
     (endpoint.site / "private" / "ids" / "blocked.txt").write_text(hashlib.sha256(bad.encode()).hexdigest() + "\n")
     assert endpoint.say("again", bad, call="OH2CCC") == (403, {"ok": False, "reason": "closed"})
     assert [line["call"] for line in endpoint.refresh()[1]["chat"]["lines"]] == ["OH2BBB"]
+
+
+def test_a_line_said_again_with_its_key_is_answered_as_kept_and_kept_once(endpoint: Endpoint) -> None:
+    endpoint.start()
+    mine = token()
+    first = endpoint.say("QRV on 7.0541", mine, line_key="00112233aabbccdd")
+    assert first[0] == 200 and first[1]["id"] == 1
+    again = endpoint.say("QRV on 7.0541", mine, line_key="00112233aabbccdd")
+    assert again[0] == 200 and again[1]["ok"] is True and again[1]["id"] == 1, "a retry is answered as kept"
+    assert again[1]["chat"] == first[1]["chat"] == endpoint.served(), "the chat as it was served"
+    assert endpoint.say("QRV on 7.0541", line_key="00112233aabbccdd")[1]["id"] == 2, "a key is the installation's"
+    assert endpoint.say("QRV on 7.0541", mine, line_key="ffeeddccbbaa9988")[1]["id"] == 3, "a new key is a new line"
+    served = endpoint.chat.read_text(encoding="utf-8")
+    assert "00112233aabbccdd" not in served and [line["id"] for line in endpoint.served()["lines"]] == [1, 2, 3]
+    for bad in ("short", "A" * 16, 16, "0" * 33):
+        assert endpoint.say("hi", mine, line_key=bad) == (400, {"ok": False, "reason": "bad_request"}), bad
+
+
+def test_a_line_without_a_key_is_kept_once_when_the_same_installation_says_it_again_within_seconds(
+    endpoint: Endpoint,
+) -> None:
+    endpoint.start()
+    mine = token()
+    assert endpoint.say("hello", mine)[1]["id"] == 1
+    assert endpoint.say("hello", mine)[1]["id"] == 1, "a program that sends no key: the same text a moment later"
+    assert endpoint.say("hello")[1]["id"] == 2, "another installation may say the same"
+    assert endpoint.say("hello again", mine)[1]["id"] == 3
+    endpoint.keep([kept_line(1, 60, "OH2GBA", "later") | {"token": hashlib.sha256(mine.encode()).hexdigest()}], 2)
+    assert endpoint.say("later", mine)[1]["id"] == 2, "a minute later it is a new line"
+
+
+def test_a_line_kept_whose_chat_could_not_be_written_is_not_kept_again_when_it_is_said_again(
+    endpoint: Endpoint,
+) -> None:
+    endpoint.start()
+    mine = token()
+    endpoint.chat.mkdir()
+    assert endpoint.say("once", mine, line_key="0123456789abcdef") == (500, {"ok": False, "reason": "storage"})
+    endpoint.chat.rmdir()
+    code, answer = endpoint.say("once", mine, line_key="0123456789abcdef")
+    assert code == 200 and answer["id"] == 1 and [line["text"] for line in answer["chat"]["lines"]] == ["once"]
+    assert answer["chat"] == endpoint.served(), "the chat is written with the line"

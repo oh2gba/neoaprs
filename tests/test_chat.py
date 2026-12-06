@@ -1,8 +1,10 @@
 """The chat of the HF tests tab in the daemon (neoaprs/chat.py, neoaprs/services/chat.py): the rules of
 a line, hostile chats held to them, the conditional reading, what notifies, and saying a line."""
 
+import asyncio
 import json
 import logging
+import re
 import threading
 import unicodedata
 from pathlib import Path
@@ -211,15 +213,18 @@ def test_a_chat_keeps_the_newest_hundred_lines_oldest_first_and_an_id_once() -> 
     assert seen_of("12") == 12 and seen_of(None) is None and seen_of("x") is None and seen_of("0") is None
 
 
-def test_a_post_is_the_line_with_the_token_and_the_call() -> None:
-    assert json.loads(request_body(TOKEN, "OH2GBA-7", "café")) == {
+def test_a_post_is_the_line_with_the_token_the_call_and_the_lines_key() -> None:
+    assert json.loads(request_body(TOKEN, "OH2GBA-7", "café", "0123456789abcdef")) == {
         "action": "say",
         "token": TOKEN,
         "call": "OH2GBA-7",
         "text": "café",
+        "key": "0123456789abcdef",
     }
-    assert "café".encode() in request_body(TOKEN, "OH2GBA", "café"), "UTF-8 as it is, so a line fits 1024 bytes"
-    assert len(request_body(TOKEN, "OH2GBA-15", "\U0001f642" * MAX_TEXT)) <= 1024
+    assert "café".encode() in request_body(TOKEN, "OH2GBA", "café", "0" * 16), (
+        "UTF-8 as it is, so a line fits 1024 bytes"
+    )
+    assert len(request_body(TOKEN, "OH2GBA-15", "\U0001f642" * MAX_TEXT, "f" * 32)) <= 1024
 
 
 # ---- reading ------------------------------------------------------------------------------------
@@ -544,7 +549,9 @@ async def test_a_line_is_said_with_the_token_and_the_call_as_configured_and_is_o
     await room.service.poll()
     server.add("OH3ABC", "between")
     await room.service.say("  hi   there\t")
-    assert server.posts == [{"action": "say", "token": TOKEN, "call": "OH2GBA-7", "text": "hi there"}]
+    [posted] = server.posts
+    assert re.fullmatch("[0-9a-f]{16}", posted.pop("key")), "each line has its own key"
+    assert posted == {"action": "say", "token": TOKEN, "call": "OH2GBA-7", "text": "hi there"}
     last = room.service.lines()[-1]
     assert (last.id, last.text) == (3, "hi there") and room.service.ours(last)
     assert room.fresh == [["OH3ABC: between"]], "the line of another that came with the answer, not ours"
@@ -588,6 +595,44 @@ async def test_a_server_that_cannot_be_reached_keeps_nothing_and_says_so() -> No
     assert e.value.code == "chat.unreachable" and room.service.state == "offline"
     with pytest.raises(ValueError):
         await room.service.say("\u200b ")
+
+
+async def test_a_line_whose_answer_was_lost_is_said_again_with_its_key_and_kept_once() -> None:
+    server = await chat_server()
+    room = Room(server)
+    server.lose = 1
+    with pytest.raises(ChatError) as e:
+        await room.service.say("QRV 7.0541")
+    assert e.value.code == "chat.unreachable" and len(server.lines or []) == 1, "kept, but the answer never came"
+    await room.service.say("QRV 7.0541")
+    assert [line["text"] for line in server.lines or []] == ["QRV 7.0541"]
+    first, again = server.posts
+    assert first["key"] == again["key"], "a line said again goes with the key it was first said with"
+    assert room.service.ours(room.service.lines()[-1])
+    await room.service.say("QRV 7.0541")
+    assert server.posts[-1]["key"] != first["key"] and len(server.lines or []) == 2, "once answered, a new line"
+
+
+async def test_a_line_said_again_while_it_is_on_its_way_is_posted_once() -> None:
+    gate = asyncio.Event()
+    posted: list[bytes] = []
+
+    async def post(url: str, body: bytes, version: str, platform: str, max_bytes: int) -> tuple[int, bytes]:
+        posted.append(body)
+        await gate.wait()
+        chat = {"v": 1, "lines": [line(1, "OH2GBA-7", "hi")]}
+        return 200, json.dumps({"ok": True, "id": 1, "chat": chat}).encode()
+
+    server = await chat_server()
+    room = Room(server, post=post)
+    first = asyncio.ensure_future(room.service.say("hi"))
+    second = asyncio.ensure_future(room.service.say(" hi "))
+    await until(lambda: posted)
+    third = asyncio.ensure_future(room.service.say("another"))
+    await until(lambda: any(b"another" in body for body in posted))
+    gate.set()
+    await asyncio.gather(first, second, third)
+    assert [json.loads(body)["text"] for body in posted] == ["hi", "another"], "a second press of the same line"
 
 
 # ---- the alert ----------------------------------------------------------------------------------

@@ -13,8 +13,14 @@
  * Writing is a POST of application/json, at most 1024 bytes, refused from its Content-Length before
  * anything is read:
  *
- *   {"action": "say", "token": "<32 hex>", "call": "OH2GBA", "text": "QRV on 7.0541"}  -> {"ok": true, "id": ID, "chat": CHAT}
- *   {"action": "refresh"}                                                         -> {"ok": true, "chat": CHAT}
+ *   {"action": "say", "token": "<32 hex>", "call": "OH2GBA", "text": "QRV on 7.0541", "key": "<16 hex>"}
+ *                                                       -> {"ok": true, "id": ID, "chat": CHAT}
+ *   {"action": "refresh"}                               -> {"ok": true, "chat": CHAT}
+ *
+ * The key (16 to 32 lowercase hex, optional) names the line in its installation: a line said again with
+ * the key of a kept line of the same token, as after an answer that was lost, is answered with that
+ * line's id and kept once. Without a key, the same text from the same token within SAME_TEXT_SEC is
+ * answered so.
  *
  * A refusal is {"ok": false, "reason": CODE} with the board's codes and statuses: 405 method,
  * 413 too_large, 415 bad_request (not application/json), 400 bad_request, 429 rate, 403 closed (the
@@ -28,8 +34,8 @@
  * a flood: 6 lines a minute from one address and 200 a minute in all. A line is never removed by a
  * request.
  *
- * What is kept: every line in private/chat/lines.json with the hash of the token that said it and the
- * next id, written to a .part and renamed under one lock (the file `lock`), as chat.json is, so that
+ * What is kept: every line in private/chat/lines.json with the hash of the token that said it, its key and
+ * the next id, written to a .part and renamed under one lock (the file `lock`), as chat.json is, so that
  * two writers never lose a line and a reader never gets half a file. The address is hashed under the
  * folder's own salt for the brake and forgotten after the minute; a refresh is counted apart
  * (refresh.json, 60 an hour from one address and 2000 from everyone).
@@ -64,6 +70,8 @@ const RATE_REFRESH     = 60;      // refreshes an hour from one address, counted
 const REFRESH_IN_ALL   = 2000;    // refreshes an hour from everyone
 const TEXT_KEPT        = '\P{C}';  // what a line keeps: every character but the control, format, private and unassigned ones
 const TIME_FORM        = '/\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\z/';
+const KEY_FORM         = '/\A[0-9a-f]{16,32}\z/';
+const SAME_TEXT_SEC    = 10;      // a line without a key: the same text from the same token this soon is the same line
 
 /** The ids the owner took out (removed.txt, one on each line). */
 function chat_removed(string $dir): array
@@ -126,13 +134,38 @@ function chat_said_before(string $dir, string $hash): bool
     return false;
 }
 
+/** The chat served: the file when it says what `chat` says, else `chat`, written. Under the lock only. */
+function chat_published(array $chat): array
+{
+    $served = json_decode((string) @file_get_contents(CHAT), true);
+    if (is_array($served) && is_string($served['written'] ?? null) && array_merge($served, ['written' => $chat['written']]) === $chat) {
+        return $served;
+    }
+    neo_publish(CHAT, $chat);
+    return $chat;
+}
+
+/** The kept line this one says again: the same key of the same token, or without a key its same text of late. */
+function chat_said_again(array $lines, string $hash, ?string $key, string $text, int $now): ?array
+{
+    foreach ($lines as $line) {
+        if (($line['token'] ?? null) !== $hash) continue;
+        if ($key !== null ? ($line['key'] ?? null) === $key : $line['text'] === $text && strtotime($line['at']) >= $now - SAME_TEXT_SEC) {
+            return $line;
+        }
+    }
+    return null;
+}
+
 function chat_say(string $dir, array $in, int $now): never
 {
     if (is_file("$dir/closed")) neo_refuse(403, 'closed');
     $hash = neo_id_hash($in['token'] ?? null);
     $call = neo_call($in['call'] ?? null);
     $text = neo_line($in['text'] ?? null, MAX_TEXT, TEXT_KEPT, EMOJI_KEPT, CHAT_FILLERS);
+    $key = $in['key'] ?? null;
     if ($hash === null || $call === null || $text === null || $text === '') neo_refuse(400, 'bad_request');
+    if ($key !== null && !(is_string($key) && preg_match(KEY_FORM, $key))) neo_refuse(400, 'bad_request');
     if (neo_is_blocked($call, neo_blocked())) neo_refuse(403, 'closed');
     $known = neo_id_state($hash, $now);
     if ($known === 'blocked') neo_refuse(403, 'closed');
@@ -142,7 +175,14 @@ function chat_say(string $dir, array $in, int $now): never
     }
     $lock = neo_lock($dir);
     [$lines, $next] = chat_stored($dir);
-    $lines[] = ['id' => $next, 'at' => neo_iso($now), 'call' => $call, 'text' => $text, 'token' => $hash];
+    $again = chat_said_again($lines, $hash, $key, $text, $now);
+    if ($again !== null) {
+        $chat = chat_published(chat_value($dir, $lines, $now));
+        flock($lock, LOCK_UN);
+        neo_answer(200, ['ok' => true, 'id' => $again['id'], 'chat' => $chat]);
+    }
+    $line = ['id' => $next, 'at' => neo_iso($now), 'call' => $call, 'text' => $text, 'token' => $hash];
+    $lines[] = $key === null ? $line : $line + ['key' => $key];
     $lines = array_slice($lines, -MAX_LINES);
     chat_keep($dir, $lines, $next + 1);
     $chat = chat_value($dir, $lines, $now);
@@ -160,13 +200,7 @@ function chat_refresh(string $dir, int $now): never
     $lock = neo_lock($dir);
     [$lines, $next] = chat_stored($dir);
     chat_keep($dir, $lines, $next);
-    $chat = chat_value($dir, $lines, $now);
-    $served = json_decode((string) @file_get_contents(CHAT), true);
-    if (is_array($served) && is_string($served['written'] ?? null) && array_merge($served, ['written' => $chat['written']]) === $chat) {
-        $chat = $served;
-    } else {
-        neo_publish(CHAT, $chat);
-    }
+    $chat = chat_published(chat_value($dir, $lines, $now));
     flock($lock, LOCK_UN);
     neo_answer(200, ['ok' => true, 'chat' => $chat]);
 }

@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import random
+import secrets
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Literal
@@ -46,6 +47,8 @@ JITTER = 0.2
 MAX_WAIT_SEC = 600.0
 # a file cut on its way this many reads in a row is a failure all the same
 CUT_READS_MAX = 5
+# a line whose answer did not come is said again with its key this long after
+UNSURE_SEC = 600.0
 # 100 lines of 200 characters, every one escaped
 MAX_BYTES = 262144
 # development and tests: a server on this computer, instead of CHAT_URL
@@ -100,6 +103,8 @@ class ChatRoom:
         # the call base the server refused as `closed` while the chat said open
         self._shut = ""
         self.asked = 0
+        self._saying: dict[str, asyncio.Future[None]] = {}  # the lines on their way, by text
+        self._unsure: dict[str, tuple[str, float]] = {}  # text -> key and when, of lines whose answer did not come
         self.changed: Signal[[]] = Signal("chat.changed")
         self.lines_changed: Signal[[list[int]]] = Signal("chat.lines_changed")
         self.fresh: Signal[[list[Line]]] = Signal("chat.fresh")
@@ -291,10 +296,30 @@ class ChatRoom:
             raise ValueError("a line of the chat needs a call and a text")
         if not self.enabled:
             raise ChatError("the chat could not be reached just now; try again later", "chat.unreachable")
+        going = self._saying.get(line)
+        if going is None:
+            going = self._saying[line] = asyncio.ensure_future(self._say(call, line))
+            going.add_done_callback(lambda done: self._said(line, done))
+        await asyncio.shield(going)
+
+    def _said(self, line: str, done: asyncio.Future[None]) -> None:
+        self._saying.pop(line, None)
+        if not done.cancelled():
+            done.exception()
+
+    def _key(self, line: str) -> str:
+        """The line's key: the one it was said with while its answer did not come, else a new one."""
+        now = self._monotonic()
+        self._unsure = {text: (key, at) for text, (key, at) in self._unsure.items() if now - at < UNSURE_SEC}
+        key = self._unsure.get(line, (secrets.token_hex(8), now))[0]
+        self._unsure[line] = (key, now)
+        return key
+
+    async def _say(self, call: str, line: str) -> None:
         await self._load()
         got = await self._post(
             urljoin(self.url, ENDPOINT_PATH),
-            request_body(await self._token(), call, line),
+            request_body(await self._token(), call, line, self._key(line)),
             self.version,
             self.platform,
             MAX_BYTES,
@@ -304,6 +329,7 @@ class ChatRoom:
             raise ChatError("the chat could not be reached just now; try again later", "chat.unreachable")
         data = _json(got[1])
         if data.get("ok") is True:
+            self._unsure.pop(line, None)
             ident = data.get("id")
             if isinstance(ident, int) and 0 < ident < MAX_ID:
                 self._ours.add(ident)

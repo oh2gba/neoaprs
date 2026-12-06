@@ -22,6 +22,9 @@ class FakeChat(LoopbackServer):
         self.version = 0  # grows with each change, for the fingerprints
         self.refuse: tuple[str, int] | None = None
         self.down = False
+        # answers dropped after their line was kept, as a connection lost on the way back
+        self.lose = 0
+        self.keys: dict[str, int] = {}  # a line's key -> its id, as the server keeps it
         # bytes cut off the end of the file as PHP's web server sends one replaced while it was sent
         self.cut = 0
         # a 200 answer that is not the chat at all (a captive portal's page, an empty file), in place of it
@@ -57,7 +60,11 @@ class FakeChat(LoopbackServer):
             return self.refuse[1], {"ok": False, "reason": self.refuse[0]}
         if body.get("action") != "say":
             return 400, {"ok": False, "reason": "bad_request"}
+        if "key" in body and body["key"] in self.keys:
+            return 200, {"ok": True, "id": self.keys[body["key"]], "chat": self.chat()}
         ident = self.add(body["call"], body["text"])
+        if "key" in body:
+            self.keys[body["key"]] = ident
         return 200, {"ok": True, "id": ident, "chat": self.chat()}
 
     def _get(self, headers: dict[str, str]) -> tuple[int, bytes, dict[str, str]]:
@@ -84,6 +91,9 @@ class FakeChat(LoopbackServer):
             extra: dict[str, str] = {}
             if head[0].startswith("POST "):
                 status, data = self._answer(json.loads(body))
+                if self.lose:
+                    self.lose -= 1
+                    return
                 sent = json.dumps(data).encode()
             else:
                 status, sent, extra = self._get(headers)

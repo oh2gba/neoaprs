@@ -179,8 +179,9 @@ def parse_chat(body: bytes | str) -> Chat | None:
         return None
 
 
-def request_body(token: str, call: str, text: str) -> bytes:
-    body = {"action": "say", "token": token, "call": call, "text": text}
+def request_body(token: str, call: str, text: str, key: str) -> bytes:
+    """The post of a line; `key` names it in this installation, so that the server keeps a line said again once."""
+    body = {"action": "say", "token": token, "call": call, "text": text, "key": key}
     return json.dumps(body, ensure_ascii=False).encode("utf-8")
 
 

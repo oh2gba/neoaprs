@@ -80,6 +80,17 @@ describe("ChatBox", () => {
     expect(daemon.chat.draft.value).toBe("");
   });
 
+  it("sends a line once when Enter and Send come in the same instant, and has Send off while it is on its way", async () => {
+    const wrapper = box();
+    await wrapper.find<HTMLInputElement>("#chat-text").setValue("hello");
+    const form = wrapper.find("form").element;
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    await nextTick();
+    expect(said()).toHaveLength(1);
+    expect(wrapper.find<HTMLButtonElement>("button[type=submit]").element.disabled).toBe(true);
+  });
+
   it("keeps the text when the daemon refuses the line", async () => {
     const wrapper = box();
     await wrapper.find<HTMLInputElement>("#chat-text").setValue("hello");
