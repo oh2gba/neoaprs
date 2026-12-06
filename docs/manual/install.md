@@ -9,6 +9,7 @@ Every file is on the [releases page](https://github.com/oh2gba/neoaprs/releases/
 | Mac with Apple silicon | `NeoAPRS-<version>-arm64.dmg` ([macOS](#macos)) |
 | Raspberry Pi, Debian, Ubuntu | `neoaprs_<version>_arm64.deb` or `_amd64.deb` ([.deb](#raspberry-pi-debian-ubuntu-deb)) |
 | a Linux server or NAS with Docker | the image `ghcr.io/oh2gba/neoaprs` ([Docker](#docker-linux)) |
+| an Android phone or tablet (experimental) | `neoaprs-<version>-android-experimental.apk` ([Android](#android-experimental)) |
 
 These are the supported ways: each carries its own Python, the Mercury modem and Hamlib's rigctld for radio control, and all but the Mac's also carry Direwolf for a packet radio on a sound card. A Mac with an Intel processor has no file yet. The release page also has the source tarball, for packagers.
 
@@ -228,6 +229,36 @@ With Podman, use Podman's own auto-update in place of Watchtower.
 ### Podman
 
 The same lines work with `podman`. Rootless, `--group-add keep-groups` gives the container your own groups, and a NeoAPRS of the machine is at `host.containers.internal`. On a host with SELinux, devices also need `--security-opt label=disable`.
+
+## Android (experimental)
+
+NeoAPRS as an app on the phone itself: the same page as on a computer, with a radio or TNC on Bluetooth. It is experimental: expect rough edges, and tell us what you find.
+
+**What you need:** Android 8 or newer on a phone or tablet with a 64-bit ARM processor (every phone of the last years), and for the air a radio or TNC with KISS over Bluetooth: a Kenwood TH-D74 or TH-D75, a Mobilinkd TNC3 or TNC4, a LoRa tracker with a Bluetooth TNC, and the like.
+
+**Install:**
+
+1. On the phone, open the [releases page](https://github.com/oh2gba/neoaprs/releases/latest) and tap `neoaprs-<version>-android-experimental.apk` under *Assets*.
+2. When the download is done, tap it (in the browser's download list, or in the Files app under Downloads).
+3. Android asks whether your browser may install apps, because the app is not from the Play Store: tap **Settings**, switch on **Allow from this source**, go back, and tap **Install**. Play Protect may ask too: choose **Install anyway**.
+4. Tap **Open**. From now on NeoAPRS is among your apps.
+
+**The first start:**
+
+1. Android asks for two permissions. **Nearby devices** is Bluetooth: without it the app cannot reach your radio. **Notifications** shows the line "NeoAPRS: Running" while the app works in the background.
+2. The setup guide starts: call, position, symbol, radio. Nothing is sent until a call is set.
+3. For the radio: pair the radio or TNC with the phone first, in Android's own Bluetooth settings. Then, in NeoAPRS, choose the type **KISS TNC** and pick the device by its name in the Port list. No radio at hand? Choose **Dummy**: it makes up the traffic of a station near you, and sends nothing.
+
+**Using it:**
+
+- NeoAPRS keeps running when you leave the app or switch the screen off; the notification says so. Messages come in and beacons go out meanwhile.
+- If Android stops it after some hours, take it off the battery saver: Android Settings, Apps, NeoAPRS, Battery, **Unrestricted**.
+- To stop it: Android Settings, Apps, NeoAPRS, **Force stop**.
+- Your settings, messages and map stay on the phone, in the app's own storage. Removing the app removes them.
+
+**Updating:** download the newer APK the same way and install it over the old one. Settings and messages are kept.
+
+**What the app does not have:** the Sound card radio, Mercury on HF and LoRa boards are for a computer; a radio on a USB cable is not reached. The phone's position is not read: set your position by hand, or let a radio with GPS send its own.
 
 ## Start at login
 
