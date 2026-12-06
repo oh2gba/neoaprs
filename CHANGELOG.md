@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.40.0
+
 - [OH2DPN] [OK1MDX] **Messages:** a CQ chat per radio, overheard chats as one conversation, Delete all, Sked, and any conversation as a card on the map.
 - **Neo:** a new conversation for questions and feedback; Feedback and Help open it.
 - [HG7WHD] [OK1MDX] **Paths:** a message learns its path from what is heard, its ack goes back the same way, a gateway repeats an unanswered message.
