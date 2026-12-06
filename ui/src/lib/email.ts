@@ -74,10 +74,12 @@ export function sentNoAnswer(row: MessageRow): boolean {
 
 /**
  * The mark of a message to the gateway: the hollow check, never the cross, for one sent and not
- * confirmed.
+ * confirmed; the cross for one too long for the radio, which never went.
  */
 export function mailMarkOf(row: MessageRow): ReturnType<typeof markOf> {
-  return isNotConfirmed(row) ? { kind: "hollow", title: t("email.not_confirmed") } : markOf(row);
+  if (sentNoAnswer(row)) return { kind: "hollow", title: t("email.not_confirmed") };
+  if (isNotConfirmed(row)) return { kind: "cross", title: t("email.state.too_long_for_radio") };
+  return markOf(row);
 }
 
 /**

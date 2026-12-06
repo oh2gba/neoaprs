@@ -133,6 +133,11 @@ describe("a mail that got no ack", () => {
     }
   });
 
+  it("is the cross for a mail too long for the radio, which never went", () => {
+    const mark = mailMarkOf({ ...to("failed", 0), failure: "too_long_for_radio" });
+    expect(mark).toEqual({ kind: "cross", title: "Too long for the radio" });
+  });
+
   it("is told as the Messages tab tells the other states", () => {
     expect(mailMarkOf(to("rejected", 1))?.kind).toBe("cross");
     expect(mailMarkOf(to("acked", 1))?.kind).toBe("check");
