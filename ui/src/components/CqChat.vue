@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from "vue";
 import ChatLog from "@/components/ChatLog.vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import TagMark from "@/components/TagMark.vue";
+import { useFieldId } from "@/composables/useFieldId";
 import { useSocketOpen } from "@/composables/useInFlight";
 import { useReceiveOnly } from "@/composables/useReceiveOnly";
 import type { CqLine } from "@/composables/useCqChats";
@@ -27,6 +28,7 @@ const props = withDefaults(
 const text = defineModel<string>("text", { required: true });
 const emit = defineEmits<{ back: []; send: [text: string] }>();
 const socketOpen = useSocketOpen();
+const idOf = useFieldId();
 const rxOnly = useReceiveOnly();
 const root = ref<HTMLElement | null>(null);
 const log = ref<InstanceType<typeof ChatLog> | null>(null);
@@ -74,9 +76,9 @@ onMounted(() => {
       :left-title="leftTitle(left, 'bytes', LIMITS.message.textMax)"
       @submit="submit"
     >
-      <label class="sr-only" for="cq-text">{{ t("messages.cq_label") }}</label>
+      <label class="sr-only" :for="idOf('cq-text')">{{ t("messages.cq_label") }}</label>
       <input
-        id="cq-text"
+        :id="idOf('cq-text')"
         :value="text"
         class="input compose-text"
         type="text"

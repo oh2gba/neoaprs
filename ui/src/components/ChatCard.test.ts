@@ -14,4 +14,15 @@ describe("ChatCard", () => {
     expect(wrapper.find(".neoconvo .neo-first").exists()).toBe(true);
     expect(wrapper.find(".convo:not(.neoconvo)").exists()).toBe(false);
   });
+
+  it("gives the fields of its view ids of their own, so the tab's view of the same kind shares none", () => {
+    const wrapper = mount(ChatCard, {
+      props: { id: "CQ:1" },
+      global: withDaemon(fakeDaemon()),
+      attachTo: document.body,
+    });
+    expect(wrapper.find("input#cq-text-card").exists()).toBe(true);
+    expect(wrapper.find("label[for='cq-text-card']").exists()).toBe(true);
+    expect(document.getElementById("cq-text")).toBeNull();
+  });
 });

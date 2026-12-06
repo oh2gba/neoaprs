@@ -13,6 +13,7 @@ import IconButton from "@/components/IconButton.vue";
 import NeoBox from "@/components/NeoBox.vue";
 import { SIZE_KEYS, useCardSize } from "@/composables/useCardSize";
 import type { CqLine } from "@/composables/useCqChats";
+import { provideFieldSuffix } from "@/composables/useFieldId";
 import { useFreeDrag } from "@/composables/useFreeDrag";
 import { t } from "@/i18n";
 import { NEO, SKED, cqRadio } from "@/lib/chats";
@@ -42,6 +43,7 @@ const emit = defineEmits<{
   cancel: [id: number];
   delete: [id: number];
 }>();
+provideFieldSuffix("-card");
 const root = ref<HTMLElement | null>(null);
 const drag = useFreeDrag(root, "chatcardplace", () => props.movable);
 /** The least size at which a line, the head and the line to write can be read. */

@@ -93,7 +93,7 @@ describe("App: messages", () => {
     document.elementFromPoint = before;
     expect(wrapper.find('.mapwrap .chatcard[data-call="CQ:1"]').exists()).toBe(true);
     expect(wrapper.find(".chatcard .card-call").text()).toBe("CQ");
-    expect(wrapper.find(".chatcard #cq-text").exists()).toBe(true);
+    expect(wrapper.find(".chatcard #cq-text-card").exists()).toBe(true);
     socket.say({
       type: "patch",
       topic: "messages",

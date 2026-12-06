@@ -8,6 +8,7 @@
 import { computed, onMounted, ref } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
+import { useFieldId } from "@/composables/useFieldId";
 import { useSocketOpen } from "@/composables/useInFlight";
 import { useToNewest } from "@/composables/useToNewest";
 import { neoText } from "@/composables/useNeo";
@@ -22,6 +23,7 @@ const props = withDefaults(defineProps<{ narrow?: boolean }>(), { narrow: false 
 const emit = defineEmits<{ back: [] }>();
 const { neo } = useDaemonContext();
 const socketOpen = useSocketOpen();
+const idOf = useFieldId();
 const root = ref<HTMLElement | null>(null);
 const log = ref<HTMLElement | null>(null);
 const limit: TextLimit = { max: LIMITS.neo.textMax, measure: characters, kind: "characters" };
@@ -102,9 +104,9 @@ onMounted(() => {
       :left-title="leftTitle(left, 'characters', LIMITS.neo.textMax)"
       @submit="submit"
     >
-      <label class="sr-only" for="neo-text">{{ t("messages.neo_label") }}</label>
+      <label class="sr-only" :for="idOf('neo-text')">{{ t("messages.neo_label") }}</label>
       <input
-        id="neo-text"
+        :id="idOf('neo-text')"
         :value="neo.draft.value"
         class="input compose-text"
         type="text"
