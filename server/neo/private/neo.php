@@ -143,7 +143,17 @@ function neo_env(string $name, string $default): string
 /** The folder outside the web root that holds the key and the pack. */
 function neo_private(): string
 {
-    // this file is public_html/neo/private/neo.php on the host; the folder is beside public_html
+    // on the host the folder is in the account's home, beside public_html, which PHP sees at another path than
+    // the web root's; else three folders up from this file (public_html/neo/private/neo.php)
+    $homes = [];
+    if (function_exists('posix_getpwuid') && function_exists('posix_geteuid')) {
+        $user = posix_getpwuid(posix_geteuid());
+        if (is_array($user) && is_string($user['dir'] ?? null)) $homes[] = $user['dir'];
+    }
+    $homes[] = (string) getenv('HOME');
+    foreach ($homes as $home) {
+        if ($home !== '' && @is_dir("$home/neo-private")) return neo_env('NEO_PRIVATE', "$home/neo-private");
+    }
     return neo_env('NEO_PRIVATE', dirname(__DIR__, 3) . '/neo-private');
 }
 

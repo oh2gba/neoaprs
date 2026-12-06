@@ -632,3 +632,14 @@ def test_the_key_and_the_pack_are_looked_for_beside_the_web_root_of_the_host(tmp
         [PHP, "-r", code], capture_output=True, text=True, env={"PATH": os.environ["PATH"]}, timeout=30
     )
     assert done.stdout == str(tmp_path / "home" / "neo-private"), done.stderr
+    # the host shows the web root at another path than the home: the folder in the home wins
+    (tmp_path / "account" / "neo-private").mkdir(parents=True)
+    environment = {"PATH": os.environ["PATH"], "HOME": str(tmp_path / "account")}
+    done = subprocess.run(
+        [PHP, "-d", "disable_functions=posix_getpwuid", "-r", code],
+        capture_output=True,
+        text=True,
+        env=environment,
+        timeout=30,
+    )
+    assert done.stdout == str(tmp_path / "account" / "neo-private"), done.stderr
