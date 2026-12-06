@@ -73,6 +73,24 @@ async def test_a_capture_played_into_the_daemon_is_on_the_server_and_every_packe
     await e.stop()
 
 
+async def test_a_filter_the_operator_wrote_is_sent_as_written_and_its_stations_show_far_outside_the_radius(
+    tmp_path: Path,
+) -> None:
+    server = await fake_aprsis(verified=False)
+    written = "p/JA t/m"
+    e = Env(tmp_path, settings={**igate_settings(server), "igate/gate": "false", "igate/filter": written})
+    await e.start()
+    await e.until_usable()
+    await until(lambda: e.ctl.igate.state == "listening")
+    assert server.logins == [f"user OH2GBA pass -1 vers {PROGRAM} {VERSION} filter {written}"]
+    assert e.ctl.igate.default_filter == FILTER, "(ours is still known, for the page's Default)"
+    server.send(b"JA1ABC>APRS,TCPIP*,qAC,TESTSRV:!3541.00N/13946.00E-Tokyo, 8000 km from here")
+    await until(lambda: e.ctl.stationbook.get("JA1ABC") is not None)
+    far = e.ctl.stationbook.get("JA1ABC")
+    assert far is not None and far.lat is not None and far.internet_only
+    await e.stop()
+
+
 async def test_the_position_of_the_station_is_on_the_server_with_tcpip_as_its_only_path(tmp_path: Path) -> None:
     server = await fake_aprsis()
     e = await started(tmp_path, server)
@@ -204,6 +222,8 @@ async def test_the_igate_is_off_until_the_operator_turns_it_on_and_the_settings_
         "gated": 0,
         "dropped": {},
         "last_gated_at": None,
+        "filter": "",
+        "default_filter": FILTER,
     }
     values = page.topics["config"]["values"]
     assert (
@@ -224,6 +244,12 @@ async def test_the_igate_is_off_until_the_operator_turns_it_on_and_the_settings_
     e.feed(on_air("OH2RDG-8", b"!6010.00N/02456.00E>y", path="TCPIP*"))
     await page.until(lambda: page.topics["igate"]["gated"] == 1 and page.topics["igate"]["dropped"] == {"tcpip": 1})
     assert page.topics["igate"]["last_gated_at"] is not None
+    await page.send({"cmd": "set_config", "values": {"igate/filter": "t/m\r\n p/OH2"}})
+    await page.until(lambda: page.topics["igate"]["filter"] == "t/m p/OH2")
+    await until(lambda: "#filter t/m p/OH2" in server.comments)
+    await page.send({"cmd": "set_config", "values": {"igate/filter": ""}})
+    await page.until(lambda: page.topics["igate"]["filter"] == "")
+    await until(lambda: f"#filter {FILTER}" in server.comments)
     await page.send({"cmd": "set_config", "values": {"igate/enabled": "false", "igate/gate": "false"}})
     await page.until(lambda: page.topics["igate"]["state"] == "off")
     await until(lambda: not e.ctl.aprsis.verified)

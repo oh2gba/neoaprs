@@ -8,6 +8,7 @@ import logging
 import pytest
 
 from neoaprs import PROGRAM, VERSION
+from neoaprs.configvalues import aprsis_filter
 from neoaprs.aprsis import MAX_LINE, NO_SERVER, UNVERIFIED, AprsIs, LinkReason, login_line, logresp_of, range_filter
 from neoaprs.packet import IS, Packet
 from neoaprs.source import Backoff, Source
@@ -304,6 +305,29 @@ async def test_the_filter_is_in_the_login_and_a_changed_one_is_sent_as_a_comment
         and "#filter r/60.17/24.94/150" not in server.comments
         and server.packets == []
     )
+
+
+async def test_a_server_comment_about_the_filter_is_logged_once_and_is_no_packet(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    server = await fake_aprsis()
+    link = link_to(server)
+    await link.start()
+    await until(lambda: link.verified)
+    with caplog.at_level(logging.WARNING):
+        for _ in range(2):
+            server.send(b"# Invalid filter: t/zz")
+        server.send(b"# something else")
+        await until(lambda: link.last_byte_at is not None)
+        await until(lambda: "Invalid filter: t/zz" in caplog.text)
+    assert caplog.text.count("Invalid filter: t/zz") == 1 and "something else" not in caplog.text
+    assert link.read == 0 and link.unreadable == 0
+
+
+def test_the_written_filter_is_one_line_of_printable_ascii_at_most_500_long() -> None:
+    assert aprsis_filter("  r/60/24/50 \r\n t/m ") == "r/60/24/50 t/m"
+    assert aprsis_filter("p/ÅÄ/OH\x00") == "p//OH"
+    assert aprsis_filter("") == "" and len(aprsis_filter("x" * 900)) == 500
 
 
 async def test_a_filter_set_between_the_login_line_and_the_answer_to_it_is_sent_when_the_answer_comes() -> None:

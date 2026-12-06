@@ -110,6 +110,7 @@ OTHER_TEXT = frozenset(
         "status/template",  # text for the air or for the page
         "beacon/path",
         "igate/server",
+        "igate/filter",  # one printable-ASCII line, only sent to the APRS-IS server in its login and a #filter line
         "gps/host",  # calls, and host:port pairs checked as such
         # A host or host:port checked as such, which a TCP connection is opened to
         "map/ships_host",

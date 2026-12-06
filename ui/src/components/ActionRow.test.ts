@@ -48,7 +48,12 @@ describe("the action rows of the Settings tab", () => {
 
   it("has no other button of a row of its own: the rest sit beside the field they belong to (the Test of the command, Refresh of the port)", () => {
     const rows = form().findAll(".field.action-row");
-    expect(rows.map((r) => r.get("label").text())).toEqual(["Detailed map", "New version", "Check this computer"]);
+    expect(rows.map((r) => r.get("label").text())).toEqual([
+      "Filter",
+      "Detailed map",
+      "New version",
+      "Check this computer",
+    ]);
   });
 
   it("has Check of Check this computer first in its row, with no (i): the button says what it does", () => {

@@ -466,8 +466,8 @@ async def test_ask_around_goes_on_its_ticked_radios_and_local_info_on_the_radio_
         page.topics["radios"][str(two)]["choices"]["ask"],
         page.topics["radios"][str(two)]["choices"]["local_info"],
     ) == (False, False), "a radio added later starts with its beacon only"
-    error = await refused(page, {"cmd": "general_query", "kind": "aprs", "rf_only": True, "radio": two})
-    assert error["code"] == "invalid", "Ask around names no radio: its Send on says them"
+    error = await refused(page, {"cmd": "general_query", "kind": "aprs", "rf_only": True, "radio": 9})
+    assert error["code"] == "radio.unknown", "a page names the radio Ask around goes on"
     await page.send(
         {
             "cmd": "set_config",

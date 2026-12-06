@@ -107,6 +107,7 @@ export const CONFIG_KEYS = [
   "igate/gate",
   "igate/show_gated",
   "igate/server",
+  "igate/filter",
   "igate/password",
   "units/non_metric",
   "units/utc",

@@ -233,6 +233,12 @@ class Igate:
     def server_name(self) -> str:
         return self._link.server_name
 
+    @property
+    def default_filter(self) -> str:
+        """Our own filter, the circle round the station now; empty while the position is unknown."""
+        here = self._where()
+        return "" if here is None else range_filter(*here, self._config().map_radius_km)
+
     def link_changed(self) -> None:
         """Called when the connection's state moved; a newly verified login sends our position."""
         verified = self._link.verified
@@ -244,10 +250,15 @@ class Igate:
     def _refresh_filter(self) -> None:
         """Set the range filter when our position is known and after a move over FILTER_MOVE_KM.
 
-        Without Show Internet stations there is none: on a filtered port the server then sends nothing."""
+        Without Show Internet stations there is none: on a filtered port the server then sends nothing. A filter
+        the operator wrote (`igate/filter`) is sent as written, in its place."""
         if not self._config().igate_enabled:
             self._filter_at = None
             self._link.set_filter("")
+            return
+        if written := self._config().igate_filter:
+            self._filter_at = None
+            self._link.set_filter(written)
             return
         here, km = self._where(), self._config().map_radius_km
         if here is None or (

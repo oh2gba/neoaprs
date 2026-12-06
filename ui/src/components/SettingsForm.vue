@@ -18,6 +18,7 @@ import ConfirmRow from "@/components/ConfirmRow.vue";
 import MapFetchButton from "@/components/MapFetchButton.vue";
 import MapFetchNotes from "@/components/MapFetchNotes.vue";
 import ActionRow from "@/components/ActionRow.vue";
+import IgateFilterRow from "@/components/IgateFilterRow.vue";
 import IgateStatus from "@/components/IgateStatus.vue";
 import UpdateRow from "@/components/UpdateRow.vue";
 import { internetStations } from "@/lib/igatestatus";
@@ -372,6 +373,7 @@ function typed(key: string, text: string): void {
           <PhoneRows v-if="key === KEY_KEY && phoneLink" :link="phoneLink" :say="say" />
         </template>
       </SettingsBox>
+      <IgateFilterRow v-if="group.id === 'igate' && call !== ''" />
       <IgateStatus
         v-if="group.id === 'igate' && call !== '' && igate"
         :class="{ 'field-room': !igateOn(draft) }"

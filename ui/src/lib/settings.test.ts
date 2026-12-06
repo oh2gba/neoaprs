@@ -113,6 +113,7 @@ describe("groupKeys", () => {
             "web/proxy",
             "igate/server",
             "igate/password",
+            "igate/filter",
             "map/maxzoom",
             "map/source",
             "map/station_hours",

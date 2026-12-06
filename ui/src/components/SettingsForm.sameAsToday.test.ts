@@ -75,8 +75,13 @@ const NOTIFICATIONS = box(
 );
 const only = (title: string, ids: string[]): Box => box(ids, ids.length, [title]);
 const SETTINGS_TAB = {
-  // with Show Internet packets heard by radio, its third tick
-  "Internet (APRS-IS)": only("Internet (APRS-IS)", ["set-igate-enabled", "set-igate-gate", "set-igate-show_gated"]),
+  // with Show Internet packets heard by radio, its third tick, and the button of the filter's window
+  "Internet (APRS-IS)": only("Internet (APRS-IS)", [
+    "set-igate-enabled",
+    "set-igate-gate",
+    "set-igate-show_gated",
+    "set-igate-filter",
+  ]),
   "Web page": only("Web page", ["set-web-network"]),
   Notifications: NOTIFICATIONS,
   // the radius, and in a box for each layer its source: the receiver's address is there with My own

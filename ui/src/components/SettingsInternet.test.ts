@@ -23,10 +23,15 @@ describe("the Internet (APRS-IS) group of the Settings tab", () => {
     const { wrapper, group, labels } = make({ "igate/enabled": "true" }, { igate: igateState() });
     const legends = wrapper.findAll("form > fieldset").map((f) => f.find("legend").text());
     expect(legends.slice(0, 2)).toEqual(["Radio", LEGEND]);
-    expect(labels()).toEqual(THREE);
+    expect(labels()).toEqual([...THREE, "Filter"]);
     expect(group()?.findAll("input[type=checkbox]")).toHaveLength(3);
     expect(group()?.findAll("input")).toHaveLength(3);
     expect(group()?.findAll(".infotip")).toHaveLength(3);
+    expect(
+      group()
+        ?.findAll("button.btn")
+        .map((b) => b.text()),
+    ).toEqual(["Change"]);
     for (const gone of [
       "#set-igate-server",
       "#set-igate-password",
@@ -117,7 +122,7 @@ describe("the Internet (APRS-IS) group of the Settings tab", () => {
   it("shows only the ticks while both are off, and the status line the moment either is on", async () => {
     const { group, labels } = make({}, { igate: igateState({ state: "off", enabled: false, gate: false }) });
     const shown = () => !group()?.find(".igatestatus").classes().includes("field-room");
-    expect(labels()).toEqual(THREE);
+    expect(labels()).toEqual([...THREE, "Filter"]);
     expect(shown()).toBe(false);
     for (const id of ["#set-igate-enabled", "#set-igate-gate"]) {
       await group()?.find(id).setValue(true);

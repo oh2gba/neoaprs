@@ -237,6 +237,10 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "Settings tab, Internet (APRS-IS), Show Internet packets heard by radio",
         "`false` leaves out what an iGate put on the air from the internet (third-party packets) everywhere the page shows packets and stations, but a message or ack to your call; nothing is deleted ([igate.md](igate.md#show-internet-packets-heard-by-radio))",
     ),
+    "igate/filter": (
+        "Settings tab, Internet (APRS-IS), Filter",
+        "the whole APRS-IS filter, as written in the window the Filter row opens ([igate.md](igate.md#the-filter)). Empty (**Default** in the window) is ours, the circle of `map/radius_km` round your position, which follows both; anything else is sent to the server as written, in place of ours, while `igate/enabled` is on. One line of printable ASCII, at most 500 characters",
+    ),
     "igate/server": (
         DB_ONLY,
         "`host:port` of the APRS-IS server the two ticks of Internet (APRS-IS) log in to. The default `rotate.aprs2.net:14580` is the round-robin name of the volunteer servers and the port of the filtered feed; empty leaves it waiting ([igate.md](igate.md#the-server))",

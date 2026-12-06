@@ -734,6 +734,10 @@ export interface IgateState {
   dropped: { [key: string]: number };
   /** when the latest packet was gated; null before the first */
   last_gated_at: string | null;
+  /** `igate/filter` as stored: the whole APRS-IS filter the operator wrote, sent to the server as it is while Show Internet stations is on; empty: ours, `default_filter` */
+  filter: string;
+  /** our own filter, the circle round the station and the Radius (`r/lat/lon/km`), which follows the position and `map/radius_km` while `filter` is empty; empty while no position is known */
+  default_filter: string;
 }
 
 /** How this copy of the daemon was installed, which is what the steps of an update depend on (neoaprs/versions.py, neoaprs/cli/installkind.py). */

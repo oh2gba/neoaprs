@@ -35,6 +35,7 @@
     "gps/host": "127.0.0.1:2947",
     "gps/source": "off",
     "igate/enabled": "false",
+    "igate/filter": "",
     "igate/gate": "false",
     "igate/password": "",
     "igate/server": "rotate.aprs2.net:14580",
@@ -181,6 +182,7 @@
     "gps/host": "127.0.0.1:2947",
     "gps/source": "off",
     "igate/enabled": "false",
+    "igate/filter": "",
     "igate/gate": "false",
     "igate/password": "",
     "igate/server": "rotate.aprs2.net:14580",
@@ -234,6 +236,7 @@
     "gps/host": "127.0.0.1:2947",
     "gps/source": "off",
     "igate/enabled": "false",
+    "igate/filter": "",
     "igate/gate": "false",
     "igate/password": "",
     "igate/server": "rotate.aprs2.net:14580",
@@ -382,6 +385,7 @@
     "gps/host": "127.0.0.1:2947",
     "gps/source": "off",
     "igate/enabled": "false",
+    "igate/filter": "",
     "igate/gate": "false",
     "igate/password": "",
     "igate/server": "rotate.aprs2.net:14580",
@@ -503,8 +507,10 @@
  ],
  "igate": [
   {
+   "default_filter": "",
    "dropped": {},
    "enabled": false,
+   "filter": "",
    "gate": false,
    "gated": 0,
    "last_gated_at": null,
@@ -514,45 +520,10 @@
    "state": "off"
   },
   {
-   "dropped": {
-    "duplicate": 6,
-    "query": 3,
-    "tcpip": 31
-   },
-   "enabled": true,
-   "gate": true,
-   "gated": 1234,
-   "last_gated_at": "2026-10-21T11:59:48Z",
-   "reason": "",
-   "server": "T2FINLAND",
-   "show_gated": true,
-   "state": "connected"
-  },
-  {
-   "dropped": {},
-   "enabled": false,
-   "gate": true,
-   "gated": 7,
-   "last_gated_at": null,
-   "reason": "",
-   "server": "T2FINLAND",
-   "show_gated": true,
-   "state": "connected"
-  },
-  {
+   "default_filter": "r/60.43/24.15/150",
    "dropped": {},
    "enabled": true,
-   "gate": true,
-   "gated": 0,
-   "last_gated_at": null,
-   "reason": "unreachable",
-   "server": "",
-   "show_gated": true,
-   "state": "connecting"
-  },
-  {
-   "dropped": {},
-   "enabled": true,
+   "filter": "r/60.17/24.94/50 t/m",
    "gate": false,
    "gated": 0,
    "last_gated_at": null,
@@ -562,8 +533,66 @@
    "state": "listening"
   },
   {
+   "default_filter": "",
+   "dropped": {
+    "duplicate": 6,
+    "query": 3,
+    "tcpip": 31
+   },
+   "enabled": true,
+   "filter": "",
+   "gate": true,
+   "gated": 1234,
+   "last_gated_at": "2026-10-21T11:59:48Z",
+   "reason": "",
+   "server": "T2FINLAND",
+   "show_gated": true,
+   "state": "connected"
+  },
+  {
+   "default_filter": "",
+   "dropped": {},
+   "enabled": false,
+   "filter": "",
+   "gate": true,
+   "gated": 7,
+   "last_gated_at": null,
+   "reason": "",
+   "server": "T2FINLAND",
+   "show_gated": true,
+   "state": "connected"
+  },
+  {
+   "default_filter": "",
    "dropped": {},
    "enabled": true,
+   "filter": "",
+   "gate": true,
+   "gated": 0,
+   "last_gated_at": null,
+   "reason": "unreachable",
+   "server": "",
+   "show_gated": true,
+   "state": "connecting"
+  },
+  {
+   "default_filter": "",
+   "dropped": {},
+   "enabled": true,
+   "filter": "",
+   "gate": false,
+   "gated": 0,
+   "last_gated_at": null,
+   "reason": "",
+   "server": "T2FINLAND",
+   "show_gated": true,
+   "state": "listening"
+  },
+  {
+   "default_filter": "",
+   "dropped": {},
+   "enabled": true,
+   "filter": "",
    "gate": true,
    "gated": 0,
    "last_gated_at": null,
