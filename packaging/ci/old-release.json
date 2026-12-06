@@ -1,11 +1,11 @@
 {
-  "version": "0.40.0",
+  "version": "0.40.2",
   "amd64": {
-    "url": "https://github.com/oh2gba/neoaprs/releases/download/v0.40.0/neoaprs_0.40.0_amd64.deb",
-    "sha256": "7449153a23196c720bcbd1a55149be5c82c57ae6cf5eb59957a62a3e92d7fae2"
+    "url": "https://github.com/oh2gba/neoaprs/releases/download/v0.40.2/neoaprs_0.40.2_amd64.deb",
+    "sha256": "588f4b9f279221c93906df8baea36e9c55056cb9070be2a30c0895c160005905"
   },
   "arm64": {
-    "url": "https://github.com/oh2gba/neoaprs/releases/download/v0.40.0/neoaprs_0.40.0_arm64.deb",
-    "sha256": "c16ceb39356f41b4e2e711bdc078829bdd3eabb70aaa1e66f70614d755b7362b"
+    "url": "https://github.com/oh2gba/neoaprs/releases/download/v0.40.2/neoaprs_0.40.2_arm64.deb",
+    "sha256": "2b229ca92a0e686266ec1c46459d474728d4d0ef20477d30a2466b8569d6fe4f"
   }
 }
