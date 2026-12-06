@@ -128,20 +128,17 @@ describe("a station with no radio, on a phone that opens the page by the code", 
 });
 
 describe("a radio's mark", () => {
-  it("opens one menu whose Beacon now and Send status now go to the daemon for that radio, at the second press", async () => {
+  it("opens one menu whose Beacon now and Send status now go to the daemon for that radio, at one press", async () => {
     const { wrapper, socket } = await open();
     await wrapper.find(".appheader .pill-radio").trigger("click");
     await flushPromises();
     const item = (name: string) => document.querySelector<HTMLElement>(`.dialmenu [data-item='${name}']`);
     item("beacon")?.click();
     await flushPromises();
-    expect(socket.sent).not.toContainEqual(expect.objectContaining({ cmd: "beacon_now" }));
-    item("beacon")?.click();
-    await flushPromises();
     expect(socket.sent).toContainEqual({ cmd: "beacon_now", radio: 1 });
+    expect(document.querySelector(".dialmenu")).toBeNull();
     await wrapper.find(".appheader .pill-radio").trigger("click");
     await flushPromises();
-    item("status")?.click();
     item("status")?.click();
     expect(socket.sent).toContainEqual({ cmd: "status_now", radio: 1 });
   });

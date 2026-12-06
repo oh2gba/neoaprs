@@ -2,18 +2,16 @@
 // The menu of a radio's mark in the top bar (lib/dial.ts), the same for every radio type: where the radio's
 // frequency is set here the suggested frequencies, the frequency the rig is on when it is none of them and
 // Other (a number in MHz, chosen on Enter); then Radio settings, Beacon now and Send status now, each of the
-// last two pressed twice and sent on this radio only, off while it cannot send (a receive-only radio, its line down,
+// last two sent at once on this radio only, closing the menu, off while it cannot send (a receive-only radio, its line down,
 // RX only). The line the rig is on is checked; a mode that warns is
 // said on it as the radio reports it. With several radios (the Radios mark) it first lists each radio with its
 // frequency, and a choice puts that radio's entries in their place. The lines are taken when it opens and stay while it is open; while a
 // choice waits for the radio they are off. It opens under the mark (`x`, `y`) and behaves as every menu of
 // the page (useContextMenu); `choose` is a frequency in Hz, `settings` the radio's own place in Settings
 // (null in the list of radios: the mark's own place).
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import TagMark from "@/components/TagMark.vue";
-import TwoWords from "@/components/TwoWords.vue";
 import { useContextMenu } from "@/composables/useContextMenu";
-import { useSure } from "@/composables/useSure";
 import { t } from "@/i18n";
 import { confirms } from "@/lib/ime";
 import { hzOfMhz, mhzText, type RadioDial } from "@/lib/dial";
@@ -66,11 +64,9 @@ const otherChosen = computed(() => dial.value !== null && dial.value.chosen === 
 const settingsAt = computed(() =>
   dial.value === null ? radios.value.length : dial.value.tunes ? dial.value.lines.length + 1 : 0,
 );
-const sure = useSure<SendWhat>();
 const SENDS: readonly SendWhat[] = ["beacon", "status"];
 /** Beacon now and Send status now are off: the radio cannot send now. */
 const sendsOff = computed(() => dial.value === null || !dial.value.sends);
-watch(sendsOff, (off) => off && sure.disarm());
 
 function choose(hz: number): void {
   if (dial.value === null || dial.value.pending) return;
@@ -100,15 +96,13 @@ function settings(): void {
   menu.done();
   emit("settings", dial.value?.radio ?? null);
 }
-/** The first press arms the item, the second sends on the radio of the menu. */
+/** Sends on the radio of the menu and closes it. */
 function press(what: SendWhat): void {
   const shown = dial.value;
   if (shown === null || sendsOff.value) return;
-  sure.press(what, () => {
-    menu.done();
-    props.trigger?.focus();
-    emit("send", shown.radio, what);
-  });
+  menu.done();
+  props.trigger?.focus();
+  emit("send", shown.radio, what);
 }
 </script>
 
@@ -210,17 +204,13 @@ function press(what: SendWhat): void {
           type="button"
           role="menuitem"
           class="ctxmenu-item"
-          :class="{ danger: sure.armed.value === what }"
           :aria-disabled="sendsOff"
           tabindex="-1"
           :data-item="what"
           @click="press(what)"
         >
           <span v-if="dial.tunes" class="ctxmenu-mark" aria-hidden="true"></span
-          ><TwoWords :second="sure.armed.value === what"
-            ><template #first>{{ t(what === "beacon" ? "beacon.beacon_now" : "beacon.send_status_now") }}</template
-            ><template #second>{{ t("beacon.really_send") }}</template></TwoWords
-          >
+          >{{ t(what === "beacon" ? "beacon.beacon_now" : "beacon.send_status_now") }}
         </button>
       </li>
     </template>

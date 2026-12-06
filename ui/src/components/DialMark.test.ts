@@ -63,8 +63,8 @@ describe("the mark of a radio with a dial", () => {
       "✓28.1800 (10 m)",
       "✓50.6200 (6 m)",
       "Radio settings",
-      "Beacon nowReally send?",
-      "Send status nowReally send?",
+      "Beacon now",
+      "Send status now",
     ]);
     expect(
       items()
@@ -191,8 +191,8 @@ describe("the menu of every radio's mark", () => {
     await nextTick();
     expect(items().map((item) => item.textContent?.trim())).toEqual([
       "Radio settings",
-      "Beacon nowReally send?",
-      "Send status nowReally send?",
+      "Beacon now",
+      "Send status now",
     ]);
     expect(menu()?.querySelector("input")).toBeNull();
     byItem("settings")?.click();
@@ -200,19 +200,11 @@ describe("the menu of every radio's mark", () => {
     wrapper.unmount();
   });
 
-  it("sends the beacon and the status on this radio only, each at the second press", async () => {
+  it("sends the beacon and the status on this radio only, each at one press, and closes", async () => {
     const wrapper = header(fmRow(), mercury());
     const mark = wrapper.findAll(".dialmark")[1];
     await mark?.trigger("click");
     await nextTick();
-    byItem("beacon")?.click();
-    await nextTick();
-    expect(wrapper.emitted("send")).toBeUndefined();
-    expect(byItem("beacon")?.classList.contains("danger")).toBe(true);
-    byItem("status")?.click();
-    await nextTick();
-    expect(wrapper.emitted("send")).toBeUndefined();
-    expect(byItem("beacon")?.classList.contains("danger")).toBe(false);
     byItem("status")?.click();
     await nextTick();
     expect(wrapper.emitted("send")).toEqual([[2, "status"]]);
@@ -220,8 +212,12 @@ describe("the menu of every radio's mark", () => {
     await mark?.trigger("click");
     await nextTick();
     byItem("beacon")?.click();
-    byItem("beacon")?.click();
-    expect(wrapper.emitted("send")?.at(-1)).toEqual([2, "beacon"]);
+    await nextTick();
+    expect(wrapper.emitted("send")).toEqual([
+      [2, "status"],
+      [2, "beacon"],
+    ]);
+    expect(menu()).toBeNull();
     wrapper.unmount();
   });
 
