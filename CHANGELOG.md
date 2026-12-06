@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Windows:** after several updates the window stayed empty and NeoAPRS did not come up; an update now clears the files of earlier versions.
 - [HG7WHD] **Frequencies:** the suggested 10 m dial is 28.1850 MHz USB.
 
 ## 0.40.0

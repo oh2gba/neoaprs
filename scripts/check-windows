@@ -1697,8 +1697,19 @@ def upgrade_steps(
     up = upgrade_paths(paths, old_name, new_name)
     with_radios = has_radios(old_version)
     station_folder = [f"$data = {ps_quote(up.data)}", "$exe = Join-Path $app 'neoaprs.exe'"]
+    # what updates before 0.40.1 left behind: files of earlier versions in the program's own folder, a page
+    # script among them that alone is larger than the page the daemon serves
+    left = "$left = Join-Path $app '_internal\\neoaprs\\page\\assets\\index-LEFTOVER1.js'"
     old = install_script(
-        "old", *setup_lines(up.old_setup, up.old_log), *files_lines(OLD_FILES), *version_lines(old_version)
+        "old",
+        *setup_lines(up.old_setup, up.old_log),
+        *files_lines(OLD_FILES),
+        *version_lines(old_version),
+        left,
+        "$bytes = New-Object byte[] (70MB)",
+        "[IO.File]::WriteAllBytes($left, $bytes)",
+        "Set-Content -LiteralPath (Join-Path $app '_internal\\left-behind.pyd') -Value 'old'",
+        "'planted: a 70 MB page script and a module of an earlier version'",
     )
     listed = [
         *section("old db list", "db --data $data list", "the old release's db list failed", up.old_list),
@@ -1769,6 +1780,12 @@ def upgrade_steps(
     kept = install_script(
         "update",
         *signin_lines,
+        left,
+        fail_unless(
+            "-not (Test-Path -LiteralPath $left) -and -not (Test-Path -LiteralPath (Join-Path $app '_internal\\left-behind.pyd'))",
+            "the update left files of an earlier release in _internal",
+        ),
+        "'the update left no file of an earlier release in _internal'",
         fail_unless(
             f"{run_value} -ceq $signin",
             "the update changed the start at sign-in",
@@ -1811,7 +1828,15 @@ def upgrade_steps(
     scripts = dict(
         zip(
             UPGRADE_STEP_NAMES,
-            (old, station, (signin_set, update, kept), migrate, data, daemon, uninstall_script(up.uninstall_log)),
+            (
+                old,
+                station,
+                (signin_set, update, kept),
+                migrate,
+                data,
+                daemon,
+                uninstall_script(up.uninstall_log),
+            ),
         )
     )
     return [

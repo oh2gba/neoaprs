@@ -57,8 +57,11 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked
 
 ; The folders of the carried programs are made again by every install, so DLLs of an older Mercury
 ; (hamlib, libusb, the MinGW runtime) do not stay after an update. The pmtiles program and its licence
-; in bin\ are obsolete: the app cuts the map itself.
+; in bin\ are obsolete: the app cuts the map itself. _internal (the program's own files, the page among
+; them) is made again as well: the page's files have new names with every version, and the ones left
+; behind grew until the page was too large to serve.
 [InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\bin\mercury"
 Type: filesandordirs; Name: "{app}\bin\direwolf"
 Type: filesandordirs; Name: "{app}\bin\hamlib"

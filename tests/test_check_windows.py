@@ -1580,6 +1580,20 @@ def test_the_two_installers_are_named_by_their_versions_and_the_old_one_comes_fi
             script.upgrade_versions(*wrong)
 
 
+def test_the_upgrade_proof_plants_files_of_an_earlier_version_and_the_update_must_clear_them(
+    script: ModuleType,
+) -> None:
+    """0.40.0: updates only added files, and the page's scripts of earlier versions grew past what the daemon serves."""
+    by_name = upgrade_scripts(script)
+    old, after = by_name["old"][0], by_name["update"][2]
+    page_script = "'_internal\\neoaprs\\page\\assets\\index-LEFTOVER1.js'"
+    assert page_script in old and "New-Object byte[] (70MB)" in old and "[IO.File]::WriteAllBytes($left, $bytes)" in old
+    assert "'_internal\\left-behind.pyd'" in old
+    assert old.index("NeoAPRS-Setup-0.18.2.exe") < old.index("WriteAllBytes"), "planted after the old release is in"
+    assert page_script in after and "the update left files of an earlier release in _internal" in after
+    assert "-not (Test-Path -LiteralPath $left)" in after and "'_internal\\left-behind.pyd'" in after
+
+
 def test_the_upgrade_steps_are_in_order_each_named_and_short_enough_for_cmd(script: ModuleType) -> None:
     by_name = upgrade_scripts(script)
     assert list(by_name) == UPGRADE_STEPS == list(script.UPGRADE_STEP_NAMES)

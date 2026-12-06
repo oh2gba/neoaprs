@@ -98,23 +98,40 @@ class PageSnapshot:
         return snapshot
 
 
+TEXT_SUFFIXES = (".html", ".js", ".mjs", ".css", ".webmanifest")
+CODE_SUFFIXES = (".js", ".mjs", ".css")
+
+
 def _read(folder: Path) -> Iterator[tuple[str, PageFile]]:
     """Yield the files, index.html first.
 
-    A swap in between then shows as a missing file, not as a mix of two builds.
+    A swap in between then shows as a missing file, not as a mix of two builds. A script or style sheet of `assets/`
+    that no file of this build names is one an earlier version left behind (an installer that only adds): it is left
+    out.
     """
     total = 0
     paths = sorted(
         (p for p in folder.rglob("*") if p.is_file() and not is_hidden(p.relative_to(folder))),
         key=lambda p: (p.relative_to(folder).as_posix() != "index.html", p.as_posix()),
     )
-    for path in paths:
+    names = {p.relative_to(folder).as_posix(): p for p in paths}
+    waiting = {
+        name: path for name, path in names.items() if name.startswith("assets/") and name.endswith(CODE_SUFFIXES)
+    }
+    todo = [name for name in names if name not in waiting]
+    while todo:
+        name = todo.pop(0)
+        path = names[name]
         data = path.read_bytes()
         total += len(data)
         if total > MAX_BYTES:
             raise OSError(f"more than {MAX_BYTES} bytes")
+        if name.endswith(TEXT_SUFFIXES):
+            named = [each for each in waiting if each.rpartition("/")[2].encode() in data]
+            for each in named:
+                del waiting[each]
+            todo[:0] = named
         modified = datetime.fromtimestamp(int(path.stat().st_mtime), UTC)
-        yield (
-            path.relative_to(folder).as_posix(),
-            PageFile(data, '"' + hashlib.sha256(data).hexdigest()[:32] + '"', modified),
-        )
+        yield name, PageFile(data, '"' + hashlib.sha256(data).hexdigest()[:32] + '"', modified)
+    if waiting:
+        log.info("%d scripts and style sheets of earlier versions in %s are left out", len(waiting), folder / "assets")

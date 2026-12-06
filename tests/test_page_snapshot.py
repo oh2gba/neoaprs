@@ -101,6 +101,35 @@ def test_a_folder_bigger_than_a_page_can_be_is_refused(
     assert PageSnapshot.take(tmp_path).files == {}
 
 
+def test_scripts_and_style_sheets_an_earlier_version_left_behind_are_left_out_however_many(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A Windows update only added files: after some versions the folder was over the limit and no page was served."""
+    build_page(tmp_path, NEW)
+    assets = tmp_path / "assets"
+    (assets / "index-NEWNEW11.js").write_text("import('./chunk-NEWCHUNK.js')", encoding="utf-8")
+    (assets / "chunk-NEWCHUNK.js").write_text("new Worker('worker-NEWWORK1.mjs')", encoding="utf-8")
+    (assets / "worker-NEWWORK1.mjs").write_text("// worker", encoding="utf-8")
+    (assets / "font-SAMEFONT.woff2").write_bytes(b"font")
+    old = "x" * (MAX_BYTES // 4)
+    for version in range(6):
+        (assets / f"index-OLD{version}.js").write_text(old, encoding="utf-8")
+        (assets / f"index-OLD{version}.css").write_text("body{}", encoding="utf-8")
+    with caplog.at_level(logging.INFO, logger="neoaprs.web"):
+        snapshot = PageSnapshot.take(tmp_path)
+    assert sorted(snapshot.files) == [
+        "assets/chunk-NEWCHUNK.js",
+        "assets/font-SAMEFONT.woff2",
+        "assets/index-NEWCSS11.css",
+        "assets/index-NEWNEW11.js",
+        "assets/worker-NEWWORK1.mjs",
+        "index.html",
+        "sw.js",
+    ]
+    assert snapshot.build == "index-NEWNEW11.js" and not snapshot.missing()
+    assert "12 scripts and style sheets of earlier versions" in caplog.text and "ERROR" not in caplog.text
+
+
 def test_the_built_page_is_small_enough_to_keep_in_memory_and_is_all_there() -> None:
     """The page is read into memory when the daemon starts, so its size is a decision: the shipped
     one is about 3.4 MB. When it grows past this, serve it from a folder named by the build instead

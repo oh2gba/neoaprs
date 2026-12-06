@@ -711,7 +711,7 @@ async def test_the_built_page_is_served_with_its_assets_kept_and_nothing_else(
 ) -> None:
     page = tmp_path / "page"
     (page / "assets").mkdir(parents=True)
-    (page / "index.html").write_text('<div id="app"></div>')
+    (page / "index.html").write_text('<div id="app"></div><script src="./assets/index-abc123.js"></script>')
     (page / "assets" / "index-abc123.js").write_text("console.log(1)")
     (page / ".secret").write_text("no")
     (page / "assets" / "index-abc123.js.map").write_text("{}")

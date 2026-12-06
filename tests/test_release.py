@@ -341,6 +341,9 @@ def test_the_windows_app_carries_no_pmtiles_program_and_an_update_removes_the_on
         and 'Name: "{app}\\bin\\pmtiles-LICENSE.txt"' in cleared
         and 'Name: "{app}\\bin\\mercury"' in cleared
     )
+    assert 'Type: filesandordirs; Name: "{app}\\_internal"' in cleared, (
+        "the page's files of earlier versions go: they grew past what the daemon serves (0.40.0)"
+    )
     assert not (ROOT / "packaging" / "windows" / "bundle_pmtiles.py").exists()
     for text in (
         WORKFLOW,
