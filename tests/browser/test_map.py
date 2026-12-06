@@ -69,6 +69,9 @@ def traffic_demo(tmp_path_factory: pytest.TempPathFactory, browser: Any) -> Iter
         demo.stop()
 
 
+PICKS = ("data-heard", "data-kind", "data-look")
+
+
 def open_layers(page: Any) -> None:
     page.locator(".layers-toggle").click()
     page.locator(".layers-box").wait_for()
@@ -81,7 +84,9 @@ def test_each_layer_ticks_on_and_off_and_nothing_in_the_box_moves(
     found = []
     with drive.opened(browser, traffic_demo.url, faults, width=width, view="map", stored={"mapview": NEAR}) as page:
         open_layers(page)
-        rows = page.evaluate("() => [...document.querySelectorAll('.layers-row')].map(r => r.dataset.layer)")
+        rows = page.evaluate(
+            "() => [...document.querySelectorAll('.layers-row[data-layer]')].map(r => r.dataset.layer)"
+        )
         assert set(DRAWN) <= set(rows), f"the Layers box has {rows}"
         for row in rows:
             tick = page.locator(f".layers-row[data-layer={row}] input")
@@ -95,6 +100,17 @@ def test_each_layer_ticks_on_and_off_and_nothing_in_the_box_moves(
                     found.append(f"{row}: ticked {'off' if was else 'on'}, this browser keeps {stored!r}")
                 if row in DRAWN:
                     page.wait_for_function(f"([layers, n]) => ({SHOWN})(layers) !== n", arg=[prefixes, before])
+        # The choices of what is shown (by radio, by kind) and of the map's look: each way and back
+        for pick in PICKS:
+            values = page.evaluate(
+                f"() => [...document.querySelectorAll('.layers-pick[{pick}]')].map(r => r.getAttribute('{pick}'))"
+            )
+            for value in values:
+                control = f'.layers-pick[{pick}="{value}"] input'
+                for _ in range(1 if pick == "data-look" else 2):
+                    moved, _came = drive.changes(page, ".layers-box", control, page.locator(control).click)
+                    found += [f"{pick}={value}: {c}" for c in moved if c.now is not None]
+        page.locator('.layers-pick[data-look="standard"] input').click()
     assert not found, f"at {width} px:\n  " + "\n  ".join(found[:20])
 
 
