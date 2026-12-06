@@ -12,7 +12,6 @@ export const TAB_IDS = [
   "nearby",
   "email",
   "bulletins",
-  "skeds",
   "objects",
   "beacon",
   "packets",

@@ -1,9 +1,15 @@
-// The chat of the HF tests tab (topics `chat` and `chat_lines`): the lines in the order they were
-// said, how many of others came since the newest seen, and the daemon's rule for a line's text
-// (neoaprs/chat.py `clean_text`, held to the same vectors), so that Send is off for a line the daemon
-// would find empty.
+// The Internet chat, the conversation Sked (topics `chat` and `chat_lines`): the lines in the order
+// they were said, how many of others came since the newest seen, and the daemon's rule for a line's
+// text (neoaprs/chat.py `clean_text`, held to the same vectors), so that Send is off for a line the
+// daemon would find empty.
+import { mayTransmitAs } from "@/lib/calls";
 import type { ChatLineRow } from "@/protocol/protocol";
 import { LIMITS } from "@/protocol/lists";
+
+/** Whether a line may be said with the call: one the station may transmit as. */
+export function mayPostAs(call: string | null): boolean {
+  return call !== null && mayTransmitAs(call);
+}
 
 /** The white space of Unicode, made one plain space (neoaprs/skeds.py NOTE_SPACE). */
 const SPACES = /[\t-\r \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/gu;

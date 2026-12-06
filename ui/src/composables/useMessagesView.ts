@@ -1,7 +1,8 @@
 // The Messages tab state: the conversations, whether overheard messages are listed, the group
 // compose (`group`, `openGroup`), and the ways to the tab (a card's Message button, the header
-// mail, a sent message, a deleted conversation).
-import { ref, watch, type Ref } from "vue";
+// mail, a sent message, a deleted conversation). The chats (lib/chats.ts) count their own unseen
+// lines (`addUnread`) into the tab's count; `seeing` says whether one is in front of the user.
+import { computed, ref, watch, type Ref } from "vue";
 import { useViewing, type Panel } from "@/composables/usePanel";
 import { usePersistedFlag } from "@/composables/usePersisted";
 import { useConversations } from "@/composables/useConversations";
@@ -19,6 +20,16 @@ export function useMessagesView(
   const viewing = useViewing(panel, "messages");
   const showOverheard = usePersistedFlag("overheard", ["on", "off"], false);
   const talk = useConversations(messages, viewing, showOverheard, loaded);
+  /** The unseen lines of the chats that count their own, by the chat. */
+  const chatUnread = ref(new Map<string, Readonly<Ref<number>>>());
+  const unread = computed(
+    () => talk.unread.value + [...chatUnread.value.values()].reduce((sum, count) => sum + count.value, 0),
+  );
+  function addUnread(id: string, count: Readonly<Ref<number>>): void {
+    chatUnread.value.set(id, count);
+  }
+  /** Whether the conversation is in front of the user: open in the tab, the tab in front. */
+  const seeing = (id: string) => computed(() => viewing.value && talk.selected.value === id);
   /** The calls of the open group compose, null if none; it excludes an open conversation. */
   const group = ref<string[] | null>(null);
 
@@ -51,11 +62,14 @@ export function useMessagesView(
     panel.show("messages");
   }
 
-  /** Open the newest conversation with something unseen, unless the open one has. */
+  /** Open the newest conversation with something unseen, else a chat with unseen lines, unless the open one has. */
   function openMessages(): void {
-    const open = talk.list.value.find((c) => c.call === talk.selected.value);
-    const fresh = talk.list.value.find((c) => c.unread > 0);
-    if (fresh !== undefined && (open === undefined || open.unread === 0)) talk.selected.value = fresh.call;
+    const counts = new Map([
+      ...talk.list.value.map((c) => [c.call, c.unread] as const),
+      ...[...chatUnread.value].map(([id, count]) => [id, count.value] as const),
+    ]);
+    const fresh = [...counts].find(([, count]) => count > 0)?.[0];
+    if (fresh !== undefined && (counts.get(talk.selected.value ?? "") ?? 0) === 0) talk.selected.value = fresh;
     panel.show("messages");
   }
 
@@ -80,6 +94,9 @@ export function useMessagesView(
 
   return {
     ...talk,
+    unread,
+    addUnread,
+    seeing,
     group,
     openGroup,
     showOverheard,

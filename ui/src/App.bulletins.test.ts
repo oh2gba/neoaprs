@@ -38,7 +38,6 @@ describe("App: the Bulletins tab", () => {
         "Nearby",
         "Email",
         "Bulletins",
-        "HF tests",
         "Objects",
         "My station",
         "Packets",

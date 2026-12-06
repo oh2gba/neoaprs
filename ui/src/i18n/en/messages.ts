@@ -27,6 +27,7 @@ export const messages = {
   "messages.asked.weather": "You asked for its weather",
   "messages.asked.custom": "You asked {text}",
   "messages.none_yet": "No message yet.",
+  "messages.clear_chat": "Delete the lines of {name}",
   "messages.delete_conversation": "Delete the conversation with {call}",
   "messages.delete": "Delete the message",
   "messages.delete_overheard": "Delete the overheard messages {name}",

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { effectScope } from "vue";
+import { effectScope, ref } from "vue";
 import { useChat } from "@/composables/useChat";
 import type { ChatFreshMessage, ChatLineRow } from "@/protocol/protocol";
 import { fakeDaemon, tell, type FakeDaemon } from "@/test/context";
@@ -18,18 +18,20 @@ const fresh: ChatFreshMessage = { type: "chat_fresh", count: 1, id: 2, call: "OH
 let daemon: FakeDaemon;
 let announce: ReturnType<typeof vi.fn<(fresh: ChatFreshMessage) => void>>;
 let chat: ReturnType<typeof useChat>;
+const viewing = ref(false);
 
 beforeEach(() => {
   localStorage.clear();
+  viewing.value = false;
   daemon = fakeDaemon({ chatState: { state: "ok" } });
   announce = vi.fn<(fresh: ChatFreshMessage) => void>();
-  chat = effectScope().run(() => useChat(daemon, daemon.panel, announce))!;
+  chat = effectScope().run(() => useChat(daemon, viewing, announce))!;
 });
 
 describe("useChat", () => {
   it("lowers the stored mark when the server's ids started again, so new lines count", async () => {
     localStorage.setItem("NeoAPRS.chatseen", "500");
-    chat = effectScope().run(() => useChat(daemon, daemon.panel, announce))!;
+    chat = effectScope().run(() => useChat(daemon, viewing, announce))!;
     await tell(daemon, { chatLines: table(line(1), line(2)) });
     expect(localStorage.getItem("NeoAPRS.chatseen")).toBe("2");
     await tell(daemon, { chatLines: table(line(1), line(2), line(3)) });
@@ -56,7 +58,7 @@ describe("useChat", () => {
   it("settles a line answered after Send was offered again once: the late line clears the box, the text is not sent twice", async () => {
     vi.useFakeTimers();
     try {
-      chat = effectScope().run(() => useChat(daemon, daemon.panel, announce))!;
+      chat = effectScope().run(() => useChat(daemon, viewing, announce))!;
       await tell(daemon, { chatLines: table(line(1)) });
       chat.draft.value = "slow";
       expect(chat.say()).toBe(true);
@@ -78,7 +80,7 @@ describe("useChat", () => {
   it("rings for a new line of others only while the HF tests tab is not in front", async () => {
     await tell(daemon, { chatFresh: fresh });
     expect(announce).toHaveBeenCalledTimes(1);
-    daemon.panel.show("skeds");
+    viewing.value = true;
     await tell(daemon, { chatFresh: { ...fresh, text: "again" } });
     expect(announce).toHaveBeenCalledTimes(1);
   });

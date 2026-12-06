@@ -10,7 +10,7 @@ import { setLocale } from "@/i18n";
 import { texts, type Message } from "@/i18n/message";
 import { TAB_IDS } from "@/lib/layout";
 import { open, tabButton, useAppHarness } from "@/test/app";
-import { configValues, fmRow, hfRow, radiosValue, status } from "@/test/fixtures";
+import { configValues, fmRow, radiosValue, status } from "@/test/fixtures";
 
 useAppHarness();
 
@@ -69,18 +69,7 @@ describe("the page in the pseudo-locale", () => {
         state: "waiting",
         problem: { code: "radio.not_connected", params: { name: "Packet", radio: 1 } },
       });
-      const hf = hfRow({
-        state: "waiting",
-        problem: { code: "radio.not_connected", params: { name: "Mercury", radio: 2 } },
-      });
-      const off = fmRow({ enabled: false, state: "stopped" });
-      // The HF tests tab is drawn with an HF radio on (its dials); one radio on, one Radio mark.
-      socket.say({
-        type: "state",
-        topic: "radios",
-        rev: 5,
-        value: tab === "skeds" ? radiosValue(off, hf) : radiosValue(fm),
-      });
+      socket.say({ type: "state", topic: "radios", rev: 5, value: radiosValue(fm) });
       socket.say({ type: "state", topic: "config", rev: 5, value: configValues({ "station/call": "" }) });
       socket.say(status({ update: { version: "9.9.9", message: "", url: "https://example.org/" } }));
       await flushPromises();

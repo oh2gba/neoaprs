@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // A group of the Settings tab: a fieldset whose legend folds by its arrow (button with
 // `aria-expanded` and `aria-controls`). Only what is under the legend closes. The state is kept per
-// group in this browser (useFold, `settings.fold.ID`); a new group is open, or folded with `closed`
-// (the HF tests tab's past tests). Folded content stays in
+// group in this browser (useFold, `settings.fold.ID`); a new group is open, or folded with `closed`.
+// Folded content stays in
 // the page so that a control in it can still be found. A group opens by itself when `show` turns
 // true or when the page leads to a control inside it (lib/attention.ts sends REVEAL_EVENT). Without
 // `fold` it is a plain box. The slot `legend` follows the title (an (i)).

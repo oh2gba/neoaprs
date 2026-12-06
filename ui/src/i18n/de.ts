@@ -61,14 +61,12 @@ export const de: Catalogue = {
 
   "unread.not_seen": { one: "{n} ungelesene Nachricht", other: "{n} ungelesene Nachrichten" },
   "unread.new_bulletins": { one: "{n} neues Bulletin", other: "{n} neue Bulletins" },
-  "unread.new_hf": { one: "{n} neuer Test oder neue Chat-Zeile", other: "{n} neue Tests oder Chat-Zeilen" },
 
   "tab.messages": "Nachrichten",
   "tab.stations": "Stationen",
   "tab.nearby": "In der Nähe",
   "tab.email": "E-Mail",
   "tab.bulletins": "Bulletins",
-  "tab.skeds": "KW-Tests",
   "tab.objects": "Objekte",
   "tab.beacon": "Meine Station",
   "tab.packets": "Pakete",
@@ -611,35 +609,10 @@ export const de: Catalogue = {
   "bulletins.post": "Senden",
 
   // skeds
-  "skeds.about_label": "Über KW-Tests",
-  "skeds.about1":
-    "Für Stationen, die APRS auf KW erproben: sag, wann und auf welcher Frequenz du auf Sendung bist, damit eine andere Station mit dir testen kann.",
-  "skeds.about2": "Die Tafel ist öffentlich, auf neo.oh2gba.eu. Sie wird nicht über Funk gesendet.",
 
-  "skeds.empty": "Keine Tests geplant.",
-  "skeds.past_title": "Vergangene Tests",
-  "skeds.past_empty": "Keine vergangenen Tests.",
-  "skeds.when": "{from} bis {to} {zone}",
-  "skeds.ours": "unser",
-  "skeds.join": "Mitmachen",
-  "skeds.join_title": "Einen eigenen Test zur gleichen Zeit auf der gleichen Frequenz planen",
-  "skeds.join_label": "Beim Test von {calls} mitmachen, {when}",
-  "skeds.delete_title": "Löschen (von der Tafel nehmen)",
-  "skeds.delete_label": "Unseren Test löschen, {when}",
-  "skeds.past_delete_label": "Vergangenen Test löschen, {when}",
-
-  "skeds.post_label": "Test planen",
-  "skeds.cancel": "Abbrechen",
-  "skeds.day": "Tag",
-  "skeds.time": "Zeit ({zone})",
-  "skeds.from": "Von",
-  "skeds.to": "Bis",
-  "skeds.until": "bis",
   "skeds.frequency": "Frequenz",
   "skeds.frequency_other": "Andere",
   "skeds.dial": "Dial-Frequenz",
-  "skeds.note": "Notiz",
-  "skeds.post": "Eintragen",
   "skeds.chat_title": "Chat",
   "skeds.chat_label": "Eine Zeile für den Chat",
   "skeds.chat_send": "Senden",
@@ -647,7 +620,6 @@ export const de: Catalogue = {
   "skeds.chat_closed": "Der Chat ist geschlossen.",
   "skeds.chat_connected": "Verbunden",
   "skeds.chat_offline": "Nicht verbunden",
-  "skeds.chat_grip": "Höhe des Chats",
   "skeds.chat_mentions": "Rufzeichen im Chat",
   "skeds.chat_popup": "Chat der KW-Tests: {call}",
   "skeds.chat_popup_more": {

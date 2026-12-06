@@ -30,7 +30,6 @@ const KEEP_ORDER: readonly TabId[] = [
   "settings",
   "email",
   "bulletins",
-  "skeds",
   "objects",
   "beacon",
   "packets",

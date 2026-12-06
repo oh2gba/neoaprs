@@ -60,17 +60,12 @@ export const fr: Catalogue = {
 
   "unread.not_seen": { one: "{n} message non lu", other: "{n} messages non lus" },
   "unread.new_bulletins": { one: "{n} nouveau bulletin", other: "{n} nouveaux bulletins" },
-  "unread.new_hf": {
-    one: "{n} nouvel essai ou ligne de discussion",
-    other: "{n} nouveaux essais ou lignes de discussion",
-  },
 
   "tab.messages": "Messages",
   "tab.stations": "Stations",
   "tab.nearby": "À proximité",
   "tab.email": "E-mail",
   "tab.bulletins": "Bulletins",
-  "tab.skeds": "Essais HF",
   "tab.objects": "Objets",
   "tab.beacon": "Ma station",
   "tab.packets": "Paquets",
@@ -612,35 +607,10 @@ export const fr: Catalogue = {
   "bulletins.post": "Publier",
 
   // skeds
-  "skeds.about_label": "À propos des essais HF",
-  "skeds.about1":
-    "Pour les stations qui essaient l'APRS en HF : dites quand vous serez sur l'air et sur quelle fréquence, pour qu'une autre essaie avec vous.",
-  "skeds.about2": "Le tableau est public, sur neo.oh2gba.eu. Il n'est pas envoyé par radio.",
 
-  "skeds.empty": "Aucun essai prévu.",
-  "skeds.past_title": "Essais passés",
-  "skeds.past_empty": "Aucun essai passé.",
-  "skeds.when": "{from} à {to} {zone}",
-  "skeds.ours": "le nôtre",
-  "skeds.join": "Rejoindre",
-  "skeds.join_title": "Prévoir votre propre essai à la même heure sur la même fréquence",
-  "skeds.join_label": "Rejoindre l'essai de {calls}, {when}",
-  "skeds.delete_title": "Supprimer (le retirer du tableau)",
-  "skeds.delete_label": "Supprimer notre essai, {when}",
-  "skeds.past_delete_label": "Supprimer l'essai passé, {when}",
-
-  "skeds.post_label": "Prévoir un essai",
-  "skeds.cancel": "Annuler",
-  "skeds.day": "Jour",
-  "skeds.time": "Heure ({zone})",
-  "skeds.from": "De",
-  "skeds.to": "À",
-  "skeds.until": "à",
   "skeds.frequency": "Fréquence",
   "skeds.frequency_other": "Autre",
   "skeds.dial": "Fréquence affichée",
-  "skeds.note": "Note",
-  "skeds.post": "Publier",
   "skeds.chat_title": "Discussion",
   "skeds.chat_label": "Une ligne pour la discussion",
   "skeds.chat_send": "Envoyer",
@@ -648,7 +618,6 @@ export const fr: Catalogue = {
   "skeds.chat_closed": "La discussion est fermée.",
   "skeds.chat_connected": "Connecté",
   "skeds.chat_offline": "Non connecté",
-  "skeds.chat_grip": "Hauteur de la discussion",
   "skeds.chat_mentions": "Indicatifs dans la discussion",
   "skeds.chat_popup": "Discussion des essais HF : {call}",
   "skeds.chat_popup_more": {

@@ -70,6 +70,22 @@
 .conv-item.open {
   background: var(--row-selected);
 }
+/* the chats fixed at the foot of the list, under a separator line that parts the Internet
+   conversations from those over the air; they stay in sight while the list above scrolls */
+.convs.convs-fixed {
+  flex: none;
+  overflow: visible;
+  border-top: 2px solid var(--border);
+}
+/* a chat that cannot be emptied keeps the bin's room */
+.conv-delete-off {
+  visibility: hidden;
+}
+.conv-radio {
+  margin-left: 6px;
+  font-size: 11px;
+  vertical-align: 1px;
+}
 .conv {
   display: grid;
   flex: 1;
@@ -533,4 +549,67 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+/* a chat (ChatBox, CqChat): its lines fill the conversation's room, ours tinted as our messages are;
+   long words wrap */
+.chat-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 12px;
+  overflow-y: auto;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.chat-line {
+  padding: 1px 4px;
+  border-radius: var(--radius-box);
+}
+.chat-line.ours {
+  background: var(--row-selected);
+}
+.chat-at {
+  margin-right: 6px;
+  color: var(--muted);
+}
+.chat-call {
+  margin-right: 6px;
+  font-weight: 600;
+}
+.chat-state {
+  flex: none;
+  min-height: 1.4em;
+  margin: 2px 12px;
+  font-size: 12px;
+}
+/* the connection mark in the head: both words in one cell sized to the longer, the one not meant
+   unseen, so that the head keeps its size in every state */
+.chat-mark {
+  display: inline-grid;
+}
+.chat-mark > .tag {
+  grid-area: 1 / 1;
+}
+.chat-mark > .unseen {
+  visibility: hidden;
+}
+/* the field and the calls offered over the lines while an @ is typed */
+.chat-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.chat-field .input {
+  flex: 1;
+}
+.chat-mentions .suggestion-pick {
+  display: flex;
+  align-items: center;
+}
+.chat-mentions .suggestion-pick[aria-selected="true"] {
+  background: var(--row-selected);
+  color: var(--accent);
 }

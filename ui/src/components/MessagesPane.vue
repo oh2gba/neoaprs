@@ -3,9 +3,11 @@
 // the list (ConversationList) and the open conversation (ConversationView) side by side; narrow
 // shows one of them, with a back arrow and Esc to the list. A conversation counts as open while
 // `selected` is a call, so on a narrow page a visible list means none is open. `group` is the
-// compose for one text to several stations (GroupCompose). Everything the tab does is an event;
+// compose for one text to several stations (GroupCompose). The chats (lib/chats.ts) are listed with
+// the conversations and open in the same place: Sked as ChatBox. Everything the tab does is an event;
 // App.vue passes the state in.
 import { computed, nextTick, ref } from "vue";
+import ChatBox from "@/components/ChatBox.vue";
 import ConversationList from "@/components/ConversationList.vue";
 import ConversationView from "@/components/ConversationView.vue";
 import GroupCompose from "@/components/GroupCompose.vue";
@@ -13,6 +15,7 @@ import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { useRadios } from "@/composables/useRadios";
+import { FIXED_BOTTOM, SKED, type ChatEntry } from "@/lib/chats";
 import { MESSAGES_WIDE } from "@/lib/layout";
 import type { Conversation } from "@/lib/messages";
 import type { MessageRow } from "@/protocol/protocol";
@@ -45,8 +48,24 @@ const emit = defineEmits<{
   deleteOverheard: [from: string, to: string];
   "update:showOverheard": [show: boolean];
 }>();
-const { now, stations, call } = useDaemonContext();
+const { now, stations, call, chat } = useDaemonContext();
 const radios = useRadios();
+
+/** The row of Sked in the list. */
+function skedEntry(): ChatEntry {
+  const last = chat.lines.value.at(-1);
+  return {
+    id: SKED,
+    name: t("skeds.chat_title"),
+    radio: null,
+    last: last === undefined ? null : { at: last.at, text: `${last.call}: ${last.text}`, ours: false },
+    unread: chat.unread.value,
+    clearable: false,
+  };
+}
+/** The rows of the chats fixed at the foot of the list, by the chat (FIXED_BOTTOM). */
+const FIXED_ENTRIES: Record<string, () => ChatEntry> = { [SKED]: skedEntry };
+const fixed = computed(() => FIXED_BOTTOM.flatMap((id) => FIXED_ENTRIES[id]?.() ?? []));
 
 /** Whether the link of each group recipient's radio is up (each text is a separate message). */
 const groupConnected = computed(() =>
@@ -128,6 +147,7 @@ function sent(send: () => void): void {
       :now="now"
       :show-overheard="showOverheard"
       :ours="call"
+      :fixed="fixed"
       @select="emit('select', $event)"
       @update:show-overheard="emit('update:showOverheard', $event)"
       @delete-conversation="emit('deleteConversation', $event)"
@@ -145,6 +165,7 @@ function sent(send: () => void): void {
       @send="(to, text) => sent(() => emit('send', to, text, false))"
       @send-many="(to, text) => sent(() => emit('sendMany', to, text))"
     />
+    <ChatBox v-else-if="selected === SKED" :narrow="!wide" @back="back" />
     <ConversationView
       v-else-if="selected !== null"
       :key="selected"

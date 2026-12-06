@@ -1,8 +1,8 @@
 // Whether this page is the desktop app's window on a web-engine store that was new when the page
 // started. Such a window (the Linux and Mac app on the system's own engine) starts with nothing the
-// page remembered, so messages, bulletins and skeds already there would all count as new once.
-// Then the composables that keep the seen marks (useConversations, useEmail, useBulletins,
-// useSkeds) take what the daemon tells first as seen. The store is checked when this module is
+// page remembered, so messages and bulletins already there would all count as new once.
+// Then the composables that keep the seen marks (useConversations, useEmail, useBulletins)
+// take what the daemon tells first as seen. The store is checked when this module is
 // first evaluated; main.ts imports it before anything that writes to the store. An unreadable
 // store is not new. Only the system's engine counts (WebKitGTK, WKWebView), not Chromium
 // (Qt, WebView2), whose store is lost only by removing it.

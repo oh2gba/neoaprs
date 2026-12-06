@@ -109,7 +109,8 @@ function chatOf(
     chatLines: part(over.chatLines, null),
     chatFresh: part(over.chatFresh, null),
   };
-  return { ...topics, chat: over.chat ?? useChat({ ...topics, ...parts }, panel, () => undefined) };
+  const viewing = computed(() => panel.shown.value > 0 && panel.tab.value === "messages" && panel.onScreen.value);
+  return { ...topics, chat: over.chat ?? useChat({ ...topics, ...parts }, viewing, () => undefined) };
 }
 
 export function fakeDaemon(over: Given = {}): FakeDaemon {

@@ -3,7 +3,7 @@
 // control reads, sends a choice (`radio_dial`) and never judges a frequency or names a mode it would want.
 import { t } from "@/i18n";
 import type { PageRadio, RadioId } from "@/lib/radios";
-import { numberOfDial } from "@/lib/skeds";
+import { numberOfDial } from "@/lib/dials";
 import type { SkedFrequency, SkedsState } from "@/protocol/protocol";
 
 /** The most a dial holds (neoaprs/rigsetting.py MAX_DIAL_HZ): the number's bound, not a judgement. */

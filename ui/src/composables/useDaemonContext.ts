@@ -93,7 +93,7 @@ export interface DaemonContext {
   chatFresh: Read<ChatFreshMessage | null>;
   /** What the station repeated or passed lately (topic `digi_log`), by running number as text. */
   digiLog: Read<ReadonlyMap<string, DigiLogRow> | null>;
-  /** The chat of the HF tests tab, held by the shell so that a line being written survives a change of tab. */
+  /** Sked, the Internet chat, held by the shell so that a line being written survives a change of tab. */
   chat: ChatModel;
   map: Read<MapState | null>;
   selfUpdate: Read<UpdateState | null>;

@@ -64,15 +64,15 @@ describe("App: messages", () => {
       await wrapper.find(".headmail").trigger("click");
       expect(wrapper.find(".panel").classes()).not.toContain("collapsed");
       expect(wrapper.find("[aria-selected='true']").text()).toContain("Messages");
-      expect(wrapper.find(".conv.active .conv-call").text()).toBe("OH2PU-9");
+      expect(wrapper.find(".conv.active:not(.chatrow) .conv-call").text()).toBe("OH2PU-9");
       expect(document.title).toBe("(1) NeoAPRS");
-      expect(wrapper.find(".conv.fresh .conv-call").text()).toBe("OH2RDG");
+      expect(wrapper.find(".conv.fresh:not(.chatrow) .conv-call").text()).toBe("OH2RDG");
     });
 
     it("keeps counting a message in the open conversation while the page is hidden, and has seen it when the page is back", async () => {
       const { wrapper, socket } = await open();
       await tabButton(wrapper, "Messages")?.trigger("click");
-      await wrapper.find("#pane-messages .conv").trigger("click");
+      await wrapper.find("#pane-messages .conv:not(.chatrow)").trigger("click");
       expect(document.title).toBe("(1) NeoAPRS");
       show("hidden");
       socket.say({
@@ -91,7 +91,7 @@ describe("App: messages", () => {
     it("keeps counting while the panel is folded or another tab is on show, with the conversation open", async () => {
       const { wrapper, socket } = await open();
       await tabButton(wrapper, "Messages")?.trigger("click");
-      await wrapper.find("#pane-messages .conv").trigger("click");
+      await wrapper.find("#pane-messages .conv:not(.chatrow)").trigger("click");
       await tabButton(wrapper, "Packets")?.trigger("click");
       socket.say({
         type: "patch",
@@ -117,7 +117,7 @@ describe("App: messages", () => {
     it("has no Delete button on a message, and the daemon is not asked to delete one", async () => {
       const { wrapper, socket } = await open();
       await tabButton(wrapper, "Messages")?.trigger("click");
-      await wrapper.find("#pane-messages .conv").trigger("click");
+      await wrapper.find("#pane-messages .conv:not(.chatrow)").trigger("click");
       expect(wrapper.findAll("#pane-messages .bubble").length).toBeGreaterThan(0);
       expect(wrapper.find("#pane-messages .bubble-delete").exists()).toBe(false);
       expect(JSON.stringify(socket.sent)).not.toContain("message_delete");
@@ -126,27 +126,27 @@ describe("App: messages", () => {
 
   describe("a conversation", () => {
     const conv = (wrapper: VueWrapper, call: string) =>
-      wrapper.findAll("#pane-messages .conv").find((c) => c.find(".conv-call").text() === call);
+      wrapper.findAll("#pane-messages .conv:not(.chatrow)").find((c) => c.find(".conv-call").text() === call);
     const x = (wrapper: VueWrapper, call: string) =>
       wrapper
-        .findAll("#pane-messages .conv-item")
+        .findAll("#pane-messages .conv-item:not(.chat-item)")
         .find((c) => c.find(".conv-call").text() === call)
         ?.find(".conv-delete");
 
     it("is opened by a click on its row, and another row opens that one; the open one is the highlighted row, and a click on it keeps it open", async () => {
       const { wrapper } = await open();
       await tabButton(wrapper, "Messages")?.trigger("click");
-      expect(wrapper.find("#pane-messages .conv.active").exists()).toBe(false);
+      expect(wrapper.find("#pane-messages .conv.active:not(.chatrow)").exists()).toBe(false);
       expect(wrapper.find("#pane-messages .convo-empty").text()).toContain("Choose a conversation");
       await conv(wrapper, "OH2RDG")?.trigger("click");
       expect(wrapper.findAll("#pane-messages .bubble")).toHaveLength(2);
       expect(wrapper.find("#pane-messages .convo-title").text()).toBe("OH2RDG");
       await conv(wrapper, "OH2PU-9")?.trigger("click");
-      expect(wrapper.find("#pane-messages .conv.active .conv-call").text()).toBe("OH2PU-9");
+      expect(wrapper.find("#pane-messages .conv.active:not(.chatrow) .conv-call").text()).toBe("OH2PU-9");
       expect(wrapper.find("#pane-messages .convo-title").text()).toBe("OH2PU-9");
       await conv(wrapper, "OH2PU-9")?.trigger("click");
-      expect(wrapper.find("#pane-messages .conv.active .conv-call").text()).toBe("OH2PU-9");
-      expect(wrapper.findAll("#pane-messages .conv")).toHaveLength(2);
+      expect(wrapper.find("#pane-messages .conv.active:not(.chatrow) .conv-call").text()).toBe("OH2PU-9");
+      expect(wrapper.findAll("#pane-messages .conv:not(.chatrow)")).toHaveLength(2);
     });
 
     it("is opened by the Message button of the station's card, again and again, also for a station with no conversation yet, which it creates", async () => {
@@ -158,9 +158,9 @@ describe("App: messages", () => {
       const message = () => wrapper.findAll(".card .btn").find((b) => b.text() === "Message");
       await message()?.trigger("click");
       expect(wrapper.find("[aria-selected='true']").text()).toContain("Messages");
-      expect(wrapper.find("#pane-messages .conv.active .conv-call").text()).toBe("OH2PU-9");
+      expect(wrapper.find("#pane-messages .conv.active:not(.chatrow) .conv-call").text()).toBe("OH2PU-9");
       await message()?.trigger("click");
-      expect(wrapper.find("#pane-messages .conv.active .conv-call").text()).toBe("OH2PU-9");
+      expect(wrapper.find("#pane-messages .conv.active:not(.chatrow) .conv-call").text()).toBe("OH2PU-9");
       expect(wrapper.find("#pane-messages .new-message").exists()).toBe(false);
       expect(wrapper.find("#msg-to").exists()).toBe(false);
       await wrapper
@@ -191,7 +191,7 @@ describe("App: messages", () => {
       expect(wrapper.find("#msg-to").exists()).toBe(false);
       await wrapper.find("#pane-messages .convo").trigger("keydown", { key: "Escape" });
       expect(wrapper.find("#pane-messages .convo").exists()).toBe(false);
-      expect(wrapper.findAll("#pane-messages .conv")).toHaveLength(2);
+      expect(wrapper.findAll("#pane-messages .conv:not(.chatrow)")).toHaveLength(2);
     });
 
     it("is deleted after two clicks on its x, with one command, and its thread closes if it was the open one", async () => {
@@ -203,7 +203,7 @@ describe("App: messages", () => {
       expect(JSON.stringify(socket.sent)).not.toContain("conversation_delete");
       await x(wrapper, "OH2RDG")?.trigger("click");
       expect(socket.sent).toContainEqual({ cmd: "conversation_delete", call: "OH2RDG" });
-      expect(wrapper.find("#pane-messages .conv.active").exists()).toBe(false);
+      expect(wrapper.find("#pane-messages .conv.active:not(.chatrow)").exists()).toBe(false);
       expect(wrapper.find("#pane-messages .convo").exists()).toBe(false);
       socket.say({
         type: "patch",
@@ -215,7 +215,9 @@ describe("App: messages", () => {
         ],
       });
       await flushPromises();
-      expect(wrapper.findAll("#pane-messages .conv-call").map((c) => c.text())).toEqual(["OH2PU-9"]);
+      expect(wrapper.findAll("#pane-messages .conv:not(.chatrow) .conv-call").map((c) => c.text())).toEqual([
+        "OH2PU-9",
+      ]);
     });
 
     it("keeps the open thread when another conversation is deleted", async () => {
@@ -225,7 +227,7 @@ describe("App: messages", () => {
       await x(wrapper, "OH2PU-9")?.trigger("click");
       await x(wrapper, "OH2PU-9")?.trigger("click");
       expect(socket.sent).toContainEqual({ cmd: "conversation_delete", call: "OH2PU-9" });
-      expect(wrapper.find("#pane-messages .conv.active .conv-call").text()).toBe("OH2RDG");
+      expect(wrapper.find("#pane-messages .conv.active:not(.chatrow) .conv-call").text()).toBe("OH2RDG");
     });
 
     it("has an overheard pair deleted after two clicks on its x with one command, when the overheard rows are listed", async () => {
@@ -260,7 +262,7 @@ describe("App: messages on a phone", () => {
     window.dispatchEvent(new Event("resize"));
     const { wrapper, socket } = await open();
     await tabButton(wrapper, "Messages")?.trigger("click");
-    await wrapper.find("#pane-messages .conv").trigger("click");
+    await wrapper.find("#pane-messages .conv:not(.chatrow)").trigger("click");
     expect(document.title).toBe("(1) NeoAPRS");
     await wrapper.find(".tab-map").trigger("click");
     expect(wrapper.find(".app").classes()).toContain("view-map");
@@ -279,7 +281,7 @@ describe("App: a message while the socket is closed", () => {
   it("keeps the typed text and Send off until the page is connected again", async () => {
     const { wrapper, socket } = await open();
     await tabButton(wrapper, "Messages")?.trigger("click");
-    await wrapper.find("#pane-messages .conv").trigger("click");
+    await wrapper.find("#pane-messages .conv:not(.chatrow)").trigger("click");
     const input = wrapper.find<HTMLInputElement>("#msg-text");
     await input.setValue("QSY to 145.500 please");
     socket.hangUp();

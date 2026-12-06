@@ -15,7 +15,6 @@ import NearbyPane from "@/components/NearbyPane.vue";
 import ObjectsPane from "@/components/ObjectsPane.vue";
 import PacketsCard from "@/components/PacketsCard.vue";
 import PacketsLog from "@/components/PacketsLog.vue";
-import SkedsPane from "@/components/SkedsPane.vue";
 import SettingsForm from "@/components/SettingsForm.vue";
 import SetupGuide from "@/components/SetupGuide.vue";
 import SidePanel from "@/components/SidePanel.vue";
@@ -50,8 +49,6 @@ const {
   talk,
   mail,
   board,
-  sked,
-  chat,
   objects,
   picks,
   layout,
@@ -163,7 +160,6 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
           messages: talk.unread.value,
           email: mail.unread.value,
           bulletins: board.fresh.value,
-          skeds: sked.fresh.value + chat.unread.value,
         }"
         @update:view="layout.view.value = $event"
       >
@@ -221,9 +217,6 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
         </template>
         <template #bulletins>
           <BulletinsPane :bulletins="bulletins" :own-bulletins="ownBulletins" />
-        </template>
-        <template #skeds>
-          <SkedsPane />
         </template>
         <template #objects>
           <ObjectsPane :objects="ownObjects" :form="objects" @select="cards.pickFromTable" />

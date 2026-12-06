@@ -34,7 +34,6 @@ import { useIgateLook } from "@/composables/useIgateLook";
 import { useRadioAsks } from "@/composables/useRadioAsks";
 import { useScopeLooks, type ScopeParts } from "@/composables/useScopeLooks";
 import { useSettings } from "@/composables/useSettings";
-import { useSkeds } from "@/composables/useSkeds";
 import { useSetupGuide, type SetupGuide } from "@/composables/useSetupGuide";
 import { useStationActions } from "@/composables/useStationActions";
 import { useStationCards } from "@/composables/useStationCards";
@@ -49,6 +48,7 @@ import { headerPills } from "@/lib/pills";
 import { enabledRadios, listensOnly, pageRadios, portsAsks } from "@/lib/radios";
 import { rxSwitch } from "@/lib/rxswitch";
 import { notifyMeOn } from "@/lib/alertmode";
+import { SKED } from "@/lib/chats";
 import { digiOffered } from "@/lib/gateways";
 import { RX_ONLY_KEY } from "@/lib/settings";
 import { inApp } from "@/lib/shell";
@@ -152,19 +152,14 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
   const talk = useMessagesView(messages, panel, send, daemon.messagesLoaded);
   const mail = useEmail(messages, panel, send, daemon.messagesLoaded);
   const board = useBulletins(daemon.bulletins, panel, daemon.bulletinsLoaded);
-  const sked = useSkeds(
-    daemon.skeds,
-    panel,
-    send,
-    computed(() => daemon.connection.value === "open"),
-  );
   const alerts = useBrowserAlerts(
     talk.writeTo,
-    () => panel.show("skeds"),
+    () => talk.writeTo(SKED),
     () => notifyMeOn(daemon.config.value),
   );
   usePageAlerts(messages, daemon.messagesLoaded, alerts.announce);
-  const chat = useChat(daemon, panel, alerts.announceChat);
+  const chat = useChat(daemon, talk.seeing(SKED), alerts.announceChat);
+  talk.addUnread(SKED, chat.unread);
   const unread = computed(() => talk.unread.value + mail.unread.value);
   useTitle(unread, alerts.tabTitle);
   /**
@@ -175,7 +170,7 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
     if (talk.unread.value > 0 || mail.unread.value === 0) talk.openMessages();
     else panel.show("email");
   }
-  return { talk, mail, board, sked, chat, alerts, unread, openUnread };
+  return { talk, mail, board, chat, alerts, unread, openUnread };
 }
 
 /**

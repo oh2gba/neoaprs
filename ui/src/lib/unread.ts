@@ -2,7 +2,7 @@
 // only while its conversation is open (useConversations), the Messages tab is on show, the panel is
 // on screen (not folded, and on a phone not behind the map) and the page is visible. An email
 // gateway message is seen while the Email tab is on show (useEmail), a bulletin while the Bulletins
-// tab is (useBulletins), a sked while the Skeds tab is (useSkeds). Which message is unread is
+// tab is (useBulletins), a line of a chat while it is open (useChat). Which message is unread is
 // decided in lib/messages.ts `conversations`.
 import { t } from "@/i18n";
 import type { TabId } from "@/lib/layout";
@@ -30,11 +30,7 @@ export function unreadText(unread: number): string {
   return t("unread.not_seen", { n: unread });
 }
 
-/** A tab's badge text: unseen messages, new bulletins since last shown, or unseen skeds and chat lines. */
+/** A tab's badge text: unseen messages, or new bulletins since last shown. */
 export function badgeText(tab: TabId, count: number): string {
-  return tab === "bulletins"
-    ? t("unread.new_bulletins", { n: count })
-    : tab === "skeds"
-      ? t("unread.new_hf", { n: count })
-      : unreadText(count);
+  return tab === "bulletins" ? t("unread.new_bulletins", { n: count }) : unreadText(count);
 }
