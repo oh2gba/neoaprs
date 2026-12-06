@@ -99,6 +99,52 @@ def plain_font_name() -> None:
     log.info("the desktop's font name %r is given to the web view as %r", name, plain)
 
 
+SCHEME_KEY = ("org.freedesktop.appearance", "color-scheme")
+_DARK_ENDS = ("-dark", "-Dark", ":dark")  # the theme names WebKitGTK takes as dark
+_scheme_bus: list[Any] = []  # the bus follow_scheme listens on, kept for the life of the app
+
+
+def take_scheme(settings: Any, dark: bool) -> None:
+    """Give GTK's settings the scheme in the two places WebKitGTK reads it: the wish for dark and the theme's name."""
+    name = settings.props.gtk_theme_name or ""
+    end = next((e for e in _DARK_ENDS if name.endswith(e)), "")
+    if not dark and end:
+        settings.props.gtk_theme_name = name[: -len(end)]
+    if bool(settings.props.gtk_application_prefer_dark_theme) != dark:
+        settings.props.gtk_application_prefer_dark_theme = dark
+
+
+def follow_scheme() -> None:
+    """Linux: follow the desktop from light to dark and back while the app runs (the settings portal's signal).
+
+    GTK 3 reads the scheme at its start only, so without this the page changes at the next start."""
+    try:
+        gio, _ = gio_and_glib()
+        settings = importlib.import_module("gi.repository.Gtk").Settings.get_default()
+        bus = gio.bus_get_sync(gio.BusType.SESSION, None)
+
+        def changed(*signal: Any) -> None:
+            try:
+                space, key, value = signal[5].unpack()
+                if (space, key) == SCHEME_KEY:
+                    take_scheme(settings, int(value) == 1)
+            except Exception:
+                log.debug("a change of the desktop's colour scheme could not be taken", exc_info=True)
+
+        bus.signal_subscribe(
+            "org.freedesktop.portal.Desktop",
+            "org.freedesktop.portal.Settings",
+            "SettingChanged",
+            "/org/freedesktop/portal/desktop",
+            None,
+            gio.DBusSignalFlags.NONE,
+            changed,
+        )
+        _scheme_bus[:] = [bus]
+    except Exception:
+        log.debug("the desktop's colour scheme is not followed", exc_info=True)
+
+
 def on_a_screen(system: str, x: int, y: int) -> bool:
     """Return whether the title bar of a frame at (x, y) is on a screen (only Linux checks)."""
     if system != "linux":

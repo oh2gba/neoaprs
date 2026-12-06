@@ -294,6 +294,7 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
         return None
     if SYSTEM == "linux":
         webdesk.plain_font_name()
+        webdesk.follow_scheme()
     window = webview.create_window(
         "NeoAPRS",
         html=loading.HTML,

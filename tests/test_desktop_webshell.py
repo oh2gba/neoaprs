@@ -1715,6 +1715,63 @@ def test_the_linux_scheme_is_the_settings_portals_color_scheme_and_light_where_i
         assert webdesk.portal_dark() is False
 
 
+def scheme_settings(monkeypatch: pytest.MonkeyPatch, theme: str, dark: bool = False) -> Any:
+    props = types.SimpleNamespace(gtk_theme_name=theme, gtk_application_prefer_dark_theme=dark)
+    gtk = types.ModuleType("gi.repository.Gtk")
+    gtk.Settings = types.SimpleNamespace(get_default=lambda: types.SimpleNamespace(props=props))  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "gi.repository.Gtk", gtk)
+    return props
+
+
+def test_the_app_follows_the_desktop_from_dark_to_light_and_back_while_it_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bus = fake_gio(monkeypatch, {})
+    sys.modules["gi.repository.Gio"].DBusSignalFlags = types.SimpleNamespace(NONE=0)  # type: ignore[attr-defined]
+    heard: list[tuple[Any, ...]] = []
+    bus.signal_subscribe = lambda *args: heard.append(args)  # type: ignore[attr-defined]
+    props = scheme_settings(monkeypatch, "Breeze-Dark")
+    webdesk.follow_scheme()
+    assert heard[0][:4] == (
+        "org.freedesktop.portal.Desktop",
+        "org.freedesktop.portal.Settings",
+        "SettingChanged",
+        "/org/freedesktop/portal/desktop",
+    )
+    changed = heard[0][-1]
+
+    def tell(space: str, key: str, value: Any) -> None:
+        changed(
+            bus,
+            "sender",
+            "path",
+            "interface",
+            "SettingChanged",
+            types.SimpleNamespace(unpack=lambda: (space, key, value)),
+        )
+
+    tell("org.freedesktop.appearance", "color-scheme", 2)
+    assert (props.gtk_theme_name, props.gtk_application_prefer_dark_theme) == ("Breeze", False), (
+        "a theme named dark is dark for WebKitGTK whatever the wish says"
+    )
+    tell("org.freedesktop.appearance", "color-scheme", 1)
+    assert (props.gtk_theme_name, props.gtk_application_prefer_dark_theme) == ("Breeze", True)
+    tell("org.freedesktop.appearance", "accent-color", 2)
+    tell("org.kde.kdeglobals.General", "ColorScheme", "BreezeLight")
+    assert props.gtk_application_prefer_dark_theme is True, "only the colour scheme's own key is followed"
+    tell("org.freedesktop.appearance", "color-scheme", 0)
+    assert props.gtk_application_prefer_dark_theme is False, "no preference is light, as at the start"
+    tell("org.freedesktop.appearance", "color-scheme", "not a number")
+    assert props.gtk_application_prefer_dark_theme is False
+
+
+def test_a_desktop_without_a_session_bus_is_not_followed_and_nothing_is_raised(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_gio(monkeypatch, {})
+    sys.modules["gi.repository.Gio"].bus_get_sync = lambda kind, cancel: (_ for _ in ()).throw(RuntimeError("no bus"))  # type: ignore[attr-defined]
+    scheme_settings(monkeypatch, "Adwaita")
+    webdesk.follow_scheme()
+
+
 def test_the_macos_scheme_is_the_users_interface_style(monkeypatch: pytest.MonkeyPatch) -> None:
     style: list[Any] = ["Dark"]
     foundation = types.ModuleType("Foundation")
