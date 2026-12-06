@@ -96,6 +96,8 @@ class MapAuto:
         if not self._fetch.busy:
             self._remember(WANTED)
             self._begin()
+        elif not self._mine:
+            self._remember(WANTED)  # begun when the operator's job ends
         elif self._mine and not self._restarting and self._box is not None and not inside(self._box, *place):
             self._restarting = True
             self._tasks.spawn(self._again(), "map-auto-again")
@@ -142,6 +144,8 @@ class MapAuto:
         status = self._fetch.status()
         if self._covered() or (mine and self._fetch.cancelled_by_user):
             self._settle()
+        elif not mine and self._state == WANTED:
+            self.wanted()
         elif mine and status.problem:
             self._fetch.later = True
             self._fetch.changed.emit()

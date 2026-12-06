@@ -271,6 +271,16 @@ def test_a_server_certificate_that_cannot_be_read_is_made_again(tmp_path: Path) 
     assert LAN in san(server_cert(tmp_path))
 
 
+def test_an_authority_key_that_is_not_the_key_of_its_certificate_is_refused_with_the_way_out(tmp_path: Path) -> None:
+    s, _ = store(tmp_path)
+    s.ensure(HOST, [LAN])
+    other, _ = store(tmp_path / "other")
+    other.ensure(HOST, [LAN])
+    (tmp_path / "tls" / "ca.key").write_bytes((tmp_path / "other" / "tls" / "ca.key").read_bytes())
+    with pytest.raises(TlsError, match="is not the key of .*move the folder tls"):
+        s.ensure(HOST, [LAN])
+
+
 def test_an_authority_file_that_cannot_be_read_is_not_replaced_and_the_text_says_what_to_do(tmp_path: Path) -> None:
     s, _ = store(tmp_path)
     s.ensure(HOST, [LAN])

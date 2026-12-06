@@ -354,7 +354,7 @@ class Beacon:
                     self._radio.why_unusable(),
                 )
             return
-        if self._retry_at is not None and now < self._retry_at:
+        if self._waiting_retry(now):
             return
         if self.send_now(reason):
             return
@@ -377,6 +377,15 @@ class Beacon:
         else:
             self._retry_at = None
             self._skip(self._slot or now)
+
+    def _waiting_retry(self, now: datetime) -> bool:
+        """Whether a refused beacon waits to be tried again; a wait set before the clock went back ends."""
+        if self._retry_at is None or now >= self._retry_at:
+            return False
+        if self._retry_at - now > timedelta(seconds=max(self.retry_sec, MOBILE_GIVE_UP_SEC)):
+            self._retry_at = None
+            return False
+        return True
 
     def _skip(self, slot: datetime) -> None:
         """Skip the missed interval: the next is the first interval boundary after now."""

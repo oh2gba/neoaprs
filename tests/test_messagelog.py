@@ -204,6 +204,25 @@ async def test_held_gives_the_latest_of_any_kind_newest_first_and_nothing_is_pru
     assert not hasattr(log, "prune"), "the log has no way to remove a message by age"
 
 
+async def test_only_old_messages_overheard_between_other_stations_are_pruned_and_in_batches(tmp_path: Path) -> None:
+    log, _ = await opened(tmp_path)
+    old = T0 - timedelta(days=8)
+    gone = [await log.insert(overheard(f"chatter {n}", msg_id=str(n), at=old)) for n in range(5)]
+    kept = [
+        await log.insert(overheard("fresh", at=T0)),
+        await log.insert(overheard("to CQ", to="CQ", at=old)),
+        await log.insert(overheard("from our other SSID", frm="OH2GBA-7", at=old)),
+        await log.insert(overheard("to our other SSID", to="OH2GBA-9", at=old)),
+        await log.insert(came("to us", at=old)),
+        await log.insert(out("ours", at=old)),
+    ]
+    assert sorted(await log.prune_overheard(T0 - timedelta(days=7), "OH2GBA-5", batch=2)) == [
+        m.id for m in gone if m is not None
+    ]
+    assert sorted(m.id for m in await log.held(20)) == sorted(m.id for m in kept if m is not None)
+    assert await log.prune_overheard(T0 - timedelta(days=7), "OH2GBA") == []
+
+
 async def test_what_is_said_of_a_station_is_kept_replaced_and_forgotten_and_an_empty_path_is_not_none(
     tmp_path: Path,
 ) -> None:

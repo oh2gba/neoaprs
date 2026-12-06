@@ -246,3 +246,10 @@ def test_the_stream_of_gpsd_reports_puts_the_satellites_of_the_sky_into_the_fix(
     assert second is not None and second.satellites == 8
     assert stream.feed(tpv(None, None, mode=1), NOW) is None and stream.fix is None and stream.said_none
     assert stream.feed(sky(used=9), NOW) is None and not stream.said_none
+
+
+def test_a_whole_number_too_large_for_a_float_is_no_number_and_raises_nothing() -> None:
+    report = {"class": "TPV", "mode": 3, "lat": 60.0, "lon": 24.0, "speed": 10**400, "alt": 10**400}
+    fix = fix_from_gpsd(report, NOW)
+    assert fix is not None and fix.speed_kmh is None and fix.altitude_m is None
+    assert fix_from_gpsd({"class": "TPV", "mode": 3, "lat": 10**400, "lon": 24.0}, NOW) is None

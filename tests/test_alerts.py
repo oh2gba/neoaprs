@@ -240,10 +240,26 @@ async def test_a_command_that_runs_out_of_time_is_killed_with_what_it_started(
 
 async def test_only_a_few_alerts_run_at_once(tmp_path: Path) -> None:
     rig = Rig(tmp_path, command="sleep 0.3")
-    for _ in range(12):
-        rig.alerts.alert(record())
+    for n in range(9):
+        rig.alerts.alert(replace(record(), from_call=f"OH2AA{n}"))
     assert len(rig.alerts._tasks) == 5
     await rig.alerts.stop()
+
+
+async def test_alerts_from_the_air_are_told_a_few_a_minute_of_one_sender_and_in_all(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, command="true")
+    told: list[str] = []
+    rig.alerts._start = lambda command, env, what: told.append(env["NEOAPRS_FROM"])  # type: ignore[method-assign]
+    for n in range(20):
+        rig.alerts.alert(replace(record(), text=f"line {n}"))
+        rig.alerts.group(replace(record(), from_call="OH2CQ", to_call="CQ", text=f"cq {n}"))
+    assert told == ["OH2RDG-7", "OH2CQ"] * 3, "three a minute of one sender"
+    for n in range(20):
+        rig.alerts.alert(replace(record(), from_call=f"OH2AA{n}"))
+    assert len(told) == 10, "ten a minute in all"
+    rig.clock.advance(61)
+    rig.alerts.alert(record())
+    assert told[-1] == "OH2RDG-7" and len(told) == 11, "a minute later one is told again"
 
 
 def test_the_popup_of_each_system_is_silent_takes_the_variables_and_is_data_never_interpolated() -> None:

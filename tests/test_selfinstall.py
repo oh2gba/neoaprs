@@ -383,6 +383,7 @@ def test_the_note_of_a_restart_is_fresh_for_a_while(tmp_path: Path) -> None:
     assert stopfile.restarting(tmp_path)
     mtime = (tmp_path / stopfile.RESTART_NAME).stat().st_mtime
     assert not stopfile.restarting(tmp_path, now=mtime + stopfile.RESTART_FRESH_SEC + 1)
+    assert not stopfile.restarting(tmp_path, now=mtime - 3600), "a note from an hour ahead of a clock set back is old"
     stopfile.clear_restart(tmp_path)
     assert not stopfile.restarting(tmp_path)
 

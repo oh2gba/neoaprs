@@ -66,6 +66,7 @@ class Api:
         self.started_at = controller.clock()
         self.meter = ProcessMeter()
         self.tasks = TaskSet(log, "web")
+        self._status_due = False  # a broadcast of the status waits to begin
 
     # lifecycle
     async def start(self) -> None:
@@ -118,11 +119,13 @@ class Api:
         }
 
     def _packet_sent(self) -> None:
-        """Broadcast the status now, after a packet of ours went out or the radios changed."""
-        if self.clients:
+        """Broadcast the status now, after a packet of ours went out or the radios changed; one waits at a time."""
+        if self.clients and not self._status_due:
+            self._status_due = True
             self.tasks.spawn(self._tell_all(), "web-status")
 
     async def _tell_all(self) -> None:
+        self._status_due = False
         self.out.broadcast(await self.status())
 
     async def _status_round(self) -> None:

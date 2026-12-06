@@ -84,6 +84,7 @@ class ChatRoom:
         self._monotonic = monotonic
         self._read = False  # a read after the start brought its lines
         self._notified: float | None = None
+        self._held: list[Line] = []  # new lines of others not yet told: they came within NOTIFY_SEC of a notice
         self._chat = EMPTY
         self._lines: dict[int, Line] = {}
         # whether the last try reached and understood the server; None before the first
@@ -176,6 +177,7 @@ class ChatRoom:
             return
         if answer.status == 304:
             self._reached_again()
+            self._tell_held()
             return
         cut = answer.status == 200 and _cut(answer.body)
         self._cuts = self._cuts + 1 if cut else 0
@@ -229,6 +231,7 @@ class ChatRoom:
         if same:
             if self.state != before:
                 self.changed.emit()
+            self._tell_held()
             return
         lines = {line.id: line for line in chat.lines}
         moved = sorted(set(lines) ^ set(self._lines) | {i for i in lines if self._lines.get(i, lines[i]) != lines[i]})
@@ -242,13 +245,24 @@ class ChatRoom:
             self.fresh.emit(fresh)
 
     def _worth_telling(self, fresh: list[Line]) -> list[Line]:
-        """None of what the first read after the start brings, and at most one notice in NOTIFY_SEC."""
+        """None of what the first read after the start brings; the rest at most one notice in NOTIFY_SEC."""
         first, self._read = not self._read, True
+        if not first:
+            self._held.extend(fresh)
+        return self._due()
+
+    def _tell_held(self) -> None:
+        if held := self._due():
+            self.fresh.emit(held)
+
+    def _due(self) -> list[Line]:
+        """The lines held back, once NOTIFY_SEC has passed since the last notice."""
         now = self._monotonic()
-        if first or not fresh or (self._notified is not None and now - self._notified < NOTIFY_SEC):
+        if not self._held or (self._notified is not None and now - self._notified < NOTIFY_SEC):
             return []
         self._notified = now
-        return fresh
+        told, self._held = self._held, []
+        return told
 
     async def _mark(self, chat: Chat) -> list[Line]:
         """The lines of others newer than the newest seen before; the mark moves to the newest of now.

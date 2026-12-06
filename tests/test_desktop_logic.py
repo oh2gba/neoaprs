@@ -139,6 +139,17 @@ def test_only_what_goes_to_the_browser_is_handed_to_it(monkeypatch: pytest.Monke
     )
 
 
+def test_a_mail_link_the_windows_page_hands_over_keeps_only_its_address_subject_and_body(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    opened: list[str] = []
+    monkeypatch.setattr(links.webbrowser, "open", lambda url: opened.append(url) or True)
+    api = links.LinkApi(PAGE)
+    assert api.open_external("mailto:neo@oh2gba.eu?subject=Hi&attach=C:%5Csecret.txt&cc=x@example.org")
+    assert not api.open_external("mailto:neo@oh2gba.eu?body=" + "x" * 3000)
+    assert opened == ["mailto:neo@oh2gba.eu?subject=Hi"]
+
+
 # ---- the tray menu is data
 
 

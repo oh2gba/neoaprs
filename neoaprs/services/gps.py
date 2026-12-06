@@ -185,9 +185,12 @@ class Gps:
         return None if self._fix is None else (self.clock() - self._fix.at).total_seconds()
 
     def current(self) -> Fix | None:
-        """The latest fix if not older than `stale_sec`, else None."""
+        """The latest fix if not older than `stale_sec` (nor as far ahead, after the clock was set back), else None."""
+        return self._fix if self._fresh() else None
+
+    def _fresh(self) -> bool:
         age = self.fix_age_sec
-        return self._fix if age is not None and age <= self.stale_sec else None
+        return age is not None and abs(age) <= self.stale_sec
 
     def mobile_fix(self) -> Fix | None:
         """The latest fix while the beacon is mobile, else None."""
@@ -200,7 +203,7 @@ class Gps:
         age = self.fix_age_sec
         if age is None:
             return "no_fix" if self._feed.state in (Source.State.CONNECTED, Source.State.SILENT) else "connecting"
-        return "fix" if age <= self.stale_sec else "stale"
+        return "fix" if self._fresh() else "stale"
 
     @property
     def problem(self) -> str:

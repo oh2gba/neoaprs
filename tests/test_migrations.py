@@ -6,6 +6,7 @@ was, a failed one changes nothing.
 import hashlib
 import inspect
 import logging
+import os
 import sqlite3
 import sys
 import types
@@ -299,7 +300,34 @@ def test_a_file_that_is_not_a_database_is_refused_with_a_reason(tmp_path: Path) 
     path = tmp_path / DB_NAME
     path.write_bytes(b"this is not a database, it is a sentence of some length" * 20)
     ok, why = try_open(path)
-    assert not ok and why
+    assert not ok and str(path) in why and "damaged or is not a NeoAPRS database" in why
+
+
+def test_a_damaged_file_names_the_copy_in_backup_and_how_to_put_it_back(tmp_path: Path) -> None:
+    made = tmp_path / "made" / DB_NAME
+    made.parent.mkdir()
+    assert try_open(made)[0]
+    (tmp_path / "backup").mkdir()
+    made.replace(tmp_path / "backup" / f"premigrate-v{SCHEMA_VERSION - 1}-to-v{SCHEMA_VERSION}-20261021-120000.sqlite")
+    path = tmp_path / DB_NAME
+    path.write_bytes(b"this is not a database, it is a sentence of some length" * 20)
+    ok, why = try_open(path)
+    assert not ok and str(path) in why and "neoaprs db restore" in why
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs file modes"
+)
+def test_a_file_this_user_cannot_write_is_refused_with_its_name_and_what_to_do(tmp_path: Path) -> None:
+    path = tmp_path / DB_NAME
+    assert try_open(path)[0]
+    path.chmod(0o444)
+    tmp_path.chmod(0o555)
+    try:
+        ok, why = try_open(path)
+    finally:
+        tmp_path.chmod(0o755)
+    assert not ok and str(path) in why and "cannot be written by this user" in why
 
 
 def test_a_folder_that_does_not_exist_is_refused_with_a_reason(tmp_path: Path) -> None:
@@ -311,6 +339,15 @@ def test_a_database_in_memory_is_made_and_migrated() -> None:
     s = opened(":memory:")
     assert s.version() == SCHEMA_VERSION and "settings" in s.tables()
     s.close()
+
+
+def test_a_new_database_is_made_without_a_line_of_its_steps_and_the_step_loggers_are_left_as_they_were(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO):
+        opened(tmp_path / DB_NAME).close()
+    assert [r.getMessage() for r in caplog.records if r.name.startswith("neoaprs.migration")] == []
+    assert logging.getLogger("neoaprs.migrationsteps50").level == logging.NOTSET
 
 
 def v_next(db: sqlite3.Connection) -> None:
@@ -333,6 +370,27 @@ def with_steps(monkeypatch: pytest.MonkeyPatch, *steps: object) -> None:
     all_steps = [*MIGRATIONS, *steps]
     monkeypatch.setattr(migrations_module, "MIGRATIONS", all_steps)
     monkeypatch.setattr(migrations_module, "SCHEMA_VERSION", len(all_steps))
+
+
+def refusing(db: sqlite3.Connection) -> None:
+    """A later migration that refuses the data it finds."""
+    raise StoreError("a row it cannot take")
+
+
+@pytest.mark.expects_errors
+def test_a_migration_that_stops_after_steps_were_kept_says_the_version_reached_and_where_the_copy_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, second = tmp_path / "a" / DB_NAME, tmp_path / "b" / DB_NAME
+    for path in (first, second):
+        path.parent.mkdir()
+        opened(path).close()
+    with_steps(monkeypatch, v_next, refusing)
+    ok, why = try_open(first)
+    assert not ok and f"now at version {NEXT}" in why and "backup/" in why and "as it was" not in why
+    with_steps(monkeypatch, refusing)
+    ok, why = try_open(second)
+    assert not ok and "the file is as it was" in why
 
 
 def test_a_later_migration_runs_once_on_the_data_that_is_there_after_a_copy_of_the_file(

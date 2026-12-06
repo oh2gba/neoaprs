@@ -240,6 +240,23 @@ async def test_a_line_the_server_takes_later_waits_here_as_sent(reason: str) -> 
     assert me.rows() == [(1, "user", "hi", "queued")]
 
 
+async def test_a_waiting_line_that_meets_the_day_limit_on_a_retry_waits_on_and_goes_later() -> None:
+    server = Server()
+    server.down = True
+    me = Neo(server)
+    await me.service.start()
+    await me.service.say("written offline", "en", {})
+    server.down = False
+    server.answer = (429, {"ok": False, "reason": "day"})
+    me.clock.now += RETRY_SEC
+    await me.service.retry()
+    assert me.rows() == [(-1, "user", "written offline", "sent")] and not me.service.pending()[0].stuck
+    server.answer = None
+    me.clock.now += RETRY_SEC * 2
+    await me.service.retry()
+    assert me.rows() == [(1, "user", "written offline", "queued")]
+
+
 async def test_only_the_day_limit_refuses_a_line_with_a_code_and_any_other_refusal_stays_sent() -> None:
     server = Server()
     me = Neo(server)

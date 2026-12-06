@@ -441,3 +441,9 @@ async def test_the_daemon_notes_its_page_for_the_restart_of_an_appimage_and_for_
     assert "the port of the page could not be noted for the restart" in caplog.text, (
         "the installer is started all the same"
     )
+    monkeypatch.setattr(stopfile, "mark_restart", lambda data_dir: refused(data_dir, 0))
+    services.reexec = None
+    services.restart_into(["/home/ham/NeoAPRS.AppImage", "run"])
+    assert services.reexec == ["/home/ham/NeoAPRS.AppImage", "run"] and "the note of the restart" in caplog.text, (
+        "a note that cannot be written does not undo the restart"
+    )

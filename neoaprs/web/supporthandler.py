@@ -1,7 +1,7 @@
 """`POST /support/bundle`: the support bundle as a zip download.
 
 The body is `{"page": {...}}`, at most 256 KB; the route is protected like the page's socket.
-One bundle is made at a time (a second gets 429). The latest is kept for an hour for Send.
+One bundle is made at a time for the page (a second request gets 429 while any is being made).
 """
 
 import asyncio
@@ -25,7 +25,6 @@ log = logging.getLogger("neoaprs.web")
 
 MAX_BODY = 256 * 1024
 RETRY_AFTER_SEC = 10
-KEEP_SEC = 3600
 
 
 class BundleHost(HostGate, Protocol):
@@ -35,28 +34,18 @@ class BundleHost(HostGate, Protocol):
 class Bundler:
     def __init__(self, server: LiveHost) -> None:
         self.server = server
-        self.busy = False  # a bundle is being made
-        self.sending = False  # a bundle is being made and sent
-        self.kept: tuple[str, bytes] | None = None  # (name, zip) of the latest download
-        self.forgetting: asyncio.TimerHandle | None = None
+        self.making = 0  # bundles being made, for the page and for Neo
 
-    def keep(self, name: str, data: bytes) -> None:
-        """Keep the downloaded bundle for an hour, replacing the previous one."""
-        self.forget()
-        self.kept = (name, data)
-        self.forgetting = asyncio.get_running_loop().call_later(KEEP_SEC, self.forget)
-
-    def forget(self) -> None:
-        if self.forgetting is not None:
-            self.forgetting.cancel()
-        self.kept, self.forgetting = None, None
+    @property
+    def busy(self) -> bool:
+        return self.making > 0
 
     async def make(self, page: dict[str, Any]) -> tuple[str, bytes]:
         """Return (file name, zip); state is read on the loop, files are zipped in a thread."""
         ctl: Controller = self.server.controller
         errors: PageErrors = self.server.api.page_errors
-        # set before the first await so a concurrent request is refused
-        self.busy = True
+        # counted before the first await so a concurrent request is refused
+        self.making += 1
         try:
             live = await live_state(self.server)
             recorded = errors.snapshot()
@@ -82,7 +71,7 @@ class Bundler:
 
             return await asyncio.to_thread(build)
         finally:
-            self.busy = False
+            self.making -= 1
 
     async def report(self, page: dict[str, Any]) -> tuple[str, tuple[str, bytes] | None]:
         """Return the logs as text and the bundle, for a line of Neo (neoaprs/services/neo.py)."""
@@ -146,11 +135,10 @@ class SupportBundle(SecurityHeaders):
     async def post(self) -> None:
         page = self.json_body()["page"]
         bundler = self.server.bundles
-        if bundler.busy or bundler.sending:
+        if bundler.busy:
             self.too_busy()
             return
         name, data = await self.made(page)
-        bundler.keep(name, data)
         log.info("support bundle made for the page: %s, %d KB", name, max(1, len(data) // 1024))
         self.set_header("Content-Type", "application/zip")
         self.set_header("Content-Disposition", f'attachment; filename="{name}"')

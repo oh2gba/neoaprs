@@ -125,7 +125,7 @@ class StateHub:
         """Make the page follow every topic and send each whole."""
         peer = self._peers[link] = Peer(link, set(self.topics))
         for topic in self.topics.values():
-            self.deliver(peer, topic.state())
+            self._send_state(peer, topic)
 
     def detach(self, link: Link) -> None:
         self._peers.pop(link, None)
@@ -141,7 +141,7 @@ class StateHub:
             if name in self.topics:
                 peer.topics.add(name)
                 peer.stale.discard(name)
-                self.deliver(peer, self.topics[name].state())
+                self._send_state(peer, self.topics[name])
         return unknown
 
     def unsubscribe(self, link: Link, names: list[str]) -> None:
@@ -237,7 +237,7 @@ class StateHub:
                 continue
             # Topic order matters: the radios arrive before the settings form that uses them.
             for name in [name for name in self.topics if name in peer.stale]:
-                self.deliver(peer, self.topics[name].state())
+                self._send_state(peer, self.topics[name])
             peer.stale.clear()
         return waiting
 
@@ -248,6 +248,15 @@ class StateHub:
             except Exception:
                 known[peer] = True  # a socket that cannot report its backlog is not written to
         return known[peer]
+
+    def _send_state(self, peer: Peer, topic: Topic) -> None:
+        """Send the topic whole; one that cannot be built is logged and left out, the others still go."""
+        try:
+            state = topic.state()
+        except Exception as exc:
+            _report(self._told, f"the topic {topic.name} could not be built for a page", exc)
+            return
+        self.deliver(peer, state)
 
     def deliver(self, peer: Peer, message: dict[str, Any]) -> None:
         self._deliver(peer, encode(message))

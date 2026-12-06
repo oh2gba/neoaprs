@@ -6,8 +6,8 @@ it is reached, or that it is off; whether its control answers), the serial ports
 owns them, brltty and ModemManager, which grab USB serial adapters, and Firefox as a Flatpak on
 KDE, whose web pop-ups can go missing), for the AppImage whether its window and tray icon can show
 and the package that gives each, a running daemon and its page, the names the secure connection's certificate leaves out, the base map and whether
-the service is set up. Nothing is changed, written or sent: the database is opened read-only and
-the ports are listed, not opened. The exit code is 1 when something failed, otherwise 0 (a warning
+the service is set up. Nothing is changed or written: the database is opened read-only, the ports
+are listed, not opened, and the radio control the operator runs (rigctld, flrig) is only asked whether it answers. The exit code is 1 when something failed, otherwise 0 (a warning
 is not a failure)."""
 
 import argparse
@@ -476,6 +476,13 @@ def diagnose(data: Path, window: bool = True, found: list[Finding] | None = None
     return found
 
 
+def verdict(findings: list[Finding]) -> str:
+    """The last line of the doctor: what is to fix and to look at, or that all is well."""
+    failed = sum(f.status == "fail" for f in findings)
+    warned = sum(f.status == "warn" for f in findings)
+    return f"{failed} to fix, {warned} to look at" if failed or warned else "all is well"
+
+
 def format_findings(findings: list[Finding]) -> list[str]:
     """Return the lines to print: one per finding, with the fix under each that is not ok."""
     lines = []
@@ -502,7 +509,5 @@ def main(argv: list[str]) -> int:
     print(f"{PROGRAM} {VERSION} on {platform.system()} {platform.release()} ({platform.machine()})")
     findings = diagnose(Path(args.data).expanduser().resolve())
     show(findings)
-    failed = sum(f.status == "fail" for f in findings)
-    warned = sum(f.status == "warn" for f in findings)
-    print(f"{failed} to fix, {warned} to look at" if failed or warned else "all is well")
-    return 1 if failed else 0
+    print(verdict(findings))
+    return 1 if any(f.status == "fail" for f in findings) else 0

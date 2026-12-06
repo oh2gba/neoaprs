@@ -32,6 +32,7 @@ from .messagesql import (
     insert_attempt,
     insert_hop,
     insert_message,
+    prune_overheard,
     recent_messages,
     save_key,
     save_pref,
@@ -44,6 +45,7 @@ from .pref import Alert
 from .radiotype import FM_ID, RadioId
 
 log = logging.getLogger("neoaprs.messagelog")
+PRUNE_BATCH = 500  # rows a write, so that other writes are not held up
 
 
 def _alert(on_air: bool, within_km: int | None, direct: bool) -> Alert | None:
@@ -185,6 +187,19 @@ class MessageLog(DbLog):
         return await self._write(
             lambda conn: delete_overheard(conn, from_call, to_call), None, "overheard messages could not be removed"
         )
+
+    async def prune_overheard(self, before: datetime, call: str, batch: int = PRUNE_BATCH) -> list[int]:
+        """Remove the messages overheard between other stations before `before`, `batch` rows a write; return the ids.
+
+        `call` is ours: no line from or to any of its SSIDs is removed, nor a line to CQ, ALL or QST."""
+        base, cut, gone, none = call.split("-")[0], stamp(before), list[int](), list[int]()
+        while numbers := await self._write(
+            lambda conn: prune_overheard(conn, cut, base, batch), none, "old overheard messages could not be removed"
+        ):
+            gone.extend(numbers)
+            if len(numbers) < batch:
+                break
+        return gone
 
     # ---- the delivery chain: each attempt of a message and the hops heard back
     def add_attempt(self, number: int, attempt: Attempt) -> bool:

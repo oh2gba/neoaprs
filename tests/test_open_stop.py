@@ -15,10 +15,11 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from neoaprs import PROGRAM, stopfile
+from neoaprs import PROGRAM, daemon, stopfile
 from neoaprs.cli import opencmd, servicelaunchd, servicesystemd, stopcmd
 from neoaprs.cli.servicecmd import Plan
 from neoaprs.cli.daemonstate import SCAN_BYTES, is_running, page_address, page_answers, page_url
@@ -105,6 +106,22 @@ async def test_the_watch_ends_the_run_when_the_file_appears_and_deletes_it(tmp_p
     await asyncio.wait_for(stop.wait(), 30)
     await asyncio.wait_for(watching, 30)
     assert not stopfile.requested(tmp_path)
+
+
+async def test_a_stop_left_before_the_daemon_holds_the_folder_is_cleared_and_one_after_is_kept_for_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stopfile.request(tmp_path)
+    seen: list[bool] = []
+
+    async def starting(args: object, data_dir: Path, after: object) -> int:
+        seen.append(stopfile.requested(data_dir))
+        stopfile.request(data_dir)  # `neoaprs stop` while the daemon starts
+        return 0
+
+    monkeypatch.setattr(daemon, "_run_locked", starting)
+    assert await daemon.run(SimpleNamespace(data=str(tmp_path))) == 0  # type: ignore[arg-type]
+    assert seen == [False] and stopfile.requested(tmp_path)
 
 
 def test_stop_with_no_daemon_says_so_and_clears_a_request_that_was_left(

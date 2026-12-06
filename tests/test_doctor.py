@@ -16,13 +16,15 @@ from pathlib import Path
 import pytest
 
 from neoaprs import VERSION
-from neoaprs.cli import dbcmd, doctor, doctorservice, hostcheck, servicecmd
+from neoaprs.cli import dbcmd, doctor, doctorrig, doctorservice, hostcheck, servicecmd
 from neoaprs.config import Config
 from neoaprs.desktop.shell import Choice
 from neoaprs.cli.daemonstate import describe, is_running, page_answers, page_url, tail
 from neoaprs.instancelock import InstanceLock
 from neoaprs.migrations import MIGRATIONS, SCHEMA_VERSION
 from neoaprs.migrationsteps31 import _v31
+from neoaprs.cli.radiosettings import is_mercury, reached
+from neoaprs.radiospec import RadioSpec
 from neoaprs.radiosql import insert_radio, put_radio_settings
 from neoaprs.serialprobe import PortInfo
 from neoaprs.stopfile import MIGRATING_FRESH_SEC, MIGRATING_NAME
@@ -1084,3 +1086,15 @@ def test_the_doctor_warns_of_keying_on_the_enhanced_port_of_a_cp2105(
         " and other radios): keying is usually on its Standard COM Port, /dev/ttyUSB5\n"
         "      fix: choose /dev/ttyUSB5 as the radio's keying port\n"
     ) in out
+
+
+def test_a_mercury_of_ones_own_program_is_reached_at_its_address_and_one_neoaprs_starts_on_a_sound_card() -> None:
+    own = RadioSpec(1, "hf", "mercury-own", "", True, 1, None, {"tcp_host": "192.0.2.5", "tcp_port": "8100"})
+    started = RadioSpec(2, "hf", "mercury", "", True, 2, None, {})
+    assert reached(own) == [("Port", "192.0.2.5:8100")] and not is_mercury(own)
+    assert [label for label, _ in reached(started)] == ["Sound card", "Keying"] and is_mercury(started)
+
+
+def test_a_radio_of_a_type_this_neoaprs_does_not_know_does_not_stop_the_check_of_the_radio_controls() -> None:
+    unknown = RadioSpec(2, "fm", "nosuch", "", True, 1, None, {})
+    assert doctorrig.check_rig_controls(Config.from_data({}, radios=(unknown,))) == []

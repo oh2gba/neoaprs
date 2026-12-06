@@ -76,6 +76,24 @@ def test_a_file_is_written_with_its_sha256_and_its_progress(tmp_path: Path) -> N
     assert response.closed
 
 
+def test_a_link_put_at_the_name_of_the_part_file_is_replaced_and_what_it_pointed_at_is_untouched(
+    tmp_path: Path,
+) -> None:
+    victim = tmp_path / "victim"
+    victim.write_bytes(b"theirs")
+    target = tmp_path / "x.part"
+    target.symlink_to(victim)
+    fetch_file(
+        "https://github.com/x",
+        target,
+        url_allowed,
+        lambda done, total: None,
+        threading.Event(),
+        opener_of(FakeResponse(BODY, len(BODY))),
+    )
+    assert victim.read_bytes() == b"theirs" and not target.is_symlink() and target.read_bytes() == BODY
+
+
 def test_a_server_that_does_not_say_the_size_is_told_as_none(tmp_path: Path) -> None:
     seen: list[int | None] = []
     fetch_file(

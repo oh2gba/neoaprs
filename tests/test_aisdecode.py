@@ -56,6 +56,12 @@ def test_a_type_5_in_two_sentences_gives_the_name_kind_and_destination() -> None
     assert decode(lines) == [None, AisStatic(352002374, "LADY JAMILA", 70, "HELSINKI")]
 
 
+def test_a_type_5_sent_a_few_bits_short_still_gives_the_name_and_kind_without_the_destination() -> None:
+    whole = ais.static_a(352002374, "Lady Jamila", 70, "Helsinki")
+    short = [*whole[:-3], (0, 4)]  # 420 bits: the last letter of the destination is cut
+    assert decode(ais.sentences(short)) == [None, AisStatic(352002374, "LADY JAMILA", 70, "")]
+
+
 def test_a_type_24_in_its_two_parts_gives_the_name_and_then_the_kind() -> None:
     a = decode(ais.sentences(ais.static_b(230555000, 0, name="Sea Lark")))
     b = decode(ais.sentences(ais.static_b(230555000, 1, ship_type=37)))

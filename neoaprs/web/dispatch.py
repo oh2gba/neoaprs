@@ -15,7 +15,7 @@ from neoaprs.coded import Param
 from neoaprs.controller import Controller
 
 from .hub import StateHub
-from .pageerrors import PageErrors
+from .pageerrors import PageErrors, one_line
 from .problems import describe_errors
 from .protocol import COMMAND_NAMES, COMMANDS, AnyCommand
 from .layerfeed import LayerLooks
@@ -26,6 +26,7 @@ from .scopefeed import RadioScopes
 from .session import Connection
 
 log = logging.getLogger("neoaprs.web")
+MAX_LOGGED = 300  # characters of a refused command kept in the log
 FAILED = "that did not work; the log says why"  # the page shows it by the code `failed`
 
 
@@ -130,7 +131,7 @@ class Dispatcher:
         except ValidationError as e:
             text = describe_errors(name, e.errors(include_url=False, include_input=False))
             # Only a page that is not this daemon's own sends such a command.
-            log.warning("a command that does not fit its model: %s", text)
+            log.warning("a command that does not fit its model: %s", one_line(text, MAX_LOGGED))
             conn.error(text, name, "invalid", id=request)
             return
         try:

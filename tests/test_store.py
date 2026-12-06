@@ -166,3 +166,10 @@ async def test_the_store_runs_on_a_connection_that_fails_on_demand(tmp_path: Pat
     assert not await store.put_setting("a", "1")
     made[0].fail_at = None
     assert await store.settings() == {} and await store.put_setting("a", "1") and await store.setting("a") == "1"
+
+
+@pytest.mark.expects_errors
+async def test_text_that_cannot_be_utf_8_is_refused_without_raising(tmp_path: Path) -> None:
+    store = await store_at(tmp_path / DB_NAME)
+    assert not await store.put_setting("station/comment", "\ud800")
+    assert await store.setting("station/comment") is None

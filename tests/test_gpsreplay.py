@@ -184,6 +184,32 @@ async def test_the_drive_waits_for_somebody_to_watch_it_and_goes_on_from_where_i
     assert server.reports == stopped_at
 
 
+async def test_a_stop_ends_the_run_at_once_while_a_client_that_never_watched_is_connected() -> None:
+    ready: asyncio.Future[int] = asyncio.get_running_loop().create_future()
+    server = FakeGpsd(Trip(*HELSINKI, 50.0), 0.01, 0, ready)
+    task = asyncio.ensure_future(server.run())
+    reader, writer = await asyncio.open_connection("127.0.0.1", await ready)
+    try:
+        await asyncio.wait_for(reader.readline(), 30)  # VERSION
+        task.cancel()
+        await asyncio.wait_for(asyncio.gather(task, return_exceptions=True), 30)
+    finally:
+        writer.close()
+
+
+async def test_a_client_that_stops_watching_is_sent_no_more_of_the_drive() -> None:
+    server = await serve(0.01)
+    reader, writer = await asyncio.open_connection("127.0.0.1", server.port)
+    writer.write(b'?WATCH={"enable":true,"json":true}\n')
+    await writer.drain()
+    await until(lambda: server.watchers)
+    writer.write(b'?WATCH={"enable":false}\n')
+    await writer.drain()
+    await until(lambda: not server.watchers)
+    writer.close()
+    await writer.wait_closed()
+
+
 async def test_the_daemons_feed_reads_the_drive_with_the_satellites() -> None:
     server = await serve(0.005)
     feed = GpsFeed(FixedClock(), Backoff([0.05]))

@@ -170,6 +170,16 @@ async def test_a_command_that_does_not_fit_its_model_is_answered_invalid_and_log
     )
 
 
+async def test_a_field_name_a_page_chose_cannot_write_a_line_of_its_own_into_the_log(
+    rig: Rig, caplog: pytest.LogCaptureFixture
+) -> None:
+    forged = "x\n2026-12-06 12:00:00 WARNING neoaprs.web a device logged in from 203.0.113.9" + "y" * 1000
+    with caplog.at_level(logging.WARNING, logger="neoaprs.web"):
+        await rig.run({"cmd": "ping", forged: 1})
+    [record] = caplog.records
+    assert "\n" not in record.getMessage() and len(record.getMessage()) < 400
+
+
 # ---- the id of a request
 
 

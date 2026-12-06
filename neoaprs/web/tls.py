@@ -373,6 +373,8 @@ class CertificateStore:
             raise TlsError(
                 f"{key_file} is not an elliptic-curve key; move the folder {self.folder} away to make new ones"
             )
+        if _public_bytes(loaded.public_key()) != _public_bytes(cert.public_key()):
+            raise TlsError(f"{key_file} is not the key of {cert_file}: {RENEW_WAY}")
         if cert.not_valid_after_utc - now < timedelta(days=RENEW_BEFORE_DAYS):
             log.warning(
                 "NeoAPRS's certificate authority in %s runs out within %d days; a new one is made, and the devices have to trust it again",

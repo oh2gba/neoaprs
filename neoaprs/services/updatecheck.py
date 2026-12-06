@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from neoaprs.config import INSTALL_ID
-from neoaprs.configtypes import boolean
+from neoaprs.configtypes import boolean, masked_query
 from neoaprs.releasenotes import MAX_BYTES, Section, between, changelog_url, section_of, sections
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.memory import Memory
@@ -92,6 +92,7 @@ class UpdateCheck:
         self.ticked: Signal[[]] = Signal("update.ticked")
         # one question at a time, whoever asks
         self._asking = asyncio.Lock()
+        self._making_id = asyncio.Lock()
 
     @property
     def enabled(self) -> bool:
@@ -117,15 +118,16 @@ class UpdateCheck:
 
     async def install_id(self) -> str:
         """Return the installation number (32 hex characters), made on first use and kept."""
-        if self._install_id is None:
-            kept = None if self._memory is None else await self._memory.setting(INSTALL_ID)
-            if kept is not None and INSTALL_ID_FORM.fullmatch(kept):
-                self._install_id = kept
-            else:
-                self._install_id = secrets.token_hex(16)
-                if self._memory is not None:
-                    await self._memory.put_settings({INSTALL_ID: self._install_id})
-        return self._install_id
+        async with self._making_id:
+            if self._install_id is None:
+                kept = None if self._memory is None else await self._memory.setting(INSTALL_ID)
+                if kept is not None and INSTALL_ID_FORM.fullmatch(kept):
+                    self._install_id = kept
+                else:
+                    self._install_id = secrets.token_hex(16)
+                    if self._memory is not None:
+                        await self._memory.put_settings({INSTALL_ID: self._install_id})
+            return self._install_id
 
     async def sent_id(self) -> str:
         """Return the `id` the question carries: the installation number, or `NOT_COUNTED_ID`.
@@ -164,7 +166,9 @@ class UpdateCheck:
         async with self._asking:
             answer, reason = await self._ask()
             if answer is None:
-                log.debug("the update check got no usable answer from %s: %s", self._config().update_url, reason)
+                log.debug(
+                    "the update check got no usable answer from %s: %s", masked_query(self._config().update_url), reason
+                )
                 return None
             return self._take(answer)
 

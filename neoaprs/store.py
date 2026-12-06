@@ -81,7 +81,7 @@ class Store:
             return default
         try:
             return await db.read(fn)
-        except (SqlError, DbClosed) as e:
+        except (SqlError, DbClosed, UnicodeError) as e:
             log.warning("%s: %s", what, e)
             return default
 
@@ -92,7 +92,7 @@ class Store:
             return False
         try:
             await db.write(fn)
-        except (SqlError, DbClosed) as e:
+        except (SqlError, DbClosed, UnicodeError) as e:
             log.warning("%s: %s", what, e)
             return False
         return True
@@ -102,7 +102,7 @@ class Store:
             assert self.db is not None
             try:
                 await self.db.checkpoint()
-            except (SqlError, DbClosed) as e:
+            except (SqlError, DbClosed, UnicodeError) as e:
                 log.warning("the checkpoint failed: %s", e)
 
     async def settings(self) -> Settings:
@@ -118,7 +118,7 @@ class Store:
             return False
         try:
             written = await db.write(lambda conn: _unless_removed(conn, [key], lambda: write_setting(conn, key, value)))
-        except (SqlError, DbClosed) as e:
+        except (SqlError, DbClosed, UnicodeError) as e:
             log.error("the setting %s could not be stored: %s", key, e)
             return False
         if not written:
@@ -132,7 +132,7 @@ class Store:
             return False
         try:
             written = await db.write(lambda conn: _unless_removed(conn, data, lambda: write_settings(conn, data)))
-        except (SqlError, DbClosed) as e:
+        except (SqlError, DbClosed, UnicodeError) as e:
             log.error("the settings could not be stored: %s", e)
             return False
         if not written:
@@ -149,7 +149,7 @@ class Store:
             return default
         try:
             return await db.write(fn)
-        except (SqlError, DbClosed) as e:
+        except (SqlError, DbClosed, UnicodeError) as e:
             log.error("%s: %s", what, e)
             return default
 

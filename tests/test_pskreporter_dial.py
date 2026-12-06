@@ -96,6 +96,26 @@ async def test_a_report_carries_the_dial_the_radio_was_on_when_heard_exactly_and
     ]
 
 
+async def test_a_dial_beyond_four_bytes_is_left_out_logged_once_and_the_other_reports_still_go(
+    standin: PskStandIn, caplog: pytest.LogCaptureFixture
+) -> None:
+    station = Station(standin)
+    await station.service.start()
+    try:
+        station.hz = 10_368_100_000
+        station.hear("OH2ABC")
+        station.hear("OH2DEF")
+        station.hz = 14_107_030
+        station.hear("OH2GHI")
+        assert station.frequencies() == [("OH2GHI", 14_107_030)]
+        station.clock.advance(331)
+        await until(lambda: standin.datagrams)
+    finally:
+        await station.service.stop()
+    assert [s["senderCallsign"] for s in standin.datagrams[0].senders] == ["OH2GHI"] and not station.service.queue
+    assert caplog.text.count("beyond what PSK Reporter takes") == 1
+
+
 def test_a_call_heard_again_on_another_band_after_a_turn_is_reported_again_and_on_the_same_band_is_not() -> None:
     station = Station(None)
     station.hear("OH2ABC")

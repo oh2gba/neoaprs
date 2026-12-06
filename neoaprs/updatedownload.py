@@ -8,12 +8,13 @@ import asyncio
 import hashlib
 import http.client
 import logging
+import os
 import threading
 import urllib.error
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
-from typing import IO, Any, Protocol
+from typing import IO, Any, BinaryIO, Protocol
 from . import nodevices
 from .httpstrust import USER_AGENT, https_handler
 
@@ -143,7 +144,7 @@ def fetch_file(
     try:
         if total is not None and total > limit:
             raise DownloadError(f"{url.rsplit('/', 1)[-1]} is {total} bytes, more than an update can be")
-        with target.open("wb") as out:
+        with _new_file(target) as out:
             while not cancelled.is_set():
                 piece = response.read(CHUNK)
                 if not piece:
@@ -192,3 +193,11 @@ async def in_thread[T](work: Callable[[], T], name: str = "update-download") -> 
 
     threading.Thread(target=run, name=name, daemon=True).start()
     return await done
+
+
+def _new_file(path: Path) -> BinaryIO:
+    """Open `path` for writing from the start, never through a link another user may have put at that name."""
+    if path.is_symlink():
+        path.unlink()
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    return os.fdopen(os.open(path, flags, 0o644), "wb")

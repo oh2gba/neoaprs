@@ -450,7 +450,10 @@ class Services:
         Called from the Update now thread, which ends the daemon afterwards.
         """
         self.reexec = argv
-        stopfile.mark_restart(self.data_dir)
+        try:
+            stopfile.mark_restart(self.data_dir)
+        except OSError as e:
+            log.warning("the note of the restart could not be written: %s", e)
         self.note_page_port()
 
     def note_page_port(self) -> None:

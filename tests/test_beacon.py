@@ -621,6 +621,21 @@ async def test_a_frame_the_tnc_refuses_is_tried_again_after_retry_sec_and_goes_o
         await rig.beacon.stop()
 
 
+async def test_a_refused_beacon_waiting_to_be_tried_again_is_tried_soon_after_the_clock_is_set_back() -> None:
+    rig = Rig(beacon_interval_min=5)
+    rig.tnc.takes = False
+    await rig.beacon.start()
+    try:
+        rig.clock.advance(30)
+        await until(lambda: rig.tnc.asked == 1)
+        rig.clock.step(-3600)
+        rig.tnc.takes = True
+        rig.clock.advance(5)
+        await until(lambda: len(rig.tnc.sent) == 1)
+    finally:
+        await rig.beacon.stop()
+
+
 async def test_six_refusals_in_a_row_skip_the_interval_and_the_next_is_the_first_boundary_after_now(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

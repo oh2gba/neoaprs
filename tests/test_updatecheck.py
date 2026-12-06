@@ -3,6 +3,7 @@ then every six hours, takes a newer version into `latest` and nothing else, is o
 so, and a failing page changes nothing.
 """
 
+import asyncio
 import json
 import re
 from dataclasses import replace
@@ -379,3 +380,26 @@ async def test_no_tick_is_told_while_the_check_is_off() -> None:
     await idle_for(0.1)
     await service.stop()
     assert ticks == [] and page.asked == []
+
+
+class SlowMemory:
+    """A store that keeps nothing yet and yields at each read and write, as the database thread does."""
+
+    def __init__(self) -> None:
+        self.kept: dict[str, str] = {}
+
+    async def setting(self, key: str) -> str | None:
+        await asyncio.sleep(0)
+        return self.kept.get(key)
+
+    async def put_settings(self, data: dict[str, str]) -> bool:
+        await asyncio.sleep(0)
+        self.kept.update(data)
+        return True
+
+
+async def test_two_first_asks_for_the_installation_number_get_the_same_one_and_it_is_kept() -> None:
+    memory = SlowMemory()
+    service = check(Page(), memory=memory)  # type: ignore[arg-type]
+    first, second = await asyncio.gather(service.install_id(), service.install_id())
+    assert first == second == memory.kept[INSTALL_ID]

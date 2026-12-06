@@ -17,6 +17,7 @@ from neoaprs.config import BEACON_SENT, INSTALL_ID
 from neoaprs.configtypes import masked_query
 from neoaprs.dberror import SqlError
 from neoaprs.instancelock import LOCK_NAME, InstanceLock
+from neoaprs.migrationlog import is_migration_line
 from neoaprs.migrations import SCHEMA_VERSION
 from neoaprs.radiosql import insert_radio, put_radio_settings, remove_radio
 from neoaprs.radiotypes import type_of
@@ -26,6 +27,7 @@ from tests.support.clock import FixedClock
 from tests.support.migrated import opened
 from tests.support.migrated31 import at_thirty
 from tests.test_migration_settings_reset import version_fifteen
+from tests.test_release_databases import unpacked
 
 
 def db(*args: str, data: Path) -> int:
@@ -325,6 +327,17 @@ def test_a_database_of_a_newer_version_is_read_but_never_written(
     assert db("get", "station/call", data=data) == 0 and capsys.readouterr().out.strip() == "OH2GBA", (
         "and the value is the one that was there"
     )
+
+
+def test_reading_a_restored_copy_leaves_every_byte_of_the_file_as_it_was(data: Path) -> None:
+    connection = sqlite3.connect(data / DB_NAME)
+    connection.execute("PRAGMA journal_mode=DELETE")
+    connection.close()
+    before = (data / DB_NAME).read_bytes()
+    for command in (("get", "station/call"), ("list",), ("radios",)):
+        assert db(*command, data=data) == 0
+    assert (data / DB_NAME).read_bytes() == before
+    assert not (data / f"{DB_NAME}-wal").exists()
 
 
 def test_a_value_the_database_will_not_take_is_told_and_exit_1(
@@ -903,3 +916,17 @@ def test_a_map_source_is_logged_with_the_values_of_its_query_masked() -> None:
         masked_query("https://t.example.org/w.pmtiles?key=abc&v=2") == "https://t.example.org/w.pmtiles?key=***&v=***"
     )
     assert masked_query("https://t.example.org/w.pmtiles") == "https://t.example.org/w.pmtiles"
+
+
+def test_set_on_an_older_file_shows_the_lines_of_the_later_migration_steps(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    unpacked("v0.36.0", tmp_path)
+    assert db("set", "station/comment", "hello", data=tmp_path) == 0
+    said = capsys.readouterr().err
+    assert "notifications made again" in said, "a line of a later step, logged under its own module"
+
+
+def test_a_line_of_any_migration_step_goes_to_stderr_and_a_line_of_another_part_only_when_it_warns() -> None:
+    assert is_migration_line("neoaprs.migrations") and is_migration_line("neoaprs.migrationsteps50")
+    assert not is_migration_line("neoaprs.messagelog")

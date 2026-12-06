@@ -62,3 +62,13 @@ def test_over_a_day_a_stations_counts_of_the_internet_and_of_gateways_stay_withi
         expire_hours([station], now, lambda s: changed.append(s.call))
     for count in (station.hour, station.hour_is, station.hour_gated):
         assert len(count._minutes) <= 6, "an hour of minutes, not a day of them"
+
+
+def test_a_clock_set_back_by_more_than_the_hour_starts_the_count_again() -> None:
+    count = HourCount()
+    count.note(T0 + timedelta(hours=2))
+    count.note(T0)
+    assert count.count(T0 + timedelta(minutes=30)) == 1
+    count.note(T0 + timedelta(minutes=31))
+    count.note(T0 + timedelta(minutes=20))
+    assert count.count(T0 + timedelta(minutes=40)) == 3, "a packet a little older than the newest counts with it"

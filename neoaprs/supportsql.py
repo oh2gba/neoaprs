@@ -26,6 +26,14 @@ def open_readonly(path: str | Path) -> Connection:
     )
 
 
+def open_reading(path: str | Path, busy_ms: int) -> Connection:
+    """Open the file read-only for the database thread, which runs its own transactions."""
+    connection = open_readonly(path)
+    connection.isolation_level = None
+    connection.execute(f"PRAGMA busy_timeout={int(busy_ms)}")
+    return connection
+
+
 def live_version(path: str | Path) -> int | None:
     """Return the schema version as SQLite reads it through the write-ahead log, or None."""
     try:

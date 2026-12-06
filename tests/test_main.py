@@ -549,6 +549,15 @@ async def test_a_signal_from_another_thread_of_the_process_is_handled_on_the_loo
     await asyncio.wait_for(stop.wait(), 30)
 
 
+def test_a_signal_after_the_loop_has_closed_raises_nothing(signals_restored: None) -> None:
+    loop = asyncio.new_event_loop()
+    _stop_on_signals(loop)
+    loop.close()
+    handler = signal.getsignal(signal.SIGTERM)
+    assert callable(handler)
+    handler(signal.SIGTERM, None)
+
+
 async def test_a_system_without_sighup_but_with_sigbreak_gets_the_ones_it_has(monkeypatch: pytest.MonkeyPatch) -> None:
     set_up: list[int] = []
     windows = SimpleNamespace(SIGTERM=15, SIGINT=2, SIGBREAK=21, signal=lambda number, handler: set_up.append(number))

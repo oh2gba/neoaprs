@@ -14,6 +14,7 @@ HEADER_BYTES = 16
 MAX_DATAGRAM = 1200
 MAX_STRING = 254  # "a length code of no more than 254 bytes"
 VARIABLE = 0xFFFF
+MAX_FREQUENCY_HZ = 0xFFFF_FFFF  # the frequency is four bytes
 MODE = "NEOAPRS"
 AUTOMATIC = 1  # informationSource: "automatically extracted"
 TEMPLATE_SET = 2

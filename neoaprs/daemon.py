@@ -25,7 +25,7 @@ from urllib.parse import urlsplit
 from . import PROGRAM, VERSION, selfreplace, stopfile
 from .dberror import SqlError, StoreError
 from .instancelock import AlreadyRunning, InstanceLock
-from .migrationlog import MIGRATION_LOG
+from .migrationlog import is_migration_line
 from .paths import default_data_dir
 from .cli import uncaught
 from .cli.logfile import LOG_NAME, START_FORMAT, page_of_the_run_before
@@ -83,7 +83,7 @@ def _is_a_file(stream: Any) -> bool:
 
 def _for_stderr(record: logging.LogRecord) -> bool:
     """Pass warnings, errors and migration lines to stderr, and so to the journal."""
-    return record.levelno >= logging.WARNING or record.name == MIGRATION_LOG
+    return record.levelno >= logging.WARNING or is_migration_line(record.name)
 
 
 def setup_logging(data_dir: Path, debug: bool) -> None:
@@ -143,7 +143,8 @@ def _stop_on_signals(loop: asyncio.AbstractEventLoop) -> asyncio.Event:
                 os.write(2, f"{PROGRAM}: a second signal: the process ends at once\n".encode())
             os._exit(128 + number)
         told.append(number)
-        loop.call_soon_threadsafe(first)
+        with contextlib.suppress(RuntimeError):  # the loop has ended: the run is over already
+            loop.call_soon_threadsafe(first)
 
     for name in ("SIGTERM", "SIGINT", "SIGHUP", "SIGBREAK"):
         number = getattr(signal, name, None)
@@ -187,6 +188,13 @@ def _take_the_data_folder(data_dir: Path) -> InstanceLock | None:
             if sys.stderr is not None:
                 print(f"neoaprs: {e}", file=sys.stderr)
             return None
+        except OSError as e:
+            if sys.stderr is not None:
+                print(
+                    f"neoaprs: the lock file {lock.path} cannot be opened by this user: {e.strerror or e}",
+                    file=sys.stderr,
+                )
+            return None
         return lock
     return None
 
@@ -209,6 +217,8 @@ async def run(args: argparse.Namespace, after: list[list[str]] | None = None) ->
     lock = _take_the_data_folder(data_dir)
     if lock is None:
         return _refused(data_dir, DATABASE_UNUSABLE, "another NeoAPRS is running on this data folder")
+    # A stop request left by a stop that found nobody running is not for this run; one written from now on is.
+    stopfile.clear(data_dir)
     try:
         return await _run_locked(args, data_dir, [] if after is None else after)
     finally:
@@ -261,8 +271,6 @@ async def _run_locked(args: argparse.Namespace, data_dir: Path, after: list[list
     controller.updatecheck.developer = developers_run(install)
     log.info("the update check is %s for this run", "on" if controller.updatecheck.enabled else "off")
     stop = _stop_on_signals(asyncio.get_running_loop())
-    # A stop request left by a stop that found nobody running is not for this run.
-    stopfile.clear(data_dir)
     helpers = [asyncio.create_task(stopfile.watch(data_dir, stop))]
     if sys.platform == "win32":
         helpers.append(asyncio.create_task(_poll_for_signals(stop)))

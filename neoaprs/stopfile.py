@@ -59,7 +59,7 @@ def restarting(data_dir: Path, now: float | None = None) -> bool:
         age = (time.time() if now is None else now) - (data_dir / RESTART_NAME).stat().st_mtime
     except OSError:
         return False
-    return age < RESTART_FRESH_SEC
+    return abs(age) < RESTART_FRESH_SEC
 
 
 def note_port(data_dir: Path, port: int) -> None:

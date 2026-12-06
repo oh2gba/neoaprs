@@ -129,6 +129,7 @@ class FakeGpsd:
     ) -> None:
         self.trip, self.interval, self.port, self.ready = trip, interval, port, ready
         self.watchers: list[asyncio.StreamWriter] = []
+        self.clients: set[asyncio.StreamWriter] = set()  # every connected client, watching or not
         self.reports = 0
 
     async def run(self) -> None:
@@ -143,28 +144,40 @@ class FakeGpsd:
                     await self._report()
         finally:
             server.close()
-            for client in list(self.watchers):
+            for client in list(self.clients):
                 client.close()
             await server.wait_closed()
 
     async def _serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         say("gps-replay: a client connected")
+        self.clients.add(writer)
         writer.write(line(VERSION))
         try:
             while data := await reader.readline():
-                if data.strip().startswith(b"?WATCH=") and b'"enable":true' in data.replace(b" ", b""):
-                    writer.write(line(DEVICES) + line(WATCH))
-                    if writer not in self.watchers:
-                        self.watchers.append(writer)
-                    say("gps-replay: the client is watching")
+                self._asked(writer, data)
                 await writer.drain()
         except OSError:
             pass
         finally:
+            self.clients.discard(writer)
             if writer in self.watchers:
                 self.watchers.remove(writer)
             writer.close()
             say("gps-replay: the client went away")
+
+    def _asked(self, writer: asyncio.StreamWriter, data: bytes) -> None:
+        """Start or stop the drive for a client that sends `?WATCH=`."""
+        said = data.replace(b" ", b"")
+        if not data.strip().startswith(b"?WATCH="):
+            return
+        if b'"enable":true' in said:
+            writer.write(line(DEVICES) + line(WATCH))
+            if writer not in self.watchers:
+                self.watchers.append(writer)
+            say("gps-replay: the client is watching")
+        elif b'"enable":false' in said and writer in self.watchers:
+            self.watchers.remove(writer)
+            say("gps-replay: the client stopped watching")
 
     async def _report(self) -> None:
         sample = self.trip.step()

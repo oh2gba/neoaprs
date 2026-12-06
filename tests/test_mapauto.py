@@ -281,6 +281,17 @@ async def test_a_job_started_by_hand_that_makes_the_map_counts_as_done_and_a_new
     await until(lambda: rig.rows.rows[MAP_AUTO] == "done")
 
 
+async def test_a_new_place_saved_while_the_operators_estimate_runs_makes_the_map_once_the_estimate_is_done(
+    make,
+) -> None:
+    rig = make(place=(50.0, 10.0))
+    await rig.auto.start()
+    rig.fetch.begin("estimate")
+    await rig.move(HELSINKI)
+    await until(lambda: rig.fetch.status().state == "ready")
+    await rig.row("done")
+
+
 async def test_the_operators_cancel_settles_it_the_next_start_does_not_try_again_the_guide_does_and_a_stop_of_the_daemon_is_no_cancel(
     make,
 ) -> None:

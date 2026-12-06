@@ -41,9 +41,9 @@ def header() -> str:
 
 
 def summary(findings: "list[Finding]") -> str:
-    failed = sum(f.status == "fail" for f in findings)
-    warned = sum(f.status == "warn" for f in findings)
-    return f"{failed} to fix, {warned} to look at" if failed or warned else "all is well"
+    from neoaprs.cli import doctor
+
+    return doctor.verdict(findings)
 
 
 def _checks(ctl: Controller | None, data: Path) -> "tuple[asyncio.Future[list[Finding]], list[Finding]]":

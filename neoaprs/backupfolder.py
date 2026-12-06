@@ -406,6 +406,14 @@ def _put_in_place(data_dir: Path, db_name: str, copy: Copy, clock: Clock) -> Pat
     return data_dir / f"{stem}.sqlite" if moved else None
 
 
+def restore_cut_off(target: Path) -> str:
+    """Why the database must not be made anew: it is missing and a whole copy a restore wrote lies beside it; or ""."""
+    tmp = target.with_name(target.name + ".tmp")
+    if target.exists() or (version := file_version(tmp)) is None or not whole(tmp, version):
+        return ""
+    return f"the database {target} is missing and the copy a `neoaprs db restore` was putting in its place lies beside it as {tmp.name}: the restore was cut off; run it again, or rename {tmp.name} to {target.name}"
+
+
 def _write_private(source: Path, path: Path) -> None:
     """Copy `source` to the new file `path` with mode 0600 and sync it; remove it on failure."""
     path.unlink(missing_ok=True)

@@ -4,6 +4,7 @@ The page shows them as markdown in the update dialog (What's new): for the lates
 for the notes of an update just installed. No I/O here; the daily update check fetches the file.
 """
 
+import functools
 import re
 from dataclasses import dataclass
 
@@ -42,7 +43,11 @@ def sections(text: str) -> list[Section]:
 def between(found: list[Section], after: str, upto: str) -> list[Section]:
     """Return the sections newer than `after` and not newer than `upto`, newest first."""
     wanted = [s for s in found if compare_versions(s.version, after) > 0 and compare_versions(s.version, upto) <= 0]
-    return sorted(wanted, key=lambda s: [-compare_versions(s.version, other.version) for other in wanted])
+    return sorted(wanted, key=functools.cmp_to_key(_newer_first))
+
+
+def _newer_first(a: Section, b: Section) -> int:
+    return compare_versions(b.version, a.version)
 
 
 def section_of(found: list[Section], version: str) -> list[Section]:

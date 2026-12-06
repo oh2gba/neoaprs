@@ -3,13 +3,15 @@
 A file of a newer NeoAPRS is refused. A non-empty file is copied whole into backup/ before the
 first step. An applied migration is never edited: a change is a new migration."""
 
+import contextlib
 import hashlib
 import inspect
+import logging
 import shutil
 import sqlite3
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from pathlib import Path
 
@@ -20,6 +22,7 @@ from .backupfolder import (
     file_version,
     litter,
     litter_wait,
+    restore_cut_off,
     same_bytes,
     same_copies,
     same_second,
@@ -123,7 +126,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
 ]
 SCHEMA_VERSION = len(MIGRATIONS)
 MIB = 1024 * 1024
-# migration 32 rewrites the packet table, so the log holds it twice until it commits
+# migration 32 rewrites the packet table, so the log holds it once more until it commits
 REWRITE_BELOW = 32
 COPY_MARGIN_BYTES = 8 * MIB  # disk needed beyond the database size
 
@@ -141,6 +144,9 @@ def open_database(
     db: sqlite3.Connection | None = None
     note = MigratingNote(Path(path).absolute().parent)  # written only while a migration runs
     lock: InstanceLock | None = None
+    start: int | None = None  # the version the steps began from
+    if str(path) != ":memory:" and (why := restore_cut_off(Path(path).absolute())):
+        return None, why
     try:
         # isolation_level=None: transactions are explicit (BEGIN/COMMIT)
         db = sqlite3.connect(str(path), isolation_level=None, timeout=busy_ms / 1000.0)
@@ -157,22 +163,24 @@ def open_database(
             )
 
         configure(db, path, busy_ms)
+        start = version
 
         copy = _copy_first(db, path, version, clock, note)
 
-        for number in range(version + 1, SCHEMA_VERSION + 1):
-            if _step(db, number, clock) and version:
-                log.info("the database %s is now version %d (was %d)", path, number, number - 1)
+        with _steps_quiet(not version):
+            for number in range(version + 1, SCHEMA_VERSION + 1):
+                if _step(db, number, clock) and version:
+                    log.info("the database %s is now version %d (was %d)", path, number, number - 1)
         if copy is not None:
             # only after every step: a failed or interrupted migration keeps every copy
             drop_older_copies(copy.parent, copy.name)
         for problem in _history_problems(db):
             log.warning("%s: %s", path, problem)
     except sqlite3.Error as e:
-        return _refused(db, str(e))
+        return _refused(db, _unusable(path, e))
     except (OSError, StoreError) as e:
         log.error("the database %s was not migrated: %s", path, e)
-        return _refused(db, f"the database {path} was not migrated, and is as it was: {e}")
+        return _refused(db, f"the database {path} was not migrated: {e}; {_standing(db, start)}")
     except Exception as e:
         # a refusal makes the daemon exit with 2, which the service unit does not restart; a raw
         # exception would exit with 1 and loop, making a full copy each time
@@ -189,6 +197,50 @@ def open_database(
         sweep(Path(path).absolute().parent / "backup", clock().timestamp())  # temp files of a killed copy
         clear_stale_migrating(Path(path).absolute().parent)  # note of a killed migration
     return db, ""
+
+
+@contextlib.contextmanager
+def _steps_quiet(quiet: bool) -> Iterator[None]:
+    """Keep the steps' own lines out of the log while a new file is made: nothing in it changes."""
+    loggers = (
+        {logging.getLogger(step.__module__) for step in MIGRATIONS if step.__module__ != log.name} if quiet else set()
+    )
+    levels = {logger: logger.level for logger in loggers}
+    for logger in loggers:
+        logger.setLevel(logging.WARNING)
+    try:
+        yield
+    finally:
+        for logger, level in levels.items():
+            logger.setLevel(level)
+
+
+def _standing(db: sqlite3.Connection | None, start: int | None) -> str:
+    """Where a migration that stopped left the file: as it was, or at a later version with the copy in backup/."""
+    try:
+        now = start if db is None or start is None else schema_version(db)
+    except sqlite3.Error:
+        now = start
+    if start is None or now is None or now <= start:
+        return "the file is as it was"
+    return f"the file is now at version {now} (the steps up to it are kept) and the copy from before is in backup/: start this NeoAPRS again to go on, or put the copy back with `neoaprs db restore`"
+
+
+def _unusable(path: str | Path, e: sqlite3.Error) -> str:
+    """The reason a file SQLite refuses cannot be used, with its name and what the operator can do."""
+    code = getattr(e, "sqlite_errorcode", 0) & 0xFF
+    if code in (sqlite3.SQLITE_READONLY, sqlite3.SQLITE_CANTOPEN, sqlite3.SQLITE_PERM, sqlite3.SQLITE_AUTH):
+        return f"the database {path} cannot be written by this user ({e}): let the user that runs NeoAPRS write the file and its folder, then start again"
+    if code == sqlite3.SQLITE_FULL:
+        return f"the disk that holds the database {path} is full ({e}): free some room, then start again"
+    if code in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        return f"another program holds the database {path} ({e}): end it, then start again"
+    what = (
+        "is damaged or is not a NeoAPRS database"
+        if code in (sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_CORRUPT)
+        else "cannot be used"
+    )
+    return f"the database {path} {what} ({e}); {way_back(Path(path).absolute().parent, SCHEMA_VERSION)}"
 
 
 def _refused(db: sqlite3.Connection | None, why: str) -> tuple[None, str]:

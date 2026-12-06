@@ -187,6 +187,18 @@ def test_a_process_that_has_ended_or_was_never_made_is_not_killed() -> None:
     assert done.killed == 0
 
 
+def test_a_powershell_started_after_its_alert_was_stopped_is_ended_and_not_given_the_command(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proc = FakeProc([])
+    fake = FakeSubprocess([proc])
+    alerts = windows(monkeypatch, fake)
+    running = _Running()
+    running.kill()  # the daemon stopped while the thread was on its way to start PowerShell
+    outcome = alerts._run_powershell("Write-Host hi", {}, running)
+    assert outcome.why == "no_start" and len(fake.taskkills) == 1 and proc.inputs == [None]
+
+
 def test_taskkill_that_fails_does_not_keep_the_process_from_being_killed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

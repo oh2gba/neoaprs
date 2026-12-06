@@ -1,7 +1,7 @@
 """Packets a station sent in the last hour, kept as a count per minute (at most 60).
 
 A packet of minute `m` counts until minute `m + 60` begins. Packets are noted in the order heard;
-one older than the newest noted is counted with it.
+one older than the newest noted is counted with it, unless the clock was set back by more than the hour.
 """
 
 from datetime import datetime
@@ -22,6 +22,8 @@ class HourCount:
     def note(self, at: datetime, count: int = 1) -> None:
         """Note a packet heard at `at` (or `count` of them)."""
         minute = self._minute(at)
+        if self._minutes and minute < self._minutes[-1] - WINDOW_MIN:  # the clock was set back by more than the hour
+            self._minutes, self._counts, self.total = [], [], 0
         if self._minutes and minute <= self._minutes[-1]:
             self._counts[-1] += count
         else:

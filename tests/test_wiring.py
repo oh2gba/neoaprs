@@ -16,6 +16,7 @@ from neoaprs.claims import Claims
 from neoaprs.config import DEFAULTS
 from neoaprs.dummyline import DUMMY_PATH
 from neoaprs.mercury import Keying
+from neoaprs.message import MessageRecord
 from neoaprs.mercurydriver import MercuryDriver, modem_settings
 from neoaprs.mercurymodem import NOT_INSTALLED, Mercury
 from neoaprs.packet import Position
@@ -208,6 +209,29 @@ async def test_prune_removes_the_old_packets_and_stations_and_keeps_the_new_and_
         and e.ctl.stationbook.get("OH2GBA") is not None
     )
     assert await e.ctl.prune() == (0, [])
+    await e.stop()
+
+
+async def test_prune_removes_old_messages_overheard_between_others_from_the_database_and_the_page(
+    tmp_path: Path,
+) -> None:
+    e = Env(tmp_path)
+    await e.start()
+    at = e.now()
+    lines = [
+        MessageRecord(0, at, "in", "OH2AAA", "OH2BBB", "between others", "1", "overheard"),
+        MessageRecord(0, at, "in", "OH2AAA", "CQ", "a CQ line", "2", "overheard"),
+        MessageRecord(0, at, "in", "OH2RDG", e.ctl.config.station_call, "to us", "3", "received"),
+    ]
+    kept = [await e.ctl.messagelog.insert(line) for line in lines]
+    for record in kept:
+        assert record is not None
+        e.ctl.messaging.put(record)
+    e.now.advance(8 * 86400)  # type: ignore[attr-defined]
+    await e.ctl.prune()
+    left = ["a CQ line", "to us"]
+    assert sorted(m.text for m in e.ctl.messaging.records()) == left
+    assert sorted(m.text for m in await e.ctl.messagelog.held(10)) == left
     await e.stop()
 
 

@@ -101,7 +101,7 @@ def reached(spec: RadioSpec) -> list[tuple[str, str]]:
     if rtype.transport == "serial":
         speed = spec.value("baud") or profile_baud(rtype) or 9600
         return [("Port", spec.value("port") or "(found by searching)"), ("Speed", f"{speed} baud")]
-    if rtype.transport == "tcp":
+    if rtype.transport == "tcp" or rtype.field("tcp_host") is not None:
         return [
             (
                 "Port",
@@ -143,5 +143,6 @@ def profile_baud(rtype: RadioType) -> int | None:
 
 
 def is_mercury(spec: RadioSpec) -> bool:
+    """Whether the radio is a Mercury that NeoAPRS starts on a sound card."""
     rtype = type_or_none(spec)
-    return rtype is not None and rtype.transport == "modem"
+    return rtype is not None and rtype.transport == "modem" and rtype.field("sound_card") is not None

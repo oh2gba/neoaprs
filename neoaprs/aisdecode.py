@@ -120,7 +120,7 @@ def _decode(bits: _Bits, at: datetime) -> AisPosition | AisStatic | None:
             mmsi=bits.unsigned(8, 30),
             name=bits.text(112, 120),
             ship_type=_ship_type(bits.unsigned(232, 8)),
-            destination=bits.text(302, 120),
+            destination=bits.text(302, 120) if bits.size >= 422 else "",  # some send it a few bits short
         )
     if kind == 24:
         part = bits.unsigned(38, 2)

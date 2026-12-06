@@ -20,7 +20,7 @@ from neoaprs import migrations as migrations_module
 from neoaprs import selfreplace
 from neoaprs.controller import Controller
 from neoaprs.daemon import DATABASE_UNUSABLE, _LogFile, _private_data_dir, _take_the_data_folder, main, setup_logging
-from neoaprs.instancelock import InstanceLock
+from neoaprs.instancelock import LOCK_NAME, InstanceLock
 from neoaprs.migrations import MIGRATIONS, SCHEMA_VERSION
 from neoaprs.store import DB_NAME
 from tests.support.daemonrun import InProcess, arguments, log_text, signals_restored as signals_restored
@@ -123,6 +123,16 @@ def test_a_second_daemon_is_refused_without_a_console_to_say_it_on(
         held.release()
     monkeypatch.undo()
     assert _take_the_data_folder(tmp_path) is not None
+
+
+@pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="needs file modes")
+def test_a_lock_file_this_user_cannot_open_refuses_the_start_in_one_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / LOCK_NAME).touch(mode=0o000)
+    assert _take_the_data_folder(tmp_path) is None
+    said = capsys.readouterr().err.strip()
+    assert said.startswith("neoaprs: the lock file") and "cannot be opened by this user" in said and "\n" not in said
 
 
 def test_a_lock_held_for_an_instant_by_a_look_is_taken_on_the_second_try(

@@ -336,6 +336,14 @@ def test_a_restore_cut_short_while_the_copy_is_written_leaves_the_database_in_it
     )
 
 
+def test_a_restore_cut_off_between_its_renames_is_not_opened_as_a_new_database(data: Path) -> None:
+    make_db(data / f"{DB_NAME}.tmp", SCHEMA_VERSION, "the copy")
+    (data / DB_NAME).rename(data / "neoaprs-set-aside-20261206-120000.sqlite")
+    db, why = open_database(data / DB_NAME)
+    assert db is None and f"{DB_NAME}.tmp" in why and "neoaprs db restore" in why
+    assert not (data / DB_NAME).exists()
+
+
 def test_copies_made_in_the_same_second_are_listed_in_the_order_they_were_made_the_last_first(tmp_path: Path) -> None:
     stem = f"premigrate-v{SCHEMA_VERSION - 1}-to-v{SCHEMA_VERSION}-20261113-120000"
     for name in (f"{stem}.sqlite", f"{stem}-2.sqlite", f"{stem}-10.sqlite"):

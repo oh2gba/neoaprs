@@ -41,7 +41,7 @@ class DbLog:
             return default
         try:
             return await db.read(fn)
-        except (SqlError, DbClosed) as e:
+        except (SqlError, DbClosed, UnicodeError) as e:
             self._logger.warning("%s: %s", self._unreadable, e)
             return default
 
@@ -53,7 +53,7 @@ class DbLog:
             return failed
         try:
             return await db.write(fn)
-        except (SqlError, DbClosed) as e:
+        except (SqlError, DbClosed, UnicodeError) as e:
             self._logger.error("%s: %s", what, e)
             return failed
 

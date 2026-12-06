@@ -431,6 +431,7 @@ class Controller(Services):
         keep, now = LOG_KEEP_DAYS, await self._prune_moment()
         packets = await self.packetlog.prune(keep, INTERNET_KEEP_DAYS, now=now)
         self.messaging.forget_heard(keep)
+        await self._prune_overheard(now - days(keep))
         await self.weatherlog.prune(keep, now=now)
         stations = self.stationbook.prune(now - days(keep))
         self.bulletins.prune(now)
@@ -438,6 +439,14 @@ class Controller(Services):
         if packets or stations:
             log.info("pruned %d packets and %d stations older than %d days", packets, len(stations), keep)
         return packets, stations
+
+    async def _prune_overheard(self, before: datetime) -> None:
+        """Remove the messages overheard between other stations, gone from the packet log and the station list."""
+        gone = await self.messagelog.prune_overheard(before, self.config.station_call)
+        for number in gone:
+            self.messaging._drop(number)
+        if gone:
+            log.info("pruned %d overheard messages", len(gone))
 
     async def _prune_moment(self) -> datetime:
         """The clock, or a time held back from it while it runs far ahead of what is stored (policy.PRUNE_CLOCK_*)."""

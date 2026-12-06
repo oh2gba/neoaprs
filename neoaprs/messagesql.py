@@ -62,12 +62,15 @@ def delete_message(db: sqlite3.Connection, number: int) -> int:
     return db.execute("DELETE FROM message WHERE id = ?", (number,)).rowcount
 
 
+# the messages of the conversation with the call ?1
+_CONVERSATION = (
+    "state <> 'overheard' AND ((direction = 'out' AND to_call = ?1) OR (direction = 'in' AND from_call = ?1))"
+)
+
+
 def delete_conversation(db: sqlite3.Connection, call: str) -> int:
     """Delete messages to or from `call` and their chains, not overheard ones; return the count."""
-    ours = "state <> 'overheard' AND ((direction = 'out' AND to_call = ?1) OR (direction = 'in' AND from_call = ?1))"
-    for table in ("message_hop", "message_attempt"):
-        db.execute(f"DELETE FROM {table} WHERE message_id IN (SELECT id FROM message WHERE {ours})", (call,))
-    return db.execute(f"DELETE FROM message WHERE {ours}", (call,)).rowcount
+    return _delete_where(db, _CONVERSATION, (call,))
 
 
 def _delete_where(db: sqlite3.Connection, where: str, params: tuple[object, ...]) -> int:
@@ -83,8 +86,7 @@ def delete_group(db: sqlite3.Connection, radio: int) -> int:
 
 def delete_all(db: sqlite3.Connection, keep: str) -> int:
     """Delete every message and its chain but the conversation with `keep`; return the count."""
-    kept = "state <> 'overheard' AND ((direction = 'out' AND to_call = ?1) OR (direction = 'in' AND from_call = ?1))"
-    return _delete_where(db, f"NOT ({kept})", (keep,))
+    return _delete_where(db, f"NOT ({_CONVERSATION})", (keep,))
 
 
 def delete_overheard(db: sqlite3.Connection, from_call: str, to_call: str) -> int:
@@ -92,6 +94,21 @@ def delete_overheard(db: sqlite3.Connection, from_call: str, to_call: str) -> in
     return db.execute(
         "DELETE FROM message WHERE state = 'overheard' AND from_call = ? AND to_call = ?", (from_call, to_call)
     ).rowcount
+
+
+def prune_overheard(db: sqlite3.Connection, before: str, base_call: str, count: int) -> list[int]:
+    """Delete up to `count` of the oldest messages overheard between other stations before `before`; return their ids.
+
+    Lines to CQ, ALL and QST stay (the CQ chats), and so does any line from or to a call of base `base_call`."""
+    found = db.execute(
+        "SELECT id FROM message WHERE state = 'overheard' AND at < ?1 AND to_call NOT IN ('ALL', 'CQ', 'QST') "
+        "AND from_call <> ?2 AND from_call NOT LIKE ?2 || '-%' AND to_call <> ?2 AND to_call NOT LIKE ?2 || '-%' "
+        "ORDER BY id LIMIT ?3",
+        (before, base_call, limit(count)),
+    ).fetchall()
+    numbers = [int(row[0]) for row in found]
+    db.executemany("DELETE FROM message WHERE id = ?", [(number,) for number in numbers])
+    return numbers
 
 
 def recent_messages(db: sqlite3.Connection, count: int, overheard: bool) -> list[Row]:

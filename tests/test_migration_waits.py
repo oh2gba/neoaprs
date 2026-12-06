@@ -97,7 +97,7 @@ def test_a_migration_that_takes_its_time_keeps_its_note_fresh_and_takes_it_away_
     finally:
         step.go.set()
         thread.join(30)
-    assert why == (["database or disk is full"] if fails else [""])
+    assert len(why) == 1 and ("database or disk is full" in why[0] if fails else why == [""])
     assert not (tmp_path / MIGRATING_NAME).exists() and not migrating(tmp_path), (
         "the note goes with the end of the migration, whole or not"
     )

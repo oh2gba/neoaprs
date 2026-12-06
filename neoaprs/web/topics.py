@@ -167,6 +167,7 @@ class Topics:
         self.igate_looks = IgateLooks(ctl.igate)
         # monotonic time stations were last told whole because we moved
         self._distances_at = float("-inf")
+        self._carries: bool | None = None  # whether the iGate carried our messages to the services when last told
         self._config = ctl.config  # the settings the stations were last told with
         self._follow_ticks(ctl.config)
         self.station_radios, self.call_routes = self._routes()
@@ -519,6 +520,10 @@ class Topics:
 
     def _igate_changed(self) -> None:
         self.hub.changed("igate")
+        carries = self.ctl.igate.carries_messages()
+        if carries == self._carries:
+            return
+        self._carries = carries
         for record in self.ctl.messaging.records():
             if record.direction == "out" and record.state == "sending" and is_internet_service(record.to_call):
                 self.hub.changed("messages", str(record.id))  # it goes over the Internet or on a radio now

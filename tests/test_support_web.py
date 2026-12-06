@@ -529,3 +529,26 @@ async def test_the_bundle_the_page_asks_for_leaves_the_window_checks_out_of_its_
     code, _, members = await bundle(e)
     assert code == 200 and "doctor.txt" in members
     assert windows == [False], "the daemon never loads the display's libraries"
+
+
+async def test_the_bundler_is_busy_until_every_bundle_being_made_is_done(monkeypatch: pytest.MonkeyPatch) -> None:
+    gates = [asyncio.Event(), asyncio.Event()]
+
+    async def live(server: object) -> dict[str, object]:
+        await gates.pop(0).wait()
+        return {}
+
+    monkeypatch.setattr(supporthandler, "live_state", live)
+    monkeypatch.setattr(asyncio, "to_thread", lambda build: asyncio.sleep(0, ("x.zip", b"zip")))
+    server = type("Server", (), {"controller": None, "api": type("Api", (), {"page_errors": PageErrors()})()})()
+    bundler = supporthandler.Bundler(server)  # type: ignore[arg-type]
+    first_gate, second_gate = gates
+    first = asyncio.create_task(bundler.make({}))
+    second = asyncio.create_task(bundler.report({}))
+    await asyncio.sleep(0)
+    first_gate.set()
+    await first
+    assert bundler.busy, "Neo's bundle is still being made"
+    second_gate.set()
+    await second
+    assert not bundler.busy

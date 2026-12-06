@@ -303,7 +303,7 @@ async def test_after_a_restart_only_lines_newer_than_the_newest_seen_and_after_t
     assert again.fresh == [["OH3ABC: after the start"]]
 
 
-async def test_new_lines_notify_at_most_once_a_minute_however_many_came_and_every_line_shows() -> None:
+async def test_new_lines_notify_at_most_once_a_minute_and_the_lines_held_back_are_told_with_the_next() -> None:
     server = await chat_server()
     now = [1000.0]
     server.add("OH2XYZ", "history")
@@ -317,7 +317,24 @@ async def test_new_lines_notify_at_most_once_a_minute_however_many_came_and_ever
     now[0] += 60.0
     server.add("OH3ABC", "a minute on")
     await room.service.poll()
-    assert room.fresh[-1] == ["OH3ABC: a minute on"] and len(room.fresh) == 2
+    assert room.fresh[-1] == ["OH3ABC: flood 1", "OH3ABC: flood 2", "OH3ABC: a minute on"] and len(room.fresh) == 2
+
+
+async def test_an_answer_within_the_minute_of_a_notice_is_told_when_the_minute_is_over_without_another_line() -> None:
+    server = await chat_server()
+    now = [1000.0]
+    server.add("OH2XYZ", "history")
+    room = Room(server, monotonic=lambda: now[0])
+    await room.service.poll()
+    server.add("OH3ABC", "hello")
+    await room.service.poll()
+    now[0] += 30.0
+    server.add("OH3DEF", "an answer")
+    await room.service.poll()
+    assert room.fresh == [["OH3ABC: hello"]]
+    now[0] += 30.0
+    await room.service.poll()
+    assert room.fresh == [["OH3ABC: hello"], ["OH3DEF: an answer"]]
 
 
 async def test_a_chat_whose_ids_went_back_is_the_new_baseline_and_notifies_of_nothing(tmp_path: Path) -> None:

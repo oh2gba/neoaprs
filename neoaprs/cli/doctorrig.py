@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from neoaprs import hamlib
+from neoaprs.cli.radiosettings import type_or_none
 from neoaprs.config import Config
 from neoaprs.radiospec import log_name
 from neoaprs.rigcontrol import RigSpec, backend_of, spec_of
@@ -60,7 +61,8 @@ def check_rig_controls(config: Config | None, system: str | None = None) -> list
     found = []
     radios = config.radios if config is not None else ()
     for spec in config.enabled_radios if config is not None else ():
-        if (rig := spec_of(spec)) is None or rig.kind == "dummy":
+        # a type this NeoAPRS does not know is the radio check's line (radiosettings.type_or_none)
+        if type_or_none(spec) is None or (rig := spec_of(spec)) is None or rig.kind == "dummy":
             continue
         name = log_name(spec, radios)
         found.append(

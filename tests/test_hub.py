@@ -2,14 +2,21 @@
 packet window and publisher (neoaprs/web/topics.py, outbound.py). Real topics are in
 tests/test_web.py."""
 
+import asyncio
 import json
+import logging
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from neoaprs.clock import utc
+from neoaprs.message import MessageRecord
 from neoaprs.packet import Packet, Position
+from neoaprs.tasks import TaskSet
 from neoaprs.web import outbound
+from neoaprs.web.api import Api
+from neoaprs.web.topics import Topics
 from neoaprs.web.hub import BEHIND, StateHub, Topic
 from neoaprs.web.outbound import MAX_MESSAGE, ProtocolViolation, Publisher
 from neoaprs.web.session import Connection, error_message
@@ -179,6 +186,32 @@ def test_a_topic_that_cannot_be_built_is_dropped_and_the_topics_after_it_are_sti
     assert [(f["type"], f["topic"]) for f in page.frames] == [("patch", "second")]
     assert not first.pending and "the topic first" in caplog.text
     assert hub.flush() is None and len(page.frames) == 1
+
+
+def test_a_topic_whose_whole_cannot_be_built_is_left_out_of_an_open_a_subscribe_and_a_catch_up_and_the_rest_go(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def broken() -> dict[str, Any]:
+        raise ValueError("a row the views cannot build")
+
+    hub = StateHub(clock=Seconds())
+    hub.add(Topic("a", lambda: {"n": 0}, lambda key: {"k": key}))
+    hub.add(Topic("stations", broken, lambda key: {"k": key}))
+    hub.add(Topic("config", lambda: {"n": 1}))
+    page = Page()
+    hub.attach(page)
+    assert [f["topic"] for f in page.frames] == ["a", "config"] and "the topic stations" in caplog.text
+    page.frames.clear()
+    assert hub.subscribe(page, ["config", "stations", "a"]) == []
+    assert [f["topic"] for f in page.frames] == ["config", "a"]
+    page.frames.clear()
+    page.held = BEHIND + 1
+    hub.changed("a", "x")
+    hub.changed("stations", "y")
+    hub.flush()
+    page.held = 0
+    assert hub.flush() is None, "a page that caught up is not behind for good"
+    assert [(f["type"], f["topic"]) for f in page.frames] == [("state", "a")]
 
 
 async def test_the_tick_tells_the_pages_by_itself_and_stops_with_the_hub() -> None:
@@ -532,3 +565,45 @@ def test_a_number_that_is_not_finite_goes_out_as_null_with_one_line_for_each_kin
     )
     assert len([r for r in caplog.records if "not finite" in r.getMessage()]) == 1 and "state gps" in caplog.text
     outbound.NOT_FINITE_SEEN.clear()
+
+
+async def test_many_packets_sent_at_once_make_one_status_broadcast_and_one_more_after_it_began() -> None:
+    api = Api.__new__(Api)
+    told: list[object] = []
+    counted = asyncio.Event()
+
+    async def status() -> dict[str, Any]:
+        await counted.wait()  # the count of the packet log takes its time
+        return {"type": "status"}
+
+    api.clients, api.tasks, api._status_due = {object(): None}, TaskSet(logging.getLogger("test"), "web"), False  # type: ignore[assignment,dict-item]
+    api.out, api.status = SimpleNamespace(broadcast=told.append), status  # type: ignore[assignment,method-assign]
+    for _ in range(20):
+        api._packet_sent()
+    await idle_for(0.01)
+    for _ in range(20):
+        api._packet_sent()
+    counted.set()
+    await asyncio.gather(*api.tasks)
+    assert len(told) == 2
+
+
+def test_a_packet_the_igate_gates_rebuilds_no_message_and_a_change_of_its_way_rebuilds_those_on_their_way() -> None:
+    changed: list[tuple[str, str | None]] = []
+    carries = [False]
+    sending = MessageRecord(7, utc(2026, 12, 6), "out", "OH2GBA", "EMAIL-2", "hi", "1", "sending")
+    topics = Topics.__new__(Topics)
+    topics.hub = SimpleNamespace(changed=lambda name, key=None: changed.append((name, key)))  # type: ignore[assignment]
+    topics.ctl = SimpleNamespace(  # type: ignore[assignment]
+        igate=SimpleNamespace(carries_messages=lambda: carries[0]),
+        messaging=SimpleNamespace(records=lambda: [sending]),
+    )
+    topics._carries = None
+    topics._igate_changed()
+    changed.clear()
+    for _ in range(5):
+        topics._igate_changed()
+    assert changed == [("igate", None)] * 5
+    carries[0] = True
+    topics._igate_changed()
+    assert changed[-2:] == [("igate", None), ("messages", "7")]

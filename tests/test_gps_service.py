@@ -67,6 +67,17 @@ async def test_the_state_goes_from_connecting_to_no_fix_to_fix_to_stale() -> Non
     await until(lambda: rig.gps.state == "fix")
 
 
+async def test_a_fix_is_stale_when_the_clock_was_set_back_further_than_a_fix_stays_fresh() -> None:
+    gpsd = await fake_gpsd()
+    rig = Rig(gps_source="gpsd", gps_host=gpsd.address)
+    await rig.gps.start()
+    await until(lambda: rig.feed.state is Source.State.CONNECTED and gpsd.watching)
+    gpsd.send(tpv(60.43, 24.145, speed=15.0, track=270.0))
+    await until(lambda: rig.gps.fix is not None)
+    rig.clock.advance(-600)
+    assert rig.gps.state == "stale" and rig.gps.current() is None
+
+
 async def test_a_gpsd_that_is_not_there_is_connecting_with_the_reason() -> None:
     gpsd = await fake_gpsd()
     gpsd.hang_up()

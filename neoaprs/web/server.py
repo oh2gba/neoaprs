@@ -32,7 +32,7 @@ from .addresses import as_address, is_loopback, lan_addresses
 from .api import Api
 from .connections import LimitedHTTPServer
 from .headers import ENV_ALLOWED_HOSTS, host_name
-from .listen import listen_near
+from .listen import listen_first, listen_near, ports_near
 from .pagefiles import MAX_LOGGED_PATH, Basemap, Page
 from .pageerrors import one_line
 from .pagesnapshot import PageSnapshot
@@ -367,7 +367,25 @@ class WebServer:
                 before or "every interface",
             )
             self.address = before
-            self._bind(server, self.port)
+            self._fall_back(server)
+
+    def _fall_back(self, server: LimitedHTTPServer) -> None:
+        """Listen again where the page was; on the next free port if its own was taken meanwhile."""
+        failure = self._bind(server, self.port)
+        if failure is None:
+            return
+        port, _ = listen_first(server, self.address, ports_near(self.port))
+        if port is None:
+            log.error(
+                "the page cannot listen on %s:%d again either (%s): it cannot be reached until NeoAPRS is started again",
+                self.address or "every interface",
+                self.port,
+                failure,
+            )
+            return
+        log.warning("port %d was taken meanwhile (%s): the page is now on port %d", self.port, failure, port)
+        self.port = port
+        self._listen_by_name(server)
 
     def _bind(self, server: LimitedHTTPServer, port: int) -> OSError | None:
         try:

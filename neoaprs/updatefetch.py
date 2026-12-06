@@ -22,6 +22,7 @@ from typing import IO
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 from . import nodevices
+from .configtypes import masked_query
 from .updatedownload import in_thread
 from .httpstrust import NotDowngraded, https_handler
 
@@ -140,7 +141,7 @@ def get_answer(
             if body is None or len(body) > max_bytes:
                 log.debug(
                     "the answer of %s did not come whole within %g s or is longer than %d bytes",
-                    url,
+                    masked_query(url),
                     timeout_sec,
                     max_bytes,
                 )
@@ -149,7 +150,7 @@ def get_answer(
     except urllib.error.HTTPError as e:
         return int(e.code), b""
     except (OSError, ValueError, http.client.HTTPException) as e:
-        log.debug("the update check could not reach %s: %r", url, e)
+        log.debug("the update check could not reach %s: %r", masked_query(url), e)
         return None
 
 

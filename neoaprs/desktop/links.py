@@ -99,10 +99,10 @@ def outward(url: str) -> str | None:
 
 
 def open_external(url: str, page: str) -> bool:
-    """Open an address that `route` sends to the browser; return False for any other or on failure."""
-    if route(url, page) != "browser":
-        return False
-    return bool(webbrowser.open(url))
+    """Open an address that `route` sends to the browser, as `outward` gives it; return False for any other or on
+    failure."""
+    target = outward(url) if route(url, page) == "browser" else None
+    return target is not None and bool(webbrowser.open(target))
 
 
 # Runs in the page after load: a click on a link to another site is handed to Python, which routes

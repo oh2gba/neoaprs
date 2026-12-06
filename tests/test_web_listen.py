@@ -5,11 +5,13 @@ says.
 
 import errno
 import logging
+from types import SimpleNamespace
 
 import pytest
 
 from neoaprs.web.listen import PORT_TAKEN, PORT_TRIES, listen_first, listen_near, ports_near
 from neoaprs.web.secureside import ports_after
+from neoaprs.web.server import WebServer
 
 
 class Server:
@@ -81,3 +83,33 @@ def test_an_error_that_no_other_port_cures_ends_the_tries_and_all_ports_taken_gi
     everything = Server(set(range(7303, 7303 + PORT_TRIES + 1)))
     error = listen_near(everything, "127.0.0.1", 7303)  # type: ignore[arg-type]
     assert isinstance(error, OSError) and error.errno == errno.EADDRINUSE and len(everything.tried) == PORT_TRIES + 1
+
+
+class Taken:
+    """A server whose ports are all taken but those it is told are free."""
+
+    def __init__(self, free: tuple[int, ...] = ()) -> None:
+        self.free, self.listening = free, []
+
+    def listen(self, port: int, address: str) -> None:
+        if port not in self.free:
+            raise OSError(errno.EADDRINUSE, "Address already in use")
+        self.listening.append(port)
+
+
+def falling_back(free: tuple[int, ...]) -> tuple[SimpleNamespace, Taken]:
+    page = SimpleNamespace(address="127.0.0.1", port=7303, _listen_by_name=lambda server: None)
+    page._bind = lambda server, port: WebServer._bind(page, server, port)  # type: ignore[arg-type]
+    return page, Taken(free)
+
+
+def test_a_page_whose_port_was_taken_while_it_moved_goes_to_the_next_free_one_or_says_it_is_nowhere(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    page, taken = falling_back((7305,))
+    WebServer._fall_back(page, taken)  # type: ignore[arg-type]
+    assert page.port == 7305 and taken.listening == [7305] and "the page is now on port 7305" in caplog.text
+    page, taken = falling_back(())
+    with caplog.at_level(logging.ERROR):
+        WebServer._fall_back(page, taken)  # type: ignore[arg-type]
+    assert taken.listening == [] and "cannot be reached until NeoAPRS is started again" in caplog.text

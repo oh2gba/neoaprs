@@ -23,7 +23,7 @@ from neoaprs.callsign import CallsignError, call_problem, parse_call
 from neoaprs.clock import Clock, StepWatch, utcnow
 from neoaprs.config import Config
 from neoaprs.packet import DUMMY, RF, Packet, Position
-from neoaprs.pskreport import TEMPLATES, Receiver, Report, Template, datagram, fitting
+from neoaprs.pskreport import MAX_FREQUENCY_HZ, TEMPLATES, Receiver, Report, Template, datagram, fitting
 from neoaprs.radiodial import Dial, band_key, typed_dial
 from neoaprs.radiospec import RadioId, RadioSpec
 from neoaprs.signal import Signal
@@ -156,6 +156,7 @@ class PskReporter:
         self._no_position_at: datetime | None = None
         self._reporting = False
         self._dropping = False
+        self._off_scale: set[RadioId] = set()  # radios whose dial PSK Reporter cannot carry, logged once
         self._steps = StepWatch()
         self._tasks = TaskSet(log, "PSK Reporter")
 
@@ -278,6 +279,15 @@ class PskReporter:
         if dial is None:
             return
         hz = dial.hz
+        if not 0 < hz <= MAX_FREQUENCY_HZ:
+            if spec.id not in self._off_scale:
+                self._off_scale.add(spec.id)
+                log.warning(
+                    "the dial of radio %d, %d Hz, is beyond what PSK Reporter takes: its stations are not reported",
+                    spec.id,
+                    hz,
+                )
+            return
         call, ours = base_of(packet.source), base_of(config.station_call)
         if call is None or ours is None or call == ours or not self._has_position(packet.heard_at):
             return

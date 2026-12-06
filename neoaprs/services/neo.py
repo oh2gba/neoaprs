@@ -284,7 +284,7 @@ class NeoChat:
         self._refused(waiting, data.get("reason"), status, first)
 
     def _refused(self, waiting: Pending, reason: object, status: int, first: bool) -> None:
-        if reason in LATER or status >= 500:
+        if reason in LATER or status >= 500 or (reason == "day" and not first):  # a waiting line goes another day
             log.info("Neo's server takes the line later (%s, status %s); it is sent again", reason, status)
             return
         if reason == "blocked":
@@ -293,7 +293,7 @@ class NeoChat:
             self.changed.emit()
             return
         log.info("Neo's server did not take a line (status %s, reason %r)", status, reason)
-        if not first or reason != "day":
+        if reason != "day":
             waiting.stuck = True
             self.changed.emit()
             return

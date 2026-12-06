@@ -68,7 +68,7 @@ from neoaprs.dberror import DbClosed, SqlError, StoreError
 from neoaprs.dbopen import open_connection
 from neoaprs.instancelock import is_file
 from neoaprs.migrations import SCHEMA_VERSION, schema_version
-from neoaprs.migrationlog import MIGRATION_LOG
+from neoaprs.migrationlog import is_migration_line
 from neoaprs.packet import visible
 from neoaprs.packetcodec import tnc2
 from neoaprs.packetlog import PacketLog
@@ -76,6 +76,7 @@ from neoaprs.paths import default_data_dir
 from neoaprs.skeds import SKED_TOKEN
 from neoaprs.versions import NOT_COUNTED
 from neoaprs.store import DB_NAME, Store
+from neoaprs.supportsql import open_reading
 
 from .dbwrite import held
 from .output import say
@@ -435,7 +436,7 @@ async def run(args: argparse.Namespace) -> int:
         if refused:
             say(f"{PROG}: {path}: {refused}")
             return 1
-        db = Db(lambda: open_connection(path, WRITE_WAIT_MS)) if writing else Db.at(path, READ_WAIT_MS)
+        db = Db(lambda: open_connection(path, WRITE_WAIT_MS) if writing else open_reading(path, READ_WAIT_MS))
         try:
             await db.start()
         except (StoreError, SqlError) as e:
@@ -458,12 +459,16 @@ async def run(args: argparse.Namespace) -> int:
             await db.close()
 
 
+PROGRAM_LOG = "neoaprs"
+
+
 def main(argv: list[str]) -> int:
     args = parse(argv)
-    logger = logging.getLogger(MIGRATION_LOG)
+    logger = logging.getLogger(PROGRAM_LOG)
     # `set` may be the first to open an older file: show its migrations, as nothing else logs here.
     said = logging.StreamHandler()
     said.setFormatter(logging.Formatter("%(message)s"))
+    said.addFilter(lambda record: is_migration_line(record.name))
     if args.command == "set" or (args.command == "radios" and args.add):
         logger.addHandler(said)
     was = logger.level

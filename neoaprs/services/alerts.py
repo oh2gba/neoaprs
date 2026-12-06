@@ -38,6 +38,10 @@ TEST_FROM = "NEOAPRS"
 TEST_TEXT = "This is a test of the NeoAPRS alert"
 # more alerts than this are dropped
 MAX_RUNNING = 5
+# alerts told in a minute, of one sender and in all; more are dropped (the messages stay in the list)
+PER_SENDER_PER_MIN = 3
+IN_ALL_PER_MIN = 10
+PACE_WINDOW = timedelta(minutes=1)
 MAX_LINE = 200
 MAX_OUTPUT = 400
 # the script goes in on standard input: an encoded command looks like malware to Defender
@@ -167,6 +171,23 @@ def _environment(
     return env
 
 
+class AlertPace:
+    """How many alerts were told in the last minute, of each sender and in all."""
+
+    def __init__(self, clock: Clock) -> None:
+        self._clock = clock
+        self._told: list[tuple[datetime, str]] = []
+
+    def allows(self, sender: str) -> bool:
+        """Whether an alert of `sender` may be told now; one that may is counted."""
+        now = self._clock()
+        self._told = [(at, who) for at, who in self._told if abs(now - at) < PACE_WINDOW]
+        if len(self._told) >= IN_ALL_PER_MIN or sum(who == sender for _, who in self._told) >= PER_SENDER_PER_MIN:
+            return False
+        self._told.append((now, sender))
+        return True
+
+
 class Alerts:
     def __init__(
         self,
@@ -183,6 +204,7 @@ class Alerts:
         self._popup = popup
         self._told_at: datetime | None = None
         self._tasks = TaskSet(log, "alert")
+        self._pace = AlertPace(clock)
 
     @property
     def popup_possible(self) -> bool:
@@ -192,29 +214,32 @@ class Alerts:
     def alert(self, record: MessageRecord) -> None:
         """Tell of a message to us heard first time, while Messages is ticked; queries are not announced."""
         if self._config().messages_alert and not is_query_only(record.text):
-            self._tell(lambda: alert_environment(record), f"the message from {record.from_call}")
+            self._tell(lambda: alert_environment(record), f"the message from {record.from_call}", record.from_call)
 
     def station(self, fired: Fired) -> None:
         """Tell of a station alert: an alert set on a station always notifies."""
-        self._tell(lambda: station_environment(fired), f"the alert of {fired.call}")
+        self._tell(lambda: station_environment(fired), f"the alert of {fired.call}", fired.call)
 
     def chat(self, lines: list[Line]) -> None:
         """Tell once of the new lines of Sked, while Chats is ticked."""
         if lines and self._config().messages_chat_alert:
-            self._tell(lambda: chat_environment(lines), "Sked")
+            self._tell(lambda: chat_environment(lines), "Sked", "Sked")
 
     def group(self, record: MessageRecord) -> None:
         """Tell of a new line in the CQ chat of a radio, while Chats is ticked."""
         if self._config().messages_chat_alert:
-            self._tell(lambda: group_environment(record), "a CQ chat")
+            self._tell(lambda: group_environment(record), "a CQ chat", record.from_call)
 
     def neo(self, lines: list[NeoLine]) -> None:
         """Tell of a new reply of Neo, as of a message, while Messages is ticked."""
         if lines and self._config().messages_alert:
-            self._tell(lambda: neo_environment(lines), "Neo")
+            self._tell(lambda: neo_environment(lines), "Neo", "Neo")
 
-    def _tell(self, environment: Callable[[], dict[str, str]], what: str) -> None:
+    def _tell(self, environment: Callable[[], dict[str, str]], what: str, sender: str) -> None:
         """Show the pop-up where the station has it ticked and run the command where it is ticked and set."""
+        if not self._pace.allows(sender):
+            log.debug("%s is not told: too many alerts in the last minute", what)
+            return
         config = self._config()
         if config.messages_alert_popup and (script := self._popup_script()) and self._popup_allowed():
             self._start(script, environment(), f"the pop-up for {what}")
@@ -311,13 +336,10 @@ class Alerts:
         try:
             return await asyncio.to_thread(self._run_powershell, command, env, running)
         finally:
-            running.kill()
+            await asyncio.to_thread(running.kill)  # taskkill may take seconds
 
     def _run_powershell(self, command: str, env: dict[str, str], running: "_Running") -> "Outcome":
-        # one line, since PowerShell runs what it reads line by line
-        env = env | {
-            SCRIPT_VARIABLE: POWERSHELL_PRELUDE + command.replace("\r", " ").replace("\n", " ") + POWERSHELL_POSTLUDE
-        }
+        env = env | {SCRIPT_VARIABLE: POWERSHELL_PRELUDE + command + POWERSHELL_POSTLUDE}
         script = POWERSHELL_RUN.encode("ascii")
         try:
             creation = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
@@ -331,7 +353,10 @@ class Alerts:
             )
         except Exception as e:
             return Outcome(problem=f"the alert command could not run: {e}", why="no_start")
-        running.set(proc)
+        if not running.set(proc):
+            _Running.end(proc)
+            proc.communicate()
+            return Outcome(problem="the alert was stopped before it ran", why="no_start")
         try:
             out, err = proc.communicate(script, timeout=self.timeout_sec)
         except subprocess.TimeoutExpired:
@@ -374,15 +399,25 @@ class _Running:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._proc: subprocess.Popen[bytes] | None = None
+        self._killed = False
 
-    def set(self, proc: "subprocess.Popen[bytes]") -> None:
+    def set(self, proc: "subprocess.Popen[bytes]") -> bool:
+        """Keep the process; False if the alert was already stopped, and the process is to be ended."""
         with self._lock:
             self._proc = proc
+            return not self._killed
 
     def kill(self) -> None:
         with self._lock:
+            self._killed = True
             proc = self._proc
-        if proc is None or proc.poll() is not None:
+        if proc is not None:
+            self.end(proc)
+
+    @staticmethod
+    def end(proc: "subprocess.Popen[bytes]") -> None:
+        """End the process and its children, if it still runs."""
+        if proc.poll() is not None:
             return
         try:
             # /T kills the whole tree
