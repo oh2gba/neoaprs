@@ -1,15 +1,17 @@
 <script setup lang="ts">
 // The CQ chat of one radio (useCqChats): a head as a conversation's (the back arrow on a narrow page, CQ,
 // and the radio's name where several radios can send), the lines heard and sent on that radio to CQ, ALL
-// and QST (ChatLog), and the line to write: it goes out once on that radio to CQ by its path, with no ack.
+// and QST (ChatLog), and the line to write: it goes out once on that radio to CQ by its path, with no ack;
+// Send is off while the station is RX only.
 import { computed, onMounted, ref } from "vue";
 import ChatLog from "@/components/ChatLog.vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import TagMark from "@/components/TagMark.vue";
 import { useSocketOpen } from "@/composables/useInFlight";
+import { useReceiveOnly } from "@/composables/useReceiveOnly";
 import type { CqLine } from "@/composables/useCqChats";
 import { t } from "@/i18n";
-import { leftTitle } from "@/lib/compose";
+import { leftTitle, rxOnlyReason } from "@/lib/compose";
 import { bytes, leftOf, type TextLimit, typedInto } from "@/lib/textlimit";
 import { LIMITS } from "@/protocol/lists";
 
@@ -25,11 +27,12 @@ const props = withDefaults(
 const text = defineModel<string>("text", { required: true });
 const emit = defineEmits<{ back: []; send: [text: string] }>();
 const socketOpen = useSocketOpen();
+const rxOnly = useReceiveOnly();
 const root = ref<HTMLElement | null>(null);
 const log = ref<InstanceType<typeof ChatLog> | null>(null);
 const limit: TextLimit = { max: LIMITS.message.textMax, measure: bytes, kind: "bytes" };
 const left = computed(() => leftOf(text.value, limit));
-const ready = computed(() => socketOpen.value && text.value.trim() !== "" && left.value >= 0);
+const ready = computed(() => socketOpen.value && !rxOnly.value && text.value.trim() !== "" && left.value >= 0);
 
 function submit(): void {
   if (!ready.value) return;
@@ -82,7 +85,14 @@ onMounted(() => {
         @compositionend="text = typedInto($event, text, limit)"
       />
       <template #buttons>
-        <button type="submit" class="btn primary" :disabled="!ready">{{ t("messages.send") }}</button>
+        <button
+          type="submit"
+          class="btn primary"
+          :disabled="!ready"
+          :title="!socketOpen ? t('pill.daemon_offline') : rxOnly ? rxOnlyReason() : undefined"
+        >
+          {{ t("messages.send") }}
+        </button>
       </template>
     </ComposeBar>
   </section>

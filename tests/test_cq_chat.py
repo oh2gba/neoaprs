@@ -62,6 +62,14 @@ async def test_a_radio_is_named_only_for_a_line_to_a_group_and_must_be_one_that_
     assert rig.m.records() == []
 
 
+async def test_a_line_to_cq_is_refused_while_the_station_is_rx_only(rig: Rig) -> None:
+    rig.config = replace(rig.config, station_transmit=False)
+    with pytest.raises(MessagingError) as refused:
+        await rig.m.send("CQ", "anyone?", radio=FM_ID)
+    assert refused.value.code == "transmit.off"
+    assert rig.m.records() == [] and rig.tnc.sent == []
+
+
 async def test_emptying_a_radios_cq_chat_leaves_the_other_radios_and_the_conversations(rig: Rig) -> None:
     with_hf(rig, rig.radios)
     rig.m.on_packet(replace(rig.heard("OH2AAA", "CQ", "on one"), radio_id=FM_ID))
