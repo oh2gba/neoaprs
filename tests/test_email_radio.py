@@ -13,7 +13,7 @@ import pytest
 
 from neoaprs import ax25
 from neoaprs.config import DEFAULTS
-from neoaprs.emailrule import email_radio, gateway_heard
+from neoaprs.emailrule import INTERNET, by_internet, email_radio, gateway_heard
 from neoaprs.message import EMAIL_GATEWAY, MessagingError
 from neoaprs.radiospec import RadioSpec, senders
 from neoaprs.radiotype import FM_ID, HF_ID, Kind, RadioTypeError
@@ -66,6 +66,25 @@ def as_0_20_1(specs: tuple[RadioSpec, ...], main_choice: int | None) -> int | No
     if main is not None and main in heard:
         return main
     return heard[0] if heard else None
+
+
+def test_the_internet_is_a_way_to_choose_and_then_no_radio_carries_the_mail() -> None:
+    both = (radio(1), radio(2, "hf"))
+    assert email_radio(both, INTERNET) is None and email_radio((radio(1),), INTERNET) is None, "not even the only one"
+    assert by_internet(both, INTERNET) and by_internet((radio(1),), INTERNET)
+    assert not by_internet(both, None) and not by_internet(both, 2), "a radio, or none chosen: a radio"
+
+
+def test_with_no_radio_that_can_send_the_internet_is_all_there_is() -> None:
+    assert by_internet((), None) and by_internet((radio(1, enabled=False),), None)
+    assert email_radio((radio(1, enabled=False),), None) is None
+
+
+def test_a_change_of_the_radios_never_takes_the_internet_choice_away() -> None:
+    from neoaprs.sendonrule import kept_in_force
+
+    before, after = (radio(1),), (radio(1, enabled=False), radio(2, "hf"))
+    assert kept_in_force(before, after, {}, {}, INTERNET).email is None
 
 
 @pytest.mark.parametrize(("fm_on", "hf_on"), list(itertools.product((True, False), (True, False))))
