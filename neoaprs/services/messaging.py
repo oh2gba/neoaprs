@@ -163,6 +163,8 @@ class Messaging:
         )
         # Messages whose attempt cannot be made, with the reason; logged once, not every tick.
         self._refused: dict[int, str] = {}
+        # Copies waiting in a radio's door for a clear channel: (radio, info, path); counted when they go
+        self._waiting: dict[int, tuple[AirRadio, bytes, tuple[str, ...]]] = {}
         self.delivery = Delivery(messagelog)
         self.message_radios = MessageRadios(radios, config, lambda number: last_run(self.delivery.attempts_of(number)))
         self.asking = Asking(self, clock)
@@ -387,6 +389,7 @@ class Messaging:
         self.retries.forget(number)
         self.waits.forget(number)
         self._refused.pop(number, None)
+        self._waiting.pop(number, None)
         self.delivery.drop(number)
         self.message_radios.forget(number)
         if gone is not None:
@@ -463,7 +466,8 @@ class Messaging:
         if record.direction == "out" and self.by_internet(record.to_call):
             return record if self.queued(record) else self._attempt_internet(record)
         if (
-            self.queued(record)
+            record.id in self._waiting
+            or self.queued(record)
             or not self.retries.radio_up(record)
             or _pace_running(self.pace, self.message_radios, record)
         ):
@@ -489,10 +493,18 @@ class Messaging:
         if not sent:
             # The TNC is restarting or the write failed; retried at the next tick.
             return record
+        path = tuple(str(a) for a in frame.path)
+        if radio.limits.waits:
+            self._waiting[record.id] = radio, frame.info, path
+            return record
+        return self._went(record, radio, path)
+
+    def _went(self, record: MessageRecord, radio: AirRadio, path: tuple[str, ...]) -> MessageRecord:
+        """Count an attempt that went on the air now."""
         at = self.pace.stamp(radio.id)
         self.message_radios.sent(record, radio, at)
         record = replace(record, attempts=record.attempts + 1, last_attempt_at=at)
-        self.delivery.sent(record, tuple(str(a) for a in frame.path), at, radio.id)
+        self.delivery.sent(record, path, at, radio.id)
         if record.msg_id is None:
             record = replace(record, state="unconfirmed")  # sent once; nobody acks it
         log.info(
@@ -506,6 +518,20 @@ class Messaging:
         )
         self.put(record)
         return record
+
+    def _left_door(self, radio: RadioId | None, info: bytes, went: bool) -> None:
+        """A copy left its radio's door: on the air or stale (`went`: counted), or refused (due again)."""
+        number = next((n for n, (r, i, _) in self._waiting.items() if r.id == radio and i == info), None)
+        if number is None:
+            return
+        air, _, path = self._waiting.pop(number)
+        record = self._records.get(number)
+        if went and record is not None and record.state == "sending":
+            self._went(record, air, path)
+
+    def unsent(self, radio: RadioId, frame: ax25.Frame, stale: bool) -> None:
+        """A frame a radio was handed was not sent: it waited longer than it is of use (`stale`), or was refused."""
+        self._left_door(radio, frame.info, stale)
 
     def _attempt_internet(self, record: MessageRecord) -> MessageRecord:
         if (sent := self.services.attempt(record, self.inbox.heard, self.delivery)) is not None:
@@ -538,6 +564,8 @@ class Messaging:
 
     def on_packet(self, packet: Packet) -> None:
         """Pass a heard or sent packet to the inbox."""
+        if packet.direction == "out" and self._waiting:
+            self._left_door(packet.radio_id, packet.info, True)
         self.inbox.on_packet(packet)
 
     def from_internet(self, packet: Packet) -> None:

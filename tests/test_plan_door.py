@@ -2,13 +2,17 @@
 air's HF side (tests/support/hfsim.py, the daemon's own door and busy hold on one clock), the ack
 allowance and the order on a Packet radio with whole stations."""
 
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
+import random
 
 import pytest
 
 from neoaprs import ax25, kiss
 from neoaprs.mercury import BUSY_HOLD_MAX_SEC, FRAME_SEC
+from neoaprs.message import FIRST_WAIT_SEC
+from neoaprs.txdoor import TxDoor, key_of, kind_of
 from neoaprs.policy import ACK_SLOW_BUCKET, ACK_SLOW_BUCKET_EVERY_SEC
 from neoaprs.services.acks import AckBudget
 from neoaprs.radiospec import HF_ID
@@ -138,3 +142,129 @@ async def test_t24_an_ack_a_beacon_and_a_message_attempt_due_at_once_on_a_packet
     infos = [ax25.decode(p).info for p in frames]
     assert infos[0] == b":OH2BB    :ack07", "the ack leaves first"
     assert infos[1:] == [message.info, beacon.info], "then the message attempt, then the beacon, handed at once"
+
+
+class LongestWait(random.Random):
+    def uniform(self, a: float, b: float) -> float:
+        return b
+
+
+@pytest.mark.slow("runs a made-up Mercury modem on the loopback")
+async def test_frames_waiting_in_the_door_do_not_go_once_transmit_is_switched_off(tmp_path: Path) -> None:
+    w = World(tmp_path, frame_sec=0.2)
+    a = await w.add("OK1AA")
+    await w.start()
+    radio = a.hf_radio
+    assert radio is not None
+    a.hf.door.frame_sec = 30.0
+    a.hf.door._draws = LongestWait()
+    assert a.hf.send_frame(a.beacon_2.frame())
+    assert len(a.hf.door) == 1, "it waits for its turn"
+    assert await a.ctl.save_config(replace(a.ctl.config, station_transmit=False))
+    await until(lambda: len(a.hf.door) == 0)
+    a.hf.door.frame_sec = 0.2
+    await idle_for(1.0)
+    assert radio.frames_in == [], "nothing that waited goes on the air"
+
+
+@pytest.mark.slow("runs a made-up Mercury modem on the loopback")
+async def test_a_message_waiting_in_the_door_past_its_retry_goes_once_and_counts_one_attempt_when_it_goes(
+    tmp_path: Path,
+) -> None:
+    w = World(tmp_path, frame_sec=0.2)
+    a = await w.add("OK1AA")
+    await w.start()
+    radio = a.hf_radio
+    assert radio is not None
+    a.hf.door.frame_sec = 1.5
+    a.hf.door._draws = LongestWait()
+    assert a.beacon_2.send_now()
+    await until(lambda: len(radio.frames_in) == 1)
+    await w.settled("OK1AA")
+    # The message now waits a listening gap and the longest random wait in the door
+    record = await a.ctl.messaging.send("OK1BB", "Moi")
+    assert len(a.hf.door) == 1
+    assert a.ctl.messaging.get(record.id).attempts == 0, "not counted while it waits"  # type: ignore[union-attr]
+    a.now.advance(FIRST_WAIT_SEC + 60)  # type: ignore[attr-defined]
+    await idle_for(0.5)
+    assert len(a.hf.door) == 1, "the retry due meanwhile is no second copy"
+    await until(lambda: len(radio.frames_in) == 2, 15.0)
+    await idle_for(0.5)
+    assert sum(b":OK1BB    :Moi{" in p for p in radio.frames_in) == 1
+    sent = a.ctl.messaging.get(record.id)
+    assert sent is not None and sent.attempts == 1 and sent.last_attempt_at == a.now()
+
+
+@pytest.mark.slow("runs a made-up Mercury modem on the loopback")
+async def test_a_newer_report_of_ours_replaces_the_waiting_one_of_its_kind_and_name(tmp_path: Path) -> None:
+    w = World(tmp_path, frame_sec=0.2)
+    a = await w.add("OK1AA")
+    await w.start()
+    radio = a.hf_radio
+    assert radio is not None
+    assert a.beacon_2.send_now()
+    await until(lambda: len(radio.frames_in) == 1)
+    await w.settled("OK1AA")
+    a.hf.door.frame_sec = 30.0
+    beacon = a.beacon_2.frame()
+
+    def ours(info: bytes) -> ax25.Frame:
+        return ax25.Frame(beacon.destination, beacon.source, (), info=info)
+
+    for info in (
+        b"=6010.20N/02456.40E-old place",
+        b"=6011.00N/02457.00E-new place",
+        b";LEADER   *111111z6010.20N/02456.40E>",
+        b";OTHER    *111111z6010.20N/02456.40E>",
+        b";LEADER   *111111z6011.00N/02457.00E>",
+        b">QRV",
+        b">QRT",
+    ):
+        assert a.hf.send_frame(ours(info))
+    waiting = sorted(one.frame.info for one in a.hf.door.items())
+    assert waiting == [
+        b";LEADER   *111111z6011.00N/02457.00E>",
+        b";OTHER    *111111z6010.20N/02456.40E>",
+        b"=6011.00N/02457.00E-new place",
+        b">QRT",
+    ]
+
+
+def test_a_newer_copy_of_a_message_replaces_the_waiting_one_and_an_ack_never_does() -> None:
+    door: TxDoor[bytes] = TxDoor(FRAME_SEC, True, random.Random(1))
+    for info in (
+        b":OK1BB    :Moi{01",
+        b":OK1BB    :Moi{01}AB",
+        b":OK1BB    :Hei{02",
+        b":OK1BB    :ack07",
+        b":OK1BB    :ack07",
+    ):
+        door.put(info, kind_of(False, info), 0.0, key_of("OK1AA", info))
+    assert sorted(door.items()) == [
+        b":OK1BB    :Hei{02",
+        b":OK1BB    :Moi{01}AB",
+        b":OK1BB    :ack07",
+        b":OK1BB    :ack07",
+    ]
+
+
+@pytest.mark.slow("runs a made-up Mercury modem on the loopback")
+async def test_a_frame_that_waited_for_a_line_since_closed_is_told_as_not_sent(tmp_path: Path) -> None:
+    w = World(tmp_path, frame_sec=0.2)
+    a = await w.add("OK1AA")
+    await w.start()
+    radio = a.hf_radio
+    assert radio is not None
+    unsent: list[tuple[ax25.Frame, bool]] = []
+    a.hf.unsent.connect(lambda frame, stale: unsent.append((frame, stale)))
+    assert a.beacon_2.send_now()
+    await until(lambda: len(radio.frames_in) == 1)
+    await w.settled("OK1AA")
+    a.hf.door.frame_sec = 2.0
+    a.hf.door._draws = LongestWait()
+    beacon = a.beacon_2.frame()
+    assert a.hf.send_frame(beacon)
+    await a.hf.reopen_port()
+    await until(lambda: len(a.hf.door) == 0, 20.0)
+    assert unsent == [(beacon, False)]
+    assert len(radio.frames_in) == 1

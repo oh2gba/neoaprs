@@ -17,10 +17,11 @@ from typing import Any, Protocol
 from . import airpack, ax25, kiss
 from .mercury import FRAME_SEC, frame_words
 from .packet import Packet
+from .interlock import Interlock
 from .radiotype import RadioId, RadioType
 from .signal import Signal
 from .tncmode import packet_of, printable
-from .txdoor import Batch, Kind, TxDoor, kind_of
+from .txdoor import Batch, Kind, TxDoor, key_of, kind_of
 
 log = logging.getLogger("neoaprs.tnc")
 
@@ -40,7 +41,10 @@ class Line(Protocol):
 
     radio_id: RadioId
     packet: Signal[[Packet]]
+    # a frame handed was not sent: True when it waited longer than it is of use, False when refused
+    unsent: Signal[[ax25.Frame, bool]]
     handed: Callable[[], None]
+    interlock: Interlock | None
 
     @property
     def _port(self) -> object: ...
@@ -50,6 +54,8 @@ class Line(Protocol):
     def rtype(self) -> RadioType: ...
     @property
     def label(self) -> str: ...
+    @property
+    def usable(self) -> bool: ...
     def now(self) -> datetime: ...
     def _held(self) -> str: ...
     def _modem(self) -> object | None: ...
@@ -75,14 +81,15 @@ class Sender:
         """Take a frame the Tnc may send now on `port`; `cut`: its path was cut before."""
         kind = kind_of(any(hop.repeated for hop in frame.path), frame.info)
         rtype = self._tnc.rtype
-        if rtype.driver != "mercury":
+        if not rtype.limits.waits:
             self._out.add(kind, lambda: self._send_now(port, [Outgoing(port, raw, frame)]))
             return
         limits = rtype.limits
         fitted = (
             airpack.fit(raw, frame, limits.max_frame, cut) if limits.packs and limits.max_frame is not None else None
         )
-        self.door.put(Outgoing(port, raw, frame, fitted), kind, time.monotonic())
+        key = None if kind == "pass" else key_of(str(frame.source), frame.info)
+        self.door.put(Outgoing(port, raw, frame, fitted), kind, time.monotonic(), key)
         self.pump_soon()
 
     def pump_soon(self, delay: float = 0.0) -> None:
@@ -96,7 +103,12 @@ class Sender:
     def _pump(self, again: bool = True) -> None:
         """Send what the door lets go now, with a second frame packed beside it where both fit."""
         self._pumping = False
-        first = self.door.take(time.monotonic(), bool(self._tnc._held()))
+        tnc = self._tnc
+        if tnc.interlock is not None and (why := tnc.interlock.refused("frame")):
+            while (waiting := self.door.take_also(lambda other: True)) is not None:
+                self._refused(waiting.frame, why)
+        # a line that takes no frames now holds them as a busy channel does
+        first = self.door.take(time.monotonic(), bool(tnc._held()) or not tnc.usable)
         if first is not None:
             going = [first]
             most = self._tnc.rtype.limits.max_frame
@@ -119,6 +131,13 @@ class Sender:
         tnc = self._tnc
         tnc._note(printable(f"not sent: it waited for the channel longer than it is of use: {item.frame.tnc2()}"))
         log.info("%s: a frame (%s) waited for the channel longer than it is of use: not sent", tnc.label, kind)
+        tnc.unsent.emit(item.frame, True)
+
+    def _refused(self, frame: ax25.Frame, why: str) -> None:
+        tnc = self._tnc
+        tnc._note(printable(f"not sent: {why}: {frame.tnc2()}"))
+        log.info("%s: a frame that waited was not sent: %s", tnc.label, why)
+        tnc.unsent.emit(frame, False)
 
     def _send_now(self, port: object, going: list[Outgoing]) -> None:
         """Write the frames handed in this turn of the loop, or let go by the door, as one frame on the air."""
@@ -126,6 +145,8 @@ class Sender:
         fits = [one.fit for one in going if one.fit is not None]
         data = airpack.air_bytes(fits) if len(fits) == len(going) else going[0].raw
         if port is not tnc._port or not tnc._write(port, kiss.encode(data)):
+            for one in going:
+                self._refused(one.frame, "the line was closed" if port is not tnc._port else "the write failed")
             return
         if tnc._modem() is not None:
             tnc.handed()

@@ -58,7 +58,7 @@ class StubTnc:
 
     @property
     def limits(self) -> Limits:
-        return replace(self.rtype.limits, max_frame=self.max_frame)
+        return replace(self.rtype.limits, max_frame=self.max_frame, waits=False)  # it writes at once: no door
 
     @property
     def allowed(self) -> Allowed:

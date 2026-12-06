@@ -66,7 +66,7 @@ async def test_a_message_is_acked_within_one_frame_each_way_and_the_first_wait_o
     loop_time = asyncio.get_running_loop().time
     started = loop_time()
     record = await a.ctl.messaging.send("OH2B", "Moi Pekka, kuuluuko?")
-    assert record.attempts == 1 and record.state == "sending"
+    assert record.state == "sending", "the attempt is counted when it leaves the door"
     await w.until(lambda: a.ctl.messaging.get(record.id).state == "acked")  # type: ignore[union-attr]
     took = loop_time() - started
     assert len(w.air.delivered) == 2, "the message one way, the ack the other"

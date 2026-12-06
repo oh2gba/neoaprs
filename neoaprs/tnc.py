@@ -152,6 +152,7 @@ class Tnc(TimedSource):
         self.remembered = False
         self.backoff = backoff or Backoff()
         self.packet: Signal[[Packet]] = Signal("tnc.packet")
+        self.unsent: Signal[[ax25.Frame, bool]] = Signal("tnc.unsent")
         self.path = ""
         self._search = PortSearch(self._spawn, self._note, PROMPT, lambda: self.label)
         self._entry = KissEntry(

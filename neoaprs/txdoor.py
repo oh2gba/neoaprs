@@ -32,6 +32,7 @@ class _Waiting(Generic[T]):
     at: float = field(compare=False)
     kind: Kind = field(compare=False)
     item: T = field(compare=False)
+    key: object = field(compare=False, default=None)
 
 
 class TxDoor(Generic[T]):
@@ -64,12 +65,19 @@ class TxDoor(Generic[T]):
     def __len__(self) -> int:
         return len(self._queue)
 
-    def put(self, item: T, kind: Kind, now: float) -> None:
-        if kind == "beacon":
-            for old in [w for w in self._queue if w.kind == "beacon" and w.item == item]:
-                self._queue.remove(old)
+    def items(self) -> list[T]:
+        return [w.item for w in self._queue]
+
+    def put(self, item: T, kind: Kind, now: float, key: object = None) -> None:
+        """Add a frame; it replaces a waiting one with the same `key` (key_of), or a waiting beacon equal to it."""
+        for old in [
+            w
+            for w in self._queue
+            if (key is not None and w.key == key) or (kind == "beacon" == w.kind and w.item == item)
+        ]:
+            self._queue.remove(old)
         self._seq += 1
-        self._queue.append(_Waiting(ORDER.index(kind), self._seq, now, kind, item))
+        self._queue.append(_Waiting(ORDER.index(kind), self._seq, now, kind, item, key))
         self._queue.sort()
 
     def take(self, now: float, held: bool) -> T | None:
@@ -131,6 +139,22 @@ def kind_of(path_used: bool, info: bytes) -> Kind:
             return "ack"
         return "message" if b"{" in text else "answer"
     return "beacon"
+
+
+def key_of(source: str, info: bytes) -> tuple[str, bytes] | None:
+    """Return what a newer frame of ours from `source` replaces while it waits: a message by addressee and
+    id, an object or item by name, any other report by its kind; None for an ack or a message without id."""
+    kind = info[:1]
+    if kind == b":":
+        text = info[11:]
+        if info[10:11] != b":" or b"{" not in text or text[:3].lower() in (b"ack", b"rej"):
+            return None
+        return source, info[1:10] + b"{" + text.rsplit(b"{", 1)[1].split(b"}", 1)[0]
+    if kind == b";":
+        return source, info[:10]
+    if kind == b")":
+        return source, b")" + info[1:11].replace(b"_", b"!").split(b"!", 1)[0]
+    return source, b"!" if kind in b"!=/@`'" else kind
 
 
 class Batch:
