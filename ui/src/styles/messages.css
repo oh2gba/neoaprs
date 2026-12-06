@@ -200,6 +200,23 @@
   white-space: nowrap;
 }
 .routemenu,
+/* a chat's head: its name, then in a few words what the chat is, on two lines at most where the head is narrow */
+.convo-title.named {
+  flex: none;
+}
+.convo-what {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
 .convo-radio {
   flex: none;
 }

@@ -19,10 +19,14 @@ function save(text: string): void {
 </script>
 
 <template>
-  <ActionRow id="set-igate-filter" :label="t('settings.filter.label')">
+  <ActionRow id="set-igate-filter" :label="t('settings.filter.label')" :tip-label="t('settings.filter.tip_label')">
     <button id="set-igate-filter" ref="opener" class="btn" type="button" @click="opened = true">
       {{ t("settings.filter.open") }}
     </button>
+    <template #tip>
+      <span class="info-line">{{ t("settings.filter.tip1") }}</span>
+      <span class="info-line">{{ t("settings.filter.tip2") }}</span>
+    </template>
   </ActionRow>
   <Teleport v-if="opened" to="body">
     <IgateFilterDialog

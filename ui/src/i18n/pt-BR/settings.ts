@@ -500,6 +500,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.filter.default": "Padrão",
   "settings.filter.save": "Salvar",
   "settings.filter.cancel": "Cancelar",
+  "settings.filter.tip_label": "Sobre o filtro",
+  "settings.filter.tip1":
+    "O que a Internet envia a você. Por padrão, as estações dentro do “Raio” em torno da sua posição.",
+  "settings.filter.tip2": "Um filtro próprio é escrito na linguagem do APRS-IS, por exemplo r/60.2/24.9/100 ou b/OH2*.",
   "settings.part.connection": "Conexão",
   "settings.part.sound": "Som",
   "settings.part.control": "Controle",

@@ -386,9 +386,9 @@ export const de: Catalogue = {
   "messages.none_yet": "Noch keine Nachricht.",
   "messages.clear_chat": "Die Zeilen von {name} löschen",
   "messages.cq_title": "CQ",
+  "messages.cq_what": "Chat für alle",
   "messages.cq_label": "Eine Zeile an CQ",
-  "messages.cq_empty":
-    "CQ ist der offene Chat auf diesem Funkgerät: Eine Zeile, die du hier schreibst, geht an alle, und jede Station, die sie hört, kann sie lesen und antworten. Noch keine Zeile.",
+  "messages.cq_empty": "Noch keine Zeile an CQ.",
   "messages.count": { one: "{n} Unterhaltung", other: "{n} Unterhaltungen" },
   "messages.delete_all": "Alle löschen",
   "messages.delete_all_sure": "Wirklich alle löschen?",
@@ -399,6 +399,7 @@ export const de: Catalogue = {
 
   "messages.back": "Zurück",
   "messages.neo_title": "Neo",
+  "messages.neo_what": "Fragen und Feedback, der Entwickler liest mit",
   "messages.neo_first": "Lass hier deine Fragen und dein Feedback da. Zum Beispiel:",
   "messages.neo_example.radio": "Wie füge ich ein zweites Funkgerät hinzu?",
   "messages.neo_example.hears": "Mein Packet-Funkgerät hört nichts. Was soll ich prüfen?",
@@ -646,6 +647,7 @@ export const de: Catalogue = {
   "skeds.frequency_other": "Andere",
   "skeds.dial": "Dial-Frequenz",
   "skeds.chat_title": "Sked",
+  "skeds.chat_what": "Chat der NeoAPRS-Stationen über das Internet, um Tests zu verabreden",
   "skeds.chat_label": "Eine Zeile an Sked",
   "skeds.chat_send": "Senden",
   "skeds.chat_empty": "Noch nichts gesagt.",
@@ -2133,6 +2135,11 @@ export const de: Catalogue = {
   "settings.filter.default": "Standard",
   "settings.filter.save": "Speichern",
   "settings.filter.cancel": "Abbrechen",
+  "settings.filter.tip_label": "Über den Filter",
+  "settings.filter.tip1":
+    "Was das Internet dir schickt. Standard sind die Stationen innerhalb von „Radius“ um deine Position.",
+  "settings.filter.tip2":
+    "Ein eigener Filter wird in der Sprache von APRS-IS geschrieben, zum Beispiel r/60.2/24.9/100 oder b/OH2*.",
   "settings.part.connection": "Verbindung",
   "settings.part.sound": "Ton",
   "settings.part.control": "Steuerung",

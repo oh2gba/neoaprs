@@ -7,6 +7,7 @@ export const skeds: Record<keyof typeof source, Message> = {
   "skeds.frequency_other": "Outra",
   "skeds.dial": "Frequência do dial",
   "skeds.chat_title": "Sked",
+  "skeds.chat_what": "Chat dos operadores do NeoAPRS pela Internet, para combinar testes",
   "skeds.chat_label": "Uma linha para o Sked",
   "skeds.chat_send": "Enviar",
   "skeds.chat_empty": "Nada foi dito ainda.",

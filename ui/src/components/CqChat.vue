@@ -61,7 +61,8 @@ onMounted(() => {
       >
         <span aria-hidden="true">‹</span>
       </button>
-      <h3 class="convo-title">{{ t("messages.cq_title") }}</h3>
+      <h3 class="convo-title named">{{ t("messages.cq_title") }}</h3>
+      <p class="convo-what">{{ t("messages.cq_what") }}</p>
       <span v-if="radio !== null" class="convo-radio"
         ><TagMark tone="outline">{{ radio }}</TagMark></span
       >

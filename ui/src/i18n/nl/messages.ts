@@ -31,9 +31,9 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.none_yet": "Nog geen berichten.",
   "messages.clear_chat": "De regels van {name} verwijderen",
   "messages.cq_title": "CQ",
+  "messages.cq_what": "Chat voor iedereen",
   "messages.cq_label": "Een regel voor CQ",
-  "messages.cq_empty":
-    "CQ is de chat voor iedereen op deze radio: een regel die je hier schrijft gaat naar iedereen, en elk station dat hem hoort kan hem lezen en antwoorden. Nog geen regel.",
+  "messages.cq_empty": "Nog geen regel voor CQ.",
   "messages.count": { one: "{n} gesprek", other: "{n} gesprekken" },
   "messages.delete_all": "Alles verwijderen",
   "messages.delete_all_sure": "Echt alles verwijderen?",
@@ -44,6 +44,7 @@ export const messages: Record<keyof typeof source, Message> = {
 
   "messages.back": "Terug",
   "messages.neo_title": "Neo",
+  "messages.neo_what": "Vragen en feedback, gedeeld met de ontwikkelaar",
   "messages.neo_first": "Laat hier je vragen en feedback achter. Bijvoorbeeld:",
   "messages.neo_example.radio": "Hoe voeg ik een tweede radio toe?",
   "messages.neo_example.hears": "Mijn Packet-radio hoort niets. Wat moet ik controleren?",

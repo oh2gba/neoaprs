@@ -503,6 +503,11 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.filter.default": "Predefinito",
   "settings.filter.save": "Salva",
   "settings.filter.cancel": "Annulla",
+  "settings.filter.tip_label": "Informazioni sul filtro",
+  "settings.filter.tip1":
+    "Ciò che Internet ti invia. Per impostazione predefinita, le stazioni entro il «Raggio» dalla tua posizione.",
+  "settings.filter.tip2":
+    "Un filtro tuo si scrive nel linguaggio di APRS-IS, per esempio r/60.2/24.9/100 oppure b/OH2*.",
   "settings.part.connection": "Connessione",
   "settings.part.sound": "Suono",
   "settings.part.control": "Controllo",

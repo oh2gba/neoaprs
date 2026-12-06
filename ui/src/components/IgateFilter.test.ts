@@ -3,6 +3,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import SettingsForm from "@/components/SettingsForm.vue";
+import { t } from "@/i18n";
 import { fakeDaemon, tell, withDaemon } from "@/test/context";
 import { configValues, igateState } from "@/test/fixtures";
 
@@ -87,6 +88,16 @@ describe("the window of the Internet filter", () => {
     button("Save")?.click();
     await flushPromises();
     expect(saved(daemon)).toEqual([{ cmd: "set_config", values: { "igate/filter": "" } }]);
+  });
+
+  it("has an (i) on its row whose examples are filters the window takes without a warning", async () => {
+    const { wrapper } = await open();
+    expect(wrapper.find('.action-row button[aria-label="About the filter"]').exists()).toBe(true);
+    for (const example of ["r/60.2/24.9/100", "b/OH2*"]) {
+      expect(t("settings.filter.tip2")).toContain(example);
+      await type(example);
+      expect(warning().textContent?.trim()).toBe("");
+    }
   });
 
   it("closes with Cancel and Escape and saves nothing", async () => {

@@ -40,6 +40,7 @@ describe("NeoBox", () => {
   it("opens with the page's own first line and its examples, before any line of the server", () => {
     const wrapper = box();
     expect(wrapper.find(".convo-title").text()).toBe("Neo");
+    expect(wrapper.find(".convo-what").text()).toBe("Questions and feedback, shared with the developer");
     const first = wrapper.get(".neo-first");
     expect(first.find(".bubble-text").text()).toBe("Leave your questions and feedback here. For example:");
     expect(first.findAll(".neo-examples li")).toHaveLength(3);
@@ -112,7 +113,7 @@ describe("NeoBox", () => {
   it("shows nothing of a server that cannot be reached: the line stays Sent", async () => {
     const wrapper = box();
     await tell(daemon, { neoState: state([user(-1, "sent")], { state: "offline" }) });
-    expect(wrapper.find(".convo-head").text()).toBe("Neo");
+    expect(wrapper.find(".convo-head").text()).toBe("NeoQuestions and feedback, shared with the developer");
     expect(wrapper.findAll(".msg-state > span:not(.twowords-off)").map((s) => s.text())).toEqual(["Sent"]);
   });
 });

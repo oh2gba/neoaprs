@@ -31,9 +31,9 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.none_yet": "Nenhuma mensagem ainda.",
   "messages.clear_chat": "Excluir as linhas de {name}",
   "messages.cq_title": "CQ",
+  "messages.cq_what": "Chat para todos",
   "messages.cq_label": "Uma linha para CQ",
-  "messages.cq_empty":
-    "CQ é o chat aberto deste rádio: uma linha escrita aqui vai para todos, e cada estação que a ouve pode ler e responder. Ainda não há linhas.",
+  "messages.cq_empty": "Ainda não há linha para CQ.",
   "messages.count": { one: "{n} conversa", other: "{n} conversas" },
   "messages.delete_all": "Excluir tudo",
   "messages.delete_all_sure": "Excluir tudo mesmo?",
@@ -44,6 +44,7 @@ export const messages: Record<keyof typeof source, Message> = {
 
   "messages.back": "Voltar",
   "messages.neo_title": "Neo",
+  "messages.neo_what": "Perguntas e feedback, compartilhados com o desenvolvedor",
   "messages.neo_first": "Deixe aqui suas perguntas e seu feedback. Por exemplo:",
   "messages.neo_example.radio": "Como adiciono um segundo rádio?",
   "messages.neo_example.hears": "Meu rádio Packet não ouve nada. O que devo verificar?",

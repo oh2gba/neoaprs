@@ -385,9 +385,9 @@ export const fr: Catalogue = {
   "messages.none_yet": "Aucun message pour l'instant.",
   "messages.clear_chat": "Supprimer les lignes de {name}",
   "messages.cq_title": "CQ",
+  "messages.cq_what": "Chat pour tous",
   "messages.cq_label": "Une ligne pour CQ",
-  "messages.cq_empty":
-    "CQ est le chat ouvert de cette radio : une ligne écrite ici s'adresse à tous, et chaque station qui l'entend peut la lire et y répondre. Aucune ligne pour l'instant.",
+  "messages.cq_empty": "Aucune ligne pour CQ pour l'instant.",
   "messages.count": { one: "{n} conversation", other: "{n} conversations" },
   "messages.delete_all": "Tout supprimer",
   "messages.delete_all_sure": "Vraiment tout supprimer ?",
@@ -398,6 +398,7 @@ export const fr: Catalogue = {
 
   "messages.back": "Retour",
   "messages.neo_title": "Neo",
+  "messages.neo_what": "Questions et commentaires, partagés avec le développeur",
   "messages.neo_first": "Laissez ici vos questions et vos retours. Par exemple :",
   "messages.neo_example.radio": "Comment ajouter une deuxième radio ?",
   "messages.neo_example.hears": "Ma radio Packet n'entend rien. Que dois-je vérifier ?",
@@ -645,6 +646,7 @@ export const fr: Catalogue = {
   "skeds.frequency_other": "Autre",
   "skeds.dial": "Fréquence affichée",
   "skeds.chat_title": "Sked",
+  "skeds.chat_what": "Chat des opérateurs NeoAPRS par Internet, pour convenir d'essais",
   "skeds.chat_label": "Une ligne pour Sked",
   "skeds.chat_send": "Envoyer",
   "skeds.chat_empty": "Rien n'a encore été dit.",
@@ -2055,6 +2057,11 @@ export const fr: Catalogue = {
   "settings.filter.default": "Par défaut",
   "settings.filter.save": "Enregistrer",
   "settings.filter.cancel": "Annuler",
+  "settings.filter.tip_label": "À propos du filtre",
+  "settings.filter.tip1":
+    "Ce qu'Internet vous envoie. Par défaut, les stations dans le « Rayon » autour de votre position.",
+  "settings.filter.tip2":
+    "Votre propre filtre s'écrit dans le langage d'APRS-IS, par exemple r/60.2/24.9/100 ou b/OH2*.",
   "settings.part.connection": "Connexion",
   "settings.part.sound": "Son",
   "settings.part.control": "Contrôle",

@@ -31,9 +31,9 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.none_yet": "メッセージはまだありません。",
   "messages.clear_chat": "{name}の行を削除",
   "messages.cq_title": "CQ",
+  "messages.cq_what": "みんなのチャット",
   "messages.cq_label": "CQへの一行",
-  "messages.cq_empty":
-    "CQはこの無線機の公開チャットです。ここに書いた行は全員に向けて送信され、受信したすべての局が読んで返信できます。まだ行はありません。",
+  "messages.cq_empty": "CQへの行はまだありません。",
   "messages.count": { other: "会話{n}件" },
   "messages.delete_all": "すべて削除",
   "messages.delete_all_sure": "本当にすべて削除しますか?",
@@ -44,6 +44,7 @@ export const messages: Record<keyof typeof source, Message> = {
 
   "messages.back": "戻る",
   "messages.neo_title": "Neo",
+  "messages.neo_what": "質問とフィードバック（開発者と共有されます）",
   "messages.neo_first": "質問やご意見はここにどうぞ。例:",
   "messages.neo_example.radio": "2台目の無線機はどう追加しますか?",
   "messages.neo_example.hears": "Packetの無線機が何も受信しません。何を確認すればよいですか?",

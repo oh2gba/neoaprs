@@ -29,9 +29,9 @@ export const messages = {
   "messages.none_yet": "No message yet.",
   "messages.clear_chat": "Delete the lines of {name}",
   "messages.cq_title": "CQ",
+  "messages.cq_what": "Chat for everyone",
   "messages.cq_label": "A line to CQ",
-  "messages.cq_empty":
-    "CQ is the open chat on this radio: a line you write here goes to everyone, and every station that hears it can read it and answer. No line yet.",
+  "messages.cq_empty": "No line to CQ yet.",
   "messages.count": { one: "{n} conversation", other: "{n} conversations" },
   "messages.delete_all": "Delete all",
   "messages.delete_all_sure": "Really delete all?",
@@ -42,6 +42,7 @@ export const messages = {
 
   "messages.back": "Back",
   "messages.neo_title": "Neo",
+  "messages.neo_what": "Questions and feedback, shared with the developer",
   "messages.neo_first": "Leave your questions and feedback here. For example:",
   "messages.neo_example.radio": "How do I add a second radio?",
   "messages.neo_example.hears": "My Packet radio hears nothing. What should I check?",

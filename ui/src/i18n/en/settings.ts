@@ -495,6 +495,10 @@ export const settings = {
   "settings.filter.default": "Default",
   "settings.filter.save": "Save",
   "settings.filter.cancel": "Cancel",
+  "settings.filter.tip_label": "About the filter",
+  "settings.filter.tip1": "What the Internet sends you. Default is the stations within the Radius of your position.",
+  "settings.filter.tip2":
+    "Your own filter is written in the language of APRS-IS, for example r/60.2/24.9/100 or b/OH2*.",
   "settings.part.connection": "Connection",
   "settings.part.sound": "Sound",
   "settings.part.control": "Control",

@@ -117,7 +117,8 @@ onMounted(() => {
       >
         <span aria-hidden="true">‹</span>
       </button>
-      <h3 class="convo-title">{{ t("skeds.chat_title") }}</h3>
+      <h3 class="convo-title named">{{ t("skeds.chat_title") }}</h3>
+      <p class="convo-what">{{ t("skeds.chat_what") }}</p>
       <span
         class="chat-mark"
         role="status"

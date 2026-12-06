@@ -5,6 +5,7 @@ export const skeds = {
   "skeds.frequency_other": "Other",
   "skeds.dial": "Dial",
   "skeds.chat_title": "Sked",
+  "skeds.chat_what": "Chat of NeoAPRS operators over the Internet, to arrange tests",
   "skeds.chat_label": "A line for Sked",
   "skeds.chat_send": "Send",
   "skeds.chat_empty": "Nothing said yet.",

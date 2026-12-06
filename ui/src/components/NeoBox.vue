@@ -61,7 +61,8 @@ onMounted(() => {
       >
         <span aria-hidden="true">‹</span>
       </button>
-      <h3 class="convo-title">{{ t("messages.neo_title") }}</h3>
+      <h3 class="convo-title named">{{ t("messages.neo_title") }}</h3>
+      <p class="convo-what">{{ t("messages.neo_what") }}</p>
     </header>
     <div ref="log" class="bubbles" role="log" tabindex="0" :aria-label="t('messages.neo_title')">
       <div class="bubble in neo-first">

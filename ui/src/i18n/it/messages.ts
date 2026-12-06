@@ -31,9 +31,9 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
   "messages.none_yet": "Ancora nessun messaggio.",
   "messages.clear_chat": "Elimina le righe di {name}",
   "messages.cq_title": "CQ",
+  "messages.cq_what": "Chat per tutti",
   "messages.cq_label": "Una riga per CQ",
-  "messages.cq_empty":
-    "CQ è la chat aperta di questa radio: una riga scritta qui va a tutti, e ogni stazione che la sente può leggerla e rispondere. Ancora nessuna riga.",
+  "messages.cq_empty": "Ancora nessuna riga per CQ.",
   "messages.count": { one: "{n} conversazione", other: "{n} conversazioni" },
   "messages.delete_all": "Elimina tutto",
   "messages.delete_all_sure": "Eliminare davvero tutto?",
@@ -44,6 +44,7 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
 
   "messages.back": "Indietro",
   "messages.neo_title": "Neo",
+  "messages.neo_what": "Domande e feedback, condivisi con lo sviluppatore",
   "messages.neo_first": "Lascia qui domande e suggerimenti. Per esempio:",
   "messages.neo_example.radio": "Come aggiungo una seconda radio?",
   "messages.neo_example.hears": "La mia radio Packet non sente niente. Cosa devo controllare?",

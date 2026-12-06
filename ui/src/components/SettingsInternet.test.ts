@@ -19,14 +19,14 @@ function make(extra: Record<string, string> = {}, more: Given = {}) {
 }
 
 describe("the Internet (APRS-IS) group of the Settings tab", () => {
-  it("is after the Radio group and has three ticks, Show Internet stations, Send what I hear and Show Internet packets heard by radio, each with its (i): no passcode, no server, no note", () => {
+  it("is after the Radio group and has three ticks, Show Internet stations, Send what I hear and Show Internet packets heard by radio, each with its (i), and the Filter with its own: no passcode, no server, no note", () => {
     const { wrapper, group, labels } = make({ "igate/enabled": "true" }, { igate: igateState() });
     const legends = wrapper.findAll("form > fieldset").map((f) => f.find("legend").text());
     expect(legends.slice(0, 2)).toEqual(["Radio", LEGEND]);
     expect(labels()).toEqual([...THREE, "Filter"]);
     expect(group()?.findAll("input[type=checkbox]")).toHaveLength(3);
     expect(group()?.findAll("input")).toHaveLength(3);
-    expect(group()?.findAll(".infotip")).toHaveLength(3);
+    expect(group()?.findAll(".infotip")).toHaveLength(4);
     expect(
       group()
         ?.findAll("button.btn")
