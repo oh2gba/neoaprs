@@ -80,7 +80,7 @@ const answered = (hz: number | null) =>
 
 describe("the radio's control in its box", () => {
   it.each([[""], ["hamlib:2037"], ["rigctld"], ["flrig"]])(
-    "keeps the rows of the CAT port, the Address, Speed and the Test line under %j",
+    "keeps the rows of the CAT port, the Address and Speed, and the room of the answer to Test on its row, under %j",
     async (rig) => {
       const { wrapper } = await box({ "radio/3/rig": rig });
       const field = wrapper.find("#set-radio-3-rig").element.closest(".field");
@@ -92,7 +92,7 @@ describe("the radio's control in its box", () => {
         "Address",
       ]);
       expect(slot?.nextElementSibling?.querySelector("label")?.textContent).toBe("Speed");
-      expect(slot?.nextElementSibling?.nextElementSibling?.classList.contains("rigtest")).toBe(true);
+      expect(field?.querySelector(".field-control > button + .rigtest")).not.toBeNull();
     },
   );
 
@@ -102,12 +102,12 @@ describe("the radio's control in its box", () => {
   ])("lets the answer to Test go when %s changes", async (_, id, value) => {
     const { wrapper, daemon } = await box({ "radio/3/rig": "hamlib:2037", "radio/3/rig_port": "/dev/ttyUSB0" });
     await tell(daemon, { rigTests: answered(14_074_000) });
-    expect(wrapper.find(".rigtest").text()).toBe("Radio answers: 14.0740 MHz USB");
+    expect(wrapper.find(".rigtest").text()).toBe("14.0740 MHz USB");
     await wrapper.find(id).setValue(value);
     await flushPromises();
     expect(wrapper.find(".rigtest").text()).toBe("");
     await tell(daemon, { rigTests: answered(null) });
-    expect(wrapper.find(".rigtest").text()).toBe("The radio does not answer");
+    expect(wrapper.find(".rigtest").text()).toBe("No answer");
   });
 
   it("shows a keying the control no longer offers in its own words, never the stored value", async () => {

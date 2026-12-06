@@ -6,7 +6,6 @@
 // shows under the row, the lists back at the gateway in force (None for none). Each list's name holds
 // the row's visible label too (WCAG 2.5.3, label in name). Not there while the daemon offers no gateway.
 import { computed, ref, watch } from "vue";
-import DigipeaterStatus from "@/components/DigipeaterStatus.vue";
 import PairInfo from "@/components/PairInfo.vue";
 import SettingsGroup from "@/components/SettingsGroup.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -108,7 +107,6 @@ function pick(which: "first" | "second", event: Event): void {
       </div>
       <p v-if="refused" class="field-error" role="alert">{{ refused }}</p>
     </div>
-    <DigipeaterStatus v-if="inForce" :pair="view.link" />
   </SettingsGroup>
 </template>
 

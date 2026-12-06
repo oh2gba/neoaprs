@@ -18,6 +18,7 @@ import ConfirmRow from "@/components/ConfirmRow.vue";
 import MapFetchButton from "@/components/MapFetchButton.vue";
 import MapFetchNotes from "@/components/MapFetchNotes.vue";
 import ActionRow from "@/components/ActionRow.vue";
+import IgateFilterRow from "@/components/IgateFilterRow.vue";
 import IgateStatus from "@/components/IgateStatus.vue";
 import UpdateRow from "@/components/UpdateRow.vue";
 import { internetStations } from "@/lib/igatestatus";
@@ -33,7 +34,7 @@ import SettingsHelp from "@/components/SettingsHelp.vue";
 import SettingsHttps from "@/components/SettingsHttps.vue";
 import SettingsLayer from "@/components/SettingsLayer.vue";
 import SettingsPort from "@/components/SettingsPort.vue";
-import PhoneCode from "@/components/PhoneCode.vue";
+import PhoneRows from "@/components/PhoneRows.vue";
 import SymbolField from "@/components/SymbolField.vue";
 import SettingsRadio from "@/components/SettingsRadio.vue";
 import { t } from "@/i18n";
@@ -369,17 +370,10 @@ function typed(key: string, text: string): void {
           />
           <slot name="after" :field-key="key" :draft="draft"></slot>
           <SettingsHttps v-if="key === 'web/https'" :https="config.https" />
-          <div v-if="key === KEY_KEY && phoneLink" class="field">
-            <span id="set-web-code-label" class="field-label">{{ t("phone.code.label") }}</span>
-            <div class="field-control">
-              <PhoneCode :link="phoneLink" labelledby="set-web-code-label" />
-              <InfoTip :label="t('phone.code.tip_label')">
-                <span class="info-line">{{ t("phone.code.tip1") }}</span>
-              </InfoTip>
-            </div>
-          </div>
+          <PhoneRows v-if="key === KEY_KEY && phoneLink" :link="phoneLink" :say="say" />
         </template>
       </SettingsBox>
+      <IgateFilterRow v-if="group.id === 'igate' && call !== ''" />
       <IgateStatus
         v-if="group.id === 'igate' && call !== '' && igate"
         :class="{ 'field-room': !igateOn(draft) }"

@@ -39,6 +39,7 @@ from .configvalues import (
     ANTENNA_DIRECTIONS as ANTENNA_DIRECTIONS,
     SYMBOL_TABLES as SYMBOL_TABLES,
     antenna_direction,
+    aprsis_filter,
     aprsis_server,
     device_globs,
     digipeater_path,
@@ -215,6 +216,8 @@ SETTINGS: tuple[Setting, ...] = (
     # Show the packets an iGate put on the air from the internet (rf-gated).
     Setting("igate_show_gated", "igate/show_gated", boolean),
     Setting("igate_server", "igate/server", aprsis_server),
+    # The whole APRS-IS filter as the operator wrote it; empty: ours, the circle round the station (range_filter).
+    Setting("igate_filter", "igate/filter", aprsis_filter),
     # Empty: the passcode of station/call. -1 (read-only login) is refused.
     Setting("igate_password", "igate/password", passcode),
     Setting("units_non_metric", "units/non_metric", boolean),
@@ -286,6 +289,7 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
     igate_gate: bool = False
     igate_show_gated: bool = True
     igate_server: str = "rotate.aprs2.net:14580"
+    igate_filter: str = ""
     igate_password: str = ""
     units_non_metric: bool = False
     units_utc: bool = False

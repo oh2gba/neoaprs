@@ -108,6 +108,7 @@ class AprsIs(Source):
         self.connect_sec, self.greeting_sec, self.login_sec = connect_sec, greeting_sec, login_sec
         self.quiet_sec, self.lost_sec, self.write_sec = quiet_sec, lost_sec, write_sec
         self.verified = False  # lines may be written
+        self._told_comments: set[str] = set()
         self.reason: LinkReason = ""  # why it is not logged in
         self.unverified = False  # the password was refused; listen only
         self.server_name = ""
@@ -331,8 +332,10 @@ class AprsIs(Source):
 
     def _take(self, line: bytes) -> None:
         """Hand a non-comment server line to `heard`, or count it as unreadable; never raise."""
-        if not line or is_comment(line):
+        if not line:
             return
+        if is_comment(line):
+            return self._note_comment(line)
         try:
             packet = parse_is_line(line, self.now())
         except Exception:  # any parser fault: the line is unreadable
@@ -341,6 +344,13 @@ class AprsIs(Source):
             return
         self.read += 1
         self.heard.emit(packet)
+
+    def _note_comment(self, line: bytes) -> None:
+        """Log a server comment that speaks of the filter (a refusal is the log's, never the page's), once each."""
+        text = "".join(c for c in line.decode("latin-1").lstrip("# ").strip() if c.isprintable() and c.isascii())[:200]
+        if "filter" in text.lower() and "logresp" not in text.lower() and text not in self._told_comments:
+            self._told_comments.add(text)
+            log.warning("aprsis: the server said about the filter: %s", text)
 
     async def _write(self, writer: asyncio.StreamWriter) -> None:
         loop = asyncio.get_running_loop()

@@ -1227,8 +1227,8 @@ describe("SettingsForm", () => {
         version: "0.10.0-rc1",
         status: status({ cpu_percent: 0.3, rss_mb: 42.4, uptime_sec: 3 * 3600 }),
       });
-      const control = wrapper.find(".action-row .field-control");
-      expect(control.element.firstElementChild).toBe(check(wrapper)?.element);
+      const control = check(wrapper)?.element.closest(".field-control") as Element;
+      expect(control.firstElementChild).toBe(check(wrapper)?.element);
       expect(line(wrapper).element.previousElementSibling).toBe(check(wrapper)?.element);
       expect(line(wrapper).find(".updateversion").text()).toBe("NeoAPRS 0.10.0-rc1");
       expect(line(wrapper).find(".updateversion").attributes("title")).toBe(
@@ -1289,6 +1289,7 @@ describe("SettingsForm", () => {
         "", // (the radio's path builder)
         "Refresh", // (the radio's port; one radio has no Name and no Remove, and Add radio has its Add)
         "Add",
+        "Change", // (the Internet filter's window)
         "Test",
         "Test sound",
         "Test notification",

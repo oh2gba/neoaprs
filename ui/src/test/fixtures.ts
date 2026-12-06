@@ -479,6 +479,8 @@ export function igateState(extra: Partial<IgateState> = {}): IgateState {
     gated: 1234,
     dropped: { tcpip: 31, duplicate: 6, query: 3 },
     last_gated_at: ago(12),
+    filter: "",
+    default_filter: "r/60.43/24.15/150",
     ...extra,
   };
 }

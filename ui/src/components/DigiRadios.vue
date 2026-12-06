@@ -5,7 +5,6 @@
 // says what each choice repeats, with the picture. Not there while no radio may repeat. Choosing Wide
 // asks first (WideCaution): Keep Wide saves it, Back to Fill-in saves Fill-in.
 import { computed, ref } from "vue";
-import DigipeaterStatus from "@/components/DigipeaterStatus.vue";
 import WideCaution from "@/components/WideCaution.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import SettingsField from "@/components/SettingsField.vue";
@@ -74,7 +73,6 @@ const opener = (key: string): HTMLElement | null => document.getElementById(inpu
         @commit="form.finish(row.key, $event)"
         @cancel="settings.cancel(row.key)"
       />
-      <DigipeaterStatus v-if="digipeats(draft[row.key])" :tnc="row.radio.row" />
     </template>
     <Teleport v-if="asking !== null" to="body">
       <WideCaution :opener="opener(asking)" @keep="answer('wide')" @back="answer('fillin')" />

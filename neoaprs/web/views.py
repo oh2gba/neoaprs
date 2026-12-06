@@ -364,6 +364,8 @@ class IgateSource(Protocol):
     def dropped(self) -> Mapping[str, int]: ...
     @property
     def last_gated_at(self) -> datetime | None: ...
+    @property
+    def default_filter(self) -> str: ...
 
 
 def igate_state(config: Config, igate: IgateSource) -> dict[str, Any]:
@@ -379,6 +381,8 @@ def igate_state(config: Config, igate: IgateSource) -> dict[str, Any]:
         gated=igate.gated,
         dropped=dict(igate.dropped),
         last_gated_at=iso(igate.last_gated_at),
+        filter=config.igate_filter,
+        default_filter=igate.default_filter,
     )
 
 

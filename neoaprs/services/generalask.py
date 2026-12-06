@@ -105,8 +105,8 @@ class GeneralAsk:
             (SentOn(kind, radio, at) for (radio, kind), at in self._sent.items()), key=lambda s: (s.at, s.radio)
         )
 
-    def ask(self, kind: Kind, rf_only: bool = True) -> GeneralAsked:
-        """Send the query on each ticked radio that takes frames now (the answer names them), by each radio's path.
+    def ask(self, kind: Kind, rf_only: bool = True, *, radio: RadioId | None = None) -> GeneralAsked:
+        """Send the query on `radio`, else on each ticked radio, that takes frames now (the answer names them), by each radio's path.
 
         Raise MessagingError, sending nothing on any radio, if none takes frames, one is inside ASK_EVERY_SEC, or
         input is invalid.
@@ -115,34 +115,31 @@ class GeneralAsk:
         if kind not in QUERIES:
             raise MessagingError(f"{kind!r} is not aprs, igate or wx", "failed")
         query = QUERIES[kind]
-        on = asked_radios(self._given, self._config, "ask")
+        on = asked_radios(self._given, self._config, "ask", radio)
         now = self.clock()
-        if (
-            wait := max(
-                (self._wait(radio.id, kind, now) for radio in send_on(self._given, self._config, "ask")), default=0.0
-            )
-        ) > 0:
+        held = on if radio is not None else send_on(self._given, self._config, "ask")
+        if (wait := max((self._wait(one.id, kind, now) for one in held), default=0.0)) > 0:
             seconds = max(1, round(wait))
             raise MessagingError(
                 f"too soon for another {query}: wait {seconds} s", "general.too_soon", query=query, seconds=seconds
             )
         # All frames are built before any is sent, so a bad path sends nothing.
-        frames = [(radio, self._frame(radio, query, rf_only)) for radio in on]
+        frames = [(one, self._frame(one, query, rf_only)) for one in on]
         went = sent_on(frames, "asking around")
         asked = self._asked[kind] = GeneralAsked(
             kind,
             now,
             _shared_path(went),
-            heard_before=self._heard_before([radio.id for radio, _ in went], now),
-            radios=tuple(radio.id for radio, _ in went),
+            heard_before=self._heard_before([one.id for one, _ in went], now),
+            radios=tuple(one.id for one, _ in went),
         )
-        for radio, frame in went:
-            self._sent[(radio.id, kind)] = now
+        for one, frame in went:
+            self._sent[(one.id, kind)] = now
             log.info(
                 "asked around: %s by %s%s",
                 query,
                 frame.path_text or "no digipeaters",
-                on_words(radio, self._given, self._config),
+                on_words(one, self._given, self._config),
             )
         self.changed.emit()
         return asked

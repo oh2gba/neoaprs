@@ -110,6 +110,16 @@
   margin: 0;
 }
 /* the caution of Wide (WideCaution): its line, and the two buttons at the right of the foot */
+/* the window of the APRS-IS filter (IgateFilterDialog): the room of its one warning line is always there, so the
+   window is as high with the line as without; Default stands at the left of the foot, Save and Cancel at the right */
+.filterdialog-warning {
+  min-height: 1.5em;
+  margin: 0;
+  line-height: 1.5;
+}
+.filterdialog-default {
+  margin-right: auto;
+}
 .widecaution-foot {
   display: flex;
   flex-wrap: wrap;

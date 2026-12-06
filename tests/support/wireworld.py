@@ -455,6 +455,7 @@ class FakeIgate:
     gated: int = 0
     dropped: dict[str, int] = field(default_factory=dict)
     last_gated_at: datetime | None = None
+    default_filter: str = ""
 
 
 def igate_rows(views: Any) -> list[dict[str, Any]]:
@@ -466,6 +467,10 @@ def igate_rows(views: Any) -> list[dict[str, Any]]:
     show = replace(on, igate_gate=False)
     return [
         views.igate_state(DEFAULTS, FakeIgate()),
+        views.igate_state(
+            replace(show, igate_filter="r/60.17/24.94/50 t/m"),
+            FakeIgate("listening", "", "T2FINLAND", 0, {}, None, "r/60.43/24.15/150"),
+        ),
         views.igate_state(
             on,
             FakeIgate(

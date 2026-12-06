@@ -16,7 +16,7 @@ const TEXT_INPUTS = new Set(["text", "search", "email", "url", "tel", "password"
  * Whether `target` is in a field the operator types into: a textarea, a text input, an editable
  * element.
  */
-function inTextField(target: EventTarget | null): boolean {
+export function inTextField(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   const field = target.closest("input, textarea, [contenteditable]:not([contenteditable='false'])");
   if (field instanceof HTMLInputElement) return TEXT_INPUTS.has(field.type);
@@ -38,7 +38,7 @@ function onSelection(selection: Selection | null, x: number, y: number): boolean
  * Whether `target` is a link or a picture: there the engine's menu is its page and link items
  * (Back, Reload, open in a new window, save the image), selected text or not.
  */
-function onLinkOrMedia(target: EventTarget | null): boolean {
+export function onLinkOrMedia(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest("a[href], img, video, audio") !== null;
 }
 

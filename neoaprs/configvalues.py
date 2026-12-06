@@ -168,6 +168,19 @@ def aprsis_server(text: str) -> str:
         ) from None
 
 
+FILTER_MAX = 500
+
+
+def aprsis_filter(text: str) -> str:
+    """Return the APRS-IS filter as one line of printable ASCII, at most FILTER_MAX long.
+
+    What the filter language does not hold is the page's to warn about; here only what the login line cannot
+    carry is taken out: line breaks become spaces, other characters outside printable ASCII are dropped.
+    """
+    plain = "".join(c if c.isascii() and c.isprintable() else " " if c in "\r\n\t" else "" for c in text)
+    return " ".join(plain.split())[:FILTER_MAX]
+
+
 def passcode(text: str) -> str:
     """Return the APRS-IS passcode as digits, or "" for none; refuse -1 (read-only login)."""
     value = text.strip()

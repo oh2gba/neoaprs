@@ -85,6 +85,9 @@ export const shell = {
   "mismatch.reload": "Reload",
 
   "copy.menu_label": "Copy",
+  "fold.menu_label": "Boxes",
+  "fold.collapse_all": "Collapse all",
+  "fold.expand_all": "Expand all",
   "copy.call": "Copy {call}",
   "copy.message": "Copy message",
   "copy.packet": "Copy packet",

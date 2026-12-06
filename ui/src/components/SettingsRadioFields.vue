@@ -12,6 +12,7 @@
 import { computed, watchEffect } from "vue";
 import SettingsField from "@/components/SettingsField.vue";
 import RadioControlFields from "@/components/RadioControlFields.vue";
+import SetupPart from "@/components/SetupPart.vue";
 import SettingsPort from "@/components/SettingsPort.vue";
 import type { Settings } from "@/composables/useSettings";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -49,9 +50,12 @@ const props = withDefaults(
     form: SettingsFormState;
     defaults: Record<string, string>;
     radio?: PageRadio | null;
+    /** the rows are parted by a line with a word (Connection, Sound, Control, Keying) */
+    parted?: boolean;
   }>(),
   {
     radio: null,
+    parted: false,
   },
 );
 const { config, send, ports, portsByRadio } = useDaemonContext();
@@ -201,12 +205,16 @@ function refresh(key: string): void {
 
 <template>
   <template v-for="key in keys" :key="key">
+    <SetupPart v-if="parted && fieldOfKey(key) === 'tcp_host'" :word="t('settings.part.connection')" />
+    <SetupPart v-if="parted && isCard(key)" :word="t('settings.part.sound')" />
+    <SetupPart v-if="parted && isKeying(key) && controlled" :word="t('settings.part.control')" />
     <RadioControlFields
       v-if="isKeying(key) && controlled && radio !== null"
       :radio="radio"
       :settings="settings"
       :form="form"
     />
+    <SetupPart v-if="parted && isKeying(key)" :word="t('settings.part.keying')" />
     <SettingsPort
       v-if="isPort(key)"
       :id="ids(inputId(key))"
@@ -279,6 +287,7 @@ function refresh(key: string): void {
       <div class="field-control"><select class="input"></select></div>
     </div>
   </template>
+  <SetupPart v-if="parted && controlled && keyingKey === undefined" :word="t('settings.part.control')" />
   <RadioControlFields
     v-if="controlled && keyingKey === undefined && radio !== null"
     :radio="radio"

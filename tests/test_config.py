@@ -93,6 +93,7 @@ def test_the_defaults_are_the_ones_of_the_brief() -> None:
         "igate/gate": "false",
         "igate/show_gated": "true",
         "igate/server": "rotate.aprs2.net:14580",
+        "igate/filter": "",
         "igate/password": "",
         "gps/source": "off",
         "gps/host": "127.0.0.1:2947",

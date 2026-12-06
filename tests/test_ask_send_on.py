@@ -166,6 +166,21 @@ def test_a_query_goes_once_on_each_ticked_radio_and_on_no_unticked_receive_only_
     assert [(s.kind, s.radio) for s in station.general.sent_on()] == [("aprs", 1), ("aprs", 2)]
 
 
+def test_a_query_to_a_named_radio_goes_on_that_radio_alone_whatever_the_ticks_and_waits_for_that_radio_only() -> None:
+    station = Asking(ticked(FM), ticked(HF), LORA)
+    asked = station.general.ask("aprs", radio=3)
+    assert station.frames() == {1: 0, 2: 0, 3: 1} and asked.radios == (3,), "a radio that is not ticked takes it"
+    with pytest.raises(MessagingError) as soon:
+        station.general.ask("aprs", radio=3)
+    assert soon.value.code == "general.too_soon" and station.frames() == {1: 0, 2: 0, 3: 1}
+    station.general.ask("aprs", radio=2)
+    assert station.frames() == {1: 0, 2: 1, 3: 1}, "the minute of radio 3 does not hold radio 2"
+    for off, code in ((4, "radio.receive_only"), (9, "radio.unknown")):
+        with pytest.raises(MessagingError) as refused:
+            Asking(ticked(FM), RX).general.ask("aprs", radio=off)
+        assert refused.value.code == code
+
+
 def test_each_radio_takes_its_own_path_and_rfonly_only_when_asked() -> None:
     station = Asking(ticked(FM), ticked(HF), ticked(LORA))
     station.general.ask("aprs", False)

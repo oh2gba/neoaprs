@@ -7,13 +7,15 @@
 // remembered width that is too large is shown clamped. Tab contents stay mounted so that filters
 // and scroll positions survive. By page size (lib/layout.ts): a tablet has a CSS width and a fold
 // button; a phone has neither and its tab bar starts with a Map button, so the map and the open tab
-// take turns (`view`).
+// take turns (`view`). A right-click on a tab with folding boxes opens FoldMenu (Collapse all, Expand all).
 import TagMark from "@/components/TagMark.vue";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import FoldMenu from "@/components/FoldMenu.vue";
 import TabBadge from "@/components/TabBadge.vue";
 import TabMenu from "@/components/TabMenu.vue";
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import type { PhoneView } from "@/composables/useLayout";
+import { useFoldMenu } from "@/composables/useFoldMenu";
 import { useRadios } from "@/composables/useRadios";
 import { useTabsFit } from "@/composables/useTabsFit";
 import { useViewport } from "@/composables/useViewport";
@@ -70,6 +72,7 @@ onBeforeUnmount(() => window.removeEventListener("resize", onResize));
  */
 const context = inject(DAEMON_KEY, null);
 const radios = useRadios();
+const foldMenu = useFoldMenu();
 const told = computed(() => radios.told.value && (context?.config.value ?? null) !== null);
 const offered = computed(() =>
   offeredTabs(
@@ -280,9 +283,18 @@ function nudge(event: KeyboardEvent): void {
           class="pane"
           role="tabpanel"
           :aria-labelledby="`tab-${id}`"
+          v-on="foldMenu.on"
         >
           <slot :name="id"></slot>
         </div>
+        <Teleport to="body">
+          <FoldMenu
+            v-if="foldMenu.menu.value"
+            :key="foldMenu.key.value"
+            v-bind="foldMenu.menu.value"
+            @close="foldMenu.close()"
+          />
+        </Teleport>
       </div>
     </template>
   </aside>

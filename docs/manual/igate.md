@@ -63,6 +63,14 @@ The log says at each change of the ticks what is on ("igate: on, gating what the
 
 The setting `igate/server` is `rotate.aprs2.net:14580` unless you change it. That name picks a server of the volunteer network for each login, and 14580 is the port with a filter. It is not on the page, because the default suits nearly everyone; to use another server, `neoaprs db set igate/server host:port`.
 
+## The filter
+
+**Filter**, **Change** in the Internet group opens a small window with one field that holds the whole APRS-IS filter. While you leave it alone it shows ours, the circle of the Radius round your position (for example `r/60.43/24.15/300`), which follows both.
+
+Anything else you write there is sent to the server as written, in place of ours, and the stations it brings in are shown also outside the Radius. **Default** puts ours back.
+
+A filter that does not have the shape of the APRS-IS filter language gets the line "The filter is not valid"; it can still be saved. A filter the server refuses is a line in the log, never a message on the page. The filter is used while **Show Internet stations** is on.
+
 ## Advanced: a passcode set by hand
 
 A passcode stored with `neoaprs db set igate/password NUMBER` (0 to 32767) is used in place of the one worked out from the call. A station that gated with a passcode set by hand before the two ticks came has **Send what I hear** ticked and goes on as before. The passcode is kept as a setting in the database on your computer, like the access key of the page, and is in no line of the log. `neoaprs db set igate/password ""` goes back to the one worked out from the call.

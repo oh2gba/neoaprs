@@ -507,6 +507,8 @@ export const RX_ONLY_KEY = "station/transmit";
 const IN_ANOTHER_TAB: readonly string[] = [STATION_HOURS_KEY];
 /** Settings in the header, on every tab: RX only. */
 const IN_THE_HEADER: readonly string[] = [RX_ONLY_KEY];
+/** The APRS-IS filter has a window of its own (components/IgateFilterDialog.vue), opened from the Internet group. */
+const IN_ITS_OWN_WINDOW: readonly string[] = ["igate/filter"];
 
 /**
  * The keys in the daemon's order (unlisted keys last; the TNC and Status groups in their own
@@ -522,6 +524,7 @@ export function groupKeys(keys: readonly string[], scope: Scope = "settings"): G
       (k) =>
         !NOT_ON_THE_PAGE.includes(k) &&
         !IN_ANOTHER_TAB.includes(k) &&
+        !IN_ITS_OWN_WINDOW.includes(k) &&
         !ABOVE_THE_GROUPS.includes(k) &&
         !IN_THE_HEADER.includes(k) &&
         !isRadioKey(k),
