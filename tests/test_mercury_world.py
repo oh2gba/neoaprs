@@ -90,6 +90,8 @@ async def test_two_stations_that_key_at_the_same_moment_lose_both_frames_and_the
     w = World(tmp_path, frame_sec=0.3, busy_detect=False)
     a, b = await w.add("OH2A"), await w.add("OH2B", lat=61.5, lon=23.8)
     await w.start()
+    # Each door draws a wait of up to two frame-times after its line came up; once that is over both key at once
+    await idle_for(3 * w.air.frame_sec)
     record = await a.ctl.messaging.send("OH2B", "first try")
     assert b.beacon_2.send_now(), "B keys while A's frame is on the air"
     await w.until(lambda: w.air.collisions == 2 and not w.air.transmitting)  # (both frames are lost)
