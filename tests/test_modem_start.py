@@ -43,6 +43,9 @@ def _ports_of_this_test(monkeypatch: pytest.MonkeyPatch) -> None:
     another test takes between the probe and the bind would start the modem twice."""
     monkeypatch.setattr(direwolfmodem, "FIRST_PORT", base_of_this_test())
     own_ports(monkeypatch)
+    # (a run without keying is ended after this many real seconds if it is not up: a slow machine starts the
+    # program later than 30 s, and the run is made once more; the test that needs the limit sets its own)
+    monkeypatch.setattr(modemstart, "PROBE_LIMIT_SEC", 3600.0)
 
 
 class Pauses:
