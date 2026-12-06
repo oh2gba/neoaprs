@@ -57,6 +57,10 @@ It checks:
 - **Radio control**: for each radio that is on with a control, whether your rigctld or flrig answers at its address, or, for a radio model, whether this installation has its rigctld and the CAT port is there ([radio-control.md](radio-control.md)). It starts no rigctld: a running NeoAPRS holds the radio.
 - In the AppImage, whether the app's window and tray icon can be shown. This one is only made on the command line; the page's **Check this computer** makes the others ([support.md](support.md#check-this-computer)).
 
+## Your own program
+
+A program of your own on the same computer can follow every packet, station and message and send messages, as the page does, through the same socket. [`PROTOCOL.md`](../../PROTOCOL.md) describes it, with a short working example at the top. It changes from one version to the next, with no notice.
+
 ## When something does not work
 
 Start with `neoaprs doctor`, then look at the status line of each radio's box in the Radio group of the Settings tab, and at the log.
