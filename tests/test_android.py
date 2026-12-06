@@ -4,6 +4,8 @@ thread of its own, and a program that starts without the libraries Android lacks
 """
 
 import asyncio
+import functools
+import importlib.util
 import os
 import subprocess
 import sys
@@ -22,6 +24,7 @@ from tests.conftest import ROOT
 from tests.support.air import on_air
 from tests.support.env import Env, until
 from tests.support.fakebridge import ADDRESS, TOKEN, FakeBridge
+from tests.support.webports import next_web_port
 
 
 @pytest.fixture
@@ -158,3 +161,51 @@ def test_the_program_imports_on_android_without_the_libraries_android_lacks(tmp_
     )
     assert done.returncode == 0, done.stderr
     assert "'kiss'" not in done.stdout and "'mercury'" in done.stdout and "'direwolf'" in done.stdout
+
+
+def _emulator_check():
+    spec = importlib.util.spec_from_file_location("emulator_check", ROOT / "packaging/android/emulator-check.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+async def _pretend_door(tnc_port: int, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """The debug build's bridge (BluetoothBridge.java) for bt://00:00:00:00:00:00: the pretend TNC."""
+    words = (await reader.readline()).decode().split()
+    if words[2:] != ["OPEN", "bt://00:00:00:00:00:00"]:
+        writer.write(b"ERR bad_address\n")
+        writer.close()
+        return
+    tnc_reader, tnc_writer = await asyncio.open_connection("127.0.0.1", tnc_port)
+    writer.write(b"OK\n")
+
+    async def copy(source: asyncio.StreamReader, sink: asyncio.StreamWriter) -> None:
+        while data := await source.read(4096):
+            sink.write(data)
+            await sink.drain()
+        sink.close()
+
+    await asyncio.gather(copy(reader, tnc_writer), copy(tnc_reader, writer), return_exceptions=True)
+
+
+async def test_the_emulator_check_of_the_workflow_sees_a_recorded_packet_on_the_page(
+    tmp_path: Path, android: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """android.yml's check, run here against a daemon with the bridge's pretend door in Python."""
+    check = _emulator_check()
+    e = Env(tmp_path, radio=False, web=True, operator=False, first_radio=False)
+    await e.start(connected=False)
+    monkeypatch.setattr(check, "TNC_PORT", next_web_port())  # (after the page took its own)
+    monkeypatch.setattr(check, "PLAY_EVERY_SEC", 0.2)
+    door = await asyncio.start_server(functools.partial(_pretend_door, check.TNC_PORT), "127.0.0.1", 0)
+    monkeypatch.setenv(androidbt.ENV, f"{door.sockets[0].getsockname()[1]} token")
+    try:
+        monkeypatch.setattr(check, "PAGE_PORT", e.port)
+        capture = (ROOT / "tests/fixtures/kiss/thd7-2026-10-21.bin").read_bytes()
+        await check.pretend(capture, 60.0)
+        assert [s.type for s in e.ctl.config.radios] == ["kiss"]
+    finally:
+        await e.stop()
+        door.close()

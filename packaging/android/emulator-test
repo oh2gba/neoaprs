@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# The Android app on the emulator (android.yml runs it once the emulator is up):
+#
+#   packaging/android/emulator-test RELEASE.apk DEBUG.apk OUT-DIR
+#
+# The release APK: installed, started, its page answers. The debug APK in its place: a pretend TNC on
+# this machine plays a recording of KISS frames through the bridge's socket (bt://00:00:00:00:00:00)
+# and a station of it shows on the page. OUT-DIR gets the screen and the app's log either way.
+case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+RELEASE="$1"
+DEBUG="$2"
+OUT="$3"
+APP=eu.oh2gba.neoaprs
+CHECK=(uv run --project "$ROOT" --frozen python "$ROOT/packaging/android/emulator-check.py")
+mkdir -p "$OUT"
+
+collect() {
+    adb exec-out screencap -p > "$OUT/screen-$1.png" || true
+    adb logcat -d > "$OUT/logcat-$1.txt" || true
+}
+
+start() {
+    adb install -r "$1"
+    adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
+    adb logcat -c
+    adb shell am start -W -n "$APP/.MainActivity"
+    adb forward tcp:7303 tcp:7303
+}
+
+start "$RELEASE"
+if ! "${CHECK[@]}" page --wait 600; then collect release; exit 1; fi
+collect release
+
+adb uninstall "$APP"
+start "$DEBUG"
+if ! "${CHECK[@]}" pretend "$ROOT/tests/fixtures/kiss/thd7-2026-10-21.bin" --wait 600; then collect debug; exit 1; fi
+sleep 5 # the WebView draws the packet before the picture is taken
+collect debug

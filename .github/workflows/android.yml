@@ -1,0 +1,104 @@
+# The Android app (packaging/android, experimental): the wheels (pydantic-core built for Android with the
+# NDK), the release APK (signed with the key of the secrets when they are set, else with the runner's
+# debug key) and the debug APK, then on Google's emulator: the release APK installs, starts and its page
+# answers; the debug APK's Bluetooth bridge carries a pretend TNC's recorded KISS frames to the page.
+# Nothing else waits for this workflow: the release does not depend on it. By hand, and on a push to
+# master that touches the app.
+name: android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - "packaging/android/**"
+      - "neoaprs/androidapp.py"
+      - "neoaprs/androidbt.py"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+env:
+  NEOAPRS_UPDATE_CHECK: "0"
+  UV_FROZEN: "1"
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.11"
+          python-version: "3.13"
+          enable-cache: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "9.9.3"
+      - name: The wheels
+        run: |
+          echo "the NDK: ${ANDROID_NDK_LATEST_HOME:-none}"
+          packaging/android/build-wheels
+      - name: The APKs
+        working-directory: packaging/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NEOAPRS_ANDROID_KEYSTORE_BASE64 }}
+          NEOAPRS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.NEOAPRS_ANDROID_KEYSTORE_PASSWORD }}
+          NEOAPRS_ANDROID_KEY_ALIAS: ${{ secrets.NEOAPRS_ANDROID_KEY_ALIAS }}
+          NEOAPRS_ANDROID_KEY_PASSWORD: ${{ secrets.NEOAPRS_ANDROID_KEY_PASSWORD }}
+        run: |
+          NEOAPRS_ANDROID_BUILD_PYTHON="$(uv python find 3.13)"
+          export NEOAPRS_ANDROID_BUILD_PYTHON
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/neoaprs-android.jks"
+            export NEOAPRS_ANDROID_KEYSTORE="$RUNNER_TEMP/neoaprs-android.jks"
+            echo "signed with the key of the secrets"
+          else
+            echo "no key in the secrets: signed with the runner's debug key"
+          fi
+          gradle --no-daemon --stacktrace assembleRelease assembleDebug
+          version="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' ../../neoaprs/__init__.py)"
+          mkdir -p "$GITHUB_WORKSPACE/dist-android"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist-android/neoaprs-$version-android-experimental.apk"
+          echo "RELEASE_APK=$GITHUB_WORKSPACE/dist-android/neoaprs-$version-android-experimental.apk" >> "$GITHUB_ENV"
+          echo "DEBUG_APK=$PWD/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/neoaprs-android.jks"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: neoaprs-android-apk
+          path: dist-android/*.apk
+          if-no-files-found: error
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: On the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6G
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: packaging/android/emulator-test "$RELEASE_APK" "$DEBUG_APK" "$RUNNER_TEMP/emulator"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: neoaprs-android-emulator
+          path: ${{ runner.temp }}/emulator
+          if-no-files-found: ignore
