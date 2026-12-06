@@ -537,3 +537,74 @@ def test_a_source_that_comes_wrong_three_times_fails_and_says_what_was_served(
         fetch_with(build, tmp_path, monkeypatch, served, b"the archive")
     assert not served.answers and len(served.pauses) == 2
     assert not list((tmp_path / "cache").iterdir()), "nothing wrong is kept"
+
+
+def tar_bytes(extra: bytes = b"") -> bytes:
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w") as tar:
+        info = tarfile.TarInfo("top/file")
+        info.size = 3000 + len(extra)
+        tar.addfile(info, io.BytesIO(b"abc" * 1000 + extra))
+    return out.getvalue()
+
+
+def gzipped(data: bytes, level: int) -> bytes:
+    import gzip
+
+    return gzip.compress(data, level, mtime=0)
+
+
+def fetch_tar(
+    build: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, served: Served, pin: bytes, tar: bytes | None
+) -> Path:
+    import hashlib
+
+    monkeypatch.setenv("NEOAPRS_BUILD_CACHE", str(tmp_path / "cache"))
+    return build.buildtool.fetch_source(
+        "https://example.invalid/a.tar.gz",
+        hashlib.sha256(pin).hexdigest(),
+        "a.tar.gz",
+        "test",
+        opener=served,
+        pause=served.pauses.append,
+        pinned_tar_sha256="" if tar is None else hashlib.sha256(tar).hexdigest(),
+    )
+
+
+def test_the_same_tar_packed_another_way_is_taken_by_the_tar_pin(
+    build: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tar = tar_bytes()
+    pinned, again = gzipped(tar, 9), gzipped(tar, 1)
+    assert pinned != again
+    found = fetch_tar(build, tmp_path, monkeypatch, Served(again), pinned, tar)
+    assert found.read_bytes() == again and not Served().pauses
+
+
+def test_a_tar_with_one_byte_changed_a_truncated_gzip_and_a_missing_tar_pin_are_refused(
+    build: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tar = tar_bytes()
+    pinned = gzipped(tar, 9)
+    changed = gzipped(tar_bytes(b"x"), 9)
+    served = Served(changed, changed, changed)
+    with pytest.raises(
+        build.BuildError,
+        match=r"or tar stream SHA-256 [0-9a-f]{64}: got \d+ bytes starting with .*its tar stream has SHA-256",
+    ):
+        fetch_tar(build, tmp_path, monkeypatch, served, pinned, tar)
+    cut = pinned[: len(pinned) // 2]
+    with pytest.raises(build.BuildError, match="not a whole gzip file"):
+        fetch_tar(build, tmp_path, monkeypatch, Served(cut, cut, cut), pinned, tar)
+    # without a tar pin only the file's own digest counts
+    other = gzipped(tar, 1)
+    with pytest.raises(build.BuildError, match="is not the file with SHA-256"):
+        fetch_tar(build, tmp_path, monkeypatch, Served(other, other, other), pinned, None)
+    assert not list((tmp_path / "cache").iterdir())
+
+
+def test_a_tar_stream_over_the_cap_is_no_match(build: ModuleType, tmp_path: Path) -> None:
+    path = tmp_path / "bomb.gz"
+    path.write_bytes(gzipped(b"\0" * 100_000, 9))
+    assert build.buildtool.tar_sha256(path, 1000) is None
+    assert build.buildtool.tar_sha256(path) is not None

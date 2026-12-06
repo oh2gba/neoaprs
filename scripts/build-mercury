@@ -26,7 +26,9 @@ def pins() -> dict[str, str]:
     """Read the pins out of neoaprs/mercury.py as text; the build's Python 3.10 cannot import it."""
     found: dict[str, str] = {}
     for line in (ROOT / "neoaprs" / "mercury.py").read_text(encoding="utf-8").splitlines():
-        m = re.match(r'^(VERSION|SOURCE_COMMIT|SOURCE_URL|SOURCE_SHA256|PREVIOUS_\w+) = (f?"[^"]*")', line)
+        m = re.match(
+            r'^(VERSION|SOURCE_COMMIT|SOURCE_URL|SOURCE_SHA256|SOURCE_TAR_SHA256|PREVIOUS_\w+) = (f?"[^"]*")', line
+        )
         if m:
             found[m.group(1)] = eval(m.group(2), {}, dict(found))  # noqa: S307  (a string literal of this file)
     missing = {
@@ -44,6 +46,7 @@ def pins() -> dict[str, str]:
 
 
 _PINS = pins()
+SOURCE_TAR_SHA256 = _PINS.get("SOURCE_TAR_SHA256", "")
 VERSION, SOURCE_COMMIT, SOURCE_URL, SOURCE_SHA256 = (
     _PINS["VERSION"],
     _PINS["SOURCE_COMMIT"],
@@ -156,7 +159,11 @@ def tarball_name(machine: str | None = None, system: str = sys.platform) -> str:
 def fetch_source() -> Path:
     """Return the pinned source archive from the cache, downloading it if needed."""
     return buildtool.fetch_source(
-        SOURCE_URL, SOURCE_SHA256, f"mercury-{VERSION}-{SOURCE_COMMIT[:8]}.tar.gz", "neoaprs-build-mercury"
+        SOURCE_URL,
+        SOURCE_SHA256,
+        f"mercury-{VERSION}-{SOURCE_COMMIT[:8]}.tar.gz",
+        "neoaprs-build-mercury",
+        pinned_tar_sha256=SOURCE_TAR_SHA256,
     )
 
 
@@ -172,7 +179,8 @@ def run(command: list[str]) -> str:
 
 def use_previous() -> None:
     """Build the Mercury pinned before from here on: its version, commit and archive."""
-    global VERSION, SOURCE_COMMIT, SOURCE_URL, SOURCE_SHA256, WORK, DEFAULT_OUT, _previous
+    global VERSION, SOURCE_COMMIT, SOURCE_URL, SOURCE_SHA256, SOURCE_TAR_SHA256, WORK, DEFAULT_OUT, _previous
+    SOURCE_TAR_SHA256 = ""
     VERSION, SOURCE_COMMIT, SOURCE_SHA256 = (
         _PINS["PREVIOUS_VERSION"],
         _PINS["PREVIOUS_COMMIT"],
@@ -609,7 +617,7 @@ def main(argv: list[str] | None = None) -> int:
     started = time.monotonic()
     try:
         archive = args.source.resolve() if args.source else fetch_source()
-        if not archive.is_file() or sha256(archive) != SOURCE_SHA256:
+        if not archive.is_file() or not buildtool.accepted(archive, SOURCE_SHA256, SOURCE_TAR_SHA256):
             raise BuildError(f"{archive} is not the file with SHA-256 {SOURCE_SHA256}")
         tree = unpack(archive, WORK_WINDOWS if windows else WORK)
         build(tree, windows)
