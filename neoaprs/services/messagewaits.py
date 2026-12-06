@@ -12,7 +12,7 @@ from neoaprs.clock import Clock
 from neoaprs.coded import code_of
 from neoaprs.config import can_transmit
 from neoaprs.message import UNCONFIRMED_MAX, MessageRecord, MessagingError
-from neoaprs.services.answers import as_pick
+from neoaprs.services.answers import CHANNEL_HOLDS, as_pick
 from neoaprs.services.common import ConfigSource, Radio
 from neoaprs.services.pace import Pace, within
 from neoaprs.services.radioset import AirRadio, RadioPick
@@ -25,7 +25,6 @@ SEND_NOW_SEC = 10.0
 # A press lapses unused after this: longer than a busy hold (12 s) and the pace between frames (10 s) together.
 SEND_NOW_LAPSE_SEC = 30.0
 # What holds a frame for seconds only: Send now waits for these instead of being refused.
-CHANNEL_HOLDS = frozenset({"radio.transmitting", "radio.channel_busy"})
 
 
 def in_line(record: MessageRecord) -> bool:

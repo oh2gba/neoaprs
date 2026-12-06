@@ -2,18 +2,20 @@
 
 Frames go out by the asker's path on the radio the request came on, paced; all answers together
 are held to ANSWERS_PER_WINDOW frames in ANSWER_WINDOW_SEC. Nothing is sent under the interlock.
+A frame due while the radio is keyed or its channel busy waits up to ANSWER_HOLD_MAX_SEC for it.
 """
 
 import asyncio
 import logging
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import cast
 
 from neoaprs import ax25
 from neoaprs.aprsmessage import format_message
 from neoaprs.clock import Clock, utcnow
+from neoaprs.coded import code_of
 from neoaprs.interlock import Interlock
 from neoaprs.message import MessagingError
 from neoaprs.policy import DIGI_DUPLICATE_SEC
@@ -32,6 +34,21 @@ ANSWER_FRAMES_MAX = 5
 # two of the longest answers
 ANSWERS_PER_WINDOW = 2 * ANSWER_FRAMES_MAX
 ANSWER_WINDOW_SEC = 60.0
+# how long a frame waits for a keyed radio or a busy channel, and how often it looks
+ANSWER_HOLD_MAX_SEC = 120.0
+ANSWER_HOLD_LOOK_SEC = 1.0
+CHANNEL_HOLDS = frozenset({"radio.transmitting", "radio.channel_busy"})
+
+
+@dataclass(frozen=True)
+class Held:
+    """A frame of an answer that waits for its radio."""
+
+    asker: str
+    frame: ax25.Frame
+    rf_only: bool
+    radio: AirRadio | None
+    left_sec: float
 
 
 class AnswerBudget:
@@ -100,6 +117,8 @@ class Answers:
         self.interlock = Interlock(config)
         self._answered: Recent[tuple[str, str]] = Recent(ANSWER_AGAIN_SEC)
         self.tasks = TaskSet(log, "queries")
+        self._held: list[Held] = []
+        self._flushing = False
 
     async def stop(self) -> None:
         """Cancel answers that are still waiting."""
@@ -225,11 +244,39 @@ class Answers:
         share.went()
         return True
 
-    def _transmit(self, asker: str, frame: ax25.Frame, rf_only: bool, radio: AirRadio | None) -> bool:
-        """Send the frame by the asker's path, as the radio allows; return whether it went."""
+    def _hold(self, held: Held) -> None:
+        self._held.append(held)
+        if not self._flushing:
+            self._flushing = True
+            self.tasks.spawn(self._flush(), "query-held")
+
+    async def _flush(self) -> None:
+        """Send the held frames in their order, each as soon as its radio is free, or give it up."""
+        try:
+            while self._held:
+                await asyncio.sleep(ANSWER_HOLD_LOOK_SEC)
+                waiting, self._held = self._held, []
+                for held in waiting:
+                    tnc = held.radio or first_sender(as_pick(self._given, self._config))
+                    left = held.left_sec - ANSWER_HOLD_LOOK_SEC
+                    if tnc is not None and not tnc.usable and left > 0 and not self.refused():
+                        self._held.append(replace(held, left_sec=left))
+                    else:
+                        self._transmit(held.asker, held.frame, held.rf_only, held.radio, hold=False)
+        finally:
+            self._flushing = False
+
+    def _transmit(
+        self, asker: str, frame: ax25.Frame, rf_only: bool, radio: AirRadio | None, hold: bool = True
+    ) -> bool:
+        """Send the frame by the asker's path, as the radio allows; return whether it went or waits for the radio."""
         if self.refused():
             return False
         tnc = radio or first_sender(as_pick(self._given, self._config))
+        if tnc is not None and not tnc.usable and hold and code_of(tnc.why_unusable())[0] in CHANNEL_HOLDS:
+            log.info("the answer to %s waits: %s", asker, tnc.why_unusable())
+            self._hold(Held(asker, frame, rf_only, radio, ANSWER_HOLD_MAX_SEC))
+            return True
         if tnc is None or not tnc.usable:
             log.warning("a query of %s is not answered: %s", asker, NO_RADIO if tnc is None else tnc.why_unusable())
             return False
