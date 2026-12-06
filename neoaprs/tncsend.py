@@ -19,6 +19,7 @@ from .mercury import FRAME_SEC, frame_words
 from .packet import Packet
 from .radiotype import RadioId, RadioType
 from .signal import Signal
+from .tnc2line import text_of
 from .tncmode import packet_of, printable
 from .txdoor import Batch, Kind, TxDoor, key_of, kind_of
 
@@ -67,6 +68,12 @@ class Line(Protocol):
     def _modem(self) -> object | None: ...
     def _write(self, port: Any, data: bytes) -> bool: ...
     def _note(self, text: str) -> None: ...
+    def why_unusable(self) -> str: ...
+
+
+def _tells(tnc: Line) -> bool:
+    """Whether the log has the words of each frame: on an HF radio."""
+    return tnc.rtype.kind == "hf"
 
 
 # Runs a call after a delay on the event loop and returns True; False where no loop runs
@@ -82,6 +89,30 @@ class Sender:
         draws = random.Random()  # noqa: S311 (waiting times, no secret)
         self.door: TxDoor[Outgoing] = TxDoor(FRAME_SEC, True, draws, self._dropped)
         self._pumping = False  # a look of the door is due
+
+    def transmit(self, raw: bytes, frame: ax25.Frame, cut: bool = False) -> bool:
+        """Hand the frame on unless the interlock, the line or the type's limits refuse it; True if handed."""
+        tnc = self._tnc
+        if tnc.interlock is not None and tnc.interlock.refused("frame"):
+            return False
+        port = tnc._port
+        if not tnc.usable or port is None:
+            tnc._note(f"not sent: {tnc.why_unusable()}")
+            if _tells(tnc):
+                log.info(
+                    "%s: a frame from %s (%d bytes) was not sent: %s",
+                    tnc.label,
+                    frame.source,
+                    len(raw),
+                    tnc.why_unusable(),
+                )
+            return False
+        if why := tnc.rtype.limits.too_long(raw, text_of(frame)):
+            tnc._note(printable(f"not sent: {why}: {frame.tnc2()}"))
+            log.warning("%s: a frame was not sent: %s", tnc.label, why)
+            return False
+        self.hand(port, raw, frame, cut)
+        return True
 
     def hand(self, port: object, raw: bytes, frame: ax25.Frame, cut: bool) -> None:
         """Take a frame the Tnc may send now on `port`; `cut`: its path was cut before."""
@@ -167,7 +198,7 @@ class Sender:
             )
             packet = packet_of("out", raw, frame, tnc.now(), tnc.is_dummy, radio_id=tnc.radio_id)
             tnc._note(printable(f"sent {frame.tnc2()}"))
-            if tnc.rtype.kind == "hf":
+            if _tells(tnc):
                 packed = f", packed with {len(going) - 1} more" if len(going) > 1 else ", packed" if data != raw else ""
                 log.info("%s%s", frame_words("out", len(data), packet.source, None), packed)
             tnc.packet.emit(replace(packet, path_cut=True) if cut else packet)

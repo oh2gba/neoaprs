@@ -145,6 +145,12 @@ def follow_scheme() -> None:
         log.debug("the desktop's colour scheme is not followed", exc_info=True)
 
 
+def before_window() -> None:
+    """Linux, before the web view is made: the font name it can read, and the desktop's scheme followed."""
+    plain_font_name()
+    follow_scheme()
+
+
 def on_a_screen(system: str, x: int, y: int) -> bool:
     """Return whether the title bar of a frame at (x, y) is on a screen (only Linux checks)."""
     if system != "linux":

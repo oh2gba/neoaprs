@@ -41,8 +41,8 @@ from neoaprs.services.delivery import Delivery
 from neoaprs.services.inbox import Inbox
 from neoaprs.services.messagedeletes import Deletes
 from neoaprs.services.memory import Memory, Remembered
-from neoaprs.services.messageradio import MessageRadios, info, last_run
-from neoaprs.services.messagewaits import MessageWaits, behind, in_line
+from neoaprs.services.messageradio import DoorCopies, MessageRadios, info, last_run
+from neoaprs.services.messagewaits import MessageWaits, behind, line_of
 from neoaprs.services.serviceroute import InternetWay, ServiceRoute
 from neoaprs.services.keys import Keys, NoKeys
 from neoaprs.services.pace import SPACING_SEC, Pace
@@ -167,8 +167,8 @@ class Messaging:
         )
         # Messages whose attempt cannot be made, with the reason; logged once, not every tick.
         self._refused: dict[int, str] = {}
-        # Copies waiting in a radio's door for a clear channel: (radio, info, path); counted when they go
-        self._waiting: dict[int, tuple[AirRadio, bytes, tuple[str, ...]]] = {}
+        # Copies waiting in a radio's door for a clear channel; counted when they go
+        self._waiting = DoorCopies()
         self.delivery = Delivery(messagelog)
         self.message_radios = MessageRadios(radios, config, lambda number: last_run(self.delivery.attempts_of(number)))
         self.asking = Asking(self, clock)
@@ -192,14 +192,6 @@ class Messaging:
     def queued(self, record: MessageRecord) -> bool:
         """Return whether the message waits for an earlier one to the same station to settle (not after Send now)."""
         return behind(record, self._records.values()) and not self.waits.now_once(record)
-
-    def _line_of(self, record: MessageRecord) -> list[MessageRecord]:
-        """Return the other queued messages to the station; this one may change their waiting."""
-        return [
-            other
-            for other in self._records.values()
-            if other.id != record.id and other.to_call == record.to_call and in_line(other)
-        ]
 
     async def start(self) -> None:
         """Load the messages, resume the schedule of those still being sent and start the ticker."""
@@ -397,7 +389,7 @@ class Messaging:
         self.retries.forget(number)
         self.waits.forget(number)
         self._refused.pop(number, None)
-        self._take_back(number)
+        self._waiting.take_back(number)
         self.delivery.drop(number)
         self.message_radios.forget(number)
         if gone is not None:
@@ -503,7 +495,7 @@ class Messaging:
             return record
         path = tuple(str(a) for a in frame.path)
         if radio.limits.waits:
-            self._waiting[record.id] = radio, frame.info, path
+            self._waiting.hold(record.id, radio, frame.info, path)
             return record
         return self._went(record, radio, path)
 
@@ -529,19 +521,13 @@ class Messaging:
 
     def _left_door(self, radio: RadioId | None, info: bytes, went: bool) -> int | None:
         """A copy left its radio's door: on the air (`went`: counted), or not sent (due again); return its message."""
-        number = next((n for n, (r, i, _) in self._waiting.items() if r.id == radio and i == info), None)
-        if number is None:
+        if (left := self._waiting.left(radio, info)) is None:
             return None
-        air, _, path = self._waiting.pop(number)
+        number, air, path = left
         record = self._records.get(number)
         if went and record is not None and record.state == "sending":
             self._went(record, air, path)
         return number
-
-    def _take_back(self, number: int) -> None:
-        """Take a copy of the message out of its radio's door: it is no longer being sent."""
-        if (waiting := self._waiting.pop(number, None)) is not None:
-            waiting[0].withdraw(waiting[1])
 
     def unsent(self, radio: RadioId, frame: ax25.Frame, stale: bool) -> None:
         """A frame a radio was handed was not sent: it waited longer than it is of use (`stale`), or was refused."""
@@ -566,13 +552,13 @@ class Messaging:
             self._drop(oldest.id)  # stays in the database
         if record.state != "sending":
             self.message_radios.forget(record.id)
-            self._take_back(record.id)
+            self._waiting.take_back(record.id)
         self.retries.plan(record)
         if before is not None:
             self._log.update_state(record)
         self.changed.emit(record)
         if record.direction == "out" and (before is None or before.state != record.state):
-            for other in self._line_of(record):
+            for other in line_of(record, self._records.values()):
                 self.changed.emit(other)
 
     def forget_heard(self, keep_days: int) -> None:

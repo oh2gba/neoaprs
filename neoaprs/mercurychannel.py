@@ -3,6 +3,7 @@
 `hold` supplies the carrier sense the modem lacks: no frame goes while keyed, or busy as long as `HoldBudget` allows.
 """
 
+import asyncio
 import logging
 import math
 import time
@@ -11,6 +12,7 @@ from .mercury import (
     BUSY_HOLD_MAX_SEC,
     FRAME_SEC,
     KEY_TEST_SEC,
+    MODE,
     RIG_FRAME_SEC,
     RIG_MARGIN_SEC,
     TUNE_SEC,
@@ -19,6 +21,7 @@ from .mercury import (
 from .busyhold import HoldBudget
 from .reading import Pending, Reading
 from .signal import Signal
+from .tasks import TaskSet
 from .coded import Reason
 
 log = logging.getLogger("neoaprs.mercury")
@@ -32,12 +35,25 @@ LEARNT = ": a lasting change of the noise, now taken as the quiet channel"
 KEYED_MAX_SEC = 2 * FRAME_SEC + 5.0
 # A frame handed to Mercury and not keyed for this long since the last hand or PTT is not believed waiting.
 HANDED_MAX_SEC = KEYED_MAX_SEC
+KEYED_TOO_LONG = "Mercury kept the radio keyed too long and is started again"
 
 
 class Channel:
+    state: str
+    problem: str
     test: str
     changed: Signal[[]]
     frames_keyed: int
+    attached: str
+    _generation: int
+    _tasks: TaskSet
+
+    def _end_run(self, problem: str) -> bool:
+        raise NotImplementedError
+
+    @property
+    def deaf(self) -> bool:
+        raise NotImplementedError
 
     def _rig_ptt(self, on: bool, limit_sec: float) -> None:
         raise NotImplementedError
@@ -47,7 +63,20 @@ class Channel:
 
     def _watch_keyed(self) -> None:
         """A key-down began: end the program if it lasts too long."""
-        raise NotImplementedError
+        self._tasks.spawn(self._keyed_limit(self._generation, self.frames_keyed), "mercury-keyed-limit")
+
+    async def _keyed_limit(self, generation: int, keying: int) -> None:
+        """End our own program when one key-down outlasts KEYED_MAX_SEC with no test on: its end lowers the line."""
+        while True:
+            await asyncio.sleep(KEYED_MAX_SEC)
+            if generation != self._generation or keying != self.frames_keyed or not self.keyed:
+                return
+            if not self.test:
+                break
+        if self.attached:
+            return
+        log.warning("Mercury: PTT ON and no PTT OFF for over %g s: it is ended", KEYED_MAX_SEC)
+        self._end_run(KEYED_TOO_LONG)
 
     def _rig_limit(self) -> float:
         """Return how long a key-down through a rig program may last: its frame, tone or test, and a margin."""
@@ -203,6 +232,25 @@ class Channel:
             return CHANNEL_BUSY
         self._tell_long()
         return ""
+
+    def describe(self) -> str:
+        """Return the modem in a few words, e.g. "Mercury DATAC3, listening, SNR 3 dB"."""
+        if self.state == "waiting":
+            return f"Mercury {MODE}: {self.problem}"
+        if self.state != "running":
+            return f"Mercury {MODE}, {self.state}"
+        held = self.hold()
+        words = (
+            ("tuning" if self.test == "tune" else "keyed" if self.test == "key" else "transmitting")
+            if held == TRANSMITTING
+            else "channel busy"
+            if held == CHANNEL_BUSY
+            else "hearing nothing"
+            if self.deaf
+            else "listening"
+        )
+        snr = f", SNR {self.snr:.0f} dB" if self.snr is not None else ""
+        return f"Mercury {MODE}, {words}{snr}"
 
     def _tell_long(self) -> None:
         """Log once per state that a keyed or busy state outlasted the hold."""

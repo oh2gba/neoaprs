@@ -25,6 +25,7 @@ DRAIN_POLL_SEC = 0.05
 # Quiet time after the latest gain change before the restart; presses in a row restart once.
 SETTLE_SEC = 1.0
 NOT_RUNNING = "the radio is not running"
+KEYED_TOO_LONG = "Direwolf kept the radio keyed too long and is started again"
 
 
 def clamp(gain_db: int) -> int:
@@ -37,6 +38,7 @@ class Tuning:
     problem: str
     test: str
     keyed: bool
+    frames_keyed: int
     busy: bool
     keying: Keying
     baud: int
@@ -64,6 +66,38 @@ class Tuning:
 
     async def _run(self, program: Command, test: str = "") -> None:
         raise NotImplementedError
+
+    def _rig_ptt(self, on: bool, limit_sec: float) -> None:
+        raise NotImplementedError
+
+    def _rig_limit(self, frames: int) -> float:
+        raise NotImplementedError
+
+    def _end_run(self, problem: str, reason: str, line: str) -> None:
+        raise NotImplementedError
+
+    def _ptt(self, keyed: bool) -> None:
+        """Direwolf keys or lets go: so does the rig program of a radio keyed through one."""
+        if keyed and not self.keyed:
+            self.frames_keyed += 1
+            self._rig_ptt(True, self._rig_limit(self._handed - self._keyed_upto))
+            self._tasks.spawn(
+                self._keyed_limit(self._generation, self.frames_keyed, self._keyed_upto, time.monotonic()),
+                "direwolf-keyed-limit",
+            )
+            self._keyed_upto = self._handed
+        elif not keyed:
+            self._rig_ptt(False, 0.0)
+        self.keyed = keyed
+        self.changed.emit()
+
+    async def _keyed_limit(self, generation: int, keying: int, before: int, since: float) -> None:
+        """End the run when one key-down outlasts the time of its frames or test: its end lowers the line."""
+        while (left := since + self._rig_limit(self._handed - before) - time.monotonic()) > 0:
+            await asyncio.sleep(left)
+            if generation != self._generation or keying != self.frames_keyed or not self.keyed:
+                return
+        self._end_run(KEYED_TOO_LONG, "stopped", "PTT 0 = 1")
 
     async def tune(self) -> None:
         """Send the alternating tones for TUNE_SEC; raise CodedError unless the radio is running."""

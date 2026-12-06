@@ -20,7 +20,6 @@ from .mercury import (
     BROADCAST_PORT,
     CONTROL_OFFSET,
     HOST,
-    MODE,
     SUGGESTED,
     TUNE_OFF,
     Keying,
@@ -38,7 +37,8 @@ from .mercuryclaims import INI_FILE, PID_FILE, HeldPorts, Holding, keying_claim,
 from .mercuryhelper import Command, PortsTaken, Program, audio_lost, choose_setup, expected_program, find
 from .mercuryhelper import first_pair, foreign_listeners, free_ports, is_shipped, list_sound_cards, next_modem_ports
 from .mercurychoice import left_out, own_choice, system_serial_ports
-from .mercurychannel import CHANNEL_BUSY, KEYED_MAX_SEC, TRANSMITTING, Channel
+from .mercurychannel import CHANNEL_BUSY as CHANNEL_BUSY, KEYED_TOO_LONG as KEYED_TOO_LONG, Channel
+from .mercurychannel import TRANSMITTING as TRANSMITTING
 from .mercuryruns import PORTS_TAKEN, REASONS as REASONS, Runs, owners_words
 from .mercuryscoping import Scoping
 from .mercuryscope import clamp_gain
@@ -72,7 +72,6 @@ RECEIVE_STALLED = (
 STATES = ("stopped", "starting", "running", "waiting")
 TESTS = ("", "tune", "key")
 ENGINE_LOG = "mercury_engine.log"  # Mercury rotates it itself
-KEYED_TOO_LONG = "Mercury kept the radio keyed too long and is started again"
 
 
 def _address(url: str) -> tuple[str, int]:
@@ -483,22 +482,6 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, StartGuard, ModemLif
         log.warning("Mercury listens on the network (%s): it is ended and not run", ", ".join(found))
         await self._end_for_good(OPEN_TO_NETWORK, "network")
 
-    def _watch_keyed(self) -> None:
-        self._tasks.spawn(self._keyed_limit(self._generation, self.frames_keyed), "mercury-keyed-limit")
-
-    async def _keyed_limit(self, generation: int, keying: int) -> None:
-        """End our own program when one key-down outlasts KEYED_MAX_SEC with no test on: its end lowers the line."""
-        while True:
-            await asyncio.sleep(KEYED_MAX_SEC)
-            if generation != self._generation or keying != self.frames_keyed or not self.keyed:
-                return
-            if not self.test:
-                break
-        if self.attached:
-            return
-        log.warning("Mercury: PTT ON and no PTT OFF for over %g s: it is ended", KEYED_MAX_SEC)
-        self._end_run(KEYED_TOO_LONG)
-
     def _end_run(self, problem: str) -> bool:
         if not self._program.running:
             return False
@@ -522,25 +505,6 @@ class Mercury(RigFollow, Channel, Tuning, Scoping, Holding, StartGuard, ModemLif
     def crash(self) -> tuple[datetime | None, list[str]]:
         """When the program last ended by itself and its last lines, for the support file."""
         return self._program.crash()
-
-    def describe(self) -> str:
-        """Return the modem in a few words, e.g. "Mercury DATAC3, listening, SNR 3 dB"."""
-        if self.state == "waiting":
-            return f"Mercury {MODE}: {self.problem}"
-        if self.state != "running":
-            return f"Mercury {MODE}, {self.state}"
-        held = self.hold()
-        words = (
-            ("tuning" if self.test == "tune" else "keyed" if self.test == "key" else "transmitting")
-            if held == TRANSMITTING
-            else "channel busy"
-            if held == CHANNEL_BUSY
-            else "hearing nothing"
-            if self.deaf
-            else "listening"
-        )
-        snr = f", SNR {self.snr:.0f} dB" if self.snr is not None else ""
-        return f"Mercury {MODE}, {words}{snr}"
 
     @property
     def running(self) -> bool:

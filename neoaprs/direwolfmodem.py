@@ -7,7 +7,6 @@ Tune and the keying test are its `-x` runs: stop the modem, run, start it again 
 import asyncio
 import logging
 import sys
-import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -47,7 +46,7 @@ from .direwolf import (
     short_devices,
     wrong_device,
 )
-from .direwolftune import Tuning, clamp
+from .direwolftune import KEYED_TOO_LONG as KEYED_TOO_LONG, Tuning, clamp
 from .mercury import CONTROL_OFFSET, Keying, SerialPort, SoundCard, keying_of, propose_sound_card
 from .mercuryclaims import MODEM_KINDS, HeldPorts, card_claims, held_card, keying_claim
 from .mercuryhelper import Command, alsa_card_names, foreign_listeners, free_ports, list_sound_cards, next_modem_ports
@@ -79,7 +78,6 @@ SOUND_CARD_NOT_FOUND = (
     "the sound card is not among the devices Windows lists for Direwolf: choose another one in the Sound card field"
 )
 KEYING_FAILED = "the keying device could not be opened: choose another way of keying"
-KEYED_TOO_LONG = "Direwolf kept the radio keyed too long and is started again"
 SEVERAL_CM108 = "several sound chips could be keyed by CM108: choose another way of keying"
 PORT_TAKEN = "the KISS port was taken by another program: another one is chosen"
 STATES = ("stopped", "starting", "running", "waiting")
@@ -387,29 +385,6 @@ class DirewolfModem(RigFollow, ProbeHold, Tuning, StartGuard, ModemLife, SoundSe
         elif (level := level_of(line)) is not None and level != self.rx_level:
             self.rx_level = level
             self.changed.emit()
-
-    def _ptt(self, keyed: bool) -> None:
-        """Direwolf keys or lets go: so does the rig program of a radio keyed through one."""
-        if keyed and not self.keyed:
-            self.frames_keyed += 1
-            self._rig_ptt(True, self._rig_limit(self._handed - self._keyed_upto))
-            self._tasks.spawn(
-                self._keyed_limit(self._generation, self.frames_keyed, self._keyed_upto, time.monotonic()),
-                "direwolf-keyed-limit",
-            )
-            self._keyed_upto = self._handed
-        elif not keyed:
-            self._rig_ptt(False, 0.0)
-        self.keyed = keyed
-        self.changed.emit()
-
-    async def _keyed_limit(self, generation: int, keying: int, before: int, since: float) -> None:
-        """End the run when one key-down outlasts the time of its frames or test: its end lowers the line."""
-        while (left := since + self._rig_limit(self._handed - before) - time.monotonic()) > 0:
-            await asyncio.sleep(left)
-            if generation != self._generation or keying != self.frames_keyed or not self.keyed:
-                return
-        self._end_run(KEYED_TOO_LONG, "stopped", "PTT 0 = 1")
 
     def _windows_line(self, line: str) -> bool:
         """Windows: return whether the line ended the run (another device chosen, several CM108)."""

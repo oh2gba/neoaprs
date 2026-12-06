@@ -23,7 +23,16 @@ from dataclasses import replace
 from neoaprs.config import DEFAULTS, Config
 from neoaprs.mercury import BROADCAST_PORT, CONTROL_OFFSET, ControlEvent, Keying, SerialPort, SoundCard
 from neoaprs.mercurycontrol import EMPTY, HELD, ControlLine
-from neoaprs import bundled, childprogram, mercurycontrol, mercuryhelper, mercurymodem, modemstate, soundserver
+from neoaprs import (
+    bundled,
+    childprogram,
+    mercurychannel,
+    mercurycontrol,
+    mercuryhelper,
+    mercurymodem,
+    modemstate,
+    soundserver,
+)
 from neoaprs.mercuryhelper import environment, find, free_ports, list_sound_cards, pair_free
 from neoaprs.mercurystale import end_stale
 from neoaprs.claims import Claim, Claims
@@ -651,7 +660,7 @@ async def test_the_control_lines_of_a_station_are_the_hold_and_the_words_of_the_
 async def test_a_ptt_on_that_never_ends_ends_our_own_mercury_and_starts_it_again_but_not_one_run_by_something_else(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(mercurymodem, "KEYED_MAX_SEC", 0.3)
+    monkeypatch.setattr(mercurychannel, "KEYED_MAX_SEC", 0.3)
     m = modem(tmp_path)
     await m.start(HF)
     try:

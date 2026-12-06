@@ -34,7 +34,6 @@ from .tncport import Modem, TncPort
 from .tnctextreader import accepts, reader_for
 from .tnchealth import COMMAND_MODE as COMMAND_MODE
 from .tnchealth import takes_frames, why_unusable
-from .tnc2line import text_of
 from .tncsearch import PortSearch, hold_port, may_open, release_port, taken
 from .tncprofile import KENWOOD_TNC2, KISS_EXIT as KISS_EXIT, Profile
 from .tncwatchdog import ANSWER_SEC, CHECK_PAUSE_SEC, PROBE_SEC, PROMPT, REPLY_SEC, TncStats, Watchdog
@@ -525,7 +524,7 @@ class Tnc(TimedSource):
     def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         """Send the frame; `raw` is its bytes when they are to go unchanged (the digipeater's); `cut`: its path
         was cut before, a mark a packing radio carries on."""
-        return self._transmit(ax25.encode(frame) if raw is None else raw, frame, cut)
+        return self.sender.transmit(ax25.encode(frame) if raw is None else raw, frame, cut)
 
     def withdraw(self, info: bytes) -> bool:
         """Take back a frame handed before that still waits for the channel; True if one did."""
@@ -537,29 +536,7 @@ class Tnc(TimedSource):
         except ax25.Ax25Error as e:
             self._note(f"not sent, not an AX.25 frame: {e}")
             return False
-        return self._transmit(data, frame)
-
-    def _transmit(self, raw: bytes, frame: ax25.Frame, cut: bool = False) -> bool:
-        if self.interlock is not None and self.interlock.refused("frame"):
-            return False
-        port = self._port
-        if not self.usable or port is None:
-            self._note(f"not sent: {self.why_unusable()}")
-            if self.rtype.kind == "hf":
-                log.info(
-                    "%s: a frame from %s (%d bytes) was not sent: %s",
-                    self.label,
-                    frame.source,
-                    len(raw),
-                    self.why_unusable(),
-                )
-            return False
-        if why := self.rtype.limits.too_long(raw, text_of(frame)):
-            self._note(_printable(f"not sent: {why}: {frame.tnc2()}"))
-            log.warning("%s: a frame was not sent: %s", self.label, why)
-            return False
-        self.sender.hand(port, raw, frame, cut)
-        return True
+        return self.sender.transmit(data, frame)
 
     @property
     def searching(self) -> list[str]:

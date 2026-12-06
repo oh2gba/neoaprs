@@ -293,8 +293,7 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
     if SYSTEM != "win32" and not _routed(lambda: take_over(judge)):
         return None
     if SYSTEM == "linux":
-        webdesk.plain_font_name()
-        webdesk.follow_scheme()
+        webdesk.before_window()
     window = webview.create_window(
         "NeoAPRS",
         html=loading.HTML,

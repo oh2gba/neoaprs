@@ -52,6 +52,11 @@ def behind(record: MessageRecord, records: Iterable[MessageRecord]) -> bool:
     )
 
 
+def line_of(record: MessageRecord, records: Iterable[MessageRecord]) -> list[MessageRecord]:
+    """Return the other queued messages to the station; this one may change their waiting."""
+    return [other for other in records if other.id != record.id and other.to_call == record.to_call and in_line(other)]
+
+
 class Host(Protocol):
     """What Send now asks of messaging."""
 

@@ -197,3 +197,32 @@ class MessageRadios:
     def forget(self, number: int) -> None:
         """Drop the kept radio, as the message ended or restarts."""
         self._kept.pop(number, None)
+
+
+class DoorCopies:
+    """Copies of messages handed to a radio that waits for a clear channel: by message, (radio, info, path)."""
+
+    def __init__(self) -> None:
+        self._copies: dict[int, tuple[AirRadio, bytes, tuple[str, ...]]] = {}
+
+    def __contains__(self, number: int) -> bool:
+        return number in self._copies
+
+    def __bool__(self) -> bool:
+        return bool(self._copies)
+
+    def hold(self, number: int, radio: AirRadio, info: bytes, path: tuple[str, ...]) -> None:
+        self._copies[number] = radio, info, path
+
+    def left(self, radio: RadioId | None, info: bytes) -> tuple[int, AirRadio, tuple[str, ...]] | None:
+        """Forget the copy that left the radio's door; return its message, radio and path, or None."""
+        number = next((n for n, (r, i, _) in self._copies.items() if r.id == radio and i == info), None)
+        if number is None:
+            return None
+        air, _, path = self._copies.pop(number)
+        return number, air, path
+
+    def take_back(self, number: int) -> None:
+        """Take a copy of the message out of its radio's door: it is no longer being sent."""
+        if (waiting := self._copies.pop(number, None)) is not None:
+            waiting[0].withdraw(waiting[1])

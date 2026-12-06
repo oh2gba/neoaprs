@@ -1032,7 +1032,7 @@ RADIO_WORDS: dict[str, tuple[int, str, str]] = {
     ),
     "neoaprs/stationnotes.py": (2, "open", "a packet with no radio as radio 1's"),
     "neoaprs/tnc.py": (
-        9,
+        8,
         "W3",
         "a Tnc's kind decides Mercury's station messages, the log's words and its label, and its radio before its driver names one (rules.kind == 'hf', FM_ID, HF_ID)",
     ),
