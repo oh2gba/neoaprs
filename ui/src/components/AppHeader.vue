@@ -3,7 +3,7 @@
 // marks (lib/pills.ts, each a button that opens where it is set), the count of unseen messages (not on a
 // phone, whose tab bar always carries it on the Messages and Email tabs or More; its room is kept while
 // there are none, two digits wide, so that the marks do not move when it comes), the RX only switch and,
-// last, Feedback and Help (buttons with the word, each opening Neo's conversation in Messages); on a phone
+// last, Help & feedback (a button with the word, opening Neo's conversation in Messages); on a phone
 // those words are in the tab bar's More menu (lib/layout.ts `wordsInHeader`), and so they are wherever they
 // would cost a mark (`wordsFolded`). The switch never folds. The call and the version are shown in Settings,
 // not here. The marks keep their order; when the row is too narrow the ones `foldAway` names are not drawn
@@ -41,7 +41,7 @@ const emit = defineEmits<{
   setup: [];
   open: [target: PillTarget, focus: string];
   transmit: [on: boolean];
-  /** Feedback or Help: Neo's conversation. */
+  /** Help & feedback: Neo's conversation. */
   neo: [];
   /** A frequency chosen in a radio's menu, in Hz. */
   dial: [radio: RadioId, hz: number];
@@ -192,9 +192,6 @@ onBeforeUnmount(() => sizes?.disconnect());
       @transmit="emit('transmit', $event)"
       @open="(target, focus) => emit('open', target, focus)"
     />
-    <button v-if="words" type="button" class="btn headword headfeedback" @click="emit('neo')">
-      {{ t("settings.help.label") }}
-    </button>
     <button v-if="words" type="button" class="btn headword headhelp" @click="emit('neo')">
       {{ t("header.help") }}
     </button>

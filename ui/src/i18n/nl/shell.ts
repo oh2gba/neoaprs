@@ -8,7 +8,7 @@ export const shell: Record<keyof typeof source, Message> = {
   "header.project_title": "De projectpagina van NeoAPRS",
   "header.beta": "bèta",
   "header.masterclass": "Masterclass",
-  "header.help": "Help",
+  "header.help": "Help & feedback",
   "pill.rx": "Alleen RX",
   "pill.rx_title_radios": "Er wordt niets verzonden. Instellingen → Radio",
   "header.rx.tx": "RX + TX",

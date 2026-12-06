@@ -607,8 +607,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.group": "更新の確認",
   "settings.update.label": "新しいバージョン",
   "settings.update.check": "今すぐ確認",
-  "settings.update.tip_label": "更新の確認について",
-  "settings.update.tip": "6時間ごとに、新しいバージョンが出ているか確認し、あれば上部に「更新」マークを表示します。",
   "settings.update.available": "{version}が利用可能",
   "settings.update.current": "最新です",
   "settings.update.checking": "確認中…",
@@ -641,6 +639,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "種類が「サウンドカード」の無線機のモデムは John Langner (WB2OSZ) の {modem} です。",
   "settings.about.hamlib": "無線機の制御には {program} を使っています。",
   "settings.about.thanks": "試用してご意見をくださったすべての方に感謝します。",
-  "settings.about.feedback_bar":
-    "アイデア、質問、不具合の報告: 上部の{feedback}か{help}から。スマートフォンでは{more}の中です。",
+  "settings.about.feedback_bar": "アイデア、質問、不具合の報告: 上部の{help}から。スマートフォンでは{more}の中です。",
 };

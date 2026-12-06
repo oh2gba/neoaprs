@@ -23,6 +23,8 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.col.type": "Soort",
   "packets.col.data": "Gegevens",
   "packets.show_raw": "Ruwe regels tonen",
+  "packets.columns": "Kolommen",
+  "packets.col.width": "Breedte van kolom {name}",
   "packets.path.direct": "Direct",
   "packets.path.internet": "Internet",
   "packets.path.cut": "Pad ingekort",

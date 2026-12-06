@@ -1,8 +1,9 @@
 // Settings, Map: a box for each layer (Aircraft, Ships) with its source and its receiver's address
 // (components/SettingsLayer.vue), and the Ships box's AISStream key. The keys and what each says of
 // itself. The offered sources come from the daemon (`map.layers[i].offered`); a stored source not
-// among them shows as None. The address field shows only while the choice is an own receiver; the
-// key's row keeps its room while it is not, and shows its field while the choice is AISStream.
+// among them shows as None. With None the box is the Source row alone. The address field shows only
+// while the choice is an own receiver; the key's row keeps its room while it is not, and shows its
+// field while the choice is AISStream.
 import type { Choice } from "@/lib/settingchoices";
 import type { FieldInfo, FieldSpec } from "@/lib/settings";
 import {
@@ -119,13 +120,22 @@ export const LAYER_SPECS: Record<string, FieldSpec> = {
   },
 };
 
+/** Whether a source is chosen: anything of the layer's list but None (a stored one not in it shows as None). */
+function chosen(layer: LayerName, values: Readonly<Record<string, string>>): boolean {
+  const source = values[sourceKey(layer)] ?? "";
+  const all: readonly string[] = layer === "aircraft" ? AIRCRAFT_SOURCES : SHIP_SOURCES;
+  return source !== "none" && all.includes(source);
+}
+
 /**
- * Whether a row is there: an address while the choice is an own receiver; the key's row (its room
+ * Whether a row is there: none but Source while no source is chosen, as the Command's line is there only
+ * while Command is ticked; then an address while the choice is an own receiver, the key's row (its room
  * kept, its field shown by `keyShown`) while it is not.
  */
 export function layerShown(key: string, values: Readonly<Record<string, string>>): boolean {
   const own = layerKey(key);
   if (own === null || own.role === "source") return true;
+  if (!chosen(own.layer, values)) return false;
   const mine = isOwn(values[sourceKey(own.layer)] ?? "");
   if (own.role === "key") return !mine;
   return mine || !hasKeyRow(own.layer);

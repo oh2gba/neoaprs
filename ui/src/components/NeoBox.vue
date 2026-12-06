@@ -1,17 +1,19 @@
 <script setup lang="ts">
 // The conversation Neo of the Messages tab, for questions and feedback (useNeo, held by the shell). A
-// head as a conversation's, the lines as bubbles (the first one made by the page, with a few examples;
+// head as a conversation's with Download logs at its end, the lines as bubbles (the first one made by the page, with a few examples;
 // Neo's at the left, the user's at the right with its state where a message's state is: Sent, Queued,
 // Working, every word in one cell so that nothing moves as it changes), and the line to write with
 // Send (ComposeBar inline). A fixed line of Neo is said in the page's own words, and so is ours past the day's
 // lines. The field is off while a line cannot be said.
 import { computed, onMounted, ref } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
+import DownloadLogs from "@/components/DownloadLogs.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useFieldId } from "@/composables/useFieldId";
 import { useSocketOpen } from "@/composables/useInFlight";
 import { useToNewest } from "@/composables/useToNewest";
 import { neoText } from "@/composables/useNeo";
+import { NEO_NAME_ID } from "@/lib/chats";
 import { t } from "@/i18n";
 import { leftTitle } from "@/lib/compose";
 import { clockText, dateTimeText } from "@/lib/format";
@@ -61,8 +63,9 @@ onMounted(() => {
       >
         <span aria-hidden="true">‹</span>
       </button>
-      <h3 class="convo-title named">{{ t("messages.neo_title") }}</h3>
+      <h3 :id="narrow ? NEO_NAME_ID : undefined" class="convo-title named">{{ t("messages.neo_title") }}</h3>
       <p class="convo-what">{{ t("messages.neo_what") }}</p>
+      <DownloadLogs />
     </header>
     <div ref="log" class="bubbles" role="log" tabindex="0" :aria-label="t('messages.neo_title')">
       <div class="bubble in neo-first">

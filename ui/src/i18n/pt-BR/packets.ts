@@ -22,6 +22,8 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.col.type": "Tipo",
   "packets.col.data": "Dados",
   "packets.show_raw": "Mostrar bruto",
+  "packets.columns": "Colunas",
+  "packets.col.width": "Largura da coluna {name}",
   "packets.path.direct": "Direto",
   "packets.path.internet": "Internet",
   "packets.path.cut": "Caminho encurtado",

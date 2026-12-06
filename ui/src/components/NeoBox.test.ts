@@ -110,10 +110,19 @@ describe("NeoBox", () => {
     expect(wrapper.find(".field-error").exists()).toBe(false);
   });
 
+  it("carries the id Help & feedback flashes on its name where the list is not beside it, else the row does", () => {
+    expect(box().find(".convo-title").attributes("id")).toBeUndefined();
+    const narrow = mount(NeoBox, { props: { narrow: true }, global: withDaemon(daemon) });
+    expect(narrow.get(".convo-title").attributes("id")).toBe("neo-name");
+  });
+
   it("shows nothing of a server that cannot be reached: the line stays Sent", async () => {
     const wrapper = box();
     await tell(daemon, { neoState: state([user(-1, "sent")], { state: "offline" }) });
-    expect(wrapper.find(".convo-head").text()).toBe("NeoQuestions and feedback, shared with the developer");
+    expect(wrapper.find(".convo-head").text()).toBe(
+      "NeoQuestions and feedback, shared with the developerDownload logsCollecting…",
+    );
+    expect(wrapper.find(".downloadlogs-said").text()).toBe("");
     expect(wrapper.findAll(".msg-state > span:not(.twowords-off)").map((s) => s.text())).toEqual(["Sent"]);
   });
 });

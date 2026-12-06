@@ -9,6 +9,10 @@ export const SKED = "sked";
 /** Neo, the help and feedback conversation (topic `neo`). */
 export const NEO = "neo";
 
+/** The id of Neo's name where the page shows it: on its row in the list, or at the head of the conversation
+ * when the list is not beside it (only one of them is drawn at a time). Help & feedback flashes it. */
+export const NEO_NAME_ID = "neo-name";
+
 /** The conversations fixed at the foot of the list, under the separator, in order. */
 export const FIXED_BOTTOM: readonly string[] = [SKED, NEO];
 

@@ -49,11 +49,8 @@ describe("the Daemon mark", () => {
     const header = wrapper.find(".appheader").element;
     const mail = header.querySelector(".headmail");
     expect(header.lastElementChild?.classList.contains("headhelp")).toBe(true);
-    expect(header.lastElementChild?.previousElementSibling?.classList.contains("headfeedback")).toBe(true);
     expect(mail?.nextElementSibling?.nextElementSibling?.id).toBe("rx-switch");
-    expect(mail?.nextElementSibling?.nextElementSibling?.nextElementSibling).toBe(
-      header.lastElementChild?.previousElementSibling,
-    );
+    expect(mail?.nextElementSibling?.nextElementSibling?.nextElementSibling).toBe(header.lastElementChild);
     expect(header.querySelector("h1")?.nextElementSibling?.classList.contains("headmasterclass")).toBe(true);
     expect(mail?.previousElementSibling?.classList.contains("headpills")).toBe(true);
   });
@@ -106,6 +103,20 @@ describe("a text that says RX only", () => {
     await flushPromises();
     expect(wrapper.find(".toast button.linkbutton").exists()).toBe(false);
     expect(wrapper.find(".toast").text()).toContain("nothing was sent");
+  });
+});
+
+describe("Help & feedback", () => {
+  it("opens Neo's conversation in Messages and flashes the name on Neo's row only, as a link to a setting flashes", async () => {
+    const { wrapper } = await open();
+    await wrapper.get(".appheader .headhelp").trigger("click");
+    expect(wrapper.find("[aria-selected='true']").text()).toContain("Messages");
+    expect(wrapper.find(".neoconvo").exists()).toBe(true);
+    const name = () => document.getElementById("neo-name");
+    await vi.waitFor(() => expect(name()?.classList.contains("attend")).toBe(true));
+    expect(name()?.classList.contains("conv-call")).toBe(true);
+    expect(name()?.closest(".conv")?.getAttribute("data-call")).toBe("neo");
+    expect(document.querySelectorAll(".attend")).toHaveLength(1);
   });
 });
 

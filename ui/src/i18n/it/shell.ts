@@ -7,7 +7,7 @@ export const shell: Readonly<Record<keyof typeof en, Message>> = {
   "header.project_title": "La pagina del progetto NeoAPRS",
   "header.beta": "beta",
   "header.masterclass": "Masterclass",
-  "header.help": "Aiuto",
+  "header.help": "Aiuto e feedback",
   "pill.rx": "Solo RX",
   "pill.rx_title_radios": "Non si invia nulla. Impostazioni → Radio",
   "header.rx.tx": "RX + TX",

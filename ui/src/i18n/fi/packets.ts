@@ -23,6 +23,8 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.col.type": "Laji",
   "packets.col.data": "Tiedot",
   "packets.show_raw": "Näytä raaka",
+  "packets.columns": "Sarakkeet",
+  "packets.col.width": "Sarakkeen {name} leveys",
   "packets.path.direct": "Suoraan",
   "packets.path.internet": "Internet",
   "packets.path.cut": "Polkua lyhennetty",

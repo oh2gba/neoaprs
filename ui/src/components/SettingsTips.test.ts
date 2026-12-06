@@ -41,7 +41,6 @@ describe("the (i) of the Settings tab", () => {
     ],
     ["set-radio-1-baud", "About the speed", /Leave it empty.*57600 for a NinoTNC/s],
     ["set-map-radius_km", "About the radius", /bigger download.*150 km is a region/s],
-    ["set-update-now", "About the update check", /Every six hours NeoAPRS asks/],
   ];
 
   it.each(cases)("%s has an (i) called %s that opens to the text and closes on Escape", async (id, label, text) => {
@@ -55,6 +54,10 @@ describe("the (i) of the Settings tab", () => {
     expect(wrapper.find(".info-text").text()).toMatch(text);
     await new DOMWrapper(button.element.closest(".infotip")).trigger("keydown", { key: "Escape" });
     expect(wrapper.find(".info-text").exists()).toBe(false);
+  });
+
+  it("has no (i) beside the update check", () => {
+    expect(tipOf(make(), "set-update-now")).toBeNull();
   });
 
   it("keeps every text to two short lines (the Path's to three) and puts none under a field", () => {

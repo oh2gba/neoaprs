@@ -221,8 +221,8 @@ describe("AppHeader", () => {
       return -parseFloat(four[side === "left" ? 3 : 1] ?? "0");
     };
     const gap = parseFloat(/gap:\s*(\d+)px/.exec(cssRule(".size-phone .appheader"))?.[1] ?? "0");
-    expect(cssRule(".appheader .headmail ~ .headfeedback")).toMatch(/margin-left:\s*0/);
-    expect(cssRule(".appheader .rxswitch ~ .headfeedback")).toMatch(/margin-left:\s*0/);
+    expect(cssRule(".appheader .headmail ~ .headhelp")).toMatch(/margin-left:\s*0/);
+    expect(cssRule(".appheader .rxswitch ~ .headhelp")).toMatch(/margin-left:\s*0/);
     expect(cssRule(".appheader .headword ~ .rxswitch")).toBe("");
     expect(mediaRule("(pointer: coarse)", ".headword::after")).toMatch(/inset:\s*-12px 0;?/);
     expect(reach(".headmail::after", "right")).toBeLessThanOrEqual(gap);
@@ -232,12 +232,12 @@ describe("AppHeader", () => {
     expect(header({ call: "" }).find(".nocall .nocall-text").exists()).toBe(true);
   });
 
-  it("has the RX only switch after the count and before Feedback, and outside the marks that fold", async () => {
+  it("has the RX only switch after the count and before Help & feedback, and outside the marks that fold", async () => {
     const rx = { face: "tx", act: "toggle", title: "header.rx.tx_title", focus: "" } as const;
     const wrapper = header({ unread: 2, pills: pills({ "gps/source": "gpsd" }), rx });
     const button = wrapper.find("#rx-switch");
     expect(button.element.parentElement).toBe(wrapper.element);
-    expect(button.element.nextElementSibling?.classList.contains("headfeedback")).toBe(true);
+    expect(button.element.nextElementSibling?.classList.contains("headhelp")).toBe(true);
     expect(wrapper.find(".appheader").element.lastElementChild?.classList.contains("headhelp")).toBe(true);
     // (the switch's spoken state stands just before it)
     const before = button.element.previousElementSibling?.previousElementSibling;
@@ -274,32 +274,25 @@ describe("AppHeader", () => {
     expect(frames).not.toMatch(/transform|margin|width|padding/);
   });
 
-  it("has Feedback and Help as buttons with the word last, after the RX only switch, with no icon and no title, each asking for Neo", async () => {
+  it("has one button Help & feedback with the words last, after the RX only switch, with no icon and no title, asking for Neo", async () => {
     const rx = { face: "tx", act: "toggle", title: "header.rx.tx_title", focus: "" } as const;
     const wrapper = header({ unread: 2, rx });
-    const feedback = wrapper.get(".headfeedback");
     const help = wrapper.get(".headhelp");
-    for (const [button, word] of [
-      [feedback, "Feedback"],
-      [help, "Help"],
-    ] as const) {
-      expect(button.element.tagName).toBe("BUTTON");
-      expect(button.classes()).toContain("btn");
-      expect(button.text()).toBe(word);
-      expect(button.find("svg").exists()).toBe(false);
-      expect(button.attributes("title")).toBeUndefined();
-      expect(button.attributes("aria-label")).toBeUndefined();
-      expect(button.element.parentElement).toBe(wrapper.element);
-    }
-    expect(feedback.element.previousElementSibling?.id).toBe("rx-switch");
-    expect(feedback.element.nextElementSibling).toBe(help.element);
+    expect(wrapper.findAll(".appheader > button.headword")).toHaveLength(1);
+    expect(help.element.tagName).toBe("BUTTON");
+    expect(help.classes()).toContain("btn");
+    expect(help.text()).toBe("Help & feedback");
+    expect(help.find("svg").exists()).toBe(false);
+    expect(help.attributes("title")).toBeUndefined();
+    expect(help.attributes("aria-label")).toBeUndefined();
+    expect(help.element.parentElement).toBe(wrapper.element);
+    expect(help.element.previousElementSibling?.id).toBe("rx-switch");
     expect(help.element.nextElementSibling).toBeNull();
-    expect(
-      header({ unread: 2 }).get(".headfeedback").element.previousElementSibling?.classList.contains("headmail"),
-    ).toBe(true);
-    await feedback.trigger("click");
+    expect(header({ unread: 2 }).get(".headhelp").element.previousElementSibling?.classList.contains("headmail")).toBe(
+      true,
+    );
     await help.trigger("click");
-    expect(wrapper.emitted("neo")).toEqual([[], []]);
+    expect(wrapper.emitted("neo")).toEqual([[]]);
   });
 
   it("has the Masterclass beside the name as a link that opens the site's Masterclass in the page's language in the browser", async () => {
@@ -320,7 +313,7 @@ describe("AppHeader", () => {
       await nextTick();
       expect(other.get(".headmasterclass").attributes("href")).toBe("https://neo.oh2gba.eu/masterclass/?lang=pt-BR");
       expect(other.get(".headmasterclass").text()).toBe("Masterclass");
-      expect(other.get(".headfeedback").text()).toBe("Feedback");
+      expect(other.get(".headhelp").text()).toBe("Ajuda e feedback");
     } finally {
       setLocale("en");
     }
@@ -328,18 +321,18 @@ describe("AppHeader", () => {
 
   it("keeps the words whole: outside the marks, not shrunk, as high as the marks, and pushed right when nothing stands before them", () => {
     expect(cssRule(".headword")).toMatch(/flex:\s*none/);
-    expect(cssRule(".headfeedback")).toMatch(/margin-left:\s*auto/);
-    expect(cssRule(".appheader .headpills ~ .headfeedback")).toMatch(/margin-left:\s*0/);
-    expect(cssRule(".appheader .headfeedback")).toMatch(/height:\s*var\(--tag-h\)/);
+    expect(cssRule(".headhelp")).toMatch(/margin-left:\s*auto/);
+    expect(cssRule(".appheader .headpills ~ .headhelp")).toMatch(/margin-left:\s*0/);
+    expect(cssRule(".appheader .headhelp")).toMatch(/height:\s*var\(--tag-h\)/);
     expect(cssRule(".rxswitch")).toMatch(/margin-left:\s*auto/);
   });
 
-  it("has neither word on a phone, where they are in the tab bar's More menu", () => {
+  it("has neither Help & feedback nor the Masterclass on a phone, where they are in the tab bar's More menu", () => {
     const was = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
     try {
       const wrapper = header({ unread: 2 });
-      expect(wrapper.find(".headfeedback").exists()).toBe(false);
+      expect(wrapper.find(".headhelp").exists()).toBe(false);
       expect(wrapper.find(".headmasterclass").exists()).toBe(false);
     } finally {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: was });
@@ -488,22 +481,22 @@ describe("the marks on a narrow row", () => {
   });
 
   it("give the words up to More before a mark, and keep the count however narrow the row", async () => {
-    measured(2 * 80 + 8 + 3 * 50, 50);
+    measured(2 * 80 + 8 + 2 * 50, 50);
     const wrapper = header({ unread: 2, pills: [DAEMON, GPS_OK] });
     await nextTick();
-    expect(wrapper.findAll(".headword")).toHaveLength(3);
+    expect(wrapper.findAll(".headword")).toHaveLength(2);
     expect(shown(wrapper)).toEqual(["NeoAPRS", "GPS"]);
-    measured(2 * 80 + 3 * 50 - 1, 50);
+    measured(2 * 80 + 2 * 50 - 1, 50);
     await wrapper.setProps({ pills: [OFFLINE, GPS_OK] });
     await nextTick();
     expect(wrapper.findAll(".headword")).toHaveLength(0);
     expect(wordsFolded.value).toBe(true);
     expect(shown(wrapper)).toEqual(["NeoAPRS: offline", "GPS"]);
     expect(wrapper.find(".headmail").exists()).toBe(true);
-    measured(2 * 80 + 8 + 3 * 50, 50);
+    measured(2 * 80 + 8 + 2 * 50, 50);
     await wrapper.setProps({ pills: [DAEMON, GPS_OK] });
     await nextTick();
-    expect(wrapper.findAll(".headword")).toHaveLength(3);
+    expect(wrapper.findAll(".headword")).toHaveLength(2);
     expect(wordsFolded.value).toBe(false);
   });
 

@@ -634,9 +634,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.update.group": "Controllo aggiornamenti",
   "settings.update.label": "Nuova versione",
   "settings.update.check": "Controlla ora",
-  "settings.update.tip_label": "Informazioni sul controllo aggiornamenti",
-  "settings.update.tip":
-    "Ogni sei ore NeoAPRS chiede se è uscita una versione più recente e mostra in alto il contrassegno Aggiorna.",
   "settings.update.available": "{version} disponibile",
   "settings.update.current": "aggiornato",
   "settings.update.checking": "controllo…",
@@ -669,6 +666,5 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.about.direwolf": "Il modem di una radio di tipo Scheda audio è {modem}, di John Langner, WB2OSZ.",
   "settings.about.hamlib": "Il controllo della radio usa {program}.",
   "settings.about.thanks": "Grazie a tutti quelli che l’hanno provato e hanno mandato i loro riscontri.",
-  "settings.about.feedback_bar":
-    "Idee, domande e segnalazioni di errori: {feedback} o {help} in alto, o in {more} su un telefono.",
+  "settings.about.feedback_bar": "Idee, domande e segnalazioni di errori: {help} in alto, o in {more} su un telefono.",
 };

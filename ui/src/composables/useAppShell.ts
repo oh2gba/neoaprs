@@ -50,7 +50,8 @@ import { headerPills } from "@/lib/pills";
 import { enabledRadios, listensOnly, pageRadios, portsAsks, senders } from "@/lib/radios";
 import { rxSwitch } from "@/lib/rxswitch";
 import { sourcesOf } from "@/lib/alertmode";
-import { NEO, SKED, cqId } from "@/lib/chats";
+import { attend } from "@/lib/attention";
+import { NEO, NEO_NAME_ID, SKED, cqId } from "@/lib/chats";
 import { pageErrors } from "@/lib/pageerrors";
 import { SAY_PAGE_MAX_BYTES, pageInfo, pageWithin } from "@/lib/support";
 import { digiOffered } from "@/lib/gateways";
@@ -188,7 +189,10 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
     ) as unknown as Record<string, unknown>;
   const neo = useNeo(daemon, talk.seeing(NEO), facts, alerts.announceNeo);
   talk.addChats(() => [{ id: NEO, unread: neo.unread.value }]);
-  const openNeo = (): void => talk.writeTo(NEO);
+  const openNeo = (): void => {
+    talk.writeTo(NEO);
+    void attend(NEO_NAME_ID);
+  };
   const sending = computed(() => senders(pageRadios(daemon.radios.value ?? NO_RADIOS, daemon.config.value)));
   const cq = useCqChats(messages, sending, talk.isSeeing, daemon.messagesLoaded);
   talk.addChats(() => cq.entries.value);

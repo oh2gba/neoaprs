@@ -35,7 +35,7 @@ const offered = computed(
 </script>
 
 <template>
-  <ActionRow id="set-update-now" :label="t('settings.update.label')" :tip-label="t('settings.update.tip_label')">
+  <ActionRow id="set-update-now" :label="t('settings.update.label')">
     <button id="set-update-now" class="btn" type="button" :disabled="running" @click="emit('check')">
       {{ t("settings.update.check") }}
     </button>
@@ -49,8 +49,5 @@ const offered = computed(
       </template>
       <button v-if="offered" type="button" class="btn" @click="emit('update')">{{ t("pill.update") }}</button>
     </span>
-    <template #tip
-      ><span class="info-line">{{ t("settings.update.tip") }}</span></template
-    >
   </ActionRow>
 </template>

@@ -22,6 +22,8 @@ export const packets: Readonly<Record<keyof typeof en, Message>> = {
   "packets.col.type": "Tipo",
   "packets.col.data": "Datos",
   "packets.show_raw": "Mostrar en bruto",
+  "packets.columns": "Columnas",
+  "packets.col.width": "Ancho de la columna {name}",
   "packets.path.direct": "Directo",
   "packets.path.internet": "Internet",
   "packets.path.cut": "Ruta acortada",

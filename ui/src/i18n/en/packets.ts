@@ -19,6 +19,8 @@ export const packets = {
   "packets.col.type": "Type",
   "packets.col.data": "Data",
   "packets.show_raw": "Show raw",
+  "packets.columns": "Columns",
+  "packets.col.width": "Width of column {name}",
   "packets.path.direct": "Direct",
   "packets.path.internet": "Internet",
   "packets.path.cut": "Path shortened",

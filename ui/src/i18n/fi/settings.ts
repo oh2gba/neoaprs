@@ -627,9 +627,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.group": "Päivitysten tarkistus",
   "settings.update.label": "Uusi versio",
   "settings.update.check": "Tarkista nyt",
-  "settings.update.tip_label": "Tietoa: päivitysten tarkistus",
-  "settings.update.tip":
-    "NeoAPRS kysyy kuuden tunnin välein, onko uudempi versio ilmestynyt, ja näyttää ylhäällä Päivitys-merkin.",
   "settings.update.available": "{version} saatavilla",
   "settings.update.current": "ajan tasalla",
   "settings.update.checking": "tarkistetaan…",
@@ -661,6 +658,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "Äänikortti-tyypin radion modeemi on John Langnerin (WB2OSZ) {modem}.",
   "settings.about.hamlib": "Radion ohjaus käyttää ohjelmaa {program}.",
   "settings.about.thanks": "Kiitos kaikille, jotka kokeilivat ohjelmaa ja antoivat palautetta.",
-  "settings.about.feedback_bar":
-    "Ideat, kysymykset ja vikailmoitukset: {feedback} tai {help} ylhäällä, puhelimessa {more}-valikossa.",
+  "settings.about.feedback_bar": "Ideat, kysymykset ja vikailmoitukset: {help} ylhäällä, puhelimessa {more}-valikossa.",
 };

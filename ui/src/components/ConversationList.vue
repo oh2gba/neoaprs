@@ -25,7 +25,7 @@ import { useDragToMap } from "@/composables/useDragToMap";
 import { useSure } from "@/composables/useSure";
 import { ageText } from "@/lib/format";
 import { shownText } from "@/lib/lock";
-import type { ChatEntry } from "@/lib/chats";
+import { NEO, NEO_NAME_ID, type ChatEntry } from "@/lib/chats";
 import { askedNote, conversationName, isHighlighted, overheardPair, type Conversation } from "@/lib/messages";
 import { unreadText } from "@/lib/unread";
 
@@ -233,7 +233,7 @@ function remove(call: string): void {
           @click="choose($event, c.id)"
           @keydown.enter="cardKey($event, c.id)"
         >
-          <span class="conv-call"
+          <span :id="c.id === NEO ? NEO_NAME_ID : undefined" class="conv-call"
             >{{ c.name
             }}<TagMark v-if="c.radio !== null" class="conv-radio" tone="outline">{{ c.radio }}</TagMark></span
           >

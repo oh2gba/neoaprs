@@ -78,6 +78,22 @@
   border-radius: var(--radius-box);
   box-shadow: var(--shadow);
 }
+/* the notes form (What's new) blocks nothing: no scrim, and only the window itself takes the pointer; it
+   stands at the bottom left, over the map, and on a phone as a sheet at the bottom (responsive.css) */
+.updatedialog-beside {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 40;
+  display: flex;
+  width: min(420px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.updatedialog-beside > .updatedialog {
+  width: 100%;
+  max-height: min(60vh, calc(100vh - 120px));
+  pointer-events: auto;
+}
 .updatedialog:focus,
 .pathbuild:focus,
 .logsdialog:focus,
@@ -282,10 +298,6 @@
 }
 .httpsguide-print {
   margin-top: 8px;
-}
-/* the last line of About: saving the logs as a file, quieter than the group's text */
-.about-download {
-  font-size: 12px;
 }
 /* the window of Check this computer (DoctorDialog): the frame of the logs windows, wider for the lines of
    the doctor, and as high with the result as while the check runs; the result scrolls inside. The

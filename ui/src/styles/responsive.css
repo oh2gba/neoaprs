@@ -441,6 +441,21 @@ button,
   padding-top: calc(12px + env(safe-area-inset-top));
   padding-bottom: calc(14px + env(safe-area-inset-bottom));
 }
+.size-phone .updatedialog-beside {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+}
+.size-phone .updatedialog-beside > .updatedialog {
+  width: 100%;
+  height: auto;
+  max-height: 55vh;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: var(--radius-box) var(--radius-box) 0 0;
+  padding-top: 12px;
+}
 .size-phone .updatedialog-state {
   min-height: 4.2em;
 }

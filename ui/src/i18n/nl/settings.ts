@@ -638,8 +638,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.group": "Updates",
   "settings.update.label": "Nieuwe versie",
   "settings.update.check": "Nu controleren",
-  "settings.update.tip_label": "Over updates",
-  "settings.update.tip": "Elke zes uur vraagt NeoAPRS of er een nieuwere versie is; zo ja, dan staat bovenaan Update.",
   "settings.update.available": "{version} beschikbaar",
   "settings.update.current": "up-to-date",
   "settings.update.checking": "controleren…",
@@ -672,6 +670,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "Het modem van een radio van het type Geluidskaart is {modem} van John Langner, WB2OSZ.",
   "settings.about.hamlib": "De radiobesturing gebruikt {program}.",
   "settings.about.thanks": "Dank aan iedereen die het uitprobeerde en feedback stuurde.",
-  "settings.about.feedback_bar":
-    "Ideeën, vragen en bugmeldingen: {feedback} of {help} bovenaan, op een telefoon onder {more}.",
+  "settings.about.feedback_bar": "Ideeën, vragen en bugmeldingen: {help} bovenaan, op een telefoon onder {more}.",
 };

@@ -1,13 +1,12 @@
 <script setup lang="ts">
-// The About group, last of the Settings tab: the version, authors, licence, source links, the HF
-// modem and (where installed) the sound card modem and the radio control with versions, and Download
-// logs as the last line.
+// The About group, last of the Settings tab: the version, authors, the licence with the source link on its
+// line, the HF modem and (where installed) the sound card modem and the radio control with versions, the
+// thanks and where to ask.
 import { computed } from "vue";
 import { t } from "@/i18n";
 import SettingsGroup from "@/components/SettingsGroup.vue";
 import RichMessage from "@/components/RichMessage.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
-import { useSupportLogs } from "@/composables/useSupportLogs";
 import {
   ABOUT_AUTHOR,
   ABOUT_DIREWOLF,
@@ -22,15 +21,11 @@ import {
 } from "@/lib/about";
 import { LIMITS } from "@/protocol/lists";
 
-const { version, call, connection, panel, status } = useDaemonContext();
-const logs = useSupportLogs({ call, connection, daemonVersion: version, panelWidth: panel.width });
+const { version, status } = useDaemonContext();
 /** Whether this installation carries Direwolf, known from the status. */
 const direwolf = computed(() => status.value !== null && !status.value.unavailable_types.includes("direwolf"));
 /** The Hamlib whose rigctld this installation carries, known from the status; "" for none. */
 const hamlib = computed(() => status.value?.hamlib ?? "");
-const downloadLabel = computed(() =>
-  logs.running.value ? t("settings.help.collecting") : t("settings.help.download"),
-);
 </script>
 
 <template>
@@ -47,10 +42,8 @@ const downloadLabel = computed(() =>
             t("settings.about.license_link")
           }}</a></template
         ></RichMessage
-      >
-    </p>
-    <p>
-      <a :href="ABOUT_SOURCE_URL" target="_blank" rel="noopener noreferrer">{{ t("settings.about.source") }}</a>
+      >{{ " "
+      }}<a :href="ABOUT_SOURCE_URL" target="_blank" rel="noopener noreferrer">{{ t("settings.about.source") }}</a>
     </p>
     <p>
       <RichMessage id="settings.about.modem"
@@ -80,26 +73,6 @@ const downloadLabel = computed(() =>
       >
     </p>
     <p class="muted">{{ t("settings.about.thanks") }}</p>
-    <p>
-      {{
-        t("settings.about.feedback_bar", {
-          feedback: t("settings.help.label"),
-          help: t("header.help"),
-          more: t("tab.more"),
-        })
-      }}
-    </p>
-    <p class="about-download muted">
-      <button id="set-help-logs" type="button" class="linkbtn" :disabled="logs.running.value" @click="logs.collect">
-        {{ downloadLabel }}
-      </button>
-      <span role="status"
-        ><template v-if="logs.saved.value !== null">
-          · {{ t("settings.help.ready", { file: logs.saved.value }) }}</template
-        ><template v-else-if="logs.problem.value">
-          · <span class="field-error">{{ logs.problem.value }}</span></template
-        ></span
-      >
-    </p>
+    <p>{{ t("settings.about.feedback_bar", { help: t("header.help"), more: t("tab.more") }) }}</p>
   </SettingsGroup>
 </template>

@@ -9,7 +9,7 @@ export const fr: Catalogue = {
   "header.project_title": "La page du projet NeoAPRS",
   "header.beta": "bêta",
   "header.masterclass": "Masterclass",
-  "header.help": "Aide",
+  "header.help": "Aide et commentaires",
   "pill.rx": "RX seul",
   "pill.rx_title_radios": "Rien n'est envoyé. Réglages → Radio",
   "header.rx.tx": "RX + TX",
@@ -1141,6 +1141,8 @@ export const fr: Catalogue = {
   "packets.col.type": "Type",
   "packets.col.data": "Données",
   "packets.show_raw": "Afficher le brut",
+  "packets.columns": "Colonnes",
+  "packets.col.width": "Largeur de la colonne {name}",
   "packets.path.direct": "Direct",
   "packets.path.internet": "Internet",
   "packets.path.cut": "Chemin raccourci",
@@ -2185,9 +2187,6 @@ export const fr: Catalogue = {
   "settings.update.group": "Mises à jour",
   "settings.update.label": "Nouvelle version",
   "settings.update.check": "Vérifier maintenant",
-  "settings.update.tip_label": "À propos des mises à jour",
-  "settings.update.tip":
-    "Toutes les six heures, NeoAPRS demande si une version plus récente est sortie et affiche en haut la pastille Mise à jour.",
   "settings.update.available": "{version} disponible",
   "settings.update.current": "à jour",
   "settings.update.checking": "vérification…",
@@ -2220,7 +2219,7 @@ export const fr: Catalogue = {
   "settings.about.hamlib": "Le pilotage de la radio utilise {program}.",
   "settings.about.thanks": "Merci à toutes celles et ceux qui l'ont essayé et ont envoyé leurs retours.",
   "settings.about.feedback_bar":
-    "Idées, questions et rapports de bogue : {feedback} ou {help} en haut, ou dans {more} sur un téléphone.",
+    "Idées, questions et rapports de bogue : {help} en haut, ou dans {more} sur un téléphone.",
 
   // phone
   "phone.code.label": "Ouvrir sur un téléphone",

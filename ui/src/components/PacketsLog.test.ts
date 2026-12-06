@@ -1,8 +1,8 @@
 import { mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import PacketsLog from "@/components/PacketsLog.vue";
 import { clockText } from "@/lib/format";
-import { usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
+import { forgetPacketColumns, usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
 import { PACKETS_PARTS_TABLE, PACKETS_TABLE } from "@/lib/layout";
 import { cssRule } from "@/test/css";
 import type { DecodedPosition, RadioRow } from "@/protocol/protocol";
@@ -28,6 +28,12 @@ const packets = new Map([
   ],
   ["3", packet(3, { source: "OH2GBA", direction: "out", tnc2: "OH2GBA>APZNEO:!6007.47N/02429.82E- our beacon" })],
 ]);
+
+beforeEach(() => {
+  localStorage.removeItem("NeoAPRS.packetshidden");
+  localStorage.removeItem("NeoAPRS.packetswidths");
+  forgetPacketColumns();
+});
 
 afterEach(() => {
   usePacketFilter().value = "";
@@ -385,12 +391,13 @@ describe("PacketsLog: one line for each packet and radio", () => {
 describe("PacketsLog Show raw", () => {
   const tick = (wrapper: ReturnType<typeof mount>) => wrapper.find("fieldset.filters .toolbar label.check input");
 
-  it("is a tick box in the filter box, after the filter field, the box's only other control, unticked at first", () => {
+  it("is a tick box in the filter box, after the filter field and before Columns, the box's only other controls, unticked at first", () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
     const label = wrapper.find("fieldset.filters .toolbar label.check");
     expect(label.text()).toBe("Show raw");
     expect(label.element.previousElementSibling?.matches("input[type='search']")).toBe(true);
-    expect(wrapper.findAll("fieldset.filters button")).toHaveLength(0);
+    expect(wrapper.findAll("fieldset.filters button").map((b) => b.text())).toEqual(["Columns"]);
+    expect(label.element.nextElementSibling?.classList.contains("packetcols")).toBe(true);
     expect((tick(wrapper).element as HTMLInputElement).checked).toBe(false);
   });
 
@@ -658,5 +665,164 @@ describe("PacketsLog with one radio", () => {
       .find((dt) => dt.text() === "Came by")
       ?.element.nextElementSibling?.textContent?.trim();
     expect(came).toBe("Packet - heard on radio Packet");
+  });
+});
+
+describe("PacketsLog columns", () => {
+  const heads = (wrapper: ReturnType<typeof mount>) => wrapper.findAll("thead th").map((th) => th.text());
+  const ticks = (wrapper: ReturnType<typeof mount>) =>
+    wrapper.findAll<HTMLInputElement>(".packetcols-box input[type='checkbox']");
+  const openBox = async (wrapper: ReturnType<typeof mount>) => {
+    await wrapper.get(".packetcols > button").trigger("click");
+    return wrapper.get(".packetcols-box");
+  };
+
+  it("offers Columns, a button that opens a box with a tick for each column of the form shown, all ticked at first", async () => {
+    const wrapper = mount(PacketsLog, { props: { packets }, attachTo: document.body });
+    const button = wrapper.get(".packetcols > button");
+    expect(button.attributes("aria-expanded")).toBe("false");
+    const box = await openBox(wrapper);
+    expect(button.attributes("aria-expanded")).toBe("true");
+    expect(box.attributes("aria-label")).toBe("Columns");
+    expect(box.findAll("label").map((label) => label.text())).toEqual(heads(wrapper));
+    expect(ticks(wrapper).every((tick) => tick.element.checked)).toBe(true);
+    await wrapper.find(".packets-raw input").setValue(true);
+    expect(
+      wrapper
+        .get(".packetcols-box")
+        .findAll("label")
+        .map((label) => label.text()),
+    ).toEqual(["Time", "Dir", "Via", "Packet"]);
+    wrapper.unmount();
+  });
+
+  it("hides a column that is unticked, in the head and on every line, and shows it again when ticked", async () => {
+    const wrapper = mount(PacketsLog, { props: { packets }, attachTo: document.body });
+    await openBox(wrapper);
+    await wrapper.get(".packetcols-box [data-column='path'] input").setValue(false);
+    expect(heads(wrapper)).toEqual(["Time", "Via", "Source", "Destination", "Type", "Data"]);
+    expect(wrapper.findAll("td.path")).toHaveLength(0);
+    expect(wrapper.findAll("tr.packet-row")[0]?.findAll("td")).toHaveLength(6);
+    await wrapper.get(".packetcols-box [data-column='path'] input").setValue(true);
+    expect(heads(wrapper)).toContain("Path");
+    wrapper.unmount();
+  });
+
+  it("keeps the last ticked column: its tick cannot be taken away", async () => {
+    const wrapper = mount(PacketsLog, { props: { packets }, attachTo: document.body });
+    await wrapper.find(".packets-raw input").setValue(true);
+    await openBox(wrapper);
+    for (const column of ["time", "dir", "via"])
+      await wrapper.get(`.packetcols-box [data-column='${column}'] input`).setValue(false);
+    expect(heads(wrapper)).toEqual(["Packet"]);
+    expect(wrapper.get<HTMLInputElement>(".packetcols-box [data-column='packet'] input").element.disabled).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("closes the box with Escape, putting the focus back on Columns", async () => {
+    const wrapper = mount(PacketsLog, { props: { packets }, attachTo: document.body });
+    await openBox(wrapper);
+    await wrapper.get(".packetcols-box input").trigger("keydown", { key: "Escape" });
+    expect(wrapper.find(".packetcols-box").exists()).toBe(false);
+    expect(document.activeElement).toBe(wrapper.get(".packetcols > button").element);
+    wrapper.unmount();
+  });
+
+  it("remembers the hidden columns on this device, one choice for the tab and the card", async () => {
+    const tab = mount(PacketsLog, { props: { packets }, attachTo: document.body });
+    await openBox(tab);
+    await tab.get(".packetcols-box [data-column='via'] input").setValue(false);
+    expect(localStorage.getItem("NeoAPRS.packetshidden")).toBe("via");
+    const card = mount(PacketsLog, { props: { packets } });
+    expect(heads(card)).not.toContain("Via");
+    tab.unmount();
+    forgetPacketColumns();
+    expect(heads(mount(PacketsLog, { props: { packets } }))).not.toContain("Via");
+  });
+
+  it("never sorts: the heads are no buttons and a click on one leaves the newest packet on top", async () => {
+    const wrapper = mount(PacketsLog, { props: { packets } });
+    expect(wrapper.findAll("thead button, thead [aria-sort]")).toHaveLength(0);
+    const first = () => wrapper.findAll("tr.packet-row")[0]?.find("td.source").text();
+    expect(first()).toBe("OH2GBA");
+    for (const th of wrapper.findAll("thead th")) await th.trigger("click");
+    expect(first()).toBe("OH2GBA");
+  });
+
+  it("has an edge to widen or narrow every column but the last, reached by the keys, named for the column", () => {
+    const wrapper = mount(PacketsLog, { props: { packets } });
+    const edges = wrapper.findAll("thead .colgrip");
+    expect(edges).toHaveLength(6);
+    expect(wrapper.findAll("thead th").at(-1)?.find(".colgrip").exists()).toBe(false);
+    expect(edges[0]?.attributes()).toMatchObject({
+      role: "separator",
+      "aria-orientation": "vertical",
+      tabindex: "0",
+      "aria-label": "Width of column Time",
+    });
+    expect(cssRule(".grid.packets .colgrip")).toMatch(/cursor:\s*col-resize/);
+  });
+
+  it("sets the widths with the arrow keys, 10 pixels a press and 50 with Shift, all columns before the last at once, and lays the table out by them", async () => {
+    const wrapper = mount(PacketsLog, { props: { packets } });
+    expect(wrapper.get("table").classes()).not.toContain("sized");
+    const edge = () => wrapper.findAll("thead .colgrip")[2];
+    await edge()?.trigger("keydown", { key: "ArrowRight" });
+    const stored = () => localStorage.getItem("NeoAPRS.packetswidths");
+    expect(stored()).toBe("time:32,via:32,source:42,destination:32,path:32,type:32");
+    expect(wrapper.get("table").classes()).toContain("sized");
+    expect(wrapper.findAll("thead th").map((th) => th.attributes("style") ?? "")).toEqual([
+      "width: 32px;",
+      "width: 32px;",
+      "width: 42px;",
+      "width: 32px;",
+      "width: 32px;",
+      "width: 32px;",
+      "",
+    ]);
+    await edge()?.trigger("keydown", { key: "ArrowRight", shiftKey: true });
+    expect(stored()).toContain("source:92");
+    await edge()?.trigger("keydown", { key: "ArrowLeft" });
+    expect(stored()).toContain("source:82");
+    expect(edge()?.attributes("aria-valuenow")).toBe("82");
+    expect(cssRule(".grid.packets.sized")).toMatch(/table-layout:\s*fixed/);
+  });
+
+  it("follows the pointer while an edge is dragged, never narrower than a few letters", async () => {
+    const wrapper = mount(PacketsLog, { props: { packets } });
+    const edge = wrapper.findAll("thead .colgrip")[0];
+    const at = (clientX: number) => ({ clientX, button: 0, pointerId: 1 });
+    await edge?.trigger("pointerdown", at(100));
+    await edge?.trigger("pointermove", at(160));
+    expect(localStorage.getItem("NeoAPRS.packetswidths")).toContain("time:92");
+    await edge?.trigger("pointermove", at(0));
+    expect(localStorage.getItem("NeoAPRS.packetswidths")).toContain("time:32");
+    await edge?.trigger("pointerup", at(0));
+    await edge?.trigger("pointermove", at(300));
+    expect(localStorage.getItem("NeoAPRS.packetswidths")).toContain("time:32");
+  });
+
+  it("forgets the widths on a double click on an edge, and the table lays out by itself again", async () => {
+    localStorage.setItem("NeoAPRS.packetswidths", "time:80,via:70,source:90,destination:90,path:90,type:70");
+    const wrapper = mount(PacketsLog, { props: { packets } });
+    expect(wrapper.get("table").classes()).toContain("sized");
+    await wrapper.findAll("thead .colgrip")[1]?.trigger("dblclick");
+    expect(wrapper.get("table").classes()).not.toContain("sized");
+    expect(localStorage.getItem("NeoAPRS.packetswidths")).toBe("");
+  });
+
+  it("keeps no edge and no widths while the tab is too narrow for the table and each packet is a block", async () => {
+    localStorage.setItem("NeoAPRS.packetswidths", "time:80");
+    const width = stubWidth(PACKETS_PARTS_TABLE - 1);
+    try {
+      const wrapper = mount(PacketsLog, { props: { packets }, attachTo: document.body });
+      await wrapper.vm.$nextTick();
+      expect(wrapper.get("table").classes()).toContain("stacked");
+      expect(wrapper.get("table").classes()).not.toContain("sized");
+      expect(wrapper.findAll(".colgrip")).toHaveLength(0);
+      wrapper.unmount();
+    } finally {
+      width.restore();
+    }
   });
 });

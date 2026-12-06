@@ -113,6 +113,7 @@ describe("SettingsForm", () => {
         1 + // (the computer's Notification: only where the computer has a pop-up, which this one has not)
         1 + // (Language)
         -1 + // (the Ships box's receiver's address: in the key's place only with My own receiver)
+        -2 + // (the aircraft's address and the ships' key: under Source only while a source is chosen)
         1, // (Add radio, the last row of the Radio group; one radio has no Name)
     );
     expect(wrapper.find("#set-igate-password").exists()).toBe(false);
@@ -1496,11 +1497,11 @@ describe("SettingsForm", () => {
           .find("fieldset:has(#set-map-radius_km)")
           .findAll(".field label")
           .map((l) => l.text()),
-      ).toEqual(["Radius", "Detailed map", "Source", "Receiver's address", "Source", "Key"]);
+      ).toEqual(["Radius", "Detailed map", "Source", "Source"]);
     });
 
     it("has a box for each layer, Aircraft and Ships, each with its Source, that end the group, and Radius and Detailed map outside them", () => {
-      const { wrapper } = mount_();
+      const { wrapper } = mount_(mapState(), { "map/aircraft": "adsbfi", "map/ships": "fintraffic" });
       const group = wrapper.find("fieldset:has(#set-map-radius_km)");
       const boxes = group.findAll("fieldset.subbox");
       expect(boxes.map((b) => b.find("legend").text())).toEqual(["Aircraft", "Ships"]);

@@ -48,12 +48,15 @@ function roomOnly(wrapper: ReturnType<typeof make>["wrapper"], selector: string)
 }
 
 describe("Settings, Map: aircraft and ships", () => {
-  it("has the Source rows of Aircraft and Ships, each in the box of its layer and at None out of the box, the aircraft's address only as its room", () => {
+  it("has the Source rows of Aircraft and Ships, each in the box of its layer and at None out of the box, with no other row and no empty room", () => {
     const { wrapper } = make();
     expect(wrapper.find<HTMLSelectElement>("#set-map-aircraft").element.value).toBe("none");
     expect(wrapper.find<HTMLSelectElement>("#set-map-ships").element.value).toBe("none");
-    expect(roomOnly(wrapper, "#set-map-aircraft_host")).toBe(true);
-    expect(wrapper.find("#set-map-ships_host").exists()).toBe(false);
+    for (const gone of ["#set-map-aircraft_host", "#set-map-ships_host", "#set-map-ships_key"])
+      expect(wrapper.find(gone).exists(), gone).toBe(false);
+    expect(wrapper.find(".receiverstatus").exists()).toBe(false);
+    expect(wrapper.find(".keystatus").exists()).toBe(false);
+    expect(wrapper.findAll(".field-room")).toHaveLength(0);
     expect(wrapper.find('label[for="set-map-aircraft"]').text()).toBe("Source");
     expect(wrapper.find('label[for="set-map-ships"]').text()).toBe("Source");
     expect(wrapper.find("#set-map-aircraft").element.closest("fieldset")?.querySelector("legend")?.textContent).toBe(
@@ -266,25 +269,37 @@ describe("the state of an own receiver in words", () => {
     expect(localStorage.getItem("NeoAPRS.layer.aircraft")).toBeNull();
   });
 
-  it("has the same rows in the Ships box whatever its source, the status rows two lines high, so choosing one moves nothing below", async () => {
+  it("has the Source row alone while None is chosen, and grows by the same rows whatever source is chosen, so changing one source for another moves nothing below", async () => {
     const { wrapper } = make();
     const box = (id: string) => wrapper.find(`#set-map-${id}`).element.closest("fieldset");
     const rows = (id: string) =>
       [...(box(id)?.querySelectorAll(":scope .field, :scope .statusflat") ?? [])].map((row) =>
         row.classList.contains("field") ? "field" : "status",
       );
-    for (const [layer, sources] of [["ships", ["none", "fintraffic", "aisstream", "receiver", "none"]]] as const) {
+    for (const [layer, sources] of [
+      ["ships", ["fintraffic", "aisstream", "receiver", "fintraffic"]],
+      ["aircraft", ["adsbfi", "receiver", "adsbfi"]],
+    ] as const) {
+      expect(rows(layer)).toEqual(["field"]);
       const seen = new Set<string>();
       for (const source of sources) {
         await wrapper.find(`#set-map-${layer}`).setValue(source);
         seen.add(rows(layer).join(" "));
       }
       expect([layer, [...seen]]).toEqual([layer, ["field field status"]]);
+      await wrapper.find(`#set-map-${layer}`).setValue("none");
+      expect(rows(layer)).toEqual(["field"]);
     }
   });
 
+  it("drops the rows under Source for a stored source the page does not know, which shows as None", () => {
+    const { wrapper } = make({ "map/ships": "gone", "map/aircraft": "gone" });
+    expect(wrapper.find("#set-map-ships_key").exists()).toBe(false);
+    expect(wrapper.find("#set-map-aircraft_host").exists()).toBe(false);
+  });
+
   it("gives the second row of a layer's box, the address or the key, the same room whatever its label's length", async () => {
-    const { wrapper } = make();
+    const { wrapper } = make({ "map/ships": "fintraffic" });
     const second = (id: string) => wrapper.find(`#set-map-${id}`).element.closest(".field");
     expect(second("ships_key")?.classList.contains("layerslot")).toBe(true);
     await wrapper.find("#set-map-ships").setValue("receiver");
@@ -300,7 +315,7 @@ describe("the state of an own receiver in words", () => {
       wrapper.find("#set-map-ships_key").element.closest<HTMLElement>(".field");
 
     it("keeps the key's room while another source is chosen, so nothing moves when AISStream is chosen", async () => {
-      const { wrapper } = make();
+      const { wrapper } = make({ "map/ships": "fintraffic" });
       const row = keyRow(wrapper);
       expect(row?.classList.contains("field-room")).toBe(true);
       expect(row?.hasAttribute("inert")).toBe(true);

@@ -18,8 +18,11 @@
 // check and from the line shown once after an update, it shows "What's new in NeoAPRS 0.12.0"
 // and only the notes of the running version, or with `since` of every version after that one
 // up to it (the daemon reads them from the changelog); no version page note, no update, no
-// steps; the release page is offered when the notes cannot be fetched.
-import { computed, ref, watch } from "vue";
+// steps; the release page is offered when the notes cannot be fetched. That form blocks nothing:
+// a window at the bottom left beside the work (a sheet at the bottom on a phone, under the top bar
+// and the tabs), no dimmed page, the focus free to leave it; it takes the focus when it opens, gives
+// it back on closing unless it is elsewhere, and closes by its cross or Escape while the focus is in it.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import IconButton from "@/components/IconButton.vue";
 import UpdateSteps from "@/components/UpdateSteps.vue";
 import { t } from "@/i18n";
@@ -65,9 +68,33 @@ const cancellable = computed(
 );
 
 const dialog = ref<HTMLElement | null>(null);
-const keys = useDialogFocus(dialog, () => emit("close"), {
-  first: () => dialog.value?.querySelector<HTMLElement>(".updatedialog-go") ?? null,
-});
+const keys = props.notesOnly
+  ? useBesideFocus()
+  : useDialogFocus(dialog, () => emit("close"), {
+      first: () => dialog.value?.querySelector<HTMLElement>(".updatedialog-go") ?? null,
+    });
+
+/** The notes form's keys: Escape inside it closes it; the focus goes in at the start and back at the end. */
+function useBesideFocus() {
+  let before: Element | null = null;
+  onMounted(() => {
+    before = document.activeElement;
+    dialog.value?.focus();
+  });
+  onBeforeUnmount(() => {
+    const focused = document.activeElement;
+    const free = focused === null || focused === document.body || (dialog.value?.contains(focused) ?? false);
+    if (free && before instanceof HTMLElement && before.isConnected) before.focus();
+  });
+  return {
+    onKey(event: KeyboardEvent): void {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      emit("close");
+    },
+  };
+}
 
 // asked when the dialog opens, or when the socket opens if it was closed then (the daemon restarting)
 watch(
@@ -90,12 +117,16 @@ const cancel = (): boolean => send({ cmd: "update_cancel" });
 </script>
 
 <template>
-  <div class="updatedialog-backdrop" @pointerdown.self="emit('close')" @keydown="keys.onKey">
+  <div
+    :class="notesOnly ? 'updatedialog-beside' : 'updatedialog-backdrop'"
+    @pointerdown.self="!notesOnly && emit('close')"
+    @keydown="keys.onKey"
+  >
     <section
       ref="dialog"
       class="updatedialog"
       role="dialog"
-      aria-modal="true"
+      :aria-modal="notesOnly ? undefined : 'true'"
       aria-labelledby="updatedialog-title"
       tabindex="-1"
     >

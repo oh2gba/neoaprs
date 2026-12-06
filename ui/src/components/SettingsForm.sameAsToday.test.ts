@@ -83,17 +83,13 @@ const SETTINGS_TAB = {
   ]),
   "Web page": only("Web page", ["set-web-network"]),
   Notifications: NOTIFICATIONS,
-  // the radius, and in a box for each layer its source: the receiver's address is there with My own
-  // receiver, and its room in the Aircraft box with another; the room of AISStream's key is kept in
-  // the Ships box
-  Map: box(
-    ["set-map-radius_km", "set-map-aircraft", "set-map-aircraft_host", "set-map-ships", "set-map-ships_key"],
-    5,
-    ["Map", "Aircraft", "Ships"],
-  ),
+  // the radius, and in a box for each layer its source alone while None is chosen (the rows under it
+  // come with a source)
+  Map: box(["set-map-radius_km", "set-map-aircraft", "set-map-ships"], 3, ["Map", "Aircraft", "Ships"]),
   "Update check": only("Update check", ["set-update-now"]),
   Help: box(["set-help-check"], 1, ["Help"]),
-  About: box(["set-help-logs"], 0, ["About"]),
+  // (Download logs is at the head of Neo's conversation)
+  About: box([], 0, ["About"]),
 };
 // the Repeating tab (29 Nov 2026): the (i) of the Digipeater group is in its legend, and the list
 // of what was repeated and passed is a group of the tab

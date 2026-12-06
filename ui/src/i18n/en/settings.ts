@@ -623,8 +623,6 @@ export const settings = {
   "settings.update.group": "Update check",
   "settings.update.label": "New version",
   "settings.update.check": "Check now",
-  "settings.update.tip_label": "About the update check",
-  "settings.update.tip": "Every six hours NeoAPRS asks if a newer version is out, and shows an Update mark at the top.",
   "settings.update.available": "{version} available",
   "settings.update.current": "up to date",
   "settings.update.checking": "checking…",
@@ -656,6 +654,5 @@ export const settings = {
   "settings.about.direwolf": "The modem of a Sound card radio is {modem} by John Langner, WB2OSZ.",
   "settings.about.hamlib": "Radio control uses {program}.",
   "settings.about.thanks": "Thanks to everyone who tried it and sent feedback.",
-  "settings.about.feedback_bar":
-    "Ideas, questions and bug reports: {feedback} or {help} at the top, or in {more} on a phone.",
+  "settings.about.feedback_bar": "Ideas, questions and bug reports: {help} at the top, or in {more} on a phone.",
 } as const;

@@ -155,23 +155,22 @@ h4,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* the Masterclass link beside the name and Feedback at the right end (components/AppHeader.vue): whole words,
-   given up to More together where they would cost a mark. Feedback is a button as high as the marks, after the RX only switch at the header's gap, and
-   pushed right itself when nothing stands before it */
+/* the Masterclass link beside the name and Help & feedback at the right end (components/AppHeader.vue): whole
+   words, given up to More together where they would cost a mark. Help & feedback is a button as high as the marks,
+   after the RX only switch at the header's gap, and pushed right itself when nothing stands before it */
 .headword {
   flex: none;
 }
-.headfeedback {
+.headhelp {
   margin-left: auto;
 }
-.appheader .headfeedback,
 .appheader .headhelp {
   min-height: 0;
   height: var(--tag-h);
 }
-.appheader .headpills ~ .headfeedback,
-.appheader .headmail ~ .headfeedback,
-.appheader .rxswitch ~ .headfeedback {
+.appheader .headpills ~ .headhelp,
+.appheader .headmail ~ .headhelp,
+.appheader .rxswitch ~ .headhelp {
   margin-left: 0;
 }
 .main {

@@ -328,10 +328,10 @@ describe("on a phone", () => {
     }
   });
 
-  it("has Feedback, Help and the Masterclass after the tabs in More, also when every tab fits", async () => {
+  it("has Help & feedback and the Masterclass after the tabs in More, also when every tab fits", async () => {
     const wrapper = await make(687, {}, "phone");
     await opened(wrapper);
-    expect(listed(wrapper)).toEqual(["Feedback", "Help", "Masterclass"]);
+    expect(listed(wrapper)).toEqual(["Help & feedback", "Masterclass"]);
     const masterclass = wrapper.find("a.tabmenu-masterclass");
     expect(masterclass.attributes()).toMatchObject({
       href: "https://neo.oh2gba.eu/masterclass/?lang=en",
@@ -342,13 +342,13 @@ describe("on a phone", () => {
     wrapper.unmount();
     const some = await make(300, {}, "phone");
     await opened(some);
-    expect(listed(some).slice(-3)).toEqual(["Feedback", "Help", "Masterclass"]);
+    expect(listed(some).slice(-2)).toEqual(["Help & feedback", "Masterclass"]);
     expect(some.find(".tabmenu-extra").element.previousElementSibling?.querySelector("[data-tab]")).not.toBeNull();
     await key(some, "[role='menu']", "End");
     expect(document.activeElement).toBe(some.find("a.tabmenu-masterclass").element);
   });
 
-  it("opens Neo's conversation from Feedback and from Help, and closes the menu", async () => {
+  it("opens Neo's conversation from Help & feedback, and closes the menu", async () => {
     width = stubWidth(687);
     const context = fakeDaemon({ radios: WITH_HF() });
     const wrapper = mount(SidePanel, {
@@ -358,18 +358,17 @@ describe("on a phone", () => {
       global: withDaemon(context),
     });
     await nextTick();
-    for (const item of [".tabmenu-feedback", ".tabmenu-help"]) {
-      await opened(wrapper);
-      await wrapper.find(item).trigger("click");
-      expect(wrapper.find("[role='menu']").exists()).toBe(false);
-    }
-    expect(context.openNeo).toHaveBeenCalledTimes(2);
+    await opened(wrapper);
+    expect(wrapper.find(".tabmenu-feedback").exists()).toBe(false);
+    await wrapper.find(".tabmenu-help").trigger("click");
+    expect(wrapper.find("[role='menu']").exists()).toBe(false);
+    expect(context.openNeo).toHaveBeenCalledTimes(1);
   });
 
   it("has neither where the header has them", async () => {
     const wrapper = await make(400);
     await opened(wrapper);
-    expect(listed(wrapper)).not.toContain("Feedback");
+    expect(listed(wrapper)).not.toContain("Help & feedback");
     expect(wrapper.find(".tabmenu-masterclass").exists()).toBe(false);
     expect((await make(631)).find(".tabmenu").exists()).toBe(false);
   });

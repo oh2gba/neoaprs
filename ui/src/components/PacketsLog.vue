@@ -1,17 +1,20 @@
 <script setup lang="ts">
 // The packets, newest first, as lines (PacketLines): each in its parts, or with Show raw (remembered
 // on this device) as the raw text. A filter box narrows the list; the filter text is shared with the
-// Packets card (usePacketFilter). The layout follows the width of the tab itself: a table when wide
-// enough, else one block per packet.
+// Packets card (usePacketFilter). Columns chooses the columns shown (PacketColumns) and a column's edge
+// in the head sets its width; both are remembered on this device. The layout follows the width of the
+// tab itself: a table when wide enough, else one block per packet. Nothing sorts it.
 import { computed, ref } from "vue";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { PACKETS_PARTS_TABLE, PACKETS_TABLE } from "@/lib/layout";
 import { t } from "@/i18n";
+import PacketColumns from "@/components/PacketColumns.vue";
 import PacketLines from "@/components/PacketLines.vue";
 import TabHelp from "@/components/TabHelp.vue";
-import { usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
+import { usePacketColumns, usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
 import { useRadios } from "@/composables/useRadios";
 import { packetTag } from "@/lib/channels";
+import type { ColumnWidths } from "@/lib/packetcolumns";
 import { filterPackets, lineEach, newestFirst } from "@/lib/packets";
 import type { PacketRow } from "@/protocol/protocol";
 
@@ -21,6 +24,8 @@ const root = ref<HTMLElement | null>(null);
 const width = useElementWidth(root);
 const filter = usePacketFilter();
 const showRaw = usePacketsRaw();
+const { hidden, widths } = usePacketColumns();
+const setWidths = (set: ColumnWidths): void => void (widths.value = { ...widths.value, ...set });
 /** Whether the tab is narrower than the table needs (false until measured). */
 const stacked = computed(() => width.value > 0 && width.value < (showRaw.value ? PACKETS_TABLE : PACKETS_PARTS_TABLE));
 
@@ -56,6 +61,7 @@ const rows = computed(() => {
           :aria-label="t('packets.filter_label')"
         />
         <label class="check packets-raw"><input v-model="showRaw" type="checkbox" /> {{ t("packets.show_raw") }}</label>
+        <PacketColumns :form="showRaw ? 'raw' : 'parts'" />
       </div>
     </fieldset>
     <div class="scroll">
@@ -64,6 +70,11 @@ const rows = computed(() => {
         :stacked="stacked"
         :form="showRaw ? 'raw' : 'parts'"
         :empty="packets.size === 0 ? t('packets.none_yet') : t('packets.none_match')"
+        :hidden="hidden"
+        :widths="widths"
+        resizable
+        @resize="setWidths"
+        @forget="widths = {}"
       />
     </div>
     <div class="foot muted">{{ t("packets.count", { shown: rows.length, n: packets.size }) }}</div>

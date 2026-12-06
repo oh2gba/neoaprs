@@ -9,7 +9,7 @@ export const de: Catalogue = {
   "header.project_title": "Die Projektseite von NeoAPRS",
   "header.beta": "Beta",
   "header.masterclass": "Masterclass",
-  "header.help": "Hilfe",
+  "header.help": "Hilfe & Feedback",
   "pill.rx": "Nur RX",
   "pill.rx_title_radios": "Es wird nichts gesendet. Einstellungen → Funkgerät",
   "header.rx.tx": "RX + TX",
@@ -1215,6 +1215,8 @@ export const de: Catalogue = {
   "packets.col.type": "Art",
   "packets.col.data": "Daten",
   "packets.show_raw": "Rohtext zeigen",
+  "packets.columns": "Spalten",
+  "packets.col.width": "Breite der Spalte {name}",
   "packets.path.direct": "Direkt",
   "packets.path.internet": "Internet",
   "packets.path.cut": "Pfad gekürzt",
@@ -2303,9 +2305,6 @@ export const de: Catalogue = {
   "settings.update.group": "Update-Prüfung",
   "settings.update.label": "Neue Version",
   "settings.update.check": "Jetzt prüfen",
-  "settings.update.tip_label": "Über die Update-Prüfung",
-  "settings.update.tip":
-    "Alle sechs Stunden fragt NeoAPRS, ob eine neuere Version erschienen ist, und zeigt oben die Markierung Update.",
   "settings.update.available": "{version} verfügbar",
   "settings.update.current": "aktuell",
   "settings.update.checking": "prüfe…",
@@ -2338,8 +2337,7 @@ export const de: Catalogue = {
   "settings.about.direwolf": "Das Modem eines Funkgeräts vom Typ Soundkarte ist {modem} von John Langner, WB2OSZ.",
   "settings.about.hamlib": "Die Rig-Steuerung nutzt {program}.",
   "settings.about.thanks": "Danke an alle, die es ausprobiert und Rückmeldungen geschickt haben.",
-  "settings.about.feedback_bar":
-    "Ideen, Fragen und Fehlerberichte: {feedback} oder {help} oben, auf dem Telefon unter {more}.",
+  "settings.about.feedback_bar": "Ideen, Fragen und Fehlerberichte: {help} oben, auf dem Telefon unter {more}.",
 
   // phone
   "phone.code.label": "Auf einem Telefon öffnen",

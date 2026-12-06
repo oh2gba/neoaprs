@@ -628,9 +628,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.group": "Verificação de atualização",
   "settings.update.label": "Nova versão",
   "settings.update.check": "Verificar agora",
-  "settings.update.tip_label": "Sobre a verificação de atualização",
-  "settings.update.tip":
-    "A cada seis horas o NeoAPRS pergunta se há uma versão mais nova e mostra no alto a marca Atualizar.",
   "settings.update.available": "{version} disponível",
   "settings.update.current": "atualizado",
   "settings.update.checking": "verificando…",
@@ -662,6 +659,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "O modem de um rádio do tipo Placa de som é o {modem}, de John Langner, WB2OSZ.",
   "settings.about.hamlib": "O controle do rádio usa o {program}.",
   "settings.about.thanks": "Obrigado a todos que testaram e enviaram comentários.",
-  "settings.about.feedback_bar":
-    "Ideias, perguntas e relatos de erros: {feedback} ou {help} no topo, ou em {more} no celular.",
+  "settings.about.feedback_bar": "Ideias, perguntas e relatos de erros: {help} no topo, ou em {more} no celular.",
 };
