@@ -122,7 +122,7 @@ From the top, the list has:
 
 ### A conversation on the map
 
-A conversation with a station, a CQ chat or Sked can stand over the map as a card, so that you can follow it beside the map, the Packets card and the Monitor card. Drag its row from the list onto the map: with a mouse, press and move; on a touch screen, press and hold the row a moment, then move. A plain drag on a touch screen keeps scrolling the list, and a plain click still opens the conversation in the tab.
+A conversation with a station, a CQ chat or Sked can stand over the map as a card, so that you can follow it beside the map, the Packets card and the Monitor card. Drag its row from the list onto the map: with a mouse, press and move; on a touch screen, press and hold the row a moment, then move. A plain drag on a touch screen keeps scrolling the list, and a plain click still opens the conversation in the tab. From the keyboard, Ctrl+Enter on a row makes its card (Ctrl+click does the same).
 
 The card has the conversation's lines and its box to write in. It moves, changes size and closes as the other cards do (its cross, or Esc), and its place and size are remembered. One conversation is a card at a time: a second one dropped takes its place, and a conversation on the map is not also open in the tab. Opening it in the tab takes it off the map. On a phone, where the map and the panel are never on screen together, there are no such cards.
 
