@@ -2,6 +2,7 @@
 reading (fast after a line, hourly for good, at a look), and a line said from every state the server
 can be in: it answers, gives the fixed reply, queues, takes the line later, refuses it, or is down."""
 
+import asyncio
 import hashlib
 import io
 import json
@@ -75,7 +76,7 @@ class Server:
             user(len((self.chat or {"lines": []})["lines"]) + 1, fields["text"])
         ]
         self.chat = {"v": 1, "lines": lines}
-        return 200, json.dumps({"ok": True, "state": "queued", "chat": self.chat}).encode()
+        return 200, json.dumps({"ok": True, "state": "queued", "line": len(lines)}).encode()
 
 
 class Neo:
@@ -284,3 +285,83 @@ async def test_logs_that_cannot_be_made_do_not_keep_the_line_back() -> None:
     await me.service.say("hi", "en", {})
     [(_, fields, files)] = server.posted
     assert fields["logs"] == "" and files == {}
+
+
+async def test_the_answer_to_a_line_is_short_and_the_chat_is_read_by_its_own_file_however_long() -> None:
+    server = Server()
+    server.chat = {"v": 1, "lines": [user(n, "x" * 900, state="done") for n in range(1, 60)]}
+    me = Neo(server)
+    await me.service.start()
+    await me.service.say("One more", "en", {})
+    assert me.service.pending() == [] and me.rows()[-1] == (60, "user", "One more", "queued")
+
+
+async def test_a_line_waiting_while_the_id_goes_away_waits_its_time_and_the_loop_does_not_spin() -> None:
+    server = Server()
+    server.answer = (403, {"ok": False, "reason": "young"})
+    me = Neo(server)
+    await me.service.start()
+    await me.service.say("hi", "en", {})
+    me.ident = None
+    me.clock.now += RETRY_SEC
+    await me.service.retry()
+    assert me.service.wait_sec() > 0
+
+
+async def test_a_retry_while_the_first_post_is_on_its_way_posts_the_line_once() -> None:
+    server = Server()
+    me = Neo(server)
+    gate = asyncio.Event()
+    posts = server.post
+
+    async def slow(*args: Any) -> tuple[int, bytes] | None:
+        await gate.wait()
+        return await posts(*args)
+
+    async def install_id() -> str | None:
+        await asyncio.sleep(0)  # (the id is read from the database)
+        return IDENT
+
+    me.service._send = slow
+    me.service._install_id = install_id
+    await me.service.start()
+    saying = asyncio.ensure_future(me.service.say("hi", "en", {}))
+    while not me.service.pending():
+        await asyncio.sleep(0)
+    # (the retry runs at once, while the first post waits for the id)
+    again = asyncio.eager_task_factory(asyncio.get_running_loop(), me.service.retry())
+    await asyncio.sleep(0)
+    gate.set()
+    await asyncio.gather(saying, again)
+    assert len(server.posted) == 1 and me.service.pending() == []
+
+
+async def test_a_line_the_server_keeps_refusing_for_later_is_posted_less_and_less_often_with_the_support_file_once() -> (
+    None
+):
+    server = Server()
+    server.answer = (403, {"ok": False, "reason": "unknown"})
+    me = Neo(server)
+    await me.service.start()
+    await me.service.say("hi", "en", {})
+    waits = []
+    for _ in range(8):
+        waits.append(me.service.wait_sec())
+        me.clock.now += me.service.wait_sec()
+        await me.service.retry()
+    assert waits == [60.0, 120.0, 240.0, 480.0, 960.0, 1920.0, 3600.0, 3600.0]
+    assert [bool(files) for _, _, files in server.posted] == [True] + [False] * 8
+
+
+async def test_a_support_file_larger_than_the_server_takes_stays_back_and_the_logs_go() -> None:
+    server = Server()
+    me = Neo(server)
+
+    async def big(page: dict[str, Any]) -> tuple[str, tuple[str, bytes] | None]:
+        return "LOGS", ("neoaprs-support.zip", b"PK\x03\x04" + b"x" * (10 * 1024 * 1024))
+
+    me.service.report = big
+    await me.service.start()
+    await me.service.say("hi", "en", {})
+    [(_, fields, files)] = server.posted
+    assert fields["logs"] == "LOGS" and files == {}

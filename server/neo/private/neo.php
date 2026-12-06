@@ -49,9 +49,11 @@ const MAX_LINE         = 1000;     // characters of a user's line
 const MAX_REPLY        = 4000;     // characters of a reply
 const MAX_LOGS         = 65536;    // bytes of the logs' text
 const MAX_BUNDLE       = 10 * 1024 * 1024;
+const MAX_BUNDLES_TOTAL = 500 * 1024 * 1024;  // bytes of support zips kept in all; past it a line goes without its zip
 const MAX_CHAT_LINES   = 200;      // lines a chat file keeps
 const MAX_HISTORY      = 40;       // lines of the chat so far that go with a question
 const KEEP_DAYS        = 30;
+const MAILS_AN_HOUR    = 30;       // mails to the project; past it a line is in the list alone
 const NEO_TEXT_KEPT    = '\P{C}';
 const RECEIVED         = 'received';
 const UPDATE           = 'update';
@@ -153,18 +155,25 @@ function neo_chat(string $hash): array
     return ['v' => 1, 'lines' => array_values(array_filter($chat['lines'], 'is_array'))];
 }
 
-/** Write a chat whole (a .part, then renamed); false when it could not be written. */
+/** Write a file whole (a .part, then renamed), so no reader sees half of it; false when it could not be written. */
+function neo_write_whole(string $path, string|false $text): bool
+{
+    $part = "$path.part";
+    if ($text === false || @file_put_contents($part, $text) === false || !@rename($part, $path)) {
+        @unlink($part);
+        return false;
+    }
+    return true;
+}
+
+/** Write a chat whole; false when it could not be written. */
 function neo_chat_write(string $hash, array $chat): bool
 {
     if (!is_dir(NEO_CHATS) && !@mkdir(NEO_CHATS, 0755, true) && !is_dir(NEO_CHATS)) return false;
     $chat['lines'] = array_slice($chat['lines'], -MAX_CHAT_LINES);
     $json = json_encode($chat, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
     $path = NEO_CHATS . "/$hash.json";
-    $part = "$path.part";
-    if ($json === false || @file_put_contents($part, $json . "\n") === false || !@rename($part, $path)) {
-        @unlink($part);
-        return false;
-    }
+    if (!neo_write_whole($path, $json === false ? false : $json . "\n")) return false;
     @chmod($path, 0644);
     return true;
 }
@@ -380,7 +389,7 @@ function neo_work(): void
     if ($next !== null) {
         [$path, $item] = $next;
         $tries = (is_int($item['tries'] ?? null) ? $item['tries'] : 0) + 1;
-        @file_put_contents($path, json_encode(['tries' => $tries] + $item), LOCK_EX);
+        neo_write_whole($path, json_encode(['tries' => $tries] + $item));
         $lock = neo_lock($dir);
         neo_chat_write($item['hash'], neo_with_state(neo_chat($item['hash']), $item['line'], 'working'));
         flock($lock, LOCK_UN);
@@ -421,7 +430,29 @@ function neo_record(string $dir, array $item, string $kind, string $reply, int $
         . 'Bundle: ' . ((string) ($item['bundle'] ?? '') ?: 'none') . "\n\n"
         . "The line:\n" . (string) $item['text'] . "\n\nWhat Neo replied:\n" . $reply . "\n\n"
         . 'To reply in the chat: server/neo.sh reply ' . $item['hash'] . " \"text\"\n";
-    if (!neo_send_mail("[$kind] Neo, installation $short", $body)) neo_log('neo', "the mail of a line of $short was not sent");
+    if (!neo_mail_allowed($dir, $now)) {
+        neo_log('neo', "the mail of a line of $short was not sent: " . MAILS_AN_HOUR . ' mails in the last hour');
+    } elseif (!neo_send_mail("[$kind] Neo, installation $short", $body)) {
+        neo_log('neo', "the mail of a line of $short was not sent");
+    }
+}
+
+/** Count a mail; false when MAILS_AN_HOUR went in the last hour. */
+function neo_mail_allowed(string $dir, int $now): bool
+{
+    $h = @fopen("$dir/mails.json", 'c+');
+    if ($h === false) return true;
+    flock($h, LOCK_EX);
+    $sent = json_decode((string) stream_get_contents($h), true);
+    $sent = array_values(array_filter(is_array($sent) ? $sent : [], fn($t) => is_int($t) && $t > $now - 3600));
+    $ok = count($sent) < MAILS_AN_HOUR;
+    if ($ok) $sent[] = $now;
+    ftruncate($h, 0);
+    rewind($h);
+    fwrite($h, (string) json_encode($sent));
+    flock($h, LOCK_UN);
+    fclose($h);
+    return $ok;
 }
 
 /** Our own lines that server/neo.sh put in outbox/: each goes into its chat. */

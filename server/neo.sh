@@ -79,7 +79,10 @@ upload() { fcurl -sS --max-time 60 --ftp-create-dirs -T "$1" "sftp://$FH$REMOTE/
 case "$command" in
   reply)
     printf '%s' "$2" > "$WORK/reply.txt"
-    upload "$WORK/reply.txt" "private/neo/outbox/$who.$(date +%s).txt"
+    # uploaded as .part and renamed when whole: tick.php takes only *.txt
+    name="private/neo/outbox/$who.$(date +%s).txt"
+    fcurl -sS --max-time 60 --ftp-create-dirs -T "$WORK/reply.txt" -Q "-rename $REMOTE/$name.part $REMOTE/$name" \
+      "sftp://$FH$REMOTE/$name.part" >/dev/null
     curl -sS --max-time 30 -X POST "$TICK" >/dev/null
     echo "put into the chat ${who:0:8}: https://neo.oh2gba.eu/neo/c/$who.json" ;;
   list)

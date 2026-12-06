@@ -6,7 +6,7 @@ and when the page opens the conversation (`look`). Every installation reads, als
 wrote, so the project can reach it. A line the operator says goes with the installation id, the
 version, the page's language, the logs and the support bundle (`report`, given by the web server);
 one the server could not take yet (no connection, the id too new on the server) stays here as sent
-and is posted again every RETRY_SEC. A run that sends no installation id (the source tree, a copy not
+and is posted again, after RETRY_SEC and then twice as long each time; the support file goes once. A run that sends no installation id (the source tree, a copy not
 counted) reads nothing and says nothing. The update-check switch turns it all off."""
 
 import asyncio
@@ -24,7 +24,7 @@ from urllib.parse import urljoin
 from neoaprs.chat import clean_text
 from neoaprs.clock import utcnow
 from neoaprs.coded import CodedError
-from neoaprs.neo import LANG, MAX_TEXT, NEO_URL, SAY_PATH, Line, Pending, chat_name, chat_of, parse_chat
+from neoaprs.neo import LANG, MAX_TEXT, NEO_URL, SAY_PATH, Line, Pending, chat_name, parse_chat
 from neoaprs.services.updatecheck import ENV_SWITCH
 from neoaprs.signal import Signal
 from neoaprs.tasks import TaskSet
@@ -36,7 +36,9 @@ log = logging.getLogger("neoaprs.neo")
 FAST_SEC = 5.0
 FAST_FOR_SEC = 300.0
 SLOW_SEC = 3600.0
-RETRY_SEC = 60.0
+RETRY_SEC = 60.0  # the first wait before a line is posted again; it doubles up to RETRY_MAX_SEC
+RETRY_MAX_SEC = 3600.0
+MAX_BUNDLE = 10 * 1024 * 1024  # the server takes no larger support file
 FIRST_SEC = 10.0  # the read at the start comes within this, so installations do not ask in step
 JITTER = 0.1
 MAX_BYTES = 1_048_576
@@ -228,14 +230,24 @@ class NeoChat:
             except Exception:
                 log.exception("the logs for a line of Neo could not be made; it goes without them")
                 waiting.report = ("", None)
+            logs, bundle = waiting.report
+            if bundle is not None and len(bundle[1]) > MAX_BUNDLE:
+                log.info(
+                    "the support file for a line of Neo is %d bytes; the line goes with the logs alone", len(bundle[1])
+                )
+                waiting.report = logs, None
         return waiting.report
 
     async def _post(self, waiting: Pending, first: bool) -> None:
-        ident = await self._id()
-        if ident is None:
+        if waiting.sending:
             return
         waiting.sending = True
+        waiting.due = self._monotonic() + min(RETRY_SEC * 2**waiting.tries, RETRY_MAX_SEC)
+        waiting.tries += 1
         try:
+            ident = await self._id()
+            if ident is None:
+                return
             logs, bundle = await self._made(waiting)
             fields = {
                 "id": ident,
@@ -252,23 +264,23 @@ class NeoChat:
                 self.version,
                 self.platform,
             )
+            if got is not None:
+                waiting.report = logs, None  # the support file goes with the first post the server answers
+            if got is None:
+                self._unreached(None)
+                return
+            status, body = got
+            data = _json(body)
+            if data.get("ok") is True:
+                self._fast_until = self._monotonic() + FAST_FOR_SEC
+                await self.poll()
+                if waiting in self._pending:
+                    self._pending.remove(waiting)
+                self.changed.emit()
+                self._wake.set()
+                return
         finally:
             waiting.sending = False
-        waiting.due = self._monotonic() + RETRY_SEC
-        if got is None:
-            self._unreached(None)
-            return
-        status, body = got
-        data = _json(body)
-        if data.get("ok") is True:
-            self._pending.remove(waiting)
-            self._fast_until = self._monotonic() + FAST_FOR_SEC
-            lines = chat_of(data.get("chat"))
-            if lines is not None:
-                self._take(lines)
-            self.changed.emit()
-            self._wake.set()
-            return
         self._refused(waiting, data.get("reason"), status, first)
 
     def _refused(self, waiting: Pending, reason: object, status: int, first: bool) -> None:
@@ -285,7 +297,8 @@ class NeoChat:
             waiting.stuck = True
             self.changed.emit()
             return
-        self._pending.remove(waiting)
+        if waiting in self._pending:
+            self._pending.remove(waiting)
         self.changed.emit()
         if reason == "day":
             raise NeoError("twenty lines were sent to Neo today; try again tomorrow", "neo.day")

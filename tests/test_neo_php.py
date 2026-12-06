@@ -236,9 +236,7 @@ def server(tmp_path: Path) -> Iterator[Server]:
 def test_a_question_is_answered_in_the_chat_file_that_is_named_by_the_hash_of_the_id(server: Server) -> None:
     ident = server.seen(install_id())
     code, answer = server.say(ident, bundle=b"PK\x03\x04" + b"zip" * 10, logs="LOG LINE 1\nradio heard OH2XYZ")
-    assert code == 200 and answer["ok"] is True and answer["state"] == "queued"
-    [line] = answer["chat"]["lines"]
-    assert (line["id"], line["from"], line["text"], line["state"]) == (1, "user", "How do I set my call?", "queued")
+    assert code == 200 and answer == {"ok": True, "state": "queued", "line": 1}
     chat = server.answered(ident, 2)
     assert chat == server.served(ident), "the chat is a static file"
     user, neo = chat["lines"]
@@ -340,7 +338,7 @@ def test_an_older_version_is_asked_to_update_at_once_and_claude_is_not_called(se
     ident = server.seen(install_id())
     code, answer = server.say(ident, version="0.36.0")
     assert code == 200 and answer["state"] == "done"
-    assert [(line["from"], line.get("code"), line.get("state")) for line in answer["chat"]["lines"]] == [
+    assert [(line["from"], line.get("code"), line.get("state")) for line in server.served(ident)["lines"]] == [
         ("user", None, "done"),
         ("neo", "update", None),
     ]
@@ -518,7 +516,7 @@ async def test_the_daemon_says_a_line_and_reads_the_answer_from_the_server_also_
     for waiting in neo.pending():
         waiting.due = 0
     await neo.retry()
-    assert neo.pending() == [] and [line.state for line in neo.lines()] == ["queued"]
+    assert neo.pending() == [] and neo.lines()[0].text == "Where is the beacon set?", "taken, and read at once"
     server.answered(ident, 2)
     await neo.poll()
     assert [(line.sender, line.text, line.state) for line in neo.lines()] == [
@@ -527,3 +525,85 @@ async def test_the_daemon_says_a_line_and_reads_the_answer_from_the_server_also_
     ]
     assert "THE LOGS" in server.requests()[0]["request"]["messages"][0]["content"]
     assert "Language of the reply: de" in server.requests()[0]["request"]["messages"][0]["content"]
+
+
+def stored(server: Server) -> list[str]:
+    return sorted(
+        p.name for kind in ("logs", "bundles", "queue") for p in (server.store / kind).glob("*") if p.is_file()
+    )
+
+
+def test_the_answer_names_the_line_and_never_carries_the_chat(server: Server) -> None:
+    ident = server.seen(install_id())
+    code, answer = server.say(ident)
+    assert code == 200 and answer == {"ok": True, "state": "queued", "line": 1}
+    code, answer = server.say(ident, version="0.36.0")
+    assert code == 200 and answer == {"ok": True, "state": "done", "line": 3}
+
+
+def test_a_refused_line_leaves_no_logs_bundle_or_queue_item_behind(server: Server) -> None:
+    ident = server.seen(install_id())
+    today = time.strftime("%Y-%m-%dT00:00:01Z", time.gmtime())
+    lines = [{"id": n, "at": today, "from": "user", "text": "x", "state": "done"} for n in range(1, 21)]
+    server.chat_file(ident).parent.mkdir(parents=True, exist_ok=True)
+    server.chat_file(ident).write_text(json.dumps({"v": 1, "lines": lines}))
+    assert server.say(ident, bundle=b"PK\x03\x04zip")[1]["reason"] == "day"
+    assert stored(server) == []
+    other = server.seen(install_id())
+    chats = server.site / "neo" / "c"
+    chats.chmod(0o555)
+    try:
+        assert server.say(other, bundle=b"PK\x03\x04zip") == (500, {"ok": False, "reason": "storage"})
+    finally:
+        chats.chmod(0o755)
+    assert stored(server) == [], "nothing stays of a line that could not be written"
+
+
+def test_past_the_total_of_support_files_a_line_is_taken_without_its_file(server: Server) -> None:
+    ident = server.seen(install_id())
+    bundles = server.store / "bundles"
+    bundles.mkdir(parents=True)
+    with (bundles / "earlier.zip").open("wb") as held:
+        held.truncate(500 * 1024 * 1024)  # (sparse)
+    code, answer = server.say(ident, bundle=b"PK\x03\x04zip")
+    assert code == 200 and answer["state"] == "queued"
+    server.answered(ident, 2)
+    assert server.listed()[0]["bundle"] == "" and [p.name for p in bundles.iterdir()] == ["earlier.zip"]
+
+
+def test_one_address_makes_five_new_ids_a_day_and_the_project_gets_at_most_thirty_mails_an_hour(
+    server: Server,
+) -> None:
+    for _ in range(7):
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{server.port}/version.php?v=0.40.0&os=linux&id={install_id()}", timeout=10
+        ) as r:
+            assert r.status == 200
+    assert len(list((server.site / "private" / "ids").iterdir())) == 5
+    now = int(time.time())
+    server.store.mkdir(parents=True, exist_ok=True)
+    (server.store / "mails.json").write_text(json.dumps([now - 10] * 30))
+    ident = server.seen(install_id())
+    server.say(ident)
+    server.answered(ident, 2)
+    assert server.mails() == [] and "30 mails in the last hour" in server.log()
+    assert server.listed()[0]["kind"] == "answered", "the line is in the list"
+
+
+async def test_the_daemon_takes_a_line_into_a_chat_longer_than_its_answer_could_carry(server: Server) -> None:
+    ident = server.seen(install_id())
+    lines = [
+        {"id": n, "at": "2026-12-01T10:00:00Z", "from": "user", "text": "x" * 900, "state": "done"}
+        for n in range(1, 30)
+    ]
+    server.chat_file(ident).parent.mkdir(parents=True, exist_ok=True)
+    server.chat_file(ident).write_text(json.dumps({"v": 1, "lines": lines}))
+
+    async def install() -> str:
+        return ident
+
+    neo = NeoChat("0.40.0", "linux", install, environ={ENV_URL: f"http://127.0.0.1:{server.port}/neo/"})
+    remember_stop(neo.stop)
+    await neo.start()
+    await neo.say("One more", "en", {})
+    assert neo.pending() == [] and [line.text for line in neo.lines() if line.sender == "user"][-1] == "One more"
