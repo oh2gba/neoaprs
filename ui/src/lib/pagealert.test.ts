@@ -24,7 +24,7 @@ describe("isLoopbackHost", () => {
 describe("scan", () => {
   it("alerts nothing the first time: the messages the page loaded with are the baseline", () => {
     const found = scan([incoming(3, "OH2RDG"), incoming(7, "OH2PU-9")], null);
-    expect(found).toEqual({ mark: 7, fresh: [] });
+    expect(found).toEqual({ mark: 7, fresh: [], group: [] });
   });
 
   it("gives the messages to us above the mark, the oldest first, and moves the mark", () => {
@@ -45,12 +45,20 @@ describe("scan", () => {
     expect(found.mark).toBe(10);
   });
 
+  it("gives the lines of a CQ chat that others sent, apart from the messages to us", () => {
+    const heard = incoming(9, "OH2RDG", { state: "overheard", to_call: "CQ", radio_id: 1 });
+    const own = message(10, { to_call: "CQ", radio_id: 1 });
+    const found = scan([heard, own, incoming(8, "OH2PU-9")], 7);
+    expect(found.group.map((m) => m.id)).toEqual([9]);
+    expect(found.fresh.map((m) => m.id)).toEqual([8]);
+  });
+
   it("keeps the mark when no rows are left", () => {
-    expect(scan([], 7)).toEqual({ mark: 7, fresh: [] });
+    expect(scan([], 7)).toEqual({ mark: 7, fresh: [], group: [] });
   });
 
   it("takes rows that all lie below the mark for a database that was restored, and alerts for the messages after them", () => {
-    expect(scan([incoming(2, "OH2RDG"), incoming(5, "OH2RDG")], 60)).toEqual({ mark: 5, fresh: [] });
+    expect(scan([incoming(2, "OH2RDG"), incoming(5, "OH2RDG")], 60)).toEqual({ mark: 5, fresh: [], group: [] });
     const next = scan([incoming(2, "OH2RDG"), incoming(5, "OH2RDG"), incoming(6, "OH2XYZ")], 5);
     expect(next.fresh.map((m) => m.id)).toEqual([6]);
   });

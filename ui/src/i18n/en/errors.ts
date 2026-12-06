@@ -226,4 +226,5 @@ export const errors = {
   "error.beacon.no_position": "set your position first",
   "error.beacon.no_fix": "no beacon: the receiver has no position fix yet",
   "error.alert.no_command": "no alert command",
+  "error.alert.no_popup": "no pop-up here",
 } as const;

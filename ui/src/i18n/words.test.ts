@@ -31,8 +31,6 @@ const PROGRAM = [
   "settings.no_answer",
   "settings.not_sent",
   "settings.no_word",
-  "settings.alerts.title",
-  "settings.alerts.title_app",
   "settings.help.problem.unreachable",
   "stats.section.radio",
   "error.lock.off",
@@ -64,9 +62,9 @@ const DUMMY_IDS = [
 const BROUGHT = (id: string): boolean =>
   id.startsWith("phone.") ||
   ["radio.type.direwolf", "settings.tnc.hf.keying", "settings.tnc.hf.not_installed"].includes(id);
-/** The texts of the two boxes of the Notifications group, in a browser and in the app's own window: the computer NeoAPRS runs on is a computer, never a server. */
+/** The texts of the boxes of the Notifications group, in a browser and in the app's own window: the computer NeoAPRS runs on is a computer, never a server. */
 const ALERT_BOXES = (id: string): boolean =>
-  id.startsWith("settings.alerts.") || id.startsWith("settings.browser.") || id === "settings.alert.tip1";
+  id.startsWith("settings.notify.") || id.startsWith("settings.browser.") || id.startsWith("settings.popup_test.");
 /** The lines of the list of types that only receive and say it as the RX only switch does. */
 const RECEIVE_ONLY_TYPES = ["radio.type.lora_console"];
 /** The Yaesu's line, short enough for a small phone's row, ends with "receive only" in the language's own words, or its RX where they are too long. */
@@ -144,7 +142,7 @@ for (const locale of LOCALES) {
 
     it("call the computer of the alert boxes a computer, never the server, in a browser and in the app's window", () => {
       const boxes = Object.keys(messages).filter(ALERT_BOXES);
-      expect(boxes.length).toBeGreaterThanOrEqual(18);
+      expect(boxes.length).toBeGreaterThanOrEqual(10);
       expect(
         boxes.filter((id) => /daemon|démon|デーモン|server|serveur|servidor|palvelin|サーバ/iu.test(say(id))),
       ).toEqual([]);

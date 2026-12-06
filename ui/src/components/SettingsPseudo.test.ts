@@ -147,16 +147,14 @@ describe("the settings area in the pseudo-locale", () => {
     mounted.push(wrapper);
     setLocale("en-XA");
     await flushPromises();
-    // the eight groups, the two boxes of Notifications, the Aircraft and Ships boxes of Map and the
+    // the eight groups, the three boxes of Notifications, the Aircraft and Ships boxes of Map and the
     // radio's box of the Radio group
-    expect(wrapper.findAll("legend").map((l) => l.text())).toHaveLength(13);
+    expect(wrapper.findAll("legend").map((l) => l.text())).toHaveLength(14);
     expect(wrapper.findAll("legend").every((l) => l.text().startsWith("[!! "))).toBe(true);
     expect(wrapper.find("#set-web-key").exists()).toBe(true);
     expect(wrapper.find(".radiostatus").exists()).toBe(true);
     expect(untranslated(document.body)).toEqual([]);
-    // the question under a switch, the panel of the pop-ups open
-    await wrapper.find("#alert-mode").setValue(true);
-    expect(untranslated(document.body)).toEqual([]);
+    // the panel of the pop-ups open, where the page has it
     await wrapper.find("#alert-enable-popups").trigger("click");
     expect(untranslated(document.body)).toEqual([]);
   });
@@ -251,8 +249,8 @@ describe("the settings area in the pseudo-locale", () => {
 
   it("would notice a text written by hand", () => {
     const page = draw(ConfirmRow, undefined, { message: "x" });
-    page.insertAdjacentHTML("beforeend", "<button>Check now</button><p title='Test sound'>x</p>");
-    expect(untranslated(page)).toEqual(["Check now", "Test sound"]);
+    page.insertAdjacentHTML("beforeend", "<button>Check now</button><p title='Enable notifications…'>x</p>");
+    expect(untranslated(page)).toEqual(["Check now", "Enable notifications…"]);
   });
 
   it("draws the steps of each browser", () => {

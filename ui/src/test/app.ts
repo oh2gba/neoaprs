@@ -40,11 +40,11 @@ export function mountApp() {
  * The page mounted, and the daemon's first words sent over the fake socket (stations, packets,
  * radio 1, settings, messages, status).
  */
-export async function open() {
+export async function open(computer: { local?: boolean; popup?: boolean } = {}) {
   const wrapper = mountApp();
   await flushPromises();
   const socket = FakeSocket.last();
-  socket.say(hello());
+  socket.say(hello({ local: computer.local ?? true }));
   socket.say({ type: "state", topic: "stations", rev: 0, value: stations });
   socket.say({
     type: "state",
@@ -61,7 +61,7 @@ export async function open() {
     rev: 0,
     value: { OH2RDG: { path: "OH2RCH-2", rf_only: false, alert: null } },
   });
-  socket.say(status());
+  socket.say(status({ popup: computer.popup ?? true }));
   await flushPromises();
   return { wrapper, socket };
 }

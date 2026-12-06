@@ -1,34 +1,44 @@
-// What this browser does for a message to us (Settings, Notifications, "In this browser"), kept as
-// one choice: nothing, the chime, the chime and a notification, or a notification only. A
-// notification is the browser's own.
+// What this device does for an alert (Settings, Notifications): the Sound (a tick and which of the
+// sounds) and, in a browser, the Notification (a tick), kept in the browser's storage so that each
+// device decides. What is told of (Messages, Chats) and the computer's own Notification and Command
+// belong to the station.
 import { t } from "@/i18n";
+import { DEFAULT_SOUND, isSoundName, type SoundName } from "@/lib/chime";
 import { readStored, removeStored, writeStored } from "@/lib/storage";
 import type { ConfigValues } from "@/protocol/protocol";
 
-export type AlertMode = "off" | "sound" | "both" | "popup";
+/** What this device does: the sound, which one, and the browser's notification. */
+export interface Device {
+  sound: boolean;
+  name: SoundName;
+  popup: boolean;
+}
 
-/** Whether the daemon's Notify me is on; false until the settings have come, so that nothing sounds
- * against a choice not yet known. */
-export const notifyMeOn = (config: Pick<ConfigValues, "values"> | null): boolean =>
-  config !== null && config.values["messages/alert"] !== "false";
-
-export const MODE_KEY = "alert.mode";
-
-const MODES: readonly AlertMode[] = ["off", "sound", "both", "popup"];
-
-/** The choice that has these parts: Alert is ticked, so neither part is the sound. */
-export const modeOf = (sound: boolean, popup: boolean): AlertMode =>
-  sound && popup ? "both" : popup ? "popup" : "sound";
-
-export const wantsSound = (mode: AlertMode): boolean => mode === "sound" || mode === "both";
-export const wantsPopup = (mode: AlertMode): boolean => mode === "both" || mode === "popup";
+/** What the station tells of: a message to us (a reply of Neo too) and a line of a chat. */
+export interface Sources {
+  messages: boolean;
+  chats: boolean;
+}
 
 /**
- * The choice without its notification, for a page that cannot show one: sound and notification
- * becomes sound, notification only becomes off.
+ * What the station says it tells of; nothing until the settings have come, so that nothing sounds
+ * against a choice not yet known.
  */
-export const withoutPopup = (mode: AlertMode): AlertMode =>
-  wantsPopup(mode) ? (wantsSound(mode) ? "sound" : "off") : mode;
+export function sourcesOf(config: Pick<ConfigValues, "values"> | null): Sources {
+  return config === null
+    ? { messages: false, chats: false }
+    : {
+        messages: config.values["messages/alert"] !== "false",
+        chats: config.values["messages/chat_alert"] !== "false",
+      };
+}
+
+const SOUND_KEY = "alert.sound.on";
+const NAME_KEY = "alert.sound.name";
+const POPUP_KEY = "alert.popup.on";
+
+const ON = "on";
+const OFF = "off";
 
 /**
  * Why this browser cannot show a notification, else undefined: `possible` is a secure context with
@@ -39,23 +49,17 @@ export function popupWhy(possible: boolean, permission: NotificationPermission):
   return permission === "denied" ? t("settings.alert_mode.why_blocked") : undefined;
 }
 
-/**
- * The default: off on the machine the daemon runs on (its own alert notifies there), elsewhere
- * sound and a notification where allowed, else sound. The Mac app window (`noPopup`) starts at
- * sound even on that machine, since the daemon's command has nothing to run there.
- */
-export function defaultMode(here: boolean, why: string | undefined, noPopup = false): AlertMode {
-  if (noPopup) return "sound";
-  return here ? "off" : why === undefined ? "both" : "sound";
-}
-
-const OLD_KEYS = ["alert.web", "alert.sound", "alert.notify"] as const;
+/** The choice of an earlier page as one word. */
+type OldMode = "off" | "sound" | "both" | "popup";
+const OLD_MODES: readonly OldMode[] = ["off", "sound", "both", "popup"];
+const OLD_MODE_KEY = "alert.mode";
+const OLD_SWITCHES = ["alert.web", "alert.sound", "alert.notify"] as const;
 
 /**
- * The choice from the three older switches (web alert, Sound, Notifications; a missing one had its
+ * The choice from the three oldest switches (web alert, Sound, Notifications; a missing one had its
  * default), or null if none was ever stored.
  */
-function fromSwitches(here: boolean): AlertMode | null {
+function fromSwitches(here: boolean): OldMode | null {
   const web = readStored("alert.web");
   const sound = readStored("alert.sound");
   const notify = readStored("alert.notify");
@@ -67,24 +71,49 @@ function fromSwitches(here: boolean): AlertMode | null {
 }
 
 /**
- * The mode this browser kept; else the one its older switches make (stored under the new key, the
- * old ones removed); else the default. A notification this address cannot show is dropped from a
- * migrated choice, and from any choice where the page can show none (`noPopup`: the desktop app's
- * window).
+ * The two ticks the choice of an earlier version makes: a browser's one choice (off, sound, sound
+ * and notification, notification only) is its Sound tick and its Notification tick.
  */
-export function storedMode(here: boolean, why: string | undefined, noPopup = false): AlertMode {
-  const mode = keptMode(here, why, noPopup);
-  return noPopup ? withoutPopup(mode) : mode;
+function ticksOf(mode: OldMode): { sound: boolean; popup: boolean } {
+  return { sound: mode === "sound" || mode === "both", popup: mode === "both" || mode === "popup" };
 }
 
-function keptMode(here: boolean, why: string | undefined, noPopup: boolean): AlertMode {
-  const stored = readStored(MODE_KEY);
-  const found = MODES.find((m) => m === stored);
-  if (found) return found;
-  const old = fromSwitches(here);
-  if (old === null) return defaultMode(here, why, noPopup);
-  const mode = why !== undefined ? withoutPopup(old) : old;
-  writeStored(MODE_KEY, mode);
-  OLD_KEYS.forEach(removeStored);
-  return mode;
+/**
+ * What this device kept; else what the choice of an earlier version makes of it (kept under the new
+ * keys, the old ones removed); else the default: the sound on, and the notification where the
+ * browser can show one. A notification this address cannot show is dropped from a migrated choice.
+ * The app's window has no notification of its own and reads no earlier choice (it never counted
+ * there). `here` is whether the page is on the computer the daemon runs on, for the oldest switches.
+ */
+export function storedDevice(here: boolean, why: string | undefined, app = false): Device {
+  const sound = readStored(SOUND_KEY);
+  const popup = readStored(POPUP_KEY);
+  const name = readStored(NAME_KEY);
+  if (sound === null && popup === null && !app) {
+    const old = oldChoice(here);
+    if (old !== null) {
+      const ticks = ticksOf(old);
+      const device = { sound: ticks.sound, name: DEFAULT_SOUND, popup: ticks.popup && why === undefined };
+      keep(device);
+      [OLD_MODE_KEY, ...OLD_SWITCHES].forEach(removeStored);
+      return device;
+    }
+  }
+  return {
+    sound: sound !== OFF,
+    name: isSoundName(name) ? name : DEFAULT_SOUND,
+    popup: app ? false : popup === null ? why === undefined : popup === ON,
+  };
+}
+
+function oldChoice(here: boolean): OldMode | null {
+  const stored = readStored(OLD_MODE_KEY);
+  return OLD_MODES.find((m) => m === stored) ?? fromSwitches(here);
+}
+
+/** Keeps the device's choices. */
+export function keep(device: Device): void {
+  writeStored(SOUND_KEY, device.sound ? ON : OFF);
+  writeStored(NAME_KEY, device.name);
+  writeStored(POPUP_KEY, device.popup ? ON : OFF);
 }

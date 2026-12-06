@@ -1,42 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  defaultMode,
-  modeOf,
-  notifyMeOn,
-  popupWhy,
-  storedMode,
-  wantsPopup,
-  wantsSound,
-  withoutPopup,
-} from "@/lib/alertmode";
+import { popupWhy, sourcesOf, storedDevice } from "@/lib/alertmode";
 import { readStored, writeStored } from "@/lib/storage";
 
 beforeEach(() => localStorage.clear());
 
-describe("the choices", () => {
-  it("say which of the sound and the pop-up they have, and the tickboxes make the choice back: neither is the sound", () => {
-    expect((["off", "sound", "both", "popup"] as const).map((m) => [wantsSound(m), wantsPopup(m)])).toEqual([
-      [false, false],
-      [true, false],
-      [true, true],
-      [false, true],
-    ]);
-    expect([modeOf(true, true), modeOf(true, false), modeOf(false, true), modeOf(false, false)]).toEqual([
-      "both",
-      "sound",
-      "popup",
-      "sound",
-    ]);
-  });
-});
+const DEFAULT = { sound: true, name: "chime", popup: true };
 
-describe("a choice without its pop-up", () => {
-  it("is the sound for sound and pop-up, off for pop-up only, and the same choice for the others", () => {
-    expect((["off", "sound", "both", "popup"] as const).map(withoutPopup)).toEqual(["off", "sound", "sound", "off"]);
-  });
-});
-
-describe("why a pop-up cannot be chosen", () => {
+describe("why a notification cannot be had", () => {
   it("is the address outside a secure context, or the block in the browser, else nothing", () => {
     expect(popupWhy(false, "default")).toBe("Notifications are off in this browser for this address");
     expect(popupWhy(true, "denied")).toBe("Notifications are blocked for this page in the browser");
@@ -45,32 +15,73 @@ describe("why a pop-up cannot be chosen", () => {
   });
 });
 
-describe("the default", () => {
-  it("is off on the loopback, sound and pop-up where a pop-up is allowed, else sound", () => {
-    expect(defaultMode(true, undefined)).toBe("off");
-    expect(defaultMode(true, "blocked")).toBe("off");
-    expect(defaultMode(false, undefined)).toBe("both");
-    expect(defaultMode(false, "blocked")).toBe("sound");
-    expect(defaultMode(true, "blocked", true)).toBe("sound");
+describe("the default of a device", () => {
+  it("is the sound on, the first sound, and the notification where one is allowed; and writes nothing", () => {
+    expect(storedDevice(false, undefined)).toEqual(DEFAULT);
+    expect(storedDevice(true, undefined)).toEqual(DEFAULT);
+    expect(storedDevice(false, "blocked")).toEqual({ ...DEFAULT, popup: false });
+    expect(readStored("alert.sound.on")).toBeNull();
   });
-  it("is what storedMode gives when nothing was kept, and writes nothing", () => {
-    expect(storedMode(false, undefined)).toBe("both");
-    expect(storedMode(true, undefined)).toBe("off");
-    expect(storedMode(true, "blocked", true)).toBe("sound");
-    expect(readStored("alert.mode")).toBeNull();
+
+  it("has no notification in the app's window", () => {
+    expect(storedDevice(true, undefined, true)).toEqual({ ...DEFAULT, popup: false });
   });
 });
 
-describe("the choice that was kept", () => {
-  it("is used, and a word that is none of the choices is ignored", () => {
-    writeStored("alert.mode", "popup");
-    expect(storedMode(false, undefined)).toBe("popup");
-    writeStored("alert.mode", "loud");
-    expect(storedMode(false, undefined)).toBe("both");
+describe("what a device kept", () => {
+  it("is used, and a sound that is none of the eight is ignored", () => {
+    writeStored("alert.sound.on", "off");
+    writeStored("alert.popup.on", "off");
+    writeStored("alert.sound.name", "bell");
+    expect(storedDevice(false, undefined)).toEqual({ sound: false, name: "bell", popup: false });
+    writeStored("alert.sound.name", "organ");
+    expect(storedDevice(false, undefined).name).toBe("chime");
+  });
+
+  it("keeps a tick that was never touched at its default", () => {
+    writeStored("alert.sound.on", "off");
+    expect(storedDevice(false, undefined)).toEqual({ ...DEFAULT, sound: false });
   });
 });
 
-describe("the migration of the three switches of an earlier page", () => {
+describe("the one choice of an earlier version, a browser's old choice, becomes its two ticks", () => {
+  it.each([
+    ["off", false, false],
+    ["sound", true, false],
+    ["both", true, true],
+    ["popup", false, true],
+  ] as const)(
+    "%s is sound %s and notification %s, kept under the new keys, the old one removed",
+    (mode, sound, popup) => {
+      writeStored("alert.mode", mode);
+      expect(storedDevice(false, undefined)).toEqual({ sound, name: "chime", popup });
+      expect(readStored("alert.mode")).toBeNull();
+      expect([readStored("alert.sound.on"), readStored("alert.popup.on")]).toEqual([
+        sound ? "on" : "off",
+        popup ? "on" : "off",
+      ]);
+    },
+  );
+
+  it("drops the notification that this address cannot show", () => {
+    writeStored("alert.mode", "both");
+    expect(storedDevice(false, "blocked")).toEqual({ ...DEFAULT, popup: false });
+  });
+
+  it("leaves the new keys alone when they are there already", () => {
+    writeStored("alert.mode", "off");
+    writeStored("alert.popup.on", "on");
+    expect(storedDevice(false, undefined)).toEqual({ ...DEFAULT, sound: true, popup: true });
+    expect(readStored("alert.mode")).toBe("off");
+  });
+
+  it("is not read in the app's window, where it never counted", () => {
+    writeStored("alert.mode", "off");
+    expect(storedDevice(true, undefined, true).sound).toBe(true);
+  });
+});
+
+describe("the three oldest switches of a page before that", () => {
   const keep = (web: string | null, sound: string | null, notify: string | null) => {
     localStorage.clear();
     if (web !== null) writeStored("alert.web", web);
@@ -79,57 +90,31 @@ describe("the migration of the three switches of an earlier page", () => {
   };
 
   it.each([
-    ["on", "on", "on", "both"],
-    ["on", "on", "off", "sound"],
-    ["on", "off", "on", "popup"],
-    ["on", "off", "off", "off"],
-    ["off", "on", "on", "off"],
-    ["on", null, null, "both"],
-    ["on", null, "off", "sound"],
-    [null, "off", "on", "popup"],
-  ] as const)("turns web %s, sound %s, notify %s into %s (a page from another device)", (web, sound, notify, mode) => {
+    ["on", "on", "on", true, true],
+    ["on", "on", "off", true, false],
+    ["on", "off", "on", false, true],
+    ["on", "off", "off", false, false],
+    ["off", "on", "on", false, false],
+    ["on", null, null, true, true],
+  ] as const)("turn web %s, sound %s, notify %s into sound %s and notification %s", (web, sound, notify, s, p) => {
     keep(web, sound, notify);
-    expect(storedMode(false, undefined)).toBe(mode);
+    expect(storedDevice(false, undefined)).toEqual({ sound: s, name: "chime", popup: p });
+    expect([readStored("alert.web"), readStored("alert.notify")]).toEqual([null, null]);
   });
 
-  it("treats a missing web alert as its default: off on the loopback, on elsewhere", () => {
+  it("treat a missing web alert as its default: off on the loopback, on elsewhere", () => {
     keep(null, "on", "on");
-    expect(storedMode(true, undefined)).toBe("off");
+    expect(storedDevice(true, undefined)).toEqual({ ...DEFAULT, sound: false, popup: false });
     keep(null, "on", "on");
-    expect(storedMode(false, undefined)).toBe("both");
-  });
-
-  it("drops the pop-up that this address cannot show", () => {
-    keep("on", "on", "on");
-    expect(storedMode(false, "blocked")).toBe("sound");
-    keep("on", "off", "on");
-    expect(storedMode(false, "blocked")).toBe("off");
-  });
-
-  it("keeps the result under the new key and removes the old ones, so that a later change is not undone by them", () => {
-    keep("on", "on", "off");
-    expect(storedMode(false, undefined)).toBe("sound");
-    expect(readStored("alert.mode")).toBe("sound");
-    expect([readStored("alert.web"), readStored("alert.sound"), readStored("alert.notify")]).toEqual([
-      null,
-      null,
-      null,
-    ]);
-    writeStored("alert.web", "off");
-    expect(storedMode(false, undefined)).toBe("sound");
-  });
-
-  it("leaves the new key alone when it is there already", () => {
-    keep("off", "off", "off");
-    writeStored("alert.mode", "both");
-    expect(storedMode(false, undefined)).toBe("both");
+    expect(storedDevice(false, undefined)).toEqual(DEFAULT);
   });
 });
 
-describe("the daemon's Notify me", () => {
-  it("is off until the settings have come, then as they say", () => {
-    expect(notifyMeOn(null)).toBe(false);
-    expect(notifyMeOn({ values: { "messages/alert": "true" } })).toBe(true);
-    expect(notifyMeOn({ values: { "messages/alert": "false" } })).toBe(false);
+describe("what the station tells of", () => {
+  it("is nothing until the settings have come, then as they say, each by itself", () => {
+    expect(sourcesOf(null)).toEqual({ messages: false, chats: false });
+    expect(sourcesOf({ values: {} })).toEqual({ messages: true, chats: true });
+    expect(sourcesOf({ values: { "messages/alert": "false" } })).toEqual({ messages: false, chats: true });
+    expect(sourcesOf({ values: { "messages/chat_alert": "false" } })).toEqual({ messages: true, chats: false });
   });
 });

@@ -31,7 +31,6 @@ interface Box {
  * the group body's own are left out) and the number of fields.
  */
 function drawn(extra: Record<string, string>, scope: Scope | "repeating", more: Given = {}): Record<string, Box> {
-  localStorage.setItem("NeoAPRS.alert.mode", "both");
   const own = (radio: boolean) =>
     Object.fromEntries(Object.entries(extra).filter(([key]) => key.startsWith("radio/") === radio));
   const daemon = fakeDaemon({ config: configValues(own(false), own(true)), ...more });
@@ -57,21 +56,21 @@ function drawn(extra: Record<string, string>, scope: Scope | "repeating", more: 
 }
 
 const box = (ids: string[], fields = ids.length, legends: string[] = []): Box => ({ legends, ids, fields });
-// the tick of the HF tests chat came first in the group, before the two boxes
 const NOTIFICATIONS = box(
   [
-    "set-messages-chat_alert",
     "set-messages-alert",
-    "set-messages-alert_command",
-    "alert-mode",
+    "set-messages-chat_alert",
     "alert-sound",
+    "alert-sound-name",
     "alert-test-sound",
     "alert-popup",
     "alert-test-popup",
     "alert-enable-popups",
+    "set-messages-alert_command_on",
+    "set-messages-alert_command",
   ],
   6,
-  ["Notifications", "On the NeoAPRS computer i", "In this browser"],
+  ["Notifications", "Notify me of", "In this browser", "On the NeoAPRS computer"],
 );
 const only = (title: string, ids: string[]): Box => box(ids, ids.length, [title]);
 const SETTINGS_TAB = {

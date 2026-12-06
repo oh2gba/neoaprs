@@ -49,8 +49,8 @@ import { agingOf, type Aging } from "@/lib/aging";
 import { headerPills } from "@/lib/pills";
 import { enabledRadios, listensOnly, pageRadios, portsAsks, senders } from "@/lib/radios";
 import { rxSwitch } from "@/lib/rxswitch";
-import { notifyMeOn } from "@/lib/alertmode";
-import { NEO, SKED } from "@/lib/chats";
+import { sourcesOf } from "@/lib/alertmode";
+import { NEO, SKED, cqId } from "@/lib/chats";
 import { pageErrors } from "@/lib/pageerrors";
 import { SAY_PAGE_MAX_BYTES, pageInfo, pageWithin } from "@/lib/support";
 import { digiOffered } from "@/lib/gateways";
@@ -160,11 +160,18 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
   const mail = useEmail(messages, panel, send, daemon.messagesLoaded);
   const board = useBulletins(daemon.bulletins, panel, daemon.bulletinsLoaded);
   const alerts = useBrowserAlerts(
-    talk.writeTo,
-    () => talk.writeTo(SKED),
-    () => notifyMeOn(daemon.config.value),
+    {
+      conversation: talk.writeTo,
+      chat: () => talk.writeTo(SKED),
+      cq: (radio) => talk.writeTo(cqId(radio)),
+      neo: () => talk.writeTo(NEO),
+    },
+    () => sourcesOf(daemon.config.value),
+    () => ({ local: daemon.local.value, popup: daemon.status.value?.popup === true }),
   );
-  usePageAlerts(messages, daemon.messagesLoaded, alerts.announce);
+  usePageAlerts(messages, daemon.messagesLoaded, alerts.announce, (radio, fresh) => {
+    if (!talk.isSeeing(cqId(radio))) alerts.announceCq(radio, fresh);
+  });
   const chat = useChat(daemon, talk.seeing(SKED), alerts.announceChat);
   talk.addChats(() => [{ id: SKED, unread: chat.unread.value }]);
   const facts = () =>
@@ -177,7 +184,7 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
       }),
       SAY_PAGE_MAX_BYTES,
     ) as unknown as Record<string, unknown>;
-  const neo = useNeo(daemon, talk.seeing(NEO), facts);
+  const neo = useNeo(daemon, talk.seeing(NEO), facts, alerts.announceNeo);
   talk.addChats(() => [{ id: NEO, unread: neo.unread.value }]);
   const openNeo = (): void => talk.writeTo(NEO);
   const sending = computed(() => senders(pageRadios(daemon.radios.value ?? NO_RADIOS, daemon.config.value)));

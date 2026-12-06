@@ -340,33 +340,40 @@ export const settings = {
   },
   "settings.igate.sent_label": "Packets sent to APRS-IS",
 
-  "settings.alert.tip1": "With Notify me on, the Command is run when a message arrives.",
   "settings.alert_command.name": "Alert command",
-  "settings.alert_command.label": "Command",
-  "settings.chat_alert.name": "Sked",
-  "settings.chat_alert.tip1":
-    "A new line of another station in Sked tells you as a message does. Lines that come together tell once.",
-  "settings.alert_command.tip1":
-    "Run for each new message and station alert; NEOAPRS_TITLE and NEOAPRS_TEXT hold the title and the text.",
+  "settings.alert_command.label": "Command line",
+  "settings.notify.of": "Notify me of",
+  "settings.notify.messages": "Messages",
+  "settings.notify.messages_tip1": "A message to you, and a reply in the Neo conversation.",
+  "settings.notify.chats": "Chats",
+  "settings.notify.chats_tip1":
+    "A new line of another station in Sked or a CQ chat. Lines that come together tell once.",
+  "settings.notify.popup_tip1":
+    "A small silent notice that NeoAPRS shows on this computer. The sound is the Sound row's.",
+  "settings.notify.command": "Command",
+  "settings.notify.command_tip1": "A command of your own, run on this computer for each alert.",
+  "settings.notify.command_line_tip1": "NEOAPRS_TITLE and NEOAPRS_TEXT hold the title and the text of the alert.",
+  "settings.notify.sound_tip1": "A sound for each alert in this browser or window. Each device chooses its own.",
+  "settings.notify.browser_popup_tip1":
+    "A notification of this browser for each alert, silent. Each device chooses its own.",
+  "settings.notify.box_app": "Alert me by",
+  "settings.notify.box_computer": "On the NeoAPRS computer",
+  "settings.sound.chime": "Chime",
+  "settings.sound.bell": "Bell",
+  "settings.sound.ping": "Ping",
+  "settings.sound.drop": "Drop",
+  "settings.sound.rise": "Rise",
+  "settings.sound.doorbell": "Doorbell",
+  "settings.sound.pulse": "Pulse",
+  "settings.sound.beep": "Beep",
+  "settings.popup_test.ran": "The notification was shown",
+  "settings.popup_test.failed": "The notification could not be shown",
   "settings.alert_test": "Test",
   "settings.alert_test.ran": "The alert command ran",
   "settings.alert_test.exit": "The alert command ended with exit code {status}",
   "settings.alert_test.exit_line": "The alert command ended with exit code {status}: {line}",
   "settings.alert_test.timeout": "The alert command did not end within {seconds} s and was stopped",
   "settings.alert_test.no_start": "The alert command could not run",
-  "settings.alerts.text": "On the NeoAPRS computer",
-  "settings.alerts.text_app": "On this computer",
-  "settings.alerts.title": "NeoAPRS's own alert: the command run on the NeoAPRS computer",
-  "settings.alerts.title_app": "NeoAPRS's own alert: the command run on this computer",
-  "settings.alerts.tip_label": "About notifications",
-  "settings.alerts.tip1":
-    "The alert of the NeoAPRS computer: it runs the Command for each new message, by default a sound and a notification.",
-  "settings.alerts.tip1_app":
-    "The alert of this computer: it runs the Command for each new message, by default a sound and a notification.",
-  "settings.alerts.tip1_window":
-    "The alert of this computer: for each new message this window plays NeoAPRS's chime and the Command runs, by default a sound and a notification.",
-  "settings.alerts.tip2": "The next group is this browser. Use one of the two, or both to be told twice.",
-  "settings.alerts.tip2_app": "The next group is this window. Use one of the two, or both to be told twice.",
 
   "settings.encrypt.tip_label": "About encrypted messages",
   "settings.encrypt.tip1":
@@ -376,22 +383,13 @@ export const settings = {
   "settings.encrypt.key_label": "Your key",
 
   "settings.browser.heading": "In this browser",
-  "settings.browser.heading_app": "In this window",
-  "settings.browser.mode": "Notify me",
-  "settings.browser.mode_tip":
-    "Tells you of a new message in this browser, with a sound or a notification. Each device chooses for itself.",
-  "settings.browser.mode_tip_app":
-    "Tells you of a new message in this window, with a sound. Each device chooses for itself.",
   "settings.browser.enable_popups": "Enable notifications…",
   "settings.browser.sound": "Sound",
-  "settings.browser.test_sound": "Test sound",
   "settings.browser.popup": "Notification",
-  "settings.browser.test_popup": "Test notification",
   "settings.alert_mode.why_off": "Notifications are off in this browser for this address",
   "settings.alert_mode.why_blocked": "Notifications are blocked for this page in the browser",
   "settings.alert.notification_title": "APRS message from {call}",
   "settings.alert.test_message": "This is a test of the NeoAPRS alert",
-  "settings.alert.note_refused": "notifications refused: sound only",
   "settings.alert.note_blocked": "notifications blocked",
   "settings.alert.note_not_yet": "notifications not allowed yet",
   "settings.alert.sound_played": "played",

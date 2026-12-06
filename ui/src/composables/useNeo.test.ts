@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref } from "vue";
 import { useNeo } from "@/composables/useNeo";
 import type { NeoLineRow, NeoState } from "@/protocol/protocol";
@@ -26,12 +26,14 @@ const state = (lines: NeoLineRow[], can_say = true): NeoState => ({ state: "ok",
 let daemon: FakeDaemon;
 let model: ReturnType<typeof useNeo>;
 const viewing = ref(false);
+const announce = vi.fn();
 
 beforeEach(() => {
   localStorage.clear();
   viewing.value = false;
+  announce.mockClear();
   daemon = fakeDaemon({ neoState: state([]) });
-  model = effectScope().run(() => useNeo(daemon, viewing, () => ({ build: "b1" })))!;
+  model = effectScope().run(() => useNeo(daemon, viewing, () => ({ build: "b1" }), announce))!;
 });
 
 describe("useNeo", () => {
@@ -96,5 +98,13 @@ describe("useNeo", () => {
     await tell(daemon, { neoState: state([neo(1)]) });
     await tell(daemon, { neoState: state([neo(1), neo(2)]) });
     expect(model.unread.value).toBe(1);
+  });
+
+  it("tells of a reply that comes while the conversation is not in view, and not of one that is read", async () => {
+    await tell(daemon, { neoState: state([user(1, "Hi", "sent"), neo(2)]) });
+    expect(announce).toHaveBeenCalledExactlyOnceWith("Settings, My station.");
+    viewing.value = true;
+    await tell(daemon, { neoState: state([user(1, "Hi", "sent"), neo(2), neo(3, { text: "Seen." })]) });
+    expect(announce).toHaveBeenCalledTimes(1);
   });
 });

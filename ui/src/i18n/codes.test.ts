@@ -106,6 +106,7 @@ const SAID: Record<string, { codes: () => string[]; say: (code: string) => strin
     say: (c) =>
       outcomeText({
         type: "alert_result",
+        test: "command",
         ok: c === "ran",
         outcome: c as AlertResultMessage["outcome"],
         status: 3,
