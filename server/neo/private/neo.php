@@ -143,7 +143,8 @@ function neo_env(string $name, string $default): string
 /** The folder outside the web root that holds the key and the pack. */
 function neo_private(): string
 {
-    return neo_env('NEO_PRIVATE', dirname(SITE_ROOT, 2) . '/neo-private');
+    // this file is public_html/neo/private/neo.php on the host; the folder is beside public_html
+    return neo_env('NEO_PRIVATE', dirname(__DIR__, 3) . '/neo-private');
 }
 
 /** The chat of a hash as it is served; an empty one when there is none. */

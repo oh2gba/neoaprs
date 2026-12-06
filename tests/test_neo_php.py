@@ -619,3 +619,16 @@ async def test_the_daemon_takes_a_line_into_a_chat_longer_than_its_answer_could_
     await neo.start()
     await neo.say("One more", "en", {})
     assert neo.pending() == [] and [line.text for line in neo.lines() if line.sender == "user"][-1] == "One more"
+
+
+def test_the_key_and_the_pack_are_looked_for_beside_the_web_root_of_the_host(tmp_path: Path) -> None:
+    assert PHP is not None
+    private = tmp_path / "home" / "public_html" / "neo" / "private"
+    private.mkdir(parents=True)
+    for name in ("endpoint.php", "neo.php"):
+        shutil.copy(ROOT / "server" / "neo" / "private" / name, private / name)
+    code = f"require '{private}/endpoint.php'; require '{private}/neo.php'; echo neo_private();"
+    done = subprocess.run(
+        [PHP, "-r", code], capture_output=True, text=True, env={"PATH": os.environ["PATH"]}, timeout=30
+    )
+    assert done.stdout == str(tmp_path / "home" / "neo-private"), done.stderr
