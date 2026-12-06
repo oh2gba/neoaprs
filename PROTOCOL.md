@@ -2215,7 +2215,7 @@ A line of the conversation, checked by the daemon. The page shows the text as te
 | `at` | time |  | when the server took it (by the server's clock), or when it was said here |
 | `sender` | "user" \| "neo" |  | `user`: the operator of this installation; `neo`: Neo or the project |
 | `text` | string |  | what was said; empty for a fixed line of Neo (`code`) (max 4000 chars) |
-| `code` | "" \| "received" \| "update" |  | a fixed line of Neo the page says in its own words: `received` (thank you, received, we will come back to you), `update` (update NeoAPRS first); empty for a line with a text |
+| `code` | "" \| "received" \| "update" |  | a fixed line of Neo the page says in its own words: `received` (thank you, received), `update` (update NeoAPRS first); empty for a line with a text |
 | `state` | "sent" \| "queued" \| "working" \| "done" |  | of a line of the user: `sent` (the daemon has it and is getting it to the server, or the server cannot be reached), `queued` (on the server's queue), `working` (being answered), `done`; `done` for a line of Neo |
 
 ### NeoState

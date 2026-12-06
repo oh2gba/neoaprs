@@ -55,7 +55,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_state.sent": "Verzonden",
   "messages.neo_state.queued": "In de wachtrij",
   "messages.neo_state.working": "In behandeling",
-  "messages.neo_code.received": "Bedankt, ontvangen. We komen bij je terug.",
+  "messages.neo_code.received": "Bedankt, ontvangen.",
   "messages.neo_day": "Dat was het voor vandaag. Schrijf morgen weer.",
   "messages.neo_code.update": "Werk NeoAPRS eerst bij naar de nieuwste versie en vraag het dan opnieuw.",
   "messages.back_label": "Terug naar de gesprekken",

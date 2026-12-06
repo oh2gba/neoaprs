@@ -409,7 +409,7 @@ export const fr: Catalogue = {
   "messages.neo_state.sent": "Envoyé",
   "messages.neo_state.queued": "En file d'attente",
   "messages.neo_state.working": "En cours",
-  "messages.neo_code.received": "Merci, bien reçu. Nous reviendrons vers vous.",
+  "messages.neo_code.received": "Merci, bien reçu.",
   "messages.neo_day": "C'est tout pour aujourd'hui. Écrivez à nouveau demain.",
   "messages.neo_code.update":
     "Mettez d'abord NeoAPRS à jour vers la dernière version, puis posez à nouveau votre question.",

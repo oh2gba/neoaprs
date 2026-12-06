@@ -76,7 +76,7 @@ describe("NeoBox", () => {
       neoState: state([neo(1, { text: "", code: "received" }), neo(2, { text: "", code: "update" })]),
     });
     expect(wrapper.findAll(".bubble.in .neo-text").map((p) => p.text())).toEqual([
-      "Thank you, received. We will come back to you.",
+      "Thank you, received.",
       "Please update NeoAPRS to the latest version first, then ask again.",
     ]);
   });

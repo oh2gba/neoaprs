@@ -9,7 +9,7 @@
  *                      {"id": 3, "at": TIME, "from": "neo", "code": "received"}]}
  *
  * A line of the user is queued, then working, then done; a line of Neo carries a text, or a code the
- * program says in its own language: `received` (thank you, received, we will come back to you) and
+ * program says in its own language: `received` (thank you, received) and
  * `update` (please update NeoAPRS first). Never the id, an address or the logs.
  *
  * Kept in private/neo/ (never served): the queue (queue/, one file per line to answer), the logs and
@@ -58,7 +58,7 @@ const MAILS_AN_HOUR    = 30;       // mails to the project; past it a line is in
 const NEO_TEXT_KEPT    = '\P{C}';
 const RECEIVED         = 'received';
 const UPDATE           = 'update';
-const FIXED_TEXT       = [RECEIVED => 'Thank you, received. We will come back to you.', UPDATE => 'Please update NeoAPRS to the latest version first.'];
+const FIXED_TEXT       = [RECEIVED => 'Thank you, received.', UPDATE => 'Please update NeoAPRS to the latest version first.'];
 
 const NEO_SYSTEM = <<<'TEXT'
 You are Neo, the help and feedback conversation inside NeoAPRS, a free program for radio amateurs that

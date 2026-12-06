@@ -212,7 +212,7 @@ Neo is where you ask how to do something in NeoAPRS, say what does not work, or 
 The conversation starts with a line from NeoAPRS and a few examples of what to ask. Write your question or your feedback in the line at the bottom, at most 1000 characters, and press **Send**.
 
 - Under your line is its state: **Sent**, **Queued** while it waits its turn, **Working** while the answer is made.
-- The answer comes back in the same conversation, in the language of the page, and tells you as a message does ([notifications.md](notifications.md)). Feedback is thanked and kept for the developer. When no answer can be made at once, Neo says "Thank you, received. We will come back to you." and the developer answers there later.
+- The answer comes back in the same conversation, in the language of the page, and tells you as a message does ([notifications.md](notifications.md)). Feedback is thanked and kept for the developer. When no answer can be made at once, Neo says "Thank you, received." and the developer answers there later.
 - A version older than the latest is asked to update first.
 
 With each line goes, without asking: the line itself, the logs and the radio traffic of the last hours (the packets heard and sent, and the file that **Download logs** makes, [support.md](support.md#saving-the-file)), the language of the page, the version of NeoAPRS and the kind of system. Your message and the logs go to the project's server and are analysed by AI.

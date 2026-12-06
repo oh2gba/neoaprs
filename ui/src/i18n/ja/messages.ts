@@ -55,7 +55,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_state.sent": "送信済み",
   "messages.neo_state.queued": "待機中",
   "messages.neo_state.working": "対応中",
-  "messages.neo_code.received": "ありがとうございます、受け取りました。後ほどご連絡します。",
+  "messages.neo_code.received": "ありがとうございます、受け取りました。",
   "messages.neo_day": "今日はここまでです。また明日書いてください。",
   "messages.neo_code.update": "先にNeoAPRSを最新版に更新してから、もう一度お尋ねください。",
   "messages.back_label": "会話の一覧に戻る",

@@ -26,7 +26,7 @@ class NeoLineRow(_Model):
     )
     text: str = Field(max_length=MAX_REPLY, description="what was said; empty for a fixed line of Neo (`code`)")
     code: Literal["", "received", "update"] = Field(
-        description="a fixed line of Neo the page says in its own words: `received` (thank you, received, we will come back to you), `update` (update NeoAPRS first); empty for a line with a text"
+        description="a fixed line of Neo the page says in its own words: `received` (thank you, received), `update` (update NeoAPRS first); empty for a line with a text"
     )
     state: Literal["sent", "queued", "working", "done"] = Field(
         description="of a line of the user: `sent` (the daemon has it and is getting it to the server, or the server cannot be reached), `queued` (on the server's queue), `working` (being answered), `done`; `done` for a line of Neo"

@@ -4480,7 +4480,7 @@
           "type": "string"
         },
         "code": {
-          "description": "a fixed line of Neo the page says in its own words: `received` (thank you, received, we will come back to you), `update` (update NeoAPRS first); empty for a line with a text",
+          "description": "a fixed line of Neo the page says in its own words: `received` (thank you, received), `update` (update NeoAPRS first); empty for a line with a text",
           "enum": [
             "",
             "received",

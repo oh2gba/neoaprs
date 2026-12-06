@@ -53,7 +53,7 @@ export const messages = {
   "messages.neo_state.sent": "Sent",
   "messages.neo_state.queued": "Queued",
   "messages.neo_state.working": "Working",
-  "messages.neo_code.received": "Thank you, received. We will come back to you.",
+  "messages.neo_code.received": "Thank you, received.",
   "messages.neo_day": "That is all for today. Write again tomorrow.",
   "messages.neo_code.update": "Please update NeoAPRS to the latest version first, then ask again.",
   "messages.back_label": "Back to the conversations",

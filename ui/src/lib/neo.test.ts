@@ -7,7 +7,7 @@ const line = (code: string, text = ""): NeoLineRow =>
 
 describe("neoLineText", () => {
   it("says a fixed line in the page's words, a line with a text as its text", () => {
-    expect(neoLineText(line("received"))).toBe("Thank you, received. We will come back to you.");
+    expect(neoLineText(line("received"))).toBe("Thank you, received.");
     expect(neoLineText(line("", "Hello"))).toBe("Hello");
   });
 
