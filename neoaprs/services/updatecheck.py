@@ -17,6 +17,7 @@ from neoaprs.configtypes import boolean
 from neoaprs.releasenotes import MAX_BYTES, Section, between, changelog_url, section_of, sections
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.memory import Memory
+from neoaprs.signal import Signal
 from neoaprs.tasks import TaskSet, every
 from neoaprs.updatefetch import fetch_url
 from neoaprs.versions import NOT_COUNTED, Update, compare_versions, parse_update
@@ -87,6 +88,8 @@ class UpdateCheck:
         self._install_id: str | None = None
         self.latest: Update | None = None
         self._tasks = TaskSet(log, "update")
+        # emitted on each tick of the regular check, for what else is fetched at that pace
+        self.ticked: Signal[[]] = Signal("update.ticked")
         # one question at a time, whoever asks
         self._asking = asyncio.Lock()
 
@@ -110,6 +113,7 @@ class UpdateCheck:
     async def _round(self) -> None:
         if self.enabled:
             await self.check()
+            self.ticked.emit()
 
     async def install_id(self) -> str:
         """Return the installation number (32 hex characters), made on first use and kept."""

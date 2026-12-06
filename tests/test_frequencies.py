@@ -361,6 +361,27 @@ async def test_five_frequencies_go_through_the_topics_radios_and_frequencies_as_
     await air.aclose()
 
 
+async def test_a_tick_of_the_update_check_fetches_the_list_again_and_the_running_copy_takes_the_change(
+    tmp_path: Path,
+) -> None:
+    air = Air(frame_sec=0.2)
+    e = Env(tmp_path, radio=air.station(), web=True)
+    await e.start()
+    old = json.dumps({"frequencies": [{"band": "40 m", "dial": "7.0541 MHz USB"}]}).encode()
+    new = json.dumps({"frequencies": [{"band": "40 m", "dial": "7.0410 MHz USB"}]}).encode()
+    server = Server(old, new)
+    clock = Clock()
+    e.ctl.frequencies._fetch, e.ctl.frequencies._environ, e.ctl.frequencies._clock = server, {}, clock
+    e.ctl.updatecheck.ticked.emit()
+    await until(lambda: e.ctl.frequencies.listed == [Frequency("40 m", "7.0541 MHz USB")])
+    clock.now += 6 * 3600
+    e.ctl.updatecheck.ticked.emit()
+    await until(lambda: e.ctl.frequencies.listed == [Frequency("40 m", "7.0410 MHz USB")])
+    assert len(server.asked) == 2
+    await e.stop()
+    await air.aclose()
+
+
 async def test_the_box_shows_the_projects_list_else_the_built_in_five_whatever_the_version_page_answers(
     tmp_path: Path,
 ) -> None:
