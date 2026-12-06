@@ -25,7 +25,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs import controller as controller_module, dummyline, station as station_module, tasks
+from neoaprs import controller as controller_module, dummyline, station as station_module, tasks, tncsend
 from neoaprs.aprsis import passcode_of
 from neoaprs.clock import iso, utc
 from neoaprs.controller import Controller
@@ -235,6 +235,8 @@ def forget_what_the_stand_ins_kept(page: WsClient, stand: dict[str, Any]) -> Non
 
 def quick(monkeypatch: pytest.MonkeyPatch, station: list[Station], clock: FixedClock) -> None:
     monkeypatch.setattr(dummyline, "TICK_SEC", TICK_SEC)
+    # the door of a radio that waits (txdoor.py) counts real seconds: a frame time is a tick here
+    monkeypatch.setattr(tncsend, "FRAME_SEC", TICK_SEC)
     monkeypatch.setattr(controller_module, "LOG_KEEP_DAYS", KEEP_DAYS)
     monkeypatch.setattr(controller_module, "INTERNET_KEEP_DAYS", KEEP_DAYS)
     monkeypatch.setattr(station_module, "TRACK_MAX", TRACK_MAX)
