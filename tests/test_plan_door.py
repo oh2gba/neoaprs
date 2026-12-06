@@ -5,7 +5,9 @@ allowance and the order on a Packet radio with whole stations."""
 from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
+import math
 import random
+from typing import Any
 
 import pytest
 
@@ -149,6 +151,15 @@ class LongestWait(random.Random):
         return b
 
 
+def shut(door: TxDoor[Any]) -> None:
+    """Hold the door as though a frame of our own were still on the air: nothing in it goes until `opened`."""
+    door._ours_until = math.inf
+
+
+def opened(door: TxDoor[Any]) -> None:
+    door._ours_until = -math.inf
+
+
 @pytest.mark.slow("runs a made-up Mercury modem on the loopback")
 async def test_frames_waiting_in_the_door_do_not_go_once_transmit_is_switched_off(tmp_path: Path) -> None:
     w = World(tmp_path, frame_sec=0.2)
@@ -176,19 +187,19 @@ async def test_a_message_waiting_in_the_door_past_its_retry_goes_once_and_counts
     await w.start()
     radio = a.hf_radio
     assert radio is not None
-    a.hf.door.frame_sec = 1.5
-    a.hf.door._draws = LongestWait()
     assert a.beacon_2.send_now()
     await until(lambda: len(radio.frames_in) == 1)
     await w.settled("OK1AA")
-    # The message now waits a listening gap and the longest random wait in the door
+    shut(a.hf.door)
     record = await a.ctl.messaging.send("OK1BB", "Moi")
     assert len(a.hf.door) == 1
     assert a.ctl.messaging.get(record.id).attempts == 0, "not counted while it waits"  # type: ignore[union-attr]
     a.now.advance(FIRST_WAIT_SEC + 60)  # type: ignore[attr-defined]
     await idle_for(0.5)
     assert len(a.hf.door) == 1, "the retry due meanwhile is no second copy"
-    await until(lambda: len(radio.frames_in) == 2, 15.0)
+    assert a.ctl.messaging.get(record.id).attempts == 0  # type: ignore[union-attr]
+    opened(a.hf.door)
+    await until(lambda: len(radio.frames_in) == 2)
     await idle_for(0.5)
     assert sum(b":OK1BB    :Moi{" in p for p in radio.frames_in) == 1
     sent = a.ctl.messaging.get(record.id)
@@ -260,11 +271,11 @@ async def test_a_frame_that_waited_for_a_line_since_closed_is_told_as_not_sent(t
     assert a.beacon_2.send_now()
     await until(lambda: len(radio.frames_in) == 1)
     await w.settled("OK1AA")
-    a.hf.door.frame_sec = 2.0
-    a.hf.door._draws = LongestWait()
+    shut(a.hf.door)
     beacon = a.beacon_2.frame()
     assert a.hf.send_frame(beacon)
     await a.hf.reopen_port()
-    await until(lambda: len(a.hf.door) == 0, 20.0)
+    opened(a.hf.door)
+    await until(lambda: len(a.hf.door) == 0)
     assert unsent == [(beacon, False)]
     assert len(radio.frames_in) == 1
