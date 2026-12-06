@@ -51,6 +51,12 @@ function engineMenuWanted(event: MouseEvent, selection: Selection | null): boole
   return !onLinkOrMedia(event.target) && onSelection(selection, event.clientX, event.clientY);
 }
 
+/** The right-clicks whose engine menu the rule below hid: prevented, yet no page menu has taken them. */
+const hidden = new WeakSet<Event>();
+
+/** Whether the event is prevented by the rule alone, so that a menu of the page may still open for it. */
+export const preventedByRuleOnly = (event: Event): boolean => hidden.has(event);
+
 /**
  * In the app's window: from now on a right-click shows the engine's menu only where
  * `engineMenuWanted` says. The returned function removes the rule (for tests).
@@ -58,7 +64,9 @@ function engineMenuWanted(event: MouseEvent, selection: Selection | null): boole
 export function keepEngineMenuToText(target: Window = window, app: boolean = inApp()): () => void {
   if (!app) return () => undefined;
   const listener = (event: MouseEvent): void => {
-    if (!engineMenuWanted(event, target.getSelection())) event.preventDefault();
+    if (engineMenuWanted(event, target.getSelection()) || event.defaultPrevented) return;
+    hidden.add(event);
+    event.preventDefault();
   };
   target.addEventListener("contextmenu", listener, true);
   return () => target.removeEventListener("contextmenu", listener, true);

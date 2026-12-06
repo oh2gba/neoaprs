@@ -3,6 +3,7 @@
 import "@/test/mockmap";
 import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
+import { keepEngineMenuToText } from "@/lib/appmenu";
 import { open, tabButton, useAppHarness } from "@/test/app";
 
 useAppHarness();
@@ -39,6 +40,20 @@ describe("the menu of a tab with folding boxes", () => {
     item("expand")?.click();
     await flushPromises();
     expect(new Set(expanded(pane as HTMLElement))).toEqual(new Set(["true"]));
+  });
+
+  it("opens in the app's window too, where the engine's own menu is kept to text", async () => {
+    const off = keepEngineMenuToText(window, true);
+    try {
+      const { wrapper } = await open();
+      await tabButton(wrapper, "Settings")?.trigger("click");
+      const heading = document.querySelector("#pane-settings legend");
+      expect(rightClick(heading as Element).defaultPrevented).toBe(true);
+      await flushPromises();
+      expect(item("collapse")).not.toBeNull();
+    } finally {
+      off();
+    }
   });
 
   it("leaves the usual menu to a text field", async () => {

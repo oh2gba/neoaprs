@@ -5,7 +5,7 @@
 - **Windows:** after several updates the window stayed empty and NeoAPRS did not come up; an update now clears the files of earlier versions.
 - [HG7WHD] **Frequencies:** the suggested 10 m dial is 28.1850 MHz USB.
 - [IK2XYA] **Chats:** a day line, what each chat is in its top bar, right-click copies a line's text or call.
-- **Settings:** the Internet filter has its (i).
+- **Settings:** the Internet filter has its (i); right-click, Collapse all works in the NeoAPRS window too.
 - **Messages:** the + opens its window again; a clearer line above Sked and Neo.
 - **Packets:** an opened packet no longer has the Raw part.
 - **Mercury:** a message that gets no ack is no longer retried by WIDE1-1,WIDE2-2; it keeps the radio's path.

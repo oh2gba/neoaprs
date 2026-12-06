@@ -3,7 +3,7 @@
 // selected text keep the usual menu, and so does a tab without a folding box. `on` are the page's listeners, `menu`
 // is what the owner gives FoldMenu, and `key` makes a reopened menu a new one.
 import { ref } from "vue";
-import { inTextField, onLinkOrMedia } from "@/lib/appmenu";
+import { inTextField, onLinkOrMedia, preventedByRuleOnly } from "@/lib/appmenu";
 import { menuPoint } from "@/lib/copy";
 
 export interface FoldMenuState {
@@ -26,7 +26,8 @@ export function useFoldMenu() {
 
   function onContextMenu(event: MouseEvent): void {
     const pane = event.currentTarget;
-    if (!(pane instanceof HTMLElement) || event.defaultPrevented) return;
+    if (!(pane instanceof HTMLElement)) return;
+    if (event.defaultPrevented && !preventedByRuleOnly(event)) return;
     if (inTextField(event.target) || onLinkOrMedia(event.target)) return;
     if (pane.querySelector(FOLDS) === null) return;
     const selection = window.getSelection();
