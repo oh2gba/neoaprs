@@ -432,11 +432,11 @@ describe("the notification tick", () => {
     expect(alerts.why.value).toBe("Notifications are blocked for this page in the browser");
   });
 
-  it("says in a few words that it is ticked but not yet allowed, or blocked", () => {
-    expect(make().note.value).toBe("notifications not allowed yet");
+  it("says that it is ticked but not yet allowed, or blocked", () => {
+    expect(make().note.value).toBe("The browser has not allowed notifications yet");
     FakeNotification.permission = "denied";
     kept("on", "on");
-    expect(make().note.value).toBe("notifications blocked");
+    expect(make().note.value).toBe("Notifications are blocked for this page in the browser");
     FakeNotification.permission = "granted";
     expect(make().note.value).toBe("");
   });

@@ -132,12 +132,12 @@ function useAudioUnlock(chime: Chime, now: boolean): void {
   if (now) unlock();
 }
 
-/** What stands beside the Notification tick: why it cannot be had yet, else nothing. */
+/** What the Notification tick's (i) adds: why it cannot be had yet, else nothing. */
 function useNote(device: Ref<Device>, permission: Ref<NotificationPermission>, possible: boolean) {
   return computed(() => {
     if (!device.value.popup || !possible) return "";
     return permission.value === "denied"
-      ? t("settings.alert.note_blocked")
+      ? t("settings.alert_mode.why_blocked")
       : permission.value === "default"
         ? t("settings.alert.note_not_yet")
         : "";
