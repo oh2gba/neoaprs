@@ -81,13 +81,27 @@ describe("the network access", () => {
     expect(key.element.closest(".field")?.nextElementSibling).toBe(row.element);
   });
 
-  it("holds in the code the first address with the key after #, and prints neither the address, the port nor the key", () => {
+  it("holds in the code the first address with the key after #, which the code row itself does not print", () => {
     const { wrapper } = make(ON, ["http://192.168.1.20:7303/", "http://raspberrypi.local:7303/"]);
     const row = codeRow(wrapper);
     expect(row.find("path").attributes("d")).toBe(qrPath(qrMatrix("http://192.168.1.20:7303/#key=k7m2-x9pq-4hrt")).d);
     for (const inside of ["192.168", ".local", ":7303", "k7m2", "x9pq", "4hrt", "#key"])
       expect(row.html()).not.toContain(inside);
     expect(row.findAll("input")).toHaveLength(0);
+  });
+
+  it("gives the same link as text that can be copied, read-only, in a row of its own under the code", () => {
+    const { wrapper } = make(ON, ["http://192.168.1.20:7303/", "http://raspberrypi.local:7303/"]);
+    const link = wrapper.find<HTMLInputElement>("#set-web-link");
+    expect(link.element.value).toBe("http://192.168.1.20:7303/#key=k7m2-x9pq-4hrt");
+    expect(link.attributes("readonly")).toBeDefined();
+    expect(wrapper.find("label[for='set-web-link']").text()).toBe("Link");
+    expect(link.element.closest(".field")?.previousElementSibling).toBe(codeRow(wrapper).element);
+    expect(link.element.closest(".field")?.querySelector(".btn")?.textContent?.trim()).toBe("Copy");
+  });
+
+  it("has no link text while the daemon has no address for other devices", () => {
+    expect(make(ON, []).wrapper.find("#set-web-link").exists()).toBe(false);
   });
 
   it("has no code while the daemon has no address for other devices", () => {
