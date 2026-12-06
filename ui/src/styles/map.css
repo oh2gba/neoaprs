@@ -471,6 +471,8 @@
   flex-direction: column;
   width: max-content;
   max-width: calc(100vw - 80px);
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
   padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-box);
@@ -517,4 +519,26 @@
   margin: 4px 0;
   border: 0;
   border-top: 1px solid var(--border);
+}
+/* the heading of a group in the Layers box: the page's small muted line, the same height in every box */
+.layers-head {
+  padding: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+/* a mark on the Layers button while any tick of the stations' groups is off; it takes no room of its own */
+.maplibregl-ctrl-group .layers-toggle {
+  position: relative;
+}
+.layers-toggle[data-filtered="true"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px #fff;
 }

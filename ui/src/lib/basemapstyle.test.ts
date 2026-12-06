@@ -2,6 +2,7 @@ import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { setLocale } from "@/i18n";
 import { describe, expect, it } from "vitest";
 import { ATTRIBUTION, DARK, FONT_MEDIUM, FONT_REGULAR, LIGHT, basemapStyle } from "@/lib/basemapstyle";
+import { LOOKS, schemeOf, type LookName } from "@/lib/maplooks";
 
 const GLYPHS = "http://host/fonts/{fontstack}/{range}.pbf";
 const ARCHIVE = "http://host/basemap.pmtiles";
@@ -156,5 +157,76 @@ describe("basemapStyle", () => {
       const byId = new Map(layers(style).map((l) => [l.id, l] as const));
       expect(byId.get("world-water")).toMatchObject({ "source-layer": "water", paint: byId.get("water")?.paint });
     });
+  });
+});
+
+describe("the looks of the map", () => {
+  const WITH_FILES = { detail: ARCHIVE, world: WORLD };
+  const style = (look: LookName, dark: boolean) => basemapStyle(WITH_FILES, dark, GLYPHS, look);
+  const ids = (look: LookName, dark: boolean) => layers(style(look, dark)).map((l) => l.id);
+  const sea = (look: LookName, dark: boolean) =>
+    layers(style(look, dark)).find((l) => l.id === "water")?.paint?.["fill-color" as never];
+  const widthOf = (look: LookName, id: string): unknown =>
+    layers(style(look, false)).find((l) => l.id === id)?.paint?.["line-width" as never];
+
+  it("are four, each with a light and a dark form, every one a whole style on the map's files", () => {
+    expect(LOOKS).toEqual(["standard", "quiet", "grey", "contrast"]);
+    for (const look of LOOKS)
+      for (const dark of [false, true]) {
+        const made = style(look, dark);
+        const all = layers(made).map((l) => l.id);
+        expect(new Set(all).size).toBe(all.length);
+        for (const layer of layers(made))
+          if ("source" in layer) expect(Object.keys(made.sources)).toContain(layer.source);
+        expect(JSON.stringify(made)).toContain(ATTRIBUTION);
+      }
+  });
+
+  it("have the credit line on every look, even with no map file", () => {
+    for (const look of LOOKS)
+      expect(JSON.stringify(basemapStyle(DETAIL_ONLY, false, GLYPHS, look))).toContain(ATTRIBUTION);
+  });
+
+  it("make Standard the map as it was", () => {
+    expect(JSON.stringify(style("standard", false))).toBe(JSON.stringify(basemapStyle(WITH_FILES, false, GLYPHS)));
+    expect(sea("standard", false)).toBe(LIGHT.sea);
+    expect(sea("standard", true)).toBe(DARK.sea);
+  });
+
+  it("take the colours of the Protomaps flavors: Quiet its white and black, Grey its grayscale and dark", () => {
+    expect(sea("quiet", false)).toBe("#dcdcdc");
+    expect(sea("quiet", true)).toBe("#333333");
+    expect(sea("grey", false)).toBe("#a3a3a3");
+    expect(sea("grey", true)).toBe("#373737");
+    expect(schemeOf("quiet", false).land).toBe("#ffffff");
+    expect(schemeOf("quiet", true).land).toBe("#141414");
+    expect(schemeOf("grey", false).land).toBe("#cccccc");
+  });
+
+  it("draw Grey in greys only", () => {
+    const grey = /^#([0-9a-f]{2})\1\1$/;
+    for (const dark of [false, true]) {
+      const { roadScale, textScale, fewNames, ...colours } = schemeOf("grey", dark);
+      expect([roadScale, textScale, fewNames]).toEqual([1, 1, false]);
+      for (const [name, colour] of Object.entries(colours)) expect(colour, name).toMatch(grey);
+    }
+  });
+
+  it("name fewer places in Quiet and draw the roads and names larger in Contrast", () => {
+    expect(ids("quiet", false)).not.toContain("place-hamlet");
+    expect(ids("quiet", false)).not.toContain("place-village");
+    expect(ids("quiet", false)).not.toContain("road-names");
+    expect(ids("quiet", false)).toContain("place-city");
+    expect(ids("standard", false)).toContain("road-names");
+    const sizes = (look: LookName) =>
+      JSON.stringify(layers(style(look, false)).find((l) => l.id === "place-city")?.layout?.["text-size" as never]);
+    expect(sizes("contrast")).not.toBe(sizes("standard"));
+    expect(widthOf("contrast", "road-major")).not.toEqual(widthOf("standard", "road-major"));
+    expect(schemeOf("contrast", false).roadScale).toBeGreaterThan(1);
+    expect(schemeOf("contrast", false).textScale).toBeGreaterThan(1);
+  });
+
+  it("differ between the light and the dark form of each look", () => {
+    for (const look of LOOKS) expect(sea(look, false)).not.toBe(sea(look, true));
   });
 });

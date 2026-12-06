@@ -5,6 +5,9 @@
 // The world layers are drawn first and the detailed map on top, so the world shows where the
 // detailed map has no tile. With no file at all the style is a blank background.
 import { locale } from "@/i18n";
+import { DARK, LIGHT, schemeOf, type LookName, type Palette, type Scheme } from "@/lib/maplooks";
+
+export { DARK, LIGHT };
 import type {
   ExpressionSpecification,
   LayerSpecification,
@@ -27,84 +30,6 @@ export const ATTRIBUTION = "© OpenStreetMap contributors, Protomaps";
 export const FONT_REGULAR = "NotoSans-Regular";
 export const FONT_MEDIUM = "NotoSans-Medium";
 
-interface Palette {
-  sea: string;
-  land: string;
-  forest: string;
-  grass: string;
-  park: string;
-  residential: string;
-  industrial: string;
-  wetland: string;
-  sand: string;
-  building: string;
-  buildingLine: string;
-  highway: string;
-  highwayCasing: string;
-  major: string;
-  majorCasing: string;
-  minor: string;
-  minorCasing: string;
-  path: string;
-  rail: string;
-  border: string;
-  region: string;
-  text: string;
-  halo: string;
-}
-
-export const LIGHT: Palette = {
-  sea: "#a9cde3",
-  land: "#f1eee6",
-  forest: "#cfe3c0",
-  grass: "#e3ebd4",
-  park: "#d5e8c6",
-  residential: "#e9e3d7",
-  industrial: "#ddd9e2",
-  wetland: "#d9e7de",
-  sand: "#efe6c8",
-  building: "#dcd3c3",
-  buildingLine: "#c4b9a6",
-  highway: "#f7b267",
-  highwayCasing: "#c27a2c",
-  major: "#fde7a0",
-  majorCasing: "#c8b160",
-  minor: "#ffffff",
-  minorCasing: "#c9c4b8",
-  path: "#a08c6a",
-  rail: "#8b8b8b",
-  border: "#8c7f70",
-  region: "#b8ad9f",
-  text: "#2b2b2b",
-  halo: "#ffffff",
-};
-
-export const DARK: Palette = {
-  sea: "#14202a",
-  land: "#22262a",
-  forest: "#243127",
-  grass: "#283025",
-  park: "#2b3a2c",
-  residential: "#2a2d31",
-  industrial: "#2d2c33",
-  wetland: "#25332f",
-  sand: "#3a3a30",
-  building: "#353a40",
-  buildingLine: "#464c53",
-  highway: "#b36d2e",
-  highwayCasing: "#5c3a18",
-  major: "#8a7b45",
-  majorCasing: "#433c22",
-  minor: "#4a4f55",
-  minorCasing: "#1b1e21",
-  path: "#6b655a",
-  rail: "#666a70",
-  border: "#9a9a9a",
-  region: "#5d6166",
-  text: "#d8d8d8",
-  halo: "#1b1e21",
-};
-
 /** The ids of the two sources of the style (the engine names them in its events). */
 export const BASE_SOURCE = "base";
 export const WORLD_SOURCE = "world";
@@ -118,6 +43,11 @@ function kindIn(kinds: string[]): ExpressionSpecification {
 /** A number that grows exponentially with the zoom: `[zoom, value, zoom, value, ...]`. */
 function byZoom(stops: number[], base = 1.5): ExpressionSpecification {
   return ["interpolate", ["exponential", base], ["zoom"], ...stops];
+}
+
+/** `stops` with each value (every second number) times `by`. */
+function scaled(stops: number[], by: number): number[] {
+  return stops.map((n, i) => (i % 2 === 1 ? Math.round(n * by * 100) / 100 : n));
 }
 
 /** The name of a place in the page language if the tiles carry one, else the local name. */
@@ -188,7 +118,7 @@ function landLayers(p: Palette): LayerSpecification[] {
   ];
 }
 
-function waterLayers(p: Palette): LayerSpecification[] {
+function waterLayers(p: Scheme): LayerSpecification[] {
   return [
     fill("water", "water", ["==", ["geometry-type"], "Polygon"], p.sea),
     {
@@ -197,7 +127,7 @@ function waterLayers(p: Palette): LayerSpecification[] {
       source: SOURCE,
       "source-layer": "water",
       filter: ["==", ["geometry-type"], "LineString"],
-      paint: { "line-color": p.sea, "line-width": byZoom([6, 0.4, 14, 3, 18, 12]) },
+      paint: { "line-color": p.sea, "line-width": byZoom(scaled([6, 0.4, 14, 3, 18, 12], p.roadScale)) },
     },
   ];
 }
@@ -246,6 +176,7 @@ function roadLine(
   minzoom: number,
   color: string,
   widths: [number, number, number],
+  scale: number,
   extra: object = {},
 ): LayerSpecification {
   return {
@@ -256,21 +187,30 @@ function roadLine(
     minzoom,
     filter: kindIn(kinds),
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": color, "line-width": byZoom([8, widths[0], 14, widths[1], 18, widths[2]]), ...extra },
+    paint: {
+      "line-color": color,
+      "line-width": byZoom(scaled([8, widths[0], 14, widths[1], 18, widths[2]], scale)),
+      ...extra,
+    },
   };
 }
 
-function roadLayers(p: Palette): LayerSpecification[] {
-  const path = roadLine("road-path", ["path"], 13, p.path, [0.2, 1, 3], { "line-dasharray": [2, 1.5] });
+function roadLayers(p: Scheme): LayerSpecification[] {
+  const path = roadLine("road-path", ["path"], 13, p.path, [0.2, 1, 3], p.roadScale, { "line-dasharray": [2, 1.5] });
   const casings = ROAD_CLASSES.map((c) =>
-    roadLine(`road-${c.id}-casing`, c.kinds, c.minzoom, c.casing(p), [
-      c.widths[0] + 0.6,
-      c.widths[1] + 1.6,
-      c.widths[2] + 3,
-    ]),
+    roadLine(
+      `road-${c.id}-casing`,
+      c.kinds,
+      c.minzoom,
+      c.casing(p),
+      [c.widths[0] + 0.6, c.widths[1] + 1.6, c.widths[2] + 3],
+      p.roadScale,
+    ),
   );
-  const fills = ROAD_CLASSES.map((c) => roadLine(`road-${c.id}`, c.kinds, c.minzoom, c.color(p), c.widths));
-  const rail = roadLine("road-rail", ["rail"], 10, p.rail, [0.3, 1, 2], { "line-dasharray": [4, 2] });
+  const fills = ROAD_CLASSES.map((c) =>
+    roadLine(`road-${c.id}`, c.kinds, c.minzoom, c.color(p), c.widths, p.roadScale),
+  );
+  const rail = roadLine("road-rail", ["rail"], 10, p.rail, [0.3, 1, 2], p.roadScale, { "line-dasharray": [4, 2] });
   return [rail, path, ...casings, ...fills];
 }
 
@@ -301,7 +241,7 @@ function boundaryLayers(p: Palette): LayerSpecification[] {
 function placeLabel(
   id: string,
   details: string[],
-  p: Palette,
+  p: Scheme,
   minzoom: number,
   maxzoom: number,
   sizes: number[],
@@ -318,7 +258,7 @@ function placeLabel(
     layout: {
       "text-field": names(),
       "text-font": [font],
-      "text-size": byZoom(sizes, 1.2),
+      "text-size": byZoom(scaled(sizes, p.textScale), 1.2),
       "text-max-width": 8,
       "text-padding": 4,
     },
@@ -327,7 +267,7 @@ function placeLabel(
 }
 
 /** Country names from zoom 1: small capitals that give way to town names as the map zooms in. */
-function countryLabel(p: Palette): LayerSpecification {
+function countryLabel(p: Scheme): LayerSpecification {
   return {
     id: "place-country",
     type: "symbol",
@@ -339,7 +279,7 @@ function countryLabel(p: Palette): LayerSpecification {
     layout: {
       "text-field": names(),
       "text-font": [FONT_MEDIUM],
-      "text-size": byZoom([1, 9, 4, 12, 6, 15], 1.2),
+      "text-size": byZoom(scaled([1, 9, 4, 12, 6, 15], p.textScale), 1.2),
       "text-max-width": 7,
       "text-transform": "uppercase",
       "text-letter-spacing": 0.08,
@@ -349,7 +289,7 @@ function countryLabel(p: Palette): LayerSpecification {
   };
 }
 
-function roadName(p: Palette): LayerSpecification {
+function roadName(p: Scheme): LayerSpecification {
   return {
     id: "road-names",
     type: "symbol",
@@ -361,7 +301,7 @@ function roadName(p: Palette): LayerSpecification {
       "symbol-placement": "line",
       "text-field": names(),
       "text-font": [FONT_REGULAR],
-      "text-size": byZoom([13, 10, 18, 14], 1.2),
+      "text-size": byZoom(scaled([13, 10, 18, 14], p.textScale), 1.2),
       "symbol-spacing": 280,
       "text-padding": 4,
     },
@@ -369,15 +309,14 @@ function roadName(p: Palette): LayerSpecification {
   };
 }
 
-function labelLayers(p: Palette): LayerSpecification[] {
-  return [
-    roadName(p),
-    countryLabel(p),
+function labelLayers(p: Scheme): LayerSpecification[] {
+  const places = [
     placeLabel("place-hamlet", ["hamlet", "suburb", "neighbourhood"], p, 11, 24, [11, 10, 16, 13], FONT_REGULAR),
     placeLabel("place-village", ["village"], p, 8, 24, [8, 10, 14, 14], FONT_REGULAR),
     placeLabel("place-town", ["town"], p, 6, 24, [6, 11, 12, 16], FONT_MEDIUM),
     placeLabel("place-city", ["city"], p, 3, 24, [3, 12, 10, 20], FONT_MEDIUM),
   ];
+  return p.fewNames ? [countryLabel(p), ...places.slice(2)] : [roadName(p), countryLabel(p), ...places];
 }
 
 /** The absolute addresses of the two archives (named after `pmtiles://`); null if absent. */
@@ -397,8 +336,13 @@ function vectorSource(archive: string): VectorSourceSpecification {
 }
 
 /** The style over the archives; `glyphs` is a template with {fontstack} and {range}. */
-export function basemapStyle(archives: Archives, dark: boolean, glyphs: string): StyleSpecification {
-  const p = dark ? DARK : LIGHT;
+export function basemapStyle(
+  archives: Archives,
+  dark: boolean,
+  glyphs: string,
+  look: LookName = "standard",
+): StyleSpecification {
+  const p = schemeOf(look, dark);
   const drawn = archives.detail !== null || archives.world !== null;
   const background: LayerSpecification = {
     id: "background",
