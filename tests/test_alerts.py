@@ -407,7 +407,7 @@ async def test_the_chats_tick_covers_sked_and_the_messages_tick_does_not(tmp_pat
     rig = Rig(tmp_path, command=titled(tmp_path / "alert.txt"), messages_alert=False)
     rig.alerts.chat([line])
     await rig.finished()
-    assert rig.written()[:2] == ["chat", "NeoAPRS chat: OH2XYZ"]
+    assert rig.written()[:2] == ["chat", "Sked: OH2XYZ"]
     rig.out.unlink()
     rig.config = replace(rig.config, messages_chat_alert=False, messages_alert=True)
     rig.alerts.chat([line])

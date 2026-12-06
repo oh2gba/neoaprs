@@ -582,12 +582,12 @@ def test_the_alert_command_is_told_the_newest_line_and_how_many_came() -> None:
     one = chat_environment(list(chat.lines[:1]), {})
     assert (one["NEOAPRS_KIND"], one["NEOAPRS_TITLE"], one["NEOAPRS_FROM"], one["NEOAPRS_TEXT"]) == (
         "chat",
-        "NeoAPRS chat: OH2XYZ",
+        "Sked: OH2XYZ",
         "OH2XYZ",
         "one",
     )
     both = chat_environment(list(chat.lines), {})
-    assert both["NEOAPRS_TITLE"] == "NeoAPRS chat: 2 new lines" and both["NEOAPRS_TEXT"] == "OH3ABC: two"
+    assert both["NEOAPRS_TITLE"] == "Sked: 2 new lines" and both["NEOAPRS_TEXT"] == "OH3ABC: two"
     assert both["NEOAPRS_AT"] == WRITTEN and both["NEOAPRS_MSG_ID"] == ""
 
 

@@ -52,7 +52,7 @@ While **Command** is ticked, NeoAPRS runs the shell line in its field for each a
 | variable | what it holds |
 |---|---|
 | `NEOAPRS_KIND` | `message` for a message to you or a reply of Neo, `station` for an alert set on a station, `chat` for lines of Sked or a CQ chat |
-| `NEOAPRS_TITLE` | the title: "APRS message from OH2XYZ", "APRS alert: OH2XYZ", "NeoAPRS chat: OH2XYZ" for Sked ("NeoAPRS chat: 3 new lines" for several), "CQ chat: OH2XYZ", or "Neo" |
+| `NEOAPRS_TITLE` | the title: "APRS message from OH2XYZ", "APRS alert: OH2XYZ", "Sked: OH2XYZ" ("Sked: 3 new lines" for several), "CQ chat: OH2XYZ", or "Neo" |
 | `NEOAPRS_FROM` | the sender's call, or the station's |
 | `NEOAPRS_TEXT` | the text, or what happened: "OH2XYZ is on the air", "OH2XYZ is 8.2 km from you", "OH2XYZ is heard direct" |
 | `NEOAPRS_AT` | when it was heard, ISO 8601 in UTC (`2026-10-21T12:00:00Z`) |

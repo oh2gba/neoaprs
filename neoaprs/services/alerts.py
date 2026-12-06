@@ -130,11 +130,11 @@ def station_environment(fired: Fired, base: dict[str, str] | None = None) -> dic
 
 
 def chat_environment(lines: list[Line], base: dict[str, str] | None = None) -> dict[str, str]:
-    """Return the command environment for the new lines of the chat, told as one: kind `chat`, the newest line."""
+    """Return the command environment for the new lines of Sked, told as one: kind `chat`, the newest line."""
     last = lines[-1]
     if len(lines) == 1:
-        return _environment("chat", f"NeoAPRS chat: {last.call}", last.call, last.text, last.at, "", base)
-    title = f"NeoAPRS chat: {len(lines)} new lines"
+        return _environment("chat", f"Sked: {last.call}", last.call, last.text, last.at, "", base)
+    title = f"Sked: {len(lines)} new lines"
     return _environment("chat", title, last.call, f"{last.call}: {last.text}", last.at, "", base)
 
 
