@@ -418,8 +418,8 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "`true`: the TNC is on an HF radio, and the radio is held as a Mercury radio is: the beacon every {hf_min} minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; its digipeater is on or off (fill-in), and it has no SmartBeaconing ([radio.md](radio.md#a-tnc-on-a-serial-port)). `false` by default",
     ),
     "beacon": (
-        DB_ONLY,
-        "`true`: the station's beacon goes out on this radio. Every radio that is on sends it in this version, whatever this says",
+        "My station tab, Beacon (Send on)",
+        "`true`: the station's beacon goes out on this radio. With one radio that can send, on that one whatever this says; with several, on those ticked, and on none while none that is on is",
     ),
     "status": (
         "My station tab, Status (Send on)",

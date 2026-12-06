@@ -119,7 +119,7 @@ What to set (the Station and Beacon groups of the My station tab):
 
 1. **Position**: **A GPS via gpsd** reads a gpsd daemon (on this computer or another one on the network; its address, **gpsd address**, is `gps/host`, `127.0.0.1:2947` by default). **A GPS on a serial port** reads the NMEA sentences of a GPS receiver (**GPS port**, `gps/device`, such as `/dev/ttyUSB1`, at **GPS speed**, `gps/baud`: 4800 is NMEA's own speed, and many USB receivers speak 9600). Keep the GPS apart from the radio's port.
 
-   The port is picked from the serial ports of the computer, as the radio's is: **not set** first, then the ports listed, **Refresh** for a cable just plugged in, and **Other...** to type a path or a `socket://host:port`. Choosing a GPS is never refused for a missing port or address: the GPS state then reads Connecting and says what to give (**no port set** or **no address set**), and nothing is opened until it is given.
+   The port is picked from the serial ports of the computer, as the radio's is: **not set** first, then the ports listed, **Refresh** for a cable just plugged in, and **Other...** to type a path or a `socket://host:port`. Choosing a GPS is never refused for a missing port or address: the GPS state then reads Connecting and says what to give (**no GPS port set** or **no gpsd address set**), and nothing is opened until it is given.
 2. **Travelling** in the Beacon group (`beacon/travel`), if you are not going by car: see below. It is there while a radio that is on does SmartBeaconing (a packet radio on VHF or UHF, or a LoRa radio).
 3. A symbol of a moving station (a car, say). The path stays as it is: Default is `WIDE2-2` for every symbol.
 

@@ -139,7 +139,7 @@ To have Q2HOME pass your packet between 2 m and 40 m, put **Q2HOME** in your pat
 The digipeater and the gateway share one list, so that no station fills a channel through your station, whatever it sends. It is counted for each radio a packet goes out on and for each station, and it starts empty when NeoAPRS starts. Not sent on:
 
 - the same packet again within 30 seconds, whatever its path;
-- a station's position within 2 minutes of its last one sent on by a Packet radio, within 5 minutes on a Mercury radio;
+- a station's position within 2 minutes of its last one sent on by a Packet radio on VHF or UHF, within 5 minutes on a Mercury radio, a LoRa radio or Packet on HF;
 - the position of a station that has not moved 100 m: once in 15 minutes;
 - a station's weather, status or telemetry, and an object or an item by its name: one of each in 15 minutes. An object or an item that is killed always goes;
 - more from one station than its share: 10 packets at once, then one more every 30 seconds;

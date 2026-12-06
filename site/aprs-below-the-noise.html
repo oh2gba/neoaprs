@@ -79,7 +79,7 @@
     <h2 id="sharing">Sharing one frequency politely</h2>
     <p>A 3.8-second frame, on a frequency shared by stations hundreds of kilometres apart, calls for good manners, and NeoAPRS builds them in:</p>
     <ul class="article-list">
-      <li><b>No digipeaters, no path.</b> Every station hears every frame directly or not at all.</li>
+      <li><b>One hop at most.</b> Most frames are heard directly. Each asks for <code>WIDE1-1</code>, so a fill-in digipeater can bridge two stations that cannot hear each other.</li>
       <li><b>Listen before talk.</b> NeoAPRS reads the modem’s spectrum 20 times a second and holds its own frames while anything as wide as a frame is on the channel.</li>
       <li><b>Patient acks.</b> The ack waits until the other station’s frame has cleared, so a message and its ack take about ten seconds (<a href="#figure-2">Figure 2</a>). Retries come at 32, 64 and 128 s, each with a random extra wait.</li>
       <li><b>Quiet beacons.</b> At most one beacon every 30 minutes, with up to five minutes of random delay, and the same for status reports, objects and bulletins. Stations that start together drift apart instead of colliding every time.</li>

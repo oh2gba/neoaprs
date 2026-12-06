@@ -11,7 +11,7 @@ Objects of other stations that you hear are stations of their own on the map, na
 
 ## Making one
 
-The form is at the bottom of the tab, under the list of your objects (oldest first, scrolled to the newest, so that it is next to the form), and it is there all the time. It is the box that every tab writes in; its fields scroll on a short screen, and on a phone the list keeps its own share of the screen and scrolls. With no row selected it makes a new object, and it starts with no place at all: the map stays where it is until you choose one. The line under the fields has, at the right, "N left" for the comment, a plain **Cancel** and the main button, **Add**.
+The form is the first box of the tab, above the list of your objects (oldest first), and the tab scrolls as a whole. It is the box that every tab writes in. With no row selected it makes a new object, and it starts with no place at all: the map stays where it is until you choose one. The line under the fields has, at the right, "N left" for the comment, a plain **Cancel** and the main button, **Add**.
 
 **Esc** and **Cancel** give up what is in the form: they leave the selected row, if there is one, drop what you changed, and empty the form without saving (name, place, symbol back to the repeater, comment, Moving and Advanced), and the pin of the place on the map goes. Esc works from inside a field of the form too, and while the map waits for a click it ends that first. **Cancel** is there for a screen without a keyboard.
 

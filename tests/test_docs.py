@@ -478,3 +478,14 @@ def test_the_settings_the_table_says_only_the_command_line_changes_are_the_ones_
     said = {key for key, (where, _) in settingsdoc.DESCRIPTIONS.items() if where == settingsdoc.DB_ONLY}
     hidden_settings = hidden & set(settingsdoc.cfg.KEYS)
     assert said == hidden_settings, f"the page hides {sorted(hidden_settings)}, the table says {sorted(said)}"
+
+
+def test_no_radio_setting_with_a_send_on_tick_on_the_page_is_said_to_be_command_line_only() -> None:
+    ticks = {
+        key
+        for path in (ROOT / "ui" / "src" / "components").glob("*.vue")
+        for key in re.findall(r'useSendOn\("([a-z_]+)"', path.read_text(encoding="utf-8"))
+    }
+    said = {key for key, (where, _) in settingsdoc.RADIO_DESCRIPTIONS.items() if where == settingsdoc.DB_ONLY}
+    assert ticks, "the page's Send on ticks were not found"
+    assert not ticks & said, f"the page ticks {sorted(ticks & said)}, the radios' table says `neoaprs db set` only"

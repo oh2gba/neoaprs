@@ -176,7 +176,9 @@ Send makes one ordinary message to each recipient, each with its own id, ack, at
 
 A CQ chat is a party line on one radio: what you write there, every station that hears that radio reads, and what they write to everyone, you read. Each radio that can send has one, named **CQ**, at the top of the list.
 
+- The head says what the chat is: "Chat for everyone".
 - The chat shows the lines heard on that radio that were written to `CQ`, `ALL` or `QST`, oldest first, each with its time, who wrote it and the text. A copy of a line that a digipeater repeats is the same line, shown once.
+- The first line of each day has the day above it. A right click on a line copies its text or its call.
 - Lines that reach NeoAPRS only over the internet are not shown: Sked is the chat of the internet.
 - A line you write goes out once on that radio, as a message to `CQ` by that radio's path. It is at most 67 characters, the counter shows what is left, and nobody acks it, so it has no mark. **Send** is off while the station is RX only.
 - Digipeaters repeat these lines like any packet. A gateway between two of your radios does not pass them, since it passes only what is addressed to it ([repeating.md](repeating.md)).
@@ -188,7 +190,8 @@ A CQ chat is a party line on one radio: what you write there, every station that
 Sked is the chat of the stations that run NeoAPRS, over the internet. Use it to agree on a time and a frequency to try a contact, "QRV on 7.0410, anyone?", or to say "heard you, 5 by 9" without leaving NeoAPRS. It goes through the project's server and never on the air. The frequencies the project suggests for such tests are in the menu of the radio in the top bar ([radio-control.md](radio-control.md)).
 
 - The lines are listed oldest first, each with its time on the clock the page uses (the whole date in the hover text), the call and the text. The list shows its newest line; while you scroll back to read older ones it stays where you are when a line comes.
-- The head says **Connected** while NeoAPRS reaches the chat and **Not connected** while it does not.
+- The first line of each day has the day above it. A right click on a line copies its text or its call.
+- The head says what the chat is, "Chat of NeoAPRS operators over the Internet, to arrange tests", and **Connected** while NeoAPRS reaches the chat and **Not connected** while it does not.
 - Write in the line at the bottom and press Enter or **Send**. Your lines carry the call of the My station tab, with its SSID. Without a call the line is off; reading works.
 - Type `@` and a list of the calls in the chat opens over the lines: pick one with the arrows and Enter or Tab, or with a click, and it is written in for you.
 - A line is at most 200 characters. Emoji are welcome, flags and joined ones too; characters that show nothing are taken out. Other people's lines are shown as text, as they wrote them.

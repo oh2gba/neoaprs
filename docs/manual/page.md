@@ -125,7 +125,7 @@ A packet is one line for each radio it was on. A further copy of it on the same 
 
 **Show raw**, a tickbox beside the filter, shows each packet as the one line of text that went over the air, in place of its parts, every copy on a line of its own; the columns are then Time, **Dir** (`in` for a packet heard, `out` for one you sent), Via and **Packet**. A packet your digipeater or your gateway sent on stands above the one it heard, also when both are of the same second. Your browser remembers the tick.
 
-A click on a packet tells it in a few facts: who sent it, what kind it is, the position or the text, how it reached you or the path you sent it by, the signal the radio measured of it ("SNR −3 dB", only for a packet that has a reading), and when. Under **Raw**, closed, is what the parser decoded, as JSON.
+A click on a packet tells it in a few facts: who sent it, what kind it is, the position or the text, how it reached you or the path you sent it by, the signal the radio measured of it ("SNR −3 dB", only for a packet that has a reading), and when.
 
 The **Filter** box over the list finds a call, a text or a kind of packet.
 
@@ -157,7 +157,7 @@ A right-click on a tab whose boxes fold, such as this one, opens a small menu wi
 - **Map**: the **Radius**, on the row under it **Detailed map** with the **Download map** button ([The base map](#the-base-map)), and the rows **Aircraft** and **Ships**, where those on the map come from ([Layers](#layers));
 - **Update check**: **Check now** ([install.md](install.md#the-update-check));
 - **Help**: **Check this computer**, whose **Check** looks at what NeoAPRS needs and shows the result in a window ([support.md](support.md#check-this-computer)); the window's **Feedback** opens the Neo conversation in the Messages tab;
-- **About**: what NeoAPRS is, the version, who made it, the licence and the source code as links, the modems that come inside (Mercury, Dire Wolf) and their versions, a thanks, and as the last line **Download logs**, which saves the file of logs to send when something does not work ([support.md](support.md)).
+- **About**: what NeoAPRS is, the version, who made it, the licence and the source code as links, the modems that come inside (Mercury, Dire Wolf) and the radio control (Hamlib), with their versions, a thanks, and as the last line **Download logs**, which saves the file of logs to send when something does not work ([support.md](support.md)).
 
 What the station says on the air, the call and the position are on the My station tab. [settings.md](settings.md) lists every setting and where it is.
 
