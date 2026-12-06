@@ -20,7 +20,15 @@ LOOPBACK_HOSTS = ("127.0.0.1", "localhost")
 TIMEOUT_SEC = 30
 WORKERS = 8
 # The PHP the web calls, under server/neo/; every other PHP file there must answer 403.
-PUBLIC_PHP = ("api/v1/view.php", "support/send.php", "api/v1/skeds.php", "api/v1/chat.php", "api/v1/satellites.php")
+PUBLIC_PHP = (
+    "api/v1/view.php",
+    "support/send.php",
+    "api/v1/skeds.php",
+    "api/v1/chat.php",
+    "api/v1/satellites.php",
+    "neo/say.php",
+    "neo/tick.php",
+)
 # Places that must answer 403 whatever the repository holds.
 PRIVATE = (
     "/private/",

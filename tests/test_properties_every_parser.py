@@ -18,7 +18,7 @@ PARSERS = """
     aprsparse aprsposition aprsstorm aprstelemetry aprsthirdparty aprsweather ax25 btle btserial btsdp callsign chat
     configvalues digitraffic direwolf gpsfeed gpsfix kiss loraboard loralist mercury mercurycards mercuryscope packet
     packetcodec pmtilesarchive pmtilesformat qrutext radarcape readsb rigctld route satellitelist satellites skeds
-    soundserver tcplisten tnc2line tnc2text tncmode tnctextreader updateasset versions web.confighandlers
+    neo soundserver tcplisten tnc2line tnc2text tncmode tnctextreader updateasset versions web.confighandlers
     web.dispatch web.scopefeed
 """.split()
 

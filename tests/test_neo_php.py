@@ -27,6 +27,7 @@ from neoaprs.updatefetch import multipart
 from tests.support.env import remember_stop
 from tests.support.phpserver import PHP, free_port
 from tests.support.ptyline import posix_only
+from tests.support.patience import poll
 
 pytestmark = posix_only
 
@@ -383,10 +384,7 @@ def test_one_worker_at_a_time_and_the_next_run_is_asked_for_while_the_queue_is_n
         assert server.requests() == [], "another worker runs: these wait in the queue"
         fcntl.flock(held, fcntl.LOCK_UN)
     server.tick()
-    deadline = time.monotonic() + 20
-    while len(server.requests()) < 1 or server.worker_busy():
-        assert time.monotonic() < deadline
-        time.sleep(0.05)
+    poll(lambda: len(server.requests()) >= 1 and not server.worker_busy(), "the worker's run")
     assert len(server.requests()) == 1, "one line a run"
     assert (server.folder / "kicks").read_text() == "k", "the run asks for the next"
     server.tick()

@@ -236,6 +236,8 @@ extend-include = [
     "scripts/make-fonts",
     "scripts/make-release-db",
     "scripts/mutants",
+    "scripts/neo-pack",
+    "scripts/pack-table",
     "scripts/mercury-bench",
     "scripts/site-sounds",
     "scripts/mercury-measure",

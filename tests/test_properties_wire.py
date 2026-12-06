@@ -20,6 +20,7 @@ from neoaprs.ownobject import COURSE_MAX, SPEED_MAX_KMH
 from neoaprs.pref import ALERT_KM_MAX, ALERT_KM_MIN
 from neoaprs.web.api import Api
 from neoaprs.web.chatwire import ChatSay
+from neoaprs.web.neowire import NeoSay
 from neoaprs.web.dispatch import Ctx, Dispatcher, Handler, command
 from neoaprs.web.hubwire import Subscribe, Unsubscribe
 from neoaprs.web.messagewire import QueryStation
@@ -111,6 +112,13 @@ HELPED: dict[type[BaseModel], st.SearchStrategy[Any]] = {
         speed_kmh=st.none() | st.floats(min_value=0, max_value=SPEED_MAX_KMH),
     ),
     ChatSay: st.builds(ChatSay, cmd=st.just("chat_say"), text=st.from_regex(r"\A[A-Za-z0-9][A-Za-z0-9 ]{0,40}\Z")),
+    NeoSay: st.builds(
+        NeoSay,
+        cmd=st.just("neo_say"),
+        text=st.from_regex(r"\A[A-Za-z0-9][A-Za-z0-9 ]{0,40}\Z"),
+        lang=st.sampled_from(["en", "fi", "pt-BR"]),
+        page=st.dictionaries(st.sampled_from(["route", "theme", "width"]), st.text(max_size=8), max_size=3),
+    ),
     PageError: st.builds(
         PageError, cmd=st.just("page_error"), at=TIMES.map(iso), source=st.sampled_from(["vue", "window", "promise"])
     ),
