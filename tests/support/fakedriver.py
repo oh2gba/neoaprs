@@ -16,7 +16,7 @@ from neoaprs.mercurydriver import MercuryDriver
 from neoaprs.radiodriver import RadioDriver, RunOverrides
 from neoaprs.radioregistry import LiveRadio, RadioRegistry
 from neoaprs.radiospec import RadioId, RadioSpec
-from neoaprs.radiotype import Kind
+from neoaprs.radiotype import Kind, Limits
 from neoaprs.radiotypes import DEFAULT_TYPE
 from neoaprs.services.radioset import AirRadio, RadioPick
 from neoaprs.signal import Signal
@@ -66,6 +66,10 @@ class FakeLine(Tnc):
 
     def why_unusable(self) -> str:
         return unusable_because(self.state)
+
+    @property
+    def limits(self) -> Limits:
+        return replace(self.rtype.limits, waits=False)  # it keeps a frame at once: no door
 
     def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         if self.usable:

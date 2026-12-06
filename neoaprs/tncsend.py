@@ -17,7 +17,6 @@ from typing import Any, Protocol
 from . import airpack, ax25, kiss
 from .mercury import FRAME_SEC, frame_words
 from .packet import Packet
-from .interlock import Interlock
 from .radiotype import RadioId, RadioType
 from .signal import Signal
 from .tncmode import packet_of, printable
@@ -36,6 +35,12 @@ class Outgoing:
     fit: airpack.Fit | None = None
 
 
+class Refuses(Protocol):
+    """The transmit interlock (interlock.py): the reason nothing may be sent now, or None."""
+
+    def refused(self, kind: str) -> str | None: ...
+
+
 class Line(Protocol):
     """What the sender needs of the Tnc."""
 
@@ -44,7 +49,6 @@ class Line(Protocol):
     # a frame handed was not sent: True when it waited longer than it is of use, False when refused
     unsent: Signal[[ax25.Frame, bool]]
     handed: Callable[[], None]
-    interlock: Interlock | None
 
     @property
     def _port(self) -> object: ...
@@ -56,6 +60,8 @@ class Line(Protocol):
     def label(self) -> str: ...
     @property
     def usable(self) -> bool: ...
+    @property
+    def interlock(self) -> Refuses | None: ...
     def now(self) -> datetime: ...
     def _held(self) -> str: ...
     def _modem(self) -> object | None: ...

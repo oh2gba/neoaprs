@@ -7,6 +7,7 @@ type (`restart`) and is the one place that chooses a radio for a message, a pack
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Generic, Protocol, TypeVar, runtime_checkable
 
@@ -204,7 +205,7 @@ class LiveRadio(Generic[B]):
 
     @property
     def limits(self) -> Limits:
-        return self.rtype.limits
+        return replace(self.rtype.limits, waits=self.line.limits.waits)
 
     @property
     def max_frame(self) -> int | None:

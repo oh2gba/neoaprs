@@ -161,26 +161,30 @@ class Retries:
         if self._first is not None:
             self._first()
         for number, due in list(self._due.items()):
-            record, due = self._sane(number, due, now)
-            if record is None or (now < due and not (self._waits and self._waits.now_once(record))):
-                continue
-            exhausted = record.attempts >= record.attempts_max
-            # a message whose way is the Internet ends after its last wait also while the connection is down
-            if not (exhausted and self._host.internet_chosen(record.to_call)) and not self.radio_up(record):
-                continue
-            if exhausted:
-                state: State = "unconfirmed" if record.attempts_max <= UNCONFIRMED_MAX else "failed"
-                log.log(
-                    logging.INFO if state == "unconfirmed" else logging.WARNING,
-                    "message %d to %s is %s: no answer after %d attempts",
-                    record.id,
-                    record.to_call,
-                    state,
-                    record.attempts,
-                )
-                self._host.put(replace(record, state=state))
-            else:
-                self._host.attempt(record)
+            self._attend(number, due, now)
+
+    def _attend(self, number: int, due: datetime, now: datetime) -> None:
+        """Make the message's attempt that is due, or end it after its last."""
+        record, due = self._sane(number, due, now)
+        if record is None or (now < due and not (self._waits and self._waits.now_once(record))):
+            return
+        exhausted = record.attempts >= record.attempts_max
+        # a message whose way is the Internet ends after its last wait also while the connection is down
+        if not (exhausted and self._host.internet_chosen(record.to_call)) and not self.radio_up(record):
+            return
+        if not exhausted:
+            self._host.attempt(record)
+            return
+        state: State = "unconfirmed" if record.attempts_max <= UNCONFIRMED_MAX else "failed"
+        log.log(
+            logging.INFO if state == "unconfirmed" else logging.WARNING,
+            "message %d to %s is %s: no answer after %d attempts",
+            record.id,
+            record.to_call,
+            state,
+            record.attempts,
+        )
+        self._host.put(replace(record, state=state))
 
     def end_too_long(self, record: MessageRecord, why: Exception) -> MessageRecord:
         """Fail a message whose frame no longer fits its radio; no attempt is counted."""

@@ -19,7 +19,7 @@ from .dummyworlds import dummy_line, dummy_words
 from .interlock import Interlock
 from .mercury import frame_words, station_message
 from .packet import Packet
-from .radiotype import FM_ID, HF_ID, RadioId, RadioType
+from .radiotype import FM_ID, HF_ID, Limits, RadioId, RadioType
 from .radiotypes import type_of
 from .reading import NO_READING, Reading
 from .policy import TNC_CHECK_SEC
@@ -479,6 +479,8 @@ class Tnc(TimedSource):
         lambda self: self._port is not None and self._reader.entered and not self._reader.kiss_seen
     )
     is_dummy = property(lambda self: self.profile.transport == "dummy")
+    # the type's limits; `waits`: a frame handed may wait in the door and is written later
+    limits = property(lambda self: self.rtype.limits)
     # the line brings lines of text and no KISS frame (tncmode.TextWatch)
     sends_text = property(lambda self: self._port is not None and self._reader.text_watch.alarm)
 
