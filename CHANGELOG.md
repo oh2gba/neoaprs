@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [HG7WHD] **Frequencies:** the suggested 10 m dial is 28.1850 MHz USB.
+
 ## 0.40.0
 
 - [OH2DPN] [OK1MDX] **Messages:** a CQ chat per radio, overheard chats as one conversation, Delete all, Sked, and any conversation as a card on the map.

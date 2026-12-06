@@ -28,13 +28,13 @@ from tests.support.fakemercury import Air
 from tests.support.storedb import store_at
 
 ROOT = Path(__file__).resolve().parent.parent
-FILE = b'{"frequencies": [{"band": "80 m", "dial": "3.5850 MHz USB"}, {"band": "40 m", "dial": "7.0410 MHz USB"}, {"band": "20 m", "dial": "14.1070 MHz USB"}, {"band": "6 m", "dial": "50.6200 MHz USB"}, {"band": "10 m", "dial": "28.1800 MHz USB"}]}'
+FILE = b'{"frequencies": [{"band": "80 m", "dial": "3.5850 MHz USB"}, {"band": "40 m", "dial": "7.0410 MHz USB"}, {"band": "20 m", "dial": "14.1070 MHz USB"}, {"band": "6 m", "dial": "50.6200 MHz USB"}, {"band": "10 m", "dial": "28.1850 MHz USB"}]}'
 # (the name is older than 6 m and 80 m: the project's list as shipped, by band)
 TWO = [
     Frequency("80 m", "3.5850 MHz USB"),
     Frequency("40 m", "7.0410 MHz USB"),
     Frequency("20 m", "14.1070 MHz USB"),
-    Frequency("10 m", "28.1800 MHz USB"),
+    Frequency("10 m", "28.1850 MHz USB"),
     Frequency("6 m", "50.6200 MHz USB"),
 ]
 BUILT_IN = [Frequency(band, dial) for band, dial in mercury.SUGGESTED]
@@ -197,7 +197,7 @@ async def test_the_server_is_asked_a_minute_after_the_start_and_the_list_is_told
         await until(lambda: made.listed == TWO)
     assert told == [TWO] and server.asked == [(FREQUENCIES_URL, "0.17.0", "linux", 8192)] and made.asked == 1
     assert any(
-        "the project suggests the frequencies 80 m 3.5850 MHz USB, 40 m 7.0410 MHz USB, 20 m 14.1070 MHz USB, 10 m 28.1800 MHz USB, 6 m 50.6200 MHz USB (was none)"
+        "the project suggests the frequencies 80 m 3.5850 MHz USB, 40 m 7.0410 MHz USB, 20 m 14.1070 MHz USB, 10 m 28.1850 MHz USB, 6 m 50.6200 MHz USB (was none)"
         in r.getMessage()
         for r in caplog.records
     ), "a change of the list is a line at INFO"
@@ -310,7 +310,7 @@ async def test_the_modem_of_the_hf_radio_has_the_list_and_a_page_that_shows_the_
         {"band": "80 m", "dial": "3.5850 MHz USB"},
         {"band": "40 m", "dial": "7.0410 MHz USB"},
         {"band": "20 m", "dial": "14.1070 MHz USB"},
-        {"band": "10 m", "dial": "28.1800 MHz USB"},
+        {"band": "10 m", "dial": "28.1850 MHz USB"},
         {"band": "6 m", "dial": "50.6200 MHz USB"},
     ], "the built-in five until something better is known"
     assert "dial" not in modem()
@@ -337,7 +337,7 @@ async def test_five_frequencies_go_through_the_topics_radios_and_frequencies_as_
         {"band": "40 m", "dial": "7.0410 MHz USB"},
         {"band": "30 m", "dial": "10.1462 MHz USB"},
         {"band": "20 m", "dial": "14.1070 MHz USB"},
-        {"band": "10 m", "dial": "28.1800 MHz USB"},
+        {"band": "10 m", "dial": "28.1850 MHz USB"},
     ]
     assert MAX_FREQUENCIES == 5 and parse_frequencies(json.dumps({"frequencies": five}).encode()) == [
         Frequency(f["band"], f["dial"]) for f in five
