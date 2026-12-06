@@ -8,7 +8,6 @@ import BulletinsPane from "@/components/BulletinsPane.vue";
 import DigiLogCard from "@/components/DigiLogCard.vue";
 import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import EmailPane from "@/components/EmailPane.vue";
-import FeedbackHost from "@/components/FeedbackHost.vue";
 import MapPickBar from "@/components/MapPickBar.vue";
 import MessagesPane from "@/components/MessagesPane.vue";
 import NearbyPane from "@/components/NearbyPane.vue";
@@ -35,7 +34,6 @@ import WhatsNewLine from "@/components/WhatsNewLine.vue";
 import { useAppShell } from "@/composables/useAppShell";
 import { cqRadio } from "@/lib/chats";
 import { threadOf } from "@/lib/messages";
-import { provideFeedback } from "@/composables/useFeedback";
 import type { MapCard } from "@/composables/useMapMenu";
 
 const {
@@ -72,8 +70,8 @@ const {
   notice,
   findRadio,
   stationActions,
+  openNeo,
 } = useAppShell();
-const feedback = provideFeedback();
 
 const goTo = (target: PillTarget, control: string): void => openSetting(panel, target, control);
 const cardsOpen = { stats: statsOpen, packets: packetsOpen, monitor: monitorOpen, repeating: repeatingOpen };
@@ -98,10 +96,9 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
       @setup="guide.show()"
       @open="goTo"
       @transmit="setTransmit"
-      @feedback="feedback.openFeedback"
+      @neo="openNeo"
       @dial="(radio, hz) => send({ cmd: 'radio_dial', radio, hz })"
     />
-    <FeedbackHost />
     <UpdateDialog v-if="updateOpen && newer" :version="newer" @close="updateOpen = false" />
     <UpdateDialog
       v-else-if="whatsNew.open.value"

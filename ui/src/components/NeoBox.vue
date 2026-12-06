@@ -1,0 +1,118 @@
+<script setup lang="ts">
+// The conversation Neo of the Messages tab, for questions and feedback (useNeo, held by the shell). A
+// head as a conversation's, the lines as bubbles (the first one made by the page, with a few examples;
+// Neo's at the left, the user's at the right with its state where a message's state is: Sent, Queued,
+// Working, every word in one cell so that nothing moves as it changes), and the line to write with
+// Send (ComposeBar inline). A fixed line of Neo is said in the page's own words. The field is off while
+// a line cannot be said.
+import { computed, onMounted, ref } from "vue";
+import ComposeBar from "@/components/ComposeBar.vue";
+import { useDaemonContext } from "@/composables/useDaemonContext";
+import { useSocketOpen } from "@/composables/useInFlight";
+import { useToNewest } from "@/composables/useToNewest";
+import { neoText } from "@/composables/useNeo";
+import { t } from "@/i18n";
+import { leftTitle } from "@/lib/compose";
+import { clockText, dateTimeText } from "@/lib/format";
+import { NEO_EXAMPLES, NEO_STATES, neoLineText } from "@/lib/neo";
+import { characters, leftOf, type TextLimit, typedInto } from "@/lib/textlimit";
+import { LIMITS } from "@/protocol/lists";
+
+const props = withDefaults(defineProps<{ narrow?: boolean }>(), { narrow: false });
+const emit = defineEmits<{ back: [] }>();
+const { neo } = useDaemonContext();
+const socketOpen = useSocketOpen();
+const root = ref<HTMLElement | null>(null);
+const log = ref<HTMLElement | null>(null);
+const limit: TextLimit = { max: LIMITS.neo.textMax, measure: characters, kind: "characters" };
+const left = computed(() => leftOf(neo.draft.value, limit));
+const ready = computed(
+  () => neo.canSay.value && socketOpen.value && !neo.busy.value && neoText(neo.draft.value) !== "" && left.value >= 0,
+);
+const toNewest = useToNewest(log, () => neo.lines.value.at(-1)?.id, { keepReading: true });
+
+function typed(event: Event): void {
+  neo.draft.value = typedInto(event, neo.draft.value, limit);
+}
+
+function submit(): void {
+  if (!ready.value) return;
+  neo.say();
+  void toNewest();
+}
+
+onMounted(() => {
+  if (props.narrow) root.value?.focus({ preventScroll: true });
+});
+</script>
+
+<template>
+  <section ref="root" class="convo neoconvo" tabindex="-1" :aria-label="t('messages.neo_title')">
+    <header class="convo-head">
+      <button
+        v-if="narrow"
+        type="button"
+        class="convo-back"
+        :aria-label="t('messages.back_label')"
+        :title="t('messages.back')"
+        @click="emit('back')"
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+      <h3 class="convo-title">{{ t("messages.neo_title") }}</h3>
+    </header>
+    <div ref="log" class="bubbles" role="log" tabindex="0" :aria-label="t('messages.neo_title')">
+      <div class="bubble in neo-first">
+        <p class="bubble-text">{{ t("messages.neo_first") }}</p>
+        <ul class="neo-examples">
+          <li v-for="example in NEO_EXAMPLES" :key="example">{{ t(example) }}</li>
+        </ul>
+      </div>
+      <div
+        v-for="line in neo.lines.value"
+        :key="line.id"
+        class="bubble"
+        :class="line.sender === 'user' ? 'out' : 'in'"
+        :data-id="line.id"
+      >
+        <p class="bubble-text neo-text">{{ neoLineText(line) }}</p>
+        <p class="bubble-meta muted">
+          <span :title="dateTimeText(line.at)">{{ clockText(line.at) }}</span>
+          <span v-if="line.sender === 'user'" class="msg-state twowords" :class="`state-${line.state}`"
+            ><span
+              v-for="state in NEO_STATES"
+              :key="state"
+              :class="{ 'twowords-off': state !== line.state }"
+              :aria-hidden="state !== line.state || undefined"
+              >{{ t(`messages.neo_state.${state}`) }}</span
+            ></span
+          >
+        </p>
+      </div>
+    </div>
+    <ComposeBar
+      class="chat-compose"
+      :label="t('messages.neo_label')"
+      inline
+      :left="left"
+      :left-max="LIMITS.neo.textMax"
+      :left-title="leftTitle(left, 'characters', LIMITS.neo.textMax)"
+      @submit="submit"
+    >
+      <label class="sr-only" for="neo-text">{{ t("messages.neo_label") }}</label>
+      <input
+        id="neo-text"
+        :value="neo.draft.value"
+        class="input compose-text"
+        type="text"
+        autocomplete="off"
+        :disabled="!neo.canSay.value"
+        @input="typed"
+        @compositionend="typed"
+      />
+      <template #buttons>
+        <button type="submit" class="btn primary" :disabled="!ready">{{ t("messages.neo_send") }}</button>
+      </template>
+    </ComposeBar>
+  </section>
+</template>

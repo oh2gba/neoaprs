@@ -155,7 +155,8 @@ h4,
 .headfeedback {
   margin-left: auto;
 }
-.appheader .headfeedback {
+.appheader .headfeedback,
+.appheader .headhelp {
   min-height: 0;
   height: var(--tag-h);
 }

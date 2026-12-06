@@ -208,7 +208,7 @@ describe("AppHeader", () => {
     const button = wrapper.find("#rx-switch");
     expect(button.element.parentElement).toBe(wrapper.element);
     expect(button.element.nextElementSibling?.classList.contains("headfeedback")).toBe(true);
-    expect(wrapper.find(".appheader").element.lastElementChild?.classList.contains("headfeedback")).toBe(true);
+    expect(wrapper.find(".appheader").element.lastElementChild?.classList.contains("headhelp")).toBe(true);
     // (the switch's spoken state stands just before it)
     const before = button.element.previousElementSibling?.previousElementSibling;
     expect(before?.classList.contains("headmail")).toBe(true);
@@ -229,24 +229,32 @@ describe("AppHeader", () => {
     expect(cssRule(".rxswitch.rxon:focus-visible")).toMatch(/animation-play-state:\s*paused/);
   });
 
-  it("has Feedback as a button with the word last, after the RX only switch, with no icon and no title, and asks for the window with itself to focus back", async () => {
+  it("has Feedback and Help as buttons with the word last, after the RX only switch, with no icon and no title, each asking for Neo", async () => {
     const rx = { face: "tx", act: "toggle", title: "header.rx.tx_title", focus: "" } as const;
     const wrapper = header({ unread: 2, rx });
-    const button = wrapper.get(".headfeedback");
-    expect(button.element.tagName).toBe("BUTTON");
-    expect(button.classes()).toContain("btn");
-    expect(button.text()).toBe("Feedback");
-    expect(button.find("svg").exists()).toBe(false);
-    expect(button.attributes("title")).toBeUndefined();
-    expect(button.attributes("aria-label")).toBeUndefined();
-    expect(button.element.parentElement).toBe(wrapper.element);
-    expect(button.element.previousElementSibling?.id).toBe("rx-switch");
-    expect(button.element.nextElementSibling).toBeNull();
+    const feedback = wrapper.get(".headfeedback");
+    const help = wrapper.get(".headhelp");
+    for (const [button, word] of [
+      [feedback, "Feedback"],
+      [help, "Help"],
+    ] as const) {
+      expect(button.element.tagName).toBe("BUTTON");
+      expect(button.classes()).toContain("btn");
+      expect(button.text()).toBe(word);
+      expect(button.find("svg").exists()).toBe(false);
+      expect(button.attributes("title")).toBeUndefined();
+      expect(button.attributes("aria-label")).toBeUndefined();
+      expect(button.element.parentElement).toBe(wrapper.element);
+    }
+    expect(feedback.element.previousElementSibling?.id).toBe("rx-switch");
+    expect(feedback.element.nextElementSibling).toBe(help.element);
+    expect(help.element.nextElementSibling).toBeNull();
     expect(
       header({ unread: 2 }).get(".headfeedback").element.previousElementSibling?.classList.contains("headmail"),
     ).toBe(true);
-    await button.trigger("click");
-    expect(wrapper.emitted("feedback")).toEqual([[button.element]]);
+    await feedback.trigger("click");
+    await help.trigger("click");
+    expect(wrapper.emitted("neo")).toEqual([[], []]);
   });
 
   it("has the Masterclass beside the name as a link that opens the site's Masterclass in the page's language in the browser", async () => {

@@ -7,6 +7,7 @@ import { vi, type Mock } from "vitest";
 import { DAEMON_KEY, type DaemonContext } from "@/composables/useDaemonContext";
 import { useBrowserAlerts } from "@/composables/useBrowserAlerts";
 import { useChat } from "@/composables/useChat";
+import { useNeo } from "@/composables/useNeo";
 import { useFindRadio } from "@/composables/useFindRadio";
 import { useLayerTables, useLayerThings, type TrafficParts } from "@/composables/useLayerThings";
 import { useSatelliteStore, useSatellites } from "@/composables/useSatellites";
@@ -110,7 +111,16 @@ function chatOf(
     chatFresh: part(over.chatFresh, null),
   };
   const viewing = computed(() => panel.shown.value > 0 && panel.tab.value === "messages" && panel.onScreen.value);
-  return { ...topics, chat: over.chat ?? useChat({ ...topics, ...parts }, viewing, () => undefined) };
+  const neoState = part(over.neoState, null);
+  // Neo is in front while a test shows NeoBox: the tab is enough here
+  const neo = over.neo ?? useNeo({ neoState, ...parts }, viewing, () => ({ build: "test" }));
+  return {
+    ...topics,
+    chat: over.chat ?? useChat({ ...topics, ...parts }, viewing, () => undefined),
+    neoState,
+    neo,
+    openNeo: over.openNeo ?? vi.fn(),
+  };
 }
 
 export function fakeDaemon(over: Given = {}): FakeDaemon {

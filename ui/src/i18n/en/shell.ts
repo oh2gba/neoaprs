@@ -4,6 +4,7 @@ export const shell = {
 
   "header.project_title": "The NeoAPRS project page",
   "header.masterclass": "Masterclass",
+  "header.help": "Help",
   "pill.rx": "RX only",
   "pill.rx_title_radios": "Nothing is sent. Settings → Radio",
   "header.rx.tx": "RX + TX",

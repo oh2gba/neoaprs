@@ -4,7 +4,7 @@
 // shows one of them, with a back arrow and Esc to the list. A conversation counts as open while
 // `selected` is a call, so on a narrow page a visible list means none is open. `group` is the
 // compose for one text to several stations (GroupCompose). The chats (lib/chats.ts) are listed with
-// the conversations and open in the same place: a CQ chat as CqChat, Sked as ChatBox. Everything the tab does is an event;
+// the conversations and open in the same place: a CQ chat as CqChat, Sked as ChatBox, Neo as NeoBox. Everything the tab does is an event;
 // App.vue passes the state in.
 import { computed, nextTick, ref } from "vue";
 import ChatBox from "@/components/ChatBox.vue";
@@ -12,12 +12,14 @@ import CqChat from "@/components/CqChat.vue";
 import ConversationList from "@/components/ConversationList.vue";
 import ConversationView from "@/components/ConversationView.vue";
 import GroupCompose from "@/components/GroupCompose.vue";
+import NeoBox from "@/components/NeoBox.vue";
 import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { useRadios } from "@/composables/useRadios";
 import type { CqLine } from "@/composables/useCqChats";
-import { FIXED_BOTTOM, SKED, cqRadio, type ChatEntry } from "@/lib/chats";
+import { FIXED_BOTTOM, NEO, SKED, cqRadio, type ChatEntry } from "@/lib/chats";
+import { neoLineText } from "@/lib/neo";
 import { MESSAGES_WIDE } from "@/lib/layout";
 import type { Conversation } from "@/lib/messages";
 import type { MessageRow } from "@/protocol/protocol";
@@ -64,7 +66,7 @@ const emit = defineEmits<{
   /** a conversation was dragged onto the map */
   toCard: [id: string];
 }>();
-const { now, stations, call, chat } = useDaemonContext();
+const { now, stations, call, chat, neo } = useDaemonContext();
 const radios = useRadios();
 
 /** The row of Sked in the list. */
@@ -79,8 +81,20 @@ function skedEntry(): ChatEntry {
     clearable: false,
   };
 }
+/** The row of Neo in the list. */
+function neoEntry(): ChatEntry {
+  const last = neo.lines.value.at(-1);
+  return {
+    id: NEO,
+    name: t("messages.neo_title"),
+    radio: null,
+    last: last === undefined ? null : { at: last.at, text: neoLineText(last), ours: last.sender === "user" },
+    unread: neo.unread.value,
+    clearable: false,
+  };
+}
 /** The rows of the chats fixed at the foot of the list, by the chat (FIXED_BOTTOM). */
-const FIXED_ENTRIES: Record<string, () => ChatEntry> = { [SKED]: skedEntry };
+const FIXED_ENTRIES: Record<string, () => ChatEntry> = { [SKED]: skedEntry, [NEO]: neoEntry };
 const fixed = computed(() => FIXED_BOTTOM.flatMap((id) => FIXED_ENTRIES[id]?.() ?? []));
 const openCq = computed(() => cqRadio(props.selected));
 const openCqEntry = computed(() => props.pinned.find((entry) => entry.id === props.selected) ?? null);
@@ -194,6 +208,7 @@ function sent(send: () => void): void {
       @send-many="(to, text) => sent(() => emit('sendMany', to, text))"
     />
     <ChatBox v-else-if="selected === SKED" :narrow="!wide" @back="back" />
+    <NeoBox v-else-if="selected === NEO" :narrow="!wide" @back="back" />
     <CqChat
       v-else-if="openCq !== null && openCqEntry !== null"
       :key="selected ?? ''"

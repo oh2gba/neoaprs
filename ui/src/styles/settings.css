@@ -273,10 +273,6 @@ fieldset:has(.field-control > .input ~ .btn) {
   min-width: var(--action-w);
   white-space: nowrap;
 }
-/* the reference of a sent file is one word, to be quoted whole: it does not break at its dashes */
-.help-ref {
-  white-space: nowrap;
-}
 .action-row > .action-notes {
   grid-column: 2;
 }

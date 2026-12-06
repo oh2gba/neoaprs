@@ -1,0 +1,95 @@
+// Neo, the help and feedback conversation of the Messages tab, held by the page shell as Sked is so
+// that a line being written survives a change of tab: the lines oldest first (topic `neo`), whether a
+// line can be said, the text being written and Send, and the count of Neo's lines not seen yet. A line
+// is seen while the conversation is in front of the user (`viewing`), which also asks the daemon to
+// read the chat now (`neo_look`); the newest id seen is kept in the browser. Send goes with the page's
+// language and facts, and keeps the text until the topic has the line (one more line of the user); a
+// refusal or a closed socket leaves it as it was.
+import { computed, ref, watch, type Ref } from "vue";
+import type { Toast } from "@/composables/useDaemon";
+import { locale } from "@/i18n";
+import type { Connection } from "@/lib/hub";
+import { readStored, writeStored } from "@/lib/storage";
+import type { Command, NeoLineRow, NeoState } from "@/protocol/protocol";
+
+const KEY = "neoseen";
+
+interface NeoParts {
+  neoState: Readonly<Ref<NeoState | null>>;
+  lastError: Readonly<Ref<Toast | null>>;
+  connection: Readonly<Ref<Connection>>;
+  send: (command: Command) => boolean;
+}
+
+/** The line as it goes: white space made single spaces, trimmed. */
+export function neoText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function storedSeen(): number {
+  const kept = Number(readStored(KEY));
+  return Number.isSafeInteger(kept) && kept > 0 ? kept : 0;
+}
+
+const userLines = (lines: readonly NeoLineRow[]): number => lines.filter((line) => line.sender === "user").length;
+
+export function useNeo(parts: NeoParts, viewing: Readonly<Ref<boolean>>, page: () => Record<string, unknown>) {
+  const lines = computed<readonly NeoLineRow[]>(() => parts.neoState.value?.lines ?? []);
+  const canSay = computed(() => parts.neoState.value?.can_say === true);
+  const draft = ref("");
+  // the line on its way until the topic has it, the daemon refuses it, or the socket closes
+  const pending = ref<string | null>(null);
+  const busy = computed(() => pending.value !== null);
+  let usersBefore = 0;
+
+  const seen = ref(storedSeen());
+  // the lines are the server's as read now, not the empty ones before the first read
+  const read = computed(() => parts.neoState.value?.state === "ok");
+  const newest = computed(() => Math.max(0, ...lines.value.filter((l) => l.sender === "neo").map((l) => l.id)));
+  function see(): void {
+    const top = newest.value;
+    if (top !== seen.value && (top > seen.value || read.value)) {
+      seen.value = top;
+      writeStored(KEY, String(top));
+    }
+  }
+  watch(
+    [viewing, newest, read],
+    ([showing, top]) => {
+      // the server's ids started again (its file was made anew): the old mark would hide every new line
+      if (showing || (read.value && top < seen.value)) see();
+    },
+    { immediate: true },
+  );
+  watch(viewing, (showing) => showing && parts.send({ cmd: "neo_look" }), { immediate: true });
+  const unread = computed(() =>
+    viewing.value ? 0 : lines.value.filter((line) => line.sender === "neo" && line.id > seen.value).length,
+  );
+
+  /** Send the line; false when there is nothing to say, a line is on its way, or it cannot go. */
+  function say(): boolean {
+    const text = neoText(draft.value);
+    if (text === "" || busy.value || !canSay.value) return false;
+    usersBefore = userLines(lines.value);
+    if (!parts.send({ cmd: "neo_say", text: draft.value, lang: locale.value, page: page() })) return false;
+    pending.value = text;
+    return true;
+  }
+
+  watch(lines, (now) => {
+    const said = pending.value;
+    if (said === null || userLines(now) <= usersBefore) return;
+    if (neoText(draft.value) === said) draft.value = "";
+    pending.value = null;
+  });
+  watch(parts.lastError, (toast) => {
+    if (toast?.cmd === "neo_say") pending.value = null;
+  });
+  watch(parts.connection, (now) => {
+    if (now !== "open") pending.value = null;
+  });
+
+  return { lines, canSay, draft, busy, unread, say };
+}
+
+export type NeoModel = ReturnType<typeof useNeo>;

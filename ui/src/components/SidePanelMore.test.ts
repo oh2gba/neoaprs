@@ -7,7 +7,6 @@ import { cssRule } from "@/test/css";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
 import { configValues, radioRow, radiosTopic } from "@/test/fixtures";
 import { stubWidth } from "@/test/width";
-import { FEEDBACK_KEY, makeFeedback } from "@/composables/useFeedback";
 
 // Fake measurements: the width of what the probe holds (the tabs, the More button, and the More
 // button with a count; jsdom lays nothing out) and, by stubWidth, the width of the bar. The tabs
@@ -329,10 +328,10 @@ describe("on a phone", () => {
     }
   });
 
-  it("has Feedback and the Masterclass after the tabs in More, also when every tab fits", async () => {
+  it("has Feedback, Help and the Masterclass after the tabs in More, also when every tab fits", async () => {
     const wrapper = await make(687, {}, "phone");
     await opened(wrapper);
-    expect(listed(wrapper)).toEqual(["Feedback", "Masterclass"]);
+    expect(listed(wrapper)).toEqual(["Feedback", "Help", "Masterclass"]);
     const masterclass = wrapper.find("a.tabmenu-masterclass");
     expect(masterclass.attributes()).toMatchObject({
       href: "https://neo.oh2gba.eu/masterclass/?lang=en",
@@ -343,28 +342,28 @@ describe("on a phone", () => {
     wrapper.unmount();
     const some = await make(300, {}, "phone");
     await opened(some);
-    expect(listed(some).slice(-2)).toEqual(["Feedback", "Masterclass"]);
+    expect(listed(some).slice(-3)).toEqual(["Feedback", "Help", "Masterclass"]);
     expect(some.find(".tabmenu-extra").element.previousElementSibling?.querySelector("[data-tab]")).not.toBeNull();
     await key(some, "[role='menu']", "End");
     expect(document.activeElement).toBe(some.find("a.tabmenu-masterclass").element);
   });
 
-  it("opens the feedback window from Feedback, which gives the focus back to More", async () => {
+  it("opens Neo's conversation from Feedback and from Help, and closes the menu", async () => {
     width = stubWidth(687);
-    const feedback = makeFeedback();
-    const daemon = withDaemon(fakeDaemon({ radios: WITH_HF() }));
+    const context = fakeDaemon({ radios: WITH_HF() });
     const wrapper = mount(SidePanel, {
       props: { tab: "messages" as TabId, collapsed: false, width: 500, size: "phone" as SizeClass, view: "panel" },
       slots,
       attachTo: document.body,
-      global: { provide: { ...daemon.provide, [FEEDBACK_KEY as symbol]: feedback } },
+      global: withDaemon(context),
     });
     await nextTick();
-    await opened(wrapper);
-    await wrapper.find(".tabmenu-feedback").trigger("click");
-    expect(feedback.open.value).toBe(true);
-    expect(feedback.opener.value).toBe(button(wrapper).element);
-    expect(wrapper.find("[role='menu']").exists()).toBe(false);
+    for (const item of [".tabmenu-feedback", ".tabmenu-help"]) {
+      await opened(wrapper);
+      await wrapper.find(item).trigger("click");
+      expect(wrapper.find("[role='menu']").exists()).toBe(false);
+    }
+    expect(context.openNeo).toHaveBeenCalledTimes(2);
   });
 
   it("has neither where the header has them", async () => {

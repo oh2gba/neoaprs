@@ -11,6 +11,7 @@ import { provideDaemon } from "@/composables/useDaemonContext";
 import { useBrowserAlerts } from "@/composables/useBrowserAlerts";
 import { useBulletins } from "@/composables/useBulletins";
 import { useChat } from "@/composables/useChat";
+import { useNeo } from "@/composables/useNeo";
 import { useCqChats } from "@/composables/useCqChats";
 import { useDaemon } from "@/composables/useDaemon";
 import { useDark } from "@/composables/useDark";
@@ -49,7 +50,9 @@ import { headerPills } from "@/lib/pills";
 import { enabledRadios, listensOnly, pageRadios, portsAsks, senders } from "@/lib/radios";
 import { rxSwitch } from "@/lib/rxswitch";
 import { notifyMeOn } from "@/lib/alertmode";
-import { SKED } from "@/lib/chats";
+import { NEO, SKED } from "@/lib/chats";
+import { pageErrors } from "@/lib/pageerrors";
+import { SAY_PAGE_MAX_BYTES, pageInfo, pageWithin } from "@/lib/support";
 import { digiOffered } from "@/lib/gateways";
 import { RX_ONLY_KEY } from "@/lib/settings";
 import { inApp } from "@/lib/shell";
@@ -144,6 +147,9 @@ function useDerived(daemon: ReturnType<typeof useDaemon>, radios: ReturnType<typ
   };
 }
 
+/** What of the tab models the panes share. */
+const shared = ({ alerts, chat, neo, openNeo }: ReturnType<typeof useTabs>) => ({ alerts, chat, neo, openNeo });
+
 /**
  * The tab models with something unseen, and the count of them all (header, folded panel handle,
  * browser tab title).
@@ -161,6 +167,19 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
   usePageAlerts(messages, daemon.messagesLoaded, alerts.announce);
   const chat = useChat(daemon, talk.seeing(SKED), alerts.announceChat);
   talk.addChats(() => [{ id: SKED, unread: chat.unread.value }]);
+  const facts = () =>
+    pageWithin(
+      pageInfo({
+        panelWidth: panel.width.value,
+        connection: daemon.connection.value,
+        daemonVersion: daemon.version.value,
+        errors: pageErrors.entries(),
+      }),
+      SAY_PAGE_MAX_BYTES,
+    ) as unknown as Record<string, unknown>;
+  const neo = useNeo(daemon, talk.seeing(NEO), facts);
+  talk.addChats(() => [{ id: NEO, unread: neo.unread.value }]);
+  const openNeo = (): void => talk.writeTo(NEO);
   const sending = computed(() => senders(pageRadios(daemon.radios.value ?? NO_RADIOS, daemon.config.value)));
   const cq = useCqChats(messages, sending, talk.isSeeing, daemon.messagesLoaded);
   talk.addChats(() => cq.entries.value);
@@ -174,7 +193,7 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
     if (talk.unread.value > 0 || mail.unread.value === 0) talk.openMessages();
     else panel.show("email");
   }
-  return { talk, mail, board, chat, cq, alerts, unread, openUnread };
+  return { talk, mail, board, chat, neo, openNeo, cq, alerts, unread, openUnread };
 }
 
 /**
@@ -390,8 +409,7 @@ export function useAppShell() {
     guide,
     panel,
     findRadio,
-    alerts: tabs.alerts,
-    chat: tabs.chat,
+    ...shared(tabs),
     say,
   });
 

@@ -207,7 +207,7 @@ class NeoChat:
         if not line:
             raise ValueError("a line of Neo has a text")  # the page sends none: a page bug, so the log has it
         if not self.can_say or await self._id() is None:
-            raise NeoError("this copy of NeoAPRS has no installation id: nothing is sent", "neo.off")
+            raise NeoError("this copy of NeoAPRS cannot send lines to Neo", "neo.off")
         self._next_pending -= 1
         waiting = Pending(self._next_pending, line, lang if LANG.fullmatch(lang) else "en", page, self._now())
         self._pending.append(waiting)
@@ -287,7 +287,7 @@ class NeoChat:
         self.changed.emit()
         if reason == "day":
             raise NeoError("twenty lines were sent to Neo today; try again tomorrow", "neo.day")
-        raise NeoError("Neo's server did not take that line", "neo.refused")
+        raise NeoError("Neo did not take that line", "neo.refused")
 
 
 def _json(body: bytes) -> dict[str, Any]:

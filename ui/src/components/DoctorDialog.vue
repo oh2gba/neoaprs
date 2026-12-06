@@ -2,8 +2,8 @@
 // The window of Check this computer (Settings → Help), with useDialogFocus keys: what
 // `neoaprs doctor` prints, as it prints it, in mono: the first line, every finding with its fix
 // under it, and the summary. It is the doctor's own English, with this computer's ports and paths:
-// the one place of the page that shows them. Copy puts the text on the clipboard; Send feedback /
-// logs closes this window and opens that one; Close. The window keeps its size while the check
+// the one place of the page that shows them. Copy puts the text on the clipboard; Feedback closes
+// this window and opens Neo's conversation; Close. The window keeps its size while the check
 // runs and when the result comes; the text scrolls inside it. A check that ended without a result
 // (no answer in time, the connection lost, the run refused) says No answer.
 import { computed, onBeforeUnmount, ref, useId } from "vue";
@@ -23,7 +23,7 @@ const props = defineProps<{
   running: boolean;
   /** the button that opened the window, which gets the focus back */
   opener: HTMLElement | null;
-  /** whether Send feedback / logs is offered (the page's feedback window is there) */
+  /** whether Feedback is offered (it opens Neo's conversation) */
   feedback?: boolean;
 }>();
 const emit = defineEmits<{ close: []; feedback: [] }>();
@@ -110,7 +110,7 @@ function press(event: PointerEvent): void {
           >
         </button>
         <button v-if="feedback" type="button" class="btn" @click="emit('feedback')">
-          {{ t("settings.help.send") }}
+          {{ t("settings.help.label") }}
         </button>
         <button type="button" class="btn primary" @click="emit('close')">{{ t("settings.explain.close") }}</button>
       </footer>
