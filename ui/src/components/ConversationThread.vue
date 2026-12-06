@@ -3,12 +3,13 @@
 // ours, the mark, the state with Retry or Cancel and the delivery chain (MessageChain); for
 // incoming ones the route and SNR; an overheard one says who wrote it. Encrypted messages carry a padlock; unreadable ones and key
 // announcements show what they are. A query we sent (no message id) is a small grey line. `peer`
-// is null while a new message is being written. Retry is off while the radio is not connected
+// is null while a new message is being written. A line with the day stands before the first message of
+// each day, as in the chats. Retry is off while the radio is not connected
 // (`offline`). A message that waits says why in the place of its state (all its texts laid in one
 // cell, so the place keeps its width, and not read out at each change), and has Send now beside
 // Cancel, its room kept while it is not offered; a press that was sent turns it off for 10 s, and a
 // refusal is not shown. Right-click copies the text (CopyMenu).
-import { computed, inject, onBeforeUnmount, reactive, ref } from "vue";
+import { computed, inject, onBeforeUnmount, reactive, ref, watch } from "vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import IconButton from "@/components/IconButton.vue";
 import LockGlyph from "@/components/LockGlyph.vue";
@@ -19,10 +20,11 @@ import { t } from "@/i18n";
 import { useCopyMenu } from "@/composables/useCopyMenu";
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
+import { useCommandInFlight } from "@/composables/useInFlight";
 import { useCameOn } from "@/composables/useStationRadio";
 import { useSure } from "@/composables/useSure";
 import { useToNewest } from "@/composables/useToNewest";
-import { clockText, dateTimeText } from "@/lib/format";
+import { clockText, dateTimeText, dayStarts } from "@/lib/format";
 import { markOf as sealMarkOf, shownText } from "@/lib/lock";
 import { readingText } from "@/lib/signal";
 import { routeWords } from "@/lib/routes";
@@ -87,9 +89,25 @@ function sendNow(id: number): void {
 }
 onBeforeUnmount(() => rests.forEach(clearTimeout));
 
+/** Retry waits until its message leaves the failed state, so a second press does not ask again. */
+const retrying = useCommandInFlight("message_retry", () =>
+  props.thread
+    .filter(canRetry)
+    .map((m) => m.id)
+    .join(" "),
+);
+function retry(id: number): void {
+  retrying.run(() => {
+    emit("retry", id);
+    return true;
+  });
+}
+
 /** Each message with the note of its query if it is one, its mark (padlock, key), its radio tag
  * where radios are named, and for one of ours that waits its state's texts and Send now. */
 const encryption = __ENCRYPTION__;
+/** The id of each message that opens a day, with that day: a line before it, as the chats have. */
+const days = computed(() => dayStarts(props.thread));
 const items = computed(() =>
   props.thread.map((m) => {
     const radio = radioOf(m);
@@ -110,7 +128,13 @@ const items = computed(() =>
  * none. */
 const reading = (m: MessageRow): string | null => (m.direction === "in" ? readingText(m) : null);
 
-useToNewest(log, () => [props.peer, props.thread.length]);
+// A reader who scrolled up stays where he is; a new message goes to the end only for one at the end.
+const toNewest = useToNewest(log, () => props.thread.at(-1)?.id, { keepReading: true });
+watch(
+  () => props.peer,
+  () => void toNewest(),
+);
+defineExpose({ toNewest });
 /** The copy menu of a bubble: its message text and, of one that is not ours, who sent it. */
 const copy = useCopyMenu((bubble) => {
   const row = props.thread.find((m) => String(m.id) === bubble.dataset["id"]);
@@ -129,6 +153,7 @@ const copy = useCopyMenu((bubble) => {
   >
     <p v-if="peer !== null && thread.length === 0" class="empty">{{ t("messages.thread_empty", { peer }) }}</p>
     <template v-for="{ m, asked, seal, on, texts, waits, now, refused } in items" :key="m.id">
+      <p v-if="days.has(m.id)" class="chat-day">{{ days.get(m.id) }}</p>
       <p v-if="asked" class="asked muted" data-asked>
         <span>{{ asked }}</span>
         <span :title="dateTimeText(m.at)">{{ clockText(m.at) }}</span>
@@ -182,9 +207,9 @@ const copy = useCopyMenu((bubble) => {
             v-if="canRetry(m)"
             type="button"
             class="btn small"
-            :disabled="offline !== undefined"
+            :disabled="offline !== undefined || retrying.busy.value"
             :title="offline"
-            @click="emit('retry', m.id)"
+            @click="retry(m.id)"
           >
             {{ t("messages.retry") }}
           </button>

@@ -5,15 +5,16 @@
 // as fit the measured width, the rest under "More". The selected tab is not bold or wider so the others do not move. The desktop
 // panel has a drag handle for its width (up to 80 % of the window, leaving the map 360 px); a
 // remembered width that is too large is shown clamped. Tab contents stay mounted so that filters
-// and scroll positions survive. By page size (lib/layout.ts): a tablet has a CSS width and a fold
-// button; a phone has neither and its tab bar starts with a Map button, so the map and the open tab
-// take turns (`view`). A right-click on a tab with folding boxes opens FoldMenu (Collapse all, Expand all).
+// and scroll positions survive, and the unsent texts of its boxes survive folding (useDrafts). By
+// page size (lib/layout.ts): a tablet has a CSS width and a fold button; a phone has neither and its
+// tab bar starts with a Map button, so the map and the open tab take turns (`view`). A right-click on a tab with folding boxes opens FoldMenu (Collapse all, Expand all).
 import TagMark from "@/components/TagMark.vue";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import FoldMenu from "@/components/FoldMenu.vue";
 import TabBadge from "@/components/TabBadge.vue";
 import TabMenu from "@/components/TabMenu.vue";
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
+import { provideDrafts } from "@/composables/useDrafts";
 import type { PhoneView } from "@/composables/useLayout";
 import { useFoldMenu } from "@/composables/useFoldMenu";
 import { useRadios } from "@/composables/useRadios";
@@ -99,6 +100,8 @@ const extras = computed(() => !wordsInHeader(props.size, viewport.width.value) |
  * from the user.
  */
 const folded = computed(() => props.collapsed && !phone.value);
+// the panes go while the panel is folded; their unsent texts stay here
+provideDrafts();
 /** The open tab shows; on a phone only in its turn. */
 const paneOn = computed(() => !phone.value || props.view === "panel");
 function pick(id: TabId): void {

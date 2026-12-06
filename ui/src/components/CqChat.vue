@@ -2,7 +2,8 @@
 // The CQ chat of one radio (useCqChats): a head as a conversation's (the back arrow on a narrow page, CQ,
 // and the radio's name where several radios can send), the lines heard and sent on that radio to CQ, ALL
 // and QST (ChatLog), and the line to write: it goes out once on that radio to CQ by its path, with no ack;
-// Send is off while the station is RX only.
+// Send is off while the station is RX only, and while the line has a character a message does not carry, which
+// marks the field as in a conversation.
 import { computed, onMounted, ref } from "vue";
 import ChatLog from "@/components/ChatLog.vue";
 import ComposeBar from "@/components/ComposeBar.vue";
@@ -12,7 +13,9 @@ import { useSocketOpen } from "@/composables/useInFlight";
 import { useReceiveOnly } from "@/composables/useReceiveOnly";
 import type { CqLine } from "@/composables/useCqChats";
 import { t } from "@/i18n";
+import { errorReason } from "@/i18n/errortext";
 import { leftTitle, rxOnlyReason } from "@/lib/compose";
+import { textRefusal } from "@/lib/recipients";
 import { bytes, leftOf, type TextLimit, typedInto } from "@/lib/textlimit";
 import { LIMITS } from "@/protocol/lists";
 
@@ -34,7 +37,13 @@ const root = ref<HTMLElement | null>(null);
 const log = ref<InstanceType<typeof ChatLog> | null>(null);
 const limit: TextLimit = { max: LIMITS.message.textMax, measure: bytes, kind: "bytes" };
 const left = computed(() => leftOf(text.value, limit));
-const ready = computed(() => socketOpen.value && !rxOnly.value && text.value.trim() !== "" && left.value >= 0);
+const refused = computed(() => {
+  const problem = textRefusal(text.value);
+  return problem === null ? "" : errorReason({ cmd: "send_message", key: null, text: "", ...problem });
+});
+const ready = computed(
+  () => socketOpen.value && !rxOnly.value && text.value.trim() !== "" && left.value >= 0 && refused.value === "",
+);
 
 function submit(): void {
   if (!ready.value) return;
@@ -82,6 +91,8 @@ onMounted(() => {
         :id="idOf('cq-text')"
         :value="text"
         class="input compose-text"
+        :class="{ invalid: refused !== '' }"
+        :title="refused || undefined"
         type="text"
         autocomplete="off"
         @input="text = typedInto($event, text, limit)"

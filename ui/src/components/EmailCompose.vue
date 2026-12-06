@@ -9,6 +9,7 @@ import ComposeBar from "@/components/ComposeBar.vue";
 import IconButton from "@/components/IconButton.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import { t } from "@/i18n";
+import { useDraft } from "@/composables/useDrafts";
 import { useSocketOpen } from "@/composables/useInFlight";
 import { useReceiveOnly } from "@/composables/useReceiveOnly";
 import { errorReason } from "@/i18n/errortext";
@@ -27,8 +28,7 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ send: [to: string, text: string]; forget: [name: string] }>();
 
-const to = ref("");
-const text = ref("");
+const { to, text } = useDraft("email", () => ({ to: ref(""), text: ref("") }));
 const textBox = ref<HTMLInputElement | null>(null);
 const listed = ref(false);
 
@@ -81,14 +81,9 @@ function leave(event: FocusEvent): void {
     listed.value = false;
 }
 
-/** Esc closes the open suggestions, else clears the address and the text. */
+/** Esc closes the open suggestions; what is written stays, as in a message's box. */
 function escape(): void {
-  if (shown.value) {
-    listed.value = false;
-    return;
-  }
-  to.value = "";
-  text.value = "";
+  listed.value = false;
 }
 
 /** The text clears only once it went to the daemon; Send is off while the socket is closed. */

@@ -61,7 +61,7 @@ export function useRadioAsks(
   const held = new Map<RadioId, ReturnType<typeof setTimeout>>();
   function askSoon(radio: RadioId): void {
     if (held.has(radio)) return;
-    const wait = (askedAt.get(radio) ?? -Infinity) + ASK_EVERY_MS - Date.now();
+    const wait = (askedAt.get(radio) ?? -Infinity) + ASK_EVERY_MS - performance.now();
     if (wait <= 0) return ask(radio, seconds.value.get(radio));
     held.set(
       radio,
@@ -77,7 +77,7 @@ export function useRadioAsks(
       held.clear();
     });
   function ask(radio: RadioId, wants: number | undefined): void {
-    askedAt.set(radio, Date.now());
+    askedAt.set(radio, performance.now());
     if (wants !== undefined) wanting?.(radio, wants);
     send(
       cmd === "radio_scope" && wants !== undefined

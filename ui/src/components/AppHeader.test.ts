@@ -85,8 +85,23 @@ describe("AppHeader", () => {
     expect(header({ unread: 12 }).find(".headmail").exists()).toBe(true);
   });
 
-  it("shows nothing when all are seen", () => {
-    expect(header().find(".headmail").exists()).toBe(false);
+  it("keeps the count's room, unseen and not to be pressed, when all are seen, so the marks do not move when one comes", async () => {
+    const wrapper = header();
+    const mail = () => wrapper.find("button.headmail");
+    expect(mail().classes()).toContain("headmail-off");
+    expect(mail().attributes("aria-hidden")).toBe("true");
+    expect(mail().attributes("tabindex")).toBe("-1");
+    expect(mail().attributes("title")).toBeUndefined();
+    expect(mail().find(".sr-only").exists()).toBe(false);
+    await mail().trigger("click");
+    expect(wrapper.emitted("messages")).toBeUndefined();
+    expect(cssRule(".headmail.headmail-off")).toMatch(/visibility:\s*hidden/);
+    for (const unread of [1, 9, 10]) {
+      await wrapper.setProps({ unread });
+      expect(mail().classes()).not.toContain("headmail-off");
+      expect(mail().find(".twowords-off").text()).toBe("99");
+      expect(mail().find(".twowords > span:not(.twowords-off)").text()).toBe(String(unread));
+    }
   });
 
   it("puts the badge at the right of the line, away from the title", () => {

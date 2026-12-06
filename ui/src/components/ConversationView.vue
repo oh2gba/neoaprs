@@ -83,6 +83,12 @@ const textMax = computed(() => {
 });
 
 const root = ref<HTMLElement | null>(null);
+const bubbles = ref<InstanceType<typeof ConversationThread> | null>(null);
+/** Sends, and takes a list scrolled up to its end, where the message sent comes. */
+function sent(to: string, body: string, locked: boolean): void {
+  emit("send", to, body, locked);
+  void bubbles.value?.toNewest();
+}
 const heard = computed(() => isOverheard(props.selected));
 /** A message of ours on its way over the Internet connection (to an internet service): no radio, no path. */
 const internet = computed(() =>
@@ -181,6 +187,7 @@ onMounted(() => {
       />
     </header>
     <ConversationThread
+      ref="bubbles"
       :thread="thread"
       :peer="selected"
       :heard-direct="heardDirect"
@@ -201,7 +208,7 @@ onMounted(() => {
       :offline="offline"
       :lockable="lockable"
       :max="textMax"
-      @send="(to, body, locked) => emit('send', to, body, locked)"
+      @send="sent"
     />
     <CopyMenu v-if="copy.menu.value" :key="copy.key.value" v-bind="copy.menu.value" @close="copy.close()" />
   </section>

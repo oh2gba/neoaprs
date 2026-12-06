@@ -17,11 +17,12 @@ import { keepList } from "@/lib/keeplist";
 import type { LayerName, SourceName } from "@/lib/layers/sources";
 import { forgetTrails, growTrails, trailKey, type TrailPoint, type Trails } from "@/lib/layers/trail";
 import { inPageClock, liveThings, type LayerTables } from "@/lib/layers/traffic";
+import { stationNow } from "@/lib/pageclock";
 import type { Command, LayerThing, MapState } from "@/protocol/protocol";
 
 const TRAFFIC_LAYERS: readonly LayerName[] = ["aircraft", "ships"];
 
-export function useLayerTables(clock: () => number = Date.now) {
+export function useLayerTables(clock: () => number = stationNow) {
   const told = shallowRef<LayerTables>(new Map());
   const handlers: Pick<Store, "layerThings"> = {
     layerThings: (message) => (told.value = new Map(told.value).set(message.layer, inPageClock(message, clock()))),

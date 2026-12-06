@@ -24,6 +24,14 @@ const ports: PortsMessage = {
 };
 
 describe("the keying choices of the Mercury modem", () => {
+  it("keep a port in force whose name has colons whole, and offer no cut name", () => {
+    const values = keyingChoices({ ...ports, ports: [] }, "rts:/dev/serial/by-path/pci-0000:00:14.0-usb-0:2:1.1").map(
+      (c) => c.value,
+    );
+    expect(values).toContain("rts:/dev/serial/by-path/pci-0000:00:14.0-usb-0:2:1.1");
+    expect(values).not.toContain("rts:/dev/serial/by-path/pci-0000");
+  });
+
   it("offer the radio by itself and a CM108 chip, then RTS and DTR of every serial port, never of a Bluetooth device", () => {
     expect(keyingChoices(ports).map((c) => c.value)).toEqual([
       "vox",

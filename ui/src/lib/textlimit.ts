@@ -58,8 +58,15 @@ export function fitted(before: string, after: string, limit: TextLimit): { text:
   const start = now.slice(0, head).join("");
   const end = now.slice(now.length - tail).join("");
   const typed = now.slice(head, now.length - tail);
-  let keep = typed.length;
-  while (keep > 0 && limit.measure(start + typed.slice(0, keep).join("") + end) > bound) keep--;
+  const fits = (keep: number): boolean => limit.measure(start + typed.slice(0, keep).join("") + end) <= bound;
+  // the most of the typed part that fits, found by halving, so that a huge paste is measured a few dozen times
+  let keep = 0;
+  let over = typed.length;
+  while (over - keep > 1) {
+    const mid = Math.floor((keep + over) / 2);
+    if (fits(mid)) keep = mid;
+    else over = mid;
+  }
   const kept = start + typed.slice(0, keep).join("");
   return { text: kept + end, at: kept.length };
 }

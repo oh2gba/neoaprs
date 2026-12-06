@@ -8,7 +8,9 @@ import { nextTick, onBeforeUnmount, onMounted, type Ref } from "vue";
 /** The dialogs open, the one on top last. */
 const open: object[] = [];
 
-const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex='-1'])";
+const FOCUSABLE =
+  "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, " +
+  "[tabindex]:not([tabindex='-1'])";
 
 /** `target`, or while it is off the nearest control around it (in its row, else its group). */
 function usable(target: Element | null): Element | null {

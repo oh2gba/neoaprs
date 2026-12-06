@@ -5,9 +5,9 @@ import CqChat from "@/components/CqChat.vue";
 import { rxOnlyReason } from "@/lib/compose";
 import { fakeDaemon, withDaemon } from "@/test/context";
 
-function chat(receiveOnly: boolean) {
+function chat(receiveOnly: boolean, text = "anyone?") {
   return mount(CqChat, {
-    props: { lines: [], radio: null, text: "anyone?" },
+    props: { lines: [], radio: null, text },
     global: withDaemon(fakeDaemon({ receiveOnly })),
   });
 }
@@ -28,5 +28,16 @@ describe("CqChat", () => {
     expect(send.attributes("title")).toBe(rxOnlyReason());
     await wrapper.find("form").trigger("submit");
     expect(wrapper.emitted("send")).toBeUndefined();
+  });
+
+  it("marks a line with a character a message does not carry, keeps Send off and keeps the line", async () => {
+    const wrapper = chat(false, "Hyvää iltaa");
+    const field = wrapper.find("input");
+    expect(field.classes()).toContain("invalid");
+    expect(field.attributes("title")).toBeTruthy();
+    expect(wrapper.find("button[type=submit]").attributes("disabled")).toBeDefined();
+    await wrapper.find("form").trigger("submit");
+    expect(wrapper.emitted("send")).toBeUndefined();
+    expect(wrapper.emitted("update:text")).toBeUndefined();
   });
 });

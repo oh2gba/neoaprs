@@ -8,7 +8,7 @@ export function useWhenShown(target: Readonly<Ref<HTMLElement | null>>, shown: (
   let last = Number.NEGATIVE_INFINITY;
   let observer: IntersectionObserver | null = null;
   const fire = (): void => {
-    const now = Date.now();
+    const now = performance.now();
     if (now - last < everyMs) return;
     last = now;
     shown();

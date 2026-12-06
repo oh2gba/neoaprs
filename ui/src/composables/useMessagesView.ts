@@ -164,7 +164,7 @@ export function useMessagesView(
       talk.selected.value = to;
   }
 
-  /** Send the same text to several stations, one message each, and close the group compose. */
+  /** Send the same text to several stations, one message each. */
   function sendMessages(to: readonly string[], text: string): void {
     for (const call of to) send({ cmd: "send_message", to: call, text });
   }

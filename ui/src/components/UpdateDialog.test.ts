@@ -1,5 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { nextTick, ref } from "vue";
+import type { Connection } from "@/lib/hub";
 import UpdateDialog from "@/components/UpdateDialog.vue";
 import type { InstallInfo, UpdateState } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon, type Given } from "@/test/context";
@@ -134,12 +136,12 @@ describe("UpdateDialog", () => {
     const first = items[0]?.element as HTMLElement;
     const last = items.at(-1)?.element as HTMLElement;
     last.focus();
-    const forward = new KeyboardEvent("keydown", { key: "Tab", cancelable: true });
-    document.dispatchEvent(forward);
+    const forward = new KeyboardEvent("keydown", { key: "Tab", cancelable: true, bubbles: true });
+    last.dispatchEvent(forward);
     expect(forward.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(first);
-    const back = new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, cancelable: true });
-    document.dispatchEvent(back);
+    const back = new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, cancelable: true, bubbles: true });
+    first.dispatchEvent(back);
     expect(document.activeElement).toBe(last);
   });
 
@@ -147,7 +149,7 @@ describe("UpdateDialog", () => {
     const { wrapper } = dialog();
     expect(wrapper.find("button[aria-label=Close]").classes()).toContain("xbtn");
     await wrapper.find("button[aria-label=Close]").trigger("click");
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await wrapper.find("button[aria-label=Close]").trigger("keydown", { key: "Escape" });
     await wrapper.find(".updatedialog-backdrop").trigger("pointerdown");
     await wrapper.find(".updatedialog").trigger("pointerdown");
     await wrapper.find(".updatedialog h2").trigger("pointerdown");
@@ -166,8 +168,18 @@ describe("UpdateDialog", () => {
       "https://github.com/oh2gba/neoaprs/releases/download/v0.4.0/NeoAPRS-Setup-0.4.0.exe",
     );
     await go.trigger("click");
+    await go.trigger("click");
     expect(daemon.send).toHaveBeenLastCalledWith({ cmd: "update_now", version: "0.4.0" });
     expect(daemon.send.mock.calls.filter(([command]) => command.cmd === "update_now")).toHaveLength(1);
+  });
+
+  it("asks for the notes when the connection opens, if it was closed when the dialog opened", async () => {
+    const connection = ref<Connection>("closed");
+    const { daemon } = dialog({ connection });
+    expect(daemon.send).not.toHaveBeenCalledWith({ cmd: "release_notes", version: "0.4.0" });
+    connection.value = "open";
+    await nextTick();
+    expect(daemon.send.mock.calls.filter(([command]) => command.cmd === "release_notes")).toHaveLength(1);
   });
 
   it("has no Update now where the daemon cannot update itself, and the steps are the dialog's", () => {

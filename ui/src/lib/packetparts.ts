@@ -42,6 +42,7 @@ export function infoField(row: PacketRow): string {
 }
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
+const ENCODER = new TextEncoder();
 
 /** The length of the UTF-8 sequence a lead byte starts; 0 for a byte that starts none. */
 const sequenceLength = (lead: number): number =>
@@ -75,7 +76,7 @@ export function dataField(row: PacketRow): string {
   for (let at = 0; at < bytes.length;) {
     const letter = (bytes[at] ?? 0) < 0x80 ? null : letterAt(bytes, at);
     text += letter ?? data[at];
-    at += letter === null ? 1 : new TextEncoder().encode(letter).length;
+    at += letter === null ? 1 : ENCODER.encode(letter).length;
   }
   return text;
 }

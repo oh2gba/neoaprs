@@ -15,6 +15,7 @@ import {
 } from "@/lib/layers/satellite";
 import { easedAt, nextEases, type MarkEase } from "@/lib/layers/satelliteease";
 import { SATELLITE_LAYER, addSatelliteLayers, setSatelliteData, setSatelliteMarks } from "@/lib/layers/satellitelayers";
+import { stationNow } from "@/lib/pageclock";
 
 // Pixels each way round a click or tap.
 const REACH = 8;
@@ -31,7 +32,7 @@ export function useMapSatellites(map: () => MapLibreMap | null) {
   let eases = new Map<number, MarkEase>();
   watch(
     satellites.told,
-    (now, was) => void (eases = nextEases(was?.satellites ?? [], eases, now?.satellites ?? [], Date.now())),
+    (now, was) => void (eases = nextEases(was?.satellites ?? [], eases, now?.satellites ?? [], stationNow())),
     { flush: "sync" },
   );
   const place =
@@ -60,7 +61,7 @@ export function useMapSatellites(map: () => MapLibreMap | null) {
     const to = map();
     const on = satellites.told.value !== null;
     if (!to || !(on || drawn)) return;
-    show(to, Date.now(), true);
+    show(to, stationNow(), true);
     drawn = on;
   });
 
@@ -69,7 +70,7 @@ export function useMapSatellites(map: () => MapLibreMap | null) {
     told: () => [satellites.told.value, satellites.cards.value],
     draw: () => {
       const to = map();
-      return to !== null && show(to, Date.now(), false);
+      return to !== null && show(to, stationNow(), false);
     },
   };
 
@@ -104,7 +105,7 @@ export function useMapSatellites(map: () => MapLibreMap | null) {
 
   return {
     add: (to: MapLibreMap): void => {
-      const now = Date.now();
+      const now = stationNow();
       shown = features(now).marks;
       addSatelliteLayers(to, features(now));
     },

@@ -4,6 +4,7 @@ import { defineComponent } from "vue";
 import { socketUrl, useDaemon } from "@/composables/useDaemon";
 import { FakeFetch } from "@/test/fakefetch";
 import { FakeSocket } from "@/test/fakesocket";
+import { setStationTime, stationNow } from "@/lib/pageclock";
 import { pageErrors } from "@/lib/pageerrors";
 import { APP_RENEW_WAIT_MS } from "@/lib/reload";
 import { PROTOCOL } from "@/protocol/lists";
@@ -23,6 +24,7 @@ import {
   portRow,
   radioRow,
   station,
+  status,
 } from "@/test/fixtures";
 
 function setUp() {
@@ -314,6 +316,14 @@ describe("useDaemon", () => {
       params: { value: 95 },
       n: 3,
     });
+  });
+
+  it("takes the station's clock from the status, for every age on the page", () => {
+    const { socket } = setUp();
+    const device = Date.now();
+    socket.say(status({ started_at: new Date(device - 7200_000).toISOString(), uptime_sec: 3600 }));
+    expect(Math.abs(stationNow() - (device - 3600_000))).toBeLessThan(1000);
+    setStationTime(Date.now());
   });
 
   it("sends a command, and says so in the toast when it cannot", () => {

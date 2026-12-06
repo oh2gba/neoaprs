@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The top line: the title link and the Masterclass link beside it, the "no call set" button, the status
 // marks (lib/pills.ts, each a button that opens where it is set), the count of unseen messages (not on a
-// phone, whose tab bar always carries it on the Messages and Email tabs or More), the RX only switch and,
+// phone, whose tab bar always carries it on the Messages and Email tabs or More; its room is kept while
+// there are none, two digits wide, so that the marks do not move when it comes), the RX only switch and,
 // last, Feedback and Help (buttons with the word, each opening Neo's conversation in Messages); on a phone
 // those words are in the tab bar's More menu (lib/layout.ts `wordsInHeader`), and so they are wherever they
 // would cost a mark (`wordsFolded`). The switch never folds. The call and the version are shown in Settings,
@@ -57,6 +58,8 @@ const wordRoom = ref(0);
 watch(locale, () => (wordsFolded.value = false));
 /** Under this width a frequency may also be drawn to the 10 kHz. */
 const NARROW = 390;
+/** The widest count whose room the header keeps. */
+const COUNT_ROOM = "99";
 const head = ref<HTMLElement | null>(null);
 const row = ref<HTMLElement | null>(null);
 const copy = ref<HTMLElement | null>(null);
@@ -168,13 +171,20 @@ onBeforeUnmount(() => sizes?.disconnect());
       </template>
     </span>
     <TagMark
-      v-if="unread > 0 && size !== 'phone'"
+      v-if="size !== 'phone'"
       as="button"
       class="badge headmail"
-      :title="t('header.unread_open', { n: unread })"
-      @click="emit('messages')"
+      :class="{ 'headmail-off': unread === 0 }"
+      :title="unread > 0 ? t('header.unread_open', { n: unread }) : undefined"
+      :aria-hidden="unread === 0 || undefined"
+      :tabindex="unread === 0 ? -1 : undefined"
+      @click="unread > 0 && emit('messages')"
     >
-      <MessageGlyph :size="16" /> {{ unread }}<span class="sr-only"> {{ unreadText(unread) }}</span>
+      <MessageGlyph :size="16" />
+      <span class="twowords"
+        ><span>{{ unread }}</span
+        ><span class="twowords-off" aria-hidden="true">{{ COUNT_ROOM }}</span></span
+      ><span v-if="unread > 0" class="sr-only"> {{ unreadText(unread) }}</span>
     </TagMark>
     <RxSwitch
       v-if="rx"

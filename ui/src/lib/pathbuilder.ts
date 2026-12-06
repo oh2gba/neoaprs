@@ -16,6 +16,7 @@
 // A path is held as its hops; none at all is DIRECT in the field it goes to.
 import { DEFAULT_WORD, DIRECT, callList, parseStationPath } from "@/lib/calls";
 import { digipeaters, nearer } from "@/lib/nearby";
+import { stationNow } from "@/lib/pageclock";
 import { routeHops } from "@/lib/routeline";
 import { LIMITS } from "@/protocol/lists";
 import type { StationRow } from "@/protocol/protocol";
@@ -70,7 +71,7 @@ function heardOn(row: StationRow | null | undefined, radio: number | null): numb
  * The digipeaters the radio heard, the most useful first: those heard within the last hour (the one that repeated the
  * most packets first), then the rest. With no radio named, those heard by a radio that sends.
  */
-export function firstHops(rows: Iterable<StationRow>, radio: number | null = null, now = Date.now()): HopChoice[] {
+export function firstHops(rows: Iterable<StationRow>, radio: number | null = null, now = stationNow()): HopChoice[] {
   const heard = (digi: { row: StationRow | null }): boolean => radio === null || heardOn(digi.row, radio) > 0;
   const recent = (call: HopChoice & { heardAt: number }): boolean => radio !== null && now - call.heardAt < HOUR_MS;
   return digipeaters(rows)

@@ -38,6 +38,15 @@ describe("extent", () => {
     expect(extent([-3, -1], true)).toEqual([-3, 0]);
   });
 
+  it("takes a series longer than an engine takes arguments", () => {
+    expect(
+      extent(
+        Array.from({ length: 200_000 }, (_, i) => i),
+        false,
+      ),
+    ).toEqual([0, 199_999]);
+  });
+
   it("gives a span to a series with one value, with none and with all zeros", () => {
     expect(extent([5], false)).toEqual([4, 6]);
     expect(extent([], false)).toEqual([0, 1]);

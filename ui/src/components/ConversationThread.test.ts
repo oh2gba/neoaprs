@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ConversationThread from "@/components/ConversationThread.vue";
 import { refusedAtField } from "@/lib/settinglinks";
@@ -237,5 +237,84 @@ describe("a message of ours that waits", () => {
     expect(css).toMatch(/\.msg-state\.twowords \{\s*white-space: nowrap;/);
     const done = thread([message(2, { state: "acked", attempts: 1 })]);
     expect([done.findAll(".msg-state span").length, done.find(".msg-acts").exists()]).toEqual([1, false]);
+  });
+});
+
+describe("a reader scrolled up in the conversation", () => {
+  async function scrolledUp() {
+    const thread = [message(1, { state: "acked" }), message(2, { state: "sending", attempts: 1 })];
+    const wrapper = mount(ConversationThread, { props: { thread, peer: "OH2RDG" }, attachTo: document.body });
+    const box = wrapper.find<HTMLElement>(".bubbles").element;
+    Object.defineProperty(box, "scrollHeight", { configurable: true, value: 900 });
+    Object.defineProperty(box, "clientHeight", { configurable: true, value: 100 });
+    await flushPromises();
+    await new Promise((done) => requestAnimationFrame(done));
+    box.scrollTop = 10;
+    box.dispatchEvent(new Event("scroll"));
+    return { wrapper, box, thread };
+  }
+
+  it("stays where he is when a message changes or another conversation's does", async () => {
+    const { wrapper, box, thread } = await scrolledUp();
+    const [first, second] = thread;
+    await wrapper.setProps({ thread: [first, { ...second, state: "acked" }] });
+    await flushPromises();
+    expect(box.scrollTop).toBe(10);
+    await wrapper.setProps({ thread: [...thread] });
+    await flushPromises();
+    expect(box.scrollTop).toBe(10);
+    wrapper.unmount();
+  });
+
+  it("stays where he is when a new message comes, and goes to it when he is at the end", async () => {
+    const { wrapper, box, thread } = await scrolledUp();
+    await wrapper.setProps({ thread: [...thread, message(3)] });
+    await flushPromises();
+    expect(box.scrollTop).toBe(10);
+    box.scrollTop = 800;
+    box.dispatchEvent(new Event("scroll"));
+    await wrapper.setProps({ thread: [...thread, message(3), message(4)] });
+    await flushPromises();
+    expect(box.scrollTop).toBe(900);
+    wrapper.unmount();
+  });
+
+  it("is taken to the newest when another station's conversation is shown", async () => {
+    const { wrapper, box } = await scrolledUp();
+    await wrapper.setProps({ peer: "OH2XYZ", thread: [message(5, { to_call: "OH2XYZ" })] });
+    await flushPromises();
+    expect(box.scrollTop).toBe(900);
+    wrapper.unmount();
+  });
+});
+
+describe("the days of a conversation", () => {
+  it("puts a line with the day before the first message of each day, as the chats do", () => {
+    const thread = [
+      message(1, { at: "2026-10-20T12:00:00Z", state: "acked" }),
+      message(2, { at: "2026-10-20T12:05:00Z", state: "acked" }),
+      message(3, { at: "2026-10-21T12:00:00Z", state: "acked" }),
+    ];
+    const wrapper = mount(ConversationThread, { props: { thread, peer: "OH2RDG" } });
+    const lines = [...wrapper.find(".bubbles").element.children].map((el) =>
+      el.classList.contains("chat-day") ? "day" : (el as HTMLElement).dataset["id"],
+    );
+    expect(lines).toEqual(["day", "1", "2", "day", "3"]);
+    expect(wrapper.findAll(".chat-day")[1]?.text()).not.toBe(wrapper.findAll(".chat-day")[0]?.text());
+  });
+});
+
+describe("Retry of a failed message", () => {
+  it("asks once for two quick presses, and again once the message has left the failed state", async () => {
+    const failed = message(1, { state: "failed", attempts: 4 });
+    const wrapper = mount(ConversationThread, { props: { thread: [failed], peer: "OH2RDG" } });
+    const retry = () => wrapper.findAll("button").find((b) => b.text() === "Retry");
+    await retry()?.trigger("click");
+    await retry()?.trigger("click");
+    expect(wrapper.emitted("retry")).toEqual([[1]]);
+    await wrapper.setProps({ thread: [{ ...failed, state: "sending" }] });
+    await wrapper.setProps({ thread: [failed] });
+    await retry()?.trigger("click");
+    expect(wrapper.emitted("retry")).toEqual([[1], [1]]);
   });
 });

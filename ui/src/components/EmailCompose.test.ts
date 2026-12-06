@@ -152,7 +152,7 @@ describe("EmailCompose: the addresses used before", () => {
     wrapper.unmount();
   });
 
-  it("closes the list with the first Esc and clears the address and the text with the next, which goes no further", async () => {
+  it("closes the list with Esc, which goes no further, and keeps the address and the text, as a message's box does", async () => {
     const wrapper = box({ addresses: used });
     const outside = vi.fn();
     document.addEventListener("keydown", outside);
@@ -165,21 +165,21 @@ describe("EmailCompose: the addresses used before", () => {
     expect(value(wrapper, "#mail-to")).toBe("e");
     expect(value(wrapper, "#mail-text")).toBe("Hello");
     await wrapper.find("form").trigger("keydown", { key: "Escape" });
-    expect(value(wrapper, "#mail-to")).toBe("");
-    expect(value(wrapper, "#mail-text")).toBe("");
-    expect(send(wrapper).attributes("disabled")).toBeDefined();
+    expect(value(wrapper, "#mail-to")).toBe("e");
+    expect(value(wrapper, "#mail-text")).toBe("Hello");
     expect(outside).not.toHaveBeenCalled();
     document.removeEventListener("keydown", outside);
     wrapper.unmount();
   });
 
-  it("clears with the first Esc when there is nothing to suggest", async () => {
+  it("keeps the mail on Esc when there is nothing to suggest, also while a keyboard composes", async () => {
     const wrapper = box();
     await wrapper.find("#mail-to").setValue("jane@example.com");
     await wrapper.find("#mail-text").setValue("Hello");
+    await wrapper.find("#mail-text").trigger("keydown", { key: "Escape", isComposing: true });
     await wrapper.find("form").trigger("keydown", { key: "Escape" });
-    expect(value(wrapper, "#mail-to")).toBe("");
-    expect(value(wrapper, "#mail-text")).toBe("");
+    expect(value(wrapper, "#mail-to")).toBe("jane@example.com");
+    expect(value(wrapper, "#mail-text")).toBe("Hello");
     wrapper.unmount();
   });
 

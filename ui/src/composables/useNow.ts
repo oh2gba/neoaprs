@@ -1,12 +1,14 @@
-// The clock the page's ages are held against: one ref that moves every `every` ms while mounted.
+// The clock the page's ages are held against, the station's (lib/pageclock.ts): one ref that moves
+// every `every` ms while mounted.
 import { onBeforeUnmount, onMounted, ref } from "vue";
+import { stationNow } from "@/lib/pageclock";
 
 export function useNow(every = 5000) {
-  const now = ref(Date.now());
+  const now = ref(stationNow());
   let timer: ReturnType<typeof setInterval> | undefined;
   onMounted(() => {
-    now.value = Date.now();
-    timer = setInterval(() => (now.value = Date.now()), every);
+    now.value = stationNow();
+    timer = setInterval(() => (now.value = stationNow()), every);
   });
   onBeforeUnmount(() => clearInterval(timer));
   return now;

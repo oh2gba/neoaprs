@@ -50,6 +50,7 @@ import {
   type Mismatch,
 } from "@/lib/reload";
 import { takeClock } from "@/lib/format";
+import { keepStationTime, stationNow } from "@/lib/pageclock";
 import { takeUnits } from "@/lib/units";
 
 export function socketUrl(): string {
@@ -167,7 +168,8 @@ function useRadioTopic() {
     radioAdded: (message) => (radioAdded.value = message),
     radioLevel: (message) => (radioLevels.value = new Map(radioLevels.value).set(message.radio, message.level)),
     rigModels: (message) => (rigModels.value = message),
-    rigTest: (message) => (rigTests.value = new Map(rigTests.value).set(message.radio, { ...message, at: Date.now() })),
+    rigTest: (message) =>
+      (rigTests.value = new Map(rigTests.value).set(message.radio, { ...message, at: stationNow() })),
   };
   return { radios, radioAdded, radioLevels, rigModels, rigTests, handlers };
 }
@@ -271,7 +273,7 @@ export function useDaemon(url: () => string = socketUrl) {
   const store: Store = {
     connection: (state) => (connection.value = state),
     hello: said.hello,
-    status: (message) => (status.value = message),
+    status: (message) => (status.value = keepStationTime(message)),
     error: ({ cmd, key, code, params, text, id }) => {
       // a page error is a report, not the operator's doing: its refusal is nothing he can act on
       if (cmd !== "page_error") lastError.value = { cmd, key, code, params, text, id, n: ++toasts };

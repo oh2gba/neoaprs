@@ -414,6 +414,8 @@ export class Hub {
         this.store.status(message);
         break;
       case "error":
+        // a refused ask is asked again at the next patch, not never
+        if (message.cmd === "subscribe") this.asked.clear();
         this.store.error(message);
         break;
       case "state":

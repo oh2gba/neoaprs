@@ -18,8 +18,13 @@ export const SAID_MAX = 40;
  * The text as the toast says it was copied: at most SAID_MAX characters, an ellipsis for the rest.
  */
 export function saidText(text: string): string {
-  const line = text.replace(/\s+/g, " ").trim();
-  return line.length <= SAID_MAX ? line : `${line.slice(0, SAID_MAX - 1).trimEnd()}…`;
+  const line = [...text.replace(/\s+/g, " ").trim()];
+  return line.length <= SAID_MAX
+    ? line.join("")
+    : `${line
+        .slice(0, SAID_MAX - 1)
+        .join("")
+        .trimEnd()}…`;
 }
 
 /**

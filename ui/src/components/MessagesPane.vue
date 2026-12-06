@@ -15,6 +15,7 @@ import GroupCompose from "@/components/GroupCompose.vue";
 import NeoBox from "@/components/NeoBox.vue";
 import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
+import { useDraft } from "@/composables/useDrafts";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { useRadios } from "@/composables/useRadios";
 import type { CqLine } from "@/composables/useCqChats";
@@ -117,15 +118,17 @@ const root = ref<HTMLElement | null>(null);
 const width = useElementWidth(root);
 const wide = computed(() => width.value >= MESSAGES_WIDE);
 /** The unsent text of each conversation, by its call: a box keeps its own text when another
- * conversation is opened. */
-const drafts = ref(new Map<string, string>());
+ * conversation is opened, and the texts stay while the panel is folded. */
+const { drafts, groupDraft } = useDraft("messages", () => ({
+  drafts: ref(new Map<string, string>()),
+  groupDraft: ref(""),
+}));
 const draft = computed({
   get: () => (props.selected === null ? "" : (drafts.value.get(props.selected) ?? "")),
   set: (text: string) => {
     if (props.selected !== null) setDraft(props.selected, text);
   },
 });
-const groupDraft = ref("");
 
 function setDraft(call: string, text: string): void {
   if (text === "") drafts.value.delete(call);

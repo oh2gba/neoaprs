@@ -29,9 +29,9 @@ export function cqId(radio: number): string {
 
 /** The radio of a CQ chat; null for any other conversation. */
 export function cqRadio(id: string | null): number | null {
-  if (id === null || !id.startsWith(CQ_PREFIX)) return null;
-  const radio = Number(id.slice(CQ_PREFIX.length));
-  return Number.isSafeInteger(radio) && radio >= 0 ? radio : null;
+  const digits = id?.startsWith(CQ_PREFIX) ? id.slice(CQ_PREFIX.length) : "";
+  const radio = /^\d+$/.test(digits) ? Number(digits) : NaN;
+  return Number.isSafeInteger(radio) ? radio : null;
 }
 
 /** Whether the conversation is one of the fixed ones at the foot of the list. */

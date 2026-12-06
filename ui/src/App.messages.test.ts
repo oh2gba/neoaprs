@@ -384,3 +384,32 @@ describe("App: a message while the socket is closed", () => {
     expect(wrapper.find<HTMLInputElement>("#msg-text").element.value).toBe("QSY to 145.500 please");
   });
 });
+
+describe("App: unsent texts and the folded panel", () => {
+  it("keeps a message, a bulletin and an email being written when the panel is folded and opened again", async () => {
+    const { wrapper } = await open();
+    await wrapper
+      .findAll("#pane-stations tbody tr")
+      .find((r) => r.text().includes("OH2PU-9"))
+      ?.trigger("click");
+    await wrapper
+      .findAll(".card .btn")
+      .find((b) => b.text() === "Message")
+      ?.trigger("click");
+    await wrapper.find("#msg-text").setValue("half a message");
+    await wrapper.find("#post-text").setValue("half a bulletin");
+    await wrapper.find("#mail-to").setValue("jane@example.com");
+    await wrapper.find("#mail-text").setValue("half a mail");
+    await wrapper.find(".panel-fold").trigger("click");
+    expect(wrapper.find("#msg-text").exists()).toBe(false);
+    await wrapper.find(".panel-fold").trigger("click");
+    const value = (id: string) => wrapper.find<HTMLInputElement>(id).element.value;
+    expect([value("#msg-text"), value("#post-text"), value("#mail-to"), value("#mail-text")]).toEqual([
+      "half a message",
+      "half a bulletin",
+      "jane@example.com",
+      "half a mail",
+    ]);
+    wrapper.unmount();
+  });
+});

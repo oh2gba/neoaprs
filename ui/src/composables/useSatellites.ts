@@ -11,11 +11,12 @@ import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, watch, type
 import { useMapLayers } from "@/composables/useMapLayers";
 import type { Connection, Store } from "@/lib/hub";
 import { satellitesInPageClock } from "@/lib/layers/satellite";
+import { stationNow } from "@/lib/pageclock";
 import type { Command, MapState, SatelliteCard, SatellitesMessage } from "@/protocol/protocol";
 
 const TICK_MS = 1000;
 
-export function useSatelliteStore(clock: () => number = Date.now) {
+export function useSatelliteStore(clock: () => number = stationNow) {
   const told = shallowRef<SatellitesMessage | null>(null);
   const handlers: Pick<Store, "satellites"> = {
     satellites: (message) => (told.value = satellitesInPageClock(message, clock())),
@@ -58,7 +59,7 @@ export function useSatellites(parts: SatelliteParts): SatelliteLayer {
     () => ticked.value && parts.visible.value && connection.value === "open" && !parts.replay.value,
   );
   const opened = ref<number[]>([]);
-  const now = ref(Date.now());
+  const now = ref(stationNow());
   let timer: ReturnType<typeof setInterval> | undefined;
 
   watch(
@@ -80,8 +81,8 @@ export function useSatellites(parts: SatelliteParts): SatelliteLayer {
       clearInterval(timer);
       timer = undefined;
       if (on) {
-        now.value = Date.now();
-        timer = setInterval(() => (now.value = Date.now()), TICK_MS);
+        now.value = stationNow();
+        timer = setInterval(() => (now.value = stationNow()), TICK_MS);
       }
     },
     { flush: "sync", immediate: true },

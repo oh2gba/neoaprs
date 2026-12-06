@@ -284,6 +284,22 @@ export function dayText(date: Date): string {
   return nameFormat(DAY_OPTIONS, dayTag(), clockZone()).format(date).replaceAll(",", "");
 }
 
+/**
+ * The id of each item that opens a day, oldest first, with that day as the language writes it: the
+ * line a list of times of day puts before its first item of each day.
+ */
+export function dayStarts(items: Iterable<{ id: number; at: string }>): Map<number, string> {
+  const found = new Map<number, string>();
+  let before: number | null = null;
+  for (const item of items) {
+    const at = Date.parse(item.at);
+    if (Number.isNaN(at)) continue;
+    if (before === null || !sameDay(before, at)) found.set(item.id, dayText(new Date(at)));
+    before = at;
+  }
+  return found;
+}
+
 /** The same for a calendar day (`2026-11-14`), whatever the clock. */
 export function calendarDayText(day: string): string {
   return nameFormat(DAY_OPTIONS, dayTag(), "UTC")

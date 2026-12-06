@@ -42,8 +42,9 @@ export interface Bounds {
 /** The lowest and highest value present; with `zero` the span includes 0 (wind, rain); a series
  * with one value or none still has a span, `pad` either side. */
 export function extent(values: readonly number[], zero: boolean, pad = 1, bounds: Bounds = {}): [number, number] {
-  let lo = values.length > 0 ? Math.min(...values) : 0;
-  let hi = values.length > 0 ? Math.max(...values) : 1;
+  // a loop, not a spread: a long series is more arguments than an engine takes
+  let lo = values.length > 0 ? values.reduce((a, b) => Math.min(a, b)) : 0;
+  let hi = values.length > 0 ? values.reduce((a, b) => Math.max(a, b)) : 1;
   if (zero) {
     lo = Math.min(lo, 0);
     hi = Math.max(hi, 0);

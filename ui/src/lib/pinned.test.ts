@@ -15,6 +15,13 @@ describe("pinned cards in the browser's storage", () => {
     ]);
   });
 
+  it("reads a stored key __proto__ as a call like any other, never as the object's prototype", () => {
+    localStorage.setItem("NeoAPRS.pinnedcards", '{"__proto__":{"x":1,"y":1},"OH2ZWA":null}');
+    const saved = loadPinned();
+    expect(Object.getPrototypeOf(saved)).toBeNull();
+    expect(Object.keys(saved)).toEqual(["__proto__", "OH2ZWA"]);
+  });
+
   it("stores nothing when nothing is pinned, and removes what was stored", () => {
     savePinned(["OH2ZWA"], {});
     expect(localStorage.getItem("NeoAPRS.pinnedcards")).not.toBeNull();

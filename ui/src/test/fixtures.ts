@@ -697,7 +697,7 @@ export function status(extra: Partial<StatusMessage> = {}): StatusMessage {
     message_key: "",
     cpu_percent: 0.3,
     rss_mb: 42.4,
-    uptime_sec: 10800,
+    uptime_sec: 100,
     update: null,
     ...extra,
   };

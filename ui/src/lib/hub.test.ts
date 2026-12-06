@@ -574,6 +574,19 @@ describe("Hub", () => {
     expect(socket.sent).toHaveLength(2);
   });
 
+  it("asks again at the next patch when the ask for a topic was refused", () => {
+    const { socket } = opened();
+    socket.say({ type: "hello", protocol: PROTOCOL, version: "0.1", topics: [] });
+    socket.say(state("packets", 3, {}));
+    socket.say(patch("packets", 5, [{ op: "set", key: "5", value: packet(5) }]));
+    socket.say({ type: "error", cmd: "subscribe", key: null, code: "other", params: {}, text: "busy" });
+    socket.say(patch("packets", 7, [{ op: "set", key: "7", value: packet(7) }]));
+    expect(socket.sent).toEqual([
+      { cmd: "subscribe", topics: ["packets"] },
+      { cmd: "subscribe", topics: ["packets"] },
+    ]);
+  });
+
   it("asks for a topic whose state it never had", () => {
     const { socket } = opened();
     socket.say({ type: "hello", protocol: PROTOCOL, version: "0.1", topics: [] });

@@ -41,6 +41,11 @@
 }
 .headmail.badge {
   margin: 0 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+/* no unseen message: the count's room stays, so the marks beside it do not move when one comes */
+.headmail.headmail-off {
+  visibility: hidden;
 }
 /* the marks before the count (lib/pills.ts): the row takes the room left beside the count and
    keeps them at its right end; the marks that do not fit are not drawn (components/AppHeader.vue

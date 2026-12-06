@@ -9,7 +9,7 @@ import { computed, ref } from "vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import { useCopyMenu } from "@/composables/useCopyMenu";
 import { useToNewest } from "@/composables/useToNewest";
-import { dateTimeText, dayText, hourMinuteText, sameDay } from "@/lib/format";
+import { dateTimeText, dayStarts, hourMinuteText } from "@/lib/format";
 
 interface ChatLine {
   id: number;
@@ -25,17 +25,7 @@ const toNewest = useToNewest(list, () => props.lines.at(-1)?.id, { keepReading: 
 defineExpose({ toNewest });
 
 /** The id of each line that opens a day, with that day as the language writes it. */
-const days = computed(() => {
-  const found = new Map<number, string>();
-  let before: number | null = null;
-  for (const line of props.lines) {
-    const at = Date.parse(line.at);
-    if (Number.isNaN(at)) continue;
-    if (before === null || !sameDay(before, at)) found.set(line.id, dayText(new Date(at)));
-    before = at;
-  }
-  return found;
-});
+const days = computed(() => dayStarts(props.lines));
 /** The copy menu of a line: its text and who wrote it. */
 const copy = useCopyMenu((item) => {
   const line = props.lines.find((l) => String(l.id) === item.dataset["id"]);

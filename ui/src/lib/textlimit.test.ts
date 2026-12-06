@@ -78,6 +78,12 @@ describe("typedInto", () => {
 });
 
 describe("fitted", () => {
+  it("cuts a huge paste at once", () => {
+    const started = performance.now();
+    expect(fitted("", "x".repeat(200_000), inBytes(67))).toEqual({ text: "x".repeat(67), at: 67 });
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
   it("keeps what fits as it is", () => {
     expect(fitted("abc", "abcd", chars(5))).toEqual({ text: "abcd" });
     expect(fitted("abcd", "abcde", chars(5))).toEqual({ text: "abcde" });

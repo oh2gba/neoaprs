@@ -10,6 +10,7 @@ import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { useCommandInFlight, useSocketOpen } from "@/composables/useInFlight";
 import { useRadios } from "@/composables/useRadios";
 import { useReceiveOnly } from "@/composables/useReceiveOnly";
+import { useDraft } from "@/composables/useDrafts";
 import { useDraftSendOn } from "@/composables/useSendOn";
 import { rxOnlyReason } from "@/lib/compose";
 import type { RadioId } from "@/lib/radios";
@@ -43,7 +44,7 @@ const props = defineProps<{ ownBulletins: ReadonlyMap<string, OwnBulletinRow> }>
 const emit = defineEmits<{ post: [command: PostCommand] }>();
 const about = (field: MessageId) => t("settings.about", { label: t(field) });
 const forbidden = [...LIMITS.message.forbidden].join(" ");
-const draft = reactive<PostDraft>({ kind: "bulletin", hours: null, group: "", text: "" });
+const draft = useDraft("bulletin", () => reactive<PostDraft>({ kind: "bulletin", hours: null, group: "", text: "" }));
 
 /** The message length limit (lib/textlimit.ts). */
 const limit: TextLimit = { max: LIMITS.message.textMax, measure: trimmedCharacters, kind: "characters" };

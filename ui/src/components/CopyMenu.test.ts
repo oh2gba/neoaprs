@@ -66,6 +66,11 @@ describe("the words and the place of the copy menu (lib/copy.ts)", () => {
     expect(saidText(long).startsWith("The quick brown fox")).toBe(true);
   });
 
+  it("never cuts an emoji in half", () => {
+    const said = saidText(`${"a".repeat(38)}😀 and more`);
+    expect(said).toBe(`${"a".repeat(38)}😀…`);
+  });
+
   it("opens at the pointer, and for the menu key (no pointer: 0, 0) a little in from the element's left edge, under it", () => {
     const element = { getBoundingClientRect: () => ({ left: 40, bottom: 90 }) } as unknown as Element;
     expect(menuPoint({ clientX: 100, clientY: 120 }, element)).toEqual({ x: 100, y: 120 });

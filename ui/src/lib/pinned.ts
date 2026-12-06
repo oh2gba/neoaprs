@@ -19,7 +19,8 @@ export function loadPinned(): Pinned {
   try {
     const found: unknown = JSON.parse(text);
     if (typeof found !== "object" || found === null || Array.isArray(found)) return {};
-    const out: Pinned = {};
+    // no prototype: a stored key `__proto__` is a key like any other
+    const out: Pinned = Object.create(null) as Pinned;
     for (const [call, place] of Object.entries(found)) {
       if (place === null) out[call] = null;
       else if (typeof place === "object" && isCoordinate((place as Place).x) && isCoordinate((place as Place).y))

@@ -19,12 +19,13 @@
 // and only the notes of the running version, or with `since` of every version after that one
 // up to it (the daemon reads them from the changelog); no version page note, no update, no
 // steps; the release page is offered when the notes cannot be fetched.
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import IconButton from "@/components/IconButton.vue";
 import UpdateSteps from "@/components/UpdateSteps.vue";
 import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useDialogFocus } from "@/composables/useDialogFocus";
+import { useCommandInFlight } from "@/composables/useInFlight";
 import { noteBlocks } from "@/lib/releasenotes";
 import { problemText, progressText, releaseNotes, updateHelp, updateRunning } from "@/lib/update";
 
@@ -68,23 +69,28 @@ const keys = useDialogFocus(dialog, () => emit("close"), {
   first: () => dialog.value?.querySelector<HTMLElement>(".updatedialog-go") ?? null,
 });
 
-onMounted(() => {
-  if (notes.value === null)
-    send(
-      props.since
-        ? { cmd: "release_notes", version: props.version, since: props.since }
-        : { cmd: "release_notes", version: props.version },
-    );
-  document.addEventListener("keydown", keys.onKey);
-});
-onBeforeUnmount(() => document.removeEventListener("keydown", keys.onKey));
+// asked when the dialog opens, or when the socket opens if it was closed then (the daemon restarting)
+watch(
+  connection,
+  (state) => {
+    if (state === "open" && notes.value === null)
+      send(
+        props.since
+          ? { cmd: "release_notes", version: props.version, since: props.since }
+          : { cmd: "release_notes", version: props.version },
+      );
+  },
+  { immediate: true },
+);
 
-const updateNow = (): boolean => send({ cmd: "update_now", version: props.version });
+/** Update now waits for the daemon to say the update started, so a second press does not ask again. */
+const updating = useCommandInFlight("update_now", () => selfUpdate.value?.state);
+const updateNow = (): boolean => updating.run(() => send({ cmd: "update_now", version: props.version }));
 const cancel = (): boolean => send({ cmd: "update_cancel" });
 </script>
 
 <template>
-  <div class="updatedialog-backdrop" @pointerdown.self="emit('close')">
+  <div class="updatedialog-backdrop" @pointerdown.self="emit('close')" @keydown="keys.onKey">
     <section
       ref="dialog"
       class="updatedialog"
@@ -160,7 +166,13 @@ const cancel = (): boolean => send({ cmd: "update_cancel" });
                 {{ t("help.update.cancel") }}
               </button>
             </template>
-            <button v-else type="button" class="btn primary updatedialog-go" @click="updateNow">
+            <button
+              v-else
+              type="button"
+              class="btn primary updatedialog-go"
+              :disabled="updating.busy.value"
+              @click="updateNow"
+            >
               {{ t(failed ? "help.update.retry" : "help.update.now") }}
             </button>
           </div>

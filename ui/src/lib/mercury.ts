@@ -169,7 +169,7 @@ export function keyingChoices(
   );
   const own = (p: (typeof listed)[number]): boolean => group !== null && p.usb_group === group;
   const devices = [...listed.filter(own), ...listed.filter((p) => !own(p))].map((p) => p.device);
-  const [kind, device] = current.split(":", 2);
+  const [kind, device] = current.split(/:(.*)/s, 2);
   if (device && device !== cat && !devices.includes(device) && (LINES as readonly string[]).includes(kind ?? ""))
     devices.push(device);
   const lines = devices.flatMap((d) =>
