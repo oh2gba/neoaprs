@@ -76,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for _ in $(seq 1 40); do
-            runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --json status,conclusion --jq '.[] | .status + " " + .conclusion')"
+            runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event push --branch master --commit "$GITHUB_SHA" --json status,conclusion --jq '.[] | .status + " " + .conclusion')"
             if echo "$runs" | grep -q '^completed success$'; then echo "ci.yml passed for $GITHUB_SHA"; exit 0; fi
             if [ -n "$runs" ] && ! echo "$runs" | grep -qv '^completed '; then echo "::error::ci.yml did not pass for $GITHUB_SHA ($(echo "$runs" | paste -sd ';')): fix master, then run this workflow again on the tag"; exit 1; fi
             echo "ci.yml for $GITHUB_SHA: ${runs:-no run yet}; waiting 30 s"
