@@ -12,7 +12,7 @@ from neoaprs.radiospec import RadioSpec
 from neoaprs.radiotype import FM_ID, HF_ID
 from neoaprs.pairsetting import PairSpec
 from neoaprs.services.digipeater import DigiRow, Digipeater, digi_rows, repeats
-from neoaprs.services.passrows import PairRow, rows_in_force
+from neoaprs.services.passoffer import PairRow, rows_in_force
 from neoaprs.tncmode import packet_of
 from tests.support.env import ON_AIR
 from tests.support.seamshapes import FrozenAir, LiveShape, RegistryShape, frozen_air

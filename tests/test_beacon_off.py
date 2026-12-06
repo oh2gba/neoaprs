@@ -42,7 +42,7 @@ async def test_with_the_beacon_off_no_beacon_and_no_status_go_but_a_message_an_a
     wanted = (
         lambda f: ":Hello{" in f,
         lambda f: ":ack12" in f,
-        lambda f: f.startswith(BEACON) and "OH2RDG" not in f,
+        lambda f: f.startswith("OH2GBA>APZNEO,OH2RCH-2:=") and "OH2RDG" not in f,
         lambda f: ";LEADER" in f,
         lambda f: f.startswith("OH2XYZ>"),
     )

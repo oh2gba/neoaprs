@@ -27,6 +27,7 @@ class FakeRadio:
         self._server: asyncio.Server | None = None
         self._clients: list[asyncio.Transport] = []
         self._heard = bytearray()
+        self.bytes_heard = 0  # every byte a client wrote, also those `said` already returned
         self._unsent = bytearray()  # what was fed while nobody was connected
         self._held: socket.socket | None = None  # the port while it refuses (refuse)
 
@@ -84,6 +85,7 @@ class FakeRadio:
     def heard_bytes(self, data: bytes) -> None:
         """What a client wrote: kept for `said` (a radio that is more than a tap, the fake Mercury,
         does more with it)."""
+        self.bytes_heard += len(data)
         self._heard.extend(data)
 
     def put_back(self, data: bytes) -> None:

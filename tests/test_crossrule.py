@@ -77,14 +77,19 @@ def test_the_hop_is_marked_where_it_stands_after_used_hops_and_nothing_else_chan
         "OH2GBA",
         "OH2GBA-11",
         "OH2GBA-13",
-        "WIDE2-1,OH2GBA-12",
         "OH2RCH-2*",
         "",
         "OH2GBA-12*",
     ],
 )
-def test_any_other_first_unused_hop_or_none_is_no_request(path: str) -> None:
+def test_a_path_without_the_call_unused_is_no_request(path: str) -> None:
     assert cross(frame(path), PAIR, OURS) is None
+
+
+def test_the_call_further_on_crosses_and_the_hops_before_it_are_marked_used() -> None:
+    out = cross(frame("WIDE2-2,OH2GBA-12,RFONLY"), PAIR, OURS)
+    assert out is not None
+    assert [str(a) for a in out.path] == ["WIDE2-2*", "OH2GBA-12*", "RFONLY"]
 
 
 def test_the_ssid_of_the_call_must_match_exactly() -> None:

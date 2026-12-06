@@ -252,7 +252,8 @@ async def test_a_write_that_fails_is_told_the_line_counts_as_lost_and_the_frame_
     frame = ax25.Frame(ax25.Address("APRS"), ax25.Address.parse("OH2GBA-7"), (), info=b"!6010.00N/02456.00E>hello")
     async with started(backoff=QUICK) as tnc:
         ports.write_error = SerialError("the line is gone")
-        assert not tnc.send_frame(frame)
+        assert tnc.send_frame(frame), "handed: it is written at the end of the loop's turn"
+        await until(lambda: tnc.state is Source.State.WAITING)
         assert (
             tnc.stats.bytes_out == 0
             and tnc.state is Source.State.WAITING

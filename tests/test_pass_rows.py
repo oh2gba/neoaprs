@@ -72,7 +72,7 @@ def test_the_same_request_twice_within_thirty_seconds_gives_one_frame_and_after_
 
 def test_a_copy_without_the_request_does_not_hold_back_a_later_copy_that_asks() -> None:
     rig = pair_rig()
-    rig.hear(frame("WIDE1-1,OH2GBA", info=msg()))
+    rig.hear(frame("WIDE1-1,WIDE2-1", info=msg()))
     rig.hear(frame("OH2RCH*,OH2GBA", info=msg()))
     assert rig.hf.lines() == [f"OH2XYZ>APRS,OH2RCH,OH2GBA*:{msg().decode()}"]
 
@@ -85,9 +85,9 @@ def test_with_the_fill_in_on_a_request_after_wide1_1_gives_one_frame_on_each_rad
 
 
 @pytest.mark.parametrize(
-    "path", ["WIDE1-1", "WIDE2-2", "WIDE1-1,WIDE2-1", "OH2GBA-12", "OH2GBA-11", "WIDE2-2,OH2GBA", "OH2GBA*", ""]
+    "path", ["WIDE1-1", "WIDE2-2", "WIDE1-1,WIDE2-1", "OH2GBA-12", "OH2GBA-11", "OH2GBA*", "OH2GBA*,WIDE2-1", ""]
 )
-def test_a_path_that_does_not_name_the_pair_call_next_crosses_nowhere(path: str) -> None:
+def test_a_path_that_does_not_name_the_pair_call_unused_crosses_nowhere(path: str) -> None:
     rig = pair_rig(fill_in=True)
     rig.hear(frame(path, info=msg()))
     assert rig.hf.sent == [] and rig.hf.stats.passed == {}
@@ -227,8 +227,8 @@ def test_two_gateways_that_name_each_other_in_turn_send_one_frame_each_at_most_t
         g2.hear(heard)
     g1.hear(heard)
     sent = [len(g.line(id).sent) for g in (g1, g2) for id in (FM_ID, HF_ID)]
-    assert sent == ([0, 1, 0, 0] if both_hear_it else [0, 1, 1, 0]), (
-        "G1 once onto HF; G2 onto its FM only when it had not heard the original there"
+    assert sent == ([0, 0, 0, 1] if both_hear_it else [0, 1, 1, 0]), (
+        "G2, named further on, crosses first when it hears the original; else G1 onto HF, then G2 onto its FM"
     )
     g1.clock.advance(60)
     assert [len(g.line(id).sent) for g in (g1, g2) for id in (FM_ID, HF_ID)] == sent
@@ -313,11 +313,11 @@ def test_a_frame_held_by_a_limit_is_told_as_counted_with_the_target() -> None:
     rig = pair_rig()
     told: list[RadioId] = []
     rig.digi.counted.connect(told.append)
-    for n in range(3):
-        rig.hear(frame("OH2GBA", info=msg(n)))
+    for n in range(2):
+        rig.hear(frame("OH2GBA", info=f">status {n}".encode()))
         rig.clock.advance(SLOW_HANDOVER_SEC)
-    assert len(rig.hf.sent) == 2 and rig.hf.stats.passed[FM_ID].held == 1
-    assert told == [HF_ID, HF_ID, HF_ID], "the third is held by its station's share and told all the same"
+    assert len(rig.hf.sent) == 1 and rig.hf.stats.passed[FM_ID].held == 1
+    assert told == [HF_ID, HF_ID], "the second status of the station is held by the floor and told all the same"
 
 
 def test_a_pair_that_is_set_after_the_packet_passes_nothing_before_and_the_next_one_after() -> None:
@@ -370,14 +370,14 @@ def test_the_ack_back_keeps_the_used_hops_and_drops_the_unused_ones() -> None:
     assert rig.hf.lines() == [f"OH2GAX>APRS,OH2RCH-2,OH2GBA*:{ACK.decode()}"]
 
 
-def test_an_ack_back_falls_under_the_budget_of_hf() -> None:
+def test_messages_and_an_ack_back_are_never_refused_by_the_budget_of_hf() -> None:
     rig = pair_rig()
     passed_from_hf(rig)
     for n in range(4):
         rig.hear(frame("OH2GBA", source=f"OH3AB{n}", info=msg(n)))
         rig.clock.advance(SLOW_HANDOVER_SEC)
     rig.hear(frame("WIDE1-1", source="OH2GAX", info=ACK))
-    assert len(rig.hf.sent) == 4 and rig.hf.stats.passed[FM_ID].held == 1
+    assert len(rig.hf.sent) == 5 and rig.hf.stats.passed.get(FM_ID, PassCount()).held == 0
 
 
 def test_an_ack_whose_path_would_have_more_than_eight_hops_back_sends_nothing_and_raises_nothing_and_a_later_copy_goes_back() -> (

@@ -17,7 +17,7 @@ from tests.test_pass_way_back import pair_rig as way_rig
 from tests.test_pass_back import passed
 
 WAY_BACK = "HG7WHD>APZNEO,OH2GBA*,OH2RCH-2,OH2RDK-7::OH2DPN   :ACK :){08}BX"
-NO_WAY_BACK = "HG7WHD>APZNEO,OH2GBA*,WIDE2-1::OH2DPN   :ACK :){08}BX"
+NO_WAY_BACK = "HG7WHD>APZNEO,OH2GBA*::OH2DPN   :ACK :){08}BX"
 
 
 def test_the_band_since_changes_only_when_the_band_string_changes() -> None:

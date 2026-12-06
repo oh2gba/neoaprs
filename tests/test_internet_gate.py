@@ -120,6 +120,8 @@ TAKERS = {
     "digipeater": {"on_packet"},
     # (the rows between two radios and a slow radio's repeats, handed the packet by the digipeater)
     "digipeater.passer": {"on_packet", "sent_on", "offer_repeat"},
+    # (the gateway's messages, acks and retries, handed a packet by the passer once it is of the air)
+    "digipeater.passer.relay": {"heard", "back", "again", "way_back"},
     # (the filters and the repeating log, handed a packet only once it asked for the digipeater or a gateway)
     "digipeater.filters": {"check", "sent"},
     "digipeater.teller": {"repeated", "passed", "filtered"},

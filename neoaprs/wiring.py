@@ -13,6 +13,7 @@ from .app import Radio, Services
 from .cardlevels import wanted
 from .config import LAST_PORT, MESSAGE_RADIOS
 from .mercury import SUGGESTED
+from .message import MessageRecord
 from .mercurymodem import Mercury
 from .packet import IS, Packet
 from .packetcodec import tnc2
@@ -83,6 +84,9 @@ def wire(parts: Services) -> None:
     # Alerts follow the book, the operator's settings and the iGate setting.
     book.changed.connect(parts.stationalerts.station_changed)
     parts.prefbook.changed.connect(parts.stationalerts.pref_changed)
+    parts.messaging.changed.connect(lambda record: _acked_path(parts, record))
+    # The gateway puts the route it heard an addressee by after its call when the sender left none.
+    parts.digipeater.passer.relay.route_to = parts.prefbook.learned
     parts.config_changed.connect(parts.stationalerts.settings_changed)
     parts.stationalerts.fired.connect(parts.alerts.station)
     parts.chat.fresh.connect(parts.alerts.chat)
@@ -105,6 +109,15 @@ def wire(parts: Services) -> None:
     parts.config_changed.connect(parts.layers.config_changed)
     parts.config_changed.connect(parts.pskreporter.settings_changed)
     parts.gps.moved.connect(parts.layers.moved)
+
+
+def _acked_path(parts: Services, record: MessageRecord) -> None:
+    """Tell the path book the path of the latest attempt on a radio of a message of ours that was acked."""
+    if record.direction != "out" or record.state != "acked" or record.acked_at is None:
+        return
+    attempts = [a for a in parts.messaging.delivery.attempts_of(record.id) if a.radio_id is not None]
+    if attempts and (radio := attempts[-1].radio_id) is not None:
+        parts.prefbook.note_acked(record.to_call, radio, attempts[-1].path, record.acked_at)
 
 
 def wire_radio(parts: Services, radio: Radio, wired: list[object]) -> None:

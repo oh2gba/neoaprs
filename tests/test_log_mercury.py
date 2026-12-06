@@ -269,6 +269,7 @@ async def test_each_frame_over_hf_is_a_line_with_its_size_and_the_snr_of_the_mod
         await until_started(lambda: heard == ["OH2XYZ"])
         await until_started(lambda: tnc.usable)
         assert tnc.send_frame(ui_frame("OH2GBA"))
+        await until_started(lambda: tnc.stats.bytes_out > 0)
         size = len(ax25.encode(ui_frame("OH2XYZ")))
         said = lines(caplog, "neoaprs.tnc")
         assert f"Mercury frame heard from OH2XYZ: {size} bytes, SNR -2 dB" in said

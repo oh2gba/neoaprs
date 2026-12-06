@@ -7,9 +7,11 @@ import asyncio
 import logging
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import datetime
 from typing import Protocol
 
 from neoaprs.ax25 import MAX_PATH
+from neoaprs.bulletin import board_slot
 from neoaprs.callsign import normal_name
 from neoaprs.clock import Clock, utcnow
 from neoaprs.config import Config
@@ -20,11 +22,15 @@ from neoaprs.pref import ALERT_KM_MAX, ALERT_KM_MIN, Alert, Pref
 from neoaprs.radiospec import RadioSpec
 from neoaprs.radiotype import FM_ID, RadioId, RadioTypeError
 from neoaprs.radiotypes import recommended_path
-from neoaprs.route import Deliveries, automatic_path, rf_only_path
+from neoaprs.learnedpath import LEARNED_ATTEMPTS, bare, heard_route, marks, wide_path, with_marks
+from neoaprs.route import Deliveries, rf_only_path
 from neoaprs.signal import Signal
 
 
 log = logging.getLogger("neoaprs.messaging")
+
+# How long the path that last got an ack is the start on a Mercury radio, whose link ages; a Packet radio keeps it.
+ACKED_PATH_MERCURY_SEC = 3600
 
 
 def _by_gateway(spec: RadioSpec) -> bool:
@@ -55,7 +61,7 @@ class PrefBook:
         self,
         messagelog: MessageLog,
         config: Callable[[], Config],
-        heard: Callable[[str], Deliveries | None] = lambda call: None,
+        heard: Callable[[str, RadioId], Deliveries | None] = lambda call, radio: None,
         clock: Clock = utcnow,
         *,
         paths: PathLog | None = None,
@@ -70,6 +76,8 @@ class PrefBook:
         self._clock = clock
         self._gateway = gateway
         self._own: dict[str, Pref] = {}
+        # by (call, radio): the path of the attempt the station last acked, and when
+        self._acked: dict[tuple[str, RadioId], tuple[tuple[str, ...], datetime]] = {}
         # a change reads the entry and writes it back; two at once must not lose one
         self._lock = asyncio.Lock()
         self.changed: Signal[[str, Pref | None]] = Signal("prefs_changed")
@@ -106,21 +114,18 @@ class PrefBook:
         return None if own is None else own.path
 
     def path_for(self, call: str, attempt: int | None = None, radio_id: RadioId = FM_ID) -> tuple[str, ...]:
-        """Return the path for what is sent to the station on the radio.
+        """Return the path for what is sent to the station on the radio: attempt n of a message, or an ack or
+        answer (None).
 
-        Order: own, lately heard (early attempts), radio's; on a Mercury radio own, then the way back by
-        the gateway, then the radio's. Raise MessagingError if too long."""
+        Order: the station's own path; the learned route (attempts 1 and 2, acks and answers); the wide path.
+        The marks of the radio's Path stay, the station's Radio only adds RFONLY. Raise MessagingError if too long."""
         try:
             key = normal_name(call)
             own, path = self._own.get(key), self.path_on(key, radio_id)
         except ValueError:
             key, own, path = "", None, None
-        if (spec := self._config().radio(radio_id)) is not None and _by_gateway(spec):
-            path = (self._gateway(key, radio_id) or None) if path is None else path
-        elif path is None and attempt is not None and key != EMAIL_GATEWAY:
-            path = automatic_path(self._heard(key), self._clock(), attempt)
         if path is None:
-            path = self._radio_path(radio_id)
+            path = self._chosen(key, attempt, radio_id)
         if own is None or not own.rf_only:
             return path
         added = rf_only_path(path)
@@ -133,9 +138,53 @@ class PrefBook:
             )
         return added
 
+    def _chosen(self, key: str, attempt: int | None, radio_id: RadioId) -> tuple[str, ...]:
+        """Return the path for a station with none of its own on the radio."""
+        radio_path = self._radio_path(radio_id)
+        board = key in ("", EMAIL_GATEWAY) or board_slot(key) is not None
+        learned = None if board else self.learned(key, radio_id, heard_first=attempt is None)
+        if learned is None:
+            return radio_path
+        if attempt is not None and attempt > LEARNED_ATTEMPTS:
+            spec = self._config().radio(radio_id)
+            path = wide_path(radio_path, learned, spec is not None and _by_gateway(spec))
+        else:
+            path = learned
+        added = with_marks(path, marks(radio_path))
+        return added if len(added) <= MAX_PATH else path
+
+    def learned(self, call: str, radio_id: RadioId, heard_first: bool = False) -> tuple[str, ...] | None:
+        """Return the learned route to the normalised call on the radio: the path that last got an ack, else the way
+        the station's packets come, turned round (() direct); None when there is none. An ack, `heard_first`,
+        goes back the way the station's packets come before the path that last got an ack."""
+        spec = self._config().radio(radio_id)
+        mercury = spec is not None and _by_gateway(spec)
+        now = self._clock()
+        if heard_first and (route := heard_route(self._heard(call, radio_id), now)) is not None:
+            return route
+        if (kept := self._acked.get((call, radio_id))) is not None:
+            if not mercury or 0 <= (now - kept[1]).total_seconds() < ACKED_PATH_MERCURY_SEC:
+                return kept[0]
+            del self._acked[(call, radio_id)]
+        route = heard_route(self._heard(call, radio_id), now)
+        if route is None and mercury:
+            route = self._gateway(call, radio_id) or None
+        return route
+
+    def note_acked(self, call: str, radio_id: RadioId, path: tuple[str, ...], at: datetime) -> None:
+        """Keep the path of the attempt the station acked at `at` on the radio, unless a later one is kept: the next
+        message to it starts on it."""
+        try:
+            key = normal_name(call)
+        except ValueError:
+            return
+        kept = self._acked.get((key, radio_id))
+        if key != EMAIL_GATEWAY and self.path_on(key, radio_id) is None and (kept is None or kept[1] <= at):
+            self._acked[(key, radio_id)] = (bare(path), at)
+
     def way_back(self, call: str, radio_id: RadioId) -> tuple[str, ...]:
-        """Return the way back by the gateway the station's packets came by, which what is sent to it on a
-        Mercury radio takes while it has no path of its own there; () for none."""
+        """Return the learned route to the station on a Mercury radio while it has no path of its own there; () for
+        none."""
         spec = self._config().radio(radio_id)
         try:
             key = normal_name(call)
@@ -143,7 +192,7 @@ class PrefBook:
             return ()
         if spec is None or not _by_gateway(spec) or self.path_on(key, radio_id) is not None:
             return ()
-        return self._gateway(key, radio_id)
+        return self.learned(key, radio_id) or ()
 
     def short_path(self, call: str, radio_id: RadioId) -> tuple[str, ...] | None:
         """Return the shorter reply path a message too long for `path_for`'s takes on a Mercury radio:
@@ -156,7 +205,7 @@ class PrefBook:
             return None
         if self.path_on(key, radio_id) is not None:
             return None
-        short = shortened(self._gateway(key, radio_id))
+        short = shortened(self.learned(key, radio_id) or ())
         own = self._own.get(key)
         return rf_only_path(short) if short is not None and own is not None and own.rf_only else short
 
@@ -180,6 +229,7 @@ class PrefBook:
             key, calls = normal_name(call), path_choice(path)
         except ValueError as e:
             raise MessagingError.of(e) from None
+        self._acked.pop((key, radio_id), None)
         if calls is None:
             await self.clear_path(call, radio_id)
             return ()
@@ -195,6 +245,7 @@ class PrefBook:
             key = normal_name(call)
         except ValueError as e:
             raise MessagingError.of(e) from None
+        self._acked.pop((key, radio_id), None)
         if radio_id != FM_ID:
             await self._keep_on(radio_id, key, None)
         else:

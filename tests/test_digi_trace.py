@@ -16,6 +16,7 @@ from neoaprs.packet import DuplicateKey, duplicate_key
 from neoaprs.pairsetting import PairSpec
 from neoaprs.radiotype import FM_ID, HF_ID
 from neoaprs.tnc2line import frame_of
+from neoaprs.services.passrows import GATEWAY_RETRY_RANDOM_SEC, GATEWAY_RETRY_SEC
 from neoaprs.services.passlimits import SLOW_PASS_MAX, SLOW_PASS_WINDOW_SEC, SLOW_REPEAT_MAX
 from tests.support.clock import FixedClock
 from tests.test_digipeater import Rig, frame, hf_rig
@@ -125,7 +126,10 @@ class Channel:
             (call, radio): rig.line(radio).sent for call, rig in self.stations.items() for radio in (FM_ID, HF_ID)
         }
         for (call, _radio), sent in frames.items():
-            assert max(Counter(key(f) for f in sent).values(), default=0) <= 1, f"{call} sent a packet twice"
+            counts = Counter(key(f) for f in sent)
+            # The gateway's own retry of a message it passed and nobody answered
+            retried = {k for k in counts if call == B and b"{" in k[2] and b":ack" not in k[2]}
+            assert all(n <= (2 if k in retried else 1) for k, n in counts.items()), f"{call} sent a packet twice"
         crossed = {key(f) for f in frames[(B, FM_ID)]} | {
             key(f) for f in frames[(B, HF_ID)] if key(f) in self.on_packet
         }
@@ -144,18 +148,28 @@ class Channel:
                 used = Counter((h.call, h.ssid) for h in f.path if h.repeated and (h.call, h.ssid) in ours)
                 assert max(used.values(), default=0) <= 1, f"{f.tnc2()} came back"
                 assert self.mode == "wide" or sum(used.values()) <= 1, f"{f.tnc2()} went through two fill-ins"
+
+        def lines(call: str) -> list[str]:
+            return [s.line for s in self.trace if (s.station, s.radio) == (call, "Mercury")]
+
         for call in self.stations:
             times: list[tuple[float, bool]] = [
                 (s.at, f"{call}*" in s.line.split(":")[0] and key(frame_of(s.line.encode())) not in self.on_packet)
                 for s in self.trace
                 if (s.station, s.radio) == (call, "Mercury")
             ]
+            # A message or an ack the gateway passes is outside the budget; repeats of them are not
+            times = [(at, repeat) for (at, repeat), line in zip(times, lines(call)) if repeat or "::" not in line]
             for at, _ in times:
                 window = [repeat for t, repeat in times if at <= t < at + SLOW_PASS_WINDOW_SEC]
                 assert len(window) <= SLOW_PASS_MAX and sum(window) <= SLOW_REPEAT_MAX, f"{call} went over its budget"
 
 
 WIDE = frame("WIDE1-1", source="OH3XYZ", info=b">hello")
+
+
+def retried_in_time(at: float) -> bool:
+    return GATEWAY_RETRY_SEC <= at <= GATEWAY_RETRY_SEC + GATEWAY_RETRY_RANDOM_SEC + 1
 
 
 def test_a_wide1_1_frame_heard_by_all_three_is_repeated_once_by_the_earliest_slot_and_the_others_keep_quiet() -> None:
@@ -200,7 +214,9 @@ def test_a_frame_naming_the_call_of_the_station_with_the_gateway_crosses_once_an
     air.hear(frame("OH2BBB", source="OH3XYZ", info=msg()))
     air.run()
     air.check()
-    assert air.trace == [Sent(0.1, B, "Packet", f"OH3XYZ>APRS,OH2BBB*:{msg().decode()}")]
+    line = f"OH3XYZ>APRS,OH2BBB*:{msg().decode()}"
+    assert [(s.station, s.radio, s.line) for s in air.trace] == [(B, "Packet", line)] * 2
+    assert air.trace[0].at == 0.1 and retried_in_time(air.trace[1].at), "the gateway's own retry when no ack came"
 
 
 def test_a_frame_for_the_gateway_from_packet_crosses_onto_mercury_and_no_station_repeats_it() -> None:
@@ -208,7 +224,9 @@ def test_a_frame_for_the_gateway_from_packet_crosses_onto_mercury_and_no_station
     air.hear(frame("OH2BBB,WIDE2-1", source="OH3XYZ", info=msg()), by=(B,), radio=FM_ID)
     air.run()
     air.check()
-    assert air.trace == [Sent(0.1, B, "Mercury", f"OH3XYZ>APRS,OH2BBB*,WIDE2-1:{msg().decode()}")]
+    line = f"OH3XYZ>APRS,OH2BBB*,WIDE2-1:{msg().decode()}"
+    assert [(s.station, s.radio, s.line) for s in air.trace] == [(B, "Mercury", line)] * 2
+    assert air.trace[0].at == 0.1 and retried_in_time(air.trace[1].at), "the gateway's own retry when no ack came"
 
 
 def test_an_ack_with_wide1_1_is_repeated_once() -> None:
@@ -233,7 +251,7 @@ def test_every_case_again_and_again_for_six_minutes_keeps_each_station_within_it
         air.run(30)
     air.check()
     held = air.stations[B].hf.stats
-    assert held.digipeat_held > 0 and held.passed[FM_ID].held > 0, "B's budget held repeats and crossings"
+    assert held.digipeat_held > 0 and held.passed[FM_ID].held == 0, "B's budget held repeats, never a message"
 
 
 # ---- a Wide stored on the channel's stations

@@ -12,6 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from neoaprs import kiss
+from tests.support.clock import FixedClock
 from tests.support.env import Env, remember_stop, until
 from tests.support.patience import PATIENCE_SEC
 from tests.support.fakemercury import Air
@@ -49,7 +50,7 @@ class FmAir:
         self.delivered: list[tuple[FmStation, FmStation, bytes]] = []
         self.apart: set[frozenset[FmStation]] = set()
 
-    def station(self) -> FmStation:
+    def station(self, name: str = "") -> FmStation:
         radio = FmStation(self)
         self.stations.append(radio)
         return radio
@@ -62,10 +63,19 @@ class FmAir:
 
 
 class World:
-    def __init__(self, tmp_path: Path, frame_sec: float = 0.2, busy_detect: bool = True) -> None:
+    def __init__(
+        self,
+        tmp_path: Path,
+        frame_sec: float = 0.2,
+        busy_detect: bool = True,
+        fm_air: FmAir | None = None,
+        clock: FixedClock | None = None,
+    ) -> None:
         self.dir = tmp_path
         self.air = Air(frame_sec=frame_sec, busy_detect=busy_detect)
-        self.fm_air = FmAir()
+        self.fm_air = fm_air if fm_air is not None else FmAir()
+        # One clock for every station when given; else each its own
+        self.clock = clock
         self.stations: dict[str, Env] = {}
         remember_stop(self.air.aclose)
 
@@ -92,7 +102,8 @@ class World:
         }
         e = Env(
             self.dir / call.replace("-", "_"),
-            radio=self.fm_air.station() if fm else False,
+            clock=self.clock,
+            radio=self.fm_air.station(call) if fm else False,
             hf=self.air.station() if hf else None,
             settings=rows,
         )
@@ -117,6 +128,9 @@ class World:
 
     def pass_time(self, seconds: float) -> None:
         """Every station's clock moves on."""
+        if self.clock is not None:
+            self.clock.advance(seconds)
+            return
         for e in self.stations.values():
             e.now.advance(seconds)  # type: ignore[attr-defined]
 

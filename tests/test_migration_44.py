@@ -7,7 +7,7 @@ from pathlib import Path
 
 from neoaprs.configradios import radios_from_rows
 from neoaprs.migrations import SCHEMA_VERSION
-from neoaprs.services.passrows import digipeat_mode
+from neoaprs.services.passoffer import digipeat_mode
 from neoaprs.store import DB_NAME
 from tests.support.clock import FixedClock
 from tests.support.migrated import opened, step_back
