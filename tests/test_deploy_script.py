@@ -365,8 +365,9 @@ def test_what_the_endpoints_share_goes_up_before_the_endpoints_that_need_it() ->
     assert done.returncode == 0, done.stderr
     listed = [line.strip() for line in done.stdout.splitlines()]
     shared = listed.index("/public_html/neo/private/endpoint.php")
-    for name in ("skeds.php", "chat.php"):
+    for name in ("skeds.php", "chat.php", "deckfeedback.php"):
         assert shared < listed.index(f"/public_html/neo/api/v1/{name}"), name
+    assert listed.index("/public_html/neo/private/neo.php") < listed.index("/public_html/neo/api/v1/deckfeedback.php")
 
 
 def test_the_key_of_neo_goes_outside_the_web_root_from_a_file_that_is_gone_after(repo: Path, tools: Path) -> None:

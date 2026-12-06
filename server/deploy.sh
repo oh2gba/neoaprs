@@ -10,7 +10,8 @@
 #                             support/send.php with its .user.ini, the sked board's endpoint
 #                             api/v1/skeds.php, the chat's endpoint api/v1/chat.php, what both
 #                             share (private/endpoint.php), the satellites' endpoint
-#                             api/v1/satellites.php with its list private/satellites-list.json, and
+#                             api/v1/satellites.php with its list private/satellites-list.json, the
+#                             Masterclass remarks' endpoint api/v1/deckfeedback.php, and
 #                             private/.htaccess, and Neo: neo/say.php, neo/tick.php with their
 #                             .user.ini and neo/c/.htaccess, private/neo.php, private/reply.php)
 #                             to neo.oh2gba.eu; and outside the web root, in /neo-private/ beside
@@ -22,7 +23,7 @@
 # Only these files, and of the folders only what git tracks (`git ls-files`): an untracked or
 # ignored file is never uploaded, and the skipped ones are named. message.txt, the logs, the stored
 # support files and skeds, the satellites' elements (private/satellites/), the sked board skeds.json with its past tests skeds-past.json, and the chat chat.json with
-# its lines (private/chat/) live on the server only and are never uploaded or removed (any of the three in site/ would overwrite the live one, so
+# its lines (private/chat/), and the Masterclass remarks (private/deckfeedback/) live on the server only and are never uploaded or removed (any of the three in site/ would overwrite the live one, so
 # the upload refuses to start while there is one). Credentials come from Bitwarden Secrets Manager
 # (ftp_server/ftp_login/ftp_pw). The machine-account token is the first line of a .secrets file:
 # SECRETS_FILE, else the first one found searching upwards, else ../../oh2gba/.secrets. Nothing
