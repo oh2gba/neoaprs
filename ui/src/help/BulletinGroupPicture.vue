@@ -25,8 +25,8 @@ const boards = [
       <HelpBox table="/" :code="board.code" :x="150" :y="board.y" :label="board.call" />
       <path class="hp-dim" :d="arrow(174, board.y, 184, board.y, 4)" />
       <rect class="hp-card hp-lit" x="188" :y="board.y - 15" width="84" height="30" rx="5" />
-      <HelpLabel :x="196" :y="board.y - 3" :text="BULLETIN" start />
-      <path class="hp-dim" :d="`M196 ${board.y + 4}h66M196 ${board.y + 10}h44`" />
+      <HelpLabel :x="196" :y="board.y - 1" :text="BULLETIN" start />
+      <path class="hp-dim" :d="`M196 ${board.y + 5}h66M196 ${board.y + 10}h44`" />
     </template>
   </HelpFrame>
 </template>

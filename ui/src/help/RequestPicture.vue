@@ -13,7 +13,7 @@ import HelpStation from "@/help/HelpStation.vue";
 <template>
   <HelpFrame name="request">
     <HelpBox table="/" code=">" :x="40" :y="75" :label="CALLS.otherCar" />
-    <HelpBubble :x="117" :y="34" :w="46" text="INFO" />
+    <HelpBubble :x="117" :y="28" :w="46" text="INFO" />
     <path class="hp-flow" :d="arrow(64, 64, 212, 64)" />
     <path class="hp-flow" :d="arrow(212, 86, 64, 86)" />
     <rect class="hp-card hp-lit" x="126" y="96" width="28" height="28" rx="6" />

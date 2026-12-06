@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
+import HelpCloud from "@/help/HelpCloud.vue";
 import { PICTURE_NAMES } from "@/help/names";
 import { PICTURES } from "@/help/pictures";
 import { setLocale, t } from "@/i18n";
@@ -86,12 +87,18 @@ describe("the pictures of the (i) notes", () => {
     }
   });
 
-  it("keep every box inside the frame", () => {
+  it("keep every box and every cloud inside the frame", () => {
     for (const name of PICTURE_NAMES) {
-      for (const rect of mount(PICTURES[name]).findAll("svg.hp > rect, svg.hp > g > rect")) {
+      const picture = mount(PICTURES[name]);
+      for (const rect of picture.findAll("svg.hp > rect, svg.hp > g > rect")) {
         const n = (attribute: string): number => Number(rect.attributes(attribute));
         const inside = n("x") >= 0 && n("y") >= 0 && n("x") + n("width") <= 280 && n("y") + n("height") <= 150;
         expect([name, inside]).toEqual([name, true]);
+      }
+      // a cloud is 68 by 40 round its (x, y)
+      for (const cloud of picture.findAllComponents(HelpCloud)) {
+        const { x, y } = cloud.props();
+        expect([name, x - 34 >= 0 && x + 34 <= 280 && y - 22 >= 0 && y + 20 <= 150]).toEqual([name, true]);
       }
     }
   });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The internet, APRS-IS, as a cloud with its name in it, about 68 by 42 centred on (x, y): a box
-// of a picture like a station's.
+// The internet, APRS-IS, as a cloud with its name in it, 68 by 40 centred on (x, y): a box of a
+// picture like a station's.
 import { CALLS } from "@/help/calls";
 import HelpLabel from "@/help/HelpLabel.vue";
 
@@ -11,8 +11,8 @@ defineProps<{ x: number; y: number }>();
   <g>
     <path
       class="hp-card"
-      :d="`M${x - 23} ${y + 22}a14 14 0 0 1-2-27 18 18 0 0 1 34-4 15 15 0 0 1 22 13 13 13 0 0 1-2 18z`"
+      :d="`M${x - 24} ${y + 18}A12 12 0 0 1 ${x - 20} ${y - 5}A17 17 0 0 1 ${x + 12} ${y - 10}A16 16 0 0 1 ${x + 24} ${y + 18}Z`"
     />
-    <HelpLabel :x="x + 4" :y="y + 14" :text="CALLS.aprsIs" />
+    <HelpLabel :x="x" :y="y + 8" :text="CALLS.aprsIs" />
   </g>
 </template>

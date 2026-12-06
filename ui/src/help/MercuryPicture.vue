@@ -12,8 +12,8 @@ import HelpFrame from "@/help/HelpFrame.vue";
   <HelpFrame name="mercury">
     <path class="hp-dim hp-dash" d="M8 22h264" />
     <HelpBox table="/" code="-" :x="40" :y="100" :label="t('help.me')" lit />
-    <path class="hp-flow" d="M48 82Q140 -34 232 82" />
-    <path class="hp-flow" :d="arrow(228, 76.5, 232, 82, 6)" />
+    <path class="hp-flow" d="M48 82Q140 -28 232 82" />
+    <path class="hp-flow" :d="arrow(228.2, 77.4, 232, 82, 6)" />
     <HelpBox table="/" code="-" :x="240" :y="100" :label="CALLS.other" />
   </HelpFrame>
 </template>

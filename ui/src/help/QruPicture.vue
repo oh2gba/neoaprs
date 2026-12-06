@@ -18,7 +18,7 @@ const objects = [
 <template>
   <HelpFrame name="qru">
     <HelpBox table="/" code=">" :x="40" :y="75" :label="t('help.me')" lit />
-    <HelpBubble :x="117" :y="34" :w="46" text="INFO" lit />
+    <HelpBubble :x="117" :y="28" :w="46" text="INFO" lit />
     <path class="hp-flow" :d="arrow(64, 64, 212, 64)" />
     <path class="hp-flow" :d="arrow(212, 86, 64, 86)" />
     <template v-for="o in objects" :key="o.x">

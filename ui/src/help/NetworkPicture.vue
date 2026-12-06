@@ -8,7 +8,7 @@ import HelpSymbol from "@/help/HelpSymbol.vue";
 const devices = [
   { x: 214, y: 10, w: 26, h: 44 },
   { x: 196, y: 62, w: 62, h: 34 },
-  { x: 188, y: 104, w: 78, h: 34 },
+  { x: 196, y: 104, w: 62, h: 30 },
 ];
 </script>
 
@@ -22,5 +22,6 @@ const devices = [
       <rect class="hp-map" :x="d.x + 4" :y="d.y + 4" :width="d.w - 8" :height="d.h - 8" rx="2" />
       <circle class="hp-fill" :cx="d.x + d.w / 2" :cy="d.y + d.h / 2" r="3" />
     </template>
+    <path class="hp-solid" d="M188 136h78l-4 4h-70z" />
   </HelpFrame>
 </template>

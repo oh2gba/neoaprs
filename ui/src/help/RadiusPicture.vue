@@ -15,7 +15,7 @@ import HelpSymbol from "@/help/HelpSymbol.vue";
       <g clip-path="url(#hp-radius-clip)">
         <path class="hp-dim" d="M80 50H200M80 75H200M80 100H200M110 25V125M140 25V125M170 25V125" />
       </g>
-      <path class="hp-flow" :d="arrow(140, 75, 192, 75)" />
+      <path class="hp-flow" :d="arrow(155, 75, 191, 75)" />
       <HelpSymbol table="/" code="-" :x="140" :y="75" :size="26" />
     </HelpMap>
   </HelpFrame>

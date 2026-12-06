@@ -9,8 +9,8 @@ import HelpMap from "@/help/HelpMap.vue";
 import HelpStation from "@/help/HelpStation.vue";
 
 const stations = [
-  { code: ">", x: 172, y: 46 },
-  { code: "-", x: 244, y: 118 },
+  { code: ">", x: 174, y: 42 },
+  { code: "-", x: 226, y: 112 },
 ];
 </script>
 
@@ -18,11 +18,11 @@ const stations = [
   <HelpFrame name="internet">
     <HelpCloud :x="40" :y="75" />
     <path class="hp-flow" :d="arrow(78, 75, 128, 75)" />
-    <HelpMap :x="136" :y="10" :w="136" :h="130">
-      <circle class="hp-wash" cx="204" cy="75" r="60" />
-      <HelpStation table="/" code="-" :x="204" :y="75" :size="28" :label="t('help.me')" />
+    <HelpMap :x="136" :y="6" :w="136" :h="138">
+      <circle class="hp-wash" cx="204" cy="70" r="62" />
+      <HelpStation table="/" code="-" :x="204" :y="70" :size="28" :label="t('help.me')" />
       <template v-for="s in stations" :key="s.x">
-        <circle class="hp-dim hp-dash" :cx="s.x" :cy="s.y" r="13" />
+        <circle class="hp-dim hp-dash" :cx="s.x" :cy="s.y" r="12" />
         <HelpStation table="/" :code="s.code" :x="s.x" :y="s.y" :size="22" />
       </template>
     </HelpMap>
