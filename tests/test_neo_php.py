@@ -292,7 +292,6 @@ def test_feedback_is_thanked_and_kept_for_the_project(server: Server) -> None:
         ("off", "switched off"),
         ("error", "status 529 (overloaded_error)"),
         ("none", "no answer in 100 s"),
-        ("ceiling", "the month ceiling"),
         ("pace", "the pace of 2 calls a minute"),
         ("form", "an answer not of the form asked"),
         ("refusal", "stop reason refusal"),
@@ -312,10 +311,6 @@ def test_whatever_keeps_claude_from_answering_gives_the_fixed_reply_and_its_reas
         server.claude({"status": 529, "body": json.dumps({"type": "error", "error": {"type": "overloaded_error"}})})
     elif setup == "none":
         server.claude({"none": True})
-    elif setup == "ceiling":
-        (server.store / "calls.json").write_text(
-            json.dumps({"month": time.strftime("%Y-%m", time.gmtime()), "count": 300, "recent": []})
-        )
     elif setup == "pace":
         (server.store / "calls.json").write_text(json.dumps({"month": "", "count": 0, "recent": [now - 30, now - 29]}))
     elif setup == "form":
@@ -334,6 +329,18 @@ def test_whatever_keeps_claude_from_answering_gives_the_fixed_reply_and_its_reas
     assert reason in server.log()
     called = setup in ("error", "none", "form", "refusal")
     assert len(server.requests()) == (1 if called else 0)
+
+
+def test_the_server_has_no_month_ceiling_of_its_own_and_calls_claude_after_many_calls(server: Server) -> None:
+    ident = server.seen(install_id())
+    server.store.mkdir(parents=True, exist_ok=True)
+    (server.store / "calls.json").write_text(
+        json.dumps({"month": time.strftime("%Y-%m", time.gmtime()), "count": 100_000, "recent": []})
+    )
+    server.claude(claude_says("question", "Settings, Radio, Add."))
+    server.say(ident)
+    chat = server.answered(ident, 2)
+    assert chat["lines"][1]["text"] == "Settings, Radio, Add." and len(server.requests()) == 1
 
 
 def test_an_older_version_is_asked_to_update_at_once_and_claude_is_not_called(server: Server) -> None:
