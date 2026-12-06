@@ -24,6 +24,7 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.show_raw": "生データを表示",
   "packets.path.direct": "直接",
   "packets.path.internet": "インターネット",
+  "packets.path.cut": "パスを短縮",
   "packets.dir.in": "受信",
   "packets.dir.out": "送信",
   "packets.none_yet": "パケットはまだありません。",

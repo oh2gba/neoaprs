@@ -6,7 +6,9 @@ export const shell: Record<keyof typeof source, Message> = {
   "common.dismiss": "Dispensar",
 
   "header.project_title": "A página do projeto NeoAPRS",
+  "header.beta": "beta",
   "header.masterclass": "Masterclass",
+  "header.help": "Ajuda",
   "pill.rx": "Só RX",
   "pill.rx_title_radios": "Nada é enviado. Ajustes → Rádio",
   "header.rx.tx": "RX + TX",
@@ -88,6 +90,9 @@ export const shell: Record<keyof typeof source, Message> = {
   "mismatch.reload": "Recarregar",
 
   "copy.menu_label": "Copiar",
+  "fold.menu_label": "Caixas",
+  "fold.collapse_all": "Recolher tudo",
+  "fold.expand_all": "Expandir tudo",
   "copy.call": "Copiar {call}",
   "copy.message": "Copiar mensagem",
   "copy.packet": "Copiar pacote",

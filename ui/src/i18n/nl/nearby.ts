@@ -35,6 +35,7 @@ export const nearby: Record<keyof typeof source, Message> = {
   "nearby.ask_tip":
     "Verzendt één vraag via de radio. Stations antwoorden met hun positie, iGates met wat ze doen, weerstations met hun weer.",
   "nearby.ask_kind_label": "Wat je vraagt",
+  "nearby.ask_radio_label": "Radio",
   "nearby.ask_kind.aprs": "Alle stations",
   "nearby.ask_kind.igate": "iGates",
   "nearby.ask_kind.wx": "Weerstations",

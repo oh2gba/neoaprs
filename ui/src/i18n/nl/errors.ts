@@ -41,6 +41,9 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.chat.closed": "de chat neemt nu geen regels aan",
   "error.chat.refused": "de chat heeft die regel niet aangenomen",
   "error.chat.unreachable": "de chat was zojuist niet bereikbaar; probeer het later opnieuw",
+  "error.neo.off": "deze kopie van NeoAPRS kan geen regels naar Neo sturen",
+  "error.neo.day": "vandaag zijn twintig regels naar Neo gestuurd; probeer het morgen opnieuw",
+  "error.neo.refused": "Neo nam die regel niet aan",
   "error.radio.busy": "de radio wordt al gezocht",
   "error.radio.last_enabled": "minstens één radio blijft aan: zet eerst een andere aan",
   "error.radio.name_form":
@@ -228,4 +231,5 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.beacon.no_position": "stel eerst je positie in",
   "error.beacon.no_fix": "geen baken: de ontvanger heeft nog geen fix",
   "error.alert.no_command": "geen meldingsopdracht",
+  "error.alert.no_popup": "hier is geen pop-up",
 };

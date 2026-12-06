@@ -39,6 +39,9 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.chat.closed": "chat ei ota nyt rivejä vastaan",
   "error.chat.refused": "chat ei ottanut riviä vastaan",
   "error.chat.unreachable": "chattia ei tavoitettu juuri nyt; yritä myöhemmin uudelleen",
+  "error.neo.off": "tämä NeoAPRS-kopio ei voi lähettää rivejä Neolle",
+  "error.neo.day": "Neolle on tänään lähetetty kaksikymmentä riviä; yritä huomenna uudelleen",
+  "error.neo.refused": "Neo ei ottanut riviä vastaan",
   "error.radio.busy": "radion haku on jo käynnissä",
   "error.radio.last_enabled": "vähintään yksi radio pysyy käytössä: ota ensin toinen radio käyttöön",
   "error.radio.name_form":
@@ -224,4 +227,5 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.beacon.no_position": "aseta ensin sijaintisi",
   "error.beacon.no_fix": "ei majakkaa: vastaanottimella ei ole vielä paikannusta",
   "error.alert.no_command": "hälytyskomentoa ei ole",
+  "error.alert.no_popup": "täällä ei ole ponnahdusikkunaa",
 };
