@@ -75,14 +75,27 @@ async function pane({
 }
 
 describe("MessagesPane, wide", () => {
-  it("has the (i) of the tab at the top of the list, which says what a message is and where one starts", async () => {
+  it("has the (i) of the tab beside the title of the box Messages, which says what a message is and where one starts", async () => {
     const wrapper = await pane();
-    expect(wrapper.find(".convlist").element.firstElementChild?.className).toBe("tab-help");
-    await wrapper.find(".tab-help .info-toggle").trigger("click");
-    expect(wrapper.find(".tab-help .info-text").text()).toContain(
+    expect(wrapper.find(".tab-help").exists()).toBe(false);
+    const head = wrapper.find(".convlist > fieldset.convbox-main > legend");
+    expect(head.find("#convbox-main-title").text()).toBe("Messages");
+    await head.find(".info-toggle").trigger("click");
+    expect(head.find(".info-text").text()).toContain(
       "A message is a short text to one station, which acknowledges it.",
     );
-    expect(wrapper.find(".tab-help .info-text").text()).toContain("Message on a station's card");
+    expect(head.find(".info-text").text()).toContain("Message on a station's card");
+    wrapper.unmount();
+  });
+
+  it("has Sked and Neo in the second box, On the Internet", async () => {
+    const wrapper = await pane();
+    const boxes = wrapper.findAll(".convlist > fieldset");
+    expect(
+      boxes.map((box) => box.find("legend").element.firstElementChild?.textContent ?? box.find("legend").text()),
+    ).toEqual(["Messages", "On the Internet"]);
+    expect(boxes[1]?.findAll(".conv").map((row) => row.find(".conv-call").text())).toEqual(["Sked", "Neo"]);
+    expect(boxes[0]?.findAll(".conv").map((row) => row.attributes("data-call"))).not.toContain("sked");
     wrapper.unmount();
   });
 

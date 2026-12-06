@@ -17,10 +17,12 @@ const WAIT_MS = 600;
  * (SettingsGroup) opens first. */
 export const REVEAL_EVENT = "neoaprs-reveal";
 
-/** The element that is flashed for a control: the group (fieldset) it is in, else its row, else
- * itself. */
+/** The element that is flashed for a control: itself when it says so (`attend-self`, a name in a
+ * list), else the group (fieldset) it is in, else its row, else itself. */
 const flashed = (control: HTMLElement): HTMLElement =>
-  control.closest<HTMLElement>("fieldset") ?? control.closest<HTMLElement>(".field") ?? control;
+  control.classList.contains("attend-self")
+    ? control
+    : (control.closest<HTMLElement>("fieldset") ?? control.closest<HTMLElement>(".field") ?? control);
 
 /** Opens the folded group the control is in, scrolls the group of the control with this id into
  * view, flashes it and focuses the control. Gives up quietly when the control does not appear.

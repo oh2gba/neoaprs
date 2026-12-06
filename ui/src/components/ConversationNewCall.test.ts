@@ -59,7 +59,7 @@ describe("the + of the conversation list", () => {
 
   it("is a button named for what it does, with no field and no dialog until it is pressed", async () => {
     const wrapper = list();
-    const add = wrapper.find(".convlist-head button.convlist-add");
+    const add = wrapper.find("legend.convlist-head button.convlist-add");
     expect([add.attributes("aria-label"), document.querySelector("#msg-new-call")]).toEqual(["New conversation", null]);
     await add.trigger("click");
     await nextTick();
@@ -122,7 +122,7 @@ describe("the + of the conversation list", () => {
     await wrapper.find("button.convlist-add").trigger("click");
     expect(wrapper.find(".convlist-head #msg-new-call").exists()).toBe(false);
     expect(wrapper.find(".convlist-head form").exists()).toBe(false);
-    const services = wrapper.find(".convlist-head > .convlist-services");
+    const services = wrapper.find(".convlist-servicesfold .convlist-services");
     expect([services.exists(), services.classes("held"), services.attributes("inert")]).toEqual([
       true,
       false,

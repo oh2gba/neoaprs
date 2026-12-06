@@ -39,17 +39,12 @@ describe("ConversationList", () => {
     expect(items[1]?.find(".badge").exists()).toBe(true);
   });
 
-  it("has at its top Show overheard with its (i), the + for a conversation with a call typed, and Services", () => {
+  it("has under the conversations Show overheard with its (i), and Services with Write", () => {
     const wrapper = list();
     expect(wrapper.text()).not.toContain("New message");
-    expect(wrapper.findAll(".convlist-head button").map((b) => b.classes())).toEqual([
-      ["info-toggle"],
-      ["xbtn", "convlist-add"],
-      ["btn"],
-    ]);
-    expect(wrapper.find(".convlist-head .convlist-services button").text()).toBe("Write");
-    expect(wrapper.find(".convlist-head .info-toggle").exists()).toBe(true);
-    expect(wrapper.findAll(".convlist-head input").map((i) => i.attributes("type"))).toEqual(["checkbox"]);
+    expect(wrapper.findAll(".convlist-overheard input").map((i) => i.attributes("type"))).toEqual(["checkbox"]);
+    expect(wrapper.find(".convlist-overheard .info-toggle").attributes("aria-label")).toBe("What overheard means");
+    expect(wrapper.find(".convlist-servicesfold .convlist-services button").text()).toBe("Write");
   });
 
   it("marks the selected row, and only that one", () => {
@@ -180,17 +175,64 @@ describe("ConversationList: the chats and the foot line", () => {
   });
   const sked = { id: "sked", name: "Sked", radio: null, last: null, unread: 0, clearable: false };
 
-  it("pins the CQ chats on top, the conversations under them, and Sked under a line at the foot", () => {
+  it("pins the CQ chats on top, a line under the last, then the conversations; Sked in the box On the Internet", () => {
     const wrapper = list({ pinned: [cq(1, { radio: "Mobile" }), cq(3, { radio: "Mercury" })], fixed: [sked] });
-    expect(wrapper.findAll(".conv").map((row) => row.attributes("data-call"))).toEqual([
+    const [main, internet] = wrapper.findAll(".convlist > fieldset");
+    expect(main?.findAll(".conv").map((row) => row.attributes("data-call"))).toEqual([
       "CQ:1",
       "CQ:3",
       "OH2XYZ",
       "OH2RDG",
-      "sked",
     ]);
-    expect(wrapper.find(".convs-fixed .conv").attributes("data-call")).toBe("sked");
+    expect(main?.findAll(".conv-item").map((row) => row.classes("cq-last"))).toEqual([false, true, false, false]);
+    expect(internet?.find("legend").text()).toBe("On the Internet");
+    expect(internet?.findAll(".conv").map((row) => row.attributes("data-call"))).toEqual(["sked"]);
     expect(wrapper.find('[data-call="CQ:3"] .conv-radio').text()).toBe("Mercury");
+  });
+
+  it("has no box On the Internet when no chat is fixed there", () => {
+    const wrapper = list();
+    expect(wrapper.findAll(".convlist > fieldset").map((box) => box.find("legend").text())).toEqual([
+      expect.stringContaining("Messages"),
+    ]);
+  });
+
+  it("has the title Messages, the tab's (i) beside it and the + at the end of the box's head", () => {
+    const head = list().find(".convlist > fieldset.convbox-main > legend");
+    expect([...head.element.children].map((child) => child.className.split(" ")[0])).toEqual(["", "infotip", "xbtn"]);
+    expect(head.find("#convbox-main-title").text()).toBe("Messages");
+    expect(head.find(".info-toggle").attributes("aria-label")).toBe("About messages");
+    expect(head.find(".info-toggle").attributes("title")).toBeUndefined();
+    expect(head.find(".convlist-add").attributes("aria-label")).toBe("New conversation");
+    expect(list().find("fieldset.convbox-main").attributes("aria-labelledby")).toBe("convbox-main-title");
+  });
+
+  it("has Show overheard, Services and the foot line under the conversations, in that order", () => {
+    const main = list().find("fieldset.convbox-main");
+    expect([...main.element.children].map((child) => child.className.split(" ")[0])).toEqual([
+      "convlist-head",
+      "convs",
+      "convlist-overheard",
+      "disclosure",
+      "foot",
+    ]);
+  });
+
+  describe("Services", () => {
+    beforeEach(() => localStorage.clear());
+
+    it("is folded at first and opens, which this browser remembers", async () => {
+      const wrapper = list();
+      const fold = wrapper.find<HTMLDetailsElement>("details.convlist-servicesfold");
+      expect(fold.find("summary").text()).toBe("Services");
+      expect(fold.element.open).toBe(false);
+      expect(fold.find(".convlist-services select").exists()).toBe(true);
+      fold.element.open = true;
+      await fold.trigger("toggle");
+      expect(fold.element.open).toBe(true);
+      wrapper.unmount();
+      expect(list().find<HTMLDetailsElement>("details.convlist-servicesfold").element.open).toBe(true);
+    });
   });
 
   it("names the radio of a CQ chat in its bin's label where several radios send", () => {

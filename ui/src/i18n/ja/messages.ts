@@ -9,6 +9,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.about2": "局のカードまたは「局」タブの「メッセージ」から始めます。",
   "messages.show_overheard": "傍受を表示",
   "messages.services": "サービス",
+  "messages.internet_box": "インターネット",
   "messages.service_write": "書く",
   "messages.new_label": "新しい会話",
   "messages.new_call": "コールサイン",

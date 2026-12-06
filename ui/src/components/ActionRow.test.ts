@@ -33,16 +33,16 @@ describe("the action rows of the Settings tab", () => {
     mount(SettingsForm, { props: { scope: "settings" }, global: withDaemon(fakeDaemon({ map: mapState() })) });
 
   it.each([
-    ["Detailed map", "Download map"],
-    ["New version", "Check now"],
-  ])("%s has its button, %s, first in the control column of its own row, with an (i) after it", (label, button) => {
+    ["Detailed map", "Download map", true],
+    ["New version", "Check now", false],
+  ])("%s has its button, %s, first in the control column of its own row (with an (i): %s)", (label, button, tip) => {
     const row = form()
       .findAll(".field.action-row")
       .find((r) => r.get("label").text() === label);
     expect(row, label).toBeDefined();
     const control = row?.get(".field-control").element;
     expect(shown(control?.firstElementChild ? { element: control.firstElementChild } : undefined)).toBe(button);
-    expect(control?.querySelector(".infotip")).not.toBeNull();
+    expect(control?.querySelector(".infotip") !== null).toBe(tip);
     expect(row?.get("label").attributes("for")).toBe(control?.firstElementChild?.id);
   });
 

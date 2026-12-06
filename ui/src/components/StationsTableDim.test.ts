@@ -61,7 +61,7 @@ describe("the rows of the Stations table", () => {
     for (const tr of wrapper.findAll("tbody tr.timedout")) expect(tr.find("td.bearing svg.arrow").exists()).toBe(true);
   });
 
-  it("are not sticky or positioned: only the head cells are, and a selected timed-out row is still a row of the table", () => {
+  it("are not sticky or positioned: only the head cells and their grips are, and a selected timed-out row is still a row of the table", () => {
     const wrapper = make();
     for (const match of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       if (!/position:\s*(sticky|fixed|absolute)/.test(match[2] ?? "")) continue;
@@ -70,7 +70,7 @@ describe("the rows of the Stations table", () => {
         .map((part) => part.trim())
         // The table's own rules: a menu or popup beside it may float.
         .filter((selector) => selector.startsWith(".grid"));
-      for (const selector of ofTheGrid) expect(selector).toMatch(/^\.grid th$/);
+      for (const selector of ofTheGrid) expect(selector).toMatch(/^\.grid th$|^\.grid\.packets \.colgrip$/);
     }
     const selected = wrapper.find("tbody tr.timedout.selected");
     expect(selected.find("td.call .callname").text()).toBe("OH2OLD");

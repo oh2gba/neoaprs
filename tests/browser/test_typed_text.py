@@ -107,6 +107,9 @@ def write(page: Any, service: str, width: int) -> None:
     back = page.locator(".convo-back")
     if width < 768 and back.is_visible():
         back.click()
+    fold = page.locator(".convlist-servicesfold")
+    if not page.locator("#msg-service").is_visible():
+        fold.locator("summary").click()
     page.locator("#msg-service").select_option(service)
     page.locator(".convlist-services button").click()
     page.locator("#msg-text").wait_for()

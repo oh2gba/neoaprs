@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Services, in the head of the conversation list: a ready-made start of a message to a service
+// Services, folded in the conversation list under its own name: a ready-made start of a message to a service
 // station (lib/services.ts), chosen in the list, and Write. Write opens the conversation with the
 // service's addressee and puts the fixed start of the text in the box; the operator completes it
 // and sends it as an ordinary message. The choice is remembered by this browser.
@@ -24,7 +24,7 @@ const what = computed(() => t("messages.service_title", { to: service.value.to, 
 
 <template>
   <div class="convlist-services">
-    <label for="msg-service">{{ t("messages.services") }}</label>
+    <label class="sr-only" for="msg-service">{{ t("messages.services") }}</label>
     <select id="msg-service" v-model="chosen" class="input">
       <template v-for="group in groups" :key="group.group ?? ''">
         <optgroup v-if="group.group !== null" :label="group.group">

@@ -7,6 +7,7 @@ export const messages = {
   "messages.about2": "Start one with Message on a station's card or in the Stations tab.",
   "messages.show_overheard": "Show overheard",
   "messages.services": "Services",
+  "messages.internet_box": "On the Internet",
   "messages.service_write": "Write",
   "messages.new_label": "New conversation",
   "messages.new_call": "Call",

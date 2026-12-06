@@ -362,6 +362,7 @@ export const fr: Catalogue = {
   "messages.about2": "Démarrez-en un avec Message sur la fiche d'une station ou dans l'onglet Stations.",
   "messages.show_overheard": "Afficher les messages captés",
   "messages.services": "Services",
+  "messages.internet_box": "Sur Internet",
   "messages.service_write": "Écrire",
   "messages.new_label": "Nouvelle conversation",
   "messages.new_call": "Indicatif",

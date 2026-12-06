@@ -9,6 +9,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.about2": "Aloita viesti aseman kortin Viesti-painikkeella tai Asemat-välilehdellä.",
   "messages.show_overheard": "Näytä kuullut",
   "messages.services": "Palvelut",
+  "messages.internet_box": "Internetissä",
   "messages.service_write": "Kirjoita",
   "messages.new_label": "Uusi keskustelu",
   "messages.new_call": "Kutsu",

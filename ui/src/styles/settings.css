@@ -7,6 +7,7 @@
 .objectspane fieldset,
 .tablepane fieldset,
 .boardpane fieldset,
+.convlist fieldset,
 .setup fieldset.subbox,
 fieldset.composebox {
   margin: 8px 0;
@@ -14,9 +15,11 @@ fieldset.composebox {
   border: 1px solid var(--border);
   border-radius: var(--radius-box);
 }
-/* the boxes of the Settings tab and the setup guide's radio boxes have a 2 px line; the padding gives
-   the pixel back at the sides and below (the legend sets the top), so that nothing inside or around them moves */
+/* the boxes of the Settings and Messages tabs and the setup guide's radio boxes have a 2 px line; the padding
+   gives the pixel back at the sides and below (the legend sets the top), so that nothing inside or around them
+   moves */
 .settings fieldset,
+.convlist fieldset,
 .setup fieldset.subbox {
   padding: 4px 9px 7px;
   border-width: 2px;
@@ -26,6 +29,7 @@ fieldset.composebox {
 .objectspane legend,
 .tablepane legend,
 .boardpane legend,
+.convlist legend,
 .setup .subbox legend,
 fieldset.composebox > legend {
   padding: 0 6px;

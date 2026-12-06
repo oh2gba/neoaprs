@@ -25,6 +25,15 @@ describe("attend", () => {
     expect(group?.classList.contains("attend")).toBe(false);
   });
 
+  it("flashes a control that says so itself, not the group it is in", async () => {
+    document.getElementById("g")?.insertAdjacentHTML("beforeend", `<span id="name" class="attend-self">Neo</span>`);
+    const done = attend("name");
+    await vi.advanceTimersByTimeAsync(PAUSE_MS);
+    expect(await done).toBe(true);
+    expect(document.getElementById("name")?.classList.contains("attend")).toBe(true);
+    expect(document.getElementById("g")?.classList.contains("attend")).toBe(false);
+  });
+
   it("waits for a control that is drawn a moment later, and gives up quietly on one that never is", async () => {
     const late = attend("late");
     await vi.advanceTimersByTimeAsync(100);

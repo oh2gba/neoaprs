@@ -363,6 +363,7 @@ export const de: Catalogue = {
   "messages.about2": "Starte eine mit Nachricht auf der Karte einer Station oder im Reiter Stationen.",
   "messages.show_overheard": "Mitgehörte zeigen",
   "messages.services": "Dienste",
+  "messages.internet_box": "Im Internet",
   "messages.service_write": "Schreiben",
   "messages.new_label": "Neue Unterhaltung",
   "messages.new_call": "Rufzeichen",

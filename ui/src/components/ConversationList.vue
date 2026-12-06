@@ -1,27 +1,29 @@
 <script setup lang="ts">
-// The Messages tab's conversation list: the pinned chats on top (`pinned`, the CQ chat of each radio
-// that can send), the conversations newest first, then under a separator line the chats fixed at the
-// foot (`fixed`: Sked, lib/chats.ts FIXED_BOTTOM), which stay in sight, and the foot line: the count of
-// conversations and Delete all (pressed twice, as Forget all on the Stations tab). Where cards may be made
-// (`cards`) a row dragged onto the map is a card there (useDragToMap.ts), and so is one clicked or
-// entered with Ctrl, as a station's row on the Stations tab. A row has the name (call,
+// The Messages tab's conversation list, in two group boxes. The box Messages has in its legend the
+// tab's (i) and the + that asks for the call and the radio of a new conversation (NewMessageDialog);
+// in it the pinned chats (`pinned`, the CQ chat of each radio that can send), a line, the
+// conversations newest first, Show overheard, Services folded (MessageServices, closed until opened,
+// remembered by this browser) and the foot line: the count of conversations and Delete all (pressed
+// twice, as Forget all on the Stations tab). The box On the Internet holds the chats fixed at the
+// foot (`fixed`: Sked and Neo, lib/chats.ts FIXED_BOTTOM), which stay in sight. Where cards may be
+// made (`cards`) a row dragged onto the map is a card there (useDragToMap.ts), and so is one
+// clicked or entered with Ctrl, as a station's row on the Stations tab. A row has the name (call,
 // overheard pair, chat), age, last text and unseen count. The trash button deletes the whole
 // conversation after "sure?" (a chat's empties it; one that cannot be emptied keeps the button's
-// room); a single message has no button. Right-click copies the call (CopyMenu). The head has Show overheard, the
-// + that asks for the call and the radio of a new conversation (NewMessageDialog), and Services
-// (MessageServices).
+// room); a single message has no button. Right-click copies the call (CopyMenu).
 import { computed, ref } from "vue";
 import TwoWords from "@/components/TwoWords.vue";
 import TagMark from "@/components/TagMark.vue";
 import CopyMenu from "@/components/CopyMenu.vue";
+import DisclosureBox from "@/components/DisclosureBox.vue";
 import IconButton from "@/components/IconButton.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import MessageServices from "@/components/MessageServices.vue";
 import NewMessageDialog from "@/components/NewMessageDialog.vue";
-import TabHelp from "@/components/TabHelp.vue";
 import { t } from "@/i18n";
 import { useCopyMenu } from "@/composables/useCopyMenu";
 import { useDragToMap } from "@/composables/useDragToMap";
+import { usePersistedFlag } from "@/composables/usePersisted";
 import { useSure } from "@/composables/useSure";
 import { ageText } from "@/lib/format";
 import { shownText } from "@/lib/lock";
@@ -87,6 +89,7 @@ const anything = computed(
   () => props.conversations.length > 0 || props.overheardHidden || props.pinned.some((chat) => chat.clearable),
 );
 const deleteAll = (): void => sureAll.press("all", () => emit("deleteAll"));
+const servicesOpen = usePersistedFlag("settings.fold.messages-services", ["open", "folded"], false);
 
 /** The + that opened the dialog of a new conversation; null while it is closed. */
 const opener = ref<HTMLElement | null>(null);
@@ -130,11 +133,89 @@ function remove(call: string): void {
 
 <template>
   <section class="convlist" :aria-label="t('messages.conversations')">
-    <TabHelp :label="t('messages.about_label')">
-      <span class="info-line">{{ t("messages.about1") }}</span>
-      <span class="info-line">{{ t("messages.about2") }}</span>
-    </TabHelp>
-    <div class="convlist-head">
+    <fieldset class="convbox convbox-main" aria-labelledby="convbox-main-title">
+      <legend class="convlist-head">
+        <span id="convbox-main-title">{{ t("tab.messages") }}</span>
+        <InfoTip :label="t('messages.about_label')">
+          <span class="info-line">{{ t("messages.about1") }}</span>
+          <span class="info-line">{{ t("messages.about2") }}</span>
+        </InfoTip>
+        <IconButton kind="add" class="convlist-add" :label="t('messages.new_label')" @click="add" />
+      </legend>
+      <ul class="convs">
+        <li
+          v-for="(c, i) in pinned"
+          :key="c.id"
+          class="conv-item chat-item"
+          :class="{ open: c.id === selected, 'cq-last': i === pinned.length - 1 }"
+        >
+          <button
+            type="button"
+            class="conv chatrow"
+            :class="{ active: c.id === selected, unread: c.unread > 0, fresh: isHighlighted(c.unread, c.id, selected) }"
+            :data-call="c.id"
+            :aria-current="c.id === selected"
+            @pointerdown="toMap.down($event, c.id, chatName(c))"
+            @click="choose($event, c.id)"
+            @keydown.enter="cardKey($event, c.id)"
+          >
+            <span class="conv-call"
+              >{{ c.name
+              }}<TagMark v-if="c.radio !== null" class="conv-radio" tone="outline">{{ c.radio }}</TagMark></span
+            >
+            <span class="conv-age muted">{{ c.last === null ? "" : ageText(c.last.at, now) }}</span>
+            <span class="conv-text muted">{{ chatPreview(c.last) }}</span>
+            <TagMark v-if="c.unread > 0" class="badge" :title="unreadText(c.unread)">{{ c.unread }}</TagMark>
+          </button>
+          <IconButton
+            kind="delete"
+            class="conv-delete"
+            :class="{ 'conv-delete-off': !c.clearable }"
+            :tabindex="c.clearable ? undefined : -1"
+            :aria-hidden="!c.clearable || undefined"
+            :armed="sure.armed.value === c.id"
+            :label="t('messages.clear_chat', { name: chatName(c) })"
+            @click="c.clearable && sure.press(c.id, () => emit('clearChat', c.id))"
+          />
+        </li>
+        <li v-for="c in conversations" :key="c.call" class="conv-item" :class="{ open: c.call === selected }">
+          <button
+            type="button"
+            class="conv copysource"
+            :class="{
+              active: c.call === selected,
+              unread: c.unread > 0,
+              fresh: isHighlighted(c.unread, c.call, selected),
+              heard: c.overheard,
+            }"
+            :data-call="c.call"
+            :aria-current="c.call === selected"
+            v-on="copy.on.value"
+            @pointerdown="
+              toMap.down($event, c.call, conversationName(c.call), () => (copy.close(), copy.on.value.pointercancel()))
+            "
+            @click="copy.unlessHeld(() => choose($event, c.call))"
+            @keydown.enter="cardKey($event, c.call)"
+          >
+            <span class="conv-call">{{ conversationName(c.call) }}</span>
+            <span class="conv-age muted">{{ ageText(c.last.at, now) }}</span>
+            <span class="conv-text muted">{{ preview(c.last) }}</span>
+            <TagMark v-if="c.unread > 0" class="badge" :title="unreadText(c.unread)">{{ c.unread }}</TagMark>
+          </button>
+          <IconButton
+            kind="delete"
+            class="conv-delete"
+            :armed="sure.armed.value === c.call"
+            :label="
+              c.overheard
+                ? t('messages.delete_overheard', { name: conversationName(c.call) })
+                : t('messages.delete_conversation', { call: c.call })
+            "
+            @click="sure.press(c.call, () => remove(c.call))"
+          />
+        </li>
+        <li v-if="conversations.length === 0" class="empty">{{ t("messages.none_yet") }}</li>
+      </ul>
       <div class="convlist-overheard">
         <label class="check"
           ><input
@@ -145,131 +226,74 @@ function remove(call: string): void {
           {{ t("messages.show_overheard") }}</label
         >
         <InfoTip :label="t('messages.overheard_help_label')">{{ t("messages.overheard_help") }}</InfoTip>
-        <IconButton kind="add" class="convlist-add" :label="t('messages.new_label')" @click="add" />
       </div>
-      <MessageServices @write="(to, text) => emit('write', to, text)" />
-    </div>
+      <DisclosureBox
+        class="convlist-servicesfold"
+        :title="t('messages.services')"
+        :open="servicesOpen"
+        @folded="servicesOpen = $event"
+      >
+        <MessageServices @write="(to, text) => emit('write', to, text)" />
+      </DisclosureBox>
+      <div class="foot footbar convs-foot muted">
+        <span class="footcount">{{ t("messages.count", { n: conversations.length }) }}</span>
+        <span class="footaction">
+          <button
+            type="button"
+            class="btn deleteall"
+            :class="{ danger: sureAll.armed.value !== null }"
+            :disabled="!anything"
+            @click="deleteAll"
+          >
+            <TwoWords :second="sureAll.armed.value !== null">
+              <template #first>{{ t("messages.delete_all") }}</template>
+              <template #second>{{ t("messages.delete_all_sure") }}</template>
+            </TwoWords>
+          </button>
+        </span>
+      </div>
+    </fieldset>
+    <fieldset v-if="fixed.length > 0" class="convbox convbox-internet">
+      <legend>{{ t("messages.internet_box") }}</legend>
+      <ul class="convs convs-fixed">
+        <li v-for="c in fixed" :key="c.id" class="conv-item chat-item" :class="{ open: c.id === selected }">
+          <button
+            type="button"
+            class="conv chatrow"
+            :class="{ active: c.id === selected, unread: c.unread > 0, fresh: isHighlighted(c.unread, c.id, selected) }"
+            :data-call="c.id"
+            :aria-current="c.id === selected"
+            @pointerdown="toMap.down($event, c.id, chatName(c))"
+            @click="choose($event, c.id)"
+            @keydown.enter="cardKey($event, c.id)"
+          >
+            <span
+              :id="c.id === NEO ? NEO_NAME_ID : undefined"
+              class="conv-call"
+              :class="{ 'attend-self': c.id === NEO }"
+              >{{ c.name
+              }}<TagMark v-if="c.radio !== null" class="conv-radio" tone="outline">{{ c.radio }}</TagMark></span
+            >
+            <span class="conv-age muted">{{ c.last === null ? "" : ageText(c.last.at, now) }}</span>
+            <span class="conv-text muted">{{ chatPreview(c.last) }}</span>
+            <TagMark v-if="c.unread > 0" class="badge" :title="unreadText(c.unread)">{{ c.unread }}</TagMark>
+          </button>
+          <IconButton
+            kind="delete"
+            class="conv-delete"
+            :class="{ 'conv-delete-off': !c.clearable }"
+            :tabindex="c.clearable ? undefined : -1"
+            :aria-hidden="!c.clearable || undefined"
+            :armed="sure.armed.value === c.id"
+            :label="t('messages.clear_chat', { name: chatName(c) })"
+            @click="c.clearable && sure.press(c.id, () => emit('clearChat', c.id))"
+          />
+        </li>
+      </ul>
+    </fieldset>
     <Teleport v-if="adding" to="body">
       <NewMessageDialog :ours="ours" :opener="opener" @write="written" @close="adding = false" />
     </Teleport>
-    <ul class="convs">
-      <li v-for="c in pinned" :key="c.id" class="conv-item chat-item" :class="{ open: c.id === selected }">
-        <button
-          type="button"
-          class="conv chatrow"
-          :class="{ active: c.id === selected, unread: c.unread > 0, fresh: isHighlighted(c.unread, c.id, selected) }"
-          :data-call="c.id"
-          :aria-current="c.id === selected"
-          @pointerdown="toMap.down($event, c.id, chatName(c))"
-          @click="choose($event, c.id)"
-          @keydown.enter="cardKey($event, c.id)"
-        >
-          <span class="conv-call"
-            >{{ c.name
-            }}<TagMark v-if="c.radio !== null" class="conv-radio" tone="outline">{{ c.radio }}</TagMark></span
-          >
-          <span class="conv-age muted">{{ c.last === null ? "" : ageText(c.last.at, now) }}</span>
-          <span class="conv-text muted">{{ chatPreview(c.last) }}</span>
-          <TagMark v-if="c.unread > 0" class="badge" :title="unreadText(c.unread)">{{ c.unread }}</TagMark>
-        </button>
-        <IconButton
-          kind="delete"
-          class="conv-delete"
-          :class="{ 'conv-delete-off': !c.clearable }"
-          :tabindex="c.clearable ? undefined : -1"
-          :aria-hidden="!c.clearable || undefined"
-          :armed="sure.armed.value === c.id"
-          :label="t('messages.clear_chat', { name: chatName(c) })"
-          @click="c.clearable && sure.press(c.id, () => emit('clearChat', c.id))"
-        />
-      </li>
-      <li v-for="c in conversations" :key="c.call" class="conv-item" :class="{ open: c.call === selected }">
-        <button
-          type="button"
-          class="conv copysource"
-          :class="{
-            active: c.call === selected,
-            unread: c.unread > 0,
-            fresh: isHighlighted(c.unread, c.call, selected),
-            heard: c.overheard,
-          }"
-          :data-call="c.call"
-          :aria-current="c.call === selected"
-          v-on="copy.on.value"
-          @pointerdown="
-            toMap.down($event, c.call, conversationName(c.call), () => (copy.close(), copy.on.value.pointercancel()))
-          "
-          @click="copy.unlessHeld(() => choose($event, c.call))"
-          @keydown.enter="cardKey($event, c.call)"
-        >
-          <span class="conv-call">{{ conversationName(c.call) }}</span>
-          <span class="conv-age muted">{{ ageText(c.last.at, now) }}</span>
-          <span class="conv-text muted">{{ preview(c.last) }}</span>
-          <TagMark v-if="c.unread > 0" class="badge" :title="unreadText(c.unread)">{{ c.unread }}</TagMark>
-        </button>
-        <IconButton
-          kind="delete"
-          class="conv-delete"
-          :armed="sure.armed.value === c.call"
-          :label="
-            c.overheard
-              ? t('messages.delete_overheard', { name: conversationName(c.call) })
-              : t('messages.delete_conversation', { call: c.call })
-          "
-          @click="sure.press(c.call, () => remove(c.call))"
-        />
-      </li>
-      <li v-if="conversations.length === 0" class="empty">{{ t("messages.none_yet") }}</li>
-    </ul>
-    <ul v-if="fixed.length > 0" class="convs convs-fixed">
-      <li v-for="c in fixed" :key="c.id" class="conv-item chat-item" :class="{ open: c.id === selected }">
-        <button
-          type="button"
-          class="conv chatrow"
-          :class="{ active: c.id === selected, unread: c.unread > 0, fresh: isHighlighted(c.unread, c.id, selected) }"
-          :data-call="c.id"
-          :aria-current="c.id === selected"
-          @pointerdown="toMap.down($event, c.id, chatName(c))"
-          @click="choose($event, c.id)"
-          @keydown.enter="cardKey($event, c.id)"
-        >
-          <span :id="c.id === NEO ? NEO_NAME_ID : undefined" class="conv-call"
-            >{{ c.name
-            }}<TagMark v-if="c.radio !== null" class="conv-radio" tone="outline">{{ c.radio }}</TagMark></span
-          >
-          <span class="conv-age muted">{{ c.last === null ? "" : ageText(c.last.at, now) }}</span>
-          <span class="conv-text muted">{{ chatPreview(c.last) }}</span>
-          <TagMark v-if="c.unread > 0" class="badge" :title="unreadText(c.unread)">{{ c.unread }}</TagMark>
-        </button>
-        <IconButton
-          kind="delete"
-          class="conv-delete"
-          :class="{ 'conv-delete-off': !c.clearable }"
-          :tabindex="c.clearable ? undefined : -1"
-          :aria-hidden="!c.clearable || undefined"
-          :armed="sure.armed.value === c.id"
-          :label="t('messages.clear_chat', { name: chatName(c) })"
-          @click="c.clearable && sure.press(c.id, () => emit('clearChat', c.id))"
-        />
-      </li>
-    </ul>
-    <div class="foot footbar convs-foot muted">
-      <span class="footcount">{{ t("messages.count", { n: conversations.length }) }}</span>
-      <span class="footaction">
-        <button
-          type="button"
-          class="btn deleteall"
-          :class="{ danger: sureAll.armed.value !== null }"
-          :disabled="!anything"
-          @click="deleteAll"
-        >
-          <TwoWords :second="sureAll.armed.value !== null">
-            <template #first>{{ t("messages.delete_all") }}</template>
-            <template #second>{{ t("messages.delete_all_sure") }}</template>
-          </TwoWords>
-        </button>
-      </span>
-    </div>
     <CopyMenu v-if="copy.menu.value" :key="copy.key.value" v-bind="copy.menu.value" @close="copy.close()" />
   </section>
 </template>

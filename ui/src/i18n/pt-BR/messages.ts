@@ -9,6 +9,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.about2": "Comece uma com Mensagem no cartão de uma estação ou na aba Estações.",
   "messages.show_overheard": "Mostrar captadas",
   "messages.services": "Serviços",
+  "messages.internet_box": "Na internet",
   "messages.service_write": "Escrever",
   "messages.new_label": "Nova conversa",
   "messages.new_call": "Indicativo",

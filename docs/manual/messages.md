@@ -1,6 +1,6 @@
 # Messages
 
-The Messages tab is where you talk. It sends APRS text messages to other stations and shows the ones sent to you, as conversations, one for each other call. On top of the list each radio has a CQ chat, a line to everyone who hears that radio. At the foot are two conversations over the internet: Sked, the chat of the NeoAPRS stations, and Neo, where you ask questions and give feedback.
+The Messages tab is where you talk. It sends APRS text messages to other stations and shows the ones sent to you, as conversations, one for each other call. On top of the list each radio has a CQ chat, a line to everyone who hears that radio. Under it, in the box **On the Internet**, are two conversations over the internet: Sked, the chat of the NeoAPRS stations, and Neo, where you ask questions and give feedback.
 
 Every message is kept in the database, so a restart goes on where NeoAPRS stopped. Bulletins belong to the [message board](bulletins.md), and mail to the [email gateway](email.md) has its own tab. To try a first message on the air, write to a station that answers, and look at the Packets tab for the message, the ack and the repeats.
 
@@ -105,20 +105,22 @@ Resize the panel and the layout follows, with the same conversation open.
 
 ### The list
 
-From the top, the list has:
+The list is two boxes. The box **Messages** has the (i) and the **+** in its head, and from the top:
 
 1. **The CQ chats**, one for each radio that can send, always first ([below](#the-cq-chats)). While several radios can send, each is named by the tag of its radio.
-2. **The conversations** with stations, the newest message first.
-3. Under a line, **Sked** and **Neo**, the two conversations that go over the internet ([Sked](#sked), [Neo](#neo)). They stay at the foot, whatever came in last.
+2. Under a line, **the conversations** with stations, the newest message first.
+3. **Show overheard** and **Services**.
 4. **The foot line**: the number of conversations at the left and **Delete all** at the right ([below](#deleting)).
+
+The box **On the Internet** under it has **Sked** and **Neo**, the two conversations that go over the internet ([Sked](#sked), [Neo](#neo)). They stay in sight, whatever came in last.
 
 - A row has the name (a call, an overheard pair, CQ, Sked or Neo), the age, the last text on one line ("You: " before one of yours; "You asked for its status" for a query you sent), the number of lines that came in since you last looked, and a trash can at its right end.
 - The open conversation is the filled row. A conversation with messages not seen that is not the open one has its text in bold and a bar at its left. A row is a button, so Tab walks the list. A right click on the row of a conversation copies its call, or both calls of an overheard pair.
 - A conversation starts from a station: the **Message** button of its card on the map or in the Stations table opens the conversation, or creates it.
-- **+** at the top of the list opens the window **New conversation**, for any call: type the **Call**, and while several radios that can send are on, the **Radio** the messages go on. For a station already heard the radio is filled in, the one its messages would go on now. For a call no radio heard the list says **Choose** until you pick one. **Write** (or Enter) opens the conversation; **Cancel**, the cross or Esc close the window.
+- **+** in the head of the box Messages opens the window **New conversation**, for any call: type the **Call**, and while several radios that can send are on, the **Radio** the messages go on. For a station already heard the radio is filled in, the one its messages would go on now. For a call no radio heard the list says **Choose** until you pick one. **Write** (or Enter) opens the conversation; **Cancel**, the cross or Esc close the window.
 - Write is off while the call is not one a message can go to, or is your own, and while no radio is chosen. A radio you choose there is kept for the call, as a choice in its **Path** is; the radio filled in for a station heard is not stored, so the rule [below](#the-radio-of-a-message) goes on choosing. A message to the email gateway goes the way the Email tab sends mail, shown in the window and not chosen there.
-- **Show overheard** (with an (i)) at the top of the list is off by default and remembered. When it is on, the messages that two other stations sent each other are listed too, as one conversation for the pair, "OH2AAA > OH2BBB", named by the one who wrote first. Its thread has both directions in the order they were heard, each line with who wrote it.
-- **Services** under it starts a message to a service station without remembering its format ([below](#messages-to-services)).
+- **Show overheard** (with an (i)) under the conversations is off by default and remembered. When it is on, the messages that two other stations sent each other are listed too, as one conversation for the pair, "OH2AAA > OH2BBB", named by the one who wrote first. Its thread has both directions in the order they were heard, each line with who wrote it.
+- **Services** under it is folded until you open it, and that is remembered. It starts a message to a service station without remembering its format ([below](#messages-to-services)).
 
 ### A conversation on the map
 
@@ -128,7 +130,7 @@ The card has the conversation's lines and its box to write in. It moves, changes
 
 ### Messages to services
 
-Pick a service in **Services** at the top of the list and press **Write**: the conversation with the service's station opens with the fixed start of the text in the box, and you complete it and press Send. When that box already holds text, Write leaves it as it is. It is an ordinary message, acked like any other. The choice is remembered.
+Open **Services** under the conversations, pick a service and press **Write**: the conversation with the service's station opens with the fixed start of the text in the box, and you complete it and press Send. When that box already holds text, Write leaves it as it is. It is an ordinary message, acked like any other. The choice is remembered.
 
 | entry | to | the text starts with | what you add |
 |---|---|---|---|

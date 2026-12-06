@@ -17,25 +17,57 @@
   width: clamp(240px, 36%, 340px);
   border-right: 1px solid var(--border);
 }
+/* the list in two group boxes (styles/settings.css): Messages takes the height and its conversations
+   scroll inside it; On the Internet under it keeps its height */
 .convlist {
   display: flex;
   flex-direction: column;
+  padding: 0 10px;
   background: var(--panel);
 }
-.convlist-head {
+.convbox {
   display: flex;
-  flex: none;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
+  min-width: 0;
+  min-height: 0;
 }
-.convlist-overheard {
+.convbox-main {
+  position: relative;
+  flex: 1;
+}
+.convbox-internet {
+  flex: none;
+}
+/* the legend of Messages: the title with the tab's (i) beside it, and the + at the right end on the
+   box's line, which it covers as the legend does; the box starts lower by what the + is taller */
+.convlist-head {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.convlist .convbox-main {
+  padding-top: 10px;
+}
+.convlist-head .convlist-add {
+  position: absolute;
+  right: 8px;
+  background: var(--panel);
+}
+.convlist-head .convlist-add:hover,
+.convlist-head .convlist-add:focus-visible {
+  background: linear-gradient(var(--row-hover), var(--row-hover)) var(--panel);
+}
+.convlist-overheard {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
   color: var(--muted);
   font-size: 12px;
+}
+.convlist-servicesfold {
+  flex: none;
 }
 /* the select as wide as its longest entry, whichever is chosen; Write goes under it where the
    column is narrower */
@@ -70,13 +102,17 @@
 .conv-item.open {
   background: var(--row-selected);
 }
-/* the chats fixed at the foot of the list, under a separator line that parts the Internet
-   conversations from those over the air; they stay in sight while the list above scrolls */
+/* the line between the CQ chats and the conversations */
+.conv-item.cq-last {
+  border-bottom-color: var(--muted);
+}
+/* the chats on the Internet stay in sight while the list above scrolls */
 .convs.convs-fixed {
   flex: none;
   overflow: visible;
-  margin-top: 8px;
-  border-top: 2px solid var(--muted);
+}
+.convs-fixed > .conv-item:last-child {
+  border-bottom: 0;
 }
 /* the count of conversations and Delete all, under the list */
 .convs-foot {
@@ -578,9 +614,6 @@
   align-items: center;
   gap: 6px;
   margin: 4px 8px;
-}
-.convlist-add {
-  margin-left: auto;
 }
 /* the call of a new conversation (NewMessageDialog), in capitals as it will be */
 .newmsg #msg-new-call {

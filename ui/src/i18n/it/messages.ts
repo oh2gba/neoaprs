@@ -8,6 +8,7 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
   "messages.about2": "Inizia con Messaggio sulla scheda di una stazione o nella scheda Stazioni.",
   "messages.show_overheard": "Mostra ascoltati",
   "messages.services": "Servizi",
+  "messages.internet_box": "Su Internet",
   "messages.service_write": "Scrivi",
   "messages.new_label": "Nuova conversazione",
   "messages.new_call": "Nominativo",
