@@ -315,7 +315,9 @@ A click opens a window in the middle of the page: **NeoAPRS <version> is availab
 
 What the first start of the new version does with your data, and the way back, are in [start.md](start.md#after-an-update).
 
-**What's new, after the update.** The first time a browser opens the page after an update, a quiet line at the bottom says **Updated to NeoAPRS <version> · What's new**: the link opens the same window with the release notes of every version since the one that browser saw last, and the line does not come back once you open them or dismiss it. **What's new** beside the version in Settings → Update check opens the notes of the version you run at any time.
+**What's new, after the update.** The first time a browser opens the page after an update, a quiet line at the bottom says **Updated to NeoAPRS <version> · What's new**: the link opens the same window with the release notes of every version since the one that browser saw last, and the line does not come back once you open them or dismiss it.
+
+The window stands at the bottom left beside the work (a sheet at the bottom on a phone) and blocks nothing: the page stays as it is, and its cross or Esc closes it. **What's new** beside the version in Settings → Update check opens the notes of the version you run at any time.
 
 ### Update now (Windows installer, AppImage)
 

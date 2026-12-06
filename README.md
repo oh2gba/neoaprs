@@ -55,9 +55,9 @@ A GPS through gpsd or a serial port. [The radio guide](docs/RADIOS.md) has the s
 
 ## Getting help
 
-In the page, **Feedback** or **Help** at the top opens Neo, the help and feedback conversation: your words go to the project with the logs, and the answer comes back there ([Getting help](docs/manual/support.md)).
+In the page, **Help & feedback** at the top opens Neo, the help and feedback conversation: your words go to the project with the logs, and the answer comes back there ([Getting help](docs/manual/support.md)).
 
-Feedback and ideas: the buttons above first, then [GitHub issues](https://github.com/oh2gba/neoaprs/issues) or [neo@oh2gba.eu](mailto:neo@oh2gba.eu).
+Feedback and ideas: the button above first, then [GitHub issues](https://github.com/oh2gba/neoaprs/issues) or [neo@oh2gba.eu](mailto:neo@oh2gba.eu).
 
 ## More
 

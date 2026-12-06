@@ -13,7 +13,7 @@ The page has a **map** of the area round your station and, at its right, a **pan
 
 | tab | what it is |
 |---|---|
-| **Messages** | the conversations with other stations; on top the CQ chat of each radio, and at the foot, under a line, Sked (the chat over the internet) and Neo, where you ask questions and give feedback ([messages.md](messages.md#the-messages-tab)) |
+| **Messages** | the conversations with other stations; on top the CQ chat of each radio, and in the box **On the Internet** Sked (the chat over the internet) and Neo, where you ask questions and give feedback ([messages.md](messages.md#the-messages-tab)) |
 | **Stations** | the table of stations, below |
 | **Nearby** | what is around you: Ask around, then the digipeaters, voice frequencies, iGates and stations heard direct |
 | **Email** | mail through the gateway ([email.md](email.md)) |
@@ -37,7 +37,7 @@ The table has the symbol, the call, the distance from you, the bearing as a smal
 - A radio's tag is its name, in the tone of its kind, with one radio on as with several: **Packet**, **Mercury**, **LoRa** for a radio with no name of its own, else the name you gave it, **20 m** (hover text: "Heard on radio 20 m"). The row has the tags of the two radios that heard the station last, then **+1**, **+2** and so on, a tag whose hover text lists the other radios with their times; on a narrow table, one radio's tag and the +. iGate, Internet and Local info are not counted among them.
 - A station heard on a radio that is now off or removed keeps that radio's tag, by its name. A station heard on a Mercury radio with no digipeater between has the check too.
 - An object that came as an answer to Local info has the tag **Local info** too; the station that sent it is in its hover text. Your own station and your own objects have none. Hover text says what the word means. A station known from the internet alone has its label in italics.
-- The filters are in a group box, **Filter**: the filter field, up to three tickboxes and a choice that wrap onto a second line: "hide timed out", "direct only" (stations heard direct at some time), "heard by radio only" (leaves out the stations known only from the internet; it is there once a station has been received over it, and off until you tick it) and **On map for** (1, 3, 6, 12 or 24 hours, [below](#the-map)).
+- The filters are in a group box, **Filter**, with the tab's (i) beside its title: the filter field, up to three tickboxes and a choice that wrap onto a second line: "hide timed out", "direct only" (stations heard direct at some time), "heard by radio only" (leaves out the stations known only from the internet; it is there once a station has been received over it, and off until you tick it) and **On map for** (1, 3, 6, 12 or 24 hours, [below](#the-map)).
 - The tickboxes are remembered by your browser; the hours are a setting of the daemon. A station heard on the radio as well as over the internet stays when "heard by radio only" is ticked, whichever radio heard it.
 - A click on a row flies the map to the station and shows its card, with the marker above the card and not under it.
 - The same click shows the station in the **station panel** at the bottom of the tab ([below](#the-station-panel)); the row stays marked, and nothing in the list opens or moves. With Ctrl held, a click adds the card and leaves the panel as it is.
@@ -46,7 +46,7 @@ The table has the symbol, the call, the distance from you, the bearing as a smal
   - The envelope, **Message OH2XYZ**, opens the conversation with the station (on a phone, straight into the conversation); it is there for the stations a message can go to, not for your own station, an object, an item or the email gateway.
   - The trash can, **Forget OH2XYZ**, takes the station out of the station book and asks twice like the card's Forget ("sure?", taken back after 5 seconds); your own station and your own objects have none (an object is killed on its card).
   - A click on either does not select the row. On a phone the row has only the envelope: Forget is in the panel.
-- At the foot are the count and **Forget all**, which asks twice like the trash can ("Really forget all?", taken back after 5 seconds). It removes every station heard with its packets and their weather, from the list, the map and the data folder, for a fresh start. Your own station, your objects and bulletins, messages, settings and maps stay, and so do the packets you sent.
+- The box **Stations** has the count in its head, after the title, and at its foot **Forget all**, at the right, which asks twice like the trash can ("Really forget all?", taken back after 5 seconds). It removes every station heard with its packets and their weather, from the list, the map and the data folder, for a fresh start. Your own station, your objects and bulletins, messages, settings and maps stay, and so do the packets you sent.
 - **The menu of a row** opens with a right-click on the row or a long press on a touch screen (from the keyboard: the menu key on the row), where the pointer is, kept inside the window. It is as short as the Packets tab's: **Copy call**, **Show on map** (**Open its card** for a station with no position) and the **QRZ page**; the rest is in the panel. Up, Down, Home and End move in it; Esc, a click outside it or Tab closes it.
 - A station past its timeout is dim, listed last, with "timed out" after the time it was heard.
 
@@ -127,7 +127,9 @@ A packet is one line for each radio it was on. A further copy of it on the same 
 
 A click on a packet tells it in a few facts: who sent it, what kind it is, the position or the text, how it reached you or the path you sent it by, the signal the radio measured of it ("SNR −3 dB", only for a packet that has a reading), and when.
 
-The **Filter** box over the list finds a call, a text or a kind of packet.
+The box **Filter** over the list has the tab's (i) beside its title. It finds a call, a text or a kind of packet; **Show raw** and **Columns** are in it too. The box **Packets** under it has the list, and its head has the count after the title ("12 of 40 packets").
+
+**Columns** opens a box with a tick for each column of the form shown; the last ticked column cannot be unticked. The edge of a column's head can be dragged, or moved with the arrow keys, to set the width of the columns before it, and a double click on an edge puts the widths back. Your browser remembers the columns and the widths.
 
 The tab is laid out by its own width. When it is too narrow for the columns (a phone, or a panel dragged narrow) each packet is one block instead of a row: its parts follow one another over a line or two, the data taking what is left of the last line; with Show raw, the time, the direction and the radio, then the packet line. Nothing scrolls sideways. The click, the detail and the filter work as in the table.
 
@@ -157,7 +159,7 @@ A right-click on a tab whose boxes fold, such as this one, opens a small menu wi
 - **Map**: the **Radius**, on the row under it **Detailed map** with the **Download map** button ([The base map](#the-base-map)), and the rows **Aircraft** and **Ships**, where those on the map come from ([Layers](#layers));
 - **Update check**: **Check now** ([install.md](install.md#the-update-check));
 - **Help**: **Check this computer**, whose **Check** looks at what NeoAPRS needs and shows the result in a window ([support.md](support.md#check-this-computer)); the window's **Feedback** opens the Neo conversation in the Messages tab;
-- **About**: what NeoAPRS is, the version, who made it, the licence and the source code as links, the modems that come inside (Mercury, Dire Wolf) and the radio control (Hamlib), with their versions, a thanks, and as the last line **Download logs**, which saves the file of logs to send when something does not work ([support.md](support.md)).
+- **About**: what NeoAPRS is, the version, who made it, the licence, with **Source code** on the same line, the modems that come inside (Mercury, Dire Wolf) and the radio control (Hamlib), with their versions, a thanks, and where to ask: **Help & feedback** at the top. **Download logs**, which saves the file of logs to send when something does not work, is at the head of the Neo conversation ([support.md](support.md)).
 
 What the station says on the air, the call and the position are on the My station tab. [settings.md](settings.md) lists every setting and where it is.
 
@@ -304,7 +306,7 @@ The counts come from the daemon's database (the command `packet_stats`), asked f
 
 ## The Packets card
 
-**Packets** in the map's menu opens the Packets tab as a card over the map: the same list, with the same filter (the text typed in one is in the other), its lines and the count at its foot, a click on a packet opening it in plain facts and a right-click offering to copy its line or its sender's call, as in the tab. It is the log of every radio and the internet, decoded; a Monitor card is one radio's signal. The card has a height of its own, so it does not grow as packets come: the list scrolls.
+**Packets** in the map's menu opens the Packets tab as a card over the map: the same list, with the same filter (the text typed in one is in the other): the box Filter, with the count in its head, and the lines under it, a click on a packet opening it in plain facts and a right-click offering to copy its line or its sender's call, as in the tab. It is the log of every radio and the internet, decoded; a Monitor card is one radio's signal. The card has a height of its own, so it does not grow as packets come: the list scrolls.
 
 It stands at the bottom right of the map, beside the statistics card when both are open (the map needs 920 pixels for the two, 1490 for these two and a Monitor card; where it is narrower, and on a phone, opening one closes those it has no room beside). Its cross closes it, and so does Esc with the station cards; the browser remembers that it is open and where you left it, as with the statistics card.
 
@@ -407,9 +409,9 @@ At the right, before the count of messages, are marks that say how things stand.
 
 After the count is the switch **RX + TX** / **RX only** ([beacon.md](beacon.md#rx-only)), on every tab. The switch is lime and reads **RX only** while the station sends nothing, and **sure?** after the first press back. While the station is RX only the switch blinks twice every ten seconds, so that a station that sends nothing does not go unnoticed, on every desktop, one that asks for less motion too (the blink changes only its colour). It holds still while the pointer is on it or it has the keyboard's focus. While the page is not connected to NeoAPRS it does not react.
 
-Last, at the right end, are two buttons, **Feedback** and **Help**. Both open the Neo conversation in the Messages tab, where you ask a question or say what you think, and the answer comes back in the same conversation ([messages.md](messages.md#the-messages-tab)). On a phone **Feedback**, **Help** and **Masterclass** are the last entries under **More** in the tab bar instead.
+Last, at the right end, is the button **Help & feedback**. It opens the Neo conversation in the Messages tab and flashes its name; there you ask a question or say what you think, and the answer comes back in the same conversation ([messages.md](messages.md#the-messages-tab)). On a phone **Help & feedback** and **Masterclass** are the last entries under **More** in the tab bar instead.
 
-The marks keep their places whatever they say. On a narrow screen the ones that do not fit are left out, and Masterclass, the count, the switch, Feedback and Help stay: first **NeoAPRS** while the page is connected, then the others, then the marks in trouble, and the radios' marks last of all; among those alike the last in the row goes first. Your call is not in the header; it is in the Settings tab and in every message you send.
+The marks keep their places whatever they say. On a narrow screen the ones that do not fit are left out, and Masterclass, the count, the switch and Help & feedback stay: first **NeoAPRS** while the page is connected, then the others, then the marks in trouble, and the radios' marks last of all; among those alike the last in the row goes first. Your call is not in the header; it is in the Settings tab and in every message you send.
 
 The state of the radio in words after its name, when it is not connected (here for a radio named Packet):
 
@@ -432,7 +434,7 @@ A click on a radio's mark opens its menu, the same for every kind of radio. It i
 
 - **The frequencies**, for a radio whose frequency is set here: the suggested frequencies of the project, which NeoAPRS fetches again every six hours, the frequency the radio is on when it is none of them, and **Other**, where you type one in MHz and press Enter. The one the radio is on is checked ([radio-control.md](radio-control.md#the-frequency-on-the-radios-mark)).
 - **Radio settings** opens the radio's box in Settings → Radio.
-- **Beacon now** and **Send status now** send on this radio only. Each asks **Really send?** at the first press and sends at the second. The My station tab has the same two, which send on every radio ticked there.
+- **Beacon now** and **Send status now** send on this radio only. Each sends at once and closes the menu. The My station tab has the same two, which send on every radio ticked there.
 
 With three or more radios the **Radios** mark's menu first lists the radios, each with its frequency, and a pick shows that radio's menu. While the page is not connected to NeoAPRS, a click on a radio's mark opens Settings → Radio instead.
 

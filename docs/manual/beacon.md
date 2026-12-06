@@ -109,7 +109,7 @@ For a moving station the state is the state of the GPS (fix, no fix) and the lin
 
 A beacon you send is in the Packets tab as a packet with direction `out`.
 
-**From the radio's menu.** A click on a radio's mark in the top line opens its menu, which also has **Beacon now** and **Send status now** ([the radio's menu](page.md#the-radios-menu)). Each asks twice, as the buttons of this tab do ("Really send?"), and sends on that radio alone, whether or not it is ticked in the Send on. That is the way to check one radio, or to make yourself known on a band you just tuned to. It is refused, with the reason, when the radio is off, only receives or is not connected, and in [RX only](#rx-only).
+**From the radio's menu.** A click on a radio's mark in the top line opens its menu, which also has **Beacon now** and **Send status now** ([the radio's menu](page.md#the-radios-menu)). Each sends at once, with no second press, and on that radio alone, whether or not it is ticked in the Send on. That is the way to check one radio, or to make yourself known on a band you just tuned to. It is refused, with the reason, when the radio is off, only receives or is not connected, and in [RX only](#rx-only).
 
 ## Mobile operation
 

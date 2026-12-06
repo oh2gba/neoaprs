@@ -16,14 +16,12 @@ The gateway gets two attempts, not four, because its acks rarely reach you by ra
 
 The tab is a mail list, not a conversation. It has one row for each message to or from the gateway, the oldest first and scrolled to the newest at the bottom, as the Messages tab is, with no bubbles. The list fills the tab between the top and the box to write in.
 
-**At the top** is the button **Check email**, the list **Send on** while there is more than one way for a mail to leave ([below](#which-radio)), and a small (i): mail goes through the gateway, so it may show "Sent, no answer heard" although it arrived, and Check email asks the gateway for the mail it kept for you (24 hours).
+The tab is two group boxes. The box **Mail** has the tab's (i) beside its title, under the head the button **Check email** and the list **Send on** while there is more than one way for a mail to leave ([below](#which-radio)), then the list, and under the list the fold **Who may email you** ([below](#who-may-email-you)), closed until you open it; that is remembered. The (i) says that mail goes through the gateway, so it may show "Sent, no answer heard" although it arrived, and that Check email asks the gateway for the mail it kept for you (24 hours).
 
 - Check email asks the gateway to send again the mail it kept for you. The list shows a row "Checked email" with its state.
 - It is off while the way email goes cannot be used (the radio is not connected, or the internet connection is not up), and it says "Already checking" while an earlier question is still being sent, so the gateway is not asked twice.
 
-Under the top is the fold **Who may email you** ([below](#who-may-email-you)).
-
-**At the bottom**, always there, is the group box **Write an email**, a row for each field with an (i) after it:
+The box **Write an email** is under it, always there, a row for each field with an (i) after it:
 
 - **To** is an email address, or the name of a person on your list. While the box has the focus, the names and the addresses used before that match what you typed are listed under it, opening upward over the list, newest first. A click picks one, and the trash can beside an address forgets it. The addresses are kept in your browser. **Esc** closes that list; with none open, it clears the address and the text being written.
 - **Text** and "N left", the characters left of the 67 over the address, the space and the text.

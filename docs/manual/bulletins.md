@@ -1,6 +1,6 @@
 # Bulletins: the message board
 
-A bulletin is a message to everyone, shown on every station's board. Use it for net times, events, warnings. The (i) at the top of the tab says so with a picture.
+A bulletin is a message to everyone, shown on every station's board. Use it for net times, events, warnings. The (i) in the head of the first box says so with a picture.
 
 The Bulletins tab shows the message board and has a group box at its bottom, **Post a bulletin**, to post to it.
 

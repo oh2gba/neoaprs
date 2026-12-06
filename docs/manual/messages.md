@@ -105,12 +105,12 @@ Resize the panel and the layout follows, with the same conversation open.
 
 ### The list
 
-The list is two boxes. The box **Messages** has the (i) and the **+** in its head, and from the top:
+The list is two boxes. The box **Messages** has in its head the (i) beside the title, then the count of conversations, and the **+** at the right end. From the top:
 
 1. **The CQ chats**, one for each radio that can send, always first ([below](#the-cq-chats)). While several radios can send, each is named by the tag of its radio.
 2. Under a line, **the conversations** with stations, the newest message first.
 3. **Show overheard** and **Services**.
-4. **The foot line**: the number of conversations at the left and **Delete all** at the right ([below](#deleting)).
+4. **The foot line**: only **Delete all**, at the right ([below](#deleting)).
 
 The box **On the Internet** under it has **Sked** and **Neo**, the two conversations that go over the internet ([Sked](#sked), [Neo](#neo)). They stay in sight, whatever came in last.
 
@@ -126,7 +126,9 @@ The box **On the Internet** under it has **Sked** and **Neo**, the two conversat
 
 A conversation with a station, a CQ chat or Sked can stand over the map as a card, so that you can follow it beside the map, the Packets card and the Monitor card. Drag its row from the list onto the map: with a mouse, press and move; on a touch screen, press and hold the row a moment, then move. A plain drag on a touch screen keeps scrolling the list, and a plain click still opens the conversation in the tab. From the keyboard, Ctrl+Enter on a row makes its card (Ctrl+click does the same).
 
-The card has the conversation's lines and its box to write in. It moves, changes size and closes as the other cards do (its cross, or Esc), and its place and size are remembered. One conversation is a card at a time: a second one dropped takes its place, and a conversation on the map is not also open in the tab. Opening it in the tab takes it off the map. On a phone, where the map and the panel are never on screen together, there are no such cards.
+The card has the conversation's lines and its box to write in. It moves, changes size and closes as the other cards do (its cross, or Esc), and its place and size are remembered.
+
+Several conversations can stand over the map at once, each as a card of its own with its own place and size, which are remembered. A conversation is one card at most. At most six cards are open: a seventh takes the place of the oldest. Esc closes the card the focus is in. A conversation on the map is not also open in the tab: opening it in the tab takes its card off the map. On a phone, where the map and the panel are never on screen together, there are no such cards.
 
 ### Messages to services
 
@@ -207,7 +209,7 @@ Only a line you write is sent, with your call and the number your installation s
 
 ### Neo
 
-Neo is where you ask how to do something in NeoAPRS, say what does not work, or send an idea. It is the last conversation of the list. **Feedback** and **Help** in the top bar both open it (on a phone they are under **More**), and so does **Feedback** in the window of **Check this computer** ([support.md](support.md#check-this-computer)).
+Neo is where you ask how to do something in NeoAPRS, say what does not work, or send an idea. It stands in the box **On the Internet**. **Help & feedback** in the top bar opens it and flashes its name (on a phone the button is under **More**), and so does **Feedback** in the window of **Check this computer** ([support.md](support.md#check-this-computer)).
 
 The conversation starts with a line from NeoAPRS and a few examples of what to ask. Write your question or your feedback in the line at the bottom, at most 1000 characters, and press **Send**.
 
@@ -217,6 +219,7 @@ The conversation starts with a line from NeoAPRS and a few examples of what to a
 
 With each line goes, without asking: the line itself, the logs and the radio traffic of the last hours (the packets heard and sent, and the file that **Download logs** makes, [support.md](support.md#saving-the-file)), the language of the page, the version of NeoAPRS and the kind of system. Your message and the logs go to the project's server and are analysed by AI.
 
+- **Download logs** at the head of the conversation saves the file of logs ([support.md](support.md#saving-the-file)).
 - Without an internet connection the line stays as sent and goes when the connection is back.
 - At most 20 lines a day go to Neo from one installation. Past that a line of ours in the conversation says so, your text stays in the field, and the next day it works again.
 - A copy of NeoAPRS run from the source code, or with the update check switched off, cannot write to Neo: its line is off.

@@ -1,6 +1,6 @@
 # Objects and items of your own
 
-An object is a marker you put on the map for something that is not a station: a repeater, a meeting point, an event. Everyone near you sees it, as long as you send it. The (i) at the top of the tab says so with a picture.
+An object is a marker you put on the map for something that is not a station: a repeater, a meeting point, an event. Everyone near you sees it, as long as you send it. The (i) in the head of the box **Add an object** says so with a picture.
 
 The Objects tab makes an object, shows it on the map as yours, changes it and kills it. NeoAPRS sends it on the air by a schedule of its own. The tab is three group boxes one under the other: **Add an object**, the form, always first (with no object selected it adds a new one, with one selected it is **Edit NAME** and changes that one; a click on a row scrolls up to it), **My objects**, the list, and **Local info** ([below](#asking-for-local-info)), last. An object's category is the tag at the right of its row.
 

@@ -11,7 +11,7 @@ It helps most to say:
 
 ## Ask Neo
 
-Press **Feedback** or **Help** in the top bar of the page, on every tab; on a phone they are under **More**. Both open the conversation **Neo** at the foot of the Messages tab. Write your question or your feedback there and press **Send**: the logs go with it without asking, and the answer comes back in the same conversation. What goes with a line, and what comes back, is in [messages.md](messages.md#neo).
+Press **Help & feedback** in the top bar of the page, on every tab; on a phone it is under **More**. It opens the conversation **Neo** in the Messages tab and flashes its name. Write your question or your feedback there and press **Send**: the logs go with it without asking, and the answer comes back in the same conversation. What goes with a line, and what comes back, is in [messages.md](messages.md#neo).
 
 ## Check this computer
 
@@ -21,9 +21,9 @@ When a radio is not found or the page behaves oddly, let NeoAPRS look at the com
 
 ## Saving the file
 
-The last line of the **About** group of the Settings tab is **Download logs**. The button reads "Collecting…" while the file is made, and your browser then saves a zip like any download, in its download folder; the line then says "Ready" and the name of the file, which holds your call and the time in UTC. E-mail it to **neo@oh2gba.eu** with a few words, or open an issue on [GitHub](https://github.com/oh2gba/neoaprs/issues).
+**Download logs** stands at the head of the Neo conversation, at its right. The button reads "Collecting…" while the file is made, and your browser then saves a zip like any download, in its download folder; under the head it then says "Ready" and the name of the file, which holds your call and the time in UTC. E-mail it to **neo@oh2gba.eu** with a few words, or open an issue on [GitHub](https://github.com/oh2gba/neoaprs/issues).
 
-If the file cannot be made, the line says why:
+If the file cannot be made, the line under the head says why:
 
 - **No access:** this device is not let in. Reload the page and enter the access key ([network.md](network.md)).
 - **Another file is being made:** NeoAPRS makes one at a time. Try again in a minute.
