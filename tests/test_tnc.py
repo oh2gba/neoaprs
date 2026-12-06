@@ -644,6 +644,7 @@ async def test_nothing_is_sent_when_stopped_or_waiting_or_restarting(rig: Rigs, 
     assert r.tnc.send_frame(ui_frame()) is False, "the TNC is restarting"
     await idle_for(SETTLE + 0.1)
     assert r.tnc.send_frame(ui_frame()) is True
+    await until(lambda: len(r.packets) == 1)  # (written at the end of the loop's turn)
     await r.tnc.stop()
     assert r.tnc.send_frame(ui_frame()) is False and len(r.packets) == 1
 

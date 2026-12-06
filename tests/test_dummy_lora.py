@@ -53,7 +53,7 @@ from neoaprs.tnc2line import (
 from neoaprs.tncdriver import PROFILES, TncDriver
 from neoaprs.tncprofile import DUMMY_LORA
 from tests.support.clock import FixedClock
-from tests.support.env import Env, until_started
+from tests.support.env import Env, until, until_started
 from tests.test_dummy import refuse_the_world
 from tests.test_radios_wire import added
 
@@ -485,6 +485,7 @@ async def test_a_dummy_lora_radio_added_from_the_page_runs_hears_its_stations_be
     port = radio.line._port
     assert isinstance(port, DummyLoraPort)
     assert radio.beacon.send_now(), radio.beacon.problem
+    await until(lambda: bool(port.transmitted))  # (handed to the board at the end of the loop's turn)
     assert port.transmitted and port.transmitted[-1].startswith(HEADER + ME.encode() + b">"), (
         "our beacon went out on the LoRa radio in text"
     )
@@ -512,8 +513,8 @@ async def test_a_dummy_lora_radio_added_from_the_page_runs_hears_its_stations_be
     assert any(b"::" + home.call.encode().ljust(9) + b":Hello over LoRa{" in p for p in port.transmitted), (
         "the message went out on the LoRa radio in text"
     )
-    assert all(from_air(p).path_text == "WIDE1-1" for p in port.transmitted if b"::" in p), (
-        "on WIDE1-1, and our ack too"
+    assert all(from_air(p).path_text == "" for p in port.transmitted if b"::" in p), (
+        "direct to a station heard direct, and our ack too"
     )
     assert any(
         r.direction == "in" and r.text == HELLO and r.from_call == home.call for r in e.ctl.messaging.records()

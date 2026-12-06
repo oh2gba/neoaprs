@@ -415,6 +415,7 @@ async def test_a_radio_switched_off_and_on_again_after_the_update_takes_the_mail
         await until_started(lambda: all(r.usable and r.beacon.running for r in ctl.radios.senders()))
         await run.until(START + timedelta(minutes=91))
         await ctl.messaging.send(MAIL, "jane@example.org hello")
+        await asyncio.sleep(0)  # (the line writes it at the end of the loop's turn)
         await run.until(START + timedelta(minutes=100))
         sent = [
             (int((at - START).total_seconds() // 60), p.radio_id, kind_of(ax25.decode(p.raw)))

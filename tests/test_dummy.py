@@ -409,7 +409,7 @@ async def test_what_the_tnc_sends_to_the_dummy_goes_nowhere_a_message_is_acked_a
     await until(lambda: tnc.confirmed)
     assert tnc.send_frame(air_from_us(b":Q1ABC    :Hello{5"))
     assert tnc.send_frame(air_from_us(b"=6010.00N/02456.00E-me"))
-    assert tnc.stats.bytes_out > 0
+    await until(lambda: tnc.stats.bytes_out > 0)
     for _ in range(30):
         clock.advance(1)
         await asyncio.sleep(0.03)

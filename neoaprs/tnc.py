@@ -38,6 +38,7 @@ from .tncsearch import PortSearch, hold_port, may_open, release_port, taken
 from .tncprofile import KENWOOD_TNC2, KISS_EXIT as KISS_EXIT, Profile
 from .tncwatchdog import ANSWER_SEC, CHECK_PAUSE_SEC, PROBE_SEC, PROMPT, REPLY_SEC, TncStats, Watchdog
 from .coded import Reason, code_of
+from .txdoor import Batch, kind_of
 
 log = logging.getLogger("neoaprs.tnc")
 
@@ -89,6 +90,13 @@ def _until_settings_change(tnc: "Tnc", problem: str) -> None:
     tnc._note(problem)
 
 
+def _soon(call: Callable[[], None]) -> None:
+    try:
+        asyncio.get_running_loop().call_soon(call)
+    except RuntimeError:
+        call()
+
+
 class Tnc(TimedSource):
     stats: TncStats
     _modem_ran = False  # the modem was running at its last change
@@ -118,6 +126,7 @@ class Tnc(TimedSource):
     ) -> None:
         super().__init__("tnc", clock)
         self.stats = TncStats()
+        self._out = Batch(_soon)
         self.port, self.baud, self.profile, self.pattern = port, baud, profile, pattern or serialprobe.search_pattern()
         self.probe_seconds, self.probe_nudge_sec, self.skip, self.claims, self.search_lock = (
             probe_seconds,
@@ -503,8 +512,14 @@ class Tnc(TimedSource):
             self._note(_printable(f"not sent: {why}: {frame.tnc2()}"))
             log.warning("%s: a frame was not sent: %s", self.label, why)
             return False
-        if not self._write(port, kiss.encode(raw)):
-            return False
+        used = any(hop.repeated for hop in frame.path)
+        self._out.add(kind_of(used, frame.info), lambda: self._send_now(port, raw, frame))
+        return True
+
+    def _send_now(self, port: TncPort, raw: bytes, frame: ax25.Frame) -> None:
+        """Write a frame handed in this turn of the loop, in its place of the order (txdoor.ORDER)."""
+        if port is not self._port or not self._write(port, kiss.encode(raw)):
+            return
         if self._modem() is not None:
             self.handed()
         packet = packet_of("out", raw, frame, self.now(), self.is_dummy, radio_id=self.radio_id)
@@ -512,7 +527,6 @@ class Tnc(TimedSource):
         if self.rtype.kind == "hf":
             log.info("%s", frame_words("out", len(raw), packet.source, None))
         self.packet.emit(packet)
-        return True
 
     @property
     def searching(self) -> list[str]:

@@ -51,6 +51,7 @@ LAYERS: dict[str, list[str]] = {
         "pause",
         "units",
         "recent",
+        "txdoor",
         "callsign",
         "geo",
         "pmtilesformat",

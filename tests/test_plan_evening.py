@@ -46,7 +46,6 @@ async def replay(tmp_path: Path, seed: int = 1) -> tuple[AirWorld, list[tuple[En
     return w, sent
 
 
-@pytest.mark.xfail(strict=True, reason="needs parts A, B and C")
 @pytest.mark.slow("replays forty minutes of four whole stations and three digipeaters on the test air")
 async def test_t15_the_evening_replayed_more_is_delivered_each_loss_is_a_lost_frame_and_nothing_is_refused(
     tmp_path: Path,
@@ -69,5 +68,10 @@ async def test_t15_the_evening_replayed_more_is_delivered_each_loss_is_a_lost_fr
     for e, r, event in sent:
         paths = attempts(e, r)
         typed = e.ctl.prefbook.path_on(str(event["to"]), HF_ID if e.hf_radio is not None else FM_ID)
-        if len(paths) == 4 and typed is None and e.ctl.stationbook.get(str(event["to"])) is not None:
+        # (a path the operator set, for the station or as the radio's Path with nothing learned, is kept)
+        radio_path = ",".join(e.ctl.prefbook._radio_path(FM_ID if e.hf_radio is None else HF_ID))  # type: ignore[attr-defined]
+        own = typed is not None or all(radio_path.startswith(p) for p in paths)
+        # (the wide path itself, when it is also the route learned, has nothing to turn to)
+        own = own or all("WIDE2-2" in p for p in paths)
+        if len(paths) == 4 and not own and e.ctl.stationbook.get(str(event["to"])) is not None:
             assert len(set(paths)) > 1, f"{event['text']}: four times by one route that never arrived"

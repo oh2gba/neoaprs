@@ -17,7 +17,6 @@ from tests.support.hfsim import HfSim
 from tests.support.mercuryworld import World
 
 
-@pytest.mark.xfail(strict=True, reason="needs part C")
 def test_t12_three_stations_ready_while_a_fourth_transmits_none_starts_before_it_ends_and_never_two_together() -> None:
     for seed in range(100):
         sim = HfSim(["A", "B", "C"], seed=seed)
@@ -33,7 +32,6 @@ def test_t12_three_stations_ready_while_a_fourth_transmits_none_starts_before_it
         assert all(b - a >= FRAME_SEC for a, b in zip(starts, starts[1:])), f"seed {seed}: one after the other"
 
 
-@pytest.mark.xfail(strict=True, reason="needs part C")
 def test_t13_an_ack_a_beacon_a_status_and_a_message_due_at_once_ack_first_a_gap_after_each_and_another_gets_in() -> (
     None
 ):
@@ -53,7 +51,6 @@ def test_t13_an_ack_a_beacon_a_status_and_a_message_due_at_once_ack_first_a_gap_
     assert sim.collisions() == 0
 
 
-@pytest.mark.xfail(strict=True, reason="needs part C")
 def test_t14_a_lasting_carrier_holds_a_frame_twelve_seconds_at_most_and_nothing_is_stranded() -> None:
     sim = HfSim(["A"], seed=1)
     sim.carrier(0.0, 300.0)
@@ -80,7 +77,7 @@ class Counted(AckBudget):
         return took
 
     def give_back(self, now: datetime) -> None:
-        super().give_back(now)  # type: ignore[misc]
+        super().give_back(now)
         self.taken -= 1
 
 
@@ -95,7 +92,6 @@ def message_frame(source: str, path: str, to: str, text: str, ident: str) -> byt
     )
 
 
-@pytest.mark.xfail(strict=True, reason="needs part C")
 @pytest.mark.slow("runs a made-up Mercury modem on the loopback")
 async def test_t16_seven_copies_heard_while_the_ack_waits_for_a_busy_channel_one_ack_and_one_place_of_the_allowance(
     tmp_path: Path,
@@ -122,7 +118,6 @@ async def test_t16_seven_copies_heard_while_the_ack_waits_for_a_busy_channel_one
     assert budget.taken == 1, "the allowance lost one place"
 
 
-@pytest.mark.xfail(strict=True, reason="needs part C")
 async def test_t24_an_ack_a_beacon_and_a_message_attempt_due_at_once_on_a_packet_radio_the_ack_first_all_at_once(
     tmp_path: Path,
 ) -> None:

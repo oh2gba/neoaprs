@@ -65,6 +65,10 @@ class AckBudget:
         self._tokens, self._at = level - 1, now
         return True
 
+    def give_back(self, now: datetime) -> None:
+        """Return the place of an ack that was taken and then dropped unsent."""
+        self._tokens, self._at = min(float(self.most), self.level(now) + 1), now
+
 
 @dataclass(frozen=True)
 class Waiting:
@@ -144,6 +148,8 @@ class Acks:
         if radio is None:
             log.warning("no ack for message %s from %s: %s", msg_id, to, NO_RADIO)
             return
+        if (to, msg_id) in self.settling or any(ack.to == to and ack.msg_id == msg_id for ack in self.waiting):
+            return  # that ack is on its way already and holds its place of the allowance
         if not self._within_budget(to, radio):
             return
         if settle and not slow_channel(radio.limits):
@@ -153,13 +159,9 @@ class Acks:
             return
         if radio.state is Source.State.CONNECTED and not radio.usable:
             # A copy of the message arriving while its ack waits gets that one ack.
-            if not any(ack.to == to and ack.msg_id == msg_id for ack in self.waiting):
-                self.waiting.append(
-                    Waiting(
-                        to, msg_id, reply_ack, self._clock() + timedelta(seconds=ACK_HOLD_MAX_SEC), radio.id, rf_only
-                    )
-                )
-                log.info("the ack of message %s from %s waits: %s", msg_id, to, radio.why_unusable())
+            until = self._clock() + timedelta(seconds=ACK_HOLD_MAX_SEC)
+            self.waiting.append(Waiting(to, msg_id, reply_ack, until, radio.id, rf_only))
+            log.info("the ack of message %s from %s waits: %s", msg_id, to, radio.why_unusable())
             return
         self._transmit(to, msg_id, reply_ack, radio, rf_only)
 
@@ -205,6 +207,10 @@ class Acks:
             self._over, self._over_told_at = 0, now
         return False
 
+    def _give_back(self, radio: RadioId, now: datetime) -> None:
+        if (budget := self._budgets.get(radio)) is not None:
+            budget.give_back(now)
+
     def flush(self) -> None:
         """Send waiting acks whose radio is usable again, dropping those older than ACK_HOLD_MAX_SEC;
         then the settling acks that are due."""
@@ -227,6 +233,7 @@ class Acks:
                     to,
                     ACK_HOLD_MAX_SEC,
                 )
+                self._give_back(held.radio, now)
                 continue
             if self._interlock.refused("ack"):
                 continue
@@ -253,6 +260,7 @@ class Acks:
                     ack.to,
                     ACK_HOLD_MAX_SEC,
                 )
+                self._give_back(ack.radio, now)
             elif (
                 radio is None
                 or not radio.usable
