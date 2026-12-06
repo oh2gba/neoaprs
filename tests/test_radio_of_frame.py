@@ -432,7 +432,9 @@ def test_the_status_report_is_built_for_the_radio_it_goes_on() -> None:
     rig.set(fm_enabled=False, station_status="QRV 14.074 MHz USB", status_source="text")
     assert rig.status._try(rig.config) == ""
     [frame] = rig.radios.hf.sent
-    assert frame.path_text == "WIDE1-1" and airpack.air_size(ax25.encode(frame), frame) <= 60 and rig.radios.fm.sent == []
+    assert (
+        frame.path_text == "WIDE1-1" and airpack.air_size(ax25.encode(frame), frame) <= 60 and rig.radios.fm.sent == []
+    )
 
 
 async def test_an_object_on_fm_repeats_by_the_net_cycle_of_its_path_one_on_hf_alone_keeps_hfs_floor_and_one_on_both_the_longer_of_the_two(

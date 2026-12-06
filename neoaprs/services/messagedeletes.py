@@ -52,22 +52,26 @@ class Deletes:
         return await self._remove(
             lambda r: r.state != "overheard" and r.peer == peer,
             lambda: self._m._log.delete_conversation(peer),
-            f"the conversation with {peer} could not be removed",
-            f"there is no conversation with {peer}",
+            MessagingError(
+                f"the conversation with {peer} could not be removed: the database would not take it", "failed"
+            ),
+            MessagingError(f"there is no conversation with {peer}", "failed"),
         )
 
     async def group(self, radio: RadioId) -> int:
         return await self._remove(
             lambda r: is_group_call(r.to_call) and r.radio_id == radio,
             lambda: self._m._log.delete_group(radio),
-            f"the lines to CQ on radio {radio} could not be removed",
+            MessagingError(
+                f"the lines to CQ on radio {radio} could not be removed: the database would not take it", "failed"
+            ),
         )
 
     async def everything(self) -> int:
         return await self._remove(
             lambda r: r.state == "overheard" or r.peer != EMAIL_GATEWAY,
             lambda: self._m._log.delete_all(EMAIL_GATEWAY),
-            "the messages could not be removed",
+            MessagingError("the messages could not be removed: the database would not take it", "failed"),
         )
 
     async def overheard(self, from_call: str, to_call: str) -> int:
@@ -75,16 +79,19 @@ class Deletes:
         return await self._remove(
             lambda r: r.state == "overheard" and r.from_call == sender and r.to_call == addressee,
             lambda: self._m._log.delete_overheard(sender, addressee),
-            f"the overheard messages from {sender} to {addressee} could not be removed",
-            f"there is no overheard message from {sender} to {addressee}",
+            MessagingError(
+                f"the overheard messages from {sender} to {addressee} could not be removed: the database would not take it",
+                "failed",
+            ),
+            MessagingError(f"there is no overheard message from {sender} to {addressee}", "failed"),
         )
 
     async def _remove(
         self,
         chosen: Callable[[MessageRecord], bool],
         delete: Callable[[], Awaitable[int | None]],
-        refused: str,
-        none: str = "",
+        refused: MessagingError,
+        none: MessagingError | None = None,
     ) -> int:
         """Remove the messages `chosen` by `delete` in the database; return the count. Raise MessagingError
         when the database refuses, or when `none` is given and there was nothing to remove."""
@@ -96,9 +103,9 @@ class Deletes:
                 m.put(replace(record, state="cancelled"))
         count = await delete()
         if count is None:
-            raise MessagingError(f"{refused}: the database would not take it", "failed")
-        if none and not held and count == 0:
-            raise MessagingError(none, "failed")
+            raise refused
+        if none is not None and not held and count == 0:
+            raise none
         for record in held:
             m._drop(record.id)
         return count

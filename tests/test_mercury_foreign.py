@@ -420,6 +420,7 @@ async def test_your_own_mercury_is_reached_at_its_address_starts_no_modem_and_it
     driver.modem._finder = lambda: pytest.fail("no Mercury is started for the operator's own")  # type: ignore[assignment]
     driver.modem.changed.connect(driver.line.modem_changed)  # (wiring.py ties them)
     driver.line.backoff = Backoff([0.05, 0.1])
+    driver.line.door.waits = False  # the door's random wait is not this test's
     driver.configure(spec, DEFAULTS, RunOverrides())
     try:
         await driver.start()
