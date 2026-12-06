@@ -91,7 +91,7 @@ class Server:
         (self.site / "private").mkdir(parents=True)
         (self.site / "log").mkdir()
         shutil.copytree(ROOT / "server" / "neo" / "neo", self.site / "neo")
-        for name in ("endpoint.php", "neo.php"):
+        for name in ("endpoint.php", "neo.php", "reply.php"):
             shutil.copy(ROOT / "server" / "neo" / "private" / name, self.site / "private" / name)
         for name in ("latest.php", "version.php"):
             shutil.copy(ROOT / "server" / name, self.site / name)
@@ -431,6 +431,35 @@ def test_our_own_line_from_the_outbox_goes_into_the_chat(server: Server) -> None
         {"id": 1, "at": chat["lines"][0]["at"], "from": "neo", "text": "Hello from the project.\nSecond line."}
     ]
     assert list(outbox.iterdir()) == []
+
+
+def test_reply_php_adds_our_line_from_the_command_line_by_id_or_by_hash_and_nothing_else(server: Server) -> None:
+    ident = install_id()
+
+    def reply(*words: str) -> subprocess.CompletedProcess[str]:
+        assert PHP is not None
+        return subprocess.run(
+            [PHP, "-d", f"auto_prepend_file={server.folder / 'stub.php'}", str(server.site / "private" / "reply.php")]
+            + list(words),
+            env={
+                "PATH": os.environ["PATH"],
+                "TEST_FOLDER": str(server.folder),
+                "TEST_NEO_PRIVATE": str(server.private),
+            },
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+
+    assert reply(ident, "Fixed in the next build.").returncode == 0
+    assert reply(digest(ident), "Thank you.").returncode == 0
+    assert [line["text"] for line in server.answered(ident, 2)["lines"]] == ["Fixed in the next build.", "Thank you."]
+    assert reply("not-an-id", "x").returncode == 2
+    assert reply(ident, "").returncode == 2
+    assert len(server.answered(ident, 2)["lines"]) == 2
+    with pytest.raises(urllib.error.HTTPError) as served:
+        urllib.request.urlopen(f"http://127.0.0.1:{server.port}/private/reply.php", timeout=30)
+    assert served.value.code == 404
 
 
 def test_logs_and_bundles_go_after_thirty_days_the_chat_stays(server: Server) -> None:

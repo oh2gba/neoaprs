@@ -12,7 +12,7 @@
 #                             share (private/endpoint.php), the satellites' endpoint
 #                             api/v1/satellites.php with its list private/satellites-list.json, and
 #                             private/.htaccess, and Neo: neo/say.php, neo/tick.php with their
-#                             .user.ini and neo/c/.htaccess, private/neo.php)
+#                             .user.ini and neo/c/.htaccess, private/neo.php, private/reply.php)
 #                             to neo.oh2gba.eu; and outside the web root, in /neo-private/ beside
 #                             public_html (mode 600): Neo's pack, made now by scripts/neo-pack from
 #                             this checkout, and the Claude API key (neo_claude_api in Bitwarden)
