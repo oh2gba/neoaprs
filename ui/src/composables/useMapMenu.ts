@@ -4,6 +4,7 @@
 import { ref, type Ref } from "vue";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useLongPress } from "@/composables/useLongPress";
+import { wrapLon } from "@/lib/dateline";
 
 export type MapCard = "stats" | "packets" | "monitor" | "repeating";
 
@@ -50,7 +51,7 @@ export function useMapMenu(host: Readonly<Ref<HTMLElement | null>>, parts: () =>
     const at = event.originalEvent
       ? { x: event.originalEvent.clientX, y: event.originalEvent.clientY }
       : pageXY(event.point);
-    open(event.lngLat.lat, event.lngLat.lng, at.x, at.y);
+    open(event.lngLat.lat, wrapLon(event.lngLat.lng), at.x, at.y);
   }
 
   const press = useLongPress((x, y) => {
@@ -58,7 +59,7 @@ export function useMapMenu(host: Readonly<Ref<HTMLElement | null>>, parts: () =>
     const box = host.value?.getBoundingClientRect();
     if (!map || !box) return;
     const at = map.unproject([x - box.left, y - box.top]);
-    open(at.lat, at.lng, x, y);
+    open(at.lat, wrapLon(at.lng), x, y);
   });
 
   function close(): void {

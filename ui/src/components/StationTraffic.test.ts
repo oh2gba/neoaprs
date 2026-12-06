@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, shallowReactive, shallowRef } from "vue";
 import StationTraffic from "@/components/StationTraffic.vue";
 import { PACKETS_TABLE } from "@/lib/layout";
+import { setStationTime } from "@/lib/pageclock";
 import { ANSWER_WAIT_MS } from "@/lib/stationtraffic";
 import { fakeDaemon, withDaemon, type FakeDaemon } from "@/test/context";
 import { configValues, NOW, packet, packetAt, sentMessage } from "@/test/fixtures";
@@ -158,6 +159,20 @@ describe("a query of ours in the traffic", () => {
     vi.advanceTimersByTime(2000);
     await nextTick();
     expect(states()).toEqual(["no_answer"]);
+  });
+
+  it("holds the wait against the station's clock, not a device clock hours ahead of it", async () => {
+    vi.setSystemTime(NOW + 4 * 3600_000);
+    setStationTime(NOW);
+    try {
+      make([sentMessage(1, "OH2GBA", "OH2RDG", "?APRSP", 0)]);
+      expect(states()).toEqual(["waiting"]);
+      vi.advanceTimersByTime(ANSWER_WAIT_MS + 1000);
+      await nextTick();
+      expect(states()).toEqual(["no_answer"]);
+    } finally {
+      setStationTime(Date.now());
+    }
   });
 
   it("says answered when the answer it asks for comes from the station, and keeps one width: the three words are always there, two hidden", async () => {

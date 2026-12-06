@@ -23,8 +23,10 @@ export function useOwnObjects(
   const draft = reactive<ObjectDraft>(emptyDraft());
   const blank = ref(JSON.stringify(draft));
   const asked = ref<ReturnType<typeof objectCommand>>(null);
-
-  const dirty = computed(() => editing.value !== null || JSON.stringify(draft) !== blank.value);
+  const clears = ref(0); // the times the form was cleared
+  /** Something was typed into the form that is not saved: the draft is not as it was cleared or taken. */
+  const typed = computed(() => JSON.stringify(draft) !== blank.value);
+  const dirty = computed(() => editing.value !== null || typed.value);
   /** The form changes a paused object under its own name: that sends nothing, so it is taken while receive-only. */
   const pausedEdit = computed(
     () => editing.value !== null && draft.name === editing.value && rows.get(editing.value)?.state === "paused",
@@ -37,6 +39,7 @@ export function useOwnObjects(
   });
 
   function clear(): void {
+    clears.value += 1;
     Object.assign(draft, emptyDraft());
     blank.value = JSON.stringify(draft);
     editing.value = null;
@@ -48,15 +51,13 @@ export function useOwnObjects(
     const row = rows.get(name);
     if (row === undefined) return;
     Object.assign(draft, draftOf(row));
+    blank.value = JSON.stringify(draft);
     editing.value = name;
     placing.value = false;
     asked.value = null;
     panel.show("objects");
   }
-
-  function cancel(): void {
-    clear();
-  }
+  const cancel = clear;
 
   function place(lat: number, lon: number): void {
     draft.lat = degreesText(roundPlace(lat));
@@ -83,9 +84,7 @@ export function useOwnObjects(
   // An object that is gone is not selected.
   watch(
     () => editing.value !== null && !rows.has(editing.value),
-    (gone) => {
-      if (gone) cancel();
-    },
+    (gone) => gone && cancel(),
   );
 
   function kill(name: string): void {
@@ -106,15 +105,15 @@ export function useOwnObjects(
     if (row !== undefined) send(moveCommand(row, lat, lon));
   }
 
-  function togglePlacing(): void {
-    placing.value = !placing.value;
-  }
+  const togglePlacing = (): boolean => (placing.value = !placing.value);
 
   return reactive({
     editing,
     placing,
     draft,
+    typed,
     dirty,
+    clears,
     pausedEdit,
     picking,
     pin,

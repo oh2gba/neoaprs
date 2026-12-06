@@ -2,7 +2,8 @@
 // The call as My station and the setup guide ask for it: a text field for the call and a
 // dropdown for the SSID (the aprs.org recommendations). The value is the combined call
 // (`OH2GBA-9`). A typed or pasted "-9" moves the number into the dropdown. Choosing in the
-// dropdown emits `choose`, unless the field holds no call.
+// dropdown emits `choose`, unless the field holds no call. Focus moving between the two is no
+// `blur`: the field is left when the focus leaves both.
 import { computed, ref, watch } from "vue";
 import { t } from "@/i18n";
 import { callInput, joinCall, splitCall } from "@/lib/calls";
@@ -30,6 +31,7 @@ const first = splitCall(props.modelValue);
 const text = ref(first.base);
 const ssid = ref(first.ssid);
 const choices = computed(() => ssidChoices());
+const base = ref<HTMLInputElement | null>(null);
 const joined = (): string => joinCall(callInput(text.value).base, ssid.value);
 
 // Show a value that came from outside (Esc, an undo, another page), but not the one this field
@@ -61,8 +63,12 @@ function settle(field: EventTarget | null): void {
   if (field instanceof HTMLInputElement) field.value = text.value;
 }
 
+/** The other of the call's two controls. */
+const partner = (control: EventTarget | null): string => (control === base.value ? `${props.id}-ssid` : props.id);
+
 function onBlur(event: FocusEvent): void {
-  settle(event.target);
+  if (event.target === base.value) settle(event.target);
+  if (event.relatedTarget instanceof Element && event.relatedTarget.id === partner(event.target)) return;
   emit("blur", event);
 }
 
@@ -85,6 +91,7 @@ function pick(event: Event): void {
   <div class="callrow">
     <input
       :id="id"
+      ref="base"
       class="input callbase"
       type="text"
       autocomplete="off"
@@ -107,6 +114,7 @@ function pick(event: Event): void {
       :disabled="disabled"
       :aria-label="t('settings.ssid.label')"
       @change="pick"
+      @blur="onBlur"
     >
       <option v-for="choice in choices" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
     </select>

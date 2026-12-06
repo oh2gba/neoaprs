@@ -3,7 +3,7 @@
 // (`radio/<id>/tx_card` or `rx_card`; used by HfLevelRow.vue and LevelBar.vue). It shows
 // `level`, the card's own value; while dragging the thumb follows the pointer and the value is
 // saved on release or at each key step, and the thumb stays put until the row reports the card's
-// level again. Its width is a share of the row's control column, the same in both rows and kept
+// level again or the daemon refuses the save. Its width is a share of the row's control column, the same in both rows and kept
 // without `level`, so the bar beside it does not move; in a narrow column both are `narrow`. It
 // is drawn here so that it looks the same in every web engine.
 import { computed, onMounted, ref, watch } from "vue";
@@ -19,7 +19,7 @@ const props = defineProps<{
   level: number | null;
   form: SettingsFormState;
 }>();
-const { connection } = useDaemonContext();
+const { connection, settings } = useDaemonContext();
 /** The narrowest control column that fits the slider beside the Receive level's bar: 40 % of it
  * leaves a track of about 70 px after the bar, number, (i) and gaps. */
 const NARROW_BELOW = 300;
@@ -44,6 +44,12 @@ watch(
 watch(connection, (state) => {
   if (state !== "open") put.value = null;
 });
+watch(
+  () => settings.errors[props.settingKey],
+  (error) => {
+    if (error && !dragging) put.value = null;
+  },
+);
 
 const shown = computed(() => put.value ?? props.level ?? 0);
 const valueOf = (event: Event): number => Number((event.target as HTMLInputElement).value);

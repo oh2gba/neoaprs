@@ -3,11 +3,14 @@
 // `radio_tune` and `radio_key_test` with the radio's id; with no radio named nothing runs. What is
 // under way is read from the modem (`modem.test`), so every page shows it. Both are off while RX
 // only is ticked, while the modem is not running, while a frame keys the radio or the channel is
-// busy, and while the other one runs.
-import { computed } from "vue";
+// busy, and while the other one runs. After a press of Tune the next is taken only once the modem
+// tells a change of its test, or a second later, so a double-click is one press.
+import { computed, getCurrentScope, onScopeDispose, watch } from "vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { rxOnlyReason } from "@/lib/compose";
 import type { PageRadio } from "@/lib/radios";
+
+const TUNE_WAIT_MS = 1000;
 
 export function useModemTests(radio: () => PageRadio | null = () => null) {
   const { send, receiveOnly } = useDaemonContext();
@@ -26,10 +29,19 @@ export function useModemTests(radio: () => PageRadio | null = () => null) {
   const tuneOff = computed(() => receiveOnly.value || !running.value || keying.value || held.value);
   const testOff = computed(() => receiveOnly.value || !running.value || tuning.value || keying.value || held.value);
 
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const settled = (): void => {
+    clearTimeout(waiting);
+    waiting = undefined;
+  };
+  watch(() => modem.value?.test, settled);
+  if (getCurrentScope()) onScopeDispose(settled);
+
   function tune(): void {
     const id = radio()?.id;
-    if (tuneOff.value || id === undefined) return;
+    if (tuneOff.value || id === undefined || waiting !== undefined) return;
     send({ cmd: "radio_tune", radio: id, on: !tuning.value });
+    waiting = setTimeout(settled, TUNE_WAIT_MS);
   }
 
   function keyTest(): void {

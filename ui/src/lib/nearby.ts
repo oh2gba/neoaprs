@@ -103,6 +103,9 @@ export function digipeaters(source: Iterable<StationRow>): Digipeater[] {
   );
 }
 
+/** A digipeater's range beyond this is no range a radio has (a typo, RNG9999): no circle is drawn. */
+const MAX_RANGE_KM = 1000;
+
 export interface RangeCircle {
   call: string;
   lat: number;
@@ -119,8 +122,8 @@ function reachKm(rows: Iterable<StationRow>): number {
 }
 
 /**
- * The circle the map draws for the selected station: a digipeater's range, or for our own station
- * our reach (`reachKm`); else null. A selected station is drawn whatever its age.
+ * The circle the map draws for the selected station: a digipeater's range (up to MAX_RANGE_KM), or
+ * for our own station our reach (`reachKm`); else null. A selected station is drawn whatever its age.
  */
 export function rangeCircleOf(source: Iterable<StationRow>, call: string | null): RangeCircle | null {
   if (call === null) return null;
@@ -135,7 +138,7 @@ export function rangeCircleOf(source: Iterable<StationRow>, call: string | null)
     found === undefined ||
     found.row === null ||
     found.range === null ||
-    !(found.range.km > 0) ||
+    !(found.range.km > 0 && found.range.km <= MAX_RANGE_KM) ||
     !hasPosition(found.row)
   )
     return null;

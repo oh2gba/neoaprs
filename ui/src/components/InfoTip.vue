@@ -17,14 +17,15 @@ const button = ref<HTMLButtonElement | null>(null);
 const note = ref<HTMLElement | null>(null);
 const open = computed(() => openTip.value === id);
 /** The note's position in the window; fixed so that panels and the map do not clip it. */
-const spot = ref<{ left: number; top: number; width: number } | null>(null);
+const spot = ref<ReturnType<typeof placeNote> | null>(null);
 
 function place(): void {
   const trigger = button.value?.getBoundingClientRect();
   const box = note.value;
   if (!trigger || !box) return;
   const width = box.offsetWidth || box.getBoundingClientRect().width;
-  const height = box.offsetHeight || box.getBoundingClientRect().height;
+  // the whole note's height, also while it scrolls in a smaller room
+  const height = (box.offsetHeight || box.getBoundingClientRect().height) + box.scrollHeight - box.clientHeight;
   spot.value = placeNote(
     trigger,
     { width, height },
@@ -80,7 +81,12 @@ onBeforeUnmount(() => {
       :style="
         spot === null
           ? { visibility: 'hidden' }
-          : { left: `${spot.left}px`, top: `${spot.top}px`, width: `${spot.width}px` }
+          : {
+              left: `${spot.left}px`,
+              top: `${spot.top}px`,
+              width: `${spot.width}px`,
+              maxHeight: `${spot.maxHeight}px`,
+            }
       "
       ><slot></slot><template v-if="picture"><component :is="PICTURES[picture]" /></template
     ></span>

@@ -84,6 +84,16 @@ describe("WeatherPanel", () => {
     expect(wrapper.findAll("figure")).toHaveLength(0);
   });
 
+  it("keeps the graphs of the span before while the other span is asked, then draws the new one", async () => {
+    const wrapper = make(weatherStation(), series("OH2MUI", 24, 30));
+    expect(wrapper.findAll("figure.trend")).toHaveLength(4);
+    await wrapper.findAll(".wx-span button")[1]?.trigger("click");
+    expect(wrapper.findAll("figure.trend")).toHaveLength(4);
+    expect(wrapper.text()).not.toContain("Loading the observations");
+    await wrapper.setProps({ series: series("OH2MUI", 168, 30) });
+    expect(wrapper.findAll("figure.trend")).toHaveLength(4);
+  });
+
   it("draws the four graphs from the answer: temperature, pressure, wind with gusts and rain", () => {
     const wrapper = make(weatherStation(), series("OH2MUI", 24, 30));
     const titles = wrapper.findAll(".trend-head span:first-child").map((t) => t.text());

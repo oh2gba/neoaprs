@@ -6,7 +6,7 @@ import { forgetLayerTicks } from "@/composables/useMapLayers";
 import { FRAME_MS } from "@/composables/useMapMotion";
 import { AIRCRAFT_SHAPES } from "@/lib/layers/aircraftshapes";
 import { LAYER_SHAPES, THING_SHAPES, type TrafficCollection } from "@/lib/layers/traffic";
-import { FakeMap, resetFakes } from "@/test/fakemap";
+import { FakeMap, fakeState, resetFakes } from "@/test/fakemap";
 import { tell, type FakeDaemon } from "@/test/context";
 import { mountStationMap } from "@/test/stationmap";
 import { NOW, ago, mapState, station, table } from "@/test/fixtures";
@@ -72,6 +72,19 @@ describe("the aircraft and ships on the map", () => {
     expect(layers.indexOf("traffic")).toBeGreaterThan(layers.indexOf("aloha-line"));
     expect(layers.indexOf("traffic")).toBeGreaterThan(layers.indexOf("grid-names"));
     expect(layers.indexOf("traffic")).toBeLessThan(layers.indexOf("tracks-line"));
+  });
+
+  it("have their names over the detailed map's land and under its names when the world map is there too", async () => {
+    fakeState.world = true;
+    await mounted();
+    const style = FakeMap.last().getStyle().layers;
+    const at = (id: string) => style.findIndex((layer) => layer.id === id);
+    const detail = style.filter((layer) => "source" in layer && layer.source === "base");
+    const lastFill = detail.map((layer) => layer.type !== "symbol").lastIndexOf(true);
+    const firstName = detail.findIndex((layer, n) => layer.type === "symbol" && n > lastFill);
+    expect(style.some((layer) => "source" in layer && layer.source === "world")).toBe(true);
+    expect(at("traffic-names")).toBeGreaterThan(at(detail[lastFill]?.id ?? ""));
+    expect(at("traffic-names")).toBeLessThan(at(detail[firstName]?.id ?? ""));
   });
 
   it("have their names in a layer of their own under the base map's names, which give way to those and to each other from zoom 10", async () => {

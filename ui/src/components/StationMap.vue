@@ -48,7 +48,7 @@ import MapMenu from "@/components/MapMenu.vue";
 import { useMapMenu, type MapCard } from "@/composables/useMapMenu";
 import ReplayBar from "@/components/ReplayBar.vue";
 import { useMapReplay } from "@/composables/useMapReplay";
-import { hasPosition } from "@/lib/stations";
+import { hasPosition, type Positioned } from "@/lib/stations";
 import { useMapFilter } from "@/composables/useMapFilter";
 import { useMapLook } from "@/composables/useMapLook";
 import { nonMetric } from "@/lib/units";
@@ -160,14 +160,29 @@ function addLayers(): void {
  * The stations drawn: with a position and not past their timeout (a station with an open card is
  * drawn with its track regardless).
  */
-const drawn = (): StationRow[] =>
-  [...page.stations.value.values()].filter(
-    (row) =>
-      hasPosition(row) && (isOpen(row.call) || (!timedOut(page.aging.value, row, page.now.value) && filter.show(row))),
-  );
+const isDrawn = (row: StationRow): row is Positioned =>
+  hasPosition(row) && (isOpen(row.call) || (!timedOut(page.aging.value, row, page.now.value) && filter.show(row)));
+const drawn = (): StationRow[] => [...page.stations.value.values()].filter(isDrawn);
+
+/** What the tracks show: the drawn stations' tracks, by call, length and first and last time. */
+function tracksKey(rows: readonly StationRow[]): string {
+  return rows
+    .filter((row) => row.track.length > 1)
+    .map((row) => `${row.call} ${row.track.length} ${row.track[0]?.[0]} ${row.track.at(-1)?.[0]}`)
+    .join("\n");
+}
+let drawnTracks: string | null = null;
 
 function drawTracks(): void {
-  if (map) setTrackData(map, drawn(), openCalls(), page.now.value, page.aging.value, box.tracks());
+  if (!map) return;
+  const rows = drawn();
+  drawnTracks = tracksKey(rows);
+  setTrackData(map, rows, openCalls(), page.now.value, page.aging.value, box.tracks());
+}
+
+/** The tracks again only when a drawn station's track changed. */
+function drawChangedTracks(): void {
+  if (map && tracksKey(drawn()) !== drawnTracks) drawTracks();
 }
 
 function makePlaced(call: string): Placed | null {
@@ -183,6 +198,8 @@ function makePlaced(call: string): Placed | null {
   const marker = new engine.Marker({ element: dom.root, anchor: "center" }).setLngLat([0, 0]).addTo(map);
   marker.on("dragend", () => {
     const at = marker.getLngLat();
+    const one = placed.get(call);
+    if (one) one.lat = NaN;
     emit("move", call, at.lat, at.lng);
   });
   return { marker, dom, lat: NaN, lon: NaN };
@@ -199,8 +216,7 @@ function syncMarkers(): void {
   if (!map) return;
   const present = new Set<string>();
   for (const row of page.stations.value.values()) {
-    if (!hasPosition(row)) continue;
-    if (!isOpen(row.call) && (timedOut(page.aging.value, row, page.now.value) || !filter.show(row))) continue;
+    if (!isDrawn(row)) continue;
     present.add(row.call);
     const one = placed.get(row.call) ?? makePlaced(row.call);
     if (!one) continue;
@@ -210,12 +226,17 @@ function syncMarkers(): void {
       one.lat = row.lat;
       one.lon = row.lon;
     }
-    one.marker.setDraggable(row.own);
-    paintMarker(one.dom, row, {
+    const state = {
       fade: markerStep(page.aging.value, row, page.now.value),
       selected: isOpen(row.call),
       direct: heardDirectRecently(row, page.now.value),
-    });
+    };
+    const look = `${state.fade} ${state.selected} ${state.direct} ${locale.value} ${nonMetric.value}`;
+    if (one.row === row && one.look === look) continue;
+    one.row = row;
+    one.look = look;
+    one.marker.setDraggable(row.own);
+    paintMarker(one.dom, row, state);
   }
   for (const [call, one] of placed) {
     if (present.has(call)) continue;
@@ -315,10 +336,11 @@ watch(
   [() => [...page.stations.value.values()], () => [props.selected, props.others, page.aging.value.defaultMin]],
   () => {
     syncMarkers();
-    drawTracks();
+    drawChangedTracks();
     drawRoute();
   },
 );
+watch([() => props.selected, () => props.others, () => page.aging.value.defaultMin], drawTracks);
 watch(() => page.now.value, syncMarkers);
 watch(nonMetric, syncMarkers);
 watch([minute, box.tracks], drawTracks);

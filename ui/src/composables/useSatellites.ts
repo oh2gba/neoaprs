@@ -73,8 +73,11 @@ export function useSatellites(parts: SatelliteParts): SatelliteLayer {
   watch(
     [looked, () => opened.value.join(" ")],
     ([on], [was]) => {
-      if (on) send({ cmd: "satellite_look", on: true, cards: [...opened.value] });
-      else if (was) {
+      if (on) {
+        // a message that came after the look ended is from before this one
+        if (!was) store.forget();
+        send({ cmd: "satellite_look", on: true, cards: [...opened.value] });
+      } else if (was) {
         if (connection.value === "open") send({ cmd: "satellite_look", on: false, cards: [] });
         store.forget();
       }

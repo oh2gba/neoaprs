@@ -1,6 +1,7 @@
 // Where the map looks, remembered between visits.
 import type { Marker } from "maplibre-gl";
 import type { MarkerDom } from "@/lib/markerdom";
+import type { StationRow } from "@/protocol/protocol";
 import { readStored, writeStored } from "@/lib/storage";
 import { MAX_ZOOM } from "@/lib/basemapstyle";
 
@@ -16,6 +17,9 @@ export interface Placed {
   dom: MarkerDom;
   lat: number;
   lon: number;
+  /** The row and the look (fade, marks, language, units) it was last painted with. */
+  row?: StationRow;
+  look?: string;
 }
 
 /**

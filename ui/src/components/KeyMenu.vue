@@ -2,8 +2,9 @@
 // "Key" in a conversation header, beside Route, while encrypted messages are on: it opens a box
 // with the station's key, Send my key and, when the station's key is here, Forget key (pressed
 // twice). It closes on Esc, a click outside or the focus moving away. A dot on the button says
-// the station's key is here. Send my key is off while the radio is not connected (`offline`).
-import { ref, watch } from "vue";
+// the station's key is here. Send my key is off while the radio is not connected (`offline`). When
+// the key is forgotten, the focus that was on Forget key goes to Send my key (else to Key).
+import { nextTick, ref, watch } from "vue";
 import TwoWords from "@/components/TwoWords.vue";
 import { t } from "@/i18n";
 import { usePopup } from "@/composables/usePopup";
@@ -11,7 +12,9 @@ import { useSure } from "@/composables/useSure";
 import { dateTimeText } from "@/lib/format";
 import type { StationKey } from "@/protocol/protocol";
 
-withDefaults(defineProps<{ call: string; theirs: StationKey | null; offline?: string }>(), { offline: undefined });
+const props = withDefaults(defineProps<{ call: string; theirs: StationKey | null; offline?: string }>(), {
+  offline: undefined,
+});
 const emit = defineEmits<{ sendKey: [call: string]; forget: [call: string] }>();
 
 const open = ref(false);
@@ -22,6 +25,17 @@ const popup = usePopup({ open, root, trigger: button, close: () => (open.value =
 watch(
   () => open.value,
   () => sure.disarm(),
+);
+const sendButton = ref<HTMLButtonElement | null>(null);
+watch(
+  () => props.theirs,
+  (now, before) => {
+    if (now !== null || before === null || !open.value) return;
+    void nextTick(() => {
+      if (root.value?.contains(document.activeElement)) return;
+      (sendButton.value && !sendButton.value.disabled ? sendButton.value : button.value)?.focus();
+    });
+  },
 );
 </script>
 
@@ -46,6 +60,7 @@ watch(
       </p>
       <p class="keybox-buttons">
         <button
+          ref="sendButton"
           type="button"
           class="btn"
           :disabled="offline !== undefined"

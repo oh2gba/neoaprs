@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import SettingsForm from "@/components/SettingsForm.vue";
 import type { Scope } from "@/lib/settings";
 import { CONFIG_KEYS } from "@/protocol/lists";
@@ -1166,6 +1166,26 @@ describe("SettingsForm", () => {
       expect(boxes.map((b) => b.find("legend").text())).toEqual(["Notify me of", "In this browser"]);
       expect(wrapper.find("#set-messages-alert_command").exists()).toBe(false);
       expect(wrapper.find("#set-messages-alert").exists()).toBe(true);
+    });
+    it("has no Command in the Android app, which runs none: only the Notification where it can show one", () => {
+      vi.stubGlobal("NeoApp", { save: vi.fn() });
+      try {
+        const bare = mount(SettingsForm, { global: withDaemon() });
+        expect(notificationBoxes(bare).map((b) => b.find("legend").text())).toEqual([
+          "Notify me of",
+          "In this browser",
+        ]);
+        expect(bare.find("#set-messages-alert_command_on").exists()).toBe(false);
+        const popup = mount(SettingsForm, { global: withDaemon(fakeDaemon({ status: status({ popup: true }) })) });
+        expect(
+          notificationBoxes(popup)[2]
+            ?.findAll("label")
+            .map((l) => l.text()),
+        ).toEqual(["Notification"]);
+        expect(popup.find("#set-messages-alert_command").exists()).toBe(false);
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
     it("has the style of the group boxes for the boxes in it", () => {
       expect(cssRule(".settings fieldset")).toMatch(/border:\s*1px solid var\(--border\)/);

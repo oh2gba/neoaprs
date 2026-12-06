@@ -335,6 +335,22 @@ function vectorSource(archive: string): VectorSourceSpecification {
   return { type: "vector", url: `pmtiles://${archive}`, attribution: ATTRIBUTION };
 }
 
+/**
+ * The first name layer of the base map's top block (the detailed map's when there is one, else the
+ * world map's), before which the page's layers that go under the base map's names are put. Only the
+ * base map's own layers count; none on a map without names.
+ */
+export function firstTopName(layers: readonly LayerSpecification[]): string | undefined {
+  const base = layers.filter(
+    (layer) => "source" in layer && (layer.source === SOURCE || layer.source === WORLD_SOURCE),
+  );
+  let last = -1;
+  base.forEach((layer, at) => {
+    if (layer.type !== "symbol") last = at;
+  });
+  return base[last + 1]?.id;
+}
+
 /** The style over the archives; `glyphs` is a template with {fontstack} and {range}. */
 export function basemapStyle(
   archives: Archives,

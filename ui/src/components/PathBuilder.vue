@@ -18,6 +18,7 @@ import { t } from "@/i18n";
 import { hopsOf, pathOf, stationStart, stationText } from "@/lib/pathbuilder";
 import { LIMITS } from "@/protocol/lists";
 import type { StationRow } from "@/protocol/protocol";
+import { stationNow } from "@/lib/pageclock";
 
 const props = withDefaults(
   defineProps<{
@@ -49,7 +50,7 @@ const counts = (row: StationRow): boolean => {
 const stations = computed(
   () => new Map([...(page?.stations.value ?? new Map<string, StationRow>())].filter(([, row]) => counts(row))),
 );
-const now = computed(() => page?.now.value ?? Date.now());
+const now = computed(() => page?.now.value ?? stationNow());
 const own = computed(() => page?.config.value?.values["station/call"] ?? "");
 const open = ref(false);
 const trigger = ref<InstanceType<typeof IconButton> | null>(null);

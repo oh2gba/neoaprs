@@ -73,6 +73,14 @@ describe("the menu of the map", () => {
     expect(document.activeElement).toBe(item("position"));
   });
 
+  it("gives a place across the date line its longitude between -180 and 180, with its locator", async () => {
+    await mounted();
+    rightClick(-17.5, 181.2);
+    await flushPromises();
+    expect(item("position")?.textContent?.trim()).toBe("Copy position -17.50000, -178.80000");
+    expect(item("locator")).not.toBeNull();
+  });
+
   it("has Monitor between Packets and Replay while the Mercury radio has a scope, and says so to the page when it is chosen", async () => {
     const { wrapper, daemon } = await mounted();
     const modem = modemState({ scope: true });

@@ -7,7 +7,7 @@ import { symbolText } from "@/lib/symbols";
 import { isWeatherStation } from "@/lib/weather";
 import type { StationRow } from "@/protocol/protocol";
 
-type Positioned = StationRow & { lat: number; lon: number };
+export type Positioned = StationRow & { lat: number; lon: number };
 
 export function hasPosition(row: StationRow): row is Positioned {
   return row.lat !== null && row.lon !== null;

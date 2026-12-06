@@ -76,6 +76,24 @@ describe("the call field of the My station tab", () => {
     expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "station/call": "OH2RDG-9" } });
   });
 
+  it("saves the call once when the field is left for its SSID list and an SSID is picked there", async () => {
+    const { field, ssid, send } = beacon("OH2GBA");
+    await field().setValue("oh2rdg");
+    await field().trigger("blur", { relatedTarget: ssid().element });
+    expect(send).not.toHaveBeenCalled();
+    await ssid().setValue("9");
+    await ssid().trigger("blur", { relatedTarget: document.body });
+    expect(send.mock.calls).toEqual([[{ cmd: "set_config", values: { "station/call": "OH2RDG-9" } }]]);
+  });
+
+  it("saves the typed call when the focus leaves its SSID list with nothing picked", async () => {
+    const { field, ssid, send } = beacon("OH2GBA-9");
+    await field().setValue("oh2rdg");
+    await field().trigger("blur", { relatedTarget: ssid().element });
+    await ssid().trigger("blur", { relatedTarget: document.body });
+    expect(send.mock.calls).toEqual([[{ cmd: "set_config", values: { "station/call": "OH2RDG-9" } }]]);
+  });
+
   it("moves an SSID that is typed or pasted with the call into the dropdown, instead of refusing it", async () => {
     const { field, ssid, send } = beacon();
     await field().setValue("oh2gba-9");

@@ -192,6 +192,19 @@ describe("turning the network access off", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("leaves the switch on when the form goes with the question unanswered", async () => {
+    openedAt("192.168.1.20");
+    const daemon = fakeDaemon({ config: configValues(ON) });
+    const first = mount(SettingsForm, { global: withDaemon(daemon) });
+    await off(first);
+    expect(first.find(".confirm-row").exists()).toBe(true);
+    first.unmount();
+    const again = mount(SettingsForm, { global: withDaemon(daemon) });
+    expect(again.find<HTMLInputElement>("#set-web-network").element.checked).toBe(true);
+    expect(again.find(".confirm-row").exists()).toBe(false);
+    expect(daemon.send).not.toHaveBeenCalled();
+  });
+
   it("does not ask when the network is turned on, or for any other setting", async () => {
     openedAt("192.168.1.20");
     const { wrapper, send } = make();

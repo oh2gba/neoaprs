@@ -107,6 +107,11 @@ describe("the digipeaters", () => {
     expect(rangeOf(null)).toBeNull();
   });
 
+  it("draw no circle for a range no radio has (RNG9999), which would throw the map out to the world", () => {
+    const wide = [station("OH2TYPO", { symbol_code: "#", extensions: extensions({ range_km: 16000 }), heard_via: [] })];
+    expect(rangeCircleOf(wide, "OH2TYPO")).toBeNull();
+  });
+
   it("list a call that only repeated, with no row of its own, after the ones with a distance", () => {
     const list = digipeaters([
       station("OH2AAA", { heard_via: [["OH2GHOST", 3]] }),

@@ -1,23 +1,23 @@
 <script setup lang="ts">
 // The caution when Wide is chosen for a radio's digipeater (DigiRadios): one line over the dimmed
 // page, with Keep Wide and Back to Fill-in. Focus goes in on open and back to `opener` on close
-// (useDialogFocus); Escape or a press beside it is Back to Fill-in.
+// (useDialogFocus); Escape or a press beside it leaves the choice as it was (`cancel`).
 import { ref, useId } from "vue";
 import { useDialogFocus } from "@/composables/useDialogFocus";
 import { t } from "@/i18n";
 import { openTip } from "@/lib/infotip";
 
 const props = defineProps<{ opener: HTMLElement | null }>();
-const emit = defineEmits<{ keep: []; back: [] }>();
+const emit = defineEmits<{ keep: []; back: []; cancel: [] }>();
 
 const textId = useId();
 const dialog = ref<HTMLElement | null>(null);
-const keys = useDialogFocus(dialog, () => emit("back"), { back: () => props.opener });
+const keys = useDialogFocus(dialog, () => emit("cancel"), { back: () => props.opener });
 openTip.value = null;
 
 function press(event: PointerEvent): void {
   event.stopPropagation();
-  if (event.target === event.currentTarget) emit("back");
+  if (event.target === event.currentTarget) emit("cancel");
 }
 </script>
 

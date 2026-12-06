@@ -6,7 +6,7 @@
 // lighter band, rain as bars. The daemon is asked for the series when the card opens, the
 // switch changes or a new observation arrives (`ask`). `ranges` are the value axes shared by
 // several open weather cards (lib/weather.ts `sharedRanges`).
-import { computed, watch } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import TrendChart from "@/components/TrendChart.vue";
 import { useWxSpan } from "@/composables/useWxSpan";
 import { t } from "@/i18n";
@@ -45,14 +45,24 @@ watch(
 
 const wx = computed(() => props.row.weather);
 const angle = computed(() => arrowAngle(wx.value?.wind_dir ?? null));
-// The series the card asked for; answers for another station or span are ignored.
-const mine = computed(() =>
+// The series the card asked for; answers for another station or span are ignored. While the
+// other span is on its way the graphs of the one before stay, so the card keeps its height.
+const asked = computed(() =>
   props.series !== null && props.series.call === props.row.call && props.series.hours === hours.value
     ? props.series
     : null,
 );
+const kept = shallowRef<WeatherSeriesMessage | null>(null);
+watch(
+  asked,
+  (series) => {
+    if (series !== null) kept.value = series;
+  },
+  { immediate: true },
+);
+const mine = computed(() => asked.value ?? (kept.value?.call === props.row.call ? kept.value : null));
 const to = computed(() => Math.floor(props.now / 60_000) * 60_000);
-const from = computed(() => to.value - hours.value * 3_600_000);
+const from = computed(() => to.value - (mine.value?.hours ?? hours.value) * 3_600_000);
 const charts = computed(() => ({
   temp: columnOf(mine.value, "temp"),
   pressure: columnOf(mine.value, "pressure"),

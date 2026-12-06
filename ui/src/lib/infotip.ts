@@ -23,9 +23,9 @@ export interface Box {
 
 /**
  * Where an (i)'s note goes, in window coordinates (`position: fixed`, so no panel, pane or map
- * clips it): under the (i) with its right edge at the (i)'s right edge, or its left edge at the
- * (i)'s when that leaves less room on the left, moved sideways to fit in the window, and above the
- * (i) when there is less room below than above and it does not fit below. `size` is the note's
+ * clips it): under the (i) with its right edge at the (i)'s right edge, moved sideways to fit in
+ * the window, and above the (i) when there is less room below than above and it does not fit
+ * below. `maxHeight` is the room on that side: a taller note scrolls in it. `size` is the note's
  * width and height, `view` the window's, `margin` the gap kept to its edges. A note wider than the
  * window is as wide as it.
  */
@@ -35,7 +35,7 @@ export function placeNote(
   view: { width: number; height: number },
   margin = 8,
   gap = 4,
-): { left: number; top: number; width: number } {
+): { left: number; top: number; width: number; maxHeight: number } {
   const width = Math.min(size.width, view.width - 2 * margin);
   const toRight = trigger.right - width;
   const left = Math.max(margin, Math.min(toRight, view.width - margin - width));
@@ -43,5 +43,5 @@ export function placeNote(
   const above = trigger.top - gap - margin;
   const flip = size.height > below && above > below;
   const top = flip ? Math.max(margin, trigger.top - gap - size.height) : trigger.bottom + gap;
-  return { left, top, width };
+  return { left, top, width, maxHeight: Math.max(0, flip ? above : below) };
 }

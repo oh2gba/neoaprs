@@ -61,6 +61,15 @@ describe("useSatellites: when the page looks", () => {
     expect(page.layer.opened.value).toEqual([]);
   });
 
+  it("shows nothing told before the tick went on again: a message that came after it went off is forgotten", () => {
+    const page = make();
+    page.ticks.setTicked("satellites", true);
+    page.ticks.setTicked("satellites", false);
+    page.store.handlers.satellites(satellitesMessage({ cards: [satelliteCard()] }));
+    page.ticks.setTicked("satellites", true);
+    expect(page.layer.told.value).toBeNull();
+  });
+
   it("looks again when the socket was opened anew and stops while the page is behind or the replay is open", () => {
     const page = make();
     page.ticks.setTicked("satellites", true);

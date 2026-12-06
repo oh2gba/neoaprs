@@ -8,7 +8,7 @@ interface Added {
   before: string | undefined;
 }
 
-function fakeMap(styleLayers: { id: string; type: string }[]) {
+function fakeMap(styleLayers: { id: string; type: string; source?: string }[]) {
   const sources = new Map<string, unknown>();
   const added: Added[] = [];
   const setData = vi.fn();
@@ -45,18 +45,20 @@ describe("the Day and night layers", () => {
     }
   });
 
-  it("lie over every fill of the base map and before the names above them, else on top", () => {
+  it("lie over every fill of the base map and before the names above them, else on top, whatever the page put over it", () => {
     const both = fakeMap([
-      { id: "world-land", type: "fill" },
-      { id: "world-names", type: "symbol" },
-      { id: "land", type: "fill" },
-      { id: "roads", type: "line" },
-      { id: "places", type: "symbol" },
-      { id: "water-names", type: "symbol" },
+      { id: "background", type: "background" },
+      { id: "world-land", type: "fill", source: "world" },
+      { id: "world-names", type: "symbol", source: "world" },
+      { id: "land", type: "fill", source: "base" },
+      { id: "roads", type: "line", source: "base" },
+      { id: "places", type: "symbol", source: "base" },
+      { id: "water-names", type: "symbol", source: "base" },
+      { id: "tracks-line", type: "line", source: "tracks" },
     ]);
     addDayNightLayers(both.map, NO_DAYNIGHT);
     expect(both.added.map((one) => one.before)).toEqual(["places", "places"]);
-    const bare = fakeMap([{ id: "land", type: "fill" }]);
+    const bare = fakeMap([{ id: "land", type: "fill", source: "base" }]);
     addDayNightLayers(bare.map, NO_DAYNIGHT);
     expect(bare.added.map((one) => one.before)).toEqual([undefined, undefined]);
   });

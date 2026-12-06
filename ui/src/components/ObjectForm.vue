@@ -84,10 +84,8 @@ const choice = computed(() =>
   isStandardCategory(draft.qru) ? draft.qru.trim().toUpperCase() : draft.qru.trim() !== "" || own.value ? OTHER : "",
 );
 watch(
-  () => [props.form.editing, props.form.dirty],
-  () => {
-    if (props.form.editing !== null || !props.form.dirty) own.value = false;
-  },
+  () => [props.form.editing, props.form.clears],
+  () => (own.value = false),
 );
 
 /** A Category choice: the standard code, none (which also drops "Send only when asked"), or a
@@ -236,12 +234,11 @@ const left = computed(() => leftOf(draft.comment, limit.value));
           <input
             :id="`${id}-qru`"
             v-model="draft.qru"
-            class="input mono"
+            class="input mono qru-code"
             type="text"
             :maxlength="qruMax"
             autocomplete="off"
             spellcheck="false"
-            @input="draft.qru = draft.qru.toUpperCase()"
           />
           <InfoTip :label="about('objects.field.category_code')">
             <span class="info-line">{{ t("objects.tip.category_code", { max: qruMax }) }}</span>

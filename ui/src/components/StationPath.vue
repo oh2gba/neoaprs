@@ -44,11 +44,14 @@ const emit = defineEmits<{
 
 const id = useId();
 const effective = computed(() => effectivePath(props.paths, props.fallback, props.call));
+/** The station's own path, direct as DIRECT; null when it has none. */
+const ownPath = computed(() =>
+  !effective.value.own ? null : effective.value.text === "" ? DIRECT : effective.value.text,
+);
 /** The station's own path as the field writes it, RFONLY last when Radio only: Default is empty, or `DEFAULT,RFONLY`. */
 const own = computed(() => {
-  const path = !effective.value.own ? null : effective.value.text === "" ? DIRECT : effective.value.text;
-  if (!props.rfOnly) return path ?? "";
-  return [path ?? DEFAULT_WORD, LIMITS.path.rfOnly].join(",");
+  if (!props.rfOnly) return ownPath.value ?? "";
+  return [ownPath.value ?? DEFAULT_WORD, LIMITS.path.rfOnly].join(",");
 });
 const draft = ref(own.value);
 const parsed = computed(() => parseStationPath(draft.value));
@@ -83,8 +86,7 @@ function save(): void {
   const text = setting.kind === "direct" ? DIRECT : setting.kind === "calls" ? setting.calls.join(",") : "";
   const label = text === "" ? DEFAULT_WORD : text;
   draft.value = rfOnly ? `${label},${LIMITS.path.rfOnly}` : text;
-  const path = effective.value.own ? (effective.value.text === "" ? DIRECT : effective.value.text) : "";
-  if (text !== path) {
+  if (text !== (ownPath.value ?? "")) {
     if (text === "") emit("clear", props.call);
     else emit("set", props.call, text);
   }

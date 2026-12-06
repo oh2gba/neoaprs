@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import ObjectsPane from "@/components/ObjectsPane.vue";
 import { useOwnObjects } from "@/composables/useOwnObjects";
+import { SURE_GAP_MS, setSureGap } from "@/composables/useSure";
 import type { Panel } from "@/composables/usePanel";
 import type { Command, OwnObjectRow } from "@/protocol/protocol";
 import { fakeDaemon, ofRadios, tell, withDaemon, type Given } from "@/test/context";
@@ -290,6 +291,30 @@ describe("ObjectsPane", () => {
     expect(wrapper.findAll(".ownobject.selected")).toHaveLength(1);
   });
 
+  it("keeps what was typed in the form when the row being edited is clicked again", async () => {
+    const { wrapper, form } = pane(rows);
+    await wrapper.findAll(".ownobject")[0]?.trigger("click");
+    form.draft.comment = "Moved north";
+    await wrapper.findAll(".ownobject")[0]?.trigger("click", { ctrlKey: true });
+    expect(form.draft.comment).toBe("Moved north");
+    expect(wrapper.emitted("select")?.[1]).toEqual(["LEADER", true]);
+  });
+
+  it("keeps a half-made new object or an unsaved change when another row is clicked, which the map still selects", async () => {
+    const { wrapper, form } = pane(rows);
+    form.draft.name = "NEWONE";
+    form.draft.comment = "Net control";
+    await wrapper.findAll(".ownobject")[1]?.trigger("click");
+    expect(form.editing).toBeNull();
+    expect([form.draft.name, form.draft.comment]).toEqual(["NEWONE", "Net control"]);
+    expect(wrapper.emitted("select")).toEqual([["AID", false]]);
+    form.cancel();
+    await wrapper.findAll(".ownobject")[0]?.trigger("click");
+    form.draft.comment = "Changed";
+    await wrapper.findAll(".ownobject")[1]?.trigger("click");
+    expect([form.editing, form.draft.comment]).toEqual(["LEADER", "Changed"]);
+  });
+
   it("selects a row with Enter or Space, and not from a key pressed on the x in it", async () => {
     const { wrapper, form } = pane(rows);
     await wrapper.findAll(".ownobject")[0]?.trigger("keydown", { key: "Enter" });
@@ -410,6 +435,25 @@ describe("ObjectsPane", () => {
     await x()?.trigger("click");
     expect(sent).toEqual([{ cmd: "object_kill", name: "AID" }]);
     expect(shown(x())).toBe("");
+  });
+
+  it("takes no double-click on the x for the two presses: the object is killed only by a press after the first", async () => {
+    vi.useFakeTimers();
+    setSureGap(SURE_GAP_MS);
+    try {
+      const { wrapper, sent } = pane(rows);
+      const x = () => wrapper.findAll(".ownobject")[1]?.find(".bulletin-delete");
+      await x()?.trigger("click");
+      vi.advanceTimersByTime(200);
+      await x()?.trigger("click");
+      expect(sent).toEqual([]);
+      expect(shown(x())).toBe("sure?");
+      vi.advanceTimersByTime(SURE_GAP_MS);
+      await x()?.trigger("click");
+      expect(sent).toEqual([{ cmd: "object_kill", name: "AID" }]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows an object that is being killed as such, not selectable and with no x", async () => {

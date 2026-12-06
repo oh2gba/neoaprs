@@ -2,7 +2,7 @@
 // groups and keys of its scope, and what a field does. A typed field is sent on Enter or when
 // left (fields that belong together wait until all are left), a choice at once, Esc puts the value
 // in force back, and a change that could cut off the device the page is open on asks first.
-import { computed, ref, type Ref } from "vue";
+import { computed, getCurrentScope, onScopeDispose, ref, type Ref } from "vue";
 import type { Settings } from "@/composables/useSettings";
 import { confirmMessage, remotePage, togetherOf } from "@/lib/settinglinks";
 import { inputId } from "@/lib/settingsradio";
@@ -36,6 +36,12 @@ export function useSettingsForm(
     settings.edit(key, text);
     question.value = { key, text, message };
   }
+
+  // A question not answered when the form goes leaves the setting as it is in force.
+  if (getCurrentScope())
+    onScopeDispose(() => {
+      if (question.value) settings.cancel(question.value.key);
+    });
 
   function answer(yes: boolean): void {
     const asked = question.value;

@@ -31,6 +31,7 @@ import {
 } from "@/lib/rigcontrol";
 import type { FieldInfo } from "@/lib/settings";
 import { boxIds, inputId } from "@/lib/settingsradio";
+import { stationNow } from "@/lib/pageclock";
 
 const props = defineProps<{ radio: PageRadio; settings: Settings; form: SettingsFormState }>();
 const { send, ports, now, rigTests } = useDaemonContext();
@@ -100,7 +101,7 @@ function test(): void {
 const changedAt = ref(0);
 watch(
   () => [rig.value, props.settings.draft[portKey.value], props.settings.draft[speedKey.value]],
-  () => (changedAt.value = Date.now()),
+  () => (changedAt.value = stationNow()),
 );
 const answer = computed(() => {
   const told = rigTests.value.get(props.radio.id);

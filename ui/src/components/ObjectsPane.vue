@@ -6,7 +6,7 @@
 // same room (TwoWords) while it is paused, which dims the row. The delete button kills the object
 // (second press after "sure?"; the kill form goes out three times and the object is forgotten).
 // Rows are selectable like Nearby rows: a click or Enter emits `select`, and the form then edits
-// that object. An object whose kill is going out cannot be selected and has no buttons.
+// that object unless it holds unsaved input. An object whose kill is going out cannot be selected and has no buttons.
 import { computed, nextTick, ref, watch } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import CopyMenu from "@/components/CopyMenu.vue";
@@ -63,13 +63,14 @@ const rows = computed(() =>
 );
 const scroller = ref<HTMLElement | null>(null);
 
-/** A click, Enter or Space on a row (not on its buttons, whose Space is theirs): the form takes
- * the object and the map selects it; Ctrl (Cmd on a Mac) adds its card to the open ones. */
+/** A click, Enter or Space on a row (not on its buttons, whose Space is theirs): the map selects
+ * it, and the form takes it unless it holds what was typed and not saved; Ctrl (Cmd on a Mac) adds
+ * its card to the open ones. */
 function select(event: MouseEvent | KeyboardEvent, row: OwnObjectRow): void {
   if (event instanceof KeyboardEvent && event.target !== event.currentTarget) return;
   if (event instanceof KeyboardEvent && event.key === " ") event.preventDefault();
   if (row.state === "killing") return;
-  props.form.edit(row.name);
+  if (props.form.editing !== row.name && !props.form.typed) props.form.edit(row.name);
   emit("select", row.name, event.ctrlKey || event.metaKey);
 }
 

@@ -7,10 +7,12 @@
 // taken. When Internet stations (`igate/enabled`) or Show Internet packets heard by radio
 // (`igate/show_gated`) is switched while the replay is open, the span
 // is asked again, because the daemon answers another set; the new one plays on from the time it
-// was at, paused if it was paused.
+// was at, paused if it was paused. A span asked and not had when the socket opens again is asked
+// again.
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import type { DaemonContext } from "@/composables/useDaemonContext";
 import { endWithTheSocket } from "@/composables/useInFlight";
+import { onReopen } from "@/composables/useReopened";
 import { DEFAULT_HOURS, DEFAULT_SPEED, replayData, type ReplayData } from "@/lib/replay";
 
 const TICK_MS = 100;
@@ -29,7 +31,7 @@ export function useReplay(
   let last = 0;
 
   function tick(): void {
-    const now = Date.now();
+    const now = performance.now();
     const gone = now - last;
     last = now;
     const span = data.value;
@@ -42,7 +44,7 @@ export function useReplay(
     if (timer !== null) clearInterval(timer);
     timer = null;
     if (!on) return;
-    last = Date.now();
+    last = performance.now();
     timer = setInterval(tick, TICK_MS);
   });
   onScopeDispose(() => {
@@ -64,17 +66,25 @@ export function useReplay(
   watch(
     () => (page.igate.value ? `${page.igate.value.enabled} ${page.igate.value.show_gated}` : undefined),
     (now, before) => {
-      if (now === undefined || before === undefined || (data.value === null && asked.value === null)) return;
-      const was = data.value ? { at: at.value, playing: playing.value } : resume;
-      ask(hours.value);
-      resume = was;
+      if (now !== undefined && before !== undefined && (data.value !== null || asked.value !== null)) askAgain();
     },
   );
 
   endWithTheSocket(page.connection, () => (asked.value = null));
+  /** The replay is open: a span was asked and the replay not stopped since. */
+  let wanted = false;
+  if (page.connection) onReopen(page.connection, () => wanted && data.value === null && askAgain());
+
+  /** The span asked again, to play on from where it was. */
+  function askAgain(): void {
+    const was = data.value ? { at: at.value, playing: playing.value } : resume;
+    ask(hours.value);
+    resume = was;
+  }
 
   function ask(span: number = hours.value): void {
     hours.value = span;
+    wanted = true;
     resume = null;
     playing.value = false;
     data.value = null;
@@ -82,6 +92,7 @@ export function useReplay(
   }
 
   function stop(): void {
+    wanted = false;
     playing.value = false;
     data.value = null;
     asked.value = null;

@@ -24,7 +24,7 @@ import {
   usualGap,
   type Point,
 } from "@/lib/chart";
-import { clockText } from "@/lib/format";
+import { clockText, monthDayText } from "@/lib/format";
 
 const props = withDefaults(
   defineProps<{
@@ -110,10 +110,14 @@ const shown = computed(() => {
     ? null
     : { p, at: x.value(p.t), top: y.value(p.v), hovered: hover.value !== null };
 });
+const DAY_MS = 86_400_000;
+/** The time of a reading; over more than a day with its day, as a time of day is there several times. */
+const timeText = (ms: number): string =>
+  props.to - props.from > DAY_MS ? `${monthDayText(ms)} ${clockText(ms)}` : clockText(ms);
 const readout = computed(() =>
   shown.value === null
     ? ""
-    : `${props.numberText(shown.value.p.v ?? 0, props.valueDecimals)} ${props.unit}  ${clockText(new Date(shown.value.p.t).toISOString())}`,
+    : `${props.numberText(shown.value.p.v ?? 0, props.valueDecimals)} ${props.unit}  ${timeText(shown.value.p.t)}`,
 );
 
 function move(event: PointerEvent): void {

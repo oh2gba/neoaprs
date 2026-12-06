@@ -189,4 +189,31 @@ describe("the replay and the socket", () => {
     expect(replay.loading.value).toBe(false);
     scope.stop();
   });
+
+  it("asks the span again when the socket opens again before its answer came, and not after it stopped", async () => {
+    const connection = shallowRef<Connection>("open");
+    const send = vi.fn((_command: Command) => true);
+    const scope = effectScope();
+    const replay = scope.run(() =>
+      useReplay({ send, positionHistory: shallowRef(null), igate: shallowRef(null), connection }),
+    );
+    if (!replay) throw new Error("no replay");
+    replay.ask(6);
+    connection.value = "closed";
+    await nextTick();
+    connection.value = "open";
+    await nextTick();
+    expect(send.mock.calls.map(([command]) => command)).toEqual([
+      { cmd: "position_history", hours: 6 },
+      { cmd: "position_history", hours: 6 },
+    ]);
+    expect(replay.loading.value).toBe(true);
+    replay.stop();
+    connection.value = "closed";
+    await nextTick();
+    connection.value = "open";
+    await nextTick();
+    expect(send).toHaveBeenCalledTimes(2);
+    scope.stop();
+  });
 });

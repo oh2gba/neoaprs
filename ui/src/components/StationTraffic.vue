@@ -16,6 +16,7 @@ import { PACKETS_TABLE } from "@/lib/layout";
 import { readingText } from "@/lib/signal";
 import { isTrafficOf, mergeTraffic, nextDeadline, queryState, trafficKey, type QueryState } from "@/lib/stationtraffic";
 import type { PacketRow } from "@/protocol/protocol";
+import { stationNow } from "@/lib/pageclock";
 
 const props = defineProps<{ call: string }>();
 const { send, packets, stationTrafficByCall, config, connection } = useDaemonContext();
@@ -58,18 +59,18 @@ const rows = computed(() =>
 );
 
 /** The time the states are read at, moved on when a query's wait is over. */
-const now = ref(Date.now());
+const now = ref(stationNow());
 let timer: ReturnType<typeof setTimeout> | undefined;
 watch(
   [rows, now],
   () => {
     clearTimeout(timer);
     const due = nextDeadline(props.call, rows.value, now.value);
-    if (due !== null) timer = setTimeout(() => (now.value = Date.now()), Math.max(0, due - Date.now()) + 50);
+    if (due !== null) timer = setTimeout(() => (now.value = stationNow()), Math.max(0, due - stationNow()) + 50);
   },
   { immediate: true },
 );
-watch(rows, () => (now.value = Date.now()));
+watch(rows, () => (now.value = stationNow()));
 onBeforeUnmount(() => clearTimeout(timer));
 
 /** The radio's measured SNR ("SNR −3 dB") for a packet the station sent; null if none. */

@@ -167,17 +167,29 @@ describe("the Digipeater group", () => {
       expect(document.activeElement?.id).toBe("set-radio-2-digipeat");
     });
 
-    it("saves Fill-in with Back to Fill-in, and with Escape", async () => {
+    it("saves Fill-in with Back to Fill-in", async () => {
       const back = await chosen();
       caution()?.querySelector<HTMLElement>(".widecaution-back")?.click();
       await flushPromises();
       expect(saved(back.send)).toEqual([{ "radio/2/digipeat": "fillin" }]);
       expect((back.wrapper.find("#set-radio-2-digipeat").element as HTMLSelectElement).value).toBe("fillin");
+    });
+
+    it("leaves the choice in force with Escape or a press beside it, and saves nothing", async () => {
       const escape = await chosen();
       caution()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
       await flushPromises();
-      expect(saved(escape.send)).toEqual([{ "radio/2/digipeat": "fillin" }]);
+      expect(saved(escape.send)).toEqual([]);
       expect(caution()).toBeNull();
+      expect((escape.wrapper.find("#set-radio-2-digipeat").element as HTMLSelectElement).value).toBe("off");
+      escape.wrapper.unmount();
+      const beside = await chosen();
+      const backdrop = document.querySelector<HTMLElement>(".explaindialog-backdrop");
+      backdrop?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      await flushPromises();
+      expect(saved(beside.send)).toEqual([]);
+      expect(caution()).toBeNull();
+      expect((beside.wrapper.find("#set-radio-2-digipeat").element as HTMLSelectElement).value).toBe("off");
     });
 
     it("does not open when the tab is opened with Wide already set", async () => {

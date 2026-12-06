@@ -41,7 +41,11 @@ const frequencies = computed(() => props.radio.row.modem?.frequencies ?? []);
 /** A dial in Hz as the suggested frequencies write it (`28.1800 MHz USB`), and back. */
 const dialOfHz = (hz: string): string => (hz === "" ? "" : `${(Number(hz) / 1e6).toFixed(4)} MHz USB`);
 const hzOfDial = (dial: string): string => (dial === "" ? "" : String(Math.round(parseFloat(dial) * 1e6)));
-const stored = computed(() => dialOfHz(props.settings.draft[dialKey.value] ?? ""));
+/** The stored dial as the list writes it, the list's sideband kept; else as USB. */
+const stored = computed(() => {
+  const hz = props.settings.draft[dialKey.value] ?? "";
+  return frequencies.value.find((f) => hz !== "" && hzOfDial(f.dial) === hz)?.dial ?? dialOfHz(hz);
+});
 /** The number being typed after Other was chosen; null while the box shows the stored dial. */
 const typing = ref<string | null>(null);
 const typed = computed(

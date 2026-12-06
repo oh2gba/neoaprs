@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The rows of the computer's own alert, which the station keeps: Notification (NeoAPRS's silent
 // pop-up, there only where the computer can show one), Command, and while Command is ticked its
-// line with Test. Test of the Notification shows the pop-up; the answers go to the toast (`say`).
+// line with Test; the Android app runs no command, so it has no Command. Test of the Notification
+// shows the pop-up; the answers go to the toast (`say`).
 import { computed, watch } from "vue";
 import SettingsField from "@/components/SettingsField.vue";
 import { t } from "@/i18n";
@@ -9,6 +10,7 @@ import { ALERT_KEY, useAlertTest } from "@/composables/useAlertTest";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import type { Settings } from "@/composables/useSettings";
 import type { SettingsFormState } from "@/composables/useSettingsForm";
+import { inAndroidApp } from "@/lib/neoapp";
 import { fieldFor, valueFor } from "@/lib/settings";
 import { inputId } from "@/lib/settingsradio";
 
@@ -42,7 +44,9 @@ for (const answer of [command.result, popup.result]) watch(answer, (result) => r
 /** Whether the computer can show NeoAPRS's own pop-up. */
 const canPopup = computed(() => status.value?.popup === true);
 const calledOn = computed(() => draft[COMMAND_ON] === "true");
-const rows = computed(() => [POPUP, COMMAND_ON, ALERT_KEY].filter((key) => key !== POPUP || canPopup.value));
+const rows = computed(() =>
+  [POPUP, ...(inAndroidApp() ? [] : [COMMAND_ON, ALERT_KEY])].filter((key) => key !== POPUP || canPopup.value),
+);
 </script>
 
 <template>

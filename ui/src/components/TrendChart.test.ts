@@ -32,6 +32,11 @@ describe("TrendChart", () => {
     expect(wrapper.find(".trend-cursor").exists()).toBe(false);
   });
 
+  it("says the day of the time too over seven days, where a time of day is there seven times", () => {
+    const week = make({ from: TO - 168 * HOUR });
+    expect(week.find(".trend-read").text()).toMatch(/^7\.0 °C {2}10-21 \d\d:\d\d:\d\d$/);
+  });
+
   it("shows a line, a dot and the value and time of the nearest observation under the pointer, and takes them away when it leaves", async () => {
     const wrapper = make();
     const svg = wrapper.find("svg");

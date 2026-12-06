@@ -15,7 +15,7 @@ import type { SettingsFormState } from "@/composables/useSettingsForm";
 import { pageRadio } from "@/lib/radios";
 import type { CardLevelsRow, RadioRow } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon } from "@/test/context";
-import { configValues, modemState, radioRow, radiosTopic, soundCardModem, status } from "@/test/fixtures";
+import { configValues, modemState, radioRow, radiosTopic, soundCardModem, status, toastOf } from "@/test/fixtures";
 import { stubWidth } from "@/test/width";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -218,6 +218,19 @@ describe("the sound card's own levels in a Sound card radio's box", () => {
     await rx.trigger("change");
     expect(daemon.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/3/rx_card": "20" } });
     expect(daemon.send.mock.calls.map(([c]) => c.cmd)).not.toContain("radio_change");
+  });
+
+  it("puts the thumb back at the card's level when the daemon refuses the save", async () => {
+    const { daemon, wrapper, box } = make(FTX1);
+    mounted = wrapper;
+    await flushPromises();
+    const tx = box().find(".txlevel input[type=range]");
+    (tx.element as HTMLInputElement).value = "80";
+    await tx.trigger("change");
+    expect((tx.element as HTMLInputElement).value).toBe("80");
+    await tell(daemon, { lastError: toastOf("set_config: radio/3/tx_card: refused", "setting.not_among") });
+    expect((box().find(".txlevel input[type=range]").element as HTMLInputElement).value).toBe("38");
+    expect(box().find(".txlevel .cardslider-value").text()).toBe("38 %");
   });
 
   it("leaves the thumb under the pointer while it is dragged, whatever level the row says meanwhile", async () => {

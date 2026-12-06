@@ -376,6 +376,15 @@ describe("ObjectForm", () => {
     expect(sent).toMatchObject([{ cmd: "object_set", qru_group: "", on_request: false }]);
   });
 
+  it("keeps the code field of Other… chosen after a standard category on a form with nothing else in it", async () => {
+    const { field, input } = form([], false);
+    const select = () => field("Category")?.find<HTMLSelectElement>("select");
+    await select()?.setValue("RP2M");
+    await select()?.setValue("other");
+    expect(select()?.element.value).toBe("other");
+    expect(input("Code")?.exists()).toBe(true);
+  });
+
   it("takes a word of our own with Other…, in capitals, in a field with its (i), and sends it", async () => {
     const { wrapper, input, field, sent } = form();
     const select = () => field("Category")?.find<HTMLSelectElement>("select");
@@ -388,7 +397,8 @@ describe("ObjectForm", () => {
       "Your own category: 8 letters or digits at most, not INFO or NEXT. Stations ask for it by this word.",
     );
     await input("Code")?.setValue("mynet");
-    expect(input("Code")?.element.value).toBe("MYNET");
+    expect(input("Code")?.classes()).toContain("qru-code");
+    expect(cssRule(".objform .qru-code")).toMatch(/text-transform:\s*uppercase/);
     expect(field("Code")?.classes()).not.toContain("invalid");
     await input("Send only when asked")?.setValue(true);
     await wrapper.find<HTMLInputElement>("input[maxlength='9']").setValue("PUB");

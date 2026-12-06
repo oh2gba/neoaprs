@@ -3,7 +3,8 @@
 // choice (Disabled, Fill-in, Wide) on Packet, a tick (Fill-in or Disabled) on a radio without Wide
 // (Mercury, LoRa, Packet on HF). The group's (i)
 // says what each choice repeats, with the picture. Not there while no radio may repeat. Choosing Wide
-// asks first (WideCaution): Keep Wide saves it, Back to Fill-in saves Fill-in.
+// asks first (WideCaution): Keep Wide saves it, Back to Fill-in saves Fill-in, Escape or a press
+// beside it leaves the choice in force.
 import { computed, ref } from "vue";
 import WideCaution from "@/components/WideCaution.vue";
 import InfoTip from "@/components/InfoTip.vue";
@@ -43,10 +44,12 @@ function choose(key: string, value: string): void {
   if (value === "wide") asking.value = key;
   else props.form.choose({ [key]: value });
 }
-function answer(value: "wide" | "fillin"): void {
+function answer(value: "wide" | "fillin" | null): void {
   const key = asking.value;
   asking.value = null;
-  if (key !== null) props.form.choose({ [key]: value });
+  if (key === null) return;
+  if (value === null) settings.cancel(key);
+  else props.form.choose({ [key]: value });
 }
 const opener = (key: string): HTMLElement | null => document.getElementById(inputId(key));
 </script>
@@ -75,7 +78,7 @@ const opener = (key: string): HTMLElement | null => document.getElementById(inpu
       />
     </template>
     <Teleport v-if="asking !== null" to="body">
-      <WideCaution :opener="opener(asking)" @keep="answer('wide')" @back="answer('fillin')" />
+      <WideCaution :opener="opener(asking)" @keep="answer('wide')" @back="answer('fillin')" @cancel="answer(null)" />
     </Teleport>
   </SettingsGroup>
 </template>

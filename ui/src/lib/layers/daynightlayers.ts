@@ -5,26 +5,17 @@
 // whenever the style is set.
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { paletteColor } from "@/lib/alohalayers";
+import { firstTopName } from "@/lib/basemapstyle";
 import type { DayNightCollection } from "@/lib/layers/daynight";
 
 const DAYNIGHT_SOURCE = "daynight";
 const FADE_FROM = 5;
 const FADE_TO = 6;
 
-/** The first layer of names above the last layer that is not names, if there is one. */
-function firstNamesAbove(map: MapLibreMap): string | undefined {
-  const layers = map.getStyle().layers;
-  let last = -1;
-  layers.forEach((layer, at) => {
-    if (layer.type !== "symbol") last = at;
-  });
-  return layers[last + 1]?.id;
-}
-
 export function addDayNightLayers(map: MapLibreMap, data: DayNightCollection): void {
   if (map.getSource(DAYNIGHT_SOURCE)) return;
   map.addSource(DAYNIGHT_SOURCE, { type: "geojson", data });
-  const names = firstNamesAbove(map);
+  const names = firstTopName(map.getStyle().layers);
   const shades = [
     { depth: "twilight", token: "--map-twilight", fallback: "rgba(11, 26, 58, 0.1)" },
     { depth: "night", token: "--map-night", fallback: "rgba(11, 26, 58, 0.14)" },

@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PopupHelp from "@/components/PopupHelp.vue";
+import { shown } from "@/test/shown";
 import { openedAt, resetSeen } from "@/test/fakealert";
 
 const FIREFOX_LINUX = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
@@ -23,7 +24,7 @@ function panel(userAgent: string, host = "neoaprs-pi.local", extra: Record<strin
   return mount(PopupHelp);
 }
 
-const steps = (wrapper: ReturnType<typeof panel>) => wrapper.findAll("ol li").map((li) => li.text());
+const steps = (wrapper: ReturnType<typeof panel>) => wrapper.findAll("ol li").map((li) => shown(li));
 const copyButton = (wrapper: ReturnType<typeof panel>, n: number) => wrapper.findAll(".copyfield button")[n];
 
 afterEach(() => {
@@ -85,7 +86,7 @@ describe("the steps to allow notifications", () => {
     await copyButton(wrapper, 0)?.trigger("click");
     await flushPromises();
     expect(writeText).toHaveBeenCalledExactlyOnceWith("192.168.1.20");
-    expect(copyButton(wrapper, 0)?.text()).toBe("Copied");
+    expect(shown(copyButton(wrapper, 0))).toBe("Copied");
   });
 
   it("copies the flags address and the origin for Chrome", async () => {

@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useSure } from "@/composables/useSure";
+import { SURE_GAP_MS, setSureGap, useSure } from "@/composables/useSure";
 
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => {
+  vi.useFakeTimers();
+  setSureGap(SURE_GAP_MS);
+});
 afterEach(() => vi.useRealTimers());
 
 describe("useSure", () => {
@@ -10,7 +13,20 @@ describe("useSure", () => {
     const act = vi.fn();
     sure.press(1, act);
     expect([sure.armed.value, act.mock.calls.length]).toEqual([1, 0]);
+    vi.advanceTimersByTime(SURE_GAP_MS);
     sure.press(1, act);
+    expect([sure.armed.value, act.mock.calls.length]).toEqual([null, 1]);
+  });
+
+  it("takes no double-click for the second press: one within half a second of the first is ignored", () => {
+    const sure = useSure<string>();
+    const act = vi.fn();
+    sure.press("k", act);
+    vi.advanceTimersByTime(150);
+    sure.press("k", act);
+    expect([sure.armed.value, act.mock.calls.length]).toEqual(["k", 0]);
+    vi.advanceTimersByTime(450);
+    sure.press("k", act);
     expect([sure.armed.value, act.mock.calls.length]).toEqual([null, 1]);
   });
 

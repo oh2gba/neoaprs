@@ -9,7 +9,7 @@
 // read from styles/tokens.css).
 import type { ExpressionSpecification, GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { paletteColor } from "@/lib/alohalayers";
-import { FONT_REGULAR } from "@/lib/basemapstyle";
+import { FONT_REGULAR, firstTopName } from "@/lib/basemapstyle";
 import { MARKS, markBox, type MarkName } from "@/lib/layers/marks";
 import { NO_TRAIL } from "@/lib/layers/trail";
 import type { TrackCollection } from "@/lib/tracks";
@@ -114,14 +114,6 @@ function addTrafficImages(map: MapLibreMap): void {
   }
 }
 
-/**
- * The first of the base map's name layers, before which the names of things go; none on a blank
- * map.
- */
-function firstBaseName(map: MapLibreMap): string | undefined {
-  return map.getStyle().layers.find((layer) => layer.type === "symbol")?.id;
-}
-
 export function addTrafficLayers(
   map: MapLibreMap,
   data: TrafficCollection = NO_TRAFFIC,
@@ -131,8 +123,7 @@ export function addTrafficLayers(
   if (map.getSource(TRAFFIC_SOURCE)) return;
   const ink = paletteColor("--map-label", "#1d2125");
   const halo = paletteColor("--map-halo", "rgba(255, 255, 255, 0.9)");
-  // asked before the marks are added: the page's own layers come after the base map's
-  const before = firstBaseName(map);
+  const before = firstTopName(map.getStyle().layers);
   map.addSource(TRAFFIC_SOURCE, { type: "geojson", data });
   // The trail of the thing whose card is open goes under the marks, over the grid and circles
   // made first.

@@ -158,8 +158,8 @@ useResized(stack, resized);
 // The cards behind a closing card are pinned where they stand before the page is drawn without it;
 // an opened card takes the first free slot once it is in the page. Watched as one string so that a
 // packet more from the same call is no change.
-const callsKey = (): string => props.rows.map((row) => row.call).join(" ");
-const callsIn = (key: string): string[] => (key === "" ? [] : key.split(" "));
+const callsKey = (): string => JSON.stringify(props.rows.map((row) => row.call));
+const callsIn = (key: string | undefined): string[] => (key === undefined ? [] : (JSON.parse(key) as string[]));
 watch(callsKey, (key, was) => {
   const calls = callsIn(key);
   const before = callsIn(was);

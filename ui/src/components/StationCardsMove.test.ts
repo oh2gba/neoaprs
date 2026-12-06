@@ -281,6 +281,17 @@ describe("StationCards: moving a card never moves another", () => {
     expect(spot(wrapper, "OH2ZWB")).toEqual({ left: "348px", top: "386px", moved: true });
   });
 
+  it("keeps the place of a moved object whose name has a space when another card closes", async () => {
+    const net = station("ARES NET", { kind: "object", lat: 60.25, lon: 24.95 });
+    const wrapper = make([A, net]);
+    drag(wrapper, "ARES NET", [450, 600], [800, 300]);
+    await wrapper.vm.$nextTick();
+    const moved = style(wrapper, "ARES NET");
+    await wrapper.setProps({ rows: [net] });
+    expect(style(wrapper, "ARES NET")).toEqual(moved);
+    expect(card(wrapper, "ARES NET").classes()).toContain("moved");
+  });
+
   it("opens a third card in the slot that the moved card left (the first free one, from the left)", async () => {
     const wrapper = make([A, B]);
     drag(wrapper, "OH2ZWA", [100, 600], [700, 300]);

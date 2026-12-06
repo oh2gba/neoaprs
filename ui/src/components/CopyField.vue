@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // A text to type elsewhere (an address, a command) in a box that selects on one click, with a
-// Copy button.
+// Copy button that says Copied or Not copied for two seconds in the room of the longest of the
+// three (`.twowords`), so nothing beside or under it moves.
 import { onBeforeUnmount, ref } from "vue";
 import { t } from "@/i18n";
 import { copyText } from "@/lib/clipboard";
 
 const props = defineProps<{ text: string }>();
 
-const state = ref<"help.copy" | "help.copied" | "help.not_copied">("help.copy");
+const STATES = ["help.copy", "help.copied", "help.not_copied"] as const;
+const state = ref<(typeof STATES)[number]>("help.copy");
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 async function copy(): Promise<void> {
@@ -21,6 +23,16 @@ onBeforeUnmount(() => clearTimeout(timer));
 <template>
   <span class="copyfield">
     <code class="mono">{{ text }}</code>
-    <button type="button" class="btn small" @click="copy">{{ t(state) }}</button>
+    <button type="button" class="btn small" @click="copy">
+      <span class="twowords"
+        ><span
+          v-for="one in STATES"
+          :key="one"
+          :class="{ 'twowords-off': one !== state }"
+          :aria-hidden="one !== state || undefined"
+          >{{ t(one) }}</span
+        ></span
+      >
+    </button>
   </span>
 </template>

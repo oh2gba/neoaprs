@@ -1,6 +1,7 @@
 import { enableAutoUnmount } from "@vue/test-utils";
 import { afterEach } from "vitest";
 import { setLocale } from "@/i18n";
+import { setSureGap } from "@/composables/useSure";
 import { setViewerZone, takeClock } from "@/lib/format";
 import { takeUnits } from "@/lib/units";
 
@@ -17,6 +18,11 @@ afterEach(() => takeUnits(undefined));
 // theirs until a test gives a config with `units/utc`.
 setViewerZone("Europe/Helsinki");
 afterEach(() => takeClock(undefined));
+
+// The second press of a press-twice button counts however soon it comes (a test's presses come at
+// once); the tests of useSure and of a double-click set the page's gap.
+setSureGap(0);
+afterEach(() => setSureGap(0));
 
 // A real socket is never opened either: a running page would reach the machine's daemon. Tests that
 // need a socket use FakeSocket.

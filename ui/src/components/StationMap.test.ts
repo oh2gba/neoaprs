@@ -233,7 +233,7 @@ describe("StationMap", () => {
     });
   });
 
-  it("draws the tracks again once a minute and when a station changes, not at every tick of the clock", async () => {
+  it("draws the tracks again once a minute and when a track changes, not at every tick of the clock", async () => {
     const wrapper = await mounted({ aging: aging(10) });
     FakeMap.last().fire("style.load");
     const calls = () => FakeMap.last().getSource("tracks")?.setData.mock.calls.length ?? 0;
@@ -243,6 +243,10 @@ describe("StationMap", () => {
     await wrapper.setProps({ now: NOW + 65_000 });
     expect(calls()).toBe(before + 1);
     await wrapper.setProps({ stations: stations() });
+    expect(calls()).toBe(before + 1);
+    const moved = stations();
+    moved.set("OH2PU-9", { ...moved.get("OH2PU-9")!, track: [[ago(30), 60.2, 24.66]] });
+    await wrapper.setProps({ stations: moved });
     expect(calls()).toBe(before + 2);
   });
 

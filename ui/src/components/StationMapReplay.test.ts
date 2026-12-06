@@ -78,7 +78,7 @@ describe("the replay of the map", () => {
   });
 
   it("asks for the span, hides the live map and plays the stations where they were, with their trails", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date", "performance"] });
     const { wrapper, daemon } = await mounted();
     const map = FakeMap.last();
     expect(liveLayers.every((id) => map.layers.includes(id))).toBe(true);

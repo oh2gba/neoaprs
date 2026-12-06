@@ -549,6 +549,27 @@ describe("the Mercury radio's type, Tune and the keying test", () => {
     expect(keyTest(group).element.disabled).toBe(true);
   });
 
+  it("takes a double-click on Stop as one press: a press before the modem tells its change, or a second has gone, is ignored", async () => {
+    vi.useFakeTimers();
+    try {
+      const { group, send, daemon } = make({}, running("tune"));
+      await tune(group).trigger("click");
+      await tune(group).trigger("click");
+      const tunes = () => send.mock.calls.filter(([c]) => c.cmd === "radio_tune").map(([c]) => c);
+      expect(tunes()).toEqual([{ cmd: "radio_tune", radio: 2, on: false }]);
+      await tell(daemon, { radios: radiosTopic(...running("")) });
+      await tune(group).trigger("click");
+      expect(tunes()).toHaveLength(2);
+      await tune(group).trigger("click");
+      expect(tunes()).toHaveLength(2);
+      vi.advanceTimersByTime(1000);
+      await tune(group).trigger("click");
+      expect(tunes()).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("has no aria-pressed on Tune: the label that swaps to Stop says it", () => {
     for (const test of ["", "tune"] as const)
       expect(tune(make({}, running(test)).group).attributes("aria-pressed"), test).toBeUndefined();
@@ -686,6 +707,12 @@ describe("a Mercury radio's reports to PSK Reporter", () => {
     expect(sets(send)).toEqual([{ "radio/2/psk_report": "true" }]);
     expect(dial(group).element.disabled).toBe(false);
     expect(number(group).element.disabled, "a dial of the list is no number to type").toBe(true);
+  });
+
+  it("shows a suggested dial on the lower sideband as it is in the list once stored, not as Other", () => {
+    const lsb = [fmRow(), hfRow({}, { frequencies: [{ band: "80 m", dial: "3.5850 MHz LSB" }] })];
+    const { group } = make({}, lsb, reporting({ "radio/2/dial": "3585000" }));
+    expect(dial(group).element.value).toBe("3.5850 MHz LSB");
   });
 
   it("stores a suggested dial when it is chosen", async () => {

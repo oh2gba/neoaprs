@@ -1,4 +1,4 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import KeyMenu from "@/components/KeyMenu.vue";
 
@@ -37,6 +37,21 @@ describe("the Key menu of a conversation", () => {
     expect(forget?.classes()).toContain("danger");
     await forget?.trigger("click");
     expect(wrapper.emitted("forget")).toEqual([["OH2RDG"]]);
+    wrapper.unmount();
+  });
+
+  it("puts the focus on Send my key when the key is forgotten, so that Esc still closes the box", async () => {
+    const { wrapper, button } = menu(theirs);
+    await button.trigger("click");
+    const forget = wrapper.findAll<HTMLButtonElement>(".keybox-buttons button")[1];
+    forget?.element.focus();
+    await forget?.trigger("click");
+    await forget?.trigger("click");
+    await wrapper.setProps({ theirs: null });
+    await flushPromises();
+    expect(document.activeElement?.textContent?.trim()).toBe("Send my key");
+    await wrapper.find(".keymenu").trigger("keydown", { key: "Escape" });
+    expect(wrapper.find(".route-box").exists()).toBe(false);
     wrapper.unmount();
   });
 

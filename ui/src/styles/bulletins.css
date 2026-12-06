@@ -224,3 +224,8 @@
 .qru-count {
   opacity: 0.75;
 }
+/* an object's own category code, shown in capitals as it is sent; the typed text is left as it is,
+   so the caret stays where it was */
+.objform .qru-code {
+  text-transform: uppercase;
+}
