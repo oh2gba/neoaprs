@@ -44,7 +44,7 @@ const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** Where a colour may be written besides tokens.css: the map's style, and the layers that give
  * it a colour (they read the tokens and keep a literal where there is no style sheet). */
-const EXCEPTIONS = [/^lib\/basemapstyle\.ts$/, /^lib\/(layers\/)?[a-z]+layers\.ts$/];
+const EXCEPTIONS = [/^lib\/(basemapstyle|maplooks)\.ts$/, /^lib\/(layers\/)?[a-z]+layers\.ts$/];
 const LITERAL = /(?<![\w&])#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|hwb)\(/;
 
 /** The style the page is drawn with: the style sheets (but the tokens) and the <style> of every
