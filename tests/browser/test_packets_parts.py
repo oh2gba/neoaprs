@@ -8,7 +8,7 @@ import pytest
 
 from tests.browser import drive
 
-PARTS = ["Time", "Dir", "Via", "Source", "Destination", "Path", "Type", "Data"]
+PARTS = ["Time", "Via", "Source", "Destination", "Path", "Type", "Data"]
 RAW = ["Time", "Dir", "Via", "Packet"]
 HEADS = "#pane-packets table.packets thead th"
 TICK = "#pane-packets fieldset.filters label.check input"

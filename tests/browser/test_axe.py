@@ -51,7 +51,7 @@ def test_no_serious_finding_of_axe_on_any_tab(browser: Any, demo: Any, faults: A
 
 
 def open_feedback(page: Any) -> None:
-    """Feedback as a person finds it: in the top bar, or on a phone in the tab bar's More menu."""
+    """Feedback as a person finds it, in the top bar or on a phone in the tab bar's More menu: it opens Neo."""
     if page.locator(".appheader .headfeedback").count() == 1:
         page.locator(".appheader .headfeedback").click()
     else:
@@ -60,17 +60,16 @@ def open_feedback(page: Any) -> None:
 
 
 @pytest.mark.parametrize("width", WIDTHS)
-def test_no_serious_finding_of_axe_in_the_feedback_window_and_the_doctor_window(
+def test_no_serious_finding_of_axe_in_neo_and_the_doctor_window(
     browser: Any, demo: Any, faults: Any, width: int
 ) -> None:
     found: list[str] = []
     for theme in ("light", "dark"):
         with drive.opened(browser, demo.url, faults, width=width, theme=theme) as page:
             open_feedback(page)
-            page.wait_for_selector(".logsdialog textarea")
+            page.wait_for_selector(".neoconvo .neo-first")
             drive.settle(page)
-            found += [f"feedback window, {theme}: {line}" for line in findings(page)]
-            page.keyboard.press("Escape")
+            found += [f"Neo, {theme}: {line}" for line in findings(page)]
             drive.show_tab(page, "settings")
             page.locator("#set-help-check").click()
             page.wait_for_function("() => document.querySelectorAll('.doctordialog .doctordialog-whole').length === 2")

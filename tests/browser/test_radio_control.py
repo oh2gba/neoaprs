@@ -191,7 +191,7 @@ def test_the_mark_s_menu_chooses_the_frequency_and_nothing_moves(
         found = [f"the menu: {line}" for line in findings(page, language)]
         page.keyboard.press("Escape")
         page.locator(".dialmenu").wait_for(state="detached")
-        for hz, shown in ((28_180_000, "28.180"), (14_107_000, "14.107"), (7_054_100, "7.054")):
+        for hz, shown in ((28_180_000, "28.180"), (14_107_000, "14.107"), (7_041_000, "7.041")):
             chosen_on_the_mark(page, hz, shown)
             assert page.evaluate(MARK) == before, f"{shown}: the mark keeps its place and size"
         found += [f"after the choices: {line}" for line in findings(page, language)]
@@ -225,8 +225,10 @@ def test_the_radios_mark_of_three_radios_opens_the_dummy_mercury_s_frequencies(
 ) -> None:
     with drive.opened(browser, demo.url, faults, width=width) as page:
         open_menu(page)
+        page.locator(f'.dialmenu [data-radio="{demo.radios["dummy-hf"]}"]').click()
+        page.locator(".dialmenu [data-hz]").first.wait_for()
         hz = page.locator(".dialmenu [data-hz]").evaluate_all("items => items.map(i => i.dataset.hz)")
-        assert "7054100" in hz, hz
+        assert "7041000" in hz, hz
         page.locator(".dialmenu [data-item=settings]").click()
         page.wait_for_function("() => document.getElementById('pane-settings')?.checkVisibility()")
 

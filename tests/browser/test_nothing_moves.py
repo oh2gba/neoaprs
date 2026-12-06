@@ -131,7 +131,7 @@ def test_a_count_coming_on_a_tab_moves_nothing_of_the_page(
 def test_a_path_typed_in_route_on_a_radio_without_paths_moves_nothing(
     browser: Any, fresh_demo: Any, faults: Any, width: int
 ) -> None:
-    """The Path of a Route on Mercury is typed a key at a time, the bytes left under the text following it."""
+    """The Path of a Route on Mercury typed a key at a time: packed, the count under the text stays."""
     with drive.opened(browser, fresh_demo.url, faults, width=width, tab="messages") as page:
         page.locator(".convlist-add").click()
         page.locator("#msg-new-call").fill("OH3NEW")
@@ -148,8 +148,8 @@ def test_a_path_typed_in_route_on_a_radio_without_paths_moves_nothing(
         for key in "OH2GBA-15,OH2RCH-2,OH2RDK-7":
             moved, _ = drive.changes(page, "#pane-messages", ".route-box input[type=text]", partial(field.press, key))
             found += [f"{key!r}: {c}" for c in moved if c.now is not None]
-        assert page.locator("#pane-messages .compose .compose-left").inner_text() != left, (
-            "the bytes left follow the path typed"
+        assert page.locator("#pane-messages .compose .compose-left").inner_text() == left, (
+            "packed on Mercury, a message's count stays whatever the path"
         )
     assert not found, f"at {width} px:\n  " + "\n  ".join(found[:30])
 

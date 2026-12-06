@@ -5,6 +5,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import SettingsForm from "@/components/SettingsForm.vue";
 import type { RadioRow } from "@/protocol/protocol";
+import { cssRule } from "@/test/css";
 import { fakeDaemon, tell, withDaemon } from "@/test/context";
 import {
   configValues,
@@ -126,5 +127,13 @@ describe("the radio's control in its box", () => {
       mounted?.unmount();
       mounted = null;
     }
+  });
+});
+
+describe("Radio control on a phone", () => {
+  it("keeps its list on a line of its own with the (i), the button and its answer on the line under", () => {
+    expect(cssRule(".size-phone .field-control:has(> .rigtest) > .input")).toMatch(
+      /flex-basis:\s*calc\(100% - var\(--info-w\) - 6px\)/,
+    );
   });
 });

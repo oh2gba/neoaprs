@@ -17,6 +17,8 @@ from tests.browser.test_every_screen import digi_log, digi_tell, findings, open_
 PANE = "#pane-digipeater"
 GATEWAY_INFO = f"{PANE} fieldset:has(.gateway-row) legend .info-toggle"
 ROWS = f"{PANE} tr.digilog-row"
+# both lists show a radio: the gateway in force
+SHOWN = "() => ['first', 'second'].every(which => document.querySelector(`#gateway-${which}`).value !== '')"
 
 
 def started(folder: Any, **radios: Any) -> Iterator[Demo]:
@@ -68,7 +70,8 @@ def holds_together(browser: Any, demo: Demo, faults: Any, language: str, width: 
             "a row a radio that may repeat: the choice where Wide is, else a tick"
         )
         assert page.locator(f"{PANE} .gateway-row").count() == gateways
-        assert page.locator(f"{PANE} .gateway-row ~ .statusfold").count() == gateways
+        if gateways:
+            assert page.evaluate(SHOWN), "the gateway's two lists show its radios"
         found = [f"filled: {line}" for line in findings(page, language)]
         open_everything(page, "digipeater")
         found += [f"all open: {line}" for line in findings(page, language)]
@@ -112,13 +115,13 @@ def test_the_gateway_made_and_unmade_by_its_lists_moves_nothing_above_them(
         was = {part: box_of(page, part) for part in lists}
         second = page.locator("#gateway-second")
         moved, _ = drive.changes(page, PANE, "#gateway-second", lambda: second.select_option(str(ids[1])))
-        page.locator(f"{PANE} .gateway-row ~ .statusfold").wait_for()
+        page.wait_for_function(SHOWN)
         drive.settle(page)
         assert {part: box_of(page, part) for part in lists} == was, "the lists stand where they stood"
         above = [str(c) for c in moved if c.now is not None and not c.after and not c.holds]
         assert not above, "moved above the gateway that came:\n  " + "\n  ".join(above)
         moved, _ = drive.changes(page, PANE, "#gateway-second", lambda: second.select_option(""))
-        page.locator(f"{PANE} .gateway-row ~ .statusfold").wait_for(state="detached")
+        page.wait_for_function(f"() => !({SHOWN})()")
         drive.settle(page)
         above = [str(c) for c in moved if c.now is not None and not c.after and not c.holds]
         assert not above, "moved above the gateway that went:\n  " + "\n  ".join(above)
@@ -135,7 +138,7 @@ def test_another_radio_chosen_moves_the_gateway_in_one_save(browser: Any, demo: 
         drive.show_tab(page, "digipeater")
         ids = radio_ids(page)
         pair_on(page, ids[0], ids[1])
-        page.locator(f"{PANE} .gateway-row ~ .statusfold").wait_for()
+        page.wait_for_function(SHOWN)
         drive.settle(page)
         page.evaluate(KEPT)
         page.locator("#gateway-second").select_option(str(ids[2]))
