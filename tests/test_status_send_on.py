@@ -492,6 +492,7 @@ async def test_a_daemon_with_both_radios_sends_the_status_on_the_ticked_one_and_
     )
     await e.start()
     await until(lambda: e.tnc.usable and e.hf.usable)
+    e.hf.door.frame_sec = 0.2
     assert status_radios(e.ctl.config.radios) == (1,), (
         "radio 1 ticked when radio 2 came beside it (sendonrule), as the operator's radios are"
     )
@@ -509,6 +510,9 @@ async def test_a_daemon_with_both_radios_sends_the_status_on_the_ticked_one_and_
     for _ in range(60):
         clock.advance(60)
         await e.ctl.rigstatus.poll()
+        # The door waits real seconds, this hour passes in an instant: a status still waiting when the next is
+        # due would be replaced by it, as it is on the air when it waits that long
+        await until(lambda: len(e.hf.door) == 0)
     await until(lambda: reports()[2] == 2)
     assert reports() == Counter({1: 6, 2: 2}), "ticked on HF alone: the FM radio is no longer one"
     await e.stop()
