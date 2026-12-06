@@ -29,6 +29,7 @@ def test_the_two_ticks_of_aprs_is_are_off_the_third_on_with_the_round_robin_serv
         "igate/gate",
         "igate/show_gated",
         "igate/server",
+        "igate/filter",
         "igate/password",
     ]
 

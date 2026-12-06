@@ -97,6 +97,7 @@ KEPT = {
     "igate/gate": "true",
     "igate/show_gated": "false",
     "igate/server": "euro.aprs2.net:14580",
+    "igate/filter": "m/50 b/OH2*",
     "igate/password": "19628",
     "gps/source": "gpsd",
     "gps/host": "10.0.0.7:2947",

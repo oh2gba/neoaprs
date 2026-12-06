@@ -684,8 +684,8 @@ async def test_a_gpsd_and_the_control_port_of_a_mercury_on_another_computer_are_
     assert (logging.WARNING, f"NEOAPRS_NO_DEVICES is set: no connection to {ELSEWHERE} (gpsd)") in said(caplog) and len(
         said(caplog)
     ) == 2
-    assert modem.state == "starting" and feed.state is Source.State.WAITING, (
-        "the modem part waits for the control port as for a Mercury that is not up yet"
+    assert (modem.state, modem.reason) == ("waiting", "no_answer") and feed.state is Source.State.WAITING, (
+        "the modem part waits for the control port of a Mercury that does not answer, and says so"
     )
     assert doors.untouched() and doors.connected == []
 

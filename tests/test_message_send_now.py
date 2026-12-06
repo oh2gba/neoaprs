@@ -12,6 +12,7 @@ import pytest
 
 from neoaprs import ax25
 from neoaprs.clock import utc
+from neoaprs.emailrule import INTERNET
 from neoaprs.mercurychannel import CHANNEL_BUSY, TRANSMITTING
 from neoaprs.message import MessageRecord, MessagingError
 from neoaprs.messagelog import MessageLog
@@ -310,7 +311,12 @@ async def test_a_message_over_the_internet_connection_is_refused(tmp_path: Path)
     e = Env(
         tmp_path,
         web=True,
-        settings={"igate/enabled": "true", "igate/gate": "true", "igate/server": server.address},
+        settings={
+            "igate/enabled": "true",
+            "igate/gate": "true",
+            "igate/server": server.address,
+            "email/radio": str(INTERNET),
+        },
     )
     e.ctl.messaging.tick_sec, e.ctl.messaging.pace.spacing_sec = 0.02, 0.0
     await e.start()
