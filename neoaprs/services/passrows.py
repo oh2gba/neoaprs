@@ -121,6 +121,7 @@ class Passer:
         table.note(offer_key(packet), now)
         if packet.direction == "out":
             self._handed[packet.radio_id] = now
+            self.relay.left_door(packet.radio_id, packet.info, now)
             return
         self._heard_again(packet.radio_id, packet)
         resend = self.relay.heard(packet, fresh)
@@ -206,6 +207,10 @@ class Passer:
         for radio in list(self._waiting):
             if (offer := self._waiting.get(radio)) is not None:
                 self._try(radio, offer, now)
+
+    def unsent(self, radio: RadioId, frame: ax25.Frame) -> None:
+        """A frame left the radio's door unsent (stale or refused): a retry of it is timed from now."""
+        self.relay.left_door(radio, frame.info, self._clock())
 
     def drop_waiting(self) -> None:
         """Drop waiting frames and the gateway's retries without counting them."""
@@ -446,7 +451,8 @@ class Passer:
             count.sent_at = now
             self.teller.passed(now, offer.row.heard, target.id, offer.gateway, packet, offer.was, offer.frame.path_text)
             if offer.kind == "pass":
-                self.relay.remember(offer, now, self.relay.draw(GATEWAY_RETRY_SEC, GATEWAY_RETRY_RANDOM_SEC))
+                retry_sec = self.relay.draw(GATEWAY_RETRY_SEC, GATEWAY_RETRY_RANDOM_SEC)
+                self.relay.remember(offer, now, retry_sec, target.limits.waits)
         self._counted.emit(target.id)
         self.sent_on(target, offer.frame, offer.raw, packet)
 

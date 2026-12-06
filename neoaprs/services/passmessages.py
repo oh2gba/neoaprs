@@ -43,7 +43,8 @@ Key = tuple[str, str, str]
 @dataclass(frozen=True)
 class Retry:
     offer: Offer
-    due: datetime
+    due: datetime | None  # None: the pass waits in its radio's door; the clock starts when it leaves
+    wait_sec: float = 0.0
 
 
 def _old_reply(frame: ax25.Frame) -> bool:
@@ -158,9 +159,10 @@ class Relay:
         )
         self._send(offer, now)
 
-    def remember(self, offer: Offer, now: datetime, retry_sec: float) -> None:
+    def remember(self, offer: Offer, now: datetime, retry_sec: float, waits: bool = False) -> None:
         """Keep the way the packet came, which way a message, ack or rej went, and a passed message for
-        its ack and the gateway's retry; a passed ack or rej uses up the entry."""
+        its ack and the gateway's retry; a passed ack or rej uses up the entry. `waits`: the pass may wait
+        in its radio's door, and the retry's time counts from when it leaves (`left_door`)."""
         packet, decoded, row = offer.packet, offer.packet.decoded, offer.row
         self.ways.note(packet.source, row.heard, row.sent, offer.came, now)
         if isinstance(decoded, Message) and (turn := turn_of(packet.source, decoded)):
@@ -171,7 +173,8 @@ class Relay:
             self.passed.note(Passed(packet.source, decoded.addressee, msg_id, row.heard, row.sent, now, decoded.text))
             key = _turn(packet.source, decoded, msg_id)
             self._retries.pop(key, None)
-            self._retries[key] = Retry(replace(offer, kind="retry"), now + timedelta(seconds=retry_sec))
+            due = None if waits else now + timedelta(seconds=retry_sec)
+            self._retries[key] = Retry(replace(offer, kind="retry"), due, retry_sec)
             while len(self._retries) > RETRY_KEEP_MAX:
                 del self._retries[next(iter(self._retries))]
         elif (answered := answered_id(packet)) is not None:
@@ -197,9 +200,16 @@ class Relay:
         msg_id = message_id(packet)
         return fresh and msg_id is not None and self._retries.pop((source, addressee, msg_id), None) is not None
 
+    def left_door(self, radio: RadioId, info: bytes, now: datetime) -> None:
+        """A frame left the door of `radio`, written or not sent: the retry of that pass is timed from now."""
+        for key, retry in self._retries.items():
+            if retry.due is None and retry.offer.row.sent == radio and retry.offer.frame.info == info:
+                self._retries[key] = replace(retry, due=now + timedelta(seconds=retry.wait_sec))
+                return
+
     def due(self, now: datetime) -> list[Offer]:
         """Return and forget the retries due now."""
-        found = [key for key, retry in self._retries.items() if retry.due <= now]
+        found = [key for key, retry in self._retries.items() if retry.due is not None and retry.due <= now]
         return [self._retries.pop(key).offer for key in found]
 
     def drop(self) -> None:
