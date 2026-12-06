@@ -11,7 +11,7 @@ from typing import Any
 
 from neoaprs.beaconrule import interval_words, send_on_radios
 from neoaprs.config import Config
-from neoaprs.emailrule import email_radio
+from neoaprs.emailrule import by_internet, email_radio
 from neoaprs.radiodial import mhz_text
 from neoaprs.radiospec import RadioId, RadioSpec, in_force_set, log_name
 from neoaprs.tncprofile import MERCURY_TYPES
@@ -164,7 +164,9 @@ def _send_on(f: Facts, c: Config) -> list[tuple[str, str]]:
     specs = list(c.radios)
     rows = [(label, _names(send_on_radios(key, specs), specs)) for key, label in SEND_ON_LABELS]
     mail = email_radio(specs, c.email_choice)
-    rows.append(("E-mail", _names(() if mail is None else (mail,), specs)))
+    rows.append(
+        ("E-mail", "Internet" if by_internet(specs, c.email_choice) else _names(() if mail is None else (mail,), specs))
+    )
     live = (f.live or {}).get("send_on")
     if not isinstance(live, dict):
         return [*rows, ("Objects, bulletins", NO_DAEMON)]

@@ -562,7 +562,7 @@ describe("the radio of email", () => {
         fakeDaemon({ radios: radiosTopic(radioRow(1, "kenwood-tnc2", { state: "waiting" }), radioRow(2, "mercury")) }),
       ),
     });
-    const retry = wrapper.findAll<HTMLButtonElement>("button").find((b) => b.text() === "Retry");
+    const retry = wrapper.findAll<HTMLButtonElement>("button").find((b) => b.text().startsWith("Retry"));
     expect([retry?.element.disabled, retry?.attributes("title")]).toEqual([true, "Packet: not connected"]);
   });
 
@@ -671,18 +671,23 @@ describe("a message to an internet service over the Internet connection", () => 
     expect((await sendOf(header("OTA", [], [], { radios: down, igate: shallowRef(listening) })))[0]).toBe(true);
   });
 
-  it("lets email go while its radio is down and the Internet connection carries messages", async () => {
-    const wrapper = mount(EmailPane, {
-      props: { thread: [], addresses: [] },
-      global: withDaemon(
-        fakeDaemon({
-          radios: radiosTopic(radioRow(1, "kenwood-tnc2", { state: "waiting" })),
-          igate: shallowRef(connected),
-        }),
-      ),
-    });
-    await wrapper.find("#mail-to").setValue("a@example.org");
-    await wrapper.find("#mail-text").setValue("hello");
-    expect(wrapper.find<HTMLButtonElement>(".mailform button[type='submit']").element.disabled).toBe(false);
+  it("lets email go while its radio is down only where the Internet is the way chosen, and holds it on the radio otherwise", async () => {
+    const sendDisabled = async (chosen: string) => {
+      const wrapper = mount(EmailPane, {
+        props: { thread: [], addresses: [] },
+        global: withDaemon(
+          fakeDaemon({
+            radios: radiosTopic(radioRow(1, "kenwood-tnc2", { state: "waiting" })),
+            igate: shallowRef(connected),
+            config: configValues({}, { "email/radio": chosen }),
+          }),
+        ),
+      });
+      await wrapper.find("#mail-to").setValue("a@example.org");
+      await wrapper.find("#mail-text").setValue("hello");
+      return wrapper.find<HTMLButtonElement>(".mailform button[type='submit']").element.disabled;
+    };
+    expect(await sendDisabled("0")).toBe(false);
+    expect(await sendDisabled("")).toBe(true);
   });
 });

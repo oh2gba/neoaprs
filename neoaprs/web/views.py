@@ -16,6 +16,7 @@ from neoaprs.bulletin import BulletinRecord
 from neoaprs.chain import AT_GATE, Attempt
 from neoaprs.clock import iso
 from neoaprs.device import tocall_name
+from neoaprs.emailrule import INTERNET
 from neoaprs.config import DEFAULTS, EMAIL_RADIO, KEYS, RADIO_STATION_KEYS, STATION_KEYS, Config
 from neoaprs.configlayers import MASK, MASKED_KEYS
 from neoaprs.geo import Point
@@ -324,7 +325,8 @@ def config_values(config: Config, urls: list[str], https: dict[str, Any] | None 
     )
     values.update({key: MASK if values[key] else "" for key in MASKED_KEYS})
     # an email radio that was removed counts as none
-    values[EMAIL_RADIO] = values[EMAIL_RADIO] if config.radio(config.email_choice or 0) in config.live_radios else ""
+    if config.email_choice != INTERNET and config.radio(config.email_choice or 0) not in config.live_radios:
+        values[EMAIL_RADIO] = ""
     radio_values = (
         {key: values[key] for key in RADIO_STATION_KEYS}
         | {

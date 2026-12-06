@@ -146,3 +146,35 @@
   margin-top: 4px;
   font-size: 12px;
 }
+
+/* the people who may mail the station: a fold under the bar, each with name, address, Copy and remove */
+.mail-people {
+  flex: none;
+  border-bottom: 1px solid var(--border);
+}
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 2px 0;
+}
+.person-address {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.person-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.person-add .input {
+  flex: 1 1 140px;
+  min-width: 0;
+}

@@ -40,10 +40,10 @@ describe("mailItem: what came in", () => {
   const from = (text: string) => mailItem(incoming(2, "EMAIL-2", { text }));
 
   it("is From EMAIL-2 for the gateway's own replies", () => {
-    expect(from("Msg sent to jane@example.com")).toMatchObject({
+    expect(from("Email sent to jane@example.com")).toMatchObject({
       kind: "reply",
       title: "From EMAIL-2",
-      text: "Msg sent to jane@example.com",
+      text: "Email sent to jane@example.com",
     });
     expect(from("No email address found!")).toMatchObject({ kind: "reply", title: "From EMAIL-2" });
   });
@@ -91,9 +91,9 @@ describe("mailState", () => {
     expect(state({ state: "cancelled" })?.word).toBe("Cancelled");
   });
 
-  it("says Not confirmed, never failed, for a mail whose attempts ran out", () => {
-    expect(state({ state: "unconfirmed" })).toEqual({ word: "Not confirmed", tone: "plain" });
-    expect(state({ state: "failed" })).toEqual({ word: "Not confirmed", tone: "plain" });
+  it("says Sent, no answer heard, never failed, for a mail whose attempts ran out", () => {
+    expect(state({ state: "unconfirmed" })).toEqual({ word: "Sent, no answer heard", tone: "plain" });
+    expect(state({ state: "failed" })).toEqual({ word: "Sent, no answer heard", tone: "plain" });
   });
 
   it("says Too long for the radio for a mail that was never sent because it does not fit", () => {

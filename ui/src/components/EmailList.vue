@@ -9,6 +9,7 @@ import { useNow } from "@/composables/useNow";
 import { useToNewest } from "@/composables/useToNewest";
 import { t } from "@/i18n";
 import { mailItems } from "@/lib/mailitems";
+import type { MailPerson } from "@/lib/email";
 import type { MessageRow } from "@/protocol/protocol";
 
 const props = withDefaults(
@@ -16,9 +17,11 @@ const props = withDefaults(
     thread: readonly MessageRow[];
     freshAfter?: number;
     heardDirect?: ReadonlySet<string>;
+    people?: readonly MailPerson[];
     offline?: string;
   }>(),
   {
+    people: () => [],
     freshAfter: Number.MAX_SAFE_INTEGER,
     heardDirect: () => new Set<string>(),
     offline: undefined,
@@ -26,7 +29,7 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ retry: [id: number]; cancel: [id: number]; delete: [id: number] }>();
 const now = useNow(30000);
-const items = computed(() => mailItems(props.thread));
+const items = computed(() => mailItems(props.thread, props.people));
 const log = ref<HTMLElement | null>(null);
 useToNewest(log, () => props.thread.length);
 </script>

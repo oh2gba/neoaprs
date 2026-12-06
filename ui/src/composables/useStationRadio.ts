@@ -46,6 +46,29 @@ export function useCameOn(): (m: Pick<MessageRow, "direction" | "radio_id" | "ro
 }
 
 /**
+ * The way a message of ours goes or went, as a tag: the Internet for an attempt over the Internet connection (or the
+ * next one, `internet_now`), else the radio by its name; null while it is not known.
+ */
+export function useWentOn(): (m: MessageRow) => HeardTag | null {
+  const radios = useRadios();
+  return (m) => {
+    if (m.direction !== "out") return null;
+    const last = m.attempts_detail.at(-1);
+    if (last?.by_internet === true || (last === undefined && m.internet_now === true)) return internetTag();
+    const id = last?.radio_id ?? m.radio_now;
+    const radio = id === null || id === undefined ? undefined : radios.byId(id);
+    return radio === undefined
+      ? null
+      : {
+          key: `radio-${radio.id}`,
+          label: radio.name,
+          title: t("radio.sent_on", { name: radio.name }),
+          tone: radioTone(radio),
+        };
+  };
+}
+
+/**
  * The radio of the messages to the station `call` and its Route (`thread` gives the messages in
  * flight).
  */

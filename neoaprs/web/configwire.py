@@ -37,7 +37,7 @@ class ConfigValues(_Model):
     defaults: dict[str, str] = Field(description="the same keys with their defaults, for a form's reset")
     radio_values: dict[str, str] = Field(
         description="the radios' own settings in force, `radio/<id>/<key>` to text, every field of its kind for each radio that is not removed (the fields of `RADIO_TYPES`), and the station's settings "
-        "of the radios (`email/radio`, the id of the radio chosen for email, empty for none chosen: the radio in force is `status.email_radio`): what `set_config` takes beside `values`; kept apart from `values`, "
+        "of the radios (`email/radio`, the way chosen for email: the id of a radio, `0` for the Internet connection, empty for none chosen: the radio in force is `status.email_radio`; with `0` a mail and a message to another internet service go over the Internet connection while it carries messages, and wait while it does not, on no radio): what `set_config` takes beside `values`; kept apart from `values`, "
         "whose form shows none of them; and both keys of every two radios that are not removed and may form a pair (both transmit, both Dummy or both real), enabled or not: `pair/<low>/<high>/enabled` (`true` or `false`) and `pair/<low>/<high>/ssid` (1 to 15, the SSID of the pair's call on the station's base call; empty while none is chosen, and a pair switched on is given the highest free one), by the radios' ids, low first"
     )
     radio_defaults: dict[str, str] = Field(

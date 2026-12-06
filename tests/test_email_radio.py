@@ -531,7 +531,7 @@ async def test_with_six_radios_a_monitor_and_one_off_every_radio_that_sends_carr
     mails[5] += 1
     assert sent(MAIL) == mails
     for number, (wrong, code) in enumerate(
-        (("99", "radio.unknown"), ("0", "setting.range"), ("Packet", "setting.not_whole")), start=1
+        (("99", "radio.unknown"), ("-1", "setting.range"), ("Packet", "setting.not_whole")), start=1
     ):
         await s.page.send({"cmd": "set_config", "values": {"email/radio": wrong}})
         await s.page.until(lambda number=number: len(s.page.of("error")) == number)

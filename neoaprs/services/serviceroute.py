@@ -1,10 +1,12 @@
 """The way of our messages to the internet services (message.INTERNET_SERVICES) over the Internet connection.
 
-Open while the connection carries them (Igate.carries_messages: Send what I hear on, the login verified); messaging
-then puts an attempt or an ack there instead of on a radio."""
+Open while the connection carries them (Igate.carries_messages: Send what I hear on, the login verified) and Internet
+is the way chosen for them (emailrule.by_internet); messaging then puts an attempt or an ack there instead of on a
+radio."""
 
 import logging
 from dataclasses import replace
+from collections.abc import Callable
 from typing import Protocol
 
 from neoaprs.aprsmessage import MessageError, format_ack
@@ -26,8 +28,11 @@ class InternetWay(Protocol):
 
 
 class ServiceRoute:
-    def __init__(self, way: InternetWay | None, interlock: Interlock, clock: Clock) -> None:
+    def __init__(
+        self, way: InternetWay | None, interlock: Interlock, clock: Clock, chosen: Callable[[], bool] = lambda: True
+    ) -> None:
         self._way = way
+        self._chosen = chosen
         self._interlock = interlock
         self._clock = clock
 
@@ -36,8 +41,8 @@ class ServiceRoute:
         return self._way is not None and self._way.carries_messages()
 
     def takes(self, to: str) -> bool:
-        """Whether a message to `to` goes over the Internet connection now, not on a radio."""
-        return is_internet_service(to) and self.open()
+        """Whether a message to `to` goes over the Internet connection now, not on a radio: it is chosen, and open."""
+        return is_internet_service(to) and self._chosen() and self.open()
 
     def attempt(self, record: MessageRecord, heard: Heard, delivery: Delivery) -> MessageRecord | None:
         """Put the message on APRS-IS once and keep the attempt; return the message after it, or None if the link

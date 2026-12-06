@@ -605,7 +605,7 @@ def events(local_hour_now: float) -> list[Event]:
             ack_path="",
         )
     )
-    day.append(_gateway(8, "Msg sent to bob@example.org", "g3"))
+    day.append(_gateway(8, "Email sent to bob@example.org", "g3"))
     # The message board
     day.append(_board("OH2ZIG-10", 250, "BLN1", "2 m net every Tuesday 20:00 on 144.800 MHz FM, all welcome"))
     day.append(_board("OH2ZPK", 130, "BLNA", "Strong winds on the coast tonight, check your antennas"))

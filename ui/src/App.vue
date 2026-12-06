@@ -210,7 +210,10 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
           <EmailPane
             :thread="mail.thread.value"
             :addresses="mail.addresses.value"
+            :people="mail.people.value"
             :fresh-after="mail.freshAfter.value"
+            @add-person="mail.addPerson"
+            @remove-person="mail.removePerson"
             @send="mail.sendMail"
             @forget="mail.forget"
             @get="mail.checkMail"

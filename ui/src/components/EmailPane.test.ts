@@ -7,7 +7,7 @@ import { incoming, message } from "@/test/fixtures";
 
 const thread = [
   message(1, { to_call: "EMAIL-2", text: "jane@example.com Hello Pekka", state: "acked", attempts: 1 }),
-  incoming(2, "EMAIL-2", { text: "Msg sent to jane@example.com", route: "via OH2RCH-2" }),
+  incoming(2, "EMAIL-2", { text: "Email sent to jane@example.com", route: "via OH2RCH-2" }),
   message(3, { to_call: "EMAIL-2", text: "get", state: "failed", attempts: 6 }),
   message(4, {
     to_call: "EMAIL-2",
@@ -61,7 +61,7 @@ describe("EmailPane: the top", () => {
     expect(wrapper.find(".info-text").exists()).toBe(false);
     await wrapper.find(".info-toggle").trigger("click");
     expect(wrapper.findAll(".info-text .info-line").map((l) => l.text())).toEqual([
-      "Mail goes through the internet gateway EMAIL-2, so a mail can show Not confirmed although it arrived.",
+      "Mail goes through the internet gateway EMAIL-2, so a mail can show Sent, no answer heard although it arrived.",
       "Check email asks the gateway for the mail it kept for you (24 hours).",
     ]);
     expect(wrapper.findAll("p.mail-meta")[0]?.text()).not.toContain("iGate");
@@ -163,7 +163,7 @@ describe("EmailPane: the list", () => {
     wrapper.unmount();
   });
 
-  it("says each state of ours in words, with its mark: Sending, Delivered, Not confirmed, Rejected", () => {
+  it("says each state of ours in words, with its mark: Sending, Delivered, Sent no answer heard, Rejected", () => {
     const wrapper = pane();
     const states = rows(wrapper).map((r) => [
       r.find(".mail-state").exists() ? r.find(".mail-state").text() : null,
@@ -173,9 +173,9 @@ describe("EmailPane: the list", () => {
       ["Delivered", "check"],
       [null, null],
       ["Rejected", "cross"],
-      ["Not confirmed", "hollow"],
+      ["Sent, no answer heard", "hollow"],
       ["Sending (2 of 2)", "clock"],
-      ["Not confirmed", "hollow"],
+      ["Sent, no answer heard", "hollow"],
       [null, null],
       ["Delivered", "check"],
     ]);
@@ -183,7 +183,7 @@ describe("EmailPane: the list", () => {
     wrapper.unmount();
   });
 
-  it("colours Delivered and Rejected and leaves Not confirmed plain, and explains Not confirmed in the title of its mark only", () => {
+  it("colours Delivered and Rejected and leaves Sent, no answer heard plain, and says it again in the title of its mark only", () => {
     const wrapper = pane();
     const states = wrapper.findAll(".mail-state");
     expect(states.map((s) => s.classes().filter((c) => c.startsWith("tone-")))).toEqual([
@@ -194,7 +194,7 @@ describe("EmailPane: the list", () => {
       ["tone-bad"],
       ["tone-ok"],
     ]);
-    expect(wrapper.findAll(".mark-hollow")[0]?.attributes("title")).toContain("iGate");
+    expect(wrapper.findAll(".mark-hollow")[0]?.attributes("title")).toBe("Sent, no answer heard");
     wrapper.unmount();
   });
 
@@ -202,7 +202,7 @@ describe("EmailPane: the list", () => {
     const wrapper = pane();
     const reply = rows(wrapper)[6];
     expect(reply?.find(".mail-title").text()).toBe("From EMAIL-2");
-    expect(reply?.find(".mail-text").text()).toBe("Msg sent to jane@example.com");
+    expect(reply?.find(".mail-text").text()).toBe("Email sent to jane@example.com");
     expect(reply?.find(".mail-state").exists()).toBe(false);
     const forwarded = rows(wrapper)[1];
     expect(forwarded?.find(".mail-title").text()).toBe("From bob@example.org");
@@ -282,10 +282,13 @@ describe("EmailPane: unread rows and the actions on a row", () => {
   it("offers Retry on a mail that is not confirmed, rejected or cancelled and Cancel on one being sent", async () => {
     const wrapper = pane();
     const buttons = (r: ReturnType<Pane["findAll"]>[number]) => r.findAll(".mail-meta .btn").map((b) => b.text());
-    expect(rows(wrapper).map(buttons)).toEqual([[], [], ["Retry"], ["Retry"], ["Cancel"], ["Retry"], [], []]);
+    expect(rows(wrapper).map(buttons)).toEqual([[], [], ["Retry"], ["Retrysure?"], ["Cancel"], ["Retrysure?"], [], []]);
     await rows(wrapper)[5]?.find(".mail-meta .btn").trigger("click");
+    expect(wrapper.emitted("retry"), "a mail sent with no answer heard asks first").toBeUndefined();
+    await rows(wrapper)[5]?.find(".mail-meta .btn").trigger("click");
+    await rows(wrapper)[2]?.find(".mail-meta .btn").trigger("click");
     await rows(wrapper)[4]?.find(".mail-meta .btn").trigger("click");
-    expect([wrapper.emitted("retry"), wrapper.emitted("cancel")]).toEqual([[[3]], [[4]]]);
+    expect([wrapper.emitted("retry"), wrapper.emitted("cancel")]).toEqual([[[3], [6]], [[4]]]);
     wrapper.unmount();
   });
 

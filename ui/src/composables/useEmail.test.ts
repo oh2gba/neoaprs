@@ -160,3 +160,33 @@ describe("useEmail: the thread and the badge", () => {
     expect(mail.thread.value.every((r) => r.from_call === "EMAIL-2" || r.to_call === "EMAIL-2")).toBe(true);
   });
 });
+
+describe("useEmail: the people who may mail the station", () => {
+  it("tells the gateway `name address`, lists the person as waiting and sets them up when it answers `name added.`", async () => {
+    const { send, messages, mail } = setUp();
+    mail.addPerson("neo", "someone@example.org");
+    expect(send).toHaveBeenLastCalledWith({ cmd: "send_message", to: "EMAIL-2", text: "neo someone@example.org" });
+    expect(mail.people.value).toEqual([{ name: "neo", address: "someone@example.org", added: false }]);
+    messages.set("5", incoming(5, "EMAIL-2", { text: "neo added." }));
+    await nextTick();
+    expect(mail.people.value).toEqual([{ name: "neo", address: "someone@example.org", added: true }]);
+  });
+
+  it("does not list a person whose line was not sent, nor a name or address the gateway would refuse", () => {
+    const refused = setUp(vi.fn(() => false));
+    refused.mail.addPerson("neo", "someone@example.org");
+    expect(refused.mail.people.value).toEqual([]);
+    const { send, mail } = setUp();
+    mail.addPerson("two words", "someone@example.org");
+    mail.addPerson("neo", "no-at-sign");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("tells the gateway `name R` and drops the person", () => {
+    const { send, mail } = setUp();
+    mail.addPerson("neo", "someone@example.org");
+    mail.removePerson("neo");
+    expect(send).toHaveBeenLastCalledWith({ cmd: "send_message", to: "EMAIL-2", text: "neo R" });
+    expect(mail.people.value).toEqual([]);
+  });
+});

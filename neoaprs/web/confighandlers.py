@@ -15,6 +15,7 @@ from neoaprs.coded import CodedError
 from neoaprs.config import BY_KEY, EMAIL_RADIO, Config, SettingError, radio_key_of
 from neoaprs.configlayers import MASK, MASKED_KEYS
 from neoaprs.configradios import flat_moved
+from neoaprs.emailrule import INTERNET
 from neoaprs.mercurycards import stable_alsa_id
 from neoaprs.mercuryhelper import alsa_card_names
 from neoaprs.radiohealth import same_port
@@ -311,6 +312,7 @@ def _name_radios(base: Config, config: Config, keys: Iterable[str]) -> None:
         if (
             key in sent
             and chosen is not None
+            and (attr != "email_choice" or chosen != INTERNET)
             and chosen != getattr(base, attr)
             and all(spec.id != chosen for spec in config.live_radios)
         ):

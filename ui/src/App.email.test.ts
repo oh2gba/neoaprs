@@ -10,7 +10,7 @@ useAppHarness();
 describe("App: the Email tab", () => {
   describe("the Email tab", () => {
     const gateway = (id: number, extra = {}) =>
-      incoming(id, "EMAIL-2", { text: "Msg sent to jane@example.com", ...extra });
+      incoming(id, "EMAIL-2", { text: "Email sent to jane@example.com", ...extra });
     const say = async (
       socket: ReturnType<typeof FakeSocket.last>,
       rev: number,

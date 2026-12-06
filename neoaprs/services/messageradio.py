@@ -12,7 +12,8 @@ from neoaprs import messagerule
 from neoaprs.aprsmessage import MessageError, format_message
 from neoaprs.callsign import CallsignError, normal_name
 from neoaprs.chain import Attempt
-from neoaprs.message import EMAIL_GATEWAY, MessageRecord, MessagingError
+from neoaprs.emailrule import INTERNET
+from neoaprs.message import EMAIL_GATEWAY, MessageRecord, MessagingError, is_internet_service
 from neoaprs.radiospec import NOT_HEARD
 from neoaprs.radiotype import RadioId
 from neoaprs.services.answers import as_pick
@@ -74,6 +75,8 @@ def station_radio(radios: RadioPick | Radio, config: ConfigSource, to: str) -> A
 
     Raise MessagingError while no radio that can send is on."""
     pick = as_pick(radios, config)
+    if is_internet_service(to) and config().email_choice == INTERNET:
+        raise MessagingError.of(NO_RADIO)
     radio = pick.email() if to == EMAIL_GATEWAY else pick.for_station(to)
     if radio is None:
         raise MessagingError.of(NO_RADIO)

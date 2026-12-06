@@ -1,0 +1,86 @@
+<script setup lang="ts">
+// The people who may mail the station (useEmail `people`), in a fold of the Email tab: each with the shortcut name,
+// the address, Copy for the text that tells them how to mail the station (lib/email.ts `mailInstructions`) and a
+// remove button that asks twice; under them the two fields and Add. The gateway answers "name added." and the row
+// says so; until then it waits.
+import { computed, onBeforeUnmount, ref } from "vue";
+import DisclosureBox from "@/components/DisclosureBox.vue";
+import IconButton from "@/components/IconButton.vue";
+import TwoWords from "@/components/TwoWords.vue";
+import { useSure } from "@/composables/useSure";
+import { t } from "@/i18n";
+import { canAddPerson, mailInstructions, type MailPerson } from "@/lib/email";
+import { copyText } from "@/lib/clipboard";
+
+const props = defineProps<{ people: readonly MailPerson[]; call: string; connected: boolean }>();
+const emit = defineEmits<{ add: [name: string, address: string]; remove: [name: string] }>();
+
+const name = ref("");
+const address = ref("");
+const sure = useSure<string>();
+const copied = ref<string | null>(null);
+let timer: ReturnType<typeof setTimeout> | undefined;
+onBeforeUnmount(() => clearTimeout(timer));
+
+const ready = computed(() => props.connected && canAddPerson(name.value, address.value));
+
+function submit(): void {
+  if (!ready.value) return;
+  emit("add", name.value.trim(), address.value.trim());
+  name.value = "";
+  address.value = "";
+}
+
+async function copy(person: MailPerson): Promise<void> {
+  if (!(await copyText(mailInstructions(person, props.call)))) return;
+  copied.value = person.name;
+  clearTimeout(timer);
+  timer = setTimeout(() => (copied.value = null), 2000);
+}
+</script>
+
+<template>
+  <DisclosureBox class="mail-people" :title="t('email.people')">
+    <ul v-if="people.length > 0" class="people" :aria-label="t('email.people')">
+      <li v-for="person in people" :key="person.name" class="person">
+        <span class="person-name mono">{{ person.name }}</span>
+        <span class="person-address mono">{{ person.address }}</span>
+        <span v-if="!person.added" class="person-state muted">{{ t("email.people.waiting") }}</span>
+        <span class="grow" />
+        <button type="button" class="btn small" @click="copy(person)">
+          <TwoWords :second="copied === person.name">
+            <template #first>{{ t("email.people.copy") }}</template>
+            <template #second>{{ t("email.people.copied") }}</template>
+          </TwoWords>
+        </button>
+        <IconButton
+          kind="delete"
+          :armed="sure.armed.value === person.name"
+          :label="t('email.people.remove', { name: person.name })"
+          @click="sure.press(person.name, () => emit('remove', person.name))"
+        />
+      </li>
+    </ul>
+    <form class="person-add" :aria-label="t('email.people.add')" @submit.prevent="submit">
+      <input
+        v-model="name"
+        class="input mono"
+        type="text"
+        :aria-label="t('email.people.name')"
+        :placeholder="t('email.people.name')"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <input
+        v-model="address"
+        class="input mono"
+        type="text"
+        :aria-label="t('email.field.address')"
+        :placeholder="t('email.field.address')"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="submit" class="btn" :disabled="!ready">{{ t("email.people.add") }}</button>
+    </form>
+  </DisclosureBox>
+</template>

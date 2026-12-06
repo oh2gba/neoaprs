@@ -8,8 +8,10 @@ import re
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from neoaprs import TOCALL
-from neoaprs.message import INTERNET_ROUTE, MessageRecord
+from neoaprs.message import INTERNET_ROUTE, MessageRecord, MessagingError
 from neoaprs.web.protocol import TOPIC_NAMES
 from tests.support.air import on_air, said
 from tests.support.env import Env, until
@@ -18,17 +20,18 @@ from tests.support.fakeaprsis import FakeAprsIs, fake_aprsis
 OURS = f"OH2GBA>{TOCALL},TCPIP*:"
 
 
-def settings(server: FakeAprsIs, gate: bool = True, show: bool = True) -> dict[str, str]:
+def settings(server: FakeAprsIs, gate: bool = True, show: bool = True, choice: str = "0") -> dict[str, str]:
     return {
         "igate/enabled": "true" if show else "false",
         "igate/gate": "true" if gate else "false",
+        "email/radio": choice,
         "igate/server": server.address,
     }
 
 
 async def started(tmp_path: Path, server: FakeAprsIs, state: str = "connected", **options: object) -> Env:
     gate, show = bool(options.pop("gate", True)), bool(options.pop("show", True))
-    e = Env(tmp_path, settings=settings(server, gate, show), **options)  # type: ignore[arg-type]
+    e = Env(tmp_path, settings=settings(server, gate, show, str(options.pop("choice", "0"))), **options)  # type: ignore[arg-type]
     e.ctl.messaging.tick_sec = 0.02
     e.ctl.messaging.pace.spacing_sec = 0.0
     await e.start()
@@ -89,9 +92,38 @@ async def test_the_email_gateway_follows_the_same_rule(tmp_path: Path) -> None:
     await e.stop()
 
 
+async def test_a_mail_goes_out_on_the_radio_chosen_and_never_over_the_internet_even_while_that_is_on(
+    tmp_path: Path,
+) -> None:
+    server = await fake_aprsis()
+    e = await started(tmp_path, server, choice="1")
+    await until(lambda: server.packets != [])
+    before = list(server.packets)
+    for to, text in (("EMAIL-2", "jane@example.org hello"), ("ANSRVR", "CQ HOTG hi")):
+        record = await e.ctl.messaging.send(to, text)
+        [frame] = await said(e)
+        assert f"::{to:<9}:{text}" in frame.tnc2()
+        [attempt] = e.ctl.messaging.delivery.attempts_of(record.id)
+        assert not attempt.by_internet and attempt.radio_id == 1
+    assert server.packets == before
+    await e.stop()
+
+
+async def test_a_mail_with_the_internet_chosen_waits_while_it_cannot_carry_and_never_goes_on_a_radio(
+    tmp_path: Path,
+) -> None:
+    server = await fake_aprsis(verified=False)
+    e = await started(tmp_path, server, state="unverified")
+    for to in ("EMAIL-2", "ANSRVR"):
+        with pytest.raises(MessagingError):
+            await e.ctl.messaging.send(to, "jane@example.org hello")
+    assert await said(e, 1, 0.3) == [] and e.ctl.messaging.records() == []
+    await e.stop()
+
+
 async def test_without_send_what_i_hear_a_message_to_a_service_goes_on_the_radio_as_before(tmp_path: Path) -> None:
     server = await fake_aprsis(verified=False)
-    e = await started(tmp_path, server, state="listening", gate=False)
+    e = await started(tmp_path, server, state="listening", gate=False, choice="")
     record = await e.ctl.messaging.send("ANSRVR", "CQ HOTG hello")
     [frame] = await said(e)
     assert frame.tnc2().endswith(f"::ANSRVR   :CQ HOTG hello{{{record.msg_id}}}") and server.packets == []
@@ -102,7 +134,7 @@ async def test_without_send_what_i_hear_a_message_to_a_service_goes_on_the_radio
 
 async def test_with_a_passcode_the_server_refused_a_message_to_a_service_goes_on_the_radio(tmp_path: Path) -> None:
     server = await fake_aprsis(verified=False)
-    e = await started(tmp_path, server, state="unverified")
+    e = await started(tmp_path, server, state="unverified", choice="")
     await e.ctl.messaging.send("OTA", "CQ")
     assert len(await said(e)) == 1 and server.packets == []
     await e.stop()
@@ -143,7 +175,7 @@ async def test_an_answer_heard_both_over_the_internet_and_by_radio_through_an_ig
     await e.stop()
 
 
-async def test_a_message_that_waits_when_send_what_i_hear_is_switched_off_goes_on_the_radio_at_its_next_attempt(
+async def test_a_message_that_waits_goes_on_the_radio_at_its_next_attempt_once_the_radio_is_the_choice(
     tmp_path: Path,
 ) -> None:
     server = await fake_aprsis()
@@ -152,6 +184,9 @@ async def test_a_message_that_waits_when_send_what_i_hear_is_switched_off_goes_o
     await until(lambda: lines_to(server, "OTA") != [])
     assert await e.ctl.change_config(lambda c: replace(c, igate_gate=False))
     assert not e.ctl.messaging.internet_open()
+    e.now.advance(40)  # type: ignore[attr-defined]
+    assert await said(e, 1, 0.3) == [], "the Internet is the choice: it waits, on no radio"
+    assert await e.ctl.change_config(lambda c: replace(c, email_choice=1))
     e.now.advance(40)  # type: ignore[attr-defined]
     [frame] = await said(e)
     assert frame.tnc2().endswith(f"::OTA      :CQ{{{record.msg_id}}}")
@@ -201,11 +236,11 @@ async def test_an_ack_or_rej_over_the_internet_settles_only_a_message_sent_over_
     tmp_path: Path,
 ) -> None:
     server = await fake_aprsis(verified=False)
-    e = await started(tmp_path, server, state="listening", gate=False)
+    e = await started(tmp_path, server, state="listening", gate=False, choice="")
     by_radio = await e.ctl.messaging.send("OTA", "CQ")
     assert len(await said(e)) == 1
     server.verified = True
-    assert await e.ctl.change_config(lambda c: replace(c, igate_gate=True))
+    assert await e.ctl.change_config(lambda c: replace(c, igate_gate=True, email_choice=0))
     await until(e.ctl.messaging.internet_open)
     by_internet = await e.ctl.messaging.send("ANSRVR", "CQ HOTG hello")
     await until(lambda: lines_to(server, "ANSRVR") != [])

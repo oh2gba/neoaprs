@@ -3,6 +3,8 @@ import { message } from "@/test/fixtures";
 import {
   ADDRESSES_KEPT,
   GET_HELD,
+  addLine,
+  canAddPerson,
   canSendEmail,
   emailBytesLeft,
   emailLine,
@@ -12,7 +14,11 @@ import {
   isNotConfirmed,
   mailMarkOf,
   parseAddresses,
+  parsePeople,
   rememberAddress,
+  removeLine,
+  sentNoAnswer,
+  shortcutOf,
 } from "@/lib/email";
 
 describe("the line to the gateway", () => {
@@ -125,7 +131,7 @@ describe("a mail that got no ack", () => {
   it("has the hollow check, not the cross, and says why", () => {
     for (const row of [to("unconfirmed", 2), to("failed", 6)]) {
       expect(mailMarkOf(row)?.kind).toBe("hollow");
-      expect(mailMarkOf(row)?.title).toContain("iGate");
+      expect(mailMarkOf(row)?.title).toBe("Sent, no answer heard");
     }
   });
 
@@ -142,5 +148,48 @@ describe("canSendEmail and the characters of the line", () => {
     expect(canSendEmail(true, "a@b.fi", "Hyvää")).toBe(false);
     expect(canSendEmail(true, "ä@b.fi", "Hei")).toBe(false);
     expect(canSendEmail(true, "a@b.fi", "x|y")).toBe(false);
+  });
+});
+
+describe("the people who may mail the station", () => {
+  const people = [{ name: "neo", address: "someone@example.org" }];
+  const to = (state: "failed" | "unconfirmed" | "acked", attempts: number) =>
+    message(1, { to_call: "EMAIL-2", state, attempts, attempts_max: Math.max(attempts, 1) });
+
+  it("reads a text that starts with a shortcut name as from that address, in any case", () => {
+    expect(shortcutOf("neo Mail test one.", people)).toEqual({ person: people[0], rest: "Mail test one." });
+    expect(shortcutOf("NEO hi", people)?.rest).toBe("hi");
+  });
+
+  it("does not read the gateway's answers, a text of other words or a name alone as a mail", () => {
+    expect(shortcutOf("neo added.", people)).toBeNull();
+    expect(shortcutOf("neo removed", people)).toBeNull();
+    expect(shortcutOf("No unacked email messages.", people)).toBeNull();
+    expect(shortcutOf("neo", people)).toBeNull();
+  });
+
+  it("builds the lines for the gateway and tells which name and address it takes", () => {
+    expect(addLine({ name: "neo", address: "someone@example.org" })).toBe("neo someone@example.org");
+    expect(removeLine("neo")).toBe("neo R");
+    expect(canAddPerson("neo", "someone@example.org")).toBe(true);
+    expect(canAddPerson("", "someone@example.org")).toBe(false);
+    expect(canAddPerson("a b", "someone@example.org")).toBe(false);
+    expect(canAddPerson("neo", "someone")).toBe(false);
+    expect(canAddPerson("get", "someone@example.org")).toBe(false);
+  });
+
+  it("tells a mail that was sent and got no answer from one that failed for another reason", () => {
+    expect(sentNoAnswer(to("unconfirmed", 2))).toBe(true);
+    expect(sentNoAnswer(to("failed", 6))).toBe(true);
+    expect(sentNoAnswer({ ...to("failed", 1), failure: "too_long_for_radio" })).toBe(false);
+    expect(sentNoAnswer(to("acked", 1))).toBe(false);
+  });
+
+  it("reads the stored list and drops what is no person", () => {
+    expect(
+      parsePeople(JSON.stringify([{ name: "neo", address: "a@example.org", added: true }, 3, { name: "" }])),
+    ).toEqual([{ name: "neo", address: "a@example.org", added: true }]);
+    expect(parsePeople("nonsense")).toEqual([]);
+    expect(parsePeople(null)).toEqual([]);
   });
 });

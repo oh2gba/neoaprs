@@ -8,7 +8,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 
 from .beaconrule import SEND_ON_KEYS, send_on_radios
-from .emailrule import email_radio, gateway_heard
+from .emailrule import INTERNET, email_radio, gateway_heard
 from .radiospec import RadioId, RadioSpec, in_force_set, live, senders, transmits, unheard_radio
 from .radiotype import FM_ID
 
@@ -71,7 +71,12 @@ def _mail(
     was: list[RadioSpec], now: list[RadioSpec], still: set[RadioId], email_choice: RadioId | None
 ) -> RadioId | None:
     """Return the e-mail radio a change writes (None: nothing)."""
-    if email_choice in still or (mail := email_radio(was, email_choice)) is None or mail not in still:
+    if (
+        email_choice == INTERNET
+        or email_choice in still
+        or (mail := email_radio(was, email_choice)) is None
+        or mail not in still
+    ):
         return None
     came = [spec.id for spec in senders(now) if spec.id not in {s.id for s in senders(was)} and gateway_heard(spec)]
     by_id = {spec.id: spec for spec in now}
