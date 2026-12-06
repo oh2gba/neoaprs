@@ -522,8 +522,8 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.pair.explain.line3":
     "Un pacchetto il cui percorso non nomina {call} resta sulla sua radio, e un messaggio indirizzato a te resta a te.",
   "settings.pair.explain.slow": {
-    one: "Verso {radio}, al massimo {n} pacchetto in {min} minuti.",
-    other: "Verso {radio}, al massimo {n} pacchetti in {min} minuti.",
+    one: "Verso {radio}: ogni messaggio e ogni ack, e al massimo {n} altro pacchetto in {min} minuti.",
+    other: "Verso {radio}: ogni messaggio e ogni ack, e al massimo {n} altri pacchetti in {min} minuti.",
   },
   "settings.tnc.searching": "Ricerca della radio…",
   "settings.tnc.connecting": "Connessione…",
@@ -664,5 +664,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.about.direwolf": "Il modem di una radio di tipo Scheda audio è {modem}, di John Langner, WB2OSZ.",
   "settings.about.hamlib": "Il controllo della radio usa {program}.",
   "settings.about.thanks": "Grazie a tutti quelli che l’hanno provato e hanno mandato i loro riscontri.",
-  "settings.about.feedback_bar": "Idee, domande e segnalazioni di errori: {feedback} o {help} in alto, o in {more} su un telefono.",
+  "settings.about.feedback_bar":
+    "Idee, domande e segnalazioni di errori: {feedback} o {help} in alto, o in {more} su un telefono.",
 };

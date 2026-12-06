@@ -1939,7 +1939,7 @@ export const LIMITS = {
     queries: { aprs: "?APRS?", igate: "?IGATE?", wx: "?WX?" },
   },
   station: { hours: [1, 3, 6, 12, 24], defaultHours: 3 },
-  pass: { slowMax: 4, slowWindowMin: 5 },
+  pass: { slowOtherMax: 2, slowWindowMin: 5 },
   chat: { textMax: 200 },
   neo: { textMax: 1000 },
   replay: { days: [2, 3, 7], glideMaxMin: 15 },

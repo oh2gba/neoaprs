@@ -120,7 +120,7 @@ from neoaprs.services.beacon import Beacon, BeaconError, phg_text  # noqa: E402
 from neoaprs.symbols import IGATE_OVERLAYS, MOBILE_CODES, SYMBOL_NAMES  # noqa: E402
 from neoaprs.tncprofile import HF_PROFILES, PROFILES  # noqa: E402
 from neoaprs.crossrule import slow_channel  # noqa: E402
-from neoaprs.services.passlimits import SLOW_PASS_MAX, SLOW_PASS_WINDOW_SEC  # noqa: E402
+from neoaprs.services.passlimits import SLOW_PASS_OTHER_MAX, SLOW_PASS_WINDOW_SEC  # noqa: E402
 from neoaprs.chat import MAX_TEXT as CHAT_MAX_TEXT, clean_text  # noqa: E402
 from neoaprs.neo import MAX_TEXT as NEO_MAX_TEXT  # noqa: E402
 from neoaprs.clock import iso  # noqa: E402
@@ -484,7 +484,7 @@ def limits() -> dict[str, Any]:
             "queries": dict(generalask.QUERIES),
         },
         "station": {"hours": list(STATION_HOURS), "defaultHours": DEFAULT_STATION_HOURS},
-        "pass": {"slowMax": SLOW_PASS_MAX, "slowWindowMin": round(SLOW_PASS_WINDOW_SEC / 60)},
+        "pass": {"slowOtherMax": SLOW_PASS_OTHER_MAX, "slowWindowMin": round(SLOW_PASS_WINDOW_SEC / 60)},
         "chat": {"textMax": CHAT_MAX_TEXT},
         "neo": {"textMax": NEO_MAX_TEXT},
         "replay": {"days": list(SPAN_DAYS), "glideMaxMin": GLIDE_MAX_MIN},

@@ -516,8 +516,8 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.line3":
     "Paketti, jonka polku ei nimeä kutsua {call}, jää omalle radiolleen, ja sinulle osoitettu viesti jää sinulle.",
   "settings.pair.explain.slow": {
-    one: "Radiolle {radio} enintään {n} paketti {min} minuutissa.",
-    other: "Radiolle {radio} enintään {n} pakettia {min} minuutissa.",
+    one: "Radiolle {radio}: jokainen viesti ja kuittaus, ja muita enintään {n} paketti {min} minuutissa.",
+    other: "Radiolle {radio}: jokainen viesti ja kuittaus, ja muita enintään {n} pakettia {min} minuutissa.",
   },
   "settings.tnc.searching": "Etsitään radiota…",
   "settings.tnc.connecting": "Yhdistetään…",
@@ -658,5 +658,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "Äänikortti-tyypin radion modeemi on John Langnerin (WB2OSZ) {modem}.",
   "settings.about.hamlib": "Radion ohjaus käyttää ohjelmaa {program}.",
   "settings.about.thanks": "Kiitos kaikille, jotka kokeilivat ohjelmaa ja antoivat palautetta.",
-  "settings.about.feedback_bar": "Ideat, kysymykset ja vikailmoitukset: {feedback} tai {help} ylhäällä, puhelimessa {more}-valikossa.",
+  "settings.about.feedback_bar":
+    "Ideat, kysymykset ja vikailmoitukset: {feedback} tai {help} ylhäällä, puhelimessa {more}-valikossa.",
 };

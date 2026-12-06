@@ -499,7 +499,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.line2": "位置、ステータス、メッセージ、ACKが中継されます。",
   "settings.pair.explain.line3":
     "パスに{call}を含まないパケットは元の無線機に留まり、あなた宛てのメッセージはあなたのところに留まります。",
-  "settings.pair.explain.slow": { other: "{radio}へは{min}分間に最大{n}パケットまでです。" },
+  "settings.pair.explain.slow": {
+    other: "{radio}へは、メッセージとACKはすべて、ほかのパケットは{min}分間に最大{n}までです。",
+  },
   "settings.tnc.searching": "無線機を検索中…",
   "settings.tnc.connecting": "接続中…",
   "settings.tnc.connecting_to": "{path}に接続中…",
@@ -636,5 +638,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "種類が「サウンドカード」の無線機のモデムは John Langner (WB2OSZ) の {modem} です。",
   "settings.about.hamlib": "無線機の制御には {program} を使っています。",
   "settings.about.thanks": "試用してご意見をくださったすべての方に感謝します。",
-  "settings.about.feedback_bar": "アイデア、質問、不具合の報告: 上部の{feedback}か{help}から。スマートフォンでは{more}の中です。",
+  "settings.about.feedback_bar":
+    "アイデア、質問、不具合の報告: 上部の{feedback}か{help}から。スマートフォンでは{more}の中です。",
 };

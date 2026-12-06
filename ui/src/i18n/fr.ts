@@ -2072,8 +2072,8 @@ export const fr: Catalogue = {
   "settings.pair.explain.line3":
     "Un paquet dont le chemin ne nomme pas {call} reste sur sa radio, et un message qui vous est adressé reste chez vous.",
   "settings.pair.explain.slow": {
-    one: "Vers {radio}, au plus {n} paquet en {min} minutes.",
-    other: "Vers {radio}, au plus {n} paquets en {min} minutes.",
+    one: "Vers {radio} : chaque message et chaque accusé, et au plus {n} autre paquet en {min} minutes.",
+    other: "Vers {radio} : chaque message et chaque accusé, et au plus {n} autres paquets en {min} minutes.",
   },
   "settings.tnc.searching": "Recherche de la radio…",
   "settings.tnc.connecting": "Connexion…",
@@ -2215,7 +2215,8 @@ export const fr: Catalogue = {
   "settings.about.direwolf": "Le modem d'une radio de type Carte son est {modem}, de John Langner, WB2OSZ.",
   "settings.about.hamlib": "Le pilotage de la radio utilise {program}.",
   "settings.about.thanks": "Merci à toutes celles et ceux qui l'ont essayé et ont envoyé leurs retours.",
-  "settings.about.feedback_bar": "Idées, questions et rapports de bogue : {feedback} ou {help} en haut, ou dans {more} sur un téléphone.",
+  "settings.about.feedback_bar":
+    "Idées, questions et rapports de bogue : {feedback} ou {help} en haut, ou dans {more} sur un téléphone.",
 
   // phone
   "phone.code.label": "Ouvrir sur un téléphone",

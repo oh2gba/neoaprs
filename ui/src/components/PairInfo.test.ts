@@ -66,7 +66,7 @@ describe("the (i) of a gateway (PairInfo)", () => {
 
   it("says the limit of a slow radio only for a pair that has one", async () => {
     await info(["HF 40 m"]).find("button").trigger("click");
-    expect(dialog()?.textContent).toContain("Onto HF 40 m, at most 4 packets in 5 minutes.");
+    expect(dialog()?.textContent).toContain("Onto HF 40 m: every message and ack, and at most 2 other packets in 5 minutes.");
     mounted.splice(0).forEach((w) => w.unmount());
     await info([], "Packet", "Packet 2").find("button").trigger("click");
     expect(dialog()?.textContent).not.toContain("at most");

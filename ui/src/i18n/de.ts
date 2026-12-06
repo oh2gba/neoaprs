@@ -2150,8 +2150,8 @@ export const de: Catalogue = {
   "settings.pair.explain.line3":
     "Ein Paket, dessen Pfad {call} nicht nennt, bleibt auf seinem Funkgerät, und eine Nachricht an dich bleibt bei dir.",
   "settings.pair.explain.slow": {
-    one: "Auf {radio} höchstens {n} Paket in {min} Minuten.",
-    other: "Auf {radio} höchstens {n} Pakete in {min} Minuten.",
+    one: "Auf {radio}: jede Nachricht und jede Bestätigung, und höchstens {n} anderes Paket in {min} Minuten.",
+    other: "Auf {radio}: jede Nachricht und jede Bestätigung, und höchstens {n} andere Pakete in {min} Minuten.",
   },
   "settings.tnc.searching": "Suche das Funkgerät…",
   "settings.tnc.connecting": "Verbinde…",
@@ -2334,7 +2334,8 @@ export const de: Catalogue = {
   "settings.about.direwolf": "Das Modem eines Funkgeräts vom Typ Soundkarte ist {modem} von John Langner, WB2OSZ.",
   "settings.about.hamlib": "Die Rig-Steuerung nutzt {program}.",
   "settings.about.thanks": "Danke an alle, die es ausprobiert und Rückmeldungen geschickt haben.",
-  "settings.about.feedback_bar": "Ideen, Fragen und Fehlerberichte: {feedback} oder {help} oben, auf dem Telefon unter {more}.",
+  "settings.about.feedback_bar":
+    "Ideen, Fragen und Fehlerberichte: {feedback} oder {help} oben, auf dem Telefon unter {more}.",
 
   // phone
   "phone.code.label": "Auf einem Telefon öffnen",

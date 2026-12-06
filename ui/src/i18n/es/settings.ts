@@ -522,8 +522,8 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.pair.explain.line3":
     "Un paquete cuya ruta no nombra {call} se queda en su radio, y un mensaje dirigido a ti se queda contigo.",
   "settings.pair.explain.slow": {
-    one: "Hacia {radio}, como mucho {n} paquete en {min} minutos.",
-    other: "Hacia {radio}, como mucho {n} paquetes en {min} minutos.",
+    one: "Hacia {radio}: todo mensaje y todo acuse, y como mucho {n} paquete más en {min} minutos.",
+    other: "Hacia {radio}: todo mensaje y todo acuse, y como mucho {n} paquetes más en {min} minutos.",
   },
   "settings.tnc.searching": "Buscando la radio…",
   "settings.tnc.connecting": "Conectando…",
@@ -664,5 +664,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.about.direwolf": "El módem de una radio del tipo Tarjeta de sonido es {modem}, de John Langner, WB2OSZ.",
   "settings.about.hamlib": "El control de la radio usa {program}.",
   "settings.about.thanks": "Gracias a todos los que lo probaron y enviaron sus comentarios.",
-  "settings.about.feedback_bar": "Ideas, preguntas e informes de errores: {feedback} o {help}, arriba, o en {more} en un teléfono.",
+  "settings.about.feedback_bar":
+    "Ideas, preguntas e informes de errores: {feedback} o {help}, arriba, o en {more} en un teléfono.",
 };

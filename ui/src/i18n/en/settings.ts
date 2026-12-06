@@ -514,8 +514,8 @@ export const settings = {
   "settings.pair.explain.line3":
     "A packet whose path does not name {call} stays on its radio, and a message addressed to you stays with you.",
   "settings.pair.explain.slow": {
-    one: "Onto {radio}, at most {n} packet in {min} minutes.",
-    other: "Onto {radio}, at most {n} packets in {min} minutes.",
+    one: "Onto {radio}: every message and ack, and at most {n} other packet in {min} minutes.",
+    other: "Onto {radio}: every message and ack, and at most {n} other packets in {min} minutes.",
   },
   "settings.tnc.searching": "Searching for the radio…",
   "settings.tnc.connecting": "Connecting…",
@@ -652,5 +652,6 @@ export const settings = {
   "settings.about.direwolf": "The modem of a Sound card radio is {modem} by John Langner, WB2OSZ.",
   "settings.about.hamlib": "Radio control uses {program}.",
   "settings.about.thanks": "Thanks to everyone who tried it and sent feedback.",
-  "settings.about.feedback_bar": "Ideas, questions and bug reports: {feedback} or {help} at the top, or in {more} on a phone.",
+  "settings.about.feedback_bar":
+    "Ideas, questions and bug reports: {feedback} or {help} at the top, or in {more} on a phone.",
 } as const;

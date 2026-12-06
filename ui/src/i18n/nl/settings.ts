@@ -525,8 +525,8 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.line3":
     "Een pakket waarvan het pad {call} niet noemt, blijft op zijn radio, en een bericht aan jou blijft bij jou.",
   "settings.pair.explain.slow": {
-    one: "Naar {radio} hoogstens {n} pakket in {min} minuten.",
-    other: "Naar {radio} hoogstens {n} pakketten in {min} minuten.",
+    one: "Naar {radio}: elk bericht en elke ack, en hoogstens {n} ander pakket in {min} minuten.",
+    other: "Naar {radio}: elk bericht en elke ack, en hoogstens {n} andere pakketten in {min} minuten.",
   },
   "settings.tnc.searching": "Radio zoeken…",
   "settings.tnc.connecting": "Verbinden…",
@@ -669,5 +669,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "Het modem van een radio van het type Geluidskaart is {modem} van John Langner, WB2OSZ.",
   "settings.about.hamlib": "De radiobesturing gebruikt {program}.",
   "settings.about.thanks": "Dank aan iedereen die het uitprobeerde en feedback stuurde.",
-  "settings.about.feedback_bar": "Ideeën, vragen en bugmeldingen: {feedback} of {help} bovenaan, op een telefoon onder {more}.",
+  "settings.about.feedback_bar":
+    "Ideeën, vragen en bugmeldingen: {feedback} of {help} bovenaan, op een telefoon onder {more}.",
 };
