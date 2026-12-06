@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import ax25, kiss
+from neoaprs import airpack, ax25, kiss
 from dataclasses import replace
 
 from neoaprs.config import DEFAULTS, Config
@@ -670,21 +670,34 @@ async def test_a_busy_that_never_ends_holds_nothing_after_a_minute_and_a_ptt_on_
 
 
 @stops_rigs
-async def test_the_tnc_refuses_a_frame_the_modem_would_cut_and_says_so_in_the_terminal(
+async def test_the_tnc_refuses_a_frame_the_modem_would_cut_even_packed_and_says_so_in_the_terminal(
     rig: Rigs, caplog: pytest.LogCaptureFixture
 ) -> None:
     r = await rig(profile=MERCURY)
+    r.tnc.door.waits = False
     assert r.tnc.max_frame == 123 and r.tnc.usable
     short = ui_frame(info=b"!6010.00N/02456.00E>hello")
-    long = ui_frame(info=b"!6010.00N/02456.00E>" + b"x" * 100)
+    long = ui_frame(info=b"!6010.00N/02456.00E>" + bytes(range(0x80, 0xE8)))
     assert r.tnc.send_frame(short) and (await r.radio.said(5))[:1] == b"\xc0"
     assert not r.tnc.send_frame(long)
     assert await r.radio.said(1, 0.3) == b"", "nothing of it went to the modem"
-    assert (
-        any(f"not sent: {len(ax25.encode(long))} bytes, the radio carries 123" in line for line in r.tnc.lines)
+    size = airpack.air_size(ax25.encode(long), long)
+    assert size > 123 and (
+        any(f"not sent: {size} bytes, the radio carries 123" in line for line in r.tnc.lines)
         and "a frame was not sent" in caplog.text
     )
     assert r.tnc.stats.bytes_out == len(kiss.encode(ax25.encode(short)))
+
+
+@stops_rigs
+async def test_the_tnc_packs_a_frame_too_long_for_mercury_that_fits_packed(rig: Rigs) -> None:
+    r = await rig(profile=MERCURY)
+    r.tnc.door.waits = False
+    long = ui_frame(info=b"!6010.00N/02456.00E>" + b"Home station on Mercury, 40 m and 2 m. " * 3)
+    assert len(ax25.encode(long)) > 123
+    assert r.tnc.send_frame(long)
+    said = await r.radio.said(3)
+    assert said[:2] == b"\xc0\x00" and said[2] & airpack.MARK, "a packed frame after the KISS data byte"
 
 
 @stops_rigs

@@ -630,6 +630,11 @@
   color: var(--text);
   border-style: dashed;
 }
+.hop.cut {
+  background: transparent;
+  color: var(--text);
+  border-style: dotted;
+}
 .hop + .hop::before {
   content: "\203a";
   position: absolute;

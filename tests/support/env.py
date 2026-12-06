@@ -316,6 +316,9 @@ class Env:
         self.pages: list[WsClient] = []  # the tabs `ws()` opened: closed when the test is over
         # The HF radio's Tnc: radio 2's line (stopped unless the settings tick hf/enabled)
         self.hf = Tnc(clock=self.now, profile=MERCURY)
+        if self.hf_radio is not None:
+            # The door's waits go by the frame time of the fake Mercury's air
+            self.hf.door.frame_sec = self.hf_radio.air.frame_sec
         self.ctl = Controller(
             tmp_path,
             clock=self.now,

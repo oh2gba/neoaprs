@@ -62,6 +62,7 @@ class PacketRow(NamedTuple):
     radio: int | str | None
     snr: float | None = None
     rssi: float | None = None
+    path_cut: int = 0  # 1: calls of the path were dropped to fit the Mercury radio (Packet.path_cut)
 
 
 def stamp(t: datetime) -> str:
@@ -147,6 +148,7 @@ def packet_row(packet: Packet) -> PacketRow:
         packet.radio_id,
         packet.snr,
         packet.rssi,
+        int(packet.path_cut),
     )
 
 
@@ -182,4 +184,5 @@ def packet_of(row: PacketRow) -> Packet:
         radio_id=None if row.radio is None else int(row.radio),
         snr=None if row.snr is None else float(row.snr),
         rssi=None if row.rssi is None else float(row.rssi),
+        path_cut=bool(row.path_cut),
     )

@@ -206,7 +206,9 @@ def test_a_frame_that_names_the_pairs_call_after_wide1_1_crosses_at_once_and_is_
 
 def test_a_frame_too_long_for_mercury_is_never_repeated_and_counted_held() -> None:
     rig = hf_rig(slot=1)
-    rig.hear(frame("WIDE1-1", info=b">" + b"x" * 100), radio_id=HF_ID)  # (124 bytes: Mercury carries 123)
+    rig.hear(
+        frame("WIDE1-1", info=b">" + bytes(range(0x80, 0xEE))), radio_id=HF_ID
+    )  # (134 bytes, 129 packed: Mercury carries 123)
     ticks(rig, 10)
     assert rig.hf.sent == [] and rig.hf.stats.digipeat_held == 1
 

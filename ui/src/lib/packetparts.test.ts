@@ -19,6 +19,24 @@ const message = (addressee: string, ids: { ack?: string; rej?: string } = {}): P
   });
 
 describe("the path of a packet in hops", () => {
+  it("puts the mark of a path cut on the Mercury radio first, also where no hop is left", () => {
+    expect(pathParts(packet(1, { path: ["OH2RCH-2*", "WIDE2-1"], path_cut: true }))).toEqual({
+      kind: "hops",
+      hops: [
+        { call: "OH2RCH-2", state: "now" },
+        { call: "WIDE2-1", state: "left" },
+      ],
+      internet: false,
+      cut: true,
+    });
+    expect(pathParts(packet(1, { path: [], path_cut: true }))).toEqual({
+      kind: "hops",
+      hops: [],
+      internet: false,
+      cut: true,
+    });
+  });
+
   it("marks the hop with the * as the one that sent it, those before it used, those after it not used yet", () => {
     expect(pathParts(packet(1, { path: ["OH2RDK-7", "OH2RCH-2*", "WIDE2-1"] }))).toEqual({
       kind: "hops",

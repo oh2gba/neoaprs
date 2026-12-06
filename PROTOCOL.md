@@ -1347,6 +1347,7 @@ One packet heard or sent. The rows are the values of the topic `packets`, keyed 
 | `rssi` | number \| null |  | the received strength the radio measured of the frame, dBm; null as `snr` is, and for the Mercury modem, which gives none |
 | `via` | "rf" \| "rf-gated" \| "is" \| "dummy" |  | the channel the packet came by, set once where it was made: `rf` heard on the radio (direct or by digipeaters; every packet of ours too), `rf-gated` heard on the radio as a third-party packet that an iGate put on the air, `is` received from APRS-IS over the internet (never on the air), `dummy` made up by the Dummy radio (it works as `rf` does and never goes to the internet) |
 | `gate` | string |  | the iGate, for a third-party packet (`via` is `rf-gated`): `source` and `path` are those of the frame we heard (the iGate's), `decoded` is the packet inside it; empty for any other packet |
+| `path_cut` | boolean |  | calls the packet's path had already used were dropped to make its frame fit the Mercury radio (docs/mercury-packing.md): the path is shortened before its first digipeater; false for every other packet |
 | `tnc2` | string |  | the packet as a line of TNC2 monitor text |
 | `decoded` | DecodedPosition \| DecodedMessage \| DecodedObject \| DecodedItem \| DecodedStatus \| DecodedTelemetry \| DecodedOther \| DecodedUndecoded |  |  |
 

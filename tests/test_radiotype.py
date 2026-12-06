@@ -66,11 +66,11 @@ def test_every_type_is_todays_profile_and_the_rules_of_its_kind_field_by_field()
         assert (
             t.limits
             == {
-                "hf": Limits(123, 30, 300, 20),
+                "hf": Limits(123, 30, 300, 20, packs=True),
                 "lora": Limits(250, 30, 300, 20, 252, max_kiss=256),
                 "fm": Limits(None, 30, 300, 20) if slow else Limits(None, 20, 30, 0),
             }[kind]
-        ), f"{t.key}: classic APRS on HF is paced as Mercury, with AX.25's own frames"
+        ), f"{t.key}: classic APRS on HF is paced as Mercury and packs a frame too long for it"
         sends = {
             "hf": (True, True, False),
             "lora": (True, True, True),

@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import Any, Protocol
 
-from neoaprs import TOCALL, ax25, kiss
+from neoaprs import TOCALL, airpack, ax25, kiss
 from neoaprs.callsign import CallsignError
 from neoaprs.coded import Reason
 from neoaprs.config import Config
@@ -118,24 +118,39 @@ def fixed_prefix(info: bytes) -> int:
     return min(len(info), end)
 
 
+def air_bytes(frame: ax25.Frame, packs: bool) -> int:
+    """Return the bytes our frame takes on the radio: plain, or packed on a radio that packs (airpack.py)."""
+    raw = ax25.encode(frame)
+    return airpack.air_size(raw, frame) if packs else len(raw)
+
+
 def fit_frame(
-    frame: ax25.Frame, max_frame: int | None, max_text: int | None = None, max_kiss: int | None = None
+    frame: ax25.Frame,
+    max_frame: int | None,
+    max_text: int | None = None,
+    max_kiss: int | None = None,
+    packs: bool = False,
 ) -> ax25.Frame:
-    """Return the frame with its information cut from the end to fit the limits.
+    """Return the frame with its information cut from the end to fit the limits; on a radio that `packs`, what
+    fits packed is not cut.
 
     Raise ValueError if it is too long even without its comment."""
-    overs = [(len(ax25.encode(frame)) - max_frame, max_frame, "")] if max_frame is not None else []
-    overs += [(len(text_of(frame)) - max_text, max_text, " of text")] if max_text is not None else []
-    overs += [(len(kiss.encode(ax25.encode(frame))) - max_kiss, max_kiss, " in KISS")] if max_kiss is not None else []
-    over, limit, what = max(overs, default=(0, 0, ""))
-    if over <= 0:
-        return frame
-    keep = fixed_prefix(frame.info)
-    if len(frame.info) - over < keep:
-        raise ValueError(
-            f"the frame is {over} bytes over the {limit}{what} the radio carries, and shortening its comment is not enough"
+    fitted = frame
+    while True:
+        overs = [(air_bytes(fitted, packs) - max_frame, max_frame, "")] if max_frame is not None else []
+        overs += [(len(text_of(fitted)) - max_text, max_text, " of text")] if max_text is not None else []
+        overs += (
+            [(len(kiss.encode(ax25.encode(fitted))) - max_kiss, max_kiss, " in KISS")] if max_kiss is not None else []
         )
-    return replace(frame, info=frame.info[: len(frame.info) - over])
+        over, limit, what = max(overs, default=(0, 0, ""))
+        if over <= 0:
+            return fitted
+        keep = fixed_prefix(fitted.info)
+        if len(fitted.info) - over < keep:
+            raise ValueError(
+                f"the frame is {over} bytes over the {limit}{what} the radio carries, and shortening its comment is not enough"
+            )
+        fitted = replace(fitted, info=fitted.info[: len(fitted.info) - over])
 
 
 def path_on(radio: AirRadio, config: Config, path: tuple[str, ...] | None, *, rf_only: bool = False) -> tuple[str, ...]:
@@ -169,7 +184,7 @@ def fit(radio: AirRadio, config: Config, info: bytes, path: tuple[str, ...] | No
         raise SendError(f"the information field is {len(info)} bytes, more than the {ax25.MAX_INFO} AX.25 allows")
     try:
         frame = our_frame(config, path_on(radio, config, path), info)
-        fitted = fit_frame(frame, radio.max_frame, radio.limits.max_text, radio.limits.max_kiss)
+        fitted = fit_frame(frame, radio.max_frame, radio.limits.max_text, radio.limits.max_kiss, radio.limits.packs)
     except FRAME_ERRORS as e:
         raise SendError(str(e)) from None
     if fitted is not frame:

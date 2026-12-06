@@ -474,7 +474,7 @@ async def test_a_message_whose_radio_is_switched_off_goes_on_the_stations_radio_
 async def test_a_message_its_new_radio_cannot_carry_fails_with_the_reason_and_uses_no_attempt(tmp_path: Path) -> None:
     log, _, clock = await log_at(tmp_path, MessageLog)
     rig = Rig(log, clock, hf_enabled=True)
-    rig.radios.radios.append(LineAir(StubTnc(max_frame=60), lambda: rig.config))  # (radio 2 with a frame of 60 bytes)
+    rig.radios.radios.append(LineAir(StubTnc(max_frame=30), lambda: rig.config))  # (radio 2 with a frame of 30 bytes)
     rig.radios.on.add(HF_ID)
     await rig.start()
     text = "a message of fifty characters that Mercury cannot carry"

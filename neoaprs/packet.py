@@ -240,6 +240,8 @@ class Packet:
     # SNR (dB) and RSSI (dBm) the radio measured; None if it gave none
     snr: float | None = None
     rssi: float | None = None
+    # on the Mercury radio, calls of the path were dropped to make the frame fit (airpack.py)
+    path_cut: bool = False
 
     def __post_init__(self) -> None:
         if self.heard_at.tzinfo is None:

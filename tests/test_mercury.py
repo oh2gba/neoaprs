@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from neoaprs.services.radioset import air_bytes
+
 from neoaprs import ax25, mercury
 from neoaprs.aprsmessage import MAX_TEXT, format_message
 from neoaprs.config import DEFAULTS, Config
@@ -74,7 +76,9 @@ def test_the_hf_dials_are_in_the_region_1_digimode_segments_and_not_the_300_baud
     assert 3.582 <= dials[80] + 0.0012 and dials[80] + 0.0018 <= 3.590, (
         "80 m: inside 3580-3590 kHz, above WSPR, FT8, FT4, JS8 and PSK31 (below about 3582) and below the automatic segment from 3590"
     )
-    assert 7.040 <= dials[40] + 0.0012 and dials[40] + 0.0018 <= 7.047, "40 m: 7.0410 by John on 3 Dec 2026, the earlier 7.0541 was too busy"
+    assert 7.040 <= dials[40] + 0.0012 and dials[40] + 0.0018 <= 7.047, (
+        "40 m: 7.0410 by John on 3 Dec 2026, the earlier 7.0541 was too busy"
+    )
     assert 14.101 <= dials[20] + 0.0012 and dials[20] + 0.0018 <= 14.112
     assert 28.070 <= dials[10] + 0.0012 and dials[10] + 0.0018 <= 28.190
     assert all(not dial.startswith("10.14") for _, dial in mercury.SUGGESTED)
@@ -160,13 +164,16 @@ def test_the_beacon_cuts_its_comment_to_the_radios_frame_and_says_so_once(caplog
 def test_the_sender_cuts_an_objects_comment_and_refuses_what_cannot_be_cut() -> None:
     sender = Sender(StubTnc(max_frame=123), lambda: HF_CONFIG, FixedClock())
     info = b";LEADER   *092345z6012.00N/02456.00E>090/020 " + b"c" * 70
-    frame = sender.frame(info, ())
-    assert len(ax25.encode(frame)) == 123 and frame.info.startswith(info[:44])
+    assert sender.frame(info, ()).info == info, "it fits packed, whole"
+    noise = info[:44] + bytes(range(0x80, 0xE0))
+    frame = sender.frame(noise, ())
+    assert air_bytes(frame, True) <= 123 < len(ax25.encode(frame)) and frame.info.startswith(info[:44])
+    assert air_bytes(replace(frame, info=noise[: len(frame.info) + 1]), True) > 123, "cut to the last that fits"
     with pytest.raises(SendError, match="not enough"):
-        sender.frame(b"T#005," + b"1," * 60, ("WIDE1-1", "WIDE2-1"))
+        sender.frame(b"T#005," + bytes(range(0x80, 0x100)), ("WIDE1-1", "WIDE2-1"))
 
 
-async def test_a_message_too_long_by_the_way_back_goes_by_the_shorter_path_and_with_none_is_refused_with_the_reason(
+async def test_a_message_goes_packed_by_the_whole_way_back_and_on_a_radio_too_small_is_refused_with_the_reason(
     tmp_path: Path,
 ) -> None:
     # The longest message, 67 characters to a 9-character addressee with a reply-ack, is 100 bytes
@@ -184,25 +191,23 @@ async def test_a_message_too_long_by_the_way_back_goes_by_the_shorter_path_and_w
     assert sent.state == "sending" and rig.lines() == [
         "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,WIDE3-1,WIDE4-1::OH2RDG   :Hello Pekka{01}"
     ]
-    shorter = await rig.m.send("OH2RDG-11", "x" * 67)
-    assert shorter.state == "sending" and rig.tnc.sent[-1].path_text == "WIDE1-1,WIDE2-1", (
-        "no room on the way back: the gateway and one wide hop"
+    whole = await rig.m.send("OH2RDG-11", "x" * 67)
+    assert whole.state == "sending" and rig.tnc.sent[-1].path_text == "WIDE1-1,WIDE2-1,WIDE3-1,WIDE4-1", (
+        "the whole way back: packed, it fits"
     )
-    # No way back, and the radio's own path four hops: there is no shorter path to fall back to
+    # No way back, the radio's own path four hops, and a radio of a smaller frame
     rig.prefs._gateway = lambda call, radio: ()
     rig.config = with_radio(rig.config, HF_ID, path="WIDE1-1,WIDE2-1,WIDE3-1,WIDE4-1")
+    rig.tnc.max_frame = 40
     with pytest.raises(MessagingError) as refused:
         await rig.m.send("OH2RDG-10", "x" * 67)
+    size = air_bytes(rig.tnc.sent[-1], True)
     assert refused.value.code == "message.too_long_for_radio" and refused.value.params == {
-        "length": 131,
-        "max": 123,
-        "cut": 8,
-    }, "the frame (126 bytes) and the five of the longest reply-ack number a later attempt may carry"
+        "length": size + 5,
+        "max": 40,
+        "cut": size + 5 - 40,
+    }, "the frame packed and the five of the longest reply-ack number a later attempt may carry"
     assert len(rig.tnc.sent) == 2 and rig.m.get(3) is None, "nothing was kept or sent"
-    fits = await rig.m.send("OH2RDG-10", "x" * 59)
-    assert fits.state == "sending" and len(ax25.encode(rig.tnc.sent[-1])) == 118, (
-        "with the five bytes of room it is 123: the last that fits"
-    )
 
 
 async def test_a_message_kept_before_the_radio_changed_fails_with_the_reason_when_it_does_not_fit_now(

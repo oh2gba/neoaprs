@@ -1085,6 +1085,7 @@
     "OH2RCH-2*",
     "WIDE2-1"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "via OH2RCH-2",
    "rssi": null,
@@ -1142,6 +1143,7 @@
    "path": [
     "WIDE1*"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "via ?",
    "rssi": null,
@@ -1173,6 +1175,7 @@
    "id": 11,
    "kind": "other",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1202,6 +1205,7 @@
    "id": 12,
    "kind": "other",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1228,6 +1232,7 @@
    "id": 13,
    "kind": "other",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1256,6 +1261,7 @@
    "path": [
     "WIDE1*"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "via ?",
    "rssi": null,
@@ -1279,6 +1285,7 @@
    "id": 15,
    "kind": "undecoded",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1307,6 +1314,7 @@
    "path": [
     "OH2RCH-3*"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "via OH7JHF-1 (internet) \u2192 OH2RCH-3",
    "rssi": null,
@@ -1351,6 +1359,7 @@
     "WIDE1-1",
     "WIDE2-1"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "",
    "rssi": null,
@@ -1377,6 +1386,7 @@
    "id": 18,
    "kind": "message",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1429,6 +1439,7 @@
    "id": 19,
    "kind": "position",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1473,6 +1484,7 @@
     "WIDE1*",
     "OH2RDG-1*"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "via ? \u2192 OH2RDG-1",
    "rssi": null,
@@ -1530,6 +1542,7 @@
    "id": 20,
    "kind": "object",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1584,6 +1597,7 @@
    "id": 21,
    "kind": "object",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1629,6 +1643,7 @@
    "id": 22,
    "kind": "item",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1674,6 +1689,7 @@
     "qAC",
     "T2FINLAND"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "",
    "rssi": null,
@@ -1717,6 +1733,7 @@
    "path": [
     "WIDE1*"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "via ?",
    "rssi": null,
@@ -1758,6 +1775,7 @@
    "id": 25,
    "kind": "position",
    "path": [],
+   "path_cut": false,
    "radio_id": 2,
    "route": "direct",
    "rssi": null,
@@ -1811,6 +1829,7 @@
    "id": 3,
    "kind": "position",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1860,6 +1879,7 @@
    "path": [
     "WIDE1-1"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -1893,6 +1913,7 @@
    "path": [
     "OH2RCH-3*"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "via OH2RCH-3",
    "rssi": null,
@@ -1941,6 +1962,7 @@
    "path": [
     "OH2RCH-2*"
    ],
+   "path_cut": false,
    "radio_id": null,
    "route": "via OH2RCH-2",
    "rssi": null,
@@ -1986,6 +2008,7 @@
    "id": 7,
    "kind": "item",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -2043,6 +2066,7 @@
    "id": 8,
    "kind": "object",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,
@@ -2083,6 +2107,7 @@
    "id": 9,
    "kind": "other",
    "path": [],
+   "path_cut": false,
    "radio_id": null,
    "route": "direct",
    "rssi": null,

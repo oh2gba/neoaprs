@@ -260,6 +260,9 @@ class PacketRow(_Model):
     gate: str = Field(
         description="the iGate, for a third-party packet (`via` is `rf-gated`): `source` and `path` are those of the frame we heard (the iGate's), `decoded` is the packet inside it; empty for any other packet"
     )
+    path_cut: bool = Field(
+        description="calls the packet's path had already used were dropped to make its frame fit the Mercury radio (docs/mercury-packing.md): the path is shortened before its first digipeater; false for every other packet"
+    )
     tnc2: str = Field(description="the packet as a line of TNC2 monitor text")
     decoded: Decoded
 

@@ -75,6 +75,7 @@ GOLDEN = {
     45: "f3a4c2efb418107078595937427ea9c501fcb014b7a8518fbeda95872fbc6e5d",
     46: "d9668dc6b6078cc54045913d02724261fbbe59b9c9dd7ee8229719e1b9f6e92d",
     47: "1f9e4e637f9fedc8ce3e9894467aa0991526b89eb225cd6fff9bcbfc429067c5",
+    48: "1e28462e2a91d34b311bbcf042e6986f0d6c63c8eda0a5153991064ffba6bb96",
 }
 
 
@@ -1057,6 +1058,7 @@ def test_history_records_when_and_what_and_flags_a_migration_that_was_edited_sin
         (45, "_v45", GOLDEN[45], clock.now, ""),
         (46, "_v46", GOLDEN[46], clock.now, ""),
         (47, "_v47", GOLDEN[47], clock.now, ""),
+        (48, "_v48", GOLDEN[48], clock.now, ""),
     ]
     s.close()
     caplog.set_level(logging.WARNING, MIGRATION_LOG)
@@ -1198,7 +1200,8 @@ def test_a_database_of_version_one_gets_the_packet_and_station_tables_and_keeps_
         (45, "_v45"),
         (46, "_v46"),
         (47, "_v47"),
-    ] and [r[2] for r in migrated.history()] == [GOLDEN[n] for n in range(1, 48)]
+        (48, "_v48"),
+    ] and [r[2] for r in migrated.history()] == [GOLDEN[n] for n in range(1, 49)]
     assert (
         migrated.db.execute("SELECT COUNT(*) FROM packet").fetchone()[0] == 0
         and migrated.db.execute("SELECT COUNT(*) FROM station").fetchone()[0] == 0
@@ -1533,6 +1536,7 @@ def test_a_database_of_version_three_gets_station_pref_in_place_of_station_path_
         (45, "_v45", GOLDEN[45]),
         (46, "_v46", GOLDEN[46]),
         (47, "_v47", GOLDEN[47]),
+        (48, "_v48", GOLDEN[48]),
     ]
     # And the new table takes what the old one could not hold
     say(migrated.db, "OH2NEW", None, 0, STAMP)
@@ -1770,6 +1774,7 @@ def test_a_database_of_version_five_gets_the_route_column_empty_for_every_messag
         (45, "_v45", GOLDEN[45]),
         (46, "_v46", GOLDEN[46]),
         (47, "_v47", GOLDEN[47]),
+        (48, "_v48", GOLDEN[48]),
     ]
     migrated.db.execute(
         "INSERT INTO message (at, direction, from_call, to_call, text, state, route) VALUES (?, 'in', 'OH2RDG', 'OH2GBA', 'hi', 'received', 'via OH2RCH-1 \u2192 OH2RCH-3')",
@@ -1887,6 +1892,7 @@ def test_a_database_of_version_six_gets_the_empty_bulletin_table_and_keeps_the_r
         (45, "_v45", GOLDEN[45]),
         (46, "_v46", GOLDEN[46]),
         (47, "_v47", GOLDEN[47]),
+        (48, "_v48", GOLDEN[48]),
     ]
     # And the new table takes what the program produces
     migrated.db.execute(BULLETIN_INSERT, ("OH2XYZ", "BLN3HAMS", "HAMS", "Club net tonight", STAMP, LATER, 3))
@@ -2039,6 +2045,7 @@ def test_a_database_of_version_seven_gets_the_empty_weather_table_and_keeps_the_
         (45, "_v45", GOLDEN[45]),
         (46, "_v46", GOLDEN[46]),
         (47, "_v47", GOLDEN[47]),
+        (48, "_v48", GOLDEN[48]),
     ]
     # And the new table takes what the program produces
     migrated.db.execute(WEATHER_INSERT, GOOD_WEATHER)
@@ -2282,6 +2289,7 @@ def test_a_database_of_version_nine_takes_unconfirmed_messages_and_keeps_every_m
         (45, "_v45", GOLDEN[45]),
         (46, "_v46", GOLDEN[46]),
         (47, "_v47", GOLDEN[47]),
+        (48, "_v48", GOLDEN[48]),
     ]
     # And the new table takes the state
     migrated.db.execute(INSERT_MESSAGE, GOOD[:6] + ("unconfirmed",) + GOOD[7:])
@@ -2424,6 +2432,7 @@ def test_a_database_of_version_ten_gets_the_empty_attempt_and_hop_tables_and_kee
         (45, "_v45", GOLDEN[45]),
         (46, "_v46", GOLDEN[46]),
         (47, "_v47", GOLDEN[47]),
+        (48, "_v48", GOLDEN[48]),
     ]
     for opened_ in (migrated, fresh):
         opened_.close()

@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final, Literal
 
-from . import kiss
+from . import airpack, ax25, kiss
 from .coded import CodedError, Reason
 
 Kind = Literal["fm", "hf", "lora"]
@@ -54,6 +54,8 @@ class Limits:
     retry_jitter_sec: int
     max_text: int | None = None
     max_kiss: int | None = None
+    # a frame too long for `max_frame` is packed, and its path cut, where that makes it fit (airpack.py)
+    packs: bool = False
 
     def too_long(self, raw: bytes, text: bytes) -> str | None:
         """Return why a frame is longer than the radio carries, as a clause, or None."""
@@ -70,7 +72,14 @@ class Limits:
     def oversize(self, raw: bytes, text: bytes) -> tuple[int, int, Literal["frame", "text", "kiss"]] | None:
         """Return (bytes, the most the radio carries, of what) for a frame longer than it carries, or None."""
         if self.max_frame is not None and len(raw) > self.max_frame:
-            return len(raw), self.max_frame, "frame"
+            if not self.packs:
+                return len(raw), self.max_frame, "frame"
+            try:
+                frame = ax25.decode(raw)
+            except ax25.Ax25Error:
+                return len(raw), self.max_frame, "frame"
+            if airpack.fit(raw, frame, self.max_frame) is None:
+                return airpack.air_size(raw, frame), self.max_frame, "frame"
         if self.max_text is not None and len(text) > self.max_text:
             return len(text), self.max_text, "text"
         if self.max_kiss is not None and (size := len(kiss.encode(raw))) > self.max_kiss:

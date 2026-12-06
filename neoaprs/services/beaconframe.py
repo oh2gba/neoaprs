@@ -255,7 +255,7 @@ class BeaconFrames:
             raise BeaconError.of(problem)
         try:
             frame = our_frame(c, path_on(radio, c, None), info)
-            fitted = fit_frame(frame, radio.max_frame, radio.limits.max_text, radio.limits.max_kiss)
+            fitted = fit_frame(frame, radio.max_frame, radio.limits.max_text, radio.limits.max_kiss, radio.limits.packs)
         except FRAME_ERRORS as e:
             raise BeaconError.of(e) from None
         kept = fitted.info[fixed_prefix(info) :]
