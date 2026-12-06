@@ -1,6 +1,7 @@
 """The frequencies the project suggests for the HF radio, fetched from the project's server.
 
-Fetched at most once per FREQUENCIES_EVERY_SEC; the last valid list is kept in the settings table.
+Fetched a minute after the start, when a page asks and on every tick of the update check, at most once per
+FREQUENCIES_EVERY_SEC; the last valid list is kept in the settings table.
 It is switched off with the update check.
 """
 

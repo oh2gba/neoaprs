@@ -8,6 +8,8 @@ import { t } from "@/i18n";
 import { useSure } from "@/composables/useSure";
 
 export type SendKey = "beacon" | "status";
+/** What a radio's menu in the top bar sends now (the same two keys). */
+export type SendWhat = SendKey;
 
 export function useSendNow(connected: Ref<boolean>, saving: Ref<boolean>, picking: Ref<boolean>, endPick: () => void) {
   const sure = useSure<SendKey>();

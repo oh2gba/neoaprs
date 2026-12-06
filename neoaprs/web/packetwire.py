@@ -233,7 +233,7 @@ class PacketRow(_Model):
     )
     destination: str
     device: str = Field(
-        description="the program or radio the `destination` names, as the APRS device identification list names it (NeoAPRS for its own); empty when the list does not know it, and for a Mic-E packet, whose destination is its latitude"
+        description="the program or radio the `destination` names, as the APRS device identification list names it (NeoAPRS for its own); empty when the list does not know it; for a Mic-E packet, whose destination is its latitude, the radio its type code names, else `Mic-E`"
     )
     path: list[str] = Field(
         description="the digipeaters, the one that repeated it marked with `*`; for a packet from the internet everything between the destination and the colon of the line (`TCPIP*`, the q-construct `qAC`, the server `T2FINLAND`)"

@@ -293,6 +293,15 @@ async def find_radio_cancel(ctx: Ctx, cmd: FindRadioCancel) -> None:
 async def beacon_now(ctx: Ctx, cmd: BeaconNow) -> None:
     # Beacons on every radio in the beacon's Send on, each by its own rules; refused with the reason
     # if none went out.
+    if cmd.radio is not None:
+        sending_radio(ctx, cmd.cmd, cmd.radio)
+        only = named_radio(ctx, cmd.cmd, cmd.radio).beacon
+        if not only.send_now("request", chosen=True):
+            why, params = code_of(only.problem)
+            raise UserError(
+                f"beacon_now: nothing was sent: {only.problem}", "beacon.not_sent", params={"why": why, **params}
+            )
+        return
     beacons = [radio.beacon for radio in ctx.ctl.radios.beaconing()]
     if not beacons and ctx.ctl.config.listens_only:
         raise UserError("beacon_now: RX only: nothing is sent", "transmit.off")  # every enabled radio only receives
@@ -312,7 +321,9 @@ async def beacon_now(ctx: Ctx, cmd: BeaconNow) -> None:
 
 @command(StatusNow)
 async def status_now(ctx: Ctx, cmd: StatusNow) -> None:
-    if problem := await ctx.ctl.rigstatus.send_now():
+    if cmd.radio is not None:
+        sending_radio(ctx, cmd.cmd, cmd.radio)
+    if problem := await ctx.ctl.rigstatus.send_now(cmd.radio):
         why, params = code_of(problem)
         if why == "transmit.off":
             raise UserError("status_now: RX only: nothing is sent", "transmit.off")

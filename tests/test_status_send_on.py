@@ -329,6 +329,14 @@ async def test_send_status_now_sends_once_on_each_ticked_radio_that_takes_it_now
     assert station.reports() == {1: 3, 2: 1, 3: 0}
 
 
+async def test_send_status_now_on_one_radio_sends_there_only_whatever_its_tick() -> None:
+    station = Station(ticked(FM), ticked(HF), LORA)
+    assert await station.status.send_now(3) == ""
+    assert station.reports() == {1: 0, 2: 0, 3: 1}, "LoRa is not ticked, and it alone took it"
+    assert await station.status.send_now(1) == ""
+    assert station.reports() == {1: 1, 2: 0, 3: 1}
+
+
 async def test_why_send_status_now_sent_nothing_is_a_code_with_its_values_never_only_a_sentence() -> None:
     """Every reason Send status now gives has a code and the values of its sentence, which the page
     says in its own language inside `status.not_sent` (for example a Dutch page showing

@@ -126,6 +126,15 @@ h4,
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* "beta" after the name: small, raised, grey, lower case, no frame, not a link */
+.beta {
+  margin-left: 3px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--muted);
+  vertical-align: 0.6em;
+  text-transform: lowercase;
+}
 .nocall {
   font: inherit;
   font-weight: 600;

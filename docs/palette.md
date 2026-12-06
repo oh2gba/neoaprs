@@ -28,6 +28,7 @@ Every tone that stands as a small word (`--text`, `--muted`, `--accent`, `--ok`,
 | `--rxonly-bg` | `#fb6432` | `#fb6432` | orange | the RX only switch while on (`--rxonly-fg` on it) |
 | `--rxonly-fg` | `#0a2a3d` | `#0a2a3d` | petrol | the words of the RX only switch while on |
 | `--rxonly-flash` | `#fda284` | `#fda284` | orange 40% toward white | the double blink of the RX only switch |
+| `--update-flash` | `#f4fafd` | `#2a5a79` | the accent's soft blue, lighter | the double blink of the Update mark |
 | `--accent` | `#266b99` | `#60addb` | blue #2972a3 10% toward petrol / blue | the one accent, the blue: a primary button, the selected tab, a link, a tickbox, our own packets |
 | `--accent-text` | `#ffffff` | `#0e1f2c` | white / the site's dark page | the text read on the accent |
 | `--ok` | `#0a2a3d` | `#ffffff` | the plain text | ok: the plain text (the word says it, with its check mark); a line |

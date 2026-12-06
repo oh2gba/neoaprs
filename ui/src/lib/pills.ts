@@ -8,7 +8,7 @@ import { t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
 import type { Params } from "@/i18n/message";
 import { beaconOff } from "@/lib/beaconoff";
-import { mhzText, radioDial, type RadioDial } from "@/lib/dial";
+import { mhzText, radioMenu, type RadioDial } from "@/lib/dial";
 import { isMoving } from "@/lib/gpsstatus";
 import { silentText } from "@/lib/format";
 import type { Connection } from "@/lib/hub";
@@ -37,7 +37,7 @@ export interface HeaderPill {
    * (lib/attention.ts).
    */
   focus: string;
-  /** The radios whose frequency the mark's menu chooses (DialMenu); none for a mark without a menu. */
+  /** The radios of the mark's menu (DialMenu); none for a mark without a menu. */
   dials?: readonly RadioDial[];
   /** The frequency part of a radio's mark: in every state, in the room of "000.000"; muted while stale. */
   freq?: FreqPart;
@@ -141,13 +141,14 @@ export function radioFocus(radio: Pick<PageRadio, "id"> | undefined): string {
 const whyTitle = (text: string) =>
   ({ title: "pill.radio_why_title", titleValues: { why: text.replace(/[.…。]+$/u, "") } }) as const;
 
-/** The dial of a radio whose mark has a menu, while the page is connected. */
+/** The menu entry of a radio that is on, while the page is connected. */
 const dialOf = (link: Link, radio: PageRadio | undefined): RadioDial | null =>
-  radio === undefined || link.connection !== "open" ? null : radioDial(radio, link.frequencies ?? []);
+  radio === undefined || link.connection !== "open" ? null : radioMenu(radio, link.frequencies ?? []);
 
 /** A mark with a radio's frequency part and menu; a mode that warns gives an ok mark the warn tone. */
 function withDial(mark: HeaderPill, dial: RadioDial | null): HeaderPill {
   if (dial === null) return mark;
+  if (!dial.tunes) return { ...mark, dials: [dial] };
   const freq = dial.hz === null ? "" : mhzText(dial.hz);
   const said = [t(mark.text, mark.textValues), freq].filter((part) => part !== "").join(" ");
   const label = dial.mode === "" ? said : `${said} ${dial.mode}`;

@@ -100,6 +100,7 @@ def wire(parts: Services) -> None:
     parts.stationbook.cleared.connect(parts.radios.forget_all)
     # Suggested HF frequencies come from the project's file or the version page.
     parts.frequencies.changed.connect(lambda: _show_frequencies(parts))
+    parts.updatecheck.ticked.connect(parts.frequencies.wanted)
     parts.config_changed.connect(lambda config: parts.aloha.refresh())
     parts.gps_feed.fixed.connect(parts.gps.take)
     parts.gps_feed.changed.connect(parts.gps.feed_changed)

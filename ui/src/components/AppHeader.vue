@@ -18,6 +18,8 @@ import { useViewport } from "@/composables/useViewport";
 import { locale, t } from "@/i18n";
 import { wordsInHeader } from "@/lib/layout";
 import { foldAway, type HeaderPill, type PillTarget } from "@/lib/pills";
+import type { SendWhat } from "@/composables/useSendNow";
+import { radioFocus } from "@/lib/pills";
 import type { RadioId } from "@/lib/radios";
 import type { RxSwitch as RxSwitchState } from "@/lib/rxswitch";
 import { unreadText } from "@/lib/unread";
@@ -40,6 +42,8 @@ const emit = defineEmits<{
   neo: [];
   /** A frequency chosen in a radio's menu, in Hz. */
   dial: [radio: RadioId, hz: number];
+  /** Beacon now or Send status now from a radio's menu, on that radio only. */
+  send: [radio: RadioId, what: SendWhat];
 }>();
 
 const { size, width } = useViewport();
@@ -94,7 +98,7 @@ onBeforeUnmount(() => sizes?.disconnect());
     <h1>
       <a class="brand" :href="PROJECT_URL" target="_blank" rel="noopener" :title="t('header.project_title')"
         >Neo<b>APRS</b></a
-      >
+      ><span class="beta">{{ t("header.beta") }}</span>
     </h1>
     <a
       v-if="words"
@@ -114,7 +118,11 @@ onBeforeUnmount(() => sizes?.disconnect());
           :pill="pill"
           :form="forms.get(pill.id) ?? 0"
           @choose="(radio, hz) => emit('dial', radio, hz)"
-          @settings="pill.target !== null && emit('open', pill.target, pill.focus)"
+          @settings="
+            (radio) =>
+              pill.target !== null && emit('open', pill.target, radio === null ? pill.focus : radioFocus({ id: radio }))
+          "
+          @send="(radio, what) => emit('send', radio, what)"
         />
         <TagMark
           v-else

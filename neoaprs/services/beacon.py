@@ -132,14 +132,14 @@ class Beacon:
     def _air(self, radio: AirRadio | Radio | None) -> AirRadio:
         return self._radio if radio is None else air_of(radio, self._config, old=self._old)
 
-    def send_now(self, reason: str = "request") -> bool:
+    def send_now(self, reason: str = "request", chosen: bool = False) -> bool:
         """Send the beacon now and replan from it; False, with `problem` set, on failure.
 
-        An interval of 0 does not stop this; the interlock and `goes_out` do.
+        An interval of 0 does not stop this; the interlock and `goes_out` do, unless the radio was chosen.
         """
         if refusal := self._interlock.refused("beacon"):
             return self._failed(refusal, cause="interlock")
-        if not self.goes_out:
+        if not chosen and not self.goes_out:
             spec = self._config().radio(self._radio.id)
             return self._failed(
                 ONLY_RECEIVES if spec is not None and not transmits(spec) else NOT_ON_THIS_RADIO, cause="send_on"

@@ -26,7 +26,7 @@ from .policy import (
     PRUNE_CLOCK_TRUST_HOURS,
     TNC_CHECK_SEC,
 )
-from .dummyworlds import made_up_calls
+from .pretend import forget_made_up
 from .db import Db
 from .dbfile import DEFAULT_BUSY_MS
 from .dberror import DbClosed, SqlError
@@ -52,16 +52,6 @@ RECOUNT_EVERY_SEC = 60.0  # the station book's hour of packets advances by minut
 TASK_NAMES: dict[RadioId, str] = {FM_ID: "tnc", HF_ID: "hf"}
 # Beacon names in the stop's log for radios 1 and 2.
 BEACON_NAMES: dict[RadioId, str] = {FM_ID: "the beacon", HF_ID: "the Mercury beacon"}
-
-
-def made_up_alone(was: RadioSpec, config: Config) -> frozenset[str]:
-    """Return the calls a leaving Dummy radio made up that no other Dummy radio makes up too."""
-    others = (
-        made_up_calls(spec.rtype.profile, spec.id)
-        for spec in enabled(config.radios)
-        if is_dummy(spec) and spec.id != was.id
-    )
-    return made_up_calls(was.rtype.profile, was.id) - frozenset().union(*others)
 
 
 WebFactory = Callable[["Controller", Config], Frontend]
@@ -268,30 +258,8 @@ class Controller(Services):
             await self.radios.beacons_as_set()
 
     def _leave_dummy(self, was: RadioSpec) -> None:
-        """Forget what a radio that stopped being a Dummy radio made up."""
-        made_up, words = made_up_alone(was, self.config), f"the Dummy {KIND_WORDS[was.kind]} radio"
-        if not made_up:
-            return
-        for record in self.messaging.records():
-            if record.state == "sending" and record.to_call in made_up:
-                self.messaging.cancel(record.id)
-                log.info(
-                    "message %d to %s cancelled: %s that makes %s up is left",
-                    record.id,
-                    record.to_call,
-                    words,
-                    record.to_call,
-                )
-        gone = [
-            s.call
-            for s in self.stationbook.stations()
-            if s.call in made_up
-            and s.heard_dummy > 0
-            and s.heard_rf == s.heard_rf_gated == s.heard_is == 0
-            and self.stationbook.forget(s.call)
-        ]
-        if gone:
-            log.info("forgot the made-up stations of %s: %s", words, ", ".join(gone))
+        """Forget, in a task, everything a radio that stopped being a Dummy radio made up."""
+        self.tasks.spawn(forget_made_up(self, was.id), f"forget-made-up-{was.id}")
 
     def repoint(self, radio: RadioId) -> None:
         """Point the radio's line at the ports its modem was restarted on, in a task."""

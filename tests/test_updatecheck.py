@@ -359,3 +359,25 @@ def test_the_manual_the_notes_and_the_version_page_say_the_check_s_own_pace() ->
         if phrase in text
     ]
     assert stale == []
+
+
+async def test_each_tick_of_the_regular_check_is_told_to_what_is_fetched_at_its_pace() -> None:
+    page = Page(NEWER, NEWER)
+    service = check(page, first_sec=0.01, every_sec=0.01)
+    ticks: list[int] = []
+    service.ticked.connect(lambda: ticks.append(len(page.asked)))
+    await service.start()
+    await until(lambda: len(ticks) >= 2)
+    await service.stop()
+    assert ticks[:2] == [1, 2], "after each question"
+
+
+async def test_no_tick_is_told_while_the_check_is_off() -> None:
+    page = Page(NEWER)
+    service = check(page, environ={ENV_SWITCH: "0"}, first_sec=0.01)
+    ticks: list[int] = []
+    service.ticked.connect(lambda: ticks.append(1))
+    await service.start()
+    await idle_for(0.1)
+    await service.stop()
+    assert ticks == [] and page.asked == []

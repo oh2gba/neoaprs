@@ -356,6 +356,7 @@ class Topics:
             (ctl.stationbook.recounted, self._station_changed),
             (ctl.stationbook.removed, self._station_removed),
             (ctl.stationbook.cleared, self._stations_cleared),
+            (ctl.radio_forgotten, self._radio_forgotten),
             (ctl.radio_changed, self._radio_changed),
             (ctl.radios.claims.changed, self._radios_changed),
             (ctl.prefbook.path_changed, self._path_changed),
@@ -445,6 +446,12 @@ class Topics:
         self.hub.changed("stations")
         self.hub.changed("packets")
         self.hub.changed("call_routes")
+
+    def _radio_forgotten(self, id: RadioId) -> None:
+        """Drop the packets of a radio whose made-up traffic was forgotten."""
+        self.window.drop_radio(id)
+        self.hub.changed("packets")
+        self.hub.changed("radios", str(id))
 
     def _radio_changed(self, id: RadioId) -> None:
         self.hub.changed("radios", str(id))

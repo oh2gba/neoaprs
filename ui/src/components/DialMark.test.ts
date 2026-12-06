@@ -22,6 +22,7 @@ const header = (...rows: RadioRow[]) =>
     attachTo: document.body,
   });
 const menu = () => document.querySelector<HTMLElement>(".dialmenu");
+const byItem = (name: string) => document.querySelector<HTMLElement>(`.dialmenu [data-item='${name}']`);
 const items = () => [...document.querySelectorAll<HTMLElement>(".dialmenu [role^='menuitem']")];
 
 afterEach(() => {
@@ -62,6 +63,8 @@ describe("the mark of a radio with a dial", () => {
       "✓28.1800 (10 m)",
       "✓50.6200 (6 m)",
       "Radio settings",
+      "Beacon nowReally send?",
+      "Send status nowReally send?",
     ]);
     expect(
       items()
@@ -109,11 +112,11 @@ describe("the mark of a radio with a dial", () => {
     wrapper.unmount();
   });
 
-  it("leads to the radio's settings from its last line, as the mark's click did", async () => {
+  it("leads to the radio's settings from its Radio settings line, as the mark's click did", async () => {
     const wrapper = header(mercury());
     await wrapper.find(".dialmark").trigger("click");
     await nextTick();
-    items().at(-1)?.click();
+    byItem("settings")?.click();
     expect(wrapper.emitted("open")).toEqual([["settings", "set-radio-2-enabled"]]);
     wrapper.unmount();
   });
@@ -153,31 +156,82 @@ describe("the mark of a radio with a dial", () => {
     await wrapper.find(".dialmark").trigger("click");
     await nextTick();
     expect(items().map((item) => item.textContent?.trim())).toEqual([
+      "Packet",
       "Mercury: 14.107",
       "40 m: 7.054",
       "Radio settings",
     ]);
-    items()[1]?.click();
+    items()[2]?.click();
     await nextTick();
-    expect(items().length).toBe(6);
+    expect(items().length).toBe(8);
     items()[3]?.click();
     expect(wrapper.emitted("dial")).toEqual([[4, 28_180_000]]);
     wrapper.unmount();
   });
 
-  it("with one radio of three that has a dial, the Radios mark's menu is that radio's", async () => {
+  it("with three radios the Radios mark's menu lists every radio, one with no dial by its name alone", async () => {
     const wrapper = header(fmRow(), mercury({ hz: 14_107_000 }), radioRow(3, "dummy"));
     await wrapper.find(".dialmark").trigger("click");
     await nextTick();
-    expect(items().length).toBe(6);
+    expect(items().map((item) => item.textContent?.trim())).toEqual([
+      "Packet",
+      "Mercury: 14.107",
+      "Packet",
+      "Radio settings",
+    ]);
+    wrapper.unmount();
+  });
+});
+
+describe("the menu of every radio's mark", () => {
+  it("is the same for a radio whose frequency is not set here: Radio settings, Beacon now, Send status now", async () => {
+    const wrapper = header(fmRow());
+    expect(wrapper.find(".headpills .dialmark .dialfreq").exists()).toBe(false);
+    await wrapper.find(".dialmark").trigger("click");
+    await nextTick();
+    expect(items().map((item) => item.textContent?.trim())).toEqual([
+      "Radio settings",
+      "Beacon nowReally send?",
+      "Send status nowReally send?",
+    ]);
+    expect(menu()?.querySelector("input")).toBeNull();
+    byItem("settings")?.click();
+    expect(wrapper.emitted("open")).toEqual([["settings", "set-radio-1-enabled"]]);
     wrapper.unmount();
   });
 
-  it("is a plain mark that opens Settings for a radio without a dial", async () => {
-    const wrapper = header(hfRow());
+  it("sends the beacon and the status on this radio only, each at the second press", async () => {
+    const wrapper = header(fmRow(), mercury());
+    const mark = wrapper.findAll(".dialmark")[1];
+    await mark?.trigger("click");
+    await nextTick();
+    byItem("beacon")?.click();
+    await nextTick();
+    expect(wrapper.emitted("send")).toBeUndefined();
+    expect(byItem("beacon")?.classList.contains("danger")).toBe(true);
+    byItem("status")?.click();
+    await nextTick();
+    expect(wrapper.emitted("send")).toBeUndefined();
+    expect(byItem("beacon")?.classList.contains("danger")).toBe(false);
+    byItem("status")?.click();
+    await nextTick();
+    expect(wrapper.emitted("send")).toEqual([[2, "status"]]);
+    expect(menu()).toBeNull();
+    await mark?.trigger("click");
+    await nextTick();
+    byItem("beacon")?.click();
+    byItem("beacon")?.click();
+    expect(wrapper.emitted("send")?.at(-1)).toEqual([2, "beacon"]);
+    wrapper.unmount();
+  });
+
+  it("is not there while the page is not connected: the mark leads straight to the radio's settings", async () => {
+    const closed = { ...link(fmRow()), connection: "closed" } as const;
+    const wrapper = mount(AppHeader, {
+      props: { call: "OH2GBA", unread: 0, pills: headerPills({}, null, null, null, closed) },
+      attachTo: document.body,
+    });
     expect(wrapper.find(".dialmark").exists()).toBe(false);
-    await wrapper.find(".headpill").trigger("click");
-    expect(wrapper.emitted("open")).toEqual([["settings", "set-radio-2-enabled"]]);
     wrapper.unmount();
   });
 });
@@ -231,16 +285,17 @@ describe("the menu of a radio's mark while the radio and the board change", () =
     await wrapper.find(".dialmark").trigger("click");
     await nextTick();
     const taken = texts();
-    expect(taken.at(-2)).toBe("✓14.1095");
+    expect(taken.at(-4)).toBe("✓14.1095");
     await relink(wrapper, mercury({ hz: 7_054_100 }));
     expect(texts()).toEqual(taken);
     items()[0]?.focus();
     menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     expect(document.activeElement).toBe(items().at(-1));
-    menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    for (let i = 0; i < 3; i++) menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
     expect(document.activeElement).toBe(menu()?.querySelector("input"));
     menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-    menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    for (let i = 0; i < 3; i++)
+      menu()?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     expect(document.activeElement).toBe(items()[0]);
     wrapper.unmount();
   });
@@ -265,7 +320,7 @@ describe("the menu of a radio's mark while the radio and the board change", () =
     const lines = items().filter((item) => item.dataset["hz"] !== undefined);
     expect(lines.length).toBe(5);
     expect(lines.every((item) => item.getAttribute("aria-disabled") === "true")).toBe(true);
-    expect(items().at(-1)?.getAttribute("aria-disabled")).toBeNull();
+    expect(byItem("settings")?.getAttribute("aria-disabled")).toBeNull();
     lines[0]?.click();
     const field = menu()?.querySelector("input") as HTMLInputElement;
     expect([field.readOnly, field.getAttribute("aria-disabled")]).toEqual([true, "true"]);
@@ -283,7 +338,7 @@ describe("the menu of a radio's mark while the radio and the board change", () =
     const wrapper = header(fmRow(), mercury({ hz: 14_107_000 }), second);
     await wrapper.find(".dialmark").trigger("click");
     await nextTick();
-    expect(texts()).toEqual(["Mercury: 14.107", "40 m", "Radio settings"]);
+    expect(texts()).toEqual(["Packet", "Mercury: 14.107", "40 m", "Radio settings"]);
     wrapper.unmount();
   });
 

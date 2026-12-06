@@ -98,6 +98,7 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
       @transmit="setTransmit"
       @neo="openNeo"
       @dial="(radio, hz) => send({ cmd: 'radio_dial', radio, hz })"
+      @send="(radio, what) => send({ cmd: what === 'beacon' ? 'beacon_now' : 'status_now', radio })"
     />
     <UpdateDialog v-if="updateOpen && newer" :version="newer" @close="updateOpen = false" />
     <UpdateDialog

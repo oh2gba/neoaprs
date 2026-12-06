@@ -107,6 +107,7 @@ const PLATES: [string, string][] = [
   ["--text", "--btn-active-bg"],
   ["--rxonly-fg", "--rxonly-bg"],
   ["--rxonly-fg", "--rxonly-flash"],
+  ["--accent-soft-fg", "--update-flash"],
   ["--map-sign-ink", "--map-sign-bg"],
   ["--hop-text", "--hop"],
 ];

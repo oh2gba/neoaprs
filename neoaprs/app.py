@@ -146,6 +146,8 @@ class Services:
         )
         self.radio_packet: Signal[[Packet]] = Signal("radio.packet")
         self.radio_changed: Signal[[RadioId]] = Signal("radio.changed")
+        # what a Dummy radio brought was forgotten: its packets, stations and messages
+        self.radio_forgotten: Signal[[RadioId]] = Signal("radio.forgotten")
         kept = Remembered(self.store)
         self.radios: RadioRegistry[Beacon] = RadioRegistry(
             claims,

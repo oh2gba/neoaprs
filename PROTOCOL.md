@@ -255,11 +255,19 @@ Sends our position packet now, with the settings as they are (the same packet as
 it arrives as the new `packets` row with direction `out`, and `status` follows with the time of the beacon. Answered with an `error` when it could not be sent: the TNC is not connected, or
 the settings make no frame.
 
+| field | type | | description |
+|---|---|---|---|
+| `radio` | integer \| null | optional | send on this radio only, whether or not it is ticked in the beacon's Send on; left out, on every radio the beacon's Send on names. Refused with `radio.unknown`, `radio.off`, `radio.receive_only` or `radio.not_connected` for a radio that cannot take it (default `null`; >= 1) |
+
 ### `status_now`
 
 Sends our status report now, with the settings as they are (from the text or from the radio, as `status/source` says), whether it changed and inside the interval; the next one of the timer
 is an interval later. It goes out through the TNC, so it is not answered: it arrives as the new `packets` row with direction `out`, and `status` follows with the text. Answered with an `error` when
 it could not be sent: the status is off or has no text, the radio is away, the call is not set, the TNC is not connected or the settings make no frame.
+
+| field | type | | description |
+|---|---|---|---|
+| `radio` | integer \| null | optional | send on this radio only, whether or not it is ticked in the status's Send on; left out, on every radio the status's Send on names. Refused as `beacon_now` refuses (default `null`; >= 1) |
 
 ### `send_message`
 
@@ -1338,7 +1346,7 @@ One packet heard or sent. The rows are the values of the topic `packets`, keyed 
 | `source` | string |  | who sent the frame we heard; for a third-party packet the iGate (see `gate`); for a packet from the internet the station that sent it |
 | `sender` | string |  | the station the packet is from: `source`, or for a third-party packet the source of the packet inside it |
 | `destination` | string |  |  |
-| `device` | string |  | the program or radio the `destination` names, as the APRS device identification list names it (NeoAPRS for its own); empty when the list does not know it, and for a Mic-E packet, whose destination is its latitude |
+| `device` | string |  | the program or radio the `destination` names, as the APRS device identification list names it (NeoAPRS for its own); empty when the list does not know it; for a Mic-E packet, whose destination is its latitude, the radio its type code names, else `Mic-E` |
 | `path` | string[] |  | the digipeaters, the one that repeated it marked with `*`; for a packet from the internet everything between the destination and the colon of the line (`TCPIP*`, the q-construct `qAC`, the server `T2FINLAND`) |
 | `kind` | "position" \| "message" \| "object" \| "item" \| "status" \| "other" \| "undecoded" |  | a telemetry report is `other`; its `decoded.type` is `telemetry` |
 | `route` | string |  | how a packet that was heard on the radio reached us: `direct`, `via OH2RCH-2`, `via ? → OH2RCH-2`, `via OH7JHF-1 (internet)` for a third-party packet; empty for a packet of ours and for one from the internet |

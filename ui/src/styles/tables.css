@@ -581,7 +581,6 @@
   gap: 2px 8px;
 }
 .grid.packets.parts.stacked td.time,
-.grid.packets.parts.stacked td.dir,
 .grid.packets.parts.stacked td.via {
   font-size: 12px;
 }

@@ -1,15 +1,20 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PacketsLog from "@/components/PacketsLog.vue";
+import { clockText } from "@/lib/format";
 import { saveFile } from "@/lib/savefile";
 import { usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
 import { PACKETS_PARTS_TABLE, PACKETS_TABLE } from "@/lib/layout";
 import { cssRule } from "@/test/css";
-import type { RadioRow } from "@/protocol/protocol";
+import type { DecodedPosition, RadioRow } from "@/protocol/protocol";
 import { fakeDaemon, withDaemon } from "@/test/context";
-import { packet, radioRow, radiosTopic } from "@/test/fixtures";
+import { ago, packet as made, radioRow, radiosTopic } from "@/test/fixtures";
 import { stubWidth } from "@/test/width";
 import { missingRoles } from "@/test/tableroles";
+
+/** A packet a minute after the one before it, so that none is a further copy of another. */
+const packet = (id: number, extra: Parameters<typeof made>[1] = {}) =>
+  made(id, { heard_at: ago(5000 - 60 * id), ...extra });
 
 const packets = new Map([
   ["1", packet(1, { source: "OH2RDG" })],
@@ -53,17 +58,16 @@ describe("PacketsLog", () => {
   it("lists the newest packet first, each in its parts: the source as sent, the type in one word, the data after it", () => {
     const rows = mount(PacketsLog, { props: { packets } }).findAll("tbody tr");
     expect(rows).toHaveLength(3);
-    const parts = (n: number) => ["dir", "source", "type", "data"].map((cell) => rows[n]?.find(`td.${cell}`).text());
-    expect(parts(0)).toEqual(["out", "OH2GBA", "Position", "6007.47N/02429.82E- our beacon"]);
-    expect(parts(1)).toEqual(["in", "OH2PU-9", "Status", "on air"]);
-    expect(parts(2)).toEqual(["in", "OH2RDG", "Position", "6007.47NN02429.82E#"]);
+    const parts = (n: number) => ["source", "type", "data"].map((cell) => rows[n]?.find(`td.${cell}`).text());
+    expect(parts(0)).toEqual(["OH2GBA", "Position", "6007.47N/02429.82E- our beacon"]);
+    expect(parts(1)).toEqual(["OH2PU-9", "Status", "on air"]);
+    expect(parts(2)).toEqual(["OH2RDG", "Position", "6007.47NN02429.82E#"]);
   });
 
-  it("has the columns Time, Dir, Via, Source, Destination, Path, Type and Data: no Route, no Summary, no whole line", () => {
+  it("has the columns Time, Via, Source, Destination, Path, Type and Data: no Dir, no Route, no Summary, no whole line", () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
     expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual([
       "Time",
-      "Dir",
       "Via",
       "Source",
       "Destination",
@@ -71,7 +75,8 @@ describe("PacketsLog", () => {
       "Type",
       "Data",
     ]);
-    expect(wrapper.find("tr.packet-row").findAll("td")).toHaveLength(8);
+    expect(wrapper.find("tr.packet-row").findAll("td")).toHaveLength(7);
+    expect(wrapper.find("td.dir").exists()).toBe(false);
     expect(wrapper.find("td.route-cell").exists()).toBe(false);
     expect(wrapper.find("td.summary").exists()).toBe(false);
     expect(wrapper.text()).not.toContain("OH2RDG>APN391");
@@ -90,6 +95,27 @@ describe("PacketsLog", () => {
     expect(cells.map((td) => td.text())).toEqual(["S32UVT", "APRSdroid"]);
     expect(cells.map((td) => td.attributes("title"))).toEqual([undefined, "APDR16"]);
     expect(cells.map((td) => td.classes().includes("mono"))).toEqual([true, false]);
+  });
+
+  it("shows a Mic-E packet by the radio it names or Mic-E as destination, and its comment and status as data", () => {
+    const base = packet(1).decoded as DecodedPosition;
+    const mice = (id: number, device: string, comment: string) =>
+      packet(id, {
+        destination: "S32UVT",
+        device,
+        tnc2: `OH2LRA-5>S32UVT:\`(_f\u00e9Oj/>=x`,
+        decoded: { ...base, comment },
+      });
+    const wrapper = mount(PacketsLog, {
+      props: {
+        packets: new Map([
+          ["1", mice(1, "Kenwood TH-D74", "Mic-E: En Route - Hello")],
+          ["2", mice(2, "Mic-E", "")],
+        ]),
+      },
+    });
+    expect(wrapper.findAll("td.destination").map((td) => td.text())).toEqual(["Mic-E", "Kenwood TH-D74"]);
+    expect(wrapper.findAll("td.data").map((td) => td.text())).toEqual(["", "Mic-E: En Route - Hello"]);
   });
 
   it("draws the path as blocks only there: a hop each, waves on the one with the *, an outline for one not used yet; Direct and Internet as one block", () => {
@@ -310,6 +336,58 @@ describe("PacketsLog", () => {
   });
 });
 
+describe("PacketsLog: one line for each packet and radio", () => {
+  const at = (seconds: number) => ago(1000 - seconds);
+  const copy = (id: number, seconds: number, extra: Parameters<typeof made>[1] = {}) =>
+    made(id, {
+      heard_at: at(seconds),
+      source: "OH2GBA",
+      ...extra,
+      tnc2: `OH2GBA>APZNEO${extra.path ? `,${extra.path.join(",")}` : ""}:!6007.47N/02429.82E- hi`,
+    });
+  const log = (...rows: ReturnType<typeof copy>[]) =>
+    mount(PacketsLog, { props: { packets: new Map(rows.map((row) => [String(row.id), row])) } });
+  const paths = (wrapper: ReturnType<typeof log>) =>
+    wrapper.findAll("tr.packet-row").map((row) => row.findAll(".hop").map((hop) => hop.text()));
+
+  it("makes no new line of a further copy within 30 seconds: the line keeps its place and time and takes the newest copy's path", () => {
+    const wrapper = log(
+      copy(1, 0, { direction: "out", path: ["WIDE1-1", "WIDE2-1"] }),
+      copy(2, 3, { path: ["OH2RCH-2*", "WIDE2-1"] }),
+      copy(3, 9, { path: ["OH2RDK-7*", "WIDE2-1"] }),
+    );
+    expect(wrapper.findAll("tr.packet-row")).toHaveLength(1);
+    expect(paths(wrapper)).toEqual([["OH2RDK-7", "WIDE2-1"]]);
+    expect(wrapper.find("td.time").text()).toBe(clockText(at(0)));
+    expect(wrapper.find("tr.packet-row").classes()).toContain("out");
+  });
+
+  it("shows no in or out mark", () => {
+    const wrapper = log(copy(1, 0, { direction: "out" }), copy(2, 20));
+    expect(wrapper.find("td.dir").exists()).toBe(false);
+    expect(wrapper.text()).not.toMatch(/\b(in|out)\b/);
+  });
+
+  it("makes a line of a copy after 30 seconds, of another content, and of another radio", () => {
+    expect(log(copy(1, 0), copy(2, 31)).findAll("tr.packet-row")).toHaveLength(2);
+    expect(log(copy(1, 0), copy(2, 5, { radio_id: 2 })).findAll("tr.packet-row")).toHaveLength(2);
+    const other = made(2, { heard_at: at(5), source: "OH2GBA", tnc2: "OH2GBA>APZNEO:!6007.47N/02429.82E- other" });
+    expect(log(copy(1, 0), other).findAll("tr.packet-row")).toHaveLength(2);
+  });
+
+  it("counts the 30 seconds from the line's first copy: the copy at 40 seconds starts the next line", () => {
+    const wrapper = log(copy(1, 0), copy(2, 10), copy(3, 20), copy(4, 30), copy(5, 40));
+    expect(wrapper.findAll("tr.packet-row")).toHaveLength(2);
+  });
+
+  it("keeps every copy as its own line with Show raw ticked", async () => {
+    const wrapper = log(copy(1, 0, { direction: "out" }), copy(2, 3), copy(3, 9));
+    await wrapper.find(".packets-raw input").setValue(true);
+    expect(wrapper.findAll("tr.packet-row")).toHaveLength(3);
+    expect(wrapper.findAll("td.dir").map((td) => td.text())).toEqual(["in", "in", "out"]);
+  });
+});
+
 describe("PacketsLog Show raw", () => {
   const tick = (wrapper: ReturnType<typeof mount>) => wrapper.find("fieldset.filters .toolbar label.check input");
 
@@ -333,8 +411,8 @@ describe("PacketsLog Show raw", () => {
     expect(wrapper.find("tr.detail td").attributes("colspan")).toBe("4");
     expect(wrapper.find("tr.detail .packet-detail").exists()).toBe(true);
     await tick(wrapper).setValue(false);
-    expect(wrapper.findAll("thead th")).toHaveLength(8);
-    expect(wrapper.find("tr.detail td").attributes("colspan")).toBe("8");
+    expect(wrapper.findAll("thead th")).toHaveLength(7);
+    expect(wrapper.find("tr.detail td").attributes("colspan")).toBe("7");
   });
 
   it("is remembered on this device and is one for the tab and the card", async () => {
@@ -381,9 +459,9 @@ describe("PacketsLog on a narrow tab", () => {
     const wrapper = await narrow(PACKETS_PARTS_TABLE - 1);
     expect(wrapper.find("table").classes()).toContain("stacked");
     expect(wrapper.find("thead").classes()).toContain("sr-only");
-    expect(wrapper.findAll("thead th")).toHaveLength(8);
+    expect(wrapper.findAll("thead th")).toHaveLength(7);
     const row = wrapper.findAll("tbody tr")[2];
-    expect(row?.findAll("td")).toHaveLength(8);
+    expect(row?.findAll("td")).toHaveLength(7);
     expect(row?.find("td.source").text()).toBe("OH2RDG");
     expect(row?.find("td.data").text()).toBe("6007.47NN02429.82E#");
     wrapper.unmount();

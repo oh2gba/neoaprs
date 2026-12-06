@@ -72,6 +72,11 @@ class PacketWindow:
         self._forget([n for n, row in self.rows.items() if row["direction"] == "in"])
         self._views = {view: deque(n for n in ids if n in self.rows) for view, ids in self._views.items()}
 
+    def drop_radio(self, radio: int) -> None:
+        """Forget the packets that came or went on the radio."""
+        self._forget([n for n, row in self.rows.items() if row["radio_id"] == radio])
+        self._views = {view: deque(n for n in ids if n in self.rows) for view, ids in self._views.items()}
+
     def _shown(self) -> deque[int]:
         return self._views[self.internet, self.gated]
 

@@ -40,10 +40,12 @@ interface DialLine {
   rig: boolean;
 }
 
-/** A radio whose mark has a menu of frequencies: what its control reads and what the menu offers. */
+/** A radio of a mark's menu: what its control reads and what the menu offers. */
 export interface RadioDial {
   radio: RadioId;
   name: string;
+  /** Its frequency is set here (a control that reads and sets the dial); the menu then lists the frequencies. */
+  tunes: boolean;
   /** The frequency the mark shows: the one chosen while it waits for the radio, else the reading. */
   hz: number | null;
   /** Not a reading of a control that answers now, or a choice not yet confirmed: the mark shows it muted. */
@@ -93,6 +95,7 @@ export function radioDial(radio: PageRadio, frequencies: readonly FrequencyRow[]
   return {
     radio: radio.id,
     name: radio.name,
+    tunes: true,
     hz: target,
     muted: rig.stale || rig.pending_hz !== null,
     pending: rig.pending_hz !== null,
@@ -101,4 +104,23 @@ export function radioDial(radio: PageRadio, frequencies: readonly FrequencyRow[]
     lines,
     chosen: chosen?.hz ?? null,
   };
+}
+
+/** The menu of any radio that is on: its dial when it has one, else the entries every radio has. */
+export function radioMenu(radio: PageRadio, frequencies: readonly FrequencyRow[]): RadioDial | null {
+  if (!radio.enabled) return null;
+  return (
+    radioDial(radio, frequencies) ?? {
+      radio: radio.id,
+      name: radio.name,
+      tunes: false,
+      hz: null,
+      muted: false,
+      pending: false,
+      mode: "",
+      warns: false,
+      lines: [],
+      chosen: null,
+    }
+  );
 }

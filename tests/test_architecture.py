@@ -294,6 +294,7 @@ LAYERS: dict[str, list[str]] = {
         "ownsql",
         "ownlog",
         "supportsql",
+        "pretendsql",
         "stationsql",
         "radiosql",
         "migrationsteps31",
@@ -315,7 +316,7 @@ LAYERS: dict[str, list[str]] = {
         "migrationsteps48",
     ],
     "services": [],
-    "app": ["controller", "app", "wiring", "radioregistry", "radioedits", "radioflows", "radiohealth"],
+    "app": ["controller", "app", "wiring", "radioregistry", "radioedits", "radioflows", "radiohealth", "pretend"],
     "delivery": ["__main__", "daemon"],
 }
 # The modules that are placed before they are written (the map's layers:
@@ -639,6 +640,7 @@ SQL_HOMES: dict[str, str] = {
     "neoaprs/messagesql.py": "the statements of the message table: functions of a connection that the thread runs",
     "neoaprs/bulletinsql.py": "the statements of the bulletin table (the message board): functions of a connection that the thread runs",
     "neoaprs/ownsql.py": "the statements of the tables of our own objects and bulletins (what we send of our own accord): functions of a connection that the thread runs",
+    "neoaprs/pretendsql.py": "the statements that forget what a Dummy radio brought (its packets, messages, stations and weather): functions of a connection that the thread runs",
     "neoaprs/weathersql.py": "the statements of the weather table (every observation of every weather station) and the read of the packets it is made from: functions of a connection that the thread runs",
     "neoaprs/supportsql.py": "the statements of the support bundle: functions of a read-only connection that the bundle's own thread runs (the file's version and sizes, the rows of each table, the latest packets)",
     "neoaprs/walcare.py": "the limits of the write-ahead log (journal_size_limit and the automatic checkpoint) and the pages the file gives back (auto_vacuum, incremental_vacuum): functions of the connection, run by the thread",

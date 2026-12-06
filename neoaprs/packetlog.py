@@ -470,6 +470,11 @@ class PacketLog(DbLog):
         await self.give_back_room()
         return gone
 
+    def forget_counts(self) -> None:
+        """Drop the kept counts, which the packets of a forgotten radio were in."""
+        self._history.clear()
+        self.stats.clear()
+
     async def prune(self, keep_days: int, internet_keep_days: int | None = None, now: datetime | None = None) -> int:
         """Delete packets older than `keep_days`, internet ones older than `internet_keep_days`, before `now`.
 

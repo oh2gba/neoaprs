@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
@@ -25,6 +27,18 @@ describe("AppHeader", () => {
     expect(link.attributes("href")).toBe("https://neo.oh2gba.eu/");
     expect(link.attributes("target")).toBe("_blank");
     expect(link.attributes("rel")).toBe("noopener");
+  });
+
+  it("has a small raised grey lower-case beta after the name, outside the link and without a frame", () => {
+    const beta = header().find("h1 .beta");
+    expect(beta.text()).toBe("beta");
+    expect(beta.element.previousElementSibling?.classList.contains("brand")).toBe(true);
+    expect(beta.element.closest("a")).toBeNull();
+    const rule = cssRule(".beta");
+    expect(rule).toMatch(/color:\s*var\(--muted\)/);
+    expect(rule).toMatch(/font-size:\s*10px/);
+    expect(rule).toMatch(/vertical-align:\s*0\.6em/);
+    expect(rule).not.toMatch(/border|background/);
   });
 
   it("makes the link look like the title: its colour and weight, no underline, an underline on hover and a ring for the keyboard", () => {
@@ -229,6 +243,21 @@ describe("AppHeader", () => {
     expect(cssRule(".rxswitch.rxon:focus-visible")).toMatch(/animation-play-state:\s*paused/);
   });
 
+  it("blinks the Update mark as RX only does, to a lighter blue, a change of colour only, paused under the pointer and the keys' focus", () => {
+    expect(cssRule(".headpill.pill-update")).toMatch(/animation:\s*update-blink 10s linear infinite/);
+    expect(cssRule(".headpill.pill-update:hover")).toMatch(/animation-play-state:\s*paused/);
+    expect(cssRule(".headpill.pill-update:focus-visible")).toMatch(/animation-play-state:\s*paused/);
+    expect(mediaRule("(prefers-reduced-motion: reduce)", ".headpill.pill-update")).toBe("");
+    const frames =
+      [
+        ...readFileSync(resolve(__dirname, "../styles/tag.css"), "utf8").matchAll(
+          /@keyframes update-blink\s*\{([\s\S]*?\})\s*\}/g,
+        ),
+      ][0]?.[1] ?? "";
+    expect(frames).toMatch(/var\(--update-flash\)/);
+    expect(frames).not.toMatch(/transform|margin|width|padding/);
+  });
+
   it("has Feedback and Help as buttons with the word last, after the RX only switch, with no icon and no title, each asking for Neo", async () => {
     const rx = { face: "tx", act: "toggle", title: "header.rx.tx_title", focus: "" } as const;
     const wrapper = header({ unread: 2, rx });
@@ -346,13 +375,16 @@ describe("the header with any number of radios", () => {
       .findAll(".headpill")
       .filter((mark) => mark.classes().some((c) => c.startsWith("pill-radio")));
     expect(radios.map((mark) => [mark.text(), mark.classes()])).toEqual([
-      ["20 m: not connected", ["tag", "tag-warn", "headpill", "pill-radios"]],
+      ["20 m: not connected", ["tag", "tag-warn", "headpill", "dialmark", "pill-radios"]],
     ]);
     expect(radios[0]?.attributes("title")).toBe(
       "Packet: connected; Mercury: connected; Shack: connected; 20 m: not connected; Portable: connected; Bench: connected. Settings → Radio",
     );
     await radios[0]?.trigger("click");
+    expect(wrapper.emitted("open")).toBeUndefined();
+    document.querySelector<HTMLElement>(".dialmenu [data-item='settings']")?.click();
     expect(wrapper.emitted("open")).toEqual([["settings", "set-radio-4-enabled"]]);
+    wrapper.unmount();
   });
 
   it("counts two radios in trouble in a few words, the whole sentence its label", () => {

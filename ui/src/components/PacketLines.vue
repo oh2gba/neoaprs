@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The packets as lines, newest first, shared by the Packets tab and a station's traffic panel. Each
 // line shows time, direction and channel, then by `form`: the TNC2 text, the route and the daemon's
-// summary (`lines`); the packet in its parts (`parts`); the TNC2 text alone (`raw`). A click or
+// summary (`lines`); the packet in its parts (`parts`, with no direction: a line stands for the copies
+// of a packet, lib/packets.ts `lineEach`); the TNC2 text alone (`raw`). A click or
 // Enter opens PacketDetail under the line; a right-click offers to copy the line and call. With
 // `stacked` each packet is one block and the header row is for screen readers only.
 import TagMark from "@/components/TagMark.vue";
@@ -33,7 +34,7 @@ const props = withDefaults(
     form: "lines",
   },
 );
-const columns = computed(() => ({ lines: 6, parts: 8, raw: 4 })[props.form]);
+const columns = computed(() => ({ lines: 6, parts: 7, raw: 4 })[props.form]);
 const radios = useRadios();
 const tagOf = (row: PacketRow) => packetTag(row, radios.all.value);
 defineSlots<{ note?: (props: { row: PacketRow }) => unknown }>();
@@ -60,7 +61,7 @@ function toggle(key: string): void {
     <thead role="rowgroup" :class="{ 'sr-only': stacked }">
       <tr role="row">
         <th role="columnheader">{{ t("packets.col.time") }}</th>
-        <th role="columnheader">{{ t("packets.col.dir") }}</th>
+        <th v-if="form !== 'parts'" role="columnheader">{{ t("packets.col.dir") }}</th>
         <th role="columnheader">{{ t("packets.col.via") }}</th>
         <template v-if="form === 'parts'">
           <th role="columnheader">{{ t("packets.col.source") }}</th>
@@ -89,7 +90,9 @@ function toggle(key: string): void {
           @keydown.enter="toggle(keyOf(row))"
         >
           <td role="cell" class="mono nowrap time">{{ clockText(row.heard_at) }}</td>
-          <td role="cell" class="dir" :class="row.direction">{{ t(`packets.dir.${row.direction}`) }}</td>
+          <td v-if="form !== 'parts'" role="cell" class="dir" :class="row.direction">
+            {{ t(`packets.dir.${row.direction}`) }}
+          </td>
           <td role="cell" class="via" :class="{ internet: row.via === 'is' }" :title="tagOf(row)?.title">
             <TagMark v-if="tagOf(row)" :tone="tagOf(row)?.tone ?? 'neutral'">{{ tagOf(row)?.label }}</TagMark>
           </td>

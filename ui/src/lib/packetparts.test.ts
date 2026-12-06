@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { t } from "@/i18n";
 import { dataField, infoField, pathParts, typeWord } from "@/lib/packetparts";
 import { filterPackets } from "@/lib/packets";
-import type { PacketRow } from "@/protocol/protocol";
+import type { DecodedPosition, PacketRow } from "@/protocol/protocol";
 import { packet } from "@/test/fixtures";
 
 const message = (addressee: string, ids: { ack?: string; rej?: string } = {}): PacketRow =>
@@ -96,7 +96,18 @@ describe("the data of a packet", () => {
   it("reads the bytes of a comment that are UTF-8 as its letters, and leaves any others as they came", () => {
     const utf8 = String.fromCharCode(...new TextEncoder().encode("!6011.50N/02446.10E[Pyöräilemässä"));
     expect(dataField(packet(1, { tnc2: `OH2LRA-5>APLRT1:${utf8}` }))).toBe("6011.50N/02446.10E[Pyöräilemässä");
-    expect(dataField(packet(1, { tnc2: "OH2LRA-5>S32UVT:`(_f\u00e9Oj/" }))).toBe("(_f\u00e9Oj/");
+  });
+
+  it("is the comment, with the status it names, for a Mic-E packet, whose bytes are no text", () => {
+    const mice = (tnc2: string, comment: string): PacketRow => {
+      const base = packet(1);
+      return packet(1, { tnc2, decoded: { ...(base.decoded as DecodedPosition), comment } });
+    };
+    const info = "`(_f\u00e9Oj/>=Hello^";
+    expect(dataField(mice(`OH2LRA-5>S32UVT:${info}`, "Mic-E: En Route - Hello"))).toBe("Mic-E: En Route - Hello");
+    expect(dataField(mice(`OH2LRA-5>S32UVT:'abc`, ""))).toBe("");
+    expect(dataField(packet(1, { tnc2: "OH2LRA-5>S32UVT:`(_f\u00e9Oj/" }))).toBe("");
+    expect(dataField(mice("OH2LRA-5>APRS:!6007.47NN02429.82E#`x", "other"))).toBe("6007.47NN02429.82E#`x");
   });
 
   it("reads each run of UTF-8 as letters, so that one stray byte or a cut letter spoils nothing else", () => {
