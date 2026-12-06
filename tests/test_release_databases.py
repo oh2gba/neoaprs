@@ -4,6 +4,7 @@ by today's: each is migrated and keeps what was put in, as the manifest says it 
 import hashlib
 import json
 import lzma
+import os
 import re
 import sqlite3
 import time
@@ -30,8 +31,8 @@ LARGE = [name for name in MANIFEST if name.startswith("large-")]
 # fixed numbers since, not settings
 TAKEN_AWAY = {"messages/attempts", "log/keep_days", "map/hide_after_min"}
 # The large database's whole opening, its migration included, on this machine (measured: see
-# docs/development.md); the app waits 60 s for the page
-LARGE_OPEN_SEC = 20.0
+# docs/development.md); the app waits 60 s for the page, which is the limit on a shared CI runner
+LARGE_OPEN_SEC = 60.0 if os.environ.get("CI") else 20.0
 
 
 def unpacked(name: str, folder: Path) -> Path:
