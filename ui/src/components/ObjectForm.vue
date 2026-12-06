@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The form for an object or item of ours, the first group box of the Objects tab (ComposeBar).
+// The form for an object or item of ours, the first group box of the Objects tab (ComposeBar); the slot `legend`
+// goes beside its title (the tab's (i)).
 // With an object selected it changes that object and the button reads Save; otherwise it adds
 // one and reads Add. Cancel and Esc clear the form and the selection; Add is off until there is
 // a place. Course and speed are behind the fold Moving; Send on, the category and
@@ -111,6 +112,7 @@ const left = computed(() => leftOf(draft.comment, limit.value));
     :left-title="leftTitle(left, 'comment')"
     @submit="form.save(start)"
   >
+    <template #legend><slot name="legend" /></template>
     <div class="field" :class="{ invalid: problems.name }" :title="problems.name">
       <label :for="`${id}-name`">{{ t("objects.field.name") }}</label>
       <div class="field-control">

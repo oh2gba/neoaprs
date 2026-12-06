@@ -179,7 +179,12 @@ describe("Local info in the Objects tab", () => {
         ],
       }),
     });
-    expect(wrapper.find("legend").text().replace(/ ?i$/, "")).toBe("Local info 2");
+    expect(
+      wrapper
+        .findAll("legend > span:not(.infotip)")
+        .map((part) => part.text())
+        .join(" "),
+    ).toBe("Local info 2");
     const rows = wrapper.findAll("li.qru-server");
     expect(rows.map((r) => r.find(".qru-call").text())).toEqual(["DF8LS-10", "W1AW"]);
     expect(rows[0]?.findAll("button.qru-group").map((b) => b.text())).toEqual(["70 cm repeater 10", "2 m repeater 3"]);

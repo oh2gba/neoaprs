@@ -2,38 +2,40 @@
 .settings {
   padding: 4px 10px 16px;
 }
-.settings fieldset,
-.nearbypane fieldset,
-.objectspane fieldset,
-.tablepane fieldset,
-.boardpane fieldset,
-.convlist fieldset,
-.setup fieldset.subbox,
-fieldset.composebox {
+/* every group box of the page (Settings, every tab, the cards, the setup guide): one look, a 2 px line with the
+   legend in bold on it */
+fieldset {
   margin: 8px 0;
-  padding: 4px 10px 8px;
-  border: 1px solid var(--border);
+  padding: 4px 9px 7px;
+  border: 2px solid var(--border);
   border-radius: var(--radius-box);
 }
-/* the boxes of the Settings and Messages tabs and the setup guide's radio boxes have a 2 px line; the padding
-   gives the pixel back at the sides and below (the legend sets the top), so that nothing inside or around them
-   moves */
-.settings fieldset,
-.convlist fieldset,
-.setup fieldset.subbox {
-  padding: 4px 9px 7px;
-  border-width: 2px;
-}
-.settings legend,
-.nearbypane legend,
-.objectspane legend,
-.tablepane legend,
-.boardpane legend,
-.convlist legend,
-.setup .subbox legend,
-fieldset.composebox > legend {
+legend {
   padding: 0 6px;
   font-weight: 600;
+}
+/* a box's legend: the title, the tab's (i) beside it, then the count (.boxcount); `boxhead-end` is an action at the
+   right end on the box's line (Messages' +), which it covers as the legend does (its box is `position: relative`) */
+.boxhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.boxhead-end {
+  position: absolute;
+  right: 8px;
+  background: var(--panel);
+}
+/* the count of what is in a box, in its head after the title and its (i): every box's the same, growing to the
+   right into the free room of the line, so that nothing moves; the right end of a head is for an action only */
+.boxcount {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 /* a box inside a group (SettingsBox: the parts of Notifications, one per device): the same box, a
    little closer to its group's edge */
@@ -471,40 +473,49 @@ fieldset:has(.field-control > .input ~ .btn) {
 .disclosure > summary {
   padding: 6px 0;
   color: var(--muted);
-  cursor: pointer;
 }
 .disclosure-body {
   padding-bottom: 6px;
 }
-/* the status row of a group (StatusFold): the arrow, the state and the words */
+/* every fold of the page has one arrow, the browser's marker none: a drawn triangle before the title, turned down
+   while open; every summary, the Settings groups' button and the status rows (StatusFold) alike. The open arrow
+   is two pixels wider, which the margin gives back, so that the title stays where it is */
+summary,
 .statushead {
   display: flex;
   align-items: center;
   gap: 8px;
   list-style: none;
-  color: var(--text);
 }
-.statushead::-webkit-details-marker {
+summary {
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
   display: none;
 }
+summary::before,
 .statushead::before,
 .groupfold::before {
   content: "";
   flex: none;
   width: 0;
   height: 0;
+  margin-right: 2px;
   border-width: 5px 0 5px 8px;
   border-style: solid;
   border-color: transparent transparent transparent var(--muted);
 }
-.statusfold[open] > .statushead::before,
+details[open] > summary::before,
 .groupfold[aria-expanded="true"]::before {
+  margin-right: 0;
   border-width: 8px 5px 0;
   border-color: var(--muted) transparent transparent;
 }
-/* the name of a Settings group (SettingsGroup) is the button of its fold, with the status rows'
-   arrow in front; the arrow of an open group is two pixels wider than a closed one's, which the
-   margin gives back, so that the name stays where it is */
+/* the status row of a group (StatusFold): the arrow, the state and the words */
+.statushead {
+  color: var(--text);
+}
+/* the name of a Settings group (SettingsGroup) is the button of its fold, with the arrow of every fold in front */
 .groupfold {
   display: flex;
   align-items: center;
@@ -516,12 +527,6 @@ fieldset:has(.field-control > .input ~ .btn) {
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-.groupfold::before {
-  margin-right: 2px;
-}
-.groupfold[aria-expanded="true"]::before {
-  margin-right: 0;
 }
 .settings fieldset.folded,
 .boardpane fieldset.folded,

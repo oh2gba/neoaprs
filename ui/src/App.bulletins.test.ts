@@ -53,10 +53,14 @@ describe("App: the Bulletins tab", () => {
         "Road closed",
         "Club news",
       ]);
-      expect(wrapper.findAll("#pane-bulletins .board-title").map((t) => t.text())).toEqual([
-        "Bulletins 1",
-        "Group messages 1",
-      ]);
+      expect(
+        wrapper.findAll("#pane-bulletins .board-title").map((t) =>
+          t
+            .findAll(":scope > span:not(.infotip)")
+            .map((part) => part.text())
+            .join(" "),
+        ),
+      ).toEqual(["Bulletins 1", "Group messages 1"]);
     });
 
     it("counts a bulletin that comes while another tab is on show, on the handle of the folded panel too, and not one that comes while it is looked at", async () => {

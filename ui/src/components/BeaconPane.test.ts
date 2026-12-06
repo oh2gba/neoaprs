@@ -7,6 +7,7 @@ import { fakeDaemon, tell, withDaemon } from "@/test/context";
 import { cssRule } from "@/test/css";
 import { shown } from "@/test/shown";
 import { NOW, ago, configValues, gpsOff, gpsState, radioRow, radiosTopic, status } from "@/test/fixtures";
+import { expectTabInfo } from "@/test/boxhead";
 
 type Opts = {
   connected?: boolean;
@@ -29,7 +30,7 @@ function pane(extra: Record<string, string> = {}, opts: Opts = {}) {
 type Wrapper = ReturnType<typeof pane>["wrapper"];
 const labels = (wrapper: Wrapper) => wrapper.findAll("form .field:not(.action-row) label").map((l) => l.text());
 const group = (wrapper: Wrapper, title: string) =>
-  wrapper.findAll("fieldset").find((f) => f.find("legend").text() === title);
+  wrapper.findAll("fieldset").find((f) => f.find("legend").element.firstElementChild?.textContent?.trim() === title);
 const rows = (wrapper: Wrapper) => wrapper.findAll("#status-now");
 /** The buttons that send now, in the order of the page: Beacon now under the Beacon choice, then
  * Send status now. */
@@ -41,18 +42,19 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("BeaconPane", () => {
-  it("has the (i) of the tab at the top, which says what the beacon is, with its picture", async () => {
+  it("has the (i) of the tab beside the title of the first group, which says what the beacon is, with its picture", async () => {
     const { wrapper } = pane();
-    await wrapper.find(".tab-help .info-toggle").trigger("click");
-    expect(wrapper.find(".tab-help .info-text").text()).toContain("The beacon is your position, sent every so often");
-    expect(wrapper.find(".tab-help svg[data-picture='beacon']").exists()).toBe(true);
+    const legend = expectTabInfo(wrapper, "Station", "About the My station tab");
+    expect(wrapper.findAll("fieldset > legend .infotip")).toHaveLength(1);
+    await legend.find(".info-toggle").trigger("click");
+    expect(legend.find(".info-text").text()).toContain("The beacon is your position, sent every so often");
+    expect(legend.find("svg[data-picture='beacon']").exists()).toBe(true);
   });
 
   it("opens with the form, which has the state of the beacon directly under the Beacon choice and Beacon now under it", () => {
     const { wrapper } = pane();
     expect(wrapper.find(".beaconbox").exists()).toBe(false);
-    expect(wrapper.find(".beaconpane").element.firstElementChild?.className).toBe("tab-help");
-    expect(wrapper.find(".beaconpane").element.children[1]?.tagName).toBe("FORM");
+    expect(wrapper.find(".beaconpane").element.firstElementChild?.tagName).toBe("FORM");
     const choice = wrapper.find("#set-beacon-interval_min").element.closest(".field");
     expect(choice?.nextElementSibling).toBe(block(wrapper).element);
     expect(block(wrapper).element.nextElementSibling).toBe(wrapper.find("#beacon-now").element.closest(".action-row"));

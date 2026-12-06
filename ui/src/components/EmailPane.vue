@@ -2,9 +2,10 @@
 // The Email tab: a mail list laid out like the Bulletins tab. Check email (`get`) asks the
 // gateway to resend the mail it kept. While there is more than one way for a mail to leave (several sending radios,
 // or a radio and the Internet while it carries), a Send on list chooses it (setting `email/radio`, applied at once;
-// "0" is the Internet): a mail goes out on that way and no other. The people who may mail the station are a fold
-// under the bar. The list (EmailList) fills the tab; the compose box (EmailCompose) is always at the bottom.
-// Everything goes as messages to EMAIL-2 (composables/useEmail.ts).
+// "0" is the Internet): a mail goes out on that way and no other. Two group boxes: Mail, with the tab's (i) beside
+// its title, Check email and Send on, the list (EmailList), which takes the height, and under it the people who may
+// mail the station (EmailPeople), folded until opened and remembered by this browser; and the compose box
+// (EmailCompose), always at the bottom. Everything goes as messages to EMAIL-2 (composables/useEmail.ts).
 import { computed, useId } from "vue";
 import EmailCompose from "@/components/EmailCompose.vue";
 import EmailList from "@/components/EmailList.vue";
@@ -12,6 +13,7 @@ import EmailPeople from "@/components/EmailPeople.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
+import { usePersistedFlag } from "@/composables/usePersisted";
 import { useRadios } from "@/composables/useRadios";
 import { radioBlockedReason } from "@/lib/compose";
 import { internetCarries } from "@/lib/messages";
@@ -72,6 +74,9 @@ const choices = computed(() => {
 });
 /** The list's id, which the label Send on points at. */
 const listId = useId();
+/** The box's title, which names it. */
+const titleId = useId();
+const peopleOpen = usePersistedFlag("settings.fold.email-people", ["open", "folded"], false);
 /** The way the list shows: the one the setting names (or the one just picked), else the one in force. */
 const shown = computed(() => {
   if (choices.value.some((one) => one.value === chosen.value)) return chosen.value;
@@ -89,39 +94,45 @@ const away = computed(() => offline.value ?? (checking.value ? t("email.checking
 
 <template>
   <div class="mailpane">
-    <div class="mail-bar">
-      <button type="button" class="btn" :disabled="away !== undefined" :title="away" @click="emit('get')">
-        {{ t("email.check") }}
-      </button>
-      <div v-if="choices.length > 0" class="pathbox mail-radio">
-        <label :for="listId" class="path-label">{{ t("radio.send_on") }}</label>
-        <select :id="listId" class="input" :value="shown" @change="pick">
-          <option v-for="one in choices" :key="one.value" :value="one.value">{{ one.name }}</option>
-        </select>
+    <fieldset class="mailbox" :aria-labelledby="titleId">
+      <legend class="boxhead">
+        <span :id="titleId">{{ t("email.list") }}</span>
+        <InfoTip :label="t('email.about')">
+          <span class="info-line">{{ t("email.about_gateway", { unconfirmed: t("email.state.unconfirmed") }) }}</span>
+          <span class="info-line">{{ t("email.about_check", { check: t("email.check") }) }}</span>
+        </InfoTip>
+      </legend>
+      <div class="mail-bar">
+        <button type="button" class="btn" :disabled="away !== undefined" :title="away" @click="emit('get')">
+          {{ t("email.check") }}
+        </button>
+        <div v-if="choices.length > 0" class="pathbox mail-radio">
+          <label :for="listId" class="path-label">{{ t("radio.send_on") }}</label>
+          <select :id="listId" class="input" :value="shown" @change="pick">
+            <option v-for="one in choices" :key="one.value" :value="one.value">{{ one.name }}</option>
+          </select>
+        </div>
       </div>
-      <span class="grow" />
-      <InfoTip :label="t('email.about')">
-        <span class="info-line">{{ t("email.about_gateway", { unconfirmed: t("email.state.unconfirmed") }) }}</span>
-        <span class="info-line">{{ t("email.about_check", { check: t("email.check") }) }}</span>
-      </InfoTip>
-    </div>
-    <EmailPeople
-      :people="people"
-      :call="status?.call ?? ''"
-      :connected="offline === undefined"
-      @add="(name, address) => emit('addPerson', name, address)"
-      @remove="emit('removePerson', $event)"
-    />
-    <EmailList
-      :thread="thread"
-      :people="people"
-      :fresh-after="freshAfter"
-      :heard-direct="heardDirect"
-      :offline="offline"
-      @retry="emit('retry', $event)"
-      @cancel="emit('cancel', $event)"
-      @delete="emit('delete', $event)"
-    />
+      <EmailList
+        :thread="thread"
+        :people="people"
+        :fresh-after="freshAfter"
+        :heard-direct="heardDirect"
+        :offline="offline"
+        @retry="emit('retry', $event)"
+        @cancel="emit('cancel', $event)"
+        @delete="emit('delete', $event)"
+      />
+      <EmailPeople
+        :people="people"
+        :call="status?.call ?? ''"
+        :connected="offline === undefined"
+        :open="peopleOpen"
+        @folded="peopleOpen = $event"
+        @add="(name, address) => emit('addPerson', name, address)"
+        @remove="emit('removePerson', $event)"
+      />
+    </fieldset>
     <EmailCompose
       :connected="offline === undefined"
       :offline="offline"

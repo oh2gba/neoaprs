@@ -5,6 +5,7 @@ import BulletinsPane from "@/components/BulletinsPane.vue";
 import type { BulletinRow, OwnBulletinRow } from "@/protocol/protocol";
 import { fakeDaemon, ofRadios, withDaemon, type FakeDaemon, type Given } from "@/test/context";
 import { ago, bulletin, ownBulletin, radioRow, status } from "@/test/fixtures";
+import { expectTabInfo } from "@/test/boxhead";
 
 const board = (...rows: BulletinRow[]) => new Map(rows.map((r) => [`${r.sender}/${r.slot}`, r]));
 
@@ -29,11 +30,20 @@ const rows = [
   bulletin("QST", { kind: "group", sender: "OH2DEF", text: "Club news", last_heard: ago(30) }),
 ];
 
+/** The title of each box with its count: "Announcements 1". */
+const titles = (wrapper: ReturnType<typeof mount>) =>
+  wrapper.findAll(".board-title").map((title) =>
+    title
+      .findAll(":scope > span:not(.infotip)")
+      .map((part) => part.text())
+      .join(" "),
+  );
+
 describe("BulletinsPane", () => {
-  it("has an (i) at the top that says what a bulletin is, with a picture", async () => {
-    const wrapper = pane();
-    const bar = wrapper.find(".tab-help");
-    expect((wrapper.element as HTMLElement).firstElementChild).toBe(bar.element);
+  it("has the (i) beside the title of the first box, which says what a bulletin is, with a picture", async () => {
+    const wrapper = pane(...rows);
+    const bar = expectTabInfo(wrapper, "Announcements", "About bulletins");
+    expect(wrapper.findAll(".board-section .infotip")).toHaveLength(1);
     await bar.find("button.info-toggle").trigger("click");
     expect(bar.find(".info-text").text()).toContain(
       "A bulletin is a message to everyone, shown on every station's board.",
@@ -44,11 +54,7 @@ describe("BulletinsPane", () => {
 
   it("has the three sections in their order, each row newest first", () => {
     const wrapper = pane(...rows);
-    expect(wrapper.findAll(".board-title").map((t) => t.text())).toEqual([
-      "Announcements 1",
-      "Bulletins 1",
-      "Group messages 2",
-    ]);
+    expect(titles(wrapper)).toEqual(["Announcements 1", "Bulletins 1", "Group messages 2"]);
     expect(wrapper.findAll(".bulletin-text").map((t) => t.text())).toEqual([
       "Club meeting on Thursday",
       "Road closed at Kaivopuisto",
@@ -62,12 +68,7 @@ describe("BulletinsPane", () => {
       ...rows,
       bulletin("NWS-WARN", { kind: "nws", sender: "OH2NWS", text: "Gale warning", last_heard: ago(5) }),
     );
-    expect(wrapper.findAll(".board-title").map((t) => t.text())).toEqual([
-      "Announcements 1",
-      "Bulletins 1",
-      "Group messages 2",
-      "Weather service 1",
-    ]);
+    expect(titles(wrapper)).toEqual(["Announcements 1", "Bulletins 1", "Group messages 2", "Weather service 1"]);
     expect(wrapper.findAll(".bulletin-text").at(-1)?.text()).toBe("Gale warning");
   });
 
@@ -120,10 +121,13 @@ describe("BulletinsPane", () => {
     expect(wrapper.find(".bulletin-text b").exists()).toBe(false);
   });
 
-  it("says so when the board is empty, and has no section", () => {
+  it("says so when the board is empty, in one box Bulletins that has the (i) beside its title", () => {
     const wrapper = pane();
-    expect(wrapper.find(".empty").text()).toBe("Nothing on the board.");
-    expect(wrapper.find(".board-section").exists()).toBe(false);
+    expect(wrapper.findAll(".board-section")).toHaveLength(1);
+    expect(wrapper.find(".board-section .empty").text()).toBe("Nothing on the board.");
+    expect(wrapper.find(".board-section .board").exists()).toBe(false);
+    expectTabInfo(wrapper, "Bulletins", "About bulletins");
+    expect(titles(wrapper)).toEqual(["Bulletins"]);
   });
 
   it("follows the board: a row heard again and one that was deleted", async () => {
@@ -170,11 +174,7 @@ describe("BulletinsPane", () => {
       const items = wrapper.findAll(".bulletin");
       const mine = items.find((b) => b.classes().includes("mine"));
       expect(items).toHaveLength(5);
-      expect(wrapper.findAll(".board-title").map((t) => t.text())).toEqual([
-        "Announcements 1",
-        "Bulletins 2",
-        "Group messages 2",
-      ]);
+      expect(titles(wrapper)).toEqual(["Announcements 1", "Bulletins 2", "Group messages 2"]);
       expect([mine?.find(".bulletin-head strong").text(), mine?.find(".bulletin-target").text()]).toEqual([
         "OH2GBA",
         "BLN2",

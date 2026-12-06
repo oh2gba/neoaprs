@@ -5,7 +5,7 @@
 // Folded content stays in
 // the page so that a control in it can still be found. A group opens by itself when `show` turns
 // true or when the page leads to a control inside it (lib/attention.ts sends REVEAL_EVENT). Without
-// `fold` it is a plain box. The slot `legend` follows the title (an (i)).
+// `fold` it is a plain box. The slot `legend` follows the title (an (i)), in one line with it (.boxhead).
 import { computed, ref } from "vue";
 import { useFold } from "@/composables/useFold";
 
@@ -20,7 +20,7 @@ const bodyId = computed(() => `settings-group-${props.id}`);
 
 <template>
   <fieldset ref="root" :class="{ folded: fold && !open }">
-    <legend>
+    <legend :class="{ boxhead: $slots.legend }">
       <button
         v-if="fold"
         type="button"
@@ -31,7 +31,7 @@ const bodyId = computed(() => `settings-group-${props.id}`);
       >
         {{ title }}
       </button>
-      <template v-else>{{ title }}</template>
+      <span v-else>{{ title }}</span>
       <slot name="legend"></slot>
     </legend>
     <div v-show="!fold || open" :id="fold ? bodyId : undefined" class="group-body"><slot></slot></div>

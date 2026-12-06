@@ -1189,8 +1189,8 @@ describe("SettingsForm", () => {
       }
     });
     it("has the style of the group boxes for the boxes in it", () => {
-      expect(cssRule(".settings fieldset")).toMatch(/border:\s*1px solid var\(--border\)/);
-      expect(cssRule(".settings legend")).toMatch(/font-weight:\s*600/);
+      expect(cssRule("fieldset")).toMatch(/border:\s*2px solid var\(--border\)/);
+      expect(cssRule("legend")).toMatch(/font-weight:\s*600/);
       expect(cssRule(".settings fieldset.subbox")).toMatch(/margin:/);
     });
     it("is not in the My station tab", () => {

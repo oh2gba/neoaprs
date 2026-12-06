@@ -42,7 +42,7 @@ const listeners = { ...drag.on, keydown: (event: KeyboardEvent) => (drag.on.keyd
       <IconButton kind="close" class="card-close" :label="t('iconbutton.close')" @click="emit('close')" />
     </header>
     <div class="card-body">
-      <PacketsLog :packets="packets" />
+      <PacketsLog :packets="packets" in-card />
     </div>
     <CardSizer :sizing="sizing" />
   </section>

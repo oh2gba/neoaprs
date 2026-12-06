@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import PacketsCard from "@/components/PacketsCard.vue";
 import PacketsLog from "@/components/PacketsLog.vue";
 import { clockText } from "@/lib/format";
 import { forgetPacketColumns, usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
@@ -10,6 +11,7 @@ import { fakeDaemon, withDaemon } from "@/test/context";
 import { ago, packet as made, radioRow, radiosTopic } from "@/test/fixtures";
 import { stubWidth } from "@/test/width";
 import { missingRoles } from "@/test/tableroles";
+import { expectTabInfo } from "@/test/boxhead";
 
 /** A packet a minute after the one before it, so that none is a further copy of another. */
 const packet = (id: number, extra: Parameters<typeof made>[1] = {}) =>
@@ -41,19 +43,17 @@ afterEach(() => {
 });
 
 describe("PacketsLog", () => {
-  it("has the (i) of the tab at the top, which says what the list is", async () => {
+  it("has the (i) of the tab beside the title of its first box, Filter, which says what the list is", async () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
-    expect(wrapper.find(".tablepane").element.firstElementChild?.className).toBe("tab-help");
-    await wrapper.find(".tab-help .info-toggle").trigger("click");
-    expect(wrapper.find(".tab-help .info-text").text()).toContain(
-      "Every packet heard (in) or sent by you (out), newest first",
-    );
+    const legend = expectTabInfo(wrapper, "Filter", "About the packets");
+    await legend.find(".info-toggle").trigger("click");
+    expect(legend.find(".info-text").text()).toContain("Every packet heard (in) or sent by you (out), newest first");
   });
 
   it("has the filter in a group box with the legend Filter, as the Stations tab has its filters", () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
     const box = wrapper.find(".tablepane > fieldset.filters");
-    expect(box.find("legend").text()).toBe("Filter");
+    expect(box.find("legend > span").text()).toBe("Filter");
     expect(box.find("input[type='search']").attributes("placeholder")).toBe("Call, text, kind");
   });
 
@@ -264,21 +264,52 @@ describe("PacketsLog", () => {
     expect(wrapper.findAll("tbody tr")).toHaveLength(1);
   });
 
+  it("has the packets in a box Packets under Filter, the count right after its title and no loose foot line", () => {
+    const wrapper = mount(PacketsLog, { props: { packets } });
+    const box = wrapper.find(".tablepane > fieldset.listbox");
+    expect(box.find("legend > span").text()).toBe("Packets");
+    expect([...box.find("legend").element.children].map((child) => child.className)).toEqual(["", "boxcount"]);
+    expect(box.find("legend > .boxcount").text()).toBe("3 of 3 packets");
+    expect(box.find(".scroll .packet-row").exists()).toBe(true);
+    expect(wrapper.find(".foot").exists()).toBe(false);
+    expect(box.attributes("aria-labelledby")).toBe(box.find("legend > span").attributes("id"));
+    expect(cssRule(".boxhead-end")).toMatch(/position:\s*absolute/);
+    expect(cssRule(".tablepane fieldset.listbox")).toMatch(/position:\s*relative/);
+  });
+
+  it("in the Packets card, whose head is Packets already, has the lines under Filter with no box Packets, the count in Filter's head", () => {
+    const wrapper = mount(PacketsLog, { props: { packets, inCard: true } });
+    expect(wrapper.findAll("fieldset")).toHaveLength(1);
+    expect(wrapper.find("fieldset.listbox").exists()).toBe(false);
+    const head = wrapper.find("fieldset.filters > legend");
+    expect([...head.element.children].map((child) => child.className)).toEqual(["", "infotip", "boxcount"]);
+    expect(head.find(".boxcount").text()).toBe("3 of 3 packets");
+    expect(wrapper.find(".tablepane > .cardlines > .scroll .packet-row").exists()).toBe(true);
+    expect(cssRule(".cardlines")).toMatch(/flex:\s*1/);
+  });
+
+  it("is so in the card on the map: the card's head is the one title Packets", () => {
+    const card = mount(PacketsCard, { props: { packets }, global: withDaemon(fakeDaemon()) });
+    expect(card.find(".card-head .card-call").text()).toBe("Packets");
+    expect(card.findAll("legend > span:first-child").map((title) => title.text())).toEqual(["Filter"]);
+    expect(card.find("legend .boxcount").text()).toBe("3 of 3 packets");
+  });
+
   it("filters by the text of the box", async () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
     await wrapper.find("input").setValue("on air");
     expect(wrapper.findAll("tbody tr")).toHaveLength(1);
-    expect(wrapper.find(".foot").text()).toBe("1 of 3 packets");
+    expect(wrapper.find(".boxcount").text()).toBe("1 of 3 packets");
   });
 
   it("has one filter for the page: the tab and the card over the map show the same list, and one opened later starts with the text", async () => {
     const tab = mount(PacketsLog, { props: { packets } });
     const card = mount(PacketsLog, { props: { packets } });
     await tab.find("input").setValue("on air");
-    expect(card.find(".foot").text()).toBe("1 of 3 packets");
+    expect(card.find(".boxcount").text()).toBe("1 of 3 packets");
     expect((card.find("input").element as HTMLInputElement).value).toBe("on air");
     const later = mount(PacketsLog, { props: { packets } });
-    expect(later.find(".foot").text()).toBe("1 of 3 packets");
+    expect(later.find(".boxcount").text()).toBe("1 of 3 packets");
   });
 
   it("shows a readable summary on a click, no raw JSON, and hides it on the next", async () => {
@@ -396,7 +427,7 @@ describe("PacketsLog Show raw", () => {
     const label = wrapper.find("fieldset.filters .toolbar label.check");
     expect(label.text()).toBe("Show raw");
     expect(label.element.previousElementSibling?.matches("input[type='search']")).toBe(true);
-    expect(wrapper.findAll("fieldset.filters button").map((b) => b.text())).toEqual(["Columns"]);
+    expect(wrapper.findAll("fieldset.filters .toolbar button").map((b) => b.text())).toEqual(["Columns"]);
     expect(label.element.nextElementSibling?.classList.contains("packetcols")).toBe(true);
     expect((tick(wrapper).element as HTMLInputElement).checked).toBe(false);
   });
@@ -511,7 +542,7 @@ describe("PacketsLog on a narrow tab", () => {
     const wrapper = await narrow();
     await wrapper.find("input").setValue("on air");
     expect(wrapper.findAll("tr.packet-row")).toHaveLength(1);
-    expect(wrapper.find(".foot").text()).toBe("1 of 3 packets");
+    expect(wrapper.find(".boxcount").text()).toBe("1 of 3 packets");
     await wrapper.find("tr.packet-row").trigger("click");
     expect(wrapper.find("tr.packet-row").classes()).toContain("selected");
     expect(wrapper.find("tr.detail .packet-detail").exists()).toBe(true);

@@ -78,8 +78,8 @@ function ask(): void {
 
 <template>
   <fieldset class="nearby-section nearby-ask">
-    <legend class="nearby-head">
-      {{ t("nearby.ask") }}
+    <legend class="boxhead nearby-head">
+      <span>{{ t("nearby.ask") }}</span>
       <InfoTip :label="t('nearby.ask_tip_label')"
         ><span class="info-line">{{ t("nearby.ask_tip") }}</span></InfoTip
       >

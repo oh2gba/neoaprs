@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // The Messages tab's conversation list, in two group boxes. The box Messages has in its legend the
-// tab's (i) and the + that asks for the call and the radio of a new conversation (NewMessageDialog);
+// tab's (i), the count of conversations and at its right end the + that asks for the call and the radio of a new conversation (NewMessageDialog);
 // in it the pinned chats (`pinned`, the CQ chat of each radio that can send), a line, the
 // conversations newest first, Show overheard, Services folded (MessageServices, closed until opened,
-// remembered by this browser) and the foot line: the count of conversations and Delete all (pressed
-// twice, as Forget all on the Stations tab). The box On the Internet holds the chats fixed at the
+// remembered by this browser) and the foot line with Delete all at its right (pressed twice, as
+// Forget all on the Stations tab). The box On the Internet holds the chats fixed at the
 // foot (`fixed`: Sked and Neo, lib/chats.ts FIXED_BOTTOM), which stay in sight. Where cards may be
 // made (`cards`) a row dragged onto the map is a card there (useDragToMap.ts), and so is one
 // clicked or entered with Ctrl, as a station's row on the Stations tab. A row has the name (call,
@@ -134,13 +134,14 @@ function remove(call: string): void {
 <template>
   <section class="convlist" :aria-label="t('messages.conversations')">
     <fieldset class="convbox convbox-main" aria-labelledby="convbox-main-title">
-      <legend class="convlist-head">
+      <legend class="boxhead convlist-head">
         <span id="convbox-main-title">{{ t("tab.messages") }}</span>
         <InfoTip :label="t('messages.about_label')">
           <span class="info-line">{{ t("messages.about1") }}</span>
           <span class="info-line">{{ t("messages.about2") }}</span>
         </InfoTip>
-        <IconButton kind="add" class="convlist-add" :label="t('messages.new_label')" @click="add" />
+        <span class="boxcount">{{ t("messages.count", { n: conversations.length }) }}</span>
+        <IconButton kind="add" class="boxhead-end convlist-add" :label="t('messages.new_label')" @click="add" />
       </legend>
       <ul class="convs">
         <li
@@ -236,7 +237,6 @@ function remove(call: string): void {
         <MessageServices @write="(to, text) => emit('write', to, text)" />
       </DisclosureBox>
       <div class="foot footbar convs-foot muted">
-        <span class="footcount">{{ t("messages.count", { n: conversations.length }) }}</span>
         <span class="footaction">
           <button
             type="button"

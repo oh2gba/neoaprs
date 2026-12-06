@@ -1,11 +1,20 @@
-/* the email tab: the button and the (i) on top, the mail list, the box to write in at the bottom */
+/* the email tab: the box Mail (Check email, the list, the people folded) takes the height; the box to write in is
+   at the bottom */
+.mailbox {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 8px 10px 0;
+}
 .mail-bar {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  padding: 8px 10px;
+  padding: 4px 0 8px;
   border-bottom: 1px solid var(--border);
 }
 .mail-bar .btn {
@@ -147,11 +156,9 @@
   font-size: 12px;
 }
 
-/* the people who may mail the station: a fold under the bar, each with name, address, Copy and remove */
+/* the people who may mail the station: a fold under the list, each with name, address, Copy and remove */
 .mail-people {
   flex: none;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--border);
 }
 .people {
   margin: 0;

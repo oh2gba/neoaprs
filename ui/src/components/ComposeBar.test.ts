@@ -35,7 +35,7 @@ describe("ComposeBar", () => {
     expect(wrapper.attributes("aria-label")).toBe("Write");
     expect(
       [...wrapper.find("fieldset.composebox").element.children].map((c) => c.className || c.tagName.toLowerCase()),
-    ).toEqual(["legend", "composebar-fields", "composebar-foot"]);
+    ).toEqual(["boxhead", "composebar-fields", "composebar-foot"]);
     expect(wrapper.find("fieldset > legend").text()).toBe("Write");
     expect(wrapper.find(".composebar-fields #field").exists()).toBe(true);
     expect([...wrapper.find(".composebar-foot").element.children].map((c) => c.id || c.className)).toEqual([

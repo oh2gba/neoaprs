@@ -38,23 +38,16 @@
 .convbox-internet {
   flex: none;
 }
-/* the legend of Messages: the title with the tab's (i) beside it, and the + at the right end on the
-   box's line, which it covers as the legend does; the box starts lower by what the + is taller */
-.convlist-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+/* the legend of Messages (.boxhead): the + at its right end, which the title, the (i) and the count leave free; the
+   box starts lower by what the + is taller */
 .convlist .convbox-main {
   padding-top: 10px;
 }
-.convlist-head .convlist-add {
-  position: absolute;
-  right: 8px;
-  background: var(--panel);
+.convlist-head {
+  max-width: calc(100% - 48px);
 }
-.convlist-head .convlist-add:hover,
-.convlist-head .convlist-add:focus-visible {
+.convlist-add:hover,
+.convlist-add:focus-visible {
   background: linear-gradient(var(--row-hover), var(--row-hover)) var(--panel);
 }
 .convlist-overheard {

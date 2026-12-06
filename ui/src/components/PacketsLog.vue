@@ -3,14 +3,17 @@
 // on this device) as the raw text. A filter box narrows the list; the filter text is shared with the
 // Packets card (usePacketFilter). Columns chooses the columns shown (PacketColumns) and a column's edge
 // in the head sets its width; both are remembered on this device. The layout follows the width of the
-// tab itself: a table when wide enough, else one block per packet. Nothing sorts it.
-import { computed, ref } from "vue";
+// tab itself: a table when wide enough, else one block per packet. Nothing sorts it. Two group boxes:
+// Filter, with the tab's (i) beside its title, and Packets, with the count after its title. In the Packets card
+// (`inCard`), whose head is already "Packets", the lines stand under Filter with no box of their own, and the count
+// goes into Filter's head.
+import { computed, ref, useId } from "vue";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { PACKETS_PARTS_TABLE, PACKETS_TABLE } from "@/lib/layout";
 import { t } from "@/i18n";
 import PacketColumns from "@/components/PacketColumns.vue";
 import PacketLines from "@/components/PacketLines.vue";
-import TabHelp from "@/components/TabHelp.vue";
+import InfoTip from "@/components/InfoTip.vue";
 import { usePacketColumns, usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
 import { useRadios } from "@/composables/useRadios";
 import { packetTag } from "@/lib/channels";
@@ -18,9 +21,12 @@ import type { ColumnWidths } from "@/lib/packetcolumns";
 import { filterPackets, lineEach, newestFirst } from "@/lib/packets";
 import type { PacketRow } from "@/protocol/protocol";
 
-const props = defineProps<{ packets: ReadonlyMap<string, PacketRow> }>();
+const props = withDefaults(defineProps<{ packets: ReadonlyMap<string, PacketRow>; inCard?: boolean }>(), {
+  inCard: false,
+});
 
 const root = ref<HTMLElement | null>(null);
+const titleId = useId();
 const width = useElementWidth(root);
 const filter = usePacketFilter();
 const showRaw = usePacketsRaw();
@@ -41,16 +47,20 @@ const rows = computed(() => {
         (row) => found.has(row) || (packetTag(row, radios.all.value)?.label.toLowerCase().includes(needle) ?? false),
       );
 });
+const count = computed(() => t("packets.count", { shown: rows.value.length, n: props.packets.size }));
 </script>
 
 <template>
   <div ref="root" class="tablepane">
-    <TabHelp :label="t('packets.about_label')">
-      <span class="info-line">{{ t("packets.about1") }}</span>
-      <span class="info-line">{{ t("packets.about2") }}</span>
-    </TabHelp>
     <fieldset class="filters">
-      <legend>{{ t("packets.filter") }}</legend>
+      <legend class="boxhead">
+        <span>{{ t("packets.filter") }}</span>
+        <InfoTip :label="t('packets.about_label')">
+          <span class="info-line">{{ t("packets.about1") }}</span>
+          <span class="info-line">{{ t("packets.about2") }}</span>
+        </InfoTip>
+        <span v-if="inCard" class="boxcount">{{ count }}</span>
+      </legend>
       <div class="toolbar">
         <input
           v-model="filter"
@@ -64,19 +74,27 @@ const rows = computed(() => {
         <PacketColumns :form="showRaw ? 'raw' : 'parts'" />
       </div>
     </fieldset>
-    <div class="scroll">
-      <PacketLines
-        :rows="rows"
-        :stacked="stacked"
-        :form="showRaw ? 'raw' : 'parts'"
-        :empty="packets.size === 0 ? t('packets.none_yet') : t('packets.none_match')"
-        :hidden="hidden"
-        :widths="widths"
-        resizable
-        @resize="setWidths"
-        @forget="widths = {}"
-      />
-    </div>
-    <div class="foot muted">{{ t("packets.count", { shown: rows.length, n: packets.size }) }}</div>
+    <component
+      :is="inCard ? 'div' : 'fieldset'"
+      :class="inCard ? 'cardlines' : 'listbox'"
+      :aria-labelledby="inCard ? undefined : titleId"
+    >
+      <legend v-if="!inCard" class="boxhead">
+        <span :id="titleId">{{ t("tab.packets") }}</span><span class="boxcount">{{ count }}</span>
+      </legend>
+      <div class="scroll">
+        <PacketLines
+          :rows="rows"
+          :stacked="stacked"
+          :form="showRaw ? 'raw' : 'parts'"
+          :empty="packets.size === 0 ? t('packets.none_yet') : t('packets.none_match')"
+          :hidden="hidden"
+          :widths="widths"
+          resizable
+          @resize="setWidths"
+          @forget="widths = {}"
+        />
+      </div>
+    </component>
   </div>
 </template>

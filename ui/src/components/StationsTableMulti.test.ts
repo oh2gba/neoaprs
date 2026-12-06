@@ -102,10 +102,10 @@ describe("StationsTable with several cards", () => {
     const wrapper = make();
     const box = wrapper.find(".tablepane > fieldset.filters");
     expect(box.exists()).toBe(true);
-    expect(box.find("legend").text()).toBe("Filter");
+    expect(box.find("legend > span").text()).toBe("Filter");
     expect(box.find("input.filterbox").attributes("placeholder")).toBe("Call, symbol, comment, path");
     expect(box.findAll("label.check")).toHaveLength(3);
-    expect(wrapper.find(".tablepane").element.children[1]).toBe(box.element);
+    expect(wrapper.find(".tablepane").element.children[0]).toBe(box.element);
   });
 
   it("keeps the sticky head from covering a row that is scrolled to, such as the first one", () => {

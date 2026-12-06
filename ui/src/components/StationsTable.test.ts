@@ -6,6 +6,7 @@ import { takeUnits } from "@/lib/units";
 import { cssRule } from "@/test/css";
 import { fakeDaemon, withDaemon } from "@/test/context";
 import { ago, station, table } from "@/test/fixtures";
+import { expectTabInfo } from "@/test/boxhead";
 import type { StationRow } from "@/protocol/protocol";
 
 const rows = table(
@@ -35,14 +36,39 @@ function make(selected: string | null = null, aging: Aging = never, stations = r
 beforeEach(() => localStorage.clear());
 
 describe("StationsTable", () => {
-  it("has the (i) of the tab at the top, which says what the list is and what the tick means", async () => {
+  it("has the (i) of the tab beside the title of its first box, Filter, which says what the list is and what the tick means", async () => {
     const wrapper = make();
-    expect(wrapper.find(".tablepane").element.firstElementChild?.className).toBe("tab-help");
-    await wrapper.find(".tab-help .info-toggle").trigger("click");
-    expect(wrapper.find(".tab-help .info-text").text()).toContain(
+    const legend = expectTabInfo(wrapper, "Filter", "About the stations");
+    await legend.find(".info-toggle").trigger("click");
+    expect(legend.find(".info-text").text()).toContain(
       "Every station heard, with its distance and direction from you.",
     );
-    expect(wrapper.find(".tab-help .info-text").text()).toContain("heard direct, with no digipeater");
+    expect(legend.find(".info-text").text()).toContain("heard direct, with no digipeater");
+  });
+
+  it("has the table in a box Stations, the count right after its title and Forget all alone at the right of its foot", () => {
+    const wrapper = make();
+    const box = wrapper.find(".tablepane > fieldset.listbox");
+    expect(box.find("legend > span").text()).toBe("Stations");
+    expect([...box.find("legend").element.children].map((child) => child.className)).toEqual(["", "boxcount"]);
+    expect(box.find("legend > .boxcount").text()).toBe("4 of 4 stations");
+    expect(
+      box
+        .find(".foot")
+        .findAll(".footaction > button")
+        .map((b) => b.classes("forgetall")),
+    ).toEqual([true]);
+    expect(box.attributes("aria-labelledby")).toBe(box.find("legend > span").attributes("id"));
+    expect([...box.element.children].map((child) => child.className.split(" ")[0])).toEqual([
+      "boxhead",
+      "scroll",
+      "foot",
+    ]);
+    expect(box.find(".foot .footcount").exists()).toBe(false);
+    expect(cssRule(".footaction")).toMatch(/margin-left:\s*auto/);
+    expect(cssRule(".boxcount")).toMatch(/white-space:\s*nowrap/);
+    expect(cssRule(".boxcount")).toMatch(/font-variant-numeric:\s*tabular-nums/);
+    expect(cssRule(".boxcount")).not.toMatch(/position/);
   });
 
   it("lists our station first and the others by how recently they were heard", () => {
@@ -254,7 +280,7 @@ describe("StationsTable", () => {
       expect(toggle?.element.parentElement?.textContent).toContain("hide timed out");
       await toggle?.setValue(true);
       expect(calls(wrapper)).toEqual(["OH2GBA", "OH2FRESH"]);
-      expect(wrapper.find(".foot .footcount").text()).toBe("2 of 3 stations");
+      expect(wrapper.find(".boxcount").text()).toBe("2 of 3 stations");
       expect(localStorage.getItem("NeoAPRS.hidetimedout")).toBe("on");
       expect(make(null, aging, old).findAll("tbody tr")).toHaveLength(2);
       await toggle?.setValue(false);
@@ -297,7 +323,7 @@ describe("StationsTable", () => {
       expect(toggle?.element.parentElement?.textContent).toContain("direct only");
       await toggle?.setValue(true);
       expect(calls(wrapper)).toEqual(["OH2GBA", "OH2NEAR", "OH2ONCE"]);
-      expect(wrapper.find(".foot .footcount").text()).toBe("3 of 4 stations");
+      expect(wrapper.find(".boxcount").text()).toBe("3 of 4 stations");
       expect(localStorage.getItem("NeoAPRS.directonly")).toBe("on");
       expect(calls(make(null, never, heard))).toEqual(["OH2GBA", "OH2NEAR", "OH2ONCE"]);
       await toggle?.setValue(false);

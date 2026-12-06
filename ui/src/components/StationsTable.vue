@@ -12,16 +12,17 @@
 // bottom of the tab (StationPanel, composables/useStationPanel.ts); its cross or Esc closes it
 // with focus back on the row. Every row is one line high, so nothing in the list opens or grows.
 // A timed-out
-// station is off the map: its row is dim and says "timed out" after the time. Under the list
-// are the count and Forget all (asks twice, 5 s; has an (i)), which removes every heard
-// station with its packets and keeps ours. At the right end of a row are a message button and
+// station is off the map: its row is dim and says "timed out" after the time. The tab is two
+// group boxes: Filter, with the tab's (i) beside its title, and Stations, with the count after its
+// title, the table, and under it Forget all (asks twice, 5 s; has an (i)), which
+// removes every heard station with its packets and keeps ours. At the right end of a row are a message button and
 // a trash can that forgets the station (asks twice, armed together with the panel's Forget);
 // clicking them does not select the row. A right-click or long press opens a short menu where
 // the pointer is (StationMenu). A station with an alert has a quiet bell after its call
 // (AlertBell; every row reserves its place).
 import TagMark from "@/components/TagMark.vue";
 import TwoWords from "@/components/TwoWords.vue";
-import { computed, ref } from "vue";
+import { computed, ref, useId } from "vue";
 import AlertBell from "@/components/AlertBell.vue";
 import BearingArrow from "@/components/BearingArrow.vue";
 import DirectMark from "@/components/DirectMark.vue";
@@ -31,7 +32,6 @@ import InfoTip from "@/components/InfoTip.vue";
 import StationMenu from "@/components/StationMenu.vue";
 import StationPanel from "@/components/StationPanel.vue";
 import StationsFilters from "@/components/StationsFilters.vue";
-import TabHelp from "@/components/TabHelp.vue";
 import SymbolIcon from "@/components/SymbolIcon.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useElementWidth } from "@/composables/useElementWidth";
@@ -74,6 +74,8 @@ const props = withDefaults(
 const { stations, now, aging, send, qru, prefs } = useDaemonContext();
 const radios = useRadios();
 const root = ref<HTMLElement | null>(null);
+/** The box's title, which names the box; the count beside it is not part of the name. */
+const titleId = useId();
 const width = useElementWidth(root);
 /** The table is narrower than STATIONS_TWO_RADIOS (lib/layout.ts); 0 until measured: not narrow. */
 const narrow = computed(() => width.value > 0 && width.value < STATIONS_TWO_RADIOS);
@@ -176,133 +178,162 @@ function ariaSort(key: SortKey | null): "ascending" | "descending" | "none" | un
 
 <template>
   <div ref="root" class="tablepane">
-    <TabHelp :label="t('station.table.about_label')" picture="channels">
-      <span class="info-line">{{ t("station.table.about1") }}</span>
-      <span class="info-line">{{ t("station.table.about2") }}</span>
-    </TabHelp>
     <StationsFilters
       v-model:filter="filter"
       v-model:hide-timed-out="hideTimedOut"
       v-model:direct-only="directOnly"
       v-model:rf-only="rfOnly"
-    />
-    <div class="scroll">
-      <table class="grid stations" :class="{ narrow }">
-        <thead>
-          <tr>
-            <th
-              v-for="(c, i) in columns"
-              :key="i"
-              :class="{ num: c.numeric, sortable: c.key !== null }"
-              :aria-sort="ariaSort(c.key)"
+    >
+      <template #info>
+        <InfoTip :label="t('station.table.about_label')" picture="channels">
+          <span class="info-line">{{ t("station.table.about1") }}</span>
+          <span class="info-line">{{ t("station.table.about2") }}</span>
+        </InfoTip>
+      </template>
+    </StationsFilters>
+    <fieldset class="listbox" :aria-labelledby="titleId">
+      <legend class="boxhead">
+        <span :id="titleId">{{ t("tab.stations") }}</span><span class="boxcount">{{
+          t("station.table.count", { shown: rows.length, n: stations.size })
+        }}</span>
+      </legend>
+      <div class="scroll">
+        <table class="grid stations" :class="{ narrow }">
+          <thead>
+            <tr>
+              <th
+                v-for="(c, i) in columns"
+                :key="i"
+                :class="{ num: c.numeric, sortable: c.key !== null }"
+                :aria-sort="ariaSort(c.key)"
+              >
+                <button v-if="c.key" type="button" class="headbtn" @click="sortBy(c.key)">
+                  {{ c.title
+                  }}<span class="sortmark" aria-hidden="true">{{
+                    sort.key === c.key ? (sort.dir === 1 ? "▲" : "▼") : ""
+                  }}</span>
+                </button>
+                <span v-else-if="c.title" class="sr-only">{{ c.title }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in rows"
+              :id="stationRowId(row.call)"
+              :key="row.call"
+              :class="{
+                selected: isOpen(row.call),
+                me: row.is_me,
+                own: row.own,
+                timedout: isTimedOut(row),
+                internetonly: internetOnly(row),
+              }"
+              :aria-selected="isOpen(row.call)"
+              tabindex="0"
+              :data-call="row.call"
+              @click="onRowClick($event, row.call)"
+              @keydown.enter="onRowClick($event, row.call)"
+              @keydown="onRowKey($event, row.call)"
+              @contextmenu="onContextMenu($event, row.call)"
+              @pointerdown="press.down"
+              @pointermove="press.move"
+              @pointerup="press.up"
+              @pointercancel="press.cancel"
             >
-              <button v-if="c.key" type="button" class="headbtn" @click="sortBy(c.key)">
-                {{ c.title
-                }}<span class="sortmark" aria-hidden="true">{{
-                  sort.key === c.key ? (sort.dir === 1 ? "▲" : "▼") : ""
-                }}</span>
-              </button>
-              <span v-else-if="c.title" class="sr-only">{{ c.title }}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="row in rows"
-            :id="stationRowId(row.call)"
-            :key="row.call"
-            :class="{
-              selected: isOpen(row.call),
-              me: row.is_me,
-              own: row.own,
-              timedout: isTimedOut(row),
-              internetonly: internetOnly(row),
-            }"
-            :aria-selected="isOpen(row.call)"
-            tabindex="0"
-            :data-call="row.call"
-            @click="onRowClick($event, row.call)"
-            @keydown.enter="onRowClick($event, row.call)"
-            @keydown="onRowKey($event, row.call)"
-            @contextmenu="onContextMenu($event, row.call)"
-            @pointerdown="press.down"
-            @pointermove="press.move"
-            @pointerup="press.up"
-            @pointercancel="press.cancel"
+              <td class="symbol" :title="rowSymbolName(row)">
+                <SymbolIcon :table="row.symbol_table" :code="row.symbol_code" :size="18" />
+              </td>
+              <td class="mono strong call">
+                <span class="callname">{{ row.call }}</span><AlertBell
+                  :alert="prefs.alerts.value.get(row.call)"
+                /><DirectMark v-if="heardDirect(row)" /><NeoMark v-if="runsNeo(row)" />
+              </td>
+              <td class="heard">
+                <TagMark
+                  v-for="tag in heardTags(row, radios.all.value, now, radioRoom)"
+                  :key="tag.key"
+                  :tone="tag.tone"
+                  class="via"
+                  :title="tag.title"
+                  >{{ tag.label }}<span v-if="tag.key === 'more'" class="sr-only"> {{ tag.title }}</span></TagMark
+                >
+                <TagMark
+                  v-if="localInfo.has(row.call)"
+                  tone="neutral"
+                  class="via"
+                  :title="t('channel.title.local_info', { server: localInfo.get(row.call) ?? '' })"
+                  >{{ t("objects.qru") }}</TagMark
+                >
+              </td>
+              <td v-if="hasPosition(row)" class="num distance">{{ distanceText(row.distance_km) }}</td>
+              <td v-else colspan="2" class="num distance muted noposition">{{ t("station.no_position") }}</td>
+              <td v-if="hasPosition(row)" class="bearing" :title="bearingTitle(row.bearing_deg)">
+                <BearingArrow v-if="row.bearing_deg !== null" :deg="row.bearing_deg" />
+                <span v-if="row.bearing_deg !== null" class="sr-only">{{ bearingTitle(row.bearing_deg) }}</span>
+              </td>
+              <td class="num" :title="dateTimeText(row.last_heard)">
+                {{ ageText(row.last_heard, now)
+                }}<span v-if="isTimedOut(row)" class="timedword">{{ ` ${t("station.timed_out")}` }}</span>
+              </td>
+              <td class="actions" @click.stop @keydown.enter.stop>
+                <IconButton
+                  v-if="canMessage(row)"
+                  kind="message"
+                  :label="t('station.table.message_call', { call: row.call })"
+                  :title="t('station.table.message_call', { call: row.call })"
+                  @click="emit('message', row.call)"
+                />
+                <IconButton
+                  v-if="canForget(row)"
+                  kind="delete"
+                  class="forgetbtn"
+                  :armed="armed(row.call)"
+                  :label="
+                    armed(row.call)
+                      ? t('station.table.forget_sure_call', { call: row.call })
+                      : t('station.table.forget_call', { call: row.call })
+                  "
+                  :title="t('station.table.forget_call', { call: row.call })"
+                  @click="forget(row.call)"
+                />
+              </td>
+            </tr>
+            <tr v-if="rows.length === 0">
+              <td :colspan="columns.length" class="empty">
+                {{ stations.size === 0 ? t("station.table.none_yet") : t("station.table.none_match") }}
+              </td>
+            </tr>
+          </tbody>
+          <tfoot class="room" aria-hidden="true">
+            <tr>
+              <td colspan="3"></td>
+              <td colspan="2" class="num noposition">{{ t("station.no_position") }}</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="foot footbar muted">
+        <span class="footaction">
+          <button
+            type="button"
+            class="btn forgetall"
+            :class="{ danger: sureAll.armed.value !== null }"
+            :disabled="!anyHeard"
+            @click="forgetAll"
           >
-            <td class="symbol" :title="rowSymbolName(row)">
-              <SymbolIcon :table="row.symbol_table" :code="row.symbol_code" :size="18" />
-            </td>
-            <td class="mono strong call">
-              <span class="callname">{{ row.call }}</span><AlertBell
-                :alert="prefs.alerts.value.get(row.call)"
-              /><DirectMark v-if="heardDirect(row)" /><NeoMark v-if="runsNeo(row)" />
-            </td>
-            <td class="heard">
-              <TagMark
-                v-for="tag in heardTags(row, radios.all.value, now, radioRoom)"
-                :key="tag.key"
-                :tone="tag.tone"
-                class="via"
-                :title="tag.title"
-                >{{ tag.label }}<span v-if="tag.key === 'more'" class="sr-only"> {{ tag.title }}</span></TagMark
-              >
-              <TagMark
-                v-if="localInfo.has(row.call)"
-                tone="neutral"
-                class="via"
-                :title="t('channel.title.local_info', { server: localInfo.get(row.call) ?? '' })"
-                >{{ t("objects.qru") }}</TagMark
-              >
-            </td>
-            <td v-if="hasPosition(row)" class="num distance">{{ distanceText(row.distance_km) }}</td>
-            <td v-else colspan="2" class="num distance muted noposition">{{ t("station.no_position") }}</td>
-            <td v-if="hasPosition(row)" class="bearing" :title="bearingTitle(row.bearing_deg)">
-              <BearingArrow v-if="row.bearing_deg !== null" :deg="row.bearing_deg" />
-              <span v-if="row.bearing_deg !== null" class="sr-only">{{ bearingTitle(row.bearing_deg) }}</span>
-            </td>
-            <td class="num" :title="dateTimeText(row.last_heard)">
-              {{ ageText(row.last_heard, now)
-              }}<span v-if="isTimedOut(row)" class="timedword">{{ ` ${t("station.timed_out")}` }}</span>
-            </td>
-            <td class="actions" @click.stop @keydown.enter.stop>
-              <IconButton
-                v-if="canMessage(row)"
-                kind="message"
-                :label="t('station.table.message_call', { call: row.call })"
-                :title="t('station.table.message_call', { call: row.call })"
-                @click="emit('message', row.call)"
-              />
-              <IconButton
-                v-if="canForget(row)"
-                kind="delete"
-                class="forgetbtn"
-                :armed="armed(row.call)"
-                :label="
-                  armed(row.call)
-                    ? t('station.table.forget_sure_call', { call: row.call })
-                    : t('station.table.forget_call', { call: row.call })
-                "
-                :title="t('station.table.forget_call', { call: row.call })"
-                @click="forget(row.call)"
-              />
-            </td>
-          </tr>
-          <tr v-if="rows.length === 0">
-            <td :colspan="columns.length" class="empty">
-              {{ stations.size === 0 ? t("station.table.none_yet") : t("station.table.none_match") }}
-            </td>
-          </tr>
-        </tbody>
-        <tfoot class="room" aria-hidden="true">
-          <tr>
-            <td colspan="3"></td>
-            <td colspan="2" class="num noposition">{{ t("station.no_position") }}</td>
-            <td colspan="2"></td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+            <TwoWords :second="sureAll.armed.value !== null">
+              <template #first>{{ t("station.table.forget_all") }}</template>
+              <template #second>{{ t("station.table.forget_all_sure") }}</template>
+            </TwoWords>
+          </button>
+          <InfoTip :label="t('station.table.forget_all_label')">
+            <span class="info-line">{{ t("station.table.forget_tip") }}</span>
+          </InfoTip>
+        </span>
+      </div>
+    </fieldset>
     <StationMenu
       v-if="menu && menuRow"
       :key="menu.n"
@@ -314,26 +345,6 @@ function ariaSort(key: SortKey | null): "ascending" | "descending" | "none" | un
       @copy="rowActions.copy"
       @close="closeMenu"
     />
-    <div class="foot footbar muted">
-      <span class="footcount">{{ t("station.table.count", { shown: rows.length, n: stations.size }) }}</span>
-      <span class="footaction">
-        <button
-          type="button"
-          class="btn forgetall"
-          :class="{ danger: sureAll.armed.value !== null }"
-          :disabled="!anyHeard"
-          @click="forgetAll"
-        >
-          <TwoWords :second="sureAll.armed.value !== null">
-            <template #first>{{ t("station.table.forget_all") }}</template>
-            <template #second>{{ t("station.table.forget_all_sure") }}</template>
-          </TwoWords>
-        </button>
-        <InfoTip :label="t('station.table.forget_all_label')">
-          <span class="info-line">{{ t("station.table.forget_tip") }}</span>
-        </InfoTip>
-      </span>
-    </div>
     <StationPanel
       v-if="panelRow"
       :key="panelRow.call"

@@ -100,7 +100,7 @@ function onEsc(event: KeyboardEvent): void {
     @keydown.esc="onEsc"
   >
     <fieldset class="composebox stationpanel-box">
-      <legend class="stationpanel-legend">
+      <legend class="boxhead stationpanel-legend">
         <span class="mono">{{ row.call }}</span>
         <IconButton
           kind="close"

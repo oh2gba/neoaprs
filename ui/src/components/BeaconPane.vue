@@ -3,12 +3,12 @@
 // change. Beacon now and Send status now are off in RX only, with a tip saying why (useSendNow).
 // While several radios are on, each of the beacon and status choices is followed by a Send on
 // row of ticks (SendOn.vue); the last ticked radio is greyed, so the beacon is switched off by
-// the interval alone.
+// the interval alone. The tab's (i) is beside the title of the first group.
 import BeaconStatus from "@/components/BeaconStatus.vue";
 import SendOn from "@/components/SendOn.vue";
 import SendRow from "@/components/SendRow.vue";
 import StatusReportRow from "@/components/StatusReportRow.vue";
-import TabHelp from "@/components/TabHelp.vue";
+import InfoTip from "@/components/InfoTip.vue";
 import type { Picked } from "@/composables/usePositionPick";
 import SettingsForm from "@/components/SettingsForm.vue";
 import { t } from "@/i18n";
@@ -95,11 +95,13 @@ const { ticks: statusTicks, error: statusTickError, tick: statusTick } = useSend
 
 <template>
   <div class="beaconpane">
-    <TabHelp :label="t('beacon.about_label')" picture="beacon">
-      <span class="info-line">{{ t("beacon.about1") }}</span>
-      <span class="info-line">{{ t("beacon.about2") }}</span>
-    </TabHelp>
     <SettingsForm scope="beacon" :picking="picking" :picked="picked" @pick-position="emit('pickPosition')">
+      <template #legend>
+        <InfoTip :label="t('beacon.about_label')" picture="beacon">
+          <span class="info-line">{{ t("beacon.about1") }}</span>
+          <span class="info-line">{{ t("beacon.about2") }}</span>
+        </InfoTip>
+      </template>
       <template #after="{ fieldKey, draft }">
         <template v-if="fieldKey === 'beacon/interval_min'">
           <SendOn

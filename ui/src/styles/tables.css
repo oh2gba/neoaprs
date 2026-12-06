@@ -11,7 +11,7 @@
   border-top: 1px solid var(--border);
   font-size: 12px;
 }
-/* the foot of the Stations tab: the count, and Forget all with its (i) at the other end */
+/* a foot line: the count at the left, the action (Forget all, Delete all) at the right end */
 .footbar {
   display: flex;
   flex-wrap: wrap;
@@ -23,6 +23,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  margin-left: auto;
 }
 /* the filter box and the three tickboxes of the Stations tab wrap onto a second line when they do
    not fit, the tickboxes together; every tab's content fills the panel, as the Email tab's does */
@@ -35,6 +36,23 @@
   margin: 8px 10px 0;
   padding-top: 0;
   padding-bottom: 4px;
+}
+/* the box of the list (Stations, Packets) under Filter: it takes the height and its list scrolls in it */
+.tablepane fieldset.listbox {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 8px 10px;
+}
+/* the lines of the Packets card, under Filter: no box of their own, the card's head names them */
+.cardlines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 .filters .toolbar {
   padding: 4px 0;
@@ -213,11 +231,6 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-}
-.stationpanel-legend {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 .stationpanel-body {
   display: flex;

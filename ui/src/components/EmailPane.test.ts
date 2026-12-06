@@ -2,9 +2,9 @@ import { mount } from "@vue/test-utils";
 import { shown } from "@/test/shown";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import EmailPane from "@/components/EmailPane.vue";
-import { cssRule } from "@/test/css";
 import { fakeDaemon, withDaemon } from "@/test/context";
 import { incoming, message } from "@/test/fixtures";
+import { expectTabInfo } from "@/test/boxhead";
 
 const thread = [
   message(1, { to_call: "EMAIL-2", text: "jane@example.com Hello Pekka", state: "acked", attempts: 1 }),
@@ -46,11 +46,31 @@ beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setI
 afterEach(() => vi.useRealTimers());
 
 describe("EmailPane: the top", () => {
-  it("has the one button Check email and the (i), and nothing else at the top", () => {
+  it("is two boxes, Mail with the tab's (i) beside its title and the box to write in, and no bar over them", () => {
     const wrapper = pane();
-    expect(wrapper.findAll(".mail-bar > button").map((b) => b.text())).toEqual(["Check email"]);
-    expect(wrapper.findAll(".mail-bar .info-toggle")).toHaveLength(1);
-    expect(wrapper.find(".info-toggle").attributes("aria-label")).toBe("About email");
+    expect([...wrapper.find(".mailpane").element.children].map((c) => c.tagName.toLowerCase())).toEqual([
+      "fieldset",
+      "form",
+    ]);
+    expectTabInfo(wrapper, "Mail", "About email");
+    expect(wrapper.find("fieldset.mailbox").attributes("aria-labelledby")).toBe(
+      wrapper.find("fieldset.mailbox > legend > span").attributes("id"),
+    );
+    wrapper.unmount();
+  });
+
+  it("has in the box Mail the one button Check email at the top, the list, and who may email you folded under it", () => {
+    const wrapper = pane();
+    const box = wrapper.find("fieldset.mailbox");
+    expect([...box.element.children].map((c) => c.className.split(" ")[0])).toEqual([
+      "boxhead",
+      "mail-bar",
+      "maillist-wrap",
+      "disclosure",
+    ]);
+    expect(box.find(".disclosure").classes()).toContain("mail-people");
+    expect(box.findAll(".mail-bar > button").map((b) => b.text())).toEqual(["Check email"]);
+    expect(box.findAll(".mail-bar .info-toggle")).toHaveLength(0);
     expect(wrapper.text()).not.toContain("Contacts");
     expect(wrapper.text()).not.toContain("New email");
     expect(wrapper.text()).not.toContain("Mailbox");
@@ -311,7 +331,17 @@ describe("EmailPane: unread rows and the actions on a row", () => {
 });
 
 describe("who may mail you", () => {
-  it("stands in from the tab's edges as the bar above it does", () => {
-    expect(cssRule(".mail-people")).toMatch(/padding:\s*6px 10px/);
+  beforeEach(() => localStorage.clear());
+
+  it("is folded at first and opens, which this browser remembers, as Services on the Messages tab", async () => {
+    const wrapper = pane();
+    const fold = wrapper.find<HTMLDetailsElement>("details.mail-people");
+    expect(fold.element.open).toBe(false);
+    fold.element.open = true;
+    await fold.trigger("toggle");
+    wrapper.unmount();
+    const again = pane();
+    expect(again.find<HTMLDetailsElement>("details.mail-people").element.open).toBe(true);
+    again.unmount();
   });
 });

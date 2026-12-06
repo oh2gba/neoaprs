@@ -8,9 +8,6 @@
 .board-section {
   min-width: 0;
 }
-.board-title {
-  font-size: 13px;
-}
 .board {
   display: flex;
   flex-direction: column;
@@ -152,11 +149,6 @@
 .ownobject.selectable:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
-}
-.qru-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 /* Local info (QRU) in the Objects tab, the last group box, styled like the Settings groups: the
    legend, the Ask button with the distance field in one row, then a row per server that

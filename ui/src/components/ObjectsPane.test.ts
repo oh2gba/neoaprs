@@ -11,6 +11,7 @@ import type { Command, OwnObjectRow } from "@/protocol/protocol";
 import { fakeDaemon, ofRadios, tell, withDaemon, type Given } from "@/test/context";
 import { ago, ownObject, radioRow, radiosTopic, status } from "@/test/fixtures";
 import { cssRule, selectorsSetting } from "@/test/css";
+import { expectTabInfo } from "@/test/boxhead";
 
 function pane(rows: OwnObjectRow[] = []) {
   const table = new Map(rows.map((r) => [r.name, r]));
@@ -39,10 +40,10 @@ const rows = [
 ];
 
 describe("ObjectsPane", () => {
-  it("has an (i) at the top that says what an object is, with a picture", async () => {
+  it("has the (i) beside the title of the first box, the form's, which says what an object is, with a picture", async () => {
     const { wrapper } = pane();
-    const bar = wrapper.find(".tab-help");
-    expect((wrapper.element as HTMLElement).firstElementChild).toBe(bar.element);
+    const bar = expectTabInfo(wrapper.find("form.objform"), "Add an object", "About objects");
+    expect(wrapper.find(".objectlist").element.firstElementChild).toBe(wrapper.find("form.objform").element);
     await bar.find("button.info-toggle").trigger("click");
     expect(bar.find(".info-text").text()).toContain(
       "An object is a marker you put on the map for something that is not a station",
@@ -376,14 +377,13 @@ describe("ObjectsPane", () => {
   it("is three group boxes in a column that scrolls as a whole: Add an object first, My objects, and Local info last", () => {
     const { wrapper } = pane(rows);
     expect([...wrapper.find(".objectspane").element.children].map((c) => c.className.split(" ")[0])).toEqual([
-      "tab-help",
       "objectlist",
     ]);
     const list = wrapper.find(".objectlist");
     expect([...list.element.children].map((c) => c.tagName.toLowerCase())).toEqual(["form", "fieldset", "fieldset"]);
     expect(
       [...list.element.querySelectorAll(":scope > form > fieldset > legend, :scope > fieldset > legend")].map((l) =>
-        l.textContent?.replace(/\s+/g, " ").replace(/ ?i$/, "").trim(),
+        [...l.querySelectorAll(":scope > span:not(.infotip)")].map((part) => part.textContent?.trim()).join(" "),
       ),
     ).toEqual(["Add an object", "My objects 2", "Local info"]);
     expect(cssRule(".objectlist")).toMatch(/overflow-y:\s*auto/);
@@ -399,7 +399,7 @@ describe("ObjectsPane", () => {
     await nextTick();
     await nextTick();
     expect(into).toHaveBeenCalled();
-    expect(wrapper.find("fieldset.composebox > legend").text()).toBe("Edit LEADER");
+    expect(wrapper.find("fieldset.composebox > legend > span").text()).toBe("Edit LEADER");
   });
 
   it("has Local info as the last group box, in the tab's scroll", async () => {

@@ -101,9 +101,10 @@ describe("Bulletins", () => {
 });
 
 describe("Email", () => {
-  it("has the list and under it, last in the tab, the box with the counter and Send at its right, with no button to open it", () => {
+  it("has the box Mail with the list and under it, last in the tab, the box with the counter and Send at its right, with no button to open it", () => {
     const wrapper = email();
-    expectAtTheBottom(wrapper, ".maillist-wrap");
+    expectAtTheBottom(wrapper, "fieldset.mailbox");
+    expect(wrapper.find("fieldset.mailbox .maillist-wrap").exists()).toBe(true);
     expectTheBar(wrapper, "Send", null);
     expect(barOf(wrapper).find(".compose-left").text()).toMatch(/left$/);
     wrapper.unmount();
@@ -157,7 +158,7 @@ describe("Objects", () => {
 
   it("has no toolbar: the three boxes are the tab", () => {
     const { wrapper } = objects();
-    expect(kids(wrapper).map((c) => c.className.split(" ")[0])).toEqual(["tab-help", "objectlist"]);
+    expect(kids(wrapper).map((c) => c.className.split(" ")[0])).toEqual(["objectlist"]);
     expect([...wrapper.find(".objectlist").element.children].map((c) => c.className.split(" ")[0])).toEqual([
       "composebar",
       "myobjects",
@@ -168,11 +169,11 @@ describe("Objects", () => {
   it("names the form's box for a new object and for the one being changed, which Save changes", async () => {
     const { wrapper, form } = objects();
     expect(barOf(wrapper).attributes("aria-label")).toBe("Add an object");
-    expect(barOf(wrapper).find("fieldset > legend").text()).toBe("Add an object");
+    expect(barOf(wrapper).find("fieldset > legend > span").text()).toBe("Add an object");
     form.edit("LEADER");
     await wrapper.vm.$nextTick();
     expect(barOf(wrapper).attributes("aria-label")).toBe("Edit LEADER");
-    expect(barOf(wrapper).find("fieldset > legend").text()).toBe("Edit LEADER");
+    expect(barOf(wrapper).find("fieldset > legend > span").text()).toBe("Edit LEADER");
     expectTheBar(wrapper, "Save", "Cancel");
   });
 });

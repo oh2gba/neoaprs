@@ -503,18 +503,18 @@ describe("the radio of email", () => {
     }
   });
 
-  it("takes the same room whichever radio is chosen: the list beside the button, then the room, then the (i), and no line of words", async () => {
+  it("takes the same room whichever radio is chosen: the list beside the button, and no line of words", async () => {
     const { daemon, wrapper } = mount_({ radios: SIX, status: status({ email_radio: 1 }) });
     const bar = () =>
       [...wrapper.find(".mail-bar").element.children].map(
         (e) => `${e.tagName.toLowerCase()}.${e.className.split(" ").join(".")}`,
       );
     const before = bar();
-    expect(before).toEqual(["button.btn", "div.pathbox.mail-radio", "span.grow", "span.infotip"]);
+    expect(before).toEqual(["button.btn", "div.pathbox.mail-radio"]);
     await list(wrapper).setValue("6");
     await tell(daemon, { status: status({ email_radio: 6 }) });
     expect(bar()).toEqual(before);
-    expect(wrapper.find(".mail-bar").text()).toBe("Check emailSend onShack20 mMobile40 mPortable80 mi");
+    expect(wrapper.find(".mail-bar").text()).toBe("Check emailSend onShack20 mMobile40 mPortable80 m");
     const sheet = readFileSync(resolve(__dirname, "../styles/email.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const rule = sheet.match(/\.mail-radio \{([^}]*)\}/)?.[1] ?? "";
     expect(

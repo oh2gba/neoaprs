@@ -69,11 +69,12 @@ const sections = computed(() => [
   <div class="nearbypane">
     <NearbyAsk />
     <fieldset v-for="section in sections" :key="section.id" class="nearby-section">
-      <legend class="nearby-head">
-        {{ section.title }} <span class="muted">{{ section.items.length }}</span>
+      <legend class="boxhead nearby-head">
+        <span>{{ section.title }}</span>
         <InfoTip v-if="section.tip" :label="section.tip.label" :picture="section.tip.picture">{{
           section.tip.text
         }}</InfoTip>
+        <span class="boxcount">{{ section.items.length }}</span>
       </legend>
       <p class="muted nearby-help">{{ section.help }}</p>
       <p v-if="section.items.length === 0" class="empty nearby-empty">{{ t("nearby.none_yet") }}</p>

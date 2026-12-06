@@ -10,11 +10,6 @@
   width: 100%;
   min-width: 0;
 }
-.nearby-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .nearby-help {
   margin: 0 0 4px;
   font-size: 12px;
@@ -55,10 +50,6 @@
   box-shadow:
     2px 0 0 var(--warn-soft-bg),
     -2px 0 0 var(--warn-soft-bg);
-}
-.nearby-empty {
-  padding: 6px 0 8px;
-  text-align: left;
 }
 /* a row has the columns of the Stations table: the symbol, the call, then what makes the station
    belong to the list (it takes the free width, one line when it can), the distance, the bearing */

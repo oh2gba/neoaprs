@@ -74,11 +74,11 @@ describe("Forget all at the foot of the Stations table", () => {
     expect(bare.wrapper.find(".foot .infotip").exists()).toBe(true);
   });
 
-  it("is a button of the normal height (not small: it is in no row) with the count beside it, and no inline style", () => {
+  it("is a button of the normal height (not small: it is in no row), and no inline style; the count is in the box's head", () => {
     const { wrapper, button } = make();
     expect(button().classes()).toContain("btn");
     expect(button().classes()).not.toContain("small");
     expect(button().attributes("style")).toBeUndefined();
-    expect(wrapper.find(".foot .footcount").text()).toContain("of 3 stations");
+    expect(wrapper.find("legend .boxcount").text()).toContain("of 3 stations");
   });
 });

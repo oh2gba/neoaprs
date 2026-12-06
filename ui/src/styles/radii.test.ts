@@ -79,7 +79,7 @@ describe("the corners of the page", () => {
   it("put a control's corner on the controls and a box's on the groups, cards and menus", () => {
     for (const control of [".btn", ".input"])
       expect(cssRule(control), control).toContain("border-radius: var(--radius);");
-    for (const box of [".card", ".tabmenu-list", ".settings fieldset", ".bubble", ".toast"])
+    for (const box of [".card", ".tabmenu-list", "fieldset", ".bubble", ".toast"])
       expect(cssRule(box), box).toContain("border-radius: var(--radius-box);");
   });
 });

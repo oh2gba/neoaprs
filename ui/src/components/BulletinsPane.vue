@@ -3,13 +3,14 @@
 // group messages, weather service). Rows show sender, addressee, text and how often and how long
 // ago it was heard. Nothing is answered or ages out: a row stays until its delete button is
 // pressed twice. Our own bulletins are marked "ours" with send count, next send and radio tags
-// (as Stations' "Heard on"). Right-click copies (CopyMenu).
+// (as Stations' "Heard on"). Right-click copies (CopyMenu). The tab's (i) is beside the title of the first box;
+// an empty board is one box that says so.
 import TagMark from "@/components/TagMark.vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import { computed } from "vue";
 import BulletinCompose from "@/components/BulletinCompose.vue";
 import IconButton from "@/components/IconButton.vue";
-import TabHelp from "@/components/TabHelp.vue";
+import InfoTip from "@/components/InfoTip.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useCopyMenu } from "@/composables/useCopyMenu";
 import { useRadios } from "@/composables/useRadios";
@@ -52,6 +53,11 @@ const shown = computed(() =>
     ...ownEntries(props.ownBulletins.values(), call.value ?? t("chain.you")),
   ]),
 );
+/** The boxes shown: the sections, or while the board is empty one box Bulletins that says so; the first has the
+ * tab's (i) beside its title. */
+const boxes = computed(() =>
+  shown.value.length > 0 ? shown.value : [{ kind: "empty", title: t("tab.bulletins"), rows: [] as BoardEntry[] }],
+);
 /** The copy menu of a bulletin: its text and its sender's call. */
 const copy = useCopyMenu((item) => {
   const b = shown.value.flatMap((section) => section.rows).find((row) => keyOf(row) === item.dataset["key"]);
@@ -70,17 +76,18 @@ const remove = (b: BoardEntry): void =>
 
 <template>
   <div class="boardwrap">
-    <TabHelp :label="t('bulletins.about_label')" picture="bulletin">
-      <span class="info-line">{{ t("bulletins.about1") }}</span>
-      <span class="info-line">{{ t("bulletins.about2") }}</span>
-    </TabHelp>
     <div class="boardpane">
-      <p v-if="shown.length === 0" class="empty">{{ t("bulletins.empty") }}</p>
-      <fieldset v-for="section in shown" :key="section.kind" class="board-section" :aria-label="section.title">
-        <legend class="board-title">
-          {{ section.title }} <span class="muted">{{ section.rows.length }}</span>
+      <fieldset v-for="(section, index) in boxes" :key="section.kind" class="board-section" :aria-label="section.title">
+        <legend class="boxhead board-title">
+          <span>{{ section.title }}</span>
+          <InfoTip v-if="index === 0" :label="t('bulletins.about_label')" picture="bulletin">
+            <span class="info-line">{{ t("bulletins.about1") }}</span>
+            <span class="info-line">{{ t("bulletins.about2") }}</span>
+          </InfoTip>
+          <span v-if="section.rows.length > 0" class="boxcount">{{ section.rows.length }}</span>
         </legend>
-        <ul class="board">
+        <p v-if="section.rows.length === 0" class="empty">{{ t("bulletins.empty") }}</p>
+        <ul v-else class="board">
           <li
             v-for="b in section.rows"
             :key="keyOf(b)"

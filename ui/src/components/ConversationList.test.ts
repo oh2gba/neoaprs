@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ConversationList from "@/components/ConversationList.vue";
 import { conversations } from "@/lib/messages";
 import { NOW, incoming, message } from "@/test/fixtures";
+import { cssRule } from "@/test/css";
 
 const rows = [
   message(1, { to_call: "OH2RDG", text: "Hello Pekka", state: "acked", attempts: 2 }),
@@ -197,9 +198,16 @@ describe("ConversationList: the chats and the foot line", () => {
     ]);
   });
 
-  it("has the title Messages, the tab's (i) beside it and the + at the end of the box's head", () => {
+  it("has the title Messages, the tab's (i) beside it, the count after them and the + at the end of the box's head", () => {
     const head = list().find(".convlist > fieldset.convbox-main > legend");
-    expect([...head.element.children].map((child) => child.className.split(" ")[0])).toEqual(["", "infotip", "xbtn"]);
+    expect([...head.element.children].map((child) => child.className.split(" ")[0])).toEqual([
+      "",
+      "infotip",
+      "boxcount",
+      "xbtn",
+    ]);
+    expect(head.find(".boxcount").text()).toMatch(/^\d+ conversations?$/);
+    expect(cssRule(".convlist-head")).toMatch(/max-width:\s*calc\(100% - 48px\)/);
     expect(head.find("#convbox-main-title").text()).toBe("Messages");
     expect(head.find(".info-toggle").attributes("aria-label")).toBe("About messages");
     expect(head.find(".info-toggle").attributes("title")).toBeUndefined();
@@ -210,7 +218,7 @@ describe("ConversationList: the chats and the foot line", () => {
   it("has Show overheard, Services and the foot line under the conversations, in that order", () => {
     const main = list().find("fieldset.convbox-main");
     expect([...main.element.children].map((child) => child.className.split(" ")[0])).toEqual([
-      "convlist-head",
+      "boxhead",
       "convs",
       "convlist-overheard",
       "disclosure",
@@ -255,7 +263,8 @@ describe("ConversationList: the chats and the foot line", () => {
 
   it("has the count at the left of the foot line and Delete all, which asks once more before it deletes", async () => {
     const wrapper = list({ fixed: [sked] });
-    expect(wrapper.find(".convs-foot .footcount").text()).toBe("2 conversations");
+    expect(wrapper.find("legend .boxcount").text()).toBe("2 conversations");
+    expect(wrapper.find(".convs-foot .footcount").exists()).toBe(false);
     const button = wrapper.find(".convs-foot .deleteall");
     expect(button.text()).toContain("Delete all");
     await button.trigger("click");
@@ -268,7 +277,7 @@ describe("ConversationList: the chats and the foot line", () => {
   it("offers Delete all only while there is something to delete, a CQ line too", () => {
     const empty = list({ conversations: [], pinned: [cq(1)], fixed: [sked] });
     expect(empty.find(".convs-foot .deleteall").attributes("disabled")).toBeDefined();
-    expect(empty.find(".convs-foot .footcount").text()).toBe("0 conversations");
+    expect(empty.find("legend .boxcount").text()).toBe("0 conversations");
     const lines = list({ conversations: [], pinned: [cq(1, { clearable: true })] });
     expect(lines.find(".convs-foot .deleteall").attributes("disabled")).toBeUndefined();
     const hidden = list({ conversations: [], overheardHidden: true });

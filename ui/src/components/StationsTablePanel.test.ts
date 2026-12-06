@@ -45,14 +45,14 @@ afterEach(() => {
 });
 
 describe("the station panel: where it is and what shows it", () => {
-  it("is the box at the bottom of the tab, after the list and its foot, the look of the Bulletins and Email boxes, with the call as its legend", async () => {
+  it("is the box at the bottom of the tab, after the box of the list, the look of the Bulletins and Email boxes, with the call as its legend", async () => {
     make();
     expect(panel().exists()).toBe(false);
     await row("OH2RDG").trigger("click");
     expect(selects()).toEqual([["OH2RDG", false]]);
     const pane = wrapper.find(".tablepane").element;
     expect(pane.lastElementChild).toBe(panel().element);
-    expect(panel().element.previousElementSibling?.classList.contains("foot")).toBe(true);
+    expect(panel().element.previousElementSibling?.classList.contains("listbox")).toBe(true);
     expect(panel().classes()).toEqual(expect.arrayContaining(["composebar", "boxed"]));
     expect(panel().find("fieldset.composebox").exists()).toBe(true);
     expect(shown()).toBe("OH2RDG");

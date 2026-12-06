@@ -150,11 +150,12 @@ function inStations(names: readonly string[]): void {
 
 <template>
   <fieldset class="objects-qru">
-    <legend class="qru-head">
-      {{ t("objects.qru") }} <span v-if="servers.length > 0" class="muted">{{ servers.length }}</span>
+    <legend class="boxhead qru-head">
+      <span>{{ t("objects.qru") }}</span>
       <InfoTip :label="t('objects.qru_tip_label')" picture="qru">
         <span class="info-line">{{ t("objects.qru_tip") }}</span>
       </InfoTip>
+      <span v-if="servers.length > 0" class="boxcount">{{ servers.length }}</span>
     </legend>
     <div class="qru-ask">
       <button

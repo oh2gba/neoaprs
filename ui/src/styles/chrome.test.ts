@@ -26,10 +26,9 @@ const CHROME = [
   ".appheader",
   ".tabbar",
   ".convo-head",
-  ".convlist-head",
   ".card-head",
   ".foot",
-  ".tab-help",
+  ".boxhead",
 ];
 const CONTENT = [".bubble-text", ".grid td", ".card-fields dd", ".bulletin-text", ".info-text", ".json"];
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The people who may mail the station (useEmail `people`), in a fold of the Email tab: each with the shortcut name,
+// The people who may mail the station (useEmail `people`), in a fold of the Email tab (`open`; `folded` reports it): each with the shortcut name,
 // the address, Copy for the text that tells them how to mail the station (lib/email.ts `mailInstructions`) and a
 // remove button that asks twice; under them the two fields and Add. The gateway answers "name added." and the row
 // says so; until then it waits.
@@ -12,8 +12,8 @@ import { t } from "@/i18n";
 import { canAddPerson, mailInstructions, type MailPerson } from "@/lib/email";
 import { copyText } from "@/lib/clipboard";
 
-const props = defineProps<{ people: readonly MailPerson[]; call: string; connected: boolean }>();
-const emit = defineEmits<{ add: [name: string, address: string]; remove: [name: string] }>();
+const props = defineProps<{ people: readonly MailPerson[]; call: string; connected: boolean; open?: boolean }>();
+const emit = defineEmits<{ add: [name: string, address: string]; remove: [name: string]; folded: [open: boolean] }>();
 
 const name = ref("");
 const address = ref("");
@@ -40,7 +40,7 @@ async function copy(person: MailPerson): Promise<void> {
 </script>
 
 <template>
-  <DisclosureBox class="mail-people" :title="t('email.people')">
+  <DisclosureBox class="mail-people" :title="t('email.people')" :open="open" @folded="emit('folded', $event)">
     <ul v-if="people.length > 0" class="people" :aria-label="t('email.people')">
       <li v-for="person in people" :key="person.name" class="person">
         <span class="person-name mono">{{ person.name }}</span>

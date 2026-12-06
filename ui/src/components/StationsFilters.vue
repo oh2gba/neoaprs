@@ -3,7 +3,8 @@
 // empty Esc goes on to close the newest card), the tickboxes "hide timed out", "direct only"
 // and "heard by radio only" (shown once an internet-only station has been received), and
 // "On map for" [3 h], the daemon's setting for how long a station stays on the map, changed at
-// once with an Undo. Text and tickboxes belong to the table (StationsTable).
+// once with an Undo. Text and tickboxes belong to the table (StationsTable); the slot `info` puts the tab's (i)
+// beside the box's title.
 import { computed } from "vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { t } from "@/i18n";
@@ -41,7 +42,9 @@ function clearFilter(event: KeyboardEvent): void {
 
 <template>
   <fieldset class="filters">
-    <legend>{{ t("station.table.filter") }}</legend>
+    <legend class="boxhead">
+      <span>{{ t("station.table.filter") }}</span><slot name="info"></slot>
+    </legend>
     <div class="toolbar">
       <input
         v-model="filter"

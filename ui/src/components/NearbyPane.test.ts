@@ -53,6 +53,12 @@ function make(stations = rows, props: Record<string, unknown> = {}) {
   const wrapper = mount(NearbyPane, { props: { selected: null, ...props }, global: withDaemon(daemon) });
   return { wrapper, daemon };
 }
+/** A box's title with its count: "Digipeaters 1". */
+const titleOf = (legend: ReturnType<ReturnType<typeof mount>["find"]>) =>
+  legend
+    .findAll(":scope > span:not(.infotip)")
+    .map((part) => part.text())
+    .join(" ");
 const section = (wrapper: ReturnType<typeof mount>, name: string) =>
   wrapper.findAll("fieldset").find((s) => s.find("legend").text().startsWith(name));
 const callsIn = (wrapper: ReturnType<typeof mount>, name: string) =>
@@ -65,7 +71,7 @@ beforeEach(() => localStorage.clear());
 describe("NearbyPane", () => {
   it("has Ask around first, then the four lists, each with its count, in the order digipeaters, voice frequencies, iGates, heard direct, and nothing of QRU", () => {
     const { wrapper } = make();
-    expect(wrapper.findAll("fieldset > legend").map((h) => h.text().replace(/ ?i$/, ""))).toEqual([
+    expect(wrapper.findAll("fieldset > legend").map((h) => titleOf(h))).toEqual([
       "Ask around",
       "Digipeaters 1",
       "Voice frequencies 2",

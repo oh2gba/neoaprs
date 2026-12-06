@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The Objects tab: three group boxes, the tab scrolling as a whole: **Add an object**
-// (ObjectForm.vue), **My objects** (ours, oldest first, with category tag, send count, next send
+// (ObjectForm.vue, the tab's (i) beside its title), **My objects** (ours, oldest first, with category tag, send count, next send
 // and, while several radios are on, the radios it goes out on as tags like Stations' "Heard on")
 // and **Local info** (ObjectsQru.vue). Pause stops sending the object and reads Resume in the
 // same room (TwoWords) while it is paused, which dims the row. The delete button kills the object
@@ -11,10 +11,10 @@ import { computed, nextTick, ref, watch } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import IconButton from "@/components/IconButton.vue";
+import InfoTip from "@/components/InfoTip.vue";
 import ObjectForm from "@/components/ObjectForm.vue";
 import ObjectsQru from "@/components/ObjectsQru.vue";
 import SymbolIcon from "@/components/SymbolIcon.vue";
-import TabHelp from "@/components/TabHelp.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import { t } from "@/i18n";
 import type { OwnObjectsView } from "@/composables/useOwnObjects";
@@ -88,15 +88,18 @@ watch(
 
 <template>
   <div class="objectspane">
-    <TabHelp :label="t('objects.about_label')" picture="object">
-      <span class="info-line">{{ t("objects.about1") }}</span>
-      <span class="info-line">{{ t("objects.about2") }}</span>
-    </TabHelp>
     <div ref="scroller" class="objectlist">
-      <ObjectForm :form="form" />
+      <ObjectForm :form="form">
+        <template #legend>
+          <InfoTip :label="t('objects.about_label')" picture="object">
+            <span class="info-line">{{ t("objects.about1") }}</span>
+            <span class="info-line">{{ t("objects.about2") }}</span>
+          </InfoTip>
+        </template>
+      </ObjectForm>
       <fieldset class="myobjects">
-        <legend>
-          {{ t("objects.mine") }} <span v-if="rows.length > 0" class="muted">{{ rows.length }}</span>
+        <legend class="boxhead">
+          <span>{{ t("objects.mine") }}</span><span v-if="rows.length > 0" class="boxcount">{{ rows.length }}</span>
         </legend>
         <p v-if="rows.length === 0" class="empty">{{ t("objects.none") }}</p>
         <ul v-else class="board ownobjects" :aria-label="t('objects.list')">

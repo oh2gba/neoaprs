@@ -4,7 +4,8 @@
 // applies at once and a typed field on Enter or blur, after the page's check and then the daemon's;
 // a wrong one shows under its field with the typed text kept. The Undo toast and screen-reader line
 // belong to useSettings, shared with the other tab. The slot `after` adds to a field of the page's
-// (the My station tab's Send on). The Map group has
+// (the My station tab's Send on); the slot `legend` goes beside the first group's title (the My station tab's
+// (i)). The Map group has
 // Radius and the Detailed map row with MapFetchButton and MapFetchNotes. The My station Station
 // group starts with where the position comes from (gps/source) and shows the place only for Fixed;
 // the Beacon group has the Beacon choice and, for a moving station, Travelling. Notifications
@@ -219,13 +220,14 @@ function typed(key: string, text: string): void {
       ><span :key="settings.announcement.value.n">{{ settings.announcement.value.text }}</span></span
     >
     <SettingsGroup
-      v-for="group in groups"
+      v-for="(group, index) in groups"
       :id="group.id"
       :key="group.id"
       :title="group.title"
       :fold="folds"
       :show="needsLook(lookKeys(group))"
     >
+      <template v-if="index === 0 && $slots.legend" #legend><slot name="legend"></slot></template>
       <SettingsRadio v-if="group.id === 'serial'" :settings="settings" :form="form" :defaults="defaults" />
       <SettingsBox
         v-for="box in boxesOf(group.id === 'serial' || group.id === 'notifications' ? [] : shown(group.keys))"

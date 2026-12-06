@@ -67,8 +67,7 @@
   color: var(--muted);
 }
 .more > summary {
-  cursor: pointer;
-  color: var(--accent);
+  color: var(--muted);
 }
 .card-details {
   border-top: 1px solid var(--border);
@@ -287,11 +286,6 @@
 }
 .stats-chart {
   padding: 0 10px 4px;
-}
-/* each section is a heading that folds its content (DisclosureBox), with the browser's arrow */
-.stats-fold > summary.stats-section {
-  display: list-item;
-  cursor: pointer;
 }
 /* the colour of each radio's part of the stats bars, in radio order, then the internet's; the
    line of each radio has its mark */

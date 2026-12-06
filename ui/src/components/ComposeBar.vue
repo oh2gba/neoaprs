@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The form box used on every tab that has a form: a fieldset with `label` as legend, the fields
 // in the default slot, and a line with the counter (LeftCounter, room kept for `leftMax`) and
-// the buttons (slot `buttons`, primary rightmost). The slot `aside` fills the left of that line.
+// the buttons (slot `buttons`, primary rightmost). The slot `aside` fills the left of that line; the slot `legend`
+// goes beside the title (the tab's (i)).
 // `inline` is the chat line under a conversation: no box or legend, one growing field. The
 // focused field is scrolled into view so that a phone keyboard does not hide it. The form emits
 // `submit`.
@@ -27,7 +28,9 @@ function seen(event: FocusEvent): void {
     @focusin="seen"
   >
     <component :is="inline ? 'div' : 'fieldset'" class="composebox">
-      <legend v-if="!inline">{{ label }}</legend>
+      <legend v-if="!inline" class="boxhead">
+        <span>{{ label }}</span><slot name="legend" />
+      </legend>
       <div class="composebar-fields" :class="{ grow: inline }"><slot /></div>
       <div class="composebar-foot">
         <div v-if="!inline" class="composebar-aside"><slot name="aside" /></div>
