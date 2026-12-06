@@ -14,7 +14,7 @@ import { usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { packetTag } from "@/lib/channels";
-import { filterPackets, newestFirst } from "@/lib/packets";
+import { filterPackets, lineEach, newestFirst } from "@/lib/packets";
 import { packetsFileName, packetsText } from "@/lib/packetstext";
 import { saveFile } from "@/lib/savefile";
 import type { PacketRow } from "@/protocol/protocol";
@@ -31,7 +31,7 @@ const stacked = computed(() => width.value > 0 && width.value < (showRaw.value ?
 const radios = useRadios();
 /** The packets that match the filter text, or the word of their Via tag. */
 const rows = computed(() => {
-  const all = newestFirst(props.packets.values());
+  const all = showRaw.value ? newestFirst(props.packets.values()) : lineEach(props.packets.values());
   const needle = filter.value.trim().toLowerCase();
   const found = new Set(filterPackets(all, filter.value));
   return needle === ""

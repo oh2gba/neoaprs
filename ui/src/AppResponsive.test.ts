@@ -497,6 +497,8 @@ describe("the header marks and no footer under the panel", () => {
     expect(mark.text()).toBe("Packet: silent");
     expect(mark.attributes("title")).toMatch(/^nothing heard since \d\d:\d\d \(10 min\)\. Settings → Radio$/);
     await mark.trigger("click");
+    document.querySelector<HTMLElement>(".dialmenu [data-item='settings']")?.click();
+    await flushPromises();
     expect(panelOn(wrapper)).toEqual(["pane-settings"]);
     await vi.waitFor(() =>
       expect(document.getElementById("set-radio-1-enabled")?.closest("fieldset")?.classList.contains("attend")).toBe(

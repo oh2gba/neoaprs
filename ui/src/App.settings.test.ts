@@ -32,6 +32,8 @@ describe("App: the Settings tab", () => {
     await flushPromises();
     await tabButton(wrapper, "Stations")?.trigger("click");
     await wrapper.find(".appheader .pill-radio").trigger("click");
+    document.querySelector<HTMLElement>(".dialmenu [data-item='settings']")?.click();
+    await flushPromises();
     expect(wrapper.find("[aria-selected='true']").text()).toContain("Settings");
   });
 
