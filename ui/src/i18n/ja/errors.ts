@@ -40,6 +40,9 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.chat.closed": "チャットはいま書き込みを受け付けていません",
   "error.chat.refused": "チャットはその行を受け付けませんでした",
   "error.chat.unreachable": "チャットにいま接続できません。しばらくしてからもう一度お試しください",
+  "error.neo.off": "このNeoAPRSからはNeoへ行を送れません",
+  "error.neo.day": "今日はNeoへ20行送りました。明日もう一度お試しください",
+  "error.neo.refused": "Neoがその行を受け付けませんでした",
   "error.radio.busy": "無線機の検索はすでに実行中です",
   "error.radio.last_enabled": "少なくとも1台の無線機をオンにしておく必要があります: 先に別の無線機をオンにしてください",
   "error.radio.name_form":
@@ -227,4 +230,5 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.beacon.no_position": "先に自局の位置を設定してください",
   "error.beacon.no_fix": "ビーコンなし: 受信機はまだ測位していません",
   "error.alert.no_command": "通知コマンドがありません",
+  "error.alert.no_popup": "ここにはポップアップがありません",
 };

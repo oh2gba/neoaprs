@@ -5,7 +5,9 @@ export const shell: Readonly<Record<keyof typeof en, Message>> = {
   "common.dismiss": "Descartar",
 
   "header.project_title": "La página del proyecto NeoAPRS",
+  "header.beta": "beta",
   "header.masterclass": "Masterclass",
+  "header.help": "Ayuda",
   "pill.rx": "Solo RX",
   "pill.rx_title_radios": "No se envía nada. Ajustes → Radio",
   "header.rx.tx": "RX + TX",
@@ -86,6 +88,9 @@ export const shell: Readonly<Record<keyof typeof en, Message>> = {
   "mismatch.reload": "Recargar",
 
   "copy.menu_label": "Copiar",
+  "fold.menu_label": "Cuadros",
+  "fold.collapse_all": "Contraer todo",
+  "fold.expand_all": "Expandir todo",
   "copy.call": "Copiar {call}",
   "copy.message": "Copiar mensaje",
   "copy.packet": "Copiar paquete",

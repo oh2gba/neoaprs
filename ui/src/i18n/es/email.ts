@@ -32,10 +32,20 @@ export const email: Readonly<Record<keyof typeof en, Message>> = {
   "email.state.delivered": "Entregado",
   "email.state.rejected": "Rechazado",
   "email.state.cancelled": "Cancelado",
-  "email.state.unconfirmed": "Sin confirmar",
+  "email.state.unconfirmed": "Enviado, sin respuesta oída",
   "email.state.too_long_for_radio": "Demasiado largo para la radio",
-  "email.not_confirmed":
-    "enviado, sin confirmar: el acuse de la pasarela solo te llega a través de un iGate, así que es posible que el correo haya salido",
+  "email.not_confirmed": "Enviado, sin respuesta oída",
+  "email.internet": "Internet",
+  "email.internet_down": "La conexión a Internet no está activa",
+  "email.people": "Quién puede escribirte",
+  "email.people.name": "Nombre",
+  "email.people.add": "Añadir",
+  "email.people.waiting": "Esperando a la pasarela",
+  "email.people.copy": "Copiar el texto para esa persona",
+  "email.people.copied": "Copiado",
+  "email.people.remove": "Quitar a {name}",
+  "email.people.instructions":
+    "Para escribir un correo a mi estación de radio {call}, envía un correo así (una simple respuesta a mi correo no llega):\n\nFrom: {address}\nTo: {mailbox}\nSubject: {call}:tu texto\n\nEn el cuerpo del correo escribe: userid:{name}:",
 
   "email.date_time": "{day} {month} {time}",
 };

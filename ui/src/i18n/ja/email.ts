@@ -33,10 +33,20 @@ export const email: Record<keyof typeof source, Message> = {
   "email.state.delivered": "配信済み",
   "email.state.rejected": "拒否",
   "email.state.cancelled": "キャンセル",
-  "email.state.unconfirmed": "未確認",
+  "email.state.unconfirmed": "送信済み、応答なし",
   "email.state.too_long_for_radio": "無線機には長すぎる",
-  "email.not_confirmed":
-    "送信済み、未確認: ゲートウェイの応答確認はiGate経由でしか届かないため、メールは届いている可能性があります",
+  "email.not_confirmed": "送信済み、応答なし",
+  "email.internet": "インターネット",
+  "email.internet_down": "インターネットに接続されていません",
+  "email.people": "メールを送れる人",
+  "email.people.name": "名前",
+  "email.people.add": "追加",
+  "email.people.waiting": "ゲートウェイを待っています",
+  "email.people.copy": "その人向けの文面をコピー",
+  "email.people.copied": "コピーしました",
+  "email.people.remove": "{name}を外す",
+  "email.people.instructions":
+    "私の無線局 {call} にメールを送るには、次のようにメールを送ってください(私のメールへの単なる返信は届きません):\n\nFrom: {address}\nTo: {mailbox}\nSubject: {call}:本文の内容\n\nメールの本文には次のように書いてください: userid:{name}:",
 
   "email.date_time": "{month}{day}日 {time}",
 };

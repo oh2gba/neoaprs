@@ -6,7 +6,9 @@ export const shell: Record<keyof typeof source, Message> = {
   "common.dismiss": "閉じる",
 
   "header.project_title": "NeoAPRSプロジェクトのページ",
+  "header.beta": "ベータ",
   "header.masterclass": "Masterclass",
+  "header.help": "ヘルプ",
   "pill.rx": "受信のみ",
   "pill.rx_title_radios": "何も送信しません。設定 → 無線機",
   "header.rx.tx": "送受信",
@@ -87,6 +89,9 @@ export const shell: Record<keyof typeof source, Message> = {
   "mismatch.reload": "再読み込み",
 
   "copy.menu_label": "コピー",
+  "fold.menu_label": "ボックス",
+  "fold.collapse_all": "すべて折りたたむ",
+  "fold.expand_all": "すべて展開",
   "copy.call": "{call}をコピー",
   "copy.message": "メッセージをコピー",
   "copy.packet": "パケットをコピー",

@@ -24,6 +24,7 @@ export const packets: Readonly<Record<keyof typeof en, Message>> = {
   "packets.show_raw": "Mostra grezzo",
   "packets.path.direct": "Diretto",
   "packets.path.internet": "Internet",
+  "packets.path.cut": "Percorso accorciato",
   "packets.dir.in": "rx",
   "packets.dir.out": "tx",
   "packets.none_yet": "Ancora nessun pacchetto.",

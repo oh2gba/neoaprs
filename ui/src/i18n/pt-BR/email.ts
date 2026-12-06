@@ -33,10 +33,20 @@ export const email: Record<keyof typeof source, Message> = {
   "email.state.delivered": "Entregue",
   "email.state.rejected": "Rejeitado",
   "email.state.cancelled": "Cancelado",
-  "email.state.unconfirmed": "Não confirmado",
+  "email.state.unconfirmed": "Enviado, nenhuma resposta ouvida",
   "email.state.too_long_for_radio": "Longo demais para o rádio",
-  "email.not_confirmed":
-    "enviado, não confirmado: o ack do gateway só chega por um iGate, então o e-mail pode muito bem ter sido entregue",
+  "email.not_confirmed": "Enviado, nenhuma resposta ouvida",
+  "email.internet": "Internet",
+  "email.internet_down": "A conexão com a Internet não está ativa",
+  "email.people": "Quem pode te enviar e-mail",
+  "email.people.name": "Nome",
+  "email.people.add": "Adicionar",
+  "email.people.waiting": "Aguardando o gateway",
+  "email.people.copy": "Copiar o texto para a pessoa",
+  "email.people.copied": "Copiado",
+  "email.people.remove": "Remover {name}",
+  "email.people.instructions":
+    "Para enviar um e-mail à minha estação de rádio {call}, mande um e-mail assim (uma simples resposta ao meu e-mail não chega):\n\nFrom: {address}\nTo: {mailbox}\nSubject: {call}:seu texto\n\nNo corpo do e-mail, escreva: userid:{name}:",
 
   "email.date_time": "{day} {month} {time}",
 };

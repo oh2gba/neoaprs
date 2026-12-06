@@ -33,10 +33,20 @@ export const email: Record<keyof typeof source, Message> = {
   "email.state.delivered": "Toimitettu",
   "email.state.rejected": "Hylätty",
   "email.state.cancelled": "Peruttu",
-  "email.state.unconfirmed": "Ei vahvistettu",
+  "email.state.unconfirmed": "Lähetetty, vastausta ei kuultu",
   "email.state.too_long_for_radio": "Liian pitkä radiolle",
-  "email.not_confirmed":
-    "lähetetty, ei vahvistettu: yhdyskäytävän kuittaus tulee luoksesi vain iGaten kautta, joten viesti on voinut mennä perille",
+  "email.not_confirmed": "Lähetetty, vastausta ei kuultu",
+  "email.internet": "Internet",
+  "email.internet_down": "Internet-yhteys ei ole käytössä",
+  "email.people": "Ketkä saavat lähettää sinulle sähköpostia",
+  "email.people.name": "Nimi",
+  "email.people.add": "Lisää",
+  "email.people.waiting": "Odottaa yhdyskäytävää",
+  "email.people.copy": "Kopioi teksti hänelle",
+  "email.people.copied": "Kopioitu",
+  "email.people.remove": "Poista {name}",
+  "email.people.instructions":
+    "Jos haluat lähettää sähköpostia radioasemalleni {call}, lähetä viesti näin (pelkkä vastaus postiini ei mene perille):\n\nFrom: {address}\nTo: {mailbox}\nSubject: {call}:tekstisi\n\nKirjoita viestin tekstiosaan: userid:{name}:",
 
   "email.date_time": "{day}. {month} {time}",
 } as const;

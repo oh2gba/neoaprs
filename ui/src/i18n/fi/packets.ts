@@ -25,6 +25,7 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.show_raw": "Näytä raaka",
   "packets.path.direct": "Suoraan",
   "packets.path.internet": "Internet",
+  "packets.path.cut": "Polkua lyhennetty",
   "packets.dir.in": "rx",
   "packets.dir.out": "tx",
   "packets.none_yet": "Ei vielä paketteja.",

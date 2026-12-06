@@ -28,6 +28,7 @@ export const nearby = {
   "nearby.ask_tip_label": "周囲への問い合わせについて",
   "nearby.ask_tip": "無線で問い合わせを1回送ります。局は位置で、iGateは機能で、気象局は気象で応答します。",
   "nearby.ask_kind_label": "問い合わせ内容",
+  "nearby.ask_radio_label": "無線機",
   "nearby.ask_kind.aprs": "周囲の局",
   "nearby.ask_kind.igate": "iGate",
   "nearby.ask_kind.wx": "気象局",

@@ -33,10 +33,20 @@ export const email: Record<keyof typeof source, Message> = {
   "email.state.delivered": "Afgeleverd",
   "email.state.rejected": "Geweigerd",
   "email.state.cancelled": "Geannuleerd",
-  "email.state.unconfirmed": "Niet bevestigd",
+  "email.state.unconfirmed": "Verzonden, geen antwoord gehoord",
   "email.state.too_long_for_radio": "Te lang voor de radio",
-  "email.not_confirmed":
-    "verzonden, niet bevestigd: de ack van de gateway bereikt je alleen via een iGate, dus de mail kan best zijn aangekomen",
+  "email.not_confirmed": "Verzonden, geen antwoord gehoord",
+  "email.internet": "Internet",
+  "email.internet_down": "De internetverbinding is niet actief",
+  "email.people": "Wie jou mag mailen",
+  "email.people.name": "Naam",
+  "email.people.add": "Toevoegen",
+  "email.people.waiting": "Wacht op de gateway",
+  "email.people.copy": "Tekst voor die persoon kopiëren",
+  "email.people.copied": "Gekopieerd",
+  "email.people.remove": "{name} verwijderen",
+  "email.people.instructions":
+    "Om mijn radiostation {call} te mailen, stuur je een mail zoals hieronder (een gewoon antwoord op mijn mail komt niet door):\n\nFrom: {address}\nTo: {mailbox}\nSubject: {call}:jouw tekst\n\nSchrijf in de tekst van de mail: userid:{name}:",
 
   "email.date_time": "{day} {month} {time}",
 } as const;

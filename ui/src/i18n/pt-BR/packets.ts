@@ -24,6 +24,7 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.show_raw": "Mostrar bruto",
   "packets.path.direct": "Direto",
   "packets.path.internet": "Internet",
+  "packets.path.cut": "Caminho encurtado",
   "packets.dir.in": "rx",
   "packets.dir.out": "tx",
   "packets.none_yet": "Nenhum pacote ainda.",

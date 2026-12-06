@@ -33,6 +33,7 @@ export const nearby = {
   "nearby.ask_tip":
     "Envía una consulta por radio. Las estaciones responden con su posición, los iGates con lo que hacen, las meteorológicas con su tiempo.",
   "nearby.ask_kind_label": "Qué preguntar",
+  "nearby.ask_radio_label": "Radio",
   "nearby.ask_kind.aprs": "Quién está",
   "nearby.ask_kind.igate": "iGates",
   "nearby.ask_kind.wx": "Estaciones meteorológicas",

@@ -40,6 +40,9 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.chat.closed": "o chat não aceita linhas agora",
   "error.chat.refused": "o chat não aceitou essa linha",
   "error.chat.unreachable": "não foi possível acessar o chat agora; tente de novo mais tarde",
+  "error.neo.off": "esta cópia do NeoAPRS não pode enviar linhas ao Neo",
+  "error.neo.day": "vinte linhas foram enviadas ao Neo hoje; tente de novo amanhã",
+  "error.neo.refused": "o Neo não aceitou essa linha",
   "error.radio.busy": "já há uma busca do rádio em andamento",
   "error.radio.last_enabled": "pelo menos um rádio precisa ficar ligado: ligue outro rádio primeiro",
   "error.radio.name_form":
@@ -225,4 +228,5 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.beacon.no_position": "defina primeiro a sua posição",
   "error.beacon.no_fix": "sem beacon: o receptor ainda não tem posição GPS",
   "error.alert.no_command": "nenhum comando de aviso",
+  "error.alert.no_popup": "aqui não há janela pop-up",
 };
