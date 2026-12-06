@@ -82,15 +82,19 @@ def outcome(workflow, attempt):
 def runs_of(workflow):
     return [r for r in s["runs"] if r["workflow"] == workflow]
 if args[:2] == ["run", "list"]:
-    workflow, sha, branch = flag("--workflow"), flag("--commit"), flag("--branch")
+    workflow, sha, branch, event = flag("--workflow"), flag("--commit"), flag("--branch"), flag("--event")
     if sha is not None and not (len(sha) == 40 and all(c in "0123456789abcdef" for c in sha)):
         fail("could not resolve to a commit: " + sha + " (--commit needs the full sha)")
+    if s.get("pull_request_passed") and sha and not [r for r in runs_of(workflow) if r["headSha"] == sha]:
+        s["runs"].append({{"workflow": workflow, "databaseId": 100 + len(s["runs"]), "status": "completed", "conclusion": "success", "attempt": 1, "headSha": sha,
+                          "headBranch": "a-fix", "event": "pull_request", "url": "https://github.invalid/runs/" + str(100 + len(s["runs"]))}})
     key = workflow + (sha or branch)
     s["looks"][key] = s["looks"].get(key, 0) + 1
-    found = [r for r in runs_of(workflow) if r["headSha"] == sha or (branch and r["headBranch"] == branch)]
+    found = [r for r in runs_of(workflow) if (sha is None or r["headSha"] == sha) and (branch is None or r["headBranch"] == branch)
+             and (event is None or r.get("event", "push") == event)]
     if not found and s["looks"][key] > s["appear_after"] and s[workflow]["plan"]:
         run = {{"workflow": workflow, "databaseId": 100 + len(s["runs"]), "status": "queued", "conclusion": "", "attempt": 1, "headSha": sha or "", "headBranch": branch or "",
-               "url": "https://github.invalid/runs/" + str(100 + len(s["runs"]))}}
+               "event": event or "push", "url": "https://github.invalid/runs/" + str(100 + len(s["runs"]))}}
         s["runs"].append(run); found = [run]
     save(); print(json.dumps(found)); sys.exit(0)
 def find(run_id):
@@ -873,6 +877,22 @@ def test_a_failed_release_run_is_shown_and_run_again_with_rerun_and_the_tag_is_n
     assert_released(rig)
 
 
+@pytest.mark.parametrize("change", ["one name short", "one name more"])
+def test_a_sha256sums_that_does_not_name_the_releases_files_is_never_signed(rig: Rig, change: str) -> None:
+    listed = SUMS.splitlines(keepends=True)
+    if change == "one name short":
+        listed = listed[1:]
+    else:
+        listed.append(f"{hashlib.sha256(b'stray.txt').hexdigest()}  stray.txt\n")
+        rig.state["release"]["assets"] = sorted([*ASSETS, "stray.txt"])
+        rig.state["release"]["files"]["stray.txt"] = "stray.txt"
+    rig.state["release"]["files"]["SHA256SUMS"] = "".join(listed)
+    rig.save_state()
+    done = rig.release()
+    assert done.returncode == 1 and "does not name the files of the release" in done.stdout
+    assert "bws" not in rig.kinds() and "upload" not in rig.kinds(), "nothing is signed"
+
+
 @pytest.mark.slow("starts the daemon, a script or pytest as a process of its own")
 def test_a_draft_short_of_files_or_a_release_with_a_dead_link_stops_the_run_and_nothing_before_is_done_again(
     rig: Rig, downloads: str
@@ -1030,6 +1050,17 @@ def test_a_fix_after_a_failed_ci_run_makes_head_the_release_and_the_tag_goes_on_
         rig.git("rev-list", "--count", f"{release_commit}..{TAG}") == "1" and rig.commit_of_release() == release_commit
     )
     assert rig.git("status", "--porcelain") == "" and rig.git("rev-parse", "master", cwd=rig.remote) == head
+
+
+def test_a_passed_pull_request_run_of_the_commit_does_not_stand_for_its_failed_push_run_on_master(rig: Rig) -> None:
+    rig.state["pull_request_passed"] = True
+    rig.state["ci.yml"]["plan"] = ["failure"]
+    rig.save_state()
+    done = rig.release()
+    assert done.returncode == 1 and "FAILED: run 101" in done.stdout and rig.git("tag", "--list", TAG) == ""
+    assert [c for c in rig.calls() if c.startswith("gh run list --workflow ci.yml")][0].endswith(
+        "--event push --branch master"
+    )
 
 
 def test_every_gh_call_names_a_commit_by_its_full_sha(rig: Rig) -> None:

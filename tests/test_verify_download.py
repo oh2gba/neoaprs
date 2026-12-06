@@ -3,6 +3,7 @@ signature for the release's version, then the file's SHA-256. Loaded with the te
 as a program it trusts only the project's key.
 """
 
+import base64
 import hashlib
 import importlib.machinery
 import importlib.util
@@ -13,6 +14,9 @@ from types import ModuleType
 
 import pytest
 
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+from neoaprs import updateasset
 from neoaprs.updateasset import sign
 from tests.support.fakerelease import SEED, public
 
@@ -21,15 +25,20 @@ SCRIPT = ROOT / "scripts" / "verify-download.py"
 INSTALLER = "NeoAPRS-Setup-0.7.0.exe"
 
 
-@pytest.fixture
-def script(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+def load() -> ModuleType:
     # A name with a dash is no module name to import
     loader = importlib.machinery.SourceFileLoader("verify_download", str(SCRIPT))
     spec = importlib.util.spec_from_loader("verify_download", loader)
     assert spec is not None
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
-    monkeypatch.setattr(module, "public_key", public)
+    return module
+
+
+@pytest.fixture
+def script(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    module = load()
+    monkeypatch.setattr(module, "trusted_keys", lambda: (public(),))
     return module
 
 
@@ -169,3 +178,11 @@ def test_run_as_a_program_it_believes_the_projects_key_alone(tmp_path: Path) -> 
     file = release(tmp_path)
     done = subprocess.run([sys.executable, str(SCRIPT), str(file)], capture_output=True, text=True, timeout=60)
     assert done.returncode == 1 and "NOT VERIFIED" in done.stderr and "is not the project's signature" in done.stderr
+
+
+def test_a_release_signed_with_the_spare_key_is_verified_as_the_program_does(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spare = base64.b64encode(public().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode("ascii")
+    monkeypatch.setattr(updateasset, "SPARE_PUBLIC_KEY", spare)
+    assert load().main([str(release(tmp_path))]) == 0

@@ -166,6 +166,14 @@ def test_the_list_shows_both_and_keeps_nothing(served: dict[str, Path]) -> None:
     assert done.stdout.count("here:") == 2 and "new:" not in done.stdout
 
 
+def test_the_list_keeps_a_json_here_whose_zip_is_missing(served: dict[str, Path]) -> None:
+    assert run(served)[0].returncode == 0
+    (served["local"] / f"{BUNDLE}.zip").unlink()
+    done, _ = run(served, "--list")
+    assert done.returncode == 0 and "It stopped." in done.stdout
+    assert sorted(p.name for p in served["local"].iterdir()) == [f"{BUNDLE}.json", f"{NOTE}.json"]
+
+
 def test_a_json_of_before_that_does_not_say_is_a_bundle(served: dict[str, Path]) -> None:
     path = served["remote"] / f"{BUNDLE}.json"
     meta = json.loads(path.read_text(encoding="utf-8"))

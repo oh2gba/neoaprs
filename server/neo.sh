@@ -83,8 +83,11 @@ case "$command" in
     name="private/neo/outbox/$who.$(date +%s).txt"
     fcurl -sS --max-time 60 --ftp-create-dirs -T "$WORK/reply.txt" -Q "-rename $REMOTE/$name.part $REMOTE/$name" \
       "sftp://$FH$REMOTE/$name.part" >/dev/null
-    curl -sS --max-time 30 -X POST "$TICK" >/dev/null
-    echo "put into the chat ${who:0:8}: https://neo.oh2gba.eu/neo/c/$who.json" ;;
+    if curl -fsS --max-time 30 -X POST "$TICK" >/dev/null; then
+      echo "put into the chat ${who:0:8}: https://neo.oh2gba.eu/neo/c/$who.json"
+    else
+      echo "uploaded; it goes into the chat ${who:0:8} at the next tick: https://neo.oh2gba.eu/neo/c/$who.json"
+    fi ;;
   list)
     fetch private/neo/list.jsonl list.jsonl
     tail -n "$count" "$WORK/list.jsonl" | python3 -c '

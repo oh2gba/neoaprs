@@ -137,3 +137,15 @@ def test_the_wheel_is_installed_only_when_its_sha256_is_the_releases_and_the_dep
     refused = other.run(script)
     assert refused.returncode == 1 and "is not the file this script expects" in refused.stderr
     assert not any(call.startswith("uv tool install") for call in other.calls()), "nothing installed"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a shell script for Linux and macOS")
+def test_a_download_cut_short_anywhere_before_its_last_line_runs_nothing(tmp_path: Path) -> None:
+    script = rendered(tmp_path)
+    last = script.rstrip("\n").rindex("\n") + 1
+    for cut in [*range(len(script) // 8, last, max(1, last // 60)), last, last + 1, last + 2, last + 3]:
+        rig = Rig(tmp_path / f"cut-{cut}")
+        wheel(rig.served)
+        env = {"HOME": str(rig.home), "PATH": f"{rig.bin}:/usr/bin:/bin", "TMPDIR": os.environ.get("TMPDIR", "/tmp")}
+        subprocess.run(["sh"], input=script[:cut], env=env, capture_output=True, text=True, timeout=60)
+        assert rig.calls() == [], f"cut at {cut}: {script[max(0, cut - 40) : cut]!r} ran {rig.calls()}"

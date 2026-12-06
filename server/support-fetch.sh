@@ -52,7 +52,7 @@ refs=$(fcurl -sS --max-time 60 "sftp://$FH$REMOTE/" | awk '{print $NF}' | grep -
 # Whether the json at $1 says a file came with the note (a note alone has "file": false and no zip).
 has_file() { python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1], encoding="utf-8")).get("file", True) else 1)' "$1"; }
 
-# One line for a file from its json: the reference, time, call, the address for a reply when there
+# One line for a file from its json (the path $1): the reference, time, call, the address for a reply when there
 # is one, version, platform and size ("no file" for a note alone), and under it the note.
 show() {
   python3 -c '
@@ -65,18 +65,18 @@ who = "%-12s %s " % (m.get("call") or "-", email) if email else "%-12s" % (m.get
 print("  %s  %s  %s %-10s %-14s %s" % (m.get("ref", "?"), m.get("time", "?"), who, m.get("version") or "-", m.get("platform") or "-", size))
 if note:
     print("      " + note[:300] + ("..." if len(note) > 300 else ""))
-' "$LOCAL/$1.json"
+' "$1"
 }
 
 new=0
 for ref in $refs; do
   if [ -f "$LOCAL/$ref.json" ] && { [ -f "$LOCAL/$ref.zip" ] || ! has_file "$LOCAL/$ref.json"; }; then
-    if [ "$list_only" = 1 ]; then echo "here:"; show "$ref"; fi
+    if [ "$list_only" = 1 ]; then echo "here:"; show "$LOCAL/$ref.json"; fi
     continue
   fi
   if [ "$list_only" = 1 ]; then
-    fcurl -sS --max-time 60 -o "$LOCAL/$ref.json" "sftp://$FH$REMOTE/$ref.json"
-    echo "new:"; show "$ref"; rm -f "$LOCAL/$ref.json"
+    fcurl -sS --max-time 60 -o "$LOCAL/$ref.json.part" "sftp://$FH$REMOTE/$ref.json"
+    echo "new:"; show "$LOCAL/$ref.json.part"; rm -f "$LOCAL/$ref.json.part"
     continue
   fi
   fcurl -sS --max-time 60 -o "$LOCAL/$ref.json.part" "sftp://$FH$REMOTE/$ref.json"
@@ -86,6 +86,6 @@ for ref in $refs; do
   fi
   mv "$LOCAL/$ref.json.part" "$LOCAL/$ref.json"
   if [ "$new" = 0 ]; then echo "New support files, in $LOCAL:"; fi
-  show "$ref"; new=$((new + 1))
+  show "$LOCAL/$ref.json"; new=$((new + 1))
 done
 if [ "$list_only" = 0 ]; then echo "$new new, $(echo "$refs" | grep -c . || true) on the server in all"; fi

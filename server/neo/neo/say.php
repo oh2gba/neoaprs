@@ -53,17 +53,31 @@ function say_outdated(string $version): bool
     return $latest !== '' && preg_match('/\A\d+(\.\d+)*/', $version, $m) === 1 && version_compare($m[0], $latest, '<');
 }
 
-/** Keep the logs' text and the support zip of a line as `<name>.txt` and `<name>.zip`; their names, '' for one not kept. The zip is not kept once bundles/ holds MAX_BUNDLES_TOTAL. */
+/** The bytes of the files in a folder. */
+function say_held(string $folder): int
+{
+    return array_sum(array_map(fn(string $path): int => (int) @filesize($path), glob("$folder/*") ?: []));
+}
+
+/**
+ * Keep the logs' text and the support zip of a line as `<name>.txt` and `<name>.zip`; their names, '' for one not
+ * kept. The logs are not kept once logs/ holds MAX_LOGS_TOTAL, the zip once bundles/ holds MAX_BUNDLES_TOTAL.
+ */
 function say_keep_files(string $dir, string $name): array
 {
     $logs = is_string($_POST['logs'] ?? null) ? substr($_POST['logs'], 0, MAX_LOGS) : '';
-    $logsName = $logs !== '' && @file_put_contents(neo_sub($dir, 'logs') . "/$name.txt", $logs) !== false ? "$name.txt" : '';
+    $logsDir = neo_sub($dir, 'logs');
+    if ($logs !== '' && ($heldLogs = say_held($logsDir)) + strlen($logs) > MAX_LOGS_TOTAL) {
+        neo_log('neo', 'the logs of a line were not kept: logs/ holds ' . intdiv($heldLogs, 1048576) . ' MB');
+        $logs = '';
+    }
+    $logsName = $logs !== '' && @file_put_contents("$logsDir/$name.txt", $logs) !== false ? "$name.txt" : '';
     $file = $_FILES['bundle'] ?? null;
     if (!is_array($file) || ($file['error'] ?? 1) !== UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null)) return [$logsName, ''];
     $size = (int) @filesize($file['tmp_name']);
     $head = (string) @file_get_contents($file['tmp_name'], false, null, 0, 4);
     $bundles = neo_sub($dir, 'bundles');
-    $held = array_sum(array_map(fn(string $path): int => (int) @filesize($path), glob("$bundles/*") ?: []));
+    $held = say_held($bundles);
     if ($held + $size > MAX_BUNDLES_TOTAL) {
         neo_log('neo', 'a support zip was not kept: bundles/ holds ' . intdiv($held, 1048576) . ' MB');
         return [$logsName, ''];
@@ -80,14 +94,13 @@ function say_receive(): never
     if ($length > MAX_SAY_BODY || ($postMax > 0 && $length > $postMax)) neo_refuse(413, 'too_large');
     $now = time();
     $dir = neo_folder(NEO_STORE);
-    if (!neo_allowed($dir, neo_address(), $now, 'rate.json', RATE_PER_ADDRESS, RATE_IN_ALL, 60)) neo_refuse(429, 'rate', ['Retry-After: 60']);
-    if (!neo_allowed($dir, neo_address(), $now, 'rate-hour.json', HOUR_PER_ADDRESS, HOUR_IN_ALL, 3600)) neo_refuse(429, 'rate', ['Retry-After: 600']);
-
     $hash = neo_id_hash($_POST['id'] ?? null);
     $text = neo_line($_POST['text'] ?? null, MAX_LINE, NEO_TEXT_KEPT, EMOJI_KEPT, CHAT_FILLERS);
     if ($hash === null || $text === null || $text === '') neo_refuse(400, 'bad_request');
     $state = neo_id_state($hash, $now);
     if ($state !== 'ok') neo_refuse(403, $state);
+    if (!neo_allowed($dir, neo_address(), $now, 'rate.json', RATE_PER_ADDRESS, RATE_IN_ALL, 60)) neo_refuse(429, 'rate', ['Retry-After: 60']);
+    if (!neo_allowed($dir, neo_address(), $now, 'rate-hour.json', HOUR_PER_ADDRESS, HOUR_IN_ALL, 3600)) neo_refuse(429, 'rate', ['Retry-After: 600']);
     $version = say_word($_POST['version'] ?? null, '0-9A-Za-z.+-', 30, '-');
     $platform = say_word($_POST['platform'] ?? null, '0-9A-Za-z._ -', 40, '-');
     $lang = say_word($_POST['lang'] ?? null, 'a-zA-Z-', 10, 'en');

@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from neoaprs.updateasset import CHECKSUMS, SIGNATURE, Unverified, public_key, release_version, signed_checksum  # noqa: E402
+from neoaprs.updateasset import CHECKSUMS, SIGNATURE, Unverified, release_version, signed_checksum, trusted_keys  # noqa: E402
 
 # The release files whose name carries the version.
 NAMED_FOR = re.compile(
@@ -45,7 +45,7 @@ def check(file: Path, sums_file: Path, signature_file: Path, version: str | None
     version = version or version_of(file)
     sums = sums_file.read_bytes()
     signature = signature_file.read_bytes()
-    expected = signed_checksum(sums, signature, version, file.name, public_key())
+    expected = signed_checksum(sums, signature, version, file.name, trusted_keys())
     got = sha256(file)
     if got != expected:
         raise Unverified(

@@ -686,9 +686,11 @@ class Release:
     def step_ci(self) -> str:
         if self.dry_run:
             return f"would wait for the ci.yml run of {self.target()} (gh run watch)"
-        if any(r["conclusion"] == "success" for r in self.runs("ci.yml", commit=str(self.commit))):
+        pushed = {"commit": str(self.commit), "event": "push", "branch": "master"}
+        found = self.runs("ci.yml", **pushed)
+        if found and found[-1]["conclusion"] == "success":
             return "skipped: ci.yml has passed for this commit"
-        return self.wait_for("ci.yml", f"{str(self.commit)[:9]}", commit=str(self.commit))
+        return self.wait_for("ci.yml", f"{str(self.commit)[:9]}", **pushed)
 
     def step_realmodems(self) -> str:
         if self.dry_run:
@@ -766,6 +768,11 @@ class Release:
             listed = checksums(sums)
         except Unverified as e:
             raise Refusal(f"the draft's {CHECKSUMS} is not signed: {e}") from None
+        wanted = set(assets_of(self.version)) - {CHECKSUMS, SIGNATURE}
+        if set(listed) != wanted:
+            raise Refusal(
+                f"the draft's {CHECKSUMS} does not name the files of the release (missing {sorted(wanted - set(listed))}, extra {sorted(set(listed) - wanted)}): upload the files of the release run again (--rerun) and then the same command; nothing is signed"
+            )
         for name, digest in sorted(listed.items()):
             if hashlib.sha256(self.release_file(name)).hexdigest() != digest.lower():
                 raise Refusal(

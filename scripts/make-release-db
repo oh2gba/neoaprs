@@ -21,6 +21,7 @@ import hashlib
 import json
 import lzma
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -44,13 +45,16 @@ def cache() -> Path:
 
 
 def tags() -> list[str]:
+    """The tags of releases (v1.2.3); a pre-release has no database of its own."""
     out = subprocess.run(["git", "-C", str(ROOT), "tag", "-l", "v*"], capture_output=True, text=True, check=True)
-    return sorted(out.stdout.split(), key=lambda t: tuple(int(n) for n in t.lstrip("v").split(".")))
+    released = [t for t in out.stdout.split() if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
+    return sorted(released, key=lambda t: tuple(int(n) for n in t.lstrip("v").split(".")))
 
 
 def tree_of(tag: str, rev: str = "") -> Path:
+    """The tag's tree; made again for a commit, which may have moved since the last run."""
     tree = WORK / tag
-    if (tree / "pyproject.toml").is_file():
+    if not rev and (tree / "pyproject.toml").is_file():
         return tree
     shutil.rmtree(tree, ignore_errors=True)
     tree.mkdir(parents=True)
@@ -63,11 +67,11 @@ def tree_of(tag: str, rev: str = "") -> Path:
     return tree
 
 
-def environment_of(tag: str, tree: Path) -> tuple[Path, float]:
+def environment_of(tag: str, tree: Path, again: bool = False) -> tuple[Path, float]:
     """The release's Python; how long its environment took to make (0 when it was there)."""
     venv = cache() / tag
     python = venv / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
-    if python.is_file() and (venv / ".synced").is_file():
+    if not again and python.is_file() and (venv / ".synced").is_file():
         return python, 0.0
     began = time.monotonic()
     environ = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(venv)}
@@ -99,7 +103,7 @@ def _order(name: str) -> tuple[int, ...]:
 
 def make(tag: str, packets: int, rev: str = "") -> dict[str, object]:
     tree = tree_of(tag, rev)
-    python, built = environment_of(tag, tree)
+    python, built = environment_of(tag, tree, again=bool(rev))
     data = WORK / f"data-{tag}{'-large' if packets else ''}"
     shutil.rmtree(data, ignore_errors=True)
     expect = WORK / f"expect-{tag}.json"
