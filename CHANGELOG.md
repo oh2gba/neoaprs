@@ -4,7 +4,7 @@
 
 - [OH2DPN] [OK1MDX] **Messages:** a CQ chat per radio, overheard chats as one conversation, Delete all, Sked, and any conversation as a card on the map.
 - **Neo:** a new conversation for questions and feedback; Feedback and Help open it.
-- [HG7WHD] [OK1MDX] **Paths:** a message learns its path from what is heard, its ack goes back the same way, and a gateway repeats an unanswered message.
+- [HG7WHD] [OK1MDX] **Paths:** a message learns its path from what is heard, its ack goes back the same way, a gateway repeats an unanswered message.
 - **Path builder:** Radio only is a tick, and the builder lists the digipeaters the radio heard.
 - **E-mail:** goes the way you choose, a radio or the Internet, and you keep a list of who may mail you.
 - [IK2XYA] **Mercury:** Mercury 1.9.27; a long packet is packed, two can share a frame, and stations take turns. Both stations need 0.40.0.
