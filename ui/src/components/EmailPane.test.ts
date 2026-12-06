@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { shown } from "@/test/shown";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import EmailPane from "@/components/EmailPane.vue";
+import { cssRule } from "@/test/css";
 import { fakeDaemon, withDaemon } from "@/test/context";
 import { incoming, message } from "@/test/fixtures";
 
@@ -306,5 +307,11 @@ describe("EmailPane: unread rows and the actions on a row", () => {
     await can()?.trigger("click");
     expect(wrapper.emitted("delete")).toEqual([[1]]);
     wrapper.unmount();
+  });
+});
+
+describe("who may mail you", () => {
+  it("stands in from the tab's edges as the bar above it does", () => {
+    expect(cssRule(".mail-people")).toMatch(/padding:\s*6px 10px/);
   });
 });

@@ -527,3 +527,8 @@
 .chatcard .convo-title {
   display: none;
 }
+/* Neo's and a CQ chat's head hold only the title, which the card's own head shows */
+.chatcard .neoconvo > .convo-head,
+.chatcard .cqconvo > .convo-head {
+  display: none;
+}

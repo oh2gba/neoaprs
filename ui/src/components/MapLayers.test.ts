@@ -407,3 +407,11 @@ describe("the Map choice", () => {
     expect(button()?.dataset["filtered"]).toBe("false");
   });
 });
+
+describe("the box on a phone", () => {
+  it("ends above the screen's foot: the phone's row of tabs puts it 45 px lower than on a desktop", () => {
+    // On a phone of 740 px the box starts at 190 px (top bar, row of tabs, zoom buttons): at most
+    // 100vh - 200px tall, its foot is at 730 px, and its last row can be scrolled to.
+    expect(cssRule(".size-phone .layers-box")).toMatch(/max-height:\s*calc\(100vh - 200px\)/);
+  });
+});

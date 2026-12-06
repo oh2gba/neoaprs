@@ -481,6 +481,10 @@
   box-shadow: var(--shadow);
   font: 14px/1.4 var(--font);
 }
+/* the phone's row of tabs puts the box 45 px lower */
+.size-phone .layers-box {
+  max-height: calc(100vh - 200px);
+}
 /* while the box is open the map's corner of controls lies above the station cards and the cards
    over the map (z-index 3), which would hide its lower rows: the map gives up its own stacking
    context for that time */

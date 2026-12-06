@@ -3,6 +3,7 @@ import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import ChatCard from "@/components/ChatCard.vue";
 import { NEO } from "@/lib/chats";
+import { cssRule } from "@/test/css";
 import { fakeDaemon, withDaemon } from "@/test/context";
 
 afterEach(() => document.body.replaceChildren());
@@ -24,5 +25,12 @@ describe("ChatCard", () => {
     expect(wrapper.find("input#cq-text-card").exists()).toBe(true);
     expect(wrapper.find("label[for='cq-text-card']").exists()).toBe(true);
     expect(document.getElementById("cq-text")).toBeNull();
+  });
+});
+
+describe("ChatCard's head", () => {
+  it("is the only head of Neo and a CQ chat: their own, which holds only the title, is not drawn", () => {
+    for (const convo of [".neoconvo", ".cqconvo"])
+      expect(cssRule(`.chatcard ${convo} > .convo-head`)).toMatch(/display:\s*none/);
   });
 });
