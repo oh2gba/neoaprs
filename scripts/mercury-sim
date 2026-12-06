@@ -23,7 +23,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from neoaprs.mercury import BUSY_HOLD_MAX_SEC  # noqa: E402  (the daemon package of this checkout)
+from neoaprs.mercury import BUSY_HOLD_MAX_SEC, FRAME_SEC  # noqa: E402  (the daemon package of this checkout)
 from neoaprs.mercuryhelper import find  # noqa: E402
 from tests.support.hfchannel import PRESETS, Channel  # noqa: E402
 from tests.support.realmercury import (  # noqa: E402
@@ -54,6 +54,9 @@ LONG_TEXT = "x" * 67
 LATE_BLOCKS_MAX_PER_MILLE = 5.0
 # How long a command has to be refused before it counts as taken (a refusal is immediate).
 REFUSAL_SEC = 0.5
+# Longer than any wait of the door after the channel clears (two frame-times and the listening gap): after
+# that much quiet two stations asked at once both key at once.
+QUIET_SEC = 3 * FRAME_SEC + 1.0
 # Beacons over the poor channel at 0 dB: DATAC3 delivers 74 of 100 single frames there.
 FADED_BEACONS = 6
 
@@ -243,11 +246,12 @@ class Net:
             await asyncio.sleep(0.5)
 
     async def key_together(self, a: Page, b: Page) -> None:
-        """Send `beacon_now` to both stations at once, again (up to three times) if either was
-        refused."""
+        """Send `beacon_now` to both stations at once after a quiet channel, again (up to three times) if
+        either was refused."""
         for _ in range(3):
             await self.when_free(a)
             await self.when_free(b)
+            await a.drain(QUIET_SEC)
             errors = len(a.errors) + len(b.errors)
             await asyncio.gather(a.send({"cmd": "beacon_now"}), b.send({"cmd": "beacon_now"}))
             await asyncio.sleep(REFUSAL_SEC)
@@ -330,13 +334,18 @@ class Net:
             f"the longest message (67 characters) around the ring, acked by each of {len(names)} ({len(names)} frames each way), slowest",
             f"{max(acked_times):.1f} s",
         )
-        # 3. two stations keyed at once lose both frames; a message between them then goes through
+        # 3. two stations keyed at once after a quiet channel lose both frames (neither sees the other start);
+        # a message between them then goes through
         a, b, c = names[-2], names[-1], names[0]
         before = self.channel.report()["totals"]["collisions"]
         await self.key_together(self.pages[a], self.pages[b])
         await self.pages[c].drain(8.0)
         collided = self.channel.report()["totals"]["collisions"] - before
-        self.row(f"{a} and {b} keyed at the same moment: blocks in collision", str(collided), collided > 0)
+        self.row(
+            f"{a} and {b} keyed at the same moment after a quiet channel: blocks in collision",
+            str(collided),
+            collided > 0,
+        )
         page = self.pages[a]
         n = page.acked()
         sent = await self.send_taken(page, {"cmd": "send_message", "to": b, "text": "after the collision"})

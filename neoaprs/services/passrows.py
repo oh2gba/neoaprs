@@ -25,6 +25,7 @@ from neoaprs.crossrule import (
     spliced,
 )
 from neoaprs.interlock import Interlock
+from neoaprs.mercury import BUSY_FLOOR_SEC, BUSY_HOLD_MAX_SEC, FRAME_SEC
 from neoaprs.packet import DuplicateKey, Message, Packet, Undecoded
 from neoaprs.pairsetting import own_calls
 from neoaprs.policy import DIGI_DUPLICATE_SEC
@@ -50,8 +51,12 @@ log = logging.getLogger("neoaprs.digipeater")
 WAITS_FOR = frozenset({"radio.transmitting", "radio.channel_busy"})
 
 Ready = Literal["now", "wait", "no"]
-# The gateway sends a message it passed once more when no answer came within this and a random part.
-GATEWAY_RETRY_SEC = 12.0
+# The latest the addressee's ack can end on a slow radio after our frame began: its channel may read busy from
+# the detector's lag on and hold the ack the whole BUSY_HOLD_MAX_SEC, the ack draws up to half a frame, then keys.
+ACK_LATEST_SEC = (BUSY_FLOOR_SEC - FRAME_SEC) + BUSY_HOLD_MAX_SEC + FRAME_SEC / 2 + FRAME_SEC
+# The gateway sends a message it passed once more when no answer came within this and a random part: after
+# ACK_LATEST_SEC, or its retry keys together with that ack and neither is heard.
+GATEWAY_RETRY_SEC = 20.0
 GATEWAY_RETRY_RANDOM_SEC = 4.0
 # The ack given again and the gateway's retry: sent again on purpose, so never a duplicate.
 AGAIN = ("again", "retry")
