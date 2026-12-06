@@ -19,7 +19,7 @@ from .dummyworlds import dummy_line, dummy_words
 from .interlock import Interlock
 from .mercury import frame_words, station_message
 from .packet import Packet
-from .radiotype import FM_ID, HF_ID, Limits, RadioId, RadioType
+from .radiotype import FM_ID, HF_ID, RadioId, RadioType
 from .radiotypes import type_of
 from .reading import NO_READING, Reading
 from .policy import TNC_CHECK_SEC
