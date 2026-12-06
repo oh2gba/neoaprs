@@ -64,6 +64,10 @@ $PIP download --quiet --no-deps --no-binary=:all: --dest "$WORK" "$core"
 tar -xzf "$WORK"/pydantic_core-*.tar.gz -C "$WORK"
 source_dir="$(ls -d "$WORK"/pydantic_core-*/)"
 curl -fsSL -o "$WORK/stdlib.zip" "$MAVEN/target-$PYTHON_TARGET-stdlib.zip"
+# maturin is installed here, without the cross variables: uv queries the build machine's Python for any
+# environment it runs, and that Python cannot import the Android target's sysconfig data.
+uv venv --quiet --python "$(uv python find 3.13)" "$WORK/maturin-env"
+uv pip install --quiet --python "$WORK/maturin-env/bin/python" maturin==1.16.0
 
 for abi in "${ABIS[@]}"; do
     case "$abi" in
@@ -82,7 +86,7 @@ for abi in "${ABIS[@]}"; do
     env "CARGO_TARGET_${upper}_LINKER=$clang" "CC_${rust//-/_}=$clang" "AR_${rust//-/_}=$TOOLS/llvm-ar" \
         PYO3_CROSS=1 PYO3_CROSS_LIB_DIR="$lib" PYO3_CROSS_PYTHON_VERSION=3.13 \
         _PYTHON_SYSCONFIGDATA_NAME="_sysconfigdata__android_$triple" \
-        uvx maturin==1.16.0 build --release --strip --target "$rust" --interpreter python3.13 \
+        "$WORK/maturin-env/bin/maturin" build --release --strip --target "$rust" --interpreter python3.13 \
         --manifest-path "$source_dir/Cargo.toml" --out "$WORK/dist-$abi"
     built="$(ls "$WORK/dist-$abi"/pydantic_core-*.whl)"
     if [[ "$built" != *"-cp313-cp313-android_${API}_$tag.whl" ]]; then

@@ -781,7 +781,9 @@ def jobs(workflow: str) -> dict[str, str]:
 
 def runners(job: str) -> list[str]:
     """The labels a job runs on: its `runs-on`, or the values of the matrix that its `runs-on`
-    names."""
+    names; none for a job that calls another workflow (`uses:`), which has its own."""
+    if re.search(r"^    uses: \./\.github/workflows/", job, re.M):
+        return []
     found = re.search(r"^    runs-on: (.+)$", job, re.M)
     assert found is not None, job[:200]
     named = re.fullmatch(r"\$\{\{ matrix\.(\w+) \}\}", found.group(1).strip())

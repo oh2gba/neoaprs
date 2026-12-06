@@ -1,5 +1,5 @@
 {
-  "labels": ["ubuntu-26.04", "ubuntu-24.04-arm", "ubuntu-22.04", "windows-2025", "macos-26"],
+  "labels": ["ubuntu-26.04", "ubuntu-24.04-arm", "ubuntu-22.04", "ubuntu-24.04", "windows-2025", "macos-26"],
   "latest": {"ubuntu-latest": "26.04", "windows-latest": "10.0.26100", "macos-latest": "26"},
   "image_version": "20261111.196.1",
   "facts": {"os": "26.04", "gcc": "15", "march": "x86-64-v3", "glibc": "2.43", "php": "8.5"},
