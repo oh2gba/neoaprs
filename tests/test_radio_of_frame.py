@@ -73,6 +73,9 @@ class Host:
     def by_internet(self, to: str) -> bool:
         return False
 
+    def internet_chosen(self, to: str) -> bool:
+        return False
+
 
 def record(number: int, to: str, at: datetime, attempts: int = 1) -> MessageRecord:
     return MessageRecord(

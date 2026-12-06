@@ -147,6 +147,7 @@ class Messaging:
             internet, interlock, clock, lambda: emailrule.by_internet((c := config()).radios, c.email_choice)
         )
         self.internet_open, self.by_internet = self.services.open, self.services.takes
+        self.internet_chosen = self.services.chosen
         self.changed: Signal[[MessageRecord]] = Signal("messaging_changed")
         self.removed: Signal[[MessageRecord]] = Signal("messaging_removed")
         self._records: dict[int, MessageRecord] = {}  # by id

@@ -40,9 +40,13 @@ class ServiceRoute:
         """Whether the Internet connection carries messages to the internet services now."""
         return self._way is not None and self._way.carries_messages()
 
+    def chosen(self, to: str) -> bool:
+        """Whether the Internet connection is the way of a message to `to`, open or not."""
+        return is_internet_service(to) and self._chosen()
+
     def takes(self, to: str) -> bool:
         """Whether a message to `to` goes over the Internet connection now, not on a radio: it is chosen, and open."""
-        return is_internet_service(to) and self._chosen() and self.open()
+        return self.chosen(to) and self.open()
 
     def attempt(self, record: MessageRecord, heard: Heard, delivery: Delivery) -> MessageRecord | None:
         """Put the message on APRS-IS once and keep the attempt; return the message after it, or None if the link
