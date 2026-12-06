@@ -236,13 +236,21 @@ def test_on_a_phone_a_ships_card_and_five_satellites_stand_in_the_sheet_each_clo
         page.locator(".layercard:not(.satcard)").wait_for()
         # a phone's map shows a part of the world: the satellites are gathered from three views of it
         places: dict[str, list[float]] = {}
-        for lon in (-120, 0, 120):
-            page.evaluate("lon => window.__neoMaps[0].jumpTo({ center: [lon, 20], zoom: 1.2 })", lon)
-            # the satellites' marks, not the whole map: their footprints and tracks are drawn again each second
-            page.wait_for_function(
-                "() => !window.__neoMaps[0].isMoving() && window.__neoMaps[0].isSourceLoaded('satellites')"
-            )
-            places.update(page.evaluate(drawn))
+        # the marks are drawn again each second, so on a slow machine their source is seldom at rest: a view that
+        # did not come to rest is read as it is, and the three views are gone through again until five are found
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
+
+        for _ in range(3):
+            for lon in (-120, 0, 120):
+                page.evaluate("lon => window.__neoMaps[0].jumpTo({ center: [lon, 20], zoom: 1.2 })", lon)
+                page.wait_for_function("() => !window.__neoMaps[0].isMoving()")
+                try:
+                    page.wait_for_function("() => window.__neoMaps[0].isSourceLoaded('satellites')", timeout=10_000)
+                except PlaywrightTimeout:
+                    pass
+                places.update(page.evaluate(drawn))
+            if len(places) >= 5:
+                break
         assert len(places) >= 5, f"the satellites drawn: {places}"
         keys = sorted(places)[:5]
         for count, key in enumerate(keys, 1):
