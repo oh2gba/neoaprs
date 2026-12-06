@@ -155,8 +155,8 @@ h4,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* the Masterclass link beside the name and Feedback at the right end (components/AppHeader.vue): words that
-   never fold. Feedback is a button as high as the marks, after the RX only switch at the header's gap, and
+/* the Masterclass link beside the name and Feedback at the right end (components/AppHeader.vue): whole words,
+   given up to More together where they would cost a mark. Feedback is a button as high as the marks, after the RX only switch at the header's gap, and
    pushed right itself when nothing stands before it */
 .headword {
   flex: none;

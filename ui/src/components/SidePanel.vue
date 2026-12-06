@@ -18,6 +18,7 @@ import type { PhoneView } from "@/composables/useLayout";
 import { useFoldMenu } from "@/composables/useFoldMenu";
 import { useRadios } from "@/composables/useRadios";
 import { useTabsFit } from "@/composables/useTabsFit";
+import { wordsFolded } from "@/composables/useHeaderWords";
 import { useViewport } from "@/composables/useViewport";
 import { t } from "@/i18n";
 import {
@@ -91,8 +92,8 @@ watch(
 
 const phone = computed(() => props.size === "phone");
 const viewport = useViewport();
-/** Feedback and the Masterclass link, which the header has not: under More, which then always is. */
-const extras = computed(() => !wordsInHeader(props.size, viewport.width.value));
+/** The header's words, when it has not them: under More, which then always is. */
+const extras = computed(() => !wordsInHeader(props.size, viewport.width.value) || wordsFolded.value);
 /**
  * A phone has no folded panel; a tablet's panel width comes from CSS (responsive.css), a desktop's
  * from the user.

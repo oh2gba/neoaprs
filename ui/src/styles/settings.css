@@ -110,6 +110,25 @@ fieldset:has(.field-control > .input ~ .btn) {
   --own-info: 0px;
   --own-slot: 0px;
 }
+/* Radio control: the list on its own line, ending where the other rows' fields end, with the (i); Test and
+   the room of its answer on the line under */
+.field-control:has(> .rigtest) {
+  flex-wrap: wrap;
+}
+.field-control:has(> .rigtest) > .input {
+  flex-basis: calc(100% - var(--row-slot) - var(--info-w) - 6px);
+}
+.field-control:has(> .rigtest) > .infotip {
+  order: 1;
+  margin-left: var(--row-slot);
+}
+.field-control:has(> .rigtest) > .btn,
+.field-control:has(> .rigtest) > .rigtest {
+  order: 2;
+}
+.size-phone .field-control:has(> .rigtest) > .input ~ .btn {
+  margin-right: 0;
+}
 /* a row whose field or state is not there now keeps its room, so nothing moves when it comes (the AISStream key) */
 .field.field-room,
 .statusflat.field-room,

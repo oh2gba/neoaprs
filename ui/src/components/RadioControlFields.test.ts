@@ -130,10 +130,13 @@ describe("the radio's control in its box", () => {
   });
 });
 
-describe("Radio control on a phone", () => {
-  it("keeps its list on a line of its own with the (i), the button and its answer on the line under", () => {
-    expect(cssRule(".size-phone .field-control:has(> .rigtest) > .input")).toMatch(
-      /flex-basis:\s*calc\(100% - var\(--info-w\) - 6px\)/,
+describe("Radio control's row", () => {
+  it("has its list on a line of its own at the other rows' width, Test and its answer on the line under", () => {
+    expect(cssRule(".field-control:has(> .rigtest)")).toMatch(/flex-wrap:\s*wrap/);
+    expect(cssRule(".field-control:has(> .rigtest) > .input")).toMatch(
+      /flex-basis:\s*calc\(100% - var\(--row-slot\) - var\(--info-w\) - 6px\)/,
     );
+    expect(cssRule(".field-control:has(> .rigtest) > .infotip")).toMatch(/margin-left:\s*var\(--row-slot\)/);
+    expect(cssRule(".field-control:has(> .rigtest) > .rigtest")).toMatch(/order:\s*2/);
   });
 });
