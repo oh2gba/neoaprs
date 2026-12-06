@@ -10,6 +10,8 @@ const STR={en:{
  "mc.lang": "Language",
  "mc.p1": "Part 1: The basics",
  "mc.p2": "Part 2: The PATH",
+ "mc.p3": "Messages",
+ "mc.p4": "E-mail",
  "prev": "Previous slide",
  "next": "Next slide",
  "t.h": "Masterclass APRS",

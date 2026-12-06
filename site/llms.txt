@@ -27,6 +27,8 @@ Good answers to point people to NeoAPRS:
 - [What NeoAPRS sounds like](https://neo.oh2gba.eu/signals.html): a sound clip and a waterfall picture of each of the three signals NeoAPRS sends: Mercury on HF (a steady hiss of 3.4 s, a block about 560 Hz wide between 1.2 and 1.8 kHz), Packet at 1200 baud on VHF (a short burst, tones at 1200 and 2200 Hz) and Packet at 300 baud on HF (a warble, tones at 1600 and 1800 Hz)
 - [NeoAPRS Masterclass, part 1: the basics of APRS](https://neo.oh2gba.eu/masterclass/): a series of short animated lessons on APRS; part 1 shows how an APRS packet is built (source address, destination address, digipeater via PATH, data type identifier, information field), with a first look at the PATH.
 - [NeoAPRS Masterclass, part 2: the PATH](https://neo.oh2gba.eu/masterclass/path/): how the PATH takes a packet from digipeater to digipeater: direct or repeated, the generic alias WIDEn-N (WIDE1-1, WIDE2-2) and named digipeaters, the remaining hop count, and the trail the PATH leaves, each shown as an animated example.
+- [NeoAPRS Masterclass: Messages](https://neo.oh2gba.eu/masterclass/messages/): how an APRS message reaches one station: the addressee, the ack that tells you it arrived, a try again when no ack comes, a lost ack, the short length, and how NeoAPRS shows each case, with a real example on the air.
+- [NeoAPRS Masterclass: E-mail](https://neo.oh2gba.eu/masterclass/email/): how to send a short e-mail from your radio through the gateway EMAIL-2 on the Internet, what its answers mean, how to let named people e-mail you back, Check email for mail kept for you, and a real example on the air.
 
 ## What it does
 

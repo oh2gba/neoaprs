@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeoAPRS Masterclass: Messages · NeoAPRS</title>
+<meta name="description" content="How an APRS message reaches one station, and how the ack tells you it arrived: a part of the NeoAPRS Masterclass, a series of short animated lessons.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1f2c" media="(prefers-color-scheme: dark)">
+<meta name="author" content="OH2GBA">
+<link rel="canonical" href="https://neo.oh2gba.eu/masterclass/messages/">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="NeoAPRS">
+<meta property="og:title" content="NeoAPRS Masterclass: Messages">
+<meta property="og:description" content="How an APRS message reaches one station, and how the ack tells you it arrived: a part of the NeoAPRS Masterclass, a series of short animated lessons.">
+<meta property="og:url" content="https://neo.oh2gba.eu/masterclass/messages/">
+<meta property="og:image" content="https://neo.oh2gba.eu/shots/og.png">
+<link rel="stylesheet" href="../../style.css?v=40">
+<link rel="stylesheet" href="deck.css">
+<link rel="preload" href="../../fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+<script src="../../site.js?v=13" defer></script>
+<script src="deck.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="mast">
+  <div class="wrap">
+    <a class="brand" href="../../"><img src="../../favicon.svg" alt="" width="28" height="28"><span>Neo<b>APRS</b></span></a>
+    <nav aria-label="Page">
+      <a href="../../#download">Download</a>
+      <a href="../../#features">Features</a>
+      <a href="../../#radios">Radios</a>
+      <a href="../../faq.html">FAQ</a>
+      <a href="../" aria-current="page">Masterclass</a>
+      <a href="https://github.com/oh2gba/neoaprs">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="sec article tech">
+  <div class="wrap">
+    <div class="mc-head">
+      <p class="flag" data-t="mc.flag">Part of a series</p>
+      <h1 class="article-title" data-t="mc.h">NeoAPRS Masterclass</h1>
+      <p class="lead-sm" data-t="mc.lead">How a message reaches one station, and how you know it arrived.</p>
+    </div>
+    <nav class="parts" aria-label="Masterclass">
+      <a href="../" data-to="../" data-t="mc.p1">Part 1: The basics</a>
+      <a href="../path/" data-to="../path/" data-t="mc.p2">Part 2: The PATH</a>
+      <a href="../messages/" data-to="../messages/" data-t="mc.p3" aria-current="page">Messages</a>
+      <a href="../email/" data-to="../email/" data-t="mc.p4">E-mail</a>
+    </nav>
+    <div id="deck">
+<svg width="0" height="0" data-st="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="12.8" fill="#0a2a3d"/><polygon points="22,31.24 42,31.24 32,51.2" fill="#fff"/><circle cx="32" cy="26.88" r="10.88" fill="#fff"/><circle cx="32" cy="26.88" r="4.57" fill="#0a2a3d"/><g fill="none" stroke-width="3.2"><path d="M46.22 14.95A18.56 18.56 0 0 1 46.22 38.81M17.78 38.81A18.56 18.56 0 0 1 17.78 14.95" stroke="#fff"/><path d="M51.61 10.42A25.6 25.6 0 0 1 51.61 43.34M12.39 43.34A25.6 25.6 0 0 1 12.39 10.42" stroke="#a6d7d4"/></g></symbol></svg>
+
+<section class="slide" data-slide>
+  <svg viewBox="0 0 860 400" role="img" data-t-aria="t.h" data-st="margin-top:40.2px">
+    <g class="step" data-at="0" transform="translate(370 70) scale(1.95)"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><rect width="64" height="64" rx="12.8" fill="#0a2a3d"/><polygon points="22,31.24 42,31.24 32,51.2" fill="#fff"/><circle cx="32" cy="26.88" r="10.88" fill="#fff"/><circle cx="32" cy="26.88" r="4.57" fill="#0a2a3d"/><g fill="none" stroke-width="3.2"><path d="M46.22 14.95A18.56 18.56 0 0 1 46.22 38.81M17.78 38.81A18.56 18.56 0 0 1 17.78 14.95" stroke="#fff"/><path d="M51.61 10.42A25.6 25.6 0 0 1 51.61 43.34M12.39 43.34A25.6 25.6 0 0 1 12.39 10.42" stroke="#a6d7d4"/></g></svg></g>
+    <g class="step" data-at="1">
+      <text class="say strong" x="430" y="262" text-anchor="middle" data-st="font-size:44px" data-t="t.h">Masterclass APRS</text>
+    </g>
+    <g class="step" data-at="1.4667">
+      <text class="say strong" x="430" y="320" text-anchor="middle" data-st="font-weight:400" data-t="t.sub">Messages</text>
+    </g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlam" data-t="am.h">A message</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlam">
+    <g class="step" data-at="0">
+      <g class="ink" transform="translate(150 200) scale(1.25)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g>
+      <g class="ink gone" transform="translate(430 200)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+      <g class="ink" transform="translate(710 200) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+      <text class="v" x="150" y="236" text-anchor="middle">Q1ABC-9</text>
+      <text class="v" x="710" y="236" text-anchor="middle">Q8FAR</text>
+    </g>
+    <g class="step" data-at="1">
+      <rect class="sbox" x="360" y="66" width="140" height="44" rx="8"/><text class="stext" x="430" y="94" text-anchor="middle" data-t="kd.msg">Message</text>
+      <path class="arrow" d="M200 150Q430 90 660 150M648 140L660 150L645 152"/>
+    </g>
+    <g class="step" data-at="2.6"><text class="say strong" x="430" y="310" text-anchor="middle" data-st="font-size:24px;font-weight:400" data-t="am.1">From one station to one station</text></g>
+    <g class="step" data-at="4.2"><text class="say strong" x="430" y="356" text-anchor="middle" data-st="font-size:24px;font-weight:400" data-t="am.2">Others hear it too, but it is not for them</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlak" data-t="ak.h">The ack</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlak">
+    <ellipse class="reach" id="r0_a" cx="150" cy="176" rx="640" ry="30"/>
+    <ellipse class="reach" id="r1_a" cx="710" cy="176" rx="640" ry="30"/>
+    <g class="ink" transform="translate(150 176) scale(1.25)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g>
+    <g class="ink" transform="translate(710 176) scale(1.25)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    <g class="wave" id="w0_a" transform="translate(180 118)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <g class="wave" id="w1_a" transform="translate(721.25 91)"><path d="M-6-6a8.5 8.5 0 0 0 0 12M6-6a8.5 8.5 0 0 1 0 12"/><path d="M-10-10a14 14 0 0 0 0 20M10-10a14 14 0 0 1 0 20"/><path d="M-14-14a20 20 0 0 0 0 28M14-14a20 20 0 0 1 0 28"/></g>
+    <path class="heard" id="ok_a" d="M84 96l9 10 17-22"/>
+    <text class="v" x="150" y="240" text-anchor="middle">Q1ABC-9</text>
+    <text class="v" x="710" y="240" text-anchor="middle">Q8FAR</text>
+    <line class="road" x1="150" y1="318" x2="710" y2="318"/>
+    <g id="pk_a"><rect class="pkbox" id="pkbox_a" x="-75" y="-19" width="150" height="38" rx="8"/><text class="pktext" id="pktext_a" text-anchor="middle" y="6"></text></g>
+    <text class="note" id="note_a" x="430" y="382" text-anchor="middle"></text>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlta" data-t="ta.h">No ack: try again</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlta">
+    <g class="step" data-at="0">
+      <g class="ink" transform="translate(180 80) scale(.9)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g>
+      <g class="ink" transform="translate(680 80) scale(.9)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    </g>
+    <g class="step" data-at="1"><rect class="sbox" x="110" y="118" width="140" height="44" rx="8"/><text class="stext" x="180" y="146" text-anchor="middle" data-t="kd.msg">Message</text><path class="arrow" d="M280 140H620M611 134L620 140L611 146"/></g>
+    <g class="step" data-at="1.8"><path class="no" d="M667 127l26 26M693 127l-26 26"/></g>
+    <g class="step" data-at="3"><rect class="sbox" x="110" y="188" width="140" height="44" rx="8"/><text class="stext" x="180" y="216" text-anchor="middle" data-t="kd.msg">Message</text><path class="arrow" d="M280 210H620M611 204L620 210L611 216"/></g>
+    <g class="step" data-at="3.8"><path class="yes" d="M667 210l11 12 20-26"/></g>
+    <g class="step" data-at="4.8"><rect class="sbox" x="110" y="258" width="140" height="44" rx="8"/><text class="stext" x="180" y="286" text-anchor="middle" data-t="kd.ack">Ack</text><path class="arrow" d="M620 280H280M289 274L280 280L289 286"/></g>
+    <g class="step" data-at="6"><text class="say strong" x="430" y="356" text-anchor="middle" data-st="font-size:24px;fill:var(--accent)" data-t="ta.1">NeoAPRS tries up to 4 times</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlla" data-t="la.h">A lost ack</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlla">
+    <g class="step" data-at="0">
+      <g class="ink" transform="translate(180 80) scale(.9)"><path class="solid" d="M-28-7v-8q0-2 2-2h8l7-8h21l8 8h8q2 0 2 2v8z"/><path d="M0-25v8M20-17l4-27"/><circle class="solid" cx="-16" cy="-6" r="5"/><circle class="solid" cx="16" cy="-6" r="5"/></g>
+      <g class="ink" transform="translate(680 80) scale(.9)"><path class="solid" d="M-20 0v-22l20-14 20 14V0z"/><path d="M-4 0v-11h8V0M9-29v-29"/></g>
+    </g>
+    <g class="step" data-at="1"><rect class="sbox" x="110" y="118" width="140" height="44" rx="8"/><text class="stext" x="180" y="146" text-anchor="middle" data-t="kd.msg">Message</text><path class="arrow" d="M280 140H620M611 134L620 140L611 146"/><path class="yes" d="M667 140l11 12 20-26"/></g>
+    <g class="step" data-at="2.4"><path class="arrow" d="M620 210H300M309 204L300 210L309 216"/></g>
+    <g class="step" data-at="3.2"><path class="no" d="M167 197l26 26M193 197l-26 26"/></g>
+    <g class="step" data-at="4.4"><text class="say strong" x="430" y="300" text-anchor="middle" data-st="font-size:24px;font-weight:400" data-t="la.1">The message arrived, the ack did not</text></g>
+    <g class="step" data-at="6"><text class="say strong" x="430" y="350" text-anchor="middle" data-st="font-size:24px;fill:var(--accent)" data-t="la.2">The message may still have arrived</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlsh" data-t="sh.h">Short</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlsh">
+    <text class="big" x="430" y="140" text-anchor="middle" data-st="font-size:120px">67</text>
+    <g class="step" data-at="1"><text class="say strong" x="430" y="200" text-anchor="middle" data-st="font-size:28px;font-weight:400" data-t="sh.1">characters in one message</text></g>
+    <g class="step" data-at="2.6">
+    <clipPath id="clipc"><rect x="180" y="270" width="500" height="50.7" rx="10"/></clipPath>
+    <image clip-path="url(#clipc)" x="180" y="270" width="500" height="50.7" href="img/picture-1.webp"/>
+    <rect x="180" y="270" width="500" height="50.7" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    </g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlin" data-t="in.h">In NeoAPRS</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlin">
+    <clipPath id="clipt"><rect x="20" y="36" width="480" height="317.5" rx="10"/></clipPath>
+    <image clip-path="url(#clipt)" x="20" y="36" width="480" height="317.5" href="img/picture-2.webp"/>
+    <rect x="20" y="36" width="480" height="317.5" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <g class="step" data-at="1"><rect x="35.5" y="36.1" width="72.5" height="26.7" rx="6" fill="none" stroke="var(--accent)" stroke-width="3"/><text class="say strong" x="530" y="100" text-anchor="start" data-st="font-size:22px;font-weight:400" data-t="in.1">The Messages tab</text></g>
+    <g class="step" data-at="2.8"><rect x="31.8" y="152.2" width="172.9" height="77.0" rx="6" fill="none" stroke="var(--accent)" stroke-width="3"/><text class="say strong" x="530" y="190" text-anchor="start" data-st="font-size:22px;font-weight:400" data-t="in.2">One line for each station</text></g>
+    <g class="step" data-at="4.6"><rect x="199.2" y="320.4" width="303.8" height="36.2" rx="6" fill="none" stroke="var(--accent)" stroke-width="3"/><text class="say strong" x="530" y="300" text-anchor="start" data-st="font-size:22px;fill:var(--accent)" data-t="in.3">Write here, press Send</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttldl" data-t="dl.h">Delivered</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttldl">
+    <clipPath id="clipd"><rect x="170" y="44" width="520" height="130.5" rx="10"/></clipPath>
+    <image clip-path="url(#clipd)" x="170" y="44" width="520" height="130.5" href="img/picture-3.webp"/>
+    <rect x="170" y="44" width="520" height="130.5" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <g class="step" data-at="1.2"><text class="say strong" x="430" y="244.5" text-anchor="middle" data-st="font-size:24px;font-weight:400" data-t="dl.1">The tick: the ack came back</text></g>
+    <g class="step" data-at="3"><text class="say strong" x="430" y="296.5" text-anchor="middle" data-st="font-size:24px;fill:var(--accent)" data-t="dl.2">Under it: the way the message went</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttltw" data-t="tw.h">Sent twice</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttltw">
+    <clipPath id="clipw"><rect x="120" y="44" width="620" height="143.1" rx="10"/></clipPath>
+    <image clip-path="url(#clipw)" x="120" y="44" width="620" height="143.1" href="img/picture-4.webp"/>
+    <rect x="120" y="44" width="620" height="143.1" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <g class="step" data-at="1.2"><text class="say strong" x="430" y="257.1" text-anchor="middle" data-st="font-size:24px;font-weight:400" data-t="tw.1">The first try got no ack</text></g>
+    <g class="step" data-at="3"><text class="say strong" x="430" y="309.1" text-anchor="middle" data-st="font-size:24px;fill:var(--accent)" data-t="tw.2">The second try did</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlfl" data-t="fl.h">No answer</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlfl">
+    <clipPath id="clipf"><rect x="150" y="44" width="560" height="140.0" rx="10"/></clipPath>
+    <image clip-path="url(#clipf)" x="150" y="44" width="560" height="140.0" href="img/picture-5.webp"/>
+    <rect x="150" y="44" width="560" height="140.0" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <g class="step" data-at="1.2"><text class="say strong" x="430" y="254.0" text-anchor="middle" data-st="font-size:24px;font-weight:400" data-t="fl.1">4 tries, and no ack came</text></g>
+    <g class="step" data-at="3"><text class="say strong" x="430" y="306.0" text-anchor="middle" data-st="font-size:24px;fill:var(--accent)" data-t="fl.2">Retry sends it again</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlrm" data-t="rm.h">A real example</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlrm">
+    <clipPath id="mapclipm"><rect x="20" y="40" width="400" height="300.0" rx="10"/></clipPath>
+    <image clip-path="url(#mapclipm)" x="20" y="40" width="400" height="300.0" href="img/picture-6.webp"/>
+    <rect x="20" y="40" width="400" height="300.0" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <text x="141.2" y="88.9" text-anchor="start" data-st="font:700 14px var(--mono);fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px">OH2GBA</text>
+    <text x="102.0" y="170.8" text-anchor="end" data-st="font:700 14px var(--mono);fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px">OH2RCH-2</text>
+    <text x="239.4" y="333.8" text-anchor="middle" data-st="font:700 14px var(--mono);fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px">OH2RDG</text>
+    <g class="step" data-at="1"><circle cx="117.2" cy="83.9" r="17" fill="none" stroke="#fff" stroke-width="3"/><text class="tok" x="445" y="80" data-st="font-size:26px">OH2GBA</text><text class="say" x="445" y="108" data-st="font-size:20px" data-t="rm.1">The station you write to</text></g>
+    <g class="step" data-at="2.8"><circle cx="378.3" cy="234.4" r="8" fill="#fff" stroke="#0a2a3d" stroke-width="2"/><text x="364.3" y="240.4" text-anchor="end" data-st="font-size:16px;font-weight:700;fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px" data-t="rx.you">You</text><text class="tok" x="445" y="180" data-st="font-size:26px" data-t="rx.you">You</text><text class="say" x="445" y="208" data-st="font-size:20px" data-t="rm.2">Q1ABC-9, in Helsinki</text></g>
+    <g class="step" data-at="4.6"><circle cx="239.4" cy="297.8" r="17" fill="none" stroke="#fff" stroke-width="3"/><circle cx="110.0" cy="192.8" r="17" fill="none" stroke="#fff" stroke-width="3"/><text class="tok" x="445" y="280" data-st="font-size:26px">OH2RDG, OH2RCH-2</text><text class="say" x="445" y="308" data-st="font-size:20px" data-t="rm.3">Two digipeaters in between</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlwr" data-t="wr.h">Example: write</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlwr">
+    <clipPath id="clipwr"><rect x="20" y="60" width="440" height="272.4" rx="10"/></clipPath>
+    <image clip-path="url(#clipwr)" x="20" y="60" width="440" height="272.4" href="img/picture-7.webp"/>
+    <rect x="20" y="60" width="440" height="272.4" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <g class="step" data-at="1"><text class="say strong" x="490" y="110" text-anchor="start" data-st="font-size:21px;font-weight:400" data-t="wr.1">Open the conversation with OH2GBA</text></g>
+    <g class="step" data-at="2.8"><rect x="24.3" y="293.4" width="306.9" height="35.1" rx="6" fill="none" stroke="var(--accent)" stroke-width="3"/><text class="say strong" x="490" y="200" text-anchor="start" data-st="font-size:21px;font-weight:400" data-t="wr.2">Write the text</text></g>
+    <g class="step" data-at="4.6"><rect x="397.0" y="293.4" width="58.7" height="35.1" rx="6" fill="none" stroke="var(--accent)" stroke-width="3"/><text class="say strong" x="490" y="290" text-anchor="start" data-st="font-size:21px;fill:var(--accent)" data-t="wr.3">Press Send</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlar" data-t="ar.h">Example: on the air</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlar">
+    <clipPath id="mapclipa"><rect x="20" y="40" width="400" height="300.0" rx="10"/></clipPath>
+    <image clip-path="url(#mapclipa)" x="20" y="40" width="400" height="300.0" href="img/picture-8.webp"/>
+    <rect x="20" y="40" width="400" height="300.0" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <text x="141.2" y="88.9" text-anchor="start" data-st="font:700 14px var(--mono);fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px">OH2GBA</text>
+    <text x="102.0" y="170.8" text-anchor="end" data-st="font:700 14px var(--mono);fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px">OH2RCH-2</text>
+    <text x="239.4" y="333.8" text-anchor="middle" data-st="font:700 14px var(--mono);fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px">OH2RDG</text>
+    <g><circle cx="378.3" cy="234.4" r="8" fill="#fff" stroke="#0a2a3d" stroke-width="2"/><text x="364.3" y="240.4" text-anchor="end" data-st="font-size:16px;font-weight:700;fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px" data-t="rx.you">You</text></g>
+    <g class="step" data-at="1"><path d="M367.4 239.4L257.6 289.5M264.2 279.9L257.6 289.5L269.2 290.8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text class="k2" x="445" y="70" data-st="font-size:15px" data-t="ar.1">YOU SEND</text><text class="v" x="445" y="98" data-st="font-size:19px;white-space:pre">:OH2GBA   :Hello from Helsinki{1</text></g>
+    <g class="step" data-at="2.8"><path d="M230.1 290.2L125.5 205.4M137.1 207.0L125.5 205.4L129.5 216.4" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M110.8 180.8L115.9 103.9M121.2 114.2L115.9 103.9L109.2 113.4" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text class="k2" x="445" y="160" data-st="font-size:15px" data-t="ar.2">THE DIGIPEATERS REPEAT IT</text><text class="v" x="445" y="188" data-st="font-size:21px;white-space:pre">OH2RDG, OH2RCH-2</text></g>
+    <g class="step" data-at="4.6"><circle cx="117.2" cy="83.9" r="17" fill="none" stroke="#fff" stroke-width="3"/><text class="say strong" x="445" y="290" data-st="font-size:21px;fill:var(--accent)" data-t="ar.3">OH2GBA has your message</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden data-st="--accent:var(--c2)">
+  <h1 id="ttlbk" data-t="bk.h">Example: the ack</h1>
+  <svg viewBox="0 0 860 400" role="img" aria-labelledby="ttlbk">
+    <clipPath id="mapclipb"><rect x="20" y="40" width="400" height="300.0" rx="10"/></clipPath>
+    <image clip-path="url(#mapclipb)" x="20" y="40" width="400" height="300.0" href="img/picture-9.webp"/>
+    <rect x="20" y="40" width="400" height="300.0" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+    <text x="141.2" y="88.9" text-anchor="start" data-st="font:700 14px var(--mono);fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px">OH2GBA</text>
+    <text x="102.0" y="170.8" text-anchor="end" data-st="font:700 14px var(--mono);fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px">OH2RCH-2</text>
+    <text x="239.4" y="333.8" text-anchor="middle" data-st="font:700 14px var(--mono);fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px">OH2RDG</text>
+    <g><circle cx="378.3" cy="234.4" r="8" fill="#fff" stroke="#0a2a3d" stroke-width="2"/><text x="364.3" y="240.4" text-anchor="end" data-st="font-size:16px;font-weight:700;fill:#fff;paint-order:stroke;stroke:#0a2a3d;stroke-width:4px" data-t="rx.you">You</text></g>
+    <g class="step" data-at="1"><circle cx="117.2" cy="83.9" r="17" fill="none" stroke="#fff" stroke-width="3"/><text class="k2" x="445" y="70" data-st="font-size:15px" data-t="bk.1">OH2GBA ANSWERS</text><text class="v" x="445" y="98" data-st="font-size:19px;white-space:pre">:Q1ABC-9  :ack1</text></g>
+    <g class="step" data-at="2.8"><path d="M116.4 95.9L111.3 172.8M106.0 162.5L111.3 172.8L118.0 163.3" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M119.3 200.4L223.9 285.2M212.3 283.6L223.9 285.2L219.9 274.2" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M247.0 294.3L365.6 240.2M359.0 249.8L365.6 240.2L354.0 238.9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text class="k2" x="445" y="160" data-st="font-size:15px" data-t="bk.2">THE DIGIPEATERS REPEAT IT BACK</text><text class="v" x="445" y="188" data-st="font-size:21px;white-space:pre">OH2RCH-2, OH2RDG</text></g>
+    <g class="step" data-at="4.6"><text class="say strong" x="445" y="290" data-st="font-size:21px;fill:var(--accent)" data-t="bk.3">The tick appears: delivered</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<section class="slide" data-slide hidden>
+  <svg viewBox="0 0 860 400" role="img" data-t-aria="en.h" data-st="margin-top:40.2px">
+    <g class="step" data-at="0"><text class="say strong" x="430" y="215" text-anchor="middle" data-st="font-size:52px" data-t="en.h">Messages</text></g>
+    <g class="step" data-at="0.4667"><text class="say strong" x="430" y="280" text-anchor="middle" data-st="font-size:30px;font-weight:400" data-t="en.2">End of this part</text></g>
+  </svg>
+  <div class="brand"><span class="who"><svg class="mark" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64"><use href="#logo"/></svg><span>Neo<b>APRS</b></span></span><i data-t="brand">Masterclass</i><span class="by"><span>OH2GBA</span></span></div>
+</section>
+<div class="nav"><button type="button" id="prev" data-t-aria="prev">‹</button><span id="no"></span><button type="button" id="next" data-t-aria="next">›</button></div>
+    </div>
+  </div>
+</article>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="links">
+      <a href="https://github.com/oh2gba/neoaprs">Source</a>
+      <a href="https://github.com/oh2gba/neoaprs/blob/master/docs/manual/README.md">Manual</a>
+      <a href="https://github.com/oh2gba/neoaprs/blob/master/docs/RADIOS.md">Radio guide</a>
+      <a href="https://github.com/oh2gba/neoaprs/releases">Releases</a>
+      <a href="../../faq.html">Questions and answers</a>
+      <a href="../">Masterclass</a>
+      <a href="https://github.com/oh2gba/neoaprs/blob/master/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/oh2gba/neoaprs/issues">Issues</a>
+    </p>
+    <p>Free software by <a href="https://oh2gba.eu">OH2GBA</a>. <a href="https://github.com/oh2gba/neoaprs#more">Credits and licence</a>.</p>
+  </div>
+</footer>
+</body>
+</html>
