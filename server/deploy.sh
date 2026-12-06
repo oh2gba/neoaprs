@@ -15,7 +15,8 @@
 #                             .user.ini and neo/c/.htaccess, private/neo.php, private/reply.php)
 #                             to neo.oh2gba.eu; and outside the web root, in /neo-private/ beside
 #                             public_html (mode 600): Neo's pack, made now by scripts/neo-pack from
-#                             this checkout, and the Claude API key (neo_claude_api in Bitwarden)
+#                             this checkout, and the Claude API key (neo_claude_api in Bitwarden,
+#                             read with the token of NEO_SECRETS_FILE when the first account lacks it)
 #   server/deploy.sh --list   # show what would be uploaded, don't touch the network
 #
 # Only these files, and of the folders only what git tracks (`git ls-files`): an untracked or
@@ -101,6 +102,15 @@ export BWS_ACCESS_TOKEN="${BWS_ACCESS_TOKEN:-$(grep -v '^#' "$ENVFILE" | head -1
 _all=""
 sec() { [ -n "$_all" ] || _all="$("$BWS" secret list -o json --color no)"; python3 -c "import json,sys;print([s['value'] for s in json.load(sys.stdin) if s['key']=='$1'][0])" <<<"$_all"; }
 FH=$(sec ftp_server); FU=$(sec ftp_login); FP=$(sec ftp_pw)
+# Neo's key: from the account above, else from the machine account of the project Neo, whose token is the first
+# line of NEO_SECRETS_FILE (default: .secrets-neo beside the .secrets file).
+neo_key() {
+  sec neo_claude_api 2>/dev/null && return 0
+  local f="${NEO_SECRETS_FILE:-$(dirname "$ENVFILE")/.secrets-neo}" t
+  [ -f "$f" ] || return 1
+  t="$(grep -v '^[[:space:]]*#' "$f" | grep -v '^[[:space:]]*$' | head -1 | sed 's/^[A-Z_]*=//' | tr -d '\r\n')"
+  BWS_ACCESS_TOKEN="$t" "$BWS" secret list -o json --color no | python3 -c "import json,sys;print([s['value'] for s in json.load(sys.stdin) if s['key']=='neo_claude_api'][0])"
+}
 # The login goes to curl as a config on stdin, never on its command line.
 quote() { local s=${1//\\/\\\\}; printf '%s' "${s//\"/\\\"}"; }
 CURL_USER="user = \"$(quote "$FU"):$(quote "$FP")\""
@@ -115,7 +125,7 @@ if [ "$with_site" = 1 ]; then
   trap 'rm -rf "$NEOWORK"' EXIT
   python3 "$ROOT/../scripts/neo-pack" "$NEOWORK/pack.txt" >/dev/null
   ARGS+=(-T "$NEOWORK/pack.txt" "sftp://$FH$PRIV/pack.txt" -Q "-chmod 600 $PRIV/pack.txt"); n=$((n + 1))
-  if (umask 077; sec neo_claude_api > "$NEOWORK/claude.key") 2>/dev/null && [ -s "$NEOWORK/claude.key" ]; then
+  if (umask 077; neo_key > "$NEOWORK/claude.key") 2>/dev/null && [ -s "$NEOWORK/claude.key" ]; then
     ARGS+=(-T "$NEOWORK/claude.key" "sftp://$FH$PRIV/claude.key" -Q "-chmod 600 $PRIV/claude.key"); n=$((n + 1))
   else
     echo "deploy.sh: no neo_claude_api in Bitwarden: the key on the server stays as it is (none: Neo gives the fixed reply)" >&2

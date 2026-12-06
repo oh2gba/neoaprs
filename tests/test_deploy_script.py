@@ -380,3 +380,22 @@ def test_the_key_of_neo_goes_outside_the_web_root_from_a_file_that_is_gone_after
     assert "-chmod 600 /neo-private/claude.key" in args
     assert not any("sk-made-up-key" in a for a in args), "the key is never on curl's command line"
     assert not Path(local).exists(), "the file of the key is removed"
+
+
+def test_the_key_of_neo_is_read_with_the_token_of_the_project_neo_when_the_first_account_lacks_it(
+    repo: Path, tools: Path
+) -> None:
+    by_token = (
+        "#!/usr/bin/env bash\n"
+        'if [ "$BWS_ACCESS_TOKEN" = neo-token-made-up ]; then echo \'[{"key":"neo_claude_api","value":"sk-made-up-key"}]\'; exit 0; fi\n'
+        + BWS.split("\n", 1)[1]
+    )
+    (tools / "bws").write_text(by_token, encoding="utf-8")
+    (repo.parent / ".secrets-neo").write_text(
+        "# the project Neo\nBWS_ACCESS_TOKEN=neo-token-made-up\n", encoding="utf-8"
+    )
+    done, args = run(repo, tools, "--site")
+    assert done.returncode == 0, done.stderr
+    assert (repo.parent / "curl-args.txt.key").read_text().strip() == "sk-made-up-key"
+    assert "no neo_claude_api in Bitwarden" not in done.stderr
+    assert not any("made-up" in a and "token" in a for a in args), "no token on curl's command line"
