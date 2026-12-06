@@ -191,7 +191,7 @@ def test_the_mark_s_menu_chooses_the_frequency_and_nothing_moves(
         found = [f"the menu: {line}" for line in findings(page, language)]
         page.keyboard.press("Escape")
         page.locator(".dialmenu").wait_for(state="detached")
-        for hz, shown in ((28_180_000, "28.180"), (14_107_000, "14.107"), (7_041_000, "7.041")):
+        for hz, shown in ((28_185_000, "28.185"), (14_107_000, "14.107"), (7_041_000, "7.041")):
             chosen_on_the_mark(page, hz, shown)
             assert page.evaluate(MARK) == before, f"{shown}: the mark keeps its place and size"
         found += [f"after the choices: {line}" for line in findings(page, language)]

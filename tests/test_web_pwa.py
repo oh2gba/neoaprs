@@ -36,7 +36,7 @@ async def test_the_manifest_and_the_worker_are_served_for_the_browser_to_check_a
     page = tmp_path / "page"
     (page / "assets").mkdir(parents=True)
     (page / "icons").mkdir()
-    (page / "index.html").write_text('<div id="app"></div>')
+    (page / "index.html").write_text('<div id="app"></div><script src="/assets/index-abc12345.js"></script>')
     (page / "sw.js").write_text("self.addEventListener('fetch', () => {})")
     (page / "manifest.webmanifest").write_text('{"name": "NeoAPRS"}')
     (page / "icons" / "icon-192.png").write_bytes(b"\x89PNG\r\n\x1a\n")

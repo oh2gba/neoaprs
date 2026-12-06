@@ -643,3 +643,14 @@ def test_the_key_and_the_pack_are_looked_for_beside_the_web_root_of_the_host(tmp
         timeout=30,
     )
     assert done.stdout == str(tmp_path / "account" / "neo-private"), done.stderr
+
+
+def test_neo_is_told_that_the_chat_carries_no_pictures_and_never_to_speak_of_the_logs() -> None:
+    text = (Path(__file__).resolve().parent.parent / "server/neo/private/neo.php").read_text(encoding="utf-8")
+    told = " ".join(text[text.index("const NEO_SYSTEM") : text.index("\nTEXT;")].split())
+    assert "Never ask for a screenshot in the conversation" in told
+    assert "it can be mailed to neo@oh2gba.eu" in told
+    assert "never mention logs unasked" in told
+    assert "at most five short sentences" in told
+    assert "serial port (COM5, /dev/ttyUSB0)" in told and "Say what to do about it" in told
+    assert "Leave out the program's own insides" in told
