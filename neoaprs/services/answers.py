@@ -118,7 +118,7 @@ class Answers:
         self._answered: Recent[tuple[str, str]] = Recent(ANSWER_AGAIN_SEC)
         self.tasks = TaskSet(log, "queries")
         self._held: list[Held] = []
-        self._flushing = False
+        self._sending_held = False
 
     async def stop(self) -> None:
         """Cancel answers that are still waiting."""
@@ -246,11 +246,11 @@ class Answers:
 
     def _hold(self, held: Held) -> None:
         self._held.append(held)
-        if not self._flushing:
-            self._flushing = True
-            self.tasks.spawn(self._flush(), "query-held")
+        if not self._sending_held:
+            self._sending_held = True
+            self.tasks.spawn(self._send_held(), "query-held")
 
-    async def _flush(self) -> None:
+    async def _send_held(self) -> None:
         """Send the held frames in their order, each as soon as its radio is free, or give it up."""
         try:
             while self._held:
@@ -264,7 +264,7 @@ class Answers:
                     else:
                         self._transmit(held.asker, held.frame, held.rf_only, held.radio, hold=False)
         finally:
-            self._flushing = False
+            self._sending_held = False
 
     def _transmit(
         self, asker: str, frame: ax25.Frame, rf_only: bool, radio: AirRadio | None, hold: bool = True
