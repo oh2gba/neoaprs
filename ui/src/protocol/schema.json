@@ -5017,7 +5017,7 @@
           "type": "string"
         },
         "device": {
-          "description": "the program or radio the `destination` names, as the APRS device identification list names it (NeoAPRS for its own); empty when the list does not know it, and for a Mic-E packet, whose destination is its latitude",
+          "description": "the program or radio the `destination` names, as the APRS device identification list names it (NeoAPRS for its own); empty when the list does not know it; for a Mic-E packet, whose destination is its latitude, the radio its type code names, else `Mic-E`",
           "type": "string"
         },
         "path": {

@@ -55,12 +55,17 @@ function letterAt(bytes: Uint8Array, at: number): string | null {
   }
 }
 
+/** The data type identifiers of a Mic-E packet: its information field is bytes, not text. */
+const MIC_E = new Set(["`", "'", "\u001c", "\u001d"]);
+
 /**
- * The information field after its type character. The line carries each byte as a Latin-1 letter: each
+ * The information field after its type character; for a Mic-E packet its comment (the status it names
+ * stands in front of it). The line carries each byte as a Latin-1 letter: each
  * run of bytes that is UTF-8 (accented letters of a comment) is read as such, any other byte is left as
  * it came, so that one stray byte or a letter cut by a length limit spoils nothing else.
  */
 export function dataField(row: PacketRow): string {
+  if (MIC_E.has(infoField(row).charAt(0)) && row.decoded.type === "position") return row.decoded.comment;
   const data = infoField(row).slice(1);
   if (!/[\u0080-\u00ff]/.test(data) || [...data].some((c) => c.charCodeAt(0) > 0xff)) return data;
   const bytes = Uint8Array.from(data, (c) => c.charCodeAt(0));

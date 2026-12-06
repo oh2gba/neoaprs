@@ -131,8 +131,9 @@ def test_the_destination_of_a_frame_is_named_by_the_tocall_list_and_ours_is_neoa
     assert tocall_name(heard(b"!4903.50N/07201.75W-Test", "APDR15")) == "APRSdroid"
     assert tocall_name(heard(b"!4903.50N/07201.75W-Test", "APZNEO-1")) == "NeoAPRS"
     assert tocall_name(heard(b"!4903.50N/07201.75W-Test", "APRS")) == ""
-    # (a Mic-E destination is its latitude: no name, even where a comment names the radio)
-    assert tocall_name(heard(b"`" + WORKED + b">Hello^", "S32UVT")) == ""
+    # (a Mic-E destination is its latitude: the radio its type code names, else Mic-E)
+    assert tocall_name(heard(b"`" + WORKED + b">Hello^", "S32UVT")) == "Kenwood TH-D74"
+    assert tocall_name(heard(b"`" + WORKED + b"`Hello", "S32UVT")) == "Mic-E"
     # (a third-party frame is named by its own destination, the iGate's)
     inside = b"}OH2DPN>APDR15,TCPIP*:!4903.50N/07201.75W-Test"
     assert (

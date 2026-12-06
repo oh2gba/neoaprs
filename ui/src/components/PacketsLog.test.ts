@@ -5,7 +5,7 @@ import { saveFile } from "@/lib/savefile";
 import { usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
 import { PACKETS_PARTS_TABLE, PACKETS_TABLE } from "@/lib/layout";
 import { cssRule } from "@/test/css";
-import type { RadioRow } from "@/protocol/protocol";
+import type { DecodedPosition, RadioRow } from "@/protocol/protocol";
 import { fakeDaemon, withDaemon } from "@/test/context";
 import { packet, radioRow, radiosTopic } from "@/test/fixtures";
 import { stubWidth } from "@/test/width";
@@ -90,6 +90,27 @@ describe("PacketsLog", () => {
     expect(cells.map((td) => td.text())).toEqual(["S32UVT", "APRSdroid"]);
     expect(cells.map((td) => td.attributes("title"))).toEqual([undefined, "APDR16"]);
     expect(cells.map((td) => td.classes().includes("mono"))).toEqual([true, false]);
+  });
+
+  it("shows a Mic-E packet by the radio it names or Mic-E as destination, and its comment and status as data", () => {
+    const base = packet(1).decoded as DecodedPosition;
+    const mice = (id: number, device: string, comment: string) =>
+      packet(id, {
+        destination: "S32UVT",
+        device,
+        tnc2: `OH2LRA-5>S32UVT:\`(_f\u00e9Oj/>=x`,
+        decoded: { ...base, comment },
+      });
+    const wrapper = mount(PacketsLog, {
+      props: {
+        packets: new Map([
+          ["1", mice(1, "Kenwood TH-D74", "Mic-E: En Route - Hello")],
+          ["2", mice(2, "Mic-E", "")],
+        ]),
+      },
+    });
+    expect(wrapper.findAll("td.destination").map((td) => td.text())).toEqual(["Mic-E", "Kenwood TH-D74"]);
+    expect(wrapper.findAll("td.data").map((td) => td.text())).toEqual(["", "Mic-E: En Route - Hello"]);
   });
 
   it("draws the path as blocks only there: a hop each, waves on the one with the *, an outline for one not used yet; Direct and Internet as one block", () => {

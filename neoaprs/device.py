@@ -18,6 +18,7 @@ MICE_IDENTIFIERS = (b"'", b"`", b"\x1c", b"\x1d")  # Mic-E data type identifiers
 MICE_DUMB = b"'"
 # bytes before the comment: identifier, longitude, speed and course, symbol
 MICE_BODY = 9
+MICE_NAME = "Mic-E"
 _WILDCARDS = {"?": ".", "n": "[0-9]", "*": ".*"}  # any character, a digit, the rest of the call
 _TWO_BYTE_SUFFIX = ("`", "'")  # type codes of Mic-E devices with a two-byte suffix
 
@@ -94,9 +95,9 @@ def packet_device(packet: Packet, devices: DeviceTable | None = None) -> str:
 def tocall_name(packet: Packet, devices: DeviceTable | None = None) -> str:
     """Return what the destination call of the frame names (NeoAPRS for its own), or "" if unknown.
 
-    A Mic-E packet names nothing: its destination is its latitude."""
+    A Mic-E packet's destination is its latitude: it is named by the radio its type code names, else `Mic-E`."""
     if packet.info[:1] in MICE_IDENTIFIERS:
-        return ""
+        return (packet_device(packet, devices) or MICE_NAME) if isinstance(packet.decoded, Position) else ""
     if packet.destination.partition("-")[0].upper() in NEO_TOCALLS:
         return PROGRAM
     return (devices or table()).by_tocall(packet.destination)
