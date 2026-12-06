@@ -113,3 +113,21 @@ async def test_the_board_lets_go_of_the_group_lines_it_kept_before_and_takes_no_
     await board.start()
     assert [r.slot for r in board.records()] == ["BLN1"]
     assert [r.slot for r in await log.all()] == ["BLN1"]
+
+
+async def test_sending_a_line_to_cq_again_is_refused_while_its_radio_is_gone(rig: Rig) -> None:
+    with_hf(rig, rig.radios)
+    record = await rig.m.send("CQ", "CQ CQ de OH2GBA", radio=HF_ID)
+    rig.radios.on.discard(HF_ID)
+    with pytest.raises(MessagingError):
+        rig.m.retry(record.id)
+    assert rig.tnc.sent == []
+
+
+async def test_a_line_to_cq_is_told_by_the_number_it_is_kept_under(rig: Rig) -> None:
+    told: list[int] = []
+    rig.m.inbox._group = lambda record: told.append(record.id)
+    rig.m.on_packet(replace(rig.heard("OH2AAA", "CQ", "anyone?"), radio_id=FM_ID))
+    await rig.settled()
+    [record] = rig.m.records()
+    assert told == [record.id] and record.id > 0

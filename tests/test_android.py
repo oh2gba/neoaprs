@@ -209,3 +209,9 @@ async def test_the_emulator_check_of_the_workflow_sees_a_recorded_packet_on_the_
     finally:
         await e.stop()
         door.close()
+
+
+async def test_a_port_with_a_line_break_never_reaches_the_bridge(bridge: FakeBridge) -> None:
+    with pytest.raises(OSError):
+        await asyncio.to_thread(androidbt.ask, f"OPEN bt://{ADDRESS}\nLIST", 5.0)
+    assert bridge.asked == []

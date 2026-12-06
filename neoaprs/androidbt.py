@@ -70,6 +70,8 @@ def _read_line(sock: socket.socket) -> str:
 
 def ask(what: str, seconds: float) -> socket.socket:
     """Return a connection to the bridge that has said `what` and been answered OK; raise OSError."""
+    if not what.isprintable():
+        raise OSError("not a word the Bluetooth bridge takes")
     found = bridge()
     if found is None:
         raise OSError("the app's Bluetooth bridge is not there (NEOAPRS_ANDROID_BRIDGE is not set)")

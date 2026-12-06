@@ -329,6 +329,7 @@ class Messaging:
                 record.to_call,
                 None if record.msg_id is None else 1,
                 room=0 if record.msg_id is None else REPLY_ACK_ROOM,
+                radio=None if record.radio_id is None else self.message_radios.pinned(record.radio_id),
             )
         log.info(
             "message %d to %s is sent again from the first attempt (it was %s; the operator asked)",

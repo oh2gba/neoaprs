@@ -26,7 +26,7 @@ from neoaprs.message import (
 )
 from neoaprs.messagelog import MessageLog
 from neoaprs.packet import Message, Packet
-from neoaprs.route import received_text, route_of
+from neoaprs.route import received_text, route_of, through_gateway
 from neoaprs.services.acks import Acks
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.delivery import Delivery
@@ -220,8 +220,6 @@ class Inbox:
         )
         if self.heard.note(record, packet.heard_at):
             self.tasks.spawn(self._keep(record), "message-keep")
-            if self._group is not None and is_group_call(message.addressee):
-                self._group(record)
 
     async def _keep(self, record: MessageRecord) -> None:
         if record.seal == "key" and record.state == "received":
@@ -231,6 +229,13 @@ class Inbox:
             log.error("a message from %s could not be kept: the database is not open", record.from_call)
             return
         self._host.put(kept)
+        if (
+            self._group is not None
+            and kept.state == "overheard"
+            and is_group_call(kept.to_call)
+            and (self._config().igate_show_gated or not through_gateway(kept.route))
+        ):
+            self._group(kept)  # a line to CQ the page shows, by its number
 
     def _settle(self, packet: Packet, msg_id: str, state: Literal["acked", "rejected"]) -> bool:
         """Settle our newest message to the sender with this id; return whether one exists.
@@ -240,13 +245,7 @@ class Inbox:
         """
         source = _station(packet.sender)
         ours = sorted(
-            (
-                r
-                for r in self._host.records()
-                if r.direction == "out"
-                and r.to_call == source
-                and r.msg_id == msg_id
-            ),
+            (r for r in self._host.records() if r.direction == "out" and r.to_call == source and r.msg_id == msg_id),
             key=lambda r: r.id,
             reverse=True,
         )
