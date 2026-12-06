@@ -232,7 +232,7 @@ async def test_retry_of_a_message_to_a_service_goes_over_the_internet_as_send_do
     await e.stop()
 
 
-async def test_an_ack_or_rej_over_the_internet_settles_only_a_message_sent_over_the_internet_to_that_service_with_that_id(
+async def test_an_ack_or_rej_over_the_internet_settles_the_message_to_that_service_with_that_id_whichever_way_it_went(
     tmp_path: Path,
 ) -> None:
     server = await fake_aprsis(verified=False)
@@ -245,18 +245,20 @@ async def test_an_ack_or_rej_over_the_internet_settles_only_a_message_sent_over_
     by_internet = await e.ctl.messaging.send("ANSRVR", "CQ HOTG hello")
     await until(lambda: lines_to(server, "ANSRVR") != [])
     assert by_radio.msg_id is not None and by_internet.msg_id is not None
-    server.send(f"OTA>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :ack{by_radio.msg_id}".encode())
-    server.send(f"OTA>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :ack{by_internet.msg_id}".encode())
     server.send(f"ANSRVR>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :ack{by_radio.msg_id}".encode())
     server.send(b"ANSRVR>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :rejZZ")
     server.send(b"ANSRVR>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :marker{M1}")
     await until(lambda: any(r.direction == "in" and r.text == "marker" for r in e.ctl.messaging.records()))
     assert (record_of(e, by_radio.id).state, record_of(e, by_internet.id).state) == ("sending", "sending"), (
-        "an ack from the Internet settles none of these: one went by radio, the others name another service or id"
+        "an ack that names another service or id settles nothing"
     )
+    server.send(f"OTA>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :ack{by_radio.msg_id}".encode())
+    await until(lambda: record_of(e, by_radio.id).state == "acked")
     server.send(f"ANSRVR>APRS,TCPIP*,qAC,TESTSRV::OH2GBA   :rej{by_internet.msg_id}".encode())
     await until(lambda: record_of(e, by_internet.id).state == "rejected")
-    assert record_of(e, by_radio.id).state == "sending"
+    assert not any(r.direction == "in" and r.from_call == "OTA" for r in e.ctl.messaging.records()), (
+        "the ack that settled is kept as no message"
+    )
     await e.stop()
 
 

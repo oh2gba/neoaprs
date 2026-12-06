@@ -235,8 +235,8 @@ class Inbox:
     def _settle(self, packet: Packet, msg_id: str, state: Literal["acked", "rejected"]) -> bool:
         """Settle our newest message to the sender with this id; return whether one exists.
 
-        Ids wrap around, so an older message with the same id is not the one acked. One from the Internet settles
-        only a message that went over the Internet connection.
+        Ids wrap around, so an older message with the same id is not the one acked. One from the Internet is a
+        listed service's (on_packet), and settles its message whichever way that went.
         """
         source = _station(packet.sender)
         ours = sorted(
@@ -246,7 +246,6 @@ class Inbox:
                 if r.direction == "out"
                 and r.to_call == source
                 and r.msg_id == msg_id
-                and (packet.on_air or self._host.delivery.went_by_internet(r.id))
             ),
             key=lambda r: r.id,
             reverse=True,

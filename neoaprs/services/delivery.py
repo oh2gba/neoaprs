@@ -28,9 +28,6 @@ class Delivery:
     def attempts_of(self, number: int) -> tuple[Attempt, ...]:
         return tuple(self._chains.get(number, ()))
 
-    def went_by_internet(self, number: int) -> bool:
-        return any(a.by_internet for a in self._chains.get(number, ()))
-
     def sent(
         self,
         record: MessageRecord,
