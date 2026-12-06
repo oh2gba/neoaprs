@@ -342,6 +342,7 @@ const foldId = computed(() => ids(`radio-${props.radio.id}`));
         :error="settings.errors[pathKey] ?? ''"
         :changed="form.changed(pathKey)"
         :recommended="recommended"
+        :radio="radio.id"
         @update:model-value="settings.edit(pathKey, $event)"
         @choose="form.choose({ [pathKey]: $event })"
         @commit="form.finish(pathKey, $event)"

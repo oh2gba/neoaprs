@@ -65,6 +65,7 @@ describe("the path builder of each path field", () => {
         error: "",
         changed: false,
         recommended: "WIDE2-1",
+        radio: 1,
       },
       attachTo: document.body,
     });
