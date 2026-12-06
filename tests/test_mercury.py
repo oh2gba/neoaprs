@@ -833,8 +833,8 @@ class HeldTnc(StubTnc):
     def why_unusable(self) -> str:
         return self.held or super().why_unusable()
 
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool:
-        return not self.held and super().send_frame(frame, raw)
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
+        return not self.held and super().send_frame(frame, raw, cut)
 
 
 async def test_the_ack_of_a_message_heard_while_the_radio_is_held_waits_and_goes_when_the_radio_takes_frames_again(

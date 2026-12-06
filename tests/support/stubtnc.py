@@ -74,7 +74,7 @@ class StubTnc:
     def why_unusable(self) -> str:
         return self.held if self.state is Source.State.CONNECTED else unusable_because(self.state)
 
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool:
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         self.asked += 1
         if self.takes:
             self.sent.append(frame)
@@ -127,8 +127,8 @@ class StubRadios:
     def why_unusable(self) -> str:
         return self.default.why_unusable()
 
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool:
-        return self.default.send_frame(frame, raw)
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
+        return self.default.send_frame(frame, raw, cut)
 
 
 class StubRegistry:

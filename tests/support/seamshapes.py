@@ -73,8 +73,8 @@ class LiveShape:
     def why_unusable(self) -> str:
         return self.line.why_unusable()
 
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool:
-        return self.line.send_frame(frame, raw)
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
+        return self.line.send_frame(frame, raw, cut)
 
     def choice(self, key: str) -> Any:
         return self.spec.value(key)
@@ -101,7 +101,7 @@ class FrozenAir:
     def why_unusable(self) -> str:
         return ""
 
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool:
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         return True
 
     def choice(self, key: str) -> Any:

@@ -413,7 +413,7 @@ class Passer:
     def _go(self, target: AirRadio, offer: Offer, now: datetime) -> None:
         """Send the frame; if taken, update tables, limits and counts and offer it to its rows."""
         packet = offer.packet
-        if not target.send_frame(offer.frame, offer.raw):
+        if not target.send_frame(offer.frame, offer.raw, packet.path_cut):
             log.debug(
                 "%s: the frame of %s passed from %s was not taken",
                 target.name,

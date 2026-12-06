@@ -525,9 +525,10 @@ class Tnc(TimedSource):
         self.stats.bytes_out += len(data)
         return True
 
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool:
-        """Send the frame; `raw` is its bytes when they are to go unchanged (the digipeater's)."""
-        return self._transmit(ax25.encode(frame) if raw is None else raw, frame)
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
+        """Send the frame; `raw` is its bytes when they are to go unchanged (the digipeater's); `cut`: its path
+        was cut before, a mark a packing radio carries on."""
+        return self._transmit(ax25.encode(frame) if raw is None else raw, frame, cut)
 
     async def send(self, data: bytes) -> bool:
         try:
@@ -537,7 +538,7 @@ class Tnc(TimedSource):
             return False
         return self._transmit(data, frame)
 
-    def _transmit(self, raw: bytes, frame: ax25.Frame) -> bool:
+    def _transmit(self, raw: bytes, frame: ax25.Frame, cut: bool = False) -> bool:
         if self.interlock is not None and self.interlock.refused("frame"):
             return False
         port = self._port
@@ -562,7 +563,9 @@ class Tnc(TimedSource):
             self._out.add(kind, lambda: self._send_now(port, [Outgoing(port, raw, frame)]))
             return True
         limits = self.rtype.limits
-        fitted = airpack.fit(raw, frame, limits.max_frame) if limits.packs and limits.max_frame is not None else None
+        fitted = (
+            airpack.fit(raw, frame, limits.max_frame, cut) if limits.packs and limits.max_frame is not None else None
+        )
         self.door.put(Outgoing(port, raw, frame, fitted), kind, time.monotonic())
         self._pump_soon()
         return True

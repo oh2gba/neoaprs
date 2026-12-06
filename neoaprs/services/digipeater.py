@@ -256,7 +256,7 @@ class Digipeater:
         if why is not None:
             self._filtered(radio.id, heard, packet, why, now)
             return
-        if not radio.send_frame(rep.frame, raw):
+        if not radio.send_frame(rep.frame, raw, packet.path_cut):
             log.warning("the digipeated frame of %s was not sent: the TNC would not take it", heard.source)
             return
         self.burst.take(radio.id, now)

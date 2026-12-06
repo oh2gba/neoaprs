@@ -84,6 +84,23 @@ async def test_a_frame_cut_to_fit_mercury_shows_its_mark_at_the_station_that_hea
 
 
 @SLOW
+async def test_a_cut_frame_digipeated_again_on_mercury_keeps_its_mark(tmp_path: Path) -> None:
+    w = AirWorld(tmp_path)
+    a = await w.add("OH2AAA", hf=True)
+    await w.add("OK1BB", 50.1, 14.4, hf=True, **{"hf/digipeat": "fillin"})
+    c = await w.add("OK1CC", 49.2, 16.6, hf=True)
+    w.hf_link("OH2AAA", "OK1CC", 1.0)
+    await w.start()
+    hops = tuple(ax25.Address.parse(h) for h in ("OH2RDP*", "OH2RCH-2*", "OH2GBA*", "OK1BB", "OH2ZZZ"))
+    passed = ax25.Frame(ax25.Address("APDR15"), ax25.Address("OH3XYZ", 9), hops, info=b">" + NOISE)
+    assert a.hf.send_frame(passed)
+    await w.run(120, stop=lambda: c.hf.stats.packets >= 1)
+    [heard] = [p for p in await c.packets() if p.source == "OH3XYZ-9"]
+    assert heard.path == ("OH2RCH-2*", "OH2GBA*", "OK1BB*", "OH2ZZZ"), "repeated by OK1BB, nothing more cut"
+    assert heard.path_cut, "the mark of the first cut is carried"
+
+
+@SLOW
 async def test_a_status_and_a_message_handed_together_go_in_one_frame_and_are_two_packets_in_order_at_the_other(
     tmp_path: Path,
 ) -> None:

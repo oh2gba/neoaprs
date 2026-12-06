@@ -54,7 +54,7 @@ class Radio(Protocol):
     @property
     def rtype(self) -> RadioType: ...
     def why_unusable(self) -> str: ...
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool: ...
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool: ...
 
 
 @runtime_checkable
@@ -132,8 +132,8 @@ class OldAir:
     def why_unusable(self) -> str:
         return self.radio.why_unusable()
 
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool:
-        return self.radio.send_frame(frame, raw)
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
+        return self.radio.send_frame(frame, raw, cut)
 
     def choice(self, key: str) -> Any:
         spec = old_spec(self._config(), self.id, key)

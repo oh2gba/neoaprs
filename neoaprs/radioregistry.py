@@ -237,8 +237,8 @@ class LiveRadio(Generic[B]):
     def state(self) -> Source.State:
         return self.line.state
 
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool:
-        return self.line.send_frame(frame, raw)
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
+        return self.line.send_frame(frame, raw, cut)
 
     def why_unusable(self) -> str:
         """Return the line's reason with this radio's id and name added."""

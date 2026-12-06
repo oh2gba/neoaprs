@@ -67,7 +67,7 @@ class FakeLine(Tnc):
     def why_unusable(self) -> str:
         return unusable_because(self.state)
 
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool:
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         if self.usable:
             self.sent.append(frame)
         return self.usable

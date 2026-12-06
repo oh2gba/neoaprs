@@ -286,7 +286,7 @@ class Air:
     def why_unusable(self) -> str:
         return ""
 
-    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None) -> bool:
+    def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         return True
 
     def choice(self, key: str) -> Any:

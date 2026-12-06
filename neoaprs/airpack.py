@@ -562,14 +562,15 @@ class Fit:
     raw: bytes
 
 
-def fit(raw: bytes, frame: ax25.Frame, most: int) -> Fit | None:
+def fit(raw: bytes, frame: ax25.Frame, most: int, cut: bool = False) -> Fit | None:
     """Return how the frame fits `most` bytes: plain; else packed; else packed with the path's oldest used
-    calls dropped, as few as needed. None if nothing fits."""
-    if len(raw) <= most:
+    calls dropped, as few as needed. None if nothing fits. A frame whose path was `cut` before goes packed, to
+    keep its mark."""
+    if len(raw) <= most and not cut:
         return Fit(Packed(frame), False, len(raw), raw)
     used = next((i for i, hop in enumerate(frame.path) if not hop.repeated), len(frame.path))
     for dropped in range(used + 1):
-        one = Packed(replace(frame, path=frame.path[dropped:]), dropped > 0)
+        one = Packed(replace(frame, path=frame.path[dropped:]), cut or dropped > 0)
         try:
             size = packed_size([one])
         except PackError:
