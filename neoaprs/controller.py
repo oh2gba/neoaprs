@@ -125,6 +125,7 @@ class Controller(Services):
         await self.dials.start()
         await self.prefbook.load()
         await self._load_keys()  # before messaging opens what comes in
+        await self.emailpeople.load()
         self.stationalerts.load()
         for start in (self.aloha.start, self.messaging.start, self.digipeater.start):
             await start()

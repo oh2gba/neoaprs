@@ -31,6 +31,7 @@ from neoaprs.station import Station
 
 from .callroutes import CallRoutes
 from .chatwire import ChatFreshMsg, ChatLineRow
+from .emailwire import EmailPerson
 from .neowire import NeoState
 from .digiwire import digi_topic
 from .hub import StateHub, Topic
@@ -109,6 +110,23 @@ def chat_topics(hub: StateHub, ctl: Controller) -> None:
     hub.add(Topic("neo", lambda: NeoState.of(ctl.neo.state, ctl.neo.can_say, ctl.neo.lines(), ctl.neo.pending())))
 
 
+def people_topic(hub: StateHub, ctl: Controller) -> Callable[[str], None]:
+    """Add the topic `email_people`; return what tells the hub that a person changed."""
+
+    def item(key: str) -> dict[str, Any] | None:
+        person = ctl.emailpeople.get(key)
+        return None if person is None else EmailPerson.of(person.name, person.address, person.added)
+
+    hub.add(
+        Topic(
+            "email_people",
+            lambda: {p.name.lower(): EmailPerson.of(p.name, p.address, p.added) for p in ctl.emailpeople.all()},
+            item,
+        )
+    )
+    return partial(hub.changed, "email_people")
+
+
 def default_path_on(config: Config, radio: RadioId | None) -> str:
     """Return the path Default sends on the radio (its own path setting, else its type's or the station's)."""
     if radio is None or config.radio(radio) is None:
@@ -171,6 +189,7 @@ class Topics:
                 self._station_key,
             )
         )
+        self._person_changed = people_topic(hub, ctl)
         hub.add(Topic("bulletins", lambda: {b.key: bulletin_row(b) for b in ctl.bulletins.records()}, self._bulletin))
         hub.add(
             Topic(
@@ -380,6 +399,7 @@ class Topics:
             (ctl.ownbulletins.removed, self._own_bulletin_changed),
             (ctl.prefbook.changed, self._pref_changed),
             (ctl.keyring.changed, self._key_changed),
+            (ctl.emailpeople.changed, self._person_changed),
             (ctl.keyring.own_changed, self._own_key_changed),
             (ctl.qruask.changed, self._qru_changed),
             (ctl.generalask.changed, self._general_changed),

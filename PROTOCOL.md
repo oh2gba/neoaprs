@@ -190,7 +190,7 @@ TypeScript types for both unions are in `ui/src/protocol/protocol.ts`, the JSON 
 
 ## Client to server
 
-76 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
+79 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
 
 ### `ping`
 
@@ -322,6 +322,33 @@ When the TNC is not connected the message is kept and its first attempt waits fo
 | `text` | string |  | (max 512 chars) |
 | `locked` | boolean | optional | true encrypts the message with the key shared with the station (its `seal` is `open`): the text may be UTF-8, at most 34 bytes. Refused while the daemon was started without `--encryption` (`lock.off`), while the station has not announced its key (`lock.no_key`), and when the text is over 34 bytes (`lock.too_long`) (default `false`) |
 | `radio` | integer \| null | optional | for a line to `CQ`, `ALL` or `QST` (that radio's CQ chat): the radio it goes out on, once, without an id, by that radio's path; the row's `radio_id` keeps it. Refused for any other addressee (default `null`; >= 1) |
+
+### `email_person_add`
+
+Tells the gateway `name address` as a message to `EMAIL-2` (as `send_message` sends it) and keeps the person, not yet `added`, once the message is kept: a `set` of its entry in the topic `email_people`, which replaces one of
+the same name in any letters. The name is one word, not `get`; the address one word with one `@`. Answered by the `set`, or by an `error` that names the reason (as for `send_message`).
+
+| field | type | | description |
+|---|---|---|---|
+| `name` | string |  | (max 512 chars) |
+| `address` | string |  | (max 512 chars) |
+
+### `email_person_remove`
+
+Tells the gateway `name R` as a message to `EMAIL-2` and forgets the person: a `del` of its entry. A name not kept is no error. Answered by the `del`, or by an `error`.
+
+| field | type | | description |
+|---|---|---|---|
+| `name` | string |  | (max 512 chars) |
+
+### `email_people_take`
+
+Hands over the people a page kept itself before the station did (versions before 0.40.0); nothing is sent to the gateway. A name the station keeps already stays as it is, one that is not a name and an address is left out.
+Answered by a `set` of each entry taken.
+
+| field | type | | description |
+|---|---|---|---|
+| `people` | EmailPersonGiven[] |  | (max 200 items) |
 
 ### `send_key`
 
@@ -1282,6 +1309,7 @@ The value of each topic (`state` carries it, a `replace` op brings a new one).
 | `station_prefs` | { [key: string]: StationPref } | what the operator set for each station that has anything set, by call: its own path (null where none is set), whether it is RF only and its alert. `set_station_path`, `clear_station_path`, `set_station_rf_only` and `set_station_alert` each give a `set` of the entry, or a `del` when nothing is left in it |
 | `messages` | { [key: string]: MessageRow } | every message by id (as text), all of them sent with the first `state`: a message that is new or changes is a `set` of its row, one that is deleted a `del`; none leaves on its own |
 | `station_keys` | { [key: string]: StationKey } | the public key each station announced for encrypted messages, by call: the fingerprint and when it was heard. A key heard is a `set`, `forget_station_key` a `del` |
+| `email_people` | { [key: string]: EmailPerson } | the people who may mail the station by their name in lower case: `email_person_add` and `email_people_take` give a `set` of the entry, `email_person_remove` a `del`, the gateway's answer `name added.` a `set` with `added` true |
 | `bulletins` | { [key: string]: BulletinRow } | the message board by `sender/slot` (`OH2XYZ/BLN1`): the bulletins, announcements, group bulletins and group messages heard and not deleted; one that is new or heard again is a `set` of its row, one that is deleted (`bulletin_delete`) a `del` |
 | `own_objects` | { [key: string]: OwnObjectRow } | the objects and items of ours by name: `object_set` makes or changes one (a `set` of its row, each time it is sent too), `object_kill` ends one (its row changes to `killing`, and is a `del` once the kill has been sent); a live one is also a row of `stations` |
 | `own_bulletins` | { [key: string]: OwnBulletinRow } | the bulletins, announcements and group bulletins of ours by slot (`BLN1`): `bulletin_post` posts one in a free slot (a `set` of its row, each time it is sent too), `bulletin_unpost` deletes one (a `del`) |
@@ -1820,6 +1848,26 @@ One finding of the check, as the doctor prints it.
 | `status` | "ok" \| "warn" \| "fail" |  | `ok`, `warn` (to look at) or `fail` (to fix) |
 | `text` | string |  | the finding, in English with the ports and paths of this computer (the doctor's own text) |
 | `fix` | string |  | what to do about it, in English; empty for a line that is `ok` |
+
+### EmailPerson
+
+A person who may mail the station: a shortcut name at the e-mail gateway `EMAIL-2` and the address it stands for. The values of the topic `email_people`, keyed by the name in lower case.
+
+| field | type | | description |
+|---|---|---|---|
+| `name` | string |  | the shortcut name, one word, as it was given |
+| `address` | string |  | the e-mail address it stands for |
+| `added` | boolean |  | the gateway answered `name added.` after the message that told it; false while that answer has not come |
+
+### EmailPersonGiven
+
+
+
+| field | type | | description |
+|---|---|---|---|
+| `name` | string |  | (max 512 chars) |
+| `address` | string |  | (max 512 chars) |
+| `added` | boolean |  |  |
 
 ### ExtensionValues
 

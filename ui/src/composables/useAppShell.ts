@@ -157,7 +157,7 @@ const shared = ({ alerts, chat, neo, openNeo }: ReturnType<typeof useTabs>) => (
 function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof usePanel>) {
   const { messages, send } = daemon;
   const talk = useMessagesView(messages, panel, send, daemon.messagesLoaded);
-  const mail = useEmail(messages, panel, send, daemon.messagesLoaded);
+  const mail = useEmail(messages, panel, send, daemon.messagesLoaded, daemon.emailPeople);
   const board = useBulletins(daemon.bulletins, panel, daemon.bulletinsLoaded);
   const alerts = useBrowserAlerts(
     {

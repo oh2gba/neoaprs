@@ -12,6 +12,7 @@ export const TOPIC_NAMES = [
   "station_prefs",
   "messages",
   "station_keys",
+  "email_people",
   "bulletins",
   "own_objects",
   "own_bulletins",

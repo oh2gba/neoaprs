@@ -39,6 +39,7 @@ from .messagesql import (
     update_message,
 )
 from .packetcodec import parse_stamp, stamp
+from .peoplesql import all_people, confirm_person, delete_person, save_person
 from .pref import Alert
 from .radiotype import FM_ID, RadioId
 
@@ -246,6 +247,24 @@ class MessageLog(DbLog):
 
     async def forget_key(self, call: str) -> bool:
         return await self._done(lambda conn: delete_key(conn, call), "a station's key could not be removed")
+
+    # ---- the people who may mail the station (table email_person)
+    async def people(self) -> list[Row]:
+        """Return (name, address, since, added) for each person, by name."""
+        return await self._read(all_people, [])
+
+    async def save_person(self, name: str, address: str, since: int, added: bool) -> bool:
+        """Store a person, replacing one of the same name in any letters."""
+        return await self._done(
+            lambda conn: save_person(conn, name, address, since, added), "a person could not be kept"
+        )
+
+    def confirm_person(self, name: str) -> bool:
+        """Queue the mark that the gateway answered the person's setting up; False if not queued."""
+        return self._append(lambda conn: confirm_person(conn, name))
+
+    async def forget_person(self, name: str) -> bool:
+        return await self._done(lambda conn: delete_person(conn, name), "a person could not be removed")
 
     # ---- per-station settings (tables station_pref and station_path)
     async def prefs(self, *, radio: RadioId = FM_ID) -> dict[str, tuple[str | None, frozenset[RadioId], Alert | None]]:

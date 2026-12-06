@@ -17,7 +17,7 @@ from neoaprs.controller import Controller
 from neoaprs.radioregistry import unavailable_types
 from neoaprs.tasks import TaskSet, every
 
-from . import handlers, layerhandlers, righandlers, satellitehandlers  # noqa: F401  (importing the modules registers the handlers)
+from . import emailhandlers, handlers, layerhandlers, righandlers, satellitehandlers  # noqa: F401  (importing the modules registers the handlers)
 from .dispatch import Dispatcher
 from .hub import StateHub
 from .hubwire import PROTOCOL

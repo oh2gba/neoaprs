@@ -3,7 +3,6 @@ import { message } from "@/test/fixtures";
 import {
   ADDRESSES_KEPT,
   GET_HELD,
-  addLine,
   canAddPerson,
   canSendEmail,
   emailBytesLeft,
@@ -16,7 +15,6 @@ import {
   parseAddresses,
   parsePeople,
   rememberAddress,
-  removeLine,
   sentNoAnswer,
   shortcutOf,
 } from "@/lib/email";
@@ -168,14 +166,14 @@ describe("the people who may mail the station", () => {
     expect(shortcutOf("neo", people)).toBeNull();
   });
 
-  it("builds the lines for the gateway and tells which name and address it takes", () => {
-    expect(addLine({ name: "neo", address: "someone@example.org" })).toBe("neo someone@example.org");
-    expect(removeLine("neo")).toBe("neo R");
+  it("tells which name and address the gateway takes", () => {
     expect(canAddPerson("neo", "someone@example.org")).toBe(true);
     expect(canAddPerson("", "someone@example.org")).toBe(false);
     expect(canAddPerson("a b", "someone@example.org")).toBe(false);
     expect(canAddPerson("neo", "someone")).toBe(false);
     expect(canAddPerson("get", "someone@example.org")).toBe(false);
+    expect(canAddPerson("ne|o", "someone@example.org")).toBe(false);
+    expect(canAddPerson("neo", `${"a".repeat(60)}@example.org`)).toBe(false);
   });
 
   it("tells a mail that was sent and got no answer from one that failed for another reason", () => {

@@ -1861,6 +1861,122 @@
       "title": "DoctorRunCommand",
       "type": "object"
     },
+    "EmailPeopleTake": {
+      "additionalProperties": false,
+      "description": "Hands over the people a page kept itself before the station did (versions before 0.40.0); nothing is sent to the gateway. A name the station keeps already stays as it is, one that is not a name and an address is left out.\nAnswered by a `set` of each entry taken.",
+      "properties": {
+        "cmd": {
+          "const": "email_people_take",
+          "type": "string"
+        },
+        "people": {
+          "items": {
+            "$ref": "#/$defs/EmailPersonGiven"
+          },
+          "maxItems": 200,
+          "type": "array"
+        }
+      },
+      "required": [
+        "cmd",
+        "people"
+      ],
+      "title": "EmailPeopleTakeCommand",
+      "type": "object"
+    },
+    "EmailPerson": {
+      "additionalProperties": false,
+      "description": "A person who may mail the station: a shortcut name at the e-mail gateway `EMAIL-2` and the address it stands for. The values of the topic `email_people`, keyed by the name in lower case.",
+      "properties": {
+        "name": {
+          "description": "the shortcut name, one word, as it was given",
+          "type": "string"
+        },
+        "address": {
+          "description": "the e-mail address it stands for",
+          "type": "string"
+        },
+        "added": {
+          "description": "the gateway answered `name added.` after the message that told it; false while that answer has not come",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "added"
+      ],
+      "title": "EmailPerson",
+      "type": "object"
+    },
+    "EmailPersonAdd": {
+      "additionalProperties": false,
+      "description": "Tells the gateway `name address` as a message to `EMAIL-2` (as `send_message` sends it) and keeps the person, not yet `added`, once the message is kept: a `set` of its entry in the topic `email_people`, which replaces one of\nthe same name in any letters. The name is one word, not `get`; the address one word with one `@`. Answered by the `set`, or by an `error` that names the reason (as for `send_message`).",
+      "properties": {
+        "cmd": {
+          "const": "email_person_add",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 512,
+          "type": "string"
+        },
+        "address": {
+          "maxLength": 512,
+          "type": "string"
+        }
+      },
+      "required": [
+        "cmd",
+        "name",
+        "address"
+      ],
+      "title": "EmailPersonAddCommand",
+      "type": "object"
+    },
+    "EmailPersonGiven": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 512,
+          "type": "string"
+        },
+        "address": {
+          "maxLength": 512,
+          "type": "string"
+        },
+        "added": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "added"
+      ],
+      "title": "EmailPersonGiven",
+      "type": "object"
+    },
+    "EmailPersonRemove": {
+      "additionalProperties": false,
+      "description": "Tells the gateway `name R` as a message to `EMAIL-2` and forgets the person: a `del` of its entry. A name not kept is no error. Answered by the `del`, or by an `error`.",
+      "properties": {
+        "cmd": {
+          "const": "email_person_remove",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 512,
+          "type": "string"
+        }
+      },
+      "required": [
+        "cmd",
+        "name"
+      ],
+      "title": "EmailPersonRemoveCommand",
+      "type": "object"
+    },
     "Error": {
       "additionalProperties": false,
       "description": "A command that could not be done. A frame the daemon could not understand is answered the same way, naming the command, the field and the problem; nothing was changed. A page goes by `cmd`, `key`\nand `code` (with the sentence of `why` for a refusal that passes another's on); `text` is the English sentence for the log, which the page never shows: a code it has no sentence for is said with its plain\nwords of a failure.",
@@ -10229,6 +10345,13 @@
           "description": "the public key each station announced for encrypted messages, by call: the fingerprint and when it was heard. A key heard is a `set`, `forget_station_key` a `del`",
           "type": "object"
         },
+        "email_people": {
+          "additionalProperties": {
+            "$ref": "#/$defs/EmailPerson"
+          },
+          "description": "the people who may mail the station by their name in lower case: `email_person_add` and `email_people_take` give a `set` of the entry, `email_person_remove` a `del`, the gateway's answer `name added.` a `set` with `added` true",
+          "type": "object"
+        },
         "bulletins": {
           "additionalProperties": {
             "$ref": "#/$defs/BulletinRow"
@@ -10320,6 +10443,7 @@
         "station_prefs",
         "messages",
         "station_keys",
+        "email_people",
         "bulletins",
         "own_objects",
         "own_bulletins",
@@ -10835,6 +10959,9 @@
           "clear_station_path": "#/$defs/ClearStationPath",
           "conversation_delete": "#/$defs/ConversationDelete",
           "doctor_run": "#/$defs/DoctorRun",
+          "email_people_take": "#/$defs/EmailPeopleTake",
+          "email_person_add": "#/$defs/EmailPersonAdd",
+          "email_person_remove": "#/$defs/EmailPersonRemove",
           "find_radio": "#/$defs/FindRadio",
           "find_radio_cancel": "#/$defs/FindRadioCancel",
           "forget_all_stations": "#/$defs/ForgetAllStations",
@@ -10950,6 +11077,15 @@
         },
         {
           "$ref": "#/$defs/SendMessage"
+        },
+        {
+          "$ref": "#/$defs/EmailPersonAdd"
+        },
+        {
+          "$ref": "#/$defs/EmailPersonRemove"
+        },
+        {
+          "$ref": "#/$defs/EmailPeopleTake"
         },
         {
           "$ref": "#/$defs/SendKey"

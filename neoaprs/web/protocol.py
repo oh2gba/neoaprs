@@ -98,6 +98,7 @@ from .prefwire import ClearStationPath, SetStationAlert, SetStationPath, SetStat
 from .chatwire import ChatFreshMsg, ChatLineRow, ChatSay, ChatState
 from .neowire import NeoLook, NeoSay, NeoState
 from .digiwire import DigiLogRow
+from .emailwire import EmailPeopleTake, EmailPerson, EmailPersonAdd, EmailPersonRemove
 from .stationwire import CallRoute, ForgetAllStations, ForgetStation, StationRow, StationTrack, StationTrackMsg
 from .supportwire import PageError
 from .tncwire import Frequencies, FrequenciesState, RadioRow
@@ -123,6 +124,9 @@ AnyCommand = Union[
     BeaconNow,
     StatusNow,
     SendMessage,
+    EmailPersonAdd,
+    EmailPersonRemove,
+    EmailPeopleTake,
     SendKey,
     ForgetStationKey,
     NewMessageKey,
@@ -220,6 +224,9 @@ class TopicValues(_Model):
     station_keys: dict[str, StationKey] = Field(
         description="the public key each station announced for encrypted messages, by call: the fingerprint and when it was heard. A key heard is a `set`, `forget_station_key` a `del`"
     )
+    email_people: dict[str, EmailPerson] = Field(
+        description="the people who may mail the station by their name in lower case: `email_person_add` and `email_people_take` give a `set` of the entry, `email_person_remove` a `del`, the gateway's answer `name added.` a `set` with `added` true"
+    )
     bulletins: dict[str, BulletinRow] = Field(
         description="the message board by `sender/slot` (`OH2XYZ/BLN1`): the bulletins, announcements, group bulletins and group messages heard and not deleted; one that is new or heard again is a `set` of its row, one that is deleted (`bulletin_delete`) a `del`"
     )
@@ -282,6 +289,7 @@ TOPIC_ITEMS: dict[str, "TypeAdapter[Any]"] = {
     "bulletins": TypeAdapter(BulletinRow),
     "station_prefs": TypeAdapter(StationPref),
     "station_keys": TypeAdapter(StationKey),
+    "email_people": TypeAdapter(EmailPerson),
     "own_objects": TypeAdapter(OwnObjectRow),
     "own_bulletins": TypeAdapter(OwnBulletinRow),
     "chat_lines": TypeAdapter(ChatLineRow),
