@@ -56,6 +56,8 @@ class Limits:
     max_kiss: int | None = None
     # a frame too long for `max_frame` is packed, and its path cut, where that makes it fit (airpack.py)
     packs: bool = False
+    # the modem does not listen before it sends: frames wait in the door for a clear channel (txdoor.py)
+    waits: bool = False
 
     def too_long(self, raw: bytes, text: bytes) -> str | None:
         """Return why a frame is longer than the radio carries, as a clause, or None."""

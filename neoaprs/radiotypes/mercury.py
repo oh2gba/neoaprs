@@ -11,7 +11,7 @@ from neoaprs.configvalues import mercury_keying
 from neoaprs.mercury import BROADCAST_PORT, CONTROL_OFFSET
 from neoaprs.mercuryscope import TX_GAIN_MAX_DB, TX_GAIN_MIN_DB
 from neoaprs.radiotype import Can, Field, RadioType
-from neoaprs.radiotypes.common import DIAL_FIELDS, HF_ALLOWED, HF_LIMITS, MERCURY_PATH, RIG_FIELDS, fields_of
+from neoaprs.radiotypes.common import DIAL_FIELDS, HF_ALLOWED, MERCURY_LIMITS, MERCURY_PATH, RIG_FIELDS, fields_of
 from neoaprs.radiotypes.kisstcp import TCP_HOST, TCP_PORT
 from neoaprs.tncprofile import MERCURY, MERCURY_OWN
 
@@ -47,7 +47,7 @@ TYPES: tuple[RadioType, ...] = (
         "mercury",
         MERCURY.key,
         fields_of((SOUND_CARD, *RIG_FIELDS, KEYING, TX_GAIN, TX_CARD, RX_CARD, PSK_REPORT, *DIAL_FIELDS), HF_ALLOWED),
-        HF_LIMITS,
+        MERCURY_LIMITS,
         HF_ALLOWED,
         Can(
             find=False,
@@ -72,7 +72,7 @@ TYPES: tuple[RadioType, ...] = (
         "mercury",
         MERCURY_OWN.key,
         fields_of((TCP_HOST, OWN_PORT, *RIG_FIELDS, PSK_REPORT, *DIAL_FIELDS), HF_ALLOWED),
-        HF_LIMITS,
+        MERCURY_LIMITS,
         HF_ALLOWED,
         Can(
             find=False,

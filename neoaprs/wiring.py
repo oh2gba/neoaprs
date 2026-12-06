@@ -134,6 +134,7 @@ def wire_radio(parts: Services, radio: Radio, wired: list[object]) -> None:
     line, modem, card, beacon, id = radio.line, radio.driver.modem, radio.driver.card, radio.beacon, radio.id
     if first_time(line):
         line.packet.connect(parts.radio_packet.emit)
+        line.unsent.connect(lambda frame, stale: parts.messaging.unsent(id, frame, stale))
         line.state_changed.connect(lambda state: _remember_port(parts, radio, state))
         line.state_changed.connect(lambda state: parts.radio_changed.emit(id))
         line.changed.connect(lambda: parts.radio_changed.emit(id))

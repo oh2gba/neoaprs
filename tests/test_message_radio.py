@@ -19,7 +19,7 @@ from neoaprs.message import EMAIL_GATEWAY, FIRST_WAIT_SEC, MessageRecord, Messag
 from neoaprs.messagelog import MessageLog
 from neoaprs.radiospec import RadioHeard
 from neoaprs.radiotype import FM_ID, HF_ID
-from neoaprs.radiotypes.common import FM_LIMITS, HF_LIMITS
+from neoaprs.radiotypes.common import FM_LIMITS, HF_LIMITS, MERCURY_LIMITS
 from neoaprs.packet import Message, Packet
 from neoaprs.radioregistry import RadioRegistry
 from neoaprs.radiotypes import type_of
@@ -358,7 +358,7 @@ def test_what_the_services_are_given_until_the_registry_is_read_as_a_radio_pick_
         )
     ] == [old.hf, old.fm, old.hf, old.fm, old.hf]  # type: ignore[union-attr, attr-defined]
     assert (
-        pick.get(HF_ID).limits == HF_LIMITS
+        pick.get(HF_ID).limits == MERCURY_LIMITS
         and pick.get(HF_ID).allowed.paths
         and pick.get(FM_ID).allowed.paths
         and pick.get(3) is None

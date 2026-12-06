@@ -29,6 +29,7 @@ log = logging.getLogger("neoaprs.update")
 
 TIMEOUT_SEC = 30.0
 MAX_BYTES = 8192
+POST_ANSWER_MAX_BYTES = 65536
 # per wait for the server while the support file uploads
 SEND_TIMEOUT_SEC = 60.0
 # a layer's request, its whole answer included
@@ -342,7 +343,11 @@ async def post(
 ) -> tuple[int, bytes] | None:
     try:
         return await asyncio.wait_for(
-            in_thread(lambda: post_form(url, fields, files, version, platform), "support-send"), POST_TOTAL_SEC
+            in_thread(
+                lambda: post_form(url, fields, files, version, platform, max_bytes=POST_ANSWER_MAX_BYTES),
+                "support-send",
+            ),
+            POST_TOTAL_SEC,
         )
     except TimeoutError:
         log.debug("sending the support logs did not end within %g s", POST_TOTAL_SEC)

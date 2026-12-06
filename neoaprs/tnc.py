@@ -152,6 +152,7 @@ class Tnc(TimedSource):
         self.remembered = False
         self.backoff = backoff or Backoff()
         self.packet: Signal[[Packet]] = Signal("tnc.packet")
+        self.unsent: Signal[[ax25.Frame, bool]] = Signal("tnc.unsent")
         self.path = ""
         self._search = PortSearch(self._spawn, self._note, PROMPT, lambda: self.label)
         self._entry = KissEntry(
@@ -478,6 +479,8 @@ class Tnc(TimedSource):
         lambda self: self._port is not None and self._reader.entered and not self._reader.kiss_seen
     )
     is_dummy = property(lambda self: self.profile.transport == "dummy")
+    # the type's limits; `waits`: a frame handed may wait in the door and is written later
+    limits = property(lambda self: self.rtype.limits)
     # the line brings lines of text and no KISS frame (tncmode.TextWatch)
     sends_text = property(lambda self: self._port is not None and self._reader.text_watch.alarm)
 

@@ -230,3 +230,9 @@ def test_the_wheels_script_sets_the_cross_variables_for_the_one_build_and_runs_n
     )
     assert "uv pip install" in text and "maturin==" in text, "maturin is installed before the variables are set"
     assert text.index("maturin-env/bin/python") < text.index("\n    env ")
+
+
+async def test_a_port_with_a_line_break_never_reaches_the_bridge(bridge: FakeBridge) -> None:
+    with pytest.raises(OSError):
+        await asyncio.to_thread(androidbt.ask, f"OPEN bt://{ADDRESS}\nLIST", 5.0)
+    assert bridge.asked == []

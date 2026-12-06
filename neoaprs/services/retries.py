@@ -24,6 +24,7 @@ from neoaprs.services.radioset import AirRadio, RadioPick, first_sender
 from neoaprs.tasks import every
 
 log = logging.getLogger("neoaprs.messaging")
+INTERNET = -1  # the Internet connection among the ways whose waiting is logged once (_told_down)
 
 
 class Host(Protocol):
@@ -36,6 +37,7 @@ class Host(Protocol):
     def radio_of(self, record: MessageRecord) -> AirRadio | None: ...
     def internet_open(self) -> bool: ...
     def by_internet(self, to: str) -> bool: ...
+    def internet_chosen(self, to: str) -> bool: ...
 
 
 class Retries:
@@ -113,8 +115,13 @@ class Retries:
 
     def radio_up(self, record: MessageRecord | None = None) -> bool:
         """Return whether an attempt can be made now; log once per radio that attempts wait."""
-        if record is not None and record.direction == "out" and self._host.by_internet(record.to_call):
-            return True
+        if record is not None and record.direction == "out" and self._host.internet_chosen(record.to_call):
+            if self._host.internet_open():
+                return True
+            if INTERNET not in self._told_down:
+                self._told_down.add(INTERNET)
+                log.warning("message %d to %s waits for the Internet connection", record.id, record.to_call)
+            return False
         radio = first_sender(as_pick(self._given, self._config)) if record is None else self._host.radio_of(record)
         if radio is not None and radio.usable:
             return True
@@ -142,6 +149,8 @@ class Retries:
         radios = as_pick(self._given, self._config).senders()
         for radio in radios:
             self._watch(radio, now, shut)
+        if self._host.internet_open():
+            self._told_down.discard(INTERNET)
         if shut or not (any(radio.usable for radio in radios) or self._host.internet_open()):
             if any(now >= due for due in self._due.values()):
                 if shut:
@@ -152,26 +161,30 @@ class Retries:
         if self._first is not None:
             self._first()
         for number, due in list(self._due.items()):
-            record, due = self._sane(number, due, now)
-            if (
-                record is None
-                or (now < due and not (self._waits and self._waits.now_once(record)))
-                or not self.radio_up(record)
-            ):
-                continue
-            if record.attempts >= record.attempts_max:
-                state: State = "unconfirmed" if record.attempts_max <= UNCONFIRMED_MAX else "failed"
-                log.log(
-                    logging.INFO if state == "unconfirmed" else logging.WARNING,
-                    "message %d to %s is %s: no answer after %d attempts",
-                    record.id,
-                    record.to_call,
-                    state,
-                    record.attempts,
-                )
-                self._host.put(replace(record, state=state))
-            else:
-                self._host.attempt(record)
+            self._attend(number, due, now)
+
+    def _attend(self, number: int, due: datetime, now: datetime) -> None:
+        """Make the message's attempt that is due, or end it after its last."""
+        record, due = self._sane(number, due, now)
+        if record is None or (now < due and not (self._waits and self._waits.now_once(record))):
+            return
+        exhausted = record.attempts >= record.attempts_max
+        # a message whose way is the Internet ends after its last wait also while the connection is down
+        if not (exhausted and self._host.internet_chosen(record.to_call)) and not self.radio_up(record):
+            return
+        if not exhausted:
+            self._host.attempt(record)
+            return
+        state: State = "unconfirmed" if record.attempts_max <= UNCONFIRMED_MAX else "failed"
+        log.log(
+            logging.INFO if state == "unconfirmed" else logging.WARNING,
+            "message %d to %s is %s: no answer after %d attempts",
+            record.id,
+            record.to_call,
+            state,
+            record.attempts,
+        )
+        self._host.put(replace(record, state=state))
 
     def end_too_long(self, record: MessageRecord, why: Exception) -> MessageRecord:
         """Fail a message whose frame no longer fits its radio; no attempt is counted."""

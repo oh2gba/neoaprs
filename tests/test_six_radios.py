@@ -75,15 +75,15 @@ OUT = {
     # first box).
     FM1: {"beacon": 72, "status": 25, "bulletin": 14, "query": 1, "message": 5, "ack": 1},
     # Every 30 minutes, each in its slot after its pause, but for its two hours off; the message to the city (it heard
-    # the city last of the three) and the first two attempts to the quiet city before it was
-    # switched off.
-    HF1: {"beacon": 44, "message": 3, "ack": 1},
+    # the city last of the three) and the first attempt to the quiet city before it was switched off (the
+    # retry due a simulated half minute later waits for the copy still in the door, which waits real seconds).
+    HF1: {"beacon": 44, "message": 2, "ack": 1},
     # Send on unticked: no beacon; the object set for it and LoRa (at 0, 1, 3, 7, 15 and 31 minutes,
     # then every 30, LoRa's floor, on both: 6 + 44); its home station's message.
     FM2: {"object": 50, "message": 1, "ack": 1},
     HF2: {"beacon": 48},
-    # The last two attempts to the quiet city, once HF1 was off.
-    HF3: {"beacon": 48, "message": 2},
+    # The last three attempts to the quiet city, once HF1 was off.
+    HF3: {"beacon": 48, "message": 3},
     LORA: {"beacon": 48, "object": 50, "query": 1, "message": 1, "ack": 1},
 }
 # The paths our own frames went by on each radio, by kind (the digipeater's repeats aside): the
@@ -103,10 +103,10 @@ PATHS = {
         ("message", "WIDE1-1,WIDE2-1"): 4,
         ("ack", ""): 1,
     },
-    HF1: {("beacon", "WIDE1-1"): 44, ("message", ""): 3, ("ack", ""): 1},
+    HF1: {("beacon", "WIDE1-1"): 44, ("message", ""): 2, ("ack", ""): 1},
     FM2: {("object", "WIDE2-2"): 50, ("message", ""): 1, ("ack", ""): 1},
     HF2: {("beacon", "WIDE1-1"): 48},
-    HF3: {("beacon", "WIDE1-1"): 48, ("message", "WIDE1-1"): 2},
+    HF3: {("beacon", "WIDE1-1"): 48, ("message", ""): 1, ("message", "WIDE1-1"): 2},
     LORA: {
         ("beacon", "WIDE1-1"): 48,
         ("object", "WIDE1-1"): 50,

@@ -47,11 +47,40 @@ if (!is_file($log) || (int) filesize($log) < 5 * 1024 * 1024) {
 
 // Where the site has private/ (neo.oh2gba.eu), the first time an installation's number is seen is
 // kept as a file named by the number's SHA-256, holding that time: Sked and Neo take a line from
-// that installation ten minutes after it (private/neo.php).
+// that installation ten minutes after it (private/neo.php). One address makes at most NEW_IDS_A_DAY
+// new ones; only a salted hash of the address is kept, for a day.
+const NEW_IDS_A_DAY = 5;
+
+/** Count a new id of this address; false when it made NEW_IDS_A_DAY in the last day. */
+function new_id_allowed(string $dir, int $now): bool
+{
+    $saltFile = "$dir/ids-salt";
+    if (!is_file($saltFile)) @file_put_contents($saltFile, bin2hex(random_bytes(16)), LOCK_EX);
+    $key = substr(hash('sha256', trim((string) @file_get_contents($saltFile)) . '|' . (string) ($_SERVER['REMOTE_ADDR'] ?? '')), 0, 16);
+    $h = @fopen("$dir/ids-new.json", 'c+');
+    if ($h === false) return false;
+    flock($h, LOCK_EX);
+    $seen = json_decode((string) stream_get_contents($h), true);
+    $kept = [];
+    foreach (is_array($seen) ? $seen : [] as $k => $times) {
+        $times = is_array($times) ? array_values(array_filter($times, fn($t) => is_int($t) && $t > $now - 86400)) : [];
+        if ($times) $kept[$k] = $times;
+    }
+    $ok = count($kept[$key] ?? []) < NEW_IDS_A_DAY;
+    if ($ok) $kept[$key][] = $now;
+    ftruncate($h, 0);
+    rewind($h);
+    fwrite($h, (string) json_encode($kept));
+    flock($h, LOCK_UN);
+    fclose($h);
+    return $ok;
+}
+
 if (strlen($id) === 32 && is_dir(__DIR__ . '/private')) {
     $ids = __DIR__ . '/private/ids';
-    if (is_dir($ids) || @mkdir($ids, 0700)) {
-        $first = @fopen($ids . '/' . hash('sha256', $id), 'x');
+    $kept = $ids . '/' . hash('sha256', $id);
+    if ((is_dir($ids) || @mkdir($ids, 0700)) && !is_file($kept) && new_id_allowed(__DIR__ . '/private', time())) {
+        $first = @fopen($kept, 'x');
         if ($first !== false) {
             fwrite($first, (string) time());
             fclose($first);

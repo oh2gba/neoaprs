@@ -57,6 +57,7 @@ class Pending:
     at: datetime
     report: tuple[str, tuple[str, bytes] | None] | None = None
     due: float = 0.0
+    tries: int = 0
     stuck: bool = False  # the server will never take it (the installation is blocked)
     sending: bool = field(default=False, compare=False)
 

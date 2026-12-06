@@ -69,7 +69,7 @@ class LineAir:
 
     @property
     def limits(self) -> Limits:
-        return replace(self.line.rtype.limits, max_frame=self.line.max_frame)
+        return replace(self.line.rtype.limits, max_frame=self.line.max_frame, waits=False)  # the stub has no door
 
     @property
     def allowed(self) -> Allowed:

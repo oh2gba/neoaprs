@@ -270,6 +270,19 @@ class OpenWay(Host):
     def by_internet(self, to: str) -> bool:
         return is_internet_service(to)
 
+    def internet_chosen(self, to: str) -> bool:
+        return is_internet_service(to)
+
+
+class DownWay(OpenWay):
+    """A host whose way for the internet services is the Internet, and the connection is down."""
+
+    def internet_open(self) -> bool:
+        return False
+
+    def by_internet(self, to: str) -> bool:
+        return False
+
 
 def test_with_every_radio_away_a_message_to_a_service_goes_over_an_open_internet_way_and_no_other(
     caplog: pytest.LogCaptureFixture,
@@ -289,3 +302,17 @@ def test_with_every_radio_away_a_message_to_a_service_goes_over_an_open_internet
     s.to(1)
     s.retries.tick()
     assert s.host.attempted == [1]
+
+
+def test_a_mail_whose_way_is_the_internet_waits_for_it_and_ends_after_its_last_wait_while_it_is_down(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    at = FixedClock()()
+    waiting, used = record(1, "EMAIL-2", at), replace(record(2, "EMAIL-2", at), attempts=2, attempts_max=2)
+    s = Station(waiting, used, host=DownWay)
+    with caplog.at_level(logging.WARNING, "neoaprs.messaging"):
+        assert s.retries.radio_up(waiting) is False and s.retries.radio_up(waiting) is False
+    assert [r.getMessage() for r in caplog.records] == ["message 1 to EMAIL-2 waits for the Internet connection"]
+    s.to(2)
+    s.retries.tick()
+    assert s.host.attempted == [] and s.host.records[2].state == "unconfirmed", "no answer after its last attempt"
