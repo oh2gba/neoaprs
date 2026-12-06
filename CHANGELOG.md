@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.40.2
+
 - **Windows:** after several updates the window stayed empty and NeoAPRS did not come up; an update now clears the files of earlier versions.
 - [HG7WHD] **Frequencies:** the suggested 10 m dial is 28.1850 MHz USB.
 - [IK2XYA] **Chats:** a day line, what each chat is in its top bar, right-click copies a line's text or call.
