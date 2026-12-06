@@ -1,13 +1,28 @@
 # The Android app (packaging/android, experimental): the wheels (pydantic-core built for Android with the
-# NDK), the release APK (signed with the key of the secrets when they are set, else with the runner's
-# debug key) and the debug APK, then on Google's emulator: the release APK installs, starts and its page
-# answers; the debug APK's Bluetooth bridge carries a pretend TNC's recorded KISS frames to the page.
-# Nothing else waits for this workflow: the release does not depend on it. By hand only, until it has passed on
-# GitHub once.
+# NDK), the release APK and the debug APK, then on Google's emulator: the release APK installs, starts and its
+# page answers; the debug APK's Bluetooth bridge carries a pretend TNC's recorded KISS frames to the page.
+# release.yml calls it with `release: true` and attaches the APK to the release: the key of the secrets must
+# be there then, and a missing one stops the run. By hand the APK is signed with the runner's debug key when
+# the secrets are not set.
 name: android
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: "Called by the release: a missing signing key is an error"
+        type: boolean
+        default: false
+    secrets:
+      NEOAPRS_ANDROID_KEYSTORE_BASE64:
+        required: false
+      NEOAPRS_ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      NEOAPRS_ANDROID_KEY_PASSWORD:
+        required: false
+      NEOAPRS_ANDROID_KEY_ALIAS:
+        required: false
 
 permissions:
   contents: read
@@ -17,8 +32,8 @@ env:
   UV_FROZEN: "1"
 
 concurrency:
-  group: android-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-${{ inputs.release && 'release' || 'manual' }}-${{ github.ref }}
+  cancel-in-progress: ${{ !inputs.release }}
 
 jobs:
   apk:
@@ -47,6 +62,7 @@ jobs:
       - name: The APKs
         working-directory: packaging/android
         env:
+          FOR_RELEASE: ${{ inputs.release }}
           KEYSTORE_BASE64: ${{ secrets.NEOAPRS_ANDROID_KEYSTORE_BASE64 }}
           NEOAPRS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.NEOAPRS_ANDROID_KEYSTORE_PASSWORD }}
           NEOAPRS_ANDROID_KEY_ALIAS: ${{ secrets.NEOAPRS_ANDROID_KEY_ALIAS }}
@@ -54,6 +70,11 @@ jobs:
         run: |
           NEOAPRS_ANDROID_BUILD_PYTHON="$(uv python find 3.13)"
           export NEOAPRS_ANDROID_BUILD_PYTHON
+          if [ "$FOR_RELEASE" = true ]; then
+            for name in KEYSTORE_BASE64 NEOAPRS_ANDROID_KEYSTORE_PASSWORD NEOAPRS_ANDROID_KEY_ALIAS NEOAPRS_ANDROID_KEY_PASSWORD; do
+              [ -n "${!name}" ] || { echo "::error::the secret for $name is not set: a release never ships an APK signed with a debug key"; exit 1; }
+            done
+          fi
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/neoaprs-android.jks"
             export NEOAPRS_ANDROID_KEYSTORE="$RUNNER_TEMP/neoaprs-android.jks"
@@ -73,6 +94,7 @@ jobs:
           name: neoaprs-android-apk
           path: dist-android/*.apk
           if-no-files-found: error
+          overwrite: true
       - name: KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -95,3 +117,4 @@ jobs:
           name: neoaprs-android-emulator
           path: ${{ runner.temp }}/emulator
           if-no-files-found: ignore
+          overwrite: true

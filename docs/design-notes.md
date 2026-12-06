@@ -2393,7 +2393,7 @@ protection, Dependabot alerts, code scanning, immutable releases, actions pinned
 with the committed one only when ui/ changed since the last tag, runs scripts/check, commits, pushes, waits for
 the CI run of that commit, tags `v<VERSION>` on that commit and pushes the tag, waits for the release run (which
 leaves a draft), signs SHA256SUMS, uploads SHA256SUMS.sig, checks it with the program's public key, publishes
-the release, and checks that it is published (not a draft, its 15 files, the signature holding, every download
+the release, and checks that it is published (not a draft, its 16 files, the signature holding, every download
 link answering). With `--deploy` it uploads the version page (server/deploy.sh, which needs the operator's
 Bitwarden session; without it the command is printed). When a fix came after the release commit and no tag is
 made yet, HEAD is the release (its CI run, the tag on it) if it has the same VERSION and changelog section; a
@@ -2408,8 +2408,8 @@ token from BWS_ACCESS_TOKEN and its server from BWS_SERVER_URL) into memory; it 
 file or put in a command line. bws is the only program given BWS_ACCESS_TOKEN and NEOAPRS_SIGNING_SECRET_ID:
 scripts/check, git and its hooks, gh and server/deploy.sh run without them, so that no install script of
 `npm ci`, a test, tool or hook can read the key. The script uses the operator's own `gh`, as the anonymous API
-of a sandbox hits GitHub's rate limit at once. The 15 files of a release are the installer, the AppImage, the
-macOS disk image and the two packages, the five again under fixed names, the source tarball (for packagers),
+of a sandbox hits GitHub's rate limit at once. The 16 files of a release are the installer, the AppImage, the
+macOS disk image and the two packages, the experimental Android APK, the five again under fixed names, the source tarball (for packagers),
 the wheel and install.sh (for copies installed before 0.16, whose update runs it), SHA256SUMS and
 SHA256SUMS.sig. A 403 on a switch is a missing permission and no rate limit, so it is not waited out.
 

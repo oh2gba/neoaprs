@@ -631,8 +631,8 @@ free ports from a base of their own, so that two of them side by side do not bot
 ## Packaging and releases
 
 What a release holds, on <https://github.com/oh2gba/neoaprs/releases>: `NeoAPRS-Setup-<version>.exe` (the Windows installer),
-`NeoAPRS-<version>-x86_64.AppImage`, `NeoAPRS-<version>-arm64.dmg` (the macOS app), `neoaprs_<version>_arm64.deb` and `neoaprs_<version>_amd64.deb`, the installer, the AppImage, the macOS app and the two packages again under fixed names (`NeoAPRS-x86_64.AppImage` is the one a user downloads; Update now asks for the versioned one, so both stay),
-`neoaprs-<version>.tar.gz` (the sdist, unadvertised, for packagers), the wheel and `install.sh` (the update of a copy installed with the install line before 0.16 runs `releases/latest/download/install.sh`, which installs the wheel) `SHA256SUMS` and `SHA256SUMS.sig` (its signature, made by `scripts/release`), 15 files, with build provenance attached to each file built
+`NeoAPRS-<version>-x86_64.AppImage`, `NeoAPRS-<version>-arm64.dmg` (the macOS app), `neoaprs_<version>_arm64.deb` and `neoaprs_<version>_amd64.deb`, `neoaprs-<version>-android-experimental.apk` (the experimental Android app, built by `android.yml`, which the release calls), the installer, the AppImage, the macOS app and the two packages again under fixed names (`NeoAPRS-x86_64.AppImage` is the one a user downloads; Update now asks for the versioned one, so both stay),
+`neoaprs-<version>.tar.gz` (the sdist, unadvertised, for packagers), the wheel and `install.sh` (the update of a copy installed with the install line before 0.16 runs `releases/latest/download/install.sh`, which installs the wheel) `SHA256SUMS` and `SHA256SUMS.sig` (its signature, made by `scripts/release`), 16 files, with build provenance attached to each file built
 (`gh attestation verify FILE --repo oh2gba/neoaprs`). `.github/workflows/release.yml` makes all of it when a tag `v*` is pushed, and nothing is built by hand.
 The steps to take around it are in [`docs/MAINTAINING.md`](MAINTAINING.md#a-release); `scripts/release` takes them in one command.
 
