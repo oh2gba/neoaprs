@@ -13,7 +13,7 @@ from neoaprs.coded import Reason
 from neoaprs.pairsetting import PairSpec
 from neoaprs.radiotype import FM_ID, HF_ID
 from neoaprs.recent import KEEP_MAX
-from neoaprs.services.passlimits import BURST_MAX, SLOW_HANDOVER_SEC, SLOW_PASS_MAX
+from neoaprs.services.passlimits import BURST_MAX, SLOW_HANDOVER_SEC, SLOW_PASS_OTHER_MAX
 from neoaprs.services import digipeater
 from neoaprs.source import Source
 from tests.test_digipeater import frame
@@ -24,23 +24,23 @@ from tests.support.logs import warnings_in
 KEYED = Reason("the radio is transmitting", "radio.transmitting")
 
 
-def test_five_messages_from_five_stations_in_a_minute_give_four_frames_and_the_sixth_goes_after_five_minutes() -> None:
+def test_five_messages_from_five_stations_in_a_minute_all_go_and_take_nothing_of_the_budget() -> None:
     rig = pair_rig()
     for n in range(5):
         rig.hear(frame("OH2GBA", source=f"OH3AB{n}", info=msg(n)))
         rig.clock.advance(12)
-    assert len(rig.hf.sent) == SLOW_PASS_MAX and rig.hf.stats.passed[FM_ID].held == 1
-    rig.clock.advance(300 - 60)
-    rig.hear(frame("OH2GBA", source="OH3AB5", info=msg(5)))
-    assert len(rig.hf.sent) == 5
+    for n in range(3):
+        rig.hear(frame("OH2GBA", source=f"OH3AC{n}", info=f">status {n}".encode()))
+        rig.clock.advance(12)
+    assert len(rig.hf.sent) == 5 + SLOW_PASS_OTHER_MAX and rig.hf.stats.passed[FM_ID].held == 1
 
 
-def test_three_messages_of_one_station_in_a_minute_give_two() -> None:
+def test_three_messages_of_one_station_in_a_minute_all_go() -> None:
     rig = pair_rig()
     for n in range(3):
         rig.hear(frame("OH2GBA", info=msg(n)))
         rig.clock.advance(20)
-    assert len(rig.hf.sent) == 2 and rig.hf.stats.passed[FM_ID].held == 1
+    assert len(rig.hf.sent) == 3 and FM_ID in rig.hf.stats.passed and rig.hf.stats.passed[FM_ID].held == 0
 
 
 @pytest.mark.parametrize(("minutes", "sent"), [(10, 1), (31, 2)])
@@ -186,8 +186,8 @@ def test_fm_as_the_target_keeps_four_in_ten_seconds_shared_with_the_fill_in() ->
     rig = pair_rig(fill_in=True)
     for n in range(BURST_MAX - 1):
         rig.hear(frame("WIDE1-1", source=f"OH3AB{n}", info=f">{n}".encode()))
-    rig.hear(frame("OH2GBA", source="OH3ABC", info=msg(1)), radio_id=HF_ID)
-    rig.hear(frame("OH2GBA", source="OH3ABD", info=msg(2)), radio_id=HF_ID)
+    rig.hear(frame("OH2GBA", source="OH3ABC", info=b">s1"), radio_id=HF_ID)
+    rig.hear(frame("OH2GBA", source="OH3ABD", info=b">s2"), radio_id=HF_ID)
     assert len(rig.tnc.sent) == BURST_MAX and rig.stats.passed[HF_ID].held == 1 and rig.stats.digipeat_held == 0
 
 
@@ -230,10 +230,10 @@ def test_a_copy_of_a_frame_too_long_for_hf_counts_nothing_within_the_duplicate_w
 def test_a_copy_of_a_packet_the_burst_held_onto_fm_counts_nothing_within_the_duplicate_window() -> None:
     rig = pair_rig(fill_in=True)
     for n in range(BURST_MAX):
-        rig.hear(frame("OH2GBA", source=f"OH3AB{n}", info=msg(n)), radio_id=HF_ID)
-    rig.hear(frame("OH2GBA", source="OH3ABX", info=msg(9)), radio_id=HF_ID)
+        rig.hear(frame("OH2GBA", source=f"OH3AB{n}", info=f">s{n}".encode()), radio_id=HF_ID)
+    rig.hear(frame("OH2GBA", source="OH3ABX", info=b">s9"), radio_id=HF_ID)
     rig.clock.advance(1)
-    rig.hear(frame("OH2RCH*,OH2GBA", source="OH3ABX", info=msg(9)), radio_id=HF_ID)
+    rig.hear(frame("OH2RCH*,OH2GBA", source="OH3ABX", info=b">s9"), radio_id=HF_ID)
     assert rig.stats.passed[HF_ID].held == 1
 
 

@@ -141,7 +141,8 @@ class PrefBook:
     def _chosen(self, key: str, attempt: int | None, radio_id: RadioId) -> tuple[str, ...]:
         """Return the path for a station with none of its own on the radio."""
         radio_path = self._radio_path(radio_id)
-        learned = None if key in ("", EMAIL_GATEWAY) or board_slot(key) is not None else self.learned(key, radio_id)
+        board = key in ("", EMAIL_GATEWAY) or board_slot(key) is not None
+        learned = None if board else self.learned(key, radio_id, heard_first=attempt is None)
         if learned is None:
             return radio_path
         if attempt is not None and attempt > LEARNED_ATTEMPTS:
@@ -152,12 +153,15 @@ class PrefBook:
         added = with_marks(path, marks(radio_path))
         return added if len(added) <= MAX_PATH else path
 
-    def learned(self, call: str, radio_id: RadioId) -> tuple[str, ...] | None:
+    def learned(self, call: str, radio_id: RadioId, heard_first: bool = False) -> tuple[str, ...] | None:
         """Return the learned route to the normalised call on the radio: the path that last got an ack, else the way
-        the station's packets come, turned round (() direct); None when there is none."""
+        the station's packets come, turned round (() direct); None when there is none. An ack, `heard_first`,
+        goes back the way the station's packets come before the path that last got an ack."""
         spec = self._config().radio(radio_id)
         mercury = spec is not None and _by_gateway(spec)
         now = self._clock()
+        if heard_first and (route := heard_route(self._heard(call, radio_id), now)) is not None:
+            return route
         if (kept := self._acked.get((call, radio_id))) is not None:
             if not mercury or 0 <= (now - kept[1]).total_seconds() < ACKED_PATH_MERCURY_SEC:
                 return kept[0]

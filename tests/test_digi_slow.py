@@ -126,7 +126,7 @@ def test_a_pairs_crossing_displaces_a_waiting_repeat_which_is_counted_held() -> 
     assert rig.hf.lines() == [f"OH3ABC>APRS,OH2GBA*:{msg().decode()}"]
     assert rig.hf.stats.digipeat_held == 1 and rig.hf.stats.passed[FM_ID].sent == 1
     ticks(rig, 5 * FRAME_SEC + 1)
-    assert len(rig.hf.sent) == 1
+    assert not any(b"repeat me" in f.info for f in rig.hf.sent)
 
 
 def test_a_repeat_offered_while_a_crossing_waits_is_held_busy_and_the_crossing_goes() -> None:
@@ -159,7 +159,7 @@ def test_a_frame_time_lies_between_a_frame_of_ours_and_a_repeat() -> None:
     assert len(rig.hf.sent) == 1
 
 
-def test_two_repeats_take_their_two_slots_a_third_is_held_and_two_crossings_still_go() -> None:
+def test_two_repeats_take_their_two_slots_a_third_is_held_and_messages_still_cross() -> None:
     rig = hf_rig(PAIR, slot=1)
     for n in range(SLOW_REPEAT_MAX + 1):
         rig.hear(frame("WIDE1-1", source=f"OH3AB{n}", info=b">r"), radio_id=HF_ID)
@@ -168,16 +168,16 @@ def test_two_repeats_take_their_two_slots_a_third_is_held_and_two_crossings_stil
     for n in range(SLOW_PASS_MAX - SLOW_REPEAT_MAX + 1):
         rig.hear(frame("OH2GBA", source=f"OH3PA{n}", info=msg(n)))
         ticks(rig, 2 * FRAME_SEC)
-    assert len(rig.hf.sent) == SLOW_PASS_MAX and rig.hf.stats.passed[FM_ID].sent == 2
-    assert rig.hf.stats.passed[FM_ID].held == 1, "the fifth frame in five minutes is held"
+    assert len({f.info for f in rig.hf.sent if b"Hello" in f.info}) == 3, "each message crossed"
+    assert rig.hf.stats.passed[FM_ID].held == 0, "a message is never held by the budget"
 
 
-def test_the_third_ack_of_one_station_in_five_minutes_is_held() -> None:
+def test_three_acks_of_one_station_in_five_minutes_all_go() -> None:
     rig = hf_rig(PAIR)
     for n in range(3):
         rig.hear(frame("OH2GBA", source="OH3ABC", info=f":OH2GAX   :ack{n}".encode()))
         ticks(rig, 2 * FRAME_SEC)
-    assert len(rig.hf.sent) == 2 and rig.hf.stats.passed[FM_ID].held == 1
+    assert len(rig.hf.sent) == 3 and rig.hf.stats.passed[FM_ID].held == 0
 
 
 def test_a_repeat_adds_nothing_to_the_pairs_counts() -> None:
@@ -195,13 +195,12 @@ def test_a_repeat_is_logged_as_the_fill_in_logs_one(caplog: pytest.LogCaptureFix
     assert "digipeated OH2XYZ>APRS: the path WIDE1-1,WIDE2-1 is sent as OH2GBA*,WIDE2-1" in caplog.text
 
 
-def test_a_repeat_whose_next_hop_is_the_pairs_call_crosses_once_after_it_is_sent() -> None:
+def test_a_frame_that_names_the_pairs_call_after_wide1_1_crosses_at_once_and_is_not_repeated() -> None:
     rig = hf_rig(PAIR, slot=2)
     rig.hear(frame("WIDE1-1,OH2GBA", info=msg()), radio_id=HF_ID)
-    assert rig.tnc.sent == []
+    assert rig.tnc.lines() == [f"OH2XYZ>APRS,WIDE1-1,OH2GBA*:{msg().decode()}"]
     ticks(rig, 2 * FRAME_SEC)
-    assert rig.hf.lines() == [f"OH2XYZ>APRS,OH2GBA*,OH2GBA:{msg().decode()}"]
-    assert rig.tnc.lines() == [f"OH2XYZ>APRS,OH2GBA,OH2GBA*:{msg().decode()}"]
+    assert rig.hf.sent == [] and rig.hf.stats.digipeat_held == 0
     assert rig.stats.passed[HF_ID].sent == 1 and rig.hf.stats.passed == {}
 
 

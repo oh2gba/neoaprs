@@ -41,7 +41,7 @@ async def test_a_message_with_a_reply_ack_number_is_acked_with_a_copy_of_the_num
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "Hei Pekka", "05", "01")))
     await until(lambda: e.tnc.stats.packets == 1)
     [ack] = await said(e)
-    assert ack.tnc2() == SENT + "ack05}01", "the ack is the number as it came"
+    assert ack.tnc2() == DIRECT + "ack05}01", "the ack is the number as it came"
     await until(lambda: e.ctl.messaging.records()[0].state == "acked" and len(e.ctl.messaging.records()) == 2)
     assert [(m.direction, m.text, m.msg_id, m.state) for m in e.ctl.messaging.records()] == [
         ("out", "Hello Pekka", "01", "acked"),
@@ -60,8 +60,8 @@ async def test_the_aa_of_another_station_or_of_no_message_of_ours_settles_nothin
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "Hej", "06", "77")))  # (no message 77 of ours)
     await until(lambda: e.tnc.stats.packets == 2)
     assert [f.tnc2() for f in await said(e, 2)] == [
-        "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2XYZ   :ack05}01",
-        SENT + "ack06}77",
+        "OH2GBA>APZNEO::OH2XYZ   :ack05}01",
+        DIRECT + "ack06}77",
     ]
     await until(lambda: len(e.ctl.messaging.records()) == 3)
     assert e.ctl.messaging.records()[0].state == "sending"
@@ -75,9 +75,9 @@ async def test_a_message_that_says_it_knows_reply_acks_is_acked_with_the_exact_c
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "Moi", "05", "")))  # {05}
     await until(lambda: e.tnc.stats.packets == 1)
     [ack] = await said(e)
-    assert ack.tnc2() == SENT + "ack05}", "the ack of {05} is ack05}, the number as it came"
+    assert ack.tnc2() == DIRECT + "ack05}", "the ack of {05} is ack05}, the number as it came"
     await e.ctl.messaging.send("OH2RDG", "Moikka")
-    assert [f.tnc2() for f in await said(e)] == [SENT + "Moikka{01}05"], "our message acknowledges theirs by the way"
+    assert [f.tnc2() for f in await said(e)] == [DIRECT + "Moikka{01}05"], "our message acknowledges theirs by the way"
     await e.stop()
 
 
@@ -87,9 +87,9 @@ async def test_a_message_from_a_station_that_does_not_know_reply_acks_is_acked_p
     e = await started(tmp_path)
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "Moi", "05")))
     await until(lambda: e.tnc.stats.packets == 1)
-    assert [f.tnc2() for f in await said(e)] == [SENT + "ack05"]
+    assert [f.tnc2() for f in await said(e)] == [DIRECT + "ack05"]
     await e.ctl.messaging.send("OH2RDG", "Moikka")
-    assert [f.tnc2() for f in await said(e)] == [SENT + "Moikka{01}"]
+    assert [f.tnc2() for f in await said(e)] == [DIRECT + "Moikka{01}"]
     await e.stop()
 
 
@@ -107,9 +107,11 @@ async def test_every_attempt_carries_the_latest_message_that_is_owed_an_ack_and_
     await until(lambda: e.tnc.stats.packets == 2)
     e.now.advance(30)  # type: ignore[attr-defined]
     await until(lambda: sent_one(e).attempts == 2)
-    assert [f.tnc2() for f in await said(e, 3)] == [SENT + "Moikka{01}05", SENT + "ack06}", DIRECT + "Moikka{01}06"], (
-        "the retry keeps the number 01 and carries the latest AA"
-    )
+    assert [f.tnc2() for f in await said(e, 3)] == [
+        DIRECT + "Moikka{01}05",
+        DIRECT + "ack06}",
+        DIRECT + "Moikka{01}06",
+    ], "the retry keeps the number 01 and carries the latest AA"
     e.feed(on_air("OH2RDG", ack_info("OH2GBA", "01")))
     await until(lambda: sent_one(e).state == "acked")
     await e.ctl.messaging.send("OH2RDG", "Kiitos")

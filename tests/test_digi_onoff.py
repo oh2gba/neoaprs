@@ -12,7 +12,7 @@ from neoaprs.configradios import path_text
 from neoaprs.mercury import FRAME_SEC
 from neoaprs.radioedits import with_settings
 from neoaprs.radiospec import RadioError, RadioSpec
-from neoaprs.services.passrows import digipeat_mode
+from neoaprs.services.passoffer import digipeat_mode
 from neoaprs.services.radioset import path_on
 from neoaprs.web.confighandlers import with_radio_values
 from tests.support.env import ON_AIR

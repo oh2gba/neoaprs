@@ -143,7 +143,7 @@ async def test_with_a_call_set_the_same_things_go_out_and_a_waiting_beacon_goes_
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "Moi!", "12")))
     await until(lambda: e.tnc.stats.packets == 1)
     [ack] = await said(e)
-    assert ack.tnc2() == "OH2GBA>APZNEO,WIDE2-2::OH2RDG   :ack12"
+    assert ack.tnc2() == "OH2GBA>APZNEO::OH2RDG   :ack12"
     record = await e.ctl.messaging.send("OH2RDG", "Hello")
     assert record.state == "sending" and record.attempts == 1
     await e.stop()

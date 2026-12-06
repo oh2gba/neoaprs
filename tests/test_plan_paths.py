@@ -45,7 +45,6 @@ async def test_t1_hf_writes_to_2m_through_the_gateway_and_the_ack_and_reply_go_b
     assert received(s.hf, TWO) == ["Hei"]
 
 
-@pytest.mark.xfail(strict=True, reason="needs parts A and B")
 @SLOW
 async def test_t2_the_last_digipeater_towards_2m_dead_attempt_3_by_the_gateway_and_wide2_2_delivers_and_starts_the_next(
     tmp_path: Path,
@@ -63,7 +62,6 @@ async def test_t2_the_last_digipeater_towards_2m_dead_attempt_3_by_the_gateway_a
     assert attempts(s.hf, third)[0] == f"{GW},WIDE2-2", "the next message starts on the path that got the ack"
 
 
-@pytest.mark.xfail(strict=True, reason="needs parts A and B")
 @SLOW
 async def test_t3_2m_to_hf_with_the_first_digipeater_dead_attempt_3_by_wide2_2_and_the_gateway_delivers(
     tmp_path: Path,
@@ -78,7 +76,6 @@ async def test_t3_2m_to_hf_with_the_first_digipeater_dead_attempt_3_by_wide2_2_a
     assert received(s.hf, TWO) == ["Hei", "Toinen"]
 
 
-@pytest.mark.xfail(strict=True, reason="needs parts A and B")
 @SLOW
 async def test_t4_hf_never_heard_2m_and_types_only_the_gateway_delivered(tmp_path: Path) -> None:
     s = await gateway_air(tmp_path)

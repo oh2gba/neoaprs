@@ -44,7 +44,7 @@ async def test_a_message_to_a_call_never_heard_goes_by_the_digipeater_typed_for_
     repeated = [f for f in fm_from(w, "OH2GBA") if f.source.call == "OH2DPN" and b"{" in f.info]
     assert [f.path_text for f in repeated] == ["OH2GBA*"], "the digipeater named repeated it, once"
     acks = [f for f in fm_from(w, "OH2GBA") if f.source.call == "OH3XYZ" and b":ack" in f.info]
-    assert [f.path_text for f in acks] == ["OH2GBA*,WIDE2-1"], "the ack came back through it, as a fill-in"
+    assert [f.path_text for f in acks] == ["OH2GBA*"], "the ack came back the way the message came"
     await w.until(lambda: [m.text for m in c.ctl.messaging.records() if m.direction == "in"] == ["Moi via OH2GBA"])
 
 

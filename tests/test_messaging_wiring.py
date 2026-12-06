@@ -85,7 +85,7 @@ async def test_a_message_sent_to_us_is_kept_and_the_ack_is_on_the_line_and_in_th
     # (the line is read by the loop: said() blocks it, so it comes after)
     await until(lambda: e.tnc.stats.packets == 1)
     [ack] = await said(e)
-    assert ack.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2RDG-7 :ack12"
+    assert ack.tnc2() == "OH2GBA>APZNEO::OH2RDG-7 :ack12"
     await until(lambda: len(e.ctl.messaging.records()) == 1)
     [row] = await kept(e)
     assert (row.direction, row.from_call, row.to_call, row.text, row.msg_id, row.state) == (
@@ -316,7 +316,7 @@ async def test_three_copies_of_a_message_within_six_seconds_are_one_ack_on_the_l
     assert await said(e, 1, 0.3) == [], "no ack while the copies come"
     copies_over(e)
     [ack] = await said(e)
-    assert ack.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2RDG-7 :ack12"
+    assert ack.tnc2() == "OH2GBA>APZNEO,OH2RCH-2::OH2RDG-7 :ack12"
     assert await said(e, 1, 0.3) == [], "one ack for the three copies"
     await until(lambda: len(e.ctl.messaging.records()) == 1)
     assert len(await kept(e)) == 1
@@ -338,11 +338,11 @@ async def test_a_message_and_our_ack_to_an_rf_only_station_end_with_rfonly_and_t
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "Moi!", "12")))
     await until(lambda: e.tnc.stats.packets == 1)
     [ack] = await said(e)
-    assert ack.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::OH2RDG   :ack12"
+    assert ack.tnc2() == "OH2GBA>APZNEO,RFONLY::OH2RDG   :ack12"
     e.feed(on_air("OH2XYZ", message_info("OH2GBA", "Moi!", "13")))
     await until(lambda: e.tnc.stats.packets == 2)
     [other] = await said(e)
-    assert other.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2XYZ   :ack13", "the others are not RF only"
+    assert other.tnc2() == "OH2GBA>APZNEO::OH2XYZ   :ack13", "the others are not RF only"
     await e.stop()
 
 

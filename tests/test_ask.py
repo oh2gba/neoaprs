@@ -236,7 +236,7 @@ async def test_query_sends_the_query_as_a_message_without_an_id_and_the_row_is_t
     await page.send({"cmd": "query", "call": "oh2rdg-7", "kind": "status"})
     await page.until(lambda: any(r["attempts"] == 1 for r in page.topics["messages"].values()))
     [packet] = on_the_air(page)
-    assert packet["kind"] == "message" and packet["tnc2"] == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2RDG-7 :?APRSS"
+    assert packet["kind"] == "message" and packet["tnc2"] == "OH2GBA>APZNEO::OH2RDG-7 :?APRSS"
     [row] = page.topics["messages"].values()
     message = MessageRow.model_validate(row)
     assert (
@@ -310,7 +310,7 @@ async def test_query_with_a_custom_text_sends_it_and_one_that_is_no_query_is_an_
     await page.send({"cmd": "query", "call": "OH2RDG", "kind": "custom", "text": "?ping?"})
     await page.until(lambda: any(r["attempts"] == 1 for r in page.topics["messages"].values()))
     [packet] = on_the_air(page)
-    assert packet["tnc2"] == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2RDG   :?PING?"
+    assert packet["tnc2"] == "OH2GBA>APZNEO::OH2RDG   :?PING?"
 
 
 async def test_query_with_a_kind_that_is_none_is_not_a_command(tmp_path: Path) -> None:

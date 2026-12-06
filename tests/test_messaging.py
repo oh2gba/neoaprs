@@ -21,6 +21,7 @@ from neoaprs.packet import Message, Packet, ThirdParty
 from neoaprs.radiospec import KIND_WORDS, log_name
 from neoaprs.radiotype import FM_ID, HF_ID, Allowed, Limits, RadioId
 from neoaprs.route import Deliveries, route_of
+from neoaprs.services.heard import RESENT_SEC
 from neoaprs.services import messaging as messaging_module
 from neoaprs.services.keyring import Keyring
 from neoaprs.services.messaging import Messaging
@@ -1115,21 +1116,34 @@ async def test_the_copies_of_a_message_within_ten_seconds_get_one_ack_between_th
 async def test_a_copy_thirty_seconds_or_more_after_our_last_ack_is_acked_again_and_29_seconds_is_not_enough(
     rig: Rig,
 ) -> None:
+    other = ("OH2RCH-2*",)
     rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12"))
     rig.clock.advance(29)
-    rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12"))
+    rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12", path=other))
     assert len(rig.tnc.sent) == 1, "a digipeater drops a duplicate for 30 s: an ack again within them would be lost"
     rig.clock.advance(1)  # (30 s after the first ack)
-    rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12"))
+    rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12", path=other))
+    await rig.pass_time(ACK_SETTLE_MAX_SEC)
     assert len(rig.tnc.sent) == 2
     # The thirty seconds count from the last ack, not from the first
-    rig.clock.advance(15)
+    rig.clock.advance(15 - ACK_SETTLE_MAX_SEC)
     rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12"))
     assert len(rig.tnc.sent) == 2
     rig.clock.advance(15)
     rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12"))
     await rig.settled()
     assert len(rig.tnc.sent) == 3 and len(rig.m.records()) == 1
+
+
+async def test_the_same_frame_sent_again_by_the_same_route_is_acked_again_after_ten_seconds(rig: Rig) -> None:
+    rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12"))
+    rig.clock.advance(RESENT_SEC - 1)
+    rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12"))
+    assert len(rig.tnc.sent) == 1, "within the time a copy may take: a copy"
+    rig.clock.advance(1)
+    rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "Moi!", "12"))
+    await rig.settled()
+    assert len(rig.tnc.sent) == 2, "a gateway's retry: our ack was lost"
 
 
 async def test_a_copy_after_half_an_hour_is_a_new_message_and_is_acked(rig: Rig) -> None:

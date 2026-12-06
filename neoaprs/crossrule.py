@@ -9,7 +9,7 @@ from neoaprs.callsign import CallsignError, format_call, is_amateur_call, parse_
 from neoaprs.message import is_query, is_telemetry_definition, same_call
 from neoaprs.packet import Message, Packet
 from neoaprs.radiotype import Limits
-from neoaprs.route import INTERNET_MARKERS, is_marker, parse_alias, used_path
+from neoaprs.route import INTERNET_MARKERS, NO_GATE_MARKERS, is_marker, parse_alias, used_path
 
 # The hop after a gateway's call when the station reached it through a digipeater.
 REPLY_WIDE = "WIDE2-1"
@@ -24,23 +24,32 @@ def first_unused(frame: ax25.Frame) -> int | None:
     return next((i for i, hop in enumerate(frame.path) if not hop.repeated), None)
 
 
+def pass_at(frame: ax25.Frame, call: tuple[str, int]) -> int | None:
+    """Return where `call` is a hop still unused in the frame's path, the first such; None if it is none."""
+    start = first_unused(frame)
+    if start is None:
+        return None
+    return next((i for i, hop in enumerate(frame.path[start:], start) if (hop.call, hop.ssid) == call), None)
+
+
 def cross(
     frame: ax25.Frame, call: tuple[str, int], ours: Collection[tuple[str, int]], repeated_by_us: bool = False
 ) -> ax25.Frame | None:
     """Return the frame as it goes out on the other radio of the gateway with call `call`, or None.
 
-    The first unused hop must be the call; it is marked used and nothing else changes. A frame that
-    shows the call used already does not cross, unless our digipeater has just put it there."""
+    The call must be a hop still unused; it and the hops before it are marked used and nothing else
+    changes. A frame that shows the call used already does not cross, unless our digipeater has just
+    put it there."""
     if not frame.is_ui or (frame.source.call, frame.source.ssid) in ours:
         return None
     path = frame.path
     used = not repeated_by_us and any(hop.repeated and (hop.call, hop.ssid) == call for hop in path)
     if used or any(hop.call in INTERNET_MARKERS for hop in path):
         return None
-    at = first_unused(frame)
-    if at is None or (path[at].call, path[at].ssid) != call:
+    at = pass_at(frame, call)
+    if at is None:
         return None
-    return replace(frame, path=path[:at] + (replace(path[at], repeated=True),) + path[at + 1 :])
+    return replace(frame, path=tuple(replace(hop, repeated=True) for hop in path[: at + 1]) + path[at + 1 :])
 
 
 def not_to_pass(packet: Packet, ours: Collection[str], onto_slow: bool) -> bool:
@@ -171,4 +180,17 @@ def with_rest(frame: ax25.Frame, rest: Sequence[ax25.Address]) -> ax25.Frame:
 
 
 def back_path(path: Sequence[ax25.Address], call: tuple[str, int]) -> tuple[ax25.Address, ...]:
-    return (*(hop for hop in path if hop.repeated), ax25.Address(call[0], call[1], repeated=True))
+    """Return the used hops, the call used, and RFONLY or NOGATE of the path as they were."""
+    marks = (hop for hop in path if not hop.repeated and hop.call in NO_GATE_MARKERS)
+    return (*(hop for hop in path if hop.repeated), ax25.Address(call[0], call[1], repeated=True), *marks)
+
+
+def nothing_after(frame: ax25.Frame) -> bool:
+    """Return whether no hop but a marker follows the frame's last used hop."""
+    return all(is_marker(format_call(hop.call, hop.ssid)) for hop in rest_of(frame))
+
+
+def marks_after(frame: ax25.Frame, rest: Sequence[ax25.Address]) -> tuple[ax25.Address, ...]:
+    """Return `rest` with the markers after the frame's last used hop that it lacks put last."""
+    have = {(hop.call, hop.ssid) for hop in rest}
+    return (*rest, *(hop for hop in rest_of(frame) if hop.call in NO_GATE_MARKERS and (hop.call, hop.ssid) not in have))

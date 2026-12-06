@@ -228,7 +228,7 @@ async def test_an_ack_to_a_station_heard_on_both_radios_for_a_message_that_came_
     await w.until(lambda: any(r.direction == "in" and r.msg_id == "07" for r in a.ctl.messaging.records()), 15.0)
     await w.until(lambda: any(b":ack07" in f.info for f in frames_of(a.hf_radio)), 15.0)
     ack = next(f for f in frames_of(a.hf_radio) if b":ack07" in f.info)
-    assert ack.path_text == "WIDE1-1" and len(ax25.encode(ack)) <= 123, (
+    assert ack.path_text == "" and len(ax25.encode(ack)) <= 123, (
         "built for the HF radio it goes back on, not for the FM radio the station is otherwise reached on"
     )
     assert not any(b":ack07" in f.info for f in frames_of(a.radio))

@@ -42,7 +42,8 @@ async def test_aprsp_gives_the_beacons_position_frame_on_the_line(tmp_path: Path
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSP"), path="OH2RCH-2*"))
     await heard(e, 1)
     [frame] = await said(e)
-    assert frame.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:=6010.20N/02456.40E-NeoAPRS" and frame == e.beacon.frame()
+    assert frame.tnc2() == "OH2GBA>APZNEO,OH2RCH-2:=6010.20N/02456.40E-NeoAPRS", "back the way the asker came"
+    assert frame.info == e.beacon.frame().info
     sent = [p for p in await e.packets() if p.direction == "out"]
     assert [p.kind for p in sent] == ["position"], "it is in the packet log as a packet we sent"
     await e.stop()
@@ -72,8 +73,8 @@ async def test_the_answer_to_an_rf_only_asker_ends_with_rfonly_and_one_that_cann
     # The ack of the numbered query goes the same way
     frames = await said(e, 2)
     assert sorted(f.tnc2() for f in frames) == [
-        "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::OH2RDG   :ack7",
-        "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY:=6010.20N/02456.40E-NeoAPRS",
+        "OH2GBA>APZNEO,RFONLY::OH2RDG   :ack7",
+        "OH2GBA>APZNEO,RFONLY:=6010.20N/02456.40E-NeoAPRS",
     ]
     await e.ctl.prefbook.set_path("OH2RDG", ",".join(f"OH2RC{n}" for n in range(8)))
     e.now.advance(600)  # type: ignore[attr-defined]
@@ -97,7 +98,7 @@ async def test_aprss_gives_the_status_report_last_sent_and_nothing_before_one_we
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSS")))
     await heard(e, 2)
     [frame] = await said(e)
-    assert frame.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:>211201zQRV 145.500"
+    assert frame.tnc2() == "OH2GBA>APZNEO:>211201zQRV 145.500"
     await e.stop()
 
 
@@ -113,7 +114,7 @@ async def test_aprsd_gives_a_message_to_the_asker_with_the_calls_heard_direct_in
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSD"), path="OH2RCH-2*"))
     await heard(e, 4)
     [frame] = await said(e)
-    assert frame.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2RDG   :Directs= OH2RCH-2 OH2PU-9"
+    assert frame.tnc2() == "OH2GBA>APZNEO,OH2RCH-2::OH2RDG   :Directs= OH2RCH-2 OH2PU-9"
     e.now.advance(3600)  # type: ignore[attr-defined]
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSD"), path="OH2RCH-2*"))
     await heard(e, 5)
@@ -147,7 +148,7 @@ async def test_the_general_query_gives_our_position_after_the_wait_and_not_again
     # (said() blocks the loop: the wait runs out before it is read)
     await idle_for(0.4)
     [frame] = await said(e, 1, 2.0)
-    assert frame.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:=6010.20N/02456.40E-NeoAPRS"
+    assert frame.tnc2() == "OH2GBA>APZNEO,OH2RCH-2:=6010.20N/02456.40E-NeoAPRS"
     e.feed(on_air("OH2ABC", b"?APRS?"))
     await heard(e, 2)
     await idle_for(0.4)
@@ -262,7 +263,7 @@ async def test_aprsh_tells_from_the_packet_log_when_the_station_was_heard(tmp_pa
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSH OH2PU-9")))
     await heard(e, 4)
     [frame] = await said(e)
-    assert frame.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1::OH2RDG   :OH2PU-9 HEARD: 2 1 . . . . . ."
+    assert frame.tnc2() == "OH2GBA>APZNEO::OH2RDG   :OH2PU-9 HEARD: 2 1 . . . . . ."
     await e.stop()
 
 
@@ -283,9 +284,9 @@ async def test_a_message_to_qru_is_answered_not_acked_and_not_kept_while_we_serv
     e.feed(on_air("OH2RDG", message_info("QRU", "INFO", "6"), path="OH2RCH-2*"))
     await heard(e, 2)
     frames = await said(e, 2)
-    assert [f.tnc2() for f in frames] == [
-        "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::OH2RDG   :de OH2GBA:FOOD(1) Max 5@50km"
-    ], "no ack, and RFONLY"
+    assert [f.tnc2() for f in frames] == ["OH2GBA>APZNEO,OH2RCH-2,RFONLY::OH2RDG   :de OH2GBA:FOOD(1) Max 5@50km"], (
+        "no ack, and RFONLY"
+    )
     await idle_for(0.1)
     assert len(e.ctl.messaging.records()) == 1 and await said(e, 1, 0.3) == [], (
         "the object is on request: it is never beaconed"

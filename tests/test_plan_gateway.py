@@ -53,7 +53,6 @@ def gw_held(s: object) -> int:
     )
 
 
-@pytest.mark.xfail(strict=True, reason="needs part B")
 @SLOW
 async def test_t9_the_far_sides_ack_lost_once_the_gateways_own_retry_delivers_and_the_sender_sent_once(
     tmp_path: Path,
@@ -68,7 +67,6 @@ async def test_t9_the_far_sides_ack_lost_once_the_gateways_own_retry_delivers_an
     assert len(sent) == 2, "the pass and the gateway's own retry"
 
 
-@pytest.mark.xfail(strict=True, reason="needs part B")
 @SLOW
 async def test_t10_the_senders_copy_arrives_before_the_gateways_retry_is_due_no_retry_of_its_own(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -86,7 +84,6 @@ async def test_t10_the_senders_copy_arrives_before_the_gateways_retry_is_due_no_
     assert len([f for f in messages(s.w.hf_sent_by(GW), HF) if b"Toinen" in f.info]) == 2
 
 
-@pytest.mark.xfail(strict=True, reason="needs part B")
 @SLOW
 async def test_t11_the_ack_came_back_and_the_senders_late_copy_gets_the_kept_ack_again_and_nothing_goes_on_hf(
     tmp_path: Path,
@@ -105,7 +102,6 @@ async def test_t11_the_ack_came_back_and_the_senders_late_copy_gets_the_kept_ack
     assert len(acks(s.w.packet_sent_by(GW), TWO)) - acks_before == 2, "the ack, and the kept ack given again"
 
 
-@pytest.mark.xfail(strict=True, reason="needs part B")
 @SLOW
 async def test_t20_a_chat_of_three_across_the_gateway_at_the_pace_of_that_evening_nothing_refused(
     tmp_path: Path,
@@ -125,7 +121,6 @@ async def test_t20_a_chat_of_three_across_the_gateway_at_the_pace_of_that_evenin
     assert gw_held(s) == held, "nothing refused by the allowance"
 
 
-@pytest.mark.xfail(strict=True, reason="needs part B")
 @SLOW
 async def test_t21_the_ack_passed_to_hf_lost_the_kept_ack_is_given_again_at_the_senders_first_retry(
     tmp_path: Path,
@@ -140,7 +135,6 @@ async def test_t21_the_ack_passed_to_hf_lost_the_kept_ack_is_given_again_at_the_
     assert received(s.two, HF) == ["Moi"]
 
 
-@pytest.mark.xfail(strict=True, reason="needs part B")
 @SLOW
 async def test_t22_an_ack_with_rfonly_goes_back_through_the_gateway_with_rfonly(tmp_path: Path) -> None:
     s = await gateway_air(tmp_path)

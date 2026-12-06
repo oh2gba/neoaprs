@@ -25,7 +25,8 @@ from neoaprs.radiotypes.common import FILL_IN
 from neoaprs.recent import Recent
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.passlimits import BURST_MAX, BURST_WINDOW_SEC, REPEAT_SLOTS, Burst
-from neoaprs.services.passrows import Passer, calls_of, digipeat_mode, own_call, repeats, rows_in_force
+from neoaprs.services.passoffer import calls_of, digipeat_mode, own_call, repeats, rows_in_force
+from neoaprs.services.passrows import Passer
 from neoaprs.services.radioset import AirRadio, RadioPick
 from neoaprs.services.repeatfilter import (
     UNCOUNTED,
@@ -109,6 +110,7 @@ class Digipeater:
             self.teller,
             self.filters,
             band,
+            self.draws,
         )
         self.tasks = TaskSet(log, "digipeater")  # pragma: no mutate
 

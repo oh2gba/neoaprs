@@ -21,7 +21,7 @@ from tests.support.fakemercury import FakeMercury
 from tests.support.mercuryworld import FmAir, FmStation, World
 
 PACKET_STEP_SEC = 1.0
-# The steps a station's messaging ticker is given after each move of the clock
+# The steps a station's messaging ticker (and with it its digipeater's) is given after each move of the clock
 TICKS_PER_STEP = 2
 
 
@@ -246,6 +246,8 @@ class AirWorld(World):
 
         def counted() -> None:
             tick()
+            # The digipeater's waiting frames and the gateway's retries, on the air's clock
+            e.ctl.digipeater.tick()
             self._ticks[call] += 1
 
         retries.tick = counted  # type: ignore[method-assign]
