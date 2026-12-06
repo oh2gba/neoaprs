@@ -13,10 +13,21 @@ describe("StationPath", () => {
   it("has an empty field and says on one line what the automatic choice is, when the station has no path of its own", () => {
     const wrapper = path();
     expect(wrapper.find<HTMLInputElement>("input").element.value).toBe("");
-    expect(wrapper.find("input").attributes("placeholder")).toBe("Default");
+    expect(wrapper.find("input").attributes("placeholder")).toBe("WIDE1-1,WIDE2-1");
     expect(wrapper.find(".use-default").exists()).toBe(false);
     expect(line(wrapper)).toBe("Default: WIDE1-1,WIDE2-1");
     expect(wrapper.find("p").exists()).toBe(false);
+  });
+
+  it("shows greyed in the empty field the path the next message takes: the way back, the path heard, or the beacon's", () => {
+    const shown = (wrapper: ReturnType<typeof mount>) => wrapper.find("input").attributes("placeholder");
+    expect(shown(path([], "OH2RDG,OH2RCH-2"))).toBe("OH2RDG,OH2RCH-2");
+    expect(shown(path([], ""))).toBe("DIRECT");
+    expect(shown(path([], null, ""))).toBe("DIRECT");
+    const back = mount(StationPath, {
+      props: { call: "OH2RDG", paths: new Map(), fallback: "WIDE1-1,WIDE2-1", heard: "OH2RCH-2", reply: "OH2GBA" },
+    });
+    expect(shown(back)).toBe("OH2GBA");
   });
 
   describe("the line of the automatic choice", () => {

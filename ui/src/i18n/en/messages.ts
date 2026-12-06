@@ -139,7 +139,6 @@ export const messages = {
   "route.path": "Path",
   "route.calls_hint": "Calls separated by commas, at most {max}",
   "route.use_auto": "Default path",
-  "route.automatic": "Default",
   "route.auto": "Default: {path}",
   "route.radio_auto": "Automatic: {name}",
   "route.auto_direct": "Default: direct, then {path}",

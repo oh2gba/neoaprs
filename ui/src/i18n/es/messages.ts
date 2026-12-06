@@ -120,7 +120,6 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
   "route.path": "Ruta",
   "route.calls_hint": "Indicativos separados por comas, como máximo {max}",
   "route.use_auto": "Ruta predeterminada",
-  "route.automatic": "Predeterminada",
   "route.auto": "Predeterminada: {path}",
   "route.radio_auto": "Automática: {name}",
   "route.auto_direct": "Predeterminada: directa, luego {path}",

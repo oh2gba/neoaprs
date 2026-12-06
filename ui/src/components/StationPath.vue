@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Path field for messages to one station on one radio. Empty means Default: the first two attempts use the
-// path last heard to reach the station (`heard`), the rest use the beacon path (`fallback`).
+// path last heard to reach the station (`heard`), the rest use the beacon path (`fallback`); the empty field
+// shows greyed the path the next message takes.
 // DIRECT is an own path with no digipeaters. Radio only (`rfOnly`) is the last element of the path, RFONLY:
 // a station at Default can carry it (`DEFAULT,RFONLY`, which keeps following the Default path). Saved on
 // change or Enter; the clear button restores Default and takes Radio only off. Where the station came by a
@@ -59,6 +60,12 @@ const changed = computed(() => effective.value.own || props.rfOnly);
 watch([() => props.call, own], () => (draft.value = own.value));
 watch(draft, (path) => emit("draft", path));
 
+/** Greyed in the empty field: the path the next message takes (the way back, the path heard, else the beacon's). */
+const usedNow = computed(() => {
+  const path = props.reply !== "" ? props.reply : (props.heard ?? props.fallback);
+  return path === "" ? DIRECT : path;
+});
+
 /** The one line under the field: what the messages go by. */
 const line = computed(() => {
   const word = (path: string): string => (path === "" ? t("route.direct") : path);
@@ -106,7 +113,7 @@ function useDefault(): void {
       class="input mono grow"
       :class="{ invalid }"
       type="text"
-      :placeholder="t('route.automatic')"
+      :placeholder="usedNow"
       :title="parsed === null ? t('route.calls_hint', { max: LIMITS.path.maxCalls }) : undefined"
       autocomplete="off"
       spellcheck="false"

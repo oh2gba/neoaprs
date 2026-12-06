@@ -121,7 +121,6 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.path": "Caminho",
   "route.calls_hint": "Indicativos separados por vírgulas, no máximo {max}",
   "route.use_auto": "Caminho padrão",
-  "route.automatic": "Padrão",
   "route.auto": "Padrão: {path}",
   "route.radio_auto": "Automático: {name}",
   "route.auto_direct": "Padrão: direto, depois {path}",

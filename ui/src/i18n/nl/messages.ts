@@ -122,7 +122,6 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.path": "Pad",
   "route.calls_hint": "Roepnamen gescheiden door komma's, maximaal {max}",
   "route.use_auto": "Standaardpad",
-  "route.automatic": "Standaard",
   "route.auto": "Standaard: {path}",
   "route.radio_auto": "Automatisch: {name}",
   "route.auto_direct": "Standaard: direct, dan {path}",

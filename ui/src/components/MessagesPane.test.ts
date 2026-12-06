@@ -234,7 +234,7 @@ describe("MessagesPane, the route in the header", () => {
   it("has the path in the box: shown, saved when changed, cleared by the x, and the automatic choice said when it has none", async () => {
     const wrapper = await pane({ paths: new Map([["OH2RDG", "OH2RCH-2"]]) });
     await wrapper.find(".route-button").trigger("click");
-    const input = () => wrapper.find<HTMLInputElement>(".route-box .pathbox input[placeholder='Default']");
+    const input = () => wrapper.find<HTMLInputElement>(".route-box .pathbox input");
     expect(input().element.value).toBe("OH2RCH-2");
     expect(wrapper.find(".route-box .path-line").text()).toBe("Your path: OH2RCH-2");
     await input().setValue("WIDE2-1");

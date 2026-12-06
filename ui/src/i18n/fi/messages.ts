@@ -122,7 +122,6 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.path": "Polku",
   "route.calls_hint": "Kutsut pilkuilla erotettuina, enintään {max}",
   "route.use_auto": "Oletuspolku",
-  "route.automatic": "Oletus",
   "route.auto": "Oletus: {path}",
   "route.radio_auto": "Automaattinen: {name}",
   "route.auto_direct": "Oletus: suoraan, sitten {path}",

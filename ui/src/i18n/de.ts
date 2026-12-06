@@ -468,7 +468,6 @@ export const de: Catalogue = {
   "route.path": "Pfad",
   "route.calls_hint": "Rufzeichen durch Kommas getrennt, höchstens {max}",
   "route.use_auto": "Standardpfad",
-  "route.automatic": "Standard",
   "route.auto": "Standard: {path}",
   "route.radio_auto": "Automatisch: {name}",
   "route.auto_direct": "Standard: direkt, dann {path}",

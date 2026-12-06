@@ -467,7 +467,6 @@ export const fr: Catalogue = {
   "route.path": "Chemin",
   "route.calls_hint": "Indicatifs séparés par des virgules, {max} au plus",
   "route.use_auto": "Chemin par défaut",
-  "route.automatic": "Par défaut",
   "route.auto": "Par défaut : {path}",
   "route.radio_auto": "Automatique : {name}",
   "route.auto_direct": "Par défaut : direct, puis {path}",

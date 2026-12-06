@@ -117,7 +117,6 @@ export const messages: Record<keyof typeof source, Message> = {
   "route.path": "パス",
   "route.calls_hint": "コールサインをカンマで区切ります(最大{max}個)",
   "route.use_auto": "既定のパス",
-  "route.automatic": "既定",
   "route.auto": "既定: {path}",
   "route.radio_auto": "自動: {name}",
   "route.auto_direct": "既定: 直接、その後 {path}",
