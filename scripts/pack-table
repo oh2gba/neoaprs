@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Make the table of letter pairs that packs text on the Mercury radio (neoaprs/packtable.json) from the
+sample lines in scripts/packtable-samples.txt (one section per language, `## xx` before each).
+scripts/pack-table            print the table
+scripts/pack-table --write    rewrite neoaprs/packtable.json
+scripts/pack-table --check    exit 1 if neoaprs/packtable.json is not what the samples make"""
+
+import argparse
+import json
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SAMPLES = ROOT / "scripts" / "packtable-samples.txt"
+TABLE = ROOT / "neoaprs" / "packtable.json"
+VERSION = 1
+END = ""  # neoaprs.airpack.END: the end of a text, and the context of its first character
+
+
+def lines_of(text: str) -> list[str]:
+    return [line for line in text.splitlines() if line.strip() and not line.startswith("## ")]
+
+
+def build(text: str) -> dict[str, object]:
+    single: Counter[str] = Counter()
+    pairs: defaultdict[str, Counter[str]] = defaultdict(Counter)
+    for line in lines_of(text):
+        before = END
+        for symbol in [*line, END]:
+            single[symbol] += 1
+            pairs[before][symbol] += 1
+            before = symbol
+    return {
+        "version": VERSION,
+        "single": dict(sorted(single.items())),
+        "pairs": {ctx: dict(sorted(after.items())) for ctx, after in sorted(pairs.items())},
+    }
+
+
+def rendered(table: dict[str, object]) -> str:
+    return json.dumps(table, ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="the table of letter pairs of the Mercury radio's packing")
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    made = rendered(build(SAMPLES.read_text(encoding="utf-8")))
+    if args.write:
+        TABLE.write_text(made, encoding="utf-8")
+        return 0
+    if args.check:
+        if TABLE.read_text(encoding="utf-8") != made:
+            print(f"{TABLE.relative_to(ROOT)} is not what scripts/pack-table makes: run it with --write")
+            return 1
+        return 0
+    sys.stdout.write(made)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -58,6 +58,7 @@ LAYERS: dict[str, list[str]] = {
         "symbols",
         "kiss",
         "ax25",
+        "airpack",
         "aprsposition",
         "aprsmice",
         "aprsmiceout",

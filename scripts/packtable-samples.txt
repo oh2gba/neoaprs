@@ -1,0 +1,545 @@
+## en
+Hi Mike, are you copying me? 5/9 here
+73 and thanks for the QSO
+Sorry, I lost you in the noise. Can you repeat the locator?
+Running 10 watts into a dipole on the roof, not much but it works.
+QRZ?
+Good morning from Helsinki, the band is open to Italy now
+Please QSY to 7.041 MHz, there is a contest station on this frequency
+Weather here is awful, heavy snow since yesterday
+I will be on the air again around 18:00 local time
+Can you relay a message to Pete for me? He is not answering his phone
+Copy all
+My battery is getting low, I will have to shut down soon
+Thanks for the report, you are 5/7 here with a bit of fading
+Is anyone on frequency? I only hear static on my side
+Heading to the cabin for the weekend, no internet there, only radio
+Just finished building a new antenna, a simple end fed half wave for 40 meters
+Tell your wife I said hello and that we hope to see you both at the club meeting in March
+Roger, understood. Will call you back in ten minutes
+The tuner will not match on 80 meters, SWR is above 3
+Anyone know a good place to buy coax cable in this area?
+Happy birthday!
+We are testing the new digipeater tonight, please send a few messages
+Your signal is strong and clear, no problems at all
+Wait one, someone is calling on the other radio
+Going QRT now, good night everybody and see you tomorrow
+How is the propagation on your side today?
+I can hear your beacon but the packets do not get through to me
+The club field day is next Saturday, bring your own chair and some food
+Please tell the net control that I am checking in from the north coast
+Sunspot number is low, but 20 meters still gives a few surprises in the evening
+OK
+I changed the antenna cable and now the noise is gone, what a relief
+Do you have the new firmware for the modem? Mine seems to be a little old
+Sending you a test message, tell me if it arrives
+No luck with the repeater today, it seems to be down again
+See you at the swap meet on Sunday morning, I will bring the old rig
+Over to you
+Lost power at home, running everything from the car battery now
+Thank you for the fast reply, very much appreciated
+The storm took down my mast last night, thankfully nobody was hurt
+Talk to you later, going to have dinner now
+## fi
+Hei, kuuluuko hyvin? Täällä 5/9
+Kiitos yhteydestä ja 73
+Anteeksi, hävisit kohinaan. Voitko toistaa lokaattorin?
+Käytän 10 wattia dipoliin katolla, ei paljon mutta toimii.
+Kuuluuko joku?
+Hyvää huomenta Helsingistä, kaista on auki Italiaan nyt
+Siirry taajuudelle 7,041 MHz, tällä taajuudella on kisa-asema
+Sää on kamala, kova lumisade eilisestä asti
+Olen taas äänessä noin kello 18
+Voitko välittää viestin Pekalle? Hän ei vastaa puhelimeen
+Kaikki kuului
+Akku alkaa olla tyhjä, joudun pian sulkemaan laitteen
+Kiitos raportista, kuulut täällä 5/7 hieman vaimennellen
+Onko kukaan taajuudella? Kuulen vain kohinaa
+Lähden mökille viikonlopuksi, siellä ei ole nettiä, vain radio
+Rakensin juuri uuden antennin, yksinkertainen päästä syötetty puolikas aalto 40 metrille
+Terveisiä vaimollesi, toivottavasti tapaamme teidät molemmat kerhon kokouksessa maaliskuussa
+Selvä, ymmärretty. Soitan takaisin kymmenen minuutin kuluttua
+Viritin ei sovita 80 metrillä, SWR on yli 3
+Tietääkö kukaan hyvää paikkaa ostaa koaksiaalikaapelia täältä päin?
+Hyvää syntymäpäivää!
+Testaamme uutta digipeateria tänä iltana, lähettäkää muutama viesti
+Signaalisi on vahva ja selkeä, ei ongelmia
+Odota hetki, joku kutsuu toisella radiolla
+Lopetan nyt, hyvää yötä kaikille ja nähdään huomenna
+Miten etenemisedellytykset ovat sinun suunnassasi tänään?
+Kuulen majakkasi mutta paketit eivät mene läpi minulle
+Kerhon kenttäpäivä on ensi lauantaina, ota oma tuoli ja evästä mukaan
+Kerro verkon johtajalle että kuittaan pohjoisrannikolta
+Auringonpilkkuluku on matala, mutta 20 metrillä tulee silti yllätyksiä illalla
+Selvä
+Vaihdoin antennikaapelin ja nyt kohina on poissa, mikä helpotus
+Onko sinulla modeemin uusi laiteohjelmisto? Minun on jo vanhahko
+Lähetän testiviestin, kerro jos se tulee perille
+Ei onnistu releellä tänään, se on taas alhaalla
+Nähdään kirpputorilla sunnuntaiaamuna, tuon vanhan radion
+Vuorosi
+Sähköt katkesivat kotona, käytän kaikkea auton akulla nyt
+Kiitos nopeasta vastauksesta, kiitos paljon
+Myrsky kaatoi mastoni viime yönä, onneksi kukaan ei loukkaantunut
+Jutellaan myöhemmin, menen nyt syömään
+## de
+Hallo, hörst du mich gut? Hier 5/9
+Danke für das QSO und 73
+Entschuldigung, ich habe dich im Rauschen verloren. Kannst du den Locator wiederholen?
+Ich fahre 10 Watt auf einen Dipol auf dem Dach, nicht viel, aber es funktioniert.
+Wer ruft?
+Guten Morgen aus Hamburg, das Band ist jetzt nach Italien offen
+Bitte wechsle auf 7,041 MHz, auf dieser Frequenz sitzt eine Contest-Station
+Das Wetter ist furchtbar, seit gestern heftiger Schneefall
+Ich bin gegen 18 Uhr wieder auf Sendung
+Kannst du Peter eine Nachricht ausrichten? Er geht nicht ans Telefon
+Alles gehört
+Mein Akku wird leer, ich muss bald abschalten
+Danke für den Rapport, du bist hier 5/7 mit leichtem Fading
+Ist jemand auf der Frequenz? Ich höre nur Rauschen
+Ich fahre übers Wochenende in die Hütte, dort gibt es kein Internet, nur Funk
+Habe gerade eine neue Antenne gebaut, eine einfache endgespeiste Halbwelle für 40 Meter
+Grüß deine Frau von mir, wir hoffen euch beide im März beim Clubabend zu sehen
+Verstanden. Ich rufe in zehn Minuten zurück
+Der Tuner passt auf 80 Metern nicht an, das SWR liegt über 3
+Weiß jemand, wo man hier in der Gegend gutes Koaxkabel kaufen kann?
+Alles Gute zum Geburtstag!
+Wir testen heute Abend den neuen Digipeater, bitte schickt ein paar Nachrichten
+Dein Signal ist stark und klar, keine Probleme
+Moment bitte, jemand ruft auf dem anderen Gerät
+Ich gehe jetzt QRT, gute Nacht zusammen und bis morgen
+Wie ist die Ausbreitung heute bei dir?
+Ich höre deine Bake, aber die Pakete kommen bei mir nicht an
+Der Fieldday des Clubs ist nächsten Samstag, bringt einen Stuhl und etwas zu essen mit
+Bitte sag der Netzleitung, dass ich mich von der Nordküste melde
+Die Sonnenfleckenzahl ist niedrig, aber auf 20 Metern gibt es abends noch Überraschungen
+Okay
+Ich habe das Antennenkabel getauscht und jetzt ist das Rauschen weg, was für eine Erleichterung
+Hast du die neue Firmware für das Modem? Meine ist schon etwas alt
+Ich schicke dir eine Testnachricht, sag Bescheid, wenn sie ankommt
+Heute kein Glück mit dem Relais, es scheint wieder ausgefallen zu sein
+Wir sehen uns am Sonntagmorgen auf dem Flohmarkt, ich bringe das alte Gerät mit
+Bitte kommen
+Zuhause ist der Strom ausgefallen, ich betreibe alles mit der Autobatterie
+Danke für die schnelle Antwort, sehr nett
+Der Sturm hat letzte Nacht meinen Mast umgeworfen, zum Glück wurde niemand verletzt
+Wir hören uns später, ich gehe jetzt essen
+## nl
+Hallo, hoor je me goed? Hier 5/9
+Bedankt voor de QSO en 73
+Sorry, ik ben je kwijt in de ruis. Kun je de locator herhalen?
+Ik draai 10 watt op een dipool op het dak, niet veel maar het werkt.
+Wie roept er?
+Goedemorgen uit Utrecht, de band is nu open naar Italië
+Ga alsjeblieft naar 7,041 MHz, op deze frequentie zit een contestatie
+Het weer is verschrikkelijk, sinds gisteren zware sneeuwval
+Ik ben rond zes uur weer in de lucht
+Kun je een bericht doorgeven aan Piet? Hij neemt zijn telefoon niet op
+Alles gehoord
+Mijn accu raakt leeg, ik moet binnenkort stoppen
+Dank voor de rapportage, je bent hier 5/7 met wat fading
+Zit er iemand op de frequentie? Ik hoor alleen ruis
+Ik ga dit weekend naar de hut, daar is geen internet, alleen radio
+Net een nieuwe antenne gebouwd, een simpele endfed halve golf voor 40 meter
+Doe je vrouw de groeten, we hopen jullie allebei in maart op de clubavond te zien
+Begrepen. Ik bel over tien minuten terug
+De tuner past niet aan op 80 meter, de SWR is boven 3
+Weet iemand waar je hier in de buurt goede coaxkabel kunt kopen?
+Gefeliciteerd met je verjaardag!
+We testen vanavond de nieuwe digipeater, stuur graag een paar berichten
+Je signaal is sterk en duidelijk, geen problemen
+Even wachten, iemand roept op de andere zender
+Ik ga nu QRT, goedenacht allemaal en tot morgen
+Hoe is de propagatie vandaag bij jou?
+Ik hoor je baken maar de pakketten komen niet bij mij aan
+De velddag van de club is aanstaande zaterdag, neem je eigen stoel en wat eten mee
+Zeg tegen de netleider dat ik inmeld vanaf de noordkust
+Het zonnevlekkengetal is laag, maar op 20 meter zijn er 's avonds nog verrassingen
+Oké
+Ik heb de antennekabel vervangen en nu is de ruis weg, wat een opluchting
+Heb je de nieuwe firmware voor de modem? De mijne is al wat oud
+Ik stuur je een testbericht, laat het weten als het aankomt
+Vandaag geen geluk met de repeater, die lijkt weer uit te staan
+Tot zondagochtend op de rommelmarkt, ik neem de oude zender mee
+Kom maar
+Thuis is de stroom uitgevallen, ik draai alles op de autoaccu
+Dank voor het snelle antwoord, zeer gewaardeerd
+De storm heeft vannacht mijn mast omgegooid, gelukkig is niemand gewond
+Tot later, ik ga nu eten
+## it
+Ciao, mi ricevi bene? Qui 5/9
+Grazie per il QSO e 73
+Scusa, ti ho perso nel rumore. Puoi ripetere il locatore?
+Uso 10 watt su un dipolo sul tetto, non molto ma funziona.
+Chi chiama?
+Buongiorno da Milano, la banda è aperta verso la Finlandia adesso
+Per favore sposta su 7,041 MHz, su questa frequenza c'è una stazione di contest
+Il tempo è terribile, forte nevicata da ieri
+Sarò di nuovo in aria verso le 18
+Puoi passare un messaggio a Piero? Non risponde al telefono
+Ricevuto tutto
+La batteria si sta scaricando, devo spegnere presto
+Grazie per il rapporto, sei 5/7 qui con un po' di fading
+C'è qualcuno in frequenza? Sento solo rumore
+Vado in baita per il fine settimana, lì non c'è internet, solo radio
+Ho appena costruito una nuova antenna, una semplice mezz'onda alimentata all'estremità per i 40 metri
+Saluta tua moglie da parte mia, speriamo di vedervi entrambi alla riunione del club a marzo
+Capito. Ti richiamo tra dieci minuti
+L'accordatore non si adatta sugli 80 metri, il ROS è sopra 3
+Qualcuno sa dove comprare un buon cavo coassiale da queste parti?
+Buon compleanno!
+Stasera proviamo il nuovo digipeater, per favore mandate qualche messaggio
+Il tuo segnale è forte e chiaro, nessun problema
+Un attimo, qualcuno chiama sull'altra radio
+Chiudo adesso, buonanotte a tutti e a domani
+Com'è la propagazione oggi da te?
+Sento il tuo beacon ma i pacchetti non arrivano a me
+Il field day del club è sabato prossimo, portate la vostra sedia e qualcosa da mangiare
+Dite per favore al controllo rete che mi collego dalla costa nord
+Il numero di macchie solari è basso, ma sui 20 metri la sera c'è ancora qualche sorpresa
+Va bene
+Ho cambiato il cavo d'antenna e ora il rumore è sparito, che sollievo
+Hai il nuovo firmware per il modem? Il mio è un po' vecchio
+Ti mando un messaggio di prova, dimmi se arriva
+Oggi niente da fare con il ripetitore, sembra di nuovo fuori servizio
+Ci vediamo domenica mattina al mercatino, porto la vecchia radio
+Passo
+A casa è andata via la corrente, uso tutto con la batteria dell'auto
+Grazie per la risposta rapida, molto gradita
+La tempesta ha abbattuto il mio palo stanotte, per fortuna nessuno si è fatto male
+A più tardi, vado a cena
+## es
+Hola, ¿me copias bien? Aquí 5/9
+Gracias por el QSO y 73
+Perdona, te perdí en el ruido. ¿Puedes repetir el locator?
+Uso 10 vatios en un dipolo en el tejado, no es mucho pero funciona.
+¿Quién llama?
+Buenos días desde Madrid, la banda está abierta hacia Finlandia ahora
+Por favor pasa a 7,041 MHz, en esta frecuencia hay una estación de concurso
+El tiempo es horrible, nieva fuerte desde ayer
+Volveré a estar en el aire hacia las 18
+¿Puedes pasar un mensaje a Pedro? No contesta al teléfono
+Copiado todo
+Se me acaba la batería, tendré que apagar pronto
+Gracias por el reporte, aquí te recibo 5/7 con algo de desvanecimiento
+¿Hay alguien en frecuencia? Solo oigo ruido
+Me voy a la cabaña el fin de semana, allí no hay internet, solo radio
+Acabo de construir una antena nueva, una media onda alimentada por el extremo para 40 metros
+Saluda a tu esposa de mi parte, esperamos veros a los dos en la reunión del club en marzo
+Entendido. Te llamo en diez minutos
+El acoplador no sintoniza en 80 metros, la ROE pasa de 3
+¿Alguien sabe dónde comprar buen cable coaxial por esta zona?
+¡Feliz cumpleaños!
+Esta noche probamos el nuevo digipeater, enviad unos mensajes por favor
+Tu señal es fuerte y clara, sin problemas
+Un momento, alguien llama en la otra radio
+Cierro ya, buenas noches a todos y hasta mañana
+¿Cómo está la propagación hoy por ahí?
+Oigo tu baliza pero los paquetes no me llegan
+El día de campo del club es el próximo sábado, traed vuestra silla y algo de comida
+Dile por favor al control de red que me conecto desde la costa norte
+El número de manchas solares es bajo, pero en 20 metros todavía hay sorpresas por la tarde
+Vale
+Cambié el cable de la antena y ahora el ruido ha desaparecido, qué alivio
+¿Tienes el nuevo firmware del módem? El mío ya es algo viejo
+Te envío un mensaje de prueba, dime si llega
+Hoy no hay suerte con el repetidor, parece caído otra vez
+Nos vemos el domingo por la mañana en el mercadillo, llevo la radio vieja
+Cambio
+Se fue la luz en casa, lo uso todo con la batería del coche
+Gracias por la rápida respuesta, se agradece mucho
+La tormenta derribó mi mástil anoche, por suerte nadie resultó herido
+Hablamos luego, me voy a cenar
+## fr
+Salut, tu me reçois bien ? Ici 5/9
+Merci pour le QSO et 73
+Désolé, je t'ai perdu dans le bruit. Peux-tu répéter le locator ?
+Je fais 10 watts sur un dipôle sur le toit, pas beaucoup mais ça marche.
+Qui appelle ?
+Bonjour de Lyon, la bande est ouverte vers la Finlande maintenant
+Merci de passer sur 7,041 MHz, il y a une station de concours sur cette fréquence
+Le temps est affreux, il neige fort depuis hier
+Je serai de nouveau à l'écoute vers 18 heures
+Peux-tu transmettre un message à Pierre ? Il ne répond pas au téléphone
+Tout reçu
+Ma batterie faiblit, je devrai bientôt couper
+Merci pour le report, tu es 5/7 ici avec un peu de fading
+Y a-t-il quelqu'un sur la fréquence ? Je n'entends que du bruit
+Je pars au chalet pour le week-end, il n'y a pas d'internet là-bas, seulement la radio
+Je viens de construire une nouvelle antenne, une demi-onde alimentée en bout pour le 40 mètres
+Dis bonjour à ta femme de ma part, nous espérons vous voir tous les deux à la réunion du club en mars
+Compris. Je te rappelle dans dix minutes
+Le coupleur n'accorde pas sur 80 mètres, le TOS dépasse 3
+Quelqu'un connaît un bon endroit pour acheter du câble coaxial par ici ?
+Joyeux anniversaire !
+Ce soir nous testons le nouveau digipeater, envoyez quelques messages s'il vous plaît
+Ton signal est fort et clair, aucun problème
+Un instant, quelqu'un appelle sur l'autre radio
+Je coupe maintenant, bonne nuit à tous et à demain
+Comment est la propagation chez toi aujourd'hui ?
+J'entends ta balise mais les paquets ne m'arrivent pas
+La journée de terrain du club est samedi prochain, apportez votre chaise et de quoi manger
+Dis à la gestion du réseau que je me signale depuis la côte nord
+Le nombre de taches solaires est bas, mais sur 20 mètres il y a encore des surprises le soir
+D'accord
+J'ai changé le câble d'antenne et maintenant le bruit a disparu, quel soulagement
+As-tu le nouveau firmware pour le modem ? Le mien est un peu ancien
+Je t'envoie un message de test, dis-moi s'il arrive
+Pas de chance avec le relais aujourd'hui, il semble de nouveau hors service
+On se voit dimanche matin à la brocante, j'apporte la vieille radio
+À toi
+Panne de courant à la maison, je fais tout fonctionner sur la batterie de la voiture
+Merci pour la réponse rapide, très appréciée
+La tempête a abattu mon mât cette nuit, heureusement personne n'a été blessé
+À plus tard, je vais dîner
+## pl
+Cześć, słyszysz mnie dobrze? Tutaj 5/9
+Dziękuję za łączność i 73
+Przepraszam, zgubiłem cię w szumie. Możesz powtórzyć lokator?
+Daję 10 watów na dipol na dachu, niewiele, ale działa.
+Kto wywołuje?
+Dzień dobry z Warszawy, pasmo jest teraz otwarte na Włochy
+Proszę przejść na 7,041 MHz, na tej częstotliwości pracuje stacja konkursowa
+Pogoda jest okropna, od wczoraj mocno sypie śnieg
+Będę znowu na antenie około osiemnastej
+Czy możesz przekazać wiadomość Piotrowi? Nie odbiera telefonu
+Wszystko słyszałem
+Kończy mi się akumulator, wkrótce będę musiał wyłączyć sprzęt
+Dzięki za raport, słyszę cię 5/7 z lekkimi zanikami
+Czy ktoś jest na częstotliwości? Słyszę tylko szum
+Jadę na weekend do chaty, nie ma tam internetu, tylko radio
+Właśnie zbudowałem nową antenę, prostą półfalówkę zasilaną od końca na 40 metrów
+Pozdrów żonę ode mnie, mamy nadzieję zobaczyć was oboje na spotkaniu klubu w marcu
+Zrozumiałem. Oddzwonię za dziesięć minut
+Tuner nie dopasowuje na 80 metrach, SWR jest powyżej 3
+Czy ktoś wie, gdzie w okolicy kupić dobry kabel koncentryczny?
+Wszystkiego najlepszego z okazji urodzin!
+Dziś wieczorem testujemy nowy digipeater, proszę wyślijcie kilka wiadomości
+Twój sygnał jest mocny i czysty, żadnych problemów
+Chwileczkę, ktoś wywołuje na drugim radiu
+Kończę, dobranoc wszystkim i do jutra
+Jak jest dziś propagacja u ciebie?
+Słyszę twoją latarnię, ale pakiety do mnie nie docierają
+Klubowy dzień polowy jest w przyszłą sobotę, przynieście własne krzesło i coś do jedzenia
+Powiedz proszę prowadzącemu sieć, że zgłaszam się z północnego wybrzeża
+Liczba plam słonecznych jest niska, ale na 20 metrach wieczorem nadal są niespodzianki
+Dobrze
+Wymieniłem kabel antenowy i teraz szum zniknął, co za ulga
+Masz nowe oprogramowanie do modemu? Moje jest już trochę stare
+Wysyłam ci wiadomość testową, daj znać, czy dotarła
+Dziś nie ma szczęścia z przemiennikiem, znowu chyba nie działa
+Do zobaczenia w niedzielę rano na giełdzie, przywiozę stare radio
+Odbiór
+W domu wyłączyli prąd, zasilam wszystko z akumulatora samochodu
+Dziękuję za szybką odpowiedź, bardzo to doceniam
+Burza przewróciła mi w nocy maszt, na szczęście nikomu nic się nie stało
+Pogadamy później, idę na obiad
+## cs
+Ahoj, slyšíš mě dobře? Tady 5/9
+Děkuji za spojení a 73
+Promiň, ztratil jsem tě v šumu. Můžeš zopakovat lokátor?
+Používám 10 wattů na dipól na střeše, není to moc, ale funguje to.
+Kdo volá?
+Dobré ráno z Prahy, pásmo je teď otevřené do Itálie
+Přejděte prosím na 7,041 MHz, na této frekvenci je závodní stanice
+Počasí je hrozné, od včerejška silně sněží
+Budu zase na vysílání kolem osmnácté hodiny
+Můžeš předat zprávu Petrovi? Nebere telefon
+Všechno slyšel
+Dochází mi baterie, brzy budu muset vypnout
+Díky za report, slyším tě 5/7 s mírným únikem
+Je někdo na frekvenci? Slyším jen šum
+Jedu na víkend na chatu, není tam internet, jen rádio
+Právě jsem postavil novou anténu, jednoduchou půlvlnnou napájenou z konce na 40 metrů
+Pozdravuj manželku, doufáme, že vás oba uvidíme na schůzi klubu v březnu
+Rozumím. Zavolám za deset minut
+Tuner na 80 metrech nenaladí, PSV je přes 3
+Ví někdo, kde se tady v okolí dá koupit dobrý koaxiální kabel?
+Všechno nejlepší k narozeninám!
+Dnes večer testujeme nový digipeater, pošlete prosím pár zpráv
+Tvůj signál je silný a čistý, žádné problémy
+Moment, někdo volá na druhém rádiu
+Končím, dobrou noc všem a zítra na slyšenou
+Jaké je dnes šíření u tebe?
+Slyším tvůj maják, ale pakety se ke mně nedostanou
+Klubový polní den je příští sobotu, vezměte si vlastní židli a něco k jídlu
+Řekni prosím řídícímu sítě, že se hlásím ze severního pobřeží
+Číslo slunečních skvrn je nízké, ale na 20 metrech jsou večer ještě překvapení
+Dobře
+Vyměnil jsem anténní kabel a teď je šum pryč, jaká úleva
+Máš nový firmware pro modem? Můj je už trochu starý
+Posílám ti zkušební zprávu, dej vědět, jestli dorazila
+Dnes s převaděčem nic, zase asi nefunguje
+Uvidíme se v neděli ráno na bleším trhu, přivezu staré rádio
+Přepínám
+Doma vypadl proud, všechno provozuji z autobaterie
+Děkuji za rychlou odpověď, moc si toho vážím
+Bouře mi v noci porazila stožár, naštěstí se nikomu nic nestalo
+Ozvu se později, jdu na večeři
+## pt
+Olá, estás a ouvir-me bem? Aqui 5/9
+Obrigado pelo QSO e 73
+Desculpa, perdi-te no ruído. Podes repetir o locator?
+Uso 10 watts num dipolo no telhado, não é muito mas funciona.
+Quem chama?
+Bom dia de Lisboa, a banda está aberta para a Finlândia agora
+Por favor passa para 7,041 MHz, nesta frequência há uma estação de concurso
+O tempo está horrível, neva muito desde ontem
+Volto a estar no ar por volta das 18 horas
+Podes passar uma mensagem ao Pedro? Ele não atende o telefone
+Copiei tudo
+A bateria está a acabar, vou ter de desligar em breve
+Obrigado pelo relatório, aqui ouço-te 5/7 com algum desvanecimento
+Está alguém na frequência? Só ouço ruído
+Vou para a cabana no fim de semana, lá não há internet, só rádio
+Acabei de construir uma antena nova, uma meia onda alimentada na ponta para os 40 metros
+Cumprimenta a tua mulher por mim, esperamos ver-vos aos dois na reunião do clube em março
+Entendido. Ligo-te daqui a dez minutos
+O acoplador não sintoniza nos 80 metros, a ROE passa de 3
+Alguém sabe onde comprar bom cabo coaxial aqui por perto?
+Feliz aniversário!
+Esta noite testamos o novo digipeater, enviem algumas mensagens por favor
+O teu sinal é forte e claro, sem problemas
+Um momento, alguém está a chamar no outro rádio
+Vou terminar, boa noite a todos e até amanhã
+Como está a propagação hoje por aí?
+Ouço a tua baliza mas os pacotes não chegam a mim
+O dia de campo do clube é no próximo sábado, tragam a vossa cadeira e algo para comer
+Diz por favor ao controlo da rede que me estou a ligar da costa norte
+O número de manchas solares é baixo, mas nos 20 metros à noite ainda há surpresas
+Está bem
+Troquei o cabo da antena e agora o ruído desapareceu, que alívio
+Tens o novo firmware para o modem? O meu já é um pouco velho
+Estou a enviar-te uma mensagem de teste, diz-me se chegar
+Hoje sem sorte com o repetidor, parece estar em baixo outra vez
+Vemo-nos domingo de manhã na feira da ladra, levo o rádio velho
+Câmbio
+Em casa faltou a luz, estou a usar tudo com a bateria do carro
+Obrigado pela resposta rápida, muito apreciada
+A tempestade derrubou o meu mastro esta noite, felizmente ninguém se magoou
+Falamos depois, vou jantar
+## tech
+OH2GBA-9>APNEO,WIDE1-1:@092345z6016.45N/02456.20E>
+IK2XYA de OH2GBA, KP20LD, 5/9 sulla 40 m
+CQ CQ CQ de DL1ABC DL1ABC K
+QTH Tampere KP11, QRG 7.0410 MHz USB
+OH2GBA-9 heard IK2XYA-7 via WIDE2-2, RSSI -92 dBm
+QSL via LoTW, 73 de OH2GBA
+JO62QM > KP20LD 1180 km, bearing 52 deg
+Freq 14.105 MHz, 500 Hz, 10 W, SWR 1.4
+PA3XYZ-5: ack12 rej13
+:OH2GBA-9 :Hello from IK2XYA{23
+EA4ABC de OH2GBA QRZ? QRM heavy QSB deep
+SP5XYZ KO02MA 5/9 599 QSL
+RR73 DF2ABC JO31
+Digi OH2RDG-1 beacon 144.800 MHz 1200 baud
+SM0ABC-2 batt 12.4V temp 18C
+RTTY 7.040 CQ TEST OH2GBA
+VK3ABC QTH Melbourne QF22, QSB
+K1ABC W1XYZ N0ABC AA1AA CQ DX
+OZ1ABC 59 in KP, QRP 5 W
+HB9ABC JN36 TNX QSO 73 ES GL
+OK1ABC-3>APRS:=5006.12N/01425.40E-PHG2360
+ON4ABC de OH2GBA, QRV 3.620 LSB, QRT 2200Z
+PE1ABC JO22 tnx fer FB QSO es 73 ur RST 579
+Mercury 600 bps, SNR 14 dB, 87 percent ACK
+CT1ABC IM58 QRZ? pse QSY 7.0412
+OH2GBA>APNEO,OH2RDG*,WIDE2*:!6016.45N/02456.20E-Test
+UA3ABC KO85 5/7 Moscow QSL TNX
+JA1ABC PM95 CQ DX 21.074 FT8 -12 dB
+LA1ABC-9: weather 5C wind 4 m/s rain 2mm
+IW2ABC IN45 QTC 3 msgs for OH2GBA-1
+NEO-1 NEO-2 NEO-3 relay OK, hops 2, 3.2 s
+OH2GBA 2x ack, retry 3 of 5, timeout 30 s
+SA5ABC JP81 160 m 1.840 MHz LSB QRP
+YL1ABC KO26 QRV 28.480 FM, tone 88.5 Hz
+EI2ABC IO63 QSL 100 percent 73 Paddy
+OH3ABC-7 KP21 Lat 61.30N Lon 23.45E
+GW4ABC IO81 Q5 ES R5 TNX
+LU1ABC-1 GF05 14.240 SSB 5/9
+OE1ABC JN88 QSY 3.775 MHz, PSE QSL
+OH2GBA-9 bat 4.1V 68 percent
+## ru
+Привет, ты меня слышишь? Здесь 5/9
+Спасибо за связь и 73
+Извини, я потерял тебя в шуме. Можешь повторить локатор?
+Работаю десятью ваттами на диполь на крыше, немного, но работает.
+Кто вызывает?
+Доброе утро из Москвы, диапазон сейчас открыт на Финляндию
+Перейди, пожалуйста, на 7,041 МГц, на этой частоте работает контестовая станция
+Погода ужасная, со вчерашнего дня сильный снегопад
+Я снова буду в эфире около шести вечера
+Можешь передать сообщение Пете? Он не берёт телефон
+Всё принято
+Аккумулятор садится, скоро придётся выключаться
+Спасибо за рапорт, у меня ты 5/7 с небольшими замираниями
+Есть кто-нибудь на частоте? Слышу только шум
+На выходные еду на дачу, там нет интернета, только радио
+Только что построил новую антенну, простую полуволновую с торцевым питанием на 40 метров
+Передай привет жене, надеемся увидеть вас обоих на собрании клуба в марте
+Понял. Перезвоню через десять минут
+Тюнер не согласует на 80 метрах, КСВ больше трёх
+Кто-нибудь знает, где здесь можно купить хороший коаксиальный кабель?
+С днём рождения!
+Сегодня вечером проверяем новый цифровой ретранслятор, пришлите пару сообщений
+Твой сигнал сильный и чистый, никаких проблем
+Подожди, кто-то вызывает на другой рации
+Заканчиваю, всем спокойной ночи и до завтра
+Как сегодня прохождение у тебя?
+Слышу твой маяк, но пакеты до меня не доходят
+Полевой день клуба в следующую субботу, берите свой стул и что-нибудь поесть
+Скажи, пожалуйста, ведущему сети, что я выхожу с северного побережья
+Число солнечных пятен низкое, но на двадцати метрах вечером ещё бывают сюрпризы
+Хорошо
+Заменил антенный кабель, и теперь шум пропал, какое облегчение
+У тебя есть новая прошивка для модема? Моя уже староватая
+Отправляю тебе тестовое сообщение, дай знать, дойдёт ли
+Сегодня с репитером не повезло, похоже, он снова не работает
+Увидимся в воскресенье утром на барахолке, привезу старую рацию
+Приём
+Дома отключили свет, всё работает от автомобильного аккумулятора
+Спасибо за быстрый ответ, очень ценю
+Шторм ночью повалил мою мачту, к счастью, никто не пострадал
+Поговорим позже, пошёл ужинать
+## ja
+こんにちは、聞こえますか？こちらは5/9です
+交信ありがとうございました、73
+ごめんなさい、ノイズで聞こえなくなりました。ロケーターをもう一度お願いします
+屋根の上のダイポールに10ワットで運用しています
+どなたか呼んでいますか
+東京からおはようございます、今イタリア方面にバンドが開いています
+7.041メガヘルツに移ってください、この周波数はコンテスト局がいます
+天気がひどくて、昨日から大雪です
+18時ごろにまたオンエアします
+太郎さんに伝言をお願いできますか？電話に出ません
+全部コピーしました
+バッテリーが少なくなってきたので、そろそろ止めます
+レポートありがとう、こちらでは5/7でフェージングが少しあります
+周波数に誰かいますか？雑音しか聞こえません
+週末は山小屋に行きます、インターネットはなく無線だけです
+40メートル用の簡単な端末給電の半波長アンテナを作りました
+奥様によろしくお伝えください、3月のクラブ例会でお二人にお会いできればと思います
+了解しました、10分後に折り返します
+80メートルでチューナーが整合しません、SWRは3以上です
+この辺りで良い同軸ケーブルを買える場所をご存じの方はいますか
+お誕生日おめでとう
+今夜は新しいデジピーターを試験します、メッセージを数通送ってください
+信号は強くてきれいです、問題ありません
+少々お待ちください、別の無線機で誰かが呼んでいます
+これで終了します、皆さんおやすみなさい、また明日
+今日のそちらの伝搬はどうですか
+ビーコンは聞こえますがパケットは届きません
+クラブのフィールドデーは来週の土曜日です、椅子と食べ物を持ってきてください
+ネットコントロールに北の海岸から参加していると伝えてください
+黒点数は少ないですが、20メートルでは夜にまだ驚きがあります
+了解
+アンテナケーブルを交換したらノイズが消えて、ほっとしました
+モデムの新しいファームウェアはありますか？私のは少し古いです
+テストメッセージを送ります、届いたら教えてください
+今日はリピーターがだめでした、また止まっているようです
+日曜の朝にフリーマーケットで会いましょう、古い無線機を持っていきます
+どうぞ
+家が停電したので、すべて車のバッテリーで動かしています
+早い返事をありがとうございます、助かります
+昨夜の嵐でマストが倒れましたが、幸い誰もけがをしませんでした
+また後で話しましょう、夕食に行きます
