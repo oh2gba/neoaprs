@@ -65,6 +65,8 @@ export interface Link {
   told: boolean;
   /** The suggested frequencies a radio's menu offers when its modem has none. */
   frequencies?: readonly FrequencyRow[];
+  /** RX only: nothing is sent, so a menu's Beacon now and Send status now are off. */
+  receiveOnly?: boolean;
 }
 
 /**
@@ -143,7 +145,9 @@ const whyTitle = (text: string) =>
 
 /** The menu entry of a radio that is on, while the page is connected. */
 const dialOf = (link: Link, radio: PageRadio | undefined): RadioDial | null =>
-  radio === undefined || link.connection !== "open" ? null : radioMenu(radio, link.frequencies ?? []);
+  radio === undefined || link.connection !== "open"
+    ? null
+    : radioMenu(radio, link.frequencies ?? [], link.receiveOnly === true);
 
 /** A mark with a radio's frequency part and menu; a mode that warns gives an ok mark the warn tone. */
 function withDial(mark: HeaderPill, dial: RadioDial | null): HeaderPill {

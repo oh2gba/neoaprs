@@ -102,6 +102,11 @@ function useDerived(daemon: ReturnType<typeof useDaemon>, radios: ReturnType<typ
   const now = useNow();
   const app = inApp();
   const listening = computed(() => listensOnly(daemon.radios.value));
+  // RX only as soon as it is asked for; transmitting again only once the daemon has it.
+  const receiveOnly = computed(
+    () =>
+      config.value?.values[RX_ONLY_KEY] === "false" || settings.expected(RX_ONLY_KEY) === "false" || listening.value,
+  );
   return {
     ...heard,
     callRoutes: computed<ReadonlyMap<string, CallRoute>>(() => daemon.callRoutes),
@@ -111,11 +116,7 @@ function useDerived(daemon: ReturnType<typeof useDaemon>, radios: ReturnType<typ
     now,
     dark: useDark(),
     aging: computed<Aging>(() => agingOf(config.value?.values)),
-    // RX only as soon as it is asked for; transmitting again only once the daemon has it.
-    receiveOnly: computed(
-      () =>
-        config.value?.values[RX_ONLY_KEY] === "false" || settings.expected(RX_ONLY_KEY) === "false" || listening.value,
-    ),
+    receiveOnly,
     rxSwitch: computed(() =>
       config.value === null
         ? null
@@ -136,6 +137,7 @@ function useDerived(daemon: ReturnType<typeof useDaemon>, radios: ReturnType<typ
           radios: radios.all.value,
           told: daemon.radios.value !== null,
           frequencies: daemon.frequencies.value?.frequencies ?? [],
+          receiveOnly: receiveOnly.value,
         },
         daemon.map.value,
       ),
