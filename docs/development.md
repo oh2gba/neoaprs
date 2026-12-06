@@ -803,7 +803,7 @@ names it), since swapping the bundle under a daemon that imports its modules laz
 
 **The signature.** Update now believes `SHA256SUMS` only with the project's signature, so that whoever can publish a release on GitHub (a stolen account or token) cannot
 make a copy of NeoAPRS install a file of his own. The key is an Ed25519 key whose secret half is in Bitwarden Secrets Manager, on no runner of GitHub; its public half,
-the base64 of its 32 raw bytes, is `PUBLIC_KEY` of `neoaprs/updateasset.py`, the only place the program has it (`tests/test_updatesign.py` pins it). The release workflow
+the base64 of its 32 raw bytes, is `PUBLIC_KEY` of `neoaprs/updateasset.py`, the only place the program has it (`tests/test_updatesign.py` pins it). A second, spare key, `SPARE_PUBLIC_KEY`, is trusted as well ([The update keys](MAINTAINING.md#the-update-keys)). The release workflow
 leaves the release a draft; `scripts/release` (the step sign) reads the key with `bws secret get` into memory, signs, uploads `SHA256SUMS.sig` (the base64 of the 64-byte
 signature), checks it with the public key and publishes the release ([A release](MAINTAINING.md#a-release)). What is signed is the line `NeoAPRS SHA256SUMS v<version>`
 followed by `SHA256SUMS` as it is (`signed_message`). The version is bound there and not in the list: the list stays exactly what `sha256sum --check --strict` and the

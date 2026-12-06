@@ -7,6 +7,7 @@ trusted only with its Ed25519 signature (`signed_checksum`).
 import base64
 import binascii
 import re
+from collections.abc import Sequence
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
@@ -20,8 +21,10 @@ RELEASES = "https://github.com/oh2gba/neoaprs/releases/download"
 ALLOWED_HOSTS = frozenset({"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"})
 CHECKSUMS = "SHA256SUMS"
 SIGNATURE = "SHA256SUMS.sig"
-# the public half of the project's Ed25519 key, raw 32 bytes in base64
+# the public halves of the project's two Ed25519 keys, raw 32 bytes in base64: the key in use and a spare
+# that signs only when the key in use is lost or leaked (docs/MAINTAINING.md)
 PUBLIC_KEY = "y+tv2daKD9MoQhAL7NBZrNMl1/RvvCRoMU0QN8NwZyc="
+SPARE_PUBLIC_KEY = "fR+DhwBkBw5rsCB5AWhcrzA8Euvw8shbH/4EcRk5ycI="
 SIGNED_PREFIX = "NeoAPRS SHA256SUMS v"
 SELF_UPDATING: frozenset[InstallKind] = frozenset({"windows-installer", "appimage"})
 _RELEASE_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?", re.ASCII)
@@ -101,6 +104,11 @@ def public_key(text: str = PUBLIC_KEY) -> "Ed25519PublicKey":
     return Ed25519PublicKey.from_public_bytes(raw)
 
 
+def trusted_keys() -> "tuple[Ed25519PublicKey, ...]":
+    """Return the keys a release's signature may hold with: the key in use, then the spare."""
+    return (public_key(PUBLIC_KEY), public_key(SPARE_PUBLIC_KEY))
+
+
 def signed_message(sums: bytes, version: str) -> bytes:
     """Return the bytes signed: a line naming the release, then the list unchanged.
 
@@ -122,8 +130,10 @@ def sign(sums: bytes, version: str, seed: bytes) -> str:
     )
 
 
-def check_signature(sums: bytes, signature: bytes, version: str, key: "Ed25519PublicKey") -> None:
-    """Raise Unverified unless `signature` is `key`'s signature of `sums` for `version`."""
+def check_signature(
+    sums: bytes, signature: bytes, version: str, key: "Ed25519PublicKey | Sequence[Ed25519PublicKey]"
+) -> None:
+    """Raise Unverified unless `signature` is the signature of `sums` for `version` of `key` (any of them)."""
     from cryptography.exceptions import InvalidSignature
 
     try:
@@ -132,12 +142,14 @@ def check_signature(sums: bytes, signature: bytes, version: str, key: "Ed25519Pu
         raise Unverified(f"{SIGNATURE} is not base64") from None
     if len(raw) != 64:
         raise Unverified(f"{SIGNATURE} is {len(raw)} bytes, not the 64 of a signature")
-    try:
-        key.verify(raw, signed_message(sums, version))
-    except InvalidSignature:
-        raise Unverified(
-            f"{SIGNATURE} is not the project's signature of this {CHECKSUMS} as the list of v{version}"
-        ) from None
+    message = signed_message(sums, version)
+    for candidate in key if isinstance(key, Sequence) else (key,):
+        try:
+            candidate.verify(raw, message)
+        except InvalidSignature:
+            continue
+        return
+    raise Unverified(f"{SIGNATURE} is not the project's signature of this {CHECKSUMS} as the list of v{version}")
 
 
 def checksums(sums: bytes) -> dict[str, str]:
@@ -162,7 +174,9 @@ def checksums(sums: bytes) -> dict[str, str]:
     return found
 
 
-def signed_checksum(sums: bytes, signature: bytes, version: str, name: str, key: "Ed25519PublicKey") -> str:
+def signed_checksum(
+    sums: bytes, signature: bytes, version: str, name: str, key: "Ed25519PublicKey | Sequence[Ed25519PublicKey]"
+) -> str:
     """Return the SHA-256 the signed SHA256SUMS of `version` gives file `name`; raise Unverified."""
     check_signature(sums, signature, version, key)
     sha = checksums(sums).get(name)

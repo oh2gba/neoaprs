@@ -30,11 +30,12 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat 
 from neoaprs.updateasset import (  # noqa: E402
     CHECKSUMS,
     PUBLIC_KEY,
+    SPARE_PUBLIC_KEY,
     SIGNATURE,
     Unverified,
     check_signature,
     checksums,
-    public_key,
+    trusted_keys,
     sign,
     wheel_version,
 )
@@ -727,7 +728,7 @@ class Release:
         """Return why SHA256SUMS.sig is invalid or SHA256SUMS lacks a file; else ""."""
         sums = self.release_file(CHECKSUMS)
         try:
-            check_signature(sums, self.release_file(SIGNATURE), self.version, public_key())
+            check_signature(sums, self.release_file(SIGNATURE), self.version, trusted_keys())
             named = set(checksums(sums))
         except Unverified as e:
             return str(e)
@@ -770,9 +771,9 @@ class Release:
                     f"the draft {self.tag} has a {name} that is not the one {CHECKSUMS} names: upload the files of the release run again (--rerun) and then the same command; nothing is signed"
                 )
         seed = signing_seed()
-        if public_half(seed) != PUBLIC_KEY:
+        if public_half(seed) not in (PUBLIC_KEY, SPARE_PUBLIC_KEY):
             raise Refusal(
-                "the key read from Bitwarden is not the one whose public half the program carries (neoaprs/updateasset.py, PUBLIC_KEY): nothing is signed"
+                "the key read from Bitwarden is not one whose public half the program carries (neoaprs/updateasset.py, PUBLIC_KEY and SPARE_PUBLIC_KEY): nothing is signed"
             )
         signature = sign(sums, self.version, seed)
         del seed

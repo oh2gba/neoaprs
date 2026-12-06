@@ -675,9 +675,58 @@ the kind and the radio's id, then a frame of one of the two kinds above, whole (
 """
 
 
+WARNING = (
+    "**Warning: this API can change in any version of NeoAPRS, and there is no guarantee at all that it is the "
+    "same from one version to the next. A program written against it may stop working at any update.**"
+)
+
+# The program under the warning: tests/test_protocol_example.py runs this very text against the test suite's daemon.
+EXAMPLE = """import asyncio
+import json
+import sys
+
+from tornado.websocket import websocket_connect  # pip install tornado
+
+PORT = sys.argv[1] if len(sys.argv) > 1 else "7303"
+
+
+def show(packet):
+    print(packet["direction"], packet["sender"], ">", packet["destination"], packet["tnc2"], flush=True)
+
+
+async def main():
+    ws = await websocket_connect(f"ws://127.0.0.1:{PORT}/ws")
+    while (frame := await ws.read_message()) is not None:
+        if isinstance(frame, bytes):
+            continue  # the waterfall's rows are no messages
+        message = json.loads(frame)
+        if message["type"] == "hello":
+            await ws.write_message(json.dumps({"cmd": "send_message", "to": "OH2XYZ", "text": "Hello from my program"}))
+        elif message["type"] == "state" and message["topic"] == "packets":
+            for packet in message["value"].values():
+                show(packet)
+        elif message["type"] == "patch" and message["topic"] == "packets":
+            for op in message["ops"]:
+                if op["op"] == "set":
+                    show(op["value"])
+
+
+asyncio.run(main())
+"""
+
+EXAMPLE_TEXT = f"""## A program of your own
+
+A program on the same computer connects as the page does, with no key. It is sent every packet, station and message, and it can send a message, the beacon or a chat line (the commands below). This one prints
+each packet, the 200 the daemon holds first and then each that comes, and sends one message. Run it with the port of the page (`python client.py 7303`), after `pip install tornado`.
+
+```python
+{EXAMPLE}```
+
+"""
+
 PROSE = """# The protocol between the daemon and the page
 
-*This file is generated from the models in `neoaprs/web/protocol.py` and the `neoaprs/web/*wire.py` modules by `scripts/gen-protocol.py`: change the models (their docstrings and field descriptions are the
+@@EXAMPLE@@*This file is generated from the models in `neoaprs/web/protocol.py` and the `neoaprs/web/*wire.py` modules by `scripts/gen-protocol.py`: change the models (their docstrings and field descriptions are the
 text below) or the prose in the script, not this file. `tests/test_protocol.py` fails when it is out of date.*
 
 One WebSocket per browser tab at `ws://host:7303/ws`. JSON text frames both ways, and binary frames to the page for the waterfall (*Binary frames*). Every time is UTC ISO 8601 with a `Z`. A station is referred to by its call and a packet by its id, never by
@@ -856,7 +905,12 @@ def doc_text() -> str:
     objects = [name for name in OBJECT_ORDER if name in reached] + sorted(
         name for name in reached if name not in OBJECT_ORDER
     )
-    out = [PROSE.replace("@@BINARY@@", binary_text()).rstrip("\n"), ""]
+    out = [
+        WARNING,
+        "",
+        PROSE.replace("@@EXAMPLE@@", EXAMPLE_TEXT).replace("@@BINARY@@", binary_text()).rstrip("\n"),
+        "",
+    ]
 
     out += [
         "## Client to server",

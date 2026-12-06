@@ -10,19 +10,21 @@ from pathlib import Path
 
 import pytest
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from neoaprs.services.selfinstall import release_key
 from neoaprs.services.selfupdate import SelfUpdate
 from neoaprs.updateasset import (
     PUBLIC_KEY,
+    SPARE_PUBLIC_KEY,
     RELEASES,
     Unverified,
     public_key,
     sign,
     signed_checksum,
     signed_message,
+    trusted_keys,
     url_allowed,
 )
 from neoaprs.versions import InstallInfo
@@ -41,6 +43,56 @@ def raw(key: object) -> bytes:
 def test_the_projects_public_key_is_pinned() -> None:
     assert PUBLIC_KEY == "y+tv2daKD9MoQhAL7NBZrNMl1/RvvCRoMU0QN8NwZyc="
     assert raw(public_key()) == base64.b64decode(PUBLIC_KEY) and len(base64.b64decode(PUBLIC_KEY)) == 32
+
+
+def test_the_program_trusts_the_key_in_use_and_the_spare_and_no_third() -> None:
+    assert SPARE_PUBLIC_KEY == "fR+DhwBkBw5rsCB5AWhcrzA8Euvw8shbH/4EcRk5ycI="
+    assert [raw(key) for key in trusted_keys()] == [base64.b64decode(PUBLIC_KEY), base64.b64decode(SPARE_PUBLIC_KEY)]
+
+
+def test_a_signature_holds_with_either_of_two_keys_and_with_neither_of_a_third() -> None:
+    in_use, spare, other = (secrets.token_bytes(32) for _ in range(3))
+    keys = (public(in_use), public(spare))
+    for seed in (in_use, spare):
+        assert signed_checksum(SUMS, sign(SUMS, "0.7.0", seed).encode(), "0.7.0", NAME, keys) == MINE
+    with pytest.raises(Unverified, match="not the project's signature"):
+        signed_checksum(SUMS, sign(SUMS, "0.7.0", other).encode(), "0.7.0", NAME, keys)
+
+
+def test_a_signature_of_the_spare_holds_only_for_its_own_list_and_version() -> None:
+    in_use, spare = secrets.token_bytes(32), secrets.token_bytes(32)
+    keys = (public(in_use), public(spare))
+    signature = sign(SUMS, "0.7.0", spare).encode()
+    for sums, version in ((SUMS + b"\n", "0.7.0"), (SUMS, "0.6.9")):
+        with pytest.raises(Unverified):
+            signed_checksum(sums, signature, version, NAME, keys)
+
+
+async def installs_when_signed_with(tmp_path: Path, seed: bytes, keys: tuple[Ed25519PublicKey, ...]) -> bool:
+    installer = FakeInstaller(tmp_path)
+    job = SelfUpdate(
+        InstallInfo("appimage", str(tmp_path / "NeoAPRS-0.6.7-x86_64.AppImage")),
+        installer,
+        lambda: "0.7.0",
+        (RELEASES, url_allowed),
+        FakeRelease(signature=sign(SUMS, "0.7.0", seed).encode()).fetch_sums,
+        FakeRelease().fetch,
+        key=lambda: keys,
+    )
+    job.begin("0.7.0")
+    await until(lambda: bool(installer.installed) or job.status().state == "error")
+    await job.stop()
+    return bool(installer.installed)
+
+
+async def test_update_now_installs_a_release_signed_with_either_key_and_refuses_one_signed_with_a_third(
+    tmp_path: Path,
+) -> None:
+    in_use, spare, other = (secrets.token_bytes(32) for _ in range(3))
+    keys = (public(in_use), public(spare))
+    assert await installs_when_signed_with(tmp_path, in_use, keys)
+    assert await installs_when_signed_with(tmp_path, spare, keys)
+    assert not await installs_when_signed_with(tmp_path, other, keys)
 
 
 def test_the_public_key_is_in_one_place_of_the_program() -> None:
@@ -303,4 +355,7 @@ def test_the_key_of_neoaprs_update_key_is_taken_only_with_the_fake_release_of_th
     ],
 )
 def test_anything_else_is_the_projects_key(environ: dict[str, str]) -> None:
-    assert raw(release_key(environ)) == base64.b64decode(PUBLIC_KEY)
+    assert [raw(key) for key in release_key(environ)] == [  # type: ignore[union-attr]
+        base64.b64decode(PUBLIC_KEY),
+        base64.b64decode(SPARE_PUBLIC_KEY),
+    ]

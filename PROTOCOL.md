@@ -1,4 +1,45 @@
+**Warning: this API can change in any version of NeoAPRS, and there is no guarantee at all that it is the same from one version to the next. A program written against it may stop working at any update.**
+
 # The protocol between the daemon and the page
+
+## A program of your own
+
+A program on the same computer connects as the page does, with no key. It is sent every packet, station and message, and it can send a message, the beacon or a chat line (the commands below). This one prints
+each packet, the 200 the daemon holds first and then each that comes, and sends one message. Run it with the port of the page (`python client.py 7303`), after `pip install tornado`.
+
+```python
+import asyncio
+import json
+import sys
+
+from tornado.websocket import websocket_connect  # pip install tornado
+
+PORT = sys.argv[1] if len(sys.argv) > 1 else "7303"
+
+
+def show(packet):
+    print(packet["direction"], packet["sender"], ">", packet["destination"], packet["tnc2"], flush=True)
+
+
+async def main():
+    ws = await websocket_connect(f"ws://127.0.0.1:{PORT}/ws")
+    while (frame := await ws.read_message()) is not None:
+        if isinstance(frame, bytes):
+            continue  # the waterfall's rows are no messages
+        message = json.loads(frame)
+        if message["type"] == "hello":
+            await ws.write_message(json.dumps({"cmd": "send_message", "to": "OH2XYZ", "text": "Hello from my program"}))
+        elif message["type"] == "state" and message["topic"] == "packets":
+            for packet in message["value"].values():
+                show(packet)
+        elif message["type"] == "patch" and message["topic"] == "packets":
+            for op in message["ops"]:
+                if op["op"] == "set":
+                    show(op["value"])
+
+
+asyncio.run(main())
+```
 
 *This file is generated from the models in `neoaprs/web/protocol.py` and the `neoaprs/web/*wire.py` modules by `scripts/gen-protocol.py`: change the models (their docstrings and field descriptions are the
 text below) or the prose in the script, not this file. `tests/test_protocol.py` fails when it is out of date.*
