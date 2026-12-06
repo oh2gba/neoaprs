@@ -176,6 +176,7 @@ POSITION = {
     "frequency": None,
     "storm": None,
     "sign": None,
+    "mice_message": None,
 }
 EXTENSIONS: dict[str, Any] = {
     "phg": {"power_w": 25, "height_m": 6.1, "gain_db": 3, "direction_deg": 90, "range_km": 12.8},
@@ -298,6 +299,7 @@ STATION: dict[str, Any] = {
     "frequency": FREQUENCY,
     "storm": STORM,
     "sign": None,
+    "mice_message": "en_route",
     "track": [[NOW, 60.165, 24.9467]],
 }
 BULLETIN_ROW: dict[str, Any] = {
@@ -1310,6 +1312,7 @@ DECODED = [
         "timestamp": "2026-10-21T12:00:00.000000Z",
         "timestamp_local": True,
         "locator": LOCATOR,
+        "mice_message": "en_route",
     },
     {"type": "position", **POSITION, "frequency": FREQUENCY, "storm": STORM, "sign": "55"},
     {"type": "undecoded", "code": "position", "text": "!60"},

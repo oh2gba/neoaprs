@@ -324,6 +324,8 @@ export interface DecodedPosition {
   storm: StormValues | null;
   /** the characters of a signpost (symbol `\m`): `55` for a comment that began `{55}`, taken out of the `comment`; null for any other position */
   sign: string | null;
+  /** the message of a Mic-E packet (`en_route`), which the page names in its language; null for Off Duty and for any other position */
+  mice_message: "emergency" | "priority" | "special" | "committed" | "returning" | "in_service" | "en_route" | "custom_0" | "custom_1" | "custom_2" | "custom_3" | "custom_4" | "custom_5" | "custom_6" | null;
 }
 
 /** A status report. */
@@ -1488,6 +1490,8 @@ export interface PositionFields {
   storm: StormValues | null;
   /** the characters of a signpost (symbol `\m`): `55` for a comment that began `{55}`, taken out of the `comment`; null for any other position */
   sign: string | null;
+  /** the message of a Mic-E packet (`en_route`), which the page names in its language; null for Off Duty and for any other position */
+  mice_message: "emergency" | "priority" | "special" | "committed" | "returning" | "in_service" | "en_route" | "custom_0" | "custom_1" | "custom_2" | "custom_3" | "custom_4" | "custom_5" | "custom_6" | null;
 }
 
 /** Asks where the stations were in the last `hours` hours, for the replay of the map. Answered with a `position_history` message to the page that asked, or an `error` for hours out of range. */
@@ -2383,6 +2387,8 @@ export interface StationRow {
   storm: StormValues | null;
   /** what a signpost object says (`55`); null for anything else */
   sign: string | null;
+  /** the Mic-E message of the station's latest position (`en_route`), which the page names in its language; null for Off Duty and for any other position */
+  mice_message: "emergency" | "priority" | "special" | "committed" | "returning" | "in_service" | "en_route" | "custom_0" | "custom_1" | "custom_2" | "custom_3" | "custom_4" | "custom_5" | "custom_6" | null;
   /** from our position, null for us and for a station without a position */
   distance_km: number | null;
   /** the direction from our position, degrees from north; null as the distance is */

@@ -31,6 +31,7 @@ const position = {
   frequency: null,
   storm: null,
   sign: null,
+  mice_message: null,
 };
 
 describe("packetFacts", () => {
@@ -341,6 +342,8 @@ describe("packetFacts of the local information", () => {
     );
     expect(status["Frequency"]).toBe("145.775 MHz, tone 118 Hz, -600 kHz");
     expect(status["Status"]).toBe("net tonight");
+    const mice = facts(withDecoded({}, { type: "position", ...position, comment: "Hi", mice_message: "en_route" }));
+    expect([mice["Mic-E"], mice["Comment"]]).toEqual(["En route", "Hi"]);
     expect(
       Object.keys(facts(withDecoded({}, { type: "status", text: "", timestamp: null, locator: null, frequency }))),
     ).not.toContain("Status");

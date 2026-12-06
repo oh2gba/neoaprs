@@ -33,7 +33,7 @@ import { t } from "@/i18n";
 import { timedOut, type Aging } from "@/lib/aging";
 import { qrzUrl } from "@/lib/calls";
 import { heardTimes, internetOnly } from "@/lib/channels";
-import { extensionRows, frequencyText } from "@/lib/details";
+import { extensionRows, frequencyText, miceText } from "@/lib/details";
 import { heardDirect, internetText, reachedText } from "@/lib/routes";
 import { canForget, canMessage, runsNeo, symbolLabel } from "@/lib/stations";
 import { HOUR_MS, agoWords, bearingText, dateTimeText, positionText } from "@/lib/format";
@@ -261,6 +261,10 @@ const internet = computed(() => (!props.row.is_me && !props.row.own ? internetTe
         <template v-if="row.last_status">
           <dt>{{ t("station.field.status") }}</dt>
           <dd>{{ row.last_status }}</dd>
+        </template>
+        <template v-if="row.mice_message !== null">
+          <dt>{{ t("station.field.mice") }}</dt>
+          <dd>{{ miceText(row.mice_message) }}</dd>
         </template>
         <template v-if="row.last_comment">
           <dt>{{ t("station.field.comment") }}</dt>

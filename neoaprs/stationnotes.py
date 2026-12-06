@@ -304,6 +304,7 @@ def _place_now(station: Station) -> RadioPlace:
         station.extensions,
         station.storm,
         station.sign,
+        station.mice_message,
     )
 
 
@@ -326,6 +327,7 @@ def _moved(place: RadioPlace | None, packet: Packet, position: Position) -> Radi
         position.extensions or (None if place is None else place.extensions),
         position.storm,
         position.sign,
+        position.mice_message,
     )
 
 

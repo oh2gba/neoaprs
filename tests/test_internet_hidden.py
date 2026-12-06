@@ -253,6 +253,7 @@ RADIO_FIELDS = (
     "extensions",
     "storm",
     "sign",
+    "mice_message",
     "altitude_m",
     "course_deg",
     "speed_kmh",
@@ -288,6 +289,7 @@ def session(seed: int) -> tuple[StationBook, StationBook]:
                 rnd.choice(["a", "b"]),
                 speed_kmh=rnd.choice([None, 10.0]),
                 extensions=rnd.choice([None, Extensions(range_km=20.0), Extensions(range_km=60.0)]),
+                mice_message=rnd.choice([None, "en_route"]),
                 storm=rnd.choice([None, Storm("TS")]),
                 sign=rnd.choice([None, "12"]),
             )

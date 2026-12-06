@@ -1248,6 +1248,33 @@
           ],
           "description": "the characters of a signpost (symbol `\\m`): `55` for a comment that began `{55}`, taken out of the `comment`; null for any other position"
         },
+        "mice_message": {
+          "anyOf": [
+            {
+              "enum": [
+                "emergency",
+                "priority",
+                "special",
+                "committed",
+                "returning",
+                "in_service",
+                "en_route",
+                "custom_0",
+                "custom_1",
+                "custom_2",
+                "custom_3",
+                "custom_4",
+                "custom_5",
+                "custom_6"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "the message of a Mic-E packet (`en_route`), which the page names in its language; null for Off Duty and for any other position"
+        },
         "type": {
           "const": "position",
           "type": "string"
@@ -1273,6 +1300,7 @@
         "frequency",
         "storm",
         "sign",
+        "mice_message",
         "type"
       ],
       "title": "DecodedPosition",
@@ -5902,6 +5930,33 @@
             }
           ],
           "description": "the characters of a signpost (symbol `\\m`): `55` for a comment that began `{55}`, taken out of the `comment`; null for any other position"
+        },
+        "mice_message": {
+          "anyOf": [
+            {
+              "enum": [
+                "emergency",
+                "priority",
+                "special",
+                "committed",
+                "returning",
+                "in_service",
+                "en_route",
+                "custom_0",
+                "custom_1",
+                "custom_2",
+                "custom_3",
+                "custom_4",
+                "custom_5",
+                "custom_6"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "the message of a Mic-E packet (`en_route`), which the page names in its language; null for Off Duty and for any other position"
         }
       },
       "required": [
@@ -5923,7 +5978,8 @@
         "locator",
         "frequency",
         "storm",
-        "sign"
+        "sign",
+        "mice_message"
       ],
       "title": "PositionFields",
       "type": "object"
@@ -9348,6 +9404,33 @@
           ],
           "description": "what a signpost object says (`55`); null for anything else"
         },
+        "mice_message": {
+          "anyOf": [
+            {
+              "enum": [
+                "emergency",
+                "priority",
+                "special",
+                "committed",
+                "returning",
+                "in_service",
+                "en_route",
+                "custom_0",
+                "custom_1",
+                "custom_2",
+                "custom_3",
+                "custom_4",
+                "custom_5",
+                "custom_6"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "the Mic-E message of the station's latest position (`en_route`), which the page names in its language; null for Off Duty and for any other position"
+        },
         "distance_km": {
           "anyOf": [
             {
@@ -9527,6 +9610,7 @@
         "frequency",
         "storm",
         "sign",
+        "mice_message",
         "distance_km",
         "bearing_deg",
         "is_me",

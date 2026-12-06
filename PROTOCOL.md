@@ -1395,6 +1395,7 @@ row has a new distance and bearing, and the topic is told whole again.
 | `frequency` | FrequencyValues \| null |  | the voice frequency the station gave last, in the comment of a position (or the name of an object) or in a status text; null when it gave none (not kept over a restart of the daemon for a station that does not send it again) |
 | `storm` | StormValues \| null |  | the storm data of the latest position of a storm object; null for anything else |
 | `sign` | string \| null |  | what a signpost object says (`55`); null for anything else |
+| `mice_message` | "emergency" \| "priority" \| "special" \| "committed" \| "returning" \| "in_service" \| "en_route" \| "custom_0" \| "custom_1" \| "custom_2" \| "custom_3" \| "custom_4" \| "custom_5" \| "custom_6" \| null |  | the Mic-E message of the station's latest position (`en_route`), which the page names in its language; null for Off Duty and for any other position |
 | `distance_km` | number \| null |  | from our position, null for us and for a station without a position |
 | `bearing_deg` | number \| null |  | the direction from our position, degrees from north; null as the distance is |
 | `is_me` | boolean |  | our own station: the row of the call in the settings, at the position in the settings |
@@ -1491,6 +1492,7 @@ A position report.
 | `frequency` | FrequencyValues \| null |  | the local information the comment began with (`145.775MHz T100 -060 R40k`), or the name of a frequency object with the fields of its comment, taken out of the `comment`; null when there was none |
 | `storm` | StormValues \| null |  | the storm data the comment of a position with the symbol `@` began with (`/HC/150^200/0980>090&030%040`), taken out of the `comment`; null when there was none |
 | `sign` | string \| null |  | the characters of a signpost (symbol `\m`): `55` for a comment that began `{55}`, taken out of the `comment`; null for any other position |
+| `mice_message` | "emergency" \| "priority" \| "special" \| "committed" \| "returning" \| "in_service" \| "en_route" \| "custom_0" \| "custom_1" \| "custom_2" \| "custom_3" \| "custom_4" \| "custom_5" \| "custom_6" \| null |  | the message of a Mic-E packet (`en_route`), which the page names in its language; null for Off Duty and for any other position |
 | `type` | "position" |  |  |
 
 ### DecodedMessage
@@ -1622,6 +1624,7 @@ A position as the parser made it: decimal degrees, south and west negative, spee
 | `frequency` | FrequencyValues \| null |  | the local information the comment began with (`145.775MHz T100 -060 R40k`), or the name of a frequency object with the fields of its comment, taken out of the `comment`; null when there was none |
 | `storm` | StormValues \| null |  | the storm data the comment of a position with the symbol `@` began with (`/HC/150^200/0980>090&030%040`), taken out of the `comment`; null when there was none |
 | `sign` | string \| null |  | the characters of a signpost (symbol `\m`): `55` for a comment that began `{55}`, taken out of the `comment`; null for any other position |
+| `mice_message` | "emergency" \| "priority" \| "special" \| "committed" \| "returning" \| "in_service" \| "en_route" \| "custom_0" \| "custom_1" \| "custom_2" \| "custom_3" \| "custom_4" \| "custom_5" \| "custom_6" \| null |  | the message of a Mic-E packet (`en_route`), which the page names in its language; null for Off Duty and for any other position |
 
 ### TncStats
 

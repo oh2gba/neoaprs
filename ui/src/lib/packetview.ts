@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
 import { bearingText, dateTimeText, positionText } from "@/lib/format";
 import { packetCameBy, packetTag } from "@/lib/channels";
-import { frequencyText, sentTimeText, stormText } from "@/lib/details";
+import { frequencyText, miceText, sentTimeText, stormText } from "@/lib/details";
 import { routeWords } from "@/lib/routes";
 import type { PageRadio } from "@/lib/radios";
 import { readingText } from "@/lib/signal";
@@ -104,6 +104,7 @@ function positionFacts(p: PositionFields): Fact[] {
   if (p.frequency !== null) facts.push({ label: t("station.field.frequency"), text: frequencyText(p.frequency) });
   if (p.storm !== null) facts.push({ label: t("station.field.storm"), text: stormText(p.storm) });
   if (p.sign !== null) facts.push({ label: t("station.field.sign"), text: p.sign });
+  if (p.mice_message !== null) facts.push({ label: t("station.field.mice"), text: miceText(p.mice_message) });
   if (p.comment !== "") facts.push({ label: t("station.field.comment"), text: p.comment });
   return facts;
 }

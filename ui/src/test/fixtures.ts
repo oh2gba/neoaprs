@@ -167,6 +167,7 @@ export function station(call: string, extra: Partial<StationRow> = {}): StationR
     frequency: null,
     storm: null,
     sign: null,
+    mice_message: null,
     track: [],
     ...extra,
     last_rf_at:
@@ -272,6 +273,7 @@ export function packet(id: number, extra: Partial<PacketRow> = {}): PacketRow {
       frequency: null,
       storm: null,
       sign: null,
+      mice_message: null,
     },
     ...extra,
   };

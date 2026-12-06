@@ -16,6 +16,7 @@ import type {
   FrequencyValues,
   LocatorValues,
   PacketRow,
+  StationRow,
   StormValues,
   TelemetryValues,
 } from "@/protocol/protocol";
@@ -130,6 +131,24 @@ export function areaWords(area: Pick<AreaValues, "shape" | "colour">): { shape: 
   const shape = SHAPE_WORDS[area.shape] as MessageId | undefined;
   const colour = COLOUR_WORDS[area.colour] as MessageId | undefined;
   return { shape: t(shape ?? "station.ext.area"), colour: t(colour ?? "station.area.colour.unknown") };
+}
+
+type MiceMessage = NonNullable<StationRow["mice_message"]>;
+
+const MICE_WORDS: Partial<Record<MiceMessage, MessageId>> = {
+  emergency: "station.mice.emergency",
+  priority: "station.mice.priority",
+  special: "station.mice.special",
+  committed: "station.mice.committed",
+  returning: "station.mice.returning",
+  in_service: "station.mice.in_service",
+  en_route: "station.mice.en_route",
+};
+
+/** The Mic-E message in the page's language: "En route", "Custom 3". */
+export function miceText(code: MiceMessage): string {
+  const word = MICE_WORDS[code];
+  return word === undefined ? t("station.mice.custom", { n: code.replace("custom_", "") }) : t(word);
 }
 
 /** "IO91sx, 51.97917 N 0.45833 W": the grid square and its centre; a dash for none. */

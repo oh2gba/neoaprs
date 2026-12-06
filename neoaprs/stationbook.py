@@ -471,7 +471,7 @@ class StationBook:
             position.course_deg,
             position.speed_kmh,
         )
-        station.last_comment = position.comment
+        station.last_comment, station.mice_message = position.comment, position.mice_message
         note_position(station, position)
         station.last_position_at = when
         if position.weather is not None:

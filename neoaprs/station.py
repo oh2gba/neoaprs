@@ -63,6 +63,7 @@ class RadioPlace:
     extensions: Extensions | None = None
     storm: Storm | None = None
     sign: str | None = None
+    mice_message: str | None = None
 
 
 @dataclass
@@ -113,6 +114,7 @@ class Station:
     frequency: Frequency | None = None
     storm: Storm | None = None
     sign: str | None = None
+    mice_message: str | None = None
     device: str = ""
     hour: HourCount = field(default_factory=HourCount, repr=False, compare=False)
     hour_is: HourCount = field(default_factory=HourCount, repr=False, compare=False)
@@ -319,6 +321,7 @@ def _at(station: Station, place: RadioPlace) -> Station:
         extensions=place.extensions,
         storm=place.storm,
         sign=place.sign,
+        mice_message=place.mice_message,
     )
 
 
@@ -340,6 +343,7 @@ def _placeless(station: Station) -> Station:
         extensions=None,
         storm=None,
         sign=None,
+        mice_message=None,
     )
 
 

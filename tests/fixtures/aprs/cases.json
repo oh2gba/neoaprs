@@ -570,7 +570,8 @@
    "lon": -112.129,
    "symbol_table": "/",
    "symbol_code": "j",
-   "comment": "Mic-E: Returning",
+   "comment": "",
+   "mice_message": "returning",
    "course_deg": 251,
    "speed_kmh": 37.04,
    "compressed": false
@@ -587,7 +588,8 @@
    "lon": -112.129,
    "symbol_table": "/",
    "symbol_code": "j",
-   "comment": "Mic-E: Returning - Mon-146.84 Earl ATV",
+   "comment": "Mon-146.84 Earl ATV",
+   "mice_message": "returning",
    "course_deg": 251,
    "speed_kmh": 0.0
   }
@@ -600,7 +602,8 @@
   "expected": {
    "kind": "position",
    "symbol_code": "j",
-   "comment": "Mic-E: Returning - Hello"
+   "comment": "Hello",
+   "mice_message": "returning"
   }
  },
  {
@@ -611,7 +614,8 @@
   "expected": {
    "kind": "position",
    "symbol_code": "j",
-   "comment": "Mic-E: Returning - Hello"
+   "comment": "Hello",
+   "mice_message": "returning"
   }
  },
  {
@@ -621,7 +625,8 @@
   "info": "`(_fl\"Oj/`1296 MHz on request_3",
   "expected": {
    "kind": "position",
-   "comment": "Mic-E: Returning - 1296 MHz on request"
+   "comment": "1296 MHz on request",
+   "mice_message": "returning"
   }
  },
  {
@@ -642,7 +647,8 @@
   "expected": {
    "kind": "position",
    "symbol_code": "j",
-   "comment": "Mic-E: Returning - Hello world",
+   "comment": "Hello world",
+   "mice_message": "returning",
    "locator": {
     "grid": "IO91sx",
     "lat": 51.97917,
@@ -661,7 +667,8 @@
    "kind": "position",
    "symbol_code": "j",
    "altitude_m": 61.0,
-   "comment": "Mic-E: Returning"
+   "comment": "",
+   "mice_message": "returning"
   }
  },
  {
@@ -672,7 +679,8 @@
   "expected": {
    "kind": "position",
    "altitude_m": 61.0,
-   "comment": "Mic-E: Returning - My house"
+   "comment": "My house",
+   "mice_message": "returning"
   }
  },
  {
@@ -683,7 +691,8 @@
   "expected": {
    "kind": "position",
    "altitude_m": null,
-   "comment": "Mic-E: Returning - Hello \"4T} bye"
+   "comment": "Hello \"4T} bye",
+   "mice_message": "returning"
   }
  },
  {
@@ -694,7 +703,8 @@
   "expected": {
    "kind": "position",
    "altitude_m": 61.0,
-   "comment": "Mic-E: Returning",
+   "comment": "",
+   "mice_message": "returning",
    "locator": {
     "grid": "IO91sx"
    }
@@ -727,7 +737,8 @@
    "lon": 24.94,
    "symbol_table": "/",
    "symbol_code": ">",
-   "comment": "Mic-E: En Route - Hello",
+   "comment": "Hello",
+   "mice_message": "en_route",
    "course_deg": 135,
    "speed_kmh": 33.336,
    "altitude_m": 100.0
@@ -772,7 +783,8 @@
    "lon": -112.129,
    "symbol_table": "/",
    "symbol_code": "j",
-   "comment": "Mic-E: Returning"
+   "comment": "",
+   "mice_message": "returning"
   }
  },
  {
