@@ -11,6 +11,7 @@ from types import MappingProxyType
 from neoaprs.radiotype import Field, Kind, RadioType, RadioTypeError
 from neoaprs.radiotypes import dummy, dummylora, kisstcp, lora, mercury, serialtnc, soundcard, tnctext
 from neoaprs.radiotypes.common import COMMON_FIELDS as COMMON_FIELDS, slowed
+from neoaprs.tncprofile import DUMMY, KISS
 
 # The order of the page's lists (types_of, Add radio): sound card interfaces first, then KISS
 # TNCs, then text TNCs from newest to oldest, then the operator's own program on the network.
@@ -28,6 +29,9 @@ BY_KEY: Mapping[str, RadioType] = MappingProxyType({t.key: t for t in TYPES})
 # The type of a new radio of each kind. For LoRa it is the iGate on the network, the only type
 # that both speaks KISS directly and reports the signal to a client.
 DEFAULT_TYPE: Mapping[Kind, str] = MappingProxyType({"fm": "kiss", "hf": "mercury", "lora": "lora-tcp"})
+# The only types the Android app runs: a KISS TNC on a Bluetooth address (the shell's bridge) and the
+# Dummy. No Direwolf, Mercury or Hamlib exists there, and the phone has no serial line or TCP modem.
+ANDROID_TYPES = frozenset({KISS.key, DUMMY.key})
 
 
 def type_of(key: str) -> RadioType:
@@ -81,9 +85,12 @@ def recommended_path(kind: Kind, slow: bool = False) -> str:
 
 
 def unavailable_types(system: str | None = None) -> tuple[str, ...]:
-    """Return the keys of types whose program this system lacks (macOS has no Direwolf).
+    """Return the keys of types whose program this system lacks (macOS has no Direwolf; Android has
+    only ANDROID_TYPES).
 
     The page does not offer them.
     """
     on = system or sys.platform
+    if on == "android":
+        return tuple(t.key for t in TYPES if t.key not in ANDROID_TYPES)
     return tuple(t.key for t in TYPES if t.systems and on not in t.systems)

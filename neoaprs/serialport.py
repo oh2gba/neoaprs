@@ -18,9 +18,11 @@ from collections.abc import Callable
 from typing import Any
 
 import serial  # type: ignore[import-untyped]
-import serial.tools.list_ports  # type: ignore[import-untyped]
 
-from . import bthenum, nodevices, openfailure, portgate
+if sys.platform != "android":  # pyserial has no port lister for Android, and its import fails there
+    import serial.tools.list_ports  # type: ignore[import-untyped]
+
+from . import androidbt, bthenum, nodevices, openfailure, portgate
 from .btle import BleSerial, is_ble
 from .btserial import BluetoothSerial, is_bluetooth
 from .coded import Reason
@@ -210,7 +212,10 @@ def _build(path: str, baud: int) -> Any:
         timeout=READ_TIMEOUT_SEC,
         write_timeout=WRITE_TIMEOUT_SEC,
     )
-    if is_bluetooth(url) or is_ble(url):
+    if (is_bluetooth(url) or is_ble(url)) and androidbt.on_android():
+        ser = androidbt.BridgeSerial(None, **settings)
+        ser.port = url
+    elif is_bluetooth(url) or is_ble(url):
         ser = (BluetoothSerial if is_bluetooth(url) else BleSerial)(None, **settings)
         ser.port = url
     else:
