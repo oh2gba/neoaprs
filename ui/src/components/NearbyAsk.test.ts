@@ -193,7 +193,7 @@ describe("Ask around in the Nearby tab", () => {
   });
 });
 
-describe("the Send on of Ask around", () => {
+describe("the radio of Ask around", () => {
   /** A station of these radios as the daemon tells them: the topic `radios`. */
   function on(given: Parameters<typeof fakeDaemon>[0], ...rows: RadioRow[]) {
     return make({ ...ofRadios(...rows), ...given });
@@ -201,18 +201,11 @@ describe("the Send on of Ask around", () => {
   const FM = radioRow(1, "kenwood-tnc2");
   const HF = radioRow(2, "mercury");
   const Mobile = radioRow(3, "kiss", { name: "Mobile" });
-  const ticked = (row: RadioRow, ask = true): RadioRow => ({ ...row, choices: { ...row.choices, ask } });
-  const sendOn = (wrapper: Wrapper) => wrapper.find("#ask-send-on").element.closest(".field");
-  const ticks = (wrapper: Wrapper) =>
-    wrapper.findAll<HTMLInputElement>("#ask-send-on ~ .field-control input[type=checkbox]");
-  const shown = (wrapper: Wrapper) =>
-    ticks(wrapper).map((tick) => [tick.element.checked, tick.attributes("disabled") !== undefined]);
+  const radioList = (wrapper: Wrapper) => wrapper.find<HTMLSelectElement>("select.ask-radio");
   const queries = (daemon: ReturnType<typeof make>["daemon"]): Command[] =>
     sent(daemon).filter((command) => command.cmd === "general_query");
-  const saves = (daemon: ReturnType<typeof make>["daemon"]): Command[] =>
-    sent(daemon).filter((command) => command.cmd === "set_config");
 
-  it("is not there with one radio that can send, whichever it is: nothing is ticked, named or sent with the query", async () => {
+  it("is not there with one radio that can send, whichever it is: nothing is named or sent with the query", async () => {
     for (const rows of [
       [FM],
       [FM, { ...HF, enabled: false }],
@@ -221,8 +214,8 @@ describe("the Send on of Ask around", () => {
     ]) {
       const id = rows[0]?.enabled === true ? 1 : 2;
       const { wrapper, daemon } = on({ general: general(askedOf({ at: ago(90), radios: [id] })) }, ...rows);
+      expect(radioList(wrapper).exists()).toBe(false);
       expect(wrapper.find("#ask-send-on").exists()).toBe(false);
-      expect(wrapper.find(".ask-row select:not(.ask-kind)").exists()).toBe(false);
       expect(lines(wrapper)[0]?.text()).toMatch(
         rows.length === 2 && rows.every((row) => row.enabled) ? /^Packet: Asked who is around/ : /^Asked who is around/,
       );
@@ -231,93 +224,61 @@ describe("the Send on of Ask around", () => {
     }
   });
 
-  it("is the beacon's row on a row of its own under Ask, before the two lines: a tick for each radio that can send, by its name, and no select of a radio", () => {
+  it("is a second list in the row of the question, before Ask, with each radio that can send by its name, and no ticks", () => {
     const { wrapper } = on({}, FM, HF, radioRow(4, "tnc-text"), { ...Mobile, enabled: false });
-    const row = sendOn(wrapper);
-    expect(row?.querySelector(".field-label")?.textContent).toBe("Send on");
-    expect(row?.getAttribute("role")).toBe("group");
-    expect(row?.getAttribute("aria-labelledby")).toBe("ask-send-on");
-    expect(row?.querySelector(".field-control")?.classList.contains("toolbar-checks")).toBe(true);
-    expect(row?.previousElementSibling).toBe(wrapper.find(".ask-row").element);
-    expect(row?.nextElementSibling).toBe(wrapper.find("p.ask-line").element);
-    expect(ticks(wrapper).map((tick) => tick.attributes("id"))).toEqual(["set-radio-1-ask", "set-radio-2-ask"]);
-    expect([...(row?.querySelectorAll("label.check") ?? [])].map((label) => label.textContent)).toEqual([
-      "Packet",
-      "Mercury",
-    ]);
     expect(
       wrapper
         .find(".ask-row")
         .findAll("select, button")
         .map((e) => e.classes()[1] ?? e.text()),
-    ).toEqual(["ask-kind", "Ask"]);
-    expect(row?.querySelector("p, small, .hint")).toBeNull(); // (no line that explains it)
+    ).toEqual(["ask-kind", "ask-radio", "Ask"]);
+    expect(radioList(wrapper).attributes("aria-label")).toBe("Radio");
+    expect(
+      radioList(wrapper)
+        .findAll("option")
+        .map((o) => [o.attributes("value"), o.text()]),
+    ).toEqual([
+      ["1", "Packet"],
+      ["2", "Mercury"],
+    ]);
+    expect(wrapper.find("input[type=checkbox]").exists()).toBe(false);
+    expect(wrapper.find(".ask-row").element.nextElementSibling).toBe(lines(wrapper)[0]?.element);
   });
 
-  it("starts with no tick ticked and Ask off without a title, and a tick sends that tick alone", async () => {
-    const { wrapper, daemon } = on({ status: status({ unheard_radio: 2 }) }, FM, HF, Mobile);
-    expect(shown(wrapper)).toEqual([
-      [false, false],
-      [false, false],
-      [false, false],
-    ]);
-    expect([ask(wrapper).attributes("disabled") !== undefined, ask(wrapper).attributes("title")]).toEqual([
-      true,
-      "Send ?APRS? once, by radio",
-    ]);
+  it("starts on the first radio, asks on the radio chosen alone, and remembers the choice", async () => {
+    const { wrapper, daemon } = on({}, FM, HF, Mobile);
+    expect(radioList(wrapper).element.value).toBe("1");
     await ask(wrapper).trigger("click");
-    expect(queries(daemon)).toEqual([]);
-    await ticks(wrapper)[0]?.setValue(true);
-    expect(saves(daemon)).toEqual([{ cmd: "set_config", values: { "radio/1/ask": "true" } }]);
-    expect(shown(wrapper)).toEqual([
-      [true, true],
-      [false, false],
-      [false, false],
-    ]);
-    expect(ask(wrapper).attributes("disabled")).toBeUndefined();
+    expect(queries(daemon)).toEqual([{ cmd: "general_query", kind: "aprs", radio: 1 }]);
+    await tell(daemon, { general: general(askedOf({ at: ago(20), radios: [1] })) });
+    await radioList(wrapper).setValue("3");
     await ask(wrapper).trigger("click");
-    expect(queries(daemon)).toEqual([{ cmd: "general_query", kind: "aprs" }]);
+    expect(queries(daemon).at(-1)).toEqual({ cmd: "general_query", kind: "aprs", radio: 3 });
+    expect(localStorage.getItem("NeoAPRS.ask.radio")).toBe("3");
+    expect(on({}, FM, HF, Mobile).wrapper.find<HTMLSelectElement>("select.ask-radio").element.value).toBe("3");
   });
 
-  it("ticks as the daemon has it, greys the last one ticked, and applies a tick at once", async () => {
-    const { wrapper, daemon } = on({}, ticked(FM), ticked(HF), Mobile);
-    expect(shown(wrapper)).toEqual([
-      [true, false],
-      [true, false],
-      [false, false],
-    ]);
-    await ticks(wrapper)[0]?.setValue(false);
-    expect(saves(daemon)).toEqual([{ cmd: "set_config", values: { "radio/1/ask": "false" } }]);
-    expect(shown(wrapper)).toEqual([
-      [false, false],
-      [true, true],
-      [false, false],
-    ]);
+  it("falls back to the first radio when the remembered one cannot send any more", () => {
+    localStorage.setItem("NeoAPRS.ask.radio", "9");
+    const { wrapper } = on({}, FM, HF);
+    expect(radioList(wrapper).element.value).toBe("1");
   });
 
-  it("holds Ask while one of the ticked radios is inside its minute for the kind, and not for the minute of a radio that is not ticked", async () => {
+  it("holds Ask only for the minute of the chosen radio", async () => {
     const first = askedOf({ at: ago(20), radios: [1] });
-    const { wrapper } = on({ general: general(first) }, ticked(FM), ticked(HF));
+    const { wrapper } = on({ general: general(first) }, FM, HF);
     expect(ask(wrapper).attributes("disabled")).toBeDefined();
     expect(ask(wrapper).attributes("title")).toBe("Asked a moment ago: again in 40 s");
-    await ticks(wrapper)[0]?.setValue(false);
+    await radioList(wrapper).setValue("2");
     expect(ask(wrapper).attributes("disabled")).toBeUndefined();
-    const both = {
-      asked: [askedOf({ at: ago(30), radios: [2] })],
-      by_radio: [...general(first).by_radio, { kind: "aprs" as const, radio: 2, at: ago(30) }],
-    };
-    const later = on({ general: both }, ticked(FM), ticked(HF));
-    expect(ask(later.wrapper).attributes("title")).toBe("Asked a moment ago: again in 40 s");
   });
 
-  it("is on while one ticked radio is connected, and off with a line for each while none is", () => {
-    const one = on({}, ticked(FM), ticked({ ...HF, state: "connecting" }));
-    expect(ask(one.wrapper).attributes("disabled")).toBeUndefined();
-    const none = on({}, ticked({ ...FM, state: "waiting" }), ticked({ ...HF, state: "connecting" }));
-    expect(ask(none.wrapper).attributes("disabled")).toBeDefined();
-    expect(ask(none.wrapper).attributes("title")).toBe("Packet: not connected\nMercury: not connected");
-    const hf = on({}, FM, ticked({ ...HF, state: "connecting" }));
-    expect(ask(hf.wrapper).attributes("title")).toBe("Mercury: not connected");
+  it("is off with the reason of the chosen radio alone while that one is not connected", async () => {
+    const { wrapper } = on({}, FM, { ...HF, state: "connecting" });
+    expect(ask(wrapper).attributes("disabled")).toBeUndefined();
+    await radioList(wrapper).setValue("2");
+    expect(ask(wrapper).attributes("disabled")).toBeDefined();
+    expect(ask(wrapper).attributes("title")).toBe("Mercury: not connected");
     const alone = on({}, { ...FM, state: "waiting" });
     expect(ask(alone.wrapper).attributes("title")).toBe("The radio is not connected");
     const off = on({ status: status({ unheard_radio: null }) }, { ...FM, enabled: false, state: "stopped" });
@@ -327,7 +288,7 @@ describe("the Send on of Ask around", () => {
   it("names in the first line the radios the latest query went on, and not in a refusal, which says it itself", async () => {
     const at = ago(20);
     const time = clockText(at).slice(0, 5);
-    const { wrapper, daemon } = on({ general: general(askedOf({ at, radios: [1, 2] })) }, ticked(FM), ticked(HF));
+    const { wrapper, daemon } = on({ general: general(askedOf({ at, radios: [1, 2] })) }, FM, HF);
     expect(lines(wrapper)[0]?.text()).toBe(
       `Packet and Mercury: Asked who is around at ${time} by OH2RDK-7,OH2RCH-2; answers arrive on the map and in Stations`,
     );
@@ -349,7 +310,7 @@ describe("the Send on of Ask around", () => {
     expect(lines(wrapper)).toHaveLength(2);
   });
 
-  it("keeps six radios by names of up to eight characters on a phone: the ticks wrap in their row, and each line keeps its one line", () => {
+  it("keeps six radios by names of up to eight characters on a phone: the row wraps, and each line keeps its one line", () => {
     const six = [
       radioRow(1, "kenwood-tnc2", { name: "Shack" }),
       radioRow(2, "mercury", { name: "20m" }),
@@ -359,15 +320,11 @@ describe("the Send on of Ask around", () => {
       radioRow(6, "mercury", { name: "40m", number: 2 }),
     ];
     const { wrapper } = on({}, ...six);
-    expect([...(sendOn(wrapper)?.querySelectorAll("label.check") ?? [])].map((label) => label.textContent)).toEqual([
-      "Shack",
-      "20m",
-      "Mobile",
-      "HFdummy",
-      "Remote12",
-      "40m",
-    ]);
-    expect(cssRule(".toolbar-checks")).toMatch(/flex-wrap:\s*wrap/);
+    expect(
+      radioList(wrapper)
+        .findAll("option")
+        .map((o) => o.text()),
+    ).toEqual(["Shack", "20m", "Mobile", "HFdummy", "Remote12", "40m"]);
     expect(cssRule(".ask-row")).toMatch(/flex-wrap:\s*wrap/);
     expect(cssRule(".ask-line")).toMatch(/text-overflow:\s*ellipsis/);
   });

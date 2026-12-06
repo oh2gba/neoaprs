@@ -380,9 +380,9 @@ async def qru_ask(ctx: Ctx, cmd: AskQru) -> None:
 
 @command(GeneralQuery)
 async def general_query(ctx: Ctx, cmd: GeneralQuery) -> None:
-    sending_radio(ctx, cmd.cmd, None)
+    radio = sending_radio(ctx, cmd.cmd, cmd.radio)
     with refused(cmd.cmd):
-        ctx.ctl.generalask.ask(cmd.kind, cmd.rf_only)
+        ctx.ctl.generalask.ask(cmd.kind, cmd.rf_only, radio=radio)
 
 
 @command(MessageRetry)

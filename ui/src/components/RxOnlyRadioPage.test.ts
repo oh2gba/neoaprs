@@ -51,16 +51,19 @@ describe("a radio that only listens beside radios that send", () => {
     expect(wrapper.findAll("#set-radio-1-port option").map((option) => option.text())[0]).toBe("not set");
   });
 
-  it("is no tick of Send on, the beacon's or Ask around's", () => {
+  it("is no tick of the beacon's Send on and no radio of Ask around's list", () => {
     const pane = (...rows: RadioRow[]) => mount(BeaconPane, { global: withDaemon(daemonOf(...rows)) });
     const ticks = (wrapper: Pick<VueWrapper, "findAll">, id: string) =>
       wrapper.findAll(`#${id} ~ .field-control label.check`).map((label) => label.text());
     expect(pane(TEXT, DUMMY).find("#beacon-send-on").exists()).toBe(false);
     expect(ticks(pane(TEXT, DUMMY, KISS), "beacon-send-on")).toEqual(["Dummy", "Mobile"]);
     const ask = (...rows: RadioRow[]) => mount(NearbyAsk, { global: withDaemon(daemonOf(...rows)) });
-    expect(ask(TEXT, DUMMY).find("#ask-send-on").exists()).toBe(false);
-    expect(ask(TEXT, DUMMY).find(".nearby-ask select:not(.ask-kind)").exists()).toBe(false);
-    expect(ticks(ask(TEXT, DUMMY, KISS), "ask-send-on")).toEqual(["Dummy", "Mobile"]);
+    expect(ask(TEXT, DUMMY).find(".nearby-ask select.ask-radio").exists()).toBe(false);
+    expect(
+      ask(TEXT, DUMMY, KISS)
+        .findAll(".nearby-ask select.ask-radio option")
+        .map((option) => option.text()),
+    ).toEqual(["Dummy", "Mobile"]);
   });
 
   it("alone greys the beacon's fields as RX only does", () => {

@@ -334,6 +334,17 @@ async def test_the_pages_command_has_no_rf_only_and_goes_with_rfonly(tmp_path: P
     await until(lambda: _out(page) == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY:?APRS?"])
 
 
+async def test_the_command_names_the_radio_it_goes_on_and_refuses_one_that_is_not_there(tmp_path: Path) -> None:
+    e, page = await with_page(tmp_path)
+    await page.send({"cmd": "general_query", "kind": "aprs", "radio": 9})
+    error = await page.expect("error")
+    assert (error["cmd"], error["code"]) == ("general_query", "radio.unknown")
+    await page.quiet(0.2)
+    assert _out(page) == []
+    await page.send({"cmd": "general_query", "kind": "aprs", "radio": 1})
+    await until(lambda: _out(page) == ["OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY:?APRS?"])
+
+
 async def test_the_command_is_refused_in_rx_only(tmp_path: Path) -> None:
     e, page = await with_page(tmp_path)
     assert await e.ctl.save_config(replace(e.ctl.config, station_transmit=False))
