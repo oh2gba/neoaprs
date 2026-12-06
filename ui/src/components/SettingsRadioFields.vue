@@ -2,7 +2,7 @@
 // The fields of one radio, each worked as in the form: a typed field is sent when left or on Enter,
 // a choice at once. Packet radios have TNC type, port, speed or TCP host and port; HF radios have type,
 // sound card, the radio's control (RadioControlFields, for a type that has one) and keying with a Test
-// button (useHfTests); the keyings offered follow the control (lib/mercury.ts keyingChoices).
+// button (useModemTests); the keyings offered follow the control (lib/mercury.ts keyingChoices).
 // Where the daemon lists a sound server's devices, the sound card is two choices, the device recorded
 // from and the one played to, stored as one setting (lib/mercury.ts soundCardJoin).
 // The daemon's proposal for the sound card and keying (`pick`, `keying`) is preselected and stored
@@ -16,7 +16,7 @@ import SetupPart from "@/components/SetupPart.vue";
 import SettingsPort from "@/components/SettingsPort.vue";
 import type { Settings } from "@/composables/useSettings";
 import { useDaemonContext } from "@/composables/useDaemonContext";
-import { useHfTests } from "@/composables/useHfTests";
+import { useModemTests } from "@/composables/useModemTests";
 import { useRadios } from "@/composables/useRadios";
 import { useRigModels } from "@/composables/useRigModels";
 import type { SettingsFormState } from "@/composables/useSettingsForm";
@@ -180,7 +180,7 @@ watchEffect(() => {
     break;
   }
 });
-const tests = useHfTests(() => props.radio);
+const tests = useModemTests(() => props.radio);
 /** A typed field follows the typing; a choice is made by `choose`. */
 function typed(key: string, text: string): void {
   const kind = infoOf(key).kind;

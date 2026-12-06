@@ -9,7 +9,7 @@ import { useDaemonContext } from "@/composables/useDaemonContext";
 import { rxOnlyReason } from "@/lib/compose";
 import type { PageRadio } from "@/lib/radios";
 
-export function useHfTests(radio: () => PageRadio | null = () => null) {
+export function useModemTests(radio: () => PageRadio | null = () => null) {
   const { send, receiveOnly } = useDaemonContext();
   const modem = computed(() => radio()?.row.modem ?? null);
   const running = computed(() => modem.value?.state === "running");

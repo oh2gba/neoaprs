@@ -733,7 +733,7 @@ Ends the download of Update now; nothing of it is left. An `error` (`update.not_
 
 ### `chat_say`
 
-Says a line in the chat of the HF tests tab: the daemon posts it to the project's server with our call (the setting `station/call`, as the board has it) and this installation's token, over the Internet and never by radio. Cleaned as the server cleans it (white space
+Says a line in Sked: the daemon posts it to the project's server with our call (the setting `station/call`, as the board has it) and this installation's token, over the Internet and never by radio. Cleaned as the server cleans it (white space
 becomes single spaces, control and invisible characters go but the joiner (U+200D) between two pictographs and the tag characters of a flag such as England's, at most 200 characters). Answered by the topic `chat_lines`, which then has it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter), too many lines were said from here
 in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; the topic `chat` then says `closed`), the server did not take the line (`chat.refused`), or the project's server could not be reached or would not take it (`chat.unreachable`).
 

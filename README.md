@@ -34,7 +34,7 @@ Then run `neoaprs open`, or open <http://127.0.0.1:7303/>; a setup guide of four
 - **Layers** on the map: the ISS and the APRS satellites with their next pass, aircraft, ships, tracks, the locator grid, and day and night
 - **Weather** stations with 24 hour and 7 day graphs
 - **APRS over HF** with the Mercury modem built in: the waterfall of the channel, Tune and Test
-- **HF tests**: a board where you say when you will be on the air, and a chat with the others who use it
+- **Sked**: a chat with the other NeoAPRS stations, to agree when you will be on the air
 - **Radio control (CAT)**: choose your radio's model, and NeoAPRS reads and sets its frequency, chosen on the radio's mark in the top bar; it can key the radio by CAT too
 - **PSK Reporter**: the stations your Mercury radio hears can be reported to [pskreporter.info](https://pskreporter.info)
 - **A digipeater** (Fill-in or Wide), **gateways** between your radios, and an **iGate** with two ticks, Send what I hear and Show Internet stations, all optional
@@ -54,9 +54,9 @@ A GPS through gpsd or a serial port. [The radio guide](docs/RADIOS.md) has the s
 
 ## Getting help
 
-In the page, *Settings*, *Help*, **Send feedback / logs** sends your words and the logs to the project with one press ([Getting help](docs/manual/support.md)).
+In the page, **Feedback** or **Help** at the top opens Neo, the help and feedback conversation: your words go to the project with the logs, and the answer comes back there ([Getting help](docs/manual/support.md)).
 
-Feedback and ideas: the button above first, then [GitHub issues](https://github.com/oh2gba/neoaprs/issues) or [neo@oh2gba.eu](mailto:neo@oh2gba.eu).
+Feedback and ideas: the buttons above first, then [GitHub issues](https://github.com/oh2gba/neoaprs/issues) or [neo@oh2gba.eu](mailto:neo@oh2gba.eu).
 
 ## More
 

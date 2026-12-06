@@ -2,7 +2,7 @@
 // The Gateway group of the Repeating tab: one row of two lists, First radio and Second radio, each
 // with None; the second leaves out the first. Both chosen, the two radios are the station's gateway at
 // once (the pair's key true, the gateway before it false); None in either switches it off. The group's
-// (i) says what crosses (PairInfo); the gateway's status row is under the row while it is on. A refusal
+// (i) says what crosses (PairInfo). A refusal
 // shows under the row, the lists back at the gateway in force (None for none). Each list's name holds
 // the row's visible label too (WCAG 2.5.3, label in name). Not there while the daemon offers no gateway.
 import { computed, ref, watch } from "vue";
