@@ -614,3 +614,51 @@ async def test_an_fm_dummy_radio_that_stops_being_one_takes_its_stations_along(
 
     assert await db.read(left) == (0, 0, 0, 0), "nothing of it stays in the database to come back after a restart"
     await e.stop()
+
+
+def _made_up_left(c: sqlite3.Connection) -> tuple[int, int, int, int]:
+    one = lambda q: int(c.execute(q).fetchone()[0])  # noqa: E731
+    return (
+        one("SELECT COUNT(*) FROM packet WHERE radio = 1"),
+        one("SELECT COUNT(*) FROM station WHERE call LIKE 'Q%'"),
+        one("SELECT COUNT(*) FROM station_radio WHERE radio_id = 1"),
+        one("SELECT COUNT(*) FROM message WHERE radio = 1 OR to_call LIKE 'Q%'"),
+    )
+
+
+@pytest.mark.parametrize("leave", ["off", "removed"])
+async def test_what_a_dummy_radio_that_is_off_or_removed_left_behind_goes_at_the_next_start(
+    tmp_path: Path, fast: None, monkeypatch: pytest.MonkeyPatch, leave: str
+) -> None:
+    """An earlier version kept what a Dummy radio made up after the radio was switched off or removed: the next
+    start takes it away, in memory and in the database."""
+    e = Env(
+        tmp_path, radio=False, settings={"tnc/profile": "dummy", "station/lat": "60.2231", "station/lon": "24.7152"}
+    )
+    await e.start()
+    for _ in range(400):
+        e.now.advance(10)  # type: ignore[attr-defined]
+        await asyncio.sleep(0.01)
+        if sum(1 for s in e.ctl.stationbook.stations() if s.call.startswith("Q")) >= 3:
+            break
+    heard = sorted(s.call for s in e.ctl.stationbook.stations() if s.call.startswith("Q"))
+    assert len(heard) >= 3
+    await e.ctl.messaging.send(heard[0], "to a made-up station")
+    with monkeypatch.context() as m:
+        m.setattr(type(e.ctl), "_leave_dummy", lambda self, was: None)  # as the earlier version did
+        assert await e.ctl.change_config(lambda c: replace(c, fm_enabled=False))
+        if leave == "removed":
+            assert await e.ctl.remove_radio(FM_ID)
+    await e.stop()
+    db = sqlite3.connect(tmp_path / "neoaprs.sqlite")
+    before = _made_up_left(db)
+    db.close()
+    assert before[0] > 0 and before[1] > 0 and before[3] > 0, "the earlier version left it behind"
+    again = Env(tmp_path, radio=False, operator=False)
+    await again.start()
+    store = again.ctl.store.db
+    assert store is not None
+    await until(lambda: not any(s.call.startswith("Q") for s in again.ctl.stationbook.stations()))
+    await until(lambda: not any(r.to_call.startswith("Q") for r in again.ctl.messaging.records()))
+    assert await store.read(_made_up_left) == (0, 0, 0, 0)
+    await again.stop()

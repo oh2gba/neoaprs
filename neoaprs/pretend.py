@@ -1,4 +1,5 @@
-"""What a Dummy radio brought goes with it when the radio is switched off or removed."""
+"""What a Dummy radio brought goes with it when the radio is switched off or removed, and at start when it was
+left behind by an earlier version."""
 
 import logging
 from functools import partial
@@ -6,8 +7,9 @@ from functools import partial
 from .app import Services
 from .dberror import DbClosed, SqlError
 from .message import MessagingError
-from .pretendsql import delete_made_up, made_up_messages
+from .pretendsql import delete_made_up, made_up_messages, pretend_radios_left
 from .radiotype import RadioId
+from .radiotypes import TYPES
 from .station import Station
 
 log = logging.getLogger("neoaprs.pretend")
@@ -62,3 +64,18 @@ async def forget_made_up(parts: Services, radio: RadioId) -> None:
     parts.aloha.refresh()
     parts.radio_forgotten.emit(radio)
     log.info("forgot what radio %d made up: %d stations, %d messages", radio, len(gone), len(numbers))
+
+
+async def forget_left_behind(parts: Services) -> None:
+    """Forget what the Dummy radios that are off or removed made up and an earlier version kept."""
+    db = parts.store.db
+    if db is None or not db.is_open:
+        return
+    dummies = frozenset(rtype.key for rtype in TYPES if rtype.dummy)
+    try:
+        left = await db.read(partial(pretend_radios_left, types=dummies))
+    except (SqlError, DbClosed) as e:
+        log.warning("the Dummy radios that left something behind could not be read: %s", e)
+        return
+    for radio in left:
+        await forget_made_up(parts, radio)

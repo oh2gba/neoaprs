@@ -26,7 +26,7 @@ from .policy import (
     PRUNE_CLOCK_TRUST_HOURS,
     TNC_CHECK_SEC,
 )
-from .pretend import forget_made_up
+from .pretend import forget_left_behind, forget_made_up
 from .db import Db
 from .dbfile import DEFAULT_BUSY_MS
 from .dberror import DbClosed, SqlError
@@ -128,6 +128,7 @@ class Controller(Services):
         self.stationalerts.load()
         for start in (self.aloha.start, self.messaging.start, self.digipeater.start):
             await start()
+        await forget_left_behind(self)
         await asyncio.to_thread(end_left_behind, self.data_dir)  # end a Mercury left by an unclean stop
         # and a rigctld: on Windows it would keep the CAT port from the one through which an owed key-up goes
         await asyncio.to_thread(rigprogram.end_left_behind, self.data_dir / RADIOS_FOLDER)

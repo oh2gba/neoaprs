@@ -27,3 +27,22 @@ def delete_made_up(db: sqlite3.Connection, radio: int, calls: Collection[str], m
     gone = [(call,) for call in calls]
     db.executemany("DELETE FROM station WHERE call = ?", gone)
     db.executemany("DELETE FROM weather WHERE station = ?", gone)
+
+
+def pretend_radios_left(db: sqlite3.Connection, types: Collection[str]) -> list[int]:
+    """Return the ids of the radios of these types that are off or removed and still have packets, stations
+    or messages."""
+    off = [
+        int(row[0])
+        for row in db.execute("SELECT id, type FROM radio WHERE enabled = 0 OR removed_at IS NOT NULL ORDER BY id")
+        if str(row[1]) in types
+    ]
+    return [
+        radio
+        for radio in off
+        if db.execute(
+            "SELECT EXISTS (SELECT 1 FROM packet WHERE radio = ?1) OR EXISTS (SELECT 1 FROM station_radio WHERE radio_id = ?1) "
+            "OR EXISTS (SELECT 1 FROM message WHERE radio = ?1)",
+            (radio,),
+        ).fetchone()[0]
+    ]
