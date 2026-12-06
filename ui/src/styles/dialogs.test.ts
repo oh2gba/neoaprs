@@ -14,7 +14,7 @@ const SHEETS = readdirSync(__dirname)
 function frames(source: string): string[][] {
   const found: string[][] = [];
   for (const [, classes] of source.matchAll(/\bclass="([^"]*)"/g)) {
-    const names = (classes as string).split(/\s+/).filter((name) => /(-backdrop|dialog)$/.test(name));
+    const names = classes.split(/\s+/).filter((name) => /(-backdrop|dialog)$/.test(name));
     if (names.length > 0) found.push(names);
   }
   return found;
