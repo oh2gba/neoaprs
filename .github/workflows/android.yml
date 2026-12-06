@@ -2,19 +2,12 @@
 # NDK), the release APK (signed with the key of the secrets when they are set, else with the runner's
 # debug key) and the debug APK, then on Google's emulator: the release APK installs, starts and its page
 # answers; the debug APK's Bluetooth bridge carries a pretend TNC's recorded KISS frames to the page.
-# Nothing else waits for this workflow: the release does not depend on it. By hand, and on a push to
-# master that touches the app.
+# Nothing else waits for this workflow: the release does not depend on it. By hand only, until it has passed on
+# GitHub once.
 name: android
 
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - "packaging/android/**"
-      - "neoaprs/androidapp.py"
-      - "neoaprs/androidbt.py"
-      - ".github/workflows/android.yml"
 
 permissions:
   contents: read
