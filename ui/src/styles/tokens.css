@@ -49,6 +49,7 @@
   --rxonly-bg: #fb6432; /* orange: the RX only switch while on */
   --rxonly-fg: #0a2a3d; /* petrol */
   --rxonly-flash: #fda284; /* orange 40% toward white: its blink */
+  --update-flash: #f4fafd; /* the accent's soft blue lighter: the Update mark's blink */
   --accent: #266b99; /* blue #2972a3 10% toward petrol */
   --accent-text: #ffffff; /* white */
   --ok: #0a2a3d; /* the plain text */
@@ -169,6 +170,7 @@
     --rxonly-bg: #fb6432; /* orange */
     --rxonly-fg: #0a2a3d; /* petrol */
     --rxonly-flash: #fda284; /* orange 40% toward white */
+    --update-flash: #2a5a79; /* the accent's soft blue lighter on petrol */
     --accent: #60addb; /* blue */
     --accent-text: #0e1f2c; /* the site's dark page */
     --ok: #ffffff; /* the plain text */

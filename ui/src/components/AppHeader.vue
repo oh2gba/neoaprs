@@ -98,7 +98,7 @@ onBeforeUnmount(() => sizes?.disconnect());
     <h1>
       <a class="brand" :href="PROJECT_URL" target="_blank" rel="noopener" :title="t('header.project_title')"
         >Neo<b>APRS</b></a
-      >
+      ><span class="beta">{{ t("header.beta") }}</span>
     </h1>
     <a
       v-if="words"

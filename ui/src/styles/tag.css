@@ -96,6 +96,28 @@ button.tag:disabled {
 .rxswitch.rxon:focus-visible {
   animation-play-state: paused;
 }
+/* The Update mark blinks as RX only does, to a lighter blue */
+.headpill.pill-update {
+  animation: update-blink 10s linear infinite;
+}
+.headpill.pill-update:hover,
+.headpill.pill-update:focus-visible {
+  animation-play-state: paused;
+}
+@keyframes update-blink {
+  0%,
+  6%,
+  12%,
+  100% {
+    background: var(--accent-soft-bg);
+  }
+  2%,
+  4%,
+  8%,
+  10% {
+    background: var(--update-flash);
+  }
+}
 /* each flash is held a fifth of a second at its lightest */
 @keyframes rx-blink {
   0%,

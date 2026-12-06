@@ -3,6 +3,7 @@ export const shell = {
   "common.dismiss": "Dismiss",
 
   "header.project_title": "The NeoAPRS project page",
+  "header.beta": "beta",
   "header.masterclass": "Masterclass",
   "header.help": "Help",
   "pill.rx": "RX only",
