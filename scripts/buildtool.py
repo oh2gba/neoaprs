@@ -71,17 +71,18 @@ def _opened(url: str, agent: str) -> IO[bytes]:
 FILES_CAP_BYTES = 1024 * 1024 * 1024
 
 
-def files_sha256(path: Path, cap: int = FILES_CAP_BYTES) -> Optional[str]:
+def files_sha256(path: Path, cap: int = FILES_CAP_BYTES, varying: tuple[str, ...] = ()) -> Optional[str]:
     """Return one SHA-256 over what the .tar.gz holds: each entry's name, kind, executable bit, link target and
     bytes, in the order of the names. Times, owners and tar headers do not count. None if it is not a whole .tar.gz
-    or holds more than `cap` bytes. Nothing is written to disk."""
+    or holds more than `cap` bytes. Of a file named in `varying` (its path under the top folder) only the name counts.
+    Nothing is written to disk."""
     entries: list[tuple[str, str]] = []
     total = 0
     try:
         with tarfile.open(path, mode="r|gz") as tar:
             for member in tar:
                 inner = hashlib.sha256()
-                if member.isfile():
+                if member.isfile() and member.name.partition("/")[2] not in varying:
                     total += member.size
                     if total > cap:
                         return None
@@ -106,18 +107,24 @@ def files_sha256(path: Path, cap: int = FILES_CAP_BYTES) -> Optional[str]:
     return digest.hexdigest()
 
 
-def accepted(path: Path, pinned_sha256: str, pinned_files_sha256: str = "", cap: int = FILES_CAP_BYTES) -> bool:
+def accepted(
+    path: Path,
+    pinned_sha256: str,
+    pinned_files_sha256: str = "",
+    cap: int = FILES_CAP_BYTES,
+    varying: tuple[str, ...] = (),
+) -> bool:
     """Whether the file is the pinned archive: its own SHA-256 is the pin, or, where a files pin is given, its
     files' is (GitHub's generated archives are not byte-stable: the same files may be packed in another way)."""
     if sha256(path) == pinned_sha256:
         return True
-    return bool(pinned_files_sha256) and files_sha256(path, cap) == pinned_files_sha256
+    return bool(pinned_files_sha256) and files_sha256(path, cap, varying) == pinned_files_sha256
 
 
-def _kind_of(part: Path, cap: int = FILES_CAP_BYTES) -> str:
+def _kind_of(part: Path, cap: int = FILES_CAP_BYTES, varying: tuple[str, ...] = ()) -> str:
     """Return what a file that is not the pinned one is: its size, the first bytes and its files' SHA-256."""
     data = part.read_bytes()[:16]
-    files = files_sha256(part, cap)
+    files = files_sha256(part, cap, varying)
     return f"got {part.stat().st_size} bytes starting with {data.decode('latin-1')!r}" + (
         f", its files have SHA-256 {files}" if files else ", not a whole .tar.gz file"
     )
@@ -132,6 +139,7 @@ def fetch_source(
     pause: Callable[[float], None] = time.sleep,
     pinned_files_sha256: str = "",
     cap: int = FILES_CAP_BYTES,
+    varying: tuple[str, ...] = (),
 ) -> Path:
     """Return the pinned source archive from the cache, downloading it if needed.
 
@@ -143,7 +151,7 @@ def fetch_source(
     cache = cache_dir()
     cache.mkdir(parents=True, exist_ok=True)
     file = cache / name
-    if file.is_file() and accepted(file, pinned_sha256, pinned_files_sha256, cap):
+    if file.is_file() and accepted(file, pinned_sha256, pinned_files_sha256, cap, varying):
         return file
     part = file.with_name(file.name + ".part")
     tries = 3
@@ -155,13 +163,13 @@ def fetch_source(
             part.unlink(missing_ok=True)
             failed = BuildError(f"{url} could not be fetched: {error}")
         else:
-            if accepted(part, pinned_sha256, pinned_files_sha256, cap):
+            if accepted(part, pinned_sha256, pinned_files_sha256, cap, varying):
                 part.replace(file)
                 return file
             wanted = f"SHA-256 {pinned_sha256}" + (
                 f" or files SHA-256 {pinned_files_sha256}" if pinned_files_sha256 else ""
             )
-            failed = BuildError(f"{url} is not the file with {wanted}: {_kind_of(part, cap)}")
+            failed = BuildError(f"{url} is not the file with {wanted}: {_kind_of(part, cap, varying)}")
             part.unlink()
         if attempt == tries - 1:
             raise failed

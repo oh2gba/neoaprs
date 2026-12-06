@@ -589,6 +589,12 @@ def test_the_same_files_in_another_tar_are_taken_by_the_files_pin(
     found = fetch_tar(build, tmp_path, monkeypatch, Served(again), pinned, tar)
     assert found.read_bytes() == again and not Served().pauses
     assert files_pin(build, tmp_path, tar_bytes(mode=0o755)) != files_pin(build, tmp_path, tar), "the executable bit"
+    path = tmp_path / "varying.tar.gz"
+    seen = []
+    for extra in (b"", b"x"):
+        path.write_bytes(gzipped(tar_bytes(extra), 5))
+        seen.append((build.buildtool.files_sha256(path, varying=("file",)), build.buildtool.files_sha256(path)))
+    assert seen[0][0] == seen[1][0] and seen[0][1] != seen[1][1], "of a varying file only the name counts"
 
 
 def test_the_same_tar_packed_another_way_is_taken_by_the_files_pin(

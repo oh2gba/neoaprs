@@ -47,6 +47,8 @@ def pins() -> dict[str, str]:
 
 _PINS = pins()
 SOURCE_FILES_SHA256 = _PINS.get("SOURCE_FILES_SHA256", "")
+# GitHub writes the commit's short form into this file of each archive, not always at the same length; no build reads it
+SOURCE_VARYING = ("sailfish/mercury.spec",)
 VERSION, SOURCE_COMMIT, SOURCE_URL, SOURCE_SHA256 = (
     _PINS["VERSION"],
     _PINS["SOURCE_COMMIT"],
@@ -164,6 +166,7 @@ def fetch_source() -> Path:
         f"mercury-{VERSION}-{SOURCE_COMMIT[:8]}.tar.gz",
         "neoaprs-build-mercury",
         pinned_files_sha256=SOURCE_FILES_SHA256,
+        varying=SOURCE_VARYING,
     )
 
 
@@ -617,7 +620,9 @@ def main(argv: list[str] | None = None) -> int:
     started = time.monotonic()
     try:
         archive = args.source.resolve() if args.source else fetch_source()
-        if not archive.is_file() or not buildtool.accepted(archive, SOURCE_SHA256, SOURCE_FILES_SHA256):
+        if not archive.is_file() or not buildtool.accepted(
+            archive, SOURCE_SHA256, SOURCE_FILES_SHA256, varying=SOURCE_VARYING
+        ):
             raise BuildError(f"{archive} is not the file with SHA-256 {SOURCE_SHA256}")
         tree = unpack(archive, WORK_WINDOWS if windows else WORK)
         build(tree, windows)
