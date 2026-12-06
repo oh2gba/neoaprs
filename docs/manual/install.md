@@ -241,6 +241,41 @@ The same lines work with `podman`. Rootless, `--group-add keep-groups` gives the
 
 The page is on port 7303, on this computer only unless you allow access from the network ([network.md](network.md)). `--web-port N` takes another port for one run. The service does not restart when the daemon refuses to start: exit code 2 means the database cannot be used or another NeoAPRS is running on the same data folder (under launchd the daemon ends with 0 instead, since launchd restarts every other end).
 
+## Verify your download
+
+**Update now** checks every file it downloads. A file you download yourself you can check the same way, in two steps: the file against the list of checksums, and the list against the project's key. Download `SHA256SUMS` and `SHA256SUMS.sig` from the release page into the folder of the file, and open a terminal there.
+
+### The file against the list
+
+Each command says `OK` (Linux and macOS) or prints the file's line of the list (Windows) when the file is the one of the release; anything else, or nothing, means the file is not.
+
+- **Linux:** `sha256sum --check --ignore-missing SHA256SUMS`
+- **Windows (PowerShell):** `Select-String -SimpleMatch -Path SHA256SUMS -Pattern (Get-FileHash NeoAPRS-Setup.exe).Hash`
+- **macOS (Terminal):** `grep ' NeoAPRS-arm64.dmg$' SHA256SUMS | shasum -a 256 -c`
+
+Use the name of the file you downloaded in place of the one shown.
+
+### The list against the project's key
+
+The list is signed with an Ed25519 key of the project. The check needs OpenSSL 3, which most Linux systems have. On macOS, `brew install openssl@3` and run `$(brew --prefix openssl@3)/bin/openssl` where the commands say `openssl`; the `openssl` that macOS comes with is too old. On Windows, Git for Windows brings it: open **Git Bash** and use the Linux commands below.
+
+Replace `<version>` with the version of the release. The signature is of the line `NeoAPRS SHA256SUMS v<version>` and the list.
+
+```
+printf -- '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAy+tv2daKD9MoQhAL7NBZrNMl1/RvvCRoMU0QN8NwZyc=\n-----END PUBLIC KEY-----\n' > neoaprs-key.pem
+printf 'NeoAPRS SHA256SUMS v<version>\n' | cat - SHA256SUMS > signed-text
+base64 -d SHA256SUMS.sig > signature
+openssl pkeyutl -verify -pubin -inkey neoaprs-key.pem -rawin -in signed-text -sigfile signature
+```
+
+`Signature Verified Successfully` means the list is the project's. Anything else (`Signature Verification Failure`) means it is not, and no file that it names should be trusted.
+
+The project has a second, spare key, which signs only if the first is ever lost or leaked. For a release the project announces as signed with the spare, write the key file with this line instead of the first one above, and run the other three as they are:
+
+```
+printf -- '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAfR+DhwBkBw5rsCB5AWhcrzA8Euvw8shbH/4EcRk5ycI=\n-----END PUBLIC KEY-----\n' > neoaprs-key.pem
+```
+
 ## Updating
 
 NeoAPRS asks every six hours whether a newer version is out ([the update check](#the-update-check)). When one is, an **Update** mark appears at the top of the page, which opens Settings → Update check; the **Update** button there opens the steps.
