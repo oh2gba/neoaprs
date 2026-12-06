@@ -3,15 +3,15 @@
 // of the radio that heard each: a list of a fixed height behind the Internet row's arrow, followed
 // to its end unless scrolled up, and kept still where it was scrolled up. The page asks the daemon for them (`igate_look`) only while the box
 // is open and in view (useIgateLook). A line is other stations' text, shown as text only.
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
+import { useFollowedLog } from "@/composables/useFollowedLog";
 import { useRadios } from "@/composables/useRadios";
 import { useInView } from "@/composables/useWhenShown";
 import { t } from "@/i18n";
 import { radioTag } from "@/lib/channels";
 import { clockText } from "@/lib/format";
-import { keepPlace } from "@/lib/keepplace";
 import type { IgateSentLine } from "@/protocol/protocol";
 
 const props = defineProps<{ open: boolean }>();
@@ -21,7 +21,6 @@ const radios = useRadios();
 const log = ref<HTMLElement | null>(null);
 const inView = useInView(log);
 igateLook.look(() => props.open && inView.value);
-const FOLLOW_SLACK_PX = 24;
 // a line keeps its key while it is listed, so that a row is not drawn again when the oldest leaves
 const keys = new WeakMap<IgateSentLine, number>();
 let made = 0;
@@ -35,24 +34,10 @@ const rows = computed(() =>
   })),
 );
 
-watch(igateSent, async () => {
-  const box = log.value;
-  if (!box) return;
-  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight <= FOLLOW_SLACK_PX;
-  const back = atEnd ? null : keepPlace(box);
-  await nextTick();
-  if (atEnd) box.scrollTop = box.scrollHeight;
-  else back?.();
-});
-
-/** The end of the lines is in view when the box is opened. */
-watch(
+useFollowedLog(
+  log,
+  () => igateSent.value,
   () => props.open,
-  async (open) => {
-    if (!open) return;
-    await nextTick();
-    if (log.value) log.value.scrollTop = log.value.scrollHeight;
-  },
 );
 </script>
 

@@ -339,6 +339,8 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "Lähetetty: {n} raporttia NeoAPRS:n käynnistyksestä",
   },
   "settings.igate.sent_label": "APRS-IS:ään lähetetyt paketit",
+  "settings.psk.reported_label": "PSK Reporteriin raportoidut asemat",
+  "settings.psk.reported_none": "Ei vielä raportoituja asemia.",
 
   "settings.alert_command.name": "Hälytyskomento",
   "settings.alert_command.label": "Komentorivi",

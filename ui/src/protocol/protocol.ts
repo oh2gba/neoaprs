@@ -1533,6 +1533,20 @@ export interface PskRadioState {
   sent: number;
   /** when the latest send failed, while `state` is `failed`; else null */
   failed_at: string | null;
+  /** the radio's stations whose reports went, oldest first: those among the newest 200 reports of all radios since the daemon started */
+  reported: PskReportedRow[];
+}
+
+/** A station whose report went to PSK Reporter. */
+export interface PskReportedRow {
+  /** when its report went */
+  at: string;
+  /** the call reported, without its SSID */
+  call: string;
+  /** the dial it was heard on, in Hz */
+  frequency_hz: number;
+  /** its signal-to-noise ratio in dB, rounded; null where the modem told none */
+  snr: number | null;
 }
 
 /** The reports to PSK Reporter of each Mercury radio, by the radio's id (as text). Told whole as it changes, at most once a second. */

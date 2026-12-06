@@ -339,6 +339,8 @@ export const settings = {
     other: "Sent: {n} reports since NeoAPRS started",
   },
   "settings.igate.sent_label": "Packets sent to APRS-IS",
+  "settings.psk.reported_label": "Stations reported to PSK Reporter",
+  "settings.psk.reported_none": "No station reported yet.",
 
   "settings.alert_command.name": "Alert command",
   "settings.alert_command.label": "Command line",

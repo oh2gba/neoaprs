@@ -343,6 +343,8 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "Enviados: {n} relatórios desde que o NeoAPRS iniciou",
   },
   "settings.igate.sent_label": "Pacotes enviados ao APRS-IS",
+  "settings.psk.reported_label": "Estações reportadas ao PSK Reporter",
+  "settings.psk.reported_none": "Nenhuma estação reportada ainda.",
 
   "settings.alert_command.name": "Comando de alerta",
   "settings.alert_command.label": "Linha de comando",

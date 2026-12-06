@@ -364,6 +364,8 @@ Open the row **PSK Reporter** of the Mercury radio's box and tick **Enable**. Wi
 - It works while the station is RX only, and without either tick of Internet (APRS-IS).
 - Untick it, or leave the frequency empty on a radio without a control, and nothing is reported.
 
+While it is ticked, the arrow of its status row opens a list of the stations the radio reported since NeoAPRS started (of the newest 200 reports, the newest at the bottom), each with the time its report went, the call, the frequency and the signal (SNR). Until one went it says *No station reported yet.*
+
 ## Radio control
 
 A Sound card radio of either kind, Packet or Mercury, and *Your own program* under Mercury can have a **Radio control**: your radio's model on its CAT port, run through the rigctld NeoAPRS carries, or a rigctld or flrig you run yourself. NeoAPRS then reads and sets the radio's frequency, shows it on the radio's mark in the top bar, and can key the radio by its commands. Its own chapter tells it all: [radio-control.md](radio-control.md).

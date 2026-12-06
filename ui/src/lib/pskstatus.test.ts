@@ -12,6 +12,7 @@ const row = (state: PskRadioState["state"], over: Partial<PskRadioState> = {}): 
   last_count: 0,
   sent: 0,
   failed_at: null,
+  reported: [],
   ...over,
 });
 

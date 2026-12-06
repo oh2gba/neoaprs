@@ -1898,6 +1898,8 @@ export const fr: Catalogue = {
     other: "Envoyés : {n} signalements depuis le démarrage de NeoAPRS",
   },
   "settings.igate.sent_label": "Paquets envoyés à APRS-IS",
+  "settings.psk.reported_label": "Stations signalées à PSK Reporter",
+  "settings.psk.reported_none": "Aucune station signalée pour l'instant.",
 
   "settings.alert_command.name": "Commande d'alerte",
   "settings.alert_command.label": "Ligne de commande",
@@ -2333,59 +2335,54 @@ export const fr: Catalogue = {
   "help.copied": "Copié",
   "help.me": "Cette station",
   "help.picture.object":
-    "Une carte avec votre station en voiture et deux objets que vous émettez, un relais avec sa fréquence et un point de rendez-vous ; tous deux apparaissent sur les cartes de deux autres stations.",
+    "Votre station émet un objet, un relais avec sa fréquence, et il apparaît sur les cartes des stations proches.",
   "help.picture.bulletin":
-    "Une station émet un bulletin, BLN1, et le même message apparaît sur le tableau de trois autres stations.",
+    "Votre station émet un bulletin, BLN1, et il apparaît sur le tableau de chaque station qui l'entend.",
   "help.picture.bulletingroup":
-    "Une station émet un bulletin de groupe, BLN3HAMS, vers trois stations : les deux qui affichent le groupe HAMS le mettent sur leur tableau, la troisième a choisi d'autres groupes, l'entend et n'affiche rien.",
+    "Votre station émet un bulletin de groupe, BLN3HAMS, et il apparaît sur le tableau des stations qui suivent le groupe HAMS.",
   "help.picture.beacon":
-    "Votre station envoie sa position encore et encore, avec une horloge entre les balises, et apparaît sur la carte des autres.",
+    "Votre station envoie sa position à intervalles réguliers et apparaît sur la carte des autres.",
   "help.picture.path":
-    "Votre paquet va de votre voiture à un digipeater de proximité, WIDE1-1, puis à un digipeater à grande couverture, WIDE2-1 : deux sauts avant que les autres stations l'entendent.",
-  "help.picture.status":
-    "Votre court texte de statut, QRV 145.500, apparaît sur la carte des autres stations sous votre indicatif.",
+    "Votre paquet part avec le chemin WIDE1-1,WIDE2-1 : un digipeater de proximité le répète d'abord, puis un digipeater à grande couverture.",
+  "help.picture.status": "Votre statut, QRV 145.500, apparaît sous votre station sur la carte des autres.",
   "help.picture.range":
-    "Un digipeater avec son cercle de portée : les stations dans le cercle sont entendues par lui, celles à l'extérieur ne le sont pas.",
+    "Une voiture dans la portée du digipeater l'atteint, et le digipeater répète le paquet vers une autre station de sa portée.",
   "help.picture.request":
-    "Une station demande des infos locales et votre station répond avec l'objet, qui n'est sinon pas émis.",
+    "Une station demande des infos locales, et votre station répond avec l'objet qu'elle garde jusqu'à la demande.",
   "help.picture.ssid":
     "Un indicatif, YOURCALL, pour trois stations : l'indicatif seul est une maison, -9 une voiture, -10 un iGate.",
   "help.picture.symbol":
-    "Un choix de symboles avec la voiture retenue, et la voiture sur la carte d'une autre station sous votre indicatif.",
+    "Vous choisissez la voiture parmi les symboles, et les autres voient une voiture sur leur carte.",
   "help.picture.network":
     "L'ordinateur qui exécute NeoAPRS, relié par le réseau à un téléphone, une tablette et un portable qui ouvrent sa page.",
-  "help.picture.accesskey": "Une clé saisie une fois sur un téléphone, qui reste ensuite connecté.",
-  "help.picture.igate":
-    "Le paquet d'une voiture va par radio à un iGate, qui le passe à internet, APRS-IS, et inversement.",
+  "help.picture.accesskey":
+    "La clé est saisie une fois sur un téléphone ; ensuite le téléphone ouvre la page et reste connecté.",
+  "help.picture.igate": "Le paquet d'une voiture va par radio à un iGate, qui le passe à internet, APRS-IS.",
   "help.picture.radius":
     "Une carte avec la station au centre : la carte détaillée va jusqu'au cercle autour d'elle, la carte du monde pour le reste.",
-  "help.picture.position":
-    "Une station fixe qui reste en place, et une station avec GPS qui se déplace, avec ses balises le long du trajet.",
+  "help.picture.position": "Un GPS donne sa position à votre voiture, et les balises la suivent en chemin.",
   "help.picture.digipeater":
-    "Une voiture qui n'atteint pas directement le digipeater à grande couverture demande WIDE1-1 et est répétée par votre station ; le digipeater à grande couverture prend le WIDE2-1 qui reste.",
+    "Une voiture émet avec WIDE1-1 ; votre station répète le paquet avec votre indicatif à sa place, et le digipeater à grande couverture le relaie.",
   "help.picture.logs": "Un fichier de journal qui part en pièce jointe d'un e-mail.",
-  "help.picture.beaconoff":
-    "Balise coupée, l'horloge n'envoie rien, les balises de la ligne de temps sont vides ; un appui sur le bouton en envoie quand même une.",
+  "help.picture.beaconoff": "Votre station envoie une balise, attend toujours le même temps, puis envoie la suivante.",
   "help.picture.internet":
-    "Les stations qu'APRS-IS a dans le rayon de la carte viennent du nuage sur votre carte, dans un seul sens ; rien ne revient.",
+    "APRS-IS envoie les stations dans le rayon de votre carte, et elles y apparaissent avec un anneau en pointillés.",
   "help.picture.channels":
-    "Une station entendue à la radio, par des ondes, porte l'étiquette de la radio qui l'a entendue, Packet ; une venue du nuage, APRS-IS, a un contour en pointillés et sa propre étiquette.",
-  "help.picture.mercury":
-    "Votre station et une station lointaine, très éloignées ; le signal monte et redescend entre elles : seule une station avec le même modem l'entend.",
+    "Une station entendue par radio porte l'étiquette du type de radio, Packet ; une venue d'internet porte APRS-IS et un anneau en pointillés.",
+  "help.picture.mercury": "Votre signal Mercury monte et redescend très loin, chez une station qui a aussi Mercury.",
   "help.picture.scope":
-    "Une station lointaine émet ; la chute d'eau montre sa trame comme un bloc dans la bande marquée, le plus récent en haut, et la barre du niveau de réception reste dans sa bonne plage.",
+    "Une station lointaine émet : la chute d'eau montre sa trame dans la bande marquée, et le niveau de réception reste dans sa bonne plage.",
   "help.picture.tworadios":
-    "Votre station avec deux radios : la radio packet atteint la voiture et le digipeater proches au ras du sol, la radio Mercury atteint une station lointaine par le signal qui monte et redescend.",
-  "help.picture.gated":
-    "Trois chemins par lesquels un paquet atteint votre radio : directement d'une station, par un digipeater, et depuis Internet par un iGate, celui que cette case laisse de côté.",
+    "Votre radio packet atteint une voiture proche ; votre radio Mercury atteint une station lointaine par un signal qui monte et redescend.",
+  "help.picture.gated": "Un iGate met en l'air un paquet venu d'internet, APRS-IS, et votre radio l'entend.",
   "help.picture.dummy":
-    "Des stations inventées dans un cadre en pointillés répondent à votre station, et ce qu'elle envoie ne sort pas : les ondes sont barrées.",
+    "Des stations inventées, dans le cadre en pointillés, entendent votre station et lui répondent.",
   "help.picture.notifications":
-    "Un message d'une station arrive, et cet appareil joue un son, le haut-parleur, et montre une notification, la carte.",
+    "Un message d'une station arrive, et cet appareil joue un son et montre une notification.",
   "help.picture.encrypt":
-    "Deux stations s'échangent leurs clés. Ensuite notre message verrouillé est lu par la station qui a la clé, tandis qu'une troisième station qui l'entend ne voit que le cadenas.",
+    "Vous et l'autre station avez chacun la clé de l'autre : votre message part verrouillé, et cette station le lit.",
   "help.picture.qru":
-    "Votre station demande des infos locales, et une station serveur répond avec des objets, un relais et un événement, qui apparaissent sur votre carte.",
+    "Votre station demande des infos locales, et une station serveur proche répond avec ses objets, un relais et un événement.",
   "help.not_copied": "Non copié",
 
   "help.install.label": "Application",

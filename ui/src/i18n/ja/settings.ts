@@ -327,6 +327,8 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "送信: NeoAPRSの起動から{n}件の報告",
   },
   "settings.igate.sent_label": "APRS-ISに送ったパケット",
+  "settings.psk.reported_label": "PSK Reporterに報告した局",
+  "settings.psk.reported_none": "報告した局はまだありません。",
 
   "settings.alert_command.name": "アラートのコマンド",
   "settings.alert_command.label": "コマンドライン",

@@ -351,6 +351,8 @@ export const settings: Record<keyof typeof source, Message> = {
     other: "Verstuurd: {n} meldingen sinds NeoAPRS startte",
   },
   "settings.igate.sent_label": "Naar APRS-IS verzonden pakketten",
+  "settings.psk.reported_label": "Aan PSK Reporter gemelde stations",
+  "settings.psk.reported_none": "Nog geen stations gemeld.",
 
   "settings.alert_command.name": "Meldingsopdracht",
   "settings.alert_command.label": "Opdrachtregel",

@@ -1977,6 +1977,8 @@ export const de: Catalogue = {
     other: "Gesendet: {n} Meldungen seit dem Start von NeoAPRS",
   },
   "settings.igate.sent_label": "An APRS-IS gesendete Pakete",
+  "settings.psk.reported_label": "An PSK Reporter gemeldete Stationen",
+  "settings.psk.reported_none": "Noch keine Station gemeldet.",
 
   "settings.alert_command.name": "Alarmbefehl",
   "settings.alert_command.label": "Befehlszeile",
@@ -2451,59 +2453,54 @@ export const de: Catalogue = {
   "help.copied": "Kopiert",
   "help.me": "Diese Station",
   "help.picture.object":
-    "Eine Karte mit deiner Auto-Station und zwei Objekten, die du sendest, einem Relais mit seiner Frequenz und einem Treffpunkt; beide erscheinen auf den Karten zweier anderer Stationen.",
+    "Deine Station sendet ein Objekt, ein Relais mit seiner Frequenz, und es erscheint auf den Karten der Stationen in deiner Nähe.",
   "help.picture.bulletin":
-    "Eine Station sendet ein Bulletin, BLN1, und dieselbe Nachricht erscheint auf der Tafel von drei anderen Stationen.",
+    "Deine Station sendet ein Bulletin, BLN1, und es erscheint auf der Tafel jeder Station, die es hört.",
   "help.picture.bulletingroup":
-    "Eine Station sendet ein Gruppenbulletin, BLN3HAMS, an drei Stationen: die zwei, die die Gruppe HAMS zeigen, stellen es auf ihre Tafel, die dritte hat andere Gruppen gewählt, hört es und zeigt nichts.",
+    "Deine Station sendet ein Gruppenbulletin, BLN3HAMS, und es erscheint auf der Tafel der Stationen, die der Gruppe HAMS folgen.",
   "help.picture.beacon":
-    "Deine Station sendet ihre Position immer wieder, mit einer Uhr zwischen den Baken, und erscheint auf der Karte der anderen.",
+    "Deine Station sendet ihre Position in gewissen Abständen und erscheint auf der Karte der anderen.",
   "help.picture.path":
-    "Dein Paket geht von deinem Auto zu einem Fill-in-Digipeater, WIDE1-1, dann zu einem Weitbereichs-Digipeater, WIDE2-1: zwei Hops, bevor die anderen Stationen es hören.",
-  "help.picture.status":
-    "Dein kurzer Statustext, QRV 145.500, erscheint auf der Karte der anderen Stationen unter deinem Rufzeichen.",
+    "Dein Paket geht mit WIDE1-1,WIDE2-1 hinaus: Zuerst wiederholt es ein Fill-in-Digipeater in der Nähe, dann ein Weitbereichs-Digipeater.",
+  "help.picture.status": "Dein Status, QRV 145.500, steht auf der Karte der anderen unter deiner Station.",
   "help.picture.range":
-    "Ein Digipeater mit seinem Reichweitenkreis: Die Stationen im Kreis werden über ihn gehört, die außerhalb nicht.",
+    "Ein Auto in der Reichweite des Digipeaters erreicht ihn, und er wiederholt das Paket zu einer anderen Station in seiner Reichweite.",
   "help.picture.request":
-    "Eine Station fragt nach Ortsinfo, und deine Station antwortet mit dem Objekt, das sonst nicht gesendet wird.",
+    "Eine Station fragt nach Ortsinfo, und deine Station antwortet mit dem Objekt, das sie bis zur Anfrage zurückhält.",
   "help.picture.ssid":
     "Ein Rufzeichen, YOURCALL, für drei Stationen: das einfache ein Haus, -9 ein Auto, -10 ein iGate.",
-  "help.picture.symbol":
-    "Eine Auswahl von Symbolen, das Auto ist gewählt, und das Auto auf der Karte einer anderen Station unter deinem Rufzeichen.",
+  "help.picture.symbol": "Du wählst das Auto unter den Symbolen, und die anderen sehen ein Auto auf ihrer Karte.",
   "help.picture.network":
     "Der Computer, auf dem NeoAPRS läuft, ist über das Netzwerk mit einem Telefon, einem Tablet und einem Laptop verbunden, die seine Seite öffnen.",
-  "help.picture.accesskey": "Ein Schlüssel, einmal auf einem Telefon eingegeben, danach bleibt es angemeldet.",
-  "help.picture.igate":
-    "Das Paket eines Autos geht per Funk zu einem iGate, das es ins Internet, APRS-IS, weitergibt, und auch zurück.",
+  "help.picture.accesskey":
+    "Der Schlüssel wird einmal auf einem Telefon eingegeben; danach öffnet das Telefon die Seite und bleibt angemeldet.",
+  "help.picture.igate": "Das Paket eines Autos geht per Funk zu einem iGate, das es ins Internet, APRS-IS, weitergibt.",
   "help.picture.radius":
     "Eine Karte mit der Station in der Mitte: Die Detailkarte reicht bis zum Kreis um sie, die Weltkarte für den Rest.",
-  "help.picture.position":
-    "Eine feste Station, die an ihrem Platz bleibt, und eine Station mit GPS, die sich bewegt, mit ihren Baken entlang der Strecke.",
+  "help.picture.position": "Ein GPS gibt deinem Auto seine Position, und die Baken folgen ihm unterwegs.",
   "help.picture.digipeater":
-    "Ein Auto, das den Weitbereichs-Digipeater nicht direkt erreicht, verlangt WIDE1-1 und wird von deiner Station wiederholt; der Weitbereichs-Digipeater nimmt das übrige WIDE2-1.",
+    "Ein Auto sendet mit WIDE1-1 im Pfad; deine Station wiederholt es mit deinem Rufzeichen dort, und der Weitbereichs-Digipeater sendet es weiter.",
   "help.picture.logs": "Eine Protokolldatei, die als Anhang in einer E-Mail verschickt wird.",
-  "help.picture.beaconoff":
-    "Bei ausgeschalteter Bake sendet die Uhr nichts, die Baken auf der Zeitleiste sind leer; ein Druck auf die Taste sendet trotzdem eine.",
+  "help.picture.beaconoff": "Deine Station sendet eine Bake, wartet immer gleich lange und sendet dann die nächste.",
   "help.picture.internet":
-    "Stationen, die APRS-IS im Radius der Karte hat, kommen aus der Wolke auf deine Karte, nur in eine Richtung; nichts geht zurück.",
+    "APRS-IS schickt die Stationen im Radius deiner Karte, und sie erscheinen auf deiner Karte mit einem gepunkteten Ring.",
   "help.picture.channels":
-    "Eine über Funk gehörte Station, mit Wellen, trägt das Schild des Funkgeräts, das sie gehört hat, Packet; eine aus der Wolke, APRS-IS, hat einen gepunkteten Rand und ein eigenes Schild.",
+    "Eine per Funk gehörte Station trägt die Art des Funkgeräts, Packet; eine aus dem Internet trägt APRS-IS und einen gepunkteten Ring.",
   "help.picture.mercury":
-    "Deine Station und eine ferne, weit auseinander; das Signal steigt auf und kommt zwischen ihnen wieder herunter: nur eine Station mit demselben Modem hört es.",
+    "Dein Mercury-Signal steigt auf und kommt weit entfernt herunter, bei einer Station, die auch Mercury hat.",
   "help.picture.scope":
-    "Eine ferne Station sendet; der Wasserfall zeigt ihren Frame als Block im markierten Band, das Neueste oben, und der Empfangspegel liegt unten im guten Bereich.",
+    "Eine ferne Station sendet: Der Wasserfall zeigt ihren Frame im markierten Band, und der Empfangspegel liegt im guten Bereich.",
   "help.picture.tworadios":
-    "Deine Station mit zwei Funkgeräten: das Packet-Funkgerät erreicht das Auto und den Digipeater in der Nähe am Boden entlang, das Mercury-Funkgerät eine ferne Station durch das Signal, das aufsteigt und wieder herunterkommt.",
+    "Dein Packet-Funkgerät erreicht ein Auto in der Nähe; dein Mercury-Funkgerät eine ferne Station mit einem Signal, das auf- und wieder absteigt.",
   "help.picture.gated":
-    "Drei Wege, auf denen ein Paket dein Funkgerät erreicht: direkt von einer Station, über einen Digipeater und aus dem Internet über ein iGate, den dieser Haken weglässt.",
-  "help.picture.dummy":
-    "Erfundene Stationen im gestrichelten Rahmen antworten deiner Station, und was sie sendet, geht nicht hinaus: Die Wellen sind durchgestrichen.",
+    "Ein iGate bringt ein Paket aus dem Internet, APRS-IS, auf Sendung, und dein Funkgerät hört es.",
+  "help.picture.dummy": "Erfundene Stationen im gestrichelten Rahmen hören deine Station und antworten ihr.",
   "help.picture.notifications":
-    "Eine Nachricht einer Station kommt an, und dieses Gerät spielt einen Ton, der Lautsprecher, und zeigt eine Benachrichtigung, die Karte.",
+    "Eine Nachricht einer Station kommt an, und dieses Gerät spielt einen Ton und zeigt eine Benachrichtigung.",
   "help.picture.encrypt":
-    "Zwei Stationen geben sich ihre Schlüssel. Dann liest die Station mit dem Schlüssel unsere verschlossene Nachricht, während eine dritte Station, die sie hört, nur das Schloss sieht.",
+    "Du und die andere Station habt jeweils den Schlüssel des anderen: Deine Nachricht geht verschlossen hinaus, und diese Station liest sie.",
   "help.picture.qru":
-    "Deine Station fragt nach Ortsinfo, und eine Server-Station antwortet mit Objekten, einem Relais und einem Termin, die auf deiner Karte erscheinen.",
+    "Deine Station fragt nach Ortsinfo, und eine Server-Station in der Nähe antwortet mit ihren Objekten, einem Relais und einem Termin.",
   "help.not_copied": "Nicht kopiert",
 
   "help.install.label": "App",

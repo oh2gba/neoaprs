@@ -91,7 +91,7 @@ def radios_in_force(config: Config) -> tuple[object, ...]:
 
 def psk_topic(hub: StateHub, ctl: Controller) -> Callable[[], None]:
     """Add the topic `psk_reporter`; return what tells the hub that it changed."""
-    hub.add(Topic("psk_reporter", lambda: psk_state(ctl.pskreporter.radio_states()), interval=IGATE_EVERY_SEC))
+    hub.add(Topic("psk_reporter", lambda: psk_state(ctl.pskreporter), interval=IGATE_EVERY_SEC))
     return partial(hub.changed, "psk_reporter")
 
 

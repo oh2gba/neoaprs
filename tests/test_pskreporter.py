@@ -517,7 +517,7 @@ def test_the_psk_reporter_topic_is_each_mercury_radio_s_state_in_its_wire_form()
     rig.service.last_sent[HF_ID] = rig.clock()
     rig.service.last_count[HF_ID] = 4
     rig.service.sent[HF_ID] = 9
-    value = psk_state(rig.service.radio_states())
+    value = psk_state(rig.service)
     TOPIC_VALUES["psk_reporter"].validate_python(value)
     assert value == {
         "radios": {
@@ -527,6 +527,7 @@ def test_the_psk_reporter_topic_is_each_mercury_radio_s_state_in_its_wire_form()
                 "last_count": 4,
                 "sent": 9,
                 "failed_at": None,
+                "reported": [],
             }
         }
     }

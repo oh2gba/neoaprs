@@ -51,6 +51,6 @@ function headOf(row: PskRadioState): Pick<PskLook, "state" | "tone" | "line"> {
 
 /** The look of a radio's reports as the daemon told them; a radio it has not told of is off. */
 export function pskLook(row: PskRadioState | undefined): PskLook {
-  const told = row ?? { state: "off", last_at: null, last_count: 0, sent: 0, failed_at: null };
+  const told = row ?? { state: "off", last_at: null, last_count: 0, sent: 0, failed_at: null, reported: [] };
   return { ...headOf(told), ...behindOf(row) };
 }

@@ -346,6 +346,8 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     other: "Enviados: {n} informes desde que se inició NeoAPRS",
   },
   "settings.igate.sent_label": "Paquetes enviados a APRS-IS",
+  "settings.psk.reported_label": "Estaciones informadas a PSK Reporter",
+  "settings.psk.reported_none": "Aún no se ha informado ninguna estación.",
 
   "settings.alert_command.name": "Comando de alerta",
   "settings.alert_command.label": "Línea de comando",

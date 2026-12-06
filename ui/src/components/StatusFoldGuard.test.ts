@@ -80,11 +80,13 @@ const ROWS: Record<
   PskReportStatus: {
     bare: () =>
       mount(PskReportStatus, {
-        props: { row: { state: "waiting", last_at: null, last_count: 0, sent: 0, failed_at: null } },
+        props: { row: { state: "off", last_at: null, last_count: 0, sent: 0, failed_at: null, reported: [] } },
       }),
     full: () =>
       mount(PskReportStatus, {
-        props: { row: { state: "reporting", last_at: ago(60), last_count: 3, sent: 12, failed_at: null } },
+        props: {
+          row: { state: "reporting", last_at: ago(60), last_count: 3, sent: 12, failed_at: null, reported: [] },
+        },
       }),
   },
   RadioStatus: {

@@ -466,6 +466,21 @@ fieldset:has(.field-control > .input ~ .btn) {
   grid-area: line;
   overflow-wrap: anywhere;
 }
+/* a station reported to PSK Reporter (PskReported.vue): the time, the call, the dial and the signal on one
+   line, the dial and the signal in columns at its end */
+.pskreported-row {
+  grid-template-areas: none;
+  grid-template-columns: auto minmax(0, 1fr) auto 7em;
+}
+.pskreported-row > * {
+  grid-area: auto;
+}
+.pskreported-call {
+  overflow-wrap: anywhere;
+}
+.pskreported-signal {
+  text-align: end;
+}
 .beaconstatus .problem {
   margin: 4px 0;
 }

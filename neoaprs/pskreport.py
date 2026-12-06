@@ -7,6 +7,7 @@ the sender records. Pure code; docs/pskreporter.md has the rules.
 import struct
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 ENTERPRISE = 30351  # PSK Reporter's IANA enterprise number
 VERSION = 10  # the IPFIX version of the header
@@ -79,6 +80,17 @@ class Report:
     snr: int | None = None
     mode: str = MODE
     source: int = AUTOMATIC
+
+
+@dataclass(frozen=True)
+class Reported:
+    """A station whose report went: when its datagram went, the radio that heard it, and what was reported."""
+
+    at: datetime
+    radio: int
+    call: str
+    frequency_hz: int
+    snr: int | None
 
 
 def template_for(report: Report) -> Template:

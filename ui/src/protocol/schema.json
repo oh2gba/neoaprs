@@ -6140,6 +6140,14 @@
             }
           ],
           "description": "when the latest send failed, while `state` is `failed`; else null"
+        },
+        "reported": {
+          "description": "the radio's stations whose reports went, oldest first: those among the newest 200 reports of all radios since the daemon started",
+          "items": {
+            "$ref": "#/$defs/PskReportedRow"
+          },
+          "maxItems": 200,
+          "type": "array"
         }
       },
       "required": [
@@ -6147,9 +6155,49 @@
         "last_at",
         "last_count",
         "sent",
-        "failed_at"
+        "failed_at",
+        "reported"
       ],
       "title": "PskRadioState",
+      "type": "object"
+    },
+    "PskReportedRow": {
+      "additionalProperties": false,
+      "description": "A station whose report went to PSK Reporter.",
+      "properties": {
+        "at": {
+          "description": "when its report went",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+          "type": "string"
+        },
+        "call": {
+          "description": "the call reported, without its SSID",
+          "type": "string"
+        },
+        "frequency_hz": {
+          "description": "the dial it was heard on, in Hz",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "snr": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "its signal-to-noise ratio in dB, rounded; null where the modem told none"
+        }
+      },
+      "required": [
+        "at",
+        "call",
+        "frequency_hz",
+        "snr"
+      ],
+      "title": "PskReportedRow",
       "type": "object"
     },
     "PskReporterState": {

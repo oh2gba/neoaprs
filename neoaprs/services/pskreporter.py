@@ -23,7 +23,7 @@ from neoaprs.callsign import CallsignError, call_problem, parse_call
 from neoaprs.clock import Clock, StepWatch, utcnow
 from neoaprs.config import Config
 from neoaprs.packet import DUMMY, RF, Packet, Position
-from neoaprs.pskreport import MAX_FREQUENCY_HZ, TEMPLATES, Receiver, Report, Template, datagram, fitting
+from neoaprs.pskreport import MAX_FREQUENCY_HZ, TEMPLATES, Receiver, Report, Reported, Template, datagram, fitting
 from neoaprs.radiodial import Dial, band_key, typed_dial
 from neoaprs.radiospec import RadioId, RadioSpec
 from neoaprs.signal import Signal
@@ -48,6 +48,7 @@ TEMPLATES_FIRST = 3
 QUEUE_MAX = 500
 NO_POSITION_EVERY_SEC = 24 * 3600.0
 TICK_SEC = 1.0
+REPORTED_KEPT = 200  # the stations reported listed for the page, as the Internet's lines (services/igate.py)
 # what a radio's reporting is doing, for the page (radio_state): its tick or the radio off; on, nothing sent
 # yet; sent; held back for want of our call, our position or the dial; the latest send failed
 STATES = ("off", "waiting", "reporting", "no_call", "no_position", "no_dial", "failed")
@@ -145,6 +146,7 @@ class PskReporter:
         self.sent: dict[RadioId, int] = {}
         self.last_sent: dict[RadioId, datetime] = {}
         self.last_count: dict[RadioId, int] = {}  # the stations of the radio in its latest round
+        self.reported: deque[Reported] = deque(maxlen=REPORTED_KEPT)
         # when the latest send failed; None once one went or nothing waits
         self.failed_at: datetime | None = None
         self.changed: Signal[[]] = Signal("pskreporter.changed")
@@ -394,6 +396,8 @@ class PskReporter:
             earlier = self.last_count.get(waiting.radio, 0) if self.last_sent.get(waiting.radio) == now else 0
             self.last_count[waiting.radio] = earlier + 1
             self.last_sent[waiting.radio] = now
+            report = waiting.report
+            self.reported.append(Reported(now, waiting.radio, report.call, report.frequency_hz, report.snr))
         log.debug("PSK Reporter: %d reports sent", len(batch))
 
     def _target(self) -> tuple[str, int] | None:

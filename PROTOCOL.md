@@ -2341,6 +2341,18 @@ What one Mercury radio's reports to PSK Reporter are doing.
 | `last_count` | integer |  | the stations in the radio's latest round of reports (>= 0) |
 | `sent` | integer |  | the radio's reports sent since the daemon started (>= 0) |
 | `failed_at` | time \| null |  | when the latest send failed, while `state` is `failed`; else null |
+| `reported` | PskReportedRow[] |  | the radio's stations whose reports went, oldest first: those among the newest 200 reports of all radios since the daemon started (max 200 items) |
+
+### PskReportedRow
+
+A station whose report went to PSK Reporter.
+
+| field | type | | description |
+|---|---|---|---|
+| `at` | time |  | when its report went |
+| `call` | string |  | the call reported, without its SSID |
+| `frequency_hz` | integer |  | the dial it was heard on, in Hz (>= 1) |
+| `snr` | integer \| null |  | its signal-to-noise ratio in dB, rounded; null where the modem told none |
 
 ### PskReporterState
 
