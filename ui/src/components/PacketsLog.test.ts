@@ -29,7 +29,6 @@ const packets = new Map([
   ["3", packet(3, { source: "OH2GBA", direction: "out", tnc2: "OH2GBA>APZNEO:!6007.47N/02429.82E- our beacon" })],
 ]);
 
-
 afterEach(() => {
   usePacketFilter().value = "";
   usePacketsRaw().value = false;
