@@ -92,6 +92,8 @@ def platform_name(system: str, machine: str, appimage: bool, container: bool = F
         return "windows"
     if system == "darwin":
         return "macos"
+    if system == "android":
+        return "android"
     if appimage:
         return "linux-appimage"
     return "linux-arm" if machine.lower() in _ARM_MACHINES else "linux"

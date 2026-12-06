@@ -182,6 +182,7 @@ LAYERS: dict[str, list[str]] = {
         "btserial",
         "btle",
         "btpaired",
+        "androidbt",
         "winbluetooth",
         "portgate",
         "tnc",
@@ -320,7 +321,7 @@ LAYERS: dict[str, list[str]] = {
     ],
     "services": [],
     "app": ["controller", "app", "wiring", "radioregistry", "radioedits", "radioflows", "radiohealth", "pretend"],
-    "delivery": ["__main__", "daemon"],
+    "delivery": ["__main__", "daemon", "androidapp"],
 }
 # The modules that are placed before they are written (the map's layers:
 # work/par/r5/layers/contract.md, section 5: a later piece adds no layer line); a name leaves this
@@ -386,6 +387,9 @@ ADAPTER_SIBLINGS: set[tuple[str, str]] = {
     ("neoaprs.btpaired", "neoaprs.winbluetooth"),
     ("neoaprs.serialport", "neoaprs.portgate"),
     ("neoaprs.serialprobe", "neoaprs.btpaired"),
+    ("neoaprs.serialport", "neoaprs.androidbt"),
+    ("neoaprs.serialprobe", "neoaprs.androidbt"),
+    ("neoaprs.btpaired", "neoaprs.androidbt"),
     ("neoaprs.worldmap", "neoaprs.pmtilesarchive"),
     ("neoaprs.updatefetch", "neoaprs.updatedownload"),
     ("neoaprs.mercurymodem", "neoaprs.mercuryhelper"),

@@ -11,6 +11,8 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from . import androidbt
+
 log = logging.getLogger("neoaprs.btpaired")
 
 SERIAL_PORT_UUID = "00001101-0000-1000-8000-00805f9b34fb"
@@ -88,10 +90,13 @@ def from_bluetoothctl(output: str) -> list[PairedDevice]:
 def paired_devices(run: Callable[[list[str]], str] | None = None) -> list[PairedDevice]:
     """Return the paired devices that may have a serial port, sorted by name.
 
-    The list is empty if BlueZ gives no answer; on Windows, where no bt:// port can be opened.
+    The list is empty if BlueZ gives no answer; on Windows, where no bt:// port can be opened. On Android
+    the app's Bluetooth bridge lists them.
     """
     if _on_windows():
         return _sorted(windows_devices())
+    if androidbt.on_android():
+        return _sorted([PairedDevice(address, name) for address, name in androidbt.paired_devices()])
     if not _on_linux():
         return []
     ask = run or _run

@@ -14,6 +14,7 @@ import platform
 import signal
 import stat
 import sys
+import threading
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -121,11 +122,15 @@ def _private_data_dir(data_dir: Path, log: logging.Logger) -> None:
 
 
 def _stop_on_signals(loop: asyncio.AbstractEventLoop) -> asyncio.Event:
-    """Return an event that SIGTERM, SIGINT, SIGHUP and SIGBREAK set; call from the main thread.
+    """Return an event that SIGTERM, SIGINT, SIGHUP and SIGBREAK set.
 
-    A second signal exits at once. `signal.signal` is used as add_signal_handler is POSIX only."""
+    A second signal exits at once. `signal.signal` is used as add_signal_handler is POSIX only. Signals
+    reach only the main thread: a daemon run on another (the Android app's service) is ended by the stop
+    file alone."""
     stop = asyncio.Event()
     told: list[int] = []
+    if threading.current_thread() is not threading.main_thread():
+        return stop
 
     def first() -> None:
         stop.set()

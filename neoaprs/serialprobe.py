@@ -15,10 +15,10 @@ from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import dataclass
 from typing import Any, TypedDict, Unpack
 
-import serial.tools.list_ports  # type: ignore[import-untyped]
+import serial  # type: ignore[import-untyped]
 from serial.tools.list_ports_common import numsplit  # type: ignore[import-untyped]
 
-from . import bthenum, nodevices
+from . import androidbt, bthenum, nodevices
 from .coded import Reason
 from .btpaired import PairedDevice, paired_devices
 from .claims import PORT_KINDS, Claim
@@ -29,6 +29,9 @@ from .radiospec import RadioSpec, enabled, live
 from .radiotype import RadioId, RadioTypeError
 from .serialport import SerialError, SerialPort
 from .tncprofile import names_tcp
+
+if sys.platform != "android":  # pyserial has no port lister for Android, and its import fails there
+    import serial.tools.list_ports  # type: ignore[import-untyped]
 
 log = logging.getLogger("neoaprs.serialport")
 
@@ -107,7 +110,7 @@ def available_ports() -> list[PortInfo]:
 
     Nothing is opened.
     """
-    if nodevices.refused(NOT_LISTED, logging.INFO):
+    if nodevices.refused(NOT_LISTED, logging.INFO) or androidbt.on_android():
         return []
     try:
         found = [

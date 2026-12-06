@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Builds every wheel the Android app installs, into packaging/android/app/build/python/wheels, and the
+# list Chaquopy installs from it (requirements.txt beside it). The versions are uv.lock's.
+#
+#   packaging/android/build-wheels [ABI...]        (default: x86_64 arm64-v8a)
+#
+# NeoAPRS's own wheel; the pure wheels as PyPI has them; tornado and sgp4 as pure wheels (their C
+# speed-ups are optional); pydantic-core for each ABI from its source with maturin and the Android NDK
+# (ANDROID_NDK_HOME or ANDROID_NDK_LATEST_HOME), linked against the libpython of Chaquopy's Python
+# (Maven Central). cryptography and its cffi are left out: nothing the app runs needs them.
+# NEOAPRS_ANDROID_NO_RUST=1 leaves pydantic-core out (a check of the rest without the NDK).
+case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+OUT="$ROOT/packaging/android/app/build/python"
+WHEELS="$OUT/wheels"
+WORK="$OUT/work"
+PYTHON_TARGET="3.13.16-0"           # Chaquopy's Python 3.13 (com.chaquo.python:target)
+MAVEN="https://repo1.maven.org/maven2/com/chaquo/python/target/$PYTHON_TARGET"
+API=24                              # the wheels' tag: Chaquopy's own minimum
+PIP="uvx --from pip==26.3 pip"
+LEFT_OUT="cryptography cffi pycparser"
+BUILT_HERE="tornado sgp4 pydantic-core"
+ABIS=("$@")
+[ ${#ABIS[@]} -gt 0 ] || ABIS=(x86_64 arm64-v8a)
+
+rm -rf "$WHEELS" "$WORK"
+mkdir -p "$WHEELS" "$WORK"
+
+(cd "$ROOT" && uv build --wheel --out-dir "$WHEELS" >/dev/null)
+version="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' "$ROOT/neoaprs/__init__.py")"
+
+uv export --project "$ROOT" --frozen --no-dev --no-emit-project --no-hashes --no-header --no-annotate \
+    | sed 's/ *;.*//' > "$WORK/locked.txt"
+pinned() { grep -i "^$1==" "$WORK/locked.txt" | head -n 1; }
+: > "$OUT/requirements.txt"
+while IFS= read -r line; do
+    name="${line%%==*}"
+    case " $LEFT_OUT " in *" $name "*) continue ;; esac
+    echo "$line" >> "$OUT/requirements.txt"
+    case " $BUILT_HERE " in *" $name "*) continue ;; esac
+    $PIP download --quiet --no-deps --only-binary=:all: --dest "$WHEELS" "$line"
+done < "$WORK/locked.txt"
+echo "neoaprs==$version" >> "$OUT/requirements.txt"
+for wheel in "$WHEELS"/*.whl; do
+    case "$wheel" in *-none-any.whl) ;; *) echo "build-wheels: $wheel is not a pure wheel"; exit 1 ;; esac
+done
+
+TORNADO_EXTENSION=0 PYTHON_SGP4_COMPILE=never \
+    $PIP wheel --quiet --no-deps --no-binary=:all: --wheel-dir "$WHEELS" "$(pinned tornado)" "$(pinned sgp4)"
+
+if [ "${NEOAPRS_ANDROID_NO_RUST:-}" = "1" ]; then
+    sed -i '/^pydantic-core==/d' "$OUT/requirements.txt"
+    echo "build-wheels: pydantic-core left out (NEOAPRS_ANDROID_NO_RUST=1)"
+    ls "$WHEELS"
+    exit 0
+fi
+
+NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}"
+[ -d "$NDK" ] || { echo "build-wheels: the Android NDK is needed (ANDROID_NDK_HOME)"; exit 1; }
+TOOLS="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+core="$(pinned pydantic-core)"
+$PIP download --quiet --no-deps --no-binary=:all: --dest "$WORK" "$core"
+tar -xzf "$WORK"/pydantic_core-*.tar.gz -C "$WORK"
+source_dir="$(ls -d "$WORK"/pydantic_core-*/)"
+curl -fsSL -o "$WORK/stdlib.zip" "$MAVEN/target-$PYTHON_TARGET-stdlib.zip"
+
+for abi in "${ABIS[@]}"; do
+    case "$abi" in
+        x86_64) triple=x86_64-linux-android; rust=x86_64-linux-android; tag=x86_64 ;;
+        arm64-v8a) triple=aarch64-linux-android; rust=aarch64-linux-android; tag=arm64_v8a ;;
+        *) echo "build-wheels: no such ABI: $abi"; exit 1 ;;
+    esac
+    lib="$WORK/python-$abi"
+    mkdir -p "$lib"
+    curl -fsSL -o "$WORK/target-$abi.zip" "$MAVEN/target-$PYTHON_TARGET-$abi.zip"
+    unzip -q -j -o "$WORK/target-$abi.zip" "jniLibs/$abi/*" -d "$lib"
+    unzip -q -j -o "$WORK/stdlib.zip" "_sysconfigdata__android_$triple.py" -d "$lib"
+    rustup target add "$rust" >/dev/null
+    upper="$(echo "$rust" | tr 'a-z-' 'A-Z_')"
+    clang="$TOOLS/$rust$API-clang"
+    env "CARGO_TARGET_${upper}_LINKER=$clang" "CC_${rust//-/_}=$clang" "AR_${rust//-/_}=$TOOLS/llvm-ar" \
+        PYO3_CROSS=1 PYO3_CROSS_LIB_DIR="$lib" PYO3_CROSS_PYTHON_VERSION=3.13 \
+        _PYTHON_SYSCONFIGDATA_NAME="_sysconfigdata__android_$triple" \
+        uvx maturin==1.16.0 build --release --strip --target "$rust" --interpreter python3.13 \
+        --manifest-path "$source_dir/Cargo.toml" --out "$WORK/dist-$abi"
+    built="$(ls "$WORK/dist-$abi"/pydantic_core-*.whl)"
+    if [[ "$built" != *"-cp313-cp313-android_${API}_$tag.whl" ]]; then
+        uvx --from wheel==0.48.0 wheel tags --remove --python-tag cp313 --abi-tag cp313 \
+            --platform-tag "android_${API}_$tag" "$built" >/dev/null
+    fi
+    mv "$WORK/dist-$abi"/pydantic_core-*-android_${API}_$tag.whl "$WHEELS/"
+done
+ls "$WHEELS"
