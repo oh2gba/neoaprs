@@ -176,6 +176,7 @@ POSITION = {
     "frequency": None,
     "storm": None,
     "sign": None,
+    "mice_message": None,
 }
 EXTENSIONS: dict[str, Any] = {
     "phg": {"power_w": 25, "height_m": 6.1, "gain_db": 3, "direction_deg": 90, "range_km": 12.8},
@@ -298,6 +299,7 @@ STATION: dict[str, Any] = {
     "frequency": FREQUENCY,
     "storm": STORM,
     "sign": None,
+    "mice_message": "en_route",
     "track": [[NOW, 60.165, 24.9467]],
 }
 BULLETIN_ROW: dict[str, Any] = {
@@ -1168,6 +1170,12 @@ MESSAGE_EXAMPLES: dict[str, list[dict[str, Any]]] = {
             "rev": 1,
             "value": {"OH2RDG": {"fingerprint": "A1B2 C3D4 E5F6 0718", "heard_at": NOW}},
         },
+        {
+            "type": "state",
+            "topic": "email_people",
+            "rev": 1,
+            "value": {"john": {"name": "John", "address": "john@example.org", "added": True}},
+        },
     ],
     "patch": [
         {
@@ -1304,6 +1312,7 @@ DECODED = [
         "timestamp": "2026-10-21T12:00:00.000000Z",
         "timestamp_local": True,
         "locator": LOCATOR,
+        "mice_message": "en_route",
     },
     {"type": "position", **POSITION, "frequency": FREQUENCY, "storm": STORM, "sign": "55"},
     {"type": "undecoded", "code": "position", "text": "!60"},
@@ -1398,6 +1407,12 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "chat_say": {"cmd": "chat_say", "text": "QRV on 7.0541 USB, anyone?"},
     "neo_say": {"cmd": "neo_say", "text": "How do I add a second radio?", "lang": "en", "page": {"build": "x"}},
     "neo_look": {"cmd": "neo_look"},
+    "email_person_add": {"cmd": "email_person_add", "name": "john", "address": "john@example.org"},
+    "email_person_remove": {"cmd": "email_person_remove", "name": "john"},
+    "email_people_take": {
+        "cmd": "email_people_take",
+        "people": [{"name": "john", "address": "john@example.org", "added": True}],
+    },
     "radio_add": {"cmd": "radio_add", "type": "kiss", "name": "Mobile"},
     "radio_remove": {"cmd": "radio_remove", "radio": 3},
     "radio_change": {
@@ -1457,6 +1472,7 @@ def test_the_values_of_the_examples_are_of_the_type_of_their_topic() -> None:
         "bulletins",
         "station_prefs",
         "station_keys",
+        "email_people",
         "own_objects",
         "own_bulletins",
         "chat_lines",

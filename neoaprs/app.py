@@ -46,6 +46,7 @@ from .services.digipeater import Digipeater
 from .services.generalask import GeneralAsk
 from .services.gps import Gps
 from .services.igate import Igate
+from .services.emailpeople import EmailPeople
 from .services.keys import keyring_for
 from .services.layers import Layers
 from .services.satellites import Satellites
@@ -296,6 +297,7 @@ class Services:
             internet=self.igate,
             short=self.prefbook.short_path,
         )
+        self.emailpeople = EmailPeople(self.messagelog, self.messaging.send)
         self.queries = Queries(
             self.radios,
             lambda: self.config,

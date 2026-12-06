@@ -11,6 +11,7 @@ import ChatLog from "@/components/ChatLog.vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
+import { useFieldId } from "@/composables/useFieldId";
 import { useSocketOpen } from "@/composables/useInFlight";
 import { t } from "@/i18n";
 import { chatText, mayPostAs } from "@/lib/chat";
@@ -24,6 +25,7 @@ const props = withDefaults(defineProps<{ narrow?: boolean }>(), { narrow: false 
 const emit = defineEmits<{ back: [] }>();
 const { chat, call } = useDaemonContext();
 const socketOpen = useSocketOpen();
+const idOf = useFieldId();
 const root = ref<HTMLElement | null>(null);
 const log = ref<InstanceType<typeof ChatLog> | null>(null);
 const field = ref<HTMLInputElement | null>(null);
@@ -39,7 +41,7 @@ const mention = ref<Mention | null>(null);
 const active = ref(0);
 const offered = computed(() => (mention.value ? mentionCalls(chat.lines.value, mention.value.prefix, call.value) : []));
 const listed = computed(() => usable.value && offered.value.length > 0);
-const optionId = (index: number): string => `chat-mention-${index}`;
+const optionId = (index: number): string => idOf(`chat-mention-${index}`);
 
 function look(): void {
   const box = field.value;
@@ -145,10 +147,10 @@ onMounted(() => {
       :left-title="leftTitle(left, 'characters', LIMITS.chat.textMax)"
       @submit="submit"
     >
-      <label class="sr-only" for="chat-text">{{ t("skeds.chat_label") }}</label>
+      <label class="sr-only" :for="idOf('chat-text')">{{ t("skeds.chat_label") }}</label>
       <div class="chat-field">
         <input
-          id="chat-text"
+          :id="idOf('chat-text')"
           ref="field"
           :value="chat.draft.value"
           class="input compose-text"
@@ -156,7 +158,7 @@ onMounted(() => {
           autocomplete="off"
           role="combobox"
           aria-autocomplete="list"
-          aria-controls="chat-mentions"
+          :aria-controls="idOf('chat-mentions')"
           :aria-expanded="listed ? 'true' : 'false'"
           :aria-activedescendant="listed ? optionId(active) : undefined"
           :disabled="!usable"
@@ -169,7 +171,7 @@ onMounted(() => {
         />
         <ul
           v-show="listed"
-          id="chat-mentions"
+          :id="idOf('chat-mentions')"
           class="suggestions chat-mentions"
           role="listbox"
           :aria-label="t('skeds.chat_mentions')"

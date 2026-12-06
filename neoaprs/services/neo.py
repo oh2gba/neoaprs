@@ -293,16 +293,14 @@ class NeoChat:
             self.changed.emit()
             return
         log.info("Neo's server did not take a line (status %s, reason %r)", status, reason)
-        if not first:
+        if not first or reason != "day":
             waiting.stuck = True
             self.changed.emit()
             return
         if waiting in self._pending:
             self._pending.remove(waiting)
         self.changed.emit()
-        if reason == "day":
-            raise NeoError("twenty lines were sent to Neo today; try again tomorrow", "neo.day")
-        raise NeoError("Neo did not take that line", "neo.refused")
+        raise NeoError("twenty lines were sent to Neo today; try again tomorrow", "neo.day")
 
 
 def _json(body: bytes) -> dict[str, Any]:

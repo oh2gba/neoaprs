@@ -132,12 +132,11 @@ describe("the About group", () => {
 });
 
 describe("the feedback line", () => {
-  it("sends the reader to the Feedback button at the top, as plain text with the button's own label and no link or address, under the thanks line", () => {
+  it("sends the reader to the Feedback and Help buttons at the top or in More, as plain text with the buttons' own labels and no link or address, under the thanks line", () => {
     const wrapper = make();
     const paragraphs = wrapper.findAll("p");
     const line = paragraphs[paragraphs.length - 2];
-    expect(line?.text()).toBe(`Ideas and bug reports: ${en["settings.help.label"]} at the top.`);
-    expect(line?.text()).toBe("Ideas and bug reports: Feedback at the top.");
+    expect(line?.text()).toBe("Ideas, questions and bug reports: Feedback or Help at the top, or in More on a phone.");
     expect(Object.keys(en)).not.toContain("settings.about.feedback");
     expect(line?.findAll("a, button")).toHaveLength(0);
     expect(wrapper.html()).not.toMatch(/oh2gba\.eu|mailto:|github\.com\/oh2gba\/neoaprs\/issues/);

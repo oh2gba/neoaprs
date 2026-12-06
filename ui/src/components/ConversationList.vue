@@ -3,7 +3,8 @@
 // that can send), the conversations newest first, then under a separator line the chats fixed at the
 // foot (`fixed`: Sked, lib/chats.ts FIXED_BOTTOM), which stay in sight, and the foot line: the count of
 // conversations and Delete all (pressed twice, as Forget all on the Stations tab). Where cards may be made
-// (`cards`) a row dragged onto the map is a card there (useDragToMap.ts). A row has the name (call,
+// (`cards`) a row dragged onto the map is a card there (useDragToMap.ts), and so is one clicked or
+// entered with Ctrl, as a station's row on the Stations tab. A row has the name (call,
 // overheard pair, chat), age, last text and unseen count. The trash button deletes the whole
 // conversation after "sure?" (a chat's empties it; one that cannot be emptied keeps the button's
 // room); a single message has no button. Right-click copies the call (CopyMenu). The head has Show overheard, the
@@ -40,8 +41,10 @@ const props = withDefaults(
     fixed?: readonly ChatEntry[];
     /** a row may be dragged onto the map as a card (not on a phone) */
     cards?: boolean;
+    /** overheard messages are there while they are not listed: Delete all deletes them too */
+    overheardHidden?: boolean;
   }>(),
-  { ours: null, pinned: () => [], fixed: () => [], cards: false },
+  { ours: null, pinned: () => [], fixed: () => [], cards: false, overheardHidden: false },
 );
 const emit = defineEmits<{
   select: [call: string];
@@ -62,11 +65,27 @@ const toMap = useDragToMap(
   (id) => emit("toCard", id),
   () => props.cards,
 );
-const chatName = (chat: ChatEntry): string => (chat.radio === null ? chat.name : `${chat.name} ${chat.radio}`);
+const withKey = (event: MouseEvent | KeyboardEvent): boolean => event.ctrlKey || event.metaKey;
+/** A click on a row opens it in the tab; with Ctrl it is a card on the map where cards may be made. */
+function choose(event: MouseEvent, id: string): void {
+  if (props.cards && withKey(event)) emit("toCard", id);
+  else emit("select", id);
+}
+/** Ctrl+Enter on a row makes its card, without the click that Enter would bring. */
+function cardKey(event: KeyboardEvent, id: string): void {
+  if (!props.cards || !withKey(event)) return;
+  event.preventDefault();
+  emit("toCard", id);
+}
+/** A chat's name, with its radio's where several radios send ("Packet: CQ", as its card's head says). */
+const chatName = (chat: ChatEntry): string =>
+  chat.radio === null ? chat.name : t("radio.line", { name: chat.radio, line: chat.name });
 
 const sure = useSure<string>();
 const sureAll = useSure<"all">();
-const anything = computed(() => props.conversations.length > 0 || props.pinned.some((chat) => chat.clearable));
+const anything = computed(
+  () => props.conversations.length > 0 || props.overheardHidden || props.pinned.some((chat) => chat.clearable),
+);
 const deleteAll = (): void => sureAll.press("all", () => emit("deleteAll"));
 
 /** The + that opened the dialog of a new conversation; null while it is closed. */
@@ -142,7 +161,8 @@ function remove(call: string): void {
           :data-call="c.id"
           :aria-current="c.id === selected"
           @pointerdown="toMap.down($event, c.id, chatName(c))"
-          @click="emit('select', c.id)"
+          @click="choose($event, c.id)"
+          @keydown.enter="cardKey($event, c.id)"
         >
           <span class="conv-call"
             >{{ c.name
@@ -159,7 +179,7 @@ function remove(call: string): void {
           :tabindex="c.clearable ? undefined : -1"
           :aria-hidden="!c.clearable || undefined"
           :armed="sure.armed.value === c.id"
-          :label="t('messages.clear_chat', { name: c.name })"
+          :label="t('messages.clear_chat', { name: chatName(c) })"
           @click="c.clearable && sure.press(c.id, () => emit('clearChat', c.id))"
         />
       </li>
@@ -179,7 +199,8 @@ function remove(call: string): void {
           @pointerdown="
             toMap.down($event, c.call, conversationName(c.call), () => (copy.close(), copy.on.value.pointercancel()))
           "
-          @click="copy.unlessHeld(() => emit('select', c.call))"
+          @click="copy.unlessHeld(() => choose($event, c.call))"
+          @keydown.enter="cardKey($event, c.call)"
         >
           <span class="conv-call">{{ conversationName(c.call) }}</span>
           <span class="conv-age muted">{{ ageText(c.last.at, now) }}</span>
@@ -209,7 +230,8 @@ function remove(call: string): void {
           :data-call="c.id"
           :aria-current="c.id === selected"
           @pointerdown="toMap.down($event, c.id, chatName(c))"
-          @click="emit('select', c.id)"
+          @click="choose($event, c.id)"
+          @keydown.enter="cardKey($event, c.id)"
         >
           <span class="conv-call"
             >{{ c.name
@@ -226,7 +248,7 @@ function remove(call: string): void {
           :tabindex="c.clearable ? undefined : -1"
           :aria-hidden="!c.clearable || undefined"
           :armed="sure.armed.value === c.id"
-          :label="t('messages.clear_chat', { name: c.name })"
+          :label="t('messages.clear_chat', { name: chatName(c) })"
           @click="c.clearable && sure.press(c.id, () => emit('clearChat', c.id))"
         />
       </li>

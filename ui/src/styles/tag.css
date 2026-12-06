@@ -86,7 +86,7 @@ button.tag:disabled {
   outline-offset: 2px;
 }
 /* RX only on: the orange plate, and every ten seconds a double blink of a lighter orange (colour only,
-   so nothing moves, and the same under reduced motion), still under the pointer and the keyboard */
+   so nothing moves; none under reduced motion), still under the pointer and the keyboard */
 .rxswitch.rxon {
   background: var(--rxonly-bg);
   color: var(--rxonly-fg);
@@ -103,6 +103,12 @@ button.tag:disabled {
 .headpill.pill-update:hover,
 .headpill.pill-update:focus-visible {
   animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rxswitch.rxon,
+  .headpill.pill-update {
+    animation: none;
+  }
 }
 @keyframes update-blink {
   0%,

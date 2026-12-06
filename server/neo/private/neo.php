@@ -21,7 +21,7 @@
  * One worker at a time (the lock worker.lock) answers the queue, one line a run: the Claude API with
  * the system text and the pack (the manual and a digest of the code, one text file made at release),
  * the chat so far, the logs and the line. Whatever keeps that from working (the switch, no key or
- * pack, the month's ceiling, the pace of the key, an error, no answer in CALL_SEC) gives the fixed
+ * pack, the pace of the key, an error, no answer in CALL_SEC) gives the fixed
  * `received` and its reason in the log. After a run with more in the queue the worker asks tick.php,
  * so the next run is a request of its own, within the host's run time.
  *
@@ -42,7 +42,6 @@ const NEO_BASE         = 'https://neo.oh2gba.eu/neo/';
 const CALL_SEC         = 100;      // the longest a call to Claude may take
 const PACE_CALLS       = 2;        // calls a minute in all: the key's own limit
 const PACE_WAIT_SEC    = 20;       // the longest a run waits for the pace before it gives the fixed reply
-const MONTH_CEILING    = 300;      // calls a month; low until the spend limit is set in the console
 const DAY_LINES        = 20;       // lines a day from one installation
 const MAX_TRIES        = 2;        // runs a line may take before it gets the fixed reply
 const MAX_LINE         = 1000;     // characters of a user's line
@@ -277,12 +276,6 @@ function neo_pace_wait(string $dir, int $now): int
     return $recent[count($recent) - PACE_CALLS] + 60 - $now;
 }
 
-function neo_month_count(string $dir, int $now): int
-{
-    $calls = neo_calls($dir);
-    return $calls['month'] === gmdate('Y-m', $now) ? $calls['count'] : 0;
-}
-
 /** The oldest item of the queue: [path, item], or null. */
 function neo_next_item(string $dir): ?array
 {
@@ -350,7 +343,6 @@ function neo_ask(string $dir, array $item, int $started): array
     if ($key === '' || preg_match('/[^\x21-\x7e]/', $key)) return ['why' => 'no key'];
     $pack = (string) @file_get_contents(neo_private() . '/pack.txt');
     if (trim($pack) === '') return ['why' => 'no pack'];
-    if (neo_month_count($dir, time()) >= MONTH_CEILING) return ['why' => 'the month ceiling of ' . MONTH_CEILING . ' calls'];
     $wait = neo_pace_wait($dir, time());
     if ($wait > PACE_WAIT_SEC - (time() - $started)) return ['why' => 'the pace of ' . PACE_CALLS . ' calls a minute'];
     if ($wait > 0) sleep($wait);

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The Digipeater group of the Repeating tab: one row a radio that may repeat, its name and its
 // choice (Disabled, Fill-in, Wide) on Packet, a tick (Fill-in or Disabled) on a radio without Wide
-// (Mercury, LoRa, Packet on HF), with its status row under it while it repeats. The group's (i)
+// (Mercury, LoRa, Packet on HF). The group's (i)
 // says what each choice repeats, with the picture. Not there while no radio may repeat. Choosing Wide
 // asks first (WideCaution): Keep Wide saves it, Back to Fill-in saves Fill-in.
 import { computed, ref } from "vue";

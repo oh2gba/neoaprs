@@ -62,8 +62,7 @@ function letterAt(bytes: Uint8Array, at: number): string | null {
 const MIC_E = new Set(["`", "'", "\u001c", "\u001d"]);
 
 /**
- * The information field after its type character; for a Mic-E packet its comment (the status it names
- * stands in front of it). The line carries each byte as a Latin-1 letter: each
+ * The information field after its type character; for a Mic-E packet its comment. The line carries each byte as a Latin-1 letter: each
  * run of bytes that is UTF-8 (accented letters of a comment) is read as such, any other byte is left as
  * it came, so that one stray byte or a letter cut by a length limit spoils nothing else.
  */

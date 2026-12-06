@@ -1,6 +1,6 @@
 """Seven simulated days of one station with everything on: six Dummy radios of three kinds, the
 gateway to a fake APRS-IS with a feed of its own, the digipeater, a GPS, the aircraft layer and the
-satellites, the HF tests board, the chat and the update check against stand-ins, messages and acks
+satellites, Sked's chat and the update check against stand-ins, messages and acks
 both ways, bulletins, and a page connected the whole time beside one that comes and goes each hour.
 
 Each simulated hour tests/support/soak.py measures what the daemon holds; the soak fails when a

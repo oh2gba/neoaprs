@@ -10,6 +10,7 @@ import { computed, ref, watch } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import IconButton from "@/components/IconButton.vue";
 import { t } from "@/i18n";
+import { useFieldId } from "@/composables/useFieldId";
 import { useSocketOpen } from "@/composables/useInFlight";
 import { useReceiveOnly } from "@/composables/useReceiveOnly";
 import { errorReason } from "@/i18n/errortext";
@@ -64,6 +65,7 @@ const limit = computed<TextLimit>(() => ({
 const left = computed(() => leftOf(text.value, limit.value));
 const rxOnly = useReceiveOnly();
 const socketOpen = useSocketOpen();
+const idOf = useFieldId();
 /** The reason the daemon would refuse a character (an encrypted text may have any); marks the
  * field. */
 const refused = computed(() => {
@@ -101,9 +103,9 @@ function submit(): void {
     :left-title="leftTitle(left, 'bytes', limit.max)"
     @submit="submit"
   >
-    <label class="sr-only" for="msg-text">{{ t("messages.compose") }}</label>
+    <label class="sr-only" :for="idOf('msg-text')">{{ t("messages.compose") }}</label>
     <input
-      id="msg-text"
+      :id="idOf('msg-text')"
       ref="input"
       :value="text"
       class="input compose-text"

@@ -5,6 +5,7 @@
 // shows it; a touch screen has no resting pointer and a tap opens the full card.
 import { t } from "@/i18n";
 import { heardWords } from "@/lib/channels";
+import { miceText } from "@/lib/details";
 import { agoWords, bearingText } from "@/lib/format";
 import { routeWords } from "@/lib/routes";
 import { symbolLabel } from "@/lib/stations";
@@ -37,6 +38,7 @@ export function hoverRows(row: StationRow, nowMs: number, radios: HoverRadios = 
   const heard = heardWords(row, radios.all.value, nowMs);
   if (heard !== null) rows.push({ label: t("station.hover.via"), text: heard });
   if (row.last_status !== "") rows.push({ label: t("station.field.status"), text: row.last_status });
+  if (row.mice_message !== null) rows.push({ label: t("station.field.mice"), text: miceText(row.mice_message) });
   if (row.last_comment !== "") rows.push({ label: t("station.field.comment"), text: row.last_comment });
   if (row.distance_km !== null) {
     rows.push({

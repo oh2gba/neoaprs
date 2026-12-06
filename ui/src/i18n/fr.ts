@@ -158,7 +158,6 @@ export const fr: Catalogue = {
   "error.chat.unreachable": "la discussion n'a pas pu être jointe à l'instant ; réessayez plus tard",
   "error.neo.off": "cette copie de NeoAPRS ne peut pas envoyer de lignes à Neo",
   "error.neo.day": "vingt lignes ont été envoyées à Neo aujourd'hui ; réessayez demain",
-  "error.neo.refused": "Neo n'a pas pris cette ligne",
   "error.radio.busy": "une recherche de la radio est déjà en cours",
   "error.radio.last_enabled": "au moins une radio reste activée : activez d'abord une autre radio",
   "error.radio.name_form":
@@ -408,6 +407,7 @@ export const fr: Catalogue = {
   "messages.neo_state.queued": "En file d'attente",
   "messages.neo_state.working": "En cours",
   "messages.neo_code.received": "Merci, bien reçu. Nous reviendrons vers vous.",
+  "messages.neo_day": "C'est tout pour aujourd'hui. Écrivez à nouveau demain.",
   "messages.neo_code.update":
     "Mettez d'abord NeoAPRS à jour vers la dernière version, puis posez à nouveau votre question.",
   "messages.back_label": "Retour aux conversations",
@@ -872,6 +872,15 @@ export const fr: Catalogue = {
   "station.field.frequency": "Fréquence",
   "station.field.storm": "Tempête",
   "station.field.sign": "Panneau",
+  "station.field.mice": "Mic-E",
+  "station.mice.emergency": "Urgence",
+  "station.mice.priority": "Priorité",
+  "station.mice.special": "Spécial",
+  "station.mice.committed": "Engagé",
+  "station.mice.returning": "Sur le retour",
+  "station.mice.in_service": "En service",
+  "station.mice.en_route": "En route",
+  "station.mice.custom": "Personnalisé {n}",
   "station.packets_value": "{total} · {hour} dans la dernière heure",
 
   "station.ext.range": "Portée",
@@ -1217,6 +1226,7 @@ export const fr: Catalogue = {
   "packets.object_down": "{name} (retiré)",
   "packets.report_number": "numéro {number}",
   "digipeater.gateway.title": "Passerelle",
+  "digipeater.state.off": "désactivé",
   "digipeater.gateway.radios": "Radios",
   "digipeater.gateway.none": "Aucune",
   "digipeater.gateways.first": "Première radio",
@@ -1938,8 +1948,7 @@ export const fr: Catalogue = {
   "settings.alert_mode.why_blocked": "Les notifications sont bloquées pour cette page dans le navigateur",
   "settings.alert.notification_title": "Message APRS de {call}",
   "settings.alert.test_message": "Ceci est un test de l'alerte de NeoAPRS",
-  "settings.alert.note_blocked": "notifications bloquées",
-  "settings.alert.note_not_yet": "notifications pas encore autorisées",
+  "settings.alert.note_not_yet": "Le navigateur n'a pas encore autorisé les notifications",
   "settings.alert.sound_played": "joué",
   "settings.alert.sound_locked": "son verrouillé : cliquez une fois sur la page",
   "settings.alert.popup_off": "les notifications sont désactivées pour cette adresse",
@@ -2064,8 +2073,8 @@ export const fr: Catalogue = {
   "settings.pair.explain.line3":
     "Un paquet dont le chemin ne nomme pas {call} reste sur sa radio, et un message qui vous est adressé reste chez vous.",
   "settings.pair.explain.slow": {
-    one: "Vers {radio}, au plus {n} paquet en {min} minutes.",
-    other: "Vers {radio}, au plus {n} paquets en {min} minutes.",
+    one: "Vers {radio} : chaque message et chaque accusé, et au plus {n} autre paquet en {min} minutes.",
+    other: "Vers {radio} : chaque message et chaque accusé, et au plus {n} autres paquets en {min} minutes.",
   },
   "settings.tnc.searching": "Recherche de la radio…",
   "settings.tnc.connecting": "Connexion…",
@@ -2207,7 +2216,8 @@ export const fr: Catalogue = {
   "settings.about.direwolf": "Le modem d'une radio de type Carte son est {modem}, de John Langner, WB2OSZ.",
   "settings.about.hamlib": "Le pilotage de la radio utilise {program}.",
   "settings.about.thanks": "Merci à toutes celles et ceux qui l'ont essayé et ont envoyé leurs retours.",
-  "settings.about.feedback_bar": "Idées et rapports de bogue : {button} en haut.",
+  "settings.about.feedback_bar":
+    "Idées, questions et rapports de bogue : {feedback} ou {help} en haut, ou dans {more} sur un téléphone.",
 
   // phone
   "phone.code.label": "Ouvrir sur un téléphone",

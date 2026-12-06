@@ -1,9 +1,9 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, nextTick, shallowReactive } from "vue";
+import { defineComponent, h, nextTick, ref, shallowReactive } from "vue";
 import { useEmail } from "@/composables/useEmail";
 import { usePanel } from "@/composables/usePanel";
-import type { Command, MessageRow } from "@/protocol/protocol";
+import type { Command, EmailPerson, MessageRow } from "@/protocol/protocol";
 import { incoming, message } from "@/test/fixtures";
 
 function setUp(send = vi.fn((_command: Command) => true), ...rows: MessageRow[]) {
@@ -162,31 +162,65 @@ describe("useEmail: the thread and the badge", () => {
 });
 
 describe("useEmail: the people who may mail the station", () => {
-  it("tells the gateway `name address`, lists the person as waiting and sets them up when it answers `name added.`", async () => {
-    const { send, messages, mail } = setUp();
-    mail.addPerson("neo", "someone@example.org");
-    expect(send).toHaveBeenLastCalledWith({ cmd: "send_message", to: "EMAIL-2", text: "neo someone@example.org" });
-    expect(mail.people.value).toEqual([{ name: "neo", address: "someone@example.org", added: false }]);
-    messages.set("5", incoming(5, "EMAIL-2", { text: "neo added." }));
+  function withPeople(send = vi.fn((_command: Command) => true), loaded = ref(false)) {
+    const table = shallowReactive(new Map<string, EmailPerson>());
+    let mail: ReturnType<typeof useEmail> | undefined;
+    mount(
+      defineComponent({
+        setup() {
+          mail = useEmail(new Map(), usePanel(), send, loaded, table);
+          return () => h("div");
+        },
+      }),
+    );
+    if (mail === undefined) throw new Error("not set up");
+    return { send, table, loaded, mail };
+  }
+
+  it("asks the daemon to add a person and lists only what the station keeps", async () => {
+    const { send, table, mail } = withPeople();
+    mail.addPerson(" neo ", " someone@example.org ");
+    expect(send).toHaveBeenLastCalledWith({ cmd: "email_person_add", name: "neo", address: "someone@example.org" });
+    expect(mail.people.value).toEqual([]);
+    table.set("neo", { name: "neo", address: "someone@example.org", added: false });
     await nextTick();
-    expect(mail.people.value).toEqual([{ name: "neo", address: "someone@example.org", added: true }]);
+    expect(mail.people.value).toEqual([{ name: "neo", address: "someone@example.org", added: false }]);
   });
 
-  it("does not list a person whose line was not sent, nor a name or address the gateway would refuse", () => {
-    const refused = setUp(vi.fn(() => false));
-    refused.mail.addPerson("neo", "someone@example.org");
-    expect(refused.mail.people.value).toEqual([]);
-    const { send, mail } = setUp();
+  it("sends nothing for a name or address the gateway would refuse, nor a line too long or with a character a message does not carry", () => {
+    const { send, mail } = withPeople();
     mail.addPerson("two words", "someone@example.org");
     mail.addPerson("neo", "no-at-sign");
+    mail.addPerson("ne~o", "someone@example.org");
+    mail.addPerson("neo", `${"x".repeat(70)}@example.org`);
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("tells the gateway `name R` and drops the person", () => {
-    const { send, mail } = setUp();
-    mail.addPerson("neo", "someone@example.org");
+  it("asks the daemon to remove a person", () => {
+    const { send, mail } = withPeople();
     mail.removePerson("neo");
-    expect(send).toHaveBeenLastCalledWith({ cmd: "send_message", to: "EMAIL-2", text: "neo R" });
-    expect(mail.people.value).toEqual([]);
+    expect(send).toHaveBeenLastCalledWith({ cmd: "email_person_remove", name: "neo" });
+  });
+
+  it("hands this browser's old list to the station once the daemon has told everything, then drops it", async () => {
+    const old = [{ name: "neo", address: "someone@example.org", added: true }];
+    localStorage.setItem("NeoAPRS.emailpeople", JSON.stringify(old));
+    const { send, loaded } = withPeople();
+    expect(send).not.toHaveBeenCalled();
+    loaded.value = true;
+    await nextTick();
+    expect(send).toHaveBeenCalledWith({ cmd: "email_people_take", people: old });
+    expect(localStorage.getItem("NeoAPRS.emailpeople")).toBeNull();
+    withPeople(send, ref(true));
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the old list while it could not be handed over", () => {
+    localStorage.setItem("NeoAPRS.emailpeople", JSON.stringify([{ name: "neo", address: "a@example.org" }]));
+    withPeople(
+      vi.fn(() => false),
+      ref(true),
+    );
+    expect(localStorage.getItem("NeoAPRS.emailpeople")).not.toBeNull();
   });
 });

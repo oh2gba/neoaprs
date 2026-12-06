@@ -63,6 +63,7 @@ const {
   packetsShown,
   monitorShown,
   repeatingShown,
+  chatRight,
   mapwrap,
   replayOpen,
   guide,
@@ -140,6 +141,7 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
           :cq-lines="cq.linesOf(cqRadio(talk.card.value) ?? 0)"
           :cq-name="cq.entries.value.find((entry) => entry.id === talk.card.value)?.radio ?? null"
           :movable="!layout.phone.value"
+          :right="chatRight"
           @close="talk.closeCard()"
           @send="
             (to, text, locked) =>
@@ -209,6 +211,7 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
             :selected="talk.selected.value"
             :thread="talk.thread.value"
             :show-overheard="talk.showOverheard.value"
+            :overheard-hidden="talk.overheardHidden.value"
             :group="talk.group.value"
             :pinned="cq.entries.value"
             :cq-lines="cq.linesOf(cqRadio(talk.selected.value) ?? 0)"

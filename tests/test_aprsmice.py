@@ -17,25 +17,27 @@ def test_the_worked_example() -> None:
     assert (p.lat, p.lon) == (pytest.approx(33 + 25.64 / 60), pytest.approx(-(112 + 7.74 / 60)))
     assert (p.course_deg, p.speed_kmh) == (251, pytest.approx(20 * 1.852))
     assert (p.symbol_table, p.symbol_code, p.timestamp, p.altitude_m) == ("/", "j", None, None)
-    assert p.comment == "Mic-E: Returning"
+    assert (p.comment, p.mice_message) == ("", "returning")
 
 
 def test_the_message_comes_from_the_first_three_characters() -> None:
-    def name(dest: str) -> str:
-        return parse_mice(dest, WORKED, NOW).comment
+    def name(dest: str) -> str | None:
+        p = parse_mice(dest, WORKED, NOW)
+        assert p.comment == ""
+        return p.mice_message
 
-    assert name("PPPUVT") == ""  # standard 111: Off Duty is the default and not shown
-    assert name("PP3UVT") == "Mic-E: En Route"
-    assert name("P3PUVT") == "Mic-E: In Service"
-    assert name("P33UVT") == "Mic-E: Returning"
-    assert name("3PPUVT") == "Mic-E: Committed"
-    assert name("3P3UVT") == "Mic-E: Special"
-    assert name("33PUVT") == "Mic-E: Priority"
-    assert name("333UVT") == "Mic-E: Emergency"
-    assert name("AAAUVT") == "Mic-E: Custom 0"
-    assert name("AA3UVT") == "Mic-E: Custom 1"
-    assert name("33AUVT") == "Mic-E: Custom 6"
-    assert name("PAPUVT") == ""  # standard and custom mixed: no message
+    assert name("PPPUVT") is None  # standard 111: Off Duty is the default and not shown
+    assert name("PP3UVT") == "en_route"
+    assert name("P3PUVT") == "in_service"
+    assert name("P33UVT") == "returning"
+    assert name("3PPUVT") == "committed"
+    assert name("3P3UVT") == "special"
+    assert name("33PUVT") == "priority"
+    assert name("333UVT") == "emergency"
+    assert name("AAAUVT") == "custom_0"
+    assert name("AA3UVT") == "custom_1"
+    assert name("33AUVT") == "custom_6"
+    assert name("PAPUVT") is None  # standard and custom mixed: no message
 
 
 def test_the_destination_may_carry_an_ssid() -> None:
@@ -227,20 +229,20 @@ def test_the_symbol_table_and_overlay() -> None:
 
 def test_custom_digits_and_the_blank_k_carry_the_custom_message() -> None:
     p = parse_mice("JA0PPP", WORKED, NOW)  # J and A are the digits 9 and 0 with the custom bit
-    assert (p.lat, p.comment) == (pytest.approx(90.0), "Mic-E: Custom 1")
+    assert (p.lat, p.mice_message) == (pytest.approx(90.0), "custom_1")
     p = parse_mice("A3KZZZ", WORKED, NOW)  # K: a blank with the custom bit
-    assert (p.lat, p.ambiguity, p.comment) == (pytest.approx(3.5), 4, "Mic-E: Custom 2")
+    assert (p.lat, p.ambiguity, p.mice_message) == (pytest.approx(3.5), 4, "custom_2")
 
 
 def test_the_blanks_l_and_z_carry_their_message_and_north_bits() -> None:
-    assert parse_mice("S3LZZZ", WORKED, NOW).comment == "Mic-E: Returning"  # L: bit 0
-    assert parse_mice("S3ZZZZ", WORKED, NOW).comment == "Mic-E: In Service"  # Z: bit 1
+    assert parse_mice("S3LZZZ", WORKED, NOW).mice_message == "returning"  # L: bit 0
+    assert parse_mice("S3ZZZZ", WORKED, NOW).mice_message == "in_service"  # Z: bit 1
     assert parse_mice("S32LZZ", WORKED, NOW).lat < 0  # L in the fourth place: south
 
 
 def test_the_digit_nine_and_the_last_minute() -> None:
     p = parse_mice("455999", WORKED, NOW)
-    assert (p.lat, p.comment) == (pytest.approx(-(45 + 59.99 / 60)), "Mic-E: Emergency")
+    assert (p.lat, p.mice_message) == (pytest.approx(-(45 + 59.99 / 60)), "emergency")
 
 
 def test_the_latitude_stops_at_90() -> None:
@@ -301,7 +303,8 @@ def test_the_symbol_codes_at_the_ends_of_the_range() -> None:
 
 
 def test_the_message_comes_before_the_comment() -> None:
-    assert parse_mice("S32UVT", WORKED + b">Hello", NOW).comment == "Mic-E: Returning - Hello"
+    p = parse_mice("S32UVT", WORKED + b">Hello", NOW)
+    assert (p.comment, p.mice_message) == ("Hello", "returning")
 
 
 def test_the_dao_refines_only_a_place_without_blanks() -> None:

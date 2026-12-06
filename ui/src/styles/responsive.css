@@ -119,8 +119,8 @@ button,
 
 /* phone: one view at a time. The panel is the tab bar and, in its turn, the open tab under it; the
    map is the rest of the screen */
-/* the header's gaps are narrower on a phone, so that the radio's mark keeps its words beside Send
-   feedback / logs and the switch (the count is the tab bar's there) */
+/* the header's gaps are narrower on a phone, so that the radio's mark keeps its words beside the
+   header's buttons (the count is the tab bar's there) */
 .size-phone .appheader {
   gap: 8px;
   padding-right: 10px;

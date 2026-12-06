@@ -159,7 +159,6 @@ export const de: Catalogue = {
   "error.chat.unreachable": "der Chat war gerade nicht erreichbar; versuche es später noch einmal",
   "error.neo.off": "diese NeoAPRS-Version kann keine Zeilen an Neo senden",
   "error.neo.day": "heute wurden zwanzig Zeilen an Neo gesendet; versuch es morgen wieder",
-  "error.neo.refused": "Neo hat die Zeile nicht angenommen",
   "error.radio.busy": "die Suche nach dem Funkgerät läuft bereits",
   "error.radio.last_enabled": "mindestens ein Funkgerät bleibt an: schalte zuerst ein anderes an",
   "error.radio.name_form":
@@ -409,6 +408,7 @@ export const de: Catalogue = {
   "messages.neo_state.queued": "In der Warteschlange",
   "messages.neo_state.working": "In Arbeit",
   "messages.neo_code.received": "Danke, erhalten. Wir melden uns bei dir.",
+  "messages.neo_day": "Das war es für heute. Schreib morgen wieder.",
   "messages.neo_code.update": "Bitte aktualisiere NeoAPRS zuerst auf die neueste Version und frag dann noch einmal.",
   "messages.back_label": "Zurück zu den Unterhaltungen",
   "messages.conversation_with": "Unterhaltung mit {name}",
@@ -874,6 +874,15 @@ export const de: Catalogue = {
   "station.field.frequency": "Frequenz",
   "station.field.storm": "Sturm",
   "station.field.sign": "Schild",
+  "station.field.mice": "Mic-E",
+  "station.mice.emergency": "Notfall",
+  "station.mice.priority": "Priorität",
+  "station.mice.special": "Spezial",
+  "station.mice.committed": "Im Einsatz",
+  "station.mice.returning": "Auf dem Rückweg",
+  "station.mice.in_service": "Im Dienst",
+  "station.mice.en_route": "Unterwegs",
+  "station.mice.custom": "Eigene {n}",
   "station.packets_value": "{total} · {hour} in der letzten Stunde",
 
   "station.ext.range": "Reichweite",
@@ -1291,6 +1300,7 @@ export const de: Catalogue = {
   "packets.object_down": "{name} (zurückgezogen)",
   "packets.report_number": "Nummer {number}",
   "digipeater.gateway.title": "Gateway",
+  "digipeater.state.off": "aus",
   "digipeater.gateway.radios": "Funkgeräte",
   "digipeater.gateway.none": "Keines",
   "digipeater.gateways.first": "Erstes Funkgerät",
@@ -2016,8 +2026,7 @@ export const de: Catalogue = {
   "settings.alert_mode.why_blocked": "Benachrichtigungen sind für diese Seite im Browser blockiert",
   "settings.alert.notification_title": "APRS-Nachricht von {call}",
   "settings.alert.test_message": "Dies ist ein Test des NeoAPRS-Alarms",
-  "settings.alert.note_blocked": "Benachrichtigungen blockiert",
-  "settings.alert.note_not_yet": "Benachrichtigungen noch nicht erlaubt",
+  "settings.alert.note_not_yet": "Der Browser hat Benachrichtigungen noch nicht erlaubt",
   "settings.alert.sound_played": "abgespielt",
   "settings.alert.sound_locked": "Ton gesperrt: einmal auf die Seite klicken",
   "settings.alert.popup_off": "Benachrichtigungen sind für diese Adresse aus",
@@ -2142,8 +2151,8 @@ export const de: Catalogue = {
   "settings.pair.explain.line3":
     "Ein Paket, dessen Pfad {call} nicht nennt, bleibt auf seinem Funkgerät, und eine Nachricht an dich bleibt bei dir.",
   "settings.pair.explain.slow": {
-    one: "Auf {radio} höchstens {n} Paket in {min} Minuten.",
-    other: "Auf {radio} höchstens {n} Pakete in {min} Minuten.",
+    one: "Auf {radio}: jede Nachricht und jede Bestätigung, und höchstens {n} anderes Paket in {min} Minuten.",
+    other: "Auf {radio}: jede Nachricht und jede Bestätigung, und höchstens {n} andere Pakete in {min} Minuten.",
   },
   "settings.tnc.searching": "Suche das Funkgerät…",
   "settings.tnc.connecting": "Verbinde…",
@@ -2326,7 +2335,8 @@ export const de: Catalogue = {
   "settings.about.direwolf": "Das Modem eines Funkgeräts vom Typ Soundkarte ist {modem} von John Langner, WB2OSZ.",
   "settings.about.hamlib": "Die Rig-Steuerung nutzt {program}.",
   "settings.about.thanks": "Danke an alle, die es ausprobiert und Rückmeldungen geschickt haben.",
-  "settings.about.feedback_bar": "Ideen und Fehlerberichte: {button} oben.",
+  "settings.about.feedback_bar":
+    "Ideen, Fragen und Fehlerberichte: {feedback} oder {help} oben, auf dem Telefon unter {more}.",
 
   // phone
   "phone.code.label": "Auf einem Telefon öffnen",

@@ -52,6 +52,7 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
   "messages.neo_state.queued": "En cola",
   "messages.neo_state.working": "En curso",
   "messages.neo_code.received": "Gracias, recibido. Volveremos a contactarte.",
+  "messages.neo_day": "Eso es todo por hoy. Vuelve a escribir mañana.",
   "messages.neo_code.update": "Primero actualiza NeoAPRS a la última versión y vuelve a preguntar.",
   "messages.back_label": "Volver a las conversaciones",
   "messages.conversation_with": "Conversación con {name}",

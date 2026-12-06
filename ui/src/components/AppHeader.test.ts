@@ -235,19 +235,19 @@ describe("AppHeader", () => {
     expect(header().find("#rx-switch").exists()).toBe(false);
   });
 
-  it("blinks the RX only switch under reduced motion too, a change of colour only, paused under the pointer and the keys' focus", () => {
+  it("blinks the RX only switch, a change of colour only, paused under the pointer and the keys' focus, and still under reduced motion", () => {
     expect(cssRule(".rxswitch.rxon")).toMatch(/animation:\s*rx-blink 10s/);
-    expect(mediaRule("(prefers-reduced-motion: reduce)", ".rxswitch.rxon")).toBe("");
-    expect(mediaRule("(prefers-reduced-motion: reduce)", ".rxswitch.rxon.attend")).toBe("");
+    expect(mediaRule("(prefers-reduced-motion: reduce)", ".rxswitch.rxon")).toMatch(/animation:\s*none/);
+    expect(mediaRule("(prefers-reduced-motion: reduce)", ".rxswitch.rxon.attend")).not.toContain("rx-blink");
     expect(cssRule(".rxswitch.rxon:hover")).toMatch(/animation-play-state:\s*paused/);
     expect(cssRule(".rxswitch.rxon:focus-visible")).toMatch(/animation-play-state:\s*paused/);
   });
 
-  it("blinks the Update mark as RX only does, to a lighter blue, a change of colour only, paused under the pointer and the keys' focus", () => {
+  it("blinks the Update mark as RX only does, to a lighter blue, a change of colour only, paused under the pointer and the keys' focus, still under reduced motion", () => {
     expect(cssRule(".headpill.pill-update")).toMatch(/animation:\s*update-blink 10s linear infinite/);
     expect(cssRule(".headpill.pill-update:hover")).toMatch(/animation-play-state:\s*paused/);
     expect(cssRule(".headpill.pill-update:focus-visible")).toMatch(/animation-play-state:\s*paused/);
-    expect(mediaRule("(prefers-reduced-motion: reduce)", ".headpill.pill-update")).toBe("");
+    expect(mediaRule("(prefers-reduced-motion: reduce)", ".headpill.pill-update")).toMatch(/animation:\s*none/);
     const frames =
       [
         ...readFileSync(resolve(__dirname, "../styles/tag.css"), "utf8").matchAll(

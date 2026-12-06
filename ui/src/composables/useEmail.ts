@@ -5,22 +5,24 @@ import { useAddressBook } from "@/composables/useAddressBook";
 import { usePeople } from "@/composables/usePeople";
 import { useReadMarks } from "@/composables/useConversations";
 import { useViewing, type Panel } from "@/composables/usePanel";
-import { GET_HELD, addLine, canAddPerson, emailLine, isAddedAnswer, removeLine } from "@/lib/email";
+import { GET_HELD, emailLine } from "@/lib/email";
 import { seenAtStart } from "@/lib/firststart";
 import { EMAIL_GATEWAY, newestIncomingId, threadOf, threadUnread } from "@/lib/messages";
-import type { Command, MessageRow } from "@/protocol/protocol";
+import type { Command, EmailPerson, MessageRow } from "@/protocol/protocol";
 
-/** `loaded`: the daemon sent all messages (in a window with a new store, they count as seen). */
+/** `loaded`: the daemon sent all messages (in a window with a new store, they count as seen). `people`: the topic
+ * `email_people`. */
 export function useEmail(
   messages: ReadonlyMap<string, MessageRow>,
   panel: Panel,
   send: (command: Command) => boolean,
   loaded?: Readonly<Ref<boolean>>,
+  people: ReadonlyMap<string, EmailPerson> = new Map(),
 ) {
   const viewing = useViewing(panel, "email");
   const marks = useReadMarks();
   const book = useAddressBook();
-  const list = usePeople();
+  const list = usePeople(people, send, loaded);
   const thread = computed(() => threadOf(messages.values(), EMAIL_GATEWAY));
   const unread = computed(() => threadUnread(thread.value, marks.readUpTo(EMAIL_GATEWAY)));
   watch(
@@ -59,29 +61,6 @@ export function useEmail(
 
   const checkMail = (): void => viaGateway(null, GET_HELD);
 
-  // A person waits for the gateway's answer "name added."; the answer settles it, also one that came before the page
-  // was opened.
-  watch(
-    [thread, list.people],
-    () => {
-      for (const person of list.people.value)
-        if (!person.added && thread.value.some((row) => row.direction === "in" && isAddedAnswer(row.text, person.name)))
-          list.confirm(person.name);
-    },
-    { immediate: true },
-  );
-
-  /** Tell the gateway `name address`; the person is on the list at once and is set up when it answers. */
-  function addPerson(name: string, address: string): void {
-    if (canAddPerson(name, address) && toGateway(addLine({ name: name.trim(), address: address.trim() })))
-      list.add(name.trim(), address.trim());
-  }
-
-  /** Tell the gateway `name R`; the person leaves the list. */
-  function removePerson(name: string): void {
-    if (toGateway(removeLine(name))) list.remove(name);
-  }
-
   /** Delete a row (a mail still being sent is cancelled first). */
   const remove = (id: number): void => void send({ cmd: "message_delete", id });
 
@@ -91,8 +70,8 @@ export function useEmail(
     freshAfter,
     remove,
     people: list.people,
-    addPerson,
-    removePerson,
+    addPerson: list.add,
+    removePerson: list.remove,
     addresses: book.addresses,
     forget: book.forget,
     sendMail,

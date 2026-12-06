@@ -11,7 +11,7 @@ import { useViewport } from "@/composables/useViewport";
 import { pageVisible } from "@/composables/useVisible";
 import { useConversations } from "@/composables/useConversations";
 import { normalizeCall } from "@/lib/calls";
-import { isChat } from "@/lib/chats";
+import { cqRadio, isChat } from "@/lib/chats";
 import { isGateway, threadOf } from "@/lib/messages";
 import { addable } from "@/lib/recipients";
 import type { Command, MessageRow } from "@/protocol/protocol";
@@ -49,6 +49,44 @@ function useChatCard(selected: Ref<string | null>) {
   }
   const onCard = (id: string): boolean => cardShown.value && card.value === id && visible.value;
   return { card, cardsAllowed, cardShown, closeCard, openCard, onCard };
+}
+
+/** What is deleted or gone leaves the views that show it (`views`: the tab's open conversation, the card). */
+function useDeletes(
+  messages: ReadonlyMap<string, MessageRow>,
+  send: (command: Command) => boolean,
+  views: readonly Ref<string | null>[],
+) {
+  function leave(gone: (id: string) => boolean): void {
+    for (const view of views) if (view.value !== null && gone(view.value)) view.value = null;
+  }
+
+  function deleteConversation(call: string): void {
+    if (send({ cmd: "conversation_delete", call })) leave((id) => id === call);
+  }
+
+  /** Delete an overheard pair's lines, both ways. */
+  function deleteOverheard(from: string, to: string): void {
+    const ways = new Set(threadOf(messages.values(), `${from}>${to}`).map((row) => `${row.from_call}>${row.to_call}`));
+    let sent = false;
+    for (const way of ways) {
+      const [sender = "", addressee = ""] = way.split(">");
+      sent = send({ cmd: "overheard_delete", from_call: sender, to_call: addressee }) || sent;
+    }
+    if (sent) leave((id) => id === `${from}>${to}`);
+  }
+
+  /** Leave a CQ chat whose radio no longer sends (not in `live`): it is open in the tab, or a card, no more. */
+  function leaveGoneCq(live: readonly string[]): void {
+    leave((id) => cqRadio(id) !== null && !live.includes(id));
+  }
+
+  /** Delete every conversation, the overheard ones too, and empty the CQ chats. */
+  function deleteAll(): void {
+    if (send({ cmd: "messages_delete_all" })) leave((id) => !isChat(id));
+  }
+
+  return { deleteConversation, deleteOverheard, leaveGoneCq, deleteAll };
 }
 
 export function useMessagesView(
@@ -114,33 +152,11 @@ export function useMessagesView(
     panel.show("messages");
   }
 
-  function deleteConversation(call: string): void {
-    if (!send({ cmd: "conversation_delete", call })) return;
-    if (talk.selected.value === call) talk.selected.value = null;
-    if (chatCard.card.value === call) chatCard.card.value = null;
-  }
-
-  /** Delete an overheard pair's lines, both ways. */
-  function deleteOverheard(from: string, to: string): void {
-    const ways = new Set(threadOf(messages.values(), `${from}>${to}`).map((row) => `${row.from_call}>${row.to_call}`));
-    let sent = false;
-    for (const way of ways) {
-      const [sender = "", addressee = ""] = way.split(">");
-      sent = send({ cmd: "overheard_delete", from_call: sender, to_call: addressee }) || sent;
-    }
-    if (sent && talk.selected.value === `${from}>${to}`) talk.selected.value = null;
-  }
+  const deletes = useDeletes(messages, send, [talk.selected, chatCard.card]);
 
   /** Empty a radio's CQ chat. */
   function emptyCq(radio: number): void {
     send({ cmd: "group_delete", radio });
-  }
-
-  /** Delete every conversation, the overheard ones too, and empty the CQ chats. */
-  function deleteAll(): void {
-    if (!send({ cmd: "messages_delete_all" })) return;
-    if (!isChat(talk.selected.value)) talk.selected.value = null;
-    if (!isChat(chatCard.card.value)) chatCard.card.value = null;
   }
 
   function sendMessage(to: string, text: string, locked = false): void {
@@ -165,10 +181,8 @@ export function useMessagesView(
     showOverheard,
     writeTo,
     openMessages,
-    deleteConversation,
-    deleteOverheard,
+    ...deletes,
     emptyCq,
-    deleteAll,
     sendMessage,
     sendMessages,
   };

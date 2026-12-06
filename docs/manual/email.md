@@ -86,7 +86,7 @@ Nobody can e-mail your station until you have told the gateway a short name for 
 
 - Type the **Name**, one word of letters and digits, and the person's **Email address**, and press **Add**. NeoAPRS sends `name address` to the gateway as a mail would go, and the row says "Waiting for the gateway" until the gateway answers "name added.".
 - The trash can of a row, pressed twice, sends `name R`, which takes the name off at the gateway, and removes the row.
-- The list is kept in your browser. The name also works in **To**: a mail to `jane` goes to Jane's address.
+- The list is kept by your station, so every browser, the app and a phone show the same names, and a mail that comes in by a name shows the address everywhere. A list an older version kept in a browser is handed to the station the first time that browser opens the page. The name also works in **To**: a mail to `jane` goes to Jane's address.
 
 The gateway passes on only a mail written in one exact way, and a plain reply to your mail is dropped without a word to anyone. **Copy the text for them** on a row puts on the clipboard a short text to send that person, which says it:
 

@@ -12,6 +12,7 @@ from .wirebase import (
     FrequencyValues,
     Iso,
     LocatorValues,
+    MiceMessage,
     StormValues,
     _Command,
     _Message,
@@ -247,6 +248,9 @@ class StationRow(_Model):
         description="the storm data of the latest position of a storm object; null for anything else"
     )
     sign: str | None = Field(description="what a signpost object says (`55`); null for anything else")
+    mice_message: MiceMessage | None = Field(
+        description="the Mic-E message of the station's latest position (`en_route`), which the page names in its language; null for Off Duty and for any other position"
+    )
     distance_km: float | None = Field(description="from our position, null for us and for a station without a position")
     bearing_deg: float | None = Field(
         description="the direction from our position, degrees from north; null as the distance is"

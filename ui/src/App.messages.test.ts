@@ -93,7 +93,7 @@ describe("App: messages", () => {
     document.elementFromPoint = before;
     expect(wrapper.find('.mapwrap .chatcard[data-call="CQ:1"]').exists()).toBe(true);
     expect(wrapper.find(".chatcard .card-call").text()).toBe("CQ");
-    expect(wrapper.find(".chatcard #cq-text").exists()).toBe(true);
+    expect(wrapper.find(".chatcard #cq-text-card").exists()).toBe(true);
     socket.say({
       type: "patch",
       topic: "messages",
@@ -112,6 +112,17 @@ describe("App: messages", () => {
     await wrapper.find('#pane-messages .conv[data-call="CQ:1"]').trigger("click");
     expect(wrapper.find(".chatcard").exists()).toBe(false);
     expect(wrapper.find("#pane-messages .cqconvo").exists()).toBe(true);
+  });
+
+  it("stands a conversation's card left of the map's cards that are open, in their row", async () => {
+    localStorage.setItem("NeoAPRS.chatcard", "sked");
+    localStorage.setItem("NeoAPRS.packets", "open");
+    const { wrapper } = await open();
+    const card = wrapper.find<HTMLElement>(".mapwrap .chatcard");
+    expect(wrapper.find(".mapwrap .packetscard").exists()).toBe(true);
+    expect(card.element.style.right).toBe("580px");
+    await wrapper.find(".packetscard .card-close").trigger("click");
+    expect(card.element.style.right).toBe("10px");
   });
 
   describe("messages not seen", () => {

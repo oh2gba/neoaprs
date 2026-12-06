@@ -85,6 +85,7 @@ def wire(parts: Services) -> None:
     book.changed.connect(parts.stationalerts.station_changed)
     parts.prefbook.changed.connect(parts.stationalerts.pref_changed)
     parts.messaging.changed.connect(lambda record: _acked_path(parts, record))
+    parts.messaging.changed.connect(parts.emailpeople.heard)
     # The gateway puts the route it heard an addressee by after its call when the sender left none.
     parts.digipeater.passer.relay.route_to = parts.prefbook.learned
     parts.config_changed.connect(parts.stationalerts.settings_changed)

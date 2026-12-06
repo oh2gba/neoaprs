@@ -136,7 +136,7 @@ def test_dao_makes_a_position_an_object_and_an_item_finer_and_leaves_the_comment
 
 def test_dao_in_a_mic_e_comment_before_the_radios_type_code() -> None:
     position = parse(b'`(_fn"Oj/]"4T}Hi!w5L!=', "OH2XYZ", "S32UVT", NOW)
-    assert isinstance(position, Position) and position.comment == "Mic-E: Returning - Hi"
+    assert isinstance(position, Position) and (position.comment, position.mice_message) == ("Hi", "returning")
     assert (position.lat, position.lon) == (
         pytest.approx(33 + (25.64 + 20 * 1.1 / 10000) / 60, abs=1e-9),
         pytest.approx(-(112 + (7.74 + 43 * 1.1 / 10000) / 60), abs=1e-9),

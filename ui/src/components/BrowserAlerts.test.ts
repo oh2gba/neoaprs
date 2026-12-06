@@ -58,6 +58,17 @@ describe("the browser's box of the Notifications group", () => {
     expect(wrapper.find("p").exists()).toBe(false);
   });
 
+  it("says behind the (i), not beside the controls, that the ticked notification is not allowed yet", async () => {
+    const { wrapper } = make();
+    const field = wrapper.find("#alert-popup").element.closest(".field");
+    if (!(field instanceof HTMLElement)) throw new Error("no field");
+    expect(field.querySelector('[role="status"], .muted')).toBeNull();
+    const toggle = field.querySelector<HTMLButtonElement>(".info-toggle");
+    toggle?.click();
+    await flushPromises();
+    expect(field.querySelector(".info-text")?.textContent).toContain("The browser has not allowed notifications yet");
+  });
+
   it("starts with the sound and the notification ticked for another device, and writes nothing", () => {
     const { wrapper } = make();
     expect([box(wrapper, "alert-sound").element.checked, box(wrapper, "alert-popup").element.checked]).toEqual([

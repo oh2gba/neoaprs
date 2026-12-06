@@ -67,6 +67,18 @@ describe("useNeo", () => {
     expect(model.draft.value).toBe("Hello");
   });
 
+  it("has a line of ours past the day's lines, until a line is taken again", async () => {
+    model.draft.value = "Hello";
+    model.say();
+    await tell(daemon, {
+      lastError: { cmd: "neo_say", key: null, code: "neo.day", params: {}, text: "", id: null, n: 1 },
+    });
+    expect(model.full.value).toBe(true);
+    model.say();
+    await tell(daemon, { neoState: state([user(-1, "Hello", "sent")]) });
+    expect(model.full.value).toBe(false);
+  });
+
   it("says nothing that is empty, or while a line cannot be said", async () => {
     model.draft.value = "   ";
     expect(model.say()).toBe(false);
@@ -85,6 +97,17 @@ describe("useNeo", () => {
     expect(daemon.send).toHaveBeenCalledWith({ cmd: "neo_look" });
     expect(localStorage.getItem("NeoAPRS.neoseen")).toBe("3");
     viewing.value = false;
+    await tell(daemon, { neoState: state([user(1, "Hi", "done"), neo(2), neo(3), neo(4)]) });
+    expect(model.unread.value).toBe(1);
+  });
+
+  it("counts the lines of the first read as seen in a browser with no mark kept", async () => {
+    localStorage.clear();
+    await tell(daemon, { neoState: { state: "connecting", can_say: true, lines: [] } });
+    model = effectScope().run(() => useNeo(daemon, viewing, () => ({})))!;
+    await tell(daemon, { neoState: state([user(1, "Hi", "done"), neo(2), neo(3)]) });
+    expect(model.unread.value).toBe(0);
+    expect(localStorage.getItem("NeoAPRS.neoseen")).toBe("3");
     await tell(daemon, { neoState: state([user(1, "Hi", "done"), neo(2), neo(3), neo(4)]) });
     expect(model.unread.value).toBe(1);
   });

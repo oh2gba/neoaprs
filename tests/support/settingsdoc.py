@@ -283,7 +283,7 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "units/utc": (
         "Settings tab, at the top (Use UTC)",
-        "whether every page of the station shows its times, the HF tests' too, in UTC; `false` shows each in the time of the device the page is on. What the station sends and keeps stays in UTC",
+        "whether every page of the station shows its times in UTC; `false` shows each in the time of the device the page is on. What the station sends and keeps stays in UTC",
     ),
 }
 
@@ -371,7 +371,7 @@ STATE_WORDS = {
     cfg.NEW_BULLETIN_HOURS: "how long the post of each kind posted last is sent for, in hours, which a new post of that kind starts with",
     cfg.INSTALL_ID: "the random number of this installation that the update check sends",
     NOT_COUNTED: "`true` when the update check is to send the number 0 in place of this installation's own, so that the project does not count this run (a test machine; a run from the source tree does it by itself); set with `neoaprs db set update/not_counted true`, never shown on the page",
-    SKED_TOKEN: "the secret of this installation that goes with each HF test it posts, so that only it can delete them; never shown in the log or the support bundle",
+    SKED_TOKEN: "the secret of this installation that goes with each line it says in Sked, by which the server tells its lines from those of others; never shown in the log or the support bundle",
 }
 
 
@@ -426,8 +426,8 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "`true`: the status report goes out on this radio. With one radio that can send, on that one whatever this says; with several, on those ticked, and on none while none that is on is",
     ),
     "ask": (
-        "Nearby tab, Ask around (Send on)",
-        "`true`: Ask around sends its query on this radio. Read as `radio/<id>/status` is",
+        DB_ONLY,
+        "`true`: Ask around sends its query on this radio when the command names none; the page names the radio chosen in the Nearby tab, Ask around. Read as `radio/<id>/status` is",
     ),
     "local_info": (
         "Objects tab, Local info (Send on)",
@@ -493,7 +493,7 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
 PAIR_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     "enabled": (
         "Repeating tab, Gateway (Radios: the two lists)",
-        "`true`: radio a and radio b are the station's gateway: a packet heard on either whose next unused hop is the station's call, SSID and all, is sent once on the other radio, with the call marked used ([repeating.md](repeating.md#gateways)). At most one pair is on: choosing another switches this one off. `false` by default. Set in the Repeating tab only",
+        "`true`: radio a and radio b are the station's gateway: a packet heard on either with the station's call, SSID and all, among the hops of its path not yet used is sent once on the other radio, with the call and the hops before it marked used; a message, an ack or a query to the station is its own and never passed ([repeating.md](repeating.md#gateways)). A station has one gateway: choosing another switches this one off. `false` by default. Set in the Repeating tab only",
     ),
 }
 

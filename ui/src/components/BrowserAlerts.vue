@@ -65,9 +65,9 @@ async function tickPopup(event: Event): Promise<void> {
           >
             {{ t("settings.browser.enable_popups") }}
           </button>
-          <span v-if="alerts.note.value" class="muted" role="status">{{ alerts.note.value }}</span>
           <InfoTip :label="t('settings.about', { label: t('settings.browser.popup') })">
             <span class="info-line">{{ t("settings.notify.browser_popup_tip1") }}</span>
+            <span v-if="alerts.note.value" class="info-line">{{ alerts.note.value }}</span>
           </InfoTip>
         </div>
       </div>

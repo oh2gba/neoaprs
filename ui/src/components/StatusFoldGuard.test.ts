@@ -8,13 +8,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import BeaconStatus from "@/components/BeaconStatus.vue";
+import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import IgateStatus from "@/components/IgateStatus.vue";
 import ObjectsQru from "@/components/ObjectsQru.vue";
 import PskReportStatus from "@/components/PskReportStatus.vue";
 import RadioStatus from "@/components/RadioStatus.vue";
 import StatusReportRow from "@/components/StatusReportRow.vue";
 import { fakeDaemon, withDaemon } from "@/test/context";
-import { ago, fmRow, igateState, NOW, qruState, status } from "@/test/fixtures";
+import { ago, configValues, fmRow, igateState, NOW, qruState, status } from "@/test/fixtures";
 
 const SRC = resolve(__dirname, "..");
 const later = new Date(NOW + 38 * 60_000).toISOString();
@@ -88,6 +89,12 @@ const ROWS: Record<
   },
   RadioStatus: {
     bare: () => mount(RadioStatus, { props: { row: fmRow(), now: NOW } }),
+    full: null,
+  },
+  // (the Repeating tab's RX only row)
+  DigipeaterPane: {
+    bare: () =>
+      mount(DigipeaterPane, { global: withDaemon(fakeDaemon({ config: configValues(), receiveOnly: true })) }),
     full: null,
   },
 };

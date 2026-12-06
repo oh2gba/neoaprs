@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// The row of Settings, Internet that opens the window of the APRS-IS filter (IgateFilterDialog): the filter now in
-// force as the words of the row, ours or the one written. Saving sends `igate/filter` (empty: ours, which follows
-// the position and the Radius).
+// The row of Settings, Internet whose button opens the window of the APRS-IS filter (IgateFilterDialog), which
+// shows the filter in force, ours or the one written. Saving sends `igate/filter` (empty: ours, which follows the
+// position and the Radius).
 import { ref } from "vue";
 import ActionRow from "@/components/ActionRow.vue";
 import IgateFilterDialog from "@/components/IgateFilterDialog.vue";

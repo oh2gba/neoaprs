@@ -193,6 +193,14 @@ describe("ConversationList: the chats and the foot line", () => {
     expect(wrapper.find('[data-call="CQ:3"] .conv-radio').text()).toBe("Mercury");
   });
 
+  it("names the radio of a CQ chat in its bin's label where several radios send", () => {
+    const wrapper = list({ pinned: [cq(1, { radio: "Mobile", clearable: true }), cq(2, { clearable: true })] });
+    expect(wrapper.findAll(".chat-item .conv-delete").map((bin) => bin.attributes("aria-label"))).toEqual([
+      "Delete the lines of Mobile: CQ",
+      "Delete the lines of CQ",
+    ]);
+  });
+
   it("empties a CQ chat with its bin pressed twice; an empty one keeps the bin's room", async () => {
     const wrapper = list({ pinned: [cq(1, { clearable: true }), cq(2)] });
     const bins = wrapper.findAll(".chat-item .conv-delete");
@@ -221,5 +229,28 @@ describe("ConversationList: the chats and the foot line", () => {
     expect(empty.find(".convs-foot .footcount").text()).toBe("0 conversations");
     const lines = list({ conversations: [], pinned: [cq(1, { clearable: true })] });
     expect(lines.find(".convs-foot .deleteall").attributes("disabled")).toBeUndefined();
+    const hidden = list({ conversations: [], overheardHidden: true });
+    expect(hidden.find(".convs-foot .deleteall").attributes("disabled")).toBeUndefined();
+  });
+});
+
+describe("a card from the keyboard", () => {
+  it("is made by Ctrl+Enter or a Ctrl+click on a row where cards may be made, and a plain one opens the row", async () => {
+    const sked = { id: "sked", name: "Sked", radio: null, last: null, unread: 0, clearable: false };
+    const wrapper = list({ cards: true, fixed: [sked] });
+    const row = wrapper.find('.conv[data-call="OH2XYZ"]');
+    await row.trigger("keydown", { key: "Enter", ctrlKey: true });
+    await wrapper.find(`.chatrow[data-call="${sked.id}"]`).trigger("click", { metaKey: true });
+    await row.trigger("click");
+    expect(wrapper.emitted("toCard")).toEqual([["OH2XYZ"], [sked.id]]);
+    expect(wrapper.emitted("select")).toEqual([["OH2XYZ"]]);
+  });
+
+  it("is not made where cards may not be made (a phone): Ctrl+click opens the row", async () => {
+    const wrapper = list();
+    await wrapper.find('.conv[data-call="OH2XYZ"]').trigger("keydown", { key: "Enter", ctrlKey: true });
+    await wrapper.find('.conv[data-call="OH2XYZ"]').trigger("click", { ctrlKey: true });
+    expect(wrapper.emitted("toCard")).toBeUndefined();
+    expect(wrapper.emitted("select")).toEqual([["OH2XYZ"]]);
   });
 });

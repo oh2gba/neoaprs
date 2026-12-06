@@ -102,6 +102,11 @@ function useDerived(daemon: ReturnType<typeof useDaemon>, radios: ReturnType<typ
   const now = useNow();
   const app = inApp();
   const listening = computed(() => listensOnly(daemon.radios.value));
+  // RX only as soon as it is asked for; transmitting again only once the daemon has it.
+  const receiveOnly = computed(
+    () =>
+      config.value?.values[RX_ONLY_KEY] === "false" || settings.expected(RX_ONLY_KEY) === "false" || listening.value,
+  );
   return {
     ...heard,
     callRoutes: computed<ReadonlyMap<string, CallRoute>>(() => daemon.callRoutes),
@@ -111,11 +116,7 @@ function useDerived(daemon: ReturnType<typeof useDaemon>, radios: ReturnType<typ
     now,
     dark: useDark(),
     aging: computed<Aging>(() => agingOf(config.value?.values)),
-    // RX only as soon as it is asked for; transmitting again only once the daemon has it.
-    receiveOnly: computed(
-      () =>
-        config.value?.values[RX_ONLY_KEY] === "false" || settings.expected(RX_ONLY_KEY) === "false" || listening.value,
-    ),
+    receiveOnly,
     rxSwitch: computed(() =>
       config.value === null
         ? null
@@ -136,6 +137,7 @@ function useDerived(daemon: ReturnType<typeof useDaemon>, radios: ReturnType<typ
           radios: radios.all.value,
           told: daemon.radios.value !== null,
           frequencies: daemon.frequencies.value?.frequencies ?? [],
+          receiveOnly: receiveOnly.value,
         },
         daemon.map.value,
       ),
@@ -157,7 +159,7 @@ const shared = ({ alerts, chat, neo, openNeo }: ReturnType<typeof useTabs>) => (
 function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof usePanel>) {
   const { messages, send } = daemon;
   const talk = useMessagesView(messages, panel, send, daemon.messagesLoaded);
-  const mail = useEmail(messages, panel, send, daemon.messagesLoaded);
+  const mail = useEmail(messages, panel, send, daemon.messagesLoaded, daemon.emailPeople);
   const board = useBulletins(daemon.bulletins, panel, daemon.bulletinsLoaded);
   const alerts = useBrowserAlerts(
     {
@@ -190,6 +192,11 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
   const sending = computed(() => senders(pageRadios(daemon.radios.value ?? NO_RADIOS, daemon.config.value)));
   const cq = useCqChats(messages, sending, talk.isSeeing, daemon.messagesLoaded);
   talk.addChats(() => cq.entries.value);
+  watch(
+    () => (daemon.radios.value === null ? null : cq.entries.value.map((entry) => entry.id)),
+    (live) => live !== null && talk.leaveGoneCq(live),
+    { immediate: true },
+  );
   const unread = computed(() => talk.unread.value + mail.unread.value);
   useTitle(unread, alerts.tabTitle);
   /**
@@ -281,6 +288,8 @@ function useMapOverlays(
     return [cards.length > 0, closeReplay()].some(Boolean);
   };
   const isShown = (card: Overlay) => computed(() => shown.value.includes(card));
+  /** Where a conversation's card stands from the map's right edge: left of the cards shown, as they stand side by side. */
+  const chatRight = computed(() => shown.value.reduce((px, card) => px + CARD_PX[card] + MARGIN_PX, MARGIN_PX));
   return {
     statsOpen: open.stats,
     packetsOpen: open.packets,
@@ -290,6 +299,7 @@ function useMapOverlays(
     packetsShown: isShown("packets"),
     monitorShown: isShown("monitor"),
     repeatingShown: isShown("repeating"),
+    chatRight,
     replayOpen,
     closeOverlays,
   };

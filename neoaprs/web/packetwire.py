@@ -14,6 +14,7 @@ from .wirebase import (
     FrequencyValues,
     Iso,
     LocatorValues,
+    MiceMessage,
     StormValues,
     _Command,
     _Message,
@@ -99,6 +100,9 @@ class PositionFields(_Model):
     )
     sign: str | None = Field(
         description="the characters of a signpost (symbol `\\m`): `55` for a comment that began `{55}`, taken out of the `comment`; null for any other position"
+    )
+    mice_message: MiceMessage | None = Field(
+        description="the message of a Mic-E packet (`en_route`), which the page names in its language; null for Off Duty and for any other position",
     )
 
 

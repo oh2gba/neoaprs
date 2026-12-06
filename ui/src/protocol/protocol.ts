@@ -1,7 +1,7 @@
 // The types of the wire protocol between the daemon and the page, written from the models of neoaprs/web/protocol.py by scripts/gen-protocol.py: never edited by hand.
 // `Command` is what the page sends (tagged by `cmd`), `Message` what the daemon sends (tagged by `type`), `TopicValues` the value of each topic the page follows.
 
-export type Command = PingCommand | AskStatusCommand | CheckUpdateCommand | ReleaseNotesCommand | SubscribeCommand | UnsubscribeCommand | ForgetStationCommand | ForgetAllStationsCommand | ListPortsCommand | FindRadioCommand | FindRadioCancelCommand | SetConfigCommand | BeaconNowCommand | StatusNowCommand | SendMessageCommand | SendKeyCommand | ForgetStationKeyCommand | NewMessageKeyCommand | QueryStationCommand | AskQruCommand | GeneralQueryCommand | MessageRetryCommand | MessageSendNowCommand | MessageCancelCommand | MessageDeleteCommand | ConversationDeleteCommand | OverheardDeleteCommand | GroupDeleteCommand | MessagesDeleteAllCommand | SetStationPathCommand | ClearStationPathCommand | SetStationRfOnlyCommand | SetStationAlertCommand | WeatherSeriesCommand | PacketHistoryCommand | PacketStatsCommand | PositionHistoryCommand | SpeedSeriesCommand | SignalSeriesCommand | StationTrafficCommand | AlertTestCommand | PopupTestCommand | BulletinDeleteCommand | ObjectSetCommand | ObjectKillCommand | ObjectPauseCommand | ObjectResumeCommand | BulletinPostCommand | BulletinUnpostCommand | MapEstimateCommand | MapFetchCommand | MapWantedCommand | MapCancelCommand | UpdateNowCommand | UpdateCancelCommand | ChatSayCommand | NeoSayCommand | NeoLookCommand | PageErrorCommand | RadioAddCommand | RadioRemoveCommand | RadioChangeCommand | RadioTuneCommand | RadioKeyTestCommand | RadioScopeCommand | RadioLevelCommand | RadioDialCommand | RadioRigTestCommand | RigModelsCommand | StationRadioCommand | FrequenciesCommand | StationTrackCommand | LayerLookCommand | SatelliteLookCommand | IgateLookCommand | DoctorRunCommand;
+export type Command = PingCommand | AskStatusCommand | CheckUpdateCommand | ReleaseNotesCommand | SubscribeCommand | UnsubscribeCommand | ForgetStationCommand | ForgetAllStationsCommand | ListPortsCommand | FindRadioCommand | FindRadioCancelCommand | SetConfigCommand | BeaconNowCommand | StatusNowCommand | SendMessageCommand | EmailPersonAddCommand | EmailPersonRemoveCommand | EmailPeopleTakeCommand | SendKeyCommand | ForgetStationKeyCommand | NewMessageKeyCommand | QueryStationCommand | AskQruCommand | GeneralQueryCommand | MessageRetryCommand | MessageSendNowCommand | MessageCancelCommand | MessageDeleteCommand | ConversationDeleteCommand | OverheardDeleteCommand | GroupDeleteCommand | MessagesDeleteAllCommand | SetStationPathCommand | ClearStationPathCommand | SetStationRfOnlyCommand | SetStationAlertCommand | WeatherSeriesCommand | PacketHistoryCommand | PacketStatsCommand | PositionHistoryCommand | SpeedSeriesCommand | SignalSeriesCommand | StationTrafficCommand | AlertTestCommand | PopupTestCommand | BulletinDeleteCommand | ObjectSetCommand | ObjectKillCommand | ObjectPauseCommand | ObjectResumeCommand | BulletinPostCommand | BulletinUnpostCommand | MapEstimateCommand | MapFetchCommand | MapWantedCommand | MapCancelCommand | UpdateNowCommand | UpdateCancelCommand | ChatSayCommand | NeoSayCommand | NeoLookCommand | PageErrorCommand | RadioAddCommand | RadioRemoveCommand | RadioChangeCommand | RadioTuneCommand | RadioKeyTestCommand | RadioScopeCommand | RadioLevelCommand | RadioDialCommand | RadioRigTestCommand | RigModelsCommand | StationRadioCommand | FrequenciesCommand | StationTrackCommand | LayerLookCommand | SatelliteLookCommand | IgateLookCommand | DoctorRunCommand;
 
 export type Message = HelloMessage | StatusMessage | PongMessage | ErrorMessage | SavedMessage | PortsMessage | StateMessage | PatchMessage | WeatherSeriesMessage | PacketHistoryMessage | PacketStatsMessage | PositionHistoryMessage | SpeedSeriesMessage | SignalSeriesMessage | StationTrafficMessage | AlertResultMessage | UpdateResultMessage | ReleaseNotesMessage | RadioSearchMessage | StationAlertMessage | ChatFreshMessage | RadioAddedMessage | StationTrackMessage | RadioLevelMessage | RigTestMessage | RigModelsMessage | LayerThingsMessage | SatellitesMessage | IgateSentMessage | DoctorResultMessage;
 
@@ -199,7 +199,7 @@ export interface ChatLineRow {
   ours: boolean;
 }
 
-/** Says a line in the chat of the HF tests tab: the daemon posts it to the project's server with our call (the setting `station/call`, as the board has it) and this installation's token, over the Internet and never by radio. Cleaned as the server cleans it (white space becomes single spaces, control and invisible characters go but the joiner (U+200D) between two pictographs and the tag characters of a flag such as England's, at most 200 characters). Answered by the topic `chat_lines`, which then has it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter), too many lines were said from here in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; the topic `chat` then says `closed`), the server did not take the line (`chat.refused`), or the project's server could not be reached or would not take it (`chat.unreachable`). */
+/** Says a line in Sked: the daemon posts it to the project's server with our call (the setting `station/call`, as the board has it) and this installation's token, over the Internet and never by radio. Cleaned as the server cleans it (white space becomes single spaces, control and invisible characters go but the joiner (U+200D) between two pictographs and the tag characters of a flag such as England's, at most 200 characters). Answered by the topic `chat_lines`, which then has it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter), too many lines were said from here in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; the topic `chat` then says `closed`), the server did not take the line (`chat.refused`), or the project's server could not be reached or would not take it (`chat.unreachable`). */
 export interface ChatSayCommand {
   cmd: "chat_say";
   /** the line; not empty once cleaned */
@@ -324,6 +324,8 @@ export interface DecodedPosition {
   storm: StormValues | null;
   /** the characters of a signpost (symbol `\m`): `55` for a comment that began `{55}`, taken out of the `comment`; null for any other position */
   sign: string | null;
+  /** the message of a Mic-E packet (`en_route`), which the page names in its language; null for Off Duty and for any other position */
+  mice_message: "emergency" | "priority" | "special" | "committed" | "returning" | "in_service" | "en_route" | "custom_0" | "custom_1" | "custom_2" | "custom_3" | "custom_4" | "custom_5" | "custom_6" | null;
 }
 
 /** A status report. */
@@ -459,6 +461,41 @@ export interface DoctorResultMessage {
 /** Runs `neoaprs doctor` on the daemon's data folder, as the command line would, and answers the page that asked with `doctor_result`. While a run goes on, a second `doctor_run`, from any page, gets the same result. Nothing is changed: the database is read, the serial ports are listed and none is opened. Never refused, also from a page of another device. */
 export interface DoctorRunCommand {
   cmd: "doctor_run";
+}
+
+/** Hands over the people a page kept itself before the station did (versions before 0.40.0); nothing is sent to the gateway. A name the station keeps already stays as it is, one that is not a name and an address is left out. Answered by a `set` of each entry taken. */
+export interface EmailPeopleTakeCommand {
+  cmd: "email_people_take";
+  people: EmailPersonGiven[];
+}
+
+/** A person who may mail the station: a shortcut name at the e-mail gateway `EMAIL-2` and the address it stands for. The values of the topic `email_people`, keyed by the name in lower case. */
+export interface EmailPerson {
+  /** the shortcut name, one word, as it was given */
+  name: string;
+  /** the e-mail address it stands for */
+  address: string;
+  /** the gateway answered `name added.` after the message that told it; false while that answer has not come */
+  added: boolean;
+}
+
+/** Tells the gateway `name address` as a message to `EMAIL-2` (as `send_message` sends it) and keeps the person, not yet `added`, once the message is kept: a `set` of its entry in the topic `email_people`, which replaces one of the same name in any letters. The name is one word, not `get`; the address one word with one `@`. Answered by the `set`, or by an `error` that names the reason (as for `send_message`). */
+export interface EmailPersonAddCommand {
+  cmd: "email_person_add";
+  name: string;
+  address: string;
+}
+
+export interface EmailPersonGiven {
+  name: string;
+  address: string;
+  added: boolean;
+}
+
+/** Tells the gateway `name R` as a message to `EMAIL-2` and forgets the person: a `del` of its entry. A name not kept is no error. Answered by the `del`, or by an `error`. */
+export interface EmailPersonRemoveCommand {
+  cmd: "email_person_remove";
+  name: string;
 }
 
 /** A command that could not be done. A frame the daemon could not understand is answered the same way, naming the command, the field and the problem; nothing was changed. A page goes by `cmd`, `key` and `code` (with the sentence of `why` for a refusal that passes another's on); `text` is the English sentence for the log, which the page never shows: a code it has no sentence for is said with its plain words of a failure. */
@@ -1099,7 +1136,7 @@ export interface NeoLookCommand {
   cmd: "neo_look";
 }
 
-/** Says a line to Neo: the daemon posts it to the project's server, over the Internet and never by radio, with this installation's id, the version, the page's language, the logs and the radio traffic of the last hours as text, and the support bundle (made from `page`, as the download of the logs is). The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. An `error` when this copy has no installation id (`neo.off`), twenty lines were said today (`neo.day`), or the server did not take the line (`neo.refused`). */
+/** Says a line to Neo: the daemon posts it to the project's server, over the Internet and never by radio, with this installation's id, the version, the page's language, the logs and the radio traffic of the last hours as text, and the support bundle (made from `page`, as the download of the logs is). The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. One the server refuses for good stays `sent` and is not posted again. An `error` when this copy has no installation id (`neo.off`) or twenty lines were said today (`neo.day`): the line is then not kept. */
 export interface NeoSayCommand {
   cmd: "neo_say";
   /** the line; not empty once cleaned (white space made single spaces, at most 1000 characters) */
@@ -1453,6 +1490,8 @@ export interface PositionFields {
   storm: StormValues | null;
   /** the characters of a signpost (symbol `\m`): `55` for a comment that began `{55}`, taken out of the `comment`; null for any other position */
   sign: string | null;
+  /** the message of a Mic-E packet (`en_route`), which the page names in its language; null for Off Duty and for any other position */
+  mice_message: "emergency" | "priority" | "special" | "committed" | "returning" | "in_service" | "en_route" | "custom_0" | "custom_1" | "custom_2" | "custom_3" | "custom_4" | "custom_5" | "custom_6" | null;
 }
 
 /** Asks where the stations were in the last `hours` hours, for the replay of the map. Answered with a `position_history` message to the page that asked, or an `error` for hours out of range. */
@@ -2348,6 +2387,8 @@ export interface StationRow {
   storm: StormValues | null;
   /** what a signpost object says (`55`); null for anything else */
   sign: string | null;
+  /** the Mic-E message of the station's latest position (`en_route`), which the page names in its language; null for Off Duty and for any other position */
+  mice_message: "emergency" | "priority" | "special" | "committed" | "returning" | "in_service" | "en_route" | "custom_0" | "custom_1" | "custom_2" | "custom_3" | "custom_4" | "custom_5" | "custom_6" | null;
   /** from our position, null for us and for a station without a position */
   distance_km: number | null;
   /** the direction from our position, degrees from north; null as the distance is */
@@ -2593,6 +2634,8 @@ export interface TopicValues {
   messages: { [key: string]: MessageRow };
   /** the public key each station announced for encrypted messages, by call: the fingerprint and when it was heard. A key heard is a `set`, `forget_station_key` a `del` */
   station_keys: { [key: string]: StationKey };
+  /** the people who may mail the station by their name in lower case: `email_person_add` and `email_people_take` give a `set` of the entry, `email_person_remove` a `del`, the gateway's answer `name added.` a `set` with `added` true */
+  email_people: { [key: string]: EmailPerson };
   /** the message board by `sender/slot` (`OH2XYZ/BLN1`): the bulletins, announcements, group bulletins and group messages heard and not deleted; one that is new or heard again is a `set` of its row, one that is deleted (`bulletin_delete`) a `del` */
   bulletins: { [key: string]: BulletinRow };
   /** the objects and items of ours by name: `object_set` makes or changes one (a `set` of its row, each time it is sent too), `object_kill` ends one (its row changes to `killing`, and is a `del` once the kill has been sent); a live one is also a row of `stations` */

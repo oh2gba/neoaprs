@@ -177,6 +177,9 @@ function memory() {
     replaceCallRoutes: () => undefined,
     setCallRoute: () => undefined,
     delCallRoute: () => undefined,
+    replaceEmailPeople: () => undefined,
+    setEmailPerson: () => undefined,
+    delEmailPerson: () => undefined,
   };
   return { seen, store };
 }

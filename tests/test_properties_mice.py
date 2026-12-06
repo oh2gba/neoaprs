@@ -10,7 +10,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from neoaprs.aprsmice import MicEError, parse_mice
-from neoaprs.aprsmiceout import MAX_LON_HUNDREDTHS, OFF_DUTY, mice_packet
+from neoaprs.aprsmiceout import MAX_LON_HUNDREDTHS, mice_packet
 from neoaprs.aprsparse import parse
 from neoaprs.aprsposition import HUNDREDTHS_PER_DEGREE
 from neoaprs.packet import Position, Undecoded
@@ -20,7 +20,7 @@ from tests.support.damaged import aprs_cases, mutated, mutated_text
 NOW = datetime(2026, 10, 21, 12, 0, tzinfo=UTC)
 # the resolution of the format: a hundredth of a minute, rounded
 HALF_HUNDREDTH = 0.5 / HUNDREDTHS_PER_DEGREE + 1e-9
-STANDARD = ("Emergency", "Priority", "Special", "Committed", "Returning", "In Service", "En Route", "Off Duty")
+STANDARD = ("emergency", "priority", "special", "committed", "returning", "in_service", "en_route", None)
 TABLES = "/\\0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 CASES = [c for c in aprs_cases() if c["info"][:1] in ("`", "'")]
 DESTINATIONS = [c["destination"] for c in CASES] + ["S32U6T", "T4SP0W-1", "PPPPPP", "LLLLLL", "0000ZZ"]
@@ -57,7 +57,7 @@ def test_a_mice_packet_parses_back_within_its_resolution(
     assert p.speed_kmh is not None and abs(p.speed_kmh - speed) <= KNOT_KMH / 2 + 1e-9
     assert (p.symbol_table, p.symbol_code) == (table, chr(code))
     name = STANDARD[message[0] * 4 + message[1] * 2 + message[2]]
-    assert p.comment == ("" if message == OFF_DUTY else f"Mic-E: {name}")
+    assert (p.comment, p.mice_message) == ("", name)
     assert_on_earth(p)
 
 

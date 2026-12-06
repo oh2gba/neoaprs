@@ -151,6 +151,19 @@ describe("the people who may mail the station", () => {
     expect([name?.element.value, address?.element.value]).toEqual(["", ""]);
   });
 
+  it("offers Add only while a mail could go, as Send does: not while the chosen Internet does not carry", async () => {
+    const { wrapper } = pane({
+      radios: TWO,
+      igate: OFF,
+      config: configValues({}, { "email/radio": "0" }),
+      status: status({ email_radio: null }),
+    });
+    const [name, address] = fold(wrapper).findAll<HTMLInputElement>("form input");
+    await name?.setValue("neo");
+    await address?.setValue("someone@example.org");
+    expect(fold(wrapper).find<HTMLButtonElement>("form button[type='submit']").element.disabled).toBe(true);
+  });
+
   it("says a person waits for the gateway until it has answered", () => {
     const { wrapper } = pane({ radios: ONE }, { people: [{ ...NEO, added: false }] });
     expect(fold(wrapper).find(".person-state").text()).toBe("Waiting for the gateway");

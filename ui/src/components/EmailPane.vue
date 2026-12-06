@@ -30,7 +30,7 @@ const props = withDefaults(
     people: () => [],
   },
 );
-const { heardDirect, settings, igate, status, connected } = useDaemonContext();
+const { heardDirect, settings, igate, status } = useDaemonContext();
 const emit = defineEmits<{
   send: [to: string, text: string];
   forget: [name: string];
@@ -108,7 +108,7 @@ const away = computed(() => offline.value ?? (checking.value ? t("email.checking
     <EmailPeople
       :people="people"
       :call="status?.call ?? ''"
-      :connected="connected"
+      :connected="offline === undefined"
       @add="(name, address) => emit('addPerson', name, address)"
       @remove="emit('removePerson', $event)"
     />

@@ -2,6 +2,7 @@
 // passed, also a card on the map.
 export const digipeater = {
   "digipeater.gateway.title": "Gateway",
+  "digipeater.state.off": "off",
   "digipeater.gateway.radios": "Radios",
   "digipeater.gateway.none": "None",
   "digipeater.gateways.first": "First radio",

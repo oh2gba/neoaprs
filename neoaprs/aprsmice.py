@@ -18,9 +18,9 @@ from neoaprs.packet import Position, decode_text
 from neoaprs.symbols import table_of
 from neoaprs.units import base91
 
-_STANDARD = ("Emergency", "Priority", "Special", "Committed", "Returning", "In Service", "En Route", "Off Duty")
-_CUSTOM = ("Emergency", "Custom 6", "Custom 5", "Custom 4", "Custom 3", "Custom 2", "Custom 1", "Custom 0")
-_DEFAULT_MESSAGE = "Off Duty"
+# the Mic-E messages as the page's codes; Off Duty, the default, is not shown
+_STANDARD = ("emergency", "priority", "special", "committed", "returning", "in_service", "en_route", None)
+_CUSTOM = ("emergency", "custom_6", "custom_5", "custom_4", "custom_3", "custom_2", "custom_1", "custom_0")
 # only at the start of the status text (after the type code and locator): "QRT}" ending a sentence
 # is text
 _ALTITUDE = re.compile(rb"([\x21-\x7b]{3})\}")
@@ -61,7 +61,7 @@ def _dest_char(c: str, index: int) -> _Char:
 
 
 def _message_name(chars: list[_Char]) -> str | None:
-    """Return the Mic-E message of the first three destination characters; None if mixed."""
+    """Return the Mic-E message code of the first three destination characters; None if mixed or Off Duty."""
     first = chars[:3]
     custom, standard = any(c.custom for c in first), any(c.bit and not c.custom for c in first)
     if custom and standard:
@@ -182,9 +182,6 @@ def parse_mice(destination: str, body: bytes, now: datetime) -> Position:
     comment, extra = split_dao(comment)
     if not blanks:
         lat, lon = with_dao(lat, lon, extra)
-    name = _message_name(chars)
-    if name is not None and name != _DEFAULT_MESSAGE:
-        comment = f"Mic-E: {name} - {comment}" if comment else f"Mic-E: {name}"
     return Position(
         lat,
         lon,
@@ -198,4 +195,5 @@ def parse_mice(destination: str, body: bytes, now: datetime) -> Position:
         locator=locator,
         telemetry=telemetry,
         frequency=frequency,
+        mice_message=_message_name(chars),
     )

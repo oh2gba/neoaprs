@@ -23,6 +23,22 @@ Iso = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", de
 Call = Annotated[str, Field(min_length=1, max_length=CALL_ROOM)]
 RadioRef = Annotated[int, Field(ge=1, description="the radio's id, the `id` of its row in the topic `radios`")]
 PathText = Annotated[str, Field(max_length=PATH_TEXT_MAX)]
+MiceMessage = Literal[
+    "emergency",
+    "priority",
+    "special",
+    "committed",
+    "returning",
+    "in_service",
+    "en_route",
+    "custom_0",
+    "custom_1",
+    "custom_2",
+    "custom_3",
+    "custom_4",
+    "custom_5",
+    "custom_6",
+]
 MessageText = Annotated[str, Field(max_length=TEXT_ROOM)]
 
 

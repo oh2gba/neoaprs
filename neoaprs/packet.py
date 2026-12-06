@@ -61,6 +61,8 @@ class Position:
     storm: Storm | None = None
     # signpost text (symbol `\m`): `55` for a comment beginning `{55}` (removed)
     sign: str | None = None
+    # the Mic-E message as a code (`en_route`); None for Off Duty and any other position
+    mice_message: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,6 +152,7 @@ def _where(p: Position) -> str:
             p.frequency and frequency_text(p.frequency),
             p.storm and storm_text(p.storm),
             p.sign and f"sign {p.sign}",
+            p.mice_message and f"Mic-E {p.mice_message}",
         )
         if text
     )

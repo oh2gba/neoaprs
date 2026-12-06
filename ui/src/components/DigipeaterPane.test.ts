@@ -39,6 +39,15 @@ describe("the Repeating tab", () => {
     expect(wrapper.find(".settings-setup").exists()).toBe(false);
   });
 
+  it("says on top, in RX only, that nothing is sent, as the Beacon tab does, and nothing while it sends", () => {
+    const rx = make({ "pair/1/2/enabled": "false" }, { radios: TWO, receiveOnly: true }).wrapper;
+    expect(rx.find("form > .repeatstatus").text()).toContain("RX only: nothing is sent");
+    expect(rx.find("form").element.firstElementChild?.nextElementSibling?.classList.contains("repeatstatus")).toBe(
+      true,
+    );
+    expect(make({}, { radios: TWO }).wrapper.find(".repeatstatus").exists()).toBe(false);
+  });
+
   it("has no Gateway group while the daemon offers no gateway, and no Digipeater group while no radio may repeat", () => {
     expect(make({}, { radios: TWO }).gateways()).toBeUndefined();
     const listening = make({}, { radios: radiosTopic(radioRow(1, "tnc-text"), radioRow(2, "lora-console")) });

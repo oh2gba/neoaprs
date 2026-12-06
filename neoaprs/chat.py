@@ -1,4 +1,4 @@
-"""The chat of the HF tests tab: one room on the project's server, a line is a call, a time and a text.
+"""Sked, the chat of the stations: one room on the project's server, a line is a call, a time and a text.
 
 Nothing the server says is trusted: `chat_of` checks every line and drops a bad line alone.
 `request_body` builds what the daemon posts, so both directions are defined here.

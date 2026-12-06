@@ -42,7 +42,6 @@ export const errors = {
   "error.chat.unreachable": "the chat could not be reached just now; try again later",
   "error.neo.off": "this copy of NeoAPRS cannot send lines to Neo",
   "error.neo.day": "twenty lines were sent to Neo today; try again tomorrow",
-  "error.neo.refused": "Neo did not take that line",
   "error.radio.busy": "a search for the radio is running already",
   "error.radio.last_enabled": "at least one radio stays on: turn another radio on first",
   "error.radio.name_form":

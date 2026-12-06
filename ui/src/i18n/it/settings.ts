@@ -397,8 +397,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.alert_mode.why_blocked": "Le notifiche sono bloccate per questa pagina nel browser",
   "settings.alert.notification_title": "Messaggio APRS da {call}",
   "settings.alert.test_message": "Questa è una prova dell’avviso di NeoAPRS",
-  "settings.alert.note_blocked": "notifiche bloccate",
-  "settings.alert.note_not_yet": "notifiche non ancora consentite",
+  "settings.alert.note_not_yet": "Il browser non ha ancora consentito le notifiche",
   "settings.alert.sound_played": "riprodotto",
   "settings.alert.sound_locked": "suono bloccato: clicca una volta sulla pagina",
   "settings.alert.popup_off": "le notifiche sono disattivate per questo indirizzo",
@@ -523,8 +522,8 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.pair.explain.line3":
     "Un pacchetto il cui percorso non nomina {call} resta sulla sua radio, e un messaggio indirizzato a te resta a te.",
   "settings.pair.explain.slow": {
-    one: "Verso {radio}, al massimo {n} pacchetto in {min} minuti.",
-    other: "Verso {radio}, al massimo {n} pacchetti in {min} minuti.",
+    one: "Verso {radio}: ogni messaggio e ogni ack, e al massimo {n} altro pacchetto in {min} minuti.",
+    other: "Verso {radio}: ogni messaggio e ogni ack, e al massimo {n} altri pacchetti in {min} minuti.",
   },
   "settings.tnc.searching": "Ricerca della radio…",
   "settings.tnc.connecting": "Connessione…",
@@ -665,5 +664,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.about.direwolf": "Il modem di una radio di tipo Scheda audio è {modem}, di John Langner, WB2OSZ.",
   "settings.about.hamlib": "Il controllo della radio usa {program}.",
   "settings.about.thanks": "Grazie a tutti quelli che l’hanno provato e hanno mandato i loro riscontri.",
-  "settings.about.feedback_bar": "Idee e segnalazioni di errori: {button} in alto.",
+  "settings.about.feedback_bar":
+    "Idee, domande e segnalazioni di errori: {feedback} o {help} in alto, o in {more} su un telefono.",
 };

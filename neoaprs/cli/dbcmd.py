@@ -142,7 +142,7 @@ def kept_note(key: str) -> str:
     if key in STATE_KEYS or key in STATE_BEFORE_31:
         return "kept by the daemon (when it last sent, how the map stands), not a setting"
     if key == SKED_TOKEN:
-        return "kept by the daemon (the secret that goes with the HF tests of this installation), not a setting"
+        return "kept by the daemon (the secret that goes with this installation's lines in Sked), not a setting"
     if key == NOT_COUNTED:
         return "whether the update check sends the number 0, so that this run is not counted (set with db set), not a setting"
     if radio_key_of(key) is not None:

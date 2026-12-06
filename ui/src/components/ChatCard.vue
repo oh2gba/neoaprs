@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A conversation of the Messages tab as a card over the map (dragged there from the list): the same view
-// as in the tab, Sked as ChatBox, a CQ chat as CqChat, any other as ConversationView, with its line to
-// write. It moves, sizes and closes as the monitor card does (useFreeDrag.ts, useCardSize.ts, its cross or
+// as in the tab, Sked as ChatBox, Neo as NeoBox, a CQ chat as CqChat, any other as ConversationView, with its line to
+// write. It stands in the row of the map's cards, left of those open (`right`), and moves, sizes and closes as the monitor card does (useFreeDrag.ts, useCardSize.ts, its cross or
 // Esc), its place and size remembered. Its head names the conversation, so the view's own name is not
 // shown again under it.
 import { computed, ref } from "vue";
@@ -10,11 +10,13 @@ import ChatBox from "@/components/ChatBox.vue";
 import ConversationView from "@/components/ConversationView.vue";
 import CqChat from "@/components/CqChat.vue";
 import IconButton from "@/components/IconButton.vue";
+import NeoBox from "@/components/NeoBox.vue";
 import { SIZE_KEYS, useCardSize } from "@/composables/useCardSize";
 import type { CqLine } from "@/composables/useCqChats";
+import { provideFieldSuffix } from "@/composables/useFieldId";
 import { useFreeDrag } from "@/composables/useFreeDrag";
 import { t } from "@/i18n";
-import { SKED, cqRadio } from "@/lib/chats";
+import { NEO, SKED, cqRadio } from "@/lib/chats";
 import { conversationName } from "@/lib/messages";
 import type { MessageRow } from "@/protocol/protocol";
 
@@ -28,8 +30,10 @@ const props = withDefaults(
     cqLines?: readonly CqLine[];
     cqName?: string | null;
     movable?: boolean;
+    /** px from the map's right edge while it is not moved: left of the other cards that are open */
+    right?: number;
   }>(),
-  { thread: () => [], cqLines: () => [], cqName: null, movable: false },
+  { thread: () => [], cqLines: () => [], cqName: null, movable: false, right: 10 },
 );
 const emit = defineEmits<{
   close: [];
@@ -39,6 +43,7 @@ const emit = defineEmits<{
   cancel: [id: number];
   delete: [id: number];
 }>();
+provideFieldSuffix("-card");
 const root = ref<HTMLElement | null>(null);
 const drag = useFreeDrag(root, "chatcardplace", () => props.movable);
 /** The least size at which a line, the head and the line to write can be read. */
@@ -48,6 +53,7 @@ const radio = computed(() => cqRadio(props.id));
 const draft = ref("");
 const title = computed(() => {
   if (props.id === SKED) return t("skeds.chat_title");
+  if (props.id === NEO) return t("messages.neo_title");
   if (radio.value !== null)
     return props.cqName === null
       ? t("messages.cq_title")
@@ -65,7 +71,7 @@ const listeners = {
     ref="root"
     class="card chatcard"
     :class="{ moved: drag.moved.value, movable, sized: sizing.sized.value }"
-    :style="{ ...drag.style.value, ...sizing.style.value }"
+    :style="{ ...(drag.moved.value ? {} : { right: `${right}px` }), ...drag.style.value, ...sizing.style.value }"
     :aria-keyshortcuts="movable ? SIZE_KEYS : undefined"
     :aria-label="title"
     :data-call="id"
@@ -81,6 +87,7 @@ const listeners = {
     </header>
     <div class="card-body">
       <ChatBox v-if="id === SKED" />
+      <NeoBox v-else-if="id === NEO" />
       <CqChat
         v-else-if="radio !== null"
         v-model:text="draft"

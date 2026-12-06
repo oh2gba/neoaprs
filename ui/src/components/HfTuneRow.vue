@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // The Tune button of the HF radio, an ActionRow: it keys the radio and sends a steady tone
-// through the sound card for ten seconds (composables/useHfTests.ts), for tuning the antenna and
+// through the sound card for ten seconds (composables/useModemTests.ts), for tuning the antenna and
 // setting the audio level. While the tone plays it reads Stop in the same room (TwoWords).
 import ActionRow from "@/components/ActionRow.vue";
 import TwoWords from "@/components/TwoWords.vue";
-import { useHfTests } from "@/composables/useHfTests";
+import { useModemTests } from "@/composables/useModemTests";
 import { t } from "@/i18n";
 import type { PageRadio } from "@/lib/radios";
 
 const props = defineProps<{ id: string; radio: PageRadio }>();
-const tests = useHfTests(() => props.radio);
+const tests = useModemTests(() => props.radio);
 </script>
 
 <template>

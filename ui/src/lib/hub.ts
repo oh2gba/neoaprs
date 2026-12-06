@@ -13,6 +13,7 @@ import type {
   ChatLineRow,
   Command,
   DigiLogRow,
+  EmailPerson,
   ErrorMessage,
   HelloMessage,
   IgateSentMessage,
@@ -146,6 +147,7 @@ export interface Store {
   replaceBulletins(rows: Record<string, BulletinRow>): void;
   replaceStationPrefs(rows: Record<string, StationPref>): void;
   replaceStationKeys(rows: Record<string, StationKey>): void;
+  replaceEmailPeople(rows: Record<string, EmailPerson>): void;
   replaceOwnObjects(rows: Record<string, OwnObjectRow>): void;
   replaceOwnBulletins(rows: Record<string, OwnBulletinRow>): void;
   replaceConfig(value: TopicValues["config"]): void;
@@ -169,6 +171,7 @@ export interface Store {
   setBulletin(key: string, row: BulletinRow): void;
   setStationPref(call: string, pref: StationPref): void;
   setStationKey(call: string, key: StationKey): void;
+  setEmailPerson(key: string, person: EmailPerson): void;
   setOwnObject(name: string, row: OwnObjectRow): void;
   setOwnBulletin(slot: string, row: OwnBulletinRow): void;
   setChatLine(key: string, row: ChatLineRow): void;
@@ -181,6 +184,7 @@ export interface Store {
   delBulletin(key: string): void;
   delStationPref(call: string): void;
   delStationKey(call: string): void;
+  delEmailPerson(key: string): void;
   delOwnObject(name: string): void;
   delOwnBulletin(slot: string): void;
   delChatLine(key: string): void;
@@ -197,6 +201,7 @@ const REPLACERS: Record<TopicName, keyof Store> = {
   bulletins: "replaceBulletins",
   station_prefs: "replaceStationPrefs",
   station_keys: "replaceStationKeys",
+  email_people: "replaceEmailPeople",
   own_objects: "replaceOwnObjects",
   own_bulletins: "replaceOwnBulletins",
   config: "replaceConfig",
@@ -487,6 +492,7 @@ export class Hub {
     else if (topic === "bulletins") this.store.setBulletin(key, value as BulletinRow);
     else if (topic === "station_prefs") this.store.setStationPref(key, value as StationPref);
     else if (topic === "station_keys") this.store.setStationKey(key, value as StationKey);
+    else if (topic === "email_people") this.store.setEmailPerson(key, value as EmailPerson);
     else if (topic === "own_objects") this.store.setOwnObject(key, value as OwnObjectRow);
     else if (topic === "own_bulletins") this.store.setOwnBulletin(key, value as OwnBulletinRow);
     else if (topic === "chat_lines") this.store.setChatLine(key, value as ChatLineRow);
@@ -502,6 +508,7 @@ export class Hub {
     else if (topic === "bulletins") this.store.delBulletin(key);
     else if (topic === "station_prefs") this.store.delStationPref(key);
     else if (topic === "station_keys") this.store.delStationKey(key);
+    else if (topic === "email_people") this.store.delEmailPerson(key);
     else if (topic === "own_objects") this.store.delOwnObject(key);
     else if (topic === "own_bulletins") this.store.delOwnBulletin(key);
     else if (topic === "chat_lines") this.store.delChatLine(key);

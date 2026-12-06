@@ -59,6 +59,8 @@ export interface RadioDial {
   lines: readonly DialLine[];
   /** The frequency of the line that is chosen; null when none is. */
   chosen: number | null;
+  /** The radio can send now (a type that transmits, its line up, RX only off): Beacon now and Send status now are on. */
+  sends: boolean;
 }
 
 /** The suggested frequencies: the radio's modem's, else the station's (the same list; a Dummy has no modem). */
@@ -84,8 +86,15 @@ function linesOf(radio: PageRadio, frequencies: readonly FrequencyRow[], reading
   return lines;
 }
 
+const sendsNow = (radio: PageRadio, receiveOnly: boolean): boolean =>
+  !receiveOnly && radio.row.can.transmit && radio.connected;
+
 /** The dial of a radio whose mark has a menu of frequencies; null for any other radio. */
-export function radioDial(radio: PageRadio, frequencies: readonly FrequencyRow[]): RadioDial | null {
+export function radioDial(
+  radio: PageRadio,
+  frequencies: readonly FrequencyRow[],
+  receiveOnly = false,
+): RadioDial | null {
   const rig = radio.row.rig;
   if (rig === null || !rig.dial || !radio.enabled) return null;
   const lines = linesOf(radio, frequencies, rig.hz);
@@ -103,14 +112,19 @@ export function radioDial(radio: PageRadio, frequencies: readonly FrequencyRow[]
     warns: rig.mode_warns,
     lines,
     chosen: chosen?.hz ?? null,
+    sends: sendsNow(radio, receiveOnly),
   };
 }
 
 /** The menu of any radio that is on: its dial when it has one, else the entries every radio has. */
-export function radioMenu(radio: PageRadio, frequencies: readonly FrequencyRow[]): RadioDial | null {
+export function radioMenu(
+  radio: PageRadio,
+  frequencies: readonly FrequencyRow[],
+  receiveOnly = false,
+): RadioDial | null {
   if (!radio.enabled) return null;
   return (
-    radioDial(radio, frequencies) ?? {
+    radioDial(radio, frequencies, receiveOnly) ?? {
       radio: radio.id,
       name: radio.name,
       tunes: false,
@@ -121,6 +135,7 @@ export function radioMenu(radio: PageRadio, frequencies: readonly FrequencyRow[]
       warns: false,
       lines: [],
       chosen: null,
+      sends: sendsNow(radio, receiveOnly),
     }
   );
 }

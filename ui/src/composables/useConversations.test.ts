@@ -138,8 +138,10 @@ describe("useConversations", () => {
     const show = ref(false);
     const talk = useConversations(messages, ref(false), show);
     expect(talk.list.value.map((c) => c.call)).toEqual(["OH2RDG"]);
+    expect(talk.overheardHidden.value).toBe(true);
     show.value = true;
     expect(talk.list.value.map((c) => c.call).sort()).toEqual(["OH2AAA>OH2BBB", "OH2RDG"]);
+    expect(talk.overheardHidden.value).toBe(false);
     expect(talk.unread.value).toBe(1);
   });
 

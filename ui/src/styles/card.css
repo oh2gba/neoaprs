@@ -493,19 +493,19 @@
 .station-signal {
   margin: 6px 0 2px;
 }
-/* a conversation as a card over the map (components/ChatCard.vue): at the top right under the map's
-   own buttons, moved and sized as the monitor card is; the view fills it, its line to write at the foot */
+/* a conversation as a card over the map (components/ChatCard.vue): in the row of the map's cards at the
+   bottom, left of those open (its style gives `right`), moved and sized as the monitor card is; the view
+   fills it, its line to write at the foot */
 .chatcard {
-  top: 10px;
   right: 10px;
-  bottom: auto;
   left: auto;
   width: min(360px, calc(100% - 20px));
-  height: min(440px, calc(100% - 20px));
-  max-height: calc(100% - 20px);
+  height: min(440px, calc(100% - 114px));
 }
 .chatcard.moved {
   right: auto;
+  bottom: auto;
+  max-height: calc(100% - 20px);
 }
 .chatcard.movable .card-head {
   cursor: grab;

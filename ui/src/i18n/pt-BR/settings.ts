@@ -394,8 +394,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.alert_mode.why_blocked": "As notificações estão bloqueadas para esta página no navegador",
   "settings.alert.notification_title": "Mensagem APRS de {call}",
   "settings.alert.test_message": "Este é um teste do alerta do NeoAPRS",
-  "settings.alert.note_blocked": "notificações bloqueadas",
-  "settings.alert.note_not_yet": "notificações ainda não permitidas",
+  "settings.alert.note_not_yet": "O navegador ainda não permitiu as notificações",
   "settings.alert.sound_played": "tocado",
   "settings.alert.sound_locked": "som bloqueado: clique na página uma vez",
   "settings.alert.popup_off": "as notificações estão desligadas para este endereço",
@@ -520,8 +519,8 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.line3":
     "Um pacote cujo caminho não nomeia {call} fica no seu rádio, e uma mensagem endereçada a você fica com você.",
   "settings.pair.explain.slow": {
-    one: "Em {radio}, no máximo {n} pacote em {min} minutos.",
-    other: "Em {radio}, no máximo {n} pacotes em {min} minutos.",
+    one: "Em {radio}: toda mensagem e toda confirmação, e no máximo {n} outro pacote em {min} minutos.",
+    other: "Em {radio}: toda mensagem e toda confirmação, e no máximo {n} outros pacotes em {min} minutos.",
   },
   "settings.tnc.searching": "Procurando o rádio…",
   "settings.tnc.connecting": "Conectando…",
@@ -659,5 +658,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "O modem de um rádio do tipo Placa de som é o {modem}, de John Langner, WB2OSZ.",
   "settings.about.hamlib": "O controle do rádio usa o {program}.",
   "settings.about.thanks": "Obrigado a todos que testaram e enviaram comentários.",
-  "settings.about.feedback_bar": "Ideias e relatos de erros: {button} no topo.",
+  "settings.about.feedback_bar":
+    "Ideias, perguntas e relatos de erros: {feedback} ou {help} no topo, ou em {more} no celular.",
 };

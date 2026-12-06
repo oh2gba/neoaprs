@@ -836,7 +836,7 @@ def test_the_base91_telemetry_of_a_mic_e_packet_comes_before_its_dao_and_type_co
     position = aprsparse.parse(b'`(_fn"Oj/`Hi|ss1122|!w5L!_%', "OH2AAA", "S32UVT", T0)
     assert (
         isinstance(position, Position)
-        and position.comment == "Mic-E: Returning - Hi"
+        and (position.comment, position.mice_message) == ("Hi", "returning")
         and position.telemetry == Telemetry(7544, [1472, 1564], "")
     )
 
@@ -1141,3 +1141,13 @@ def test_a_message_to_us_heard_direct_marks_its_radio_and_nothing_else_does() ->
 def test_the_message_radio_is_kept_in_memory_only() -> None:
     station = Station("OH2AAA", first_heard=T0, last_heard=T0, reply_radio=HF_ID, reply_at=T0)
     assert station == Station("OH2AAA", first_heard=T0, last_heard=T0)
+
+
+def test_a_mic_e_message_is_kept_as_its_code_and_a_later_position_without_one_clears_it() -> None:
+    book = StationBook()
+    book.take(packet(aprsparse.parse(b'`(_fn"Oj/]"4T}Hi', "OH2AAA", "S32UVT", T0), source="OH2AAA", at=T0))
+    station = book.get("OH2AAA")
+    assert station is not None and (station.last_comment, station.mice_message) == ("Hi", "returning")
+    later = aprsparse.parse(b"!4903.50N/07201.75W-plain", "OH2AAA", "APRS", T0)
+    book.take(packet(later, source="OH2AAA", at=T0 + timedelta(minutes=1)))
+    assert (station.last_comment, station.mice_message) == ("plain", None)

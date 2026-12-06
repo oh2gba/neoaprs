@@ -1,4 +1,4 @@
-"""The chat of the HF tests tab, as the project's server keeps it: read every EVERY_SEC while the daemon
+"""Sked, the chat of the stations, as the project's server keeps it: read every EVERY_SEC while the daemon
 runs, with the fingerprints of the last answer so that an unchanged chat costs no body, and posted to
 only with a line the operator wrote. The update-check switch turns both off. Nothing goes on the air."""
 

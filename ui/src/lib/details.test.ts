@@ -4,6 +4,7 @@ import {
   extensionRows,
   frequencyText,
   locatorText,
+  miceText,
   sentTimeText,
   stormText,
   telemetryBitsText,
@@ -208,5 +209,15 @@ describe("the details in the non-metric units", () => {
       "Hurricane, wind 173 mph, gusts 230 mph, pressure 28.94 inHg, hurricane winds out to 104 mi, tropical storm winds out to 35 mi",
     );
     expect(telemetryText(telemetry)).toBe("#5: Battery 1034.8 v/100, A2 0.46");
+  });
+});
+
+describe("miceText", () => {
+  it("names the Mic-E message in the page's language, a custom one with its number", () => {
+    expect(miceText("en_route")).toBe("En route");
+    expect(miceText("custom_3")).toBe("Custom 3");
+    setLocale("de");
+    expect(miceText("returning")).toBe("Auf dem Rückweg");
+    setLocale("en");
   });
 });

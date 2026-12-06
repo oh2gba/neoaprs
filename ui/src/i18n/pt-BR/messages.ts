@@ -53,6 +53,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_state.queued": "Na fila",
   "messages.neo_state.working": "Em andamento",
   "messages.neo_code.received": "Obrigado, recebido. Retornaremos o contato.",
+  "messages.neo_day": "Por hoje é só. Escreva de novo amanhã.",
   "messages.neo_code.update": "Primeiro atualize o NeoAPRS para a última versão, depois pergunte de novo.",
   "messages.back_label": "Voltar às conversas",
   "messages.conversation_with": "Conversa com {name}",

@@ -1,8 +1,8 @@
 // The Email tab's rules (the APRS email gateway, aprs-is.net/Email.aspx): a message to EMAIL-2 is
 // the addressee (an email address), a space and the text, at most as many UTF-8 bytes as a message
 // may have; `get` asks for the mail the gateway kept; used addressees are kept, newest first. The
-// gateway's shortcuts (`name address`, `name R`) are the list of people who may mail the station
-// (composables/usePeople.ts); `name L` is not used. The daemon sends it as an
+// gateway's shortcuts (`name address`, `name R`) are the list of people who may mail the station, which the daemon keeps
+// and tells the gateway (composables/usePeople.ts); `name L` is not used. The daemon sends it as an
 // ordinary message: the page only stops what the gateway would refuse and reports honestly what
 // became of a mail (acks reach this station only through an iGate). The address list is kept by
 // composables/useAddressBook.ts.
@@ -74,10 +74,12 @@ export function sentNoAnswer(row: MessageRow): boolean {
 
 /**
  * The mark of a message to the gateway: the hollow check, never the cross, for one sent and not
- * confirmed.
+ * confirmed; the cross for one too long for the radio, which never went.
  */
 export function mailMarkOf(row: MessageRow): ReturnType<typeof markOf> {
-  return isNotConfirmed(row) ? { kind: "hollow", title: t("email.not_confirmed") } : markOf(row);
+  if (sentNoAnswer(row)) return { kind: "hollow", title: t("email.not_confirmed") };
+  if (isNotConfirmed(row)) return { kind: "cross", title: t("email.state.too_long_for_radio") };
+  return markOf(row);
 }
 
 /**
@@ -119,20 +121,21 @@ export interface MailPerson {
   added: boolean;
 }
 
-/** The shortcut line that sets a person up at the gateway: `name address`. */
-export const addLine = (person: Pick<MailPerson, "name" | "address">): string => `${person.name} ${person.address}`;
-/** The shortcut line that takes a person away: `name R`. */
-export const removeLine = (name: string): string => `${name} R`;
-
-/** Whether the name and the address can be told to the gateway: one word each, the address with an @. */
+/**
+ * Whether the name and the address can be told to the gateway: one word each, the address with an @, and the line
+ * `name address` fits a message with only characters a message carries.
+ */
 export function canAddPerson(name: string, address: string): boolean {
   const word = (text: string): boolean => text.trim() !== "" && !/\s/.test(text.trim());
-  return word(name) && word(address) && /^[^\s@]+@[^\s@]+$/.test(address.trim()) && !isCheck(name);
-}
-
-/** Whether a text of the gateway is the answer "name added." to the setting up of that name. */
-export function isAddedAnswer(text: string, name: string): boolean {
-  return text.trim().toLowerCase() === `${name.toLowerCase()} added.`;
+  const line = emailLine(name, address.trim());
+  return (
+    word(name) &&
+    word(address) &&
+    /^[^\s@]+@[^\s@]+$/.test(address.trim()) &&
+    !isCheck(name) &&
+    emailBytesLeft(name, address.trim()) >= 0 &&
+    textRefusal(line) === null
+  );
 }
 
 /** The person whose shortcut name starts the text, with the rest of the text; null when none does or nothing follows. */

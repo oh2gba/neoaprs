@@ -335,6 +335,7 @@ export function useDaemon(url: () => string = socketUrl) {
     ...board,
     stationPrefs: station.stationPrefs,
     stationKeys: station.stationKeys,
+    emailPeople: station.emailPeople,
     callRoutes: station.callRoutes,
     ownObjects: own.ownObjects,
     ownBulletins: own.ownBulletins,

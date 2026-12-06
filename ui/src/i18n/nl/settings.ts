@@ -401,8 +401,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.alert_mode.why_blocked": "De browser blokkeert meldingen voor deze pagina",
   "settings.alert.notification_title": "APRS-bericht van {call}",
   "settings.alert.test_message": "Dit is een test van de NeoAPRS-melding",
-  "settings.alert.note_blocked": "meldingen geblokkeerd",
-  "settings.alert.note_not_yet": "meldingen nog niet toegestaan",
+  "settings.alert.note_not_yet": "De browser heeft meldingen nog niet toegestaan",
   "settings.alert.sound_played": "afgespeeld",
   "settings.alert.sound_locked": "geluid geblokkeerd: klik één keer op de pagina",
   "settings.alert.popup_off": "meldingen staan uit voor dit adres",
@@ -526,8 +525,8 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.line3":
     "Een pakket waarvan het pad {call} niet noemt, blijft op zijn radio, en een bericht aan jou blijft bij jou.",
   "settings.pair.explain.slow": {
-    one: "Naar {radio} hoogstens {n} pakket in {min} minuten.",
-    other: "Naar {radio} hoogstens {n} pakketten in {min} minuten.",
+    one: "Naar {radio}: elk bericht en elke ack, en hoogstens {n} ander pakket in {min} minuten.",
+    other: "Naar {radio}: elk bericht en elke ack, en hoogstens {n} andere pakketten in {min} minuten.",
   },
   "settings.tnc.searching": "Radio zoeken…",
   "settings.tnc.connecting": "Verbinden…",
@@ -670,5 +669,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "Het modem van een radio van het type Geluidskaart is {modem} van John Langner, WB2OSZ.",
   "settings.about.hamlib": "De radiobesturing gebruikt {program}.",
   "settings.about.thanks": "Dank aan iedereen die het uitprobeerde en feedback stuurde.",
-  "settings.about.feedback_bar": "Ideeën en bugmeldingen: {button} bovenaan.",
+  "settings.about.feedback_bar":
+    "Ideeën, vragen en bugmeldingen: {feedback} of {help} bovenaan, op een telefoon onder {more}.",
 };

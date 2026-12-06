@@ -1,9 +1,9 @@
 """The station's gateway between two radios (the pair of the settings that is on), and the repeats of a slow radio.
 
-A packet heard on one radio of the gateway goes out once on the other when the first unused hop of its
-path is the station's call. The filters (repeatfilter.py) and the target radio's limits apply; the ack
-of a passed message goes back once and is given again for a further copy of the message. A slow radio's
-own repeats share its budget and its one waiting place with the gateway."""
+A packet heard on one radio of the gateway goes out once on the other when the station's call is among the
+unused hops of its path. The filters (repeatfilter.py) apply, and the target radio's limits to all but a
+message or an ack; the ack of a passed message goes back once and is given again for a further copy of the
+message. A slow radio's own repeats share its budget and its one waiting place with the gateway."""
 
 import logging
 import random

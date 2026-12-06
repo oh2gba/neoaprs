@@ -122,7 +122,7 @@ From the top, the list has:
 
 ### A conversation on the map
 
-A conversation with a station, a CQ chat or Sked can stand over the map as a card, so that you can follow it beside the map, the Packets card and the Monitor card. Drag its row from the list onto the map: with a mouse, press and move; on a touch screen, press and hold the row a moment, then move. A plain drag on a touch screen keeps scrolling the list, and a plain click still opens the conversation in the tab.
+A conversation with a station, a CQ chat or Sked can stand over the map as a card, so that you can follow it beside the map, the Packets card and the Monitor card. Drag its row from the list onto the map: with a mouse, press and move; on a touch screen, press and hold the row a moment, then move. A plain drag on a touch screen keeps scrolling the list, and a plain click still opens the conversation in the tab. From the keyboard, Ctrl+Enter on a row makes its card (Ctrl+click does the same).
 
 The card has the conversation's lines and its box to write in. It moves, changes size and closes as the other cards do (its cross, or Esc), and its place and size are remembered. One conversation is a card at a time: a second one dropped takes its place, and a conversation on the map is not also open in the tab. Opening it in the tab takes it off the map. On a phone, where the map and the panel are never on screen together, there are no such cards.
 
@@ -213,7 +213,7 @@ The conversation starts with a line from NeoAPRS and a few examples of what to a
 With each line goes, without asking: the line itself, the logs and the radio traffic of the last hours (the packets heard and sent, and the file that **Download logs** makes, [support.md](support.md#saving-the-file)), the language of the page, the version of NeoAPRS and the kind of system. Your message and the logs go to the project's server and are analysed by AI.
 
 - Without an internet connection the line stays as sent and goes when the connection is back.
-- At most 20 lines a day go to Neo from one installation. Past that the page says so, and the next day it works again.
+- At most 20 lines a day go to Neo from one installation. Past that a line of ours in the conversation says so, your text stays in the field, and the next day it works again.
 - A copy of NeoAPRS run from the source code, or with the update check switched off, cannot write to Neo: its line is off.
 
 Neo's row has no trash can, and **Delete all** leaves Neo alone.

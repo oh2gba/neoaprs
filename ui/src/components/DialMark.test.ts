@@ -225,6 +225,36 @@ describe("the menu of every radio's mark", () => {
     wrapper.unmount();
   });
 
+  it("has Beacon now and Send status now off while the radio cannot send: receive only, not connected, RX only", async () => {
+    const cases: [string, Link][] = [
+      ["receive only", link(radioRow(1, "tnc-text"))],
+      ["not connected", link(fmRow({ state: "waiting" }))],
+      ["RX only", { ...link(fmRow()), receiveOnly: true }],
+    ];
+    for (const [why, given] of cases) {
+      const wrapper = mount(AppHeader, {
+        props: { call: "OH2GBA", unread: 0, pills: headerPills({}, null, null, null, given) },
+        attachTo: document.body,
+      });
+      await wrapper.find(".dialmark").trigger("click");
+      await nextTick();
+      expect(
+        [byItem("beacon")?.getAttribute("aria-disabled"), byItem("status")?.getAttribute("aria-disabled")],
+        why,
+      ).toEqual(["true", "true"]);
+      byItem("beacon")?.click();
+      byItem("beacon")?.click();
+      expect(wrapper.emitted("send"), why).toBeUndefined();
+      wrapper.unmount();
+      document.body.innerHTML = "";
+    }
+    const up = header(fmRow());
+    await up.find(".dialmark").trigger("click");
+    await nextTick();
+    expect(byItem("beacon")?.getAttribute("aria-disabled")).toBe("false");
+    up.unmount();
+  });
+
   it("is not there while the page is not connected: the mark leads straight to the radio's settings", () => {
     const closed = { ...link(fmRow()), connection: "closed" } as const;
     const wrapper = mount(AppHeader, {
