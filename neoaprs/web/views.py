@@ -316,13 +316,13 @@ def shown_value(key: str, text: str) -> str:
     return rig_in_force(text) if key == "rig" and text else text
 
 
+def _shown_keys(data: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in data.items() if k in CONFIG_KEYS or k in RADIO_STATION_KEYS}
+
+
 def config_values(config: Config, urls: list[str], https: dict[str, Any] | None = None) -> dict[str, Any]:
     """Return the topic `config`: station settings in `values`, radio-related ones in `radio_values`."""
-    values, defaults = config.to_data(), DEFAULTS.to_data()
-    values, defaults = (
-        {k: v for k, v in values.items() if k in CONFIG_KEYS or k in RADIO_STATION_KEYS},
-        {k: v for k, v in defaults.items() if k in CONFIG_KEYS or k in RADIO_STATION_KEYS},
-    )
+    values, defaults = _shown_keys(config.to_data()), _shown_keys(DEFAULTS.to_data())
     values.update({key: MASK if values[key] else "" for key in MASKED_KEYS})
     # an email radio that was removed counts as none
     if config.email_choice != INTERNET and config.radio(config.email_choice or 0) not in config.live_radios:

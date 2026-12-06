@@ -82,6 +82,7 @@ LAYERS: dict[str, list[str]] = {
         "bulletin",
         "decay",
         "tncmode",
+        "tncsend",
         "framedamage",
         "tncprofile",
         "pref",
@@ -1025,13 +1026,14 @@ RADIO_WORDS: dict[str, tuple[int, str, str]] = {
     ),
     "neoaprs/stationnotes.py": (2, "open", "a packet with no radio as radio 1's"),
     "neoaprs/tnc.py": (
-        10,
+        9,
         "W3",
         "a Tnc's kind decides Mercury's station messages, the log's words and its label, and its radio before its driver names one (rules.kind == 'hf', FM_ID, HF_ID)",
     ),
     "neoaprs/tncdriver.py": (3, "open", "radio 1's port of the run and serial/last_port (FM_ID)"),
     "neoaprs/tncmode.py": (3, "open", "radio 1 as the default radio of a frame read"),
     "neoaprs/tncprofile.py": (8, "W3", "the profiles by kind (HF_PROFILES, HF_BY_KEY, hf_profile_of, HF_DEFAULT)"),
+    "neoaprs/tncsend.py": (1, "W3", "the log's words of a frame sent on an HF radio (kind == 'hf')"),
     "neoaprs/tncsearch.py": (2, "open", "radio 1 as the default holder of a search"),
     "neoaprs/web/handlers.py": (
         3,

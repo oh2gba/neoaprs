@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import ax25, direwolfmodem, dummyline, loralist, radioregistry, tnc
+from neoaprs import ax25, direwolfmodem, dummyline, loralist, radioregistry, tncsend
 from neoaprs.aprsmessage import parse_message
 from neoaprs.clock import utc
 from neoaprs.controller import Controller
@@ -194,7 +194,7 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     each step; each radio's pause after a timed beacon is drawn from a seed of its own (its id). A Mercury
     radio's door waits no real frame time: hours of the test's clock pass in seconds."""
     monkeypatch.setattr(dummyline, "TICK_SEC", TICK_SEC)
-    monkeypatch.setattr(tnc, "FRAME_SEC", 0.0)
+    monkeypatch.setattr(tncsend, "FRAME_SEC", 0.0)
     TICKED.clear()
     SEEN_UP.clear()
     made: Callable[[Controller, object], Beacon] = Controller._make_beacon  # type: ignore[assignment]

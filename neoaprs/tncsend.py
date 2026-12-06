@@ -1,0 +1,142 @@
+"""What the Tnc does with a frame it may send.
+
+A frame of a Packet or LoRa radio is written at the end of the loop's turn, frames of one turn in the
+order of their kind (txdoor.py). A Mercury radio's frames wait in its door while the modem holds the
+channel; on a packing radio a frame too long for one Mercury frame is packed (airpack.py), and a second
+waiting frame goes in the same Mercury frame when both fit.
+"""
+
+import logging
+import random
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from datetime import datetime
+from typing import Any, Protocol
+
+from . import airpack, ax25, kiss
+from .mercury import FRAME_SEC, frame_words
+from .packet import Packet
+from .radiotype import RadioId, RadioType
+from .signal import Signal
+from .tncmode import packet_of, printable
+from .txdoor import Batch, Kind, TxDoor, kind_of
+
+log = logging.getLogger("neoaprs.tnc")
+
+
+@dataclass(frozen=True)
+class Outgoing:
+    """A frame handed to the line: its bytes, and how it fits a packing radio (None on any other)."""
+
+    port: object  # the line it was handed for: it is written only while that line is open
+    raw: bytes
+    frame: ax25.Frame
+    fit: airpack.Fit | None = None
+
+
+class Line(Protocol):
+    """What the sender needs of the Tnc."""
+
+    radio_id: RadioId
+    packet: Signal[[Packet]]
+    handed: Callable[[], None]
+
+    @property
+    def _port(self) -> object: ...
+    @property
+    def is_dummy(self) -> bool: ...
+    @property
+    def rtype(self) -> RadioType: ...
+    @property
+    def label(self) -> str: ...
+    def now(self) -> datetime: ...
+    def _held(self) -> str: ...
+    def _modem(self) -> object | None: ...
+    def _write(self, port: Any, data: bytes) -> bool: ...
+    def _note(self, text: str) -> None: ...
+
+
+# Runs a call after a delay on the event loop and returns True; False where no loop runs
+Later = Callable[[float, Callable[[], None]], bool]
+
+
+class Sender:
+    def __init__(self, tnc: Line, later: Later) -> None:
+        self._tnc = tnc
+        self._later = later
+        self._out = Batch(lambda call: None if later(0.0, call) else call())
+        # A Mercury radio's frames wait in its door: the modem does not listen before it sends
+        draws = random.Random()  # noqa: S311 (waiting times, no secret)
+        self.door: TxDoor[Outgoing] = TxDoor(FRAME_SEC, True, draws, self._dropped)
+        self._pumping = False  # a look of the door is due
+
+    def hand(self, port: object, raw: bytes, frame: ax25.Frame, cut: bool) -> None:
+        """Take a frame the Tnc may send now on `port`; `cut`: its path was cut before."""
+        kind = kind_of(any(hop.repeated for hop in frame.path), frame.info)
+        rtype = self._tnc.rtype
+        if rtype.driver != "mercury":
+            self._out.add(kind, lambda: self._send_now(port, [Outgoing(port, raw, frame)]))
+            return
+        limits = rtype.limits
+        fitted = (
+            airpack.fit(raw, frame, limits.max_frame, cut) if limits.packs and limits.max_frame is not None else None
+        )
+        self.door.put(Outgoing(port, raw, frame, fitted), kind, time.monotonic())
+        self.pump_soon()
+
+    def pump_soon(self, delay: float = 0.0) -> None:
+        """Let the door look again after `delay`, or at once where no loop runs."""
+        if self._pumping:
+            return
+        self._pumping = True
+        if not self._later(delay, self._pump):
+            self._pump(again=False)
+
+    def _pump(self, again: bool = True) -> None:
+        """Send what the door lets go now, with a second frame packed beside it where both fit."""
+        self._pumping = False
+        first = self.door.take(time.monotonic(), bool(self._tnc._held()))
+        if first is not None:
+            going = [first]
+            most = self._tnc.rtype.limits.max_frame
+            if first.fit is not None and most is not None:
+                fit = first.fit
+                second = self.door.take_also(
+                    lambda other: (
+                        other.port is first.port
+                        and other.fit is not None
+                        and airpack.fits_together([fit, other.fit], most)
+                    )
+                )
+                if second is not None:
+                    going.append(second)
+            self._send_now(first.port, going)
+        if again and len(self.door):
+            self.pump_soon(min(0.1, max(0.005, self.door.frame_sec / 40)))
+
+    def _dropped(self, item: Outgoing, kind: Kind) -> None:
+        tnc = self._tnc
+        tnc._note(printable(f"not sent: it waited for the channel longer than it is of use: {item.frame.tnc2()}"))
+        log.info("%s: a frame (%s) waited for the channel longer than it is of use: not sent", tnc.label, kind)
+
+    def _send_now(self, port: object, going: list[Outgoing]) -> None:
+        """Write the frames handed in this turn of the loop, or let go by the door, as one frame on the air."""
+        tnc = self._tnc
+        fits = [one.fit for one in going if one.fit is not None]
+        data = airpack.air_bytes(fits) if len(fits) == len(going) else going[0].raw
+        if port is not tnc._port or not tnc._write(port, kiss.encode(data)):
+            return
+        if tnc._modem() is not None:
+            tnc.handed()
+        for one in going:
+            cut = one.fit is not None and one.fit.packet.cut
+            raw, frame = (
+                (one.fit.packet.raw, one.fit.packet.frame) if one.fit is not None and cut else (one.raw, one.frame)
+            )
+            packet = packet_of("out", raw, frame, tnc.now(), tnc.is_dummy, radio_id=tnc.radio_id)
+            tnc._note(printable(f"sent {frame.tnc2()}"))
+            if tnc.rtype.kind == "hf":
+                packed = f", packed with {len(going) - 1} more" if len(going) > 1 else ", packed" if data != raw else ""
+                log.info("%s%s", frame_words("out", len(data), packet.source, None), packed)
+            tnc.packet.emit(replace(packet, path_cut=True) if cut else packet)

@@ -6,10 +6,8 @@ that does not answer: nothing is sent until a byte comes.
 
 import asyncio
 import logging
-import random
-import time
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import datetime
 
 from . import airpack, ax25, kiss, serialprobe
@@ -19,7 +17,7 @@ from .clock import Clock, utcnow
 from .dummyline import DUMMY_PATH, DummyPort
 from .dummyworlds import dummy_line, dummy_words
 from .interlock import Interlock
-from .mercury import FRAME_SEC, frame_words, station_message
+from .mercury import frame_words, station_message
 from .packet import Packet
 from .radiotype import FM_ID, HF_ID, RadioId, RadioType
 from .radiotypes import type_of
@@ -41,21 +39,12 @@ from .tncsearch import PortSearch, hold_port, may_open, release_port, taken
 from .tncprofile import KENWOOD_TNC2, KISS_EXIT as KISS_EXIT, Profile
 from .tncwatchdog import ANSWER_SEC, CHECK_PAUSE_SEC, PROBE_SEC, PROMPT, REPLY_SEC, TncStats, Watchdog
 from .coded import Reason, code_of
-from .txdoor import Batch, Kind, TxDoor, kind_of
+from .tncsend import Outgoing, Sender
+from .txdoor import TxDoor
 
 log = logging.getLogger("neoaprs.tnc")
 
 ENTER_KISS = KENWOOD_TNC2.enter[0][0]  # the default profile's entry, for the tests
-
-
-@dataclass(frozen=True)
-class Outgoing:
-    """A frame handed to the line: its bytes, and how it fits a packing radio (None on any other)."""
-
-    port: TncPort
-    raw: bytes
-    frame: ax25.Frame
-    fit: airpack.Fit | None = None
 
 
 def _speed(path: str, baud: int) -> str:
@@ -103,11 +92,16 @@ def _until_settings_change(tnc: "Tnc", problem: str) -> None:
     tnc._note(problem)
 
 
-def _soon(call: Callable[[], None]) -> None:
+def _later(delay: float, call: Callable[[], None]) -> bool:
     try:
-        asyncio.get_running_loop().call_soon(call)
+        loop = asyncio.get_running_loop()
     except RuntimeError:
-        call()
+        return False
+    if delay:
+        loop.call_later(delay, call)
+    else:
+        loop.call_soon(call)
+    return True
 
 
 class Tnc(TimedSource):
@@ -139,11 +133,7 @@ class Tnc(TimedSource):
     ) -> None:
         super().__init__("tnc", clock)
         self.stats = TncStats()
-        self._out = Batch(_soon)
-        # A Mercury radio's frames wait in its door: the modem does not listen before it sends
-        draws = random.Random()  # noqa: S311 (waiting times, no secret)
-        self.door: TxDoor[Outgoing] = TxDoor(FRAME_SEC, True, draws, self._door_dropped)
-        self._pump_handle: asyncio.Handle | None = None
+        self.sender = Sender(self, _later)
         self.port, self.baud, self.profile, self.pattern = port, baud, profile, pattern or serialprobe.search_pattern()
         self.probe_seconds, self.probe_nudge_sec, self.skip, self.claims, self.search_lock = (
             probe_seconds,
@@ -333,7 +323,7 @@ class Tnc(TimedSource):
             return
         if self.rtype.driver == "mercury":
             # the door sees the channel held and cleared also while no frame waits
-            self._pump_soon()
+            self.sender.pump_soon()
         ran, self._modem_ran = self._modem_ran, modem.state == "running"
         if self.state is Source.State.STOPPED:
             return
@@ -350,6 +340,10 @@ class Tnc(TimedSource):
         """Return why the modem wants no frame now (not running, transmitting, channel busy), else ""."""
         modem = self._modem()
         return modem.frame_hold() if modem is not None else ""
+
+    @property
+    def door(self) -> TxDoor[Outgoing]:
+        return self.sender.door
 
     @property
     def label(self) -> str:
@@ -557,75 +551,8 @@ class Tnc(TimedSource):
             self._note(_printable(f"not sent: {why}: {frame.tnc2()}"))
             log.warning("%s: a frame was not sent: %s", self.label, why)
             return False
-        used = any(hop.repeated for hop in frame.path)
-        kind = kind_of(used, frame.info)
-        if self.rtype.driver != "mercury":
-            self._out.add(kind, lambda: self._send_now(port, [Outgoing(port, raw, frame)]))
-            return True
-        limits = self.rtype.limits
-        fitted = (
-            airpack.fit(raw, frame, limits.max_frame, cut) if limits.packs and limits.max_frame is not None else None
-        )
-        self.door.put(Outgoing(port, raw, frame, fitted), kind, time.monotonic())
-        self._pump_soon()
+        self.sender.hand(port, raw, frame, cut)
         return True
-
-    def _pump_soon(self, delay: float = 0.0) -> None:
-        """Let the door look again after `delay`, or at once where no loop runs."""
-        if self._pump_handle is not None:
-            return
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
-            self._pump(again=False)
-            return
-        self._pump_handle = loop.call_later(delay, self._pump) if delay else loop.call_soon(self._pump)
-
-    def _pump(self, again: bool = True) -> None:
-        """Send what the door lets go now, with a second frame packed beside it where both fit."""
-        self._pump_handle = None
-        first = self.door.take(time.monotonic(), bool(self._held()))
-        if first is not None:
-            going = [first]
-            most = self.rtype.limits.max_frame
-            if first.fit is not None and most is not None:
-                fit = first.fit
-                second = self.door.take_also(
-                    lambda other: (
-                        other.port is first.port
-                        and other.fit is not None
-                        and airpack.fits_together([fit, other.fit], most)
-                    )
-                )
-                if second is not None:
-                    going.append(second)
-            self._send_now(first.port, going)
-        if again and len(self.door):
-            self._pump_soon(min(0.1, max(0.005, self.door.frame_sec / 40)))
-
-    def _door_dropped(self, item: Outgoing, kind: Kind) -> None:
-        self._note(_printable(f"not sent: it waited for the channel longer than it is of use: {item.frame.tnc2()}"))
-        log.info("%s: a frame (%s) waited for the channel longer than it is of use: not sent", self.label, kind)
-
-    def _send_now(self, port: TncPort, going: list[Outgoing]) -> None:
-        """Write the frames handed in this turn of the loop, or let go by the door, as one frame on the air."""
-        fits = [one.fit for one in going if one.fit is not None]
-        data = airpack.air_bytes(fits) if len(fits) == len(going) else going[0].raw
-        if port is not self._port or not self._write(port, kiss.encode(data)):
-            return
-        if self._modem() is not None:
-            self.handed()
-        for one in going:
-            cut = one.fit is not None and one.fit.packet.cut
-            raw, frame = (
-                (one.fit.packet.raw, one.fit.packet.frame) if one.fit is not None and cut else (one.raw, one.frame)
-            )
-            packet = packet_of("out", raw, frame, self.now(), self.is_dummy, radio_id=self.radio_id)
-            self._note(_printable(f"sent {frame.tnc2()}"))
-            if self.rtype.kind == "hf":
-                packed = f", packed with {len(going) - 1} more" if len(going) > 1 else ", packed" if data != raw else ""
-                log.info("%s%s", frame_words("out", len(data), packet.source, None), packed)
-            self.packet.emit(replace(packet, path_cut=True) if cut else packet)
 
     @property
     def searching(self) -> list[str]:

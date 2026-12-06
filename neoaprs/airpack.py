@@ -444,12 +444,7 @@ def pack_packet(frame: ax25.Frame, cut: bool = False) -> bytes:
     return bytes([first | kind << 2 | coding]) + bytes(out) + coded
 
 
-def unpack_packet(data: bytes) -> Packed:
-    if not data:
-        raise PackError("an empty packet")
-    first = data[0]
-    if first & _KIND_SPARE:
-        raise PackError("a spare bit of the packet is set")
+def _read_addresses(first: int, data: bytes) -> tuple[ax25.Address, ax25.Address, list[ax25.Address], bool, int]:
     pos = 1
     if first & _OUR_TOCALL:
         destination = ax25.Address(TOCALL)
@@ -472,6 +467,10 @@ def unpack_packet(data: bytes) -> Packed:
         hops.append(_address(call, flags, bool(flags & _REPEATED)))
         cut = cut or bool(flags & _CUT)
         last = bool(flags & _LAST)
+    return destination, source, hops, cut, pos
+
+
+def _read_control(first: int, data: bytes, pos: int) -> tuple[int, int, int]:
     control, pid = ax25.UI_CONTROL, ax25.PID_NO_LAYER3
     if first & _NOT_UI:
         if pos >= len(data):
@@ -483,20 +482,36 @@ def unpack_packet(data: bytes) -> Packed:
                 raise PackError("the PID is missing")
             pid = data[pos]
             pos += 1
-    kind = (first & _KIND) >> 2
-    head = b""
+    return control, pid, pos
+
+
+def _read_message(kind: int, data: bytes, pos: int) -> tuple[bytes, bytes, int]:
+    """The addressee before the text and the message number after it, of a packed message."""
+    if kind == _PLAIN:
+        return b"", b"", pos
+    call, flags, pos = _read_call(data, pos)
+    if flags & ~_SSID:
+        raise PackError("the addressee has flags")
+    head = b":" + str(_address(call, flags)).ljust(_ADDRESSEE_LEN).encode("ascii") + b":"
     tail = b""
-    if kind != _PLAIN:
-        call, flags, pos = _read_call(data, pos)
-        if flags & ~_SSID:
-            raise PackError("the addressee has flags")
-        head = b":" + str(_address(call, flags)).ljust(_ADDRESSEE_LEN).encode("ascii") + b":"
-        if kind in (_NUMBER2, _NUMBER3):
-            size = 2 if kind == _NUMBER2 else 3
-            if pos + size > len(data):
-                raise PackError("the message number is cut short")
-            tail = _number_text(int.from_bytes(data[pos : pos + size], "big"))
-            pos += size
+    if kind in (_NUMBER2, _NUMBER3):
+        size = 2 if kind == _NUMBER2 else 3
+        if pos + size > len(data):
+            raise PackError("the message number is cut short")
+        tail = _number_text(int.from_bytes(data[pos : pos + size], "big"))
+        pos += size
+    return head, tail, pos
+
+
+def unpack_packet(data: bytes) -> Packed:
+    if not data:
+        raise PackError("an empty packet")
+    first = data[0]
+    if first & _KIND_SPARE:
+        raise PackError("a spare bit of the packet is set")
+    destination, source, hops, cut, pos = _read_addresses(first, data)
+    control, pid, pos = _read_control(first, data, pos)
+    head, tail, pos = _read_message((first & _KIND) >> 2, data, pos)
     info = head + _read_text(first & _CODING, data[pos:]) + tail
     try:
         frame = ax25.Frame(destination, source, tuple(hops), control, pid, info)

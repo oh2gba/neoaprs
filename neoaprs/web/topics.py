@@ -94,6 +94,21 @@ def psk_topic(hub: StateHub, ctl: Controller) -> Callable[[], None]:
     return partial(hub.changed, "psk_reporter")
 
 
+def chat_topics(hub: StateHub, ctl: Controller) -> None:
+    """Add the topics of the support chat and of Neo."""
+
+    def row(line: Line) -> dict[str, Any]:
+        return ChatLineRow.of(line, ctl.chat.ours(line))
+
+    def item(key: str) -> dict[str, Any] | None:
+        line = ctl.chat.line(int(key)) if key.isdigit() else None
+        return None if line is None else row(line)
+
+    hub.add(Topic("chat", lambda: {"state": ctl.chat.state}))
+    hub.add(Topic("chat_lines", lambda: {str(line.id): row(line) for line in ctl.chat.lines()}, item))
+    hub.add(Topic("neo", lambda: NeoState.of(ctl.neo.state, ctl.neo.can_say, ctl.neo.lines(), ctl.neo.pending())))
+
+
 def default_path_on(config: Config, radio: RadioId | None) -> str:
     """Return the path Default sends on the radio (its own path setting, else its type's or the station's)."""
     if radio is None or config.radio(radio) is None:
@@ -184,13 +199,7 @@ class Topics:
         self._psk_changed = psk_topic(hub, ctl)
         hub.add(Topic("qru", lambda: qru_state(ctl.qruask)))
         hub.add(Topic("frequencies", lambda: frequencies_state(ctl.suggested_frequencies)))
-        hub.add(Topic("chat", lambda: {"state": ctl.chat.state}))
-        hub.add(
-            Topic(
-                "chat_lines", lambda: {str(line.id): self._chat_row(line) for line in ctl.chat.lines()}, self._chat_line
-            )
-        )
-        hub.add(Topic("neo", lambda: NeoState.of(ctl.neo.state, ctl.neo.can_say, ctl.neo.lines(), ctl.neo.pending())))
+        chat_topics(hub, ctl)
         hub.add(Topic("digi_log", *digi_topic(ctl.digipeater.digi_log)))
         hub.add(Topic("general", lambda: general_state(ctl.generalask.asked(), ctl.generalask.sent_on())))
         hub.add(Topic("call_routes", self.call_routes.whole, self.call_routes.item))
@@ -215,13 +224,6 @@ class Topics:
             lambda: (spec.id for spec in ctl.config.live_radios),
             radios,
         )
-
-    def _chat_row(self, line: Line) -> dict[str, Any]:
-        return ChatLineRow.of(line, self.ctl.chat.ours(line))
-
-    def _chat_line(self, key: str) -> dict[str, Any] | None:
-        line = self.ctl.chat.line(int(key)) if key.isdigit() else None
-        return None if line is None else self._chat_row(line)
 
     def _gps(self) -> dict[str, Any]:
         beacon = self.ctl.moving_beacon()

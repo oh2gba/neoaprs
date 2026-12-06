@@ -3,7 +3,6 @@
 Sends with retries and a per-station queue, handles encrypted messages, incoming acks and
 overheard messages, and picks the radio and path each message goes on."""
 
-import asyncio
 import logging
 from collections.abc import Callable, Iterable
 from dataclasses import replace
@@ -18,7 +17,6 @@ from neoaprs.config import Config
 from neoaprs.interlock import Interlock
 from neoaprs.message import (
     ACK_SETTLES,
-    EMAIL_GATEWAY,
     MESSAGES_HELD_MAX,
     MSG_IDS,
     MessageRecord,
@@ -41,7 +39,8 @@ from neoaprs.services.answers import as_pick
 from neoaprs.services.asking import Asking
 from neoaprs.services.delivery import Delivery
 from neoaprs.services.inbox import Inbox
-from neoaprs.services.messageradio import MessageRadios, info, last_run, named
+from neoaprs.services.messagedeletes import Deletes
+from neoaprs.services.messageradio import MessageRadios, info, last_run
 from neoaprs.services.messagewaits import MessageWaits, behind, in_line
 from neoaprs.services.serviceroute import InternetWay, ServiceRoute
 from neoaprs.services.keys import Keys, NoKeys
@@ -171,6 +170,7 @@ class Messaging:
         self.inbox = Inbox(
             self, config, messagelog, TaskSet(log, "messaging"), board, alert, qru, qru_answer, self.keyring, group
         )
+        self.deletes = Deletes(self)
 
     def records(self) -> list[MessageRecord]:
         """Return the held messages, oldest first."""
@@ -361,97 +361,25 @@ class Messaging:
         return record
 
     async def delete(self, number: int) -> None:
-        """Remove a message from the database and memory, cancelling it first if being sent.
-
-        Raise MessagingError if there is no such message or the database refuses."""
-        record = self._records.get(number)
-        if record is None:
-            raise MessagingError(f"there is no message {number}", "failed")
-        if record.state == "sending":
-            self.put(replace(record, state="cancelled"))
-        if not await self._log.delete(number):
-            raise MessagingError(f"message {number} could not be removed: the database would not take it", "failed")
-        self._drop(number)
+        """Remove a message, cancelling it first if being sent. Raise MessagingError if there is no such
+        message or the database refuses."""
+        await self.deletes.one(number)
 
     async def delete_conversation(self, call: str) -> int:
-        """Remove the messages sent to and received from the station; return the count.
-
-        Raise MessagingError if there is none or the database refuses."""
-        try:
-            peer = normal_name(call)
-        except CallsignError as e:
-            raise MessagingError.of(e) from None
-        # A message still being stored belongs to the conversation.
-        await asyncio.gather(*self.inbox.tasks, return_exceptions=True)
-        held = [r for r in self._records.values() if r.state != "overheard" and r.peer == peer]
-        for record in held:
-            if record.state == "sending":
-                self.put(replace(record, state="cancelled"))
-        count = await self._log.delete_conversation(peer)
-        if count is None:
-            raise MessagingError(
-                f"the conversation with {peer} could not be removed: the database would not take it", "failed"
-            )
-        if not held and count == 0:
-            raise MessagingError(f"there is no conversation with {peer}", "failed")
-        for record in held:
-            self._drop(record.id)
-        return count
+        """Remove the messages sent to and received from the station; return the count."""
+        return await self.deletes.conversation(call)
 
     async def delete_group(self, radio: RadioId) -> int:
-        """Remove the lines to CQ, ALL and QST heard or sent on the radio; return the count.
-
-        Raise MessagingError if the database refuses."""
-        await asyncio.gather(*self.inbox.tasks, return_exceptions=True)
-        held = [r for r in self._records.values() if is_group_call(r.to_call) and r.radio_id == radio]
-        count = await self._log.delete_group(radio)
-        if count is None:
-            raise MessagingError(
-                f"the lines to CQ on radio {radio} could not be removed: the database would not take it", "failed"
-            )
-        for record in held:
-            self._drop(record.id)
-        return count
+        """Remove the lines to CQ, ALL and QST heard or sent on the radio; return the count."""
+        return await self.deletes.group(radio)
 
     async def delete_all(self) -> int:
-        """Remove every message but the conversation with the email gateway; return the count.
-
-        A message still being sent is cancelled first. Raise MessagingError if the database refuses."""
-        await asyncio.gather(*self.inbox.tasks, return_exceptions=True)
-        held = [r for r in self._records.values() if r.state == "overheard" or r.peer != EMAIL_GATEWAY]
-        for record in held:
-            if record.state == "sending":
-                self.put(replace(record, state="cancelled"))
-        count = await self._log.delete_all(EMAIL_GATEWAY)
-        if count is None:
-            raise MessagingError("the messages could not be removed: the database would not take it", "failed")
-        for record in held:
-            self._drop(record.id)
-        return count
+        """Remove every message but the conversation with the email gateway; return the count."""
+        return await self.deletes.everything()
 
     async def delete_overheard(self, from_call: str, to_call: str) -> int:
-        """Remove the messages overheard from `from_call` to `to_call`; return the count.
-
-        Raise MessagingError if there is none of that pair or the database refuses."""
-        sender, addressee = named(from_call), named(to_call)
-        # A message still being stored belongs to the pair.
-        await asyncio.gather(*self.inbox.tasks, return_exceptions=True)
-        held = [
-            r
-            for r in self._records.values()
-            if r.state == "overheard" and r.from_call == sender and r.to_call == addressee
-        ]
-        count = await self._log.delete_overheard(sender, addressee)
-        if count is None:
-            raise MessagingError(
-                f"the overheard messages from {sender} to {addressee} could not be removed: the database would not take it",
-                "failed",
-            )
-        if not held and count == 0:
-            raise MessagingError(f"there is no overheard message from {sender} to {addressee}", "failed")
-        for record in held:
-            self._drop(record.id)
-        return count
+        """Remove the messages overheard from `from_call` to `to_call`; return the count."""
+        return await self.deletes.overheard(from_call, to_call)
 
     def _drop(self, number: int) -> None:
         """Forget a message removed from the database or dropped from memory, and announce it."""
