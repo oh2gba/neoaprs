@@ -27,10 +27,6 @@ export const packets = {
   "packets.none_yet": "No packet yet.",
   "packets.none_match": "No packet matches.",
   "packets.count": { one: "{shown} of {n} packets", other: "{shown} of {n} packets" },
-  "packets.save": "Save",
-  "packets.file.head": "NeoAPRS {version} packets, {at}",
-  "packets.file.filter": "Filter: {filter}",
-  "packets.file.no_filter": "none",
 
   "packets.kind.position": "Position report",
   "packets.kind.message": "Message",

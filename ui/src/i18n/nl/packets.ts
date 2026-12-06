@@ -31,10 +31,6 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.none_yet": "Nog geen pakketten.",
   "packets.none_match": "Geen pakketten gevonden.",
   "packets.count": { one: "{shown} van {n} pakket", other: "{shown} van {n} pakketten" },
-  "packets.save": "Opslaan",
-  "packets.file.head": "NeoAPRS {version} pakketten, {at}",
-  "packets.file.filter": "Filter: {filter}",
-  "packets.file.no_filter": "geen",
 
   "packets.kind.position": "Positierapport",
   "packets.kind.message": "Bericht",

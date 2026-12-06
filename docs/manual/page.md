@@ -127,7 +127,7 @@ A packet is one line for each radio it was on. A further copy of it on the same 
 
 A click on a packet tells it in a few facts: who sent it, what kind it is, the position or the text, how it reached you or the path you sent it by, the signal the radio measured of it ("SNR −3 dB", only for a packet that has a reading), and when. Under **Raw**, closed, is what the parser decoded, as JSON.
 
-The **Filter** box over the list finds a call, a text or a kind of packet, and has **Save**: it writes the packets shown, with the filter in force, to a text file, `neoaprs-packets-YYYYMMDD-HHMM.txt`, in your browser's download folder. The file starts with two lines, the version with the time and its zone, and the filter; then one line a packet, the oldest first, with its time, its direction, how it came (as the Via column says), the packet as it went over the air, its route and what it says. Save is off while the list is empty.
+The **Filter** box over the list finds a call, a text or a kind of packet.
 
 The tab is laid out by its own width. When it is too narrow for the columns (a phone, or a panel dragged narrow) each packet is one block instead of a row: its parts follow one another over a line or two, the data taking what is left of the last line; with Show raw, the time, the direction and the radio, then the packet line. Nothing scrolls sideways. The click, the detail and the filter work as in the table.
 
