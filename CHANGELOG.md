@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.40.3
+
+- UI fixes.
+- [HG7WHD] **Sked:** a line no longer comes twice.
+
 ## 0.40.2
 
 - **Windows:** after several updates the window stayed empty and NeoAPRS did not come up; an update now clears the files of earlier versions.
