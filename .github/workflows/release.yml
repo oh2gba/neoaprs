@@ -1103,6 +1103,7 @@ jobs:
   # The experimental Android app: the signed APK, tested on the emulator, a file of the release like the others.
   android:
     needs: verify
+    if: ${{ !failure() && !cancelled() }}
     uses: ./.github/workflows/android.yml
     with:
       release: true
