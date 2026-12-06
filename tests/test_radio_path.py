@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from neoaprs import ax25
+from neoaprs import airpack, ax25
 from neoaprs.radiospec import FM_ID, HF_ID, RadioSpec
 from neoaprs.radiotypes import recommended_path
 from neoaprs.services.beaconframe import BeaconError, BeaconFrames
@@ -32,21 +32,15 @@ def test_a_mercury_radio_has_a_path_whose_default_is_wide1_1() -> None:
     assert BeaconFrames(lambda: custom, None, FixedClock()).position(radio_of(custom, HF_ID)).path_text == "OH2RCH-2"
 
 
-def test_a_status_too_long_for_mercury_with_its_path_is_cut_and_sent_and_the_cut_is_said_once(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
+def test_a_status_too_long_for_mercury_plain_with_its_path_goes_whole_packed(caplog: pytest.LogCaptureFixture) -> None:
     config = replace(BOTH, radios=tuple(mercury_path(EIGHT) if s.id == HF_ID else s for s in BOTH.radios))
-    clock = FixedClock()
-    frames = BeaconFrames(lambda: config, None, clock)
+    frames = BeaconFrames(lambda: config, None, FixedClock())
     text = "QRV on 7.054 USB with Mercury, sked board, ask me"
     first = frames.status(text, radio_of(config, HF_ID))
-    assert first is not None and len(ax25.encode(first)) == 123 and first.path_text == EIGHT
-    assert text.startswith(first.info[8:].decode()) and len(first.info[8:]) < len(text)
-    clock.advance(600)
-    again = frames.status(text, radio_of(config, HF_ID))
-    assert again is not None and again.info[1:8] != first.info[1:8], "a new time"
-    told = [r for r in caplog.records if "its text is cut" in r.getMessage()]
-    assert len(told) == 1, "the same cut at another time is said once"
+    assert first is not None and first.path_text == EIGHT and first.info[8:].decode() == text
+    raw = ax25.encode(first)
+    assert airpack.air_size(raw, first) <= 123 < len(raw), "too long plain, whole packed"
+    assert not [r for r in caplog.records if "its text is cut" in r.getMessage()]
 
 
 def test_a_status_none_of_whose_text_fits_is_refused_with_its_code() -> None:

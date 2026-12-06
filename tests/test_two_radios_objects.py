@@ -23,10 +23,12 @@ from tests.support.rig import OwnRig
 from tests.support.seamshapes import LiveShape, RegistryShape
 from tests.support.storedb import log_at
 from tests.support.stubtnc import StubTnc
+from tests.support.testair import hf_frames
 
 
 def frames_of(radio: object) -> list[ax25.Frame]:
-    return [ax25.decode(payload) for payload in getattr(radio, "frames_in")]  # noqa: B009
+    """The frames a station's radio was handed, the packets of a packed Mercury frame each."""
+    return [frame for payload in getattr(radio, "frames_in") for frame in hf_frames(payload)]  # noqa: B009
 
 
 async def test_an_object_goes_out_on_the_radio_it_was_given_and_on_both_when_asked(tmp_path: Path) -> None:

@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from neoaprs import ax25
+from neoaprs import airpack, ax25
 from neoaprs.config import DEFAULTS, Config
 from neoaprs.radiospec import log_name
 from neoaprs.radiotype import FM_ID, HF_ID
@@ -26,6 +26,8 @@ STATION: Config = replace(
 )
 POSITION = b"!6010.20N/02456.40E-"
 LONG = POSITION + b"a comment that is long enough to be cut on the HF radio, " * 3
+# Printable text no coding of the Mercury frame shortens much: too long for it even packed
+NOISY = bytes(33 + (n * 37 + n // 7) % 94 for n in range(190))
 
 
 def radio(config: Config, id: int) -> FrozenAir:
@@ -110,17 +112,19 @@ def test_the_radios_own_path_when_empty_is_the_default_whatever_the_symbol_and_d
 # ---- the frame's size
 
 
-def test_on_the_hf_radio_the_comment_is_cut_to_123_bytes_the_report_is_kept_and_the_log_says_so_with_the_radios_name(
+def test_on_the_hf_radio_a_comment_too_long_even_packed_is_cut_the_report_is_kept_and_the_log_says_so_with_the_radios_name(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.WARNING, "neoaprs.radioset")
     hf = radio(STATION, HF_ID)
-    frame = fit(hf, STATION, LONG, None)
-    assert hf.max_frame == 123 and len(ax25.encode(frame)) == 123 and frame.path_text == "WIDE1-1"
-    assert frame.info == LONG[: len(frame.info)] and len(frame.info) > fixed_prefix(LONG), (
-        "the end of the comment is cut, the position is whole"
-    )
-    over = len(ax25.encode(replace(frame, info=LONG))) - 123
+    assert fit(hf, STATION, LONG, None).info == LONG, "a long comment that fits packed goes whole"
+    long = POSITION + NOISY
+    frame = fit(hf, STATION, long, None)
+    assert hf.max_frame == 123 and 120 < airpack.air_size(ax25.encode(frame), frame) <= 123
+    assert (
+        frame.path_text == "WIDE1-1" and frame.info == long[: len(frame.info)] and len(frame.info) > fixed_prefix(long)
+    ), "the end of the comment is cut, the position is whole"
+    over = len(ax25.encode(replace(frame, info=long))) - len(ax25.encode(frame))
     assert [r.getMessage() for r in caplog.records] == [
         f"Mercury: a frame of ours is {over} bytes more than the radio carries (123): its comment is cut: {frame.tnc2()}"
     ]
@@ -151,7 +155,7 @@ def test_what_makes_no_frame_is_a_send_error() -> None:
     with pytest.raises(SendError, match="more than the 256"):
         fit(fm, STATION, b"x" * (ax25.MAX_INFO + 1), None)
     with pytest.raises(SendError, match="not enough"):
-        fit(hf, STATION, b"T#005," + b"1," * 60, None)  # (telemetry has no comment to cut)
+        fit(hf, STATION, b"T#005," + NOISY, None)  # (telemetry has no comment to cut)
     with pytest.raises(SendError):
         fit(fm, STATION, b">x", tuple(["WIDE1-1"] * 9))  # (more than the 8 digipeaters of AX.25)
     with pytest.raises(SendError):

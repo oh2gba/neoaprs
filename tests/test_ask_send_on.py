@@ -551,7 +551,8 @@ async def test_a_daemon_with_fm_and_mercury_asks_on_the_fm_radio_ticked_when_mer
     clock.advance(ASK_EVERY_SEC)
     await page.send({"cmd": "qru_ask", "text": "INFO"})
     await page.until(lambda: page.topics["qru"]["asked"]["radios"] == [2])
-    assert asks()[(2, b":QRU      :INFO")] == 1 and asks()[(1, b":QRU      :INFO")] == 2
+    await until(lambda: asks()[(2, b":QRU      :INFO")] == 1)  # the Mercury radio's door lets it go
+    assert asks()[(1, b":QRU      :INFO")] == 2
     await e.stop()
 
 

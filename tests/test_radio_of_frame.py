@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import ax25
+from neoaprs import airpack, ax25
 from neoaprs.config import Config
 from neoaprs.interlock import Interlock
 from neoaprs.message import MessageRecord, retry_pause
@@ -313,7 +313,7 @@ class Rig(ServiceRig):
 
     def __init__(self, old: bool = False) -> None:
         super().__init__(**{"hf_enabled": True, "station_comment": BOTH.station_comment})
-        # A short HF frame: what is built for HF is cut to it, what is built for FM is not
+        # A short HF frame: what is built for HF is cut to it, packed, what is built for FM is not
         self.radios = StubRadios(hf_max_frame=60)
         self.book = StationBook(self.clock)
         self.book.set_me(self.config.station_call, self.config.station_lat, self.config.station_lon)
@@ -392,7 +392,7 @@ def test_a_query_asked_over_hf_is_answered_with_frames_built_for_hf_and_the_same
     rig.ask("?APRSS", HF_ID)
     assert len(rig.radios.hf.sent) == 2 and rig.radios.fm.sent == []
     for frame in rig.radios.hf.sent:
-        assert frame.path_text == "WIDE1-1" and len(ax25.encode(frame)) <= 60, frame.tnc2()
+        assert frame.path_text == "WIDE1-1" and airpack.air_size(ax25.encode(frame), frame) <= 60, frame.tnc2()
     assert (
         rig.radios.hf.sent[0].info.startswith(b"=6010.20N/02456.40E-a comment")
         and rig.radios.hf.sent[1].info.startswith(b">")
@@ -415,7 +415,7 @@ async def test_the_general_query_and_the_heard_query_asked_over_hf_are_answered_
     rig.ask_around("?APRS?", HF_ID)
     await until(lambda: len(rig.radios.hf.sent) == 2)
     assert [f.info[:1] for f in rig.radios.hf.sent] == [b"=", b">"] and all(
-        f.path_text == "WIDE1-1" and len(ax25.encode(f)) <= 60 for f in rig.radios.hf.sent
+        f.path_text == "WIDE1-1" and airpack.air_size(ax25.encode(f), f) <= 60 for f in rig.radios.hf.sent
     ), "our position and status, built for HF"
     rig.ask("?APRSH OH2X", HF_ID)
     await until(lambda: len(rig.radios.hf.sent) == 3)
@@ -432,7 +432,7 @@ def test_the_status_report_is_built_for_the_radio_it_goes_on() -> None:
     rig.set(fm_enabled=False, station_status="QRV 14.074 MHz USB", status_source="text")
     assert rig.status._try(rig.config) == ""
     [frame] = rig.radios.hf.sent
-    assert frame.path_text == "WIDE1-1" and len(ax25.encode(frame)) <= 60 and rig.radios.fm.sent == []
+    assert frame.path_text == "WIDE1-1" and airpack.air_size(ax25.encode(frame), frame) <= 60 and rig.radios.fm.sent == []
 
 
 async def test_an_object_on_fm_repeats_by_the_net_cycle_of_its_path_one_on_hf_alone_keeps_hfs_floor_and_one_on_both_the_longer_of_the_two(
