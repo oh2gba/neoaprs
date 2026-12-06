@@ -8,6 +8,7 @@ the update check's query is logged as sent, and the answer is one the daemon rea
 """
 
 import asyncio
+import hashlib
 import http.client
 import io
 import json
@@ -138,6 +139,9 @@ class Site:
         server = ROOT / "server"
         (self.site / "api" / "v1").mkdir(parents=True)
         (self.site / "private").mkdir()
+        # the update check saw this installation an hour ago, so Sked takes its lines (item 162)
+        (self.site / "private" / "ids").mkdir()
+        (self.site / "private" / "ids" / hashlib.sha256(TOKEN.encode()).hexdigest()).write_text(str(int(time.time()) - 3600))
         (self.site / "support").mkdir()
         (self.site / "log").mkdir()
         for name in ("chat.php", "skeds.php", "satellites.php", "view.php"):

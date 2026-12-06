@@ -18,7 +18,9 @@
  *
  * A refusal is {"ok": false, "reason": CODE} with the board's codes and statuses: 405 method,
  * 413 too_large, 415 bad_request (not application/json), 400 bad_request, 429 rate, 403 closed (the
- * chat closed or the call blocked), 500 storage.
+ * chat closed, the call or the installation blocked), 500 storage, and 403 unknown or young: the token
+ * is the installation id the update check sends, and a line is taken only when version.php first saw
+ * it at least ten minutes ago (private/ids/), or when that installation has a kept line already.
  *
  * Few limits: the call has the form of an amateur call (as the board's), the text is one line of at
  * most 200 characters, its control and invisible characters removed (but the joiner and the tags
@@ -79,6 +81,7 @@ function chat_stored(string $dir): array
     $kept = json_decode((string) @file_get_contents("$dir/lines.json"), true);
     $kept = is_array($kept) ? $kept : [];
     $blocked = neo_blocked();
+    $blockedIds = neo_blocked_ids();
     $removed = chat_removed($dir);
     $next = is_int($kept['next'] ?? null) && $kept['next'] > 0 ? $kept['next'] : 1;
     $lines = [];
@@ -87,7 +90,7 @@ function chat_stored(string $dir): array
         $call = neo_call($line['call'] ?? null);
         if ($call === null || !is_string($line['text'] ?? null)) continue;
         $next = max($next, $line['id'] + 1);
-        if (neo_is_blocked($call, $blocked) || in_array((string) $line['id'], $removed, true)) continue;
+        if (neo_is_blocked($call, $blocked) || in_array((string) $line['id'], $removed, true) || in_array($line['token'] ?? null, $blockedIds, true)) continue;
         $lines[] = $line;
     }
     usort($lines, fn($a, $b) => $a['id'] <=> $b['id']);
@@ -113,14 +116,27 @@ function chat_keep(string $dir, array $lines, int $next): void
     @chmod("$dir/lines.json", 0600);
 }
 
+/** Whether a line of this token's hash is among the kept ones: an installation that said lines before the rule came. */
+function chat_said_before(string $dir, string $hash): bool
+{
+    $kept = json_decode((string) @file_get_contents("$dir/lines.json"), true);
+    foreach (is_array($kept) && is_array($kept['lines'] ?? null) ? $kept['lines'] : [] as $line) {
+        if (is_array($line) && ($line['token'] ?? null) === $hash) return true;
+    }
+    return false;
+}
+
 function chat_say(string $dir, array $in, int $now): never
 {
     if (is_file("$dir/closed")) neo_refuse(403, 'closed');
-    $hash = neo_token_hash($in['token'] ?? null);
+    $hash = neo_id_hash($in['token'] ?? null);
     $call = neo_call($in['call'] ?? null);
     $text = neo_line($in['text'] ?? null, MAX_TEXT, TEXT_KEPT, EMOJI_KEPT, CHAT_FILLERS);
     if ($hash === null || $call === null || $text === null || $text === '') neo_refuse(400, 'bad_request');
     if (neo_is_blocked($call, neo_blocked())) neo_refuse(403, 'closed');
+    $known = neo_id_state($hash, $now);
+    if ($known === 'blocked') neo_refuse(403, 'closed');
+    if ($known !== 'ok' && !chat_said_before($dir, $hash)) neo_refuse(403, $known);
     if (!neo_allowed($dir, neo_address(), $now, 'rate.json', RATE_PER_ADDRESS, RATE_IN_ALL, RATE_WINDOW_SEC)) {
         neo_refuse(429, 'rate', ['Retry-After: ' . RATE_WINDOW_SEC]);
     }

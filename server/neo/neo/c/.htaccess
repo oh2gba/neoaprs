@@ -1,0 +1,7 @@
+# The chats of Neo (say.php writes them whole): plain files, read with their ETag, never cached unasked.
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-cache"
+</IfModule>
+<FilesMatch "\.part$">
+  Require all denied
+</FilesMatch>

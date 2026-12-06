@@ -45,6 +45,20 @@ if (!is_file($log) || (int) filesize($log) < 5 * 1024 * 1024) {
     @file_put_contents($log, $line, FILE_APPEND | LOCK_EX);
 }
 
+// Where the site has private/ (neo.oh2gba.eu), the first time an installation's number is seen is
+// kept as a file named by the number's SHA-256, holding that time: Sked and Neo take a line from
+// that installation ten minutes after it (private/neo.php).
+if (strlen($id) === 32 && is_dir(__DIR__ . '/private')) {
+    $ids = __DIR__ . '/private/ids';
+    if (is_dir($ids) || @mkdir($ids, 0700)) {
+        $first = @fopen($ids . '/' . hash('sha256', $id), 'x');
+        if ($first !== false) {
+            fwrite($first, (string) time());
+            fclose($first);
+        }
+    }
+}
+
 // The version, the platform and the number also go to the status application on this account,
 // which shows them on status.oh2gba.eu. Its library connects with its own
 // credentials; a missing or failing library must never change the answer.

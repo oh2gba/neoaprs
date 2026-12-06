@@ -1,0 +1,439 @@
+"""Neo's server (server/neo/neo/say.php, tick.php and private/neo.php) under PHP's web server on the
+loopback, in a folder laid out as the site is, with the Claude API, the mail and the worker's own
+request to tick.php stood in for: a line is answered, feedback is thanked, whatever keeps Claude from
+answering gives the fixed reply, an old version is told to update, and only an installation the update
+check saw ten minutes ago may write."""
+
+import fcntl
+import hashlib
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from neoaprs.updatefetch import multipart
+from tests.support.phpserver import PHP, free_port
+from tests.support.ptyline import posix_only
+
+pytestmark = posix_only
+
+ROOT = Path(__file__).resolve().parent.parent
+LATEST = "0.40.0"
+STUB = """<?php
+// The Claude API, the mail and the worker's request to tick.php, stood in for. claude.json says what
+// the API answers: {"status", "body"}, or {"none": true} for no answer in time; each request goes to
+// requests.jsonl with the key it carried.
+putenv('NEO_PRIVATE=' . getenv('TEST_NEO_PRIVATE'));
+function neo_claude_call(string $key, string $json): ?array
+{
+    $folder = getenv('TEST_FOLDER');
+    file_put_contents("$folder/requests.jsonl", json_encode(['key' => $key, 'request' => json_decode($json, true)]) . "\\n", FILE_APPEND);
+    $said = json_decode((string) file_get_contents("$folder/claude.json"), true);
+    if (!empty($said['delay'])) usleep((int) ($said['delay'] * 1000000));
+    return !empty($said['none']) ? null : [(int) $said['status'], (string) $said['body']];
+}
+function neo_send_mail(string $subject, string $body): bool
+{
+    file_put_contents(getenv('TEST_FOLDER') . '/mails.jsonl', json_encode(['subject' => $subject, 'body' => $body]) . "\\n", FILE_APPEND);
+    return true;
+}
+function neo_kick(): void
+{
+    file_put_contents(getenv('TEST_FOLDER') . '/kicks', 'k', FILE_APPEND);
+}
+"""
+
+
+def claude_says(kind: str, reply: str) -> dict[str, Any]:
+    body = {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-5-5",
+        "stop_reason": "end_turn",
+        "content": [{"type": "text", "text": json.dumps({"kind": kind, "reply": reply})}],
+        "usage": {"input_tokens": 10, "output_tokens": 10},
+    }
+    return {"status": 200, "body": json.dumps(body)}
+
+
+def install_id() -> str:
+    return secrets.token_hex(16)
+
+
+def digest(ident: str) -> str:
+    return hashlib.sha256(ident.encode()).hexdigest()
+
+
+class Server:
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+        self.site = folder / "site"
+        self.private = folder / "neo-private"
+        self.store = self.site / "private" / "neo"
+        self.process: subprocess.Popen[bytes] | None = None
+        self.port = free_port()
+
+    def start(self) -> None:
+        (self.site / "private").mkdir(parents=True)
+        (self.site / "log").mkdir()
+        shutil.copytree(ROOT / "server" / "neo" / "neo", self.site / "neo")
+        for name in ("endpoint.php", "neo.php"):
+            shutil.copy(ROOT / "server" / "neo" / "private" / name, self.site / "private" / name)
+        for name in ("latest.php", "version.php"):
+            shutil.copy(ROOT / "server" / name, self.site / name)
+        (self.site / "log" / "latest.json").write_text(json.dumps({"version": LATEST}))
+        self.private.mkdir()
+        (self.private / "claude.key").write_text("sk-test-key\n")
+        (self.private / "pack.txt").write_text("THE MANUAL\n")
+        (self.folder / "stub.php").write_text(STUB, encoding="utf-8")
+        self.claude(claude_says("question", "Open Settings, Radio."))
+        environment = {
+            "PATH": os.environ["PATH"],
+            "TEST_FOLDER": str(self.folder),
+            "TEST_NEO_PRIVATE": str(self.private),
+            "PHP_CLI_SERVER_WORKERS": "2",
+        }
+        assert PHP is not None
+        for _ in range(3):
+            self.process = subprocess.Popen(
+                [PHP, "-S", f"127.0.0.1:{self.port}", "-t", str(self.site)]
+                + ["-d", f"auto_prepend_file={self.folder / 'stub.php'}", "-d", f"upload_tmp_dir={self.folder}"]
+                + ["-d", "upload_max_filesize=12M", "-d", "post_max_size=13M"],
+                env=environment,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline and self.process.poll() is None:
+                try:
+                    socket.create_connection(("127.0.0.1", self.port), timeout=0.2).close()
+                    return
+                except OSError:
+                    time.sleep(0.05)
+            if self.process.poll() is None:
+                break
+            self.port = free_port()
+        raise AssertionError("php did not start")
+
+    def stop(self) -> None:
+        if self.process is not None:
+            self.process.terminate()
+            self.process.wait(10)
+
+    def claude(self, said: dict[str, Any]) -> None:
+        (self.folder / "claude.json").write_text(json.dumps(said))
+
+    def seen(self, ident: str, seconds_ago: float = 3600) -> str:
+        ids = self.site / "private" / "ids"
+        ids.mkdir(parents=True, exist_ok=True)
+        (ids / digest(ident)).write_text(str(int(time.time() - seconds_ago)))
+        return ident
+
+    def say(
+        self,
+        ident: str,
+        text: str = "How do I set my call?",
+        version: str = LATEST,
+        bundle: bytes | None = None,
+        logs: str = "summary: all well",
+        method: str = "POST",
+    ) -> tuple[int, dict[str, Any]]:
+        fields = {"id": ident, "version": version, "platform": "linux", "lang": "fi", "text": text, "logs": logs}
+        kind, body = multipart(fields, {} if bundle is None else {"bundle": ("support.zip", bundle)})
+        return self.request("neo/say.php", body, kind, method)
+
+    def tick(self) -> tuple[int, dict[str, Any]]:
+        return self.request("neo/tick.php", b"", "application/x-www-form-urlencoded", "POST")
+
+    def request(self, path: str, body: bytes, kind: str, method: str) -> tuple[int, dict[str, Any]]:
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/{path}", data=body, method=method, headers={"Content-Type": kind}
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                assert response.headers["Content-Type"] == "application/json; charset=utf-8"
+                return response.status, json.loads(response.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    def chat_file(self, ident: str) -> Path:
+        return self.site / "neo" / "c" / f"{digest(ident)}.json"
+
+    def served(self, ident: str) -> dict[str, Any]:
+        """The chat as the program reads it: the static file, no PHP."""
+        url = f"http://127.0.0.1:{self.port}/neo/c/{digest(ident)}.json"
+        with urllib.request.urlopen(url, timeout=10) as response:
+            return dict(json.loads(response.read()))
+
+    def answered(self, ident: str, lines: int) -> dict[str, Any]:
+        """The chat once it has `lines` lines and none is still on its way (the worker runs after the answer)."""
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            try:
+                chat = json.loads(self.chat_file(ident).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                chat = {"lines": []}
+            if len(chat["lines"]) >= lines and all(line.get("state", "done") == "done" for line in chat["lines"]):
+                if not list((self.store / "queue").glob("*.json")) and not self.worker_busy():
+                    return dict(chat)
+            time.sleep(0.05)
+        raise AssertionError(f"the chat did not get {lines} lines: {self.chat_file(ident).read_text()}")
+
+    def worker_busy(self) -> bool:
+        lock = self.store / "worker.lock"
+        if not lock.exists():
+            return False
+        with lock.open("r") as h:
+            try:
+                fcntl.flock(h, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return True
+            fcntl.flock(h, fcntl.LOCK_UN)
+        return False
+
+    def mails(self) -> list[dict[str, str]]:
+        path = self.folder / "mails.jsonl"
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+    def requests(self) -> list[dict[str, Any]]:
+        path = self.folder / "requests.jsonl"
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+    def listed(self) -> list[dict[str, Any]]:
+        path = self.store / "list.jsonl"
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+    def log(self) -> str:
+        path = self.site / "private" / "logs" / "neo.log"
+        return path.read_text() if path.exists() else ""
+
+
+@pytest.fixture
+def server(tmp_path: Path) -> Iterator[Server]:
+    if PHP is None:
+        pytest.skip("needs php")
+    served = Server(tmp_path)
+    served.start()
+    yield served
+    served.stop()
+
+
+def test_a_question_is_answered_in_the_chat_file_that_is_named_by_the_hash_of_the_id(server: Server) -> None:
+    ident = server.seen(install_id())
+    code, answer = server.say(ident, bundle=b"PK\x03\x04" + b"zip" * 10, logs="LOG LINE 1\nradio heard OH2XYZ")
+    assert code == 200 and answer["ok"] is True and answer["state"] == "queued"
+    [line] = answer["chat"]["lines"]
+    assert (line["id"], line["from"], line["text"], line["state"]) == (1, "user", "How do I set my call?", "queued")
+    chat = server.answered(ident, 2)
+    assert chat == server.served(ident), "the chat is a static file"
+    user, neo = chat["lines"]
+    assert user["state"] == "done" and neo == {"id": 2, "at": neo["at"], "from": "neo", "text": "Open Settings, Radio."}
+    served = server.chat_file(ident).read_text(encoding="utf-8")
+    assert ident not in served and "LOG LINE" not in served, "neither the id nor the logs are served"
+    [asked] = server.requests()
+    assert asked["key"] == "sk-test-key"
+    request = asked["request"]
+    assert request["model"] == "claude-sonnet-5-5"
+    assert request["system"][1] == {"type": "text", "text": "THE MANUAL\n", "cache_control": {"type": "ephemeral"}}
+    assert request["output_config"]["format"]["type"] == "json_schema"
+    [message] = request["messages"]
+    assert message["role"] == "user"
+    for part in ("Language of the reply: fi", f"NeoAPRS {LATEST} on linux", "LOG LINE 1", "How do I set my call?"):
+        assert part in message["content"]
+    [mail] = server.mails()
+    assert mail["subject"] == f"[answered] Neo, installation {digest(ident)[:8]}"
+    assert "How do I set my call?" in mail["body"] and "Open Settings, Radio." in mail["body"]
+    [entry] = server.listed()
+    assert entry["kind"] == "answered" and entry["hash"] == digest(ident) and entry["bundle"].endswith(".zip")
+    assert (server.store / "bundles" / entry["bundle"]).read_bytes().startswith(b"PK\x03\x04")
+
+
+def test_the_chat_so_far_goes_with_the_next_line(server: Server) -> None:
+    ident = server.seen(install_id())
+    server.say(ident, "first question")
+    server.answered(ident, 2)
+    server.say(ident, "second question")
+    chat = server.answered(ident, 4)
+    assert [line["id"] for line in chat["lines"]] == [1, 2, 3, 4]
+    content = server.requests()[1]["request"]["messages"][0]["content"]
+    assert "Person: first question\nNeo: Open Settings, Radio." in content
+    assert content.count("second question") == 1
+
+
+def test_feedback_is_thanked_and_kept_for_the_project(server: Server) -> None:
+    ident = server.seen(install_id())
+    server.claude(claude_says("feedback", "Thank you, it is passed on."))
+    server.say(ident, "Please add a dark map")
+    chat = server.answered(ident, 2)
+    assert chat["lines"][1]["text"] == "Thank you, it is passed on."
+    assert server.mails()[0]["subject"].startswith("[feedback] ")
+    assert server.listed()[0]["kind"] == "feedback" and server.listed()[0]["line"] == "Please add a dark map"
+
+
+@pytest.mark.parametrize(
+    ("setup", "reason"),
+    [
+        ("no_key", "no key"),
+        ("off", "switched off"),
+        ("error", "status 529 (overloaded_error)"),
+        ("none", "no answer in 100 s"),
+        ("ceiling", "the month ceiling"),
+        ("pace", "the pace of 2 calls a minute"),
+        ("form", "an answer not of the form asked"),
+        ("refusal", "stop reason refusal"),
+    ],
+)
+def test_whatever_keeps_claude_from_answering_gives_the_fixed_reply_and_its_reason_in_the_log(
+    server: Server, setup: str, reason: str
+) -> None:
+    ident = server.seen(install_id())
+    server.store.mkdir(parents=True, exist_ok=True)
+    now = int(time.time())
+    if setup == "no_key":
+        (server.private / "claude.key").unlink()
+    elif setup == "off":
+        (server.store / "off").write_text("")
+    elif setup == "error":
+        server.claude({"status": 529, "body": json.dumps({"type": "error", "error": {"type": "overloaded_error"}})})
+    elif setup == "none":
+        server.claude({"none": True})
+    elif setup == "ceiling":
+        (server.store / "calls.json").write_text(json.dumps({"month": time.strftime("%Y-%m", time.gmtime()), "count": 300, "recent": []}))
+    elif setup == "pace":
+        (server.store / "calls.json").write_text(json.dumps({"month": "", "count": 0, "recent": [now - 30, now - 29]}))
+    elif setup == "form":
+        server.claude({"status": 200, "body": json.dumps({"stop_reason": "end_turn", "content": [{"type": "text", "text": "plain words"}]})})
+    elif setup == "refusal":
+        server.claude({"status": 200, "body": json.dumps({"stop_reason": "refusal", "content": []})})
+    server.say(ident)
+    chat = server.answered(ident, 2)
+    assert chat["lines"][1] == {"id": 2, "at": chat["lines"][1]["at"], "from": "neo", "code": "received"}
+    assert server.mails()[0]["subject"].startswith("[waiting] ")
+    assert reason in server.log()
+    called = setup in ("error", "none", "form", "refusal")
+    assert len(server.requests()) == (1 if called else 0)
+
+
+def test_an_older_version_is_asked_to_update_at_once_and_claude_is_not_called(server: Server) -> None:
+    ident = server.seen(install_id())
+    code, answer = server.say(ident, version="0.36.0")
+    assert code == 200 and answer["state"] == "done"
+    assert [(line["from"], line.get("code"), line.get("state")) for line in answer["chat"]["lines"]] == [
+        ("user", None, "done"),
+        ("neo", "update", None),
+    ]
+    assert server.requests() == [] and not list((server.store / "queue").glob("*"))
+    assert server.mails()[0]["subject"].startswith("[waiting] ")
+    assert server.say(ident, version="0.40.1.dev3")[1]["state"] == "queued", "a newer one is no older one"
+
+
+def test_only_an_installation_the_update_check_saw_ten_minutes_ago_may_write(server: Server) -> None:
+    assert server.say(install_id()) == (403, {"ok": False, "reason": "unknown"})
+    young = server.seen(install_id(), seconds_ago=540)
+    assert server.say(young) == (403, {"ok": False, "reason": "young"})
+    blocked = server.seen(install_id())
+    (server.site / "private" / "ids" / "blocked.txt").write_text(digest(blocked) + "\n")
+    assert server.say(blocked) == (403, {"ok": False, "reason": "blocked"})
+    assert list((server.site / "neo" / "c").glob("*.json")) == []
+    for bad in ("A" * 32, "0", ""):
+        assert server.say(bad) == (400, {"ok": False, "reason": "bad_request"})
+    assert server.say(server.seen(install_id()), text="  ​ ") == (400, {"ok": False, "reason": "bad_request"})
+    assert server.say(server.seen(install_id()), method="GET")[0] == 405
+
+
+def test_twenty_lines_a_day_from_one_installation(server: Server) -> None:
+    ident = server.seen(install_id())
+    today = time.strftime("%Y-%m-%dT00:00:01Z", time.gmtime())
+    lines = [{"id": n, "at": today, "from": "user", "text": "x", "state": "done"} for n in range(1, 21)]
+    server.chat_file(ident).parent.mkdir(parents=True, exist_ok=True)
+    server.chat_file(ident).write_text(json.dumps({"v": 1, "lines": lines}))
+    assert server.say(ident) == (429, {"ok": False, "reason": "day"})
+
+
+def test_one_worker_at_a_time_and_the_next_run_is_asked_for_while_the_queue_is_not_empty(server: Server) -> None:
+    first, second = server.seen(install_id()), server.seen(install_id())
+    server.store.mkdir(parents=True, exist_ok=True)
+    with (server.store / "worker.lock").open("w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        assert server.say(first)[1]["state"] == "queued"
+        assert server.say(second)[1]["state"] == "queued"
+        assert server.requests() == [], "another worker runs: these wait in the queue"
+        fcntl.flock(held, fcntl.LOCK_UN)
+    server.tick()
+    deadline = time.monotonic() + 20
+    while len(server.requests()) < 1 or server.worker_busy():
+        assert time.monotonic() < deadline
+        time.sleep(0.05)
+    assert len(server.requests()) == 1, "one line a run"
+    assert (server.folder / "kicks").read_text() == "k", "the run asks for the next"
+    server.tick()
+    server.answered(first, 2)
+    server.answered(second, 2)
+
+
+def test_a_line_whose_runs_never_finished_gets_the_fixed_reply(server: Server) -> None:
+    ident = server.seen(install_id())
+    queue = server.store / "queue"
+    queue.mkdir(parents=True)
+    chat = {"v": 1, "lines": [{"id": 1, "at": "2026-12-06T10:00:00Z", "from": "user", "text": "hi", "state": "working"}]}
+    server.chat_file(ident).parent.mkdir(parents=True, exist_ok=True)
+    server.chat_file(ident).write_text(json.dumps(chat))
+    item = {"hash": digest(ident), "line": 1, "text": "hi", "version": LATEST, "platform": "linux", "lang": "en", "tries": 2}
+    (queue / "20261206-100000-aaaaaa.json").write_text(json.dumps(item))
+    server.tick()
+    assert server.answered(ident, 2)["lines"][1]["code"] == "received"
+    assert server.requests() == []
+
+
+def test_our_own_line_from_the_outbox_goes_into_the_chat(server: Server) -> None:
+    ident = install_id()
+    outbox = server.store / "outbox"
+    outbox.mkdir(parents=True)
+    (outbox / f"{digest(ident)}.1733480000.txt").write_text("Hello from the project.\nSecond line.")
+    (outbox / "not-a-hash.1.txt").write_text("dropped")
+    server.tick()
+    chat = server.answered(ident, 1)
+    assert chat["lines"] == [{"id": 1, "at": chat["lines"][0]["at"], "from": "neo", "text": "Hello from the project.\nSecond line."}]
+    assert list(outbox.iterdir()) == []
+
+
+def test_logs_and_bundles_go_after_thirty_days_the_chat_stays(server: Server) -> None:
+    ident = server.seen(install_id())
+    for kind in ("logs", "bundles"):
+        old = server.store / kind / "old"
+        old.parent.mkdir(parents=True, exist_ok=True)
+        old.write_text("x")
+        os.utime(old, (time.time() - 31 * 86400,) * 2)
+    server.say(ident)
+    server.answered(ident, 2)
+    assert not (server.store / "logs" / "old").exists() and not (server.store / "bundles" / "old").exists()
+    assert len(list((server.store / "logs").iterdir())) == 1
+
+
+def test_the_update_check_keeps_when_it_first_saw_an_installation(server: Server) -> None:
+    ident = install_id()
+
+    def check(sent: str) -> None:
+        with urllib.request.urlopen(f"http://127.0.0.1:{server.port}/version.php?v=0.40.0&os=linux&id={sent}", timeout=10) as r:
+            assert json.loads(r.read())["version"] == LATEST
+
+    check(ident)
+    kept = server.site / "private" / "ids" / digest(ident)
+    first = kept.read_text()
+    assert abs(int(first) - time.time()) < 60
+    kept.write_text(str(int(first) - 1000))
+    check(ident)
+    assert kept.read_text() == str(int(first) - 1000), "the first time stays"
+    check("0")
+    assert len(list(kept.parent.iterdir())) == 1, "a run not counted is not kept"

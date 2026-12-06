@@ -11,8 +11,11 @@
 #                             api/v1/skeds.php, the chat's endpoint api/v1/chat.php, what both
 #                             share (private/endpoint.php), the satellites' endpoint
 #                             api/v1/satellites.php with its list private/satellites-list.json, and
-#                             private/.htaccess)
-#                             to neo.oh2gba.eu
+#                             private/.htaccess, and Neo: neo/say.php, neo/tick.php with their
+#                             .user.ini and neo/c/.htaccess, private/neo.php)
+#                             to neo.oh2gba.eu; and outside the web root, in /neo-private/ beside
+#                             public_html (mode 600): Neo's pack, made now by scripts/neo-pack from
+#                             this checkout, and the Claude API key (neo_claude_api in Bitwarden)
 #   server/deploy.sh --list   # show what would be uploaded, don't touch the network
 #
 # Only these files, and of the folders only what git tracks (`git ls-files`): an untracked or
@@ -30,6 +33,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
 SITE="$(cd "$ROOT/../site" && pwd)"
 OLD="${VERSION_PAGE_REMOTE:-/public_html/oh2gba.eu/neoaprs}"
 NEO="${PROJECT_PAGE_REMOTE:-/public_html/neo}"
+PRIV="${NEO_PRIVATE_REMOTE:-/neo-private}"  # Neo's pack and key, outside the web root (server/neo/private/neo.php neo_private)
 PAGE=(version.php latest.php log/.htaccess)
 GONE=(download.php)  # files of earlier versions of the version page, removed from the old folder at each upload
 
@@ -81,7 +85,7 @@ done
 with_site=0
 case "${1:-}" in
   --site) with_site=1; refuse_odd; say_skipped ;;
-  --list) with_site=1; refuse_odd; say_skipped; manifest | awk -F'\t' '{printf "  %s\n", $2}'; exit 0 ;;
+  --list) with_site=1; refuse_odd; say_skipped; manifest | awk -F'\t' '{printf "  %s\n", $2}'; printf '  %s/pack.txt\n  %s/claude.key\n' "$PRIV" "$PRIV"; exit 0 ;;
   "") ;;
   *) echo "deploy.sh: unknown option $1" >&2; exit 2 ;;
 esac
@@ -106,6 +110,17 @@ ARGS=()
 for f in "${GONE[@]}"; do ARGS+=(-Q "*rm $OLD/$f"); done
 n=0
 while IFS=$'\t' read -r local remote; do ARGS+=(-T "$local" "sftp://$FH$remote"); n=$((n + 1)); done < <(manifest)
+if [ "$with_site" = 1 ]; then
+  NEOWORK="$(umask 077; mktemp -d)"
+  trap 'rm -rf "$NEOWORK"' EXIT
+  python3 "$ROOT/../scripts/neo-pack" "$NEOWORK/pack.txt" >/dev/null
+  ARGS+=(-T "$NEOWORK/pack.txt" "sftp://$FH$PRIV/pack.txt" -Q "-chmod 600 $PRIV/pack.txt"); n=$((n + 1))
+  if (umask 077; sec neo_claude_api > "$NEOWORK/claude.key") 2>/dev/null && [ -s "$NEOWORK/claude.key" ]; then
+    ARGS+=(-T "$NEOWORK/claude.key" "sftp://$FH$PRIV/claude.key" -Q "-chmod 600 $PRIV/claude.key"); n=$((n + 1))
+  else
+    echo "deploy.sh: no neo_claude_api in Bitwarden: the key on the server stays as it is (none: Neo gives the fixed reply)" >&2
+  fi
+fi
 
 echo "$n files in one session -> $OLD and $NEO"
 fcurl -sS --max-time 600 --ftp-create-dirs "${ARGS[@]}" >/dev/null

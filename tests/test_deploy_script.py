@@ -20,7 +20,12 @@ echo '[{"key":"ftp_server","value":"host.invalid"},{"key":"ftp_login","value":"u
 """
 CURL = """#!/usr/bin/env bash
 printf '%s\\n' "$@" > "$CURL_ARGS"
+for a in "$@"; do case "$a" in */claude.key) if [ -f "$a" ]; then cp "$a" "$CURL_ARGS.key"; fi ;; esac; done
 """
+PACK_SCRIPT = """import sys
+open(sys.argv[1], "w").write("THE PACK\\n")
+"""
+KEYED_BWS = BWS.replace("}]'", '},{"key":"neo_claude_api","value":"sk-made-up-key"}]\'')
 TRACKED = [
     "server/version.php",
     "server/latest.php",
@@ -61,6 +66,8 @@ def repo(tmp_path: Path) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"{name}\n", encoding="utf-8")
     shutil.copy(SCRIPT, made / "server" / "deploy.sh")
+    (made / "scripts").mkdir()
+    (made / "scripts" / "neo-pack").write_text(PACK_SCRIPT, encoding="utf-8")
     (made / ".gitignore").write_text("site/notes/\n", encoding="utf-8")
     git(made, "init", "-q")
     git(made, "add", "--", *TRACKED, "server/deploy.sh", ".gitignore")
@@ -90,6 +97,7 @@ def run(repo: Path, tools: Path, *args: str) -> tuple[subprocess.CompletedProces
         # (a folder whose .git is gone is no checkout, even inside one: --basetemp under work/
         # puts it in this tree)
         "GIT_CEILING_DIRECTORIES": str(repo.parent),
+        "TMPDIR": str(repo.parent),
     }
     done = subprocess.run(
         ["bash", str(repo / "server" / "deploy.sh"), *args], capture_output=True, text=True, env=env, timeout=60
@@ -102,7 +110,13 @@ def test_the_site_upload_has_the_tracked_files_and_not_an_untracked_ignored_or_d
 ) -> None:
     done, args = run(repo, tools, "--site")
     assert done.returncode == 0, done.stderr
-    sent = [Path(a).relative_to(repo).as_posix() for flag, a in zip(args, args[1:], strict=False) if flag == "-T"]
+    pairs = list(zip(args, args[1:], strict=False))
+    sent = [Path(a).relative_to(repo).as_posix() for flag, a in pairs if flag == "-T" and Path(a).is_relative_to(repo)]
+    assert [to for t, local, to in zip(args, args[1:], args[2:]) if t == "-T" and Path(local).name == "pack.txt"] == [
+        "sftp://host.invalid/neo-private/pack.txt"
+    ], "the pack goes outside the web root"
+    assert "-chmod 600 /neo-private/pack.txt" in args
+    assert "no neo_claude_api in Bitwarden" in done.stderr and not any("claude.key" in a for a in args)
     expected = {
         "server/version.php",
         "server/latest.php",
@@ -140,6 +154,8 @@ def test_the_list_shows_the_same_without_asking_the_network(repo: Path, tools: P
         "/public_html/neo/index.html" in listed
         and "/public_html/neo/private/.htaccess" in listed
         and "/public_html/neo/support/send.php" in listed
+        and "/neo-private/pack.txt" in listed
+        and "/neo-private/claude.key" in listed
     )
     assert not any(word in listed for word in ("draft.html", "leaked.txt", "ignored.txt", "send.php.orig", "gone.html"))
     assert "skipped, not tracked by git" in done.stderr and "draft.html" in done.stderr
@@ -351,3 +367,14 @@ def test_what_the_endpoints_share_goes_up_before_the_endpoints_that_need_it() ->
     shared = listed.index("/public_html/neo/private/endpoint.php")
     for name in ("skeds.php", "chat.php"):
         assert shared < listed.index(f"/public_html/neo/api/v1/{name}"), name
+
+
+def test_the_key_of_neo_goes_outside_the_web_root_from_a_file_that_is_gone_after(repo: Path, tools: Path) -> None:
+    (tools / "bws").write_text(KEYED_BWS, encoding="utf-8")
+    done, args = run(repo, tools, "--site")
+    assert done.returncode == 0, done.stderr
+    [local] = [flag for flag, to in zip(args, args[1:], strict=False) if to == "sftp://host.invalid/neo-private/claude.key"]
+    assert (repo.parent / "curl-args.txt.key").read_text().strip() == "sk-made-up-key"
+    assert "-chmod 600 /neo-private/claude.key" in args
+    assert not any("sk-made-up-key" in a for a in args), "the key is never on curl's command line"
+    assert not Path(local).exists(), "the file of the key is removed"
