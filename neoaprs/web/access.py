@@ -44,7 +44,17 @@ PROXY_HEADERS = ("X-Forwarded-For", "Forwarded", "X-Real-Ip", "X-Forwarded-Host"
 # Names of this computer a request may carry in its Host, besides loopback addresses.
 OWN_NAMES = ("localhost",)
 # Settings a page on another device may not change; they name a program or address the daemon uses.
-LOCAL_ONLY = frozenset({"messages/alert_command", "update/url", "map/source", "web/allowed_hosts", "web/proxy"})
+LOCAL_ONLY = frozenset(
+    {
+        "messages/alert_command",
+        "messages/alert_command_on",
+        "messages/alert_popup",
+        "update/url",
+        "map/source",
+        "web/allowed_hosts",
+        "web/proxy",
+    }
+)
 
 
 def new_key() -> str:

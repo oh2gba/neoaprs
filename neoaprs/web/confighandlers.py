@@ -28,7 +28,7 @@ from neoaprs.serialprobe import claim_value
 from .access import LOCAL_ONLY
 from .configwire import SetConfig
 from .dispatch import Ctx, UserError, command
-from .messagewire import AlertTest
+from .messagewire import AlertTest, PopupTest
 from .pageerrors import one_line
 from .session import Connection
 from .radioview import devices, holder_id, holder_name, one_device, removed_name
@@ -36,6 +36,7 @@ from .radioview import devices, holder_id, holder_name, one_device, removed_name
 log = logging.getLogger("neoaprs.web")
 SHOWN_VALUE = 200  # longest value a log line shows
 ALERT_COMMAND = "messages/alert_command"
+ALERT_POPUP = "messages/alert_popup"
 
 
 def shown(key: str, value: str) -> str:
@@ -389,13 +390,17 @@ async def alert_test(ctx: Ctx, cmd: AlertTest) -> None:
         raise UserError(f"{cmd.cmd}: {e}", e.code, e.key, e.params) from None
     except CodedError as e:
         raise UserError(f"{cmd.cmd}: {e}", e.code, None, e.params) from None
-    ctx.conn.send(
-        {
-            "type": "alert_result",
-            "ok": outcome.ok,
-            "outcome": outcome.kind,
-            "status": outcome.status,
-            "seconds": float(ctx.ctl.alerts.timeout_sec),
-            "line": outcome.first_line if outcome.kind == "exit" else "",
-        }
-    )
+    ctx.conn.send(outcome.told("command", ctx.ctl.alerts.timeout_sec))
+
+
+@command(PopupTest)
+async def popup_test(ctx: Ctx, cmd: PopupTest) -> None:
+    # Shows the pop-up at once; only for a page on this computer.
+    try:
+        refuse_from_afar(ctx.conn, [ALERT_POPUP])
+        outcome = await ctx.ctl.alerts.test_popup()
+    except SettingError as e:
+        raise UserError(f"{cmd.cmd}: {e}", e.code, e.key, e.params) from None
+    except CodedError as e:
+        raise UserError(f"{cmd.cmd}: {e}", e.code, None, e.params) from None
+    ctx.conn.send(outcome.told("popup", ctx.ctl.alerts.timeout_sec))

@@ -174,16 +174,24 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "`true` when a reverse proxy on this computer passes the page on: its `X-Forwarded-For` is the visitor's address and its `X-Forwarded-Proto` the scheme; while `false` a request through such a proxy is refused ([network.md](network.md#what-is-refused))",
     ),
     "messages/alert": (
-        "Settings tab, Notifications, On the NeoAPRS computer (Alert)",
-        "whether a message to you, and an alert you set on a station, runs `messages/alert_command` ([notifications.md](notifications.md))",
-    ),
-    "messages/alert_command": (
-        "Settings tab, Notifications, On the NeoAPRS computer (Command)",
-        "the shell line that is run (at most {alert_command} characters; empty runs nothing). The default shows a notification and plays a sound, in a form that suits the system",
+        "Settings tab, Notifications (Notify me of: Messages)",
+        "whether a message to you, and a reply of Neo, tells you ([notifications.md](notifications.md))",
     ),
     "messages/chat_alert": (
-        "Settings tab, Notifications (HF tests chat)",
-        "whether a new line of someone else in the chat of the HF tests tab tells you, as a message does: the alert command on the NeoAPRS computer and the page's own alert, once for the lines that came together ([notifications.md](notifications.md))",
+        "Settings tab, Notifications (Notify me of: Chats)",
+        "whether a new line of someone else in a chat tells you, Sked and the CQ chat of each radio, once for the lines that came together ([notifications.md](notifications.md))",
+    ),
+    "messages/alert_popup": (
+        "Settings tab, Notifications (Notification, on the NeoAPRS computer)",
+        "whether NeoAPRS shows its own silent pop-up on this computer for what tells you; there is no such row where the computer has no desktop, and on a Mac ([notifications.md](notifications.md))",
+    ),
+    "messages/alert_command_on": (
+        "Settings tab, Notifications (Command, on the NeoAPRS computer)",
+        "whether `messages/alert_command` is run for what tells you",
+    ),
+    "messages/alert_command": (
+        "Settings tab, Notifications (Command, on the NeoAPRS computer)",
+        "the shell line that is run (at most {alert_command} characters; empty runs nothing). It is empty by default",
     ),
     "map/radius_km": (
         "Settings tab, Map (Radius)",
@@ -275,12 +283,8 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
 }
 
-SHOWN = {"messages/alert_command": "a notification and a sound"}  # a default that is too long for a table
-
 
 def _default(key: str) -> str:
-    if key in SHOWN:
-        return SHOWN[key]
     text = cfg.Config().to_data()[key]
     return f"`{text}`" if text else EMPTY
 

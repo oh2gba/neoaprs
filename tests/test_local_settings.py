@@ -21,6 +21,8 @@ NETWORK = {"web/network": "true", "web/key": KEY}
 # a value for each, other than the one in force, that the setting itself takes
 NEW_VALUES = {
     "messages/alert_command": "exit 0",
+    "messages/alert_command_on": "true",
+    "messages/alert_popup": "false",
     "update/url": "https://updates.example.org/version.json",
     "map/source": "https://maps.example.org/planet.pmtiles",
     "web/allowed_hosts": "aprs.example.org",

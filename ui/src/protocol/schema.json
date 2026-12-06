@@ -2,10 +2,18 @@
   "$defs": {
     "AlertResultMsg": {
       "additionalProperties": false,
-      "description": "The answer to `alert_test`, when the command has ended or run out of its 20 s.",
+      "description": "The answer to `alert_test` and `popup_test`, when the command has ended or run out of its 20 s.",
       "properties": {
         "type": {
           "const": "alert_result",
+          "type": "string"
+        },
+        "test": {
+          "description": "which test it answers: the operator's command or the pop-up",
+          "enum": [
+            "command",
+            "popup"
+          ],
           "type": "string"
         },
         "ok": {
@@ -38,6 +46,7 @@
       },
       "required": [
         "type",
+        "test",
         "ok",
         "outcome",
         "status",
@@ -2642,7 +2651,7 @@
           "description": "how this daemon was installed, for the steps of an update"
         },
         "local": {
-          "description": "whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, update/url, map/source, web/allowed_hosts, web/proxy) and runs the alert's Test; a page of another device does not show them",
+          "description": "whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, messages/alert_command_on, messages/alert_popup, update/url, map/source, web/allowed_hosts, web/proxy) and runs the alert's Tests; a page of another device does not show them",
           "type": "boolean"
         },
         "topics": {
@@ -5436,6 +5445,21 @@
       "title": "PongMessage",
       "type": "object"
     },
+    "PopupTest": {
+      "additionalProperties": false,
+      "description": "Shows NeoAPRS's own pop-up for a made-up message (`APRS message from NEOAPRS`, the same text as `alert_test`), as it is shown for a real one: silent. `messages/alert_popup` is not asked: a test is explicit. Answers the page that asked with `alert_result` (`test` is `popup`), or with an `error` where this computer has no pop-up (`alert.no_popup`). A page of another device is refused with `setting.local_only`.",
+      "properties": {
+        "cmd": {
+          "const": "popup_test",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "title": "PopupTestCommand",
+      "type": "object"
+    },
     "PortRow": {
       "additionalProperties": false,
       "description": "A serial port the system lists, or a Bluetooth device paired with it (Linux; on Windows a paired Bluetooth serial port is a COM port of the system's list). Nothing was opened or connected to find it.",
@@ -8064,7 +8088,7 @@
     },
     "SetConfig": {
       "additionalProperties": false,
-      "description": "Changes settings. Every key and value is checked before anything is stored: the first that is wrong is answered with an `error` that names the key, and nothing changes. A key that is\nleft out keeps its value. The answer to a request that carries an `id` is `saved` with that `id`, once the settings are in force (the `config` topic is told again too, to every page), or an `error` that carries it; a request without an `id` is answered by the topic alone. `web/port` and `web/allowed_hosts` are read at the daemon's start, `web/network` (and with it the access key `web/key`) and `web/https` count at once, `station/*` move our own station on the\nmap. A radio's own setting is `radio/<id>/<key>` (a key of `radio_values`): it is checked by the field of its kind, stored with the rest in one write and restarts that radio\nalone where its driver says so; a radio that is none or removed is refused with `radio.unknown` (a removed one with its `name` and `removed` 1), a key its kind has not with `radio.no_setting` (its `name` and id,\n`radio`), `email/radio` changed to name no radio with `radio.unknown`, a device another radio holds or is set to, or the GPS receiver holds, with `radio.resource_held` (`resource`, `holder`, and the holder's\nid `held_by`, 0 for the GPS receiver), and the last radio that is on switched off with `radio.last_enabled` (the radio's id, `radio`), each with the key. A key of a radio's setting that does not name the\nradio (`serial/port`, `hf/enabled`) is refused with `setting.unknown`: the radio's own key is `radio/<id>/<key>`, its type and Enable are `radio_change`'s. A page of another device is refused with `setting.local_only` for `messages/alert_command`, `update/url`, `map/source`, `web/allowed_hosts` and `web/proxy`.",
+      "description": "Changes settings. Every key and value is checked before anything is stored: the first that is wrong is answered with an `error` that names the key, and nothing changes. A key that is\nleft out keeps its value. The answer to a request that carries an `id` is `saved` with that `id`, once the settings are in force (the `config` topic is told again too, to every page), or an `error` that carries it; a request without an `id` is answered by the topic alone. `web/port` and `web/allowed_hosts` are read at the daemon's start, `web/network` (and with it the access key `web/key`) and `web/https` count at once, `station/*` move our own station on the\nmap. A radio's own setting is `radio/<id>/<key>` (a key of `radio_values`): it is checked by the field of its kind, stored with the rest in one write and restarts that radio\nalone where its driver says so; a radio that is none or removed is refused with `radio.unknown` (a removed one with its `name` and `removed` 1), a key its kind has not with `radio.no_setting` (its `name` and id,\n`radio`), `email/radio` changed to name no radio with `radio.unknown`, a device another radio holds or is set to, or the GPS receiver holds, with `radio.resource_held` (`resource`, `holder`, and the holder's\nid `held_by`, 0 for the GPS receiver), and the last radio that is on switched off with `radio.last_enabled` (the radio's id, `radio`), each with the key. A key of a radio's setting that does not name the\nradio (`serial/port`, `hf/enabled`) is refused with `setting.unknown`: the radio's own key is `radio/<id>/<key>`, its type and Enable are `radio_change`'s. A page of another device is refused with `setting.local_only` for `messages/alert_command`, `messages/alert_command_on`, `messages/alert_popup`, `update/url`, `map/source`, `web/allowed_hosts` and `web/proxy`.",
       "properties": {
         "cmd": {
           "const": "set_config",
@@ -9577,6 +9601,10 @@
           "description": "the version of Hamlib whose rigctld this installation carries, for About; empty where it carries none",
           "type": "string"
         },
+        "popup": {
+          "description": "whether this computer can show NeoAPRS's own pop-up for an alert (Windows; Linux with a notifier and a desktop's session): the Settings page offers the Notification row of the computer only then. A Mac and a computer without a desktop (a container, a service on a bare machine) have none",
+          "type": "boolean"
+        },
         "new_object_radios": {
           "description": "the radios a new object is ticked for (their ids, ascending), when `object_set` names none: with one radio that can send, that one; else those of the object saved last with radios named while one of them is on, else the first radio that can send",
           "items": {
@@ -9672,6 +9700,7 @@
         "email_radio",
         "unavailable_types",
         "hamlib",
+        "popup",
         "new_object_radios",
         "new_bulletin_radios",
         "new_bulletin_hours",
@@ -10767,6 +10796,7 @@
           "packet_stats": "#/$defs/PacketStats",
           "page_error": "#/$defs/PageError",
           "ping": "#/$defs/Ping",
+          "popup_test": "#/$defs/PopupTest",
           "position_history": "#/$defs/PositionHistory",
           "qru_ask": "#/$defs/AskQru",
           "query": "#/$defs/QueryStation",
@@ -10927,6 +10957,9 @@
         },
         {
           "$ref": "#/$defs/AlertTest"
+        },
+        {
+          "$ref": "#/$defs/PopupTest"
         },
         {
           "$ref": "#/$defs/BulletinDelete"

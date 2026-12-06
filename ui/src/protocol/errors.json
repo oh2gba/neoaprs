@@ -1,6 +1,7 @@
 {
  "alert.km_range": {"params": ["km", "max", "min"], "text": ["the distance of an alert is {min} to {max} km, not {km}"]},
  "alert.no_command": {"params": [], "text": ["no alert command"]},
+ "alert.no_popup": {"params": [], "text": ["no pop-up here"]},
  "alert.own": {"params": ["call"], "text": ["{call} is our own: an alert is for another station"]},
  "beacon.no_fix": {"params": [], "text": ["no beacon: {*}"]},
  "beacon.no_position": {"params": [], "text": ["set your position first"]},

@@ -35,7 +35,6 @@ from neoaprs import (
     updatedownload,
     updatefetch,
 )
-from neoaprs.alertcommand import DEFAULT_ALERT_COMMAND
 from neoaprs.claims import Claims
 from neoaprs.config import Config
 from neoaprs.gpsfeed import GpsFeed
@@ -746,18 +745,18 @@ async def test_a_map_server_that_sends_the_cut_on_to_another_computer_is_not_fol
         )  # type: ignore[arg-type]
 
 
-async def test_the_default_alert_command_is_not_run_and_the_operators_own_is(
+async def test_the_popup_is_not_shown_and_the_operators_own_command_is_run(
     under_the_switch: None, doors: Doors, tmp_path: Path
 ) -> None:
     message = MessageRecord(0, FixedClock()(), "in", "OH2RDG-7", "OH2GBA", "Moi", "12", "received")
-    config = replace(ON_AIR, messages_alert=True, messages_alert_command=f"  {DEFAULT_ALERT_COMMAND} ")
-    alerts = Alerts(lambda: config, FixedClock(), TIMEOUT_SEC)
+    config = replace(ON_AIR, messages_alert=True, messages_alert_popup=True, messages_alert_command_on=False)
+    alerts = Alerts(lambda: config, FixedClock(), TIMEOUT_SEC, can_popup=lambda: True)
     remember_stop(alerts.stop)
     alerts.alert(message)
     assert len(alerts._tasks) == 0 and doors.started == []
-    with pytest.raises(ValueError, match="no alert command"):
-        await alerts.test()
-    assert doors.started == [], "neither the alert nor its test button started the notifier or the player"
+    with pytest.raises(ValueError, match="no pop-up here"):
+        await alerts.test_popup()
+    assert doors.started == [], "neither the alert nor its test button started the notifier"
     out = tmp_path / "alert.txt"
     config = replace(config, messages_alert_command=writing(out))
     assert (await alerts.test()).ok and out.read_text(encoding="utf-8").splitlines()[0] == "NEOAPRS"

@@ -90,6 +90,8 @@ export const CONFIG_KEYS = [
   "beacon/interval_min",
   "messages/chat_alert",
   "messages/alert",
+  "messages/alert_popup",
+  "messages/alert_command_on",
   "messages/alert_command",
   "status/source",
   "status/interval_min",

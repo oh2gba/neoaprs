@@ -277,10 +277,17 @@ class AlertTest(_Command):
     cmd: Literal["alert_test"]
 
 
+class PopupTest(_Command):
+    """Shows NeoAPRS's own pop-up for a made-up message (`APRS message from NEOAPRS`, the same text as `alert_test`), as it is shown for a real one: silent. `messages/alert_popup` is not asked: a test is explicit. Answers the page that asked with `alert_result` (`test` is `popup`), or with an `error` where this computer has no pop-up (`alert.no_popup`). A page of another device is refused with `setting.local_only`."""
+
+    cmd: Literal["popup_test"]
+
+
 class AlertResultMsg(_Message):
-    """The answer to `alert_test`, when the command has ended or run out of its 20 s."""
+    """The answer to `alert_test` and `popup_test`, when the command has ended or run out of its 20 s."""
 
     type: Literal["alert_result"]
+    test: Literal["command", "popup"] = Field(description="which test it answers: the operator's command or the pop-up")
     ok: bool = Field(description="the command ended with exit code 0")
     outcome: Literal["ran", "exit", "timeout", "no_start"] = Field(
         description="how it ended, which the page says in its words: `ran` it worked; `exit` it ended with the exit code `status`; `timeout` it did not end within `seconds` and was killed; `no_start` it could not start (the log says why)"

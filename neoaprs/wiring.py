@@ -90,6 +90,7 @@ def wire(parts: Services) -> None:
     parts.config_changed.connect(parts.stationalerts.settings_changed)
     parts.stationalerts.fired.connect(parts.alerts.station)
     parts.chat.fresh.connect(parts.alerts.chat)
+    parts.neo.fresh.connect(parts.alerts.neo)
     wired: list[object] = []
     parts.radios.wire = lambda radio: wire_radio(parts, radio, wired)
     # Each radio's modem and card take the transmit gain and levels live.

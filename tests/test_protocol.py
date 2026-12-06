@@ -653,6 +653,7 @@ MESSAGE_EXAMPLES: dict[str, list[dict[str, Any]]] = {
                 "message": "Fixes the map download",
             },
             "message_key": "A1B2 C3D4 E5F6 0718",
+            "popup": True,
         },
         {
             "type": "status",
@@ -681,6 +682,7 @@ MESSAGE_EXAMPLES: dict[str, list[dict[str, Any]]] = {
             "uptime_sec": 0,
             "update": None,
             "message_key": "",
+            "popup": False,
         },
     ],
     "pong": [{"type": "pong", "now": NOW}],
@@ -1019,8 +1021,24 @@ MESSAGE_EXAMPLES: dict[str, list[dict[str, Any]]] = {
         }
     ],
     "alert_result": [
-        {"type": "alert_result", "ok": True, "outcome": "ran", "status": 0, "seconds": 20, "line": ""},
-        {"type": "alert_result", "ok": False, "outcome": "exit", "status": 3, "seconds": 20, "line": "no display"},
+        {
+            "type": "alert_result",
+            "test": "command",
+            "ok": True,
+            "outcome": "ran",
+            "status": 0,
+            "seconds": 20,
+            "line": "",
+        },
+        {
+            "type": "alert_result",
+            "test": "popup",
+            "ok": False,
+            "outcome": "exit",
+            "status": 3,
+            "seconds": 20,
+            "line": "no display",
+        },
     ],
     "chat_fresh": [
         {"type": "chat_fresh", "count": 1, "id": 42, "call": "OH2XYZ", "text": "QRV on 7.0541 USB"},
@@ -1336,6 +1354,7 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "packet_stats": {"cmd": "packet_stats"},
     "position_history": {"cmd": "position_history", "hours": 3},
     "alert_test": {"cmd": "alert_test"},
+    "popup_test": {"cmd": "popup_test"},
     "update_check": {"cmd": "update_check"},
     "release_notes": {"cmd": "release_notes", "version": "0.4.0", "since": "0.3.0"},
     "bulletin_delete": {"cmd": "bulletin_delete", "sender": "OH2XYZ", "slot": "BLN3HAMS"},

@@ -46,8 +46,8 @@ MODELS = {
 }
 
 
-# The default command is the system's own: PowerShell on Windows, a shell line elsewhere
-PLATFORM_DEFAULTS = ("messages/alert_command",)
+# Defaults that are the system's own
+PLATFORM_DEFAULTS: tuple[str, ...] = ()
 
 
 def digi_log() -> dict[str, Any]:

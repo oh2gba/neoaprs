@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs.alertcommand import LINUX_ALERT_COMMAND, WINDOWS_ALERT_COMMAND
+from neoaprs.migrationsteps48 import (
+    _DEFAULT_LINUX48 as LINUX_ALERT_COMMAND,
+    _DEFAULT_WINDOWS48 as WINDOWS_ALERT_COMMAND,
+)
 from neoaprs.config import DEFAULTS, Config
 from neoaprs.migrationlog import MIGRATION_LOG
 from neoaprs.migrations import SCHEMA_VERSION
@@ -64,6 +67,7 @@ def migrate(folder: Path, stored: dict[str, str]) -> dict[str, str]:
         (45, "_v45", GOLDEN[45]),
         (46, "_v46", GOLDEN[46]),
         (47, "_v47", GOLDEN[47]),
+        (48, "_v48", GOLDEN[48]),
     ]
     found = {str(k): str(v) for k, v in migrated.db.execute("SELECT key, value FROM settings")}
     migrated.close()
@@ -81,16 +85,21 @@ def test_the_default_of_migration_22_is_dropped_and_the_new_one_is_in_force(
     assert "messages/alert_command was the old default" in caplog.text
 
 
-@pytest.mark.parametrize(
-    "own",
-    ['curl -s -d "$NEOAPRS_TEXT" https://ntfy.sh/x', V22_LINUX_ALERT + " ", LINUX_ALERT_COMMAND, WINDOWS_ALERT_COMMAND],
-)
-def test_a_command_of_the_operators_own_the_new_default_and_the_default_of_windows_are_kept(
-    tmp_path: Path, own: str, caplog: pytest.LogCaptureFixture
-) -> None:
+def test_a_command_of_the_operators_own_is_kept_and_ticked(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    own = 'curl -s -d "$NEOAPRS_TEXT" https://ntfy.sh/x'
     with caplog.at_level(logging.INFO, logger=MIGRATION_LOG):
         found = migrate(tmp_path, {"messages/alert_command": own})
-    assert found == {"messages/alert_command": own} and "old default" not in caplog.text
+    assert found == {
+        "messages/alert_command": own,
+        "messages/alert_command_on": "true",
+        "messages/alert_popup": "false",
+    }
+    assert "old default" not in caplog.text
+
+
+@pytest.mark.parametrize("default", [LINUX_ALERT_COMMAND, WINDOWS_ALERT_COMMAND, V22_LINUX_ALERT + " "])
+def test_the_new_default_and_the_default_of_windows_are_taken_by_migration_48(tmp_path: Path, default: str) -> None:
+    assert migrate(tmp_path, {"messages/alert_command": default}) == {}
 
 
 def test_a_database_without_the_row_is_left_alone(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:

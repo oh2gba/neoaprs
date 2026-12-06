@@ -51,7 +51,7 @@ class Hello(_Message):
     )
     install: InstallInfo = Field(description="how this daemon was installed, for the steps of an update")
     local: bool = Field(
-        description="whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, update/url, map/source, web/allowed_hosts, web/proxy) and runs the alert's Test; a page of another device does not show them"
+        description="whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, messages/alert_command_on, messages/alert_popup, update/url, map/source, web/allowed_hosts, web/proxy) and runs the alert's Tests; a page of another device does not show them"
     )
     topics: list[str] = Field(
         description="the topics the page is following from the start: all of them (a page may `unsubscribe` from one)"
@@ -107,6 +107,9 @@ class Status(_Message):
     )
     hamlib: str = Field(
         description="the version of Hamlib whose rigctld this installation carries, for About; empty where it carries none"
+    )
+    popup: bool = Field(
+        description="whether this computer can show NeoAPRS's own pop-up for an alert (Windows; Linux with a notifier and a desktop's session): the Settings page offers the Notification row of the computer only then. A Mac and a computer without a desktop (a container, a service on a bare machine) have none"
     )
     new_object_radios: list[int] = Field(
         description="the radios a new object is ticked for (their ids, ascending), when `object_set` names none: with one radio that can send, that one; else those of the object saved last with radios named while one of them is on, else the first radio that can send"

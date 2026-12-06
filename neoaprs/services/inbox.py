@@ -81,8 +81,10 @@ class Inbox:
         qru: Callable[[Packet, Message], bool] | None = None,
         qru_answer: Callable[[Packet, Message], bool] | None = None,
         keyring: Keys | None = None,
+        group: Callable[[MessageRecord], None] | None = None,
     ) -> None:
         self._host = host
+        self._group = group
         self._keys: Keys = keyring or NoKeys()
         self._qru_answer = qru_answer
         self._qru = qru
@@ -218,6 +220,8 @@ class Inbox:
         )
         if self.heard.note(record, packet.heard_at):
             self.tasks.spawn(self._keep(record), "message-keep")
+            if self._group is not None and is_group_call(message.addressee):
+                self._group(record)
 
     async def _keep(self, record: MessageRecord) -> None:
         if record.seal == "key" and record.state == "received":

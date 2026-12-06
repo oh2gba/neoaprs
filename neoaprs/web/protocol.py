@@ -45,6 +45,7 @@ from .mapwire import MapCancel, MapEstimate, MapFetch, MapState, MapWanted
 from .messagewire import (
     AlertResultMsg,
     AlertTest,
+    PopupTest,
     ConversationDelete,
     ForgetStationKey,
     MessageCancel,
@@ -148,6 +149,7 @@ AnyCommand = Union[
     SignalSeries,
     StationTraffic,
     AlertTest,
+    PopupTest,
     BulletinDelete,
     ObjectSet,
     ObjectKill,

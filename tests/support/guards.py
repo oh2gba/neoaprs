@@ -45,7 +45,6 @@ from neoaprs import (
     winbluetooth,
     winmixer,
 )
-from neoaprs.alertcommand import DEFAULT_ALERT_COMMAND
 from neoaprs.cli import supportgather
 from neoaprs.dbthread import DbThread
 from neoaprs.services import alerts
@@ -866,25 +865,11 @@ def tools_folders(checkout: Path, own: Path) -> tuple[Path, ...]:
 TOOLS_FOLDERS = tools_folders(CHECKOUT, REAL_TOOLS)
 
 
-# The sound of the default alert command of Linux, in this and every older default
-# (neoaprs/migrationsteps22on.py)
-_DEFAULT_SOUND = "paplay /usr/share/sounds"
-
-
-def no_default_alert(patch: Callable[[Any, str, Any], None], kind: type[alerts.Alerts] = alerts.Alerts) -> None:
-    """The alert runs no default command (notify-send, kdialog, a sound by paplay; on Windows a
-    notification and a sound), which would reach the desktop and the sound cards of the machine: as
-    under the no-devices switch, which the test's process lifts: nor a line that holds it or the
-    sound of an older default. A command of the test's own still runs."""
-    original = kind._command
-
-    def command(self: alerts.Alerts) -> str:
-        chosen = original(self)
-        # The default inside a line of the test's own, or an older default, which plays the same
-        # sound
-        return "" if DEFAULT_ALERT_COMMAND in chosen or _DEFAULT_SOUND in chosen else chosen
-
-    patch(kind, "_command", command)
+def no_default_alert(patch: Callable[[Any, str, Any], None]) -> None:
+    """The alert shows no pop-up of its own (notify-send, kdialog; on Windows a toast), which would reach the
+    desktop of the machine: as under the no-devices switch, which the test's process lifts. A pop-up a test
+    gives the alert itself (its `popup`), and a command of the test's own, still run."""
+    patch(alerts, "POPUP_COMMAND", "")
 
 
 def _no_journalctl(*args: Any, **kwargs: Any) -> Any:

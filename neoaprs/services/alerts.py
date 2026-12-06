@@ -1,24 +1,27 @@
-"""The alert: a shell command run when a message to us arrives or a station alert fires.
+"""The alert of this computer for a message to us, a line of a chat or a station alert: NeoAPRS's own
+pop-up (silent) and the operator's command, each where it is ticked.
 
-The text travels in the environment (`NEOAPRS_*`), never in the command line. The command is
+The text travels in the environment (`NEOAPRS_*`), never in the command line. A command is
 killed after TIMEOUT_SEC; a failure is logged once an hour; nothing here raises.
 """
 
 import asyncio
 import logging
 import os
+import shutil
 import signal
 import subprocess
 import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
 
 from neoaprs import nodevices
 from neoaprs.chat import Line
-from neoaprs.alertcommand import DEFAULT_ALERT_COMMAND, POWERSHELL_RUN, SCRIPT_VARIABLE
+from neoaprs.neo import Line as NeoLine
+from neoaprs.alertcommand import POPUP_COMMAND, POWERSHELL_RUN, SCRIPT_VARIABLE
 from neoaprs.childenv import child_environment, windows_program
 from neoaprs.clock import Clock, iso, utcnow
 from neoaprs.coded import CodedError
@@ -44,6 +47,21 @@ POWERSHELL_PRELUDE = "$ErrorActionPreference='Stop';$ProgressPreference='Silentl
 POWERSHELL_POSTLUDE = ";if($LASTEXITCODE){exit $LASTEXITCODE}"
 
 
+def popup_possible(
+    system: str = sys.platform,
+    environ: Mapping[str, str] = os.environ,
+    find: Callable[[str], str | None] = shutil.which,
+) -> bool:
+    """Whether this computer can show NeoAPRS's own pop-up: Windows always; Linux where a notifier is installed and
+    a desktop's session is reachable; never a Mac (its own means are not used) and never a computer without a desktop."""
+    if system == "win32":
+        return True
+    if system != "linux":
+        return False
+    session = any(environ.get(name) for name in ("DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS"))
+    return session and (find("notify-send") is not None or find("kdialog") is not None)
+
+
 @dataclass(frozen=True)
 class Outcome:
     """How a run ended: `problem` if it could not start or timed out, else its status and output."""
@@ -66,6 +84,18 @@ class Outcome:
     def kind(self) -> Literal["ran", "exit", "timeout", "no_start"]:
         """How it ended, as a code."""
         return self.why or ("ran" if self.status == 0 else "exit")
+
+    def told(self, test: Literal["command", "popup"], seconds: float) -> dict[str, object]:
+        """The page's `alert_result` for a test that ended so."""
+        return {
+            "type": "alert_result",
+            "test": test,
+            "ok": self.ok,
+            "outcome": self.kind,
+            "status": self.status,
+            "seconds": float(seconds),
+            "line": self.first_line if self.kind == "exit" else "",
+        }
 
     @property
     def first_line(self) -> str:
@@ -108,6 +138,18 @@ def chat_environment(lines: list[Line], base: dict[str, str] | None = None) -> d
     return _environment("chat", title, last.call, f"{last.call}: {last.text}", last.at, "", base)
 
 
+def group_environment(record: MessageRecord, base: dict[str, str] | None = None) -> dict[str, str]:
+    """Return the command environment for a line of a CQ chat: kind `chat`."""
+    title = f"CQ chat: {record.from_call}"
+    return _environment("chat", title, record.from_call, record.text, record.at, "", base)
+
+
+def neo_environment(lines: list[NeoLine], base: dict[str, str] | None = None) -> dict[str, str]:
+    """Return the command environment for a reply of Neo, told as a message: kind `message`, the newest line."""
+    last = lines[-1]
+    return _environment("message", "Neo", "Neo", last.text, last.at, "", base)
+
+
 def _environment(
     kind: str, title: str, sender: str, text: str, at: datetime, msg_id: str, base: dict[str, str] | None
 ) -> dict[str, str]:
@@ -126,46 +168,70 @@ def _environment(
 
 
 class Alerts:
-    def __init__(self, config: ConfigSource, clock: Clock = utcnow, timeout_sec: float = TIMEOUT_SEC) -> None:
+    def __init__(
+        self,
+        config: ConfigSource,
+        clock: Clock = utcnow,
+        timeout_sec: float = TIMEOUT_SEC,
+        can_popup: Callable[[], bool] = popup_possible,
+        popup: str | None = None,
+    ) -> None:
         self._config = config
         self.clock = clock
         self.timeout_sec = timeout_sec
+        self._can_popup = can_popup
+        self._popup = popup
         self._told_at: datetime | None = None
         self._tasks = TaskSet(log, "alert")
 
+    @property
+    def popup_possible(self) -> bool:
+        """Whether this computer can show the pop-up (the page offers the row only then)."""
+        return self._can_popup()
+
     def alert(self, record: MessageRecord) -> None:
-        """Run the command for a message to us heard first time; queries are not announced."""
-        if not is_query(record.text):
-            self._start(lambda: alert_environment(record), f"the message from {record.from_call}")
+        """Tell of a message to us heard first time, while Messages is ticked; queries are not announced."""
+        if self._config().messages_alert and not is_query(record.text):
+            self._tell(lambda: alert_environment(record), f"the message from {record.from_call}")
 
     def station(self, fired: Fired) -> None:
-        """Run the command for a station alert, under the same switch and limits as a message."""
-        self._start(lambda: station_environment(fired), f"the alert of {fired.call}")
+        """Tell of a station alert: an alert set on a station always notifies."""
+        self._tell(lambda: station_environment(fired), f"the alert of {fired.call}")
 
     def chat(self, lines: list[Line]) -> None:
-        """Run the command once for the new lines of the chat, unless its kind is switched off."""
+        """Tell once of the new lines of Sked, while Chats is ticked."""
         if lines and self._config().messages_chat_alert:
-            self._start(lambda: chat_environment(lines), "the chat")
+            self._tell(lambda: chat_environment(lines), "Sked")
 
-    def _start(self, environment: Callable[[], dict[str, str]], what: str) -> None:
-        if not self._config().messages_alert or not (command := self._command()):
-            return
+    def group(self, record: MessageRecord) -> None:
+        """Tell of a new line in the CQ chat of a radio, while Chats is ticked."""
+        if self._config().messages_chat_alert:
+            self._tell(lambda: group_environment(record), "a CQ chat")
+
+    def neo(self, lines: list[NeoLine]) -> None:
+        """Tell of a new reply of Neo, as of a message, while Messages is ticked."""
+        if lines and self._config().messages_alert:
+            self._tell(lambda: neo_environment(lines), "Neo")
+
+    def _tell(self, environment: Callable[[], dict[str, str]], what: str) -> None:
+        """Show the pop-up where the station has it ticked and run the command where it is ticked and set."""
+        config = self._config()
+        if config.messages_alert_popup and (script := self._popup_script()) and self._popup_allowed():
+            self._start(script, environment(), f"the pop-up for {what}")
+        if config.messages_alert_command_on and (command := config.messages_alert_command.strip()):
+            self._start(command, environment(), f"the command for {what}")
+
+    def _popup_script(self) -> str:
+        return POPUP_COMMAND if self._popup is None else self._popup
+
+    def _popup_allowed(self) -> bool:
+        return self._can_popup() and not nodevices.refused("no pop-up is shown on the desktop", logging.INFO)
+
+    def _start(self, command: str, env: dict[str, str], what: str) -> None:
         if len(self._tasks) >= MAX_RUNNING:
-            log.debug("the alert for %s is dropped: %d alerts are running", what, MAX_RUNNING)
+            log.debug("%s is dropped: %d alerts are running", what, MAX_RUNNING)
             return
-        self._tasks.spawn(self._run(command, environment(), what), "alert")
-
-    def _command(self) -> str:
-        """The configured command; empty for the default one under the no-devices switch."""
-        command = self._config().messages_alert_command.strip()
-        return (
-            ""
-            if command == DEFAULT_ALERT_COMMAND
-            and nodevices.refused(
-                "the default alert command is not run (no notification on the desktop, no sound)", logging.INFO
-            )
-            else command
-        )
+        self._tasks.spawn(self._run(command, env, what), "alert")
 
     async def stop(self) -> None:
         """Kill running commands and what they started."""
@@ -179,14 +245,26 @@ class Alerts:
 
     async def test(self) -> "Outcome":
         """Run the saved command for a made-up message; CodedError `alert.no_command` if none."""
-        command = self._command()
+        command = self._config().messages_alert_command.strip()
         if not command:
             raise CodedError("no alert command", "alert.no_command")
-        record = MessageRecord(0, self.clock(), "in", TEST_FROM, "", TEST_TEXT, None, "received")
-        outcome = await self._execute(command, alert_environment(record))
+        outcome = await self._execute(command, self._test_environment())
         if not outcome.ok:
             log.info("the test of the alert command: %s", outcome.short)
         return outcome
+
+    async def test_popup(self) -> "Outcome":
+        """Show the pop-up for a made-up message; CodedError `alert.no_popup` where this computer has none."""
+        script = self._popup_script()
+        if not script or not self._popup_allowed():
+            raise CodedError("no pop-up here", "alert.no_popup")
+        outcome = await self._execute(script, self._test_environment())
+        if not outcome.ok:
+            log.info("the test of the pop-up: %s", outcome.short)
+        return outcome
+
+    def _test_environment(self) -> dict[str, str]:
+        return alert_environment(MessageRecord(0, self.clock(), "in", TEST_FROM, "", TEST_TEXT, None, "received"))
 
     async def _execute(self, command: str, env: dict[str, str]) -> "Outcome":
         if sys.platform == "win32":

@@ -131,6 +131,7 @@ class Messaging:
         keyring: Keys | None = None,
         internet: InternetWay | None = None,
         short: Callable[[str, RadioId], tuple[str, ...] | None] = lambda call, radio: None,
+        group: Callable[[MessageRecord], None] | None = None,
     ) -> None:
         self._given = radios  # read through `as_pick` at each call
         self.keyring: Keys = keyring or NoKeys()
@@ -168,7 +169,7 @@ class Messaging:
         self.asking = Asking(self, clock)
         # `board` takes bulletin and group messages, `alert` the first copy of each message to us.
         self.inbox = Inbox(
-            self, config, messagelog, TaskSet(log, "messaging"), board, alert, qru, qru_answer, self.keyring
+            self, config, messagelog, TaskSet(log, "messaging"), board, alert, qru, qru_answer, self.keyring, group
         )
 
     def records(self) -> list[MessageRecord]:
