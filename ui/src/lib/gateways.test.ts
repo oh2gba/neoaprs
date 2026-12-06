@@ -83,11 +83,10 @@ describe("the gateways offered", () => {
     expect(gatewayOf(offered, 1, null)).toBeUndefined();
   });
 
-  it("say their radios' names, the slow radios and the counts of both", () => {
+  it("say their radios' names and the slow radios", () => {
     const [gateway] = gateways([FM, HF], { "pair/1/2/enabled": "true" });
     const view = gateway === undefined ? null : gatewayView(gateway);
     expect([view?.first, view?.second, view?.slow]).toEqual(["Packet radio", "Mercury radio", ["Mercury radio"]]);
-    expect([view?.link.first.id, view?.link.second.id, view?.link.second.stats]).toEqual([1, 2, HF.row.stats]);
   });
 
   it("have one in force, the first that is on, as the daemon takes it", () => {

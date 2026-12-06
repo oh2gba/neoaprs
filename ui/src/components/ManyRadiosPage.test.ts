@@ -794,7 +794,7 @@ describe("the Digipeater group (the Repeating tab) of a station of several radio
       ?.findAll(".field label")
       .map((l) => l.text());
 
-  it("has one row for each radio that may repeat and is on, labelled with the radio's name, each with its own counts", () => {
+  it("has one row for each radio that may repeat and is on, labelled with the radio's name", () => {
     const counted = {
       stats: lineStats({
         digipeated: 4,
@@ -819,14 +819,7 @@ describe("the Digipeater group (the Repeating tab) of a station of several radio
       ["set-radio-5-digipeat", "SELECT"],
       ["set-radio-6-digipeat", "INPUT"],
     ]);
-    // the one status row is the repeating radio's, under its row
-    const rows = digi(wrapper)?.findAll(".field, .statusfold") ?? [];
-    const status = rows.findIndex((row) => row.classes("statusfold"));
-    expect([rows[status - 1]?.find("label").text(), rows[status]?.find(".tncstatus").text()]).toEqual([
-      "Packet radio 3",
-      "4 packets repeated · last 2 min ago",
-    ]);
-    expect(digi(wrapper)?.findAll(".statusfold")).toHaveLength(1);
+    expect(digi(wrapper)?.findAll(".statusfold")).toHaveLength(0);
   });
 
   it("sends a radio's own choice as its setting", async () => {

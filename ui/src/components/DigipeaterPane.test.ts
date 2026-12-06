@@ -2,8 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import { fakeDaemon, tell, withDaemon, type Given } from "@/test/context";
-import { ago, configValues, fmRow, lineStats, radioRow, radiosTopic, status, toastOf } from "@/test/fixtures";
-import type { PassStats } from "@/protocol/protocol";
+import { configValues, fmRow, lineStats, radioRow, radiosTopic, status, toastOf } from "@/test/fixtures";
 
 const mounted: { unmount(): void }[] = [];
 afterEach(() => {
@@ -24,8 +23,6 @@ function make(extra: Record<string, string> = {}, more: Given = {}) {
 }
 type Made = ReturnType<typeof make>;
 
-const repeated = (n: number, at: string | null, held = 0) =>
-  radiosTopic(fmRow({ stats: lineStats({ digipeated: n, digipeated_at: at, digipeat_held: held }) }));
 const TWO = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury"));
 const THREE = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury"), radioRow(3, "kiss", { name: "Mobile" }));
 const PACKETS = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "kiss"));
@@ -95,6 +92,12 @@ describe("the Digipeater group", () => {
   it("shows a Wide stored on a radio without Wide as ticked", () => {
     const { wrapper } = make({ "radio/2/digipeat": "wide" }, { radios: radiosTopic(radioRow(2, "mercury")) });
     expect(wrapper.find<HTMLInputElement>("#set-radio-2-digipeat").element.checked).toBe(true);
+  });
+
+  it("has no status row under a radio's digipeater or the gateway", () => {
+    const radios = radiosTopic(fmRow({ stats: lineStats() }), radioRow(2, "mercury"));
+    const made = make({ "radio/1/digipeat": "fillin", "pair/1/2/enabled": "true" }, { radios, status: status() });
+    expect(made.wrapper.find(".statusfold").exists()).toBe(false);
   });
 
   it("has one (i) in its legend that says what Fill-in and Wide repeat, with the picture", async () => {
@@ -176,51 +179,6 @@ describe("the Digipeater group", () => {
   });
 });
 
-describe("the status row of a radio's digipeater", () => {
-  it("is not there while the radio's digipeater is disabled", () => {
-    expect(
-      make({ "radio/1/digipeat": "off" }, { radios: repeated(3, ago(60)) })
-        .group()
-        ?.find(".statusfold")
-        .exists(),
-    ).toBe(false);
-  });
-
-  it("is under the radio's row: on, and how many packets it repeated and when the last went", () => {
-    const { group } = make({ "radio/1/digipeat": "fillin" }, { radios: repeated(12, ago(180)), status: status() });
-    const fold = group()?.find("details.statusfold");
-    expect(
-      group()
-        ?.element.querySelector(".field")
-        ?.compareDocumentPosition(fold?.element as Element),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(fold?.find(".statetext").text()).toBe("on");
-    expect(fold?.find(".statetext").classes()).toContain("tnc-connected");
-    expect(fold?.find(".tncstatus").text()).toBe("12 packets repeated · last 3 min ago");
-    expect(fold?.findAll(".igatefold").map((p) => p.text())).toEqual([expect.stringMatching(/^Counted since /)]);
-  });
-
-  it("says none repeated yet at 0, and says how many frames the burst limit held back", () => {
-    const { group } = make({ "radio/1/digipeat": "wide" }, { radios: repeated(0, null, 2), status: status() });
-    expect(group()?.find(".tncstatus").text()).toBe("None repeated yet");
-    expect(
-      group()
-        ?.findAll(".igatefold")
-        .map((p) => p.text())[1],
-    ).toBe("2 frames held back: too many in a burst");
-  });
-
-  it("says off in the warn colour while RX only is on", () => {
-    const { group } = make(
-      { "radio/1/digipeat": "fillin", "station/transmit": "false" },
-      { radios: repeated(5, ago(60)) },
-    );
-    expect(group()?.find(".statetext").text()).toBe("off");
-    expect(group()?.find(".statetext").classes()).toContain("tnc-waiting");
-    expect(group()?.find(".tncstatus").text()).toBe("RX only: nothing is repeated");
-  });
-});
-
 describe("the Gateway group", () => {
   const options = (made: Made, id: string) =>
     made.wrapper
@@ -264,7 +222,6 @@ describe("the Gateway group", () => {
     expect(made.send).toHaveBeenCalledWith({ cmd: "set_config", values: { "pair/2/3/enabled": "true" } });
     expect(chosen(made)).toEqual(["3", "2"]);
     await tell(made.daemon, { config: configValues({}, { ...OFFERED, "pair/2/3/enabled": "true" }) });
-    expect(made.gateways()?.find(".statusfold").exists()).toBe(true);
     expect(chosen(made)).toEqual(["3", "2"]);
     await made.wrapper.find("#gateway-second").setValue("");
     expect(made.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "pair/2/3/enabled": "false" } });
@@ -321,66 +278,17 @@ describe("the Gateway group", () => {
     expect(scene?.getAttribute("aria-label")).toContain("N0CALL");
   });
 
-  it("keeps showing the gateway in force with its status row while one of its radios is off", () => {
+  it("keeps showing the gateway in force while one of its radios is off", () => {
     const radios = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury", { enabled: false }));
     const made = make({ "pair/1/2/enabled": "true" }, { radios });
     const value = (id: string) => (made.wrapper.find(id).element as HTMLSelectElement).value;
     expect([value("#gateway-first"), value("#gateway-second")]).toEqual(["1", "2"]);
-    expect(made.gateways()?.find(".statusfold").exists()).toBe(true);
   });
 
   it("is not there for a radio that is off and no gateway", () => {
     const radios = radiosTopic(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury", { enabled: false }));
     const made = make({ "pair/1/2/enabled": "false" }, { radios });
     expect([made.gateways(), made.wrapper.find("#gateway-first").exists()]).toEqual([undefined, false]);
-  });
-});
-
-describe("the status row of a gateway", () => {
-  const ON = { "pair/1/2/enabled": "true" };
-  const onto = (heard_on: number, extra: Partial<PassStats> = {}): PassStats[] => [
-    { heard_on, sent: 0, sent_at: null, held: 0, too_long: 0, ...extra },
-  ];
-  /** Radio 1 (Packet) and radio 2 (Mercury), with what the gateway passed onto each. */
-  const pairOf = (ontoFm: PassStats[], ontoHf: PassStats[]) =>
-    radiosTopic(
-      fmRow({ stats: lineStats({ passed: ontoFm }) }),
-      radioRow(2, "mercury", { stats: lineStats({ passed: ontoHf }) }),
-    );
-  const row = (made: Made) => made.gateways()?.element.querySelector(".statusfold");
-
-  it("says on and how many went both ways, and behind the arrow each way and what each radio held back or found too long", () => {
-    const radios = pairOf(
-      onto(2, { sent: 1, sent_at: ago(600) }),
-      onto(1, { sent: 2, sent_at: ago(120), held: 3, too_long: 1 }),
-    );
-    const made = make(ON, { radios, status: status() });
-    expect(row(made)?.querySelector(".statetext")?.textContent).toBe("on");
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("3 packets passed · last 2 min ago");
-    expect([...(row(made)?.querySelectorAll(".igatefold") ?? [])].map((p) => p.textContent)).toEqual([
-      expect.stringMatching(/^Counted since /),
-      "1 to Packet radio · 2 to Mercury radio",
-      "3 frames held back: too many for Mercury radio",
-      "1 frame too long for Mercury radio",
-    ]);
-  });
-
-  it("says none passed yet, and off while RX only is on", () => {
-    expect(row(make(ON, { radios: pairOf([], []) }))?.querySelector(".tncstatus")?.textContent).toBe("None passed yet");
-    const made = make({ ...ON, "station/transmit": "false" }, { radios: pairOf([], []) });
-    expect(row(made)?.querySelector(".statetext")?.textContent).toBe("off");
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toBe("RX only: nothing is passed");
-  });
-
-  it("keeps its one line when a count changes, and follows the topic radios after the page is drawn", async () => {
-    const made = make(ON, { radios: pairOf([], onto(1, { sent: 1, sent_at: ago(60) })), status: status() });
-    const shape = () =>
-      [...(row(made)?.querySelectorAll("summary *, .statushead *") ?? [])].map((e) => e.tagName).join(" ");
-    const before = shape();
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toMatch(/^1 packet passed/);
-    await tell(made.daemon, { radios: pairOf([], onto(1, { sent: 1234, sent_at: ago(5) })) });
-    expect(row(made)?.querySelector(".tncstatus")?.textContent).toMatch(/^1234 packets passed/);
-    expect(shape()).toBe(before);
   });
 });
 

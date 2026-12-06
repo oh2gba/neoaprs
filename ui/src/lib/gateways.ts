@@ -2,7 +2,6 @@
 // digipeater's setting `radio/<id>/digipeat`, and the station's gateway, two radios that pass on a packet
 // whose next unused hop is the station's call (the setting `pair/<low>/<high>/enabled` that is on; at most
 // one is). The daemon tells the key of every two radios that may form one; the page offers only those.
-import type { PairLink } from "@/lib/digistatus";
 import { typeOf, type PageRadio, type RadioId } from "@/lib/radios";
 import { boxTitle } from "@/lib/settingsradio";
 
@@ -95,23 +94,13 @@ export function gatewayChanges(
   return changes;
 }
 
-/** One radio of a gateway as its status row reads it; the counts are read live. */
-const linkEnd = (radio: PageRadio) => ({
-  id: radio.id,
-  name: boxTitle(radio, true),
-  get stats() {
-    return radio.row.stats;
-  },
-});
-
-/** What the Gateway group shows of a gateway: its two radios' names, the slow radios' names, its counts. */
+/** What the Gateway group shows of a gateway: its two radios' names, and the slow radios' names. */
 export function gatewayView(gateway: Gateway) {
   const ends = [gateway.first, gateway.second];
   return {
     first: boxTitle(gateway.first, true),
     second: boxTitle(gateway.second, true),
     slow: ends.filter((radio) => radio.row.limits.slow).map((radio) => boxTitle(radio, true)),
-    link: { first: linkEnd(gateway.first), second: linkEnd(gateway.second) } satisfies PairLink,
   };
 }
 
