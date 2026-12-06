@@ -7,7 +7,7 @@ import { ref } from "vue";
 import { useToNewest } from "@/composables/useToNewest";
 import { dateTimeText, hourMinuteText } from "@/lib/format";
 
-export interface ChatLine {
+interface ChatLine {
   id: number;
   at: string;
   call: string;

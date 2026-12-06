@@ -2,7 +2,8 @@
 // The Messages tab's conversation list: the pinned chats on top (`pinned`, the CQ chat of each radio
 // that can send), the conversations newest first, then under a separator line the chats fixed at the
 // foot (`fixed`: Sked, lib/chats.ts FIXED_BOTTOM), which stay in sight, and the foot line: the count of
-// conversations and Delete all (pressed twice, as Forget all on the Stations tab). A row has the name (call,
+// conversations and Delete all (pressed twice, as Forget all on the Stations tab). Where cards may be made
+// (`cards`) a row dragged onto the map is a card there (useDragToMap.ts). A row has the name (call,
 // overheard pair, chat), age, last text and unseen count. The trash button deletes the whole
 // conversation after "sure?" (a chat's empties it; one that cannot be emptied keeps the button's
 // room); a single message has no button. Right-click copies the call (CopyMenu). The head has Show overheard, the
@@ -19,6 +20,7 @@ import NewMessageDialog from "@/components/NewMessageDialog.vue";
 import TabHelp from "@/components/TabHelp.vue";
 import { t } from "@/i18n";
 import { useCopyMenu } from "@/composables/useCopyMenu";
+import { useDragToMap } from "@/composables/useDragToMap";
 import { useSure } from "@/composables/useSure";
 import { ageText } from "@/lib/format";
 import { shownText } from "@/lib/lock";
@@ -36,8 +38,10 @@ const props = withDefaults(
     ours?: string | null;
     pinned?: readonly ChatEntry[];
     fixed?: readonly ChatEntry[];
+    /** a row may be dragged onto the map as a card (not on a phone) */
+    cards?: boolean;
   }>(),
-  { ours: null, pinned: () => [], fixed: () => [] },
+  { ours: null, pinned: () => [], fixed: () => [], cards: false },
 );
 const emit = defineEmits<{
   select: [call: string];
@@ -51,7 +55,14 @@ const emit = defineEmits<{
   clearChat: [id: string];
   /** every conversation goes, the overheard ones too, and the CQ chats are emptied */
   deleteAll: [];
+  /** a row was dragged onto the map */
+  toCard: [id: string];
 }>();
+const toMap = useDragToMap(
+  (id) => emit("toCard", id),
+  () => props.cards,
+);
+const chatName = (chat: ChatEntry): string => (chat.radio === null ? chat.name : `${chat.name} ${chat.radio}`);
 
 const sure = useSure<string>();
 const sureAll = useSure<"all">();
@@ -130,6 +141,7 @@ function remove(call: string): void {
           :class="{ active: c.id === selected, unread: c.unread > 0, fresh: isHighlighted(c.unread, c.id, selected) }"
           :data-call="c.id"
           :aria-current="c.id === selected"
+          @pointerdown="toMap.down($event, c.id, chatName(c))"
           @click="emit('select', c.id)"
         >
           <span class="conv-call"
@@ -164,6 +176,9 @@ function remove(call: string): void {
           :data-call="c.call"
           :aria-current="c.call === selected"
           v-on="copy.on.value"
+          @pointerdown="
+            toMap.down($event, c.call, conversationName(c.call), () => (copy.close(), copy.on.value.pointercancel()))
+          "
           @click="copy.unlessHeld(() => emit('select', c.call))"
         >
           <span class="conv-call">{{ conversationName(c.call) }}</span>
@@ -193,6 +208,7 @@ function remove(call: string): void {
           :class="{ active: c.id === selected, unread: c.unread > 0, fresh: isHighlighted(c.unread, c.id, selected) }"
           :data-call="c.id"
           :aria-current="c.id === selected"
+          @pointerdown="toMap.down($event, c.id, chatName(c))"
           @click="emit('select', c.id)"
         >
           <span class="conv-call"

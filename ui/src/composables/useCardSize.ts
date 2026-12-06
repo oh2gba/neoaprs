@@ -25,7 +25,7 @@ interface Sizing {
 }
 
 /** The size step of a Ctrl+Alt+arrow keydown (Shift: a big step), or null for any other key. */
-export function sizeKeyStep(event: KeyboardEvent): { dx: number; dy: number } | null {
+function sizeKeyStep(event: KeyboardEvent): { dx: number; dy: number } | null {
   return event.altKey && event.ctrlKey && !event.metaKey ? sizeStep(event.key, event.shiftKey) : null;
 }
 

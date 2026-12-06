@@ -369,7 +369,7 @@ export function useAppShell() {
     layout,
     escBlocked,
     daemon.stationsLoaded,
-    () => overlays.closeOverlays() || traffic.close() || satellites.close(),
+    () => overlays.closeOverlays() || traffic.close() || satellites.close() || tabs.talk.closeCard(),
   );
   // The notices, what a Stations table row's menu sends or copies, and the station alerts that
   // fire.

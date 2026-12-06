@@ -1,10 +1,14 @@
 // The Messages tab state: the conversations, whether overheard messages are listed, the group
 // compose (`group`, `openGroup`), and the ways to the tab (a card's Message button, the header
 // mail, a sent message, a deleted conversation). The chats (lib/chats.ts) count their own unseen
-// lines (`addChats`) into the tab's count; `seeing` says whether one is in front of the user.
+// lines (`addChats`) into the tab's count; `seeing` says whether one is in front of the user. One
+// conversation may be a card over the map (`card`, not on a phone); it is then not also
+// open in the tab, and opening it in the tab takes it off the map.
 import { computed, ref, watch, type Ref } from "vue";
 import { useViewing, type Panel } from "@/composables/usePanel";
-import { usePersistedFlag } from "@/composables/usePersisted";
+import { usePersistedFlag, usePersistedText } from "@/composables/usePersisted";
+import { useViewport } from "@/composables/useViewport";
+import { pageVisible } from "@/composables/useVisible";
 import { useConversations } from "@/composables/useConversations";
 import { normalizeCall } from "@/lib/calls";
 import { isChat } from "@/lib/chats";
@@ -16,6 +20,35 @@ import type { Command, MessageRow } from "@/protocol/protocol";
 interface ChatCount {
   id: string;
   unread: number;
+}
+
+/** The conversation that is a card over the map, which is then not open in the tab (`selected`). */
+function useChatCard(selected: Ref<string | null>) {
+  const cardText = usePersistedText("chatcard", "", 40);
+  const card = computed<string | null>({
+    get: () => (cardText.value === "" ? null : cardText.value),
+    set: (id) => (cardText.value = id ?? ""),
+  });
+  const { size } = useViewport();
+  const cardsAllowed = computed(() => size.value !== "phone");
+  const cardShown = computed(() => cardsAllowed.value && card.value !== null);
+  const visible = pageVisible();
+  watch(selected, (call) => {
+    if (call !== null && call === card.value) card.value = null;
+  });
+  /** Take the card off the map; whether there was one shown. */
+  function closeCard(): boolean {
+    const was = cardShown.value;
+    card.value = null;
+    return was;
+  }
+  /** Make the conversation the card over the map, in place of the one there. */
+  function openCard(id: string): void {
+    if (selected.value === id) selected.value = null;
+    card.value = id;
+  }
+  const onCard = (id: string): boolean => cardShown.value && card.value === id && visible.value;
+  return { card, cardsAllowed, cardShown, closeCard, openCard, onCard };
 }
 
 export function useMessagesView(
@@ -34,8 +67,9 @@ export function useMessagesView(
   function addChats(source: () => readonly ChatCount[]): void {
     chatSources.value.push(source);
   }
-  /** Whether the conversation is in front of the user: open in the tab, the tab in front. */
-  const isSeeing = (id: string): boolean => viewing.value && talk.selected.value === id;
+  const chatCard = useChatCard(talk.selected);
+  /** Whether the conversation is in front of the user: open in the tab with the tab in front, or its card. */
+  const isSeeing = (id: string): boolean => (viewing.value && talk.selected.value === id) || chatCard.onCard(id);
   const seeing = (id: string) => computed(() => isSeeing(id));
   /** The calls of the open group compose, null if none; it excludes an open conversation. */
   const group = ref<string[] | null>(null);
@@ -81,7 +115,9 @@ export function useMessagesView(
   }
 
   function deleteConversation(call: string): void {
-    if (send({ cmd: "conversation_delete", call }) && talk.selected.value === call) talk.selected.value = null;
+    if (!send({ cmd: "conversation_delete", call })) return;
+    if (talk.selected.value === call) talk.selected.value = null;
+    if (chatCard.card.value === call) chatCard.card.value = null;
   }
 
   /** Delete an overheard pair's lines, both ways. */
@@ -102,7 +138,9 @@ export function useMessagesView(
 
   /** Delete every conversation, the overheard ones too, and empty the CQ chats. */
   function deleteAll(): void {
-    if (send({ cmd: "messages_delete_all" }) && !isChat(talk.selected.value)) talk.selected.value = null;
+    if (!send({ cmd: "messages_delete_all" })) return;
+    if (!isChat(talk.selected.value)) talk.selected.value = null;
+    if (!isChat(chatCard.card.value)) chatCard.card.value = null;
   }
 
   function sendMessage(to: string, text: string, locked = false): void {
@@ -119,6 +157,7 @@ export function useMessagesView(
     ...talk,
     unread,
     addChats,
+    ...chatCard,
     isSeeing,
     seeing,
     group,

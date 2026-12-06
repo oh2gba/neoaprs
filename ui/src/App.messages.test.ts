@@ -73,6 +73,46 @@ describe("App: messages", () => {
     );
   });
 
+  it("makes a conversation dragged from the list onto the map a card there, seen while it shows, and takes it back into the tab when opened there", async () => {
+    const { wrapper, socket } = await open();
+    await tabButton(wrapper, "Messages")?.trigger("click");
+    const map = wrapper.find(".mapwrap").element;
+    const before = document.elementFromPoint;
+    document.elementFromPoint = (x: number) => (x > 500 ? map : document.body);
+    const at = (type: string, x: number) => {
+      const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 40, button: 0 });
+      Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: "mouse" } });
+      return event;
+    };
+    const row = wrapper.find('#pane-messages .conv[data-call="CQ:1"]').element;
+    row.dispatchEvent(at("pointerdown", 20));
+    window.dispatchEvent(at("pointermove", 700));
+    window.dispatchEvent(at("pointerup", 700));
+    await flushPromises();
+    document.elementFromPoint = before;
+    expect(wrapper.find('.mapwrap .chatcard[data-call="CQ:1"]').exists()).toBe(true);
+    expect(wrapper.find(".chatcard .card-call").text()).toBe("CQ");
+    expect(wrapper.find(".chatcard #cq-text").exists()).toBe(true);
+    socket.say({
+      type: "patch",
+      topic: "messages",
+      rev: 1,
+      ops: [
+        {
+          op: "set",
+          key: "41",
+          value: incoming(41, "OH2AAA", { to_call: "CQ", state: "overheard", msg_id: null, text: "CQ", radio_id: 1 }),
+        },
+      ],
+    });
+    await flushPromises();
+    expect(tabButton(wrapper, "Messages")?.find(".badge").text()).toBe("2");
+    expect(wrapper.find(".chatcard .chat-text").text()).toBe("CQ");
+    await wrapper.find('#pane-messages .conv[data-call="CQ:1"]').trigger("click");
+    expect(wrapper.find(".chatcard").exists()).toBe(false);
+    expect(wrapper.find("#pane-messages .cqconvo").exists()).toBe(true);
+  });
+
   describe("messages not seen", () => {
     const show = (state: "visible" | "hidden") => {
       Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });

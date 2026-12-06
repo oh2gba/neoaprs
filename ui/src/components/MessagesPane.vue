@@ -35,8 +35,10 @@ const props = withDefaults(
     pinned?: readonly ChatEntry[];
     /** the lines of the CQ chat that is open */
     cqLines?: readonly CqLine[];
+    /** a conversation may be dragged onto the map as a card */
+    cards?: boolean;
   }>(),
-  { group: null, pinned: () => [], cqLines: () => [] },
+  { group: null, pinned: () => [], cqLines: () => [], cards: false },
 );
 const emit = defineEmits<{
   /** a conversation was picked; null: the open one was left (back on a narrow page) */
@@ -59,6 +61,8 @@ const emit = defineEmits<{
   deleteAll: [];
   /** a line to CQ on that radio */
   sendCq: [radio: number, text: string];
+  /** a conversation was dragged onto the map */
+  toCard: [id: string];
 }>();
 const { now, stations, call, chat } = useDaemonContext();
 const radios = useRadios();
@@ -168,7 +172,9 @@ function sent(send: () => void): void {
       :ours="call"
       :pinned="pinned"
       :fixed="fixed"
+      :cards="cards"
       @select="emit('select', $event)"
+      @to-card="emit('toCard', $event)"
       @clear-chat="clearChat"
       @delete-all="emit('deleteAll')"
       @update:show-overheard="emit('update:showOverheard', $event)"

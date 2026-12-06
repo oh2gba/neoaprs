@@ -12,7 +12,7 @@ export const FIXED_BOTTOM: readonly string[] = [SKED];
 const CQ_PREFIX = "CQ:";
 
 /** The addressees of a line to everyone on a radio (neoaprs/bulletin.py GROUP_MESSAGES): its CQ chat's. */
-export const GROUP_CALLS: readonly string[] = ["ALL", "CQ", "QST"];
+const GROUP_CALLS: readonly string[] = ["ALL", "CQ", "QST"];
 
 /** Whether a message to `call` is a line of a CQ chat. */
 export function isGroupCall(call: string): boolean {
@@ -32,7 +32,7 @@ export function cqRadio(id: string | null): number | null {
 }
 
 /** Whether the conversation is one of the fixed ones at the foot of the list. */
-export function isFixed(id: string | null): boolean {
+function isFixed(id: string | null): boolean {
   return id !== null && FIXED_BOTTOM.includes(id);
 }
 

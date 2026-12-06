@@ -7,7 +7,7 @@ export const DIAL = /^\d{1,2}\.\d{3,4} MHz (USB|LSB)$/;
 const TYPED_DIAL = /^(\d{1,2})(?:[.,](\d{1,4}))?$/;
 
 /** The dial of a typed number (`28,14` is `28.1400 MHz USB`); null if it is none. */
-export function dialOfNumber(text: string): string | null {
+function dialOfNumber(text: string): string | null {
   const found = TYPED_DIAL.exec(text.trim());
   return found === null ? null : `${found[1] ?? ""}.${(found[2] ?? "").padEnd(4, "0")} MHz USB`;
 }

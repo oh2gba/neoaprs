@@ -621,3 +621,24 @@
   background: var(--row-selected);
   color: var(--accent);
 }
+/* the name of a conversation dragged to the map (composables/useDragToMap.ts) follows the pointer */
+.dragtomap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  padding: 2px 8px;
+  pointer-events: none;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dragging-to-map,
+.dragging-to-map * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
