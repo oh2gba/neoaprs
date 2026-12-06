@@ -124,7 +124,6 @@ async def test_the_daemon_asks_its_page_and_tells_a_page_of_the_browser_the_newe
     fake = await version_page({"version": "9.9.9", "url": "https://oh2gba.github.io/neoaprs/", "message": "News"})
     for asks_the_server_too in (
         "NEOAPRS_CHAT_URL",
-        "NEOAPRS_SKEDS_URL",
         "NEOAPRS_FREQUENCIES_URL",
         "NEOAPRS_SATELLITES_URL",
     ):
@@ -245,7 +244,6 @@ async def test_the_page_asks_the_daemon_what_is_new_and_gets_the_sections(
     fake = await version_page({"version": "9.9.9", "url": "https://oh2gba.github.io/neoaprs/", "message": "News"})
     for asks_the_server_too in (
         "NEOAPRS_CHAT_URL",
-        "NEOAPRS_SKEDS_URL",
         "NEOAPRS_FREQUENCIES_URL",
         "NEOAPRS_SATELLITES_URL",
     ):

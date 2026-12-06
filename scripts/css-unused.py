@@ -15,6 +15,7 @@ PREFIXES = {
     "gps-": "lib/beaconstatus.ts",
     "hop-": "components/ChainChips.vue",
     "mark-": "components/MessageMark.vue",
+    "pill-": "components/AppHeader.vue",
     "size-": "composables/useLayout.ts",
     "state-": "components/ConversationThread.vue",
     "stn--fade-": "lib/markerdom.ts",

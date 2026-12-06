@@ -33,6 +33,7 @@ Every Markdown file of the repository. `tests/test_hygiene.py` fails when a docu
 | `docs/design-notes.md` | for developers: why parts of the code are built the way they are (measured numbers, protocol choices, hardware and system quirks), by module |
 | `docs/direwolf.md` | for developers: every number NeoAPRS fixes for the Sound card type and its Direwolf, where each comes from, and how the program is built, started and checked |
 | `docs/mercury.md` | for developers: every number NeoAPRS fixes for the Mercury modem, where each comes from and what was measured |
+| `docs/mercury-packing.md` | for developers: how a packet too long for a Mercury frame is packed, two packets share a frame, and a gateway unpacks them |
 | `docs/hamlib.md` | for developers: the Hamlib rigctld NeoAPRS carries: the pin and its source, the build per target, how it is started and ended, the model list, the tests, and the hand check on real radios |
 | `docs/realmodems.md` | for developers: the workflow that runs five daemons with the real Direwolf and Mercury on virtual sound cables, what it proves and what it does not |
 | `docs/modem-updates.md` | for developers: what proves a new Direwolf or Mercury, per system, and what is still by hand; the recordings and the previous Mercury |
