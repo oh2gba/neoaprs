@@ -39,7 +39,28 @@ of every installed copy since 0.29.0 asks for that name (`asset_name` of `neoapr
 
 ## What the update trusts
 
-Update now (`neoaprs/updatefetch.py`, `neoaprs/services/selfinstall.py`) downloads the file of exactly the announced version from the project's release page over TLS (the host is checked again at every redirect, the size is capped), with `SHA256SUMS` and `SHA256SUMS.sig`. It believes the list only with the project's Ed25519 signature over the line `NeoAPRS SHA256SUMS v<version>` and the list (`PUBLIC_KEY` and `signed_message` of `neoaprs/updateasset.py`), for the version it asked for, and installs the file only when its SHA-256 is the one the signed list gives. So a release replaced on GitHub, or an older release offered as the newer one, installs nothing. The secret half of the key is in Bitwarden Secrets Manager and on no runner; `scripts/release` signs (step 9 below). The workflow's build attestations are not checked by the daemon, the Windows installer is not code-signed, and the macOS app is signed only ad hoc, by no publisher's certificate: Windows SmartScreen and macOS still warn at the first install. Copies of 0.18.2 and older check the SHA-256 only, as before ([Update now](development.md#update-now)).
+Update now (`neoaprs/updatefetch.py`, `neoaprs/services/selfinstall.py`) downloads the file of exactly the announced version from the project's release page over TLS (the host is checked again at every redirect, the size is capped), with `SHA256SUMS` and `SHA256SUMS.sig`. It believes the list only with the project's Ed25519 signature over the line `NeoAPRS SHA256SUMS v<version>` and the list (`PUBLIC_KEY`, `SPARE_PUBLIC_KEY` and `signed_message` of `neoaprs/updateasset.py`; [The update keys](#the-update-keys)), for the version it asked for, and installs the file only when its SHA-256 is the one the signed list gives. So a release replaced on GitHub, or an older release offered as the newer one, installs nothing. The secret half of the key is in Bitwarden Secrets Manager and on no runner; `scripts/release` signs (step 9 below). The workflow's build attestations are not checked by the daemon, the Windows installer is not code-signed, and the macOS app is signed only ad hoc, by no publisher's certificate: Windows SmartScreen and macOS still warn at the first install. Copies of 0.18.2 and older check the SHA-256 only, as before ([Update now](development.md#update-now)).
+
+## The update keys
+
+The program trusts two Ed25519 keys for the signature of `SHA256SUMS` (`PUBLIC_KEY` and `SPARE_PUBLIC_KEY` of `neoaprs/updateasset.py`; a signature by either holds). The key in use signs every release; its secret half is in one Bitwarden Secrets Manager account, the one `scripts/release` reads. The spare is for a lost or leaked key only: its secret half is kept in another place than the key in use (another Bitwarden account), on no machine that builds or releases, and it signs nothing else.
+
+NeoAPRS is released by John alone. Nobody else has either key; if that ever changes, the new releaser gets his own key put into this list with a release first, never a copy of a secret half.
+
+**When the key in use is lost or leaked**, in this order and without waiting for a convenient version:
+
+1. **Sign with the spare.** Put the spare's secret half into the secret that `NEOAPRS_SIGNING_SECRET_ID` names (or point the variable at another secret), and make the release as usual: `scripts/release` signs with a key whose public half is either of the two. An update signed with the spare is accepted by every copy that has the spare's public half, that is every copy since 0.40.0.
+2. **Take the old key out.** In that same release the spare becomes the key in use: `PUBLIC_KEY` is the spare's public half and `SPARE_PUBLIC_KEY` the public half of a new spare. Copies that update to it no longer believe the old key. Copies older than 0.40.0 know only the old key, and a leaked key can sign an update they accept: such a copy has to be told to install the new version by hand from the project page.
+3. **Make a new spare**, on a machine you trust, and put its secret half in the other place at once (the second command prints the public half and nothing else):
+
+   ```
+   (umask 077; .venv/bin/python -I -c 'import base64; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey as K; from cryptography.hazmat.primitives.serialization import Encoding as E, PublicFormat as F; k = K.generate(); open("new-spare", "x").write(base64.b64encode(k.private_bytes_raw()).decode() + "\n"); print(base64.b64encode(k.public_key().public_bytes(E.Raw, F.Raw)).decode())')
+   ```
+
+   Then store `new-spare` in the other Bitwarden account, delete the file, and delete the old key's secret.
+4. **Tell users.** A line in the changelog that says plainly that the update key was changed and why, the same on the project page and on GitHub, and the new public keys in [Verify your download](manual/install.md#verify-your-download) (`tests/test_docs.py` fails while the manual and the program differ). Anyone who checks a download by hand needs the new key.
+
+If the spare is lost or leaked while the key in use is fine, step 3 is a release that carries a new `SPARE_PUBLIC_KEY`, signed with the key in use, and step 4.
 
 ## A build for testing
 
@@ -123,8 +144,8 @@ Each step says in one line what it does, and every one is skipped when it is don
    a changelog with notes still under `## Unreleased`, a committed page that is not what `ui/` builds, a commit that is not on `master`, and a commit whose CI run is red or missing. The release is made as a draft and stays one:
    it is not published by the workflow.
 9. **sign**: the draft must have its 14 files and a `SHA256SUMS` that names each of them once. The signing key is read at that moment from Bitwarden Secrets Manager by `bws secret get`, into memory only: the secret
-   whose id `NEOAPRS_SIGNING_SECRET_ID` names, with bws's token in `BWS_ACCESS_TOKEN` and the server in `BWS_SERVER_URL` (`https://vault.bitwarden.eu` for the project's account). A key whose public half is not
-   `PUBLIC_KEY` of `neoaprs/updateasset.py` signs nothing. bws is the only program the script hands those two variables to: `scripts/check`, git and its hooks, gh and `server/deploy.sh` run without them. `SHA256SUMS.sig` is uploaded, checked with the program's public key, and then the release is published. A draft signed already is only published; a
+   whose id `NEOAPRS_SIGNING_SECRET_ID` names, with bws's token in `BWS_ACCESS_TOKEN` and the server in `BWS_SERVER_URL` (`https://vault.bitwarden.eu` for the project's account). A key whose public half is neither
+   `PUBLIC_KEY` nor `SPARE_PUBLIC_KEY` of `neoaprs/updateasset.py` signs nothing. bws is the only program the script hands those two variables to: `scripts/check`, git and its hooks, gh and `server/deploy.sh` run without them. `SHA256SUMS.sig` is uploaded, checked with the program's public key, and then the release is published. A draft signed already is only published; a
    published release is never signed after the fact. Run it outside a sandbox: bws needs the network ([Update now](development.md#update-now) has what is signed).
 10. **verify**: the release is published, not a draft, has its 15 files (the Windows installer, the AppImage, the macOS app, the two packages, the five again under the names `NeoAPRS-Setup.exe`, `NeoAPRS-x86_64.AppImage`, `NeoAPRS-arm64.dmg`, `neoaprs_amd64.deb` and `neoaprs_arm64.deb`, the source tarball, the wheel and `install.sh` for the copies installed with the install line before 0.16, `SHA256SUMS` and `SHA256SUMS.sig`), the signature holds with the program's public key and every download link answers.
     `scripts/release <version> --verify` does this step alone, for a release published earlier, and changes nothing.

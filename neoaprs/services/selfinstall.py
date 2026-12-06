@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 from neoaprs import stopfile
 from neoaprs.instancelock import APP_LOCK_NAME, is_held
 from neoaprs.selfreplace import keep_old
-from neoaprs.updateasset import RELEASES, SELF_UPDATING, public_key, url_allowed
+from neoaprs.updateasset import RELEASES, SELF_UPDATING, public_key, trusted_keys, url_allowed
 from neoaprs.versions import InstallInfo
 
 if TYPE_CHECKING:
@@ -258,8 +258,8 @@ def _fake_release(environ: Mapping[str, str]) -> str:
     return loopback_folder(environ.get(ENV_FROM, "")) if wanted else ""
 
 
-def release_key(environ: Mapping[str, str] = os.environ) -> "Ed25519PublicKey":
-    """Return the key the SHA256SUMS signature must hold with: the project's.
+def release_key(environ: Mapping[str, str] = os.environ) -> "Ed25519PublicKey | tuple[Ed25519PublicKey, ...]":
+    """Return the key or keys the SHA256SUMS signature must hold with: the project's two.
 
     `NEOAPRS_UPDATE_KEY` counts only with the fake server."""
     text = environ.get(ENV_KEY, "")
@@ -271,4 +271,4 @@ def release_key(environ: Mapping[str, str] = os.environ) -> "Ed25519PublicKey":
         else:
             log.warning("Update now believes the signature of the key of %s, not the project's", ENV_KEY)
             return key
-    return public_key()
+    return trusted_keys()

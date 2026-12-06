@@ -1906,7 +1906,7 @@ ten seconds for ever. The first repeat is logged at INFO, later ones at DEBUG.
 ## neoaprs/updateasset.py
 
 SHA256SUMS.sig is the base64 of a 64-byte Ed25519 signature made with the project's private key, which only the release script
-reads; PUBLIC_KEY is the public half and the program's only copy. What is signed is the line `NeoAPRS SHA256SUMS v<version>`
+reads; PUBLIC_KEY is the public half and the program's only copy, SPARE_PUBLIC_KEY the public half of a spare that signs only if that key is lost or leaked (either holds). What is signed is the line `NeoAPRS SHA256SUMS v<version>`
 followed by the list as it is. Binding the version there, not in the list, keeps the list readable by
 `sha256sum --check --strict`. The version checked is the one requested, never one read from the download, so a signed list of an
 older release offered as a newer one fails.

@@ -15,7 +15,9 @@ import pytest
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from neoaprs.updateasset import signed_message, sign
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+from neoaprs.updateasset import SPARE_PUBLIC_KEY, signed_message, sign
 from tests.support.ptyline import posix_only
 from tests.test_release_script import (
     ASSETS,
@@ -112,12 +114,27 @@ def test_bws_alone_is_given_the_access_token_and_the_secret_id(rig: Rig) -> None
     assert "push refs/heads/master" in rig.calls() and "check" in rig.calls(), "git push and scripts/check ran"
 
 
+def test_the_spare_key_signs_when_the_program_carries_its_public_half(rig: Rig) -> None:
+    spare = Ed25519PrivateKey.generate()
+    public = base64.b64encode(spare.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode()
+    asset = rig.work / "neoaprs" / "updateasset.py"
+    rig.write("neoaprs/updateasset.py", asset.read_text(encoding="utf-8").replace(SPARE_PUBLIC_KEY, public))
+    rig.publish("The clone carries the test's spare key")
+    rig.seed_file.write_text(base64.b64encode(spare.private_bytes_raw()).decode(), encoding="ascii")
+    done = rig.release()
+    assert done.returncode == 0, done.stdout + done.stderr
+    release = state(rig)
+    assert release["draft"] is False and release["assets"] == SIGNED
+    signature = base64.b64decode(release["files"]["SHA256SUMS.sig"])  # type: ignore[index]
+    spare.public_key().verify(signature, signed_message(SUMS.encode(), VERSION))
+
+
 def test_a_key_that_is_not_the_programs_signs_nothing_and_the_release_stays_a_draft(rig: Rig) -> None:
     rig.seed_file.write_text(base64.b64encode(bytes(32)).decode(), encoding="ascii")
     done = rig.release()
     assert (
         done.returncode == 1
-        and "is not the one whose public half the program carries" in done.stdout
+        and "is not one whose public half the program carries" in done.stdout
         and "nothing is signed" in done.stdout
     )
     assert state(rig)["draft"] is True and "upload" not in rig.kinds() and state(rig)["assets"] == ASSETS

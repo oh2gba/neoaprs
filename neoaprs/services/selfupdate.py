@@ -6,7 +6,7 @@ Any signature failure is the problem `unverified`; one that cannot be fetched is
 import asyncio
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Literal
 from neoaprs.coded import CodedError
 from neoaprs.signal import Signal
 from neoaprs.tasks import TaskSet
-from neoaprs.updateasset import CHECKSUMS, SIGNATURE, Unverified, asset_name, asset_url, public_key, signed_checksum
+from neoaprs.updateasset import CHECKSUMS, SIGNATURE, Unverified, asset_name, asset_url, signed_checksum, trusted_keys
 from neoaprs.updatedownload import Allowed, Cancelled, DownloadError, Progress, fetch_bytes, fetch_file, in_thread
 from neoaprs.versions import InstallInfo
 
@@ -62,8 +62,8 @@ class UpdateNowError(CodedError):
 
 
 class SelfUpdate:
-    def _release_key(self) -> "Ed25519PublicKey":
-        return self._key() if callable(self._key) else self._key if self._key is not None else public_key()
+    def _release_key(self) -> "Ed25519PublicKey | Sequence[Ed25519PublicKey]":
+        return self._key() if callable(self._key) else self._key if self._key is not None else trusted_keys()
 
     def __init__(
         self,
@@ -75,7 +75,7 @@ class SelfUpdate:
         fetch: FetchFile = fetch_file,
         restart_grace_sec: float = RESTART_GRACE_SEC,
         end: Callable[[], None] = lambda: None,
-        key: "Ed25519PublicKey | Callable[[], Ed25519PublicKey] | None" = None,
+        key: "Ed25519PublicKey | Callable[[], Ed25519PublicKey | Sequence[Ed25519PublicKey]] | None" = None,
     ) -> None:
         self.install = install
         self.installer = installer
@@ -85,7 +85,7 @@ class SelfUpdate:
         self._fetch_sums = fetch_sums
         self._fetch = fetch
         self.restart_grace_sec = restart_grace_sec
-        # the project's key when None; a function defers loading the crypto library until needed
+        # the project's keys when None; a function defers loading the crypto library until needed
         self._key = key
         # ends the daemon when the installer asked for a restart into the new file (an AppImage)
         self._end = end
