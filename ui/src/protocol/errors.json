@@ -127,7 +127,7 @@
  "setting.keying_needs_control": {"params": ["value"], "text": ["'{value}' needs a radio's control that keys it so"]},
  "setting.keying_on_cat_port": {"params": ["value"], "text": ["{value} is the radio's CAT port and cannot key it"]},
  "setting.keying_on_handshake": {"params": ["model"], "text": ["RTS of the CAT port is the handshake line of the {model}"]},
- "setting.local_only": {"params": [], "text": ["only a page on the computer NeoAPRS runs on can do this"]},
+ "setting.local_only": {"params": [], "text": ["only a page on the computer NeoAPRS runs on can do this", "the Android app runs no command"]},
  "setting.not_access_key": {"params": [], "text": ["it is not an access key (three groups of four digits and letters, such as k7m2-x9pq-4hrt)"]},
  "setting.not_among": {"params": ["choices", "value"], "text": ["'{value}' is not one of {choices}", "{value} is not one of {choices}"]},
  "setting.not_ascii": {"params": [], "text": ["it has characters that are not printable ASCII"]},

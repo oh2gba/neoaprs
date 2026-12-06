@@ -142,6 +142,10 @@ def test_a_station_that_speeds_up_has_its_next_beacon_brought_forward() -> None:
     )
 
 
+def test_a_beacon_is_due_at_once_when_the_clock_was_set_back_past_the_last_one() -> None:
+    assert decide(S, Sent(T0, 90), after(-3600), 50.0, 90) == Decision("time", after(-3600))
+
+
 # ---- corner pegging
 
 

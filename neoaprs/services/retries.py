@@ -68,7 +68,8 @@ class Retries:
         # by radio id: since when it has not taken frames, and the last tick that found it so
         self._down: dict[RadioId, tuple[datetime, datetime]] = {}
         # radios whose waiting attempts were logged, once per outage (None: a message with no radio)
-        self._told_down: set[RadioId | None] = set()
+        self._told_down: set[RadioId] = set()
+        self._told_none: set[int] = set()  # messages told to have no radio
         self._ticker: asyncio.Task[None] | None = None
 
     @property
@@ -108,6 +109,7 @@ class Retries:
     def forget(self, number: int) -> None:
         self._due.pop(number, None)
         self._span.pop(number, None)
+        self._told_none.discard(number)
 
     def away(self, radio: AirRadio | Radio) -> bool:
         """Return whether the ticker counted the radio as away (taking no frames) last tick."""
@@ -125,16 +127,16 @@ class Retries:
         radio = first_sender(as_pick(self._given, self._config)) if record is None else self._host.radio_of(record)
         if radio is not None and radio.usable:
             return True
-        key = radio.id if radio is not None else None
-        if key not in self._told_down:
-            self._told_down.add(key)
-            if radio is None and record is not None:
+        if radio is None:
+            if record is not None and record.id not in self._told_none:
+                self._told_none.add(record.id)
                 log.warning("message %d to %s waits: it has no radio to go on now", record.id, record.to_call)
-            elif radio is not None:
-                log.warning(
-                    "a message is waiting and %s: its attempts wait for the radio (none is used up)",
-                    radio.why_unusable(),
-                )
+            return False
+        if radio.id not in self._told_down:
+            self._told_down.add(radio.id)
+            log.warning(
+                "a message is waiting and %s: its attempts wait for the radio (none is used up)", radio.why_unusable()
+            )
         return False
 
     async def _run(self) -> None:

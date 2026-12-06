@@ -4,10 +4,10 @@ Only `GET /received-packets.json` is requested; the board's configuration is nev
 
 import asyncio
 import json
-import math
 from dataclasses import dataclass
 from typing import Any
 
+from .lorasignal import board_reading
 from .reading import Reading
 from .tncmode import printable
 from .tncprofile import bracketed
@@ -90,8 +90,5 @@ def _entry(e: Any) -> Heard | None:
         snr, rssi = float(e["SNR"]), float(e["RSSI"])
     except (ValueError, TypeError, KeyError, OverflowError):
         return None
-    return (
-        Heard(e["packet"], f"{e.get('rxDate', '')} {e.get('rxTime', '')}", Reading(snr=snr, rssi=rssi))
-        if math.isfinite(snr) and math.isfinite(rssi)
-        else None
-    )
+    reading = board_reading(snr, rssi)
+    return None if reading is None else Heard(e["packet"], f"{e.get('rxDate', '')} {e.get('rxTime', '')}", reading)

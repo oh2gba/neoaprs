@@ -83,6 +83,9 @@ class StubTnc:
                 self.raw.append(raw)
         return self.takes
 
+    def withdraw(self, info: bytes) -> bool:
+        return False  # it writes at once
+
     def infos(self) -> list[bytes]:
         return [f.info for f in self.sent]
 

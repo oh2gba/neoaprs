@@ -13,7 +13,7 @@ from neoaprs.aprsmessage import MAX_TEXT, MessageError
 from neoaprs.callsign import CallsignError, normal_name
 from neoaprs.clock import Clock, days, utcnow
 from neoaprs import emailrule
-from neoaprs.config import Config
+from neoaprs.config import LAST_MESSAGE_ID, Config
 from neoaprs.interlock import Interlock
 from neoaprs.message import (
     ACK_SETTLES,
@@ -40,6 +40,7 @@ from neoaprs.services.asking import Asking
 from neoaprs.services.delivery import Delivery
 from neoaprs.services.inbox import Inbox
 from neoaprs.services.messagedeletes import Deletes
+from neoaprs.services.memory import Memory, Remembered
 from neoaprs.services.messageradio import MessageRadios, info, last_run
 from neoaprs.services.messagewaits import MessageWaits, behind, in_line
 from neoaprs.services.serviceroute import InternetWay, ServiceRoute
@@ -131,8 +132,10 @@ class Messaging:
         internet: InternetWay | None = None,
         short: Callable[[str, RadioId], tuple[str, ...] | None] = lambda call, radio: None,
         group: Callable[[MessageRecord], None] | None = None,
+        memory: Memory | None = None,
     ) -> None:
         self._given = radios  # read through `as_pick` at each call
+        self._remembered = Remembered(memory)
         self.keyring: Keys = keyring or NoKeys()
         self._config = config
         interlock = Interlock(config)
@@ -217,12 +220,13 @@ class Messaging:
         await self.delivery.load(self._records)
         for record in self._records.values():
             self.retries.plan(record)
-        self.acks.resume(self.records())
+        self.acks.resume(self.records(), await self._remembered.get(LAST_MESSAGE_ID))
         self.retries.start()
 
     async def stop(self) -> None:
         await self.retries.stop()
         await self.inbox.stop()
+        await self._remembered.flush()
 
     async def send(
         self, to_call: str, text: str, once: bool = False, locked: bool = False, radio: RadioId | None = None
@@ -271,7 +275,7 @@ class Messaging:
     ) -> MessageRecord:
         """Pick the radio (`on` when named), check the frame fits, keep the message and make the first attempt."""
         field = info(to, text if wire is None else wire, None if once else MSG_IDS[0], None if once else "")
-        if self.by_internet(to) and on is None:
+        if self.internet_chosen(to) and on is None:
             way = "the Internet connection"
         else:
             radio = self.message_radios.station(to) if on is None else self.message_radios.pinned(on)
@@ -280,6 +284,8 @@ class Messaging:
             self._frame(field, to, room=0 if once else REPLY_ACK_ROOM, radio=radio)
             way = told(radio.name, radio.id)
         ident = None if once else self.acks.allocate(self._records.values())
+        if ident is not None:
+            self._remembered.put({LAST_MESSAGE_ID: ident})
         record = await self._log.insert(
             MessageRecord(
                 0,
@@ -391,7 +397,7 @@ class Messaging:
         self.retries.forget(number)
         self.waits.forget(number)
         self._refused.pop(number, None)
-        self._waiting.pop(number, None)
+        self._take_back(number)
         self.delivery.drop(number)
         self.message_radios.forget(number)
         if gone is not None:
@@ -521,19 +527,27 @@ class Messaging:
         self.put(record)
         return record
 
-    def _left_door(self, radio: RadioId | None, info: bytes, went: bool) -> None:
-        """A copy left its radio's door: on the air or stale (`went`: counted), or refused (due again)."""
+    def _left_door(self, radio: RadioId | None, info: bytes, went: bool) -> int | None:
+        """A copy left its radio's door: on the air (`went`: counted), or not sent (due again); return its message."""
         number = next((n for n, (r, i, _) in self._waiting.items() if r.id == radio and i == info), None)
         if number is None:
-            return
+            return None
         air, _, path = self._waiting.pop(number)
         record = self._records.get(number)
         if went and record is not None and record.state == "sending":
             self._went(record, air, path)
+        return number
+
+    def _take_back(self, number: int) -> None:
+        """Take a copy of the message out of its radio's door: it is no longer being sent."""
+        if (waiting := self._waiting.pop(number, None)) is not None:
+            waiting[0].withdraw(waiting[1])
 
     def unsent(self, radio: RadioId, frame: ax25.Frame, stale: bool) -> None:
         """A frame a radio was handed was not sent: it waited longer than it is of use (`stale`), or was refused."""
-        self._left_door(radio, frame.info, stale)
+        number = self._left_door(radio, frame.info, False)
+        if stale and number is not None:
+            log.info("message %d waited for the channel longer than it is of use: not sent, it waits", number)
 
     def _attempt_internet(self, record: MessageRecord) -> MessageRecord:
         if (sent := self.services.attempt(record, self.inbox.heard, self.delivery)) is not None:
@@ -552,6 +566,7 @@ class Messaging:
             self._drop(oldest.id)  # stays in the database
         if record.state != "sending":
             self.message_radios.forget(record.id)
+            self._take_back(record.id)
         self.retries.plan(record)
         if before is not None:
             self._log.update_state(record)

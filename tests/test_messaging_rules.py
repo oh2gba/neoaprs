@@ -66,6 +66,16 @@ async def test_a_word_that_begins_like_an_ack_or_a_rej_and_settles_nothing_is_an
     assert rig.tnc.sent == [], "no id: not acked"
 
 
+async def test_a_message_that_only_begins_with_a_query_word_is_kept_and_alerted(rig: Rig) -> None:
+    told: list[MessageRecord] = []
+    rig.m.inbox._alert = told.append
+    rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "?ping me when you are home", "07"))
+    rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", "?APRSP", "08"))
+    await rig.settled()
+    assert received(rig) == [("?ping me when you are home", "07")] and len(told) == 1
+    assert len(rig.tnc.lines()) == 2, "both are acked"
+
+
 async def test_an_ack_that_names_a_message_of_ours_is_an_ack_in_whatever_state_the_message_is(rig: Rig) -> None:
     await rig.m.send("OH2RDG", "Hello")
     rig.m.on_packet(rig.heard("OH2RDG", "OH2GBA", ack="01"))

@@ -241,6 +241,9 @@ class LiveRadio(Generic[B]):
     def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         return self.line.send_frame(frame, raw, cut)
 
+    def withdraw(self, info: bytes) -> bool:
+        return self.line.withdraw(info)
+
     def why_unusable(self) -> str:
         """Return the line's reason with this radio's id and name added."""
         why = self.line.why_unusable()
@@ -263,7 +266,8 @@ class RadioRegistry(StationChoices, Generic[B]):
     ) -> None:
         super().__init__(book, remember, flush, known=lambda id: any(spec.id == id for spec in config().live_radios))
         self.claims = claims
-        claims.named, claims.name_of = lambda: named_ports(self._config()), self.name_of
+        # A search and Find my radio leave an off radio's ports alone too: an open raises its keying lines
+        claims.named, claims.name_of = lambda: named_ports(self._config(), off_too=True), self.name_of
         # One radio searches the ports at a time.
         self.search_lock = asyncio.Lock()
         self._make_driver, self._make_beacon = make_driver, make_beacon

@@ -18,7 +18,7 @@ from .dummyline import DUMMY_PATH, DummyPort
 from .dummyworlds import dummy_line, dummy_words
 from .interlock import Interlock
 from .mercury import frame_words, station_message
-from .packet import Packet
+from .packet import Packet, decode_text
 from .radiotype import FM_ID, HF_ID, RadioId, RadioType
 from .radiotypes import type_of
 from .reading import NO_READING, Reading
@@ -442,7 +442,7 @@ class Tnc(TimedSource):
 
     def _take(self, packet: Packet, frame: ax25.Frame) -> None:
         self.stats.packets, self.stats.last_packet = self.stats.packets + 1, packet.heard_at
-        self._saw(_printable(f"{frame.tnc2()}  ->  {packet.summary}"))
+        self._saw(_printable(f"{frame.tnc2(decode_text)}  ->  {packet.summary}"))
         if self.rtype.kind == "hf":
             log.info("%s", frame_words("in", len(packet.raw), packet.source, packet.snr))
         self.packet.emit(packet)
@@ -526,6 +526,10 @@ class Tnc(TimedSource):
         """Send the frame; `raw` is its bytes when they are to go unchanged (the digipeater's); `cut`: its path
         was cut before, a mark a packing radio carries on."""
         return self._transmit(ax25.encode(frame) if raw is None else raw, frame, cut)
+
+    def withdraw(self, info: bytes) -> bool:
+        """Take back a frame handed before that still waits for the channel; True if one did."""
+        return self.sender.withdraw(info)
 
     async def send(self, data: bytes) -> bool:
         try:

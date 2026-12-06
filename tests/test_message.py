@@ -22,6 +22,7 @@ from neoaprs.message import (
     check_text,
     due_at,
     is_query,
+    is_query_only,
     is_telemetry_definition,
     next_msg_id,
     normal_call,
@@ -205,6 +206,22 @@ def test_the_next_id_follows_the_last_skips_the_busy_ones_and_goes_round() -> No
     assert next_msg_id("07", {"08", "09"}) == "10"
     assert next_msg_id("07", set(MSG_IDS) - {"05"}) == "05", "all the way round"
     assert next_msg_id("07", set(MSG_IDS)) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("?APRSP", True),
+        (" ?aprsp? ", True),
+        ("?PING", True),
+        ("?APRSH OH2XYZ-7", True),
+        ("?ping me when you are home", False),
+        ("?WX today?", False),
+        ("?APRSH OH2XYZ please", False),
+    ],
+)
+def test_a_text_is_only_a_query_when_nothing_but_the_query_and_a_heard_call_follows(text: str, expected: bool) -> None:
+    assert is_query_only(text) is expected
 
 
 @pytest.mark.parametrize(

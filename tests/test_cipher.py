@@ -77,6 +77,11 @@ def test_nothing_but_the_pairs_key_in_the_right_direction_opens_a_message() -> N
     assert cipher.is_locked(wire) and not cipher.is_locked("Hello")
 
 
+@pytest.mark.parametrize("text", ["!EMERGENCY road closed", "!EMERGENCY", "!E", "!Eabcd"])
+def test_a_text_that_only_begins_with_the_mark_is_no_encrypted_message(text: str) -> None:
+    assert not cipher.is_locked(text)
+
+
 def test_two_seals_of_one_text_differ_by_their_nonce_and_both_open() -> None:
     key = cipher.shared_key(A, cipher.public_of(B))
     first, second = (cipher.seal(key, "OH2GBA", "OH2BEA-7", "Same words") for _ in range(2))

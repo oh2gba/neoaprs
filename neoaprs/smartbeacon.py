@@ -93,6 +93,8 @@ def decide(
     speed = speed_kmh or 0.0
     if last is None:
         return Decision("request" if request else "start", None)
+    if now < last.at:  # the clock was set back
+        return Decision("request" if request else "time", now)
     due = last.at + timedelta(seconds=rate_sec(settings, speed))
     if request:
         return Decision("request", due)

@@ -135,6 +135,12 @@ def attempt_of(row: Row) -> tuple[int, Attempt]:
     )
 
 
+def hop_of(row: Row) -> tuple[int, int, HopSeen]:
+    """Return (message id, attempt, hop) of a row. Raise ValueError or TypeError."""
+    number, attempt, position, call, heard_at, via = row
+    return int(number), int(attempt), HopSeen(int(position), str(call), parse_stamp(str(heard_at)), bool(via))
+
+
 class MessageLog(DbLog):
     def __init__(self, db: Db | None = None, clock: Clock = utcnow) -> None:
         super().__init__(db, clock, log, "the messages could not be read")
@@ -207,13 +213,11 @@ class MessageLog(DbLog):
         found: dict[int, list[Attempt]] = {}
         for number, attempt in self._decoded(attempts, attempt_of, "message_attempt"):
             found.setdefault(number, []).append(attempt)
-        for number, attempt, position, call, heard_at, via in hops:
-            chain = found.get(int(number), [])
+        for number, tried, seen in self._decoded(hops, hop_of, "message_hop"):
+            chain = found.get(number, [])
             for index, known in enumerate(chain):
-                if known.number == int(attempt):
-                    chain[index] = known.with_seen(
-                        HopSeen(int(position), str(call), parse_stamp(str(heard_at)), bool(via))
-                    )
+                if known.number == tried:
+                    chain[index] = known.with_seen(seen)
         return found
 
     # ---- reads

@@ -183,7 +183,7 @@ class Keyring:
     async def taken(self, call: str, text: str, at: datetime) -> Seal:
         """Offer the key of an announcement to the ring and return its kind."""
         key = cipher.key_of_message(text)
-        return "key" if key is None else await self.take(call, key, at)
+        return "" if key is None else await self.take(call, key, at)
 
     async def take(self, call: str, key: bytes, at: datetime) -> Seal:
         """Keep an announced key if none is kept (`key`); `key_other` if another is kept.

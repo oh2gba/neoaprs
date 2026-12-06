@@ -8,13 +8,12 @@ import re
 from dataclasses import replace
 from pathlib import Path
 
-import pytest
 
 from neoaprs import TOCALL
-from neoaprs.message import INTERNET_ROUTE, MessageRecord, MessagingError
+from neoaprs.message import INTERNET_ROUTE, MessageRecord
 from neoaprs.web.protocol import TOPIC_NAMES
 from tests.support.air import on_air, said
-from tests.support.env import Env, until
+from tests.support.env import Env, idle_for, until
 from tests.support.fakeaprsis import FakeAprsIs, fake_aprsis
 
 OURS = f"OH2GBA>{TOCALL},TCPIP*:"
@@ -115,9 +114,10 @@ async def test_a_mail_with_the_internet_chosen_waits_while_it_cannot_carry_and_n
     server = await fake_aprsis(verified=False)
     e = await started(tmp_path, server, state="unverified")
     for to in ("EMAIL-2", "ANSRVR"):
-        with pytest.raises(MessagingError):
-            await e.ctl.messaging.send(to, "jane@example.org hello")
-    assert await said(e, 1, 0.3) == [] and e.ctl.messaging.records() == []
+        record = await e.ctl.messaging.send(to, "jane@example.org hello")
+        assert (record.state, record.attempts) == ("sending", 0)
+    await idle_for(0.3)
+    assert await said(e, 1, 0.3) == [] and [r.attempts for r in e.ctl.messaging.records()] == [0, 0]
     await e.stop()
 
 

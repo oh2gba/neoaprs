@@ -27,7 +27,7 @@ from neoaprs.services.radiofinder import RadioFinder
 from neoaprs.source import Backoff, Source
 from neoaprs.tnc import Tnc
 from neoaprs.tncdriver import TncDriver, line_settings
-from neoaprs.tncsearch import WAITING, PortSearch, held_elsewhere
+from neoaprs.tncsearch import WAITING, PortSearch, claimed, held_elsewhere
 from tests.support import fakemercury
 from tests.support.env import idle_for, until, until_started
 from tests.support.fakemercury import of_radio
@@ -702,7 +702,7 @@ def test_the_words_of_who_holds_a_port_name_the_radio() -> None:
     } and claims.held_by_others(3, "serial") == {port_key("/dev/ttyUSB0"), port_key("/dev/ttyACM0")}
 
 
-def test_the_devices_the_settings_name_are_every_enabled_radios_port_and_keying_line_whatever_its_type_and_the_registry_puts_them_in_the_table() -> (
+def test_the_devices_the_settings_name_are_every_radios_port_and_keying_line_whatever_its_type_and_the_registry_puts_them_in_the_table() -> (
     None
 ):
     radios = [
@@ -723,11 +723,19 @@ def test_the_devices_the_settings_name_are_every_enabled_radios_port_and_keying_
     assert rig.claims.others(1, "serial") == {
         port_key("/dev/ttyUSB9"): 2,
         port_key("/dev/ttyACM3"): 3,
-    } and rig.claims.others(3, "serial") == {port_key("/dev/ttyUSB9"): 2}, (
-        "read from the settings in force: what radio 1's search leaves out"
+        port_key("/dev/ttyUSB4"): 4,
+    } and rig.claims.others(3, "serial") == {port_key("/dev/ttyUSB9"): 2, port_key("/dev/ttyUSB4"): 4}, (
+        "read from the settings in force: what radio 1's search leaves out, an off radio's port too"
     )
+    assert held_elsewhere(rig.claims, 1, "/dev/ttyUSB4") == "", "an off radio keeps no radio from its port"
     rig.registry.sync(rig.config)
     assert rig.claims.words(3) == rig.registry.name_of(3) != "radio 3", "the holder by its name"
+
+
+def test_a_search_and_find_my_radio_leave_out_the_keying_line_of_a_sound_card_radio_that_is_off() -> None:
+    radios = [spec(1, port=""), spec(2, type="direwolf", keying="rts:/dev/ttyUSB1", enabled=False)]
+    rig = Rig(with_radios(DEFAULTS, radios))
+    assert claimed(rig.claims, 1) == {port_key("/dev/ttyUSB1"): f"held by {rig.claims.words(2)}"}
 
 
 def test_radio_1_does_not_try_the_port_its_search_remembered_once_another_radio_is_set_to_it() -> None:

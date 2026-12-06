@@ -207,6 +207,13 @@ def test_tnc2_is_the_monitor_line_with_the_unprintable_shown_as_a_question_mark(
     assert tnc2(odd) == "OH2AAA>APRS,WIDE1-1:a?b"
 
 
+def test_tnc2_shows_a_utf_8_comment_as_its_letters() -> None:
+    frame = ax25.Frame(ax25.Address.parse("APRS"), ax25.Address.parse("OH2AAA"), (), info=">Häme".encode())
+    sent = Packet(T0, "in", ax25.encode(frame), "OH2AAA", "APRS", (), frame.info, Other("x", "y"))
+    assert tnc2(sent) == tnc2(replace(sent, raw=b"")) == "OH2AAA>APRS:>Häme"
+    assert frame.tnc2() == "OH2AAA>APRS:>HÃ¤me", "the frame's own line stays Latin-1, byte for byte"
+
+
 async def test_every_packet_is_kept_and_read_back_the_newest_first(tmp_path: Path) -> None:
     store = await store_at(shaped(tmp_path / DB_NAME))
     log = PacketLog(store.db, FixedClock())

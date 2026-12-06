@@ -4,6 +4,7 @@ A KISS frame has no flags and no checksum. An address is 7 bytes: six characters
 then SSID, flag bit and last-address bit. A frame that is not UI keeps its control byte and rest.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from neoaprs.callsign import CallsignError, format_call, parse_call
@@ -85,10 +86,10 @@ class Frame:
         last = max((i for i, a in enumerate(self.path) if a.repeated), default=-1)
         return ",".join(format_call(a.call, a.ssid) + ("*" if i == last else "") for i, a in enumerate(self.path))
 
-    def tnc2(self) -> str:
-        """Return 'OH2GBA-7>APRS,WIDE1-1*:info' with the information field as Latin-1 text."""
+    def tnc2(self, text: Callable[[bytes], str] = lambda info: info.decode("latin-1")) -> str:
+        """Return 'OH2GBA-7>APRS,WIDE1-1*:info' with the information field as `text` reads it (Latin-1)."""
         path = self.path_text
-        return f"{self.source}>{self.destination}{',' + path if path else ''}:{self.info.decode('latin-1')}"
+        return f"{self.source}>{self.destination}{',' + path if path else ''}:{text(self.info)}"
 
 
 def _decode_address(chunk: bytes, index: int) -> tuple[Address, bool]:

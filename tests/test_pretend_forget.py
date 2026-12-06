@@ -1,6 +1,6 @@
 """What a Dummy radio made up is forgotten (neoaprs/pretend.py, pretendsql.py): of a radio that was a real one
 before it became a Dummy, its real past stays; a message of ours to a made-up station sent on another radio stays;
-a database that cannot be read leaves the forgetting at a line in the log."""
+a database that cannot be read leaves the forgetting at a line in the log; the made-up stations' bulletins go."""
 
 import logging
 import sqlite3
@@ -10,10 +10,14 @@ from typing import Any
 
 import pytest
 
+from neoaprs.bulletin import BulletinRecord
+from neoaprs.bulletinlog import BulletinLog
 from neoaprs.dberror import SqlError
 from neoaprs.pretend import forget_made_up
 from neoaprs.pretendsql import delete_made_up, heard_for_real, made_up_messages
+from neoaprs.services.bulletins import Bulletins
 from neoaprs.signal import Signal
+from neoaprs.station import Station
 from tests.support.clock import FixedClock
 from tests.support.migrated import opened
 
@@ -80,3 +84,21 @@ async def test_a_database_that_cannot_be_read_leaves_a_line_in_the_log(caplog: p
     with caplog.at_level(logging.INFO, "neoaprs.pretend"):
         await forget_made_up(parts, 2)
     assert "could not be removed from the database" in caplog.text
+
+
+async def test_the_bulletins_of_the_stations_only_the_dummy_heard_leave_the_board() -> None:
+    now = FixedClock()()
+    club, real = Station("Q2CLB", first_heard=now, last_heard=now), Station("OH2XYZ", first_heard=now, last_heard=now)
+    club.heard_by, real.heard_by, real.heard_rf = {2: None}, {1: None}, 1  # type: ignore[dict-item]
+    bulletins = Bulletins(BulletinLog())
+    for sender in ("Q2CLB", "OH2XYZ"):
+        bulletins._put(BulletinRecord(sender, "BLN1", "", "bulletin", "Net on Thursday", now, now))
+    forgotten: list[str] = []
+    parts: Any = SimpleNamespace(
+        stationbook=SimpleNamespace(stations=lambda: [club, real], forget=forgotten.append),
+        store=SimpleNamespace(db=None),
+        bulletins=bulletins,
+    )
+    await forget_made_up(parts, 2)
+    assert forgotten == ["Q2CLB"]
+    assert [b.sender for b in bulletins.records()] == ["OH2XYZ"]

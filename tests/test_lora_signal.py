@@ -94,6 +94,8 @@ def test_the_lists_entries_that_are_none_are_passed_over_and_an_answer_that_is_n
         '{"RSSI": -90, "SNR": 1}',
         '"text"',
         '{"packet": "A>B:y", "RSSI": "loud", "SNR": 1}',
+        '{"packet": "A>B:y", "RSSI": 12345, "SNR": 1}',
+        '{"packet": "A>B:y", "RSSI": -90, "SNR": 1e300}',
     ]
     assert loralist.parse(answer(f"[{good}, {', '.join(bad)}]")) == [
         loralist.Heard("A>B:x", "2026-11-15 12:00:01", Reading(snr=6.25, rssi=-97.0))
@@ -104,6 +106,10 @@ def test_the_lists_entries_that_are_none_are_passed_over_and_an_answer_that_is_n
     assert console_line(
         b"<--- LoRa Packet Rx (RSSI:-1" + b"0" * 400 + b" | SNR:3.25 | FreqErr:1) : OH2ABC>APRS:>x"
     ) == (b"OH2ABC>APRS:>x", None), "digits past a float's range are no reading"
+    assert console_line(b"<--- LoRa Packet Rx (RSSI:999 | SNR:3.25 | FreqErr:1) : OH2ABC>APRS:>x") == (
+        b"OH2ABC>APRS:>x",
+        None,
+    ), "a strength no receiver gives is no reading"
 
 
 async def _answering(host: str, body: bytes, asked: list[bytes]) -> "asyncio.Server":

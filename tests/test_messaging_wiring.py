@@ -163,6 +163,18 @@ async def test_a_restart_finds_the_messages_and_goes_on_with_the_one_being_sent(
     await second.stop()
 
 
+async def test_a_message_id_is_not_given_again_after_its_message_was_deleted_and_the_program_restarted(
+    tmp_path: Path,
+) -> None:
+    first = await started(tmp_path)
+    sent = await first.ctl.messaging.send("OH2RDG", "test")
+    await first.ctl.messaging.delete(sent.id)
+    await first.stop()
+    second = await started(tmp_path)
+    assert (await second.ctl.messaging.send("OH2RDG", "test")).msg_id == "02"
+    await second.stop()
+
+
 async def test_with_the_cable_pulled_the_message_waits_and_goes_out_when_the_radio_is_back(tmp_path: Path) -> None:
     e = await started(tmp_path)
     e.unplug()

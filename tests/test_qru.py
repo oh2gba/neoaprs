@@ -16,6 +16,7 @@ from neoaprs.packet import Message, Packet, Position, ThirdParty, Via
 from neoaprs.radiospec import HF_ID
 from neoaprs.stationbook import StationBook
 from neoaprs.source import Source
+from neoaprs.services.answers import ANSWER_WINDOW_SEC
 from neoaprs.services.qru import ANSWER_FRAMES_MAX, FIRST_WAIT_SEC, RANGE_KM, Qru, Request, info_texts, request_of
 from tests.support.env import idle_for, remember_stop, until
 from tests.support.rig import ServiceRig
@@ -324,6 +325,22 @@ async def test_next_goes_on_where_that_station_stopped_and_is_forgotten_after_an
     rig.ask("OH2RDG", "NEXT")
     await idle_for(0.1)
     assert len(rig.tnc.sent) == 6
+
+
+async def test_a_next_that_the_answer_budget_refused_keeps_the_place_for_the_next_one() -> None:
+    rig = Rig()
+    for n in range(12):
+        rig.add(f"PUB{n:02d}", "FOOD", 60.17 + n / 1000, 24.94)
+    rig.ask("OH2RDG", "FOOD")
+    await until(lambda: len(rig.tnc.sent) == ANSWER_FRAMES_MAX + 1)
+    rig.clock.advance(1)
+    rig.ask("OH2RDG", "NEXT")
+    await idle_for(0.1)
+    assert len(rig.tnc.sent) == ANSWER_FRAMES_MAX + 1, "over the budget: not answered"
+    rig.clock.advance(ANSWER_WINDOW_SEC)
+    rig.ask("OH2RDG", "NEXT")
+    await until(lambda: len(rig.tnc.sent) == 2 * (ANSWER_FRAMES_MAX + 1))
+    assert rig.names()[5:] == [f"PUB{n:02d}" for n in range(5, 10)]
 
 
 async def test_a_distance_in_the_request_is_the_range_of_the_group() -> None:

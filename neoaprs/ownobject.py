@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Literal, get_args
 
-from neoaprs.aprsposition import north_as_360, uncompressed_position
+from neoaprs.aprsposition import comment_text, north_as_360, uncompressed_position
 from neoaprs.config import MAX_COMMENT, MAX_COMMENT_PHG, SYMBOL_TABLES
 from neoaprs.coded import CodedError
 from neoaprs.configtypes import over_the_air_refusal
@@ -227,7 +227,8 @@ def _motion_text(obj: OwnObject) -> bytes:
 def info_of(obj: OwnObject, now: datetime) -> bytes:
     """Return the information field of the object as sent at `now`, live or killed."""
     position = uncompressed_position(obj.lat, obj.lon, obj.symbol_table, obj.symbol_code)
-    tail = _motion_text(obj) + obj.comment.encode("ascii")
+    motion = _motion_text(obj)
+    tail = motion + comment_text(obj.comment, obj.symbol_table, obj.symbol_code, bool(motion)).encode("ascii")
     if obj.kind == "object":
         return (
             b";"

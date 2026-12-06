@@ -6,11 +6,10 @@ fresh fix a moving station has no frame (`NoFix`). `air_of` wraps an old-shape r
 
 import logging
 import math
-import re
 from typing import Any, TypeIs, cast
 
 from neoaprs import ax25
-from neoaprs.aprsposition import uncompressed_position
+from neoaprs.aprsposition import comment_text, uncompressed_position
 from neoaprs.callsign import call_problem
 from neoaprs.clock import Clock, utcnow
 from neoaprs.coded import CodedError, Reason
@@ -30,9 +29,6 @@ from neoaprs.units import FOOT_M
 
 log = logging.getLogger("neoaprs.beacon")
 
-# starts of the data extensions
-_LOOKS_LIKE_EXTENSION = re.compile(r"\d{3}/\d{3}|PHG|RNG|DFS")
-
 
 class BeaconError(CodedError):
     """The settings do not make a frame."""
@@ -40,11 +36,6 @@ class BeaconError(CodedError):
 
 class NoFix(BeaconError):
     """A mobile station has no fresh GPS fix to send."""
-
-
-def _comment_text(comment: str) -> str:
-    """Prefix a blank to a comment that looks like a data extension (`144/430` is course/speed)."""
-    return " " + comment if _LOOKS_LIKE_EXTENSION.match(comment) else comment
 
 
 def _round_half_up(x: float) -> int:
@@ -113,6 +104,9 @@ class OldLine:
 
     def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         return self.line.send_frame(frame, raw, cut)
+
+    def withdraw(self, info: bytes) -> bool:
+        return False  # an old radio's frames do not wait
 
     def choice(self, key: str) -> Any:
         if (spec := self._spec(key)) is not None:
@@ -192,7 +186,8 @@ class BeaconFrames:
             )
         except ValueError as e:
             raise BeaconError.of(e) from None
-        return b"=" + position + _phg(c) + _comment_text(c.station_comment).encode("ascii"), None
+        comment = comment_text(c.station_comment, c.station_symbol_table, c.station_symbol_code)
+        return b"=" + position + _phg(c) + comment.encode("ascii"), None
 
     def _mobile_info(self, c: Config) -> tuple[bytes, Fix]:
         fix = self.gps.current() if self.gps is not None else None

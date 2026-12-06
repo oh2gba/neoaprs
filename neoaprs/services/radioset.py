@@ -64,6 +64,10 @@ class AirRadio(Protocol):
     def max_frame(self) -> int | None: ...
     def why_unusable(self) -> str: ...
     def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool: ...
+    def withdraw(self, info: bytes) -> bool:
+        """Take back a frame handed before that still waits for the channel; True if one did."""
+        ...
+
     def choice(self, key: str) -> Any:
         """The radio's own value of "beacon", "path" or "digipeat" (RadioSpec.value)."""
         ...
@@ -124,6 +128,15 @@ def air_bytes(frame: ax25.Frame, packs: bool) -> int:
     return airpack.air_size(raw, frame) if packs else len(raw)
 
 
+def _cut(info: bytes, length: int) -> bytes:
+    """Return the first `length` bytes, less a UTF-8 character the cut would split."""
+    try:
+        info.decode("utf-8")
+    except UnicodeDecodeError:
+        return info[:length]
+    return info[:length].decode("utf-8", "ignore").encode("utf-8")
+
+
 def fit_frame(
     frame: ax25.Frame,
     max_frame: int | None,
@@ -150,7 +163,7 @@ def fit_frame(
             raise ValueError(
                 f"the frame is {over} bytes over the {limit}{what} the radio carries, and shortening its comment is not enough"
             )
-        fitted = replace(fitted, info=fitted.info[: len(fitted.info) - over])
+        fitted = replace(fitted, info=_cut(fitted.info, len(fitted.info) - over))
 
 
 def path_on(radio: AirRadio, config: Config, path: tuple[str, ...] | None, *, rf_only: bool = False) -> tuple[str, ...]:

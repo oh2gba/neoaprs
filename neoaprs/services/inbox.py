@@ -20,7 +20,7 @@ from neoaprs.message import (
     MessageRecord,
     addressed_to,
     is_internet_service,
-    is_query,
+    is_query_only,
     is_telemetry_definition,
     same_call,
 )
@@ -130,7 +130,7 @@ class Inbox:
             return
         line = line_of(packet.inner_info)
         reply = None if line is None else reply_ack_of(line)
-        if is_query(message.text):
+        if is_query_only(message.text):
             asked = MessageRecord(
                 0, packet.heard_at, "in", packet.sender, message.addressee, message.text, message.msg_id, "received"
             )

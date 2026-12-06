@@ -2,7 +2,6 @@
 Pure code for DL9SAU path elements, esp32_loraprs command 7, CA2RXU console lines and list keys.
 """
 
-import math
 import re
 import struct
 from dataclasses import replace
@@ -21,6 +20,8 @@ _INTERNET = re.compile(r"TCPIP|TCPXX|Q[A-Z]{2}")
 _ADDRESS = 7  # the bytes of an AX.25 address
 # destination, source and eight digipeaters
 _ADDRESSES = 2 + ax25.MAX_PATH
+# the widest readings a LoRa receiver gives: SNR in dB either way, RSSI in dBm
+SNR_MOST, RSSI_LEAST = 40.0, -200.0
 
 
 def element_reading(call: str, ssid: int) -> Reading | None:
@@ -75,16 +76,18 @@ def signal_report(payload: bytes) -> Reading | None:
     return Reading(snr=snr / 100, rssi=float(rssi))
 
 
+def board_reading(snr: float, rssi: float) -> Reading | None:
+    """Return the reading a board wrote, or None for values no LoRa receiver gives (a damaged line, another firmware)."""
+    return Reading(snr=snr, rssi=rssi) if -SNR_MOST <= snr <= SNR_MOST and RSSI_LEAST <= rssi <= 0 else None
+
+
 def console_line(line: bytes) -> tuple[bytes, Reading | None] | None:
     """Return the packet text of a CA2RXU iGate log line and its reading if any; else None."""
     found = _CONSOLE.fullmatch(line)
     if found is None:
         return None
     rssi, snr, text = found.groups()
-    reading = None if rssi is None else Reading(snr=float(snr), rssi=float(rssi))
-    return text, reading if reading is not None and math.isfinite(reading.snr or 0.0) and math.isfinite(
-        reading.rssi or 0.0
-    ) else None
+    return text, None if rssi is None else board_reading(float(snr), float(rssi))
 
 
 def from_internet(frame: ax25.Frame) -> bool:

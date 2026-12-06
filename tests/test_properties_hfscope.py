@@ -14,6 +14,7 @@ from hypothesis import strategies as st
 
 from neoaprs import mercurycards
 from neoaprs.mercuryscope import (
+    BIN_MAX_DB,
     HISTORY_KIND,
     ROW_BINS,
     SPECTRUM_MAX_BINS,
@@ -52,7 +53,7 @@ WINDOWS_Z = (
 STATUS = {"type": "status", "snr": 1.5, "tx_gain_db": -3.0, "tx_peak_dbfs": -6.4, "audio_ok": True, "busy": ""}
 
 _LISTINGS = st.one_of(st.text(max_size=200), st.sampled_from([LINUX_Z, ROUTE_Z, WINDOWS_Z]).flatmap(mutated_text))
-_FLOAT32 = st.floats(width=32, allow_nan=False).filter(lambda v: v != math.inf)
+_FLOAT32 = st.floats(max_value=BIN_MAX_DB, width=32, allow_nan=False)
 _ROW = st.builds(ScopeRow, st.binary(min_size=ROW_BINS, max_size=ROW_BINS), st.integers(-128, 127), st.booleans())
 
 

@@ -188,6 +188,7 @@ These rows are written by the daemon so that a restart goes on where it stopped.
 - `status/last_text`: the text of that status report, which ?APRSS answers with and the page shows.
 - `map/auto`: whether the detailed map that was begun by itself is still owed (`wanted`) or settled (`done`).
 - `messages/radio_by_station`: the radio the operator chose for messages to a station, by call and the radio's number, while several radios that can send are on.
+- `messages/last_id`: the id of the message sent last, so that the next one continues from it after a restart.
 - `objects/send_on`: the radios of the object saved last with radios of its own (`1,3`), which a new object starts with.
 - `bulletins/send_on`: the radios of the bulletin posted last with radios of its own, which a new bulletin starts with.
 - `bulletins/sent_for_hours`: how long the post of each kind posted last is sent for, in hours, which a new post of that kind starts with.

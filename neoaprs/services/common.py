@@ -135,6 +135,9 @@ class OldAir:
     def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         return self.radio.send_frame(frame, raw, cut)
 
+    def withdraw(self, info: bytes) -> bool:
+        return False  # an old radio's frames do not wait
+
     def choice(self, key: str) -> Any:
         spec = old_spec(self._config(), self.id, key)
         return None if spec is None else spec.value(key)

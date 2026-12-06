@@ -111,6 +111,24 @@ def test_a_message_that_has_no_radio_now_waits_and_is_told_once_by_its_number_an
     assert s.host.attempted == []
 
 
+def test_each_message_that_has_no_radio_is_told_once_and_again_after_it_was_forgotten(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    at = FixedClock()()
+    s = Station(record(1, "OH2B", at), record(2, "OH2C", at), host=NoRadio)
+    with caplog.at_level(logging.WARNING, "neoaprs.messaging"):
+        s.to(2)
+        s.retries.tick()
+        s.retries.forget(1)
+        s.retries.plan(record(1, "OH2B", at))
+        s.retries.tick()
+    assert sorted(r.getMessage() for r in caplog.records) == [
+        "message 1 to OH2B waits: it has no radio to go on now",
+        "message 1 to OH2B waits: it has no radio to go on now",
+        "message 2 to OH2C waits: it has no radio to go on now",
+    ]
+
+
 def test_a_message_with_no_radio_waits_its_plain_time_with_no_pause() -> None:
     at = FixedClock()()
     s = Station(record(1, "OH2B", at), host=NoRadio)

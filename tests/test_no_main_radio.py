@@ -356,8 +356,9 @@ async def test_the_update_sends_what_0_20_0_sent_on_every_radio_but_the_floor_an
                 assert (count, OLD_STATUS if thing == "status" else OLD_BULLETIN) == (
                     (NEW_STATUS_SLOW, 16) if thing == "status" else (NEW_BULLETIN_SLOW, 14)
                 ), (day.name, id, thing)
-        assert refused == ([] if main is not None else ["radio.none"] * 4), (
-            "with no radio that can send on, the mail, the message and both Asks are refused, as in 0.20.0"
+        assert refused == ([] if main is not None else ["radio.none"] * 3), (
+            "with no radio that can send on, the message and both Asks are refused, as in 0.20.0; "
+            "the mail, with the Internet chosen for it, is kept and waits"
         )
         assert not any(
             by_id[id].type == "tnc-text" or by_id[id].removed or not by_id[id].enabled for id, _ in frames

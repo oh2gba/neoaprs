@@ -296,6 +296,7 @@ class Services:
             keyring=self.keyring,
             internet=self.igate,
             short=self.prefbook.short_path,
+            memory=self.store,
         )
         self.emailpeople = EmailPeople(self.messagelog, self.messaging.send)
         self.queries = Queries(

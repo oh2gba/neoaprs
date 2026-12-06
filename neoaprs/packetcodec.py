@@ -26,6 +26,7 @@ from .packet import (
     Status,
     Undecoded,
     channel_of,
+    decode_text,
     via_of,
 )
 
@@ -123,10 +124,10 @@ def decode_decoded(text: str) -> Decoded:
 def tnc2(packet: Packet) -> str:
     """Return the packet as a TNC2 monitor line ("OH2RDG>APN391,OH2RCH-2*:!6007.47N...")."""
     try:
-        line = packet.raw.decode("latin-1") if packet.via == IS else ax25.decode(packet.raw).tnc2()
+        line = decode_text(packet.raw) if packet.via == IS else ax25.decode(packet.raw).tnc2(decode_text)
     except ax25.Ax25Error:
         path = "".join("," + p for p in packet.path)
-        line = f"{packet.source}>{packet.destination}{path}:{packet.info.decode('latin-1')}"
+        line = f"{packet.source}>{packet.destination}{path}:{decode_text(packet.info)}"
     return "".join(c if c.isprintable() else "?" for c in line)
 
 

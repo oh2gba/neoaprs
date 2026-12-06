@@ -10,11 +10,13 @@ from datetime import timedelta
 import pytest
 
 from neoaprs import ax25
+from neoaprs.coded import Reason
 from neoaprs.pairsetting import PairSpec
 from neoaprs.radiospec import RadioSpec
 from neoaprs.radiotype import FM_ID, HF_ID, RadioId
 from neoaprs.services.passback import PASS_BACK_SEC
 from neoaprs.services.passlimits import SLOW_HANDOVER_SEC
+from neoaprs.source import Source
 from neoaprs.tncwatchdog import PassCount
 from tests.test_digipeater import Rig, frame
 from tests.support.logs import warnings_in
@@ -394,6 +396,19 @@ def test_an_ack_whose_path_would_have_more_than_eight_hops_back_sends_nothing_an
     )
 
 
+def test_an_ack_heard_while_the_way_back_is_down_leaves_the_message_for_a_later_copy_of_the_ack() -> None:
+    rig = pair_rig()
+    passed_from_hf(rig)
+    rig.hf.state = Source.State.WAITING
+    rig.hear(frame("WIDE1-1", source="OH2GAX", info=ACK))
+    rig.digi.passer.tick()
+    assert rig.hf.sent == []
+    rig.hf.state = Source.State.CONNECTED
+    rig.clock.advance(31)
+    rig.hear(frame("WIDE1-1", source="OH2GAX", info=ACK))
+    assert rig.hf.lines() == [f"OH2GAX>APRS,OH2GBA*:{ACK.decode()}"]
+
+
 def test_an_ack_that_names_the_pair_call_goes_once_by_its_path() -> None:
     rig = pair_rig()
     passed_from_hf(rig)
@@ -436,3 +451,25 @@ def test_with_the_gateway_off_the_digipeater_answers_our_call_as_without_one() -
     rig = pair_rig(replace(PAIR, enabled=False), fill_in=True)
     rig.hear(frame("OH2GBA,WIDE2-1", info=msg()))
     assert rig.tnc.lines() == [f"OH2XYZ>APRS,OH2GBA*,WIDE2-1:{msg().decode()}"] and rig.hf.sent == []
+
+
+@pytest.mark.parametrize("first_wait_sec", [0, 8])
+def test_the_gateway_retry_of_a_pass_that_waited_goes_after_a_short_hold_of_its_own(first_wait_sec: int) -> None:
+    keyed = Reason("the radio is transmitting", "radio.transmitting")
+    rig = pair_rig()
+    rig.hf.held = keyed if first_wait_sec else ""
+    rig.hear(frame("OH2GBA", info=msg()))
+    rig.clock.advance(first_wait_sec)
+    rig.hf.held = ""
+    rig.digi.passer.tick()
+    assert len(rig.hf.sent) == 1
+    rig.digi.passer.relay.left_door(HF_ID, rig.hf.sent[0].info, rig.clock())
+    rig.clock.advance(25)
+    rig.hf.held = keyed
+    rig.digi.passer.tick()
+    rig.clock.advance(2)
+    rig.digi.passer.tick()
+    rig.hf.held = ""
+    rig.clock.advance(1)
+    rig.digi.passer.tick()
+    assert len(rig.hf.sent) == 2, "the retry waited 3 s, not its pass's wait as well"

@@ -93,7 +93,7 @@ def parse_elements(data: bytes) -> list[object]:
 
 
 def rfcomm_channels(elements: list[object]) -> list[int]:
-    """Return the RFCOMM channels of the protocol lists in the device's order."""
+    """Return the RFCOMM channels (1 to 30) of the protocol lists in the device's order, each once."""
     found: list[int] = []
 
     def walk(item: object) -> None:
@@ -105,7 +105,7 @@ def rfcomm_channels(elements: list[object]) -> list[int]:
             walk(part)
 
     walk(elements)
-    return found
+    return list(dict.fromkeys(c for c in found if 1 <= c <= 30))
 
 
 def read_answer(pdu: bytes, transaction: int) -> tuple[bytes, bytes]:

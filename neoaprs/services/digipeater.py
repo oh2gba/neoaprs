@@ -110,7 +110,7 @@ class Digipeater:
             self.teller,
             self.filters,
             band,
-            self.draws,
+            random.Random(),  # noqa: S311 (not for security; apart from the seeded pause)
         )
         self.tasks = TaskSet(log, "digipeater")  # pragma: no mutate
 

@@ -368,6 +368,7 @@ STATE_WORDS = {
     cfg.MESSAGE_RADIOS: "the radio the operator chose for messages to a station, by call and the radio's number, while several radios that can send are on",
     cfg.NEW_OBJECTS: "the radios of the object saved last with radios of its own (`1,3`), which a new object starts with",
     cfg.NEW_BULLETINS: "the radios of the bulletin posted last with radios of its own, which a new bulletin starts with",
+    cfg.LAST_MESSAGE_ID: "the id of the message sent last, so that the next one continues from it after a restart",
     cfg.NEW_BULLETIN_HOURS: "how long the post of each kind posted last is sent for, in hours, which a new post of that kind starts with",
     cfg.INSTALL_ID: "the random number of this installation that the update check sends",
     NOT_COUNTED: "`true` when the update check is to send the number 0 in place of this installation's own, so that the project does not count this run (a test machine; a run from the source tree does it by itself); set with `neoaprs db set update/not_counted true`, never shown on the page",

@@ -35,6 +35,10 @@ NEXT_KEEP = timedelta(hours=1)
 _REQUEST = re.compile(r"(?P<mark>\?)?(?P<word>[A-Z0-9]{1,8})?(?:\s+(?P<km>\d{1,5}))?")
 
 
+# where an asker's NEXT goes on: when it asked, the group, the distance, how many objects were sent
+Place = tuple[datetime, str, int, int]
+
+
 class Objects(Protocol):
     def records(self) -> list[OwnObject]: ...
 
@@ -104,8 +108,7 @@ class Qru:
         self._objects = objects
         self._book = book
         self.clock = clock
-        # per asker: when it asked, the group, the distance, how many objects were sent
-        self._next: dict[str, tuple[datetime, str, int, int]] = {}
+        self._next: dict[str, Place] = {}
 
     async def stop(self) -> None:
         """Drop answers that are still waiting."""
@@ -128,32 +131,38 @@ class Qru:
             log.debug("the request %r of %s to QRU was answered a moment ago", key, asker)
             return True
         try:
-            frames = self._frames(asker, request, packet.heard_at)
-            if frames:
-                self._answers.deliver(
-                    asker,
-                    key,
-                    frames,
-                    packet.heard_at,
-                    True,
-                    rf_only=True,
-                    first_after_sec=self.first_wait_sec,
-                    radio=as_pick(self._given, self._config).for_packet(packet),
-                )
-            else:
+            frames, place = self._frames(asker, request, packet.heard_at)
+            if frames and self._answers.deliver(
+                asker,
+                key,
+                frames,
+                packet.heard_at,
+                True,
+                rf_only=True,
+                first_after_sec=self.first_wait_sec,
+                radio=as_pick(self._given, self._config).for_packet(packet),
+            ):
+                self._place(asker, place, packet.heard_at)
+            elif not frames:
                 log.debug("the request %r of %s to QRU: nothing to answer with", key, asker)
         except (ax25.Ax25Error, CallsignError, MessageError, ValueError) as e:
             log.warning("the request %r of %s to QRU was not answered: %s", key, asker, e)
         return True
 
-    def _frames(self, asker: str, request: Request, at: datetime) -> list[ax25.Frame]:
-        """Return the frames that answer the request, none when nothing is in range."""
+    def _place(self, asker: str, place: Place | None, at: datetime) -> None:
+        """Keep where the asker's NEXT goes on, once the answer went (None: nowhere)."""
+        self._next = {who: kept for who, kept in self._next.items() if at - kept[0] <= NEXT_KEEP and who != asker}
+        if place is not None:
+            self._next[asker] = place
+
+    def _frames(self, asker: str, request: Request, at: datetime) -> tuple[list[ax25.Frame], Place | None]:
+        """Return the frames that answer the request, none when nothing is in range, and where NEXT goes on."""
         found = self._book.get(asker)
         where = None if found is None or found.lat is None or found.lon is None else (found.lat, found.lon)
         if request.word == "NEXT":
-            seen = self._next.pop(asker, None)
+            seen = self._next.get(asker)
             if seen is None or at - seen[0] > NEXT_KEEP:
-                return []
+                return [], None
             _, group, km, done = seen
         else:
             group, km, done = request.word, request.km or RANGE_KM, 0
@@ -164,13 +173,8 @@ class Qru:
         ]
         if request.word == "INFO":
             counts = sorted(Counter(o.qru_group for o in near).items())
-            return (
-                []
-                if not counts
-                else [
-                    self._answers.message(asker, text) for text in info_texts(self._config().station_call, counts, km)
-                ]
-            )
+            texts = info_texts(self._config().station_call, counts, km) if counts else []
+            return [self._answers.message(asker, text) for text in texts], self._next.get(asker)
         return self._group_frames(asker, group, km, done, near, where, at)
 
     def _group_frames(
@@ -182,21 +186,22 @@ class Qru:
         near: list[OwnObject],
         where: tuple[float, float] | None,
         at: datetime,
-    ) -> list[ax25.Frame]:
-        """Return the next objects after `done`, nearest first, and the summary."""
+    ) -> tuple[list[ax25.Frame], Place | None]:
+        """Return the next objects after `done`, nearest first, and the summary; and where NEXT goes on."""
         ours = sorted(
             (o for o in near if o.qru_group == group),
             key=lambda o: (0.0 if where is None else distance_km(*where, o.lat, o.lon), o.created_at, o.name),
         )
         page = ours[done : done + ANSWER_FRAMES_MAX]
         if not page:
-            return []
+            return [], None
         c = self._config()
         sent = done + len(page)
+        place: Place | None = None
         if sent < len(ours):
-            self._next = {who: place for who, place in self._next.items() if at - place[0] <= NEXT_KEEP}
-            self._next[asker] = (at, group, km, sent)
+            place = (at, group, km, sent)
             text = f"Sent {len(page)} of {len(ours)} {group} Objects, NEXT for more. de {c.station_call}"
         else:
             text = f"Sent {len(page)} {group} Objects Max {ANSWER_FRAMES_MAX}@{km}km de {c.station_call}"
-        return [*[our_frame(c, (), info_of(o, self.clock())) for o in page], self._answers.message(asker, text)]
+        frames = [*[our_frame(c, (), info_of(o, self.clock())) for o in page], self._answers.message(asker, text)]
+        return frames, place

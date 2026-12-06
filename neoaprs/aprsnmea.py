@@ -9,9 +9,10 @@ import re
 from datetime import UTC, datetime
 from functools import reduce
 
-from neoaprs.aprsposition import FUTURE_TOLERANCE, PositionError, motion, resolve_timestamp
+from neoaprs.aprsposition import FUTURE_TOLERANCE, PositionError, resolve_timestamp
 from neoaprs.packet import Position
 from neoaprs.symbols import tracker_symbol
+from neoaprs.units import KNOT_KMH
 
 _SENTENCE = re.compile(r"\$[A-Z]{2}(GGA|GLL|RMC|WPL)(,.*?)(?:\*([0-9A-Fa-f]{2}))?$", re.DOTALL)
 # a measured value beyond this is a damaged field (and a product with a unit stays finite)
@@ -89,6 +90,18 @@ def _date_time(time_field: str, date_field: str, now: datetime) -> datetime | No
     return stamp if stamp <= now + FUTURE_TOLERANCE else at
 
 
+def _rmc_motion(speed_field: str, course_field: str) -> tuple[int | None, float | None]:
+    """Return the course (0-359, north 0) and speed (km/h) of RMC fields; both zero is no data."""
+    knots, course = _measured(speed_field), _measured(course_field)
+    if knots is not None and knots < 0:
+        raise NmeaError(f"negative speed {speed_field!r}")
+    if course is not None and not 0 <= course <= 360:
+        raise NmeaError(f"course {course_field!r} out of range")
+    if not knots and not course:
+        return None, None
+    return None if course is None else round(course) % 360, None if knots is None else knots * KNOT_KMH
+
+
 def parse_nmea(info: bytes, source: str, destination: str, now: datetime) -> Position | None:
     """Return the position in a raw NMEA information field (with its `$`).
 
@@ -98,6 +111,8 @@ def parse_nmea(info: bytes, source: str, destination: str, now: datetime) -> Pos
     found = _SENTENCE.match(text)
     if not found:
         return None
+    if found.group(3) is None and "*" in text:
+        raise NmeaError("the NMEA checksum is damaged")
     if not _checksum_ok(text, found.group(3)):
         raise NmeaError("the NMEA checksum is wrong")
     kind, fields = found.group(1), found.group(2).split(",")[1:]
@@ -112,10 +127,7 @@ def parse_nmea(info: bytes, source: str, destination: str, now: datetime) -> Pos
     if kind == "RMC":
         if len(fields) < 9 or not _valid(fields, 1, "A"):
             return None
-        knots = _measured(fields[6]) or 0.0
-        if knots < 0:
-            raise NmeaError(f"negative speed {fields[6]!r}")
-        course, speed = motion(round(_measured(fields[7]) or 0), knots)
+        course, speed = _rmc_motion(fields[6], fields[7])
         return _position(
             *_place(fields, 2),
             source,

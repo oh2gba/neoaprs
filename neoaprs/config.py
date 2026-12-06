@@ -243,11 +243,22 @@ STATUS_SENT, STATUS_TEXT = "status/last_sent_at", "status/last_text"
 MAP_AUTO = "map/auto"
 # JSON: the radio chosen per station call.
 MESSAGE_RADIOS = "messages/radio_by_station"
+# The id of our latest message: not given again soon after a delete and a restart.
+LAST_MESSAGE_ID = "messages/last_id"
 NEW_OBJECTS, NEW_BULLETINS = "objects/send_on", "bulletins/send_on"
 # JSON: the Sent for of the post of each kind posted last, in hours.
 NEW_BULLETIN_HOURS = "bulletins/sent_for_hours"
 # Station state rows; each radio's are RADIO_STATE.
-STATE_KEYS = (STATUS_SENT, STATUS_TEXT, MAP_AUTO, MESSAGE_RADIOS, NEW_OBJECTS, NEW_BULLETINS, NEW_BULLETIN_HOURS)
+STATE_KEYS = (
+    STATUS_SENT,
+    STATUS_TEXT,
+    MAP_AUTO,
+    MESSAGE_RADIOS,
+    LAST_MESSAGE_ID,
+    NEW_OBJECTS,
+    NEW_BULLETINS,
+    NEW_BULLETIN_HOURS,
+)
 INSTALL_ID = "update/install_id"
 
 

@@ -5,10 +5,10 @@ persisted and go with the message.
 """
 
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from neoaprs.chain import AT_GATE, INTERNET_PATH, Attempt, HopSeen, attempt_before, hops_used, internet_hops
-from neoaprs.message import MessageRecord, same_call
+from neoaprs.message import FINAL_WAIT_SEC, MessageRecord, same_call
 from neoaprs.messagelog import MessageLog
 from neoaprs.packet import Message, Packet
 from neoaprs.radiotype import RadioId
@@ -52,20 +52,25 @@ class Delivery:
         self._chains.pop(number, None)
 
     def heard(self, records: Iterable[MessageRecord], packet: Packet, message: Message) -> MessageRecord | None:
-        """Return our message that a heard copy matches if it shows a new hop, else None."""
+        """Return our message that a heard copy matches if it shows a new hop, else None. Of messages alike (no id,
+        one text) the copy is of the latest attempt before it, one the retries could still be waiting on."""
         if not packet.on_air or message.ack_id is not None or message.rej_id is not None:
             return None
-        for record in records:
-            if (
-                record.direction == "out"
-                and record.msg_id == message.msg_id
-                and (record.wire if record.wire is not None else record.text) == message.text
-                and same_call(record.to_call, message.addressee)
-            ):
-                attempt = attempt_before(self._chains.get(record.id, []), packet.heard_at)
-                if attempt is not None and self._keep(record, attempt, packet):
-                    return record
-        return None
+        found = [
+            (attempt, record)
+            for record in records
+            if record.direction == "out"
+            and record.msg_id == message.msg_id
+            and (record.wire if record.wire is not None else record.text) == message.text
+            and same_call(record.to_call, message.addressee)
+            and (attempt := attempt_before(self._chains.get(record.id, []), packet.heard_at)) is not None
+        ]
+        if not found:
+            return None
+        attempt, record = max(found, key=lambda pair: pair[0].sent_at)
+        if packet.heard_at - attempt.sent_at > timedelta(seconds=FINAL_WAIT_SEC):
+            return None
+        return record if self._keep(record, attempt, packet) else None
 
     def _keep(self, record: MessageRecord, attempt: Attempt, packet: Packet) -> bool:
         """Keep the hops the copy shows for the attempt; return whether any was new."""

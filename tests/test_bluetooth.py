@@ -104,6 +104,11 @@ def test_the_first_of_several_services_is_the_one_and_other_protocols_are_not_ch
     assert btsdp.rfcomm_channels(btsdp.parse_elements(sequence(other, record(5), record(3)))) == [5, 3]
 
 
+def test_a_channel_no_rfcomm_port_has_is_passed_over_and_a_repeated_one_is_tried_once() -> None:
+    lists = sequence(record(0), record(2), record(2), record(31))
+    assert btsdp.rfcomm_channels(btsdp.parse_elements(lists)) == [2]
+
+
 @pytest.mark.parametrize("pdu", [b"", b"\x07\x00", answer(1, b"")[:-1], b"\x06" + answer(1, b"")[1:], answer(2, b"")])
 def test_an_answer_that_is_none_is_refused(pdu: bytes) -> None:
     with pytest.raises(btsdp.SdpError):

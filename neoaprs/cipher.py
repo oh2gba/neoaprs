@@ -101,8 +101,11 @@ def key_of_message(text: str) -> bytes | None:
 
 
 def is_locked(text: str) -> bool:
-    """Return whether a text is an encrypted message."""
-    return text.startswith(LOCK_MARK)
+    """Return whether a text is an encrypted message: the mark, then base64 long enough for a sealed text."""
+    if not text.startswith(LOCK_MARK):
+        return False
+    data = _unb64(text[len(LOCK_MARK) :].rstrip())
+    return data is not None and len(data) > NONCE_LEN + TAG_LEN
 
 
 def _aad(sender: str, addressee: str) -> bytes:

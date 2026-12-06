@@ -76,6 +76,9 @@ class LiveShape:
     def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         return self.line.send_frame(frame, raw, cut)
 
+    def withdraw(self, info: bytes) -> bool:
+        return self.line.withdraw(info)
+
     def choice(self, key: str) -> Any:
         return self.spec.value(key)
 
@@ -103,6 +106,9 @@ class FrozenAir:
 
     def send_frame(self, frame: ax25.Frame, raw: bytes | None = None, cut: bool = False) -> bool:
         return True
+
+    def withdraw(self, info: bytes) -> bool:
+        return False
 
     def choice(self, key: str) -> Any:
         return self.spec.value(key)

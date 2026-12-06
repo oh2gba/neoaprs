@@ -37,7 +37,7 @@ from neoaprs.source import Source
 log = logging.getLogger("neoaprs.messaging")
 TOLD_FULL_MAX = 100
 
-# The sender's first retry comes 32 s after its message; waiting longer would ack a copy on its way.
+# How long past its time an ack waits for its radio before it is dropped.
 ACK_HOLD_MAX_SEC = 60
 OVER_BUDGET_TOLD_SEC = 60
 
@@ -113,10 +113,13 @@ class Acks:
         self.draws = draws if draws is not None else random.Random()  # noqa: S311 (not for security)
         self._told_full: dict[tuple[str, str], bool] = {}  # acks whose RFONLY had no room, told once
 
-    def resume(self, records: Iterable[MessageRecord]) -> None:
-        """Continue the numbering after the latest outgoing id in `records` (oldest first)."""
-        self._last_id = next(
-            (r.msg_id for r in reversed(list(records)) if r.direction == "out" and r.msg_id in MSG_IDS), None
+    def resume(self, records: Iterable[MessageRecord], last: str | None = None) -> None:
+        """Continue the numbering after the `last` id given, else after the latest outgoing id in `records` (oldest
+        first)."""
+        self._last_id = (
+            last
+            if last in MSG_IDS
+            else next((r.msg_id for r in reversed(list(records)) if r.direction == "out" and r.msg_id in MSG_IDS), None)
         )
 
     def allocate(self, records: Iterable[MessageRecord]) -> str:

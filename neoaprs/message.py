@@ -69,6 +69,8 @@ _QUERY = re.compile(
     r"\?(?:" + "|".join(sorted((t.strip("?") for t in QUERY_TEXT.values()), key=len, reverse=True)) + r")(\?.*|\s.*)?$",
     re.IGNORECASE,
 )
+_QUERY_WORDS = frozenset(t.rstrip("?") for t in QUERY_TEXT.values())
+_HEARD_OF = re.compile(re.escape(QUERY_TEXT["heard"]) + r"\s*[A-Z0-9][A-Z0-9-]{0,8}")
 TELEMETRY_DEFINITIONS = ("PARM.", "UNIT.", "EQNS.", "BITS.")
 
 
@@ -194,6 +196,12 @@ def addressed_to(addressee: str, ours: str) -> bool:
 
 def is_query(text: str) -> bool:
     return _QUERY.match(text.strip()) is not None
+
+
+def is_query_only(text: str) -> bool:
+    """Whether a message text is a query and nothing more: the word, a `?` after it optional, or ?APRSH and a call."""
+    asked = text.strip().upper()
+    return asked.removesuffix("?") in _QUERY_WORDS or _HEARD_OF.fullmatch(asked) is not None
 
 
 def query_text(text: str) -> str:

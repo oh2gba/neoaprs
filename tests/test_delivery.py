@@ -277,6 +277,27 @@ async def test_the_attempts_and_hops_are_kept_across_a_restart(chain: Chain) -> 
     await again.rig.m.stop()
 
 
+async def test_a_hop_row_that_cannot_be_read_is_left_out_and_the_rest_of_the_chain_is_loaded(chain: Chain) -> None:
+    await chain.rig.m.send("OH2RDG", "Hello Pekka")
+    chain.hear(chain.copy("OH2RCH-2*,OH2RDG"))
+    await chain.rig.settled()
+    await sql(chain.store, "INSERT INTO message_hop VALUES (1, 1, 2, 'OH2RDG', '2026-13-40T25:61:61.000000Z', 0)")
+    again = await chain.restarted()
+    assert again.seen() == [[(1, "OH2RCH-2", False)]] and again.rig.m.retries.running
+    await again.rig.m.stop()
+
+
+async def test_a_copy_of_a_message_without_id_belongs_to_the_one_just_sent_and_not_to_an_older_one_alike(
+    chain: Chain,
+) -> None:
+    await chain.rig.m.send("OH2RDG", "?APRSP", once=True)
+    chain.clock.advance(86400)
+    await chain.rig.m.send("OH2RDG", "?APRSP", once=True)
+    chain.clock.advance(5)
+    chain.hear(chain.copy("OH2RCH-2*,OH2RDG", text="?APRSP", msg_id=None))
+    assert chain.seen(1) == [[]] and chain.seen(2) == [[(1, "OH2RCH-2", False)]]
+
+
 async def test_a_message_that_is_deleted_takes_its_chain_with_it_and_another_messages_stays(chain: Chain) -> None:
     await chain.rig.m.send("OH2RDG", "Hello Pekka")
     # (to another station: a second one to OH2RDG would wait for the first)

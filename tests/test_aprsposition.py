@@ -57,6 +57,7 @@ def at(*args: int) -> datetime:
         (b"120600h", NOW, at(2026, 10, 21, 12, 6)),
         (b"130100h", NOW, at(2026, 10, 20, 13, 1)),  # more than an hour ahead: yesterday
         (b"235959h", at(2026, 10, 21, 0, 1), at(2026, 10, 20, 23, 59, 59)),
+        (b"001000h", at(2026, 12, 5, 23, 30), at(2026, 12, 6, 0, 10)),  # 40 minutes ahead across midnight
     ],
 )
 def test_timestamps(raw: bytes, now: datetime, want: datetime) -> None:
@@ -337,6 +338,9 @@ def test_the_mdhm_timestamp_of_a_weather_report() -> None:
     assert resolve_mdhm("10090556", NOW) == datetime(2026, 10, 9, 5, 56, tzinfo=UTC)
     # not in the future
     assert resolve_mdhm("12312359", NOW) == datetime(2025, 12, 31, 23, 59, tzinfo=UTC)
+    assert resolve_mdhm("01010010", datetime(2026, 12, 31, 23, 30, tzinfo=UTC)) == datetime(
+        2027, 1, 1, 0, 10, tzinfo=UTC
+    ), "40 minutes ahead across New Year"
     # the last leap day
     assert resolve_mdhm("02291200", NOW) == datetime(2024, 2, 29, 12, 0, tzinfo=UTC)
     for bad in ("1009055", "100905560", "13090556", "ab090556", "10320556", "10092456"):

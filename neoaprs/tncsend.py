@@ -98,6 +98,10 @@ class Sender:
         self.door.put(Outgoing(port, raw, frame, fitted), kind, time.monotonic(), key)
         self.pump_soon()
 
+    def withdraw(self, info: bytes) -> bool:
+        """Take a frame with this information field out of the door while it still waits; True if one was."""
+        return self.door.take_also(lambda waiting: waiting.frame.info == info) is not None
+
     def pump_soon(self, delay: float = 0.0) -> None:
         """Let the door look again after `delay`, or at once where no loop runs."""
         if self._pumping:

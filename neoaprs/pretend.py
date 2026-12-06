@@ -26,8 +26,8 @@ def _alone(station: Station, radio: RadioId) -> bool:
 
 
 def forget_stations(parts: Services, radio: RadioId, real: bool = False) -> list[str]:
-    """Forget the stations only the radio heard, and what it heard of the others unless it was `real` before; return
-    the calls forgotten."""
+    """Forget the stations only the radio heard with their bulletins, and what it heard of the others unless it was
+    `real` before; return the calls forgotten."""
     gone: list[str] = []
     for station in parts.stationbook.stations():
         if radio not in station.heard_by:
@@ -42,6 +42,9 @@ def forget_stations(parts: Services, radio: RadioId, real: bool = False) -> list
         parts.stationbook.changed.emit(station)
     for call in gone:
         parts.stationbook.forget(call)
+    if gone:
+        for record in [r for r in parts.bulletins.records() if r.sender in gone]:
+            parts.bulletins.delete(record.sender, record.slot)
     return gone
 
 

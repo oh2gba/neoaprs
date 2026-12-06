@@ -140,6 +140,23 @@ def test_a_speed_or_course_that_is_not_a_finite_number_is_an_error(speed: str, c
         parse(f"$GPRMC,123519,A,4807.038,N,01131.000,E,{speed},{course},230394,003.1,W".encode())
 
 
+def test_an_rmc_course_of_zero_is_north() -> None:
+    p = parse(sentence("GPRMC,123519,A,4807.038,N,01131.000,E,10.0,0.0,230394,003.1,W"))
+    assert p is not None and (p.course_deg, p.speed_kmh) == (0, pytest.approx(18.52))  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("course", ["360.4", "-10", "365"])
+def test_an_rmc_course_beyond_a_circle_is_an_error(course: str) -> None:
+    with pytest.raises(NmeaError):
+        parse(f"$GPRMC,123519,A,4807.038,N,01131.000,E,10.0,{course},230394,003.1,W".encode())
+
+
+@pytest.mark.parametrize("tail", ["*ZZ", "*7", "*7G", "*"])
+def test_a_damaged_checksum_is_refused(tail: str) -> None:
+    with pytest.raises(NmeaError, match="checksum"):
+        parse(f"$GPGLL,6010.2000,N,02456.4000,E,120000,A{tail}".encode())
+
+
 def test_an_empty_speed_and_course_are_no_motion() -> None:
     p = parse(sentence("GPRMC,123519,A,4807.038,N,01131.000,E,,,230394,003.1,W"))
     assert p is not None and (p.course_deg, p.speed_kmh) == (None, None)  # type: ignore[attr-defined]

@@ -117,6 +117,13 @@ def test_the_fixed_part_of_a_report_is_never_cut_the_comment_is() -> None:
     assert fixed_prefix(b"T#005,199,000") == 13 and fixed_prefix(b"") == 0, "what has no comment is never cut"
 
 
+@pytest.mark.parametrize("most", range(100, 124))
+def test_a_comment_with_letters_of_two_bytes_is_cut_between_letters(most: int) -> None:
+    frame = frame_of(b"=6010.00N/02456.00E-" + "Pyöräilemässä ".encode() * 10)
+    cut = fit_frame(frame, most)
+    assert len(ax25.encode(cut)) in (most, most - 1) and cut.info.decode("utf-8")
+
+
 def test_a_frame_that_fits_or_has_no_limit_is_left_as_it_is_and_a_long_comment_is_cut_to_the_limit() -> None:
     frame = frame_of(b"=6010.00N/02456.00E-" + b"c" * 110)
     assert fit_frame(frame, None) is frame and fit_frame(frame, 200) is frame

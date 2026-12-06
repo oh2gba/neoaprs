@@ -56,6 +56,27 @@ def test_the_name_is_padded_to_nine_characters_and_the_time_stamp_is_that_of_the
     assert info_of(obj, datetime(2026, 11, 2, 7, 5, 59, tzinfo=UTC)) == b";A        *020705z4903.50N/07201.75W>"
 
 
+@pytest.mark.parametrize(
+    ("comment", "motion"),
+    [
+        ("144/430 club net", {}),
+        ("PHG2360 digi", {}),
+        ("RNG0050 fill-in", {}),
+        ("DFS2132 beam", {}),
+        ("/045/123 bearing", {"course_deg": 90, "speed_kmh": 18.52}),
+    ],
+)
+@pytest.mark.parametrize("kind", ["object", "item"])
+def test_a_comment_that_starts_like_a_data_extension_is_read_back_as_the_comment(
+    comment: str, motion: dict[str, object], kind: str
+) -> None:
+    report = parse(info_of(made("CLUBNET", kind, comment=comment, **motion), NOW), "OH2GBA", "APZNEO", NOW)
+    assert isinstance(report, (ObjectReport, ItemReport))
+    assert report.position.comment == comment
+    assert report.position.extensions is None
+    assert report.position.course_deg == motion.get("course_deg")
+
+
 def test_the_comment_follows_the_position_or_the_course_and_speed() -> None:
     assert info_of(made(comment="Rescue 1"), NOW).endswith(b">Rescue 1")
     assert info_of(made(comment="Rescue 1", course_deg=90, speed_kmh=0.0), NOW).endswith(b">090/000Rescue 1")

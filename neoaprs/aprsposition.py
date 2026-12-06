@@ -97,7 +97,7 @@ def resolve_mdhm(raw: str, now: datetime) -> datetime:
         raise PositionError("bad timestamp")
     now = now.astimezone(UTC)
     month, day, hour, minute = int(raw[0:2]), int(raw[2:4]), int(raw[4:6]), int(raw[6:8])
-    for year in range(now.year, now.year - 5, -1):
+    for year in range(now.year + 1, now.year - 5, -1):
         try:
             candidate = datetime(year, month, day, hour, minute, tzinfo=UTC)
         except ValueError:
@@ -119,8 +119,8 @@ def resolve_timestamp(raw: bytes, now: datetime) -> datetime:
     if raw[6:7] == b"h":
         if a > 23 or b > 59 or c > 59:
             raise PositionError("bad time of day in the timestamp")
-        candidate = now.replace(hour=a, minute=b, second=c, microsecond=0)
-        return candidate - timedelta(days=1) if candidate > now + FUTURE_TOLERANCE else candidate
+        today = now.replace(hour=a, minute=b, second=c, microsecond=0)
+        return next(t for t in (today + timedelta(days=d) for d in (1, 0, -1)) if t <= now + FUTURE_TOLERANCE)
     if not 1 <= a <= 31 or b > 23 or c > 59:
         raise PositionError("bad day or time in the timestamp")
     return _nearest_dhm(a, b, c, now)
@@ -351,6 +351,16 @@ def uncompressed_position(lat: float, lon: float, symbol_table: str, symbol_code
             "ascii"
         )
     )
+
+
+def comment_text(comment: str, table: str, code: str, after_motion: bool = False) -> str:
+    """Return the comment to send after an uncompressed position (and its `CSE/SPD` when `after_motion`), with a
+    blank before it when a receiver would take its start for a data extension (`144/430` is course/speed)."""
+    if after_motion:
+        taken = split_bearing(comment)[0] is not None
+    else:
+        taken = _data_extension(comment, table, code)[0] != comment
+    return " " + comment if taken else comment
 
 
 # longest comment after a compressed position (APRS101 ch. 9), altitude included

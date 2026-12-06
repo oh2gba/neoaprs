@@ -30,7 +30,7 @@ class Claims:
     def __init__(self) -> None:
         self.changed: Signal[[]] = Signal("claims.changed")  # a claim was held or released
         self._held: list[Claim] = []  # in the order they were held
-        # Serial devices the settings name for enabled radios (set by the registry); named
+        # Serial devices the settings name for radios, off ones too (set by the registry); named
         # devices are left out for others but never held, so radios stored with one port coexist.
         self.named: Callable[[], Iterable[Claim]] = tuple
         self.name_of: Callable[[RadioId], str] = lambda id: f"radio {id}"
@@ -73,7 +73,7 @@ class Claims:
     def others(self, holder: RadioId | None, kind: ResourceKind, named: bool = True) -> dict[str, RadioId | None]:
         """Return the values of this kind that belong to another holder, with whose.
 
-        Held values count; with `named`, so do serial devices another enabled radio is set to.
+        Held values count; with `named`, so do serial devices another radio is set to, on or off.
         """
         found = {c.value: c.holder for c in self._held if c.holder != holder and _same_kind(c.kind, kind)}
         for c in self.named() if named and kind in PORT_KINDS else ():

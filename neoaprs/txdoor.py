@@ -9,6 +9,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Generic, Literal, TypeVar
 
+from .aprsmessage import MessageError, parse_message
+
 Kind = Literal["ack", "message", "pass", "retry", "repeat", "answer", "beacon"]
 ORDER: tuple[Kind, ...] = ("ack", "message", "pass", "retry", "repeat", "answer", "beacon")
 # How long a frame stays of use while it waits; a beacon until the next one replaces it.
@@ -134,11 +136,18 @@ def kind_of(path_used: bool, info: bytes) -> Kind:
     if path_used:
         return "pass"
     if info.startswith(b":") and len(info) > 11 and info[10:11] == b":":
-        text = info[11:]
-        if text[:3].lower() in (b"ack", b"rej"):
+        if _is_ack(info):
             return "ack"
-        return "message" if b"{" in text else "answer"
+        return "message" if b"{" in info[11:] else "answer"
     return "beacon"
+
+
+def _is_ack(info: bytes) -> bool:
+    try:
+        message = parse_message(info[1:])
+    except MessageError:
+        return False
+    return message.ack_id is not None or message.rej_id is not None
 
 
 def key_of(source: str, info: bytes) -> tuple[str, bytes] | None:
@@ -147,13 +156,15 @@ def key_of(source: str, info: bytes) -> tuple[str, bytes] | None:
     kind = info[:1]
     if kind == b":":
         text = info[11:]
-        if info[10:11] != b":" or b"{" not in text or text[:3].lower() in (b"ack", b"rej"):
+        if info[10:11] != b":" or b"{" not in text or _is_ack(info):
             return None
         return source, info[1:10] + b"{" + text.rsplit(b"{", 1)[1].split(b"}", 1)[0]
     if kind == b";":
         return source, info[:10]
     if kind == b")":
         return source, b")" + info[1:11].replace(b"_", b"!").split(b"!", 1)[0]
+    if kind == b"?":
+        return source, info  # each general query its own
     return source, b"!" if kind in b"!=/@`'" else kind
 
 

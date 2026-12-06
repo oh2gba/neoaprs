@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 import math
 import random
+import time
 from typing import Any
 
 import pytest
@@ -259,6 +260,25 @@ def test_a_newer_copy_of_a_message_replaces_the_waiting_one_and_an_ack_never_doe
     ]
 
 
+@pytest.mark.parametrize(
+    ("info", "kind"),
+    [
+        (b":OH2BB    :ack12", "ack"),
+        (b":OH2BB    :rej12", "ack"),
+        (b":OH2BB    :Rejoice, all is well{12", "message"),
+        (b":OH2BB    :acknowledged{07", "message"),
+        (b":OH2BB    :acknowledged", "answer"),
+    ],
+)
+def test_an_ack_is_told_by_the_message_parser_and_not_by_its_first_letters(info: bytes, kind: str) -> None:
+    assert kind_of(False, info) == kind
+
+
+def test_each_general_query_of_ours_waits_in_its_own_place() -> None:
+    assert len({key_of("OH2AA", query) for query in (b"?APRS?", b"?IGATE?", b"?WX?")}) == 3
+    assert key_of("OH2AA", b":OH2BB    :Rejoice{12") == ("OH2AA", b"OH2BB    {12")
+
+
 @pytest.mark.slow("runs a made-up Mercury modem on the loopback")
 async def test_a_frame_that_waited_for_a_line_since_closed_is_told_as_not_sent(tmp_path: Path) -> None:
     w = World(tmp_path, frame_sec=0.2)
@@ -279,3 +299,68 @@ async def test_a_frame_that_waited_for_a_line_since_closed_is_told_as_not_sent(t
     await until(lambda: len(a.hf.door) == 0)
     assert unsent == [(beacon, False)]
     assert len(radio.frames_in) == 1
+
+
+async def waiting_message(tmp_path: Path) -> tuple[Env, Any, int]:
+    """A station whose message to OK1BB waits in its shut HF door."""
+    w = World(tmp_path, frame_sec=0.2)
+    a = await w.add("OK1AA")
+    await w.start()
+    radio = a.hf_radio
+    assert radio is not None
+    assert a.beacon_2.send_now()
+    await until(lambda: len(radio.frames_in) == 1)
+    await w.settled("OK1AA")
+    shut(a.hf.door)
+    record = await a.ctl.messaging.send("OK1BB", "Moi")
+    assert len(a.hf.door) == 1
+    return a, radio, record.id
+
+
+@pytest.mark.slow("runs a made-up Mercury modem on the loopback")
+@pytest.mark.parametrize("how", ["cancel", "delete", "ack"])
+async def test_a_message_cancelled_deleted_or_acked_while_its_copy_waits_in_the_door_is_not_sent(
+    tmp_path: Path, how: str
+) -> None:
+    a, radio, number = await waiting_message(tmp_path)
+    if how == "cancel":
+        a.ctl.messaging.cancel(number)
+    elif how == "delete":
+        await a.ctl.messaging.delete(number)
+    else:
+        msg_id = a.ctl.messaging.get(number).msg_id  # type: ignore[union-attr]
+        radio.feed(kiss.encode(ack_frame("OK1BB", "OK1AA", msg_id)))
+        await until(lambda: a.ctl.messaging.get(number).state == "acked")  # type: ignore[union-attr]
+    assert len(a.hf.door) == 0
+    opened(a.hf.door)
+    await idle_for(0.5)
+    assert not any(b":OK1BB    :Moi{" in p for p in radio.frames_in)
+
+
+@pytest.mark.slow("runs a made-up Mercury modem on the loopback")
+async def test_a_message_copy_dropped_from_the_door_as_stale_is_no_attempt_and_goes_later(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    a, radio, number = await waiting_message(tmp_path)
+    assert a.hf.door.take(time.monotonic() + 61, False) is None
+    assert len(a.hf.door) == 0
+    record = a.ctl.messaging.get(number)
+    assert record is not None and record.attempts == 0 and record.state == "sending"
+    assert "sent on" not in caplog.text
+    a.now.advance(FIRST_WAIT_SEC)  # type: ignore[attr-defined]
+    await until(lambda: len(a.hf.door) == 1)
+    opened(a.hf.door)
+    await until(lambda: any(b":OK1BB    :Moi{" in p for p in radio.frames_in))
+    await until(lambda: a.ctl.messaging.get(number).attempts == 1)  # type: ignore[union-attr]
+    assert sum(b":OK1BB    :Moi{" in p for p in radio.frames_in) == 1
+
+
+def ack_frame(source: str, to: str, msg_id: str | None) -> bytes:
+    return ax25.encode(
+        ax25.Frame(
+            ax25.Address.parse("APZNEO"),
+            ax25.Address.parse(source),
+            (),
+            info=f":{to:<9}:ack{msg_id}".encode(),
+        )
+    )

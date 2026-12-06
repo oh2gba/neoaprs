@@ -153,7 +153,6 @@ class Relay:
         out, way = self.way_back(row, replace(heard, path=path), packet, own, now)
         # With no path the source carried the end-of-address mark, which must not stay.
         raw = spliced(packet.raw, heard, out) if heard.path else ax25.encode(out)
-        self.passed.forget(passed)
         offer = Offer(
             row, out, raw, packet, offer_key(packet), heard.path_text, came_by(heard), way, answers=passed.text
         )
@@ -174,7 +173,7 @@ class Relay:
             key = _turn(packet.source, decoded, msg_id)
             self._retries.pop(key, None)
             due = None if waits else now + timedelta(seconds=retry_sec)
-            self._retries[key] = Retry(replace(offer, kind="retry"), due, retry_sec)
+            self._retries[key] = Retry(replace(offer, kind="retry", at=None), due, retry_sec)
             while len(self._retries) > RETRY_KEEP_MAX:
                 del self._retries[next(iter(self._retries))]
         elif (answered := answered_id(packet)) is not None:

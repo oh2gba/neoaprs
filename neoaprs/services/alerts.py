@@ -18,14 +18,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
 
-from neoaprs import nodevices
+from neoaprs import androidbt, nodevices
 from neoaprs.chat import Line
 from neoaprs.neo import Line as NeoLine
 from neoaprs.alertcommand import POPUP_COMMAND, POWERSHELL_RUN, SCRIPT_VARIABLE
 from neoaprs.childenv import child_environment, windows_program
 from neoaprs.clock import Clock, iso, utcnow
 from neoaprs.coded import CodedError
-from neoaprs.message import MessageRecord, is_query
+from neoaprs.message import MessageRecord, is_query_only
 from neoaprs.pref import Fired
 from neoaprs.services.common import ConfigSource
 from neoaprs.tasks import TaskSet
@@ -191,7 +191,7 @@ class Alerts:
 
     def alert(self, record: MessageRecord) -> None:
         """Tell of a message to us heard first time, while Messages is ticked; queries are not announced."""
-        if self._config().messages_alert and not is_query(record.text):
+        if self._config().messages_alert and not is_query_only(record.text):
             self._tell(lambda: alert_environment(record), f"the message from {record.from_call}")
 
     def station(self, fired: Fired) -> None:
@@ -218,7 +218,11 @@ class Alerts:
         config = self._config()
         if config.messages_alert_popup and (script := self._popup_script()) and self._popup_allowed():
             self._start(script, environment(), f"the pop-up for {what}")
-        if config.messages_alert_command_on and (command := config.messages_alert_command.strip()):
+        if (
+            config.messages_alert_command_on
+            and (command := config.messages_alert_command.strip())
+            and not androidbt.on_android()
+        ):
             self._start(command, environment(), f"the command for {what}")
 
     def _popup_script(self) -> str:
@@ -246,7 +250,7 @@ class Alerts:
     async def test(self) -> "Outcome":
         """Run the saved command for a made-up message; CodedError `alert.no_command` if none."""
         command = self._config().messages_alert_command.strip()
-        if not command:
+        if not command or androidbt.on_android():
             raise CodedError("no alert command", "alert.no_command")
         outcome = await self._execute(command, self._test_environment())
         if not outcome.ok:
