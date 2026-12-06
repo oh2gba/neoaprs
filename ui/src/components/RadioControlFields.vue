@@ -227,20 +227,12 @@ const answer = computed(() => {
   grid-area: 1 / 1;
   margin: 0;
 }
-/* the answer to Test stands after its button, in a room kept whether it is there or not; on a phone the
-   button has the line under the list and the answer the rest of that line */
+/* the answer to Test has the rest of the line after its button (settings.css), kept whether it is there or not */
 .rigtest {
-  flex: 0 0 9em;
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.size-phone .rigtest {
-  order: 2;
-  flex: 1 1 0;
-}
-.size-phone .field-control > .input ~ .btn:has(+ .rigtest) {
-  margin-right: 0;
 }
 </style>

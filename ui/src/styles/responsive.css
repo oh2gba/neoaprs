@@ -225,10 +225,6 @@ button,
   order: 2;
   margin-right: calc(100% - var(--slot-w));
 }
-/* Radio control's list has its line with the (i); its Test and the answer go to the line under */
-.size-phone .field-control:has(> .rigtest) > .input {
-  flex-basis: calc(100% - var(--info-w) - 6px);
-}
 .size-phone .pathfield .field-control > .pathbuild-open {
   order: 2;
   margin-right: calc(100% - var(--control-h));

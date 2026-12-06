@@ -226,24 +226,36 @@ WORDS = """() => ({ words: [...document.querySelectorAll('.appheader .headword')
 
 @pytest.mark.parametrize("width", (768, 1024, 1280))
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_the_top_bar_has_the_masterclass_feedback_and_help_as_words_on_one_row_and_folds_no_mark_for_them(
+def test_the_top_bar_has_the_masterclass_feedback_and_help_as_words_on_one_row_or_in_more_and_folds_no_mark_for_them(
     browser: Any, demo: Any, faults: Any, language: str, width: int
 ) -> None:
     with drive.opened(browser, demo.url, faults, language=language, width=width, height=900) as page:
         bar = page.evaluate(TOP_BAR)
         words = page.evaluate(WORDS)
         found = [f"top bar: {line}" for line in bar_findings(page)]
+        extra = None
+        if not words["words"]:
+            page.locator("#tabmenu-button").click()
+            drive.settle(page)
+            extra = page.evaluate(MORE_EXTRAS)
+            page.keyboard.press("Escape")
         page.evaluate(
             "() => document.querySelectorAll('.appheader .headword').forEach((e) => { e.style.display = 'none'; })"
         )
         drive.settle(page)
         alone = page.evaluate(WORDS)["marks"]
     assert bar["rows"] == 1 and bar["inside"], f"{language} at {width} px: {bar}"
-    assert "headhelp" in bar["names"][-1].split() and "headfeedback" in bar["names"][-2].split(), bar["names"]
-    assert "rxswitch" in bar["names"][-3].split(), bar["names"]
-    assert bar["names"][0] == "H1" and "headmasterclass" in bar["names"][1].split(), bar["names"]
-    assert len(words["words"]) == 3 and words["words"][0] == "Masterclass" and all(words["words"]), words
-    assert words["href"] == f"https://neo.oh2gba.eu/masterclass/?lang={language}", words
+    assert bar["names"][0] == "H1", bar["names"]
+    if extra is None:
+        assert "headhelp" in bar["names"][-1].split() and "headfeedback" in bar["names"][-2].split(), bar["names"]
+        assert "rxswitch" in bar["names"][-3].split(), bar["names"]
+        assert "headmasterclass" in bar["names"][1].split(), bar["names"]
+        assert len(words["words"]) == 3 and words["words"][0] == "Masterclass" and all(words["words"]), words
+        assert words["href"] == f"https://neo.oh2gba.eu/masterclass/?lang={language}", words
+    else:
+        assert "rxswitch" in bar["names"][-1].split(), bar["names"]
+        assert extra["last"] == ["tabmenu-feedback", "tabmenu-help", "tabmenu-masterclass"], extra
+        assert extra["href"] == f"https://neo.oh2gba.eu/masterclass/?lang={language}", extra
     assert words["marks"] == alone, f"{language} at {width} px: a mark folded for the words: {words} / {alone}"
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])
 

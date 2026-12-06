@@ -3,9 +3,10 @@
 // marks (lib/pills.ts, each a button that opens where it is set), the count of unseen messages (not on a
 // phone, whose tab bar always carries it on the Messages and Email tabs or More), the RX only switch and,
 // last, Feedback and Help (buttons with the word, each opening Neo's conversation in Messages); on a phone
-// those words are in the tab bar's More menu (lib/layout.ts `wordsInHeader`). The words and the switch never fold. The call and the version are shown in Settings, not here. The marks keep their
-// order; when the row is too narrow the ones `foldAway` names are not drawn and a radio's mark with its
-// frequency (DialMark) is drawn short. Their widths come from a hidden copy of the row, each form of
+// those words are in the tab bar's More menu (lib/layout.ts `wordsInHeader`), and so they are wherever they
+// would cost a mark (`wordsFolded`). The switch never folds. The call and the version are shown in Settings,
+// not here. The marks keep their order; when the row is too narrow the ones `foldAway` names are not drawn
+// and a radio's mark with its frequency (DialMark) is drawn short. Their widths come from a hidden copy of the row, each form of
 // each mark, measured whenever it or the room changes, before the frame is painted.
 import { PROJECT_URL } from "@/lib/links";
 import { masterclassUrl } from "@/lib/masterclass";
@@ -14,6 +15,7 @@ import DialMark from "@/components/DialMark.vue";
 import TagMark from "@/components/TagMark.vue";
 import MessageGlyph from "@/components/MessageGlyph.vue";
 import RxSwitch from "@/components/RxSwitch.vue";
+import { wordsFolded } from "@/composables/useHeaderWords";
 import { useViewport } from "@/composables/useViewport";
 import { locale, t } from "@/i18n";
 import { wordsInHeader } from "@/lib/layout";
@@ -47,9 +49,15 @@ const emit = defineEmits<{
 }>();
 
 const { size, width } = useViewport();
-const words = computed(() => wordsInHeader(size.value, width.value));
+const roomy = computed(() => wordsInHeader(size.value, width.value));
+const words = computed(() => roomy.value && !wordsFolded.value);
+/** The words' widths with their gaps, measured while they are drawn. */
+const wordRoom = ref(0);
+// another language has other words: they are drawn again to be measured
+watch(locale, () => (wordsFolded.value = false));
 /** Under this width a frequency may also be drawn to the 10 kHz. */
 const NARROW = 390;
+const head = ref<HTMLElement | null>(null);
 const row = ref<HTMLElement | null>(null);
 const copy = ref<HTMLElement | null>(null);
 const folded = ref<ReadonlySet<HeaderPill["id"]>>(new Set());
@@ -57,14 +65,36 @@ const forms = ref<ReadonlyMap<HeaderPill["id"], number>>(new Map());
 /** The forms of a mark the copy measures: the full one, and with a frequency the short and narrowest. */
 const formsOf = (pill: HeaderPill): number[] => (pill.freq ? (width.value < NARROW ? [0, 1, 2] : [0, 1]) : [0]);
 
+/** The marks' room: the row's and the words' together, less the words' while the marks fit beside them. */
+function marksRoom(
+  marks: readonly HeaderPill[],
+  widths: number[][],
+  header: HTMLElement,
+  line: HTMLElement,
+  gap: number,
+) {
+  if (words.value) {
+    const between = parseFloat(getComputedStyle(header).columnGap) || 0;
+    const drawn = [...header.querySelectorAll<HTMLElement>(":scope > .headword")];
+    wordRoom.value = drawn.reduce((sum, word) => sum + word.getBoundingClientRect().width + between, 0);
+  }
+  const room = line.getBoundingClientRect().width + 0.01 + (words.value ? wordRoom.value : 0);
+  const give = roomy.value && wordRoom.value > 0 && foldAway(marks, widths, room - wordRoom.value, gap).hidden.size > 0;
+  if (give !== wordsFolded.value) wordsFolded.value = give;
+  return room - (roomy.value && !give ? wordRoom.value : 0);
+}
+
 function fold(): void {
   const marks = props.pills ?? [];
-  if (!row.value || !copy.value || marks.length === 0) return;
+  if (!row.value || !copy.value || !head.value || marks.length === 0) {
+    wordsFolded.value = false;
+    return;
+  }
   const widths = marks.map((): number[] => []);
   for (const mark of copy.value.children)
     widths[Number((mark as HTMLElement).dataset["at"])]?.push(mark.getBoundingClientRect().width);
   const gap = parseFloat(getComputedStyle(row.value).columnGap) || 0;
-  const next = foldAway(marks, widths, row.value.getBoundingClientRect().width + 0.01, gap);
+  const next = foldAway(marks, widths, marksRoom(marks, widths, head.value, row.value, gap), gap);
   const same = next.hidden.size === folded.value.size && [...next.hidden].every((id) => folded.value.has(id));
   if (!same) folded.value = next.hidden;
   if ([...next.forms].some(([id, form]) => forms.value.get(id) !== form)) forms.value = next.forms;
@@ -84,7 +114,7 @@ onBeforeUnmount(() => sizes?.disconnect());
 </script>
 
 <template>
-  <header class="appheader">
+  <header ref="head" class="appheader">
     <span v-if="pills?.length" ref="copy" class="headpills-copy" aria-hidden="true">
       <template v-for="(pill, at) in pills" :key="pill.id">
         <TagMark v-for="form in formsOf(pill)" :key="form" :tone="pill.tone" :data-at="at"

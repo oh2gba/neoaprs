@@ -4,6 +4,7 @@ import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import AppHeader from "@/components/AppHeader.vue";
+import { wordsFolded } from "@/composables/useHeaderWords";
 import { setLocale, t } from "@/i18n";
 import { headerPills, type HeaderPill } from "@/lib/pills";
 import { cssRule, mediaRule } from "@/test/css";
@@ -310,7 +311,7 @@ describe("AppHeader", () => {
     }
   });
 
-  it("never folds the words: outside the marks, not shrunk, as high as the marks, and pushed right when nothing stands before them", () => {
+  it("keeps the words whole: outside the marks, not shrunk, as high as the marks, and pushed right when nothing stands before them", () => {
     expect(cssRule(".headword")).toMatch(/flex:\s*none/);
     expect(cssRule(".headfeedback")).toMatch(/margin-left:\s*auto/);
     expect(cssRule(".appheader .headpills ~ .headfeedback")).toMatch(/margin-left:\s*0/);
@@ -413,12 +414,25 @@ describe("the header with any number of radios", () => {
 });
 
 describe("the marks on a narrow row", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    wordsFolded.value = false;
+  });
 
-  /** Every mark 80 px wide and the row `room` px, as a browser would measure them. */
-  function measured(room: number): void {
+  /**
+   * Every mark 80 px wide, each word `word` px, and the row what the words leave of `room` px, as a browser
+   * would measure them.
+   */
+  function measured(room: number, word = 0): void {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      const width = this.classList.contains("headpills") ? room : this.classList.contains("tag") ? 80 : 0;
+      const words = this.parentElement?.querySelectorAll(":scope > .headword").length ?? 0;
+      const width = this.classList.contains("headpills")
+        ? room - words * word
+        : this.classList.contains("headword")
+          ? word
+          : this.classList.contains("tag")
+            ? 80
+            : 0;
       return { width, height: 32, top: 0, left: 0, right: width, bottom: 32, x: 0, y: 0, toJSON: () => ({}) };
     });
   }
@@ -458,13 +472,24 @@ describe("the marks on a narrow row", () => {
     expect(shown(wrapper)).toEqual(["NeoAPRS", "GPS", "Internet"]);
   });
 
-  it("fold before Send feedback / logs, which stays however narrow the row", async () => {
-    measured(10);
-    const wrapper = header({ unread: 2, pills: [DAEMON, GPS_OK, INTERNET] });
+  it("give the words up to More before a mark, and keep the count however narrow the row", async () => {
+    measured(2 * 80 + 8 + 3 * 50, 50);
+    const wrapper = header({ unread: 2, pills: [DAEMON, GPS_OK] });
     await nextTick();
-    expect(shown(wrapper).length).toBeLessThanOrEqual(1);
-    expect(wrapper.find(".headfeedback").exists()).toBe(true);
+    expect(wrapper.findAll(".headword")).toHaveLength(3);
+    expect(shown(wrapper)).toEqual(["NeoAPRS", "GPS"]);
+    measured(2 * 80 + 3 * 50 - 1, 50);
+    await wrapper.setProps({ pills: [OFFLINE, GPS_OK] });
+    await nextTick();
+    expect(wrapper.findAll(".headword")).toHaveLength(0);
+    expect(wordsFolded.value).toBe(true);
+    expect(shown(wrapper)).toEqual(["NeoAPRS: offline", "GPS"]);
     expect(wrapper.find(".headmail").exists()).toBe(true);
+    measured(2 * 80 + 8 + 3 * 50, 50);
+    await wrapper.setProps({ pills: [DAEMON, GPS_OK] });
+    await nextTick();
+    expect(wrapper.findAll(".headword")).toHaveLength(3);
+    expect(wordsFolded.value).toBe(false);
   });
 
   it("measure the marks in a copy that is hidden from the eye and from a screen reader", () => {
