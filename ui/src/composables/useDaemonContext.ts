@@ -3,6 +3,7 @@
 // operator's choices per station, what the page knows of the heard stations, and this browser's
 // alert. A pane takes page-wide state from here and its own rows as props.
 import type { ChatModel } from "@/composables/useChat";
+import type { NeoModel } from "@/composables/useNeo";
 import { inject, provide, type InjectionKey, type Ref } from "vue";
 import type { RigTestAnswer, Toast } from "@/composables/useDaemon";
 import type { BrowserAlerts } from "@/composables/useBrowserAlerts";
@@ -48,6 +49,7 @@ import type {
   RigModelsMessage,
   FrequenciesState,
   ChatFreshMessage,
+  NeoState,
   ChatLineRow,
   ChatState,
   SignalSeriesMessage,
@@ -95,6 +97,11 @@ export interface DaemonContext {
   digiLog: Read<ReadonlyMap<string, DigiLogRow> | null>;
   /** Sked, the Internet chat, held by the shell so that a line being written survives a change of tab. */
   chat: ChatModel;
+  neoState: Read<NeoState | null>;
+  /** Neo, the help and feedback conversation, held by the shell as Sked is. */
+  neo: NeoModel;
+  /** Open Neo's conversation in Messages (the top bar's Feedback and Help). */
+  openNeo: () => void;
   map: Read<MapState | null>;
   selfUpdate: Read<UpdateState | null>;
   ports: Read<PortsMessage | null>;

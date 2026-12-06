@@ -642,3 +642,11 @@
   user-select: none !important;
   -webkit-user-select: none !important;
 }
+/* Neo's conversation (NeoBox): its lines keep their line breaks; the examples of the first line */
+.neo-text {
+  white-space: pre-wrap;
+}
+.neo-examples {
+  margin: 4px 0 2px;
+  padding-left: 18px;
+}

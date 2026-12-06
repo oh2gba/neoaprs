@@ -44,8 +44,6 @@ files of `assets/` `public, max-age=31536000, immutable`.
 settings with the access key left out, the state of the running parts, the doctor's checks, the database's, the latest packets and what the page reported (`page_error`). It is behind the same login as the socket (`401` without the
 session, `403` for a Host name that is not ours or an `Origin` that is not the `Host`), one at a time (`429` while another is being made, with `Retry-After`) and `400` for a body that is not a JSON object with a `page` object.
 
-`POST /support/send` with `{"page": {...}, "note": "...", "file": ..., "email": "..."}` (at most 256 KB; the note is text of at most 2000 characters, optional with a file) is Send feedback / logs: the daemon makes the same bundle and posts it with the note, the address for a reply, the call, the version and the platform to the project's server. `email` is optional: an address of at most 254 characters with one `@` and something on each side of it, and no blank or control character (`reply_addresses` of the vectors); one that is not, or none, goes as empty, and the report is sent all the same. It is not written into the bundle or the log. `file` says which file goes: left out or `true`, a bundle made now; the name of the bundle the page just downloaded from `/support/bundle`, that very file (the daemon keeps the latest one for an hour; a new one is made when it is gone); `false`, none, and the note, which must then have words, goes alone. It answers `200` with `{"ok": true, "ref": "NEO-YYYYmmdd-HHMM-XXXX"}`, the reference the person can quote, or `{"ok": false, "reason": CODE}` with `offline` (the server could not be reached), `rate` (too many from this connection in the last hour), `too_large` or `refused`. It is behind the same login and gates as `/support/bundle`, shares its one-at-a-time (`429`) and answers `400` for a body that is not as described (a `file` that is neither, and no file with no words, too).
-
 At most 256 connections are open at once (32 from one address that is not the loopback). A message from the page is at most 64 KiB (a bigger one closes the socket with 1009). A page whose socket
 holds more than 4 MiB it has not read is sent no patches and is sent the topic whole when it has read down; one that holds 32 MiB is cut off. The socket is compressed when the browser offers
 `permessage-deflate`.
@@ -151,7 +149,7 @@ TypeScript types for both unions are in `ui/src/protocol/protocol.ts`, the JSON 
 
 ## Client to server
 
-73 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
+75 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
 
 ### `ping`
 
@@ -660,6 +658,21 @@ in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; th
 | field | type | | description |
 |---|---|---|---|
 | `text` | string |  | the line; not empty once cleaned (max 800 chars) |
+
+### `neo_say`
+
+Says a line to Neo: the daemon posts it to the project's server, over the Internet and never by radio, with this installation's id, the version, the page's language, the logs and the radio traffic of the last hours as text, and the support bundle (made from `page`, as the download of the logs is).
+The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. An `error` when this copy has no installation id (`neo.off`), twenty lines were said today (`neo.day`), or the server did not take the line (`neo.refused`).
+
+| field | type | | description |
+|---|---|---|---|
+| `text` | string |  | the line; not empty once cleaned (white space made single spaces, at most 1000 characters) (max 4000 chars) |
+| `lang` | string |  | the page's language (`en`, `fi`, `pt-BR`), in which Neo answers (max 10 chars) |
+| `page` | object |  | what the page knows of itself, as for the download of the logs |
+
+### `neo_look`
+
+The page opened Neo's conversation: the daemon reads the chat from the server now (else it reads every 5 seconds for 5 minutes after a line was said, and once an hour).
 
 ### `page_error`
 
@@ -1224,6 +1237,7 @@ The value of each topic (`state` carries it, a `replace` op brings a new one).
 | `frequencies` | FrequenciesState | the frequencies the project suggests, for every radio's menu of frequencies; told whole as it changes |
 | `chat` | ChatState | Sked, the Internet chat of NeoAPRS's stations, as the project's server keeps it: whether it can be read and takes lines; told whole as it changes |
 | `chat_lines` | { [key: string]: ChatLineRow } | the lines of the chat by id (as text), the newest 100 the server keeps, all of them sent with the first `state`: a line read or said is a `set` of its row, one the server no longer has a `del`. Read every 15 seconds while the daemon runs |
+| `neo` | NeoState | Neo, the help and feedback conversation of this installation, as the project's server keeps it: read every 5 seconds for 5 minutes after a line, else once an hour; told whole as it changes |
 | `digi_log` | { [key: string]: DigiLogRow } | the latest 50 packets this station repeated or passed, by a running number (as text) that grows by one with each, in memory only: one sent again is a `set` of its row, the oldest beyond 50 a `del` |
 | `general` | GeneralState | asking around: the last general query of each kind sent from here (?APRS?, ?IGATE?, ?WX?) and the stations heard after it that had been quiet before it; told whole as it changes |
 | `call_routes` | { [key: string]: CallRoute } | how messages go to each call the station book does not hold that has a radio chosen (`station_radio`) or a path set on a radio (`set_station_path`), by call in its normal form: `station_radio` and `set_station_path` for such a call give a `set` of its entry, and a `del` once nothing is left or the station is heard (its row says it then) |
@@ -2079,6 +2093,29 @@ it hears a signal.
 | `tx_gain_db` | integer |  | the transmit gain the modem runs with, in dB (`mercury/tx_gain_db`); the tune tone follows it (>= -20, <= 20) |
 | `tx_peak_dbfs` | integer \| null |  | the peak of the latest transmission (a frame, or the tune tone) in whole dBFS, as the modem says it; 0 or more clips in the sound card; null before one, and while the interface is not read |
 | `rx_level` | integer \| null |  | the receive level as it is now, on Direwolf's own scale (0 to about 200: about 50 for most stations, under 5 too low, over 110 too high; `LIMITS.sound_card` has the zones): said every two seconds and at each packet heard; null while its Direwolf does not run, and for a modem that has none (>= 0) |
+
+### NeoLineRow
+
+A line of the conversation, checked by the daemon. The page shows the text as text, never as markup.
+
+| field | type | | description |
+|---|---|---|---|
+| `id` | integer |  | the server's id of the line, which grows by one with each line; negative for a line said here that the server has not taken yet |
+| `at` | time |  | when the server took it (by the server's clock), or when it was said here |
+| `sender` | "user" \| "neo" |  | `user`: the operator of this installation; `neo`: Neo or the project |
+| `text` | string |  | what was said; empty for a fixed line of Neo (`code`) (max 4000 chars) |
+| `code` | "" \| "received" \| "update" |  | a fixed line of Neo the page says in its own words: `received` (thank you, received, we will come back to you), `update` (update NeoAPRS first); empty for a line with a text |
+| `state` | "sent" \| "queued" \| "working" \| "done" |  | of a line of the user: `sent` (the daemon has it and is getting it to the server, or the server cannot be reached), `queued` (on the server's queue), `working` (being answered), `done`; `done` for a line of Neo |
+
+### NeoState
+
+Neo's conversation for this installation, as the project's server keeps it, and the lines said here that it has not taken yet. The value of the topic `neo`, told whole as it changes.
+
+| field | type | | description |
+|---|---|---|---|
+| `state` | "off" \| "connecting" \| "ok" \| "offline" |  | `off`: no installation id (a run from the source tree, a copy not counted) or the update check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known |
+| `can_say` | boolean |  | a line can be said (`neo_say`): false while `state` is `off` |
+| `lines` | NeoLineRow[] |  | the lines oldest first: the server's, then those said here that it has not taken yet (max 250 items) |
 
 ### NoteSection
 

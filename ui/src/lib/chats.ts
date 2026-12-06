@@ -6,8 +6,11 @@
 /** The Internet chat of NeoAPRS's stations (topics `chat` and `chat_lines`). */
 export const SKED = "sked";
 
+/** Neo, the help and feedback conversation (topic `neo`). */
+export const NEO = "neo";
+
 /** The conversations fixed at the foot of the list, under the separator, in order. */
-export const FIXED_BOTTOM: readonly string[] = [SKED];
+export const FIXED_BOTTOM: readonly string[] = [SKED, NEO];
 
 const CQ_PREFIX = "CQ:";
 

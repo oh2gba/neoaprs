@@ -13,13 +13,11 @@ import pytest
 from neoaprs.cli.redaction import hides, shown_value
 from neoaprs.cli.supportgather import secrets_of, settings_json
 from neoaprs.clock import iso, utc
-from neoaprs.services.installtoken import InstallToken
 from neoaprs.skeds import (
     MAX_ROWS,
     SKED_TOKEN,
     SKEDS_URL,
     TIME,
-    TOKEN,
     Board,
     Sked,
     board_text,
@@ -37,7 +35,6 @@ from neoaprs.skeds import (
     when,
 )
 from neoaprs.versions import is_dial
-from tests.support.storedb import store_at
 
 NOW = utc(2026, 11, 14, 12, 0, 0)
 CALL = "OH2GBA"
@@ -369,18 +366,6 @@ def test_neoaprs_db_list_does_not_print_the_token(tmp_path: Path, capsys: pytest
         line.startswith(SKED_TOKEN) and "(set, 32 characters)" in line and line.endswith("not a setting")
         for line in out.splitlines()
     )
-
-
-async def test_the_token_is_made_when_it_is_first_needed_kept_and_the_same_after_a_restart(tmp_path: Path) -> None:
-    store = await store_at(tmp_path / "neoaprs.sqlite")
-    assert await store.setting(SKED_TOKEN) is None
-    token = await InstallToken(store)()
-    assert TOKEN.fullmatch(token) and await store.setting(SKED_TOKEN) == token
-    assert await InstallToken(store)() == token, "the same after a restart"
-    for bad in ("", "short", "G" * 32, token.upper(), token + "0"):
-        await store.put_settings({SKED_TOKEN: bad})
-        made = await InstallToken(store)()
-        assert made != bad and TOKEN.fullmatch(made), "a row that is not a token is made again"
 
 
 def past_board(*rows: Any) -> bytes:

@@ -1,0 +1,298 @@
+"""Neo, the help and feedback conversation, as the project's server keeps it for this installation.
+
+The chat is read with the fingerprints of the last answer, so an unchanged one costs no body: every
+FAST_SEC for FAST_FOR_SEC after a line is said, else once every SLOW_SEC for good, also at the start
+and when the page opens the conversation (`look`). Every installation reads, also one that never
+wrote, so the project can reach it. A line the operator says goes with the installation id, the
+version, the page's language, the logs and the support bundle (`report`, given by the web server);
+one the server could not take yet (no connection, the id too new on the server) stays here as sent
+and is posted again every RETRY_SEC. A run that sends no installation id (the source tree, a copy not
+counted) reads nothing and says nothing. The update-check switch turns it all off."""
+
+import asyncio
+import contextlib
+import json
+import logging
+import os
+import random
+import time
+from collections.abc import Awaitable, Callable, Mapping
+from datetime import datetime
+from typing import Any, Literal
+from urllib.parse import urljoin
+
+from neoaprs.chat import clean_text
+from neoaprs.clock import utcnow
+from neoaprs.coded import CodedError
+from neoaprs.neo import LANG, MAX_TEXT, NEO_URL, SAY_PATH, Line, Pending, chat_name, chat_of, parse_chat
+from neoaprs.services.updatecheck import ENV_SWITCH
+from neoaprs.signal import Signal
+from neoaprs.tasks import TaskSet
+from neoaprs.updatefetch import Fresh, fetch_fresh, post
+from neoaprs.versions import on_this_computer
+
+log = logging.getLogger("neoaprs.neo")
+
+FAST_SEC = 5.0
+FAST_FOR_SEC = 300.0
+SLOW_SEC = 3600.0
+RETRY_SEC = 60.0
+FIRST_SEC = 10.0  # the read at the start comes within this, so installations do not ask in step
+JITTER = 0.1
+MAX_BYTES = 1_048_576
+# development and tests: a server on this computer, instead of NEO_URL
+ENV_URL = "NEOAPRS_NEO_URL"
+# what the server may say when it takes no line now, but will later
+LATER = ("young", "unknown", "rate", "storage")
+State = Literal["off", "connecting", "ok", "offline"]
+# (address, version, platform, etag, last modified, max bytes) -> the answer
+Fetch = Callable[[str, str, str, str, str, int], Awaitable[Fresh | None]]
+# (address, fields, files, version, platform) -> (status, body)
+Post = Callable[[str, dict[str, str], dict[str, tuple[str, bytes]], str, str], Awaitable[tuple[int, bytes] | None]]
+# the logs as text and the support bundle (name, zip), for the page's facts
+Report = Callable[[dict[str, Any]], Awaitable[tuple[str, tuple[str, bytes] | None]]]
+
+
+class NeoError(CodedError):
+    """A line cannot be said, for a reason the operator can do something about."""
+
+
+class NeoChat:
+    def __init__(
+        self,
+        version: str,
+        platform: str,
+        install_id: Callable[[], Awaitable[str | None]],
+        fetch: Fetch = fetch_fresh,
+        send: Post = post,
+        environ: Mapping[str, str] = os.environ,
+        monotonic: Callable[[], float] = time.monotonic,
+        draw: Callable[[float, float], float] = random.uniform,
+        now: Callable[[], datetime] = utcnow,
+    ) -> None:
+        self.version, self.platform = version, platform
+        self._install_id = install_id
+        self._fetch, self._send = fetch, send
+        self._environ, self._monotonic, self._draw, self._now = environ, monotonic, draw, now
+        self.report: Report | None = None
+        self._lines: tuple[Line, ...] = ()
+        self._pending: list[Pending] = []
+        self._next_pending = 0
+        self._reached: bool | None = None
+        self._has_id = False
+        self._etag = self._modified = ""
+        self._read = False
+        self._fast_until = 0.0
+        self._wake = asyncio.Event()
+        self.asked = 0
+        self.changed: Signal[[]] = Signal("neo.changed")
+        self.fresh: Signal[[list[Line]]] = Signal("neo.fresh")
+        self._tasks = TaskSet(log, "neo")
+
+    @property
+    def enabled(self) -> bool:
+        return self._environ.get(ENV_SWITCH) != "0"
+
+    @property
+    def base(self) -> str:
+        """Neo's folder on the server: the project's, or `NEOAPRS_NEO_URL` if that is on this host."""
+        given = self._environ.get(ENV_URL, "").strip()
+        return given if on_this_computer(given) and given.endswith("/") else NEO_URL
+
+    @property
+    def state(self) -> State:
+        if not self.enabled or not self._has_id:
+            return "off"
+        return "connecting" if self._reached is None else "ok" if self._reached else "offline"
+
+    @property
+    def can_say(self) -> bool:
+        return self.enabled and self._has_id
+
+    def lines(self) -> tuple[Line, ...]:
+        return self._lines if self.enabled else ()
+
+    def pending(self) -> list[Pending]:
+        return list(self._pending) if self.enabled else []
+
+    async def start(self) -> None:
+        self._has_id = await self._id() is not None
+        if not self._tasks and self.enabled:
+            self._tasks.spawn(self._run(), "neo")
+
+    async def stop(self) -> None:
+        await self._tasks.cancel_all()
+
+    def look(self) -> None:
+        """The page opened the conversation: read it now."""
+        self._wake.set()
+
+    def wait_sec(self) -> float:
+        now = self._monotonic()
+        waits = [FAST_SEC if now < self._fast_until else SLOW_SEC * (1.0 + self._draw(-JITTER, JITTER))]
+        waits += [max(0.0, p.due - now) for p in self._pending if not p.stuck]
+        return min(waits)
+
+    async def _run(self) -> None:
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(self._wake.wait(), self._draw(0.0, FIRST_SEC))
+        while True:
+            self._wake.clear()
+            try:
+                await self.poll()
+                await self.retry()
+            except Exception:
+                log.exception("reading Neo's chat failed")
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self._wake.wait(), self.wait_sec())
+
+    async def _id(self) -> str | None:
+        ident = await self._install_id()
+        return ident if ident and len(ident) == 32 else None
+
+    # ---- reading
+    async def poll(self) -> None:
+        """Read the chat once; 304 (unchanged) changes nothing, 404 is a chat with no line yet."""
+        ident = await self._id()
+        had = self._has_id
+        self._has_id = ident is not None
+        if ident is None or not self.enabled:
+            if had != self._has_id:
+                self.changed.emit()
+            return
+        self.asked += 1
+        url = urljoin(self.base, f"c/{chat_name(ident)}.json")
+        answer = await self._fetch(url, self.version, self.platform, self._etag, self._modified, MAX_BYTES)
+        if answer is None or answer.status not in (200, 304, 404):
+            self._unreached(None if answer is None else answer.status)
+            return
+        if answer.status == 304:
+            self._reached_again()
+            return
+        lines = () if answer.status == 404 else parse_chat(answer.body)
+        if lines is None:
+            self._unreached(answer.status)
+            return
+        self._etag, self._modified = answer.etag, answer.modified
+        self._take(lines)
+
+    def _unreached(self, status: int | None) -> None:
+        """One line in the log for each change of state, never an error: the operator can do nothing about it."""
+        if self._reached is not False:
+            log.info("Neo's chat could not be read (%s)", status or "no answer")
+            self._reached = False
+            self.changed.emit()
+
+    def _reached_again(self) -> None:
+        if self._reached is not True:
+            self._reached = True
+            self.changed.emit()
+
+    def _take(self, lines: tuple[Line, ...]) -> None:
+        before = {line.id for line in self._lines if line.sender == "neo"}
+        moved = lines != self._lines
+        self._lines = lines
+        first, self._read = not self._read, True
+        fresh = [line for line in lines if line.sender == "neo" and line.id not in before]
+        if moved or self._reached is not True:
+            self._reached = True
+            self.changed.emit()
+        if fresh and not first:
+            self.fresh.emit(fresh)
+
+    # ---- saying
+    async def say(self, text: str, lang: str, page: dict[str, Any]) -> None:
+        """Send a line. Raise NeoError when the server will not take it; a line it cannot take yet waits here."""
+        line = clean_text(text, MAX_TEXT)
+        if not line:
+            raise ValueError("a line of Neo has a text")  # the page sends none: a page bug, so the log has it
+        if not self.can_say or await self._id() is None:
+            raise NeoError("this copy of NeoAPRS cannot send lines to Neo", "neo.off")
+        self._next_pending -= 1
+        waiting = Pending(self._next_pending, line, lang if LANG.fullmatch(lang) else "en", page, self._now())
+        self._pending.append(waiting)
+        self.changed.emit()
+        await self._post(waiting, first=True)
+
+    async def retry(self) -> None:
+        now = self._monotonic()
+        for waiting in [p for p in self._pending if not p.stuck and not p.sending and p.due <= now]:
+            await self._post(waiting, first=False)
+
+    async def _made(self, waiting: Pending) -> tuple[str, tuple[str, bytes] | None]:
+        if waiting.report is None:
+            try:
+                waiting.report = ("", None) if self.report is None else await self.report(waiting.page)
+            except Exception:
+                log.exception("the logs for a line of Neo could not be made; it goes without them")
+                waiting.report = ("", None)
+        return waiting.report
+
+    async def _post(self, waiting: Pending, first: bool) -> None:
+        ident = await self._id()
+        if ident is None:
+            return
+        waiting.sending = True
+        try:
+            logs, bundle = await self._made(waiting)
+            fields = {
+                "id": ident,
+                "version": self.version,
+                "platform": self.platform,
+                "lang": waiting.lang,
+                "text": waiting.text,
+                "logs": logs,
+            }
+            got = await self._send(
+                urljoin(self.base, SAY_PATH),
+                fields,
+                {} if bundle is None else {"bundle": bundle},
+                self.version,
+                self.platform,
+            )
+        finally:
+            waiting.sending = False
+        waiting.due = self._monotonic() + RETRY_SEC
+        if got is None:
+            self._unreached(None)
+            return
+        status, body = got
+        data = _json(body)
+        if data.get("ok") is True:
+            self._pending.remove(waiting)
+            self._fast_until = self._monotonic() + FAST_FOR_SEC
+            lines = chat_of(data.get("chat"))
+            if lines is not None:
+                self._take(lines)
+            self.changed.emit()
+            self._wake.set()
+            return
+        self._refused(waiting, data.get("reason"), status, first)
+
+    def _refused(self, waiting: Pending, reason: object, status: int, first: bool) -> None:
+        if reason in LATER or status >= 500:
+            log.info("Neo's server takes the line later (%s, status %s); it is sent again", reason, status)
+            return
+        if reason == "blocked":
+            log.warning("Neo's server refuses the lines of this installation")
+            waiting.stuck = True
+            self.changed.emit()
+            return
+        log.info("Neo's server did not take a line (status %s, reason %r)", status, reason)
+        if not first:
+            waiting.stuck = True
+            self.changed.emit()
+            return
+        self._pending.remove(waiting)
+        self.changed.emit()
+        if reason == "day":
+            raise NeoError("twenty lines were sent to Neo today; try again tomorrow", "neo.day")
+        raise NeoError("Neo did not take that line", "neo.refused")
+
+
+def _json(body: bytes) -> dict[str, Any]:
+    try:
+        data = json.loads(body)
+    except (ValueError, RecursionError):
+        return {}
+    return data if isinstance(data, dict) else {}

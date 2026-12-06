@@ -2,8 +2,8 @@
 // The top line: the title link and the Masterclass link beside it, the "no call set" button, the status
 // marks (lib/pills.ts, each a button that opens where it is set), the count of unseen messages (not on a
 // phone, whose tab bar always carries it on the Messages and Email tabs or More), the RX only switch and,
-// last, Feedback (a button with the word that opens the page's feedback window); on a phone the two words
-// are in the tab bar's More menu (lib/layout.ts `wordsInHeader`). The words and the switch never fold. The call and the version are shown in Settings, not here. The marks keep their
+// last, Feedback and Help (buttons with the word, each opening Neo's conversation in Messages); on a phone
+// those words are in the tab bar's More menu (lib/layout.ts `wordsInHeader`). The words and the switch never fold. The call and the version are shown in Settings, not here. The marks keep their
 // order; when the row is too narrow the ones `foldAway` names are not drawn and a radio's mark with its
 // frequency (DialMark) is drawn short. Their widths come from a hidden copy of the row, each form of
 // each mark, measured whenever it or the room changes, before the frame is painted.
@@ -36,8 +36,8 @@ const emit = defineEmits<{
   setup: [];
   open: [target: PillTarget, focus: string];
   transmit: [on: boolean];
-  /** Feedback, with the button that gets the focus back. */
-  feedback: [opener: HTMLElement];
+  /** Feedback or Help: Neo's conversation. */
+  neo: [];
   /** A frequency chosen in a radio's menu, in Hz. */
   dial: [radio: RadioId, hz: number];
 }>();
@@ -144,13 +144,11 @@ onBeforeUnmount(() => sizes?.disconnect());
       @transmit="emit('transmit', $event)"
       @open="(target, focus) => emit('open', target, focus)"
     />
-    <button
-      v-if="words"
-      type="button"
-      class="btn headword headfeedback"
-      @click="emit('feedback', $event.currentTarget as HTMLElement)"
-    >
+    <button v-if="words" type="button" class="btn headword headfeedback" @click="emit('neo')">
       {{ t("settings.help.label") }}
+    </button>
+    <button v-if="words" type="button" class="btn headword headhelp" @click="emit('neo')">
+      {{ t("header.help") }}
     </button>
   </header>
 </template>

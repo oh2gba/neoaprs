@@ -1,5 +1,5 @@
 // The window of Check this computer: the doctor's own lines in mono (the first line, each finding
-// with its fix, the summary), Copy of the text as `neoaprs doctor` prints it, Send feedback / logs
+// with its fix, the summary), Copy of the text as `neoaprs doctor` prints it, Feedback
 // and Close; the same size while the check runs and with the result.
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -118,10 +118,10 @@ describe("the doctor window", () => {
     expect(wrapper?.get("[role=dialog]").attributes("aria-busy")).toBe("false");
   });
 
-  it("has Copy, Send feedback / logs and Close, Close the filled one, and the focus starts on Copy's row", async () => {
+  it("has Copy, Feedback and Close, Close the filled one, and the focus starts on Copy's row", async () => {
     make();
     await flushPromises();
-    expect(buttons().map((b) => shown(b))).toEqual(["Copy", "Send feedback / logs", "Close"]);
+    expect(buttons().map((b) => shown(b))).toEqual(["Copy", "Feedback", "Close"]);
     expect(buttons()[2]?.classes()).toContain("primary");
     expect(document.activeElement).toBe(buttons()[0]?.element);
   });
@@ -164,7 +164,7 @@ describe("the doctor window", () => {
     );
   });
 
-  it("asks for the feedback window with Send feedback / logs, and closes with Close, the cross and Escape", async () => {
+  it("asks for Neo with Feedback, and closes with Close, the cross and Escape", async () => {
     make();
     await buttons()[1]?.trigger("click");
     expect(wrapper?.emitted("feedback")).toHaveLength(1);
@@ -174,7 +174,7 @@ describe("the doctor window", () => {
     expect(wrapper?.emitted("close")).toHaveLength(3);
   });
 
-  it("offers no Send feedback / logs without the page's feedback window", () => {
+  it("offers no Feedback where Neo cannot be opened", () => {
     make({ feedback: false });
     expect(buttons().map((b) => shown(b))).toEqual(["Copy", "Close"]);
   });

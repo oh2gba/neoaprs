@@ -10,7 +10,6 @@ import { chatText } from "@/lib/chat";
 import { DIAL } from "@/lib/dials";
 import { PageErrors } from "@/lib/pageerrors";
 import type { PageErrorCommand } from "@/protocol/protocol";
-import { cleanNote, replyAddressOk } from "@/lib/support";
 import { parsePath, validCall, validName } from "@/lib/calls";
 import { compareVersions } from "@/lib/releasenotes";
 import { callOk, problemOf } from "@/lib/fieldcheck";
@@ -21,14 +20,6 @@ import { ownBulletin } from "@/test/fixtures";
 describe("the vectors of the daemon", () => {
   it("say which calls a station may transmit under", () => {
     for (const { input, ok } of vectors.calls) expect(callOk(input), JSON.stringify(input)).toBe(ok);
-  });
-
-  it("say which addresses for a reply Send logs takes", () => {
-    for (const { input, ok } of vectors.reply_addresses) expect(replyAddressOk(input), JSON.stringify(input)).toBe(ok);
-  });
-
-  it("say what the project's server keeps of a note of Send logs", () => {
-    for (const { input, note } of vectors.support_notes) expect(cleanNote(input), JSON.stringify(input)).toBe(note);
   });
 
   it("say what a line of the chat keeps of its text", () => {

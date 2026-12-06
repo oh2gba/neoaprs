@@ -12,6 +12,8 @@ const CALL_FORM     = '/\A(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,6}(-([0
 const PLACEHOLDERS  = ['N0CALL', 'NOCALL', 'MYCALL'];
 const TOKEN_FORM    = '/\A[0-9a-f]{32}\z/';
 const BLOCKED       = SITE_ROOT . '/private/skeds/blocked.txt';  // the board's block list, which the chat shares
+const NEO_IDS       = SITE_ROOT . '/private/ids';  // version.php keeps the first time it saw each installation here; blocked.txt holds the blocked ones
+const KNOWN_AFTER_SEC = 600;  // Sked and Neo take a line of an installation this long after the update check first saw it
 // The white space of Unicode, made one plain space in a line of text.
 const SPACES        = '/[\x{0009}-\x{000D}\x{0020}\x{0085}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]+/u';
 // What a line keeps of the invisible characters inside an emoji (neoaprs/chat.py `clean_text`): a joiner
@@ -227,4 +229,54 @@ function neo_publish(string $path, array $value): void
         @unlink($part);
         neo_refuse(500, 'storage');
     }
+}
+
+/**
+ * The hash of an installation id (32 lowercase hex), else null. Only hex comes out, so it may name a file.
+ *
+ * @psalm-taint-escape file
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ * @psalm-taint-escape header
+ */
+function neo_id_hash(mixed $id): ?string
+{
+    return is_string($id) && preg_match('/\A[0-9a-f]{32}\z/', $id) ? hash('sha256', $id) : null;
+}
+
+/**
+ * A hash as it names a chat (64 lowercase hex), else null.
+ *
+ * @psalm-taint-escape file
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ * @psalm-taint-escape header
+ */
+function neo_hash(mixed $value): ?string
+{
+    return is_string($value) && preg_match('/\A[0-9a-f]{64}\z/', $value) ? $value : null;
+}
+
+/** When the update check first saw the id of this hash; null when it never did. */
+function neo_first_seen(string $hash): ?int
+{
+    $at = @file_get_contents(NEO_IDS . "/$hash");
+    if ($at === false) return null;
+    return ctype_digit(trim($at)) ? (int) trim($at) : (int) @filemtime(NEO_IDS . "/$hash");
+}
+
+/** Whether a line of this hash is taken now: `ok`, `unknown`, `young` or `blocked`. */
+function neo_id_state(string $hash, int $now): string
+{
+    if (in_array($hash, neo_blocked_ids(), true)) return 'blocked';
+    $seen = neo_first_seen($hash);
+    if ($seen === null) return 'unknown';
+    return $seen <= $now - KNOWN_AFTER_SEC ? 'ok' : 'young';
+}
+
+/** The blocked ids' hashes (private/ids/blocked.txt, one on each line), for Neo and Sked. */
+function neo_blocked_ids(): array
+{
+    $lines = @file(NEO_IDS . '/blocked.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    return $lines === false ? [] : array_values(array_filter(array_map(fn($l) => strtolower(trim((string) $l)), $lines), fn($l) => neo_hash($l) !== null));
 }

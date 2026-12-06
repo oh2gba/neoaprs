@@ -112,13 +112,13 @@ def _few_marks(text: str) -> str:
     return "".join(out)
 
 
-def clean_text(text: str) -> str:
+def clean_text(text: str, limit: int = MAX_TEXT) -> str:
     """Make a line of the chat as the server does: the fillers go, white space becomes one space, control and
-    invisible characters go but inside an emoji, cut to MAX_TEXT characters.
+    invisible characters go but inside an emoji, cut to `limit` characters.
 
     The cut may break an emoji sequence; what is left of it goes as it would anywhere else."""
     kept = _few_marks(_visible(NOTE_SPACE.sub(" ", text.translate(FILLERS))))
-    return _visible(re.sub(" {2,}", " ", kept).strip(" ")[:MAX_TEXT]).strip(" ")
+    return _visible(re.sub(" {2,}", " ", kept).strip(" ")[:limit]).strip(" ")
 
 
 def plain_text(text: object) -> bool:

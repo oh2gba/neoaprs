@@ -40,7 +40,6 @@ from .pagesocket import Socket
 from .securehandlers import CA_PATH, CaCertificate, secure_target
 from .secureside import FOLDER, SecureSide
 from .supporthandler import Bundler, SupportBundle
-from .supportsend import SupportSend
 
 log = logging.getLogger("neoaprs.web")
 
@@ -112,6 +111,7 @@ class WebServer:
         self._foreign_seen: set[str] = set()  # refused names, so the log has each once
         self.secure = SecureSide(controller.data_dir / FOLDER, controller.clock, self._allowed_names)
         self.bundles = Bundler(self)
+        controller.neo.report = self.bundles.report
         self._app: tornado.web.Application | None = None
 
     def host_allowed(self, header: str) -> bool:
@@ -203,7 +203,6 @@ class WebServer:
                 (r"/access", Login),
                 (r"/access/new", NewKey),
                 (r"/support/bundle", SupportBundle, {"server": self}),
-                (r"/support/send", SupportSend, {"server": self}),
                 (re.escape(CA_PATH), CaCertificate, {"server": self}),
                 (
                     r"/(basemap\.pmtiles|basemap-world\.pmtiles)",

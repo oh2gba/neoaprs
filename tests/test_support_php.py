@@ -22,6 +22,7 @@ import pytest
 
 from neoaprs.cli.supportmake import make_bundle
 from neoaprs.updatefetch import multipart
+from tests.support import oldsupport
 from tests.support.clock import FixedClock
 from tests.support.ptyline import posix_only
 from tests.support.supportdata import fake_folder
@@ -396,24 +397,24 @@ def test_a_form_without_an_address_is_taken_as_before_and_one_that_is_not_an_add
     ref = str(endpoint.post(good(bundle), {"bundle": ("a.zip", bundle)})[1]["ref"])
     assert json.loads((endpoint.stored / f"{ref}.json").read_text(encoding="utf-8"))["email"] == ""
     assert "Email:     -" in endpoint.mail_sent()[0]["body"]
-    cases = json.loads((ROOT / "ui" / "src" / "protocol" / "vectors.json").read_text(encoding="utf-8"))
-    for case in cases["reply_addresses"]:
+    for given in oldsupport.REPLY_ADDRESSES:
+        ok = oldsupport.reply_address(given) != ""
         try:
-            case["input"].encode("utf-8")
+            given.encode("utf-8")
         except UnicodeEncodeError:
             continue  # a lone surrogate cannot be posted at all
         (endpoint.stored / "rate.json").unlink()
-        code, answer = endpoint.post({"note": "x", "email": case["input"]})
-        assert code == 200, (case, answer)
+        code, answer = endpoint.post({"note": "x", "email": given})
+        assert code == 200, (given, answer)
         meta = json.loads((endpoint.stored / f"{answer['ref']}.json").read_text(encoding="utf-8"))
-        assert meta["email"] == (case["input"] if case["ok"] else ""), case
+        assert meta["email"] == (given if ok else ""), given
 
 
 def test_the_server_keeps_of_a_note_what_the_daemon_and_the_page_say_it_keeps(endpoint: Endpoint) -> None:
-    """The vectors of the daemon's cleaning (support_notes): what send.php stores, or its refusal of an empty one."""
+    """The cleaning of the versions that send here (support_note): what send.php stores, or its refusal of an empty one."""
     endpoint.start()
-    cases = json.loads((ROOT / "ui" / "src" / "protocol" / "vectors.json").read_text(encoding="utf-8"))
-    for case in cases["support_notes"]:
+    cases = [{"input": t, "note": oldsupport.support_note(t)} for t in oldsupport.SUPPORT_NOTES]
+    for case in cases:
         (endpoint.stored / "rate.json").unlink(missing_ok=True)
         code, answer = endpoint.post({"note": case["input"]})
         if case["note"] == "":
@@ -798,9 +799,9 @@ def test_a_folder_that_would_pass_its_size_refuses_the_file_that_makes_it_so(end
 
 def test_the_reasons_of_every_refusal_are_those_the_program_has_words_for() -> None:
     """The daemon keeps `rate` and `too_large` and calls anything else `refused`
-    (neoaprs/web/supportsend.py): the endpoint names no other reason than the ones the page also
-    shows, and no new one."""
-    from neoaprs.web.supportsend import REASONS
+    (tests/support/oldsupport.py, as the versions that send here did): the endpoint names no other
+    reason than the ones those versions show, and no new one."""
+    REASONS = oldsupport.REASONS
 
     source = (ROOT / "server" / "neo" / "support" / "send.php").read_text(encoding="utf-8")
     named = set(re.findall(r"support_refuse\(\d+, '([a-z_]+)'", source)) | set(

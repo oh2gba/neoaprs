@@ -149,6 +149,7 @@ function memory() {
     replaceFrequencies: (v) => (seen.frequencies = v),
     replaceChat: () => undefined,
     replaceChatLines: () => undefined,
+    replaceNeo: () => undefined,
     setChatLine: () => undefined,
     delChatLine: () => undefined,
     replaceDigiLog: () => undefined,

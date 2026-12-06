@@ -1376,6 +1376,8 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "update_now": {"cmd": "update_now", "version": "0.7.0"},
     "update_cancel": {"cmd": "update_cancel"},
     "chat_say": {"cmd": "chat_say", "text": "QRV on 7.0541 USB, anyone?"},
+    "neo_say": {"cmd": "neo_say", "text": "How do I add a second radio?", "lang": "en", "page": {"build": "x"}},
+    "neo_look": {"cmd": "neo_look"},
     "radio_add": {"cmd": "radio_add", "type": "kiss", "name": "Mobile"},
     "radio_remove": {"cmd": "radio_remove", "radio": 3},
     "radio_change": {

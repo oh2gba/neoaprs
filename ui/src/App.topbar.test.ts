@@ -48,9 +48,12 @@ describe("the Daemon mark", () => {
     await say(socket, 1, { [KEY]: "false", "beacon/interval_min": "0" });
     const header = wrapper.find(".appheader").element;
     const mail = header.querySelector(".headmail");
-    expect(header.lastElementChild?.classList.contains("headfeedback")).toBe(true);
+    expect(header.lastElementChild?.classList.contains("headhelp")).toBe(true);
+    expect(header.lastElementChild?.previousElementSibling?.classList.contains("headfeedback")).toBe(true);
     expect(mail?.nextElementSibling?.nextElementSibling?.id).toBe("rx-switch");
-    expect(mail?.nextElementSibling?.nextElementSibling?.nextElementSibling).toBe(header.lastElementChild);
+    expect(mail?.nextElementSibling?.nextElementSibling?.nextElementSibling).toBe(
+      header.lastElementChild?.previousElementSibling,
+    );
     expect(header.querySelector("h1")?.nextElementSibling?.classList.contains("headmasterclass")).toBe(true);
     expect(mail?.previousElementSibling?.classList.contains("headpills")).toBe(true);
   });

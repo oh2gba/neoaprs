@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Make Neo's pack: the manual and a digest of the code as one text file, which Neo's server sends to
+Claude with every question (server/neo/private/neo.php). server/deploy.sh --site makes it from the
+checkout it deploys and puts it outside the web root; run alone it writes to OUT.
+
+  scripts/neo-pack OUT
+
+The manual is docs/manual in the order of its README, then docs/RADIOS.md; the digest is the first
+paragraph of the docstring of each module under neoaprs/, by its path. Refused when the pack would be
+over MAX_BYTES, so a grown manual is noticed before it costs."""
+
+import ast
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MAX_BYTES = 800_000
+
+
+def manual_files() -> list[Path]:
+    folder = ROOT / "docs" / "manual"
+    readme = folder / "README.md"
+    named = re.findall(r"\]\(([a-z0-9-]+\.md)\)", readme.read_text(encoding="utf-8"))
+    ordered = [readme] + [folder / name for name in dict.fromkeys(named) if (folder / name).is_file()]
+    rest = sorted(path for path in folder.glob("*.md") if path not in ordered)
+    return ordered + rest + [ROOT / "docs" / "RADIOS.md"]
+
+
+def digest() -> list[str]:
+    lines = []
+    for path in sorted((ROOT / "neoaprs").rglob("*.py")):
+        try:
+            doc = ast.get_docstring(ast.parse(path.read_text(encoding="utf-8")))
+        except SyntaxError:
+            continue
+        if doc:
+            first = " ".join(doc.split("\n\n")[0].split())
+            lines.append(f"{path.relative_to(ROOT)}: {first}")
+    return lines
+
+
+def pack() -> str:
+    parts = ["# THE MANUAL OF NEOAPRS\n"]
+    for path in manual_files():
+        parts.append(f"\n\n## FILE {path.relative_to(ROOT)}\n\n{path.read_text(encoding='utf-8').strip()}\n")
+    parts.append("\n\n# A DIGEST OF THE CODE: each module and what it does\n\n")
+    parts.append("\n".join(digest()) + "\n")
+    return "".join(parts)
+
+
+def main(argv: list[str]) -> int:
+    if argv in (["--help"], ["-h"]):
+        print(__doc__)
+        return 0
+    if len(argv) != 1 or argv[0].startswith("-"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    text = pack()
+    size = len(text.encode("utf-8"))
+    if size > MAX_BYTES:
+        print(f"neo-pack: the pack would be {size} bytes, over {MAX_BYTES}", file=sys.stderr)
+        return 1
+    Path(argv[0]).write_text(text, encoding="utf-8")
+    print(f"neo-pack: {argv[0]}, {size} bytes")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

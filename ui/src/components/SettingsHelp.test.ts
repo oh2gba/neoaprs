@@ -1,10 +1,9 @@
-// The Help group: Send feedback / logs opens the page's one feedback window, as the top bar's button
-// does; Check this computer runs the doctor and opens its result in a window.
+// The Help group: Check this computer runs the doctor and opens its result in a window, whose Feedback
+// opens Neo's conversation.
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import SettingsForm from "@/components/SettingsForm.vue";
 import SettingsHelp from "@/components/SettingsHelp.vue";
-import { FEEDBACK_KEY, makeFeedback } from "@/composables/useFeedback";
 import { en } from "@/i18n/en";
 import { LOCALES } from "@/i18n/locales";
 import type { DoctorResultMessage } from "@/protocol/protocol";
@@ -34,45 +33,21 @@ afterEach(() => {
 
 function make(over = {}) {
   const daemon: FakeDaemon = fakeDaemon({ call: "OH2GBA", version: "0.9.0", ...over });
-  const feedback = makeFeedback();
-  const global = withDaemon(daemon);
-  wrapper = mount(SettingsHelp, {
-    global: { provide: { ...global.provide, [FEEDBACK_KEY as symbol]: feedback } },
-    attachTo: document.body,
-  });
-  return { wrapper, daemon, feedback };
+  wrapper = mount(SettingsHelp, { global: withDaemon(daemon), attachTo: document.body });
+  return { wrapper, daemon };
 }
 const check = () => document.getElementById("set-help-check") as HTMLButtonElement;
 const doctor = () => document.body.querySelector<HTMLElement>(".doctordialog");
 
 describe("the Help group", () => {
-  it("is two rows, Feedback with the primary button Send feedback / logs and Check this computer with Check, and no (i) and no text", () => {
+  it("is one row, Check this computer with Check, and no (i) and no text", () => {
     const { wrapper } = make();
     expect(wrapper.find("legend").text()).toBe("Help");
     expect(wrapper.findAll("p")).toHaveLength(0);
     const rows = wrapper.findAll(".field.action-row");
-    expect(rows.map((row) => row.get("label").text())).toEqual(["Feedback", "Check this computer"]);
-    expect(rows.map((row) => row.get("label").attributes("for"))).toEqual(["set-help-send", "set-help-check"]);
-    const buttons = wrapper.findAll("button.btn");
-    expect(buttons.map((b) => shown(b))).toEqual(["Send feedback / logs", "Check"]);
-    expect(buttons.map((b) => b.classes())).toEqual([["btn", "primary"], ["btn"]]);
+    expect(rows.map((row) => row.get("label").text())).toEqual(["Check this computer"]);
+    expect(wrapper.findAll("button.btn").map((b) => shown(b))).toEqual(["Check"]);
     expect(wrapper.find(".infotip").exists()).toBe(false);
-  });
-
-  it("opens the page's one feedback window from Send feedback / logs, the focus to come back to the button", async () => {
-    const { feedback } = make();
-    const send = document.getElementById("set-help-send") as HTMLButtonElement;
-    send.click();
-    await flushPromises();
-    expect(feedback.open.value).toBe(true);
-    expect(feedback.opener.value).toBe(send);
-    expect(document.body.querySelector(".logsdialog")).toBeNull();
-  });
-
-  it("has no Send feedback / logs in a part mounted without the page's feedback window", () => {
-    wrapper = mount(SettingsHelp, { global: withDaemon(fakeDaemon({ call: "OH2GBA" })), attachTo: document.body });
-    expect(wrapper.find("#set-help-send").exists()).toBe(false);
-    expect(wrapper.find("#set-help-check").exists()).toBe(true);
   });
 
   it("sends doctor_run on Check, opens the window, and reads Checking… in the same room until the result comes", async () => {
@@ -159,19 +134,18 @@ describe("the Help group", () => {
     expect(doctor()?.querySelector(".doctordialog-result")?.textContent?.trim()).toBe("No answer from NeoAPRS.");
   });
 
-  it("goes from the window to Send feedback / logs: this window closes and the page's feedback window opens", async () => {
-    const { daemon, feedback } = make();
+  it("goes from the window to Neo: Feedback closes this window and opens Neo's conversation", async () => {
+    const { daemon } = make();
     check().click();
     daemon.doctorResult.value = RESULT;
     await flushPromises();
-    const send = [...(doctor()?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find(
-      (b) => b.textContent?.trim() === "Send feedback / logs",
+    const feedback = [...(doctor()?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find(
+      (b) => b.textContent?.trim() === "Feedback",
     );
-    send?.click();
+    feedback?.click();
     await flushPromises();
     expect(doctor()).toBeNull();
-    expect(feedback.open.value).toBe(true);
-    expect(feedback.opener.value).toBe(check());
+    expect(daemon.openNeo).toHaveBeenCalledTimes(1);
   });
 });
 

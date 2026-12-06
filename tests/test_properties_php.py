@@ -8,6 +8,7 @@ the update check's query is logged as sent, and the answer is one the daemon rea
 """
 
 import asyncio
+import hashlib
 import http.client
 import io
 import json
@@ -24,10 +25,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
-import tornado.web
 from hypothesis import assume, event, given, settings
 from hypothesis import strategies as st
 
@@ -40,7 +40,7 @@ from neoaprs.skeds import our_call
 from neoaprs.skeds import request_body as sked_body
 from neoaprs.updatefetch import multipart, post_board, request_url
 from neoaprs.versions import parse_update
-from neoaprs.web.supportsend import SupportSend, reply_address, send_bundle
+from tests.support.oldsupport import reply_address, send_bundle, words
 from tests.support.phpserver import PHP, free_port
 from tests.support.ptyline import posix_only
 
@@ -138,6 +138,11 @@ class Site:
         server = ROOT / "server"
         (self.site / "api" / "v1").mkdir(parents=True)
         (self.site / "private").mkdir()
+        # the update check saw this installation an hour ago, so Sked takes its lines (item 162)
+        (self.site / "private" / "ids").mkdir()
+        (self.site / "private" / "ids" / hashlib.sha256(TOKEN.encode()).hexdigest()).write_text(
+            str(int(time.time()) - 3600)
+        )
         (self.site / "support").mkdir()
         (self.site / "log").mkdir()
         for name in ("chat.php", "skeds.php", "satellites.php", "view.php"):
@@ -622,14 +627,14 @@ def test_a_report_neoaprs_sends_is_taken_and_kept_as_sent(
     assume(with_file or server_note(note.strip()) != "")  # the fault of a note of no words is its own test below
     site.fresh()
     try:
-        words, file = SupportSend.words(cast(SupportSend, None), {"note": note, "file": with_file})
-    except tornado.web.HTTPError:
+        kept, file = words(note, with_file)
+    except ValueError:
         assert not with_file
         return
     bundle = ("neoaprs-support.zip", a_bundle(["README.txt", "summary.txt"])) if file else None
     sent = run(
         send_bundle(
-            f"{site.base}/support/send.php", bundle, words, reply_address(email), station(call), version, platform
+            f"{site.base}/support/send.php", bundle, kept, reply_address(email), station(call), version, platform
         )
     )
     assert site.logged() == ""
@@ -771,9 +776,9 @@ def test_a_note_alone_the_daemon_sends_is_taken_and_one_of_control_characters_al
     site: Site,
 ) -> None:
     site.fresh()
-    with pytest.raises(tornado.web.HTTPError):
-        SupportSend.words(cast(SupportSend, None), {"note": "\x00\x07 \x1b", "file": False})
-    note, file = SupportSend.words(cast(SupportSend, None), {"note": "\x00help\x07", "file": False})
+    with pytest.raises(ValueError):
+        words("\x00\x07 \x1b", False)
+    note, file = words("\x00help\x07", False)
     assert (note, file) == ("help", False), "cleaned as send.php cleans it"
     sent = run(send_bundle(f"{site.base}/support/send.php", None, note, "", "OH2GBA", "0.26.1", "linux"))
     assert sent.ok, sent

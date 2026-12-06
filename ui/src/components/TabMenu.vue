@@ -4,12 +4,13 @@
 // order, each with its badge; a click picks one and closes the menu (the tab then moves into
 // the row), Esc or a click outside closes it, and Up, Down, Home and End move within it
 // (Down on the button opens it on the first item, Up on the last). With `extras` (a phone, where
-// the header has no room for them) Feedback and the Masterclass link follow the tabs.
+// the header has no room for them) Feedback and Help, which open Neo's conversation, and the Masterclass
+// link follow the tabs.
 import TagMark from "@/components/TagMark.vue";
-import { computed, nextTick, ref } from "vue";
+import { computed, inject, nextTick, ref } from "vue";
 import TabBadge from "@/components/TabBadge.vue";
 import { usePopup } from "@/composables/usePopup";
-import { useFeedback } from "@/composables/useFeedback";
+import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { locale, t } from "@/i18n";
 import { tabTitle, type TabId } from "@/lib/layout";
 import { masterclassUrl } from "@/lib/masterclass";
@@ -25,8 +26,8 @@ const root = ref<HTMLElement | null>(null);
 const button = ref<HTMLElement | null>(null);
 const items = ref<HTMLElement[]>([]);
 const total = computed(() => props.tabs.reduce((sum, id) => sum + (props.badges[id] ?? 0), 0));
-const feedback = useFeedback();
-const count = computed(() => props.tabs.length + (props.extras ? 2 : 0));
+const daemon = inject(DAEMON_KEY, null);
+const count = computed(() => props.tabs.length + (props.extras ? 3 : 0));
 
 function focusItem(index: number): void {
   items.value[(index + count.value) % count.value]?.focus();
@@ -49,9 +50,9 @@ function pick(id: TabId): void {
   emit("pick", id);
   close(true);
 }
-function sendFeedback(): void {
+function openNeo(): void {
   close(false);
-  feedback?.openFeedback(button.value);
+  daemon?.openNeo();
 }
 function buttonKey(event: KeyboardEvent): void {
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -134,14 +135,26 @@ function menuKey(event: KeyboardEvent): void {
             role="menuitem"
             class="tabmenu-item tabmenu-feedback"
             tabindex="-1"
-            @click="sendFeedback"
+            @click="openNeo"
           >
             {{ t("settings.help.label") }}
           </button>
         </li>
         <li role="none">
-          <a
+          <button
             :ref="(el) => (items[tabs.length + 1] = el as HTMLElement)"
+            type="button"
+            role="menuitem"
+            class="tabmenu-item tabmenu-help"
+            tabindex="-1"
+            @click="openNeo"
+          >
+            {{ t("header.help") }}
+          </button>
+        </li>
+        <li role="none">
+          <a
+            :ref="(el) => (items[tabs.length + 2] = el as HTMLElement)"
             role="menuitem"
             class="tabmenu-item tabmenu-masterclass"
             tabindex="-1"

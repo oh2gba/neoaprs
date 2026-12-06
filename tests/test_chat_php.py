@@ -73,9 +73,22 @@ class Endpoint(PhpServer):
             return e.code, json.loads(e.read())
 
     def say(
-        self, text: object = "QRV on 7.0541", key: str | None = None, call: object = "OH2GBA"
+        self,
+        text: object = "QRV on 7.0541",
+        key: str | None = None,
+        call: object = "OH2GBA",
+        seen_ago: float | None = 3600,
     ) -> tuple[int, dict[str, Any]]:
-        return self.post({"action": "say", "token": key or token(), "call": call, "text": text})
+        key = key or token()
+        if seen_ago is not None:
+            self.seen(key, seen_ago)
+        return self.post({"action": "say", "token": key, "call": call, "text": text})
+
+    def seen(self, key: str, seconds_ago: float) -> None:
+        """The update check saw this installation id `seconds_ago` (version.php's file)."""
+        ids = self.site / "private" / "ids"
+        ids.mkdir(parents=True, exist_ok=True)
+        (ids / hashlib.sha256(key.encode()).hexdigest()).write_text(str(int(time.time() - seconds_ago)))
 
     def refresh(self) -> tuple[int, dict[str, Any]]:
         return self.post({"action": "refresh"})
@@ -244,9 +257,11 @@ def test_the_brake_stops_one_address_after_six_lines_a_minute_and_everyone_after
     endpoint.start()
     for n in range(RATE_PER_ADDRESS):
         assert endpoint.say(f"line {n}")[0] == 200, n
+    extra = token()
+    endpoint.seen(extra, 3600)
     refused = urllib.request.Request(
         endpoint.url,
-        data=json.dumps({"action": "say", "token": token(), "call": "OH2GBA", "text": "one too many"}).encode(),
+        data=json.dumps({"action": "say", "token": extra, "call": "OH2GBA", "text": "one too many"}).encode(),
         method="POST",
         headers={"Content-Type": "application/json"},
     )
@@ -374,3 +389,32 @@ def test_refreshes_from_many_addresses_have_a_total_too(endpoint: Endpoint) -> N
     assert endpoint.refresh() == (429, {"ok": False, "reason": "rate"})
     (endpoint.stored / "refresh.json").write_text(json.dumps({k: [now - 3601] * 2 for k in others}), encoding="utf-8")
     assert endpoint.refresh()[0] == 200
+
+
+def test_a_line_is_taken_only_from_an_installation_the_update_check_saw_ten_minutes_ago(endpoint: Endpoint) -> None:
+    endpoint.start()
+    assert endpoint.say("from nowhere", seen_ago=None) == (403, {"ok": False, "reason": "unknown"})
+    fresh = token()
+    assert endpoint.say("too soon", fresh, seen_ago=540) == (403, {"ok": False, "reason": "young"})
+    assert not endpoint.chat.exists(), "nothing is written for a refusal"
+    assert endpoint.say("now it may", fresh, seen_ago=601)[0] == 200
+    stored = json.loads((endpoint.stored / "lines.json").read_text(encoding="utf-8"))
+    assert stored["lines"][0]["token"] == hashlib.sha256(fresh.encode()).hexdigest(), "kept with the id's hash"
+
+
+def test_an_installation_that_said_lines_before_the_rule_may_go_on(endpoint: Endpoint) -> None:
+    endpoint.start()
+    old = token()
+    line = kept_line(1) | {"token": hashlib.sha256(old.encode()).hexdigest()}
+    endpoint.keep([line], 2)
+    assert endpoint.say("still here", old, seen_ago=None)[0] == 200
+
+
+def test_a_blocked_installation_is_refused_and_its_lines_go_whatever_call_it_uses(endpoint: Endpoint) -> None:
+    endpoint.start()
+    bad = token()
+    assert endpoint.say("first", bad, call="OH2AAA")[0] == 200
+    assert endpoint.say("other", call="OH2BBB")[0] == 200
+    (endpoint.site / "private" / "ids" / "blocked.txt").write_text(hashlib.sha256(bad.encode()).hexdigest() + "\n")
+    assert endpoint.say("again", bad, call="OH2CCC") == (403, {"ok": False, "reason": "closed"})
+    assert [line["call"] for line in endpoint.refresh()[1]["chat"]["lines"]] == ["OH2BBB"]

@@ -69,8 +69,8 @@ from .services.sender import Sender
 from .services.stationalerts import StationAlerts
 from .services.frequencies import Frequencies
 from .services.chat import ChatRoom
-from .services.installtoken import InstallToken
-from .services.updatecheck import UpdateCheck
+from .services.neo import NeoChat
+from .services.updatecheck import NOT_COUNTED_ID, UpdateCheck
 from .signal import Signal
 from .stationbook import StationBook, carries_path
 from .store import Store
@@ -339,9 +339,10 @@ class Services:
             VERSION,
             where,
             lambda: self.config,
-            InstallToken(self.store),
+            self.updatecheck.install_id,
             memory=self.store,
         )
+        self.neo = NeoChat(VERSION, where, self._neo_id)
         self.layers = Layers(
             lambda: self.config,
             lambda: self.stationbook.me_position,
@@ -368,6 +369,11 @@ class Services:
         )
         # Command to run in place of this process once it has ended (AppImage update).
         self.reexec: list[str] | None = None
+
+    async def _neo_id(self) -> str | None:
+        """The installation id Neo goes with: the one the update check sends, none for a run not counted."""
+        sent = await self.updatecheck.sent_id()
+        return None if sent == NOT_COUNTED_ID else sent
 
     def hear_internet(self, packet: Packet) -> None:
         """Admit a packet received from APRS-IS and emit it on `internet_packet`, while its stations are shown.

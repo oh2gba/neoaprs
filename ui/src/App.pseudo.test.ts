@@ -40,7 +40,8 @@ const ENGLISH = Object.values(en as Record<string, Message>)
  * they show in English in the pseudo-locale. Whoever converts a component takes its words out; a
  * word no tab shows any more fails the test.
  */
-const STILL_ENGLISH: string[] = [];
+// the "Neo" of the title NeoAPRS (Neo<b>APRS</b>) reads as the name of the conversation Neo
+const STILL_ENGLISH: string[] = ["Neo"];
 const shown = new Set<string>();
 
 const ATTRIBUTES = ["title", "aria-label", "placeholder", "alt", "label"];
