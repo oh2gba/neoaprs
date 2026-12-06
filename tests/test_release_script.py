@@ -49,6 +49,7 @@ ASSETS = sorted(
         "NeoAPRS-arm64.dmg",
         "neoaprs_amd64.deb",
         "neoaprs_arm64.deb",
+        f"neoaprs-{VERSION}-android-experimental.apk",
         "SHA256SUMS",
     ]
 )

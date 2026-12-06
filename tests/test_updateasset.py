@@ -167,3 +167,9 @@ def test_a_file_that_sha256sums_does_not_name_or_names_twice_with_two_sums_has_n
         )
         == SUM
     )
+
+
+@pytest.mark.parametrize("arch", ["", "arm64", "amd64", "x86_64", "aarch64"])
+def test_no_install_kind_is_updated_with_the_android_apk_of_the_release(arch: str) -> None:
+    kinds = ("windows-installer", "appimage", "macos-app", "deb", "uv-tool", "clone")
+    assert not [kind for kind in kinds if (asset_name(kind, "0.40.0", arch) or "").endswith(".apk")]

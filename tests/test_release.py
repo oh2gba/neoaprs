@@ -69,7 +69,7 @@ def test_the_real_changelog_has_notes_for_its_newest_section_that_is_not_an_empt
 
 
 def test_every_action_of_the_workflow_is_pinned_by_commit_and_only_the_release_job_writes() -> None:
-    uses = re.findall(r"^\s+(?:- )?uses: (\S+)(?: # (\S+))?$", WORKFLOW, re.M)
+    uses = re.findall(r"^\s+(?:- )?uses: (?!\./\.github/workflows/android\.yml$)(\S+)(?: # (\S+))?$", WORKFLOW, re.M)
     assert uses and all(
         re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action) and re.fullmatch(r"v\d+\.\d+\.\d+", tag) for action, tag in uses
     ), uses
@@ -114,7 +114,8 @@ def test_a_failed_tag_run_is_run_again_and_never_retagged() -> None:
         "macos-app",
         "deb-amd64",
         "deb-arm64",
-    }, "the release's six artifacts and no other"
+        "neoaprs-android-apk",
+    }, "the release's seven artifacts and no other"
     release_job = WORKFLOW.split("\n  release:\n", 1)[1]
     assert "--draft " in release_job and "--draft=false" not in release_job, (
         "a draft, which only scripts/release publishes once SHA256SUMS is signed"
@@ -365,7 +366,7 @@ def test_the_release_has_the_installer_the_appimage_the_macos_app_and_the_packag
         and 'cp -- "neoaprs_${version}_arm64.deb" neoaprs_arm64.deb' in assemble
     )
     assert assemble.index("NeoAPRS-Setup.exe") < assemble.index("sha256sum"), "the copies are in SHA256SUMS"
-    assert '[ "$(ls | wc -l)" = 13 ]' in assemble, (
+    assert '[ "$(ls | wc -l)" = 14 ]' in assemble, (
         "the eight files (the wheel and install.sh among them) and the five fixed names, before SHA256SUMS"
     )
 
@@ -444,12 +445,16 @@ def test_every_job_of_every_workflow_ends_by_itself_in_far_less_than_the_six_hou
     jobs = workflow_jobs()
     assert len(jobs) >= 14, sorted(jobs)
     limits = {name: re.search(r"^    timeout-minutes: (\d+)$", text, re.M) for name, text in jobs.items()}
-    assert not [name for name, found in limits.items() if found is None], (
+    # a job that calls a workflow has no timeout of its own: the called jobs have theirs
+    called = {name for name, text in jobs.items() if re.search(r"^    uses: \./\.github/workflows/", text, re.M)}
+    assert not [name for name, found in limits.items() if found is None and name not in called], (
         "a job without timeout-minutes can hang for six hours"
     )
-    assert all(1 <= int(found.group(1)) <= 60 for found in limits.values() if found), {
-        name: found.group(1) for name, found in limits.items() if found
-    }
+    assert all(
+        1 <= int(found.group(1)) <= (120 if name == "android.yml:apk" else 60)
+        for name, found in limits.items()
+        if found
+    ), {name: found.group(1) for name, found in limits.items() if found}
 
 
 def test_a_step_that_pipes_its_output_runs_in_bash_so_that_the_failure_of_the_first_command_is_the_steps() -> None:
@@ -495,10 +500,10 @@ def test_the_wheel_and_the_sdist_are_named_by_the_pep_440_form_of_the_version_an
         "the wheel and install.sh stay files of the release: the update of a copy installed with the install line before 0.16 runs it"
     )
     assert (
-        '"neoaprs-$wheel_version.tar.gz" "neoaprs-$wheel_version-py3-none-any.whl" install.sh "NeoAPRS-Setup-$version.exe" "NeoAPRS-$version-x86_64.AppImage" "NeoAPRS-$version-arm64.dmg" "neoaprs_${version}_amd64.deb" "neoaprs_${version}_arm64.deb"'
+        '"neoaprs-$wheel_version.tar.gz" "neoaprs-$wheel_version-py3-none-any.whl" install.sh "NeoAPRS-Setup-$version.exe" "NeoAPRS-$version-x86_64.AppImage" "NeoAPRS-$version-arm64.dmg" "neoaprs_${version}_amd64.deb" "neoaprs_${version}_arm64.deb" "neoaprs-$version-android-experimental.apk"'
         in assemble
-    ), "the eight; with the five fixed names and SHA256SUMS, fourteen"
-    assert '[ "$(ls | wc -l)" = 13 ]' in assemble
+    ), "the nine; with the five fixed names and SHA256SUMS, fifteen"
+    assert '[ "$(ls | wc -l)" = 14 ]' in assemble
 
 
 def job(name: str) -> str:
@@ -772,6 +777,7 @@ def test_every_action_of_every_workflow_is_pinned_by_commit_with_its_tag_beside_
     for workflow in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
         text = workflow.read_text(encoding="utf-8")
         lines = [line.strip() for line in text.splitlines() if re.match(r"\s+(- )?uses:", line)]
+        lines = [line for line in lines if line != "uses: ./.github/workflows/android.yml"]  # the release's own call
         assert lines, workflow.name
         assert all(
             re.fullmatch(r"(- )?uses: [\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+", line) for line in lines

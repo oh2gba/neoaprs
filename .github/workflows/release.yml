@@ -1100,10 +1100,22 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  # The experimental Android app: the signed APK, tested on the emulator, a file of the release like the others.
+  android:
+    needs: verify
+    uses: ./.github/workflows/android.yml
+    with:
+      release: true
+    secrets:
+      NEOAPRS_ANDROID_KEYSTORE_BASE64: ${{ secrets.NEOAPRS_ANDROID_KEYSTORE_BASE64 }}
+      NEOAPRS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.NEOAPRS_ANDROID_KEYSTORE_PASSWORD }}
+      NEOAPRS_ANDROID_KEY_PASSWORD: ${{ secrets.NEOAPRS_ANDROID_KEY_PASSWORD }}
+      NEOAPRS_ANDROID_KEY_ALIAS: ${{ secrets.NEOAPRS_ANDROID_KEY_ALIAS }}
+
   # Everything a release carries in one place, with checksums and notes; made on a dry run too, so
   # this half is tried before a tag.
   assemble:
-    needs: [wheel, windows, appimage, appimage-update, macos, deb]
+    needs: [wheel, windows, appimage, appimage-update, macos, deb, android]
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -1115,7 +1127,7 @@ jobs:
       # attempt
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: "{dist,windows-installer,appimage,macos-app,deb-amd64,deb-arm64}"
+          pattern: "{dist,windows-installer,appimage,macos-app,deb-amd64,deb-arm64,neoaprs-android-apk}"
           path: release-files
           merge-multiple: true
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -1134,7 +1146,7 @@ jobs:
           python3 ../scripts/render-install.py "$version" "neoaprs-$wheel_version-py3-none-any.whl" "$RUNNER_TEMP/install-requirements.txt" > install.sh
           chmod +x install.sh
           sh -n install.sh
-          for f in "neoaprs-$wheel_version.tar.gz" "neoaprs-$wheel_version-py3-none-any.whl" install.sh "NeoAPRS-Setup-$version.exe" "NeoAPRS-$version-x86_64.AppImage" "NeoAPRS-$version-arm64.dmg" "neoaprs_${version}_amd64.deb" "neoaprs_${version}_arm64.deb"; do [ -f "$f" ] || { echo "::error::$f is missing"; exit 1; }; done
+          for f in "neoaprs-$wheel_version.tar.gz" "neoaprs-$wheel_version-py3-none-any.whl" install.sh "NeoAPRS-Setup-$version.exe" "NeoAPRS-$version-x86_64.AppImage" "NeoAPRS-$version-arm64.dmg" "neoaprs_${version}_amd64.deb" "neoaprs_${version}_arm64.deb" "neoaprs-$version-android-experimental.apk"; do [ -f "$f" ] || { echo "::error::$f is missing"; exit 1; }; done
           # the installer, AppImage, macOS app and packages also under names without the version, so
           # the project page can link releases/latest/download/NAME; a new AppImage is downloaded by its
           # name without the version (the self-update of 0.29.0 and later uses the versioned names)
@@ -1143,7 +1155,7 @@ jobs:
           cp -- "NeoAPRS-$version-arm64.dmg" NeoAPRS-arm64.dmg
           cp -- "neoaprs_${version}_amd64.deb" neoaprs_amd64.deb
           cp -- "neoaprs_${version}_arm64.deb" neoaprs_arm64.deb
-          [ "$(ls | wc -l)" = 13 ] || { echo "::error::unexpected files"; ls -l; exit 1; }
+          [ "$(ls | wc -l)" = 14 ] || { echo "::error::unexpected files"; ls -l; exit 1; }
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
           cd ..

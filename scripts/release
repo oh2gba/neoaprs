@@ -92,7 +92,7 @@ class Refusal(Exception):
 
 
 def assets_of(version: str) -> list[str]:
-    """Return the names of the 15 files of a release (see release.yml), SHA256SUMS.sig included."""
+    """Return the names of the 16 files of a release (see release.yml), SHA256SUMS.sig included."""
     # The build names the sdist by the PEP 440 form: 1.0.0rc1 for 1.0.0-rc1.
     wheel = wheel_version(version)
     return sorted(
@@ -108,6 +108,7 @@ def assets_of(version: str) -> list[str]:
             "NeoAPRS-Setup.exe",
             "NeoAPRS-x86_64.AppImage",
             "NeoAPRS-arm64.dmg",
+            f"neoaprs-{version}-android-experimental.apk",
             "neoaprs_amd64.deb",
             "neoaprs_arm64.deb",
             CHECKSUMS,
@@ -898,7 +899,7 @@ def steps(r: Release) -> list[tuple[str, str, Callable[[], str]]]:
         ),
         (
             "verify",
-            f"the release is published, not a draft, has its 15 files, {SIGNATURE} holds, every download link answers",
+            f"the release is published, not a draft, has its 16 files, {SIGNATURE} holds, every download link answers",
             r.step_verify,
         ),
         ("image", f"start the run of the container image on {r.tag} ({CONTAINER_WORKFLOW})", r.step_image),
