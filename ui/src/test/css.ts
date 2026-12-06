@@ -31,24 +31,28 @@ export function selectorsSetting(property: string): string[] {
 }
 
 /**
- * The declarations of the rules in the `@media` block with condition `query` whose selector is
+ * The declarations of the rules in the `@media` blocks with condition `query` whose selector is
  * exactly `selector`; "" if none.
  */
 export function mediaRule(query: string, selector: string): string {
-  const start = SHEET.indexOf(`@media ${query} {`);
-  if (start < 0) return "";
-  let depth = 0;
-  let end = start;
-  for (let i = SHEET.indexOf("{", start); i < SHEET.length; i++) {
-    if (SHEET[i] === "{") depth++;
-    if (SHEET[i] === "}" && --depth === 0) {
-      end = i;
-      break;
-    }
-  }
   let found = "";
-  for (const match of SHEET.slice(start, end).matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
-    if ((match[1] ?? "").split(",").some((part) => part.trim() === selector)) found += match[2] ?? "";
+  for (
+    let start = SHEET.indexOf(`@media ${query} {`);
+    start >= 0;
+    start = SHEET.indexOf(`@media ${query} {`, start + 1)
+  ) {
+    let depth = 0;
+    let end = start;
+    for (let i = SHEET.indexOf("{", start); i < SHEET.length; i++) {
+      if (SHEET[i] === "{") depth++;
+      if (SHEET[i] === "}" && --depth === 0) {
+        end = i;
+        break;
+      }
+    }
+    for (const match of SHEET.slice(start, end).matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+      if ((match[1] ?? "").split(",").some((part) => part.trim() === selector)) found += match[2] ?? "";
+    }
   }
   return found;
 }

@@ -697,6 +697,11 @@ fieldset:has(.field-control > .input ~ .btn) {
 .rxswitch.rxon.attend:focus-visible {
   animation-play-state: paused;
 }
+@media (prefers-reduced-motion: reduce) {
+  .rxswitch.rxon.attend {
+    animation: attend-ring 1.2s ease-in-out;
+  }
+}
 @keyframes attend-ring {
   0% {
     box-shadow: 0 0 0 3px transparent;
