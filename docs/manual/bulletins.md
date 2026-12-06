@@ -6,24 +6,23 @@ The Bulletins tab shows the message board and has a group box at its bottom, **P
 
 ## The board
 
-A message addressed to one of these is no conversation. It is never acked, whatever id it carries, it is not in the Messages tab, and it is not kept as a message, not even an overheard one.
+A message addressed to one of these is no conversation. It is never acked, whatever id it carries, it is not in the Messages tab, and it is not kept as a message, not even an overheard one. The lines to everyone, `CQ`, `ALL` and `QST`, are not on the board: they are in the CQ chat of the radio that heard them ([messages.md](messages.md#the-cq-chats)).
 
 | addressee | what it is |
 |---|---|
 | `BLN0` to `BLN9` | a bulletin |
 | `BLNA` to `BLNZ` | an announcement |
 | `BLN`, a number or letter, then a group name of up to five characters (`BLN3HAMS`) | a group bulletin, for the group `HAMS` |
-| `ALL`, `CQ`, `QST` | a group message |
 | `NWS-xxxxx`, `SKY`, `CWA` (the last two with up to three more characters) | the weather service |
 
-The board holds one entry for each **sender and slot**. The slot is the addressee as written, in capitals: `BLN1`, `BLNA`, `BLN3HAMS`, `QST`. A message that an iGate put on the air is from the sender inside it.
+The board holds one entry for each **sender and slot**. The slot is the addressee as written, in capitals: `BLN1`, `BLNA`, `BLN3HAMS`, `NWS-WARN`. A message that an iGate put on the air is from the sender inside it.
 
 - A sender sending the slot again replaces the text. The entry starts again with one hearing, and "first heard" is when the new text was heard.
 - The same text again moves "last heard" and counts one more hearing. The copies of one transmission that come by different digipeaters within 10 seconds are one hearing.
 - A message with no text adds nothing.
 - A restart finds the board as it was.
 
-The tab shows the board newest first in four sections: announcements, bulletins, group messages (the group bulletins and the messages to `ALL`, `CQ` and `QST`), weather service. It is read from the top; a stream oldest first would open on the weather service. Every entry has its sender, what it is addressed to (the group of a group bulletin, else the slot), the text, how often it was heard and how long ago it was last heard.
+The tab shows the board newest first in four sections: announcements, bulletins, group messages (the group bulletins), weather service. It is read from the top; a stream oldest first would open on the weather service. Every entry has its sender, what it is addressed to (the group of a group bulletin, else the slot), the text, how often it was heard and how long ago it was last heard.
 
 Nothing leaves the board on its own: no ageing, no limit, no daily clean-up. An entry stays until you delete it with the trash can on its row (two presses, the second after "sure?"). The same bulletin heard again afterwards is a new entry, heard once.
 
@@ -59,7 +58,7 @@ What goes on the air:
 - An **announcement** is `BLNA` to `BLNZ`.
 - A **group bulletin** is `BLN`, a number and a group name of one to five letters and digits (`BLN3HAMS`).
 - The text is at most 67 characters of printable ASCII without `|`, `~` and `{`.
-- The messages to `ALL`, `CQ` and `QST` and the weather service's are not posted from here.
+- The weather service's are not posted from here.
 
 ### The packet
 

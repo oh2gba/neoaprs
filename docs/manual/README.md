@@ -22,17 +22,16 @@ This is the manual for the person who runs it. How NeoAPRS is built and released
 | [`radio-control.md`](radio-control.md) | radio control (CAT): choosing the radio's model and its CAT port, or your own rigctld or flrig, Test, the frequency on the radio's mark and its menu, following the dial, the mode warning, keying by the control, a silent radio, PSK Reporter's frequency |
 | [`beacon.md`](beacon.md) | the My station tab: the beacon status, where the position comes from (fixed, or a GPS), the Beacon choice and Off, the beacon on several radios (Send on), RX only, mobile operation with SmartBeaconing, the location and the symbol, the status, answers to queries (and the QRU server) |
 | [`repeating.md`](repeating.md) | the Repeating tab: the digipeater of each radio (Fill-in or Wide), the gateway between two of your radios, what is not sent on, and the list of what was repeated and passed |
-| [`messages.md`](messages.md) | the Messages tab: sending, acks and retries, the path each message chooses, the radio of a message and its Path box, services (APRS Thursday, ANSRVR, APRS OTA), encrypted messages, deleting |
+| [`messages.md`](messages.md) | the Messages tab: the CQ chats, Sked and Neo, sending, acks and retries, the path each message chooses, the radio of a message and its Path box, services (APRS Thursday, ANSRVR, APRS OTA), encrypted messages, deleting |
 | [`igate.md`](igate.md) | Internet (APRS-IS): stations from the internet on the map, and what your radios hear sent to APRS-IS as an iGate |
 | [`email.md`](email.md) | email through the APRS gateway |
 | [`bulletins.md`](bulletins.md) | the message board and posting to it |
-| [`hf-tests.md`](hf-tests.md) | the HF tests tab: meeting another station on HF to try APRS, the board on the project page, planning, joining and deleting a test |
 | [`objects.md`](objects.md) | objects and items of your own, and the QRU server that sends them to a station that asks |
 | [`weather.md`](weather.md) | weather stations, the graphs and what else NeoAPRS reads |
 | [`notifications.md`](notifications.md) | being told of a new message |
 | [`network.md`](network.md) | opening the page from another device, the access key, https, installing the page as an app |
 | [`settings.md`](settings.md) | every setting with its default |
-| [`support.md`](support.md) | getting help and giving feedback: the Send feedback / logs button, Download logs, `neoaprs support` for when the page does not open, what is in the file you e-mail and what is left out |
+| [`support.md`](support.md) | getting help and giving feedback: Neo, the feedback and help conversation, Download logs, `neoaprs support` for when the page does not open, what is in the file you e-mail and what is left out |
 | [`commands.md`](commands.md) | the `neoaprs` command line (the daemon, `service`, `map`, `db`, `open`, `stop`, `replay`, `gps-replay`, `capture`, `app`), troubleshooting with `neoaprs doctor`, a program of your own that talks to NeoAPRS |
 
 The radios and how to connect each (and a GPS receiver for a moving station) are in [`docs/RADIOS.md`](../RADIOS.md).

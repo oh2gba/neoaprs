@@ -10,7 +10,7 @@ The My station tab holds what your station says on the air. A setting applies as
 
 The location (**Choose on map**, the place, the coordinates and the locator) is shown for **Fixed** only; with a GPS chosen it is hidden, and the location you gave stays stored. The choice is the setting `gps/source` (`off`, `gpsd` or `serial`).
 
-A first transmission on the air is not tried by NeoAPRS's tests, which never open the radio. Check it live with **Beacon now**, then look for your call on aprs.fi or on another station's screen, before you leave a timer on.
+Check your first transmission with **Beacon now**, then look for your call on aprs.fi or on another station's screen, before you leave a timer on.
 
 ## Beacon off
 
@@ -38,6 +38,7 @@ With one radio on, the beacon goes out on it and nothing here applies. With seve
 - **SmartBeaconing** is one plan for the station, the GPS's. It applies on each radio that allows it (a packet radio on VHF or UHF, and LoRa); a Mercury radio or a packet radio on HF sends the timed beacon with the latest fix, at the stored interval (On stores 30 minutes), and nothing without a fresh fix.
 - **The path** is each radio's own, the row **Path** in its box in Settings, Radio ([radio.md](radio.md#the-path)).
 - **Beacon now** goes on every ticked radio and is on while one of them is connected. **Send status now** goes on the radios of the status's own Send on ([The status](#the-status)), and so does the timed status.
+- To send on one radio alone, use its menu in the top line ([below](#beacon-now)).
 
 ## RX only
 
@@ -71,7 +72,7 @@ OH2GBA>APZNEO,WIDE2-2:=6010.20N/02456.40E-NeoAPRS
 
 A station that stays sends the plain uncompressed form, which every receiver reads; a moving station sends a compressed position ([Mobile operation](#mobile-operation)). `APZNEO` is in the experimental range of destination calls; a registered one is requested. Every frame NeoAPRS sends carries it: the beacon, status, messages and their acks, answers to queries, objects and bulletins.
 
-The radio's path ([radio.md](radio.md#the-path)) is also what status reports, objects, bulletins and the answers to queries use, and what a message goes by for its last two attempts (below, in [messages](messages.md#how-the-path-of-a-message-is-chosen)).
+The radio's path ([radio.md](radio.md#the-path)) is also what status reports, objects, bulletins and the answers to queries use, and what a message's wide path starts from, from its third attempt on ([messages](messages.md#how-the-path-of-a-message-is-chosen)).
 
 The **comment** is printable ASCII without `|` and `~`, at most 43 characters, and 36 when the PHG extension is sent. Right of the field the counter says how many are left, as in the box of a message, and the field takes no more: a paste is cut at the limit. A comment that is already longer (a power was set after it) is shown as it is, the counter says how many are over, and it can only be shortened. A save that breaks this is refused with the reason, and a beacon whose comment is too long is not sent.
 
@@ -107,6 +108,8 @@ For a fixed station the state is **on** while the timer runs and **off** while i
 For a moving station the state is the state of the GPS (fix, no fix) and the line is the fix; what SmartBeaconing does and why there is no fix are behind the arrow ([Mobile operation](#mobile-operation)); with the beacon off the GPS is still shown, and **No automatic beacon · Beacon now still sends** is there in place of what SmartBeaconing does.
 
 A beacon you send is in the Packets tab as a packet with direction `out`.
+
+**From the radio's menu.** A click on a radio's mark in the top line opens its menu, which also has **Beacon now** and **Send status now** ([the radio's menu](page.md#the-radios-menu)). Each asks twice, as the buttons of this tab do ("Really send?"), and sends on that radio alone, whether or not it is ticked in the Send on. That is the way to check one radio, or to make yourself known on a band you just tuned to. It is refused, with the reason, when the radio is off, only receives or is not connected, and in [RX only](#rx-only).
 
 ## Mobile operation
 

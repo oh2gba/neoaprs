@@ -5,7 +5,7 @@ An object is a marker you put on the map for something that is not a station: a 
 The Objects tab makes an object, shows it on the map as yours, changes it and kills it. NeoAPRS sends it on the air by a schedule of its own. The tab is three group boxes one under the other: **Add an object**, the form, always first (with no object selected it adds a new one, with one selected it is **Edit NAME** and changes that one; a click on a row scrolls up to it), **My objects**, the list, and **Local info** ([below](#asking-for-local-info)), last. An object's category is the tag at the right of its row.
 
 - An **object** (chapter 11 of the specification) has a name of 1 to 9 characters and a time stamp.
-- An **item** has a name of 3 to 9 characters and no time stamp. The tab no longer makes new ones (objects are recommended on RF; the specification advises against the item format on the air), but an item you made before is still listed, can be changed and killed, and is sent as before.
+- An **item** has a name of 3 to 9 characters and no time stamp. The tab does not make new ones (the specification advises against the item format on the air), but an item you made before is listed, can be changed and killed, and is sent as before.
 
 Objects of other stations that you hear are stations of their own on the map, named by the object and marked with who reported them. A copy of one of yours that comes back is none of them ([below](#heard-back-and-taken-over)).
 

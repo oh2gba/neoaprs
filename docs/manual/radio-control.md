@@ -1,6 +1,6 @@
 # Radio control
 
-A station has arranged a test on 20 m in ten minutes. You click the radio's mark at the top of the page, choose 14.1070, and the radio goes there. Later you turn the dial by hand to look round the band, and the mark follows. The status other stations read says where you are, and PSK Reporter places each station you hear on the frequency you heard it on.
+A friend asks you to meet on 20 m. You click the radio's mark at the top of the page, choose 14.1070, and the radio goes there. Later you turn the dial by hand to look round the band, and the mark follows. The status other stations read says where you are, and PSK Reporter places each station you hear on the frequency you heard it on.
 
 That is radio control: NeoAPRS reads the radio's frequency and mode over its CAT port, and sets the frequency, and the mode if you want, when you choose one. It can also key the radio by its CAT commands, so a radio whose only cable is USB needs no other keying line.
 
@@ -14,7 +14,7 @@ That is radio control: NeoAPRS reads the radio's frequency and mode over its CAT
 
 **Radio control** is one list:
 
-- **None**: no control, as before. The frequency for PSK Reporter is then chosen in the radio's row **PSK Reporter** ([radio.md](radio.md#psk-reporter)).
+- **None**: no control. The frequency for PSK Reporter is then chosen in the radio's row **PSK Reporter** ([radio.md](radio.md#psk-reporter)).
 - **rigctld** and **flrig**: a program you run yourself holds the radio, and NeoAPRS asks it ([below](#your-own-rigctld-or-flrig)).
 - Then the radio models, under their makers: Yaesu, Icom, Kenwood, Elecraft and the others. Type the first letters of the model to jump to it. A model whose support Hamlib marks as early says **(not yet tried)** after its name: it may work, and nobody has told Hamlib so.
 
@@ -29,10 +29,10 @@ A change of Radio control, CAT port or Speed starts the radio again. The rows ke
 
 **Test**, beside Radio control, asks the radio for its frequency and mode now. It answers in the line under the rows:
 
-- **Radio answers: 14.1070 MHz PKTUSB**: the frequency and the mode, exactly as the radio reports them. Nothing on the radio changes.
-- **The radio does not answer**: the radio is off, the cable is out, or the CAT port or speed is not the radio's.
+- the frequency and the mode, exactly as the radio reports them (**14.1070 MHz PKTUSB**). Nothing on the radio changes.
+- **No answer**: the radio is off, the cable is out, or the CAT port or speed is not the radio's.
 
-While the radio is transmitting the line says **The radio is transmitting** instead, and nothing is asked. Test is greyed while the radio is off in NeoAPRS or its control is not running yet.
+While the radio is transmitting the line says **Transmitting** instead, and nothing is asked. Test is greyed while the radio is off in NeoAPRS or its control is not running yet.
 
 ## Your own rigctld or flrig
 
@@ -46,17 +46,17 @@ flrig answers with a made-up frequency while it has no radio connected; NeoAPRS 
 
 A radio with a control has its frequency on its mark in the top bar, after its name: **Mercury 14.107**. The frequency keeps the room of six figures, so a new one moves nothing. Where the top bar is narrow, as on a phone, the mark shows the frequency alone, and on the narrowest screens two decimals of it (**14.11**). With three or more radios the menu of the one mark **Radios** first lists each radio with its frequency: choose one for its lines.
 
-A click or a tap on the mark opens its menu:
+A click or a tap on the mark opens its menu ([the radio's menu](page.md#the-radios-menu)):
 
-1. **The suggested frequencies**, each with its band: **14.1070 (20 m)**. A *Sound card, 300* radio has none here: the list is the Mercury net's.
-2. **The tests on now** on the HF tests board, and those starting within half an hour, with the call: **10.1470 (OH2AAA)**.
-3. **The frequency the radio is on**, when it is none of the above. It follows the radio and is replaced, never added to.
-4. **Other**: type a number in MHz (`14.107` or `14,107`) and press Enter.
-5. **Radio settings**, which opens the radio's box.
+1. **The suggested frequencies**, each with its band: **14.1070 (20 m)**. NeoAPRS reads them from the project page when it starts and again every 6 hours. A *Sound card, 300* radio has none here: the list is the Mercury net's.
+2. **The frequency the radio is on**, when it is none of the above. It follows the radio and is replaced, never added to.
+3. **Other**: type a number in MHz (`14.107` or `14,107`) and press Enter.
+4. **Radio settings**, which opens the radio's box.
+5. **Beacon now** and **Send status now**, which send on this radio alone ([beacon.md](beacon.md#beacon-now)).
 
 The line the radio is on is checked, to the nearest 100 Hz. Choosing it again sends the frequency again, which puts the radio back on the exact value. The keyboard works as in every menu of the page: Enter, Space or Arrow Down opens it, the arrows move, Escape closes it.
 
-A *Sound card, 1200* radio on VHF or UHF has no menu: its frequency is not something one changes during a session. Its control still keys the radio and gives the status its frequency.
+A *Sound card, 1200* radio on VHF or UHF has no frequencies in its menu, only Radio settings, Beacon now and Send status now: its frequency is not something one changes during a session. Its control still keys the radio and gives the status its frequency.
 
 ## Following the dial
 
@@ -101,7 +101,7 @@ What is not offered for a model:
 - **RTS of the CAT port** for a model whose CAT port uses RTS for its handshake.
 - RTS or DTR of the CAT port as a plain serial line: that port is the control's.
 
-A Yaesu keyed on its second port keeps that keying; the control on the first port adds the frequency. *Your own program* under Mercury keys the radio itself, so its Keying list has none of these.
+A Yaesu keyed on its second port keeps that keying; the control on the first port adds the frequency. *Your own program* under Mercury has no Keying: that Mercury keys the radio itself, and its control only reads and sets the frequency. Its frames never wait for the control.
 
 Keyed by the control, the modem waits a little longer before its audio, so that the radio is transmitting when the frame begins: a Mercury frame is about 4.1 seconds on the air instead of 3.8.
 
@@ -128,11 +128,6 @@ With radio control, each station a Mercury radio reports to PSK Reporter carries
 
 While NeoAPRS's own rigctld holds the CAT port, another program cannot open it on Windows. On Linux and macOS both may open it, and the radio may answer the wrong one. To use WSJT-X or fldigi beside NeoAPRS, run flrig, give both programs flrig, and choose **flrig** as the Radio control here.
 
-## After an update
-
-A station that keyed its radio through its own rigctld or flrig keeps working. Its **Radio control** becomes **rigctld** or **flrig** with the same address, and its **Keying** becomes **By the radio's control**.
-
-- A rigctld address that the status read becomes the Radio control of the first radio that is on, can have one and has none; the status then takes that radio's frequency. Where no radio can take it, the status becomes your own text, or off when there is none.
-- The frequency chosen for PSK Reporter is kept.
+## Checking the control
 
 `neoaprs doctor` says for each radio with a control whether its program answers, or whether the CAT port of its model is there ([commands.md](commands.md#neoaprs-doctor)).

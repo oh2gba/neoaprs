@@ -1,92 +1,92 @@
 # Being told of a new message, or of a station
 
-A new message can tell you in two places in a browser, and both are in the **Notifications** group of the Settings tab, each in a box of its own named by where you notice it:
+NeoAPRS can tell you when a message comes, so you do not have to watch the page: with a sound, a small notice on the screen, or a command of your own that, for instance, pushes it to your phone. All of it is in the **Notifications** group of the Settings tab.
 
-- **On the NeoAPRS computer:** the daemon runs a command of yours.
-- **In this browser:** the page tells you by itself, in whatever browser has it open, with a sound or a notification.
+## What tells you
 
-In the desktop app's own window it is one computer and one person, so the group has one box, **On this computer** ([below](#in-the-apps-window)).
+**Notify me of**, at the top of the group, says what is worth telling, for the whole station and on every device. Both are ticked at first:
 
-Both alert for the same messages: a message to you, the first copy only. Not a bulletin or a group message, an ack, a reject, a query that NeoAPRS answers, a message you only overheard, or one of your own. A repeat of a retry or another digipeater's copy does not alert again.
+- **Messages**: a message to you, the first copy only, and a reply in the [Neo](messages.md#neo) conversation. Not a bulletin, an ack, a reject, a query that NeoAPRS answers, a message you only overheard, or one of your own. A repeat of a retry or another digipeater's copy does not tell you again.
+- **Chats**: a new line of another station in [Sked](messages.md#sked) or in a [CQ chat](messages.md#the-cq-chats). Lines that come together tell you once. Your own lines, and those that were there when you first started NeoAPRS, never do.
 
-Both also alert for new lines of the chat of the HF tests tab ([hf-tests.md](hf-tests.md#chat)), once for the lines of others that came together, while **HF tests chat** at the top of the group is ticked (it is by default). The title is "NeoAPRS chat: OH2XYZ" in the command and "HF tests chat: OH2XYZ" in the browser, or the number of lines when several came; a click on the browser's notification opens the tab.
+An alert you set on a station (**Alert me when…** in the Stations table, [page.md](page.md#alerts-on-a-station)) always tells you, whatever these ticks say: it comes on the air, comes near, or is heard direct. It has a title of its own, "APRS alert: OH2XYZ", and is not counted as a message. Whatever the choices below, the toast at the bottom of the page says what happened, with the time.
 
-Both also alert for an alert you set on a station (**Alert me when…** in the Stations table, [page.md](page.md#alerts-on-a-station)): it comes on the air, comes near, or is heard direct. It has a title of its own, "APRS alert: OH2XYZ", and is not counted as a message.
+## How it tells you
 
-## On the NeoAPRS computer
+One alert is one sound. What you get depends on where you look at NeoAPRS:
 
-When a message to you arrives and **Notify me** (`messages/alert`) is on, which it is by default, NeoAPRS runs the shell line in **Command** (`messages/alert_command`, at most 1000 characters; empty runs nothing). While **Notify me** is off, and on a page of another device, **Command** and its Test button are hidden. The default on Linux is a notification and a sound:
-
-```
-(notify-send -- "$NEOAPRS_TITLE" "$NEOAPRS_TEXT" 2>/dev/null || kdialog --title "$NEOAPRS_TITLE" --passivepopup "$NEOAPRS_TEXT" 10); paplay /usr/share/sounds/freedesktop/stereo/message-new-instant.oga
-```
-
-The command gets these in its environment:
-
-| variable | what it holds |
+| where | the boxes of the group |
 |---|---|
-| `NEOAPRS_KIND` | `message` for a message to you, `station` for an alert set on a station, `chat` for lines of the HF tests chat |
-| `NEOAPRS_TITLE` | the title of a notification: "APRS message from OH2XYZ", or "APRS alert: OH2XYZ" |
-| `NEOAPRS_FROM` | the sender's call, or the station's |
-| `NEOAPRS_TEXT` | the text, or what happened: "OH2XYZ is on the air", "OH2XYZ is 8.2 km from you", "OH2XYZ is heard direct" |
-| `NEOAPRS_AT` | when it was heard, ISO 8601 in UTC (`2026-10-21T12:00:00Z`) |
-| `NEOAPRS_MSG_ID` | the id the sender gave it; empty when it had none, and for a station |
+| the desktop app's window | **Alert me by**: Sound, Notification and Command ([below](#in-the-apps-window)) |
+| a browser on another device, a phone or a laptop | **In this browser**: Sound and Notification ([below](#in-this-browser)) |
+| a browser on the NeoAPRS computer | **In this browser**: Sound; and **On the NeoAPRS computer**: Notification and Command ([below](#on-the-neoaprs-computer)) |
 
-The text is in the environment and not in the command line, so what a stranger wrote is never read as shell. Quote the variables in your own command.
+- **Sound** plays one of eight sounds that NeoAPRS makes itself: Chime, Bell, Ping, Drop, Rise, Doorbell, Pulse or Beep. Pick it from the list beside the tick; **Test** plays it. It is kept on each device apart, so a phone can chime while the laptop stays quiet.
+- **Notification** is a small notice with the title and the text, always silent, since the sound is the Sound row's. A click on it brings the page to the front and opens the conversation.
+- **Command** runs a command of your own on the NeoAPRS computer for each alert ([below](#the-command)).
+- The ticks **Notify me of**, the computer's **Notification** and the **Command** belong to the station; **Sound** and the browser's **Notification** belong to the device.
 
-Up to 0.12 the default titled every notification "APRS message from …". A stored copy of that old default (every save stored it) is replaced by the new one at the first start of this version; a command of your own is kept as it is. Use `$NEOAPRS_TITLE` in it, or `$NEOAPRS_KIND` to tell a message from a station's alert.
-
-- The command gets 20 seconds and is then killed with everything it started (60 seconds on Windows). Its output is in the log at debug level.
-- A command that fails (it cannot start, exits with a status other than 0, runs out of time) is a warning in the log once an hour and a debug line otherwise. It never touches the daemon.
-- Its environment is not the daemon's: only the names a program needs to find the desktop (`PATH`, `HOME`, `DISPLAY`, `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_*` ...) and the six variables above. The service unit sets `DBUS_SESSION_BUS_ADDRESS` so that `notify-send` finds the desktop from a user service.
-- At most 5 alerts run at once; more are dropped.
-
-**On Windows** the command is a PowerShell script. Read the variables as `$env:NEOAPRS_TITLE`, `$env:NEOAPRS_TEXT` and so on. A step that fails ends the script with status 1, and `exit N` gives its own status. The default is a PowerShell toast with the title and the text, and the system's sound.
-
-**The Test button** to the right of the Command field runs the command as it is saved, exactly as for a real message. `NEOAPRS_KIND` is `message`, `NEOAPRS_TITLE` is `APRS message from NEOAPRS`, `NEOAPRS_FROM` is `NEOAPRS`, `NEOAPRS_TEXT` is `This is a test of the NeoAPRS alert`, `NEOAPRS_AT` is now and `NEOAPRS_MSG_ID` is empty. It works whatever **Notify me** says. Its result is said in the toast at the bottom of the page.
-
-The answer is shown under the field until the next edit: `ran` when it worked, else orange with the exit code and the first line of stderr (`exit code 3: no display`), or that it could not start or was killed. An empty command answers `no alert command`. The button waits while a test runs, and is off, with the title "Save first", while the field differs from the saved command.
-
-## In this browser
-
-The command runs on the computer the daemon runs on, which is not where you are when NeoAPRS is a service on a Raspberry Pi and the page is open on a laptop or a phone. So the page alerts by itself, once for each message that arrives while the page is open, in a background tab too. What the page loaded with, and what it is told again after a reconnect, is not new.
-
-**Notify me** is one choice, kept in this browser and not on the daemon, so each device decides. The rows **Sound** and **Notification** with their tests show only what the choice uses: both are hidden while it is off, and each of the two is hidden when the choice does not play it:
-
-| choice | what a new message does |
-|---|---|
-| **off** | nothing |
-| **sound** | a short chime (made by the page, no sound file) and, while the page is hidden or not in focus, the alert of the browser tab: its title alternates between "✉ OH2DPN" and the usual one and its icon has a dot, until the page is seen again. The count of messages not seen stays in the title |
-| **sound and notification** | the chime and a notification of the browser, "APRS message from OH2DPN" with the text. A click on it brings the page to the front and opens that conversation. Where no notification is shown after all (no permission, or the browser refuses), the tab alert takes its place |
-| **notification only** | the notification without the chime, and the tab alert where it cannot be shown |
-
-- A page opened from another device starts at **sound and notification** where the browser can show notifications, else at **sound**.
-- A page on the computer itself (`localhost`, `127.0.0.1`, `[::1]`, and the desktop app on Linux and Windows, where its own group is the only one), where the command already notifies, starts at **off**, so that nothing alerts twice.
-- The two choices with a notification are off, with the reason as their hover title, where the browser cannot show one: "Notifications are off in this browser for this address" or "Notifications are blocked for this page in the browser".
-- Where the reason is the address (a page opened over plain http from another computer), **Enable notifications…** stands beside the choice and opens the steps for your browser, inside the page ([below](#notifications-need-a-secure-address)).
-- Choosing one is the click that asks the browser for the permission. The page never asks by itself. When it is refused the choice goes back to **sound** and the words "notifications refused: sound only" stand beside it. "notifications not allowed yet" or "notifications blocked" next to the choice say that a notification is chosen but the permission is not there.
-- A browser lets a page make a sound only after you have clicked or pressed a key in it, so the chime is silent until then and the tab alert is all there is.
-- An alert set on a station follows the same choice: the chime, a notification "APRS alert: OH2XYZ" with what happened (a click brings the page to the front), and a tab title with a bell, "🔔 OH2XYZ". Whatever the choice, the toast at the bottom of the page says what happened, with the time.
-
-Each test beside the choice says what happened in the toast at the bottom of the page (not beside the button, so that nothing moves):
-
-| button | what it does | what the toast says |
-|---|---|---|
-| **Test sound** | plays the chime now | `played`; `sound locked: click the page once` when the browser will not let the audio run yet |
-| **Test notification** | shows a notification now, "APRS message from NEOAPRS", asking for the permission first if the browser has not been asked. Where none can be shown it flashes the browser tab for a few seconds | `notification sent`; `notification blocked` when the permission is refused or the browser will not show it; `notifications are off for this address` with **Enable notifications…** beside it |
-| **Test** (on the NeoAPRS computer) | runs the alert command as it is saved | the command's result |
+A browser on the NeoAPRS computer has no Notification of its own: the computer's notice is shown already, and you never get two. The app's window and a browser open on the same computer both play their sound.
 
 ### In the app's window
 
-The desktop app (the AppImage, the .deb, the Windows and the macOS app) shows the page in a window of its own, on the computer NeoAPRS runs on. On Linux and on Windows the group has one box, **On this computer**: the command above, unchanged, which by default shows a notification and plays a sound of the system.
+The desktop app (the AppImage, the .deb, the Windows and the macOS app) shows the page in a window of its own, on the computer NeoAPRS runs on. Its group has one box, **Alert me by**:
 
-While its **Notify me** is on, the window also plays NeoAPRS's own chime, so that a message is heard even when the system's notifications are silent: for a message to you on any radio, for an alert set on a station, and for new lines of the HF tests chat while **HF tests chat** is ticked (lines that come together chime once). The chime needs no click in the window first, so the first message after the start is heard too.
+- **Sound**, ticked at first, with the list and **Test**. The window plays it without a click in it first, so the first message after the start is heard too.
+- **Notification**, ticked at first, with **Test**: the notice NeoAPRS shows by itself on Linux and on Windows. A Mac has no such row.
+- **Command**, unticked at first. Tick it and its line comes, with **Test** ([below](#the-command)).
 
-The **Test** of the box plays the chime as well as running the command. With the default command a message thus gives the system's sound and the chime; untick **Notify me** to silence both. The window has no choice of its own there, and a choice an earlier version kept in the window is not read.
+## On the NeoAPRS computer
 
-On a Mac that command has no program to run, so the window keeps its own alert, and the group has the second box, **In this window**: the chime alone. The window cannot show a notification, so the row **Notification** and its test are not there, and a choice kept with a notification plays the chime (**sound and notification**) or nothing (**notification only**). It starts at **sound**; untick **Notify me** to silence it.
+This box is shown only to a browser on the computer NeoAPRS runs on. Its rows are the station's, and act whether a page is open or not:
 
-A browser opened on the same computer, or on a phone, has the boxes of a browser, with its own choice.
+- **Notification** shows NeoAPRS's own silent notice on that computer's desktop, on Linux and on Windows. Linux needs a desktop session with `notify-send` or `kdialog`, which most desktops have. A computer with no desktop (a server, Docker) and a Mac have no such row. **Test** shows one now.
+- **Command**, with its line and **Test** once it is ticked.
+
+So with NeoAPRS as a service on a Raspberry Pi with a desktop, the notice shows on the Pi's screen even with no page open; a sound needs a page or the app's window open somewhere.
+
+### The command
+
+While **Command** is ticked, NeoAPRS runs the shell line in its field for each alert (`messages/alert_command`, at most 1000 characters; empty runs nothing). It gets these in its environment:
+
+| variable | what it holds |
+|---|---|
+| `NEOAPRS_KIND` | `message` for a message to you or a reply of Neo, `station` for an alert set on a station, `chat` for lines of Sked or a CQ chat |
+| `NEOAPRS_TITLE` | the title: "APRS message from OH2XYZ", "APRS alert: OH2XYZ", "NeoAPRS chat: OH2XYZ" for Sked ("NeoAPRS chat: 3 new lines" for several), "CQ chat: OH2XYZ", or "Neo" |
+| `NEOAPRS_FROM` | the sender's call, or the station's |
+| `NEOAPRS_TEXT` | the text, or what happened: "OH2XYZ is on the air", "OH2XYZ is 8.2 km from you", "OH2XYZ is heard direct" |
+| `NEOAPRS_AT` | when it was heard, ISO 8601 in UTC (`2026-10-21T12:00:00Z`) |
+| `NEOAPRS_MSG_ID` | the id the sender gave it; empty when it had none, and for anything but a message |
+
+The text is in the environment and not in the command line, so what a stranger wrote is never read as shell. Quote the variables in your own command. **On Windows** the command is a PowerShell script: read the variables as `$env:NEOAPRS_TITLE`, `$env:NEOAPRS_TEXT` and so on. A step that fails ends the script with status 1, and `exit N` gives its own status.
+
+- The command gets 20 seconds and is then killed with everything it started (60 seconds on Windows). Its output is in the log at debug level.
+- A command that fails (it cannot start, exits with a status other than 0, runs out of time) is a warning in the log once an hour and a debug line otherwise. It never touches NeoAPRS.
+- Its environment is not NeoAPRS's: only the names a program needs to find the desktop (`PATH`, `HOME`, `DISPLAY`, `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_*` ...) and the six variables above.
+- At most 5 alerts run at once; more are dropped.
+
+**Test** beside the line runs the command as it is saved, exactly as for a real message: `NEOAPRS_KIND` is `message`, `NEOAPRS_TITLE` is `APRS message from NEOAPRS`, `NEOAPRS_FROM` is `NEOAPRS`, `NEOAPRS_TEXT` is `This is a test of the NeoAPRS alert`, `NEOAPRS_AT` is now and `NEOAPRS_MSG_ID` is empty. It works whatever **Notify me of** says, and is off while the field differs from the saved command.
+
+The toast at the bottom of the page says how it went: "The alert command ran", "The alert command ended with exit code 3: no display" (the first line of what it wrote to its error output), "The alert command did not end within 20 s and was stopped", or "The alert command could not run". The **Test** of Notification says "The notification was shown" or "The notification could not be shown".
+
+## In this browser
+
+When NeoAPRS is a service on a Raspberry Pi and the page is open on a laptop or a phone, you are not at the NeoAPRS computer. So the page tells you by itself, once for each message that arrives while the page is open, in a background tab too. What the page loaded with, and what it is told again after a reconnect, is not new.
+
+- **Sound**: ticked at first. A browser lets a page make a sound only after you have clicked or pressed a key in it, so the sound is silent until then.
+- **Notification**: ticked at first where the browser can show one. Ticking it is the click that asks the browser for the permission; the page never asks by itself, and a refusal leaves it unticked. Beside it "notifications not allowed yet" or "notifications blocked" say that the permission is not there. Where the browser cannot show one at all, the tick is off, with the reason as its hover title: "Notifications are off in this browser for this address" or "Notifications are blocked for this page in the browser".
+- Where the reason is the address (a page opened over plain http from another computer), **Enable notifications…** stands beside the tick and opens the steps for your browser, inside the page ([below](#notifications-need-a-secure-address)).
+- While the page is hidden or not in focus and no notification was shown, the browser tab tells you: its title alternates between "✉ OH2DPN" (a station's alert: "🔔 OH2XYZ") and the usual one, and its icon has a dot, until the page is seen again. The count of messages not seen stays in the title.
+- A notification of Sked reads "Sked: OH2XYZ", of a CQ chat "CQ: OH2XYZ", or the number of lines when several came; a reply of Neo is "Neo".
+
+Each **Test** says what happened in the toast at the bottom of the page, not beside the button, so that nothing moves:
+
+| button | what it does | what the toast says |
+|---|---|---|
+| **Test** of Sound | plays the sound chosen now | `played`; `sound locked: click the page once` when the browser will not let the audio run yet |
+| **Test** of Notification | shows a notification now, "APRS message from NEOAPRS", asking for the permission first if the browser has not been asked. Where none can be shown it flashes the browser tab for a few seconds | `notification sent`; `notification blocked` when the permission is refused or the browser will not show it; `notifications are off for this address` |
+
+On a phone over the secure connection both work. Over plain http a phone has the sound and the flashing tab.
 
 ### Notifications need a secure address
 
@@ -99,11 +99,11 @@ Browsers show notifications only on `localhost`, over HTTPS, or at an address yo
 2. **Chrome, Edge, Brave and Opera** (a computer): paste `chrome://flags/#unsafely-treat-insecure-origin-as-secure` (`edge://flags/...`, `brave://flags/...`, `opera://flags/...`) in the address bar. A page cannot open it for you. In the box put the origin of the page with its port (`http://192.168.1.20:7303`), set the choice to Enabled, click Relaunch, and reload the page.
 3. **On a phone** the sound and the tab alert work. Notifications need HTTPS (and many phone browsers want a service worker for them), which a page served on plain http does not have.
 
-After the reload, the two choices with a notification are there and **Test notification** works. Choose **sound and notification** and answer the browser's question.
+After the reload the **Notification** tick can be ticked and its **Test** works. Tick it and answer the browser's question.
 
 ### Notifications do not appear?
 
-When Test notification says `notification sent` and nothing shows, the browser has handed the notification on and something outside the page holds it back. Look at, in this order:
+When the **Test** of Notification says `notification sent` and nothing shows, the browser has handed the notification on and something outside the page holds it back. Look at, in this order:
 
 1. the site's permission in the browser (the padlock of the address bar: notifications must be Allow);
 2. the desktop's do-not-disturb or focus mode;
@@ -120,7 +120,7 @@ flatpak override --user --env=NOTIFY_IGNORE_PORTAL=1 org.mozilla.firefox
 
 ## When no page is open
 
-The page alerts only while it is open somewhere. To be told when no page is, make the alert command push to your phone. For example, with the [ntfy](https://ntfy.sh/) app subscribed to a topic, the command can be:
+The page tells you only while it is open somewhere. To be told on your phone when no page is open, tick **Command** and let it push the alert there. For example, with the [ntfy](https://ntfy.sh/) app subscribed to a topic, the command can be:
 
 ```
 curl -s -H "Title: $NEOAPRS_TITLE" -d "$NEOAPRS_TEXT" https://ntfy.sh/<your-random-topic>
