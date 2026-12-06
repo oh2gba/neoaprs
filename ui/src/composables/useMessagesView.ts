@@ -11,7 +11,7 @@ import { useViewport } from "@/composables/useViewport";
 import { pageVisible } from "@/composables/useVisible";
 import { useConversations } from "@/composables/useConversations";
 import { normalizeCall } from "@/lib/calls";
-import { isChat } from "@/lib/chats";
+import { cqRadio, isChat } from "@/lib/chats";
 import { isGateway, threadOf } from "@/lib/messages";
 import { addable } from "@/lib/recipients";
 import type { Command, MessageRow } from "@/protocol/protocol";
@@ -129,6 +129,14 @@ export function useMessagesView(
       sent = send({ cmd: "overheard_delete", from_call: sender, to_call: addressee }) || sent;
     }
     if (sent && talk.selected.value === `${from}>${to}`) talk.selected.value = null;
+    if (sent && chatCard.card.value === `${from}>${to}`) chatCard.card.value = null;
+  }
+
+  /** Leave a CQ chat whose radio no longer sends (not in `live`): it is open in the tab, or a card, no more. */
+  function leaveGoneCq(live: readonly string[]): void {
+    const gone = (id: string | null): boolean => id !== null && cqRadio(id) !== null && !live.includes(id);
+    if (gone(talk.selected.value)) talk.selected.value = null;
+    if (gone(chatCard.card.value)) chatCard.card.value = null;
   }
 
   /** Empty a radio's CQ chat. */
@@ -168,6 +176,7 @@ export function useMessagesView(
     deleteConversation,
     deleteOverheard,
     emptyCq,
+    leaveGoneCq,
     deleteAll,
     sendMessage,
     sendMessages,

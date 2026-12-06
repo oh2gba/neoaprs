@@ -190,6 +190,11 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
   const sending = computed(() => senders(pageRadios(daemon.radios.value ?? NO_RADIOS, daemon.config.value)));
   const cq = useCqChats(messages, sending, talk.isSeeing, daemon.messagesLoaded);
   talk.addChats(() => cq.entries.value);
+  watch(
+    () => (daemon.radios.value === null ? null : cq.entries.value.map((entry) => entry.id)),
+    (live) => live !== null && talk.leaveGoneCq(live),
+    { immediate: true },
+  );
   const unread = computed(() => talk.unread.value + mail.unread.value);
   useTitle(unread, alerts.tabTitle);
   /**

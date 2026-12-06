@@ -161,6 +161,27 @@ describe("useMessagesView", () => {
     expect(view.selected.value).toBeNull();
   });
 
+  it("takes the card of an overheard pair off the map when the pair is deleted", () => {
+    const { view } = setUp(incoming(1, "OH2AAA", { to_call: "OH2BBB", state: "overheard", msg_id: null }));
+    view.openCard("OH2AAA>OH2BBB");
+    view.deleteOverheard("OH2AAA", "OH2BBB");
+    expect(view.card.value).toBeNull();
+  });
+
+  it("leaves a CQ chat whose radio no longer sends, in the tab and on the map, and keeps the others", () => {
+    const { view } = setUp();
+    view.selected.value = "CQ:2";
+    view.openCard("CQ:3");
+    view.leaveGoneCq(["CQ:1", "CQ:2", "CQ:3"]);
+    expect([view.selected.value, view.card.value]).toEqual(["CQ:2", "CQ:3"]);
+    view.leaveGoneCq(["CQ:1"]);
+    expect([view.selected.value, view.card.value]).toEqual([null, null]);
+    view.selected.value = "OH2AAA";
+    view.openCard("sked");
+    view.leaveGoneCq([]);
+    expect([view.selected.value, view.card.value]).toEqual(["OH2AAA", "sked"]);
+  });
+
   it("empties a radio's CQ chat, and deletes all, leaving a chat that is open", () => {
     const { send, view } = setUp();
     view.emptyCq(2);
