@@ -15,7 +15,7 @@ import tarfile
 import time
 import urllib.request
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Pattern, Sequence, Set, Tuple
+from typing import IO, Callable, Dict, List, Optional, Pattern, Sequence, Set, Tuple
 
 PE_MACHINE_X64 = 0x8664
 # DLLs a Windows program may not import because they do not come with Windows: MinGW's, a
@@ -62,10 +62,28 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def fetch_source(url: str, pinned_sha256: str, name: str, agent: str) -> Path:
+def _opened(url: str, agent: str) -> IO[bytes]:
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": agent}), timeout=60)  # type: ignore[no-any-return]  # noqa: S310
+
+
+def _kind_of(part: Path) -> str:
+    """Return what a file that is not the pinned one is: its size and the first bytes."""
+    data = part.read_bytes()
+    return f"got {len(data)} bytes starting with {data[:16].decode('latin-1')!r}"
+
+
+def fetch_source(
+    url: str,
+    pinned_sha256: str,
+    name: str,
+    agent: str,
+    opener: Callable[[str, str], IO[bytes]] = _opened,
+    pause: Callable[[float], None] = time.sleep,
+) -> Path:
     """Return the pinned source archive from the cache, downloading it if needed.
 
-    Raise BuildError when it cannot be fetched or its digest is not the pin's (which removes it)."""
+    A failed download or a file that is not the pinned one is tried again, three tries in all. Raise BuildError
+    when none comes (the file is removed), with what the last one was."""
     if not re.fullmatch(r"[0-9a-f]{64}", pinned_sha256):
         raise BuildError(f"the SHA-256 of {url} is not pinned")
     cache = cache_dir()
@@ -74,27 +92,24 @@ def fetch_source(url: str, pinned_sha256: str, name: str, agent: str) -> Path:
     if file.is_file() and sha256(file) == pinned_sha256:
         return file
     part = file.with_name(file.name + ".part")
-    last: Optional[Exception] = None
-    for attempt in range(3):
+    tries = 3
+    for attempt in range(tries):
         try:
-            with (
-                urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": agent}), timeout=60) as reply,  # noqa: S310
-                part.open("wb") as out,
-            ):
+            with opener(url, agent) as reply, part.open("wb") as out:
                 shutil.copyfileobj(reply, out)
-            last = None
-            break
         except OSError as error:
-            last = error
-            time.sleep(2 * (attempt + 1))
-    if last is not None:
-        part.unlink(missing_ok=True)
-        raise BuildError(f"{url} could not be fetched: {last}")
-    if sha256(part) != pinned_sha256:
-        part.unlink()
-        raise BuildError(f"{url} is not the file with SHA-256 {pinned_sha256}")
-    part.replace(file)
-    return file
+            part.unlink(missing_ok=True)
+            failed = BuildError(f"{url} could not be fetched: {error}")
+        else:
+            if sha256(part) == pinned_sha256:
+                part.replace(file)
+                return file
+            failed = BuildError(f"{url} is not the file with SHA-256 {pinned_sha256}: {_kind_of(part)}")
+            part.unlink()
+        if attempt == tries - 1:
+            raise failed
+        pause(2 * (attempt + 1))
+    raise AssertionError("unreachable")
 
 
 def _member(member: tarfile.TarInfo, dest: str) -> tarfile.TarInfo:

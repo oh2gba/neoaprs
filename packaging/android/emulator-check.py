@@ -53,6 +53,7 @@ def sources(capture: bytes) -> list[str]:
 
 async def pretend(capture: bytes, seconds: float) -> None:
     connections: list[int] = []
+    open_writers: set[asyncio.StreamWriter] = set()
 
     async def play(writer: asyncio.StreamWriter) -> None:
         """The recording again and again, as a channel is heard, the first time after the open has settled."""
@@ -64,6 +65,7 @@ async def pretend(capture: bytes, seconds: float) -> None:
 
     async def tnc(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         connections.append(1)
+        open_writers.add(writer)
         print("emulator-check: the bridge connected to the pretend TNC")
         player = asyncio.create_task(play(writer))
         try:
@@ -71,6 +73,9 @@ async def pretend(capture: bytes, seconds: float) -> None:
                 pass
         finally:
             player.cancel()
+            await asyncio.gather(player, return_exceptions=True)
+            open_writers.discard(writer)
+            writer.close()
 
     server = await asyncio.start_server(tnc, "127.0.0.1", TNC_PORT)
     ws = await websocket_connect(f"ws://127.0.0.1:{PAGE_PORT}/ws")
@@ -119,8 +124,12 @@ async def pretend(capture: bytes, seconds: float) -> None:
             await asyncio.sleep(0.5)
     finally:
         reader.cancel()
+        await asyncio.gather(reader, return_exceptions=True)
         ws.close()
         server.close()
+        for writer in list(open_writers):
+            writer.close()
+        await server.wait_closed()
 
 
 def main() -> int:

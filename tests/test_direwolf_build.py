@@ -491,3 +491,49 @@ def test_a_direwolf_whose_ptt_sets_a_speed_or_opens_blocking_fails_the_build_by_
         build.check_keying(tmp_path)
     assert "src/ptt.c" in str(raised.value) and "docs/mercury.md" in str(raised.value)
     assert "check_keying(tree)" in SCRIPT.read_text(encoding="utf-8")
+
+
+class Served:
+    """An opener that serves one answer after the other and a pause that only counts."""
+
+    def __init__(self, *answers: bytes) -> None:
+        self.answers = list(answers)
+        self.pauses: list[float] = []
+
+    def __call__(self, url: str, agent: str) -> io.BytesIO:
+        return io.BytesIO(self.answers.pop(0))
+
+
+def fetch_with(build: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, served: Served, good: bytes) -> Path:
+    import hashlib
+
+    monkeypatch.setenv("NEOAPRS_BUILD_CACHE", str(tmp_path / "cache"))
+    return build.buildtool.fetch_source(
+        "https://example.invalid/a.tar.gz",
+        hashlib.sha256(good).hexdigest(),
+        "a.tar.gz",
+        "test",
+        opener=served,
+        pause=served.pauses.append,
+    )
+
+
+def test_a_source_that_comes_wrong_twice_and_then_right_is_taken_after_two_pauses(
+    build: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served = Served(b"<!DOCTYPE html>", b"", b"the archive")
+    found = fetch_with(build, tmp_path, monkeypatch, served, b"the archive")
+    assert found.read_bytes() == b"the archive" and len(served.pauses) == 2
+    assert not found.with_name(found.name + ".part").exists()
+
+
+def test_a_source_that_comes_wrong_three_times_fails_and_says_what_was_served(
+    build: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served = Served(b"<!DOCTYPE html><html>", b"<!DOCTYPE html><html>", b"<!DOCTYPE html><html>")
+    with pytest.raises(
+        build.BuildError, match=r"is not the file with SHA-256 .*got 21 bytes starting with '<!DOCTYPE html>"
+    ):
+        fetch_with(build, tmp_path, monkeypatch, served, b"the archive")
+    assert not served.answers and len(served.pauses) == 2
+    assert not list((tmp_path / "cache").iterdir()), "nothing wrong is kept"
