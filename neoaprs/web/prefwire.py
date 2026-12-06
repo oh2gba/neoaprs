@@ -28,14 +28,14 @@ class AlertWhen(_Model):
 
 class StationPref(_Model):
     """What the operator has set for one station, apart from what its packets say. The entries are the values of the topic `station_prefs`, keyed by call: a station with no path of its
-    own, and not RF only, has no entry. A command that sets or changes one part is a `set` of the whole entry, one that clears the last part a `del`."""
+    own, and not Radio only on any radio, has no entry. A command that sets or changes one part is a `set` of the whole entry, one that clears the last part a `del`."""
 
     path: str | None = Field(
         description="the digipeaters that a message to the station, and the ack of a message from it, go by way of: calls separated by commas, empty for direct (no digipeaters at all); "
         "null if none is set, and the setting `beacon/path` counts"
     )
-    rf_only: bool = Field(
-        description="true if everything sent to the station (a message and each attempt of it, an ack, the answer to a query) has `RFONLY` as the last element of its path, which iGates that honour it do not put on the internet"
+    rf_only: list[int] = Field(
+        description="the radios (ids, ascending) on which everything sent to the station (a message and each attempt of it, an ack, the answer to a query) has `RFONLY` as the last element of its path, which iGates that honour it do not put on the internet; empty for none"
     )
     alert: AlertWhen | None = Field(description="when the operator is told about the station; null if no alert is set")
 
@@ -67,13 +67,18 @@ class ClearStationPath(_Command):
 
 
 class SetStationRfOnly(_Command):
-    """Makes everything we send to a station RF only, or not: `RFONLY` is added as the last element of the path of each message and attempt, each ack and each answer to a query (a path that holds `RFONLY` or `NOGATE`
+    """Makes everything we send to a station on a radio Radio only, or not: `RFONLY` is added as the last element of the path of each message and attempt, each ack and each answer to a query (a path that holds `RFONLY` or `NOGATE`
     already gets no second one). A path that would be more than 8 elements with it is refused when a message is sent ("path too long for Radio only"). The email gateway `EMAIL-2` is on the internet and is refused. Answered by the `set`
     of the station's entry in the topic `station_prefs` (its other parts are whatever they were), or by the `del` of the entry when `on` is false and nothing else is set, or by an `error` that names the reason."""
 
     cmd: Literal["set_station_rf_only"]
     call: Call
     on: bool
+    radio: int | None = Field(
+        default=None,
+        ge=1,
+        description="the radio it is for (Radio only belongs to the path of the radio, as the path does), its id; left out: radio 1",
+    )
 
 
 class SetStationAlert(_Command):

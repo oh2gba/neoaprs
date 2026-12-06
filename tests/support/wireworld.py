@@ -371,7 +371,7 @@ def own_bulletins() -> list[tuple[OwnBulletin, datetime | None]]:
 
 
 def prefs() -> list[Pref]:
-    return [Pref(), Pref(("WIDE1-1", "WIDE2-1"), True), Pref((), False), Pref(None, True)]
+    return [Pref(), Pref(("WIDE1-1", "WIDE2-1"), frozenset({1})), Pref((), frozenset()), Pref(None, frozenset({1, 2}))]
 
 
 def tnc() -> Tnc:

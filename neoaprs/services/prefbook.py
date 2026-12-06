@@ -1,4 +1,4 @@
-"""Operator preferences per station: a path of its own, RF only, and an alert.
+"""Operator preferences per station: a path of its own, Radio only, and an alert.
 
 A station with no part set has no entry. `Pref.path` is radio 1's path; other radios' paths
 are kept through a `PathLog`. An empty path means DIRECT, which differs from none set."""
@@ -126,7 +126,7 @@ class PrefBook:
             key, own, path = "", None, None
         if path is None:
             path = self._chosen(key, attempt, radio_id)
-        if own is None or not own.rf_only:
+        if own is None or radio_id not in own.rf_only:
             return path
         added = rf_only_path(path)
         if len(added) > MAX_PATH:
@@ -207,7 +207,7 @@ class PrefBook:
             return None
         short = shortened(self.learned(key, radio_id) or ())
         own = self._own.get(key)
-        return rf_only_path(short) if short is not None and own is not None and own.rf_only else short
+        return rf_only_path(short) if short is not None and own is not None and radio_id in own.rf_only else short
 
     def _radio_path(self, radio_id: RadioId) -> tuple[str, ...]:
         """Return the radio's own path for a station with none set (the default one if empty)."""
@@ -277,8 +277,8 @@ class PrefBook:
             self.path_changed.emit(key, radio_id)
 
     # ---- RF only
-    async def set_rf_only(self, call: str, on: bool) -> None:
-        """Make what is sent to the station RF only, or not.
+    async def set_rf_only(self, call: str, on: bool, radio_id: RadioId = FM_ID) -> None:
+        """Make what is sent to the station on the radio RF only, or not.
 
         Raise MessagingError for an invalid call or the email gateway."""
         try:
@@ -291,7 +291,12 @@ class PrefBook:
                 "station.email_rf_only",
                 call=EMAIL_GATEWAY,
             )
-        await self._change(key, lambda pref: replace(pref, rf_only=on), "RF only could not be kept", quiet=not on)
+        await self._change(
+            key,
+            lambda pref: replace(pref, rf_only=pref.rf_only | {radio_id} if on else pref.rf_only - {radio_id}),
+            "Radio only could not be kept",
+            quiet=not on,
+        )
 
     # ---- the alert
     async def set_alert(self, call: str, alert: Alert) -> None:

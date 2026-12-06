@@ -1,4 +1,4 @@
-"""What the operator has set for one station: its own path, RF only, and when to be alerted."""
+"""What the operator has set for one station: its own path, Radio only per radio, and when to be alerted."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -30,8 +30,8 @@ class Pref:
     # None: automatic (the heard path for the first attempts, else `beacon/path`);
     # (): direct, no digipeaters, chosen explicitly.
     path: tuple[str, ...] | None = None
-    # Everything sent to the station ends its path with RFONLY, so iGates keep it off the internet.
-    rf_only: bool = False
+    # The radios on which everything sent to the station ends its path with RFONLY, so iGates keep it off the internet.
+    rf_only: frozenset[int] = frozenset()
     # None: no alert set. An Alert that watches nothing is never kept.
     alert: Alert | None = None
 

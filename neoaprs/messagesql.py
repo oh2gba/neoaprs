@@ -3,7 +3,7 @@
 Functions of a connection on the database thread; none begins or commits a transaction."""
 
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from . import stationsql
 from .dberror import Row as Row, limit, rows
@@ -129,48 +129,55 @@ def delete_key(db: sqlite3.Connection, call: str) -> int:
 
 
 # a station_pref row that sets something
-_SAYS = "rf_only = 1 OR alert_on_air = 1 OR alert_within_km IS NOT NULL OR alert_direct = 1"
+_SAYS = "alert_on_air = 1 OR alert_within_km IS NOT NULL OR alert_direct = 1"
 
 
 def all_prefs(db: sqlite3.Connection, *, radio_id: int = 1) -> list[Row]:
-    """Return (call, path, rf_only, on_air, within_km, direct) for each station with a setting.
+    """Return (call, path, on_air, within_km, direct) for each station with a setting.
 
     The path is the one on `radio_id`; a station with only a path there is included."""
     return rows(
         db.execute(
-            f"SELECT call, (SELECT path FROM station_path WHERE call = station_pref.call AND radio_id = ?1), rf_only, alert_on_air, alert_within_km, alert_direct FROM station_pref WHERE {_SAYS} "
-            f"UNION ALL SELECT call, path, 0, 0, NULL, 0 FROM station_path WHERE radio_id = ?1 AND call NOT IN (SELECT call FROM station_pref WHERE {_SAYS}) ORDER BY call",
+            f"SELECT call, (SELECT path FROM station_path WHERE call = station_pref.call AND radio_id = ?1), alert_on_air, alert_within_km, alert_direct FROM station_pref WHERE {_SAYS} "
+            f"UNION ALL SELECT call, path, 0, NULL, 0 FROM station_path WHERE radio_id = ?1 AND call NOT IN (SELECT call FROM station_pref WHERE {_SAYS}) ORDER BY call",
             (radio_id,),
         )
     )
+
+
+def all_rf_only(db: sqlite3.Connection) -> list[Row]:
+    """Return (call, radio) for each radio a station is Radio only on."""
+    return rows(db.execute("SELECT call, radio_id FROM station_rf_only ORDER BY call, radio_id"))
 
 
 def save_pref(
     db: sqlite3.Connection,
     call: str,
     path: str | None,
-    rf_only: bool,
+    rf_only: Collection[int],
     alert: tuple[bool, int | None, bool],
     stamp: str,
     *,
     radio_id: int = 1,
 ) -> None:
-    """Store a station's path on `radio_id` (None removes it), RF-only and the alert parts.
+    """Store a station's path on `radio_id` (None removes it), the radios it is Radio only on and the alert parts.
 
     The table refuses a row that sets nothing; use `delete_pref` to forget a station."""
     on_air, within_km, direct = alert
-    if rf_only or on_air or within_km is not None or direct or path is None:
+    if on_air or within_km is not None or direct:
         db.execute(
-            "INSERT INTO station_pref (call, rf_only, alert_on_air, alert_within_km, alert_direct, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) "
-            "ON CONFLICT(call) DO UPDATE SET rf_only = ?2, alert_on_air = ?3, alert_within_km = ?4, alert_direct = ?5, updated_at = ?6",
-            (call, int(rf_only), int(on_air), within_km, int(direct), stamp),
+            "INSERT INTO station_pref (call, alert_on_air, alert_within_km, alert_direct, updated_at) VALUES (?1, ?2, ?3, ?4, ?5) "
+            "ON CONFLICT(call) DO UPDATE SET alert_on_air = ?2, alert_within_km = ?3, alert_direct = ?4, updated_at = ?5",
+            (call, int(on_air), within_km, int(direct), stamp),
         )
-    else:  # only a path: drop the row unless legacy columns hold data
+    else:  # no alert: drop the row unless legacy columns hold data
         db.execute("DELETE FROM station_pref WHERE call = ? AND hide_after_min IS NULL AND attempts IS NULL", (call,))
         db.execute(
-            "UPDATE station_pref SET rf_only = 0, alert_on_air = 0, alert_within_km = NULL, alert_direct = 0, updated_at = ? WHERE call = ?",
+            "UPDATE station_pref SET alert_on_air = 0, alert_within_km = NULL, alert_direct = 0, updated_at = ? WHERE call = ?",
             (stamp, call),
         )
+    db.execute("DELETE FROM station_rf_only WHERE call = ?", (call,))
+    db.executemany("INSERT INTO station_rf_only (call, radio_id) VALUES (?, ?)", [(call, id) for id in sorted(rf_only)])
     if path is None:
         stationsql.clear_station_path(db, call, radio_id)
     else:
@@ -178,8 +185,9 @@ def save_pref(
 
 
 def delete_pref(db: sqlite3.Connection, call: str) -> int:
-    """Delete RF-only, the alert and the path on radio 1; return the rows removed."""
+    """Delete Radio only on every radio, the alert and the path on radio 1; return the rows removed."""
     gone = db.execute("DELETE FROM station_pref WHERE call = ?", (call,)).rowcount
+    gone += db.execute("DELETE FROM station_rf_only WHERE call = ?", (call,)).rowcount
     return gone + stationsql.clear_station_path(db, call, 1)
 
 

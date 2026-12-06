@@ -440,7 +440,7 @@ Takes a station's own path away, so that it has the path of the setting `beacon/
 
 ### `set_station_rf_only`
 
-Makes everything we send to a station RF only, or not: `RFONLY` is added as the last element of the path of each message and attempt, each ack and each answer to a query (a path that holds `RFONLY` or `NOGATE`
+Makes everything we send to a station on a radio Radio only, or not: `RFONLY` is added as the last element of the path of each message and attempt, each ack and each answer to a query (a path that holds `RFONLY` or `NOGATE`
 already gets no second one). A path that would be more than 8 elements with it is refused when a message is sent ("path too long for Radio only"). The email gateway `EMAIL-2` is on the internet and is refused. Answered by the `set`
 of the station's entry in the topic `station_prefs` (its other parts are whatever they were), or by the `del` of the entry when `on` is false and nothing else is set, or by an `error` that names the reason.
 
@@ -448,6 +448,7 @@ of the station's entry in the topic `station_prefs` (its other parts are whateve
 |---|---|---|---|
 | `call` | string |  | (max 64 chars, min 1 chars) |
 | `on` | boolean |  |  |
+| `radio` | integer \| null | optional | the radio it is for (Radio only belongs to the path of the radio, as the path does), its id; left out: radio 1 (default `null`; >= 1) |
 
 ### `set_station_alert`
 
@@ -2587,12 +2588,12 @@ The public key a station announced, kept on first hearing. The entries are the v
 ### StationPref
 
 What the operator has set for one station, apart from what its packets say. The entries are the values of the topic `station_prefs`, keyed by call: a station with no path of its
-own, and not RF only, has no entry. A command that sets or changes one part is a `set` of the whole entry, one that clears the last part a `del`.
+own, and not Radio only on any radio, has no entry. A command that sets or changes one part is a `set` of the whole entry, one that clears the last part a `del`.
 
 | field | type | | description |
 |---|---|---|---|
 | `path` | string \| null |  | the digipeaters that a message to the station, and the ack of a message from it, go by way of: calls separated by commas, empty for direct (no digipeaters at all); null if none is set, and the setting `beacon/path` counts |
-| `rf_only` | boolean |  | true if everything sent to the station (a message and each attempt of it, an ack, the answer to a query) has `RFONLY` as the last element of its path, which iGates that honour it do not put on the internet |
+| `rf_only` | integer[] |  | the radios (ids, ascending) on which everything sent to the station (a message and each attempt of it, an ack, the answer to a query) has `RFONLY` as the last element of its path, which iGates that honour it do not put on the internet; empty for none |
 | `alert` | AlertWhen \| null |  | when the operator is told about the station; null if no alert is set |
 
 ### StormValues

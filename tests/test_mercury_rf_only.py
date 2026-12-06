@@ -9,6 +9,7 @@ import pytest
 
 from neoaprs import ax25
 from neoaprs.igaterules import NOGATE
+from neoaprs.radiotype import HF_ID
 from tests.support.env import Env, until
 from tests.support.fakeaprsis import FakeAprsIs
 from tests.support.mercuryworld import World
@@ -38,7 +39,7 @@ async def exchange(tmp_path: Path, server: FakeAprsIs, rf_only: bool) -> tuple[W
     for e in (a, b):
         await until(lambda e=e: e.ctl.igate.state in ("connected", "listening"))  # type: ignore[misc]
     if rf_only:
-        await a.ctl.prefbook.set_rf_only("OH2B", True)
+        await a.ctl.prefbook.set_rf_only("OH2B", True, HF_ID)
     record = await a.ctl.messaging.send("OH2B", TEXT)
     await w.until(lambda: a.ctl.messaging.get(record.id).state == "acked")  # type: ignore[union-attr]
     return w, a, b

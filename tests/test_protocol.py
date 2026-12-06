@@ -1138,10 +1138,10 @@ MESSAGE_EXAMPLES: dict[str, list[dict[str, Any]]] = {
             "topic": "station_prefs",
             "rev": 1,
             "value": {
-                "OH2RDG": {"path": "WIDE2-1", "rf_only": False, "alert": None},
-                "OH2XYZ": {"path": "", "rf_only": True, "alert": None},
-                "OH2ABC": {"path": None, "rf_only": False, "alert": {"on_air": True, "within_km": 10, "direct": False}},
-                "EMAIL-2": {"path": None, "rf_only": False, "alert": None},
+                "OH2RDG": {"path": "WIDE2-1", "rf_only": [], "alert": None},
+                "OH2XYZ": {"path": "", "rf_only": [1], "alert": None},
+                "OH2ABC": {"path": None, "rf_only": [], "alert": {"on_air": True, "within_km": 10, "direct": False}},
+                "EMAIL-2": {"path": None, "rf_only": [], "alert": None},
             },
         },
         {
@@ -1222,13 +1222,13 @@ MESSAGE_EXAMPLES: dict[str, list[dict[str, Any]]] = {
             "topic": "station_prefs",
             "rev": 2,
             "ops": [
-                {"op": "set", "key": "OH2RDG", "value": {"path": "OH2RCH-2,WIDE2-1", "rf_only": False, "alert": None}},
+                {"op": "set", "key": "OH2RDG", "value": {"path": "OH2RCH-2,WIDE2-1", "rf_only": [], "alert": None}},
                 {
                     "op": "set",
                     "key": "OH2XYZ",
                     "value": {
                         "path": "",
-                        "rf_only": True,
+                        "rf_only": [1],
                         "alert": {"on_air": False, "within_km": None, "direct": True},
                     },
                 },
@@ -1318,7 +1318,7 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "messages_delete_all": {"cmd": "messages_delete_all"},
     "set_station_path": {"cmd": "set_station_path", "call": "OH2RDG", "path": "OH2RCH-2,WIDE2-1", "radio": 3},
     "clear_station_path": {"cmd": "clear_station_path", "call": "OH2RDG", "radio": 3},
-    "set_station_rf_only": {"cmd": "set_station_rf_only", "call": "OH2RDG", "on": True},
+    "set_station_rf_only": {"cmd": "set_station_rf_only", "call": "OH2RDG", "on": True, "radio": 2},
     "send_key": {"cmd": "send_key", "to": "OH2RDG"},
     "forget_station_key": {"cmd": "forget_station_key", "call": "OH2RDG"},
     "message_key_new": {"cmd": "message_key_new"},
@@ -1524,7 +1524,7 @@ def test_a_message_row_may_be_unconfirmed_and_a_station_pref_has_no_attempts_and
         MessageRow.model_validate_json(
             json.dumps({**MESSAGE_ROW, "state": "failed", "failure": "the message is too long"})
         )
-    pref = {"path": None, "rf_only": False, "alert": None}
+    pref = {"path": None, "rf_only": [], "alert": None}
     assert not hasattr(StationPref.model_validate_json(json.dumps(pref)), "attempts")
     for extra in ({"attempts": 2}, {"hide_after_min": 90}):
         with pytest.raises(ValidationError):

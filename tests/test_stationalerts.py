@@ -247,7 +247,7 @@ async def test_a_packet_from_the_internet_counts_only_while_the_internet_is_show
 
 async def test_an_alert_is_kept_and_read_back_by_the_next_start(rig: Rig, log: MessageLog) -> None:
     await rig.alerts.set("OH2XYZ", Alert(on_air=True, within_km=5, direct=True))
-    assert await log.prefs() == {"OH2XYZ": (None, False, Alert(on_air=True, within_km=5, direct=True))}
+    assert await log.prefs() == {"OH2XYZ": (None, frozenset(), Alert(on_air=True, within_km=5, direct=True))}
     again = await Rig(log, FixedClock()).start()
     assert again.alerts.alerts() == {"OH2XYZ": Alert(on_air=True, within_km=5, direct=True)}
     again.hear()
@@ -269,7 +269,7 @@ async def test_the_daemon_tells_every_page_and_runs_the_alert_command_and_the_al
     page, other = await e.ws(), await e.ws()
     await page.until(lambda: len(page.of("state")) == len(TOPIC_NAMES))
     await page.send({"cmd": "set_station_alert", "call": "oh2xyz", "on_air": True, "within_km": 10, "direct": False})
-    wanted = {"path": None, "rf_only": False, "alert": {"on_air": True, "within_km": 10, "direct": False}}
+    wanted = {"path": None, "rf_only": [], "alert": {"on_air": True, "within_km": 10, "direct": False}}
     await other.until(lambda: other.topics["station_prefs"].get("OH2XYZ") == wanted)
     await page.send({"cmd": "set_station_alert", "call": "OH2GBA", "on_air": True, "within_km": None, "direct": False})
     assert (await page.expect("error"))[

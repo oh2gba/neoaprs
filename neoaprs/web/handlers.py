@@ -451,8 +451,9 @@ async def clear_station_path(ctx: Ctx, cmd: ClearStationPath) -> None:
 
 @command(SetStationRfOnly)
 async def set_station_rf_only(ctx: Ctx, cmd: SetStationRfOnly) -> None:
+    radio = named_radio(ctx, cmd.cmd, FM_ID if cmd.radio is None else cmd.radio).id
     with refused(cmd.cmd):
-        await ctx.ctl.prefbook.set_rf_only(cmd.call, cmd.on)
+        await ctx.ctl.prefbook.set_rf_only(cmd.call, cmd.on, radio)
 
 
 @command(SetStationAlert)
