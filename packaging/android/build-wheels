@@ -65,7 +65,10 @@ tar -xzf "$WORK"/pydantic_core-*.tar.gz -C "$WORK"
 source_dir="$(ls -d "$WORK"/pydantic_core-*/)"
 curl -fsSL -o "$WORK/stdlib.zip" "$MAVEN/target-$PYTHON_TARGET-stdlib.zip"
 # maturin is installed here, without the cross variables: uv queries the build machine's Python for any
-# environment it runs, and that Python cannot import the Android target's sysconfig data.
+# environment it runs, and that Python cannot import the Android target's sysconfig data. With
+# PYO3_CROSS_LIB_DIR maturin reads the target's _sysconfigdata*.py as text, in $lib (the only one there, so
+# _PYTHON_SYSCONFIGDATA_NAME is not set: a host python3.13 started with it would fail to import it), and runs it
+# with a host python3.13, found on the PATH: the one of this environment.
 uv venv --quiet --python "$(uv python find 3.13)" "$WORK/maturin-env"
 uv pip install --quiet --python "$WORK/maturin-env/bin/python" maturin==1.16.0
 
@@ -84,8 +87,8 @@ for abi in "${ABIS[@]}"; do
     upper="$(echo "$rust" | tr 'a-z-' 'A-Z_')"
     clang="$TOOLS/$rust$API-clang"
     env "CARGO_TARGET_${upper}_LINKER=$clang" "CC_${rust//-/_}=$clang" "AR_${rust//-/_}=$TOOLS/llvm-ar" \
-        PYO3_CROSS=1 PYO3_CROSS_LIB_DIR="$lib" PYO3_CROSS_PYTHON_VERSION=3.13 \
-        _PYTHON_SYSCONFIGDATA_NAME="_sysconfigdata__android_$triple" \
+        PYO3_CROSS=1 PYO3_CROSS_LIB_DIR="$lib" PYO3_CROSS_PYTHON_VERSION=3.13 ANDROID_API_LEVEL="$API" \
+        PATH="$WORK/maturin-env/bin:$PATH" \
         "$WORK/maturin-env/bin/maturin" build --release --strip --target "$rust" --interpreter python3.13 \
         --manifest-path "$source_dir/Cargo.toml" --out "$WORK/dist-$abi"
     built="$(ls "$WORK/dist-$abi"/pydantic_core-*.whl)"
