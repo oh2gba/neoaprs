@@ -64,6 +64,8 @@ class Air:
     collisions: int = 0
     # (bytes given, bytes sent) of every frame that was cut
     truncated: list[tuple[int, int]] = field(default_factory=list)
+    # Whether a frame from the first station is lost on its way to the second (a weak or one-way link)
+    lose: Callable[["FakeMercury", "FakeMercury", bytes], bool] | None = None
     _on_air: list[Transmission] = field(default_factory=list)
     _tasks: set[asyncio.Task[None]] = field(default_factory=set)
 
@@ -124,6 +126,8 @@ class Air:
             return
         for other in self.stations:
             if other is not sending.station and not other.keyed:
+                if self.lose is not None and self.lose(sending.station, other, sending.payload):
+                    continue
                 self.delivered.append((sending.station, other, sending.payload))
                 other.feed(kiss.encode(sending.payload))
 

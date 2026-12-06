@@ -79,6 +79,8 @@ RADIO_ROWS: dict[str, tuple[RadioId, str]] = {
     "mercury/sound_card": (HF_ID, "sound_card"),
     "mercury/keying": (HF_ID, "keying"),
     "mercury/tx_gain_db": (HF_ID, "tx_gain_db"),
+    "hf/path": (HF_ID, "path"),
+    "hf/digipeat": (HF_ID, "digipeat"),
 }
 RADIO_KINDS: dict[RadioId, Kind] = {FM_ID: "fm", HF_ID: "hf"}
 # A radio whose tickbox the settings do not say: the FM radio on, the HF radio off

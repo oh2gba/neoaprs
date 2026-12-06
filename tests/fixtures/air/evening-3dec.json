@@ -1,0 +1,50 @@
+{
+  "about": "The on-air test of 3 December 2026, 16:02-16:45 UTC, as the logs show it: who sent what when, and which link lost what. Times are seconds after 16:02:00.",
+  "stations": {
+    "OH2GBA": {"fm": true, "hf": true, "lat": 60.43, "lon": 24.15, "settings": {"pair/1/2/enabled": "true", "beacon/path": "WIDE2-2"}},
+    "OH2CUB": {"fm": true, "hf": false, "lat": 60.16, "lon": 24.86, "settings": {"beacon/path": "OH2RDG,OH2RCH-2,OH2GBA,RFONLY"}},
+    "HG7WHD": {"fm": false, "hf": true, "lat": 47.50, "lon": 19.04, "settings": {}},
+    "OK1MDX": {"fm": false, "hf": true, "lat": 50.08, "lon": 14.42, "settings": {}}
+  },
+  "digipeaters": {
+    "OH2RCH-2": {"notes_all": true},
+    "OH2RDG": {},
+    "OH2RDK-7": {}
+  },
+  "packet_links": [
+    {"from": "OH2CUB", "to": "OH2RDG", "loss": 0.47, "one_way": true},
+    {"from": "OH2CUB", "to": "OH2RDK-7", "one_way": true},
+    {"from": "OH2RDK-7", "to": "OH2CUB", "loss": 0.67, "one_way": true},
+    {"from": "OH2RDG", "to": "OH2RCH-2"},
+    {"from": "OH2RDK-7", "to": "OH2RCH-2"},
+    {"from": "OH2RDK-7", "to": "OH2RDG"},
+    {"from": "OH2RCH-2", "to": "OH2GBA"}
+  ],
+  "hf_links": [
+    {"from": "HG7WHD", "to": "OH2GBA", "loss": 0.4, "one_way": true},
+    {"from": "OH2GBA", "to": "HG7WHD", "loss": 0.5, "one_way": true},
+    {"from": "OK1MDX", "to": "OH2GBA", "loss": 0.25, "one_way": true},
+    {"from": "OH2GBA", "to": "OK1MDX", "loss": 0.2, "one_way": true},
+    {"from": "HG7WHD", "to": "OK1MDX", "loss": 0.3}
+  ],
+  "paths": [
+    {"station": "HG7WHD", "for": "OH2CUB", "path": "OH2GBA,OH2RCH-2,OH2RDK-7", "at": 1880}
+  ],
+  "sends": [
+    {"at": 96, "from": "OH2CUB", "to": "OH2GBA", "text": "Testing from Lauttasaari"},
+    {"at": 267, "from": "OH2CUB", "to": "HG7WHD", "text": "GE de OH2CUB"},
+    {"at": 299, "from": "HG7WHD", "to": "OH2CUB", "text": "SNR -1, I received"},
+    {"at": 650, "from": "OH2CUB", "to": "HG7WHD", "text": "Second try"},
+    {"at": 700, "from": "HG7WHD", "to": "OH2CUB", "text": "Are you there"},
+    {"at": 800, "from": "OK1MDX", "to": "OH2CUB", "text": "Hello from OK1MDX"},
+    {"at": 1050, "from": "OH2CUB", "to": "HG7WHD", "text": "Third"},
+    {"at": 1100, "from": "HG7WHD", "to": "OH2CUB", "text": "Nothing yet"},
+    {"at": 1200, "from": "OK1MDX", "to": "OH2CUB", "text": "Again from OK1MDX"},
+    {"at": 1380, "from": "OH2CUB", "to": "HG7WHD", "text": "Fourth"},
+    {"at": 1440, "from": "OK1MDX", "to": "OH2CUB", "text": "Third from OK1MDX"},
+    {"at": 1580, "from": "OH2CUB", "to": "HG7WHD", "text": "Fifth"},
+    {"at": 1775, "from": "HG7WHD", "to": "OH2CUB", "text": "Try by path"},
+    {"at": 1900, "from": "HG7WHD", "to": "OH2CUB", "text": "By RDK-7"},
+    {"at": 2200, "from": "OH2CUB", "to": "HG7WHD", "text": "Sixth"}
+  ]
+}
