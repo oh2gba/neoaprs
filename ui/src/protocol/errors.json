@@ -54,7 +54,6 @@
  "message.too_soon": {"params": [], "text": ["wait a moment before sending it again"]},
  "neo.day": {"params": [], "text": ["twenty lines were sent to Neo today; try again tomorrow"]},
  "neo.off": {"params": [], "text": ["this copy of NeoAPRS cannot send lines to Neo"]},
- "neo.refused": {"params": [], "text": ["Neo did not take that line"]},
  "no_command": {"params": ["name"], "text": ["a command has a \"cmd\""]},
  "not_json": {"params": [], "text": ["That is not JSON ({*})"]},
  "not_object": {"params": [], "text": ["A command is a JSON object with a \"cmd\""]},

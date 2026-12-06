@@ -159,7 +159,6 @@ export const de: Catalogue = {
   "error.chat.unreachable": "der Chat war gerade nicht erreichbar; versuche es später noch einmal",
   "error.neo.off": "diese NeoAPRS-Version kann keine Zeilen an Neo senden",
   "error.neo.day": "heute wurden zwanzig Zeilen an Neo gesendet; versuch es morgen wieder",
-  "error.neo.refused": "Neo hat die Zeile nicht angenommen",
   "error.radio.busy": "die Suche nach dem Funkgerät läuft bereits",
   "error.radio.last_enabled": "mindestens ein Funkgerät bleibt an: schalte zuerst ein anderes an",
   "error.radio.name_form":
@@ -409,6 +408,7 @@ export const de: Catalogue = {
   "messages.neo_state.queued": "In der Warteschlange",
   "messages.neo_state.working": "In Arbeit",
   "messages.neo_code.received": "Danke, erhalten. Wir melden uns bei dir.",
+  "messages.neo_day": "Das war es für heute. Schreib morgen wieder.",
   "messages.neo_code.update": "Bitte aktualisiere NeoAPRS zuerst auf die neueste Version und frag dann noch einmal.",
   "messages.back_label": "Zurück zu den Unterhaltungen",
   "messages.conversation_with": "Unterhaltung mit {name}",

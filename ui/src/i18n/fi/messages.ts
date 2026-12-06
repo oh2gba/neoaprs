@@ -53,6 +53,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_state.queued": "Jonossa",
   "messages.neo_state.working": "Työn alla",
   "messages.neo_code.received": "Kiitos, vastaanotettu. Palaamme asiaan.",
+  "messages.neo_day": "Siinä kaikki tältä päivältä. Kirjoita taas huomenna.",
   "messages.neo_code.update": "Päivitä ensin NeoAPRS uusimpaan versioon ja kysy sitten uudelleen.",
   "messages.back_label": "Takaisin keskusteluihin",
   "messages.conversation_with": "Keskustelu: {name}",

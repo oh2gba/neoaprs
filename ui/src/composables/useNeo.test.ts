@@ -67,6 +67,18 @@ describe("useNeo", () => {
     expect(model.draft.value).toBe("Hello");
   });
 
+  it("has a line of ours past the day's lines, until a line is taken again", async () => {
+    model.draft.value = "Hello";
+    model.say();
+    await tell(daemon, {
+      lastError: { cmd: "neo_say", key: null, code: "neo.day", params: {}, text: "", id: null, n: 1 },
+    });
+    expect(model.full.value).toBe(true);
+    model.say();
+    await tell(daemon, { neoState: state([user(-1, "Hello", "sent")]) });
+    expect(model.full.value).toBe(false);
+  });
+
   it("says nothing that is empty, or while a line cannot be said", async () => {
     model.draft.value = "   ";
     expect(model.say()).toBe(false);

@@ -239,7 +239,7 @@ async def test_a_line_the_server_takes_later_waits_here_as_sent(reason: str) -> 
     assert me.rows() == [(1, "user", "hi", "queued")]
 
 
-async def test_a_line_the_server_will_not_take_is_refused_with_a_code_and_a_blocked_one_stays_sent() -> None:
+async def test_only_the_day_limit_refuses_a_line_with_a_code_and_any_other_refusal_stays_sent() -> None:
     server = Server()
     me = Neo(server)
     await me.service.start()
@@ -248,14 +248,13 @@ async def test_a_line_the_server_will_not_take_is_refused_with_a_code_and_a_bloc
         await me.service.say("one more", "en", {})
     assert e.value.code == "neo.day" and me.rows() == []
     server.answer = (400, {"ok": False, "reason": "bad_request"})
-    with pytest.raises(NeoError) as e:
-        await me.service.say("odd", "en", {})
-    assert e.value.code == "neo.refused" and me.rows() == []
+    await me.service.say("odd", "en", {})
+    assert me.rows() == [(-2, "user", "odd", "sent")]
     server.answer = (403, {"ok": False, "reason": "blocked"})
     await me.service.say("let me in", "en", {})
     me.clock.now += RETRY_SEC * 10
     await me.service.retry()
-    assert len(server.posted) == 3 and me.rows() == [(-3, "user", "let me in", "sent")]
+    assert len(server.posted) == 3 and me.rows() == [(-2, "user", "odd", "sent"), (-3, "user", "let me in", "sent")]
 
 
 @pytest.mark.parametrize("why", ["no id", "switch off"])

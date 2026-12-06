@@ -158,7 +158,6 @@ export const fr: Catalogue = {
   "error.chat.unreachable": "la discussion n'a pas pu être jointe à l'instant ; réessayez plus tard",
   "error.neo.off": "cette copie de NeoAPRS ne peut pas envoyer de lignes à Neo",
   "error.neo.day": "vingt lignes ont été envoyées à Neo aujourd'hui ; réessayez demain",
-  "error.neo.refused": "Neo n'a pas pris cette ligne",
   "error.radio.busy": "une recherche de la radio est déjà en cours",
   "error.radio.last_enabled": "au moins une radio reste activée : activez d'abord une autre radio",
   "error.radio.name_form":
@@ -408,6 +407,7 @@ export const fr: Catalogue = {
   "messages.neo_state.queued": "En file d'attente",
   "messages.neo_state.working": "En cours",
   "messages.neo_code.received": "Merci, bien reçu. Nous reviendrons vers vous.",
+  "messages.neo_day": "C'est tout pour aujourd'hui. Écrivez à nouveau demain.",
   "messages.neo_code.update":
     "Mettez d'abord NeoAPRS à jour vers la dernière version, puis posez à nouveau votre question.",
   "messages.back_label": "Retour aux conversations",

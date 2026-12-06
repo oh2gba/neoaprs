@@ -213,7 +213,7 @@ The conversation starts with a line from NeoAPRS and a few examples of what to a
 With each line goes, without asking: the line itself, the logs and the radio traffic of the last hours (the packets heard and sent, and the file that **Download logs** makes, [support.md](support.md#saving-the-file)), the language of the page, the version of NeoAPRS and the kind of system. Your message and the logs go to the project's server and are analysed by AI.
 
 - Without an internet connection the line stays as sent and goes when the connection is back.
-- At most 20 lines a day go to Neo from one installation. Past that the page says so, and the next day it works again.
+- At most 20 lines a day go to Neo from one installation. Past that a line of ours in the conversation says so, your text stays in the field, and the next day it works again.
 - A copy of NeoAPRS run from the source code, or with the update check switched off, cannot write to Neo: its line is off.
 
 Neo's row has no trash can, and **Delete all** leaves Neo alone.

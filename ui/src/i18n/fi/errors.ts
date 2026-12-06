@@ -41,7 +41,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.chat.unreachable": "chattia ei tavoitettu juuri nyt; yritä myöhemmin uudelleen",
   "error.neo.off": "tämä NeoAPRS-kopio ei voi lähettää rivejä Neolle",
   "error.neo.day": "Neolle on tänään lähetetty kaksikymmentä riviä; yritä huomenna uudelleen",
-  "error.neo.refused": "Neo ei ottanut riviä vastaan",
   "error.radio.busy": "radion haku on jo käynnissä",
   "error.radio.last_enabled": "vähintään yksi radio pysyy käytössä: ota ensin toinen radio käyttöön",
   "error.radio.name_form":

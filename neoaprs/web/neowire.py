@@ -68,7 +68,7 @@ class NeoState(_Model):
 
 class NeoSay(_Command):
     """Says a line to Neo: the daemon posts it to the project's server, over the Internet and never by radio, with this installation's id, the version, the page's language, the logs and the radio traffic of the last hours as text, and the support bundle (made from `page`, as the download of the logs is).
-    The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. An `error` when this copy has no installation id (`neo.off`), twenty lines were said today (`neo.day`), or the server did not take the line (`neo.refused`)."""
+    The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. One the server refuses for good stays `sent` and is not posted again. An `error` when this copy has no installation id (`neo.off`) or twenty lines were said today (`neo.day`): the line is then not kept."""
 
     cmd: Literal["neo_say"]
     text: str = Field(

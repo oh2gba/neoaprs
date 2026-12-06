@@ -3,8 +3,8 @@
 // head as a conversation's, the lines as bubbles (the first one made by the page, with a few examples;
 // Neo's at the left, the user's at the right with its state where a message's state is: Sent, Queued,
 // Working, every word in one cell so that nothing moves as it changes), and the line to write with
-// Send (ComposeBar inline). A fixed line of Neo is said in the page's own words. The field is off while
-// a line cannot be said.
+// Send (ComposeBar inline). A fixed line of Neo is said in the page's own words, and so is ours past the day's
+// lines. The field is off while a line cannot be said.
 import { computed, onMounted, ref } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -88,6 +88,9 @@ onMounted(() => {
             ></span
           >
         </p>
+      </div>
+      <div v-if="neo.full.value" class="bubble in neo-day">
+        <p class="bubble-text">{{ t("messages.neo_day") }}</p>
       </div>
     </div>
     <ComposeBar

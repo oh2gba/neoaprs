@@ -4,7 +4,8 @@
 // is seen while the conversation is in front of the user (`viewing`), which also asks the daemon to
 // read the chat now (`neo_look`); the newest id seen is kept in the browser. Send goes with the page's
 // language and facts, and keeps the text until the topic has the line (one more line of the user); a
-// refusal or a closed socket leaves it as it was.
+// refusal or a closed socket leaves it as it was. A refusal is no toast (lib/settinglinks.ts): past the day's
+// lines (`neo.day`) a line of ours says so in the conversation (`full`) until a line is taken again.
 import { computed, ref, watch, type Ref } from "vue";
 import type { Toast } from "@/composables/useDaemon";
 import { locale } from "@/i18n";
@@ -46,6 +47,7 @@ export function useNeo(
   // the line on its way until the topic has it, the daemon refuses it, or the socket closes
   const pending = ref<string | null>(null);
   const busy = computed(() => pending.value !== null);
+  const full = ref(false);
   let usersBefore = 0;
 
   const seen = ref(storedSeen());
@@ -101,15 +103,18 @@ export function useNeo(
     if (said === null || userLines(now) <= usersBefore) return;
     if (neoText(draft.value) === said) draft.value = "";
     pending.value = null;
+    full.value = false;
   });
   watch(parts.lastError, (toast) => {
-    if (toast?.cmd === "neo_say") pending.value = null;
+    if (toast?.cmd !== "neo_say") return;
+    pending.value = null;
+    if (toast.code === "neo.day") full.value = true;
   });
   watch(parts.connection, (now) => {
     if (now !== "open") pending.value = null;
   });
 
-  return { lines, canSay, draft, busy, unread, say };
+  return { lines, canSay, draft, busy, full, unread, say };
 }
 
 export type NeoModel = ReturnType<typeof useNeo>;

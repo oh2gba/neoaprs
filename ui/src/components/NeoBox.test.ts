@@ -80,6 +80,17 @@ describe("NeoBox", () => {
     ]);
   });
 
+  it("says in a line of ours that the day's lines are used up, and keeps the typed text", async () => {
+    const wrapper = box();
+    await field(wrapper).setValue("One more");
+    await wrapper.get("form").trigger("submit");
+    await tell(daemon, {
+      lastError: { cmd: "neo_say", key: null, code: "neo.day", params: {}, text: "", id: null, n: 1 },
+    });
+    expect(wrapper.get(".bubble.in.neo-day").text()).toBe("That is all for today. Write again tomorrow.");
+    expect(field(wrapper).element.value).toBe("One more");
+  });
+
   it("sends the typed line on Send", async () => {
     const wrapper = box();
     await field(wrapper).setValue("Where is the log?");
