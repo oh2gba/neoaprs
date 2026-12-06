@@ -554,6 +554,18 @@ def test_the_app_follows_the_page_from_the_moment_it_is_ready(tmp_path: Path) ->
         ctx.close()
 
 
+def test_a_ready_that_comes_after_the_close_starts_no_watch(tmp_path: Path) -> None:
+    from neoaprs.desktop.single import SingleApp
+
+    ctx = shell.ShellContext(
+        Session(tmp_path, PAGE, owned=False), False, True, None, SingleApp(tmp_path), FakeDaemon(up=True)
+    )
+    actions = ctx.actions_for(FakeFrame())
+    ctx.close()
+    ctx.ready(actions)
+    assert ctx.watch is None, "the session thread can reach ready after the app has ended"
+
+
 # ---- what the app remembers
 
 
