@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A conversation of the Messages tab as a card over the map (dragged there from the list): the same view
-// as in the tab, Sked as ChatBox, a CQ chat as CqChat, any other as ConversationView, with its line to
+// as in the tab, Sked as ChatBox, Neo as NeoBox, a CQ chat as CqChat, any other as ConversationView, with its line to
 // write. It moves, sizes and closes as the monitor card does (useFreeDrag.ts, useCardSize.ts, its cross or
 // Esc), its place and size remembered. Its head names the conversation, so the view's own name is not
 // shown again under it.
@@ -10,11 +10,12 @@ import ChatBox from "@/components/ChatBox.vue";
 import ConversationView from "@/components/ConversationView.vue";
 import CqChat from "@/components/CqChat.vue";
 import IconButton from "@/components/IconButton.vue";
+import NeoBox from "@/components/NeoBox.vue";
 import { SIZE_KEYS, useCardSize } from "@/composables/useCardSize";
 import type { CqLine } from "@/composables/useCqChats";
 import { useFreeDrag } from "@/composables/useFreeDrag";
 import { t } from "@/i18n";
-import { SKED, cqRadio } from "@/lib/chats";
+import { NEO, SKED, cqRadio } from "@/lib/chats";
 import { conversationName } from "@/lib/messages";
 import type { MessageRow } from "@/protocol/protocol";
 
@@ -48,6 +49,7 @@ const radio = computed(() => cqRadio(props.id));
 const draft = ref("");
 const title = computed(() => {
   if (props.id === SKED) return t("skeds.chat_title");
+  if (props.id === NEO) return t("messages.neo_title");
   if (radio.value !== null)
     return props.cqName === null
       ? t("messages.cq_title")
@@ -81,6 +83,7 @@ const listeners = {
     </header>
     <div class="card-body">
       <ChatBox v-if="id === SKED" />
+      <NeoBox v-else-if="id === NEO" />
       <CqChat
         v-else-if="radio !== null"
         v-model:text="draft"
