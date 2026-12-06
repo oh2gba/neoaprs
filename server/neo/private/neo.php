@@ -340,8 +340,12 @@ function neo_request_json(string $pack, string $text): string
 function neo_ask(string $dir, array $item, int $started): array
 {
     if (is_file("$dir/off")) return ['why' => 'switched off'];
-    $key = trim((string) @file_get_contents(neo_private() . '/claude.key'));
-    if ($key === '' || preg_match('/[^\x21-\x7e]/', $key)) return ['why' => 'no key'];
+    $file = neo_private() . '/claude.key';
+    $key = trim((string) @file_get_contents($file));
+    if ($key === '' || preg_match('/[^\x21-\x7e]/', $key)) {
+        $state = !@file_exists($file) ? 'not there' : (!@is_readable($file) ? 'not readable' : ($key === '' ? 'empty' : 'odd characters'));
+        return ['why' => "no key ($file $state, open_basedir '" . (string) ini_get('open_basedir') . "')"];
+    }
     $pack = (string) @file_get_contents(neo_private() . '/pack.txt');
     if (trim($pack) === '') return ['why' => 'no pack'];
     $wait = neo_pace_wait($dir, time());
