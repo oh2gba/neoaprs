@@ -928,7 +928,7 @@ def test_the_stub_registry_of_the_services_tests_chooses_as_the_stub_radios_do_a
         HF_ID,
         "hf",
         "Mercury",
-        type_of("mercury").limits,
+        replace(type_of("mercury").limits, waits=False),  # the stub writes a frame at once: no door
         type_of("mercury").allowed,
         123,
     )
