@@ -2542,6 +2542,9 @@ def test_a_setting_that_differs_says_which_and_where_a_release_names_it_when_the
     assert len(script.same_settings({**was, "web/port": ("7303", "stored")}, now)) == 2, (
         "and so is the operator's value, even where the default changed"
     )
+    monkeypatch.setattr(script, "CHANGED", {"web/port": (None, "7304"), "radio/N/hold_s": ("3", "4")})
+    assert len(script.same_settings(was, now)) == 1, "a default that differed by system is named without its value"
+    assert len(script.same_settings({**was, "web/port": ("7303", "stored")}, now)) == 2, "never the operator's value"
 
 
 def test_the_radio_data_check_refuses_a_changed_setting_a_lost_station_and_a_failed_doctor(script: ModuleType) -> None:
