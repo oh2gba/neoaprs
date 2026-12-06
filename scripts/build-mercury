@@ -183,11 +183,11 @@ def run(command: list[str]) -> str:
 def use_previous() -> None:
     """Build the Mercury pinned before from here on: its version, commit and archive."""
     global VERSION, SOURCE_COMMIT, SOURCE_URL, SOURCE_SHA256, SOURCE_FILES_SHA256, WORK, DEFAULT_OUT, _previous
-    SOURCE_FILES_SHA256 = ""
-    VERSION, SOURCE_COMMIT, SOURCE_SHA256 = (
+    VERSION, SOURCE_COMMIT, SOURCE_SHA256, SOURCE_FILES_SHA256 = (
         _PINS["PREVIOUS_VERSION"],
         _PINS["PREVIOUS_COMMIT"],
         _PINS["PREVIOUS_SHA256"],
+        _PINS.get("PREVIOUS_FILES_SHA256", ""),
     )
     SOURCE_URL = _PINS["SOURCE_URL"].replace(_PINS["SOURCE_COMMIT"], SOURCE_COMMIT)
     WORK, DEFAULT_OUT = ROOT / "build" / "mercury" / "work-previous", ROOT / "build" / "mercury" / "dist-previous"
