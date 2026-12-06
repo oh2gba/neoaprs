@@ -51,9 +51,6 @@
 .hp[data-picture="scope"] .hp-ok {
   stroke: var(--level-good);
 }
-.hp-bad {
-  stroke: var(--bad);
-}
 .hp-wash {
   fill: var(--accent);
   fill-opacity: 0.12;
@@ -97,6 +94,6 @@
 .pairpic .hp-label {
   font-size: 12px;
 }
-.pairpic :is(.hp-ok, .hp-bad) {
+.pairpic .hp-ok {
   stroke-width: 2.5;
 }

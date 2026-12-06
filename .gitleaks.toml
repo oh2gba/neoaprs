@@ -63,3 +63,7 @@ regexes = ['''^1d3e910f25054f2e219a0489e6cdc385de01dc2cee8c052a03181acfd76bde2d$
 [[allowlists]]
 description = "the made-up installation token of the tests of the chat (tests/test_chat.py): the hexadecimal digits twice in their order, which no installation draws"
 regexes = ['''^0123456789abcdef0123456789abcdef$''']
+
+[[allowlists]]
+description = "the made-up key of a Sked line in the tests (tests/test_chat.py, tests/test_chat_php.py): sixteen hexadecimal characters in their order, which name a line in an installation and open nothing"
+regexes = ['''^0123456789abcdef$''']

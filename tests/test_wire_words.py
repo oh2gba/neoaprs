@@ -18,6 +18,7 @@ ISO = next(m.pattern for m in get_args(Iso)[1].metadata if getattr(m, "pattern",
 # version page, its release notes) and the page's own (an error it reports).
 OWN = {
     "AskQru.text",
+    "PskReportedRow.call",
     "BulletinPost.text",
     "BulletinRow.text",
     "DecodedMessage.text",

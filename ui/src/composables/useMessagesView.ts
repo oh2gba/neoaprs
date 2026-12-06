@@ -23,7 +23,7 @@ interface ChatCount {
 }
 
 /** The most conversations that are cards over the map at once; one more takes the place of the oldest. */
-export const CHAT_CARDS_MAX = 6;
+const CHAT_CARDS_MAX = 6;
 
 /** A conversation that is a card over the map, and its slot (0 to CHAT_CARDS_MAX - 1), which keeps its place and
  * size (ChatCard.vue). */
