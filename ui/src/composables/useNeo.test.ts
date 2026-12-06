@@ -101,6 +101,17 @@ describe("useNeo", () => {
     expect(model.unread.value).toBe(1);
   });
 
+  it("counts the lines of the first read as seen in a browser with no mark kept", async () => {
+    localStorage.clear();
+    await tell(daemon, { neoState: { state: "connecting", can_say: true, lines: [] } });
+    model = effectScope().run(() => useNeo(daemon, viewing, () => ({})))!;
+    await tell(daemon, { neoState: state([user(1, "Hi", "done"), neo(2), neo(3)]) });
+    expect(model.unread.value).toBe(0);
+    expect(localStorage.getItem("NeoAPRS.neoseen")).toBe("3");
+    await tell(daemon, { neoState: state([user(1, "Hi", "done"), neo(2), neo(3), neo(4)]) });
+    expect(model.unread.value).toBe(1);
+  });
+
   it("lowers the stored mark when the server's ids started again", async () => {
     localStorage.setItem("NeoAPRS.neoseen", "40");
     await tell(daemon, { neoState: { state: "connecting", can_say: true, lines: [] } });
