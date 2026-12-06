@@ -135,6 +135,7 @@ def wire_radio(parts: Services, radio: Radio, wired: list[object]) -> None:
     if first_time(line):
         line.packet.connect(parts.radio_packet.emit)
         line.unsent.connect(lambda frame, stale: parts.messaging.unsent(id, frame, stale))
+        line.unsent.connect(lambda frame, stale: parts.digipeater.passer.unsent(id, frame))
         line.state_changed.connect(lambda state: _remember_port(parts, radio, state))
         line.state_changed.connect(lambda state: parts.radio_changed.emit(id))
         line.changed.connect(lambda: parts.radio_changed.emit(id))
