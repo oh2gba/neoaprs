@@ -436,19 +436,19 @@ describe("a Sound card radio's box", () => {
         [3, { type: "rig_test", radio: 3, code: "radio.rig_answers", hz: 144_800_000, mode: "FM", at: Date.now() }],
       ]),
     });
-    expect(wrapper.find(".rigtest").text()).toBe("Radio answers: 144.8000 MHz FM");
+    expect(wrapper.find(".rigtest").text()).toBe("144.8000 MHz FM");
     await tell(daemon, {
       rigTests: new Map([
         [3, { type: "rig_test", radio: 3, code: "radio.rig_no_answer", hz: null, mode: "", at: Date.now() }],
       ]),
     });
-    expect(wrapper.find(".rigtest").text()).toBe("The radio does not answer");
+    expect(wrapper.find(".rigtest").text()).toBe("No answer");
     await tell(daemon, {
       rigTests: new Map([
         [3, { type: "rig_test", radio: 3, code: "radio.transmitting", hz: null, mode: "", at: Date.now() }],
       ]),
     });
-    expect(wrapper.find(".rigtest").text()).toBe("The radio is transmitting");
+    expect(wrapper.find(".rigtest").text()).toBe("Transmitting");
   });
 
   it("keeps the room of the CAT port, the Address and Speed under None, so that a choice moves nothing, and Test waits for a control", async () => {
@@ -462,7 +462,7 @@ describe("a Sound card radio's box", () => {
     expect(rooms.every((room) => room?.getAttribute("aria-hidden") === "true" && room.hasAttribute("inert"))).toBe(
       true,
     );
-    expect(rooms[2]?.nextElementSibling?.classList.contains("rigtest")).toBe(true);
+    expect(field?.querySelector(".field-control > button + .rigtest")).not.toBeNull();
     expect(wrapper.find<HTMLButtonElement>("#set-radio-3-rig-test").element.disabled).toBe(true);
   });
 
@@ -488,7 +488,7 @@ describe("a Sound card radio's box", () => {
 
   it("on a radio with a mark has Mode after the control's rows, its room kept under None, and none on one without", async () => {
     const none = await controlled({}, {}, "direwolf-300");
-    const room = none.wrapper.find(".rigtest").element.previousElementSibling;
+    const room = none.wrapper.find(".rigslot").element.nextElementSibling?.nextElementSibling;
     expect(room?.classList.contains("field-room")).toBe(true);
     expect(room?.querySelector("label")?.textContent).toBe("Mode");
     expect(none.wrapper.find("#set-radio-3-rig_mode").exists()).toBe(false);
@@ -504,7 +504,7 @@ describe("a Sound card radio's box", () => {
       ["PKTFM", "FM data"],
     ]);
     const row = mode.element.closest(".field");
-    expect(row?.nextElementSibling?.classList.contains("rigtest")).toBe(true);
+    expect(row?.previousElementSibling?.previousElementSibling?.classList.contains("rigslot")).toBe(true);
     expect(row?.querySelector(".btn")).toBeNull();
     const info = row?.querySelector(".info-toggle");
     expect(info?.getAttribute("aria-label")).toBe("About Mode");

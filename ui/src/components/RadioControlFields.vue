@@ -3,8 +3,8 @@
 // control as one list with Test beside it, then the CAT port and Speed of a model, or the Address of
 // the operator's rigctld or flrig (empty: this computer and the program's usual port), and the Mode each
 // frequency chosen on the radio's mark also sets (a type with a mark only). The rows keep
-// their room whatever the choice, so that a choice moves nothing, and the answer to Test has its line
-// under them: the frequency and mode the radio reports, or that it does not answer. Each choice is
+// their room whatever the choice, so that a choice moves nothing, and the answer to Test stands on the
+// row of Radio control after its button: the frequency and mode the radio reports, or that it does not answer. Each choice is
 // stored at once; the Address when it is left or on Enter. The daemon's refusal is under its field; a
 // wrong address only marks the Address, so that nothing moves.
 import { computed, ref, watch } from "vue";
@@ -127,6 +127,7 @@ const answer = computed(() => {
       <button :id="ids(`${inputId(rigKey)}-test`)" class="btn" type="button" :disabled="!testable" @click="test">
         {{ t("settings.rig.test") }}
       </button>
+      <span class="rigtest muted" role="status">{{ answer }}</span>
     </template>
   </SettingsField>
   <div class="rigslot">
@@ -213,7 +214,6 @@ const answer = computed(() => {
       </div>
     </div>
   </template>
-  <div class="rigtest muted" role="status">{{ answer }}</div>
 </template>
 
 <style scoped>
@@ -227,12 +227,20 @@ const answer = computed(() => {
   grid-area: 1 / 1;
   margin: 0;
 }
+/* the answer to Test stands after its button, in a room kept whether it is there or not; on a phone the
+   button has the line under the list and the answer the rest of that line */
 .rigtest {
-  height: 1.5em;
-  margin: 0;
+  flex: 0 0 9em;
+  min-width: 0;
   overflow: hidden;
-  line-height: 1.5;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.size-phone .rigtest {
+  order: 2;
+  flex: 1 1 0;
+}
+.size-phone .field-control > .input ~ .btn:has(+ .rigtest) {
+  margin-right: 0;
 }
 </style>

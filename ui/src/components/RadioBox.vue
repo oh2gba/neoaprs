@@ -24,6 +24,7 @@ import SettingsBox from "@/components/SettingsBox.vue";
 import SettingsField from "@/components/SettingsField.vue";
 import SettingsPath from "@/components/SettingsPath.vue";
 import SettingsRadioFields from "@/components/SettingsRadioFields.vue";
+import SetupPart from "@/components/SetupPart.vue";
 import TncTerminal from "@/components/TncTerminal.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -42,6 +43,7 @@ import {
   boxKeys,
   setupKeys,
   boxTitle,
+  fieldOfKey,
   radioElementId,
   typeChoices,
   unnamed,
@@ -248,13 +250,21 @@ const hasGain = computed(() => can.value.tx_gain && gainKey.value in props.setti
 const setupOpen = computed(() => !connected.value || troubled.value);
 /** What Set-up holds for this type; a type with none of it has no Set-up. */
 const frequencies = computed(() => can.value.frequencies && props.radio.row.modem !== null && !controlled.value);
-const setupHas = computed(
+/** The level rows of Set-up: the tuning tone, the receive level and the transmit level. */
+const levels = computed(() => props.tools && (can.value.tune || can.value.rx_level || hasGain.value));
+/** The kinds of rows Set-up holds; with two or more they are parted by a line with a word. */
+const parted = computed(
   () =>
-    fields.value.length > 0 ||
-    findable.value ||
-    can.value.rig_control ||
-    frequencies.value ||
-    (props.tools && (can.value.tune || can.value.rx_level || hasGain.value)),
+    [
+      fields.value.some((key) => fieldOfKey(key) === "sound_card"),
+      fields.value.some((key) => fieldOfKey(key) === "tcp_host"),
+      can.value.rig_control,
+      fields.value.some((key) => fieldOfKey(key) === "keying"),
+      levels.value,
+    ].filter(Boolean).length > 1,
+);
+const setupHas = computed(
+  () => fields.value.length > 0 || findable.value || can.value.rig_control || frequencies.value || levels.value,
 );
 /** The page leads to a control inside Set-up (lib/attention.ts REVEAL_EVENT): it opens first. */
 function reveal(event: Event): void {
@@ -354,9 +364,17 @@ const foldId = computed(() => ids(`radio-${props.radio.id}`));
         :open="setupOpen"
         @neoaprs-reveal="reveal"
       >
-        <SettingsRadioFields :keys="fields" :settings="settings" :form="form" :defaults="defaults" :radio="radio" />
+        <SettingsRadioFields
+          :keys="fields"
+          :settings="settings"
+          :form="form"
+          :defaults="defaults"
+          :radio="radio"
+          :parted="parted"
+        />
         <FindRadioRow v-if="findable" :id="ids(radioElementId(radio, 'find'))" />
-        <template v-if="tools">
+        <template v-if="levels">
+          <SetupPart v-if="parted" :word="t('settings.part.level')" />
           <HfTuneRow v-if="can.tune" :id="ids(radioElementId(radio, 'tune'))" :radio="radio" />
           <SoundCardLevel v-if="can.rx_level" :radio="radio" :form="form" />
           <HfLevelRow

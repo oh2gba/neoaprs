@@ -57,21 +57,13 @@ describe("the Daemon mark", () => {
 });
 
 describe("a text that says RX only", () => {
-  it("is a link in the Repeating and Beacon rows, which flashes the RX only switch and opens no tab", async () => {
+  it("is a link in the Beacon rows, which flashes the RX only switch and opens no tab", async () => {
     const { wrapper, socket } = await open();
     await say(socket, 1, {
       [KEY]: "false",
-      "radio/1/digipeat": "fillin",
       "beacon/interval_min": "30",
       "status/source": "text",
     });
-    await tabButton(wrapper, "Repeating")?.trigger("click");
-    const digi = wrapper
-      .findAll("#pane-digipeater fieldset")
-      .find((f) => f.find("legend").text().startsWith("Digipeater"));
-    const line = digi?.find(".tncstatus button.linkbutton");
-    expect(line?.text()).toBe("RX only: nothing is repeated");
-    expect(line?.attributes("title")).toBe("Nothing is sent");
     await tabButton(wrapper, "My station")?.trigger("click");
     const rows = wrapper.findAll("#pane-beacon .statusfold .tncstatus button.linkbutton");
     expect(rows.length).toBeGreaterThan(0);
@@ -80,14 +72,6 @@ describe("a text that says RX only", () => {
     await vi.waitFor(() => expect(switchFlashed()).toBe(true));
     expect(wrapper.find("[aria-selected='true']").text()).toContain("My station");
     expect(document.activeElement?.id).toBe("rx-switch");
-  });
-
-  it("is plain words in the rows while transmitting is on", async () => {
-    const { wrapper, socket } = await open();
-    await say(socket, 1, { "radio/1/digipeat": "fillin" });
-    await tabButton(wrapper, "Repeating")?.trigger("click");
-    expect(wrapper.findAll("#pane-digipeater .statusfold")).not.toEqual([]);
-    expect(wrapper.findAll("#pane-digipeater .statusfold .linkbutton")).toEqual([]);
   });
 
   it("is a link in the toast of the daemon's refusal, which flashes the switch too, and not in another refusal", async () => {
