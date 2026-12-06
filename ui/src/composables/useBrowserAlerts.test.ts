@@ -74,12 +74,16 @@ afterEach(() => {
 });
 
 describe("the default of a device", () => {
-  it("is the sound on, in every browser, also on the computer itself, and the notification where the browser can show one", () => {
-    for (const host of ["127.0.0.1", "localhost", "192.168.1.20"]) {
+  it("is the sound on, off in a browser on the NeoAPRS computer, and the notification where the browser can show one", () => {
+    for (const [host, sound] of [
+      ["127.0.0.1", false],
+      ["localhost", false],
+      ["192.168.1.20", true],
+    ] as const) {
       localStorage.clear();
       openedAt(host);
       const alerts = make();
-      expect(alerts.device.value, host).toEqual({ sound: true, name: "chime", popup: true });
+      expect(alerts.device.value, host).toEqual({ sound, name: "chime", popup: true });
       expect(alerts.why.value, host).toBeUndefined();
     }
   });
@@ -348,8 +352,9 @@ describe("a browser on the NeoAPRS computer", () => {
     FakeNotification.permission = "granted";
   });
 
-  it("has its own sound, and shows no notification where the computer shows its pop-up: never two", async () => {
+  it("has its own sound once ticked, and shows no notification where the computer shows its pop-up: never two", async () => {
     const alerts = make({}, undefined, () => ({ local: true, popup: true }));
+    alerts.setSound(true);
     await click();
     expect(alerts.computersOwn.value).toBe(true);
     alerts.announce([incoming(5, "OH2DPN")]);

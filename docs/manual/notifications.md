@@ -26,7 +26,7 @@ One alert is one sound. What you get depends on where you look at NeoAPRS:
 - **Command** runs a command of your own on the NeoAPRS computer for each alert ([below](#the-command)).
 - The ticks **Notify me of**, the computer's **Notification** and the **Command** belong to the station; **Sound** and the browser's **Notification** belong to the device.
 
-A browser on the NeoAPRS computer has no Notification of its own: the computer's notice is shown already, and you never get two. The app's window and a browser open on the same computer both play their sound.
+A browser on the NeoAPRS computer has no Notification of its own: the computer's notice is shown already, and you never get two. Its Sound is unticked at first, since the app's window or the computer tells already; tick it and the browser plays its sound too.
 
 ### In the app's window
 

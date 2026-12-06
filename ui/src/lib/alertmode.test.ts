@@ -18,9 +18,12 @@ describe("why a notification cannot be had", () => {
 describe("the default of a device", () => {
   it("is the sound on, the first sound, and the notification where one is allowed; and writes nothing", () => {
     expect(storedDevice(false, undefined)).toEqual(DEFAULT);
-    expect(storedDevice(true, undefined)).toEqual(DEFAULT);
     expect(storedDevice(false, "blocked")).toEqual({ ...DEFAULT, popup: false });
     expect(readStored("alert.sound.on")).toBeNull();
+  });
+
+  it("has the sound off in a browser on the NeoAPRS computer, as before 0.40.0", () => {
+    expect(storedDevice(true, undefined)).toEqual({ ...DEFAULT, sound: false });
   });
 
   it("has no notification in the app's window", () => {

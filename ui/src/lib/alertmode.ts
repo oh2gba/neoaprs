@@ -80,8 +80,8 @@ function ticksOf(mode: OldMode): { sound: boolean; popup: boolean } {
 
 /**
  * What this device kept; else what the choice of an earlier version makes of it (kept under the new
- * keys, the old ones removed); else the default: the sound on, and the notification where the
- * browser can show one. A notification this address cannot show is dropped from a migrated choice.
+ * keys, the old ones removed); else the default: the sound on (off in a browser on the NeoAPRS computer), and the
+ * notification where the browser can show one. A notification this address cannot show is dropped from a migrated choice.
  * The app's window has no notification of its own and reads no earlier choice (it never counted
  * there). `here` is whether the page is on the computer the daemon runs on, for the oldest switches.
  */
@@ -100,7 +100,7 @@ export function storedDevice(here: boolean, why: string | undefined, app = false
     }
   }
   return {
-    sound: sound !== OFF,
+    sound: sound === null ? app || !here : sound !== OFF,
     name: isSoundName(name) ? name : DEFAULT_SOUND,
     popup: app ? false : popup === null ? why === undefined : popup === ON,
   };
