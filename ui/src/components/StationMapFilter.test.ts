@@ -1,0 +1,116 @@
+import "@/test/mockmap";
+import { flushPromises } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { nextTick } from "vue";
+import { forgetMapFilter } from "@/composables/useMapFilter";
+import { forgetMapLook } from "@/composables/useMapLook";
+import { FakeMap, FakeMarker, resetFakes } from "@/test/fakemap";
+import { ofRadios } from "@/test/context";
+import { NOW, heardBy, radioRow, station, table } from "@/test/fixtures";
+
+const stations = () =>
+  table(
+    station("OH2GBA", { is_me: true, lat: 60.17, lon: 24.94, symbol_code: "-", heard: {} }),
+    station("ON-AIR", { symbol_code: ">", heard: heardBy([1, 3]) }),
+    station("MERC", { symbol_code: "-", heard: heardBy([2, 1]) }),
+    station("NET", { symbol_code: "-", heard: {}, heard_is: 3 }),
+    station("DIGI", { symbol_code: "#", heard: heardBy([1, 1], [2, 1]) }),
+    station("WX", { symbol_table: "/", symbol_code: "_", heard: heardBy([1, 1]) }),
+    station("ITEM", { kind: "item", symbol_code: ">", heard: heardBy([2, 1]) }),
+  );
+const radios = () => ofRadios(radioRow(1, "kenwood-tnc2"), radioRow(2, "mercury"));
+
+const calls = () =>
+  FakeMarker.live()
+    .map((marker) => marker.element.textContent)
+    .sort();
+const control = () => FakeMap.last().controls.find((box) => box.classList.contains("layers-ctrl"));
+const tick = (selector: string) => control()?.querySelector<HTMLInputElement>(`${selector} input`);
+
+async function mounted() {
+  const { mountStationMap } = await import("@/test/stationmap");
+  const made = mountStationMap({
+    stations: stations(),
+    selected: null,
+    focus: null,
+    home: { lat: 60.17, lon: 24.94 },
+    now: NOW,
+    dark: false,
+    aging: { defaultMin: 0 },
+    ...radios(),
+  });
+  await flushPromises();
+  FakeMap.last().fire("style.load");
+  return made;
+}
+
+async function click(selector: string): Promise<void> {
+  if (!control()?.querySelector(".layers-box")) control()?.querySelector<HTMLButtonElement>(".layers-toggle")?.click();
+  await nextTick();
+  tick(selector)?.click();
+  await nextTick();
+}
+
+beforeEach(() => {
+  resetFakes();
+  localStorage.clear();
+  forgetMapFilter();
+  forgetMapLook();
+});
+afterEach(() => document.body.replaceChildren());
+
+describe("the map's stations by radio and by kind", () => {
+  it("shows every station, object and item with nothing switched off", async () => {
+    await mounted();
+    expect(calls()).toEqual(["DIGI", "ITEM", "MERC", "NET", "OH2GBA", "ON-AIR", "WX"]);
+  });
+
+  it("shows what a ticked radio heard and drops what only an unticked one did, ours always staying", async () => {
+    await mounted();
+    await click('[data-heard="1"]');
+    expect(calls()).toEqual(["DIGI", "ITEM", "MERC", "NET", "OH2GBA"]);
+    await click('[data-heard="2"]');
+    expect(calls()).toEqual(["NET", "OH2GBA"]);
+    await click('[data-heard="internet"]');
+    expect(calls()).toEqual(["OH2GBA"]);
+    await click('[data-heard="1"]');
+    expect(calls()).toEqual(["DIGI", "OH2GBA", "ON-AIR", "WX"]);
+  });
+
+  it("needs the kind ticked as well, an item by its symbol like a station", async () => {
+    await mounted();
+    await click('[data-kind="mobile"]');
+    expect(calls()).toEqual(["DIGI", "MERC", "NET", "OH2GBA", "WX"]);
+    await click('[data-kind="digis"]');
+    await click('[data-kind="weather"]');
+    expect(calls()).toEqual(["MERC", "NET", "OH2GBA"]);
+    await click('[data-kind="fixed"]');
+    expect(calls()).toEqual(["OH2GBA"]);
+  });
+
+  it("draws the Mercury radio only while its tick and its kinds are on, tracks with the markers", async () => {
+    await mounted();
+    await click('[data-heard="1"]');
+    await click('[data-heard="internet"]');
+    await click('[data-kind="digis"]');
+    expect(calls()).toEqual(["ITEM", "MERC", "OH2GBA"]);
+  });
+});
+
+describe("the map's look", () => {
+  const sea = (): unknown => {
+    const style = FakeMap.last().styles.at(-1) as { layers: { id: string; paint?: Record<string, unknown> }[] };
+    return style.layers.find((layer) => layer.id === "background")?.paint?.["background-color"];
+  };
+
+  it("sets the style again in the look chosen, and keeps it for the next map", async () => {
+    await mounted();
+    const before = sea();
+    control()?.querySelector<HTMLButtonElement>(".layers-toggle")?.click();
+    await nextTick();
+    tick('[data-look="grey"]')?.click();
+    await nextTick();
+    expect(sea()).not.toBe(before);
+    expect(localStorage.getItem("NeoAPRS.map.look")).toBe("grey");
+  });
+});

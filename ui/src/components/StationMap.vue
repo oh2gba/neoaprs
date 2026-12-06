@@ -49,6 +49,8 @@ import { useMapMenu, type MapCard } from "@/composables/useMapMenu";
 import ReplayBar from "@/components/ReplayBar.vue";
 import { useMapReplay } from "@/composables/useMapReplay";
 import { hasPosition } from "@/lib/stations";
+import { useMapFilter } from "@/composables/useMapFilter";
+import { useMapLook } from "@/composables/useMapLook";
 import { nonMetric } from "@/lib/units";
 import type { StationRow } from "@/protocol/protocol";
 
@@ -124,7 +126,9 @@ const archives = (): Archives => ({
   detail: files.value.detail ? archiveUrl(BASEMAP_FILE, generation > 0 ? String(generation) : "") : null,
   world: files.value.world ? archiveUrl(WORLD_FILE, generation > 0 ? String(generation) : "") : null,
 });
-const styleFor = (dark: boolean) => basemapStyle(archives(), dark, glyphsUrl());
+const look = useMapLook();
+const filter = useMapFilter();
+const styleFor = (dark: boolean) => basemapStyle(archives(), dark, glyphsUrl(), look.value);
 
 /** The daemon has other files: ask which, and set the style again if the addresses changed. */
 async function refreshBasemap(): Promise<void> {
@@ -158,7 +162,8 @@ function addLayers(): void {
  */
 const drawn = (): StationRow[] =>
   [...page.stations.value.values()].filter(
-    (row) => hasPosition(row) && (isOpen(row.call) || !timedOut(page.aging.value, row, page.now.value)),
+    (row) =>
+      hasPosition(row) && (isOpen(row.call) || (!timedOut(page.aging.value, row, page.now.value) && filter.show(row))),
   );
 
 function drawTracks(): void {
@@ -194,7 +199,8 @@ function syncMarkers(): void {
   if (!map) return;
   const present = new Set<string>();
   for (const row of page.stations.value.values()) {
-    if (!hasPosition(row) || (!isOpen(row.call) && timedOut(page.aging.value, row, page.now.value))) continue;
+    if (!hasPosition(row)) continue;
+    if (!isOpen(row.call) && (timedOut(page.aging.value, row, page.now.value) || !filter.show(row))) continue;
     present.add(row.call);
     const one = placed.get(row.call) ?? makePlaced(row.call);
     if (!one) continue;
@@ -345,7 +351,14 @@ watch(mapFiles, (key) => {
   seenKey = key;
   void refreshBasemap();
 });
-watch([page.dark, locale], ([dark]) => map?.setStyle(styleFor(dark)));
+watch([page.dark, locale, look], ([dark]) => map?.setStyle(styleFor(dark)));
+watch(
+  () => filter.key.value,
+  () => {
+    syncMarkers();
+    drawTracks();
+  },
+);
 
 onMounted(() => {
   if (root.value) hover = new HoverCard(root.value, stationOf, () => page.now.value, radios);

@@ -8,7 +8,11 @@ import { computed, ref } from "vue";
 import { formatNumber, t } from "@/i18n";
 import LayerMark from "@/components/LayerMark.vue";
 import { usePopup } from "@/composables/usePopup";
+import { useMapFilter } from "@/composables/useMapFilter";
 import { useMapLayers } from "@/composables/useMapLayers";
+import { useMapLook } from "@/composables/useMapLook";
+import { INTERNET } from "@/lib/layers/stationfilter";
+import { LOOKS } from "@/lib/maplooks";
 import type { LayerName } from "@/lib/layers/sources";
 import type { LayerId, LayerRow } from "@/lib/layers/table";
 
@@ -22,6 +26,8 @@ const props = withDefaults(
 );
 
 const layers = useMapLayers();
+const filter = useMapFilter();
+const look = useMapLook();
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const button = ref<HTMLButtonElement | null>(null);
@@ -54,6 +60,8 @@ const onTick = (id: LayerId, event: Event): void => layers.setTicked(id, (event.
         ref="button"
         class="layers-toggle"
         type="button"
+        :class="{ filtered: filter.filtered.value }"
+        :data-filtered="filter.filtered.value"
         :aria-expanded="open"
         :aria-label="t('layers.box.button')"
         :title="t('layers.box.button')"
@@ -62,6 +70,38 @@ const onTick = (id: LayerId, event: Event): void => layers.setTicked(id, (event.
         <LayerMark name="layers" />
       </button>
       <div v-if="open" class="layers-box" role="group" :aria-label="t('layers.box.button')">
+        <div class="layers-head" data-group="heard">{{ t("layers.box.heard_on") }}</div>
+        <label
+          v-for="radio in filter.radios.value"
+          :key="radio.id"
+          class="check layers-row layers-pick"
+          :data-heard="radio.id"
+        >
+          <input
+            type="checkbox"
+            :checked="filter.sourceOn(radio.id)"
+            @change="filter.setSource(radio.id, ($event.target as HTMLInputElement).checked)"
+          />
+          <span class="layers-name">{{ radio.name }}</span>
+        </label>
+        <label class="check layers-row layers-pick" :data-heard="INTERNET">
+          <input
+            type="checkbox"
+            :checked="filter.sourceOn(INTERNET)"
+            @change="filter.setSource(INTERNET, ($event.target as HTMLInputElement).checked)"
+          />
+          <span class="layers-name">{{ t("layers.box.internet") }}</span>
+        </label>
+        <div class="layers-head" data-group="kinds">{{ t("layers.box.kinds") }}</div>
+        <label v-for="kind in filter.kinds" :key="kind" class="check layers-row layers-pick" :data-kind="kind">
+          <input
+            type="checkbox"
+            :checked="filter.kindOn(kind)"
+            @change="filter.setKind(kind, ($event.target as HTMLInputElement).checked)"
+          />
+          <span class="layers-name">{{ t(`layers.box.kind.${kind}`) }}</span>
+        </label>
+        <hr class="layers-rule" />
         <template v-for="(row, i) in rows" :key="row.id">
           <hr v-if="ruleBefore(row, i)" class="layers-rule" />
           <label class="check layers-row" :data-layer="row.id">
@@ -72,6 +112,12 @@ const onTick = (id: LayerId, event: Event): void => layers.setTicked(id, (event.
             <span v-if="row.part === 'outside'" class="layers-count">{{ countText(row.id) }}</span>
           </label>
         </template>
+        <hr class="layers-rule" />
+        <div class="layers-head" data-group="map">{{ t("layers.box.map") }}</div>
+        <label v-for="name in LOOKS" :key="name" class="check layers-row layers-pick" :data-look="name">
+          <input v-model="look" type="radio" name="map-look" :value="name" />
+          <span class="layers-name">{{ t(`layers.box.look.${name}`) }}</span>
+        </label>
       </div>
     </div>
   </Teleport>

@@ -21,7 +21,7 @@ export function mountStationMap(
   props: Record<string, unknown>,
   attachTo: HTMLElement = document.body,
 ): { wrapper: VueWrapper; daemon: FakeDaemon } {
-  const { stations, home, now, dark, aging, gps, filesKey, ...own } = props;
+  const { stations, home, now, dark, aging, gps, filesKey, radios, config, ...own } = props;
   const daemon = fakeDaemon({
     stations,
     home,
@@ -29,6 +29,7 @@ export function mountStationMap(
     dark,
     aging,
     gps,
+    ...(radios === undefined ? {} : { radios, config }),
     map: mapOf(filesKey as string | null | undefined),
   } as Parameters<typeof fakeDaemon>[0]);
   const wrapper = mount(StationMap, { props: own as never, global: withDaemon(daemon), attachTo });

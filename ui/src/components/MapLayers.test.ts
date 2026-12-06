@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 import MapLayers from "@/components/MapLayers.vue";
 import { forgetLayerTicks } from "@/composables/useMapLayers";
+import { forgetMapFilter } from "@/composables/useMapFilter";
+import { forgetMapLook } from "@/composables/useMapLook";
 import { t } from "@/i18n";
 import { MARKS } from "@/lib/layers/marks";
 import { LAYER_TABLE, layerRows } from "@/lib/layers/table";
@@ -31,7 +33,9 @@ function mounted(
 
 const button = () => place.querySelector<HTMLButtonElement>(".layers-toggle");
 const box = () => place.querySelector(".layers-box");
-const rowIds = () => [...place.querySelectorAll<HTMLElement>(".layers-row")].map((row) => row.dataset["layer"]);
+const rowIds = () =>
+  [...place.querySelectorAll<HTMLElement>(".layers-row[data-layer]")].map((row) => row.dataset["layer"]);
+const thinLine = () => place.querySelector(".layers-rule:has(+ [data-layer=aircraft])");
 const row = (id: string) => place.querySelector<HTMLElement>(`.layers-row[data-layer="${id}"]`);
 const tick = (id: string) => row(id)?.querySelector<HTMLInputElement>("input[type=checkbox]");
 
@@ -43,6 +47,8 @@ async function openBox(): Promise<void> {
 beforeEach(() => {
   localStorage.clear();
   forgetLayerTicks();
+  forgetMapFilter();
+  forgetMapLook();
   place = document.createElement("div");
   document.body.appendChild(place);
 });
@@ -115,26 +121,20 @@ describe("the rows of the box", () => {
     mounted();
     await openBox();
     expect(rowIds()).toEqual(["tracks", "aloha", "grid", "daynight", "satellites"]);
-    expect([...place.querySelectorAll(".layers-name")].map((name) => name.textContent)).toEqual([
-      "Tracks",
-      "ALOHA circle",
-      "Locator grid",
-      "Day and night",
-      "Satellites",
-    ]);
+    expect([...place.querySelectorAll(".layers-row[data-layer] .layers-name")].map((name) => name.textContent)).toEqual(
+      ["Tracks", "ALOHA circle", "Locator grid", "Day and night", "Satellites"],
+    );
     expect(row("tracks")?.querySelector(".layermark path")?.getAttribute("d")).toBe(MARKS.track.d);
     expect(row("aloha")?.querySelector(".layermark path")?.getAttribute("stroke-dasharray")).toBe(MARKS.circle.dash);
     expect(row("grid")?.querySelector(".layermark path")?.getAttribute("d")).toBe(MARKS.grid.d);
-    expect(place.querySelector(".layers-rule")).toBeNull();
+    expect(thinLine()).toBeNull();
   });
 
   it("have Aircraft and Ships under a thin line while the station has a source for them, the service's own name after the name and none for the own receiver", async () => {
     mounted([mapLayer("aircraft", { source: "adsbfi" }), mapLayer("ships", { source: "receiver" })]);
     await openBox();
     expect(rowIds()).toEqual(["tracks", "aloha", "grid", "daynight", "satellites", "aircraft", "ships"]);
-    const rule = place.querySelector(".layers-rule");
-    expect(rule?.nextElementSibling).toBe(row("aircraft"));
-    expect(place.querySelectorAll(".layers-rule")).toHaveLength(1);
+    expect(thinLine()?.nextElementSibling).toBe(row("aircraft"));
     expect(row("aircraft")?.querySelector(".layers-name")?.textContent).toBe("Aircraft");
     expect(row("aircraft")?.querySelector(".layers-source")?.textContent).toBe("adsb.fi");
     expect(row("aircraft")?.querySelector(".layermark path")?.getAttribute("d")).toBe(MARKS.airliner.d);
@@ -201,14 +201,14 @@ describe("the rows of the box", () => {
     expect(row("daynight")?.querySelector(".layermark path")?.getAttribute("d")).toBe(MARKS.daynight.d);
     expect(row("daynight")?.querySelector(".layers-source")).toBeNull();
     expect(row("daynight")?.querySelector(".layers-count")).toBeNull();
-    expect(place.querySelector(".layers-rule")).toBeNull();
+    expect(thinLine()).toBeNull();
   });
 
   it("have Day and night before the thin line", async () => {
     mounted([mapLayer("aircraft", { source: "adsbfi" })]);
     await openBox();
     expect(rowIds()).toEqual(["tracks", "aloha", "grid", "daynight", "satellites", "aircraft"]);
-    expect(place.querySelector(".layers-rule")?.nextElementSibling).toBe(row("aircraft"));
+    expect(thinLine()?.nextElementSibling).toBe(row("aircraft"));
   });
 
   it("do not come and go while the box is open: they follow the station when it opens again", async () => {
@@ -291,5 +291,119 @@ describe("the ticks", () => {
     mounted([mapLayer("aircraft", { source: "receiver" }), mapLayer("ships")]);
     await openBox();
     expect(["tracks", "aloha", "grid", "aircraft"].map((id) => tick(id)?.checked)).toEqual([false, true, true, true]);
+  });
+});
+
+describe("the groups of the box", () => {
+  const radios = () =>
+    ofRadios(radioRow(1, "kenwood-tnc2"), radioRow(2, "dummy", { name: "Hill" }), radioRow(3, "mercury"));
+  const names = (selector: string) =>
+    [...place.querySelectorAll(selector)].map((one) => one.querySelector(".layers-name")?.textContent);
+  const pick = (selector: string) => place.querySelector<HTMLInputElement>(`${selector} input`);
+
+  it("have Stations heard on and Kinds on top, then a line, then today's layers, then Map", async () => {
+    mounted([mapLayer("aircraft")], undefined, radios());
+    await openBox();
+    const heads = [...place.querySelectorAll(".layers-head")].map((head) => head.textContent);
+    expect(heads).toEqual(["Stations heard on", "Kinds", "Map"]);
+    const order = [...place.querySelectorAll(".layers-box > *")].map((one) => one.className.split(" ").pop());
+    expect(order.indexOf("layers-head")).toBe(0);
+    const first = place.querySelector(".layers-box > .layers-rule");
+    expect(first?.nextElementSibling).toBe(row("tracks"));
+    expect(first?.previousElementSibling?.getAttribute("data-kind")).toBe("digis");
+  });
+
+  it("list one tick for each radio by its name and one for Internet, then the four kinds", async () => {
+    mounted([], undefined, radios());
+    await openBox();
+    expect(names("[data-heard]")).toEqual(["Packet", "Hill", "Mercury", "Internet"]);
+    expect(names("[data-kind]")).toEqual(["Mobile", "Fixed", "Weather", "Digipeaters"]);
+  });
+
+  it("are all ticked out of the box, and the Layers button carries no mark", async () => {
+    mounted([], undefined, radios());
+    await openBox();
+    expect(
+      [...place.querySelectorAll<HTMLInputElement>("[data-heard] input, [data-kind] input")].every((i) => i.checked),
+    ).toBe(true);
+    expect(button()?.dataset["filtered"]).toBe("false");
+  });
+
+  it("put a mark on the Layers button while any tick is off and take it off when all are on again", async () => {
+    mounted([], undefined, radios());
+    await openBox();
+    pick('[data-heard="2"]')?.click();
+    await nextTick();
+    expect(button()?.dataset["filtered"]).toBe("true");
+    pick('[data-heard="2"]')?.click();
+    pick('[data-kind="weather"]')?.click();
+    await nextTick();
+    expect(button()?.dataset["filtered"]).toBe("true");
+    pick('[data-kind="weather"]')?.click();
+    await nextTick();
+    expect(button()?.dataset["filtered"]).toBe("false");
+  });
+
+  it("keep what is off for this browser, and a radio added later is on", async () => {
+    mounted([], undefined, radios());
+    await openBox();
+    pick('[data-heard="internet"]')?.click();
+    pick('[data-kind="mobile"]')?.click();
+    await nextTick();
+    expect(localStorage.getItem("NeoAPRS.map.hidden")).toBe("internet,kind.mobile");
+    wrapper?.unmount();
+    forgetMapFilter();
+    mounted([], undefined, ofRadios(radioRow(1, "kenwood-tnc2"), radioRow(5, "mercury")));
+    await openBox();
+    expect(pick('[data-heard="internet"]')?.checked).toBe(false);
+    expect(pick('[data-kind="mobile"]')?.checked).toBe(false);
+    expect(pick('[data-heard="5"]')?.checked).toBe(true);
+    expect(button()?.dataset["filtered"]).toBe("true");
+  });
+
+  it("do not count a switched-off radio that was removed: its tick is gone and nothing is hidden by it", async () => {
+    localStorage.setItem("NeoAPRS.map.hidden", "9");
+    mounted([], undefined, radios());
+    await openBox();
+    expect(button()?.dataset["filtered"]).toBe("false");
+  });
+});
+
+describe("the Map choice", () => {
+  const looks = () => [...place.querySelectorAll<HTMLInputElement>("[data-look] input")];
+
+  it("is one of four, Standard out of the box, as radio choices and not ticks", async () => {
+    mounted();
+    await openBox();
+    expect([...place.querySelectorAll("[data-look] .layers-name")].map((n) => n.textContent)).toEqual([
+      "Standard",
+      "Quiet",
+      "Grey",
+      "Contrast",
+    ]);
+    expect(looks().every((input) => input.type === "radio")).toBe(true);
+    expect(looks().map((input) => input.checked)).toEqual([true, false, false, false]);
+  });
+
+  it("is this browser's: a choice is kept and read again", async () => {
+    mounted();
+    await openBox();
+    looks()[2]?.click();
+    await nextTick();
+    expect(localStorage.getItem("NeoAPRS.map.look")).toBe("grey");
+    expect(looks().map((input) => input.checked)).toEqual([false, false, true, false]);
+    wrapper?.unmount();
+    forgetMapLook();
+    mounted();
+    await openBox();
+    expect(looks().map((input) => input.checked)).toEqual([false, false, true, false]);
+  });
+
+  it("does not put a mark on the Layers button", async () => {
+    mounted();
+    await openBox();
+    looks()[1]?.click();
+    await nextTick();
+    expect(button()?.dataset["filtered"]).toBe("false");
   });
 });
