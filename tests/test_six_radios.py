@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import ax25, direwolfmodem, dummyline, loralist, radioregistry
+from neoaprs import ax25, direwolfmodem, dummyline, loralist, radioregistry, tnc
 from neoaprs.aprsmessage import parse_message
 from neoaprs.clock import utc
 from neoaprs.controller import Controller
@@ -91,8 +91,8 @@ OUT = {
 # WIDE1-1) for what is not a message, a query with RFONLY after it; on FM and LoRa the first attempts
 # of a message by the path the station was heard by (direct, for a world's home station:
 # policy.HEARD_PATH_ATTEMPTS), the later ones and those to a station nobody heard by the radio's own
-# path; on HF a message and an ack by the way back through a gateway, else (a station heard direct)
-# by the radio's own path.
+# path; an ack by the way the message came (direct: no path); on HF a message by the way back through a
+# gateway, to a station heard direct with no path, else by the radio's own path.
 PATHS = {
     FM1: {
         ("beacon", "WIDE1-1,WIDE2-1"): 72,
@@ -101,10 +101,10 @@ PATHS = {
         ("query", "WIDE1-1,WIDE2-1,RFONLY"): 1,
         ("message", ""): 1,
         ("message", "WIDE1-1,WIDE2-1"): 4,
-        ("ack", "WIDE1-1,WIDE2-1"): 1,
+        ("ack", ""): 1,
     },
-    HF1: {("beacon", "WIDE1-1"): 44, ("message", "WIDE1-1"): 3, ("ack", "WIDE1-1"): 1},
-    FM2: {("object", "WIDE2-2"): 50, ("message", ""): 1, ("ack", "WIDE2-2"): 1},
+    HF1: {("beacon", "WIDE1-1"): 44, ("message", ""): 3, ("ack", ""): 1},
+    FM2: {("object", "WIDE2-2"): 50, ("message", ""): 1, ("ack", ""): 1},
     HF2: {("beacon", "WIDE1-1"): 48},
     HF3: {("beacon", "WIDE1-1"): 48, ("message", "WIDE1-1"): 2},
     LORA: {
@@ -112,7 +112,7 @@ PATHS = {
         ("object", "WIDE1-1"): 50,
         ("query", "WIDE1-1,RFONLY"): 1,
         ("message", ""): 1,
-        ("ack", "WIDE1-1"): 1,
+        ("ack", ""): 1,
     },
 }
 NAMES = {FM1: "Packet", HF1: "Mercury", FM2: "Packet 2", HF2: "Mercury 2", HF3: "Mercury 3", LORA: "LoRa"}
@@ -191,8 +191,10 @@ def ready(radio: LiveRadio[Beacon]) -> bool:
 @pytest.fixture
 def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every Dummy line asks its world and every radio's beacon looks at the clock several times in
-    each step; each radio's pause after a timed beacon is drawn from a seed of its own (its id)."""
+    each step; each radio's pause after a timed beacon is drawn from a seed of its own (its id). A Mercury
+    radio's door waits no real frame time: hours of the test's clock pass in seconds."""
     monkeypatch.setattr(dummyline, "TICK_SEC", TICK_SEC)
+    monkeypatch.setattr(tnc, "FRAME_SEC", 0.0)
     TICKED.clear()
     SEEN_UP.clear()
     made: Callable[[Controller, object], Beacon] = Controller._make_beacon  # type: ignore[assignment]
@@ -289,6 +291,7 @@ class Day:
                     and all(TICKED.get(s) == self.clock() for s in self.senders)
                 )
             )
+            await asyncio.sleep(0)  # what a radio was handed in this turn goes out at its end, at this minute
 
 
 @pytest.fixture
