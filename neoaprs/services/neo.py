@@ -116,8 +116,10 @@ class NeoChat:
         return list(self._pending) if self.enabled else []
 
     async def start(self) -> None:
+        if not self.enabled:
+            return
         self._has_id = await self._id() is not None
-        if not self._tasks and self.enabled:
+        if not self._tasks:
             self._tasks.spawn(self._run(), "neo")
 
     async def stop(self) -> None:

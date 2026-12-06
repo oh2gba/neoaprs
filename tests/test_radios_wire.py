@@ -414,7 +414,7 @@ async def test_a_stations_row_says_the_way_back_on_a_mercury_radio_without_rfonl
     await e.stop()
 
 
-async def test_a_path_set_for_a_station_on_a_mercury_radio_counts_in_its_room_and_the_beacon_goes_by_the_radios_path(
+async def test_a_path_set_for_a_station_on_a_mercury_radio_leaves_the_whole_text_and_the_beacon_goes_by_the_radios_path(
     tmp_path: Path,
 ) -> None:
     e, page = await started(tmp_path)
@@ -424,11 +424,11 @@ async def test_a_path_set_for_a_station_on_a_mercury_radio_counts_in_its_room_an
     )
     await page.until(lambda: page.topics["stations"].get("OH2XYZ", {}).get("radio_now") == id)
     row = page.topics["stations"]["OH2XYZ"]
-    assert row["text_max"] is None and row["text_room"] == e.ctl.messaging.text_room("OH2XYZ") == 87
+    assert row["text_max"] is None and row["text_room"] is None, "a message always fits a Mercury frame packed"
     await page.send({"cmd": "set_station_path", "call": "OH2XYZ", "path": "OH2GBA-12,OH2RCH-2,OH2RDK-7", "radio": id})
     await page.until(lambda: page.topics["stations"]["OH2XYZ"]["paths"] == {str(id): "OH2GBA-12,OH2RCH-2,OH2RDK-7"})
     row = page.topics["stations"]["OH2XYZ"]
-    assert row["replies"] == {} and row["text_max"] == 87 - 3 * 7, "the way back is for a station with no path set"
+    assert row["replies"] == {} and row["text_max"] is None, "the way back is for a station with no path set"
     radio = e.ctl.radios.get(id)
     assert radio is not None and e.ctl.beacon_frames.position(radio).path_text == "WIDE1-1", (
         "a beacon goes by the radio's path"

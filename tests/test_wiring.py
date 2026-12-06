@@ -252,7 +252,7 @@ async def test_prune_removes_the_stations_not_heard_for_the_days_kept_whatever_t
     await e.start()
     await e.play()
     await e.ctl.prefbook.set_path("OH2RDG", "WIDE2-1")
-    await e.ctl.prefbook.set_rf_only("OH2RDK-7", True)
+    await e.ctl.prefbook.set_rf_only("OH2RDK-7", True, FM_ID)
     e.now.advance(5 * 86400)  # type: ignore[attr-defined]
     e.feed(frame_bytes("OH2NEW"))
     await until(lambda: e.tnc.stats.packets == 5)
