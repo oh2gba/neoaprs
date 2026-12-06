@@ -7,7 +7,7 @@ from functools import partial
 from .app import Services
 from .dberror import DbClosed, SqlError
 from .message import MessagingError
-from .pretendsql import delete_made_up, made_up_messages, pretend_radios_left
+from .pretendsql import delete_made_up, heard_for_real, made_up_messages, pretend_radios_left
 from .radiotype import RadioId
 from .radiotypes import TYPES
 from .station import Station
@@ -25,14 +25,17 @@ def _alone(station: Station, radio: RadioId) -> bool:
     )
 
 
-def forget_stations(parts: Services, radio: RadioId) -> list[str]:
-    """Forget the stations only the radio heard, and what it heard of the others; return the calls forgotten."""
+def forget_stations(parts: Services, radio: RadioId, real: bool = False) -> list[str]:
+    """Forget the stations only the radio heard, and what it heard of the others unless it was `real` before; return
+    the calls forgotten."""
     gone: list[str] = []
     for station in parts.stationbook.stations():
         if radio not in station.heard_by:
             continue
         if _alone(station, radio):
             gone.append(station.call)
+            continue
+        if real:
             continue
         del station.heard_by[radio]
         station.routes.pop(radio, None)
@@ -43,13 +46,19 @@ def forget_stations(parts: Services, radio: RadioId) -> list[str]:
 
 
 async def forget_made_up(parts: Services, radio: RadioId) -> None:
-    """Forget the stations, tracks, packets and messages of the radio, in memory and in the database."""
-    gone = forget_stations(parts, radio)
+    """Forget the stations, tracks, packets and messages of the radio, in memory and in the database. Of a radio that
+    was a real one before, what cannot be told from its real past stays: the messages heard on it and what it heard
+    of the stations others heard too."""
     db = parts.store.db
     if db is None or not db.is_open:
+        forget_stations(parts, radio)
         return
+    numbers: list[int] = []
+    gone: list[str] = []
     try:
-        numbers = await db.read(partial(made_up_messages, radio=radio, calls=gone))
+        real = await db.read(partial(heard_for_real, radio=radio))
+        gone = forget_stations(parts, radio, real)
+        numbers = await db.read(partial(made_up_messages, radio=radio, calls=gone, real=real))
         held = {record.id for record in parts.messaging.records()}
         for number in numbers:
             if number in held:
@@ -57,7 +66,7 @@ async def forget_made_up(parts: Services, radio: RadioId) -> None:
                     await parts.messaging.delete(number)
                 except MessagingError as e:
                     log.warning("message %d of radio %d could not be removed: %s", number, radio, e)
-        await db.write(partial(delete_made_up, radio=radio, calls=gone, messages=numbers))
+        await db.write(partial(delete_made_up, radio=radio, calls=gone, messages=numbers, real=real))
     except (SqlError, DbClosed) as e:
         log.warning("what radio %d made up could not be removed from the database: %s", radio, e)
     parts.packetlog.forget_counts()
