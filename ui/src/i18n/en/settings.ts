@@ -652,5 +652,5 @@ export const settings = {
   "settings.about.direwolf": "The modem of a Sound card radio is {modem} by John Langner, WB2OSZ.",
   "settings.about.hamlib": "Radio control uses {program}.",
   "settings.about.thanks": "Thanks to everyone who tried it and sent feedback.",
-  "settings.about.feedback_bar": "Ideas and bug reports: {button} at the top.",
+  "settings.about.feedback_bar": "Ideas, questions and bug reports: {feedback} or {help} at the top, or in {more} on a phone.",
 } as const;

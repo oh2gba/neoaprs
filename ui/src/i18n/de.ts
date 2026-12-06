@@ -2334,7 +2334,7 @@ export const de: Catalogue = {
   "settings.about.direwolf": "Das Modem eines Funkgeräts vom Typ Soundkarte ist {modem} von John Langner, WB2OSZ.",
   "settings.about.hamlib": "Die Rig-Steuerung nutzt {program}.",
   "settings.about.thanks": "Danke an alle, die es ausprobiert und Rückmeldungen geschickt haben.",
-  "settings.about.feedback_bar": "Ideen und Fehlerberichte: {button} oben.",
+  "settings.about.feedback_bar": "Ideen, Fragen und Fehlerberichte: {feedback} oder {help} oben, auf dem Telefon unter {more}.",
 
   // phone
   "phone.code.label": "Auf einem Telefon öffnen",

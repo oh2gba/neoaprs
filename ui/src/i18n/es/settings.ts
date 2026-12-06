@@ -664,5 +664,5 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.about.direwolf": "El módem de una radio del tipo Tarjeta de sonido es {modem}, de John Langner, WB2OSZ.",
   "settings.about.hamlib": "El control de la radio usa {program}.",
   "settings.about.thanks": "Gracias a todos los que lo probaron y enviaron sus comentarios.",
-  "settings.about.feedback_bar": "Ideas e informes de errores: {button}, arriba.",
+  "settings.about.feedback_bar": "Ideas, preguntas e informes de errores: {feedback} o {help}, arriba, o en {more} en un teléfono.",
 };

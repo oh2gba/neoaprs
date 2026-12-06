@@ -669,5 +669,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "Het modem van een radio van het type Geluidskaart is {modem} van John Langner, WB2OSZ.",
   "settings.about.hamlib": "De radiobesturing gebruikt {program}.",
   "settings.about.thanks": "Dank aan iedereen die het uitprobeerde en feedback stuurde.",
-  "settings.about.feedback_bar": "Ideeën en bugmeldingen: {button} bovenaan.",
+  "settings.about.feedback_bar": "Ideeën, vragen en bugmeldingen: {feedback} of {help} bovenaan, op een telefoon onder {more}.",
 };

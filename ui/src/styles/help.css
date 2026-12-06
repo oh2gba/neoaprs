@@ -87,18 +87,16 @@
 .updatedialog-head {
   align-items: flex-start;
 }
-/* the dialog of Send logs (SendLogsDialog): the frame of the path builder's, narrower; the title
-   takes the width beside the cross, the text the full width, and Send and Cancel stand at the
-   right of the foot. Under the file is room for what its download says, a line of its own as
-   wide as the dialog: two lines are always there (as in the path builder's result), three on a
-   phone, so the dialog is as high with words there as without */
+/* a small dialog (NewMessageDialog, DoctorDialog, IgateFilterDialog): the frame of the path
+   builder's, narrower; the title takes the width beside the cross, the text the full width, and
+   the buttons stand at the right of the foot */
 .logsdialog {
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: min(460px, 100%);
 }
-/* a dialog that explains one thing (ExplainDialog): the frame of Send logs', its pictures as wide
+/* a dialog that explains one thing (ExplainDialog): the frame of the small dialog's, its pictures as wide
    as the dialog and scaled down with it, its lines short */
 .explaindialog {
   display: flex;

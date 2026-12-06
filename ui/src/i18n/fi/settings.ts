@@ -658,5 +658,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "Äänikortti-tyypin radion modeemi on John Langnerin (WB2OSZ) {modem}.",
   "settings.about.hamlib": "Radion ohjaus käyttää ohjelmaa {program}.",
   "settings.about.thanks": "Kiitos kaikille, jotka kokeilivat ohjelmaa ja antoivat palautetta.",
-  "settings.about.feedback_bar": "Ideat ja vikailmoitukset: {button} ylhäällä.",
+  "settings.about.feedback_bar": "Ideat, kysymykset ja vikailmoitukset: {feedback} tai {help} ylhäällä, puhelimessa {more}-valikossa.",
 };

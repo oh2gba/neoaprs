@@ -636,5 +636,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.direwolf": "種類が「サウンドカード」の無線機のモデムは John Langner (WB2OSZ) の {modem} です。",
   "settings.about.hamlib": "無線機の制御には {program} を使っています。",
   "settings.about.thanks": "試用してご意見をくださったすべての方に感謝します。",
-  "settings.about.feedback_bar": "アイデアや不具合の報告: 上部の{button}から。",
+  "settings.about.feedback_bar": "アイデア、質問、不具合の報告: 上部の{feedback}か{help}から。スマートフォンでは{more}の中です。",
 };

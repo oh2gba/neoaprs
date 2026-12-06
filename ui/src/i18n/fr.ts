@@ -2215,7 +2215,7 @@ export const fr: Catalogue = {
   "settings.about.direwolf": "Le modem d'une radio de type Carte son est {modem}, de John Langner, WB2OSZ.",
   "settings.about.hamlib": "Le pilotage de la radio utilise {program}.",
   "settings.about.thanks": "Merci à toutes celles et ceux qui l'ont essayé et ont envoyé leurs retours.",
-  "settings.about.feedback_bar": "Idées et rapports de bogue : {button} en haut.",
+  "settings.about.feedback_bar": "Idées, questions et rapports de bogue : {feedback} ou {help} en haut, ou dans {more} sur un téléphone.",
 
   // phone
   "phone.code.label": "Ouvrir sur un téléphone",
