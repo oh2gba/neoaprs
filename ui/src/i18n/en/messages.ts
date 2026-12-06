@@ -30,7 +30,8 @@ export const messages = {
   "messages.clear_chat": "Delete the lines of {name}",
   "messages.cq_title": "CQ",
   "messages.cq_label": "A line to CQ",
-  "messages.cq_empty": "No line to CQ yet.",
+  "messages.cq_empty":
+    "CQ is the open chat on this radio: a line you write here goes to everyone, and every station that hears it can read it and answer. No line yet.",
   "messages.count": { one: "{n} conversation", other: "{n} conversations" },
   "messages.delete_all": "Delete all",
   "messages.delete_all_sure": "Really delete all?",

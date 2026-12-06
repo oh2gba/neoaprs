@@ -32,7 +32,8 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.clear_chat": "{name}の行を削除",
   "messages.cq_title": "CQ",
   "messages.cq_label": "CQへの一行",
-  "messages.cq_empty": "CQへの行はまだありません。",
+  "messages.cq_empty":
+    "CQはこの無線機の公開チャットです。ここに書いた行は全員に向けて送信され、受信したすべての局が読んで返信できます。まだ行はありません。",
   "messages.count": { other: "会話{n}件" },
   "messages.delete_all": "すべて削除",
   "messages.delete_all_sure": "本当にすべて削除しますか?",

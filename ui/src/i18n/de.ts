@@ -387,7 +387,8 @@ export const de: Catalogue = {
   "messages.clear_chat": "Die Zeilen von {name} löschen",
   "messages.cq_title": "CQ",
   "messages.cq_label": "Eine Zeile an CQ",
-  "messages.cq_empty": "Noch keine Zeile an CQ.",
+  "messages.cq_empty":
+    "CQ ist der offene Chat auf diesem Funkgerät: Eine Zeile, die du hier schreibst, geht an alle, und jede Station, die sie hört, kann sie lesen und antworten. Noch keine Zeile.",
   "messages.count": { one: "{n} Unterhaltung", other: "{n} Unterhaltungen" },
   "messages.delete_all": "Alle löschen",
   "messages.delete_all_sure": "Wirklich alle löschen?",

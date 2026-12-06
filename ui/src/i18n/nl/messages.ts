@@ -32,7 +32,8 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.clear_chat": "De regels van {name} verwijderen",
   "messages.cq_title": "CQ",
   "messages.cq_label": "Een regel voor CQ",
-  "messages.cq_empty": "Nog geen regel voor CQ.",
+  "messages.cq_empty":
+    "CQ is de chat voor iedereen op deze radio: een regel die je hier schrijft gaat naar iedereen, en elk station dat hem hoort kan hem lezen en antwoorden. Nog geen regel.",
   "messages.count": { one: "{n} gesprek", other: "{n} gesprekken" },
   "messages.delete_all": "Alles verwijderen",
   "messages.delete_all_sure": "Echt alles verwijderen?",

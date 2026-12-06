@@ -32,7 +32,8 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.clear_chat": "Excluir as linhas de {name}",
   "messages.cq_title": "CQ",
   "messages.cq_label": "Uma linha para CQ",
-  "messages.cq_empty": "Ainda não há linha para CQ.",
+  "messages.cq_empty":
+    "CQ é o chat aberto deste rádio: uma linha escrita aqui vai para todos, e cada estação que a ouve pode ler e responder. Ainda não há linhas.",
   "messages.count": { one: "{n} conversa", other: "{n} conversas" },
   "messages.delete_all": "Excluir tudo",
   "messages.delete_all_sure": "Excluir tudo mesmo?",

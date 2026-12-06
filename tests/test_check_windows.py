@@ -1585,11 +1585,13 @@ def test_the_upgrade_proof_plants_files_of_an_earlier_version_and_the_update_mus
 ) -> None:
     """0.40.0: updates only added files, and the page's scripts of earlier versions grew past what the daemon serves."""
     by_name = upgrade_scripts(script)
-    old, after = by_name["old"][0], by_name["update"][2]
+    old, after = by_name["update"][0], by_name["update"][2]
     page_script = "'_internal\\neoaprs\\page\\assets\\index-LEFTOVER1.js'"
     assert page_script in old and "New-Object byte[] (70MB)" in old and "[IO.File]::WriteAllBytes($left, $bytes)" in old
     assert "'_internal\\left-behind.pyd'" in old
-    assert old.index("NeoAPRS-Setup-0.18.2.exe") < old.index("WriteAllBytes"), "planted after the old release is in"
+    assert "WriteAllBytes" not in "".join(by_name["old"] + by_name["station"]), (
+        "planted just before the update: the release before must still serve its page for its station"
+    )
     assert page_script in after and "the update left files of an earlier release in _internal" in after
     assert "-not (Test-Path -LiteralPath $left)" in after and "'_internal\\left-behind.pyd'" in after
 

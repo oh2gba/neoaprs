@@ -386,7 +386,8 @@ export const fr: Catalogue = {
   "messages.clear_chat": "Supprimer les lignes de {name}",
   "messages.cq_title": "CQ",
   "messages.cq_label": "Une ligne pour CQ",
-  "messages.cq_empty": "Aucune ligne pour CQ pour l'instant.",
+  "messages.cq_empty":
+    "CQ est le chat ouvert de cette radio : une ligne écrite ici s'adresse à tous, et chaque station qui l'entend peut la lire et y répondre. Aucune ligne pour l'instant.",
   "messages.count": { one: "{n} conversation", other: "{n} conversations" },
   "messages.delete_all": "Tout supprimer",
   "messages.delete_all_sure": "Vraiment tout supprimer ?",

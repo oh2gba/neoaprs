@@ -31,7 +31,8 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
   "messages.clear_chat": "Eliminar las líneas de {name}",
   "messages.cq_title": "CQ",
   "messages.cq_label": "Una línea para CQ",
-  "messages.cq_empty": "Aún no hay líneas para CQ.",
+  "messages.cq_empty":
+    "CQ es el chat abierto de esta radio: una línea escrita aquí va para todos, y cada estación que la oye puede leerla y responder. Aún no hay líneas.",
   "messages.count": { one: "{n} conversación", other: "{n} conversaciones" },
   "messages.delete_all": "Eliminar todo",
   "messages.delete_all_sure": "¿Eliminar todo de verdad?",

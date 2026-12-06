@@ -41,6 +41,20 @@ describe("ChatBox", () => {
     expect(wrapper.find(".chat-text img").exists()).toBe(false);
   });
 
+  it("puts the day before the first line of each day, since a line shows only its time", async () => {
+    const wrapper = box();
+    await tell(daemon, {
+      chatLines: table(
+        line(1, { at: "2026-10-21T12:00:00Z" }),
+        line(2, { at: "2026-10-21T12:30:00Z" }),
+        line(3, { at: "2026-10-22T09:00:00Z" }),
+      ),
+    });
+    const items = wrapper.findAll(".chat-lines > li");
+    expect(items.map((li) => li.classes()[0])).toEqual(["chat-day", "chat-line", "chat-line", "chat-day", "chat-line"]);
+    expect(wrapper.findAll(".chat-day").map((d) => d.text())).toEqual(["Wed 21 Oct", "Thu 22 Oct"]);
+  });
+
   it("says when nothing was said yet, and that a closed chat is closed, in a line that is always there", async () => {
     const wrapper = box();
     await tell(daemon, { chatLines: table() });

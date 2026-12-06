@@ -579,6 +579,17 @@
 .chat-line.ours {
   background: var(--row-selected);
 }
+/* the day, before its first line */
+.chat-day {
+  margin-top: 6px;
+  padding: 1px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.chat-day:first-child {
+  margin-top: 0;
+}
 .chat-at {
   margin-right: 6px;
   color: var(--muted);
