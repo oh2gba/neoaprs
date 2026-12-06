@@ -54,6 +54,11 @@ def test_a_spectrum_frame_is_the_magic_the_size_the_rate_and_the_floats_and_come
     )
 
 
+def test_a_spectrum_with_a_bin_too_large_to_be_a_level_is_none() -> None:
+    assert parse_spectrum(spectrum_frame([3.0e38] * 512)) is None
+    assert parse_spectrum(spectrum_frame([ms.BIN_MAX_DB] * 512)) is not None
+
+
 def test_a_frame_that_is_no_spectrum_is_none() -> None:
     good = spectrum_frame([0.0] * 16)
     assert parse_spectrum(good) is not None

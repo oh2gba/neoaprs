@@ -172,3 +172,21 @@ def test_on_windows_the_answer_is_in_the_ansi_code_page_the_c_runtime_makes_argv
         ansi = ctypes.create_string_buffer(size)
         ctypes.windll.kernel32.WideCharToMultiByte(0, 0, port, -1, ansi, size, None, None)
         assert identity_answer(port) == b"rig_pathname=" + ansi.value
+
+
+async def test_a_key_down_whose_caller_gave_up_while_the_link_connected_is_never_written(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake, link, _ = await linked()
+    connect = link._connect
+
+    async def slow() -> None:
+        await asyncio.sleep(6.0)
+        await connect()
+
+    monkeypatch.setattr(link, "_connect", slow)
+    with pytest.raises(TimeoutError):
+        await asyncio.wait_for(link.ask(["T 1"], urgent=True), 5.1)
+    monkeypatch.setattr(link, "_connect", connect)
+    assert await link.ask(["T 0"], urgent=True) == ["RPRT 0"]
+    assert "T 1" not in fake.heard() and fake.ptt == 0

@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from neoaprs import mercuryhelper, winchild
+from neoaprs import childprogram, direwolfprogram, mercuryhelper, nodevices, rigprogram, winchild
 from neoaprs.mercuryhelper import Program
 
 
@@ -67,6 +67,7 @@ def test_the_daemon_asks_through_a_disposable_hidden_asker_and_never_touches_a_c
     assert winchild.ask_to_end(4321, asker)
     assert asker.argv[-3:] == ["-m", "neoaprs.winask", "4321"] or asker.argv[-2:] == [winchild.ASKER_FLAG, "4321"]
     assert asker.options["timeout"] == winchild.ASKER_SEC and asker.options["stdin"] == subprocess.DEVNULL
+    assert winchild.ASKER_SEC >= 10.0, "a start of the daemon's own program on a slow machine: not a hard end at once"
     assert asker.options["creationflags"] == getattr(subprocess, "CREATE_NO_WINDOW", 0)
     assert not winchild.ask_to_end(4321, Asker(winchild.ATTACH_FAILED)), "not sent: the hard end follows"
     assert not winchild.ask_to_end(4321, Asker(hangs=True)), "an asker that does not answer is no ask"
@@ -206,3 +207,23 @@ def test_mercury_is_started_in_a_group_of_its_own_to_be_asked_and_direwolf_keeps
 
     assert Program.asked_by_break and not direwolfprogram.Program.asked_by_break
     assert winchild.CTRL_BREAK_EVENT == 1
+
+
+@pytest.mark.parametrize("which", ["direwolf", "rigctld"])
+def test_a_direwolf_or_rigctld_ended_hard_on_windows_has_its_keying_line_lowered_and_one_without_a_line_none(
+    monkeypatch: pytest.MonkeyPatch, which: str
+) -> None:
+    ended: list[int] = []
+    monkeypatch.setattr(childprogram, "end_tree", lambda process, wait_sec: ended.append(process.pid))
+    monkeypatch.setattr(nodevices, "on", lambda: False)
+    program = (
+        direwolfprogram.Program(lambda code, lines: None)
+        if which == "direwolf"
+        else rigprogram.Child(lambda code, lines: None)
+    )
+    port = FakePort()
+    program._end_windows(Process(ends=False), lambda: port)  # type: ignore[arg-type]
+    assert ended == [77] and port.opened_with == []
+    program.keying = "dtr:COM4"
+    program._end_windows(Process(ends=False), lambda: port)  # type: ignore[arg-type]
+    assert ended == [77, 77] and port.opened_with == [("COM4", False, False)]

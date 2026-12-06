@@ -171,6 +171,8 @@ class RigLink:
             await self._connect()
         assert self._streams is not None
         reader, writer = self._streams
+        if ask.future.done():
+            raise RigSilent("its caller gave up while the link connected")
         if ask.unless is not None and ask.unless():
             raise RigBusy()
         try:

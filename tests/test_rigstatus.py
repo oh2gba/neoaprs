@@ -130,6 +130,19 @@ async def test_the_interval_is_the_setting_and_counts_from_the_status_that_went_
     assert len(rig.tnc.sent) == 2
 
 
+async def test_a_clock_set_back_after_a_status_went_out_while_it_was_ahead_waits_no_longer_than_the_interval() -> None:
+    rig = Rig(Turned())
+    await rig.status.poll()
+    rig.clock.step(24 * 3600)  # (the network time was wrong ahead by a day)
+    rig.clock.advance(30 * 60)
+    await rig.status.poll()
+    assert len(rig.tnc.sent) == 2
+    rig.clock.step(-24 * 3600)  # (and is put right)
+    rig.clock.advance(30 * 60)
+    await rig.status.poll()
+    assert len(rig.tnc.sent) == 3
+
+
 async def test_a_radio_without_a_dial_sends_the_template_without_frequency_and_mode() -> None:
     dial = Turned()
     dial.on = False

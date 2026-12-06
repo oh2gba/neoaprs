@@ -113,6 +113,26 @@ async def test_a_second_press_stops_the_tone_early_and_the_keying_test_is_one_qu
         await air.aclose()
 
 
+async def test_tune_pressed_during_the_keying_test_ends_that_test_first_and_tunes_for_its_own_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(mercurytune, "KEY_TEST_SEC", 5.0)
+    monkeypatch.setattr(mercurytune, "TUNE_SEC", 0.3)
+    air = Air(frame_sec=0.2)
+    m, station = await running(tmp_path, air)
+    try:
+        await m.key_test()
+        await until_started(lambda: station.tuned == ["TUNE -60"])
+        await m.tune()
+        assert m.test == "tune"
+        await until_started(lambda: station.tuned == ["TUNE -60", "TUNE OFF", "TUNE -15"])
+        await until_started(lambda: m.test == "")
+        await until_started(lambda: station.tuned[3:] == ["TUNE OFF"])
+    finally:
+        await m.stop()
+        await air.aclose()
+
+
 async def test_the_keying_test_of_a_radio_that_keys_on_audio_sends_the_tune_tone_and_of_a_line_stays_quiet(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

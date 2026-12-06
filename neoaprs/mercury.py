@@ -1,5 +1,5 @@
 """Mercury, the Rhizomatica HF modem: constants, keying, command line, configuration, output.
-Pure values and functions, no I/O; mercuryhelper.py and mercurycontrol.py run the program.
+Pure values and functions, no I/O; mercurymodem.py runs the program.
 The mode is fixed at DATAC3; a frame carries 126 bytes, 3 of them header (see `overflow`).
 """
 

@@ -85,7 +85,7 @@ def kernel32() -> Any:
 
 Steps = list[dict[str, Any]]
 # How long the asker has to say it sent the event (a few calls, but a process start on a slow machine).
-ASKER_SEC = 2.0
+ASKER_SEC = 10.0
 # The asker's exit codes (neoaprs/winask.py)
 SENT, BAD_ARGUMENT, ATTACH_FAILED, EVENT_FAILED = 0, 2, 3, 4
 ASKER_FLAG = "--winask"  # the frozen programs' entry starts the asker on this first argument

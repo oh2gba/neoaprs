@@ -27,7 +27,8 @@ TRANSMITTING = Reason("the radio is transmitting", "radio.transmitting")
 CHANNEL_BUSY = Reason("the channel is busy", "radio.channel_busy")
 AUTO_STALE_SEC = 1.0
 LEARNT = ": a lasting change of the noise, now taken as the quiet channel"
-# A `PTT ON` without `PTT OFF` for this long is not believed (a choice, not a measurement).
+# A `PTT ON` without `PTT OFF` for this long, no test on, is not believed, and the program is ended
+# (a choice, not a measurement).
 KEYED_MAX_SEC = 2 * FRAME_SEC + 5.0
 # A frame handed to Mercury and not keyed for this long since the last hand or PTT is not believed waiting.
 HANDED_MAX_SEC = KEYED_MAX_SEC
@@ -42,6 +43,10 @@ class Channel:
         raise NotImplementedError
 
     def _rig_release(self) -> None:
+        raise NotImplementedError
+
+    def _watch_keyed(self) -> None:
+        """A key-down began: end the program if it lasts too long."""
         raise NotImplementedError
 
     def _rig_limit(self) -> float:
@@ -109,6 +114,7 @@ class Channel:
             if not self.test and self._keyed_upto < self._handed:
                 self._keyed_upto += 1
             self._told_long.discard("keyed")
+            self._watch_keyed()
         elif not on and self.keyed:
             what = {"tune": "the tune tone", "key": "the keying test"}.get(self.test, f"frame {self.frames_keyed}")
             log.info("Mercury: the radio was keyed for %.1f s (%s)", now - self._keyed_since, what)

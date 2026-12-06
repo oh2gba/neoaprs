@@ -167,13 +167,14 @@ class RigStatus:
             )
         return found
 
-    def _counts_from(self, id: RadioId) -> datetime | None:
+    def _counts_from(self, id: RadioId, now: datetime) -> datetime | None:
         """Return when the radio's interval counts from: its last timed slot or send, else when it joined.
 
-        None means due from the start."""
-        if (own := self._anchors.get(id) or self.sent_on.get(id)) is not None:
+        None means due from the start; a time after `now` (the clock was set back since) counts for nothing."""
+        if (own := self._anchors.get(id) or self.sent_on.get(id)) is not None and own <= now:
             return own
-        return self._joined.setdefault(id, self.last_sent_at)
+        joined = self._joined.setdefault(id, self.last_sent_at)
+        return joined if joined is None or joined <= now else None
 
     def _due_at(self, id: RadioId, radio: AirRadio | None, minutes: int) -> datetime:
         """Return when the radio's next timed report goes: in its slot, never before the start, after its pause."""
@@ -181,7 +182,7 @@ class RigStatus:
         if self._started is None or now < self._started:  # a clock set back starts the wait anew
             self._started = now
             self._up_at.clear()
-        since = self._counts_from(id)
+        since = self._counts_from(id, now)
         slot = self._started if since is None else max(since + timedelta(minutes=minutes), self._started)
         most = 0 if radio is None else radio.limits.beacon_jitter_sec
         if most > 0 and id not in self._shares:

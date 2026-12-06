@@ -41,7 +41,7 @@ and the tail of flags is all the room that delay has. With Direwolf's own 100 ms
 
 Keyed through a rig program (the keying `flrig` or `rigctld`), the configuration has no `PTT` line, as for VOX, and `TXDELAY 40`: 400 ms of flags (`direwolf.RIG_TXDELAY_MS`). NeoAPRS keys the
 rig on the line `PTT 0 = 1` that `-d o` prints at `ptt_set` (before any method is looked at, so with no PTT method too, and in the `-x` runs of Tune and Test) and lets it go on `PTT 0 = 0` (`rigkeyer.py`).
-The line is flushed as it is printed (flush.patch), on every system, and `-q d` prints no text of a heard station, so no station on the air can make one. NeoAPRS's own latency from the line to the program's
+The line is flushed as it is printed (flush.patch), on every system, and the line of a frame heard or sent, which holds the frame's text, begins with its channel in brackets (`[0.3] `, `[0L] `) and is passed over (`direwolf.frame_line`), so no station on the air can make one. NeoAPRS's own latency from the line to the program's
 key-down is a few milliseconds; the 100 ms added to Direwolf's 300 are for the program's command to the radio and its relay. A key-down lasts at most TXDELAY, TXTAIL and the time of the largest frame
 (330 bytes with every bit stuffed, 2.6 s at 1200 baud, 10.6 s at 300) for each frame handed since the last one, and a second (`direwolf.keyed_limit`); a frame handed while keyed lengthens it by one frame.
 

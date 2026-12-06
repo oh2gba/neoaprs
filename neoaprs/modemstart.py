@@ -17,6 +17,7 @@ from .tasks import TaskSet
 CARD_WAIT_SEC = 2.0  # how often a held card is read again
 PROBE_SEC = 3.0  # a run without keying that is up this long with no audio error shows the card opens
 PROBE_LIMIT_SEC = 30.0  # a run without keying not up by then (loop time) is ended and tried again after the back-off
+RUN_LIMIT_SEC = PROBE_LIMIT_SEC  # the same for a run with keying
 CLOSE_WAIT_SEC, CLOSE_POLL_SEC = 2.0, 0.1
 CARD_IN_USE = "the sound card is in use by another program"
 CARD_IN_USE_REASON = "sound_card_in_use"
@@ -64,6 +65,8 @@ class StartGuard:
         self.probing = False  # the run now is one without keying
         self._probe_came = False  # the run without keying is up
         self._told: set[str] = set()  # what this wait said in the log already
+        self._runs = 0  # the runs given a limit, so that a limit is only that run's
+        self._run_came = False  # the run now came up
 
     def _guard_fresh(self) -> None:
         """A new start of the radio: the card is tried with its keying first."""
@@ -73,6 +76,7 @@ class StartGuard:
     def _guard_ran(self) -> None:
         """The program runs for real: the wait is over."""
         self._told.clear()
+        self._run_came = True
 
     def _first(self, what: str) -> bool:
         if what in self._told:
@@ -161,6 +165,25 @@ class StartGuard:
         await self._end_probe()
         if not self._probe_stale(generation, wait):
             await self._launch()
+
+    # ---- every run with keying
+    def _limit_run(self) -> None:
+        """Give the run just started RUN_LIMIT_SEC to come up."""
+        self._runs += 1
+        self._run_came = False
+        self._tasks.spawn(
+            self._run_limit(self._generation, self._waits, self._runs), f"{self.PROGRAM.lower()}-run-limit"
+        )
+
+    async def _run_limit(self, generation: int, wait: int, run: int) -> None:
+        await asyncio.sleep(RUN_LIMIT_SEC)
+        if self._probe_stale(generation, wait) or run != self._runs or self._run_came or self.probing:
+            return
+        self.LOG.warning(
+            "%s did not come up within %g s: it is ended and started again later", self.PROGRAM, RUN_LIMIT_SEC
+        )
+        self._stop_run_later(f"{self.PROGRAM.lower()}-run-stop")
+        self._gone(f"{self.PROGRAM} did not come up", "not_started")
 
     # ---- the keying port and the card around a run
     async def _park(self, keying: Keying) -> None:

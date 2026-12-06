@@ -75,11 +75,11 @@ class Tuning:
 
     async def _begin(self, test: str, seconds: float) -> None:
         program = self._program_to_run()
-        if program is None or (self.state != "running" and not self.test):
+        if program is None:
             raise CodedError(NOT_RUNNING, "hf.not_running")
-        if self.keyed and not self.test:
-            raise CodedError(f"the radio is not free: {TRANSMITTING}", "hf.held", held="transmitting")
+        self._refuse()
         async with self._swapping:
+            self._refuse()  # (the run may have ended while a swap held the lock)
             await self._cancel_test()
             drain, self.test = not self.test, test
             self.changed.emit()
@@ -94,6 +94,12 @@ class Tuning:
             await self._run(program, test)
             self._test_task = self._tasks.spawn(self._end_after(seconds, self._generation), "direwolf-test")
 
+    def _refuse(self) -> None:
+        if self.state != "running" and not self.test:
+            raise CodedError(NOT_RUNNING, "hf.not_running")
+        if self.keyed and not self.test:
+            raise CodedError(f"the radio is not free: {TRANSMITTING}", "hf.held", held="transmitting")
+
     async def _stopped(self, drain: bool) -> bool:
         """Stop the program, first letting it send held frames if `drain`.
 
@@ -106,6 +112,9 @@ class Tuning:
             await asyncio.to_thread(self._program.stop)
         if generation != self._generation or self.state not in ("starting", "running"):
             log.info("Direwolf: the radio was stopped or started again meanwhile: the swap is given up")
+            if generation == self._generation and self.test:
+                self.test = ""
+                self.changed.emit()
             return False
         self._rig_release()
         self.keyed = self.busy = False

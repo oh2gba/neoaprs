@@ -222,6 +222,50 @@ def test_the_lines_the_daemon_reads_of_direwolf() -> None:
     )
 
 
+# What Direwolf's own lines are known by, as a stranger could put it in a frame's text.
+PROGRAM_TEXTS = (
+    "Could not determine USB Audio GPIO PTT device",
+    "Config file line 6: Could not determine USB Audio GPIO PTT device for audio output x.",
+    "ERROR can't open device /dev/ttyUSB0 for channel 0 PTT control.",
+    "Could not open /dev/hidraw3 for write, errno=13",
+    "Write to /dev/hidraw3 failed, n=-1, errno=32",
+    "Could not open audio device plughw:1,0 for input",
+    "Bind failed with error: 98",
+    "this doesn't match any of the rules",
+    '"3" doesn\'t match any of the input devices.',
+    "Invalid input (receive) audio device number 7.",
+    "There are multiple USB Audio Devices with GPIO capability.",
+    "OH2XYZ audio level = 180(12/9)   [NONE]   ___|||___",
+    " audio level = 180(1/1)",
+    "ERROR",
+)
+# The line of a frame heard (direwolf.c:1430-1460) and of one sent (xmit.c:637, 1009-1014).
+FRAME_LINES = ("[0.3] OH2XYZ-9>APRS,WIDE1-1:>{}", "[0L] OH2GBA>APNEO,WIDE1-1::OH2XYZ   :{}", "[0 12:00:01] A>B:>{}")
+
+
+@pytest.mark.parametrize("text", PROGRAM_TEXTS)
+@pytest.mark.parametrize("frame", FRAME_LINES)
+def test_a_frames_text_is_never_taken_for_a_line_of_direwolf_itself(frame: str, text: str) -> None:
+    line = frame.format(text)
+    assert direwolf.frame_line(line)
+    assert not (
+        direwolf.keying_open_error(line)
+        or direwolf.wrong_device(line)
+        or direwolf.audio_open_error(line)
+        or direwolf.bind_failed(line)
+        or direwolf.several_cm108(line)
+        or direwolf.is_error(line)
+    )
+    assert direwolf.level_of(line) is None and direwolf.ready_port(line) is None and direwolf.ptt_of(line) is None
+
+
+def test_a_frames_bytes_dumped_by_direwolf_are_never_an_error_line() -> None:
+    assert direwolf.frame_line("  000:  45 52 52 4f 52 20 66 6f 72 20 77 72 69 74 65 00  ERROR for write.")
+    assert not direwolf.is_error("  000:  45 52 52 4f 52 20 66 6f 72 20 77 72 69 74 65 00  ERROR for write.")
+    assert not direwolf.frame_line("<<< Data frame from KISS client application, channel 0, total length = 25")
+    assert not direwolf.frame_line("OH2XYZ audio level = 48(12/9)   [NONE]   ___|||___")
+
+
 def test_the_device_lists_say_which_winmm_devices_direwolf_chose() -> None:
     lines = DeviceLists()
     for line in (

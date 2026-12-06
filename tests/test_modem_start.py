@@ -16,13 +16,15 @@ import pytest
 
 from neoaprs import cardbusy, direwolfmodem, keyingport, mercurymodem, mercuryruns, modemstart
 from neoaprs.config import Config
+from neoaprs.direwolfmodem import DirewolfModem
 from neoaprs.mercury import Keying
+from neoaprs.mercuryclaims import radio_folder
 from neoaprs.mercuryhelper import PortsTaken
 from neoaprs.mercurymodem import Mercury
 from neoaprs.mercuryruns import PORTS_TAKEN
 from neoaprs.modemstart import CARD_WAIT_SEC, CLOSE_POLL_SEC, PROBE_SEC
 from neoaprs.source import MODEM_NOT_RUNNING, Backoff
-from tests.support import fakemercury
+from tests.support import fakedirewolf, fakemercury
 from tests.support.clock import FixedClock
 from tests.support.env import until_started
 from tests.support.fakemercury import of_radio
@@ -46,6 +48,7 @@ def _ports_of_this_test(monkeypatch: pytest.MonkeyPatch) -> None:
     # (a run without keying is ended after this many real seconds if it is not up: a slow machine starts the
     # program later than 30 s, and the run is made once more; the test that needs the limit sets its own)
     monkeypatch.setattr(modemstart, "PROBE_LIMIT_SEC", 3600.0)
+    monkeypatch.setattr(modemstart, "RUN_LIMIT_SEC", 3600.0)
 
 
 class Pauses:
@@ -373,5 +376,51 @@ async def test_a_run_without_keying_whose_control_port_never_answers_is_ended_an
         kinds = [keyed_by(argv) for argv in argvs]
         # (on a loaded machine a run without keying that is slow to start is ended as well: one "none" more)
         assert kinds[0] == kinds[-1] == "serial" and len(kinds) >= 4 and set(kinds[1:-1]) == {"none"}, kinds
+    finally:
+        await m.stop()
+
+
+SILENT = [sys.executable, "-c", "import time; time.sleep(600)"]
+
+
+async def test_a_mercury_that_neither_comes_up_nor_ends_is_ended_and_started_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(modemstart, "RUN_LIMIT_SEC", 1.0)
+    parks(monkeypatch)
+    programs = iter([SILENT])
+    m = modem(tmp_path, finder=lambda: next(programs, fakemercury.program()))
+    argvs = runs_of(m)
+    await m.start(HF)
+    try:
+        await until_started(lambda: m.reason == "not_started")
+        assert m.state == "waiting" and len(argvs) == 1
+        await until_started(lambda: m.running)
+        assert len(argvs) == 2 and m.starts == 2
+    finally:
+        await m.stop()
+
+
+async def test_a_direwolf_that_neither_comes_up_nor_ends_is_ended_and_started_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(modemstart, "RUN_LIMIT_SEC", 1.0)
+    monkeypatch.setattr(direwolfmodem, "_numbers_of", lambda name: (1, 1))
+    parks(monkeypatch)
+    programs = iter([[sys.executable, "-c", "import sys; sys.stdin.read()"]])  # (it ends when its input closes)
+    m = DirewolfModem(
+        radio_folder(tmp_path, 3),
+        finder=lambda: next(programs, fakedirewolf.program()),
+        backoff=QUICK,
+        holder=3,
+        lister=fakemercury.program,
+    )
+    m.ports = lambda: []
+    await m.start("plughw:1,0", "vox", 0)
+    try:
+        await until_started(lambda: m.reason == "not_started")
+        assert m.state == "waiting" and m.starts == 1
+        await until_started(lambda: m.state == "running")
+        assert m.starts == 2
     finally:
         await m.stop()

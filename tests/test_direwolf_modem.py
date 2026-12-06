@@ -29,6 +29,7 @@ from neoaprs.claims import Claim, Claims
 from neoaprs.coded import CodedError
 from neoaprs.direwolf import CONF_FILE, PID_FILE, PORT_TRIES, adevice
 from neoaprs.direwolfmodem import (
+    KEYED_TOO_LONG,
     KEYING_FAILED,
     NOT_INSTALLED,
     OPEN_TO_NETWORK,
@@ -51,6 +52,7 @@ from tests.support.env import remember_stop, until, until_started
 from tests.support.fakemercury import of_radio
 from tests.support.modemports import base_of_this_test, own_ports
 from tests.support.radioconfig import with_radio
+from tests.test_direwolf import FRAME_LINES, PROGRAM_TEXTS
 from tests.test_mercury_modem import HF
 
 QUICK = Backoff([0.1, 0.1])
@@ -244,6 +246,59 @@ async def test_the_level_now_comes_ten_times_a_second_apart_from_the_row_and_nev
     await until(lambda: heard == [23, None])
     assert m.level_now.value is None
     assert not [record for record in caplog.records if "RXLEVEL" in record.getMessage()]
+
+
+@pytest.mark.parametrize("windows", [False, True], ids=["linux", "windows"])
+async def test_a_frame_heard_or_sent_whose_text_is_a_direwolf_error_changes_nothing(
+    tmp_path: Path, windows: bool
+) -> None:
+    m = modem(tmp_path)
+    await m.start(CARD, "rts:/dev/ttyUSB7", 0)
+    await running(m)
+    m.windows = windows
+    level, starts, pid = m.rx_level, m.starts, m._program.pid
+    for frame in FRAME_LINES:
+        for text in PROGRAM_TEXTS:
+            m._line(frame.format(text))
+    await asyncio.sleep(0.2)
+    assert (m.state, m.problem, m.reason, m._ending) == ("running", "", "", "")
+    assert (m.rx_level, m.starts, m._program.pid) == (level, starts, pid) and _alive(pid)
+    await m.stop()
+
+
+async def test_a_key_down_longer_than_its_frames_ends_direwolf_and_starts_it_again_and_a_short_one_does_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    m = modem(tmp_path)
+    await m.start(CARD, "rts:/dev/ttyUSB7", 0)
+    await running(m)
+    monkeypatch.setattr(m, "_rig_limit", lambda frames: 0.3)
+    m._line("PTT 0 = 1")
+    m._line("PTT 0 = 0")
+    await asyncio.sleep(0.5)
+    assert m.state == "running" and m.starts == 1
+    m._line("PTT 0 = 1")
+    await until_started(lambda: m.problem == KEYED_TOO_LONG)
+    assert m.state == "waiting" and not m.keyed
+    await until_started(lambda: m.state == "running" and m.starts == 2)
+    await m.stop()
+
+
+async def test_tune_pressed_while_a_swap_holds_the_radio_and_the_run_fails_meanwhile_is_refused_and_leaves_no_test(
+    tmp_path: Path,
+) -> None:
+    m = modem(tmp_path)
+    await m.start(CARD, "vox", 0)
+    await running(m)
+    async with m._swapping:
+        pressed = asyncio.ensure_future(m.tune())
+        await asyncio.sleep(0.05)
+        m._end_run(KEYED_TOO_LONG, "stopped", "PTT 0 = 1")
+    with pytest.raises(CodedError) as refused:
+        await pressed
+    assert refused.value.code == "hf.not_running" and m.test == ""
+    await until_started(lambda: m.state == "running" and m.starts == 2)
+    await m.stop()
 
 
 async def test_only_the_first_ready_line_of_a_start_tells_the_line_to_come(tmp_path: Path) -> None:

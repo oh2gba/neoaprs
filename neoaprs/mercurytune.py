@@ -70,8 +70,16 @@ class Tuning:
                 "hf.held",
                 held="busy" if code_of(why)[0] == "radio.channel_busy" else "transmitting",
             )
-        await self._cancel_test()
-        if not self._write(tune_command(level_dbfs)):
+        # Mercury refuses a TUNE while one runs: the test on is ended first; if it cannot be, it runs on to its end
+        was = self.test
+        ended = not was or self._write(TUNE_OFF)
+        written = ended and self._write(tune_command(level_dbfs))
+        if ended:
+            await self._cancel_test()
+        if not written:
+            if was and ended:
+                self._forget_test()
+                self.changed.emit()
             log.info("Mercury: %s was refused: the control port is not open", name)
             raise CodedError("the Mercury radio is not running", "hf.not_running")
         self.test = test

@@ -54,6 +54,7 @@ LEVEL_GOOD_DBFS = (-55, -25)
 TX_GAIN_MIN_DB = -20
 TX_GAIN_MAX_DB = 20
 PEAK_CLIP_DBFS = 0.0
+BIN_MAX_DB = 200.0  # a bin above this is no measurement: 10 ** (v / 10) would overflow
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,7 @@ class Spectrum:
 def parse_spectrum(frame: bytes) -> Spectrum | None:
     """Return the spectrum in a binary UI frame, or None if it is not one.
 
-    A NaN or +inf bin rejects the frame; -inf is silence and stays.
+    A NaN bin or one above BIN_MAX_DB rejects the frame; -inf is silence and stays.
     """
     if len(frame) < SPECTRUM_HEADER.size:
         return None
@@ -81,7 +82,7 @@ def parse_spectrum(frame: bytes) -> Spectrum | None:
     ):
         return None
     db = struct.unpack_from(f"<{bins}f", frame, SPECTRUM_HEADER.size)
-    return None if any(math.isnan(v) or v == math.inf for v in db) else Spectrum(rate, db)
+    return None if any(math.isnan(v) or v > BIN_MAX_DB for v in db) else Spectrum(rate, db)
 
 
 def spectrum_frame(db: list[float], sample_rate: int = 8000) -> bytes:

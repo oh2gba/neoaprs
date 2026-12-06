@@ -193,7 +193,7 @@ def choose_keying(card_name: str, ports: Sequence[SerialPort], tied: Sequence[st
 
 _READY = re.compile(r"^Ready to accept KISS TCP client application \d+ on port (\d{1,5})(?!\d)")
 _PORT_TAKEN = re.compile(r"^Some other application is probably already using port (\d+)")
-_LEVEL = re.compile(r" audio level = (\d{1,9})\(|receive audio level CH0 (\d{1,9})(?!\d)")
+_LEVEL = re.compile(r"^[^\[\s].*? audio level = (\d{1,9})\(|^ADEVICE\d+: .*receive audio level CH0 (\d{1,9})(?!\d)")
 _LEVEL_NOW = re.compile(r"^RXLEVEL 0 = (\d{1,9})$")
 _PTT = re.compile(r"^PTT (\d+) = ([01])$")
 _DCD = re.compile(r"^DCD (\d+) = ([01])$")
@@ -203,14 +203,13 @@ _AUDIO_FAILED = ("Could not open audio device", "Pointless to continue without a
 # writable (cm108.c:1013, 948, 1059).
 _KEYING_FAILED = re.compile(
     r"^ERROR can't open device .* for channel \d+ PTT control"
-    r"|Could not determine USB Audio GPIO PTT device"
+    r"|^Config file line \d+: Could not determine USB Audio GPIO PTT device"
     r"|^Could not open \S+ for write"
     r"|^Write to \S+ failed, n="
 )
-_WRONG_DEVICE = (
-    "doesn't match any of the",
-    "Invalid input (receive) audio device",
-    "Invalid output (transmit) audio device",
+_WRONG_DEVICE = re.compile(
+    r'^".*" doesn\'t match any of the (?:input|output) devices'
+    r"|^Invalid (?:input \(receive\)|output \(transmit\)) audio device"
 )
 SEVERAL_CM108 = "There are multiple USB Audio Devices with GPIO capability."
 _ERRORS = (
@@ -218,7 +217,9 @@ _ERRORS = (
     "Bind failed with error",
     "Some other application is probably already using port",
     "ERROR",
-    *_WRONG_DEVICE,
+    "doesn't match any of the",
+    "Invalid input (receive) audio device",
+    "Invalid output (transmit) audio device",
     SEVERAL_CM108,
     "Could not determine USB Audio GPIO PTT device",
     "for write",
@@ -226,9 +227,16 @@ _ERRORS = (
 )
 
 
+# The line of a frame heard (direwolf.c:1430-1460) or sent (xmit.c:637, 1009-1014), and a row of a frame's bytes
+# (kiss_frame.c:938-972): their text is the sender's, never the program's own.
+_FRAME_LINE = re.compile(r"^\[\d+[^\]]*\] |^  [0-9a-f]{3}: ")
 # `-d n` prints a frame from the client, then its bytes (kiss_frame.c:464, 938-972).
 _KISS_FROM_CLIENT = "<<< Data frame from KISS client application"
 _KISS_DUMP = re.compile(r"^(?:<<<|>>>) .* KISS client application|^  [0-9a-f]{3}: ( [0-9a-f]{2}){1,16}")
+
+
+def frame_line(line: str) -> bool:
+    return _FRAME_LINE.match(line) is not None
 
 
 def kiss_from_client(line: str) -> bool:
@@ -254,12 +262,12 @@ def audio_open_error(line: str) -> bool:
 
 
 def keying_open_error(line: str) -> bool:
-    return _KEYING_FAILED.search(line) is not None
+    return _KEYING_FAILED.match(line) is not None
 
 
 def wrong_device(line: str) -> bool:
     """Windows: return whether the numbers matched no device (audio_win.c:336-390)."""
-    return any(words in line for words in _WRONG_DEVICE)
+    return _WRONG_DEVICE.match(line) is not None
 
 
 def several_cm108(line: str) -> bool:
@@ -268,7 +276,7 @@ def several_cm108(line: str) -> bool:
 
 
 def level_of(line: str) -> int | None:
-    m = _LEVEL.search(line)
+    m = _LEVEL.match(line)
     return int(m.group(1) or m.group(2)) if m else None
 
 
@@ -288,7 +296,7 @@ def dcd_of(line: str) -> bool | None:
 
 
 def is_error(line: str) -> bool:
-    return any(words in line for words in _ERRORS)
+    return not frame_line(line) and any(words in line for words in _ERRORS)
 
 
 @dataclass

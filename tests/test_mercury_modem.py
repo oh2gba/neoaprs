@@ -21,7 +21,7 @@ from neoaprs import airpack, ax25, kiss
 from dataclasses import replace
 
 from neoaprs.config import DEFAULTS, Config
-from neoaprs.mercury import BROADCAST_PORT, CONTROL_OFFSET, Keying, SerialPort, SoundCard
+from neoaprs.mercury import BROADCAST_PORT, CONTROL_OFFSET, ControlEvent, Keying, SerialPort, SoundCard
 from neoaprs.mercurycontrol import EMPTY, HELD, ControlLine
 from neoaprs import bundled, childprogram, mercurycontrol, mercuryhelper, mercurymodem, modemstate, soundserver
 from neoaprs.mercuryhelper import environment, find, free_ports, list_sound_cards, pair_free
@@ -645,6 +645,40 @@ async def test_the_control_lines_of_a_station_are_the_hold_and_the_words_of_the_
         assert station.control_connections == 2
     finally:
         await m.stop()
+        await air.aclose()
+
+
+async def test_a_ptt_on_that_never_ends_ends_our_own_mercury_and_starts_it_again_but_not_one_run_by_something_else(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(mercurymodem, "KEYED_MAX_SEC", 0.3)
+    m = modem(tmp_path)
+    await m.start(HF)
+    try:
+        await until_started(lambda: m.state == "running")
+        m._event(ControlEvent("ptt", on=True))
+        m._event(ControlEvent("ptt", on=False))
+        await asyncio.sleep(0.5)
+        assert m.state == "running" and m.starts == 1
+        m._event(ControlEvent("ptt", on=True))
+        await until_started(lambda: m.problem == mercurymodem.KEYED_TOO_LONG)
+        assert m.state == "waiting" and not m.keyed
+        await until_started(lambda: m.state == "running" and m.starts == 2)
+    finally:
+        await stopped(m)
+    air = Air(frame_sec=0.3)
+    station = air.station()
+    await air.start()
+    other = modem(tmp_path)
+    try:
+        await other.start(HF, attach=station.url)
+        await until_started(lambda: other.state == "running")
+        station.say_control("PTT ON")
+        await until_started(lambda: other.keyed)
+        await asyncio.sleep(0.5)
+        assert other.state == "running" and other.keyed
+    finally:
+        await other.stop()
         await air.aclose()
 
 

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import childprogram, controller, hamlib, keyingport, rigprogram
+from neoaprs import childprogram, controller, hamlib, keyingport, riglink, rigprogram
 from neoaprs.riglink import IDENTITY
 from neoaprs.rigmodels import DUMMY, models
 from neoaprs.rigprogram import PID_FILE, RigFailed, RigProgram
@@ -247,3 +247,21 @@ def test_a_short_name_of_the_shipped_rigctld_is_the_same_file(tmp_path: Path) ->
         pytest.skip("this volume has no short names")
     assert buffer.value != str(program) or pytest.skip("this volume has no short names")
     assert childprogram.image_is(buffer.value, program)
+
+
+async def test_a_folder_or_a_port_the_system_refuses_is_a_failed_start_to_be_tried_again(tmp_path: Path) -> None:
+    def no_port() -> int:
+        raise OSError(98, "Address already in use")
+
+    program = program_of(tmp_path, fakerig.program(), choose_port=no_port)
+    with pytest.raises(RigFailed):
+        await program.start(models()[DUMMY], CAT, None, "", tmp_path)
+    (tmp_path / "file").write_text("")
+    program = program_of(tmp_path, fakerig.program())
+    with pytest.raises(RigFailed):
+        await program.start(models()[DUMMY], CAT, None, "", tmp_path / "file" / "radio")
+    assert fakerig.runs(tmp_path) == []
+
+
+def test_rigctld_is_given_longer_to_listen_than_one_open_of_a_silent_radio_takes() -> None:
+    assert rigprogram.LISTEN_SEC > riglink.LINK_ANSWER_SEC

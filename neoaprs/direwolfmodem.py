@@ -7,6 +7,7 @@ Tune and the keying test are its `-x` runs: stop the modem, run, start it again 
 import asyncio
 import logging
 import sys
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,7 @@ from .direwolf import (
 )
 from .direwolf import (
     dcd_of,
+    frame_line,
     keying_open_error,
     kiss_from_client,
     level_of,
@@ -77,6 +79,7 @@ SOUND_CARD_NOT_FOUND = (
     "the sound card is not among the devices Windows lists for Direwolf: choose another one in the Sound card field"
 )
 KEYING_FAILED = "the keying device could not be opened: choose another way of keying"
+KEYED_TOO_LONG = "Direwolf kept the radio keyed too long and is started again"
 SEVERAL_CM108 = "several sound chips could be keyed by CM108: choose another way of keying"
 PORT_TAKEN = "the KISS port was taken by another program: another one is chosen"
 STATES = ("stopped", "starting", "running", "waiting")
@@ -293,6 +296,7 @@ class DirewolfModem(RigFollow, ProbeHold, Tuning, StartGuard, ModemLife, SoundSe
         except ValueError as e:
             return self._failed(str(e), "not_started")
         self._lists, self._ending, self._listens, self._handed, self._keyed_upto = DeviceLists(), "", False, 0, 0
+        self._program.keying = keying.text if keying.kind in ("rts", "dtr") else ""
         await self._park(keying)
         if generation != self._generation:
             return
@@ -307,7 +311,10 @@ class DirewolfModem(RigFollow, ProbeHold, Tuning, StartGuard, ModemLife, SoundSe
         self._watch_server(lambda why: self._end_run(SOUND_CARD_FAILED, "sound_card", why))
         if self.probing:
             self.changed.emit()
-        if test or self._after_test or self.probing:
+        if test or self.probing:
+            return
+        self._limit_run()
+        if self._after_test:
             return
         self.starts += 1
         if self.state == "waiting":
@@ -356,7 +363,7 @@ class DirewolfModem(RigFollow, ProbeHold, Tuning, StartGuard, ModemLife, SoundSe
     # ---- what the program says
     def _line(self, line: str) -> None:
         """Handle one line of the program, on the loop."""
-        if self.state == "stopped" or self._ending:
+        if self.state == "stopped" or self._ending or frame_line(line):
             return
         if self.windows and self._windows_line(line):
             return
@@ -386,11 +393,23 @@ class DirewolfModem(RigFollow, ProbeHold, Tuning, StartGuard, ModemLife, SoundSe
         if keyed and not self.keyed:
             self.frames_keyed += 1
             self._rig_ptt(True, self._rig_limit(self._handed - self._keyed_upto))
+            self._tasks.spawn(
+                self._keyed_limit(self._generation, self.frames_keyed, self._keyed_upto, time.monotonic()),
+                "direwolf-keyed-limit",
+            )
             self._keyed_upto = self._handed
         elif not keyed:
             self._rig_ptt(False, 0.0)
         self.keyed = keyed
         self.changed.emit()
+
+    async def _keyed_limit(self, generation: int, keying: int, before: int, since: float) -> None:
+        """End the run when one key-down outlasts the time of its frames or test: its end lowers the line."""
+        while (left := since + self._rig_limit(self._handed - before) - time.monotonic()) > 0:
+            await asyncio.sleep(left)
+            if generation != self._generation or keying != self.frames_keyed or not self.keyed:
+                return
+        self._end_run(KEYED_TOO_LONG, "stopped", "PTT 0 = 1")
 
     def _windows_line(self, line: str) -> bool:
         """Windows: return whether the line ended the run (another device chosen, several CM108)."""

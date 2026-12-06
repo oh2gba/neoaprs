@@ -12,18 +12,20 @@ import subprocess
 import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
 from . import childprogram, hamlib, keyingport, nodevices, tcplisten
 from .childprogram import Command
 from .rigmodels import Line, RigModel
 from .rigsetting import SERIAL_DEVICE
+from .source import os_error_text
 
 log = logging.getLogger("neoaprs.rig")
 program_log = logging.getLogger("neoaprs.rig.program")
 
 PID_FILE = "rig.pid"
 EXIT_SEC = 2.0  # a rigctld that cannot listen ends within this
-LISTEN_SEC = 5.0
+LISTEN_SEC = 15.0  # it opens the rig before it listens: a silent radio's open (riglink.LINK_ANSWER_SEC) fits
 POLL_SEC = 0.1
 TRIES = 3
 STOP_WAIT_SEC = 3.0
@@ -104,13 +106,19 @@ class Child(childprogram.Program):
 
     def __init__(self, on_ended: Callable[[int | None, list[str]], None]) -> None:
         super().__init__(on_ended, log, program_log)
+        self.keying = ""  # `rts:COM3` or `dtr:COM3` when the CAT port's line keys, lowered after the end on Windows
 
     def _end(self, process: subprocess.Popen[str]) -> None:
         """POSIX: SIGTERM (rigctld's handler ends its loops), then kill; Windows: end the tree at once."""
         if sys.platform == "win32":
-            childprogram.end_tree(process, STOP_WAIT_SEC)
+            self._end_windows(process)
         elif not self.ask(process, signal.SIGTERM, STOP_WAIT_SEC):
             self.kill(process)
+
+    def _end_windows(self, process: subprocess.Popen[str], port: Any = None) -> None:
+        """End the tree; the keying line a killed rigctld may leave up is lowered."""
+        childprogram.end_tree(process, STOP_WAIT_SEC)
+        childprogram.lower_line(self.keying, port)
 
 
 class RigProgram:
@@ -151,6 +159,14 @@ class RigProgram:
         program = self._finder()
         if program is None:
             raise NoProgram(f"there is no rigctld in this installation ({hamlib.expected_program()})")
+        try:
+            return await self._start(program, model, cat_port, speed, line, home)
+        except OSError as e:  # its folder, a free port, the park
+            raise RigFailed(f"rigctld could not be started: {os_error_text(e)}") from None
+
+    async def _start(
+        self, program: Command, model: RigModel, cat_port: str, speed: int | None, line: Line, home: Path
+    ) -> int:
         await asyncio.to_thread(home.mkdir, parents=True, exist_ok=True)
         await asyncio.to_thread(end_stale, home / PID_FILE)
         why = ""
@@ -158,6 +174,7 @@ class RigProgram:
             port = self._choose_port()
             argv = hamlib.command(program, model, cat_port, speed, port, line)
             self._exited, self._code, self._started = asyncio.Event(), None, False
+            self._child.keying = f"{line}:{cat_port}" if line else ""
             if line:
                 await asyncio.to_thread(keyingport.park, cat_port)
             try:

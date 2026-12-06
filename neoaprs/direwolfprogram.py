@@ -13,6 +13,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from . import childprogram
 from .bundled import tools_dir
@@ -113,6 +114,7 @@ class Program(childprogram.Program):
     ) -> None:
         super().__init__(on_ended, log, direwolf_log, stdin_pipe=True)
         self._on_line = on_line
+        self.keying = ""  # `rts:COM3` or `dtr:COM3` of the run, lowered after a hard end on Windows
         self.level_now = LevelNow()
 
     def _heard(self, line: str, post: childprogram.Post) -> None:
@@ -146,9 +148,14 @@ class Program(childprogram.Program):
         if childprogram.waited(process, STOP_WAIT_SEC):
             return
         if sys.platform == "win32":
-            childprogram.end_tree(process, STOP_WAIT_SEC)
+            self._end_windows(process)
         elif not self.ask(process, signal.SIGINT, STOP_WAIT_SEC):
             self.kill(process)
+
+    def _end_windows(self, process: subprocess.Popen[str], port: Any = None) -> None:
+        """End the tree; a killed Direwolf may leave its keying line up, so it is lowered."""
+        childprogram.end_tree(process, STOP_WAIT_SEC)
+        childprogram.lower_line(self.keying, port)
 
 
 def _on_loop(loop: asyncio.AbstractEventLoop, call: Callable[[int | None], None], value: int | None) -> None:

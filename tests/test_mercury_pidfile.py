@@ -369,3 +369,11 @@ def test_a_sound_card_radios_direwolf_and_an_hf_radios_mercury_left_behind_side_
         for process in (wolf, mercury):
             process.kill()
             process.wait()
+
+
+@pytest.mark.parametrize("held", [b"\xff\xfe12", b"\x00\x00\x00", "١٢".encode()])
+def test_a_pid_file_of_garbage_is_consumed_and_ends_nothing(tmp_path: Path, held: bytes) -> None:
+    pid_file = tmp_path / "rig.pid"
+    pid_file.write_bytes(held)
+    assert childprogram.end_stale(pid_file, lambda pid, written: True, "rigctld") is False
+    assert not pid_file.exists()

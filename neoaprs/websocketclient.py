@@ -149,8 +149,8 @@ class WebSocketClient:
         while True:
             try:
                 opcode, final, payload, rsv1 = await self._frame()
-            except (asyncio.IncompleteReadError, ConnectionError) as e:
-                self.closed, self.lost = True, isinstance(e, ConnectionError)
+            except (asyncio.IncompleteReadError, OSError) as e:  # (OSError: a reset, TLS, a timeout of the socket)
+                self.closed, self.lost = True, isinstance(e, OSError)
                 return None
             if opcode == PING:
                 self._writer.write(frame(PONG, payload, os.urandom(4)))

@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import soundserver, tcplisten, winchild
+from . import nodevices, soundserver, tcplisten, winchild
 from .childenv import child_environment, windows_program
 from .clock import Clock, utcnow
 from .source import os_error_text
@@ -258,7 +258,7 @@ def end_stale(
     The process is sent `ask`, or given to `end`, if `ours(pid, written)` holds. The file is always consumed.
     """
     try:
-        text, written = pid_file.read_text(encoding="ascii"), pid_file.stat().st_mtime
+        text, written = pid_file.read_bytes(), pid_file.stat().st_mtime
     except OSError:
         return False
     try:
@@ -304,6 +304,12 @@ def end_tree_of(pid: int, wait_sec: float) -> None:
         )
     except (OSError, subprocess.TimeoutExpired) as e:
         log.debug("taskkill could not end the tree of process %d: %s", pid, e)
+
+
+def lower_line(keying: str, port: Any = None) -> None:
+    """Windows: lower the `rts:` or `dtr:` line a killed program may have left up."""
+    if keying and not nodevices.refused("the keying line is not opened to lower it"):
+        winchild.drop_line(keying, port)
 
 
 def end_tree(process: subprocess.Popen[str], wait_sec: float) -> None:
