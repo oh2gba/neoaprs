@@ -101,7 +101,8 @@ ALSA_DATA = Path("/usr/share/alsa")
 # Read only by sound servers and alsaucm (4 MB).
 ALSA_SKIP = ("ucm", "ucm2", "topology")
 
-MAKE_FLAGS = ("HAVE_HAMLIB=0", "HAVE_HIDAPI=0", "WS_TLS=0")
+# ARQ_CRYPTO=0: never libsodium, whatever the build machine has (its encryption is for ARQ sessions and files).
+MAKE_FLAGS = ("HAVE_HAMLIB=0", "HAVE_HIDAPI=0", "WS_TLS=0", "ARQ_CRYPTO=0")
 # The Makefile sets the flags of hamlib, hidapi and OpenSSL whatever HAVE_* says, so they are given
 # empty too; command-line variables beat the Makefile's own assignments.
 MAKE_EMPTY = (
@@ -125,7 +126,7 @@ ENV_DROPPED = ("CFLAGS", "CPPFLAGS", "LDFLAGS", "LD_LIBRARY_PATH")
 # without any MinGW DLL.
 MINGW = "x86_64-w64-mingw32-"
 WINDOWS_TOOLS = ("make", "patch", f"{MINGW}gcc", f"{MINGW}ar")
-WINDOWS_MAKE_FLAGS = ("OS=Windows_NT", f"CC={MINGW}gcc", f"AR={MINGW}ar", "HAVE_HAMLIB=0", "WS_TLS=0")
+WINDOWS_MAKE_FLAGS = ("OS=Windows_NT", f"CC={MINGW}gcc", f"AR={MINGW}ar", "HAVE_HAMLIB=0", "WS_TLS=0", "ARQ_CRYPTO=0")
 WINDOWS_MAKE_EMPTY = ("HAMLIB_CFLAGS", "HAMLIB_LDFLAGS", "WS_TLS_CFLAGS", "WS_TLS_LDFLAGS")
 WINDOWS_STRIP = "EXTRA_LDFLAGS=-s -static"
 # The vendored hidapi of the Windows build; its licences travel with the program.
@@ -134,7 +135,7 @@ PE_MACHINE_X64 = 0x8664
 # The DLLs a Windows program may not import are buildtool.py's.
 
 NEEDED_OK = re.compile(r"^(linux-vdso|ld-linux|libc\.|libm\.|libpthread\.|librt\.|libdl\.|libasound\.so)")
-NEEDED_NEVER = ("libpulse", "libhamlib", "libhidapi", "libssl", "libcrypto")
+NEEDED_NEVER = ("libpulse", "libhamlib", "libhidapi", "libssl", "libcrypto", "libsodium")
 MACOS = sys.platform == "darwin"
 # The oldest macOS the app runs on (MIN_OS of scripts/build-macos-app); the build's deployment target.
 # Rhizomatica's own universal build needs macOS 26, so it is not used.

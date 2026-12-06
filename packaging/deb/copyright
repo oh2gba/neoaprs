@@ -29,8 +29,8 @@ Files: opt/neoaprs/tools/mercury/*
 Copyright: Rhizomatica and the authors of Mercury, the modem that NeoAPRS starts for the radio type "Mercury modem (sound card)"
 License: GPL-3.0-or-later
 Comment: Mercury is built for this package from the source at
- https://github.com/Rhizomatica/mercury/archive/834d91bbd9380d93fdac29039cb1591a2d5d7859.tar.gz
- (SHA-256 6c01276d36b33d7c1f94e7695ef5007d49f44bb66a5e9a7699d2e83c206adac3),
+ https://github.com/Rhizomatica/mercury/archive/2433fa0d2141af4671b5b0d0391566667720c1c5.tar.gz
+ (SHA-256 69e6c3996bec181bd5c4face1fac99c8d9fe53319e36bba31fdc309673e5b1a2),
  which /opt/neoaprs/tools/mercury/SOURCE.txt names as well. Its licence is in
  /opt/neoaprs/tools/mercury/LICENSE.
 

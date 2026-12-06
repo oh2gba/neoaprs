@@ -84,10 +84,10 @@ def test_the_stub_is_a_whole_ffpulse_with_designated_initialisers() -> None:
 
 
 def test_the_tarball_is_named_for_the_version_and_the_machine(build: ModuleType) -> None:
-    assert build.tarball_name("x86_64", "linux") == "mercury-1.9.26-linux-x86_64.tar.gz"
-    assert build.tarball_name("aarch64", "linux") == "mercury-1.9.26-linux-aarch64.tar.gz"
-    assert build.tarball_name("amd64", "linux") == "mercury-1.9.26-linux-x86_64.tar.gz"
-    assert build.tarball_name("arm64", "linux") == "mercury-1.9.26-linux-aarch64.tar.gz"
+    assert build.tarball_name("x86_64", "linux") == "mercury-1.9.27-linux-x86_64.tar.gz"
+    assert build.tarball_name("aarch64", "linux") == "mercury-1.9.27-linux-aarch64.tar.gz"
+    assert build.tarball_name("amd64", "linux") == "mercury-1.9.27-linux-x86_64.tar.gz"
+    assert build.tarball_name("arm64", "linux") == "mercury-1.9.27-linux-aarch64.tar.gz"
 
 
 def test_the_usage_prints() -> None:
@@ -114,6 +114,7 @@ def test_the_link_check_refuses_what_the_bundle_does_not_carry(
         "libpulse.so.0 => /usr/lib/libpulse.so.0 (0x6)",
         "libhamlib.so.4 => /usr/lib/libhamlib.so.4 (0x6)",
         "libssl.so.3 => /usr/lib/libssl.so.3 (0x6)",
+        "libsodium.so.23 => /usr/lib/libsodium.so.23 (0x6)",
         "libfoo.so.1 => not found",
     ):
         monkeypatch.setattr(build, "run", lambda command, extra=extra: ldd.format(lib=lib) + f"\t{extra}\n")
@@ -123,6 +124,11 @@ def test_the_link_check_refuses_what_the_bundle_does_not_carry(
     monkeypatch.setattr(build, "run", lambda command: ldd.format(lib="/usr/lib/libasound.so.2"))
     with pytest.raises(build.BuildError):
         build.check_links(folder / "mercury", folder)
+
+
+def test_the_build_never_takes_libsodium_whatever_the_machine_has(build: ModuleType) -> None:
+    for windows in (False, True):
+        assert all("ARQ_CRYPTO=0" in command for command in build.make_commands(windows=windows))
 
 
 def fresh() -> ModuleType:

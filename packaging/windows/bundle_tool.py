@@ -22,7 +22,7 @@ MAX_FILE = 64_000_000
 @dataclass(frozen=True)
 class Tool:
     name: str  # folder in the tarball and in bin/
-    title: str  # how its source offer names it first: "Mercury 1.9.26,"
+    title: str  # how its source offer names it first: "Mercury 1.9.27,"
     pins: ModuleType  # module with VERSION, SOURCE_SHA256 and the pin named by `source`
     data: tuple[str, ...] = ()
     notices: tuple[str, ...] = ()  # licence files beside LICENSE* that the source asks to travel with it
