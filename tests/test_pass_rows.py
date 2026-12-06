@@ -115,7 +115,7 @@ def test_of_two_pairs_on_in_the_settings_only_the_first_is_the_gateway() -> None
 
 def test_a_frame_too_long_for_hf_is_not_sent_and_is_counted_too_long() -> None:
     rig = pair_rig()
-    rig.hear(frame("OH2GBA", info=b">" + b"x" * 100))  # (124 bytes: Mercury carries 123)
+    rig.hear(frame("OH2GBA", info=b">" + bytes(range(0x80, 0xEE))))  # (134 bytes, 129 packed: Mercury carries 123)
     assert rig.hf.sent == [] and rig.hf.stats.passed == {FM_ID: PassCount(too_long=1)} and rig.hf.stats.digipeated == 0
 
 
@@ -242,7 +242,7 @@ def test_the_counts_are_the_target_radios_by_direction_and_every_change_is_told(
     rig.hear(frame("OH2GBA", source="OH3ABC", info=msg(2)), radio_id=HF_ID)
     rig.clock.advance(1)
     rig.hear(frame("OH2GBA", source="OH3ABD", info=msg(3)), radio_id=HF_ID)
-    rig.hear(frame("OH2GBA", info=b">" + b"x" * 100))
+    rig.hear(frame("OH2GBA", info=b">" + bytes(range(0x80, 0xEE))))
     assert rig.hf.stats.passed == {FM_ID: PassCount(sent=1, sent_at=rig.clock() - timedelta(seconds=1), too_long=1)}
     assert rig.stats.passed == {HF_ID: PassCount(sent=2, sent_at=rig.clock())}
     assert (rig.stats.digipeated, rig.hf.stats.digipeated) == (2, 1)
@@ -258,14 +258,14 @@ def test_a_passed_frame_and_each_held_one_are_told_at_info_by_the_gateway_and_ne
     rig = pair_rig()
     rig.hear(frame("OH2GBA", info=msg()))
     for n in range(2):
-        rig.hear(frame("OH2GBA", source=f"OH3AB{n}", info=b">" + b"x" * (100 + n)))
+        rig.hear(frame("OH2GBA", source=f"OH3AB{n}", info=b">" + bytes(range(0x80, 0xEE + n))))
     infos = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
     assert infos == [
         "passed OH2XYZ>APRS by the gateway OH2GBA from Packet to Mercury: the path OH2GBA is sent as OH2GBA*",
         "not passed by the gateway OH2GBA from Packet to Mercury: OH3AB0's status: it is too long for the radio:"
-        " 124 bytes, the radio carries 123",
+        " 129 bytes, the radio carries 123",
         "not passed by the gateway OH2GBA from Packet to Mercury: OH3AB1's status: it is too long for the radio:"
-        " 125 bytes, the radio carries 123",
+        " 130 bytes, the radio carries 123",
     ]
     assert not warnings_in(caplog)
 

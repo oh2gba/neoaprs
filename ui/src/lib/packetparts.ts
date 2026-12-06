@@ -8,8 +8,10 @@ interface Hop {
   call: string;
   state: HopState;
 }
-/** `internet`: the hops are those before the packet reached the internet, which follows them. */
-export type PathParts = { kind: "direct" } | { kind: "internet" } | { kind: "hops"; hops: Hop[]; internet: boolean };
+/** `internet`: the hops are those before the packet reached the internet, which follows them; `cut`:
+ * calls before the first hop were dropped on the Mercury radio to make the frame fit. */
+export type PathParts =
+  { kind: "direct" } | { kind: "internet" } | { kind: "hops"; hops: Hop[]; internet: boolean; cut?: true };
 
 // TCPIP and TCPXX, and the q constructs of APRS-IS (qAR, qAC, and the lower-case qAr, qAo)
 const INTERNET = /^(TCPIP|TCPXX)\*?$|^q[A-Z][A-Za-z]$/;
@@ -20,7 +22,7 @@ export function pathParts(row: PacketRow): PathParts {
   const gate = row.path.findIndex((element) => INTERNET.test(element));
   const air = gate < 0 ? row.path : row.path.slice(0, gate);
   const internet = gate >= 0 || row.via === "is";
-  if (air.length === 0) return internet ? { kind: "internet" } : { kind: "direct" };
+  if (air.length === 0 && !row.path_cut) return internet ? { kind: "internet" } : { kind: "direct" };
   const last = air.reduce((found, element, i) => (element.endsWith("*") ? i : found), -1);
   return {
     kind: "hops",
@@ -29,6 +31,7 @@ export function pathParts(row: PacketRow): PathParts {
       state: i < last ? "used" : i === last ? "now" : "left",
     })),
     internet,
+    ...(row.path_cut ? { cut: true as const } : {}),
   };
 }
 

@@ -247,6 +247,7 @@ export function packet(id: number, extra: Partial<PacketRow> = {}): PacketRow {
     via: "rf",
     snr: null,
     rssi: null,
+    path_cut: false,
     gate: "",
     kind: "position",
     tnc2: `OH2RDG>APN391,OH2RCH-2*:!6007.47NN02429.82E#`,

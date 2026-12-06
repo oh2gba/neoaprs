@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from neoaprs import ax25, kiss
+from neoaprs import airpack, ax25, kiss
 from neoaprs.route import parse_alias
 from tests.support.clock import FixedClock
 from tests.support.env import Env, until
@@ -21,6 +21,13 @@ from tests.support.fakemercury import FakeMercury
 from tests.support.mercuryworld import FmAir, FmStation, World
 
 PACKET_STEP_SEC = 1.0
+
+
+def hf_frames(payload: bytes) -> list[ax25.Frame]:
+    """The frames of what a Mercury station sent: one plain frame, or the packets of a packed one."""
+    return [p.frame for p in airpack.unpack(payload)] if airpack.is_packed(payload) else [ax25.decode(payload)]
+
+
 # The steps a station's messaging ticker (and with it its digipeater's) is given after each move of the clock
 TICKS_PER_STEP = 2
 
@@ -263,11 +270,11 @@ class AirWorld(World):
             self.hf_links[(b, a)] = Link(loss, frozenset(lose))
 
     def _hf_name(self, station: FakeMercury) -> str:
-        return next(call for call, e in self.stations.items() if e.hf_radio is station)
+        return next((call for call, e in self.stations.items() if e.hf_radio is station), "not ours")
 
     def _hf_lose(self, sender: FakeMercury, receiver: FakeMercury, payload: bytes) -> bool:
         a, b = self._hf_name(sender), self._hf_name(receiver)
-        text = ax25.decode(payload).tnc2()
+        text = " | ".join(f.tnc2() for f in hf_frames(payload))
         link = self.hf_links.get((a, b))
         pair_set = any(k[0] in (a, b) and k[1] in (a, b) for k in self.hf_links)
         lost = False
@@ -281,7 +288,7 @@ class AirWorld(World):
 
     def hf_sent_by(self, call: str) -> list[ax25.Frame]:
         station = self[call].hf_radio
-        return [ax25.decode(p) for p in station.frames_in] if station is not None else []
+        return [f for p in station.frames_in for f in hf_frames(p)] if station is not None else []
 
     def packet_sent_by(self, call: str) -> list[ax25.Frame]:
         radio = self[call].radio
@@ -297,8 +304,8 @@ class AirWorld(World):
                 if radio.bytes_heard != tnc.stats.bytes_out or radio.fed != tnc.stats.packets:
                     return False
             if e.hf_radio is not None:
-                got = sum(1 for _, other, _ in self.air.delivered if other is e.hf_radio)
-                if e.hf_radio.bytes_heard != e.hf.stats.bytes_out or got != e.hf.stats.packets:
+                got = sum(len(hf_frames(p)) for _, other, p in self.air.delivered if other is e.hf_radio)
+                if e.hf_radio.bytes_heard != e.hf.stats.bytes_out or got != e.hf.stats.packets or len(e.hf.door):
                     return False
         return True
 

@@ -97,6 +97,14 @@ class TxDoor(Generic[T]):
         self._ours_until = now + self.frame_sec
         return self._pop()
 
+    def take_also(self, fits: Callable[[T], bool]) -> T | None:
+        """Return the first waiting frame, in order, that goes out with the one just taken (`fits`)."""
+        for waiting in self._queue:
+            if fits(waiting.item):
+                self._queue.remove(waiting)
+                return waiting.item
+        return None
+
     def _wait(self, kind: Kind) -> float:
         if kind == "ack":
             return 0.0 if self._after_ours else self._draws.uniform(0.0, self.frame_sec / 2)

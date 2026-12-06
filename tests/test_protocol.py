@@ -391,6 +391,7 @@ PACKET: dict[str, Any] = {
     "snr": None,
     "rssi": None,
     "gate": "",
+    "path_cut": False,
     "kind": "position",
     "tnc2": "OH2RDK-7>APRX29,OH2RCH-2*:!6009.90NT02456.80E&432.500 MHz",
     "decoded": {"type": "position", **POSITION},

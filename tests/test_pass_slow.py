@@ -221,9 +221,9 @@ def test_a_beacon_heard_direct_and_through_a_digipeater_every_minute_is_held_onc
 
 def test_a_copy_of_a_frame_too_long_for_hf_counts_nothing_within_the_duplicate_window() -> None:
     rig = pair_rig()
-    rig.hear(frame("OH2GBA", info=b">" + b"x" * 100))
+    rig.hear(frame("OH2GBA", info=b">" + bytes(range(0x80, 0xEE))))
     rig.clock.advance(1)
-    rig.hear(frame("OH2RCH*,OH2GBA", info=b">" + b"x" * 100))
+    rig.hear(frame("OH2RCH*,OH2GBA", info=b">" + bytes(range(0x80, 0xEE))))
     assert rig.hf.stats.passed[FM_ID].too_long == 1
 
 

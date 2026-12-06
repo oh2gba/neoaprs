@@ -46,7 +46,7 @@ from neoaprs.services.messagewaits import MessageWaits, behind, in_line
 from neoaprs.services.serviceroute import InternetWay, ServiceRoute
 from neoaprs.services.keys import Keys, NoKeys
 from neoaprs.services.pace import SPACING_SEC, Pace
-from neoaprs.services.radioset import AirRadio, RadioPick, ack_radio, reply_path_on
+from neoaprs.services.radioset import AirRadio, RadioPick, ack_radio, air_bytes, reply_path_on
 from neoaprs.services.retries import Retries
 from neoaprs.signal import Signal
 from neoaprs.source import Source
@@ -84,15 +84,15 @@ def message_frame(
 ) -> ax25.Frame:
     """Return our frame on the radio by `path`, or by `short` where that leaves no room for a reply-ack
     (`shortest`: at once). Raise MessagingError if the frame plus `room` bytes exceeds the cap."""
-    limit = radio.max_frame
+    limit, packs = radio.max_frame, radio.limits.packs
     try:
         frame = our_frame(config, reply_path_on(radio, config, path), field)
         # the same way at every attempt, whether or not it carries a reply-ack
-        if short is not None and (shortest or (limit is not None and len(ax25.encode(frame)) + REPLY_ACK_ROOM > limit)):
+        if short is not None and (shortest or (limit is not None and air_bytes(frame, packs) + REPLY_ACK_ROOM > limit)):
             frame = our_frame(config, short, field)
     except FRAME_ERRORS as e:
         raise MessagingError.of(e, f"the settings make no frame: {e}") from None
-    if limit is not None and (length := len(ax25.encode(frame)) + room) > limit:
+    if limit is not None and (length := air_bytes(frame, packs) + room) > limit:
         raise MessagingError(
             f"the message is {length} bytes on the air, the radio carries {limit}: shorten it by {length - limit} characters",
             "message.too_long_for_radio",
@@ -495,7 +495,8 @@ class Messaging:
         try:
             radio = self.message_radios.station(to)
             limit = radio.max_frame
-            if limit is None:
+            # a radio that packs carries a whole message with any path (docs/mercury-packing.md)
+            if limit is None or radio.limits.packs:
                 return None
             field = info(to, "x", MSG_IDS[0], "")
             frame = (

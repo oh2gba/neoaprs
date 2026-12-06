@@ -21,6 +21,7 @@ export const packets = {
   "packets.show_raw": "Show raw",
   "packets.path.direct": "Direct",
   "packets.path.internet": "Internet",
+  "packets.path.cut": "Path shortened",
   "packets.dir.in": "in",
   "packets.dir.out": "out",
   "packets.none_yet": "No packet yet.",

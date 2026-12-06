@@ -23,6 +23,7 @@ PACKET_COLUMNS = (
     "radio",
     "snr",
     "rssi",
+    "path_cut",
 )
 STATION_COLUMNS = (
     "call",

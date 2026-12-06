@@ -254,7 +254,7 @@ class Answers:
         limit = tnc.max_frame
         if limit is not None and len(ax25.encode(frame)) > limit and (short := self._short(asker, tnc.id)):
             frame = replace(frame, path=tuple(ax25.Address.parse(call) for call in rf_only_path(short)))
-        return fit_frame(frame, limit, tnc.limits.max_text, tnc.limits.max_kiss)
+        return fit_frame(frame, limit, tnc.limits.max_text, tnc.limits.max_kiss, tnc.limits.packs)
 
 
 def air_of(radio: AirRadio | Radio, config: ConfigSource) -> AirRadio:

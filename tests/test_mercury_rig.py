@@ -285,6 +285,7 @@ def test_a_frame_the_line_writes_to_mercury_is_counted_as_handed(
     monkeypatch.setattr(line, "_write", lambda port, data: True)
     monkeypatch.setattr(line, "_port", object())
     monkeypatch.setattr(line, "_modem", lambda: None)
+    monkeypatch.setattr(line.door, "waits", False)
     assert line.send_frame(ui_frame())
     assert not driver.modem.on_air(), "a line with no modem behind it hands nothing"
     monkeypatch.setattr(line, "_modem", lambda: driver.modem)

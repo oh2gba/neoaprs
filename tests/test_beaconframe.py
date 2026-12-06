@@ -9,6 +9,8 @@ from typing import Any
 
 import pytest
 
+from neoaprs.services.radioset import air_bytes
+
 from neoaprs import ax25
 from neoaprs.config import BEACON_SENT, HF_BEACON_SENT, Config
 from neoaprs.radiospec import FM_ID, HF_ID, RadioId, RadioSpec
@@ -115,11 +117,13 @@ def test_the_comment_is_cut_to_each_radios_frame_and_each_cut_is_said_once_for_t
 def test_mercury_goes_by_its_path_and_a_frame_that_does_not_fit_even_without_its_comment_is_refused() -> None:
     frames = BeaconFrames(lambda: BOTH, None, FixedClock())
     status = frames.frame_for(radio_of(BOTH, HF_ID), b">" + b"x" * 100)
-    assert status.path_text == "WIDE1-1" and len(ax25.encode(status)) == 123, "its text cut to the frame"
+    assert status.path_text == "WIDE1-1" and status.info == b">" + b"x" * 100, "whole: it fits packed"
+    noise = frames.frame_for(radio_of(BOTH, HF_ID), b">" + bytes(range(0x80, 0xF0)))
+    assert noise.path_text == "WIDE1-1" and air_bytes(noise, True) <= 123 < len(ax25.encode(noise)), "cut to fit"
     with pytest.raises(BeaconError, match="more than the 256"):
         frames.frame_for(radio_of(BOTH, FM_ID), b"=" + b"x" * 256)
     with pytest.raises(BeaconError, match="shortening its comment is not enough"):
-        frames.frame_for(radio_of(BOTH, HF_ID), b"T#005," + b"1," * 60)
+        frames.frame_for(radio_of(BOTH, HF_ID), b"T#005," + bytes(range(0x80, 0x100)))
 
 
 def test_the_settings_that_make_no_frame_make_none_on_any_radio() -> None:

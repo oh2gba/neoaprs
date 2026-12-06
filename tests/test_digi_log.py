@@ -48,13 +48,13 @@ def test_a_pass_is_one_entry_from_the_radio_heard_on_to_the_other() -> None:
 
 def test_what_is_held_or_dropped_is_an_entry_with_the_reason_as_a_code_and_its_values() -> None:
     rig = hf_rig(slot=1)
-    rig.hear(frame("WIDE1-1", info=b">" + b"x" * 100), radio_id=HF_ID)
+    rig.hear(frame("WIDE1-1", info=b">" + bytes(range(0x80, 0xEE))), radio_id=HF_ID)
     rig.hear(frame("WIDE1-1", source="OH2ABC", info=b">one"), radio_id=HF_ID)
     ticks(rig, 1)
     rig.hear(frame("OH2RCH*", source="OH2ABC", info=b">one"), radio_id=HF_ID)
     ticks(rig, 10)
     assert [(e.kind, e.source, e.what, e.reason, e.params, e.path_out) for e in rig.digi.digi_log.entries()] == [
-        ("filtered", "OH2XYZ", "status", "too_long", (("bytes", 124), ("most", 123)), ""),
+        ("filtered", "OH2XYZ", "status", "too_long", (("bytes", 129), ("most", 123)), ""),
         ("filtered", "OH2ABC", "status", "heard_again", (), ""),
     ]
 

@@ -27,7 +27,7 @@ from neoaprs.radiotype import Allowed, Limits, RadioType
 from neoaprs.radiotypes import kind_field, type_of
 from neoaprs.services import common, radioset, sender
 from neoaprs.services.common import fit_frame, our_frame
-from neoaprs.services.radioset import NO_RADIO, fit
+from neoaprs.services.radioset import air_bytes, NO_RADIO, fit
 from neoaprs.services.sender import SendError, Sender
 from neoaprs.source import Source
 from neoaprs.station import Station
@@ -314,10 +314,13 @@ def test_our_frame_for_a_radio_is_the_one_the_sender_makes_today(path: str) -> N
         assert fit(air, config, info, None) == Sender(Today(type_of(key)), lambda: config).frame(info, None)  # type: ignore[arg-type]
         assert fit(air, config, info, ("OH2X",)) == Sender(Today(type_of(key)), lambda: config).frame(info, ("OH2X",))  # type: ignore[arg-type]
     hf_frame = fit(Air(config, "mercury", HF_ID), config, info, ("OH2X",))
-    assert (
-        hf_frame.path == (ax25.Address.parse("OH2X"),)
-        and len(ax25.encode(hf_frame)) == type_of("mercury").limits.max_frame
-    ), "Mercury carries the path asked and cuts the comment to its frame"
+    assert hf_frame.path == (ax25.Address.parse("OH2X"),) and hf_frame.info == info, "it fits Mercury packed, whole"
+    noise = b"!6010.00N/02455.00E-" + bytes(range(0x80, 0xF0))
+    hf_frame = fit(Air(config, "mercury", HF_ID), config, noise, ("OH2X",))
+    most = type_of("mercury").limits.max_frame
+    assert hf_frame.path == (ax25.Address.parse("OH2X"),) and air_bytes(hf_frame, True) <= most < air_bytes(
+        replace(hf_frame, info=noise[: len(hf_frame.info) + 1]), True
+    ), "Mercury carries the path asked and cuts a comment that does not pack to its frame"
     assert (
         fit(Air(config, "kiss", FM_ID), config, b">x", None)
         == our_frame(config, config.beacon_path_calls, b">x")

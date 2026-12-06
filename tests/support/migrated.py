@@ -64,6 +64,8 @@ def step_back(db: sqlite3.Connection, version: int) -> None:
     """Takes out of a fully migrated database what the migrations after `version` added to the
     schema, so that they can run again on it (the history and `user_version` are the test's to set).
     """
+    if version < 48:
+        db.execute("ALTER TABLE packet DROP COLUMN path_cut")
     if version < 46:
         db.execute(
             f"ALTER TABLE own_object ADD COLUMN path TEXT CONSTRAINT own_object_path_form CHECK ({OBJECT_PATH_FORM})"

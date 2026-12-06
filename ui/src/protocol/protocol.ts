@@ -1235,6 +1235,8 @@ export interface PacketRow {
   via: "rf" | "rf-gated" | "is" | "dummy";
   /** the iGate, for a third-party packet (`via` is `rf-gated`): `source` and `path` are those of the frame we heard (the iGate's), `decoded` is the packet inside it; empty for any other packet */
   gate: string;
+  /** calls the packet's path had already used were dropped to make its frame fit the Mercury radio (docs/mercury-packing.md): the path is shortened before its first digipeater; false for every other packet */
+  path_cut: boolean;
   /** the packet as a line of TNC2 monitor text */
   tnc2: string;
   decoded: DecodedPosition | DecodedMessage | DecodedObject | DecodedItem | DecodedStatus | DecodedTelemetry | DecodedOther | DecodedUndecoded;
