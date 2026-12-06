@@ -4,8 +4,6 @@ request to tick.php stood in for: a line is answered, feedback is thanked, whate
 answering gives the fixed reply, an old version is told to update, and only an installation the update
 check saw ten minutes ago may write."""
 
-import fcntl
-import sys
 import hashlib
 import json
 import os
@@ -13,6 +11,7 @@ import secrets
 import shutil
 import socket
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -196,7 +195,11 @@ class Server:
 
     def worker_busy(self) -> bool:
         lock = self.store / "worker.lock"
-        if sys.platform == "win32" or not lock.exists():
+        if sys.platform == "win32":
+            return False
+        import fcntl
+
+        if not lock.exists():
             return False
         with lock.open("r") as h:
             try:
@@ -373,6 +376,8 @@ def test_twenty_lines_a_day_from_one_installation(server: Server) -> None:
 def test_one_worker_at_a_time_and_the_next_run_is_asked_for_while_the_queue_is_not_empty(server: Server) -> None:
     if sys.platform == "win32":
         pytest.skip("the server runs on Linux")
+    import fcntl
+
     first, second = server.seen(install_id()), server.seen(install_id())
     server.store.mkdir(parents=True, exist_ok=True)
     with (server.store / "worker.lock").open("w") as held:

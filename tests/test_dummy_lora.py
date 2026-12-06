@@ -526,5 +526,5 @@ async def test_a_dummy_lora_radio_added_from_the_page_runs_hears_its_stations_be
     assert not {s.call for s in e.ctl.stationbook.stations()} & made_up_calls("dummy-lora", id), (
         "a radio that leaves its made-up world takes the messages to it and its stations along"
     )
-    assert f"forgot what radio {id} made up" in caplog.text
+    await until(lambda: f"forgot what radio {id} made up" in caplog.text)
     await e.stop()
