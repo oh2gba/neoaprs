@@ -137,7 +137,8 @@ $("prev").onclick=()=>open(at-1);$("next").onclick=()=>open(at+1);
 addEventListener("keydown",e=>{if(e.key==="ArrowRight"&&!$("next").disabled)open(at+1);if(e.key==="ArrowLeft")open(at-1)});
 open(Number(location.hash.slice(1)||1)-1);
 
-document.querySelectorAll(".langs [data-lang]").forEach(b=>{b.onclick=()=>{setLang(b.dataset.lang);mark();history.replaceState(null,"",location.pathname+"?lang="+b.dataset.lang)}});
+const toLang=typeof setLang==="function"?c=>{setLang(c);mark();history.replaceState(null,"",location.pathname+"?lang="+c)}:c=>location.replace(location.pathname+"?lang="+c+"#"+(at+1));
+document.querySelectorAll(".langs [data-lang]").forEach(b=>{b.onclick=()=>toLang(b.dataset.lang)});
 function mark(){document.querySelectorAll(".langs [data-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===LANG)));
  document.querySelectorAll(".parts a").forEach(a=>a.setAttribute("href",a.dataset.to+"?lang="+LANG))}
 mark();
