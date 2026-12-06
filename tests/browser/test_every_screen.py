@@ -194,7 +194,7 @@ def test_the_top_bar_at_360_px_holds_the_title_the_radio_and_rx_only_on_one_row_
         drive.settle(page)
         found += [f"More: {line}" for line in findings(page, language)]
         extra = page.evaluate(MORE_EXTRAS)
-        page.locator(".tabmenu-feedback").click()
+        page.locator(".tabmenu-help").click()
         page.wait_for_selector(".neoconvo .neo-first")
         drive.settle(page)
         found += [f"Neo: {line}" for line in findings(page, language)]
@@ -203,10 +203,10 @@ def test_the_top_bar_at_360_px_holds_the_title_the_radio_and_rx_only_on_one_row_
     assert bar["rows"] == 1 and bar["radio"] and bar["inside"], f"{language}: {bar}"
     assert bar["names"][0] == "H1" and "rxswitch" in bar["names"][-1].split(), f"{language}: {bar['names']}"
     assert not any("headword" in n for n in bar["names"]), (
-        f"Feedback, Help and Masterclass are More's on a phone: {bar}"
+        f"Help & feedback and Masterclass are More's on a phone: {bar}"
     )
     assert not any("headmail" in n for n in bar["names"]), "the count is the tab bar's on a phone"
-    assert extra["last"] == ["tabmenu-feedback", "tabmenu-help", "tabmenu-masterclass"] and extra["tabsBefore"], extra
+    assert extra["last"] == ["tabmenu-help", "tabmenu-masterclass"] and extra["tabsBefore"], extra
     assert extra["href"] == f"https://neo.oh2gba.eu/masterclass/?lang={language}", extra
     # (the shared daemon may have told the page of more unseen ones meanwhile)
     assert any(int(count) >= 12 for count in counts), f"the tab bar carries the count: {counts}"
@@ -215,8 +215,8 @@ def test_the_top_bar_at_360_px_holds_the_title_the_radio_and_rx_only_on_one_row_
 
 # The last three entries of More, whether tabs come before them, and the Masterclass link's address
 MORE_EXTRAS = """() => { const items = [...document.querySelectorAll('#tabmenu-list [role=menuitem]')];
-  return { last: items.slice(-3).map((e) => [...e.classList].find((c) => c.startsWith('tabmenu-') && c !== 'tabmenu-item')),
-    tabsBefore: items.slice(0, -3).every((e) => e.dataset.tab),
+  return { last: items.slice(-2).map((e) => [...e.classList].find((c) => c.startsWith('tabmenu-') && c !== 'tabmenu-item')),
+    tabsBefore: items.slice(0, -2).every((e) => e.dataset.tab),
     href: document.querySelector('#tabmenu-list .tabmenu-masterclass')?.getAttribute('href') }; }"""
 # The words of the top bar, the Masterclass link's address and how many marks are drawn
 WORDS = """() => ({ words: [...document.querySelectorAll('.appheader .headword')].map((e) => e.textContent.trim()),
@@ -247,14 +247,14 @@ def test_the_top_bar_has_the_masterclass_feedback_and_help_as_words_on_one_row_o
     assert bar["rows"] == 1 and bar["inside"], f"{language} at {width} px: {bar}"
     assert bar["names"][0] == "H1", bar["names"]
     if extra is None:
-        assert "headhelp" in bar["names"][-1].split() and "headfeedback" in bar["names"][-2].split(), bar["names"]
-        assert "rxswitch" in bar["names"][-3].split(), bar["names"]
+        assert "headhelp" in bar["names"][-1].split(), bar["names"]
+        assert "rxswitch" in bar["names"][-2].split(), bar["names"]
         assert "headmasterclass" in bar["names"][1].split(), bar["names"]
-        assert len(words["words"]) == 3 and words["words"][0] == "Masterclass" and all(words["words"]), words
+        assert len(words["words"]) == 2 and words["words"][0] == "Masterclass" and all(words["words"]), words
         assert words["href"] == f"https://neo.oh2gba.eu/masterclass/?lang={language}", words
     else:
         assert "rxswitch" in bar["names"][-1].split(), bar["names"]
-        assert extra["last"] == ["tabmenu-feedback", "tabmenu-help", "tabmenu-masterclass"], extra
+        assert extra["last"] == ["tabmenu-help", "tabmenu-masterclass"], extra
         assert extra["href"] == f"https://neo.oh2gba.eu/masterclass/?lang={language}", extra
     assert words["marks"] == alone, f"{language} at {width} px: a mark folded for the words: {words} / {alone}"
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])

@@ -112,7 +112,7 @@ def test_the_forms_note_and_symbol_picker_open_in_the_window_where_they_belong(
         made(page, own_demo.radios["dummy"])
         page.locator(f"{PANE} .objectlist").evaluate("e => e.scrollTo(0, e.scrollHeight)")
         page.locator(f"{PANE} .objectlist").evaluate("e => e.scrollTo(0, 0)")
-        toggle = page.locator(f"{PANE} form .info-toggle").first
+        toggle = page.locator(f"{PANE} form .composebar-fields .info-toggle").first
         toggle.scroll_into_view_if_needed()
         toggle.click()
         page.locator(".info-text").wait_for()

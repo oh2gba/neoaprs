@@ -51,12 +51,12 @@ def test_no_serious_finding_of_axe_on_any_tab(browser: Any, demo: Any, faults: A
 
 
 def open_feedback(page: Any) -> None:
-    """Feedback as a person finds it, in the top bar or on a phone in the tab bar's More menu: it opens Neo."""
-    if page.locator(".appheader .headfeedback").count() == 1:
-        page.locator(".appheader .headfeedback").click()
+    """Help & feedback as a person finds it, in the top bar or on a phone in the More menu: it opens Neo."""
+    if page.locator(".appheader .headhelp").count() == 1:
+        page.locator(".appheader .headhelp").click()
     else:
         page.locator("#tabmenu-button").click()
-        page.locator(".tabmenu-feedback").click()
+        page.locator(".tabmenu-help").click()
 
 
 @pytest.mark.parametrize("width", WIDTHS)
