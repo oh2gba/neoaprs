@@ -4,6 +4,7 @@ import type { Message } from "@/i18n/message";
 
 export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.gateway.title": "Yhdyskäytävä",
+  "digipeater.state.off": "pois",
   "digipeater.gateway.radios": "Radiot",
   "digipeater.gateway.none": "Ei mitään",
   "digipeater.gateways.first": "Ensimmäinen radio",

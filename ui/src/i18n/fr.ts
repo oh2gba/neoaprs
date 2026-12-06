@@ -1226,6 +1226,7 @@ export const fr: Catalogue = {
   "packets.object_down": "{name} (retiré)",
   "packets.report_number": "numéro {number}",
   "digipeater.gateway.title": "Passerelle",
+  "digipeater.state.off": "désactivé",
   "digipeater.gateway.radios": "Radios",
   "digipeater.gateway.none": "Aucune",
   "digipeater.gateways.first": "Première radio",

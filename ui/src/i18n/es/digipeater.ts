@@ -3,6 +3,7 @@ import type { Message } from "@/i18n/message";
 
 export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.gateway.title": "Pasarela",
+  "digipeater.state.off": "desactivado",
   "digipeater.gateway.radios": "Radios",
   "digipeater.gateway.none": "Ninguna",
   "digipeater.gateways.first": "Primera radio",

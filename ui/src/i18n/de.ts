@@ -1300,6 +1300,7 @@ export const de: Catalogue = {
   "packets.object_down": "{name} (zurückgezogen)",
   "packets.report_number": "Nummer {number}",
   "digipeater.gateway.title": "Gateway",
+  "digipeater.state.off": "aus",
   "digipeater.gateway.radios": "Funkgeräte",
   "digipeater.gateway.none": "Keines",
   "digipeater.gateways.first": "Erstes Funkgerät",
