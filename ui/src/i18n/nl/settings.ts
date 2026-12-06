@@ -635,13 +635,13 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.travel.tip1":
     "Bepaalt hoe vaak er een baken uitgaat en in welke bochten: een auto op snelheid zendt vaker een baken dan een wandelaar.",
 
-  "settings.update.group": "Zoeken naar updates",
+  "settings.update.group": "Updates",
   "settings.update.label": "Nieuwe versie",
   "settings.update.check": "Nu controleren",
-  "settings.update.tip_label": "Over het zoeken naar updates",
+  "settings.update.tip_label": "Over updates",
   "settings.update.tip": "Elke zes uur vraagt NeoAPRS of er een nieuwere versie is; zo ja, dan staat bovenaan Update.",
   "settings.update.available": "{version} beschikbaar",
-  "settings.update.current": "bijgewerkt",
+  "settings.update.current": "up-to-date",
   "settings.update.checking": "controleren…",
   "settings.update.version": "NeoAPRS {version}",
   "settings.update.no_answer": "geen antwoord",

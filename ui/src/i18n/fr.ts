@@ -2182,10 +2182,10 @@ export const fr: Catalogue = {
   "settings.travel.tip1":
     "Règle à quelle fréquence la balise part et à quels virages : à grande vitesse, une voiture balise plus souvent qu'un piéton.",
 
-  "settings.update.group": "Recherche de mise à jour",
+  "settings.update.group": "Mises à jour",
   "settings.update.label": "Nouvelle version",
   "settings.update.check": "Vérifier maintenant",
-  "settings.update.tip_label": "À propos de la recherche de mise à jour",
+  "settings.update.tip_label": "À propos des mises à jour",
   "settings.update.tip":
     "Toutes les six heures, NeoAPRS demande si une version plus récente est sortie et affiche en haut la pastille Mise à jour.",
   "settings.update.available": "{version} disponible",

@@ -632,10 +632,10 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.travel.tip1":
     "Ajusta cada cuánto sale la baliza y en qué giros: a velocidad, un coche envía más a menudo que alguien a pie.",
 
-  "settings.update.group": "Búsqueda de actualizaciones",
+  "settings.update.group": "Actualizaciones",
   "settings.update.label": "Versión nueva",
-  "settings.update.check": "Buscar ahora",
-  "settings.update.tip_label": "Acerca de la búsqueda de actualizaciones",
+  "settings.update.check": "Comprobar ahora",
+  "settings.update.tip_label": "Acerca de las actualizaciones",
   "settings.update.tip":
     "Cada seis horas NeoAPRS pregunta si hay una versión más nueva y muestra arriba la marca Actualizar.",
   "settings.update.available": "{version} disponible",

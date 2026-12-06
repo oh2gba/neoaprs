@@ -33,7 +33,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.update.unsupported": "deze installatie van NeoAPRS kan zichzelf niet bijwerken; de stappen staan op de pagina",
   "error.update.blocked":
     "NeoAPRS kan zichzelf hier niet bijwerken: deze gebruiker kan niet schrijven in de map van de AppImage",
-  "error.update.not_announced": "{version} is niet de versie die bij het zoeken naar updates is gevonden",
+  "error.update.not_announced": "{version} is niet de versie die bij de updatecontrole is gevonden",
   "error.update.no_file": "de release {version} heeft geen bestand voor deze installatie van NeoAPRS",
   "error.update.busy": "er loopt al een update",
   "error.update.not_running": "er wordt geen update gedownload",
