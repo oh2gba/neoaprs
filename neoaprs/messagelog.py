@@ -3,6 +3,7 @@
 Returns a failure value instead of raising when the database is not open."""
 
 import logging
+from collections.abc import Collection
 from dataclasses import replace
 from datetime import datetime
 
@@ -18,6 +19,7 @@ from .messagesql import (
     all_hops,
     all_keys,
     all_prefs,
+    all_rf_only,
     clear_chain,
     delete_all,
     delete_conversation,
@@ -246,22 +248,35 @@ class MessageLog(DbLog):
         return await self._done(lambda conn: delete_key(conn, call), "a station's key could not be removed")
 
     # ---- per-station settings (tables station_pref and station_path)
-    async def prefs(self, *, radio: RadioId = FM_ID) -> dict[str, tuple[str | None, bool, Alert | None]]:
-        """Return call to (path on `radio`, comma-joined or None, rf_only, alert)."""
-        rows: list[Row] = await self._read(lambda conn: all_prefs(conn, radio_id=radio), [])
-        return {
-            str(call): (
+    async def prefs(self, *, radio: RadioId = FM_ID) -> dict[str, tuple[str | None, frozenset[RadioId], Alert | None]]:
+        """Return call to (path on `radio`, comma-joined or None, the radios it is Radio only on, alert)."""
+        found: dict[str, tuple[str | None, frozenset[RadioId], Alert | None]] = {}
+        saved: list[Row] = await self._read(lambda conn: all_prefs(conn, radio_id=radio), [])
+        for call, path, on_air, within, direct in saved:
+            found[str(call)] = (
                 None if path is None else str(path),
-                bool(rf_only),
+                frozenset(),
                 _alert(bool(on_air), None if within is None else int(within), bool(direct)),
             )
-            for call, path, rf_only, on_air, within, direct in rows
-        }
+        ticks: dict[str, set[RadioId]] = {}
+        ticked: list[Row] = await self._read(all_rf_only, [])
+        for call, radio_id in ticked:
+            ticks.setdefault(str(call), set()).add(int(radio_id))
+        for call, radios in ticks.items():
+            path, _, alert = found.get(call, (None, frozenset(), None))
+            found[call] = (path, frozenset(radios), alert)
+        return dict(sorted(found.items()))
 
     async def save_pref(
-        self, call: str, path: str | None, rf_only: bool = False, alert: Alert | None = None, *, radio: RadioId = FM_ID
+        self,
+        call: str,
+        path: str | None,
+        rf_only: Collection[RadioId] = (),
+        alert: Alert | None = None,
+        *,
+        radio: RadioId = FM_ID,
     ) -> bool:
-        """Store RF-only, the alert and the path on `radio`; a None path removes it there only."""
+        """Store the radios it is Radio only on, the alert and the path on `radio`; a None path removes it there only."""
         stamped = stamp(self.clock())
         parts = (False, None, False) if alert is None else (alert.on_air, alert.within_km, alert.direct)
         return await self._done(

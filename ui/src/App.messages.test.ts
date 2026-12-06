@@ -20,20 +20,21 @@ describe("App: messages", () => {
       .find((b) => b.text() === "Message")
       ?.trigger("click");
     await wrapper.find("#pane-messages .convo-head .route-button").trigger("click");
-    const header = wrapper.find<HTMLInputElement>("#pane-messages .route-box .rfonly input");
-    expect(wrapper.findAll("#pane-messages .route-box label").map((l) => l.text())).toEqual(["Path", "Radio only"]);
-    await header.setValue(true);
-    expect(socket.sent).toContainEqual({ cmd: "set_station_rf_only", call: "OH2PU-9", on: true });
+    const header = wrapper.find<HTMLInputElement>("#pane-messages .route-box .pathbox input[type='text']");
+    expect(wrapper.findAll("#pane-messages .route-box label").map((l) => l.text())).toEqual(["Path"]);
+    await header.setValue("RFONLY");
+    expect(socket.sent).toContainEqual({ cmd: "set_station_rf_only", call: "OH2PU-9", on: true, radio: 1 });
     socket.say({
       type: "patch",
       topic: "station_prefs",
       rev: 1,
-      ops: [{ op: "set", key: "OH2PU-9", value: { path: null, rf_only: true, alert: null } }],
+      ops: [{ op: "set", key: "OH2PU-9", value: { path: null, rf_only: [1], alert: null } }],
     });
     await flushPromises();
-    expect(wrapper.find<HTMLInputElement>("#pane-messages .route-box .rfonly input").element.checked).toBe(true);
-    await wrapper.find<HTMLInputElement>("#pane-messages .route-box .rfonly input").setValue(false);
-    expect(socket.sent).toContainEqual({ cmd: "set_station_rf_only", call: "OH2PU-9", on: false });
+    const field = wrapper.find<HTMLInputElement>("#pane-messages .route-box .pathbox input[type='text']");
+    expect(field.element.value).toBe("DEFAULT,RFONLY");
+    await field.setValue("");
+    expect(socket.sent).toContainEqual({ cmd: "set_station_rf_only", call: "OH2PU-9", on: false, radio: 1 });
   });
 
   it("has the CQ chat of the radio pinned on top: a line heard to CQ counts as unseen until it is opened, and a line written goes to CQ on that radio", async () => {

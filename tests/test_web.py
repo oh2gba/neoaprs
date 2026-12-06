@@ -1271,7 +1271,7 @@ async def test_a_restarted_daemon_opens_with_the_messages_the_database_kept(tmp_
 
 
 def pref(path: str | None, rf_only: bool = False) -> dict[str, object]:
-    return {"path": path, "rf_only": rf_only, "alert": None}
+    return {"path": path, "rf_only": [1] if rf_only else [], "alert": None}
 
 
 async def test_set_station_path_and_clear_station_path_change_the_entry_of_the_topic_and_the_path_of_the_message(

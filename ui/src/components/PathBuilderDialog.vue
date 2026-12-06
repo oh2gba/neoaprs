@@ -2,8 +2,7 @@
 // The dialog of the path builder (opened by PathBuilder), over the dimmed page with useDialogFocus
 // keys. Top to bottom: the picture (PathDrawing), the PATH field with one line of fixed room for
 // what is wrong with it and the hop count, the digipeaters heard (PathChoices), the buttons that
-// write the PATH, the Radio only tick where the field's owner does not add RFONLY itself, then Use
-// and Cancel. Use is off only for a PATH that cannot be sent; a PATH that is not recommended is
+// write the PATH, the Radio only tick, then Use and Cancel. Use is off only for a PATH that cannot be sent; a PATH that is not recommended is
 // drawn and said, never refused. Default puts the field back to what NeoAPRS sends by itself: Use
 // then gives the field "" (`usual` is that path, shown while it stands).
 import { computed, ref, useId } from "vue";
@@ -16,7 +15,7 @@ import { locale, t } from "@/i18n";
 import { confirms } from "@/lib/ime";
 import { openTip } from "@/lib/infotip";
 import { masterclassPathUrl } from "@/lib/masterclass";
-import { firstHops, nextHops, pathOf, reversedRoute } from "@/lib/pathbuilder";
+import { firstHops, nextHops, reversedRoute } from "@/lib/pathbuilder";
 import {
   FILL_IN,
   WIDE,
@@ -43,8 +42,10 @@ const props = defineProps<{
   startsDefault: boolean;
   /** the path Default stands for */
   usual: readonly string[];
-  /** whether to offer the Radio only tick */
-  offerRadioOnly: boolean;
+  /** whether the tick leaves the PATH at Default (a station's) or makes it a path of its own with RFONLY */
+  ticksDefault: boolean;
+  /** the radio whose path it is: the digipeaters offered are those it heard; null for any that sends */
+  radio: number | null;
   /** how many elements the PATH may have */
   most: number;
   /** our own call */
@@ -55,7 +56,7 @@ const props = defineProps<{
   /** the button that opened the dialog, which gets the focus back */
   opener: HTMLElement | null;
 }>();
-const emit = defineEmits<{ use: [path: string]; close: [] }>();
+const emit = defineEmits<{ use: [hops: string[], isDefault: boolean]; close: [] }>();
 
 const titleId = useId();
 const fieldId = useId();
@@ -71,7 +72,10 @@ const named = computed(() => namedLead(path.value));
 const after = computed(() => named.value[named.value.length - 1] ?? null);
 const choices = computed(() => {
   const rows = props.stations.values();
-  const found = after.value === null ? firstHops(rows) : nextHops(rows, after.value, named.value);
+  const found =
+    after.value === null
+      ? firstHops(rows, props.radio, props.now)
+      : nextHops(rows, after.value, named.value, props.radio);
   return found.filter((choice) => !named.value.includes(choice.call));
 });
 const reversed = computed(() => (props.station === undefined ? null : reversedRoute(props.stations, props.station)));
@@ -91,16 +95,20 @@ function typed(event: Event): void {
 }
 
 function toDefault(): void {
-  set(props.usual);
+  set(props.ticksDefault ? withRadioOnly(props.usual, radioOnly(path.value)) : props.usual);
   atDefault.value = true;
 }
 
 function tick(event: Event): void {
-  if (event.target instanceof HTMLInputElement) set(withRadioOnly(path.value, event.target.checked));
+  if (!(event.target instanceof HTMLInputElement)) return;
+  const next = withRadioOnly(path.value, event.target.checked);
+  const stays = props.ticksDefault && atDefault.value;
+  set(next);
+  atDefault.value = stays;
 }
 
 function use(): void {
-  if (usable.value) emit("use", atDefault.value ? "" : pathOf(path.value));
+  if (usable.value) emit("use", path.value, atDefault.value);
 }
 
 function enter(event: KeyboardEvent): void {
@@ -199,7 +207,7 @@ function escapeNote(event: KeyboardEvent): void {
           {{ t("pathbuilder.as_it_comes") }}<span class="pathbuild-alias" aria-hidden="true">&nbsp;</span>
         </button>
       </div>
-      <label v-if="offerRadioOnly" class="check pathbuild-rfonly">
+      <label class="check pathbuild-rfonly">
         <input type="checkbox" :checked="radioOnly(path)" @change="tick" />
         {{ t("route.rf_only") }} <span class="pathbuild-alias mono">{{ LIMITS.path.rfOnly }}</span>
       </label>

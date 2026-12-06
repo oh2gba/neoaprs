@@ -2590,22 +2590,27 @@
   {
    "alert": null,
    "path": null,
-   "rf_only": false
+   "rf_only": []
   },
   {
    "alert": null,
    "path": "WIDE1-1,WIDE2-1",
-   "rf_only": true
+   "rf_only": [
+    1
+   ]
   },
   {
    "alert": null,
    "path": "",
-   "rf_only": false
+   "rf_only": []
   },
   {
    "alert": null,
    "path": null,
-   "rf_only": true
+   "rf_only": [
+    1,
+    2
+   ]
   }
  ],
  "stations": {

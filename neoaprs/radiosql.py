@@ -108,6 +108,7 @@ def remove_radio(db: sqlite3.Connection, id: int, at: str) -> int:
     _out_of_sets(db, id)
     db.execute("DELETE FROM settings WHERE key = ? AND trim(value) = ?", (EMAIL_RADIO, str(id)))
     db.execute("DELETE FROM station_path WHERE radio_id = ?", (id,))
+    db.execute("DELETE FROM station_rf_only WHERE radio_id = ?", (id,))
     row = db.execute("SELECT value FROM settings WHERE key = ?", (CHOICES,)).fetchone()
     if row is not None:
         chosen = _choices(str(row[0]))

@@ -97,6 +97,65 @@ describe("StationPath", () => {
     expect(wrapper.emitted("set")).toBeUndefined();
   });
 
+  describe("Radio only, the last element of the path", () => {
+    const only = (paths: [string, string][] = [], more: Record<string, unknown> = {}) =>
+      mount(StationPath, {
+        props: { call: "OH2RDG", paths: new Map(paths), fallback: "WIDE1-1,WIDE2-1", rfOnly: true, radio: 2, ...more },
+      });
+
+    it("is shown as RFONLY last, at Default as DEFAULT,RFONLY, and the x is there for it alone", () => {
+      expect(only().find<HTMLInputElement>("input").element.value).toBe("DEFAULT,RFONLY");
+      expect(only().find(".use-default").exists()).toBe(true);
+      expect(only([["OH2RDG", "OH2RCH-2"]]).find<HTMLInputElement>("input").element.value).toBe("OH2RCH-2,RFONLY");
+      expect(only([["OH2RDG", ""]]).find<HTMLInputElement>("input").element.value).toBe("DIRECT,RFONLY");
+      expect(path().find<HTMLInputElement>("input").element.value).toBe("");
+    });
+
+    it("is the same thing typed in the field: RFONLY alone is Default with it, and the path is kept apart from it", async () => {
+      const wrapper = path();
+      await wrapper.find("input").setValue("rfonly");
+      expect(wrapper.emitted("rfOnly")).toEqual([["OH2RDG", true]]);
+      expect(wrapper.emitted("set")).toBeUndefined();
+      expect(wrapper.emitted("clear")).toBeUndefined();
+      expect(wrapper.find<HTMLInputElement>("input").element.value).toBe("DEFAULT,RFONLY");
+      const own = path();
+      await own.find("input").setValue("oh2rch-2,wide2-1,rfonly");
+      expect(own.emitted("set")).toEqual([["OH2RDG", "OH2RCH-2,WIDE2-1"]]);
+      expect(own.emitted("rfOnly")).toEqual([["OH2RDG", true]]);
+    });
+
+    it("leaves the Default path alone: a station on Default that is Radio only keeps following it", async () => {
+      const wrapper = only();
+      await wrapper.find("input").trigger("change");
+      expect([wrapper.emitted("set"), wrapper.emitted("clear"), wrapper.emitted("rfOnly")]).toEqual([
+        undefined,
+        undefined,
+        undefined,
+      ]);
+      await wrapper.find("input").setValue("DEFAULT");
+      expect(wrapper.emitted("rfOnly")).toEqual([["OH2RDG", false]]);
+      expect(wrapper.emitted("clear")).toBeUndefined();
+    });
+
+    it("goes by taking RFONLY out of the field, and the x takes it and the path away", async () => {
+      const wrapper = only([["OH2RDG", "OH2RCH-2"]]);
+      await wrapper.find("input").setValue("OH2RCH-2");
+      expect(wrapper.emitted("rfOnly")).toEqual([["OH2RDG", false]]);
+      expect(wrapper.emitted("set")).toBeUndefined();
+      const both = only([["OH2RDG", "OH2RCH-2"]]);
+      await both.find(".use-default").trigger("click");
+      expect([both.emitted("clear"), both.emitted("rfOnly")]).toEqual([[["OH2RDG"]], [["OH2RDG", false]]]);
+    });
+
+    it("takes eight elements with it and no more", async () => {
+      const wrapper = path();
+      await wrapper.find("input").setValue("A1,A2,A3,A4,A5,A6,A7,A8,RFONLY");
+      expect(wrapper.find("input").classes()).toContain("invalid");
+      await wrapper.find("input").setValue("A1,A2,A3,A4,A5,A6,A7,RFONLY");
+      expect(wrapper.find("input").classes()).not.toContain("invalid");
+    });
+  });
+
   it("explains nothing in sentences: a field, a mark, a button and the one line", () => {
     for (const wrapper of [path(), path([["OH2RDG", "OH2RCH-2"]]), path([], "OH2RCH-2")]) {
       expect(wrapper.find(".hint").exists()).toBe(false);
@@ -138,11 +197,11 @@ describe("StationPath", () => {
     });
 
     it("marks a path that leaves no room for any text, as it is typed, and keeps it", async () => {
-      const wrapper = pathless("", { room: 15, rfOnly: true });
+      const wrapper = pathless("", { room: 15 });
       const field = wrapper.find<HTMLInputElement>("input");
       await field.setValue("OH2GBA-15");
       expect([field.classes("invalid"), wrapper.emitted("draft")?.at(-1)]).toEqual([false, ["OH2GBA-15"]]);
-      field.element.value = "OH2GBA-15,OH2RCH-2";
+      field.element.value = "OH2GBA-15,OH2RCH-2,RFONLY";
       await field.trigger("input");
       expect(field.classes("invalid"), "two hops and RFONLY take more than the 15 bytes").toBe(true);
       await field.trigger("change");

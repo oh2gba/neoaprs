@@ -13,6 +13,7 @@ function make(value: string, over: Record<string, unknown> = {}) {
       error: "",
       changed: false,
       recommended: "WIDE1-1,WIDE2-1",
+      radio: 1,
       ...over,
     },
   });

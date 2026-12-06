@@ -1,13 +1,12 @@
 <script setup lang="ts">
 // How messages to one station are sent (Path of a conversation and of the station panel): the
-// radio (when more than one is on; "Automatic" names the radio it gives now), then the path and
-// Radio only. Where the station came by a gateway on a Mercury radio the automatic path is the way back
+// radio (when more than one is on; "Automatic" names the radio it gives now), then the path, which says
+// Radio only as its last element. Where the station came by a gateway on a Mercury radio the automatic path is the way back
 // through it (`reply`). The radio row is shown greyed where it cannot be
 // chosen (`fixed`: the email gateway). `room` is what a message holds there with no path.
 // `heard` is the path last heard to reach the station (null: none).
 import { useId } from "vue";
 import StationPath from "@/components/StationPath.vue";
-import StationRfOnly from "@/components/StationRfOnly.vue";
 import { t } from "@/i18n";
 import type { PageRadio, RadioId } from "@/lib/radios";
 
@@ -16,7 +15,9 @@ withDefaults(
     call: string;
     paths: ReadonlyMap<string, string>;
     fallbackPath: string;
-    rfOnly?: ReadonlySet<string>;
+    rfOnly?: boolean;
+    /** the radio whose path it is */
+    radioId?: RadioId | null;
     heard?: string | null;
     /** the radios to choose among; none (or one) for no radio row */
     radios?: readonly PageRadio[];
@@ -33,7 +34,8 @@ withDefaults(
     room?: number | null;
   }>(),
   {
-    rfOnly: () => new Set<string>(),
+    rfOnly: false,
+    radioId: null,
     heard: null,
     radios: () => [],
     choice: null,
@@ -87,12 +89,12 @@ function picked(event: Event, call: string, choice: RadioId | null): void {
       :heard="heard"
       :reply="reply"
       :room="room"
-      :rf-only="rfOnly.has(call)"
+      :rf-only="rfOnly"
+      :radio="radioId"
       @set="(c, p) => emit('path', c, p)"
       @clear="emit('clearPath', $event)"
+      @rf-only="(c, on) => emit('setRfOnly', c, on)"
       @draft="emit('draft', $event)"
-    >
-      <StationRfOnly :call="call" :rf-only="rfOnly" @set="(c, on) => emit('setRfOnly', c, on)" />
-    </StationPath>
+    />
   </div>
 </template>

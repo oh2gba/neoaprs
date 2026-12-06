@@ -7,7 +7,7 @@
 // What a call or a path is lives in lib/calls.ts.
 import { t } from "@/i18n";
 import { isGroupCall } from "@/lib/chats";
-import { normalizeCall, parsePathSetting } from "@/lib/calls";
+import { normalizeCall, parseStationPath } from "@/lib/calls";
 import { dateTimeText } from "@/lib/format";
 import { readingText } from "@/lib/signal";
 import type { QueryKind } from "@/lib/stations";
@@ -112,15 +112,16 @@ const NO_GATE = new Set(["NOGATE", LIMITS.path.rfOnly]);
 
 /**
  * The bytes of text a message holds by the path typed, from `room`, what it holds with no path:
- * each address takes `LIMITS.path.hopBytes`, RFONLY too. Undefined for an empty or invalid path, null
+ * each address takes `LIMITS.path.hopBytes`, RFONLY (typed last: Radio only) too. Undefined for an empty or invalid path, null
  * for a radio with no frame limit.
  */
-export function textByPath(room: number | null, typed: string, rfOnly: boolean): number | null | undefined {
-  const setting = parsePathSetting(typed);
-  if (setting === null || setting.kind === "auto") return undefined;
+export function textByPath(room: number | null, typed: string): number | null | undefined {
+  const found = parseStationPath(typed);
+  if (found === null || found.setting.kind === "auto") return undefined;
   if (room === null) return null;
+  const { setting } = found;
   const calls = setting.kind === "direct" ? [] : setting.calls;
-  const addresses = calls.length + (rfOnly && !calls.some((call) => NO_GATE.has(call)) ? 1 : 0);
+  const addresses = calls.length + (found.rfOnly && !calls.some((call) => NO_GATE.has(call)) ? 1 : 0);
   return room - LIMITS.path.hopBytes * addresses;
 }
 

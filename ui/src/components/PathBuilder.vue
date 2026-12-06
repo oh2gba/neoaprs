@@ -4,18 +4,18 @@
 // while it is empty). `use` writes the path built back to the field, "" for Default.
 // The dialog is teleported to the body so that no form or box around the field styles it, submits
 // on Enter, or closes on a press that it takes for a press outside.
-// `station` names the station whose path this is.
-// `offerRadioOnly` is off where the field's owner adds RFONLY itself or has its own tick for it;
-// `most` is how many elements the path may have there.
-// The digipeaters offered come from stations heard by a radio that may carry a path.
+// `station` names the station whose path this is: its field also says Radio only as RFONLY last, and
+// a station at Default can carry the tick (`DEFAULT,RFONLY`, as stationText writes it); a radio's
+// path has RFONLY among its calls. `radio` is the radio whose path it is: the digipeaters offered are
+// those that radio heard (none named: those heard by a radio that sends). `most` is how many
+// elements the path may have there.
 import { computed, inject, ref } from "vue";
 import IconButton from "@/components/IconButton.vue";
 import PathBuilderDialog from "@/components/PathBuilderDialog.vue";
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { t } from "@/i18n";
-import { callList } from "@/lib/calls";
-import { hopsOf } from "@/lib/pathbuilder";
+import { hopsOf, pathOf, stationStart, stationText } from "@/lib/pathbuilder";
 import { LIMITS } from "@/protocol/lists";
 import type { StationRow } from "@/protocol/protocol";
 
@@ -24,25 +24,26 @@ const props = withDefaults(
     value: string;
     usual: string;
     station?: string;
+    radio?: number | null;
     disabled?: boolean;
-    offerRadioOnly?: boolean;
     most?: number;
   }>(),
   {
     station: undefined,
+    radio: null,
     disabled: false,
-    offerRadioOnly: true,
     most: LIMITS.path.maxCalls,
   },
 );
 const emit = defineEmits<{ use: [path: string] }>();
-const RFONLY = "RFONLY";
+const RFONLY = LIMITS.path.rfOnly;
 
 const page = inject(DAEMON_KEY, null);
 const radios = useRadios();
-/** A station counts when a radio that can send heard it, not one that only listens (an unknown radio counts too). */
+/** A station counts when the radio heard it, or a radio that can send heard it, not one that only listens (an unknown radio counts too). */
 const counts = (row: StationRow): boolean => {
   const heard = Object.keys(row.heard ?? {});
+  if (props.radio !== null) return heard.includes(String(props.radio));
   return heard.length === 0 || heard.some((id) => radios.byId(Number(id))?.carriesPath ?? true);
 };
 const stations = computed(
@@ -53,19 +54,27 @@ const own = computed(() => page?.config.value?.values["station/call"] ?? "");
 const open = ref(false);
 const trigger = ref<InstanceType<typeof IconButton> | null>(null);
 const opener = computed(() => (trigger.value?.$el as HTMLElement | undefined) ?? null);
-const atDefault = computed(() => props.value.trim() === "");
-/** Where the owner adds RFONLY itself, the PATH is shown and given without it. */
-const owned = (hops: string[]): string[] => (props.offerRadioOnly ? hops : hops.filter((hop) => hop !== RFONLY));
-const usualHops = computed(() => owned(hopsOf(props.usual)));
-const start = computed(() => (atDefault.value ? usualHops.value : owned(hopsOf(props.value))));
+const forStation = computed(() => props.station !== undefined);
+const read = computed(() => (forStation.value ? stationStart(props.value) : null));
+const atDefault = computed(() => read.value?.isDefault ?? props.value.trim() === "");
+/** A station's Default is the radio's path without the RFONLY the radio's own path has, which its tick is for. */
+const usualHops = computed(() => {
+  const hops = hopsOf(props.usual);
+  return forStation.value ? hops.filter((hop) => hop !== RFONLY) : hops;
+});
+const start = computed(() => {
+  if (read.value === null) return atDefault.value ? usualHops.value : hopsOf(props.value);
+  const ticked = read.value.hops[read.value.hops.length - 1] === RFONLY;
+  return atDefault.value ? [...usualHops.value, ...(ticked ? [RFONLY] : [])] : read.value.hops;
+});
 
 function close(): void {
   open.value = false;
 }
 
-function use(path: string): void {
-  const kept = path === "" ? [] : owned(callList(path));
-  emit("use", path === "" ? "" : kept.length > 0 ? kept.join(",") : LIMITS.path.direct);
+function use(hops: string[], isDefault: boolean): void {
+  if (forStation.value) emit("use", stationText(hops, isDefault));
+  else emit("use", isDefault ? "" : pathOf(hops));
   close();
 }
 </script>
@@ -84,7 +93,8 @@ function use(path: string): void {
       :start="start"
       :starts-default="atDefault"
       :usual="usualHops"
-      :offer-radio-only="offerRadioOnly"
+      :ticks-default="forStation"
+      :radio="radio"
       :most="most"
       :own="own"
       :station="station"

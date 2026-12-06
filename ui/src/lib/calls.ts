@@ -135,6 +135,32 @@ export function parsePathSetting(text: string): PathSetting | null {
   return parsed === null ? null : { kind: "calls", calls: parsed };
 }
 
+/** The word that stands for Default in a station's path once RFONLY is with it: `DEFAULT,RFONLY`. */
+export const DEFAULT_WORD = "DEFAULT";
+
+/** What a station's Path field says: the path and, as its last element, RFONLY (Radio only). */
+export interface StationPathSetting {
+  setting: PathSetting;
+  rfOnly: boolean;
+}
+
+/**
+ * Read a station's Path field: as `parsePathSetting` does, with RFONLY last as the tick Radio only, and
+ * `DEFAULT` (alone or with RFONLY) or RFONLY alone as Default; null if the text is no path or has more
+ * elements than a path may with RFONLY.
+ */
+export function parseStationPath(text: string): StationPathSetting | null {
+  let calls = callList(text);
+  const rfOnly = calls[calls.length - 1] === LIMITS.path.rfOnly;
+  if (rfOnly) calls = calls.slice(0, -1);
+  if (calls.length === 1 && calls[0] === DEFAULT_WORD) calls = [];
+  const setting = parsePathSetting(calls.join(","));
+  if (setting === null || (setting.kind === "calls" && rfOnly && setting.calls.length >= LIMITS.path.maxCalls)) {
+    return null;
+  }
+  return { setting, rfOnly };
+}
+
 /** The digipeaters a path setting stands for (empty is `recommended`, the path of the station's
  * symbol; DIRECT is none); null if the text is no path. */
 export function pathCalls(text: string, recommended: string): string[] | null {

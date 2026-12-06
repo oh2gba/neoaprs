@@ -579,12 +579,12 @@ async def test_the_logs_read_what_the_step_left_and_write_beside_it(tmp_path: Pa
         found["OH2FM"].last_status,
     ) == (-3.5, "QRV")
     assert await messages.prefs() == {
-        "EMAIL-2": (None, True, None),
-        "OH2ALERT": (None, False, Alert(True, 25, True)),
-        "OH2ALL": ("WIDE2-1", True, Alert(True, None, False)),
-        "OH2BOTH": ("OH2RCH-2", True, None),
-        "OH2DIRECT": ("", False, None),
-        "OH2PATH": ("WIDE1-1,WIDE2-1", False, None),
+        "EMAIL-2": (None, frozenset({1, 2}), None),
+        "OH2ALERT": (None, frozenset(), Alert(True, 25, True)),
+        "OH2ALL": ("WIDE2-1", frozenset({1, 2}), Alert(True, None, False)),
+        "OH2BOTH": ("OH2RCH-2", frozenset({1, 2}), None),
+        "OH2DIRECT": ("", frozenset(), None),
+        "OH2PATH": ("WIDE1-1,WIDE2-1", frozenset(), None),
     }, "what was said of each station, as it was said (the row that holds only an old count says nothing)"
     assert await messages.paths() == {
         "OH2ALL": {1: "WIDE2-1"},

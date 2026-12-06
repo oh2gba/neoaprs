@@ -2112,11 +2112,13 @@ export interface SetStationPathCommand {
   radio?: number | null;
 }
 
-/** Makes everything we send to a station RF only, or not: `RFONLY` is added as the last element of the path of each message and attempt, each ack and each answer to a query (a path that holds `RFONLY` or `NOGATE` already gets no second one). A path that would be more than 8 elements with it is refused when a message is sent ("path too long for Radio only"). The email gateway `EMAIL-2` is on the internet and is refused. Answered by the `set` of the station's entry in the topic `station_prefs` (its other parts are whatever they were), or by the `del` of the entry when `on` is false and nothing else is set, or by an `error` that names the reason. */
+/** Makes everything we send to a station on a radio Radio only, or not: `RFONLY` is added as the last element of the path of each message and attempt, each ack and each answer to a query (a path that holds `RFONLY` or `NOGATE` already gets no second one). A path that would be more than 8 elements with it is refused when a message is sent ("path too long for Radio only"). The email gateway `EMAIL-2` is on the internet and is refused. Answered by the `set` of the station's entry in the topic `station_prefs` (its other parts are whatever they were), or by the `del` of the entry when `on` is false and nothing else is set, or by an `error` that names the reason. */
 export interface SetStationRfOnlyCommand {
   cmd: "set_station_rf_only";
   call: string;
   on: boolean;
+  /** the radio it is for (Radio only belongs to the path of the radio, as the path does), its id; left out: radio 1 */
+  radio?: number | null;
 }
 
 /** Asks for the readings of a station's signal in the last `hours` hours: the SNR and the RSSI its radio measured of each packet heard direct from it (`snr` and `rssi` of a packet). Answered with a `signal_series` message to the page that asked, or an `error` for a call that is empty or hours out of range; a station heard on no radio that measures is answered with no points. */
@@ -2213,12 +2215,12 @@ export interface StationKey {
   heard_at: string;
 }
 
-/** What the operator has set for one station, apart from what its packets say. The entries are the values of the topic `station_prefs`, keyed by call: a station with no path of its own, and not RF only, has no entry. A command that sets or changes one part is a `set` of the whole entry, one that clears the last part a `del`. */
+/** What the operator has set for one station, apart from what its packets say. The entries are the values of the topic `station_prefs`, keyed by call: a station with no path of its own, and not Radio only on any radio, has no entry. A command that sets or changes one part is a `set` of the whole entry, one that clears the last part a `del`. */
 export interface StationPref {
   /** the digipeaters that a message to the station, and the ack of a message from it, go by way of: calls separated by commas, empty for direct (no digipeaters at all); null if none is set, and the setting `beacon/path` counts */
   path: string | null;
-  /** true if everything sent to the station (a message and each attempt of it, an ack, the answer to a query) has `RFONLY` as the last element of its path, which iGates that honour it do not put on the internet */
-  rf_only: boolean;
+  /** the radios (ids, ascending) on which everything sent to the station (a message and each attempt of it, an ack, the answer to a query) has `RFONLY` as the last element of its path, which iGates that honour it do not put on the internet; empty for none */
+  rf_only: number[];
   /** when the operator is told about the station; null if no alert is set */
   alert: AlertWhen | null;
 }

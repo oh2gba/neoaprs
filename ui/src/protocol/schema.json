@@ -8247,7 +8247,7 @@
     },
     "SetStationRfOnly": {
       "additionalProperties": false,
-      "description": "Makes everything we send to a station RF only, or not: `RFONLY` is added as the last element of the path of each message and attempt, each ack and each answer to a query (a path that holds `RFONLY` or `NOGATE`\nalready gets no second one). A path that would be more than 8 elements with it is refused when a message is sent (\"path too long for Radio only\"). The email gateway `EMAIL-2` is on the internet and is refused. Answered by the `set`\nof the station's entry in the topic `station_prefs` (its other parts are whatever they were), or by the `del` of the entry when `on` is false and nothing else is set, or by an `error` that names the reason.",
+      "description": "Makes everything we send to a station on a radio Radio only, or not: `RFONLY` is added as the last element of the path of each message and attempt, each ack and each answer to a query (a path that holds `RFONLY` or `NOGATE`\nalready gets no second one). A path that would be more than 8 elements with it is refused when a message is sent (\"path too long for Radio only\"). The email gateway `EMAIL-2` is on the internet and is refused. Answered by the `set`\nof the station's entry in the topic `station_prefs` (its other parts are whatever they were), or by the `del` of the entry when `on` is false and nothing else is set, or by an `error` that names the reason.",
       "properties": {
         "cmd": {
           "const": "set_station_rf_only",
@@ -8260,6 +8260,19 @@
         },
         "on": {
           "type": "boolean"
+        },
+        "radio": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the radio it is for (Radio only belongs to the path of the radio, as the path does), its id; left out: radio 1"
         }
       },
       "required": [
@@ -8621,7 +8634,7 @@
     },
     "StationPref": {
       "additionalProperties": false,
-      "description": "What the operator has set for one station, apart from what its packets say. The entries are the values of the topic `station_prefs`, keyed by call: a station with no path of its\nown, and not RF only, has no entry. A command that sets or changes one part is a `set` of the whole entry, one that clears the last part a `del`.",
+      "description": "What the operator has set for one station, apart from what its packets say. The entries are the values of the topic `station_prefs`, keyed by call: a station with no path of its\nown, and not Radio only on any radio, has no entry. A command that sets or changes one part is a `set` of the whole entry, one that clears the last part a `del`.",
       "properties": {
         "path": {
           "anyOf": [
@@ -8635,8 +8648,11 @@
           "description": "the digipeaters that a message to the station, and the ack of a message from it, go by way of: calls separated by commas, empty for direct (no digipeaters at all); null if none is set, and the setting `beacon/path` counts"
         },
         "rf_only": {
-          "description": "true if everything sent to the station (a message and each attempt of it, an ack, the answer to a query) has `RFONLY` as the last element of its path, which iGates that honour it do not put on the internet",
-          "type": "boolean"
+          "description": "the radios (ids, ascending) on which everything sent to the station (a message and each attempt of it, an ack, the answer to a query) has `RFONLY` as the last element of its path, which iGates that honour it do not put on the internet; empty for none",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
         },
         "alert": {
           "anyOf": [

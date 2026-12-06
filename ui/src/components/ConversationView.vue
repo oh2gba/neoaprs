@@ -18,7 +18,6 @@ import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { useStationRadio } from "@/composables/useStationRadio";
 import { radioTone } from "@/lib/channels";
-import { normalizeCall } from "@/lib/calls";
 import { conversationName, isOverheard, overheardPair, replyTo, textByPath } from "@/lib/messages";
 import { LIMITS } from "@/protocol/lists";
 import type { MessageRow } from "@/protocol/protocol";
@@ -37,7 +36,7 @@ const emit = defineEmits<{
   cancel: [id: number];
   delete: [id: number];
 }>();
-const { heardDirect, heardPaths, prefs, keys, stations } = useDaemonContext();
+const { heardDirect, heardPaths, keys, stations } = useDaemonContext();
 /** The station's row; null for a call nothing is known of. */
 const row = computed(() => stations.value.get(props.selected) ?? null);
 /** The radio the messages to the station go on, and its Route. */
@@ -53,6 +52,9 @@ const {
   auto,
   fixed,
   pathShown,
+  radioId,
+  rfOnly,
+  setRfOnly,
   reply,
   textMax: radioMax,
   textRoom,
@@ -73,11 +75,10 @@ const room = computed(() =>
 /** The station's position says it takes no messages and it never sent one, so a message may go
  * unread. */
 const mayNot = computed(() => row.value?.may_not_message === true);
-const { rfOnly } = prefs;
 /** The path typed in Route: the counter takes what it costs at once, before the daemon is told. */
 const typed = ref("");
 const textMax = computed(() => {
-  const left = textByPath(textRoom.value, typed.value, rfOnly.value.has(normalizeCall(props.selected)));
+  const left = textByPath(textRoom.value, typed.value);
   return left === undefined ? radioMax.value : left === null ? null : Math.max(0, left);
 });
 
@@ -154,6 +155,7 @@ onMounted(() => {
         :paths="paths"
         :fallback-path="fallback"
         :rf-only="rfOnly"
+        :radio-id="radioId"
         :heard="heardPaths.get(selected) ?? null"
         :radios="choices"
         :choice="choice"
@@ -165,7 +167,7 @@ onMounted(() => {
         @draft="typed = $event"
         @path="setPath"
         @clear-path="clearPath"
-        @set-rf-only="prefs.setRfOnly"
+        @set-rf-only="setRfOnly"
         @radio="choose"
       />
       <KeyMenu

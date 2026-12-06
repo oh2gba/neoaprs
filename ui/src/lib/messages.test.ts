@@ -423,19 +423,20 @@ describe("messages: an overheard pair", () => {
 });
 
 describe("textByPath", () => {
-  it("takes the bytes of each address of the typed path, RFONLY too, from the room a message has with no path", () => {
-    expect(textByPath(87, "OH2GBA-15,OH2RCH-2,OH2RDK-7", false)).toBe(87 - 3 * LIMITS.path.hopBytes);
-    expect(textByPath(87, "OH2GBA-15,OH2RCH-2,OH2RDK-7", true)).toBe(87 - 4 * LIMITS.path.hopBytes);
-    expect(textByPath(87, "OH2GBA-15,NOGATE", true), "a marker typed is the one RFONLY would be").toBe(87 - 14);
-    expect(textByPath(87, "direct", true)).toBe(87 - 7);
-    expect(textByPath(5, "OH2GBA-15", false)).toBe(-2);
+  it("takes the bytes of each address of the typed path, RFONLY last too, from the room a message has with no path", () => {
+    expect(textByPath(87, "OH2GBA-15,OH2RCH-2,OH2RDK-7")).toBe(87 - 3 * LIMITS.path.hopBytes);
+    expect(textByPath(87, "OH2GBA-15,OH2RCH-2,OH2RDK-7,RFONLY")).toBe(87 - 4 * LIMITS.path.hopBytes);
+    expect(textByPath(87, "OH2GBA-15,NOGATE"), "a marker typed is the one RFONLY would be").toBe(87 - 14);
+    expect(textByPath(87, "direct,RFONLY")).toBe(87 - 7);
+    expect(textByPath(5, "OH2GBA-15")).toBe(-2);
   });
 
-  it("is undefined for an empty or invalid path, which is no path of the station's own, and null for a radio with no frame limit", () => {
+  it("is undefined for an empty or invalid path, or Default, and null for a radio with no frame limit", () => {
     expect([
-      textByPath(87, "", false),
-      textByPath(87, "OH2GBA-99", false),
-      textByPath(null, "OH2GBA-15", false),
-    ]).toEqual([undefined, undefined, null]);
+      textByPath(87, ""),
+      textByPath(87, "DEFAULT,RFONLY"),
+      textByPath(87, "OH2GBA-99"),
+      textByPath(null, "OH2GBA-15"),
+    ]).toEqual([undefined, undefined, undefined, null]);
   });
 });

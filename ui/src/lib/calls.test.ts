@@ -7,6 +7,7 @@ import {
   normalizeCall,
   parsePath,
   parsePathSetting,
+  parseStationPath,
   pathCalls,
   placeholderCall,
   qrzUrl,
@@ -75,6 +76,26 @@ describe("calls: the QRZ page", () => {
 
   it("is none for a name that is no call", () => {
     for (const name of ["Big Storm", "OH2GBA-16", "TOOLONGCALL", ""]) expect(qrzUrl(name)).toBeNull();
+  });
+});
+
+describe("a station's path", () => {
+  it("is a path setting with RFONLY last as the tick Radio only, and DEFAULT or nothing before it for Default", () => {
+    expect(parseStationPath("")).toEqual({ setting: { kind: "auto" }, rfOnly: false });
+    expect(parseStationPath("rfonly")).toEqual({ setting: { kind: "auto" }, rfOnly: true });
+    expect(parseStationPath("default,rfonly")).toEqual({ setting: { kind: "auto" }, rfOnly: true });
+    expect(parseStationPath("DEFAULT")).toEqual({ setting: { kind: "auto" }, rfOnly: false });
+    expect(parseStationPath("direct,rfonly")).toEqual({ setting: { kind: "direct" }, rfOnly: true });
+    expect(parseStationPath("wide1-1,wide2-1,rfonly")).toEqual({
+      setting: { kind: "calls", calls: ["WIDE1-1", "WIDE2-1"] },
+      rfOnly: true,
+    });
+  });
+
+  it("is none for DEFAULT among calls, or when eight elements and RFONLY would be nine", () => {
+    expect(parseStationPath("DEFAULT,WIDE1-1")).toBeNull();
+    expect(parseStationPath("A,B,C,D,E,F,G,H,RFONLY")).toBeNull();
+    expect(parseStationPath("A,B,C,D,E,F,G,RFONLY")).not.toBeNull();
   });
 });
 

@@ -165,27 +165,29 @@ async def test_what_is_said_of_a_station_is_kept_replaced_and_forgotten_and_an_e
     assert (
         await log.save_pref("OH2RDG", "WIDE1-1,WIDE2-1")
         and await log.save_pref("OH2XYZ", "")
-        and await log.save_pref("OH2ABC", "WIDE2-1", True)
+        and await log.save_pref("OH2ABC", "WIDE2-1", (1,))
     )
-    assert await log.save_pref("EMAIL-2", None, True) and await log.save_pref(
-        "OH2WATCH", None, False, Alert(True, 25, False)
+    assert await log.save_pref("EMAIL-2", None, (1,)) and await log.save_pref(
+        "OH2WATCH", None, (), Alert(True, 25, False)
     )
     assert await log.prefs() == {
-        "OH2RDG": ("WIDE1-1,WIDE2-1", False, None),
-        "OH2XYZ": ("", False, None),
-        "OH2ABC": ("WIDE2-1", True, None),
-        "EMAIL-2": (None, True, None),
-        "OH2WATCH": (None, False, Alert(True, 25, False)),
+        "OH2RDG": ("WIDE1-1,WIDE2-1", frozenset(), None),
+        "OH2XYZ": ("", frozenset(), None),
+        "OH2ABC": ("WIDE2-1", frozenset({1}), None),
+        "EMAIL-2": (None, frozenset({1}), None),
+        "OH2WATCH": (None, frozenset(), Alert(True, 25, False)),
     }
     clock.advance(60)
     assert await log.save_pref("OH2RDG", "OH2RCH-2")
-    assert (await log.prefs())["OH2RDG"] == ("OH2RCH-2", False, None)
-    assert await log.save_pref("OH2ABC", None, True) and (await log.prefs())["OH2ABC"] == (None, True, None), (
-        "the path taken away, RF only stays"
-    )
-    assert await log.save_pref("OH2ABC", "WIDE2-1", False) and (await log.prefs())["OH2ABC"] == (
+    assert (await log.prefs())["OH2RDG"] == ("OH2RCH-2", frozenset(), None)
+    assert await log.save_pref("OH2ABC", None, (1,)) and (await log.prefs())["OH2ABC"] == (
+        None,
+        frozenset({1}),
+        None,
+    ), "the path taken away, RF only stays"
+    assert await log.save_pref("OH2ABC", "WIDE2-1", ()) and (await log.prefs())["OH2ABC"] == (
         "WIDE2-1",
-        False,
+        frozenset(),
         None,
     ), "RF only taken away, the path stays"
     assert await log.forget_pref("OH2XYZ") and await log.forget_pref("NOBODY") and await log.forget_pref("OH2WATCH")
@@ -203,7 +205,7 @@ async def test_what_is_said_of_a_station_is_kept_replaced_and_forgotten_and_an_e
 @pytest.mark.expects_errors
 async def test_a_preference_the_tables_refuse_is_not_kept_and_the_caller_is_told(tmp_path: Path) -> None:
     log, _ = await opened(tmp_path)
-    assert not await log.save_pref("OH2RDG", "wide1-1") and not await log.save_pref("OH2RDG", None)
+    assert not await log.save_pref("OH2RDG", "wide1-1")
     assert await log.prefs() == {}
     assert (
         not await MessageLog().save_pref("OH2RDG", "")
@@ -226,26 +228,25 @@ async def test_the_path_is_in_its_own_table_by_radio_and_rf_only_and_the_alert_s
 
     assert (
         await log.save_pref("OH2PATH", "WIDE1-1")
-        and await log.save_pref("OH2BOTH", "OH2RCH-2", True)
-        and await log.save_pref("EMAIL-2", None, True)
+        and await log.save_pref("OH2BOTH", "OH2RCH-2", (1,))
+        and await log.save_pref("EMAIL-2", None, (1,))
     )
-    assert await rows("station_pref", "call, rf_only") == [("EMAIL-2", 1), ("OH2BOTH", 1)], (
+    assert await rows("station_rf_only", "call, radio_id") == [("EMAIL-2", 1), ("OH2BOTH", 1)], (
         "a station of which only a path is said has no row here"
     )
     assert await rows("station_path", "call, radio_id, path") == [("OH2BOTH", 1, "OH2RCH-2"), ("OH2PATH", 1, "WIDE1-1")]
-    assert await log.save_pref("OH2BOTH", "OH2RCH-2", False), (
-        "RF only off: the row of station_pref goes, the path stays"
+    assert await log.save_pref("OH2BOTH", "OH2RCH-2", ()), (
+        "RF only off: the row of station_rf_only goes, the path stays"
     )
-    assert await rows("station_pref", "call, rf_only") == [("EMAIL-2", 1)] and await log.prefs() == {
-        "EMAIL-2": (None, True, None),
-        "OH2BOTH": ("OH2RCH-2", False, None),
-        "OH2PATH": ("WIDE1-1", False, None),
+    assert await rows("station_rf_only", "call, radio_id") == [("EMAIL-2", 1)] and await log.prefs() == {
+        "EMAIL-2": (None, frozenset({1}), None),
+        "OH2BOTH": ("OH2RCH-2", frozenset(), None),
+        "OH2PATH": ("WIDE1-1", frozenset(), None),
     }
-    assert not await log.save_pref("OH2BOTH", None) and await log.prefs() == {
-        "EMAIL-2": (None, True, None),
-        "OH2BOTH": ("OH2RCH-2", False, None),
-        "OH2PATH": ("WIDE1-1", False, None),
-    }, "nothing at all said is refused, as it was, and what was kept is as it was"
+    assert await log.save_pref("OH2BOTH", None) and await log.prefs() == {
+        "EMAIL-2": (None, frozenset({1}), None),
+        "OH2PATH": ("WIDE1-1", frozenset(), None),
+    }, "nothing said takes the path of the radio away"
     assert "path" not in [c[1] for c in await rows("pragma_table_info('station_pref')", "cid, name")]
 
 
@@ -259,17 +260,17 @@ async def test_a_station_has_a_path_on_each_radio_and_the_old_call_reads_and_wri
         and await log.save_path("OH2LORA", 2, "OH2RCH-2")
     )
     assert await log.paths() == {"OH2RDG": {1: "WIDE1-1,WIDE2-1", 2: ""}, "OH2LORA": {2: "OH2RCH-2"}}
-    assert await log.prefs() == {"OH2RDG": ("WIDE1-1,WIDE2-1", False, None)}, (
+    assert await log.prefs() == {"OH2RDG": ("WIDE1-1,WIDE2-1", frozenset(), None)}, (
         "without a radio named: the paths on radio 1, as every caller of today asks"
     )
-    assert await log.prefs(radio=2) == {"OH2RDG": ("", False, None), "OH2LORA": ("OH2RCH-2", False, None)}
-    assert await log.save_pref("OH2RDG", "OH2RCH-2", True, radio=2) and await log.save_pref("OH2RDG", None, True)
+    assert await log.prefs(radio=2) == {"OH2RDG": ("", frozenset(), None), "OH2LORA": ("OH2RCH-2", frozenset(), None)}
+    assert await log.save_pref("OH2RDG", "OH2RCH-2", (1,), radio=2) and await log.save_pref("OH2RDG", None, (1,))
     assert await log.paths() == {"OH2RDG": {2: "OH2RCH-2"}, "OH2LORA": {2: "OH2RCH-2"}}, (
         "the path on radio 1 taken away, the one on radio 2 replaced"
     )
-    assert await log.prefs() == {"OH2RDG": (None, True, None)} and await log.prefs(radio=2) == {
-        "OH2RDG": ("OH2RCH-2", True, None),
-        "OH2LORA": ("OH2RCH-2", False, None),
+    assert await log.prefs() == {"OH2RDG": (None, frozenset({1}), None)} and await log.prefs(radio=2) == {
+        "OH2RDG": ("OH2RCH-2", frozenset({1}), None),
+        "OH2LORA": ("OH2RCH-2", frozenset(), None),
     }
     clock.advance(60)
     assert (
@@ -289,7 +290,7 @@ async def test_a_station_has_a_path_on_each_radio_and_the_old_call_reads_and_wri
     assert await log.paths() == {"OH2RDG": {2: "OH2RCH-2"}} and await log.prefs() == {}, (
         "forgetting what is said of a station without a radio named takes RF only and its path on radio 1"
     )
-    assert await log.prefs(radio=2) == {"OH2RDG": ("OH2RCH-2", False, None)}, (
+    assert await log.prefs(radio=2) == {"OH2RDG": ("OH2RCH-2", frozenset(), None)}, (
         "its path on radio 2 stays: the operator gave it there and did not take it away"
     )
 
@@ -320,11 +321,11 @@ async def test_a_row_that_holds_only_what_an_older_version_kept_says_nothing_and
     )
     assert await log.prefs() == {}
     assert await log.save_path("OH2BOTH", 1, "WIDE2-1")
-    assert await log.prefs() == {"OH2BOTH": ("WIDE2-1", False, None)}
+    assert await log.prefs() == {"OH2BOTH": ("WIDE2-1", frozenset(), None)}
     assert (
-        await log.save_pref("OH2BOTH", "WIDE1-1", True)
-        and await log.save_pref("OH2BOTH", "WIDE1-1", False)
-        and await log.prefs() == {"OH2BOTH": ("WIDE1-1", False, None)}
+        await log.save_pref("OH2BOTH", "WIDE1-1", (1,))
+        and await log.save_pref("OH2BOTH", "WIDE1-1", ())
+        and await log.prefs() == {"OH2BOTH": ("WIDE1-1", frozenset(), None)}
     )
     assert await sql_rows(log, "SELECT call, attempts, rf_only FROM station_pref ORDER BY call") == [
         ("OH2BOTH", 4, 0),

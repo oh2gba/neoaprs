@@ -281,7 +281,7 @@ def key_row(fingerprint: str, heard_at: datetime) -> dict[str, Any]:
 
 
 def pref_row(pref: Pref) -> dict[str, Any]:
-    return StationPref.row(pref, path=None if pref.path is None else ",".join(pref.path))
+    return StationPref.row(pref, path=None if pref.path is None else ",".join(pref.path), rf_only=sorted(pref.rf_only))
 
 
 def station_alert_message(fired: Fired) -> dict[str, Any]:

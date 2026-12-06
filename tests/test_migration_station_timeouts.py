@@ -85,6 +85,7 @@ def migrate(folder: Path):  # type: ignore[no-untyped-def]
         (46, "_v46", GOLDEN[46]),
         (47, "_v47", GOLDEN[47]),
         (48, "_v48", GOLDEN[48]),
+        (49, "_v49", GOLDEN[49]),
     ]
     return migrated
 
@@ -108,18 +109,16 @@ def test_every_own_timeout_is_cleared_and_a_row_that_held_only_that_is_gone(tmp_
 
 
 @pytest.mark.slow("runs the migrations on database files of old versions")
-def test_a_cleared_timeout_is_not_read_and_the_preferences_that_say_something_are_the_path_and_rf_only(
+def test_a_cleared_timeout_is_not_read_and_the_preferences_that_say_something_are_the_path(
     tmp_path: Path,
 ) -> None:
     from neoaprs.messagesql import all_prefs
 
     migrated = migrate(tmp_path)
     assert all_prefs(migrated.db) == [
-        ("OH2BOTH", "OH2RCH-2", 0, 0, None, 0),
-        ("OH2DIRT", "", 0, 0, None, 0),
-        ("OH2PATH", "WIDE2-1", 0, 0, None, 0),
-        ("OH2RFON", None, 1, 0, None, 0),
-        ("OH2RFTM", None, 1, 0, None, 0),
+        ("OH2BOTH", "OH2RCH-2", 0, None, 0),
+        ("OH2DIRT", "", 0, None, 0),
+        ("OH2PATH", "WIDE2-1", 0, None, 0),
     ]
     migrated.close()
 

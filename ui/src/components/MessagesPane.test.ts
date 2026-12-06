@@ -62,9 +62,9 @@ async function pane({
     ...extra,
   };
   const book = new Map<string, StationPref>();
-  for (const [call, path] of paths as Map<string, string>) book.set(call, { path, rf_only: false, alert: null });
+  for (const [call, path] of paths as Map<string, string>) book.set(call, { path, rf_only: [], alert: null });
   for (const call of rfOnly as Set<string>)
-    book.set(call, { path: book.get(call)?.path ?? null, rf_only: true, alert: null });
+    book.set(call, { path: book.get(call)?.path ?? null, rf_only: [1], alert: null });
   daemon = fakeDaemon({ connected: connected as boolean, fallbackPath: "WIDE1-1,WIDE2-1" });
   daemon.prefs = useStationPrefs(shallowReactive(book), daemon.send);
   if (heardPaths !== undefined) daemon.heardPaths.value = heardPaths as Map<string, string | null>;
@@ -241,7 +241,7 @@ describe("MessagesPane, the route in the header", () => {
     expect(sent("set_station_path")).toEqual([{ cmd: "set_station_path", call: "OH2RDG", path: "WIDE2-1" }]);
     await wrapper.find(".route-box .use-default").trigger("click");
     expect(sent("clear_station_path")).toEqual([{ cmd: "clear_station_path", call: "OH2RDG" }]);
-    expect(wrapper.findAll(".route-box label").map((l) => l.text())).toEqual(["Path", "Radio only"]);
+    expect(wrapper.findAll(".route-box label").map((l) => l.text())).toEqual(["Path"]);
     const plain = await pane();
     await plain.find(".route-button").trigger("click");
     expect(plain.find(".route-box .path-line").text()).toBe("Default: WIDE1-1,WIDE2-1");
@@ -256,13 +256,16 @@ describe("MessagesPane, the route in the header", () => {
     expect(wrapper.find(".route-box").text()).not.toContain("Attempts");
   });
 
-  it("has the RF only tickbox beside the path, ticked for a station that is RF only, and saves it", async () => {
+  it("says Radio only in the path, as the last element, also at Default, and saves a change of it by the radio", async () => {
     const wrapper = await pane({ rfOnly: new Set(["OH2RDG"]) });
     await wrapper.find(".route-button").trigger("click");
-    const box = wrapper.find<HTMLInputElement>(".route-box .pathbox .rfonly input");
-    expect(box.element.checked).toBe(true);
-    await box.setValue(false);
-    expect(sent("set_station_rf_only")).toEqual([{ cmd: "set_station_rf_only", call: "OH2RDG", on: false }]);
+    const input = wrapper.find<HTMLInputElement>(".route-box .pathbox input[type='text']");
+    expect(input.element.value).toBe("DEFAULT,RFONLY");
+    await input.setValue("OH2RCH-2,RFONLY");
+    expect(sent("set_station_path")).toEqual([{ cmd: "set_station_path", call: "OH2RDG", path: "OH2RCH-2" }]);
+    expect(sent("set_station_rf_only")).toEqual([]);
+    await input.setValue("OH2RCH-2");
+    expect(sent("set_station_rf_only")).toEqual([{ cmd: "set_station_rf_only", call: "OH2RDG", on: false, radio: 1 }]);
   });
 
   it("says on one line what the automatic path of the open conversation's station is, and has no suggestion to click", async () => {

@@ -29,7 +29,7 @@ const STATIONS = new Map(
   ].map((row) => [row.call, row]),
 );
 
-type Props = { value?: string; usual?: string; station?: string; offerRadioOnly?: boolean; most?: number };
+type Props = { value?: string; usual?: string; station?: string; radio?: number | null; most?: number };
 
 function make(props: Props = {}, daemon = fakeDaemon({ stations: STATIONS })) {
   return mount(PathBuilder, {
@@ -237,21 +237,78 @@ describe("the path builder", () => {
     }
   });
 
-  it("holds the PATH to fewer elements where the field's owner adds RFONLY itself, and offers no Radio only tick there", async () => {
-    const wrapper = make({ value: "WIDE2-2", offerRadioOnly: false, most: 7 });
-    await open(wrapper);
-    expect(radioOnly()).toBeNull();
-    await type("OH2A,OH2B,OH2C,OH2D,OH2E,OH2F,OH2G,OH2H");
-    expect([said(), button("Use")?.disabled]).toEqual(["A PATH has 7 elements at most", true]);
+  it("has the Radio only tick in every builder, a station's too", async () => {
+    for (const props of [{ value: "WIDE2-2" }, { value: "WIDE2-2", station: "OH2DPN" }]) {
+      const wrapper = make(props);
+      await open(wrapper);
+      expect(radioOnly(), JSON.stringify(props)).not.toBeNull();
+      wrapper.unmount();
+      document.body.innerHTML = "";
+    }
   });
 
-  it("takes a typed RFONLY out where the field's owner adds it, so that it never goes twice", async () => {
-    const wrapper = make({ value: "WIDE2-2,RFONLY", offerRadioOnly: false, most: 7 });
+  it("holds a station's Default and the tick together: Use then gives DEFAULT,RFONLY, and unticked it gives Default again", async () => {
+    const wrapper = make({ value: "", usual: "WIDE2-2", station: "OH2DPN" });
     await open(wrapper);
-    expect(field()?.value).toBe("WIDE2-2");
-    await type("WIDE2-1,RFONLY");
+    await click(radioOnly());
+    expect(field()?.value).toBe("WIDE2-2,RFONLY");
+    expect(button("Default")?.disabled, "still at Default").toBe(true);
     await click(button("Use"));
-    expect(wrapper.emitted("use")).toEqual([["WIDE2-1"]]);
+    expect(wrapper.emitted("use")).toEqual([["DEFAULT,RFONLY"]]);
+    await wrapper.setProps({ value: "DEFAULT,RFONLY" });
+    await open(wrapper);
+    expect(radioOnly()?.checked).toBe(true);
+    await click(radioOnly());
+    await click(button("Use"));
+    expect(wrapper.emitted("use")?.[1]).toEqual([""]);
+  });
+
+  it("starts a station at DEFAULT,RFONLY on Default with the tick set, and a change of the path leaves Default and keeps it", async () => {
+    const wrapper = make({ value: "DEFAULT,RFONLY", usual: "WIDE2-2", station: "OH2DPN" });
+    await open(wrapper);
+    expect(field()?.value).toBe("WIDE2-2,RFONLY");
+    expect(radioOnly()?.checked).toBe(true);
+    await click(button("Direct"));
+    expect(field()?.value).toBe("RFONLY");
+    await click(button("Use"));
+    expect(wrapper.emitted("use")).toEqual([["DIRECT,RFONLY"]]);
+  });
+
+  it("gives a station's own path with RFONLY last, and Direct without a hop as DIRECT", async () => {
+    const wrapper = make({ value: "OH2RDK-7,RFONLY", station: "OH2DPN" });
+    await open(wrapper);
+    expect(radioOnly()?.checked).toBe(true);
+    await click(button("Use"));
+    expect(wrapper.emitted("use")).toEqual([["OH2RDK-7,RFONLY"]]);
+    await open(wrapper);
+    await click(radioOnly());
+    await click(button("Direct"));
+    await click(button("Use"));
+    expect(wrapper.emitted("use")?.[1]).toEqual(["DIRECT"]);
+  });
+
+  it("lists the digipeaters the radio heard, most recent first, and none that only another radio heard", async () => {
+    const heard = (radio: number, minutes: number) => ({ [String(radio)]: { count: 5, last_at: ago(minutes) } });
+    const stations = new Map(
+      [
+        quiet("OH2DPN", {
+          heard_via: [
+            ["OH2RDK-7", 12],
+            ["OH2OLD-1", 3],
+            ["OH2OTH-2", 9],
+          ],
+        }),
+        quiet("OH2RDK-7", { symbol_code: "#", heard: heard(3, 4 * 3600) }),
+        quiet("OH2OLD-1", { symbol_code: "#", heard: heard(3, 300) }),
+        quiet("OH2OTH-2", { symbol_code: "#", heard: heard(4, 300) }),
+      ].map((row) => [row.call, row]),
+    );
+    const wrapper = make({ value: "", radio: 3 }, fakeDaemon({ stations }));
+    await open(wrapper);
+    expect(choices(), "heard within the hour first; the other radio's digipeater is not offered").toEqual([
+      "OH2OLD-1",
+      "OH2RDK-7",
+    ]);
   });
 
   it("warns of our own call in the PATH", async () => {

@@ -53,6 +53,11 @@ def undo_34(db: sqlite3.Connection) -> None:
     db.execute("DELETE FROM settings WHERE key IN ('email/radio', 'objects/send_on', 'bulletins/send_on')")
 
 
+def undo_49(db: sqlite3.Connection) -> None:
+    """Take back migration 49: `station_rf_only` is gone (`station_pref.rf_only` was never changed)."""
+    db.execute("DROP TABLE station_rf_only")
+
+
 # the check of `own_object.path` as migration 12 made it
 OBJECT_PATH_FORM = (
     "path IS NULL OR (path <> '' AND path NOT GLOB '*[^A-Z0-9,-]*' AND path NOT GLOB ',*' AND path NOT GLOB '*,' "
@@ -64,6 +69,8 @@ def step_back(db: sqlite3.Connection, version: int) -> None:
     """Takes out of a fully migrated database what the migrations after `version` added to the
     schema, so that they can run again on it (the history and `user_version` are the test's to set).
     """
+    if version < 49:
+        undo_49(db)
     if version < 48:
         db.execute("ALTER TABLE packet DROP COLUMN path_cut")
     if version < 46:

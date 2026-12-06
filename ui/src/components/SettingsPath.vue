@@ -4,7 +4,7 @@
 // calls. Default and Direct only apply at once (`choose`); custom calls apply on Enter or blur
 // (`commit`), Esc (`cancel`) restores the path in force. A path that is neither of the first two shows
 // as Custom. An empty custom field is Default again. The PathBuilder button builds from the path in
-// force; Use applies it at once.
+// force; Use applies it at once. Radio only is a tick of the builder, RFONLY last in the calls.
 import { computed, ref, watch } from "vue";
 import PathBuilder from "@/components/PathBuilder.vue";
 import SettingsField from "@/components/SettingsField.vue";
@@ -21,6 +21,8 @@ const props = defineProps<{
   error: string;
   changed: boolean;
   recommended: string;
+  /** the radio whose path it is: the path builder offers the digipeaters it heard */
+  radio: number;
 }>();
 const emit = defineEmits<{
   "update:modelValue": [value: string];
@@ -152,7 +154,7 @@ watch(
         @keydown.enter="enter"
         @keydown.esc="escape"
       />
-      <PathBuilder :value="modelValue" :usual="recommended" @use="build" />
+      <PathBuilder :value="modelValue" :usual="recommended" :radio="radio" @use="build" />
     </template>
   </SettingsField>
 </template>

@@ -142,20 +142,20 @@ async def test_a_last_hop_that_is_one_of_our_own_calls_gives_the_radios_path(rig
 
 
 async def test_an_rf_only_station_gets_rfonly_after_a_reply_path_and_nothing_after_none(rig: GatewayRig) -> None:
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     rig.hear("OH2GBA-12*")
     assert await sent_path(rig) == "OH2GBA-12,RFONLY"
 
 
 async def test_an_rf_only_station_heard_direct_on_hf_gets_the_radios_path_and_rfonly(rig: GatewayRig) -> None:
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     rig.hear("")
     assert await sent_path(rig) == "WIDE1-1,RFONLY"
     assert rig.prefs.path_for(STATION, None, HF_ID) == ("WIDE1-1", "RFONLY")
 
 
 async def test_an_rf_only_station_never_heard_on_hf_gets_the_radios_path_and_rfonly_there_too(rig: GatewayRig) -> None:
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     assert rig.book.get(STATION) is None
     assert await sent_path(rig) == "WIDE1-1,RFONLY"
 
@@ -213,7 +213,7 @@ async def test_an_ack_that_waited_is_made_with_the_path_at_its_flush(rig: Gatewa
 async def test_the_longest_message_with_a_two_hop_reply_path_and_rfonly_leaves_hf_room_for_the_longest_reply_ack(
     rig: GatewayRig,
 ) -> None:
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     rig.hear("OH2RCH-2*,OH2GBA-12*")
     with pytest.raises(MessagingError) as refused:
         await rig.m.send(STATION, "x" * 67)
@@ -230,7 +230,7 @@ async def test_the_text_room_of_a_message_on_hf_is_what_the_frame_leaves_and_non
 ) -> None:
     rig.hear("OH2RCH-2*,OH2GBA-12*")
     assert rig.m.text_max(STATION) is None, "67 characters fit by the gateway and the digipeater"
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     assert rig.m.text_max(STATION) == 66, "RFONLY's 7 bytes leave room for 66"
     await rig.m.send(STATION, "x" * 66)
     rig.hear("OH2GBA-12*")
@@ -239,7 +239,7 @@ async def test_the_text_room_of_a_message_on_hf_is_what_the_frame_leaves_and_non
 
 
 async def test_a_message_accepted_for_hf_still_fits_when_it_carries_a_five_character_reply_ack(rig: GatewayRig) -> None:
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     rig.hear("OH2RCH-2*,OH2GBA-12*")
     rig.m.on_packet(replace(rig.heard(STATION, "OH3XYZ", "Moi!", "12345", reply=""), radio_id=HF_ID))
     sent = await rig.m.send(STATION, "x" * 66)
@@ -349,7 +349,7 @@ async def test_a_message_and_an_ack_to_a_station_behind_a_pair_go_back_by_the_di
 async def test_the_text_room_by_the_way_back_is_what_the_gateway_and_one_wide_hop_leave(rig: GatewayRig) -> None:
     rig.hear(CAME)
     assert rig.m.text_max(STATION) is None, "the longest text fits by the gateway and WIDE2-1"
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     assert rig.m.text_max(STATION) == 66
 
 
@@ -366,7 +366,7 @@ async def test_the_text_room_by_the_way_back_is_what_the_gateway_and_one_wide_ho
 async def test_a_message_with_no_room_on_the_way_back_goes_whole_by_the_gateway_and_one_wide_hop(
     rig: GatewayRig, rf_only: bool, length: int, path: str
 ) -> None:
-    await rig.prefs.set_rf_only(STATION, rf_only)
+    await rig.prefs.set_rf_only(STATION, rf_only, HF_ID)
     rig.hear(CAME)
     assert await sent_path(rig, "y" * length) == path
     assert rig.hf.sent[-1].info.startswith(f":{STATION:<9}:{'y' * length}{{".encode()), "the whole text, never cut"
@@ -403,7 +403,7 @@ async def test_a_path_set_on_hf_counts_in_the_text_room_and_never_falls_back(rig
     with pytest.raises(MessagingError) as refused:
         await rig.m.send(STATION, "x" * 67)
     assert refused.value.code == "message.too_long_for_radio"
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     assert rig.m.text_max(STATION) == 59
     assert rig.prefs.path_for(STATION, 1, HF_ID) == (*BACK.split(","), "RFONLY")
 
@@ -414,7 +414,7 @@ async def test_the_text_room_without_a_path_is_what_the_page_takes_seven_bytes_a
     assert room == 87 and rig.m.text_room("OH2FM") is None, "a radio with no frame limit"
     await rig.prefs.set_path(STATION, BACK, HF_ID)
     assert rig.m.text_max(STATION) == room - 3 * 7 == 66
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     assert rig.m.text_room(STATION) == room and rig.m.text_max(STATION) == room - 4 * 7
 
 
@@ -441,7 +441,7 @@ def status_frame(rig: GatewayRig, length: int) -> ax25.Frame:
 async def test_an_answer_with_no_room_on_the_way_back_goes_by_the_gateway_and_one_wide_hop_and_is_cut_only_then(
     rig: GatewayRig, length: int, path: str, sent: int
 ) -> None:
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     rig.hear(CAME)
     assert answers_of(rig).send(STATION, [status_frame(rig, length)], radio=rig.radios.get(HF_ID))
     frame = rig.hf.sent[-1]
@@ -452,7 +452,7 @@ async def test_an_answer_with_no_room_on_the_way_back_goes_by_the_gateway_and_on
 async def test_an_answer_by_a_path_set_on_hf_never_falls_back_and_is_cut_to_fit(
     rig: GatewayRig, length: int, sent: int
 ) -> None:
-    await rig.prefs.set_rf_only(STATION, True)
+    await rig.prefs.set_rf_only(STATION, True, HF_ID)
     rig.hear(CAME)
     await rig.prefs.set_path(STATION, BACK, HF_ID)
     assert answers_of(rig).send(STATION, [status_frame(rig, length)], radio=rig.radios.get(HF_ID))

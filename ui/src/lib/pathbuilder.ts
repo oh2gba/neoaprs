@@ -14,9 +14,10 @@
 //   The best route of a station turned round, and the daemon's `suggested_path` (a hop with no call
 //   in the route makes it the radio's Default path), are offered as packets come.
 // A path is held as its hops; none at all is DIRECT in the field it goes to.
-import { DIRECT, callList } from "@/lib/calls";
+import { DEFAULT_WORD, DIRECT, callList, parseStationPath } from "@/lib/calls";
 import { digipeaters, nearer } from "@/lib/nearby";
 import { routeHops } from "@/lib/routeline";
+import { LIMITS } from "@/protocol/lists";
 import type { StationRow } from "@/protocol/protocol";
 
 /** One digipeater offered as the next hop: how often it was seen, when last heard direct and how
@@ -39,19 +40,59 @@ export function pathOf(hops: readonly string[]): string {
   return hops.length === 0 ? DIRECT : hops.join(",");
 }
 
-const time = (iso: string | null): number => (iso === null ? 0 : Date.parse(iso));
+/** A station's Path field read for the builder: its hops (RFONLY last when ticked) and whether it stands at Default. */
+export function stationStart(text: string): { hops: string[]; isDefault: boolean } {
+  const found = parseStationPath(text);
+  if (found === null) return { hops: hopsOf(text), isDefault: false };
+  const { setting, rfOnly } = found;
+  const hops = setting.kind === "calls" ? setting.calls : [];
+  return { hops: rfOnly ? [...hops, LIMITS.path.rfOnly] : hops, isDefault: setting.kind === "auto" };
+}
 
-/** The digipeaters we hear direct, the most useful first. */
-export function firstHops(rows: Iterable<StationRow>): HopChoice[] {
+/** What a station's Path field says of the path the builder made: Default (`DEFAULT` with RFONLY), Direct (`DIRECT`
+ * with RFONLY), or the hops, RFONLY last. */
+export function stationText(hops: readonly string[], isDefault: boolean): string {
+  const rfOnly = hops[hops.length - 1] === LIMITS.path.rfOnly;
+  const body = rfOnly ? hops.slice(0, -1) : [...hops];
+  if (isDefault) return rfOnly ? `${DEFAULT_WORD},${LIMITS.path.rfOnly}` : "";
+  return [...(body.length === 0 ? [DIRECT] : body), ...(rfOnly ? [LIMITS.path.rfOnly] : [])].join(",");
+}
+
+const time = (iso: string | null): number => (iso === null ? 0 : Date.parse(iso));
+const HOUR_MS = 3600_000;
+
+/** When the radio last heard the station; 0 for none (a station the radio never heard is no digipeater of it). */
+function heardOn(row: StationRow | null | undefined, radio: number | null): number {
+  return radio === null ? 0 : time(row?.heard[String(radio)]?.last_at ?? null);
+}
+
+/**
+ * The digipeaters the radio heard, the most useful first: those heard within the last hour (the one that repeated the
+ * most packets first), then the rest. With no radio named, those heard by a radio that sends.
+ */
+export function firstHops(rows: Iterable<StationRow>, radio: number | null = null, now = Date.now()): HopChoice[] {
+  const heard = (digi: { row: StationRow | null }): boolean => radio === null || heardOn(digi.row, radio) > 0;
+  const recent = (call: HopChoice & { heardAt: number }): boolean => radio !== null && now - call.heardAt < HOUR_MS;
   return digipeaters(rows)
-    .filter((digi) => digi.repeated > 0 || (digi.row?.last_direct_at ?? null) !== null)
+    .filter(
+      (digi) => heard(digi) && (digi.repeated > 0 || (digi.row?.last_direct_at ?? null) !== null || radio !== null),
+    )
     .map((digi) => ({
       call: digi.call,
       count: digi.repeated,
       at: digi.row?.last_direct_at ?? null,
       km: digi.row?.distance_km ?? null,
+      heardAt: heardOn(digi.row, radio),
     }))
-    .sort((a, b) => b.count - a.count || time(b.at) - time(a.at) || nearer(a.km, b.km) || a.call.localeCompare(b.call));
+    .sort(
+      (a, b) =>
+        Number(recent(b)) - Number(recent(a)) ||
+        b.count - a.count ||
+        time(b.at) - time(a.at) ||
+        nearer(a.km, b.km) ||
+        a.call.localeCompare(b.call),
+    )
+    .map((choice) => ({ call: choice.call, count: choice.count, at: choice.at, km: choice.km }));
 }
 
 /** The routes counted for a station, each as its hops in order. */
@@ -86,12 +127,17 @@ function neighbours(rows: Iterable<StationRow>): Map<string, Map<string, number>
 
 /** The digipeaters seen next to `after` in the routes, most often first; calls already in the path
  * and our own are left out. */
-export function nextHops(source: Iterable<StationRow>, after: string, used: readonly string[]): HopChoice[] {
+export function nextHops(
+  source: Iterable<StationRow>,
+  after: string,
+  used: readonly string[],
+  radio: number | null = null,
+): HopChoice[] {
   const rows = [...source];
   const byCall = new Map(rows.map((row) => [row.call, row]));
   const skip = new Set([...used, ...rows.filter((row) => row.is_me).map((row) => row.call)]);
   return [...(neighbours(rows).get(after) ?? new Map<string, number>())]
-    .filter(([call]) => !skip.has(call))
+    .filter(([call]) => !skip.has(call) && (radio === null || heardOn(byCall.get(call), radio) > 0))
     .map(([call, count]) => ({
       call,
       count,

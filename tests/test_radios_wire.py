@@ -399,7 +399,7 @@ async def test_a_station_is_given_a_radio_and_a_path_on_it_and_its_row_says_both
 async def test_a_stations_row_says_the_way_back_on_a_mercury_radio_without_rfonly(tmp_path: Path) -> None:
     e, page = await started(tmp_path)
     id = await added(page, "dummy-hf")
-    await page.send({"cmd": "set_station_rf_only", "call": "OH2XYZ", "on": True})
+    await page.send({"cmd": "set_station_rf_only", "call": "OH2XYZ", "on": True, "radio": id})
     await page.until(lambda: "OH2XYZ" in page.topics["station_prefs"])
     e.ctl.stationbook.take(
         replace(heard(">here", "OH2XYZ", ("OH2RCH-2*", "OH2GBA-12*"), at=e.ctl.clock()), radio_id=id)

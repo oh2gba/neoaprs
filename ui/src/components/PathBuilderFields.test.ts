@@ -1,7 +1,7 @@
 // The path builder from each field a path is typed in: a station's Path, the beacon's path, the
 // Path of Ask around and Local info, and the path of an object. Use puts the path into the field,
 // which saves it as it saves typed text; Default gives the field back its empty Default; Cancel
-// leaves the field as it was. Radio only is offered where the field's owner does not add RFONLY.
+// leaves the field as it was. Radio only is ticked in every builder.
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import SettingsPath from "@/components/SettingsPath.vue";
@@ -36,7 +36,7 @@ describe("the path builder of each path field", () => {
     await wrapper.find("button.pathbuild-open").trigger("click");
     expect(field()?.value).toBe("WIDE1-1,WIDE2-1");
     expect(button("As its packets come")).toBeDefined();
-    expect(radioOnly(), "the station has its own Radio only tick").toBeNull();
+    expect(radioOnly(), "Radio only is a tick of every builder").not.toBeNull();
     expect(button("Default")?.disabled, "the field stands at Default").toBe(true);
     await pick("Direct", "Cancel");
     expect(wrapper.emitted("set")).toBeUndefined();
@@ -65,6 +65,7 @@ describe("the path builder of each path field", () => {
         error: "",
         changed: false,
         recommended: "WIDE2-1",
+        radio: 1,
       },
       attachTo: document.body,
     });
