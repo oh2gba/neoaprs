@@ -1,6 +1,7 @@
 """What a shell is given to run (`Launch`, then `ShellContext`); `shellchoice.py` chooses the shell."""
 
 import logging
+import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,6 +44,8 @@ class ShellContext:
     app_file: AppFile | None = None
     actions: AppActions | None = None
     words: Mapping[str, str] = field(default_factory=lambda: ENGLISH)
+    closed: bool = False
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def actions_for(self, frame: Frame) -> AppActions:
         return AppActions(self.session, frame, self.autostart, self.daemon, words=self.words)
@@ -50,7 +53,7 @@ class ShellContext:
     def ready(self, actions: AppActions) -> None:
         self.actions = actions
         self.single.handle(lambda command: actions.show() if command == "show" else actions.run(QUIT))
-        self.watch = DaemonWatch(
+        watch = DaemonWatch(
             self.session,
             actions.daemon_gone,
             self.daemon,
@@ -59,15 +62,21 @@ class ShellContext:
             renewed=actions.renew,
             network_moved=actions.network_moved,
         )
-        self.watch.start()
+        with self._lock:
+            if self.closed:  # the session thread may come here after the app has ended
+                return
+            self.watch = watch
+            watch.start()
 
     def renewing(self) -> bool:
         """Return True if the app ended to restart as the new version (renew.py)."""
         return self.actions is not None and self.actions.renewing
 
     def close(self) -> None:
-        if self.watch is not None:
-            self.watch.cancel()
+        with self._lock:
+            self.closed = True
+            if self.watch is not None:
+                self.watch.cancel()
         self.single.close()
 
 
