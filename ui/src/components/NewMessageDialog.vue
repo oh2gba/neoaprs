@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// New conversation, the dialog of the + of Messages, in the frame of Plan a test: the call and,
+// New conversation, the dialog of the + of Messages, a small dialog (help.css): the call and,
 // where more than one radio sends, the radio. For a station a radio heard the radio is the one its
 // row says messages go on; for a call never heard it is to be chosen. Write opens the conversation,
 // and stores the radio for the call (`station_radio`) only for a call never heard or a radio other
@@ -11,7 +11,6 @@ import IconButton from "@/components/IconButton.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useDialogFocus } from "@/composables/useDialogFocus";
 import { useRadios } from "@/composables/useRadios";
-import { useViewport } from "@/composables/useViewport";
 import { t } from "@/i18n";
 import { boardKind } from "@/lib/bulletins";
 import { normalizeCall, validName } from "@/lib/calls";
@@ -30,7 +29,6 @@ const emit = defineEmits<{ write: [call: string]; close: [] }>();
 
 const { stations, callRoutes, igate, send } = useDaemonContext();
 const radios = useRadios();
-const { size } = useViewport();
 
 const typed = ref("");
 const call = computed(() => normalizeCall(typed.value));
@@ -101,17 +99,10 @@ function press(event: PointerEvent): void {
 </script>
 
 <template>
-  <div
-    class="skeddialog-backdrop"
-    :class="`size-${size}`"
-    title=""
-    @pointerdown="press"
-    @focusin.stop
-    @keydown="keys.onKey"
-  >
+  <div class="logsdialog-backdrop" title="" @pointerdown="press" @focusin.stop @keydown="keys.onKey">
     <section
       ref="dialog"
-      class="skeddialog newmsg"
+      class="logsdialog newmsg"
       role="dialog"
       aria-modal="true"
       :aria-labelledby="titleId"

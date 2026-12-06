@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// What a click on a packet opens: a few plain facts about it and, folded under "Raw", the decoded
-// JSON.
+// What a click on a packet opens: a few plain facts about it.
 import { computed } from "vue";
-import { t } from "@/i18n";
-import DisclosureBox from "@/components/DisclosureBox.vue";
 import RouteText from "@/components/RouteText.vue";
-import { decodedJson } from "@/lib/packets";
 import { useRadios } from "@/composables/useRadios";
 import { packetFacts } from "@/lib/packetview";
 import type { PacketRow } from "@/protocol/protocol";
@@ -25,8 +21,5 @@ const facts = computed(() => packetFacts(props.row, radios.all.value));
         </dd>
       </template>
     </dl>
-    <DisclosureBox plain class="more" :title="t('packets.raw')">
-      <pre class="json">{{ decodedJson(row) }}</pre>
-    </DisclosureBox>
   </div>
 </template>

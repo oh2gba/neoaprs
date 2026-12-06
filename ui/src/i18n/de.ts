@@ -1223,7 +1223,6 @@ export const de: Catalogue = {
   "packets.none_yet": "Noch kein Paket.",
   "packets.none_match": "Kein passendes Paket.",
   "packets.count": { one: "{shown} von {n} Paket", other: "{shown} von {n} Paketen" },
-  "packets.raw": "Roh",
   "packets.save": "Speichern",
   "packets.file.head": "NeoAPRS {version} Pakete, {at}",
   "packets.file.filter": "Filter: {filter}",

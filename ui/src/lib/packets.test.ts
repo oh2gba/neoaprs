@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodedJson, filterPackets, newestFirst } from "@/lib/packets";
+import { filterPackets, newestFirst } from "@/lib/packets";
 import { packet } from "@/test/fixtures";
 
 describe("packets", () => {
@@ -23,8 +23,5 @@ describe("packets", () => {
     expect(filterPackets(rows, "STATUS").map((r) => r.id)).toEqual([3]);
     expect(filterPackets(rows, "out").map((r) => r.id)).toEqual([2]);
     expect(filterPackets(rows, "zzz")).toEqual([]);
-  });
-  it("shows the decoded part as indented JSON", () => {
-    expect(decodedJson(packet(1))).toContain('"type": "position"');
   });
 });

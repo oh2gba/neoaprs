@@ -27,7 +27,6 @@ export const packets = {
   "packets.none_yet": "No packet yet.",
   "packets.none_match": "No packet matches.",
   "packets.count": { one: "{shown} of {n} packets", other: "{shown} of {n} packets" },
-  "packets.raw": "Raw",
   "packets.save": "Save",
   "packets.file.head": "NeoAPRS {version} packets, {at}",
   "packets.file.filter": "Filter: {filter}",

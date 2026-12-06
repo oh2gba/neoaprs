@@ -5,7 +5,7 @@ from collections.abc import Hashable, Sequence
 from datetime import datetime, timedelta
 
 from neoaprs import ax25
-from neoaprs.route import NO_GATE_MARKERS, UNKNOWN, Deliveries, is_marker
+from neoaprs.route import NO_GATE_MARKERS, UNKNOWN, Deliveries, is_alias, is_marker
 
 LEARNED_WINDOW_MIN = 60
 # The path an attempt by way of a hop goes on a Mercury radio after that hop.
@@ -90,11 +90,13 @@ def heard_route(deliveries: Deliveries | None, now: datetime) -> tuple[str, ...]
 
 def wide_path(radio_path: Sequence[str], learned: Sequence[str] | None, mercury: bool) -> tuple[str, ...]:
     """Return the path of the later attempts: the radio's, joined on a Packet radio by the hop that first carried
-    the station's packets; on a Mercury radio the nearest hop and WIDE2-2."""
+    the station's packets; on a Mercury radio the gateway and WIDE2-2, or the radio's where the route names none."""
     route = bare(learned or ())
     if not route:
         return tuple(radio_path)
     if mercury:
+        if is_alias(route[0]):
+            return tuple(radio_path)
         return (route[0], MERCURY_WIDE, *marks(radio_path))
     first = route[-1]
     hops = bare(radio_path)

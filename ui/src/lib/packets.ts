@@ -24,10 +24,6 @@ export function filterPackets(rows: readonly PacketRow[], filter: string): Packe
   );
 }
 
-export function decodedJson(row: PacketRow): string {
-  return JSON.stringify(row.decoded, null, 2);
-}
-
 /** A further copy of a packet within this many seconds of the line's first makes no line of its own. */
 const SAME_PACKET_SEC = 30;
 

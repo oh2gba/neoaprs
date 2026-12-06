@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from neoaprs.config import Config
+from neoaprs.learnedpath import wide_path
 from neoaprs.message import MessagingError
 from neoaprs.messagelog import MessageLog
 from neoaprs.pref import Pref
@@ -447,6 +448,23 @@ async def test_a_station_with_no_path_on_a_radio_gets_that_radios_own_path(rig: 
     )
     r.config = three_radios(replace(r.config), path="DIRECT")
     assert r.book.path_for("OH2RDG", None, SECOND_FM) == ()
+
+
+async def test_on_a_mercury_radio_an_alias_that_got_the_ack_is_never_taken_for_a_gateway(rig: Rig) -> None:
+    r = RadioRig(rig.log, Paths())
+    r.book.note_acked("HG7WHD", HF_ID, ("WIDE1-1",), FixedClock()())
+    assert r.book.path_for("HG7WHD", 1, HF_ID) == ("WIDE1-1",)
+    assert r.book.path_for("HG7WHD", 3, HF_ID) == ("WIDE1-1",), "the later attempts: the radio's own path, no WIDE2-2"
+    r.book.note_acked("OH2RDG", HF_ID, ("OH2GAX-2", "WIDE2-1"), FixedClock()())
+    assert r.book.path_for("OH2RDG", 3, HF_ID) == ("OH2GAX-2", "WIDE2-2"), "a gateway that got the ack, then wide"
+
+
+def test_the_wide_path_on_a_mercury_radio_names_a_gateway_or_is_the_radios_own() -> None:
+    assert wide_path(("WIDE1-1",), ("WIDE1-1",), mercury=True) == ("WIDE1-1",)
+    assert wide_path(("WIDE1-1",), ("WIDE2-1", "OH2RCH-2"), mercury=True) == ("WIDE1-1",)
+    assert wide_path(("WIDE1-1",), (), mercury=True) == ("WIDE1-1",)
+    assert wide_path(("WIDE1-1", "RFONLY"), ("OH2GAX-2",), mercury=True) == ("OH2GAX-2", "WIDE2-2", "RFONLY")
+    assert wide_path((), ("WIDE1-1",), mercury=True) == ()
 
 
 async def test_the_route_heard_comes_before_a_radios_own_path_and_after_the_one_set_on_it(rig: Rig) -> None:

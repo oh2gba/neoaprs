@@ -279,7 +279,7 @@ describe("PacketsLog", () => {
     expect(later.find(".foot").text()).toBe("1 of 3 packets");
   });
 
-  it("shows a readable summary on a click, the raw JSON only under Raw, and hides both on the next", async () => {
+  it("shows a readable summary on a click, no raw JSON, and hides it on the next", async () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
     expect(wrapper.find(".packet-detail").exists()).toBe(false);
     await wrapper.findAll("tbody tr")[0]?.trigger("click");
@@ -289,11 +289,9 @@ describe("PacketsLog", () => {
     expect(facts["From"]).toBe("OH2GBA");
     expect(facts["Kind"]).toBe("Position report");
     expect(facts["Position"]).toBe("60.12000 N 24.49000 E");
-    const raw = wrapper.find("details.more");
-    expect(raw.find("summary").text()).toBe("Raw");
-    expect(raw.attributes("open")).toBeUndefined();
-    expect(raw.find("pre").text()).toContain('"type": "position"');
-    expect(wrapper.find(".packet-detail").text()).not.toMatch(/^\s*\{/);
+    expect(wrapper.find(".packet-detail details").exists()).toBe(false);
+    expect(wrapper.find(".packet-detail pre").exists()).toBe(false);
+    expect(wrapper.find(".packet-detail").text()).not.toContain("{");
     await wrapper.findAll("tbody tr")[0]?.trigger("click");
     expect(wrapper.find(".packet-detail").exists()).toBe(false);
   });
@@ -331,7 +329,7 @@ describe("PacketsLog", () => {
     await wrapper.setProps({
       packets: new Map([...live, ["4", packet(4, { tnc2: "OH2NEW>APRS:!6007.47N/02429.82E- newer" })]]),
     });
-    expect(wrapper.find("pre").exists()).toBe(true);
+    expect(wrapper.find(".packet-detail").exists()).toBe(true);
     expect(wrapper.findAll("tbody tr")[0]?.text()).toContain("newer");
   });
 });

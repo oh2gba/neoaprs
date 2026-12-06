@@ -111,10 +111,12 @@ const items = computed(() =>
 const reading = (m: MessageRow): string | null => (m.direction === "in" ? readingText(m) : null);
 
 useToNewest(log, () => [props.peer, props.thread.length]);
-/** The copy menu of a bubble: its message text. */
+/** The copy menu of a bubble: its message text and, of one that is not ours, who sent it. */
 const copy = useCopyMenu((bubble) => {
   const row = props.thread.find((m) => String(m.id) === bubble.dataset["id"]);
-  return row === undefined ? [] : [{ kind: "message", text: row.text }];
+  if (row === undefined) return [];
+  const text = { kind: "message", text: row.text } as const;
+  return row.direction === "in" ? [text, { kind: "call", text: row.from_call }] : [text];
 });
 </script>
 

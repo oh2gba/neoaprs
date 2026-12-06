@@ -31,7 +31,6 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.none_yet": "Ei vielä paketteja.",
   "packets.none_match": "Mikään paketti ei täsmää.",
   "packets.count": { one: "{shown} / {n} pakettia", other: "{shown} / {n} pakettia" },
-  "packets.raw": "Raaka",
   "packets.save": "Tallenna",
   "packets.file.head": "NeoAPRS {version} paketit, {at}",
   "packets.file.filter": "Suodatin: {filter}",

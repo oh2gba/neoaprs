@@ -1149,7 +1149,6 @@ export const fr: Catalogue = {
   "packets.none_yet": "Aucun paquet pour l'instant.",
   "packets.none_match": "Aucun paquet ne correspond.",
   "packets.count": { one: "{shown} sur {n} paquet", other: "{shown} sur {n} paquets" },
-  "packets.raw": "Brut",
   "packets.save": "Enregistrer",
   "packets.file.head": "NeoAPRS {version} paquets, {at}",
   "packets.file.filter": "Filtre : {filter}",

@@ -3,8 +3,11 @@
 // text (always as text); ours on the tinted row as our messages are. The list follows the newest line
 // while the reader is at its end and stays where he scrolled while he reads older ones; `toNewest`
 // takes it to the end (after Send). `empty` is said while there is no line; null says nothing. A line
-// with the day stands before the first line of each day, since a line itself shows only its time.
+// with the day stands before the first line of each day, since a line itself shows only its time. Right-click
+// copies a line's text or its call (CopyMenu).
 import { computed, ref } from "vue";
+import CopyMenu from "@/components/CopyMenu.vue";
+import { useCopyMenu } from "@/composables/useCopyMenu";
 import { useToNewest } from "@/composables/useToNewest";
 import { dateTimeText, dayText, hourMinuteText, sameDay } from "@/lib/format";
 
@@ -33,6 +36,16 @@ const days = computed(() => {
   }
   return found;
 });
+/** The copy menu of a line: its text and who wrote it. */
+const copy = useCopyMenu((item) => {
+  const line = props.lines.find((l) => String(l.id) === item.dataset["id"]);
+  return line === undefined
+    ? []
+    : [
+        { kind: "message", text: line.text },
+        { kind: "call", text: line.call },
+      ];
+});
 </script>
 
 <template>
@@ -40,7 +53,7 @@ const days = computed(() => {
     <li v-if="lines.length === 0 && empty !== null" class="empty">{{ empty }}</li>
     <template v-for="line in lines" :key="line.id">
       <li v-if="days.has(line.id)" class="chat-day">{{ days.get(line.id) }}</li>
-      <li class="chat-line" :class="{ ours: line.ours }">
+      <li class="chat-line copysource" :class="{ ours: line.ours }" :data-id="line.id" v-on="copy.on.value">
         <time class="chat-at mono" :datetime="line.at" :title="dateTimeText(line.at)">{{
           hourMinuteText(line.at)
         }}</time>
@@ -49,4 +62,5 @@ const days = computed(() => {
       </li>
     </template>
   </ol>
+  <CopyMenu v-if="copy.menu.value" :key="copy.key.value" v-bind="copy.menu.value" @close="copy.close()" />
 </template>

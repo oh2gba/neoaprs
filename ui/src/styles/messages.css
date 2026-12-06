@@ -75,7 +75,8 @@
 .convs.convs-fixed {
   flex: none;
   overflow: visible;
-  border-top: 2px solid var(--border);
+  margin-top: 8px;
+  border-top: 2px solid var(--muted);
 }
 /* the count of conversations and Delete all, under the list */
 .convs-foot {
@@ -597,12 +598,21 @@
   background: var(--row-selected);
 }
 /* the day, before its first line */
+/* the day between two rules, so a new day is seen at a glance */
 .chat-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 6px;
   padding: 1px 4px;
   color: var(--muted);
   font-size: 12px;
-  text-align: center;
+}
+.chat-day::before,
+.chat-day::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
 }
 .chat-day:first-child {
   margin-top: 0;

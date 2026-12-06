@@ -2,6 +2,7 @@
 // long press open on the rows of the conversations, the title of a conversation, a bubble, a row of
 // Nearby, the head of a card, a bulletin, a mail, a packet and an own object; what an item copies
 // and says.
+import ChatLog from "@/components/ChatLog.vue";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
@@ -193,7 +194,7 @@ describe("the open conversation", () => {
     });
     const bubbles = wrapper.findAll(".bubble");
     await rightClick(bubbles[1]);
-    expect(labels()).toEqual(["Copy message"]);
+    expect(labels()).toEqual(["Copy message", "Copy OH2RDG"]);
     await choose("message");
     expect(written).toEqual([long]);
     expect(said()).toEqual([`Copied ${saidText(long)}`]);
@@ -204,6 +205,25 @@ describe("the open conversation", () => {
 });
 
 describe("the other places of the page", () => {
+  it("a chat (Sked, a CQ chat): a line offers its text and who wrote it", async () => {
+    const lines = [
+      { id: 1, at: "2026-10-21T12:00:00Z", call: "OH2XYZ", text: "Anyone on 40 m tonight?", ours: false },
+      { id: 2, at: "2026-10-21T12:01:00Z", call: "OH2GBA", text: "Yes, at 19 UTC", ours: true },
+    ];
+    wrapper = mount(ChatLog, {
+      props: { lines, label: "Sked", empty: null },
+      attachTo: document.body,
+      global: withDaemon(daemon),
+    });
+    await rightClick(wrapper.findAll("li.chat-line")[0]);
+    expect(labels()).toEqual(["Copy message", "Copy OH2XYZ"]);
+    await choose("call");
+    expect(written).toEqual(["OH2XYZ"]);
+    await rightClick(wrapper.findAll("li.chat-line")[1]);
+    await choose("message");
+    expect(written).toEqual(["OH2XYZ", "Yes, at 19 UTC"]);
+  });
+
   it("Nearby: a row offers its call", async () => {
     const row = station("OH2RDG", { distance_km: 2 });
     wrapper = mount(NearbyTable, {
