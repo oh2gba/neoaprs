@@ -26,40 +26,40 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.what.bulletin": "Bollettino",
   "digipeater.log.path_in": "Percorso ricevuto",
   "digipeater.log.path_out": "Percorso inviato",
-  "digipeater.reason.trapped": "Il suo percorso chiedeva {hops} salti: inoltrato una volta, il resto esaurito",
+  "digipeater.reason.trapped":
+    "Il suo percorso chiedeva {hops} salti: inoltrato una volta, senza salti rimasti per la stazione successiva",
   "digipeater.reason.internet": "Non inoltrato: veniva da Internet",
-  "digipeater.reason.duplicate": "Non inoltrato: lo stesso pacchetto era in aria {sec} s fa",
+  "digipeater.reason.duplicate": "Non inoltrato: lo stesso pacchetto è stato sentito o inviato {sec} s fa",
   "digipeater.reason.position_soon":
-    "Non inoltrato: la sua ultima posizione è partita {minutes} min fa ({every} min tra due posizioni)",
+    "Non inoltrato: la sua posizione è stata inoltrata {minutes} min fa (una ogni {every} min)",
   "digipeater.reason.position_still":
-    "Non inoltrato: non si è mossa di {distance} e la sua ultima posizione è partita {minutes} min fa ({every} min per una stazione ferma)",
+    "Non inoltrato: si è mossa meno di {distance} e la sua posizione è stata inoltrata {minutes} min fa (una ogni {every} min finché è ferma)",
   "digipeater.reason.kind_soon_weather":
-    "Non inoltrato: il suo ultimo rapporto meteo è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
+    "Non inoltrato: il suo rapporto meteo è stato inoltrato {minutes} min fa (uno ogni {every} min)",
   "digipeater.reason.kind_soon_status":
-    "Non inoltrato: il suo ultimo stato è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
+    "Non inoltrato: il suo stato è stato inoltrato {minutes} min fa (uno ogni {every} min)",
   "digipeater.reason.kind_soon_telemetry":
-    "Non inoltrato: la sua ultima telemetria è partita {minutes} min fa ({every} min tra l’una e l’altra)",
+    "Non inoltrato: la sua telemetria è stata inoltrata {minutes} min fa (una ogni {every} min)",
   "digipeater.reason.kind_soon_object":
-    "Non inoltrato: questo oggetto è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
+    "Non inoltrato: questo oggetto è stato inoltrato {minutes} min fa (uno ogni {every} min)",
   "digipeater.reason.kind_soon_item":
-    "Non inoltrato: questo item è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
+    "Non inoltrato: questo item è stato inoltrato {minutes} min fa (uno ogni {every} min)",
   "digipeater.reason.kind_soon_other":
-    "Non inoltrato: il suo ultimo pacchetto di questo tipo è partito {minutes} min fa ({every} min tra l’uno e l’altro)",
+    "Non inoltrato: un suo pacchetto di questo tipo è stato inoltrato {minutes} min fa (uno ogni {every} min)",
   "digipeater.reason.not_sent": "Non inoltrato",
-  "digipeater.reason.station_full": "Non inoltrato: {call} ha avuto la sua parte per ora",
+  "digipeater.reason.station_full": "Non inoltrato: per ora sono stati inoltrati abbastanza pacchetti di {call}",
   "digipeater.reason.unreadable": "Non inoltrato: non era leggibile",
-  "digipeater.reason.query": "Non inoltrato: a una richiesta risponde la stazione che la sente",
-  "digipeater.reason.for_us": "Non inoltrato: un messaggio per questa stazione",
-  "digipeater.reason.burst": "Non inoltrato: la radio aveva inviato il massimo di una raffica",
-  "digipeater.reason.budget": "Non inoltrato: la radio aveva inoltrato il massimo in 5 minuti",
-  "digipeater.reason.repeats": "Non inoltrato: la radio aveva ripetuto il massimo in 5 minuti",
+  "digipeater.reason.query": "Non inoltrato: è una richiesta",
+  "digipeater.reason.for_us": "Non inoltrato: il messaggio era per questa stazione",
+  "digipeater.reason.burst": "Non inoltrato: la radio aveva appena inviato diversi pacchetti di fila",
+  "digipeater.reason.budget": "Non inoltrato: la radio aveva inoltrato abbastanza pacchetti negli ultimi 5 minuti",
+  "digipeater.reason.repeats": "Non inoltrato: la radio aveva ripetuto abbastanza pacchetti negli ultimi 5 minuti",
   "digipeater.reason.share":
-    "Non inoltrato: la quota di messaggi o conferme della stazione in 5 minuti era già partita",
-  "digipeater.reason.floor":
-    "Non inoltrato: un pacchetto della stazione che non è un messaggio è partito entro il minimo della radio",
-  "digipeater.reason.too_long": "Non inoltrato: {bytes} byte, la radio ne porta {most}",
+    "Non inoltrato: negli ultimi 5 minuti erano stati inoltrati abbastanza messaggi o conferme di questa stazione",
+  "digipeater.reason.floor": "Non inoltrato: poco fa è stato inoltrato un altro pacchetto di questa stazione",
+  "digipeater.reason.too_long": "Non inoltrato: il pacchetto è di {bytes} byte, la radio ne accetta al massimo {most}",
   "digipeater.reason.busy":
-    "Non inoltrato: la radio è stata in trasmissione o occupata troppo a lungo, o un altro frame attendeva",
-  "digipeater.reason.displaced": "Non inoltrato: un frame di un gateway ha preso il suo posto",
-  "digipeater.reason.heard_again": "Non inoltrato: si è sentita prima la copia di un’altra stazione",
+    "Non inoltrato: la radio non ha potuto inviarlo in tempo, o un altro pacchetto la stava già aspettando",
+  "digipeater.reason.displaced": "Non inoltrato: al suo posto è partito un pacchetto di un gateway",
+  "digipeater.reason.heard_again": "Non inoltrato: un’altra stazione l’ha inoltrato per prima",
 };

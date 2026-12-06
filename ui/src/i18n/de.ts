@@ -1324,42 +1324,46 @@ export const de: Catalogue = {
   "digipeater.what.bulletin": "Bulletin",
   "digipeater.log.path_in": "Pfad empfangen",
   "digipeater.log.path_out": "Pfad gesendet",
-  "digipeater.reason.trapped": "Sein Pfad verlangte {hops} Sprünge: einmal weitergesendet, der Rest verbraucht",
+  "digipeater.reason.trapped":
+    "Sein Pfad verlangte {hops} Sprünge: einmal weitergesendet, ohne Sprünge für die nächste Station",
   "digipeater.reason.internet": "Nicht weitergesendet: es kam aus dem Internet",
-  "digipeater.reason.duplicate": "Nicht weitergesendet: dasselbe Paket wurde vor {sec} s schon gesendet",
+  "digipeater.reason.duplicate": "Nicht weitergesendet: dasselbe Paket wurde vor {sec} s gehört oder gesendet",
   "digipeater.reason.position_soon":
-    "Nicht weitergesendet: seine letzte Position ging vor {minutes} min hinaus ({every} min zwischen Positionen)",
+    "Nicht weitergesendet: seine Position wurde vor {minutes} min weitergesendet (eine alle {every} min)",
   "digipeater.reason.position_still":
-    "Nicht weitergesendet: es hat sich nicht um {distance} bewegt, und seine letzte Position ging vor {minutes} min hinaus ({every} min für eine Station, die stillsteht)",
+    "Nicht weitergesendet: es hat sich weniger als {distance} bewegt, und seine Position wurde vor {minutes} min weitergesendet (eine alle {every} min, solange es stillsteht)",
   "digipeater.reason.kind_soon_weather":
-    "Nicht weitergesendet: sein letzter Wetterbericht ging vor {minutes} min hinaus ({every} min dazwischen)",
+    "Nicht weitergesendet: sein Wetterbericht wurde vor {minutes} min weitergesendet (einer alle {every} min)",
   "digipeater.reason.kind_soon_status":
-    "Nicht weitergesendet: sein letzter Status ging vor {minutes} min hinaus ({every} min dazwischen)",
+    "Nicht weitergesendet: sein Status wurde vor {minutes} min weitergesendet (einer alle {every} min)",
   "digipeater.reason.kind_soon_telemetry":
-    "Nicht weitergesendet: seine letzte Telemetrie ging vor {minutes} min hinaus ({every} min dazwischen)",
+    "Nicht weitergesendet: seine Telemetrie wurde vor {minutes} min weitergesendet (eine alle {every} min)",
   "digipeater.reason.kind_soon_object":
-    "Nicht weitergesendet: dieses Objekt ging vor {minutes} min hinaus ({every} min dazwischen)",
+    "Nicht weitergesendet: dieses Objekt wurde vor {minutes} min weitergesendet (eines alle {every} min)",
   "digipeater.reason.kind_soon_item":
-    "Nicht weitergesendet: dieses Item ging vor {minutes} min hinaus ({every} min dazwischen)",
+    "Nicht weitergesendet: dieses Item wurde vor {minutes} min weitergesendet (eines alle {every} min)",
   "digipeater.reason.kind_soon_other":
-    "Nicht weitergesendet: sein letztes Paket dieser Art ging vor {minutes} min hinaus ({every} min dazwischen)",
+    "Nicht weitergesendet: ein Paket dieser Art von ihm wurde vor {minutes} min weitergesendet (eines alle {every} min)",
   "digipeater.reason.not_sent": "Nicht weitergesendet",
-  "digipeater.reason.station_full": "Nicht weitergesendet: {call} hatte vorerst seinen Anteil",
+  "digipeater.reason.station_full": "Nicht weitergesendet: vorerst wurden genug Pakete von {call} weitergesendet",
   "digipeater.reason.unreadable": "Nicht weitergesendet: es war nicht lesbar",
-  "digipeater.reason.query": "Nicht weitergesendet: eine Anfrage beantwortet die Station, die sie hört",
-  "digipeater.reason.for_us": "Nicht weitergesendet: eine Nachricht an diese Station",
-  "digipeater.reason.burst": "Nicht weitergesendet: das Funkgerät hatte das Maximum gesendet, das es auf einmal sendet",
-  "digipeater.reason.budget": "Nicht weitergesendet: das Funkgerät hatte in 5 Minuten das Maximum weitergesendet",
-  "digipeater.reason.repeats": "Nicht weitergesendet: das Funkgerät hatte in 5 Minuten das Maximum wiederholt",
+  "digipeater.reason.query": "Nicht weitergesendet: es ist eine Abfrage",
+  "digipeater.reason.for_us": "Nicht weitergesendet: die Nachricht war für diese Station",
+  "digipeater.reason.burst": "Nicht weitergesendet: das Funkgerät hatte gerade mehrere Pakete hintereinander gesendet",
+  "digipeater.reason.budget":
+    "Nicht weitergesendet: das Funkgerät hatte in den letzten 5 Minuten genug Pakete weitergesendet",
+  "digipeater.reason.repeats":
+    "Nicht weitergesendet: das Funkgerät hatte in den letzten 5 Minuten genug Pakete wiederholt",
   "digipeater.reason.share":
-    "Nicht weitergesendet: der Anteil der Station an Nachrichten oder Quittungen in 5 Minuten war ausgeschöpft",
+    "Nicht weitergesendet: in den letzten 5 Minuten wurden genug Nachrichten oder Bestätigungen dieser Station weitergesendet",
   "digipeater.reason.floor":
-    "Nicht weitergesendet: ein Paket der Station, das keine Nachricht ist, ging innerhalb der Mindestzeit des Funkgeräts hinaus",
-  "digipeater.reason.too_long": "Nicht weitergesendet: {bytes} Byte, das Funkgerät schafft {most}",
+    "Nicht weitergesendet: vor Kurzem wurde schon ein anderes Paket dieser Station weitergesendet",
+  "digipeater.reason.too_long":
+    "Nicht weitergesendet: das Paket hat {bytes} Byte, das Funkgerät nimmt höchstens {most}",
   "digipeater.reason.busy":
-    "Nicht weitergesendet: das Funkgerät war zu lange getastet oder belegt, oder ein anderer Rahmen wartete",
-  "digipeater.reason.displaced": "Nicht weitergesendet: ein Rahmen eines Gateways nahm seinen Platz",
-  "digipeater.reason.heard_again": "Nicht weitergesendet: die Kopie einer anderen Station war zuerst zu hören",
+    "Nicht weitergesendet: das Funkgerät konnte es nicht rechtzeitig senden, oder ein anderes Paket wartete schon darauf",
+  "digipeater.reason.displaced": "Nicht weitergesendet: an seiner Stelle ging ein Paket eines Gateways",
+  "digipeater.reason.heard_again": "Nicht weitergesendet: eine andere Station hat es zuerst weitergesendet",
 
   // weather
   "weather.label": "Wetter",
@@ -2151,17 +2155,9 @@ export const de: Catalogue = {
   "settings.pair.explain.heading": "Das Gateway",
   "settings.pair.explain.picture":
     "Eine Station auf {first} sendet mit {call} im Pfad: deine Station {call} sendet das Paket einmal auf {second} weiter, mit {call} als benutzt markiert.",
-  "settings.pair.explain.picture_stop":
-    "Eine Station auf {first} sendet ohne {call} im Pfad: das Paket bleibt auf {first}.",
   "settings.pair.explain.line1":
     "Ein Paket mit deinem Rufzeichen {call} im Pfad geht einmal auf das andere Funkgerät hinüber. Das geht in beide Richtungen.",
   "settings.pair.explain.line2": "Eine Position, ein Status, eine Nachricht oder eine Bestätigung geht hinüber.",
-  "settings.pair.explain.line3":
-    "Ein Paket, dessen Pfad {call} nicht nennt, bleibt auf seinem Funkgerät, und eine Nachricht an dich bleibt bei dir.",
-  "settings.pair.explain.slow": {
-    one: "Auf {radio}: jede Nachricht und jede Bestätigung, und höchstens {n} anderes Paket in {min} Minuten.",
-    other: "Auf {radio}: jede Nachricht und jede Bestätigung, und höchstens {n} andere Pakete in {min} Minuten.",
-  },
   "settings.tnc.searching": "Suche das Funkgerät…",
   "settings.tnc.connecting": "Verbinde…",
   "settings.tnc.connecting_to": "Verbinde mit {path}…",

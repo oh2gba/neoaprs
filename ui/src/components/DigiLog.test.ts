@@ -96,7 +96,7 @@ describe("the list of what was repeated and passed", () => {
       true,
     ]);
     const unsent = wrapper.findAll("tr.digilog-row")[2];
-    expect(unsent?.find("td.path-out").text()).toBe("Not sent on: the same packet was on the air 12 s ago");
+    expect(unsent?.find("td.path-out").text()).toBe("Not sent on: the same packet was heard or sent 12 s ago");
     expect(unsent?.find("td.path-out .mono").exists()).toBe(false);
     // the radio it was heard on and the one it would have gone to
     expect(unsent?.findAll("td.radios .tag").map((tag) => tag.text())).toEqual(["Packet", "Mercury"]);
@@ -245,13 +245,13 @@ describe("the list of what was repeated and passed", () => {
     const wrapper = make(fakeDaemon({ radios: RADIOS, digiLog: rows }));
     expect(wrapper.findAll("tr.digilog-row td.path-out .mono").map((path) => path.text())).toEqual(["OH2GBA*"]);
     expect(wrapper.findAll("tr.digilog-row td.path-out .digilog-reason").map((why) => why.text())).toEqual([
-      "Its path asked for 5 hops: sent on once, the rest used up",
-      "Not sent on: its last weather report went on 4 min ago (15 min between them)",
-      "Not sent on: it has not moved 100 m and its last position went on 7 min ago (15 min for a station that stands still)",
+      "Its path asked for 5 hops: repeated once, with no hops left for the next station",
+      "Not sent on: its weather report was sent on 4 min ago (one every 15 min)",
+      "Not sent on: it moved less than 100 m, and its position was sent on 7 min ago (one every 15 min while it stands still)",
     ]);
     setLocale("fi");
     expect(digiReason({ reason: "station_full", params: { call: "OH2XYZ" } })).toBe(
-      "Ei välitetty: OH2XYZ on saanut osuutensa toistaiseksi",
+      "Ei välitetty: asemalta OH2XYZ on välitetty toistaiseksi tarpeeksi paketteja",
     );
     expect(digiReason({ reason: null, params: {} })).toBe("");
   });

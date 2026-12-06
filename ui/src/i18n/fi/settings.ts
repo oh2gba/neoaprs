@@ -513,17 +513,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.heading": "Yhdyskäytävä",
   "settings.pair.explain.picture":
     "Asema radiolla {first} lähettää kutsulla {call} polussaan: oma asemasi {call} lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
-  "settings.pair.explain.picture_stop":
-    "Asema radiolla {first} lähettää ilman kutsua {call} polussaan: paketti jää radiolle {first}.",
   "settings.pair.explain.line1":
     "Paketti, jonka polussa on kutsusi {call}, menee kerran toiselle radiolle. Se toimii kumpaankin suuntaan.",
   "settings.pair.explain.line2": "Sijainti, tila, viesti tai kuittaus menee yli.",
-  "settings.pair.explain.line3":
-    "Paketti, jonka polku ei nimeä kutsua {call}, jää omalle radiolleen, ja sinulle osoitettu viesti jää sinulle.",
-  "settings.pair.explain.slow": {
-    one: "Radiolle {radio}: jokainen viesti ja kuittaus, ja muita enintään {n} paketti {min} minuutissa.",
-    other: "Radiolle {radio}: jokainen viesti ja kuittaus, ja muita enintään {n} pakettia {min} minuutissa.",
-  },
   "settings.tnc.searching": "Etsitään radiota…",
   "settings.tnc.connecting": "Yhdistetään…",
   "settings.tnc.connecting_to": "Yhdistetään: {path}…",

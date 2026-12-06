@@ -1250,40 +1250,41 @@ export const fr: Catalogue = {
   "digipeater.what.bulletin": "Bulletin",
   "digipeater.log.path_in": "Chemin reçu",
   "digipeater.log.path_out": "Chemin envoyé",
-  "digipeater.reason.trapped": "Son chemin demandait {hops} sauts : relayé une fois, le reste épuisé",
+  "digipeater.reason.trapped":
+    "Son chemin demandait {hops} sauts : relayé une fois, sans saut restant pour la station suivante",
   "digipeater.reason.internet": "Non relayé : il venait d'Internet",
-  "digipeater.reason.duplicate": "Non relayé : le même paquet était sur l'air il y a {sec} s",
+  "digipeater.reason.duplicate": "Non relayé : le même paquet a été entendu ou envoyé il y a {sec} s",
   "digipeater.reason.position_soon":
-    "Non relayé : sa dernière position est partie il y a {minutes} min ({every} min entre deux positions)",
+    "Non relayé : sa position a été relayée il y a {minutes} min (une toutes les {every} min)",
   "digipeater.reason.position_still":
-    "Non relayé : elle n'a pas bougé de {distance} et sa dernière position est partie il y a {minutes} min ({every} min pour une station immobile)",
+    "Non relayé : elle a bougé de moins de {distance} et sa position a été relayée il y a {minutes} min (une toutes les {every} min tant qu'elle est immobile)",
   "digipeater.reason.kind_soon_weather":
-    "Non relayé : son dernier bulletin météo est parti il y a {minutes} min ({every} min entre deux)",
+    "Non relayé : son bulletin météo a été relayé il y a {minutes} min (un toutes les {every} min)",
   "digipeater.reason.kind_soon_status":
-    "Non relayé : son dernier statut est parti il y a {minutes} min ({every} min entre deux)",
+    "Non relayé : son statut a été relayé il y a {minutes} min (un toutes les {every} min)",
   "digipeater.reason.kind_soon_telemetry":
-    "Non relayé : sa dernière télémesure est partie il y a {minutes} min ({every} min entre deux)",
+    "Non relayé : sa télémesure a été relayée il y a {minutes} min (une toutes les {every} min)",
   "digipeater.reason.kind_soon_object":
-    "Non relayé : cet objet est parti il y a {minutes} min ({every} min entre deux)",
-  "digipeater.reason.kind_soon_item": "Non relayé : cet item est parti il y a {minutes} min ({every} min entre deux)",
+    "Non relayé : cet objet a été relayé il y a {minutes} min (un toutes les {every} min)",
+  "digipeater.reason.kind_soon_item":
+    "Non relayé : cet item a été relayé il y a {minutes} min (un toutes les {every} min)",
   "digipeater.reason.kind_soon_other":
-    "Non relayé : son dernier paquet de ce genre est parti il y a {minutes} min ({every} min entre deux)",
+    "Non relayé : un paquet de ce genre venant d'elle a été relayé il y a {minutes} min (un toutes les {every} min)",
   "digipeater.reason.not_sent": "Non relayé",
-  "digipeater.reason.station_full": "Non relayé : {call} a eu sa part pour l'instant",
+  "digipeater.reason.station_full": "Non relayé : assez de paquets de {call} ont été relayés pour l'instant",
   "digipeater.reason.unreadable": "Non relayé : il était illisible",
-  "digipeater.reason.query": "Non relayé : une requête reçoit la réponse de la station qui l'entend",
-  "digipeater.reason.for_us": "Non relayé : un message pour cette station",
-  "digipeater.reason.burst": "Non relayé : la radio avait envoyé le maximum d'une rafale",
-  "digipeater.reason.budget": "Non relayé : la radio avait relayé le maximum en 5 minutes",
-  "digipeater.reason.repeats": "Non relayé : la radio avait répété le maximum en 5 minutes",
-  "digipeater.reason.share": "Non relayé : la part de messages ou d'accusés de la station en 5 minutes était partie",
-  "digipeater.reason.floor":
-    "Non relayé : un paquet de la station autre qu'un message est parti dans l'intervalle minimal de la radio",
-  "digipeater.reason.too_long": "Non relayé : {bytes} octets, la radio en porte {most}",
-  "digipeater.reason.busy":
-    "Non relayé : la radio était en émission ou occupée trop longtemps, ou une autre trame attendait",
-  "digipeater.reason.displaced": "Non relayé : une trame d'une passerelle a pris sa place",
-  "digipeater.reason.heard_again": "Non relayé : la copie d'une autre station a été entendue d'abord",
+  "digipeater.reason.query": "Non relayé : c'est une requête",
+  "digipeater.reason.for_us": "Non relayé : le message était pour cette station",
+  "digipeater.reason.burst": "Non relayé : la radio venait d'envoyer plusieurs paquets à la suite",
+  "digipeater.reason.budget": "Non relayé : la radio avait relayé assez de paquets dans les 5 dernières minutes",
+  "digipeater.reason.repeats": "Non relayé : la radio avait répété assez de paquets dans les 5 dernières minutes",
+  "digipeater.reason.share":
+    "Non relayé : assez de messages ou d'accusés de cette station ont été relayés dans les 5 dernières minutes",
+  "digipeater.reason.floor": "Non relayé : un autre paquet de cette station a été relayé il y a peu",
+  "digipeater.reason.too_long": "Non relayé : le paquet fait {bytes} octets, la radio en prend {most} au plus",
+  "digipeater.reason.busy": "Non relayé : la radio n'a pas pu l'envoyer à temps, ou un autre paquet l'attendait déjà",
+  "digipeater.reason.displaced": "Non relayé : un paquet d'une passerelle est parti à sa place",
+  "digipeater.reason.heard_again": "Non relayé : une autre station l'a relayé en premier",
 
   // weather
   "weather.label": "Météo",
@@ -2073,17 +2074,9 @@ export const fr: Catalogue = {
   "settings.pair.explain.heading": "La passerelle",
   "settings.pair.explain.picture":
     "Une station sur {first} émet avec {call} dans son chemin : votre station {call} envoie le paquet une fois sur {second}, avec {call} marqué comme utilisé.",
-  "settings.pair.explain.picture_stop":
-    "Une station sur {first} émet sans {call} dans son chemin : le paquet reste sur {first}.",
   "settings.pair.explain.line1":
     "Un paquet avec votre indicatif {call} dans son chemin passe une fois sur l'autre radio. Cela marche dans les deux sens.",
   "settings.pair.explain.line2": "Une position, un statut, un message ou un accusé passe.",
-  "settings.pair.explain.line3":
-    "Un paquet dont le chemin ne nomme pas {call} reste sur sa radio, et un message qui vous est adressé reste chez vous.",
-  "settings.pair.explain.slow": {
-    one: "Vers {radio} : chaque message et chaque accusé, et au plus {n} autre paquet en {min} minutes.",
-    other: "Vers {radio} : chaque message et chaque accusé, et au plus {n} autres paquets en {min} minutes.",
-  },
   "settings.tnc.searching": "Recherche de la radio…",
   "settings.tnc.connecting": "Connexion…",
   "settings.tnc.connecting_to": "Connexion à {path}…",

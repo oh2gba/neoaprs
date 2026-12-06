@@ -48,7 +48,7 @@ const view = computed(() => {
   const shown = inForce.value ?? offered.value[0];
   return shown === undefined ? undefined : gatewayView(shown);
 });
-// the scenes need a call: a placeholder stands in while the station has none
+// the scene needs a call: a placeholder stands in while the station has none
 const call = computed(() => draft["station/call"]?.trim() || LIMITS.call.placeholders[1]);
 /** A refusal of a pair's key, shown under the row. */
 const refused = computed(() => offered.value.map((gateway) => errors[gateway.enabled] ?? "").find(Boolean) ?? "");
@@ -72,9 +72,7 @@ function pick(which: "first" | "second", event: Event): void {
 
 <template>
   <SettingsGroup v-if="offered.length > 0 && view" id="gateways" :title="t('digipeater.gateway.title')" :fold="false">
-    <template #legend
-      >{{ " " }}<PairInfo :first="view.first" :second="view.second" :call="call" :slow="view.slow"
-    /></template>
+    <template #legend>{{ " " }}<PairInfo :first="view.first" :second="view.second" :call="call" /></template>
     <div class="field gateway-row" :class="{ invalid: refused !== '' }">
       <span id="gateway-radios-label" class="field-label">{{ t("digipeater.gateway.radios") }}</span>
       <span id="gateway-first-name" class="sr-only">{{ t("digipeater.gateways.first") }}</span>

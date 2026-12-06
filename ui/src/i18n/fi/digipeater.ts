@@ -27,37 +27,40 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.what.bulletin": "Tiedote",
   "digipeater.log.path_in": "Kuultu reitti",
   "digipeater.log.path_out": "Lähetetty reitti",
-  "digipeater.reason.trapped": "Sen reitti pyysi {hops} hyppyä: välitetty kerran, loput käytetty",
+  "digipeater.reason.trapped":
+    "Sen reitti pyysi {hops} hyppyä: välitetty kerran, eikä seuraavalle asemalle jäänyt hyppyjä",
   "digipeater.reason.internet": "Ei välitetty: se tuli internetistä",
-  "digipeater.reason.duplicate": "Ei välitetty: sama paketti oli ilmassa {sec} s sitten",
+  "digipeater.reason.duplicate": "Ei välitetty: sama paketti kuultiin tai lähetettiin {sec} s sitten",
   "digipeater.reason.position_soon":
-    "Ei välitetty: sen edellinen sijainti välitettiin {minutes} min sitten ({every} min sijaintien välillä)",
+    "Ei välitetty: sen sijainti välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.position_still":
-    "Ei välitetty: se ei ole liikkunut {distance} ja sen edellinen sijainti välitettiin {minutes} min sitten ({every} min paikallaan olevalle asemalle)",
+    "Ei välitetty: se liikkui alle {distance}, ja sen sijainti välitettiin {minutes} min sitten (yksi {every} min välein, kun se on paikallaan)",
   "digipeater.reason.kind_soon_weather":
-    "Ei välitetty: sen edellinen säätiedote välitettiin {minutes} min sitten ({every} min niiden välillä)",
+    "Ei välitetty: sen säätiedote välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_status":
-    "Ei välitetty: sen edellinen tilaviesti välitettiin {minutes} min sitten ({every} min niiden välillä)",
+    "Ei välitetty: sen tilaviesti välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_telemetry":
-    "Ei välitetty: sen edellinen telemetria välitettiin {minutes} min sitten ({every} min niiden välillä)",
+    "Ei välitetty: sen telemetria välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_object":
-    "Ei välitetty: tämä objekti välitettiin {minutes} min sitten ({every} min niiden välillä)",
+    "Ei välitetty: tämä objekti välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_item":
-    "Ei välitetty: tämä kohde välitettiin {minutes} min sitten ({every} min niiden välillä)",
+    "Ei välitetty: tämä kohde välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_other":
-    "Ei välitetty: sen edellinen samanlainen paketti välitettiin {minutes} min sitten ({every} min niiden välillä)",
+    "Ei välitetty: sen samanlainen paketti välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.not_sent": "Ei välitetty",
-  "digipeater.reason.station_full": "Ei välitetty: {call} on saanut osuutensa toistaiseksi",
+  "digipeater.reason.station_full": "Ei välitetty: asemalta {call} on välitetty toistaiseksi tarpeeksi paketteja",
   "digipeater.reason.unreadable": "Ei välitetty: sitä ei voitu lukea",
-  "digipeater.reason.query": "Ei välitetty: kyselyyn vastaa sen kuuleva asema",
-  "digipeater.reason.for_us": "Ei välitetty: viesti tälle asemalle",
-  "digipeater.reason.burst": "Ei välitetty: radio oli lähettänyt purskeen enimmäismäärän",
-  "digipeater.reason.budget": "Ei välitetty: radio oli välittänyt enimmäismäärän 5 minuutissa",
-  "digipeater.reason.repeats": "Ei välitetty: radio oli toistanut enimmäismäärän 5 minuutissa",
-  "digipeater.reason.share": "Ei välitetty: aseman viesti- tai kuittausosuus 5 minuutissa oli käytetty",
-  "digipeater.reason.floor": "Ei välitetty: aseman muu kuin viestipaketti lähti radion vähimmäisvälin sisällä",
-  "digipeater.reason.too_long": "Ei välitetty: {bytes} tavua, radio välittää enintään {most}",
-  "digipeater.reason.busy": "Ei välitetty: radio lähetti tai kanava oli varattu liian kauan, tai toinen kehys odotti",
-  "digipeater.reason.displaced": "Ei välitetty: yhdyskäytävän kehys vei sen paikan",
-  "digipeater.reason.heard_again": "Ei välitetty: toisen aseman kopio kuultiin ensin",
+  "digipeater.reason.query": "Ei välitetty: se on kysely",
+  "digipeater.reason.for_us": "Ei välitetty: viesti oli tälle asemalle",
+  "digipeater.reason.burst": "Ei välitetty: radio oli juuri lähettänyt useita paketteja peräkkäin",
+  "digipeater.reason.budget": "Ei välitetty: radio oli välittänyt tarpeeksi paketteja viimeisen 5 minuutin aikana",
+  "digipeater.reason.repeats": "Ei välitetty: radio oli toistanut tarpeeksi paketteja viimeisen 5 minuutin aikana",
+  "digipeater.reason.share":
+    "Ei välitetty: tämän aseman viestejä tai kuittauksia oli välitetty tarpeeksi viimeisen 5 minuutin aikana",
+  "digipeater.reason.floor": "Ei välitetty: tämän aseman toinen paketti välitettiin vähän aikaa sitten",
+  "digipeater.reason.too_long": "Ei välitetty: paketti on {bytes} tavua, radio ottaa enintään {most}",
+  "digipeater.reason.busy":
+    "Ei välitetty: radio ei ehtinyt lähettää sitä ajoissa, tai toinen paketti odotti jo radiota",
+  "digipeater.reason.displaced": "Ei välitetty: sen sijaan lähti yhdyskäytävän paketti",
+  "digipeater.reason.heard_again": "Ei välitetty: toinen asema välitti sen ensin",
 };

@@ -497,16 +497,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.heading": "ゲートウェイ",
   "settings.pair.explain.picture":
     "{first}の局がパスに{call}を入れて送信すると、あなたの局{call}はそのパケットを{call}を使用済みにして{second}から一度だけ送信します。",
-  "settings.pair.explain.picture_stop":
-    "{first}の局がパスに{call}を入れずに送信すると、パケットは{first}に留まります。",
   "settings.pair.explain.line1":
     "パスにあなたのコール{call}を含むパケットは、もう一方の無線機へ一度だけ渡ります。どちらの向きでも同じです。",
   "settings.pair.explain.line2": "位置、ステータス、メッセージ、ACKが中継されます。",
-  "settings.pair.explain.line3":
-    "パスに{call}を含まないパケットは元の無線機に留まり、あなた宛てのメッセージはあなたのところに留まります。",
-  "settings.pair.explain.slow": {
-    other: "{radio}へは、メッセージとACKはすべて、ほかのパケットは{min}分間に最大{n}までです。",
-  },
   "settings.tnc.searching": "無線機を検索中…",
   "settings.tnc.connecting": "接続中…",
   "settings.tnc.connecting_to": "{path}に接続中…",

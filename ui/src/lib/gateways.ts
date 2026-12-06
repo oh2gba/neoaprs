@@ -94,14 +94,9 @@ export function gatewayChanges(
   return changes;
 }
 
-/** What the Gateway group shows of a gateway: its two radios' names, and the slow radios' names. */
+/** What the Gateway group shows of a gateway: its two radios' names. */
 export function gatewayView(gateway: Gateway) {
-  const ends = [gateway.first, gateway.second];
-  return {
-    first: boxTitle(gateway.first, true),
-    second: boxTitle(gateway.second, true),
-    slow: ends.filter((radio) => radio.row.limits.slow).map((radio) => boxTitle(radio, true)),
-  };
+  return { first: boxTitle(gateway.first, true), second: boxTitle(gateway.second, true) };
 }
 
 /** Whether the station has the Repeating tab: a radio that is on may repeat, or a gateway is offered. */

@@ -68,7 +68,7 @@ The group **Gateway** has one row, **Radios**, with two lists: the first radio a
 
 Making the gateway ticks the beacon's **Send on** for both its radios ([beacon.md](beacon.md#the-beacon-on-several-radios)), so that the digipeaters on both sides learn your station from its beacon. You may untick one again.
 
-The (i) in the group's title shows with pictures that a packet with your call in its path crosses and one without it stays on its radio. What the gateway passed, and what it left unsent, is in the list [Repeated and passed](#repeated-and-passed). The gateway passes nothing while one of its radios is off or only receives.
+The (i) in the group's title shows with a picture how a packet with your call in its path crosses to the other radio. What the gateway passed, and what it left unsent, is in the list [Repeated and passed](#repeated-and-passed). The gateway passes nothing while one of its radios is off or only receives.
 
 On the two radios of the gateway your call in a path means "across": where your call is the next hop, the digipeater of the radio that heard the packet does not also repeat it there. On any other radio, and while there is no gateway, your digipeater answers your call as a digipeater does ([Fill-in](#fill-in)).
 
@@ -149,7 +149,7 @@ Messages, acks, rejects and bulletins are under none of the time rules: they go 
 
 ## Repeated and passed
 
-The last group of the tab lists every packet the digipeater or a gateway dealt with, the newest first: what was repeated, what was passed, and what was left unsent with the reason. Its columns are **Time**, **Station**, **Kind**, **Radios** (the radio it was heard on and the one it went out on, with your call between them when the gateway passed it), **Path heard** and **Path sent**. A packet left unsent is in italics, with the reason in the place of the path sent ("Not sent on: its last position went on 1 min ago (2 min between positions)"). Where the list is narrow each packet is one block.
+The last group of the tab lists every packet the digipeater or a gateway dealt with, the newest first: what was repeated, what was passed, and what was left unsent with the reason. Its columns are **Time**, **Station**, **Kind**, **Radios** (the radio it was heard on and the one it went out on, with your call between them when the gateway passed it), **Path heard** and **Path sent**. A packet left unsent is in italics, with the reason in the place of the path sent ("Not sent on: its position was sent on 1 min ago (one every 2 min)"). Where the list is narrow each packet is one block.
 
 New rows wait while the pointer is over the list, so the row you read does not move. The group folds by the arrow in front of its name, as the Settings groups do.
 

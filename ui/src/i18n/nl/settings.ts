@@ -522,17 +522,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.heading": "De gateway",
   "settings.pair.explain.picture":
     "Een station op {first} zendt met {call} in zijn pad: jouw station {call} zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
-  "settings.pair.explain.picture_stop":
-    "Een station op {first} zendt zonder {call} in zijn pad: het pakket blijft op {first}.",
   "settings.pair.explain.line1":
     "Een pakket met jouw call {call} in het pad gaat één keer over naar de andere radio. Dat werkt in beide richtingen.",
   "settings.pair.explain.line2": "Een positie, een status, een bericht of een ack gaat over.",
-  "settings.pair.explain.line3":
-    "Een pakket waarvan het pad {call} niet noemt, blijft op zijn radio, en een bericht aan jou blijft bij jou.",
-  "settings.pair.explain.slow": {
-    one: "Naar {radio}: elk bericht en elke ack, en hoogstens {n} ander pakket in {min} minuten.",
-    other: "Naar {radio}: elk bericht en elke ack, en hoogstens {n} andere pakketten in {min} minuten.",
-  },
   "settings.tnc.searching": "Radio zoeken…",
   "settings.tnc.connecting": "Verbinden…",
   "settings.tnc.connecting_to": "Verbinden met {path}…",

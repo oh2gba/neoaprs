@@ -26,37 +26,42 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.what.bulletin": "Boletim",
   "digipeater.log.path_in": "Caminho recebido",
   "digipeater.log.path_out": "Caminho enviado",
-  "digipeater.reason.trapped": "O caminho pedia {hops} saltos: retransmitido uma vez, o resto esgotado",
+  "digipeater.reason.trapped":
+    "O caminho pedia {hops} saltos: retransmitido uma vez, sem saltos restantes para a próxima estação",
   "digipeater.reason.internet": "Não retransmitido: veio da Internet",
-  "digipeater.reason.duplicate": "Não retransmitido: o mesmo pacote esteve no ar há {sec} s",
+  "digipeater.reason.duplicate": "Não retransmitido: o mesmo pacote foi ouvido ou enviado há {sec} s",
   "digipeater.reason.position_soon":
-    "Não retransmitido: a última posição saiu há {minutes} min ({every} min entre posições)",
+    "Não retransmitido: a posição foi retransmitida há {minutes} min (uma a cada {every} min)",
   "digipeater.reason.position_still":
-    "Não retransmitido: não se moveu {distance} e a última posição saiu há {minutes} min ({every} min para uma estação parada)",
+    "Não retransmitido: moveu-se menos de {distance} e a posição foi retransmitida há {minutes} min (uma a cada {every} min enquanto está parada)",
   "digipeater.reason.kind_soon_weather":
-    "Não retransmitido: o último relatório meteorológico saiu há {minutes} min ({every} min entre eles)",
+    "Não retransmitido: o relatório meteorológico foi retransmitido há {minutes} min (um a cada {every} min)",
   "digipeater.reason.kind_soon_status":
-    "Não retransmitido: o último status saiu há {minutes} min ({every} min entre eles)",
+    "Não retransmitido: o status foi retransmitido há {minutes} min (um a cada {every} min)",
   "digipeater.reason.kind_soon_telemetry":
-    "Não retransmitido: a última telemetria saiu há {minutes} min ({every} min entre elas)",
-  "digipeater.reason.kind_soon_object": "Não retransmitido: este objeto saiu há {minutes} min ({every} min entre eles)",
-  "digipeater.reason.kind_soon_item": "Não retransmitido: este item saiu há {minutes} min ({every} min entre eles)",
+    "Não retransmitido: a telemetria foi retransmitida há {minutes} min (uma a cada {every} min)",
+  "digipeater.reason.kind_soon_object":
+    "Não retransmitido: este objeto foi retransmitido há {minutes} min (um a cada {every} min)",
+  "digipeater.reason.kind_soon_item":
+    "Não retransmitido: este item foi retransmitido há {minutes} min (um a cada {every} min)",
   "digipeater.reason.kind_soon_other":
-    "Não retransmitido: o último pacote deste tipo saiu há {minutes} min ({every} min entre eles)",
+    "Não retransmitido: um pacote deste tipo da estação foi retransmitido há {minutes} min (um a cada {every} min)",
   "digipeater.reason.not_sent": "Não retransmitido",
-  "digipeater.reason.station_full": "Não retransmitido: {call} já teve a sua parte por agora",
+  "digipeater.reason.station_full":
+    "Não retransmitido: já foram retransmitidos pacotes suficientes de {call} por agora",
   "digipeater.reason.unreadable": "Não retransmitido: não pôde ser lido",
-  "digipeater.reason.query": "Não retransmitido: uma consulta é respondida pela estação que a ouve",
-  "digipeater.reason.for_us": "Não retransmitido: uma mensagem para esta estação",
-  "digipeater.reason.burst": "Não retransmitido: o rádio já tinha enviado o máximo de uma rajada",
-  "digipeater.reason.budget": "Não retransmitido: o rádio já tinha retransmitido o máximo em 5 minutos",
-  "digipeater.reason.repeats": "Não retransmitido: o rádio já tinha repetido o máximo em 5 minutos",
-  "digipeater.reason.share": "Não retransmitido: a parte de mensagens ou confirmações da estação em 5 minutos já saiu",
-  "digipeater.reason.floor":
-    "Não retransmitido: um pacote da estação que não é mensagem saiu dentro do mínimo do rádio",
-  "digipeater.reason.too_long": "Não retransmitido: {bytes} bytes, o rádio comporta {most}",
+  "digipeater.reason.query": "Não retransmitido: é uma consulta",
+  "digipeater.reason.for_us": "Não retransmitido: a mensagem era para esta estação",
+  "digipeater.reason.burst": "Não retransmitido: o rádio tinha acabado de enviar vários pacotes seguidos",
+  "digipeater.reason.budget":
+    "Não retransmitido: o rádio já tinha retransmitido pacotes suficientes nos últimos 5 minutos",
+  "digipeater.reason.repeats": "Não retransmitido: o rádio já tinha repetido pacotes suficientes nos últimos 5 minutos",
+  "digipeater.reason.share":
+    "Não retransmitido: já foram retransmitidas mensagens ou confirmações suficientes desta estação nos últimos 5 minutos",
+  "digipeater.reason.floor": "Não retransmitido: outro pacote desta estação foi retransmitido há pouco",
+  "digipeater.reason.too_long": "Não retransmitido: o pacote tem {bytes} bytes, o rádio aceita no máximo {most}",
   "digipeater.reason.busy":
-    "Não retransmitido: o rádio ficou transmitindo ou ocupado tempo demais, ou outro quadro esperava",
-  "digipeater.reason.displaced": "Não retransmitido: um quadro de um gateway tomou o seu lugar",
-  "digipeater.reason.heard_again": "Não retransmitido: a cópia de outra estação foi ouvida primeiro",
+    "Não retransmitido: o rádio não conseguiu enviá-lo a tempo, ou outro pacote já esperava por ele",
+  "digipeater.reason.displaced": "Não retransmitido: um pacote de um gateway saiu no seu lugar",
+  "digipeater.reason.heard_again": "Não retransmitido: outra estação o retransmitiu primeiro",
 };

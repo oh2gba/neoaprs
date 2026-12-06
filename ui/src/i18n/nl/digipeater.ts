@@ -27,39 +27,40 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.what.bulletin": "Bulletin",
   "digipeater.log.path_in": "Pad gehoord",
   "digipeater.log.path_out": "Pad verzonden",
-  "digipeater.reason.trapped": "Het pad vroeg {hops} sprongen: één keer doorgestuurd, de rest opgebruikt",
+  "digipeater.reason.trapped":
+    "Het pad vroeg {hops} sprongen: één keer herhaald, zonder sprongen over voor het volgende station",
   "digipeater.reason.internet": "Niet doorgestuurd: het kwam van internet",
-  "digipeater.reason.duplicate": "Niet doorgestuurd: hetzelfde pakket was {sec} s geleden in de lucht",
+  "digipeater.reason.duplicate": "Niet doorgestuurd: hetzelfde pakket werd {sec} s geleden gehoord of verzonden",
   "digipeater.reason.position_soon":
-    "Niet doorgestuurd: de vorige positie ging {minutes} min geleden door ({every} min tussen posities)",
+    "Niet doorgestuurd: de positie werd {minutes} min geleden doorgestuurd (één per {every} min)",
   "digipeater.reason.position_still":
-    "Niet doorgestuurd: het is geen {distance} verplaatst en de vorige positie ging {minutes} min geleden door ({every} min voor een station dat stilstaat)",
+    "Niet doorgestuurd: het is minder dan {distance} verplaatst en de positie werd {minutes} min geleden doorgestuurd (één per {every} min zolang het stilstaat)",
   "digipeater.reason.kind_soon_weather":
-    "Niet doorgestuurd: het vorige weerbericht ging {minutes} min geleden door ({every} min ertussen)",
+    "Niet doorgestuurd: het weerbericht werd {minutes} min geleden doorgestuurd (één per {every} min)",
   "digipeater.reason.kind_soon_status":
-    "Niet doorgestuurd: de vorige status ging {minutes} min geleden door ({every} min ertussen)",
+    "Niet doorgestuurd: de status werd {minutes} min geleden doorgestuurd (één per {every} min)",
   "digipeater.reason.kind_soon_telemetry":
-    "Niet doorgestuurd: de vorige telemetrie ging {minutes} min geleden door ({every} min ertussen)",
+    "Niet doorgestuurd: de telemetrie werd {minutes} min geleden doorgestuurd (één per {every} min)",
   "digipeater.reason.kind_soon_object":
-    "Niet doorgestuurd: dit object ging {minutes} min geleden door ({every} min ertussen)",
+    "Niet doorgestuurd: dit object werd {minutes} min geleden doorgestuurd (één per {every} min)",
   "digipeater.reason.kind_soon_item":
-    "Niet doorgestuurd: dit item ging {minutes} min geleden door ({every} min ertussen)",
+    "Niet doorgestuurd: dit item werd {minutes} min geleden doorgestuurd (één per {every} min)",
   "digipeater.reason.kind_soon_other":
-    "Niet doorgestuurd: het vorige pakket van deze soort ging {minutes} min geleden door ({every} min ertussen)",
+    "Niet doorgestuurd: een pakket van deze soort van dit station werd {minutes} min geleden doorgestuurd (één per {every} min)",
   "digipeater.reason.not_sent": "Niet doorgestuurd",
-  "digipeater.reason.station_full": "Niet doorgestuurd: {call} heeft voorlopig zijn deel gehad",
+  "digipeater.reason.station_full": "Niet doorgestuurd: er zijn voorlopig genoeg pakketten van {call} doorgestuurd",
   "digipeater.reason.unreadable": "Niet doorgestuurd: het was niet leesbaar",
-  "digipeater.reason.query": "Niet doorgestuurd: een vraag wordt beantwoord door het station dat haar hoort",
-  "digipeater.reason.for_us": "Niet doorgestuurd: een bericht aan dit station",
-  "digipeater.reason.burst": "Niet doorgestuurd: de radio had het meeste verzonden dat hij in één keer verzendt",
-  "digipeater.reason.budget": "Niet doorgestuurd: de radio had in 5 minuten het meeste doorgestuurd",
-  "digipeater.reason.repeats": "Niet doorgestuurd: de radio had in 5 minuten het meeste herhaald",
+  "digipeater.reason.query": "Niet doorgestuurd: het is een vraag",
+  "digipeater.reason.for_us": "Niet doorgestuurd: het bericht was voor dit station",
+  "digipeater.reason.burst": "Niet doorgestuurd: de radio had net een aantal pakketten achter elkaar verzonden",
+  "digipeater.reason.budget": "Niet doorgestuurd: de radio had de laatste 5 minuten genoeg pakketten doorgestuurd",
+  "digipeater.reason.repeats": "Niet doorgestuurd: de radio had de laatste 5 minuten genoeg pakketten herhaald",
   "digipeater.reason.share":
-    "Niet doorgestuurd: het deel berichten of ontvangstbevestigingen van het station in 5 minuten was verzonden",
-  "digipeater.reason.floor":
-    "Niet doorgestuurd: een pakket van het station dat geen bericht is ging binnen de minimale pauze van de radio uit",
-  "digipeater.reason.too_long": "Niet doorgestuurd: {bytes} bytes, de radio draagt er {most}",
-  "digipeater.reason.busy": "Niet doorgestuurd: de radio zond of was te lang bezet, of een ander frame wachtte",
-  "digipeater.reason.displaced": "Niet doorgestuurd: een frame van een gateway nam zijn plaats in",
-  "digipeater.reason.heard_again": "Niet doorgestuurd: de kopie van een ander station werd eerst gehoord",
+    "Niet doorgestuurd: de laatste 5 minuten waren genoeg berichten of acks van dit station doorgestuurd",
+  "digipeater.reason.floor": "Niet doorgestuurd: kort geleden werd al een ander pakket van dit station doorgestuurd",
+  "digipeater.reason.too_long": "Niet doorgestuurd: het pakket is {bytes} bytes, de radio neemt er hoogstens {most}",
+  "digipeater.reason.busy":
+    "Niet doorgestuurd: de radio kon het niet op tijd verzenden, of er wachtte al een ander pakket op de radio",
+  "digipeater.reason.displaced": "Niet doorgestuurd: een pakket van een gateway ging in zijn plaats",
+  "digipeater.reason.heard_again": "Niet doorgestuurd: een ander station stuurde het eerder door",
 };

@@ -512,17 +512,9 @@ export const settings = {
   "settings.pair.explain.heading": "The gateway",
   "settings.pair.explain.picture":
     "A station on {first} sends with {call} in its path: your station {call} sends the packet on once on {second}, with {call} marked used.",
-  "settings.pair.explain.picture_stop":
-    "A station on {first} sends without {call} in its path: the packet stays on {first}.",
   "settings.pair.explain.line1":
     "A packet with your call {call} in its path crosses to the other radio, once. It works both ways.",
   "settings.pair.explain.line2": "A position, a status, a message or an ack crosses.",
-  "settings.pair.explain.line3":
-    "A packet whose path does not name {call} stays on its radio, and a message addressed to you stays with you.",
-  "settings.pair.explain.slow": {
-    one: "Onto {radio}: every message and ack, and at most {n} other packet in {min} minutes.",
-    other: "Onto {radio}: every message and ack, and at most {n} other packets in {min} minutes.",
-  },
   "settings.tnc.searching": "Searching for the radio…",
   "settings.tnc.connecting": "Connecting…",
   "settings.tnc.connecting_to": "Connecting to {path}…",

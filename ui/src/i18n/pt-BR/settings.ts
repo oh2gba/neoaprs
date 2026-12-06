@@ -517,17 +517,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.heading": "O gateway",
   "settings.pair.explain.picture":
     "Uma estação em {first} transmite com {call} no caminho: sua estação {call} envia o pacote uma vez em {second}, com {call} marcado como usado.",
-  "settings.pair.explain.picture_stop":
-    "Uma estação em {first} transmite sem {call} no caminho: o pacote fica em {first}.",
   "settings.pair.explain.line1":
     "Um pacote com o seu indicativo {call} no caminho passa uma vez para o outro rádio. Funciona nos dois sentidos.",
   "settings.pair.explain.line2": "Uma posição, um status, uma mensagem ou uma confirmação passa.",
-  "settings.pair.explain.line3":
-    "Um pacote cujo caminho não nomeia {call} fica no seu rádio, e uma mensagem endereçada a você fica com você.",
-  "settings.pair.explain.slow": {
-    one: "Em {radio}: toda mensagem e toda confirmação, e no máximo {n} outro pacote em {min} minutos.",
-    other: "Em {radio}: toda mensagem e toda confirmação, e no máximo {n} outros pacotes em {min} minutos.",
-  },
   "settings.tnc.searching": "Procurando o rádio…",
   "settings.tnc.connecting": "Conectando…",
   "settings.tnc.connecting_to": "Conectando a {path}…",

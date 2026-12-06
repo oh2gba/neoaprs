@@ -521,17 +521,9 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.pair.explain.heading": "La pasarela",
   "settings.pair.explain.picture":
     "Una estación en {first} transmite con {call} en su ruta: tu estación {call} envía el paquete una vez en {second}, con {call} marcado como usado.",
-  "settings.pair.explain.picture_stop":
-    "Una estación en {first} transmite sin {call} en su ruta: el paquete se queda en {first}.",
   "settings.pair.explain.line1":
     "Un paquete con tu indicativo {call} en su ruta cruza una vez a la otra radio. Funciona en ambos sentidos.",
   "settings.pair.explain.line2": "Cruza una posición, un estado, un mensaje o un acuse.",
-  "settings.pair.explain.line3":
-    "Un paquete cuya ruta no nombra {call} se queda en su radio, y un mensaje dirigido a ti se queda contigo.",
-  "settings.pair.explain.slow": {
-    one: "Hacia {radio}: todo mensaje y todo acuse, y como mucho {n} paquete más en {min} minutos.",
-    other: "Hacia {radio}: todo mensaje y todo acuse, y como mucho {n} paquetes más en {min} minutos.",
-  },
   "settings.tnc.searching": "Buscando la radio…",
   "settings.tnc.connecting": "Conectando…",
   "settings.tnc.connecting_to": "Conectando con {path}…",
