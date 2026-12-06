@@ -560,7 +560,7 @@ async def test_a_dummy_hf_radio_that_stops_being_one_takes_its_stations_and_what
     assert [s.call for s in e.ctl.stationbook.stations() if s.call.startswith("Q")] == [], (
         "the made-up stations are gone"
     )
-    assert "forgot what radio 2 made up" in caplog.text
+    await until(lambda: "forgot what radio 2 made up" in caplog.text)
     radio = e.ctl.radios.get(HF_ID)
     assert radio is not None and not (radio.spec.enabled and radio.rtype.dummy) and radio.line is e.hf, (
         "the same radio and the same line, a Dummy no longer"
@@ -599,7 +599,7 @@ async def test_an_fm_dummy_radio_that_stops_being_one_takes_its_stations_along(
     assert not radio.rtype.dummy
     await until(lambda: e.ctl.messaging.get(sent.id) is None)
     assert not {s.call for s in e.ctl.stationbook.stations() if s.call.startswith("Q")}
-    assert "forgot what radio 1 made up" in caplog.text
+    await until(lambda: "forgot what radio 1 made up" in caplog.text)
     db = e.ctl.store.db
     assert db is not None
 

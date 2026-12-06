@@ -227,8 +227,15 @@ class Running:
                 lambda: (
                     all(TICKED.get(r.beacon) == self.clock() for r in self.e.ctl.radios.all() if r.beacon.running)
                     and all(TICKED.get(s) == self.clock() for s in self.senders)
+                    and self._written()
                 )
             )
+
+    def _written(self) -> bool:
+        """Whether every frame handed to a radio has gone to its line: it is written in a turn of the loop of its
+        own, and the clock must not move before that (a slow timer lets the two turns run as one)."""
+        senders = (getattr(r.line, "sender", None) for r in self.e.ctl.radios.all())
+        return not any(s is not None and (s._pumping or s._out._sends) for s in senders)
 
     def frames(self) -> Counter[tuple[int, str]]:
         """Our frames in the four hours from the start, by radio and kind."""

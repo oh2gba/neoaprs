@@ -31,6 +31,8 @@ from tests.support.webports import next_web_port
 @pytest.fixture
 def android(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(androidbt, "on_android", lambda: True)
+    monkeypatch.setattr(btpaired, "_on_windows", lambda: False)
+    monkeypatch.setattr(serialprobe, "_on_windows", lambda: False)
 
 
 @pytest.fixture
