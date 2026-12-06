@@ -495,6 +495,7 @@ export const settings = {
   "settings.filter.invalid": "The filter is not valid",
   "settings.filter.default": "Default",
   "settings.filter.save": "Save",
+  "settings.filter.cancel": "Cancel",
   "settings.part.connection": "Connection",
   "settings.part.sound": "Sound",
   "settings.part.control": "Control",

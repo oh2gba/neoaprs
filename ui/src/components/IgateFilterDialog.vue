@@ -48,7 +48,7 @@ function press(event: PointerEvent): void {
     >
       <header class="updatedialog-head">
         <h2 :id="titleId" class="explaindialog-title">{{ t("settings.filter.title") }}</h2>
-        <IconButton kind="close" :label="t('settings.help.dialog.cancel')" @click="emit('close')" />
+        <IconButton kind="close" :label="t('settings.explain.close')" @click="emit('close')" />
       </header>
       <label :for="fieldId" class="logsdialog-label">{{ t("settings.filter.label") }}</label>
       <input
@@ -73,7 +73,7 @@ function press(event: PointerEvent): void {
           {{ t("settings.filter.default") }}
         </button>
         <button type="button" class="btn primary" @click="save">{{ t("settings.filter.save") }}</button>
-        <button type="button" class="btn" @click="emit('close')">{{ t("settings.help.dialog.cancel") }}</button>
+        <button type="button" class="btn" @click="emit('close')">{{ t("settings.filter.cancel") }}</button>
       </footer>
     </section>
   </div>
