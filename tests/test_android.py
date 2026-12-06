@@ -7,6 +7,7 @@ import asyncio
 import functools
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -209,3 +210,23 @@ async def test_the_emulator_check_of_the_workflow_sees_a_recorded_packet_on_the_
     finally:
         await e.stop()
         door.close()
+
+
+def test_the_wheels_script_sets_the_cross_variables_for_the_one_build_and_runs_no_host_python_with_them() -> None:
+    lines = (ROOT / "packaging/android/build-wheels").read_text(encoding="utf-8").splitlines()
+    code = [line for line in lines if not line.lstrip().startswith("#")]
+    text = "\n".join(code)
+    cross = ("_PYTHON_SYSCONFIGDATA_NAME", "PYO3_CROSS", "PYO3_CROSS_LIB_DIR", "CARGO_TARGET_")
+    assert not any(re.match(r"\s*(export|declare)\b.*(" + "|".join(cross) + ")", line) for line in code), (
+        "never exported: they would reach every later uv and pip"
+    )
+    start = next(i for i, line in enumerate(code) if line.lstrip().startswith("env "))
+    end = next(i for i, line in enumerate(code) if i >= start and "maturin-env/bin/maturin" in line)
+    held = "\n".join(code[start : end + 1])
+    assert all(name in held for name in cross[:3]), "the cross variables are on the maturin build's own command"
+    assert not any(name in "\n".join(code[:start] + code[end + 1 :]) for name in cross[:3])
+    assert not re.search(r"uvx?\s+maturin|uvx\s+(--from\s+\S+\s+)?maturin", text), (
+        "maturin is not started by uvx under the cross variables: uv would query the build machine's Python with them"
+    )
+    assert "uv pip install" in text and "maturin==" in text, "maturin is installed before the variables are set"
+    assert text.index("maturin-env/bin/python") < text.index("\n    env ")
