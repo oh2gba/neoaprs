@@ -140,7 +140,9 @@ function remove(call: string): void {
           <span class="info-line">{{ t("messages.about1") }}</span>
           <span class="info-line">{{ t("messages.about2") }}</span>
         </InfoTip>
-        <span class="boxcount">{{ t("messages.count", { n: conversations.length }) }}</span>
+        <span class="boxcount" :aria-label="t('messages.count', { n: conversations.length })">{{
+          conversations.length
+        }}</span>
         <IconButton kind="add" class="boxhead-end convlist-add" :label="t('messages.new_label')" @click="add" />
       </legend>
       <ul class="convs">

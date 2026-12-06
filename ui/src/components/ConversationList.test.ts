@@ -206,7 +206,8 @@ describe("ConversationList: the chats and the foot line", () => {
       "boxcount",
       "xbtn",
     ]);
-    expect(head.find(".boxcount").text()).toMatch(/^\d+ conversations?$/);
+    expect(head.find(".boxcount").text()).toMatch(/^\d+$/);
+    expect(head.find(".boxcount").attributes("aria-label")).toMatch(/^\d+ conversations?$/);
     expect(cssRule(".convlist-head")).toMatch(/max-width:\s*calc\(100% - 48px\)/);
     expect(head.find("#convbox-main-title").text()).toBe("Messages");
     expect(head.find(".info-toggle").attributes("aria-label")).toBe("About messages");
@@ -263,7 +264,7 @@ describe("ConversationList: the chats and the foot line", () => {
 
   it("has the count at the left of the foot line and Delete all, which asks once more before it deletes", async () => {
     const wrapper = list({ fixed: [sked] });
-    expect(wrapper.find("legend .boxcount").text()).toBe("2 conversations");
+    expect(wrapper.find("legend .boxcount").text()).toBe("2");
     expect(wrapper.find(".convs-foot .footcount").exists()).toBe(false);
     const button = wrapper.find(".convs-foot .deleteall");
     expect(button.text()).toContain("Delete all");
@@ -277,7 +278,7 @@ describe("ConversationList: the chats and the foot line", () => {
   it("offers Delete all only while there is something to delete, a CQ line too", () => {
     const empty = list({ conversations: [], pinned: [cq(1)], fixed: [sked] });
     expect(empty.find(".convs-foot .deleteall").attributes("disabled")).toBeDefined();
-    expect(empty.find("legend .boxcount").text()).toBe("0 conversations");
+    expect(empty.find("legend .boxcount").text()).toBe("0");
     const lines = list({ conversations: [], pinned: [cq(1, { clearable: true })] });
     expect(lines.find(".convs-foot .deleteall").attributes("disabled")).toBeUndefined();
     const hidden = list({ conversations: [], overheardHidden: true });
