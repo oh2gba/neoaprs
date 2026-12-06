@@ -12,6 +12,7 @@ import pytest
 
 from neoaprs.clock import utc
 from neoaprs.bulletin import BulletinRecord
+from neoaprs.radiotype import FM_ID
 from tests.support.air import message_info, on_air, said
 from tests.support.env import Env, idle_for, quick_start, until
 
@@ -67,7 +68,7 @@ async def test_the_answer_to_an_rf_only_asker_ends_with_rfonly_and_one_that_cann
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     e = await started(tmp_path)
-    await e.ctl.prefbook.set_rf_only("OH2RDG", True)
+    await e.ctl.prefbook.set_rf_only("OH2RDG", True, FM_ID)
     e.feed(on_air("OH2RDG", message_info("OH2GBA", "?APRSP", "7")))
     await heard(e, 1)
     # The ack of the numbered query goes the same way
@@ -196,22 +197,24 @@ async def test_the_beacon_is_not_followed_by_the_status_report(tmp_path: Path) -
 # ---- the board -----------------------------------------------------------------------------------
 
 
-async def test_a_bulletin_is_on_the_board_in_the_database_and_not_acked_or_overheard(tmp_path: Path) -> None:
+async def test_a_bulletin_is_on_the_board_in_the_database_and_not_acked_and_a_line_to_qst_is_the_cq_chats(
+    tmp_path: Path,
+) -> None:
     e = await started(tmp_path)
     e.feed(on_air("OH2XYZ", message_info("BLN1", "Road closed at Kaivopuisto", "5")))
     e.feed(on_air("OH2XYZ", message_info("BLN3HAMS", "Net tonight 20:00")))
     e.feed(on_air("OH2ABC", message_info("QST", "Club news")))
     await heard(e, 3)
-    await until(lambda: len(e.ctl.bulletins.records()) == 3)
+    await until(lambda: len(e.ctl.bulletins.records()) == 2 and len(e.ctl.messaging.records()) == 1)
     assert await said(e, 1, 0.3) == [], "nothing is acked"
     assert sorted((b.sender, b.slot, b.kind, b.group) for b in e.ctl.bulletins.records()) == [
-        ("OH2ABC", "QST", "group", ""),
         ("OH2XYZ", "BLN1", "bulletin", ""),
         ("OH2XYZ", "BLN3HAMS", "group", "HAMS"),
     ]
-    assert e.ctl.messaging.records() == [] and await e.ctl.messagelog.recent(overheard=True) == []
+    [qst] = e.ctl.messaging.records()
+    assert (qst.from_call, qst.to_call, qst.state) == ("OH2ABC", "QST", "overheard")
     await e.settled()
-    assert sorted(b.key for b in await e.ctl.bulletinlog.all()) == ["OH2ABC/QST", "OH2XYZ/BLN1", "OH2XYZ/BLN3HAMS"]
+    assert sorted(b.key for b in await e.ctl.bulletinlog.all()) == ["OH2XYZ/BLN1", "OH2XYZ/BLN3HAMS"]
     await e.stop()
 
 

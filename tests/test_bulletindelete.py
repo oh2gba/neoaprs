@@ -18,8 +18,8 @@ async def with_board(tmp_path: Path) -> tuple[Env, WsClient]:
     page = await e.ws()
     await page.until(lambda: len(page.of("state")) == len(TOPIC_NAMES))
     e.feed(on_air("OH2XYZ", message_info("BLN3HAMS", "Net tonight 20:00", "5")))
-    e.feed(on_air("OH2ABC", message_info("QST", "Club news")))
-    await page.until(lambda: {"OH2XYZ/BLN3HAMS", "OH2ABC/QST"} <= set(page.topics["bulletins"]))
+    e.feed(on_air("OH2ABC", message_info("BLN1", "Club news")))
+    await page.until(lambda: {"OH2XYZ/BLN3HAMS", "OH2ABC/BLN1"} <= set(page.topics["bulletins"]))
     return e, page
 
 
@@ -33,10 +33,10 @@ async def test_bulletin_delete_removes_the_entry_from_every_page_and_the_databas
     await page.until(lambda: "OH2XYZ/BLN3HAMS" not in page.topics["bulletins"])
     await other.until(lambda: "OH2XYZ/BLN3HAMS" not in other.topics["bulletins"])
     assert page.ops("bulletins")[-1] == {"op": "del", "key": "OH2XYZ/BLN3HAMS"} and list(page.topics["bulletins"]) == [
-        "OH2ABC/QST"
+        "OH2ABC/BLN1"
     ]
     await e.settled()
-    assert [b.key for b in await e.ctl.bulletinlog.all()] == ["OH2ABC/QST"]
+    assert [b.key for b in await e.ctl.bulletinlog.all()] == ["OH2ABC/BLN1"]
     assert page.of("error") == []
     await e.stop()
 

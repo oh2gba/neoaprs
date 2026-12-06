@@ -403,7 +403,8 @@ async def test_an_rf_only_asker_whose_fm_path_is_too_long_for_rfonly_is_answered
     prefs = PrefBook(MessageLog(store.db, rig.clock), lambda: rig.config, clock=rig.clock)
     await prefs.load()
     await prefs.set_path("OH2RDG", ",".join(f"OH2RC{n}" for n in range(8)))
-    await prefs.set_rf_only("OH2RDG", True)
+    await prefs.set_rf_only("OH2RDG", True, FM_ID)
+    await prefs.set_rf_only("OH2RDG", True, HF_ID)
     rig.q = Queries(
         pick_of(rig, hf), lambda: rig.config, rig.beacon, lambda radio=None: None, rig.book, prefs.path_for, rig.clock
     )

@@ -814,7 +814,7 @@ async def test_delete_conversation_removes_every_message_with_the_station_and_no
     await rig.m.send("OH2AAA", "ours to the other")
     await rig.settled()
     await rig.prefs.set_path("OH2RDG", "OH2RCH-2")
-    await rig.prefs.set_rf_only("OH2RDG", True)
+    await rig.prefs.set_rf_only("OH2RDG", True, FM_ID)
     rig.removed.clear()
     assert await rig.m.delete_conversation("oh2rdg") == 2
     assert sorted(m.text for m in rig.removed) == ["hi", "ours"]
@@ -1493,7 +1493,7 @@ async def test_clearing_the_stations_own_path_makes_the_choice_automatic_again(r
 async def test_rf_only_is_added_to_the_path_of_every_attempt_whichever_it_is(rig: Rig) -> None:
     hear(rig, "OH2RDG", "OH2RCH-2*", minutes_ago=5)
     hear(rig, "OH2RDG", "OH2RCH-2*", minutes_ago=2)
-    await rig.prefs.set_rf_only("OH2RDG", True)
+    await rig.prefs.set_rf_only("OH2RDG", True, FM_ID)
     await rig.m.send("OH2RDG", "a")
     await run_out(rig)
     wide = "WIDE1-1,WIDE2-1,OH2RCH-2,RFONLY"

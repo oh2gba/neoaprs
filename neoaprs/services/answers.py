@@ -22,7 +22,7 @@ from neoaprs.route import NO_GATE_MARKERS, rf_only_path
 from neoaprs.services.common import ConfigSource, OldAir, Paths, Radio, ShortPaths, no_short, our_frame
 from neoaprs.services.common import as_pick as as_pick  # re-exported for the messaging services
 from neoaprs.services.pace import SPACING_SEC
-from neoaprs.services.radioset import NO_RADIO, AirRadio, RadioPick, first_sender, fit_frame, path_on
+from neoaprs.services.radioset import NO_RADIO, AirRadio, RadioPick, air_bytes, first_sender, fit_frame, path_on
 from neoaprs.tasks import TaskSet
 
 log = logging.getLogger("neoaprs.queries")
@@ -250,9 +250,9 @@ class Answers:
 
     def _fitted(self, asker: str, tnc: AirRadio, frame: ax25.Frame) -> ax25.Frame:
         """Return the answer as the radio carries it: by the shorter path where the way back leaves it no
-        room (Mercury), its comment cut only if it does not fit even so."""
+        room even packed (Mercury), its comment cut only if it does not fit even so."""
         limit = tnc.max_frame
-        if limit is not None and len(ax25.encode(frame)) > limit and (short := self._short(asker, tnc.id)):
+        if limit is not None and air_bytes(frame, tnc.limits.packs) > limit and (short := self._short(asker, tnc.id)):
             frame = replace(frame, path=tuple(ax25.Address.parse(call) for call in rf_only_path(short)))
         return fit_frame(frame, limit, tnc.limits.max_text, tnc.limits.max_kiss, tnc.limits.packs)
 

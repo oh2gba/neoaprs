@@ -13,6 +13,7 @@ from neoaprs.clock import utc
 from neoaprs.message import MessageRecord, MessagingError
 from neoaprs.packet import Message
 from neoaprs.policy import ACK_SETTLE_MAX_SEC
+from neoaprs.radiotype import FM_ID
 from neoaprs.source import Source
 from tests.support.air import ack_info, message_info, on_air, reject_info, said
 from tests.support.env import Env, idle_for, quick_start, until
@@ -283,7 +284,7 @@ async def test_a_message_from_an_internet_station_whose_name_is_no_ax25_call_is_
     assert (row.from_call, row.text, row.msg_id, row.state, row.peer) == (sender, "Moi!", "12", "received", sender)
     station = e.ctl.stationbook.get(sender)
     assert station is not None and station.can_message
-    await e.ctl.prefbook.set_rf_only(sender, True)
+    await e.ctl.prefbook.set_rf_only(sender, True, FM_ID)
     reply = await e.ctl.messaging.send(sender.lower(), "Hi")
     [frame] = await said(e)
     assert frame.tnc2() == f"OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::{sender:<9}:Hi{{01}}" and reply.to_call == sender
@@ -330,7 +331,7 @@ async def test_a_message_and_our_ack_to_an_rf_only_station_end_with_rfonly_and_t
     tmp_path: Path,
 ) -> None:
     e = await started(tmp_path)
-    await e.ctl.prefbook.set_rf_only("OH2RDG", True)
+    await e.ctl.prefbook.set_rf_only("OH2RDG", True, FM_ID)
     await e.ctl.messaging.send("OH2RDG", "Hello Pekka")
     [frame] = await said(e)
     assert frame.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1,RFONLY::OH2RDG   :Hello Pekka{01}"
@@ -350,7 +351,7 @@ async def test_the_station_path_comes_before_rfonly_and_a_path_that_has_rfonly_o
     tmp_path: Path,
 ) -> None:
     e = await started(tmp_path)
-    await e.ctl.prefbook.set_rf_only("OH2RDG", True)
+    await e.ctl.prefbook.set_rf_only("OH2RDG", True, FM_ID)
     frames: list[str] = []
     for path, text in (
         ("OH2RCH-2,WIDE2-1", "one"),
@@ -381,7 +382,7 @@ async def test_with_eight_digipeaters_already_a_message_to_an_rf_only_station_is
     # It goes: the station is not RF only yet
     await e.ctl.messaging.send("OH2RDG", "waits")
     assert len(await said(e)) == 1
-    await e.ctl.prefbook.set_rf_only("OH2RDG", True)
+    await e.ctl.prefbook.set_rf_only("OH2RDG", True, FM_ID)
     with pytest.raises(MessagingError, match="path too long for Radio only"):
         await e.ctl.messaging.send("OH2RDG", "refused")
     assert [r.text for r in e.ctl.messaging.records()] == ["waits"], "a refused message is not kept"
