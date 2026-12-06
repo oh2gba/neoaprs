@@ -58,14 +58,12 @@ export const shell: Record<keyof typeof source, Message> = {
 
   "unread.not_seen": { other: "未読メッセージ{n}件" },
   "unread.new_bulletins": { other: "新しい掲示{n}件" },
-  "unread.new_hf": { other: "新しいテストまたはチャット{n}件" },
 
   "tab.messages": "メッセージ",
   "tab.stations": "局",
   "tab.nearby": "周辺",
   "tab.email": "メール",
   "tab.bulletins": "掲示",
-  "tab.skeds": "HFテスト",
   "tab.objects": "オブジェクト",
   "tab.beacon": "自局",
   "tab.packets": "パケット",

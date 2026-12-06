@@ -2,15 +2,13 @@ import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 import ChatBox from "@/components/ChatBox.vue";
-import SkedsPane from "@/components/SkedsPane.vue";
 import type { ChatLineRow } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon, type FakeDaemon } from "@/test/context";
-import { skedsState } from "@/test/fixtures";
 
 let daemon: FakeDaemon;
 beforeEach(() => {
   localStorage.clear();
-  daemon = fakeDaemon({ skeds: skedsState(), chatState: { state: "ok" } });
+  daemon = fakeDaemon({ chatState: { state: "ok" } });
 });
 
 const line = (id: number, over: Partial<ChatLineRow> = {}): ChatLineRow => ({
@@ -50,7 +48,7 @@ describe("ChatBox", () => {
     expect(wrapper.find(".chat-state").exists()).toBe(true);
     expect(wrapper.find(".chat-state").text()).toBe("");
     await tell(daemon, { chatState: { state: "closed" } });
-    expect(wrapper.find(".chat-state").text()).toBe("The chat is closed.");
+    expect(wrapper.find(".chat-state").text()).toBe("Sked is closed.");
     expect(wrapper.find<HTMLInputElement>("#chat-text").element.disabled).toBe(true);
   });
 
@@ -90,10 +88,10 @@ describe("ChatBox", () => {
   });
 
   it("keeps a line being written when the tab goes and comes back", async () => {
-    const first = mount(SkedsPane, { global: withDaemon(daemon) });
+    const first = mount(ChatBox, { global: withDaemon(daemon) });
     await first.find<HTMLInputElement>("#chat-text").setValue("half a thought");
     first.unmount();
-    const again = mount(SkedsPane, { global: withDaemon(daemon) });
+    const again = mount(ChatBox, { global: withDaemon(daemon) });
     expect(again.find<HTMLInputElement>("#chat-text").element.value).toBe("half a thought");
   });
 
@@ -102,7 +100,7 @@ describe("ChatBox", () => {
     expect(daemon.chat.unread.value).toBe(0);
     await tell(daemon, { chatLines: table(line(1), line(2), line(3), line(4, { ours: true })) });
     expect(daemon.chat.unread.value).toBe(1);
-    daemon.panel.show("skeds");
+    daemon.panel.show("messages");
     await tell(daemon, {});
     expect(daemon.chat.unread.value).toBe(0);
   });
@@ -151,22 +149,6 @@ describe("ChatBox", () => {
     }
   });
 
-  it("has a grip on the chat's upper edge, before the list, named, without a title, that makes the list taller by Ctrl+Alt+Up", async () => {
-    const wrapper = box();
-    const grip = wrapper.find(".chat-grip");
-    expect(grip.element.previousElementSibling?.tagName).toBe("LEGEND");
-    expect(grip.element.nextElementSibling?.classList.contains("chat-lines")).toBe(true);
-    expect(grip.attributes("role")).toBe("separator");
-    expect(grip.attributes("aria-label")).toBe("Chat height");
-    expect(grip.attributes("title")).toBeUndefined();
-    expect(grip.attributes("aria-keyshortcuts")).toBe("Control+Alt+ArrowUp Control+Alt+ArrowDown");
-    const lines = wrapper.find(".chat-lines").element as HTMLElement;
-    lines.getBoundingClientRect = () => ({ height: 144 }) as DOMRect;
-    await grip.trigger("keydown", { key: "ArrowUp", ctrlKey: true, altKey: true });
-    expect(lines.style.height).toBe("160px");
-    expect(localStorage.getItem("NeoAPRS.chatheight")).toBe("160");
-  });
-
   describe("the calls offered after an @", () => {
     const lines = () =>
       table(
@@ -198,7 +180,7 @@ describe("ChatBox", () => {
       expect(input.attributes("aria-expanded")).toBe("true");
       expect(input.attributes("aria-activedescendant")).toBe("chat-mention-0");
       expect(wrapper.find("#chat-mentions").attributes("role")).toBe("listbox");
-      expect(wrapper.find("#chat-mentions").attributes("aria-label")).toBe("Calls in the chat");
+      expect(wrapper.find("#chat-mentions").attributes("aria-label")).toBe("Calls in Sked");
     });
 
     it("filters by what follows the @ after a space, and stays shut inside a word", async () => {

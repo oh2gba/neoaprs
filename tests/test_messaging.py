@@ -1635,7 +1635,7 @@ async def test_the_acks_and_rejects_between_other_stations_are_not_messages_and_
     assert rig.m.records() == [] and rig.tnc.sent == []
 
 
-@pytest.mark.parametrize("addressee", ["BLN1", "BLN9", "BLNA", "BLNZ", "BLN3HAMS", "ALL", "CQ", "QST"])
+@pytest.mark.parametrize("addressee", ["BLN1", "BLN9", "BLNA", "BLNZ", "BLN3HAMS"])
 async def test_a_message_to_a_bulletin_or_a_group_goes_to_the_board_and_is_neither_overheard_nor_acked_though_it_carries_an_id(
     rig: Rig, addressee: str
 ) -> None:

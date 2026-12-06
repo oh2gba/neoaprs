@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The panel at the right of the map (on a phone the whole screen under the header, alternating with
-// the map). Tabs: Messages, Stations, Nearby, Email, Bulletins, HF tests, Objects, Beacon, Packets,
+// the map). Tabs: Messages, Stations, Nearby, Email, Bulletins, Objects, Beacon, Packets,
 // Digipeater (only while a radio may repeat or a pair is offered) and Settings, in one row as many
 // as fit the measured width, the rest under "More". The selected tab is not bold or wider so the others do not move. The desktop
 // panel has a drag handle for its width (up to 80 % of the window, leaving the map 360 px); a
@@ -103,7 +103,7 @@ function pick(id: TabId): void {
 }
 /**
  * The unseen messages (Messages and Email tabs), the header's count, shown on the handle while the
- * panel is folded. New bulletins and skeds are not counted.
+ * panel is folded. New bulletins are not counted.
  */
 const unseen = computed(() => (props.badges.messages ?? 0) + (props.badges.email ?? 0));
 const unseenTitle = computed(() => unreadText(unseen.value));

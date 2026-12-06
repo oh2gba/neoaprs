@@ -1,45 +1,31 @@
 <script setup lang="ts">
-// The chat at the bottom of the HF tests tab (useChat, held by the shell): the lines oldest to
-// newest in a list of its own height, each with its time, call and text (always as text), and the
-// line to write with Send (ComposeBar inline: Enter sends, an IME's Enter is its own). The list
-// follows the newest line while the reader is at its end, and stays where the reader scrolled while
-// he reads older ones, also across a visit to another tab; Send takes it to the end, where his line
-// comes. Nothing but the list's own content grows. The one quiet line above the input is kept, empty
-// or not, so that a closed chat moves nothing. Without a call the line is off, as Post of the tests is.
-// On a desktop a handle on the chat's upper edge makes the list taller or shorter (useHeightGrip), up
-// to the room the tab has less the box `keep` (the past tests, open or folded), which the chat never
-// covers: it is shorter while that box needs the room and has its height back when it does not; on a
-// phone the list fills what the board leaves. The head marks whether the chat
-// reaches the server, both words in one cell so that the head keeps its size. An @ typed at the
-// start or after a space offers the calls of the lines (lib/mention.ts) over the lines above.
-import { computed, nextTick, ref } from "vue";
+// The conversation Sked of the Messages tab: the Internet chat of NeoAPRS's stations (useChat, held
+// by the shell). A head as a conversation's (the back arrow on a narrow page, the name, and whether
+// the chat reaches the server, both words in one cell so that the head keeps its size), the lines
+// (ChatLog) and the line to write with Send (ComposeBar inline: Enter sends, an IME's Enter is its
+// own). The one quiet line above the input is kept, empty or not, so that a closed chat moves nothing.
+// Without a call the line is off. An @ typed at the start or after a space offers the calls of the
+// lines (lib/mention.ts) over the lines above.
+import { computed, nextTick, onMounted, ref } from "vue";
+import ChatLog from "@/components/ChatLog.vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
-import { useHeightGrip } from "@/composables/useHeightGrip";
 import { useSocketOpen } from "@/composables/useInFlight";
-import { useToNewest } from "@/composables/useToNewest";
-import { useViewport } from "@/composables/useViewport";
 import { t } from "@/i18n";
-import { chatText } from "@/lib/chat";
+import { chatText, mayPostAs } from "@/lib/chat";
 import { leftTitle } from "@/lib/compose";
-import { dateTimeText, hourMinuteText } from "@/lib/format";
 import { confirms } from "@/lib/ime";
 import { mentionAt, mentionCalls, putMention, type Mention } from "@/lib/mention";
-import { mayPostAs } from "@/lib/skeds";
 import { characters, leftOf, type TextLimit, typedInto } from "@/lib/textlimit";
 import { LIMITS } from "@/protocol/lists";
 
-const LEAST_REM = 6;
-const NATURAL_REM = 9;
-const GRIP_KEYS = "Control+Alt+ArrowUp Control+Alt+ArrowDown";
-
-const props = withDefaults(defineProps<{ keep?: HTMLElement | null }>(), { keep: null });
+const props = withDefaults(defineProps<{ narrow?: boolean }>(), { narrow: false });
+const emit = defineEmits<{ back: [] }>();
 const { chat, call } = useDaemonContext();
 const socketOpen = useSocketOpen();
-const { size } = useViewport();
 const root = ref<HTMLElement | null>(null);
-const list = ref<HTMLElement | null>(null);
+const log = ref<InstanceType<typeof ChatLog> | null>(null);
 const field = ref<HTMLInputElement | null>(null);
 const limit: TextLimit = { max: LIMITS.chat.textMax, measure: characters, kind: "characters" };
 const left = computed(() => leftOf(chat.draft.value, limit));
@@ -47,36 +33,6 @@ const state = computed(() => chat.state.value);
 const usable = computed(() => mayPostAs(call.value) && state.value !== "off" && state.value !== "closed");
 const ready = computed(
   () => usable.value && socketOpen.value && !chat.busy.value && chatText(chat.draft.value) !== "" && left.value >= 0,
-);
-
-const toNewest = useToNewest(list, () => chat.lines.value.at(-1)?.id, { keepReading: true });
-
-const sizable = computed(() => size.value !== "phone");
-const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-/** The list's height and what the board above it has, which the list may take all of but `keep`,
- * less what the chat runs past the bottom of the tab (a height kept from a larger window). */
-function room(): number | null {
-  const wrap = root.value?.parentElement;
-  const board = wrap?.querySelector<HTMLElement>(".boardpane");
-  const lines = list.value?.getBoundingClientRect().height;
-  if (!wrap || !root.value || !board || !lines || wrap.clientHeight === 0) return null;
-  const style = getComputedStyle(board);
-  const free = board.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const bottom = wrap.getBoundingClientRect().top + wrap.clientTop + wrap.clientHeight;
-  const end = root.value.getBoundingClientRect().bottom + parseFloat(getComputedStyle(root.value).marginBottom);
-  const kept = props.keep
-    ? props.keep.getBoundingClientRect().height + parseFloat(getComputedStyle(props.keep).marginTop)
-    : 0;
-  return lines + free - kept - Math.max(0, end - bottom);
-}
-const grip = useHeightGrip(
-  list,
-  "chatheight",
-  LEAST_REM * rem(),
-  { el: computed(() => root.value?.parentElement ?? null), measure: room, also: computed(() => props.keep) },
-  () => sizable.value,
-  "top",
-  NATURAL_REM * rem(),
 );
 
 const mention = ref<Mention | null>(null);
@@ -138,54 +94,47 @@ function submit(): void {
   if (!ready.value) return;
   mention.value = null;
   chat.say();
-  void toNewest();
+  void log.value?.toNewest();
 }
+
+onMounted(() => {
+  if (props.narrow) root.value?.focus({ preventScroll: true });
+});
 </script>
 
 <template>
-  <fieldset ref="root" class="board-section chat" :aria-label="t('skeds.chat_title')">
-    <legend class="board-title">
-      <span class="chat-head">
-        <span>{{ t("skeds.chat_title") }}</span>
-        <span
-          class="chat-mark"
-          role="status"
-          :aria-label="
-            chat.mark.value ? t(chat.mark.value === 'ok' ? 'skeds.chat_connected' : 'skeds.chat_offline') : undefined
-          "
-        >
-          <TagMark tone="ok" :class="{ unseen: chat.mark.value !== 'ok' }">{{ t("skeds.chat_connected") }}</TagMark>
-          <TagMark tone="neutral" :class="{ unseen: chat.mark.value !== 'offline' }">{{
-            t("skeds.chat_offline")
-          }}</TagMark>
-        </span>
+  <section ref="root" class="convo chatconvo" tabindex="-1" :aria-label="t('skeds.chat_title')">
+    <header class="convo-head">
+      <button
+        v-if="narrow"
+        type="button"
+        class="convo-back"
+        :aria-label="t('messages.back_label')"
+        :title="t('messages.back')"
+        @click="emit('back')"
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+      <h3 class="convo-title">{{ t("skeds.chat_title") }}</h3>
+      <span
+        class="chat-mark"
+        role="status"
+        :aria-label="
+          chat.mark.value ? t(chat.mark.value === 'ok' ? 'skeds.chat_connected' : 'skeds.chat_offline') : undefined
+        "
+      >
+        <TagMark tone="ok" :class="{ unseen: chat.mark.value !== 'ok' }">{{ t("skeds.chat_connected") }}</TagMark>
+        <TagMark tone="neutral" :class="{ unseen: chat.mark.value !== 'offline' }">{{
+          t("skeds.chat_offline")
+        }}</TagMark>
       </span>
-    </legend>
-    <span
-      v-if="sizable"
-      class="chat-grip"
-      role="separator"
-      tabindex="0"
-      aria-orientation="horizontal"
-      :aria-label="t('skeds.chat_grip')"
-      :aria-keyshortcuts="GRIP_KEYS"
-      :aria-valuenow="grip.share.value"
-      v-on="grip.handle"
-      @pointerdown="grip.down"
-      @keydown="grip.keydown"
+    </header>
+    <ChatLog
+      ref="log"
+      :lines="chat.lines.value"
+      :label="t('skeds.chat_title')"
+      :empty="state === 'ok' || state === 'closed' ? t('skeds.chat_empty') : null"
     />
-    <ol ref="list" class="chat-lines" tabindex="0" :aria-label="t('skeds.chat_title')" :style="grip.style.value">
-      <li v-if="chat.lines.value.length === 0 && (state === 'ok' || state === 'closed')" class="empty">
-        {{ t("skeds.chat_empty") }}
-      </li>
-      <li v-for="line in chat.lines.value" :key="line.id" class="chat-line" :class="{ ours: line.ours }">
-        <time class="chat-at mono" :datetime="line.at" :title="dateTimeText(line.at)">{{
-          hourMinuteText(line.at)
-        }}</time>
-        <span class="chat-call">{{ line.call }}</span>
-        <span class="chat-text">{{ line.text }}</span>
-      </li>
-    </ol>
     <p class="chat-state muted">{{ state === "closed" ? t("skeds.chat_closed") : "" }}</p>
     <ComposeBar
       class="chat-compose"
@@ -243,5 +192,5 @@ function submit(): void {
         <button type="submit" class="btn primary" :disabled="!ready">{{ t("skeds.chat_send") }}</button>
       </template>
     </ComposeBar>
-  </fieldset>
+  </section>
 </template>

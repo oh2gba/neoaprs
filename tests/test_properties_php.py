@@ -36,12 +36,10 @@ from neoaprs.chat import request_body as chat_body
 from neoaprs.config import Config
 from neoaprs.satellitelist import read_file
 from neoaprs.services import chat as chatservice
-from neoaprs.services import skeds as skedservice
-from neoaprs.skeds import clean_note, our_call, when
+from neoaprs.skeds import our_call
 from neoaprs.skeds import request_body as sked_body
 from neoaprs.updatefetch import multipart, post_board, request_url
 from neoaprs.versions import parse_update
-from neoaprs.web.skedwire import SkedPost
 from neoaprs.web.supportsend import SupportSend, reply_address, send_bundle
 from tests.support.phpserver import PHP, free_port
 from tests.support.ptyline import posix_only
@@ -532,67 +530,6 @@ _OFFSETS = st.one_of(
     st.sampled_from([-3600, 3600, 30 * 86400 - 61, 30 * 86400 + 61]),
 )
 _LENGTHS = mostly(st.integers(60, 86400), st.one_of(st.integers(-3600, 30 * 3600), st.sampled_from([1, 86400, 86401])))
-
-
-@settings(max_examples=120)
-@given(
-    mostly(_GOOD_CALL, _CALLS), _OFFSETS, _LENGTHS, mostly(_GOOD_DIAL, _DIALS), mostly(st.text(max_size=120), _ODD_TEXT)
-)
-def test_a_sked_neoaprs_posts_is_on_the_board_as_it_was_sent_and_its_delete_takes_it_off(
-    site: Site, call: str, start: int, length: int, dial: str, note: str
-) -> None:
-    """The page's command and the daemon's checks let through only what the server takes; the board shows it as sent."""
-    assume(abs(start + length) > 60 and abs(start - 30 * 86400) > 60)
-    site.fresh()
-    sent: list[tuple[bytes, int, bytes]] = []
-
-    async def post(url: str, body: bytes, version: str, platform: str, max_bytes: int) -> tuple[int, bytes] | None:
-        got = await post_board(url, body, version, platform, max_bytes)
-        assert got is not None
-        sent.append((body, *got))
-        return got
-
-    async def nothing(*_: object) -> tuple[int, bytes]:
-        return 404, b""
-
-    service = skedservice.Skeds(
-        "0.26.1",
-        "linux",
-        lambda: Config.from_data({"station/call": call}),
-        list,
-        nothing,
-        post,
-        environ={skedservice.ENV_URL: f"{site.base}/skeds.json"},
-        clock=lambda: datetime.now(UTC),
-    )
-    try:
-        command = SkedPost.model_validate(
-            {"cmd": "sked_post", "from": future(start), "to": future(start + length), "dial": dial, "note": note}
-        )
-    except ValueError:
-        event("refused by the page's command")
-        return
-    begins, ends = when(command.from_), when(command.to)
-    assert begins is not None and ends is not None
-    try:
-        run(service.post(begins, ends, command.dial, clean_note(command.note)))
-    except (ValueError, skedservice.SkedError) as e:
-        event("refused by the daemon")
-        assert not sent, f"the server refused what the daemon sent: {e} {sent}"
-        return
-    [(body, status, answer)] = sent
-    event("sent")
-    clean_answer(site, Answer(status, {"content-type": "application/json; charset=utf-8"}, answer), SKED_REASONS)
-    assert status == 200, answer
-    posted = json.loads(body)
-    [row] = [row for row in json.loads(answer)["board"]["skeds"] if row["id"] == json.loads(answer)["id"]]
-    assert {k: row[k] for k in ("call", "from", "to", "dial", "note")} == {
-        k: posted[k] for k in ("call", "from", "to", "dial", "note")
-    }
-    assert (row["call"], row["note"]) == (our_call(station(call)), clean_note(note))
-    run(service.delete(row["id"]))
-    assert len(sent) == 2 and sent[1][1] == 200
-    assert row["id"] not in [r["id"] for r in json.loads(sent[1][2])["board"]["skeds"]]
 
 
 # ---- the support files

@@ -10,7 +10,7 @@ from pydantic import Field, field_validator, model_validator
 
 from neoaprs.message import query_text
 
-from .wirebase import Call, Iso, MessageText, _Command, _Message, _Model
+from .wirebase import Call, Iso, MessageText, RadioRef, _Command, _Message, _Model
 
 
 class HopRow(_Model):
@@ -74,7 +74,7 @@ class MessageRow(_Model):
         description="the message id the acknowledgement quotes (1 to 5 letters or digits); null for a message that came in without one"
     )
     radio_id: int | None = Field(
-        description="the radio a message that came in came on, its id; null for a message of ours (its attempts say) and for one from the internet or kept before the radio was"
+        description="the radio a message that came in came on, its id; for a line of ours to CQ, ALL or QST, the radio it is sent on (`send_message`'s `radio`); null for another message of ours (its attempts say) and for one from the internet or kept before the radio was"
     )
     internet_now: bool = Field(
         default=False,
@@ -135,6 +135,10 @@ class SendMessage(_Command):
     locked: bool = Field(
         default=False,
         description="true encrypts the message with the key shared with the station (its `seal` is `open`): the text may be UTF-8, at most 34 bytes. Refused while the daemon was started without `--encryption` (`lock.off`), while the station has not announced its key (`lock.no_key`), and when the text is over 34 bytes (`lock.too_long`)",
+    )
+    radio: RadioRef | None = Field(
+        default=None,
+        description="for a line to `CQ`, `ALL` or `QST` (that radio's CQ chat): the radio it goes out on, once, without an id, by that radio's path; the row's `radio_id` keeps it. Refused for any other addressee",
     )
 
 
@@ -248,6 +252,21 @@ class OverheardDelete(_Command):
     cmd: Literal["overheard_delete"]
     from_call: Call
     to_call: Call
+
+
+class GroupDelete(_Command):
+    """Empties a radio's CQ chat: removes every line to `CQ`, `ALL` or `QST` heard on the radio or sent on it (the rows whose `radio_id` it is) from the database in one write, from the daemon and from every page: each a
+    `del` of the topic `messages`. Answered by the `del`s (none when the chat was empty), or by an `error`."""
+
+    cmd: Literal["group_delete"]
+    radio: RadioRef
+
+
+class MessagesDeleteAll(_Command):
+    """Removes every message, the conversations, the overheard ones and the lines of the CQ chats, but the conversation with the email gateway `EMAIL-2` (the Email tab's), from the database in one write, from the daemon
+    and from every page: each a `del` of the topic `messages`. A message still being sent is cancelled first. The stations' paths and timeouts stay. Answered by the `del`s, or by an `error`."""
+
+    cmd: Literal["messages_delete_all"]
 
 
 class AlertTest(_Command):

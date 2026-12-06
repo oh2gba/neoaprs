@@ -1,4 +1,4 @@
-"""The message board: bulletins, announcements and group messages heard, one per sender and slot.
+"""The message board: bulletins, announcements and group bulletins heard, one per sender and slot.
 
 Persisted in the database; `changed` fires for each new or different bulletin, `removed` for each
 deleted one. The board is bounded per sender and in all, and lets go of what was not heard for
@@ -9,7 +9,7 @@ import logging
 from dataclasses import replace
 from datetime import datetime, timedelta
 
-from neoaprs.bulletin import BulletinRecord, board_slot, key_of
+from neoaprs.bulletin import BulletinRecord, board_slot, is_group_call, key_of
 from neoaprs.bulletinlog import BulletinLog
 from neoaprs.clock import Clock, utcnow
 from neoaprs.packet import Message, Packet
@@ -41,13 +41,15 @@ class Bulletins:
         """Load the board from the database."""
         for record in reversed(await self._log.all()):
             self._board[record.key] = record
+        for record in [r for r in self._board.values() if is_group_call(r.slot)]:
+            self._remove(record)
         self._bound(None)
 
     def heard(self, packet: Packet, message: Message) -> None:
         """Record a message to a board addressee; one without text is ignored."""
         found = board_slot(message.addressee)
         text = message.text.strip()
-        if not packet.on_air or found is None or not text:
+        if not packet.on_air or found is None or not text or is_group_call(found.slot):
             return
         key = key_of(packet.sender, found.slot)
         before = self._board.get(key)

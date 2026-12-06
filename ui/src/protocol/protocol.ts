@@ -1,7 +1,7 @@
 // The types of the wire protocol between the daemon and the page, written from the models of neoaprs/web/protocol.py by scripts/gen-protocol.py: never edited by hand.
 // `Command` is what the page sends (tagged by `cmd`), `Message` what the daemon sends (tagged by `type`), `TopicValues` the value of each topic the page follows.
 
-export type Command = PingCommand | AskStatusCommand | CheckUpdateCommand | ReleaseNotesCommand | SubscribeCommand | UnsubscribeCommand | ForgetStationCommand | ForgetAllStationsCommand | ListPortsCommand | FindRadioCommand | FindRadioCancelCommand | SetConfigCommand | BeaconNowCommand | StatusNowCommand | SendMessageCommand | SendKeyCommand | ForgetStationKeyCommand | NewMessageKeyCommand | QueryStationCommand | AskQruCommand | GeneralQueryCommand | MessageRetryCommand | MessageSendNowCommand | MessageCancelCommand | MessageDeleteCommand | ConversationDeleteCommand | OverheardDeleteCommand | SetStationPathCommand | ClearStationPathCommand | SetStationRfOnlyCommand | SetStationAlertCommand | WeatherSeriesCommand | PacketHistoryCommand | PacketStatsCommand | PositionHistoryCommand | SpeedSeriesCommand | SignalSeriesCommand | StationTrafficCommand | AlertTestCommand | BulletinDeleteCommand | ObjectSetCommand | ObjectKillCommand | ObjectPauseCommand | ObjectResumeCommand | BulletinPostCommand | BulletinUnpostCommand | MapEstimateCommand | MapFetchCommand | MapWantedCommand | MapCancelCommand | UpdateNowCommand | UpdateCancelCommand | SkedsWantedCommand | SkedPostCommand | SkedDeleteCommand | SkedPastDeleteCommand | ChatSayCommand | PageErrorCommand | RadioAddCommand | RadioRemoveCommand | RadioChangeCommand | RadioTuneCommand | RadioKeyTestCommand | RadioScopeCommand | RadioLevelCommand | RadioDialCommand | RadioRigTestCommand | RigModelsCommand | StationRadioCommand | FrequenciesCommand | StationTrackCommand | LayerLookCommand | SatelliteLookCommand | IgateLookCommand | DoctorRunCommand;
+export type Command = PingCommand | AskStatusCommand | CheckUpdateCommand | ReleaseNotesCommand | SubscribeCommand | UnsubscribeCommand | ForgetStationCommand | ForgetAllStationsCommand | ListPortsCommand | FindRadioCommand | FindRadioCancelCommand | SetConfigCommand | BeaconNowCommand | StatusNowCommand | SendMessageCommand | SendKeyCommand | ForgetStationKeyCommand | NewMessageKeyCommand | QueryStationCommand | AskQruCommand | GeneralQueryCommand | MessageRetryCommand | MessageSendNowCommand | MessageCancelCommand | MessageDeleteCommand | ConversationDeleteCommand | OverheardDeleteCommand | GroupDeleteCommand | MessagesDeleteAllCommand | SetStationPathCommand | ClearStationPathCommand | SetStationRfOnlyCommand | SetStationAlertCommand | WeatherSeriesCommand | PacketHistoryCommand | PacketStatsCommand | PositionHistoryCommand | SpeedSeriesCommand | SignalSeriesCommand | StationTrafficCommand | AlertTestCommand | BulletinDeleteCommand | ObjectSetCommand | ObjectKillCommand | ObjectPauseCommand | ObjectResumeCommand | BulletinPostCommand | BulletinUnpostCommand | MapEstimateCommand | MapFetchCommand | MapWantedCommand | MapCancelCommand | UpdateNowCommand | UpdateCancelCommand | ChatSayCommand | PageErrorCommand | RadioAddCommand | RadioRemoveCommand | RadioChangeCommand | RadioTuneCommand | RadioKeyTestCommand | RadioScopeCommand | RadioLevelCommand | RadioDialCommand | RadioRigTestCommand | RigModelsCommand | StationRadioCommand | FrequenciesCommand | StationTrackCommand | LayerLookCommand | SatelliteLookCommand | IgateLookCommand | DoctorRunCommand;
 
 export type Message = HelloMessage | StatusMessage | PongMessage | ErrorMessage | SavedMessage | PortsMessage | StateMessage | PatchMessage | WeatherSeriesMessage | PacketHistoryMessage | PacketStatsMessage | PositionHistoryMessage | SpeedSeriesMessage | SignalSeriesMessage | StationTrafficMessage | AlertResultMessage | UpdateResultMessage | ReleaseNotesMessage | RadioSearchMessage | StationAlertMessage | ChatFreshMessage | RadioAddedMessage | StationTrackMessage | RadioLevelMessage | RigTestMessage | RigModelsMessage | LayerThingsMessage | SatellitesMessage | IgateSentMessage | DoctorResultMessage;
 
@@ -515,9 +515,15 @@ export interface ForgetStationKeyCommand {
   call: string;
 }
 
-/** The page shows the station's suggested frequencies (the box of a radio whose type can show them, the HF tests tab): the daemon asks the project's server for them again, unless it asked less than 15 minutes ago or the update check is off (`NEOAPRS_UPDATE_CHECK=0`). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `skeds` and each Mercury radio's `modem` have the list when it changes. */
+/** The page shows the station's suggested frequencies (the box of a radio whose type can show them): the daemon asks the project's server for them again, unless it asked less than 15 minutes ago or the update check is off (`NEOAPRS_UPDATE_CHECK=0`). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `frequencies` and each Mercury radio's `modem` have the list when it changes. */
 export interface FrequenciesCommand {
   cmd: "frequencies";
+}
+
+/** The frequencies the project suggests: the value of the topic `frequencies`, told whole as it changes. */
+export interface FrequenciesState {
+  /** the same list as `modem.frequencies` of a Mercury radio's row, here for every radio's menu of frequencies (a radio without a modem, the Dummy, has no row of its own) */
+  frequencies: FrequencyRow[];
 }
 
 /** A frequency the project suggests for the HF radio. */
@@ -625,6 +631,13 @@ export interface GpsState {
   last_beacon_reason: "" | "start" | "time" | "turn" | "request";
   /** when it went out; null before the first */
   last_beacon_at: string | null;
+}
+
+/** Empties a radio's CQ chat: removes every line to `CQ`, `ALL` or `QST` heard on the radio or sent on it (the rows whose `radio_id` it is) from the database in one write, from the daemon and from every page: each a `del` of the topic `messages`. Answered by the `del`s (none when the chat was empty), or by an `error`. */
+export interface GroupDeleteCommand {
+  cmd: "group_delete";
+  /** the radio's id, the `id` of its row in the topic `radios` */
+  radio: number;
 }
 
 /** What one radio heard of a station. */
@@ -978,7 +991,7 @@ export interface MessageRow {
   text: string;
   /** the message id the acknowledgement quotes (1 to 5 letters or digits); null for a message that came in without one */
   msg_id: string | null;
-  /** the radio a message that came in came on, its id; null for a message of ours (its attempts say) and for one from the internet or kept before the radio was */
+  /** the radio a message that came in came on, its id; for a line of ours to CQ, ALL or QST, the radio it is sent on (`send_message`'s `radio`); null for another message of ours (its attempts say) and for one from the internet or kept before the radio was */
   radio_id: number | null;
   /** for a message of ours on its way (`sending`, `queued`) to an internet service: its next attempt goes over the Internet connection, not on a radio (`radio_now` is then null) */
   internet_now?: boolean;
@@ -1012,6 +1025,11 @@ export interface MessageRow {
 export interface MessageSendNowCommand {
   cmd: "message_send_now";
   id: number;
+}
+
+/** Removes every message, the conversations, the overheard ones and the lines of the CQ chats, but the conversation with the email gateway `EMAIL-2` (the Email tab's), from the database in one write, from the daemon and from every page: each a `del` of the topic `messages`. A message still being sent is cancelled first. The stations' paths and timeouts stay. Answered by the `del`s, or by an `error`. */
+export interface MessagesDeleteAllCommand {
+  cmd: "messages_delete_all";
 }
 
 /** The modem program behind a radio's line, while its type is one the daemon starts a modem for (the Mercury modem, Direwolf on a sound card): the program's state, whether it keys the radio now and whether it hears a signal. */
@@ -2003,6 +2021,8 @@ export interface SendMessageCommand {
   text: string;
   /** true encrypts the message with the key shared with the station (its `seal` is `open`): the text may be UTF-8, at most 34 bytes. Refused while the daemon was started without `--encryption` (`lock.off`), while the station has not announced its key (`lock.no_key`), and when the text is over 34 bytes (`lock.too_long`) */
   locked?: boolean;
+  /** for a line to `CQ`, `ALL` or `QST` (that radio's CQ chat): the radio it goes out on, once, without an id, by that radio's path; the row's `radio_id` keeps it. Refused for any other addressee */
+  radio?: number | null;
 }
 
 /** Changes settings. Every key and value is checked before anything is stored: the first that is wrong is answered with an `error` that names the key, and nothing changes. A key that is left out keeps its value. The answer to a request that carries an `id` is `saved` with that `id`, once the settings are in force (the `config` topic is told again too, to every page), or an `error` that carries it; a request without an `id` is answered by the topic alone. `web/port` and `web/allowed_hosts` are read at the daemon's start, `web/network` (and with it the access key `web/key`) and `web/https` count at once, `station/*` move our own station on the map. A radio's own setting is `radio/<id>/<key>` (a key of `radio_values`): it is checked by the field of its kind, stored with the rest in one write and restarts that radio alone where its driver says so; a radio that is none or removed is refused with `radio.unknown` (a removed one with its `name` and `removed` 1), a key its kind has not with `radio.no_setting` (its `name` and id, `radio`), `email/radio` changed to name no radio with `radio.unknown`, a device another radio holds or is set to, or the GPS receiver holds, with `radio.resource_held` (`resource`, `holder`, and the holder's id `held_by`, 0 for the GPS receiver), and the last radio that is on switched off with `radio.last_enabled` (the radio's id, `radio`), each with the key. A key of a radio's setting that does not name the radio (`serial/port`, `hf/enabled`) is refused with `setting.unknown`: the radio's own key is `radio/<id>/<key>`, its type and Enable are `radio_change`'s. A page of another device is refused with `setting.local_only` for `messages/alert_command`, `update/url`, `map/source`, `web/allowed_hosts` and `web/proxy`. */
@@ -2065,91 +2085,6 @@ export interface SignalSeriesMessage {
   hours: number;
   /** [time, snr_db, rssi_dbm] for each packet with a reading, the oldest first; a reading the radio does not give is null (Mercury gives the SNR alone) */
   points: ([string, number | null, number | null])[];
-}
-
-/** Deletes a sked that this installation posted, by its id: the server takes it off the board for everybody. A sked that is not ours (another installation posted it, or the data folder is another one) is only dropped from `ours`: nothing is said, and the board is read again. An `error` (`sked.unreachable`) when the project's server could not be reached. The topic `skeds` tells the new board. */
-export interface SkedDeleteCommand {
-  cmd: "sked_delete";
-  id: string;
-}
-
-/** A dial the project suggests for the HF radio. */
-export interface SkedFrequency {
-  /** the band, `40 m` */
-  band: string;
-  /** the dial with its mode, `7.0541 MHz USB` */
-  dial: string;
-}
-
-/** A test that has ended, as the board had it: one row for each call that was on it. Checked again by the daemon as a row of the board is; it can no longer be joined or deleted. */
-export interface SkedPast {
-  /** the sked's id, 12 lowercase hex characters */
-  id: string;
-  /** the call that was on the air, upper case without an SSID of 0 */
-  call: string;
-  /** when it began (the field is called `from` on the wire) */
-  from: string;
-  /** when it ended, after `from` by 24 hours at most: the planned end, or when its poster deleted it while it ran */
-  to: string;
-  /** the dial with its mode, `7.0541 MHz USB` */
-  dial: string;
-  /** the short note, may be empty; the page shows it as text */
-  note: string;
-}
-
-/** Takes a past test off this installation's list, by the ids of its rows: `past` of the topic `skeds` no longer has them, for every page of this installation and after a restart. Nothing is sent to the server, and other stations still see the test; the ids are forgotten once the server no longer lists them. An `error` (`failed`), and nothing taken off, when an id is not one of `past` as the daemon has it now. */
-export interface SkedPastDeleteCommand {
-  cmd: "sked_past_delete";
-  ids: string[];
-}
-
-/** Posts a sked of ours on the board of the project's server: our call (the setting `station/call`), `from` and `to` in UTC (`to` after `from` by 24 hours at most, not past, `from` not more than 30 days ahead), a `dial` in the form of the HF box and a `note` of at most 80 characters (control and invisible characters are made spaces). It goes only on this command, and carries the call, the two times, the dial, the note and this installation's secret token. Answered by the topic `skeds`, whose rows then have it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter, nothing is sent by radio), the sked has ended (`sked.past`) or begins more than 30 days ahead by the daemon's or the server's clock (`sked.far`), too many were posted from here lately (`sked.rate`), the board has no room (`sked.full`), or the project's server could not be reached or would not take it (`sked.unreachable`). A board that is closed to the call is no error: the state of the topic says `closed`. */
-export interface SkedPostCommand {
-  cmd: "sked_post";
-  /** UTC, ISO 8601 with a Z; the field is called `from` on the wire */
-  from: string;
-  /** UTC, ISO 8601 with a Z */
-  to: string;
-  dial: string;
-  /** at most 80 characters once cleaned; empty for none */
-  note: string;
-}
-
-/** A sked on the board: a call on the air at a dial from one instant to another. Every row was checked again by the daemon; the note is one line of at most 80 characters of letters, digits, punctuation and plain spaces. */
-export interface SkedRow {
-  /** the sked's id, 12 lowercase hex characters, which `sked_delete` names */
-  id: string;
-  /** the call that will be on the air, upper case without an SSID of 0 (`OH2GBA`, `OH2GBA-7`) */
-  call: string;
-  /** when it begins (the field is called `from` on the wire) */
-  from: string;
-  /** when it ends, after `from` by 24 hours at most; a sked that has ended by the daemon's clock is not told */
-  to: string;
-  /** the dial with its mode, `7.0541 MHz USB` */
-  dial: string;
-  /** a short note, may be empty (`Mercury, 10 W`); the page shows it as text */
-  note: string;
-  /** this installation posted it, so `sked_delete` takes it off the board; no other row can be deleted from here */
-  ours: boolean;
-}
-
-/** The sked board: where it stands, the dials the project suggests, and the skeds to come, the nearest first. The value of the topic `skeds`, told whole as it changes (a read of the board, a post, a delete, a sked that ends). */
-export interface SkedsState {
-  /** `ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form */
-  state: "ok" | "offline" | "off" | "closed";
-  /** when the board was last read from the server (or when the one kept from the last run was); null before the first */
-  fetched_at: string | null;
-  /** the dials the project suggests for a Mercury radio, one to five, the same as `modem.frequencies` of a Mercury radio's row (the tab does not depend on a radio's state) */
-  frequencies: SkedFrequency[];
-  /** the skeds to come by the daemon's clock, the nearest start first; empty when there are none */
-  rows: SkedRow[];
-  /** the tests that have ended in the last 30 days: those the server lists (`skeds-past.json` beside the board) and the board's own that have ended by the daemon's clock since. Rows with the same `from`, `to` and `dial` are one test; the 20 newest tests by their end come first, then by their start and dial, each test's rows by id. Kept in memory only, so empty after a start until the board is read; empty when the check is off */
-  past?: SkedPast[];
-}
-
-/** The page shows the HF tests tab (and while it stays visible): the daemon reads the board now, unless it read it less than 15 minutes ago or the update check is off (`NEOAPRS_UPDATE_CHECK=0`). Nothing is answered; the topic `skeds` tells what came. */
-export interface SkedsWantedCommand {
-  cmd: "skeds_wanted";
 }
 
 /** A sound card as the Mercury HF modem lists it (`mercury -z`), for the Sound card choice of the Mercury radio type. */
@@ -2611,9 +2546,9 @@ export interface TopicValues {
   psk_reporter: PskReporterState;
   /** local info (QRU): the last request sent from here and the servers that answered it, forgotten an hour after; told whole as it changes */
   qru: QruState;
-  /** the sked board (the page calls it HF tests): when people will be on the air, as the project's server keeps it, the dials the project suggests, and whether it can be reached or is closed; told whole as it changes */
-  skeds: SkedsState;
-  /** the chat of the HF tests tab, as the project's server keeps it: whether it can be read and takes lines; told whole as it changes */
+  /** the frequencies the project suggests, for every radio's menu of frequencies; told whole as it changes */
+  frequencies: FrequenciesState;
+  /** Sked, the Internet chat of NeoAPRS's stations, as the project's server keeps it: whether it can be read and takes lines; told whole as it changes */
   chat: ChatState;
   /** the lines of the chat by id (as text), the newest 100 the server keeps, all of them sent with the first `state`: a line read or said is a `set` of its row, one the server no longer has a `del`. Read every 15 seconds while the daemon runs */
   chat_lines: { [key: string]: ChatLineRow };

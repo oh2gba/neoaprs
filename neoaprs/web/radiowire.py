@@ -4,7 +4,7 @@ A radio is named by its id (`radio`, an integer from 1). Its settings travel in 
 under `radio/<id>/<key>`. A refusal is an `error` with a `radio.*` or `setting.not_stored` code.
 """
 
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import Field
 
@@ -12,13 +12,11 @@ from neoaprs.mercuryscope import HISTORY_SEC
 from neoaprs.radioedits import MAX_POSITION
 from neoaprs.rigsetting import MAX_DIAL_HZ
 
-from .wirebase import Call, _Command, _Message, _Model
+from .wirebase import Call, RadioRef, _Command, _Message, _Model
 
 # Room for a typed name; the daemon reports what is wrong with one (at most 8 printable characters).
 RADIO_NAME_ROOM = 64
 TYPE_ROOM = 32
-
-RadioRef = Annotated[int, Field(ge=1, description="the radio's id, the `id` of its row in the topic `radios`")]
 
 
 class RadioAdd(_Command):

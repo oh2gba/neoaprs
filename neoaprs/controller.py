@@ -147,7 +147,6 @@ class Controller(Services):
         for asks in (
             self.updatecheck,
             self.frequencies,
-            self.skeds,
             self.chat,
             self.layers,
             self.satellites,
@@ -207,7 +206,6 @@ class Controller(Services):
             ("the dials", self.dials.stop),
             ("the update check", self.updatecheck.stop),
             ("the suggested frequencies", self.frequencies.stop),
-            ("the HF test board", self.skeds.stop),
             ("the chat", self.chat.stop),
             ("PSK Reporter", self.pskreporter.stop),
             ("the ALOHA circle", self.aloha.stop),

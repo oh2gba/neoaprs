@@ -31,7 +31,6 @@ export const radio = {
   "radio.retuning": "Changing frequency…",
   "dial.other": "Other",
   "dial.radio_settings": "Radio settings",
-  "dial.sked": "{dial} ({call})",
   "dial.unit": "MHz",
   "radio.heard_on": "Heard on radio {name}",
   "radio.more": "+{n}",

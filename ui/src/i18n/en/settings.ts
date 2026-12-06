@@ -262,7 +262,7 @@ export const settings = {
   "settings.units.tip2": "What you type stays metric, and nothing sent on the air changes.",
   "settings.utc.label": "Use UTC",
   "settings.utc.name": "Clock",
-  "settings.utc.tip1": "Every time on every page of this station in UTC, the HF tests' too.",
+  "settings.utc.tip1": "Every time on every page of this station in UTC.",
   "settings.utc.tip2": "Unticked, each page shows the time of the device it is open on.",
   "settings.radius.label": "Radius",
   "settings.radius.tip_label": "About the radius",
@@ -343,9 +343,9 @@ export const settings = {
   "settings.alert.tip1": "With Notify me on, the Command is run when a message arrives.",
   "settings.alert_command.name": "Alert command",
   "settings.alert_command.label": "Command",
-  "settings.chat_alert.name": "HF tests chat",
+  "settings.chat_alert.name": "Sked",
   "settings.chat_alert.tip1":
-    "A new line of another station in the HF tests chat tells you as a message does. Lines that come together tell once.",
+    "A new line of another station in Sked tells you as a message does. Lines that come together tell once.",
   "settings.alert_command.tip1":
     "Run for each new message and station alert; NEOAPRS_TITLE and NEOAPRS_TEXT hold the title and the text.",
   "settings.alert_test": "Test",

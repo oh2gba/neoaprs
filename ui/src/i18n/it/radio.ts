@@ -32,7 +32,6 @@ export const radio: Readonly<Record<keyof typeof en, Message>> = {
   "radio.retuning": "Cambio di frequenza…",
   "dial.other": "Altra",
   "dial.radio_settings": "Impostazioni della radio",
-  "dial.sked": "{dial} ({call})",
   "dial.unit": "MHz",
   "radio.heard_on": "Ricevuta sulla radio {name}",
   "radio.more": "+{n}",

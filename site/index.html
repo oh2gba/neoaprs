@@ -26,7 +26,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="NeoAPRS: a map of APRS stations around Helsinki with their trails, and the Stations table">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NeoAPRS","url":"https://neo.oh2gba.eu/","description":"NeoAPRS is a free APRS client for Windows, macOS, Linux and the Raspberry Pi: a map, APRS messaging and your beacon, with as many radios as you have side by side: any KISS TNC on VHF, LoRa APRS boards, and the first APRS over HF with the Mercury modem built in.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux, Raspberry Pi OS","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/gpl-3.0.html","downloadUrl":"https://github.com/oh2gba/neoaprs/releases/latest","image":"https://neo.oh2gba.eu/shots/og.png","screenshot":["https://neo.oh2gba.eu/shots/messages.png","https://neo.oh2gba.eu/shots/map.png","https://neo.oh2gba.eu/shots/stations-hf.png"],"featureList":["Any number of radios side by side: Packet, Mercury and LoRa APRS","APRS over HF with the Mercury modem","LoRa APRS boards on the network, USB or Bluetooth","Sound-card radios with Direwolf built in","A receive-only radio type for the Yaesu FTM and TNCs without KISS","HF tests: a board of planned tests on HF","APRS map with station trails","APRS messaging with acks, retries and delivery chains","Position beacon with SmartBeaconing","APRS weather graphs","Objects and items","Aircraft and ships on the map, beside the stations","The ISS and the APRS satellites on the map, with the next pass and the Doppler","Fill-in digipeater, and an iGate: what you hear sent to APRS-IS and APRS-IS stations shown, each with its own tick","KISS TNC over serial, USB, Bluetooth and TCP"],"inLanguage":["en","de","es","fi","fr","it","ja","nl","pt-BR"],"author":{"@type":"Person","name":"OH2GBA","url":"https://oh2gba.eu/"},"sameAs":["https://github.com/oh2gba/neoaprs"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NeoAPRS","url":"https://neo.oh2gba.eu/","description":"NeoAPRS is a free APRS client for Windows, macOS, Linux and the Raspberry Pi: a map, APRS messaging and your beacon, with as many radios as you have side by side: any KISS TNC on VHF, LoRa APRS boards, and the first APRS over HF with the Mercury modem built in.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux, Raspberry Pi OS","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/gpl-3.0.html","downloadUrl":"https://github.com/oh2gba/neoaprs/releases/latest","image":"https://neo.oh2gba.eu/shots/og.png","screenshot":["https://neo.oh2gba.eu/shots/messages.png","https://neo.oh2gba.eu/shots/map.png","https://neo.oh2gba.eu/shots/stations-hf.png"],"featureList":["Any number of radios side by side: Packet, Mercury and LoRa APRS","APRS over HF with the Mercury modem","LoRa APRS boards on the network, USB or Bluetooth","Sound-card radios with Direwolf built in","A receive-only radio type for the Yaesu FTM and TNCs without KISS","APRS map with station trails","APRS messaging with acks, retries and delivery chains","Position beacon with SmartBeaconing","APRS weather graphs","Objects and items","Aircraft and ships on the map, beside the stations","The ISS and the APRS satellites on the map, with the next pass and the Doppler","Fill-in digipeater, and an iGate: what you hear sent to APRS-IS and APRS-IS stations shown, each with its own tick","KISS TNC over serial, USB, Bluetooth and TCP"],"inLanguage":["en","de","es","fi","fr","it","ja","nl","pt-BR"],"author":{"@type":"Person","name":"OH2GBA","url":"https://oh2gba.eu/"},"sameAs":["https://github.com/oh2gba/neoaprs"]}</script>
 <link rel="stylesheet" href="style.css?v=40">
 <link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
 <script src="site.js?v=13" defer></script>
@@ -44,7 +44,6 @@
       <a class="nav-hf" href="#hf">APRS over HF</a>
       <a href="#features">Features</a>
       <a href="#radios">Radios</a>
-      <a href="#skeds">HF tests</a>
       <a href="faq.html">FAQ</a>
       <a href="masterclass/">Masterclass</a>
       <a href="https://github.com/oh2gba/neoaprs">GitHub</a>
@@ -213,8 +212,8 @@
         <a class="zoom pic" href="shots/settings-tnc.png" data-dark="shots/settings-tnc-dark.png"><picture><source type="image/webp" srcset="shots/thumbs/settings-tnc-dark.webp" media="(prefers-color-scheme: dark)"><source srcset="shots/thumbs/settings-tnc-dark.png" media="(prefers-color-scheme: dark)"><source type="image/webp" srcset="shots/thumbs/settings-tnc.webp"><img src="shots/thumbs/settings-tnc.png" width="640" height="400" loading="lazy" decoding="async" alt="NeoAPRS Settings, the Radio group: a packet, a Mercury and a LoRa radio, each in its own box, and Add radio"></picture></a>
       </li>
       <li>
-        <div class="txt"><h3>HF tests and the waterfall</h3><p>Plan a test on HF and see who else will. The channel's waterfall.</p></div>
-        <a class="zoom pic" href="shots/hf-tests.png" data-dark="shots/hf-tests-dark.png"><picture><source type="image/webp" srcset="shots/thumbs/hf-tests-dark.webp" media="(prefers-color-scheme: dark)"><source srcset="shots/thumbs/hf-tests-dark.png" media="(prefers-color-scheme: dark)"><source type="image/webp" srcset="shots/thumbs/hf-tests.webp"><img src="shots/thumbs/hf-tests.png" width="640" height="400" loading="lazy" decoding="async" alt="The HF tests tab with two planned tests, and the waterfall of the HF radio over the map"></picture></a>
+        <div class="txt"><h3>The waterfall</h3><p>Watch the channel beside the map while you read your messages.</p></div>
+        <a class="zoom pic" href="shots/monitor.png" data-dark="shots/monitor-dark.png"><picture><source type="image/webp" srcset="shots/thumbs/monitor-dark.webp" media="(prefers-color-scheme: dark)"><source srcset="shots/thumbs/monitor-dark.png" media="(prefers-color-scheme: dark)"><source type="image/webp" srcset="shots/thumbs/monitor.webp"><img src="shots/thumbs/monitor.png" width="640" height="400" loading="lazy" decoding="async" alt="The Messages tab, and the waterfall of the Mercury radio over the map"></picture></a>
       </li>
       <li>
         <div class="txt"><h3>Phone and tablet</h3><p>Open it on any device at home. Nine languages.</p></div>
@@ -256,15 +255,6 @@
   </div>
 </section>
 
-<section class="sec" id="skeds">
-  <div class="wrap">
-    <h2>HF tests</h2>
-    <table class="why skeds" id="sked-board"><thead><tr><th scope="col">Station</th><th scope="col">When, UTC</th><th scope="col">Dial</th></tr></thead><tbody><tr><td colspan="3">No tests planned.</td></tr></tbody></table>
-    <h3 class="skeds-past">Past tests</h3>
-    <table class="why skeds" id="sked-past"><thead><tr><th scope="col">Station</th><th scope="col">When, UTC</th><th scope="col">Dial</th></tr></thead><tbody><tr><td colspan="3">No past tests.</td></tr></tbody></table>
-    <p class="aside">Planned in the HF tests tab of NeoAPRS.</p>
-  </div>
-</section>
 </main>
 
 <footer>

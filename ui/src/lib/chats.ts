@@ -1,0 +1,53 @@
+// The chats of the Messages tab, apart from the conversations with one station: a CQ chat for each
+// radio that can send (pinned on top), and the Internet conversations fixed at the foot of the list
+// under a separator line. A chat is named in `selected` like a conversation: `CQ:<radio id>` (no
+// call has a colon) or its own lower-case word (no call is lower case).
+
+/** The Internet chat of NeoAPRS's stations (topics `chat` and `chat_lines`). */
+export const SKED = "sked";
+
+/** The conversations fixed at the foot of the list, under the separator, in order. */
+export const FIXED_BOTTOM: readonly string[] = [SKED];
+
+const CQ_PREFIX = "CQ:";
+
+/** The addressees of a line to everyone on a radio (neoaprs/bulletin.py GROUP_MESSAGES): its CQ chat's. */
+const GROUP_CALLS: readonly string[] = ["ALL", "CQ", "QST"];
+
+/** Whether a message to `call` is a line of a CQ chat. */
+export function isGroupCall(call: string): boolean {
+  return GROUP_CALLS.includes(call.trim().toUpperCase());
+}
+
+/** The CQ chat of a radio. */
+export function cqId(radio: number): string {
+  return `${CQ_PREFIX}${radio}`;
+}
+
+/** The radio of a CQ chat; null for any other conversation. */
+export function cqRadio(id: string | null): number | null {
+  if (id === null || !id.startsWith(CQ_PREFIX)) return null;
+  const radio = Number(id.slice(CQ_PREFIX.length));
+  return Number.isSafeInteger(radio) && radio >= 0 ? radio : null;
+}
+
+/** Whether the conversation is one of the fixed ones at the foot of the list. */
+function isFixed(id: string | null): boolean {
+  return id !== null && FIXED_BOTTOM.includes(id);
+}
+
+/** Whether the conversation is a chat (a CQ chat or a fixed one), not one with a station. */
+export function isChat(id: string | null): boolean {
+  return isFixed(id) || cqRadio(id) !== null;
+}
+
+/** A chat as its row in the list shows it: the name, the radio's where several radios are on, the
+ * newest line (null for none) and its unseen lines; `clearable`: it has a bin that empties it. */
+export interface ChatEntry {
+  id: string;
+  name: string;
+  radio: string | null;
+  last: { at: string; text: string; ours: boolean } | null;
+  unread: number;
+  clearable: boolean;
+}

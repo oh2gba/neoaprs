@@ -335,34 +335,6 @@ def port_of(server: asyncio.Server) -> int:
     return int(server.sockets[0].getsockname()[1])
 
 
-# Who planned the two HF tests: two of the day's cast (scripts/demoscene.py).
-SKED_CALLS = ("OH2ZPK", "OH3ZHK")
-SKED_DIAL = dict(SUGGESTED)["40 m"]  # the dial of both: the 40 m one the page suggests
-
-
-def made_up_board(now: datetime) -> bytes:
-    """Return the HF test board the hf-tests shot reads: two tests on 40 m, by two of the day's
-    cast."""
-    day = now.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-    times = (
-        (day + timedelta(days=1, hours=17), day + timedelta(days=1, hours=18, minutes=30)),
-        (day + timedelta(days=2, hours=6, minutes=30), day + timedelta(days=2, hours=8)),
-    )
-    notes = ("Beacons every 10 min, messages welcome", "Morning path to the south, 10 W")
-    rows = [
-        {
-            "id": id,
-            "call": call,
-            "from": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "to": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "dial": SKED_DIAL,
-            "note": note,
-        }
-        for id, call, (start, end), note in zip(("5c0a1e7b2d94", "e83f6a0c51b7"), SKED_CALLS, times, notes, strict=True)
-    ]
-    return json.dumps({"v": 1, "closed": False, "skeds": rows}).encode()
-
-
 async def serve_json(body: bytes) -> asyncio.Server:
     """Serve `body` as JSON on a loopback port for every request (the version page, the HF test
     board)."""
@@ -436,7 +408,6 @@ class Shots:
         self.update_url = ""
         self.receive_url = ""
         self.moving_url = ""
-        self.skeds_url = ""
         self.layers_url = ""
         # Starts the daemon of a key of EXTRA_DAEMONS again, a satellite over the station `lead` after; its page
         self.overhead: Callable[[str, timedelta], Awaitable[str]] | None = None
@@ -940,7 +911,7 @@ async def shot_stations_hf(s: Shots, _: str) -> None:
     await s.save(page, "stations-hf")
 
 
-# The made-up waterfall of the hf-tests shot: the Dummy HF radio has no scope, so the page socket
+# The made-up waterfall of the monitor shot: the Dummy HF radio has no scope, so the page socket
 # claims one and answers `radio_scope` itself. The rows are frames in the daemon's own form:
 # quiet 40 m noise, a faint carrier and DATAC3 frames 1200 to 1800 Hz above the dial.
 
@@ -1016,7 +987,7 @@ def scope_frames(radio: int, kept_sec: float = SCOPE_KEPT_SEC) -> tuple[bytes, l
 
 
 SCOPE_PAGE = """(() => {
-  // The made-up waterfall of the HF radio of the hf-tests shot (scripts/screenshots.py): the page's socket says that radio has a scope, and its rows come from here.
+  // The made-up waterfall of the HF radio of the monitor shot (scripts/screenshots.py): the page's socket says that radio has a scope, and its rows come from here.
   const P = %s;
   const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
   const kept = bytes(P.history);
@@ -1081,7 +1052,7 @@ SCOPE_PAGE = """(() => {
 
 
 def scope_page(radio: int, kept_sec: float = SCOPE_KEPT_SEC) -> str:
-    """Return the script the hf-tests shot's browser runs before the page's own (SCOPE_PAGE),
+    """Return the script the monitor shot's browser runs before the page's own (SCOPE_PAGE),
     with `radio`'s rows; the browser suite's monitor card is given more."""
     history, live = scope_frames(radio, kept_sec)
     clock_at = len(radio_header(radio)) + struct.calcsize(HISTORY_HEADER.format[:2])
@@ -1097,25 +1068,21 @@ def scope_page(radio: int, kept_sec: float = SCOPE_KEPT_SEC) -> str:
     return SCOPE_PAGE % json.dumps(given)
 
 
-async def shot_hf_tests(s: Shots, _: str) -> None:
-    """The HF tests tab with the two made-up tests (Join beside each, the button to plan one at the
-    bottom), and over the map the Monitor card with the 40 m waterfall of the last two
+async def shot_monitor(s: Shots, url: str) -> None:
+    """The Messages tab, and over the map the Monitor card with the 40 m waterfall of the last two
     minutes."""
     page = await s.page(
         DESKTOP,
-        tab="skeds",
+        url=url,
+        tab="messages",
         view=CITY,
         panel=560,
-        url=s.skeds_url,
         stored={"monitor": "open"},
         init=scope_page(s.radios["hf"]),
     )
-    async with asyncio.timeout(90):
-        while await page.locator("#pane-skeds ul.board > li.sked").count() < len(SKED_CALLS):
-            await page.wait_for_timeout(1000)
     await page.locator(".monitorcard canvas").first.wait_for(timeout=30000)
     await settle(page, 2500)
-    await s.save(page, "hf-tests")
+    await s.save(page, "monitor")
 
 
 # 140 km across: the aircraft fly within 80 km of the station, the ships within 35 km of the sea.
@@ -1420,7 +1387,7 @@ SHOTS: dict[str, Shot] = {
     "beacon-gps": shot_beacon_gps,
     "settings-hf": shot_settings_hf,
     "stations-hf": shot_stations_hf,
-    "hf-tests": shot_hf_tests,
+    "monitor": shot_monitor,
     "layers": shot_layers,
     "satellites": shot_satellites,
     "phone-satellites": shot_phone_satellites,
@@ -1460,7 +1427,7 @@ DARK_TOO = (
     "beacon-gps",
     "settings-hf",
     "stations-hf",
-    "hf-tests",
+    "monitor",
     "layers",
     "satellites",
     "phone-satellites",
@@ -1703,7 +1670,6 @@ EXTRA_DAEMONS = {
     "receiving": ("beacon-rx", "beacon-rx-dark", "phone-beacon-rx", "phone-beacon-rx-dark"),
     "moving": ("beacon-gps", "beacon-gps-dark"),
     # The shots each extra daemon is for (a copy of the day's folder, other radios).
-    "skeds": ("hf-tests", "hf-tests-dark"),
     "layered": ("layers", "layers-dark"),
     "orbiting": ("satellites", "satellites-dark", "phone-satellites", "phone-satellites-dark"),
 }
@@ -1928,21 +1894,6 @@ async def take(args: argparse.Namespace, chosen: list[str], run: Run) -> None:
                 neoaprs_db_set(work / "moving", key, value)
             return await started(Daemon(work / "moving"))
 
-        async def skeds() -> str:
-            board, versions = await serve_json(made_up_board(datetime.now(UTC))), await serve_version(VERSION)
-            servers.extend((board, versions))
-            neoaprs_db_set(work / "skeds", "update/url", f"http://{demoscene.HOST}:{port_of(versions)}/version.php")
-            return await started(
-                Daemon(
-                    work / "skeds",
-                    env={
-                        "NEOAPRS_UPDATE_CHECK": "1",
-                        "NEOAPRS_SKEDS_URL": f"http://{demoscene.HOST}:{port_of(board)}/skeds.json",
-                    },
-                )
-            )
-            # The board is read with the update check, and only from a server on this computer.
-
         async def layered() -> str:
             traffics.append(await start_traffic())
             for key, value in LAYERS_SETTINGS.items():
@@ -1954,7 +1905,6 @@ async def take(args: argparse.Namespace, chosen: list[str], run: Run) -> None:
             "updating": updating,
             "receiving": receiving,
             "moving": moving,
-            "skeds": skeds,
             "layered": layered,
             "orbiting": lambda: started(Daemon(work / "orbiting")),
         }
@@ -1974,7 +1924,7 @@ async def take(args: argparse.Namespace, chosen: list[str], run: Run) -> None:
                 urls.get("receiving", ""),
                 urls.get("moving", ""),
             )
-            shots.skeds_url, shots.radios, shots.layers_url = urls.get("skeds", ""), ids, urls.get("layered", "")
+            shots.radios, shots.layers_url = ids, urls.get("layered", "")
             shots.overhead = overhead
             for name in chosen:
                 if name in run.why_not:

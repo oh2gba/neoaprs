@@ -21,8 +21,7 @@ import type {
   RadioSearchMessage,
   RigModelRow,
   RigRow,
-  SkedRow,
-  SkedsState,
+  FrequenciesState,
   SoundCardRow,
   StationRow,
   HelloMessage,
@@ -346,23 +345,8 @@ export function bulletin(slot: string, extra: Partial<BulletinRow> = {}): Bullet
   };
 }
 
-export function sked(id: string, extra: Partial<SkedRow> = {}): SkedRow {
+export function frequenciesState(): FrequenciesState {
   return {
-    id,
-    call: "OH2XYZ",
-    from: new Date(NOW + 2 * 3_600_000).toISOString().slice(0, 19) + "Z",
-    to: new Date(NOW + 4 * 3_600_000).toISOString().slice(0, 19) + "Z",
-    dial: "7.0541 MHz USB",
-    note: "",
-    ours: false,
-    ...extra,
-  };
-}
-
-export function skedsState(rows: SkedRow[] = [], extra: Partial<SkedsState> = {}): SkedsState {
-  return {
-    state: "ok",
-    fetched_at: ago(60),
     frequencies: [
       { band: "80 m", dial: "3.5850 MHz USB" },
       { band: "40 m", dial: "7.0541 MHz USB" },
@@ -370,9 +354,6 @@ export function skedsState(rows: SkedRow[] = [], extra: Partial<SkedsState> = {}
       { band: "10 m", dial: "28.1800 MHz USB" },
       { band: "6 m", dial: "50.6200 MHz USB" },
     ],
-    rows,
-    past: [],
-    ...extra,
   };
 }
 

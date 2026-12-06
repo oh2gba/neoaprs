@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Literal, Protocol
 
 from neoaprs.aprsmessage import line_of, reply_ack_of
-from neoaprs.bulletin import board_slot
+from neoaprs.bulletin import board_slot, is_group_call
 from neoaprs.callsign import CallsignError, normal_name
 from neoaprs.message import (
     ACK_SETTLES,
@@ -179,10 +179,10 @@ class Inbox:
         )
 
     def _elsewhere(self, packet: Packet, message: Message) -> None:
-        """Route a message to another station: to the QRU server, the board, or overheard."""
+        """Route a message to another station: to the QRU server, the board, or overheard (a line to CQ, ALL or QST too)."""
         if self._to_qru(packet, message):
             return
-        if self._board is None or board_slot(message.addressee) is None:
+        if self._board is None or board_slot(message.addressee) is None or is_group_call(message.addressee):
             self._overheard(packet, message)
         elif message.ack_id is None and message.rej_id is None:
             self._board(packet, message)
@@ -206,7 +206,7 @@ class Inbox:
             packet.heard_at,
             "in",
             packet.sender,
-            message.addressee,
+            message.addressee.strip().upper() if is_group_call(message.addressee) else message.addressee,
             message.text,
             message.msg_id,
             "overheard",

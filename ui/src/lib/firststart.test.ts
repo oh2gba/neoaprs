@@ -1,17 +1,16 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, nextTick, ref, shallowReactive, shallowRef, type Ref } from "vue";
+import { defineComponent, h, nextTick, ref, shallowReactive, type Ref } from "vue";
 import { useBulletins } from "@/composables/useBulletins";
 import { useConversations } from "@/composables/useConversations";
 import { useEmail } from "@/composables/useEmail";
 import { usePanel } from "@/composables/usePanel";
-import { useSkeds } from "@/composables/useSkeds";
 import { keyLink, takeKey } from "@/lib/access";
 import type * as firststart from "@/lib/firststart";
 import { heldNothing, systemEngine, whenLoaded } from "@/lib/firststart";
 import { EMAIL_GATEWAY } from "@/lib/messages";
-import type { BulletinRow, MessageRow, SkedsState } from "@/protocol/protocol";
-import { ago, bulletin, incoming, sked, skedsState } from "@/test/fixtures";
+import type { BulletinRow, MessageRow } from "@/protocol/protocol";
+import { ago, bulletin, incoming } from "@/test/fixtures";
 
 // Whether the window's store was new when the page started is fixed when lib/firststart.ts is
 // first evaluated; here the test sets it (`startedNew`) and the rest of the module is real.
@@ -211,17 +210,6 @@ describe("a new window store: what the daemon tells first is seen", () => {
     await nextTick();
     expect(fresh.value).toBe(0);
     bulletins.set("OH2XYZ/BLN3", bulletin("BLN3", { first_heard: ago(60) }));
-    await nextTick();
-    expect(fresh.value).toBe(1);
-  });
-
-  it("takes the skeds of the first board told as seen, and counts one that comes after", async () => {
-    const topic = shallowRef<SkedsState | null>(null);
-    const { fresh } = inComponent((panel) => useSkeds(topic, panel, () => true, ref(true)));
-    topic.value = skedsState([sked("a"), sked("b")]);
-    await nextTick();
-    expect(fresh.value).toBe(0);
-    topic.value = skedsState([sked("a"), sked("b"), sked("c")]);
     await nextTick();
     expect(fresh.value).toBe(1);
   });

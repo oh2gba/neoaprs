@@ -134,8 +134,17 @@ class MessageRadios:
         """Return the station's radio now. Raise MessagingError while there is none."""
         return station_radio(self._given, self._config, to)
 
+    def pinned(self, radio: RadioId) -> AirRadio:
+        """Return the radio a line to CQ is sent on while it can send; raise MessagingError."""
+        found = next((r for r in as_pick(self._given, self._config).senders() if r.id == radio), None)
+        if found is None:
+            raise MessagingError.of(NO_RADIO)
+        return found
+
     def of(self, record: MessageRecord) -> AirRadio:
         """Return the kept radio while valid, else the station's radio now; raise MessagingError."""
+        if record.direction == "out" and record.radio_id is not None:
+            return self.pinned(record.radio_id)
         pick = as_pick(self._given, self._config)
         choice = _choice(pick, self._config, record.to_call)
         kept = self._keeps(pick, record, choice)
@@ -153,6 +162,8 @@ class MessageRadios:
 
     def peek(self, record: MessageRecord) -> AirRadio:
         """Return what `of` would give, without keeping or logging; raise MessagingError."""
+        if record.direction == "out" and record.radio_id is not None:
+            return self.pinned(record.radio_id)
         pick = as_pick(self._given, self._config)
         choice = _choice(pick, self._config, record.to_call)
         kept = self._keeps(pick, record, choice)

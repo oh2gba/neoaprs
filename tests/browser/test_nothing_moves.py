@@ -250,13 +250,14 @@ def test_the_chat_s_connection_mark_moves_nothing_as_the_state_changes(
 ) -> None:
     from tests.browser.test_lists import chat_lines, state
 
-    with drive.opened(browser, demo.url, faults, language=language, width=width, tab="skeds") as page:
+    with drive.opened(browser, demo.url, faults, language=language, width=width, tab="messages") as page:
+        drive.open_sked(page)
         state(page, "chat", {"state": "connecting"})
         state(page, "chat_lines", chat_lines(1, 10))
         drive.settle(page)
         found: list[str] = []
         for now in ("ok", "offline", "connecting", "off", "closed", "ok"):
-            moved, _ = drive.changes(page, "#pane-skeds", ".chat-mark", partial(state, page, "chat", {"state": now}))
+            moved, _ = drive.changes(page, "#pane-messages", ".chat-mark", partial(state, page, "chat", {"state": now}))
             found += [f"{now}: {c}" for c in moved if c.now is not None]
             shown = page.locator(".chat-mark .tag:not(.unseen)").count()
             assert shown == (1 if now in ("ok", "offline", "connecting") else 0), now

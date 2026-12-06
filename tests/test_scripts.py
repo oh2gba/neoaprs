@@ -726,33 +726,8 @@ def test_the_day_is_played_on_radio_1_and_the_station_is_then_given_its_three_ra
     assert "email/radio" in settings and settings["email/radio"] == "1", "the mail where it went"
 
 
-def test_the_hf_tests_shot_is_given_two_tests_to_come_on_40_m_by_two_of_the_days_cast() -> None:
-    """The board the hf-tests shot's daemon reads is one neoaprs/skeds.py takes whole: two tests,
-    each by a call of the made-up day (scripts/demoscene.py), on the 40 m dial the page suggests,
-    both to come (tomorrow evening and the morning after, UTC) whatever the time of the run, and
-    each a row of its own on the page (other times)."""
-    from datetime import UTC, datetime
-    from neoaprs.mercury import SUGGESTED
-    from neoaprs.skeds import parse_board
-
-    shots = load_script("screenshots.py")
-    day = (ROOT / "scripts" / "demoscene.py").read_text(encoding="utf-8")
-    for now in (
-        datetime(2026, 11, 15, 0, 0, tzinfo=UTC),
-        datetime(2026, 11, 15, 23, 59, tzinfo=UTC),
-        datetime.now(UTC),
-    ):
-        board = parse_board(shots.made_up_board(now), now)
-        assert board is not None and not board.closed and len(board.skeds) == 2, now
-        assert [s.call for s in board.skeds] == list(shots.SKED_CALLS) and all(
-            f'"{s.call}' in day for s in board.skeds
-        ), "two of the day's cast"
-        assert all(s.dial == dict(SUGGESTED)["40 m"] and now < s.start < s.end for s in board.skeds)
-        assert len({(s.start, s.end, s.dial) for s in board.skeds}) == 2, "two rows on the page"
-
-
 def test_the_made_up_waterfall_is_the_daemons_own_frames_of_a_channel_with_frames_on_it() -> None:
-    """The hf-tests shot's rows are frames as the daemon makes them: the rows kept of the last two
+    """The monitor shot's rows are frames as the daemon makes them: the rows kept of the last two
     minutes, ten a second, named by the HF radio, with the page's script writing its clock in after
     the kind byte; then rows of their own; the bins of a frame on the air stand well over the noise
     between 1200 and 1800 Hz. The modem the page is told of is one the wire's model takes."""
@@ -794,7 +769,7 @@ def test_the_made_up_waterfall_is_the_daemons_own_frames_of_a_channel_with_frame
 def test_every_picture_the_site_names_is_a_shot_of_the_script_and_the_shots_are_light_and_dark() -> None:
     """Each shots/NAME (or thumbs/NAME, .png or .webp, NAME-dark the dark one) that a page of site/
     names is taken by a shot of SHOTS (og.png is drawn from the map); every shot of DARK_TOO has its
-    dark one, the new hf-tests among them; each extra daemon is for shots there are."""
+    dark one, the monitor among them; each extra daemon is for shots there are."""
     shots = load_script("screenshots.py")
     named = {
         name
@@ -803,8 +778,8 @@ def test_every_picture_the_site_names_is_a_shot_of_the_script_and_the_shots_are_
     }
     assert named and named - {"og"} <= set(shots.SHOTS), sorted(named - {"og"} - set(shots.SHOTS))
     assert {
-        "hf-tests",
-        "hf-tests-dark",
+        "monitor",
+        "monitor-dark",
         "settings-tnc",
         "stations-hf",
         "stations-menu",
@@ -813,10 +788,10 @@ def test_every_picture_the_site_names_is_a_shot_of_the_script_and_the_shots_are_
     } <= named
     assert (
         all(f"{name}-dark" in shots.SHOTS for name in shots.DARK_TOO)
-        and "hf-tests" in shots.DARK_TOO
-        and shots.SHOTS["hf-tests"] is shots.shot_hf_tests
+        and "monitor" in shots.DARK_TOO
+        and shots.SHOTS["monitor"] is shots.shot_monitor
     )
-    assert set(shots.EXTRA_DAEMONS["skeds"]) == {"hf-tests", "hf-tests-dark"} and all(
+    assert "skeds" not in shots.EXTRA_DAEMONS and all(
         name in shots.SHOTS for names in shots.EXTRA_DAEMONS.values() for name in names
     )
 
@@ -1083,9 +1058,7 @@ def test_a_run_says_each_file_it_did_not_write_and_why(tmp_path: Path, capsys: p
         and "not retaken (made by no shot of this script: left as it is): 1 files: shots/old-scene.png" in said
         and "GitHub's link preview" in said
     )
-    assert set(shots.EXTRA_DAEMONS["skeds"]) == {"hf-tests", "hf-tests-dark"} and all(
-        name in shots.SHOTS for names in shots.EXTRA_DAEMONS.values() for name in names
-    )
+    assert all(name in shots.SHOTS for names in shots.EXTRA_DAEMONS.values() for name in names)
 
 
 def test_the_link_preview_names_the_systems_the_site_names() -> None:

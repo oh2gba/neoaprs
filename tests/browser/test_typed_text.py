@@ -12,14 +12,13 @@ import pytest
 from tests.browser import drive
 from tests.browser.drive import LONGEST, WIDTHS
 
-TABS = ("email", "bulletins", "skeds", "objects", "nearby", "beacon", "settings", "stations", "packets")
+TABS = ("email", "bulletins", "objects", "nearby", "beacon", "settings", "stations", "packets")
 # What a person would type in a field, by its id: a value the field takes (most take any words).
 TYPED = {
     r"set-station-call": "OH2TSU",
     r"set-beacon-power_w|v-1-course|v-1-speed|set-map-radius_km|v-\d+-radius": "42",
     r".*path": "WIDE1-1",
     r"mail-to": "someone@example.org",
-    r"sked-dial": "7047.5",
     r"post-group": "TEST",
     r"v-1-name": "TYPED",
 }

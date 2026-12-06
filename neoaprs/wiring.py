@@ -148,7 +148,7 @@ def _tx_gains(parts: Services) -> None:
 def _show_frequencies(parts: Services) -> None:
     """Set the suggested HF frequencies: the project's list, else the ones built in."""
     parts.suggested_frequencies = parts.frequencies.listed or [Frequency(band, dial) for band, dial in SUGGESTED]
-    parts.skeds.changed.emit()  # the Skeds tab offers the same dials
+    parts.frequencies_shown.emit()
     for radio in parts.radios.all():
         if isinstance(modem := radio.driver.modem, Mercury):
             modem.frequencies = parts.suggested_frequencies

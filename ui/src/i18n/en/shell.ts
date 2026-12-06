@@ -55,14 +55,12 @@ export const shell = {
 
   "unread.not_seen": { one: "{n} message not seen yet", other: "{n} messages not seen yet" },
   "unread.new_bulletins": { one: "{n} new bulletin", other: "{n} new bulletins" },
-  "unread.new_hf": { one: "{n} new test or chat line", other: "{n} new tests or chat lines" },
 
   "tab.messages": "Messages",
   "tab.stations": "Stations",
   "tab.nearby": "Nearby",
   "tab.email": "Email",
   "tab.bulletins": "Bulletins",
-  "tab.skeds": "HF tests",
   "tab.objects": "Objects",
   "tab.beacon": "My station",
   "tab.packets": "Packets",

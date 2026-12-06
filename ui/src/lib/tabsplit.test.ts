@@ -9,8 +9,7 @@ const tabs: Record<TabId, number> = {
   stations: 70,
   nearby: 60,
   email: 50,
-  bulletins: 70,
-  skeds: 50,
+  bulletins: 120,
   objects: 50,
   beacon: 50,
   packets: 50,
@@ -34,10 +33,10 @@ describe("which tabs stay in the row", () => {
 
   it("keeps the ones that fit with the More button, the Repeating tab the first to go and Settings kept, listed in their order", () => {
     // 579 beside the More button: all but the Packets and the Repeating tab
-    expect(split(629)).toEqual({ shown: [...TAB_IDS.slice(0, 8), "settings"], hidden: ["packets", "digipeater"] });
+    expect(split(629)).toEqual({ shown: [...TAB_IDS.slice(0, 7), "settings"], hidden: ["packets", "digipeater"] });
     expect(split(400)).toEqual({
       shown: ["messages", "stations", "nearby", "email", "settings"],
-      hidden: ["bulletins", "skeds", "objects", "beacon", "packets", "digipeater"],
+      hidden: ["bulletins", "objects", "beacon", "packets", "digipeater"],
     });
     expect(split(160)).toEqual({ shown: ["messages"], hidden: TAB_IDS.slice(1) });
   });
@@ -58,7 +57,7 @@ describe("which tabs stay in the row", () => {
   it("has the tab on show in the row: it takes the place of the last one kept, the others keep their order", () => {
     expect(split(400, "settings")).toEqual({
       shown: ["messages", "stations", "nearby", "email", "settings"],
-      hidden: ["bulletins", "skeds", "objects", "beacon", "packets", "digipeater"],
+      hidden: ["bulletins", "objects", "beacon", "packets", "digipeater"],
     });
     expect(split(400, "packets").shown).toEqual(["messages", "stations", "nearby", "settings", "packets"]);
     expect(split(400, "email").shown).toEqual(["messages", "stations", "nearby", "email", "settings"]); // Already there: nothing moves
@@ -72,7 +71,7 @@ describe("which tabs stay in the row", () => {
   });
 
   it("keeps the tab on show even when nothing else fits", () => {
-    expect(split(100, "settings")).toEqual({ shown: ["settings"], hidden: TAB_IDS.slice(0, 10) });
+    expect(split(100, "settings")).toEqual({ shown: ["settings"], hidden: TAB_IDS.slice(0, 9) });
     expect(split(0, "messages").shown).toEqual(["messages"]);
   });
 

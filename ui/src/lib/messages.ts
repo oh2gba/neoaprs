@@ -1,10 +1,12 @@
 // Messages of the topic `messages`: conversations (one per other station), a thread, unread counts
 // and the compose-box rules (the call, the bytes a message may still have).
 // Overheard messages (sent to another station) are no conversation of ours; with `showOverheard`
-// each pair of stations is listed as one.
+// each pair of stations is listed as one, both ways, named by whichever wrote first. The lines to CQ,
+// ALL and QST are the CQ chats' (lib/chats.ts), no conversation.
 // The daemon checks all of this again; the page only stops the user sending what it would refuse.
 // What a call or a path is lives in lib/calls.ts.
 import { t } from "@/i18n";
+import { isGroupCall } from "@/lib/chats";
 import { normalizeCall, parsePathSetting } from "@/lib/calls";
 import { dateTimeText } from "@/lib/format";
 import { readingText } from "@/lib/signal";
@@ -20,7 +22,7 @@ export interface Conversation {
   count: number;
   /** Messages that came in after the newest one the user has seen (never an overheard one). */
   unread: number;
-  /** A pair of other stations, "OH2AAA>OH2BBB", whose messages we only heard. */
+  /** A pair of other stations, "OH2AAA>OH2BBB" (OH2AAA wrote first), whose messages we only heard. */
   overheard: boolean;
 }
 
@@ -133,29 +135,38 @@ export function bytesLeft(text: string): number {
   return LIMITS.message.textMax - textBytes(text);
 }
 
-/** The conversations, newest message first; the email gateway's is not among them.
+/** The two stations of an overheard message in one order, whichever way it went. */
+function pairKey(from: string, to: string): string {
+  return from < to ? `${from}>${to}` : `${to}>${from}`;
+}
+
+/** The conversations, newest message first; the email gateway's and the CQ chats' lines are not among them.
  * `readUpTo(call)` is the highest message id the user has seen in the conversation. */
 export function conversations(
   rows: Iterable<MessageRow>,
   readUpTo: (call: string) => number,
   showOverheard = false,
 ): Conversation[] {
-  const byCall = new Map<string, Conversation>();
+  const byCall = new Map<string, Conversation & { first: MessageRow }>();
   for (const row of rows) {
     if (row.state === "overheard" && !showOverheard) continue;
-    const call = peerOf(row);
+    if (isGroupCall(row.to_call)) continue;
+    const call = row.state === "overheard" ? pairKey(row.from_call, row.to_call) : peerOf(row);
     if (call === EMAIL_GATEWAY) continue;
     const found = byCall.get(call);
     const unread = isUnread(row, readUpTo(call)) ? 1 : 0;
     if (found === undefined) {
-      byCall.set(call, { call, last: row, count: 1, unread, overheard: row.state === "overheard" });
+      byCall.set(call, { call, last: row, first: row, count: 1, unread, overheard: row.state === "overheard" });
       continue;
     }
     found.count++;
     found.unread += unread;
     if (isNewer(row, found.last)) found.last = row;
+    if (row.id < found.first.id) found.first = row;
   }
-  return [...byCall.values()].sort((a, b) => (isNewer(a.last, b.last) ? -1 : 1));
+  return [...byCall.values()]
+    .map(({ first, ...c }) => (c.overheard ? { ...c, call: `${first.from_call}>${first.to_call}` } : c))
+    .sort((a, b) => (isNewer(a.last, b.last) ? -1 : 1));
 }
 
 /** Whether the message came in after the newest one the user has seen (`readUpTo`, a message id).
@@ -177,9 +188,15 @@ export function unreadTotal(list: readonly Conversation[]): number {
   return list.reduce((sum, c) => sum + c.unread, 0);
 }
 
-/** The messages with one station, oldest first. */
+/** The messages with one station, oldest first; of an overheard pair, both ways. */
 export function threadOf(rows: Iterable<MessageRow>, call: string): MessageRow[] {
-  return [...rows].filter((r) => peerOf(r) === call).sort((a, b) => a.id - b.id);
+  const pair = overheardPair(call);
+  const key = pair === null ? null : pairKey(...pair);
+  const ofIt =
+    key === null
+      ? (r: MessageRow) => peerOf(r) === call && !isGroupCall(r.to_call)
+      : (r: MessageRow) => r.state === "overheard" && pairKey(r.from_call, r.to_call) === key;
+  return [...rows].filter(ofIt).sort((a, b) => a.id - b.id);
 }
 
 /** The highest id among the messages sent to us; 0 for none. */

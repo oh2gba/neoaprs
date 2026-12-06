@@ -2091,7 +2091,7 @@
     },
     "Frequencies": {
       "additionalProperties": false,
-      "description": "The page shows the station's suggested frequencies (the box of a radio whose type can show them, the HF tests tab): the daemon asks the project's server for them again, unless it asked less than 15 minutes ago or the\nupdate check is off (`NEOAPRS_UPDATE_CHECK=0`). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `skeds` and each Mercury radio's `modem` have the list\nwhen it changes.",
+      "description": "The page shows the station's suggested frequencies (the box of a radio whose type can show them): the daemon asks the project's server for them again, unless it asked less than 15 minutes ago or the\nupdate check is off (`NEOAPRS_UPDATE_CHECK=0`). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `frequencies` and each Mercury radio's `modem` have the list\nwhen it changes.",
       "properties": {
         "cmd": {
           "const": "frequencies",
@@ -2102,6 +2102,25 @@
         "cmd"
       ],
       "title": "FrequenciesCommand",
+      "type": "object"
+    },
+    "FrequenciesState": {
+      "additionalProperties": false,
+      "description": "The frequencies the project suggests: the value of the topic `frequencies`, told whole as it changes.",
+      "properties": {
+        "frequencies": {
+          "description": "the same list as `modem.frequencies` of a Mercury radio's row, here for every radio's menu of frequencies (a radio without a modem, the Dummy, has no row of its own)",
+          "items": {
+            "$ref": "#/$defs/FrequencyRow"
+          },
+          "maxItems": 5,
+          "type": "array"
+        }
+      },
+      "required": [
+        "frequencies"
+      ],
+      "title": "FrequenciesState",
       "type": "object"
     },
     "FrequencyRow": {
@@ -2545,6 +2564,27 @@
         "last_beacon_at"
       ],
       "title": "GpsState",
+      "type": "object"
+    },
+    "GroupDelete": {
+      "additionalProperties": false,
+      "description": "Empties a radio's CQ chat: removes every line to `CQ`, `ALL` or `QST` heard on the radio or sent on it (the rows whose `radio_id` it is) from the database in one write, from the daemon and from every page: each a\n`del` of the topic `messages`. Answered by the `del`s (none when the chat was empty), or by an `error`.",
+      "properties": {
+        "cmd": {
+          "const": "group_delete",
+          "type": "string"
+        },
+        "radio": {
+          "description": "the radio's id, the `id` of its row in the topic `radios`",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cmd",
+        "radio"
+      ],
+      "title": "GroupDeleteCommand",
       "type": "object"
     },
     "HeardOn": {
@@ -3883,7 +3923,7 @@
               "type": "null"
             }
           ],
-          "description": "the radio a message that came in came on, its id; null for a message of ours (its attempts say) and for one from the internet or kept before the radio was"
+          "description": "the radio a message that came in came on, its id; for a line of ours to CQ, ALL or QST, the radio it is sent on (`send_message`'s `radio`); null for another message of ours (its attempts say) and for one from the internet or kept before the radio was"
         },
         "internet_now": {
           "default": false,
@@ -4053,6 +4093,21 @@
         "id"
       ],
       "title": "MessageSendNowCommand",
+      "type": "object"
+    },
+    "MessagesDeleteAll": {
+      "additionalProperties": false,
+      "description": "Removes every message, the conversations, the overheard ones and the lines of the CQ chats, but the conversation with the email gateway `EMAIL-2` (the Email tab's), from the database in one write, from the daemon\nand from every page: each a `del` of the topic `messages`. A message still being sent is cancelled first. The stations' paths and timeouts stay. Answered by the `del`s, or by an `error`.",
+      "properties": {
+        "cmd": {
+          "const": "messages_delete_all",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "title": "MessagesDeleteAllCommand",
       "type": "object"
     },
     "ModemState": {
@@ -7843,6 +7898,20 @@
           "default": false,
           "description": "true encrypts the message with the key shared with the station (its `seal` is `open`): the text may be UTF-8, at most 34 bytes. Refused while the daemon was started without `--encryption` (`lock.off`), while the station has not announced its key (`lock.no_key`), and when the text is over 34 bytes (`lock.too_long`)",
           "type": "boolean"
+        },
+        "radio": {
+          "anyOf": [
+            {
+              "description": "the radio's id, the `id` of its row in the topic `radios`",
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "for a line to `CQ`, `ALL` or `QST` (that radio's CQ chat): the radio it goes out on, once, without an id, by that radio's path; the row's `radio_id` keeps it. Refused for any other addressee"
         }
       },
       "required": [
@@ -8111,280 +8180,6 @@
         "points"
       ],
       "title": "SignalSeriesMessage",
-      "type": "object"
-    },
-    "SkedDelete": {
-      "additionalProperties": false,
-      "description": "Deletes a sked that this installation posted, by its id: the server takes it off the board for everybody. A sked that is not ours (another installation posted it, or the data folder is another one) is only dropped from `ours`: nothing is said, and the\nboard is read again. An `error` (`sked.unreachable`) when the project's server could not be reached. The topic `skeds` tells the new board.",
-      "properties": {
-        "cmd": {
-          "const": "sked_delete",
-          "type": "string"
-        },
-        "id": {
-          "pattern": "^[0-9a-f]{12}$",
-          "type": "string"
-        }
-      },
-      "required": [
-        "cmd",
-        "id"
-      ],
-      "title": "SkedDeleteCommand",
-      "type": "object"
-    },
-    "SkedFrequency": {
-      "additionalProperties": false,
-      "description": "A dial the project suggests for the HF radio.",
-      "properties": {
-        "band": {
-          "description": "the band, `40 m`",
-          "type": "string"
-        },
-        "dial": {
-          "description": "the dial with its mode, `7.0541 MHz USB`",
-          "type": "string"
-        }
-      },
-      "required": [
-        "band",
-        "dial"
-      ],
-      "title": "SkedFrequency",
-      "type": "object"
-    },
-    "SkedPast": {
-      "additionalProperties": false,
-      "description": "A test that has ended, as the board had it: one row for each call that was on it. Checked again by the daemon as a row of the board is; it can no longer be joined or deleted.",
-      "properties": {
-        "id": {
-          "description": "the sked's id, 12 lowercase hex characters",
-          "pattern": "^[0-9a-f]{12}$",
-          "type": "string"
-        },
-        "call": {
-          "description": "the call that was on the air, upper case without an SSID of 0",
-          "type": "string"
-        },
-        "from": {
-          "description": "when it began (the field is called `from` on the wire)",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
-          "type": "string"
-        },
-        "to": {
-          "description": "when it ended, after `from` by 24 hours at most: the planned end, or when its poster deleted it while it ran",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
-          "type": "string"
-        },
-        "dial": {
-          "description": "the dial with its mode, `7.0541 MHz USB`",
-          "pattern": "^\\d{1,2}\\.\\d{3,4} MHz (USB|LSB)$",
-          "type": "string"
-        },
-        "note": {
-          "description": "the short note, may be empty; the page shows it as text",
-          "maxLength": 80,
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "call",
-        "from",
-        "to",
-        "dial",
-        "note"
-      ],
-      "title": "SkedPast",
-      "type": "object"
-    },
-    "SkedPastDelete": {
-      "additionalProperties": false,
-      "description": "Takes a past test off this installation's list, by the ids of its rows: `past` of the topic `skeds` no longer has them, for every page of this installation and after a restart. Nothing is sent to the server, and other stations still see the test; the ids are forgotten once the server no longer lists them. An `error` (`failed`), and nothing taken off, when an id is not one of `past` as the daemon has it now.",
-      "properties": {
-        "cmd": {
-          "const": "sked_past_delete",
-          "type": "string"
-        },
-        "ids": {
-          "items": {
-            "pattern": "^[0-9a-f]{12}$",
-            "type": "string"
-          },
-          "maxItems": 100,
-          "minItems": 1,
-          "type": "array"
-        }
-      },
-      "required": [
-        "cmd",
-        "ids"
-      ],
-      "title": "SkedPastDeleteCommand",
-      "type": "object"
-    },
-    "SkedPost": {
-      "additionalProperties": false,
-      "description": "Posts a sked of ours on the board of the project's server: our call (the setting `station/call`), `from` and `to` in UTC (`to` after `from` by 24 hours at most, not past, `from` not more than 30 days ahead), a `dial` in the form of the HF\nbox and a `note` of at most 80 characters (control and invisible characters are made spaces). It goes only on this command, and carries the call, the two times, the dial, the note and this installation's secret token. Answered by the topic `skeds`, whose\nrows then have it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter, nothing is sent by radio), the sked has ended (`sked.past`) or begins more than 30 days ahead by the daemon's or the server's clock (`sked.far`), too many were posted from here lately (`sked.rate`), the board has no\nroom (`sked.full`), or the project's server could not be reached or would not take it (`sked.unreachable`). A board that is closed to the call is no error: the state of the topic says `closed`.",
-      "properties": {
-        "cmd": {
-          "const": "sked_post",
-          "type": "string"
-        },
-        "from": {
-          "description": "UTC, ISO 8601 with a Z; the field is called `from` on the wire",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
-          "type": "string"
-        },
-        "to": {
-          "description": "UTC, ISO 8601 with a Z",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
-          "type": "string"
-        },
-        "dial": {
-          "pattern": "^\\d{1,2}\\.\\d{3,4} MHz (USB|LSB)$",
-          "type": "string"
-        },
-        "note": {
-          "description": "at most 80 characters once cleaned; empty for none",
-          "maxLength": 320,
-          "type": "string"
-        }
-      },
-      "required": [
-        "cmd",
-        "from",
-        "to",
-        "dial",
-        "note"
-      ],
-      "title": "SkedPostCommand",
-      "type": "object"
-    },
-    "SkedRow": {
-      "additionalProperties": false,
-      "description": "A sked on the board: a call on the air at a dial from one instant to another. Every row was checked again by the daemon; the note is one line of at most 80 characters of letters, digits, punctuation and plain spaces.",
-      "properties": {
-        "id": {
-          "description": "the sked's id, 12 lowercase hex characters, which `sked_delete` names",
-          "pattern": "^[0-9a-f]{12}$",
-          "type": "string"
-        },
-        "call": {
-          "description": "the call that will be on the air, upper case without an SSID of 0 (`OH2GBA`, `OH2GBA-7`)",
-          "type": "string"
-        },
-        "from": {
-          "description": "when it begins (the field is called `from` on the wire)",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
-          "type": "string"
-        },
-        "to": {
-          "description": "when it ends, after `from` by 24 hours at most; a sked that has ended by the daemon's clock is not told",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
-          "type": "string"
-        },
-        "dial": {
-          "description": "the dial with its mode, `7.0541 MHz USB`",
-          "pattern": "^\\d{1,2}\\.\\d{3,4} MHz (USB|LSB)$",
-          "type": "string"
-        },
-        "note": {
-          "description": "a short note, may be empty (`Mercury, 10 W`); the page shows it as text",
-          "maxLength": 80,
-          "type": "string"
-        },
-        "ours": {
-          "description": "this installation posted it, so `sked_delete` takes it off the board; no other row can be deleted from here",
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "id",
-        "call",
-        "from",
-        "to",
-        "dial",
-        "note",
-        "ours"
-      ],
-      "title": "SkedRow",
-      "type": "object"
-    },
-    "SkedsState": {
-      "additionalProperties": false,
-      "description": "The sked board: where it stands, the dials the project suggests, and the skeds to come, the nearest first. The value of the topic `skeds`, told whole as it changes (a read of the board, a post, a delete, a sked that ends).",
-      "properties": {
-        "state": {
-          "description": "`ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form",
-          "enum": [
-            "ok",
-            "offline",
-            "off",
-            "closed"
-          ],
-          "type": "string"
-        },
-        "fetched_at": {
-          "anyOf": [
-            {
-              "description": "UTC, ISO 8601 with a Z",
-              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "when the board was last read from the server (or when the one kept from the last run was); null before the first"
-        },
-        "frequencies": {
-          "description": "the dials the project suggests for a Mercury radio, one to five, the same as `modem.frequencies` of a Mercury radio's row (the tab does not depend on a radio's state)",
-          "items": {
-            "$ref": "#/$defs/SkedFrequency"
-          },
-          "maxItems": 5,
-          "type": "array"
-        },
-        "rows": {
-          "description": "the skeds to come by the daemon's clock, the nearest start first; empty when there are none",
-          "items": {
-            "$ref": "#/$defs/SkedRow"
-          },
-          "maxItems": 100,
-          "type": "array"
-        },
-        "past": {
-          "description": "the tests that have ended in the last 30 days: those the server lists (`skeds-past.json` beside the board) and the board's own that have ended by the daemon's clock since. Rows with the same `from`, `to` and `dial` are one test; the 20 newest tests by their end come first, then by their start and dial, each test's rows by id. Kept in memory only, so empty after a start until the board is read; empty when the check is off",
-          "items": {
-            "$ref": "#/$defs/SkedPast"
-          },
-          "maxItems": 100,
-          "type": "array"
-        }
-      },
-      "required": [
-        "state",
-        "fetched_at",
-        "frequencies",
-        "rows"
-      ],
-      "title": "SkedsState",
-      "type": "object"
-    },
-    "SkedsWanted": {
-      "additionalProperties": false,
-      "description": "The page shows the HF tests tab (and while it stays visible): the daemon reads the board now, unless it read it less than 15 minutes ago or the update check is off (`NEOAPRS_UPDATE_CHECK=0`). Nothing is answered; the topic `skeds` tells what came.",
-      "properties": {
-        "cmd": {
-          "const": "skeds_wanted",
-          "type": "string"
-        }
-      },
-      "required": [
-        "cmd"
-      ],
-      "title": "SkedsWantedCommand",
       "type": "object"
     },
     "SoundCardRow": {
@@ -10239,13 +10034,13 @@
           "$ref": "#/$defs/QruState",
           "description": "local info (QRU): the last request sent from here and the servers that answered it, forgotten an hour after; told whole as it changes"
         },
-        "skeds": {
-          "$ref": "#/$defs/SkedsState",
-          "description": "the sked board (the page calls it HF tests): when people will be on the air, as the project's server keeps it, the dials the project suggests, and whether it can be reached or is closed; told whole as it changes"
+        "frequencies": {
+          "$ref": "#/$defs/FrequenciesState",
+          "description": "the frequencies the project suggests, for every radio's menu of frequencies; told whole as it changes"
         },
         "chat": {
           "$ref": "#/$defs/ChatState",
-          "description": "the chat of the HF tests tab, as the project's server keeps it: whether it can be read and takes lines; told whole as it changes"
+          "description": "Sked, the Internet chat of NeoAPRS's stations, as the project's server keeps it: whether it can be read and takes lines; told whole as it changes"
         },
         "chat_lines": {
           "additionalProperties": {
@@ -10290,7 +10085,7 @@
         "igate",
         "psk_reporter",
         "qru",
-        "skeds",
+        "frequencies",
         "chat",
         "chat_lines",
         "digi_log",
@@ -10802,6 +10597,7 @@
           "forget_station_key": "#/$defs/ForgetStationKey",
           "frequencies": "#/$defs/Frequencies",
           "general_query": "#/$defs/GeneralQuery",
+          "group_delete": "#/$defs/GroupDelete",
           "igate_look": "#/$defs/IgateLook",
           "layer_look": "#/$defs/LayerLook",
           "list_ports": "#/$defs/ListPorts",
@@ -10814,6 +10610,7 @@
           "message_key_new": "#/$defs/NewMessageKey",
           "message_retry": "#/$defs/MessageRetry",
           "message_send_now": "#/$defs/MessageSendNow",
+          "messages_delete_all": "#/$defs/MessagesDeleteAll",
           "object_kill": "#/$defs/ObjectKill",
           "object_pause": "#/$defs/ObjectPause",
           "object_resume": "#/$defs/ObjectResume",
@@ -10845,10 +10642,6 @@
           "set_station_path": "#/$defs/SetStationPath",
           "set_station_rf_only": "#/$defs/SetStationRfOnly",
           "signal_series": "#/$defs/SignalSeries",
-          "sked_delete": "#/$defs/SkedDelete",
-          "sked_past_delete": "#/$defs/SkedPastDelete",
-          "sked_post": "#/$defs/SkedPost",
-          "skeds_wanted": "#/$defs/SkedsWanted",
           "speed_series": "#/$defs/SpeedSeries",
           "station_radio": "#/$defs/StationRadio",
           "station_track": "#/$defs/StationTrack",
@@ -10947,6 +10740,12 @@
           "$ref": "#/$defs/OverheardDelete"
         },
         {
+          "$ref": "#/$defs/GroupDelete"
+        },
+        {
+          "$ref": "#/$defs/MessagesDeleteAll"
+        },
+        {
           "$ref": "#/$defs/SetStationPath"
         },
         {
@@ -11020,18 +10819,6 @@
         },
         {
           "$ref": "#/$defs/UpdateCancel"
-        },
-        {
-          "$ref": "#/$defs/SkedsWanted"
-        },
-        {
-          "$ref": "#/$defs/SkedPost"
-        },
-        {
-          "$ref": "#/$defs/SkedDelete"
-        },
-        {
-          "$ref": "#/$defs/SkedPastDelete"
         },
         {
           "$ref": "#/$defs/ChatSay"

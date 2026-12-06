@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The messages with one station as bubbles, oldest first, ours at the right: text, time and, for
 // ours, the mark, the state with Retry or Cancel and the delivery chain (MessageChain); for
-// incoming ones the route and SNR. Encrypted messages carry a padlock; unreadable ones and key
+// incoming ones the route and SNR; an overheard one says who wrote it. Encrypted messages carry a padlock; unreadable ones and key
 // announcements show what they are. A query we sent (no message id) is a small grey line. `peer`
 // is null while a new message is being written. Retry is off while the radio is not connected
 // (`offline`). A message that waits says why in the place of its state (all its texts laid in one
@@ -141,6 +141,7 @@ const copy = useCopyMenu((bubble) => {
         :data-id="m.id"
         v-on="copy.on.value"
       >
+        <p v-if="m.state === 'overheard'" class="bubble-from">{{ m.from_call }}</p>
         <p class="bubble-text" :class="{ sealed: m.seal !== '' && m.seal !== 'open' }">{{ shownText(m) }}</p>
         <p class="bubble-meta muted">
           <span :title="dateTimeText(m.at)">{{ clockText(m.at) }}</span>

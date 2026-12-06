@@ -87,7 +87,7 @@ describe("MessagesPane, wide", () => {
   });
 
   it("lists the conversations with the count of unread messages and the newest text", async () => {
-    const items = (await pane()).findAll(".conv");
+    const items = (await pane()).findAll(".conv:not(.chatrow)");
     expect(items.map((i) => i.find(".conv-call").text())).toEqual(["OH2XYZ", "OH2RDG"]);
     expect(items[0]?.find(".badge").text()).toBe("1");
     expect(items[0]?.text()).toContain("73 de OH2XYZ");
@@ -116,23 +116,26 @@ describe("MessagesPane, wide", () => {
 
   it("highlights the open conversation in the list as the selected one", async () => {
     const wrapper = await pane();
-    expect(wrapper.findAll(".conv-item").map((i) => i.classes().includes("open"))).toEqual([false, true]);
-    expect(wrapper.findAll(".conv").map((c) => c.attributes("aria-current"))).toEqual(["false", "true"]);
+    expect(wrapper.findAll(".conv-item:not(.chat-item)").map((i) => i.classes().includes("open"))).toEqual([
+      false,
+      true,
+    ]);
+    expect(wrapper.findAll(".conv:not(.chatrow)").map((c) => c.attributes("aria-current"))).toEqual(["false", "true"]);
     await wrapper.setProps({ selected: "OH2XYZ" });
-    expect(wrapper.findAll(".conv").map((c) => c.classes().includes("active"))).toEqual([true, false]);
+    expect(wrapper.findAll(".conv:not(.chatrow)").map((c) => c.classes().includes("active"))).toEqual([true, false]);
   });
 
   it("highlights a conversation with something not seen unless it is the open one", async () => {
     const wrapper = await pane();
-    expect(wrapper.findAll(".conv").map((c) => c.classes().includes("fresh"))).toEqual([true, false]);
+    expect(wrapper.findAll(".conv:not(.chatrow)").map((c) => c.classes().includes("fresh"))).toEqual([true, false]);
     await wrapper.setProps({ selected: "OH2XYZ" });
-    expect(wrapper.findAll(".conv").map((c) => c.classes().includes("fresh"))).toEqual([false, true]);
+    expect(wrapper.findAll(".conv:not(.chatrow)").map((c) => c.classes().includes("fresh"))).toEqual([false, true]);
   });
 
   it("says a conversation was picked, also the one that is open (no toggle: the right side keeps showing it)", async () => {
     const wrapper = await pane();
-    await wrapper.findAll(".conv")[0]?.trigger("click");
-    await wrapper.findAll(".conv")[1]?.trigger("click");
+    await wrapper.findAll(".conv:not(.chatrow)")[0]?.trigger("click");
+    await wrapper.findAll(".conv:not(.chatrow)")[1]?.trigger("click");
     expect(wrapper.emitted("select")).toEqual([["OH2XYZ"], ["OH2RDG"]]);
   });
 
@@ -143,7 +146,7 @@ describe("MessagesPane, wide", () => {
     expect(wrapper.find(".convo-empty button").exists()).toBe(false);
     expect(wrapper.find(".new-message").exists()).toBe(false);
     expect(wrapper.text()).not.toContain("New message");
-    expect(wrapper.findAll(".conv")).toHaveLength(2);
+    expect(wrapper.findAll(".conv:not(.chatrow)")).toHaveLength(2);
   });
 
   it("explains what overheard means in an (i)", async () => {
@@ -164,7 +167,7 @@ describe("MessagesPane, wide", () => {
       }),
     ];
     const wrapper = await pane({ conversations: conversations(heard, () => 0, true), showOverheard: true });
-    expect(wrapper.findAll(".conv").map((c) => c.find(".conv-call").text())).toContain("OH2AAA > OH2BBB");
+    expect(wrapper.findAll(".conv:not(.chatrow)").map((c) => c.find(".conv-call").text())).toContain("OH2AAA > OH2BBB");
     expect(wrapper.find(".conv.heard .badge").exists()).toBe(false);
     await wrapper.find<HTMLInputElement>(".convlist-overheard input").setValue(false);
     expect(wrapper.emitted("update:showOverheard")).toEqual([[false]]);
@@ -364,7 +367,7 @@ describe("MessagesPane, the thread", () => {
     expect(wrapper.emitted("deleteMessage")).toBeUndefined(); // (the first press only arms it)
     await failed?.find(".bubble-delete").trigger("click");
     expect(wrapper.emitted("deleteMessage")).toHaveLength(1);
-    expect(wrapper.findAll(".conv-delete")).toHaveLength(2);
+    expect(wrapper.findAll(".conv-item:not(.chat-item) .conv-delete")).toHaveLength(2);
   });
 
   it("puts a mark on each message of ours and none on one that came in", async () => {
@@ -480,7 +483,7 @@ describe("MessagesPane, narrow", () => {
 
   it("goes from the list to the conversation to the list, and says select with the call and with null", async () => {
     const wrapper = await pane({ selected: null, thread: [] });
-    await wrapper.findAll(".conv")[1]?.trigger("click");
+    await wrapper.findAll(".conv:not(.chatrow)")[1]?.trigger("click");
     expect(wrapper.emitted("select")).toEqual([["OH2RDG"]]);
     await wrapper.setProps({ selected: "OH2RDG" });
     expect(wrapper.find(".convlist").exists()).toBe(false);
@@ -620,7 +623,7 @@ describe.each([
     expect(wrapper.find(".convo").exists()).toBe(false);
     expect(wrapper.find(".convo-empty").exists()).toBe(size === WIDE);
     expect(wrapper.find(".convlist").exists()).toBe(true);
-    expect(wrapper.findAll(".conv.active")).toHaveLength(0);
+    expect(wrapper.findAll(".conv.active:not(.chatrow)")).toHaveLength(0);
   });
 
   it("deselects with Esc in an empty text box, and does nothing to the selection while the box has text in it", async () => {
@@ -749,5 +752,50 @@ describe("MessagesPane, with more than one radio", () => {
   it("keeps the words of the empty pane off its edges", () => {
     expect(cssRule(".convo-empty p")).toMatch(/padding:\s*0 16px/);
     expect(cssRule(".convo-empty p")).toMatch(/text-align:\s*center/);
+  });
+});
+
+describe("MessagesPane: a CQ chat", () => {
+  const lines = [
+    { id: 8, at: rows[0]?.at ?? "", call: "OH2AAA", text: "CQ CQ de OH2AAA", ours: false },
+    { id: 9, at: rows[1]?.at ?? "", call: "OH2GBA", text: "QRV", ours: true },
+  ];
+  const pinned = [
+    { id: "CQ:1", name: "CQ", radio: "Mobile", last: null, unread: 0, clearable: true },
+    { id: "CQ:3", name: "CQ", radio: "Mercury", last: null, unread: 0, clearable: false },
+  ];
+
+  it("opens from its pinned row and shows each line with who wrote it, ours tinted, and no delivered mark", async () => {
+    const wrapper = await pane({ selected: "CQ:1", pinned, cqLines: lines, thread: [] });
+    expect(wrapper.find(".cqconvo .convo-title").text()).toBe("CQ");
+    expect(wrapper.find(".cqconvo .convo-radio").text()).toBe("Mobile");
+    const shown = wrapper.findAll(".cqconvo .chat-line");
+    expect(shown.map((l) => [l.find(".chat-call").text(), l.find(".chat-text").text(), l.classes("ours")])).toEqual([
+      ["OH2AAA", "CQ CQ de OH2AAA", false],
+      ["OH2GBA", "QRV", true],
+    ]);
+    expect(wrapper.find(".cqconvo .msg-mark").exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("sends a line to CQ on its own radio, at most 67 bytes", async () => {
+    const wrapper = await pane({ selected: "CQ:3", pinned, cqLines: [], thread: [] });
+    const field = wrapper.find<HTMLInputElement>("#cq-text");
+    await field.setValue("x".repeat(80));
+    expect(field.element.value).toHaveLength(67);
+    await field.setValue("  QRV on 7.0410  ");
+    await wrapper.find(".cqconvo form").trigger("submit");
+    expect(wrapper.emitted("sendCq")).toEqual([[3, "QRV on 7.0410"]]);
+    expect(field.element.value).toBe("");
+    wrapper.unmount();
+  });
+
+  it("empties the chat from its bin", async () => {
+    const wrapper = await pane({ selected: null, pinned, cqLines: [], thread: [] });
+    const bin = wrapper.find('.chat-item:has([data-call="CQ:1"]) .conv-delete');
+    await bin.trigger("click");
+    await bin.trigger("click");
+    expect(wrapper.emitted("emptyCq")).toEqual([[1]]);
+    wrapper.unmount();
   });
 });

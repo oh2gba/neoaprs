@@ -32,7 +32,6 @@ export const radio: Readonly<Record<keyof typeof en, Message>> = {
   "radio.retuning": "Vaihtaa taajuutta…",
   "dial.other": "Muu",
   "dial.radio_settings": "Radion asetukset",
-  "dial.sked": "{dial} ({call})",
   "dial.unit": "MHz",
   "radio.heard_on": "Kuultu radiolla {name}",
   "radio.more": "+{n}",

@@ -730,7 +730,7 @@ holds more than 4 MiB it has not read is sent no patches and is sent the topic w
 ## Following the state of the daemon
 
 The state of the daemon that a page shows and that changes is held in named *topics* (`neoaprs/web/hub.py`; what changes each is in the table of `neoaprs/web/topics.py`). The value of each topic is in *Topics*
-below; its type is the one in `TopicValues` of `neoaprs/web/protocol.py`. There are two kinds: a topic of **one whole value** (`config`, `map`, `update`, `gps`, `igate`, `qru`, `skeds`, `general`), which changes by `replace`, and a **table of items** by
+below; its type is the one in `TopicValues` of `neoaprs/web/protocol.py`. There are two kinds: a topic of **one whole value** (`config`, `map`, `update`, `gps`, `igate`, `qru`, `frequencies`, `general`), which changes by `replace`, and a **table of items** by
 key (`stations`, `station_prefs` and `station_keys` by call, `packets` and `messages` by id as text, `radios` by id as text, `bulletins` by `sender/slot`, `own_objects` by name, `own_bulletins` by slot), which changes by `set` and `del` of one item.
 
 ### `subscribe` and `unsubscribe`
@@ -1171,7 +1171,7 @@ SKED_DIALS = [
     "7.0541 MHz LSB",
     "3.585 MHz USB",
     "14.1070 MHz USB",
-    "28.1400 MHz USB",  # the HF tests form's dial for a typed 28,14 (ui/src/lib/skeds.ts dialOfNumber)
+    "28.1400 MHz USB",  # the dial for a typed 28,14 (ui/src/lib/dials.ts dialOfNumber)
     "0.1000 MHz USB",  # the lowest dial a radio reports on (configvalues.DIAL_MIN_MHZ)
     "28.18 MHz USB",
     "7.0541 MHz",
@@ -1207,7 +1207,7 @@ SKED_TIMES = [
     "",
 ]
 # Skeds as [id, call, start, end, dial] with the start and end in hours from now: which are past tests, in
-# which order (neoaprs/skeds.py past_tests, server/neo/api/v1/skeds.php skeds_past_rows, ui/src/lib/skeds.ts).
+# which order (neoaprs/skeds.py past_tests, server/neo/api/v1/skeds.php skeds_past_rows).
 SKED_40 = "7.0541 MHz USB"
 SKED_20 = "14.1070 MHz USB"
 SKED_PAST = [
@@ -1659,13 +1659,9 @@ def _template_vector(template: str) -> dict[str, Any]:
     return {"template": template, "length": len(fill_template(template, LONGEST_FREQ, LONGEST_MODE)), "ok": ok}
 
 
-# The commands that carry a time of the page's clock, as the page builds them (ui/src/lib/pageerrors.ts,
-# ui/src/lib/skeds.ts postCommand) from these instants, and whether the daemon's model takes them.
+# The commands that carry a time of the page's clock, as the page builds them (ui/src/lib/pageerrors.ts)
+# from these instants, and whether the daemon's model takes them.
 PAGE_ERROR_INSTANTS_MS = [1795866126123, 1795866126999, 1795866126000, 0]
-SKED_POST_DRAFTS: list[tuple[int, str, str, str, str]] = [
-    (1795866126123, "2026-11-28", "18:00", "20:00", "  Mercury, 10 W "),
-    (1795866126123, "2026-11-28", "23:30", "00:30", ""),
-]
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
@@ -1689,16 +1685,6 @@ def _page_error_vector(now_ms: int) -> dict[str, Any]:
         "build": "index-abc.js",
     }
     return {"now_ms": now_ms, "command": command, "ok": _command_fits(command)}
-
-
-def _sked_post_vector(now_ms: int, day: str, start: str, end: str, note: str) -> dict[str, Any]:
-    """The sked_post the page sends for this form, its end on the next day when it is not after the start."""
-    begins = datetime.strptime(f"{day}T{start}", "%Y-%m-%dT%H:%M").replace(tzinfo=UTC)
-    ends = datetime.strptime(f"{day}T{end}", "%Y-%m-%dT%H:%M").replace(tzinfo=UTC)
-    ends += timedelta(days=1) if ends <= begins else timedelta(0)
-    draft = {"day": day, "from": start, "to": end, "dial": "7.0541 MHz USB", "typed": False, "note": note}
-    command = {"cmd": "sked_post", "from": iso(begins), "to": iso(ends), "dial": draft["dial"], "note": note.strip()}
-    return {"now_ms": now_ms, "draft": draft, "command": command, "ok": _command_fits(command)}
 
 
 def _sked_past_vector(rows: list[list[Any]]) -> dict[str, Any]:
@@ -1757,7 +1743,6 @@ def vectors() -> dict[str, list[dict[str, Any]]]:
         "sked_past": [_sked_past_vector(rows) for rows in SKED_PAST],
         "chat_texts": [{"input": t, "text": clean_text(t)} for t in CHAT_TEXTS],
         "page_error_commands": [_page_error_vector(ms) for ms in PAGE_ERROR_INSTANTS_MS],
-        "sked_post_commands": [_sked_post_vector(*case) for case in SKED_POST_DRAFTS],
     }
 
 

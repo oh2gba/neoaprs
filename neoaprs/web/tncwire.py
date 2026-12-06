@@ -5,7 +5,7 @@ from typing import Any, Literal
 from pydantic import Field
 
 from neoaprs.tncwatchdog import TncStats as LineStats
-from neoaprs.versions import MAX_FREQUENCIES
+from neoaprs.versions import MAX_FREQUENCIES, Frequency
 
 from .wirebase import Iso, _Command, _Model
 
@@ -75,6 +75,20 @@ class FrequencyRow(_Model):
 
     band: str = Field(description="the band, `40 m`")
     dial: str = Field(description="the dial with its mode, `7.0541 MHz USB`")
+
+
+class FrequenciesState(_Model):
+    """The frequencies the project suggests: the value of the topic `frequencies`, told whole as it changes."""
+
+    frequencies: list[FrequencyRow] = Field(
+        max_length=MAX_FREQUENCIES,
+        description="the same list as `modem.frequencies` of a Mercury radio's row, here for every radio's menu of frequencies (a radio without a modem, the Dummy, has no row of its own)",
+    )
+
+
+def frequencies_state(frequencies: list[Frequency]) -> dict[str, Any]:
+    """Return the value of the topic `frequencies`."""
+    return {"frequencies": [{"band": f.band, "dial": f.dial} for f in frequencies]}
 
 
 class ModemState(_Model):
@@ -151,8 +165,8 @@ class ModemState(_Model):
 
 
 class Frequencies(_Command):
-    """The page shows the station's suggested frequencies (the box of a radio whose type can show them, the HF tests tab): the daemon asks the project's server for them again, unless it asked less than 15 minutes ago or the
-    update check is off (`NEOAPRS_UPDATE_CHECK=0`). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `skeds` and each Mercury radio's `modem` have the list
+    """The page shows the station's suggested frequencies (the box of a radio whose type can show them): the daemon asks the project's server for them again, unless it asked less than 15 minutes ago or the
+    update check is off (`NEOAPRS_UPDATE_CHECK=0`). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `frequencies` and each Mercury radio's `modem` have the list
     when it changes."""
 
     cmd: Literal["frequencies"]

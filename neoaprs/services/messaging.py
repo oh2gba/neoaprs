@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import replace
 
 from neoaprs import ax25
-from neoaprs.bulletin import board_slot
+from neoaprs.bulletin import board_slot, is_group_call
 from neoaprs.aprsmessage import MAX_TEXT, MessageError
 from neoaprs.callsign import CallsignError, normal_name
 from neoaprs.clock import Clock, days, utcnow
@@ -17,6 +17,7 @@ from neoaprs.config import Config
 from neoaprs.interlock import Interlock
 from neoaprs.message import (
     ACK_SETTLES,
+    EMAIL_GATEWAY,
     MESSAGES_HELD_MAX,
     MSG_IDS,
     MessageRecord,
@@ -216,11 +217,16 @@ class Messaging:
         await self.retries.stop()
         await self.inbox.stop()
 
-    async def send(self, to_call: str, text: str, once: bool = False, locked: bool = False) -> MessageRecord:
+    async def send(
+        self, to_call: str, text: str, once: bool = False, locked: bool = False, radio: RadioId | None = None
+    ) -> MessageRecord:
         """Keep a new message, transmit it and return it as after the first attempt.
 
-        `once` sends it without an id; `locked` seals the text. Raise MessagingError if refused."""
+        `once` sends it without an id; `locked` seals the text; `radio` sends a line to CQ, ALL or QST on that
+        radio alone. Raise MessagingError if refused."""
         ours = our_call(self._config())
+        if radio is not None and not is_group_call(to_call):
+            raise MessagingError("a radio is named only for a line to CQ, ALL or QST", "failed")
         board = board_slot(to_call)
         once = once or board is not None
         try:
@@ -237,7 +243,7 @@ class Messaging:
             check_text(text)
         except MessageError as e:
             raise MessagingError.of(e) from None
-        return await self._send(ours, to, text, once, "", None)
+        return await self._send(ours, to, text, once, "", None, radio)
 
     async def send_key(self, to_call: str) -> MessageRecord:
         """Announce our public key to a station as an ordinary message so it can encrypt to us.
@@ -253,13 +259,15 @@ class Messaging:
             raise MessagingError(f"{to} is our own call", "message.own_call", call=to)
         return await self._send(ours, to, self.keyring.key_text(), False, "key", None)
 
-    async def _send(self, ours: str, to: str, text: str, once: bool, seal: Seal, wire: str | None) -> MessageRecord:
-        """Pick the radio, check the frame fits, keep the message and make the first attempt."""
+    async def _send(
+        self, ours: str, to: str, text: str, once: bool, seal: Seal, wire: str | None, on: RadioId | None = None
+    ) -> MessageRecord:
+        """Pick the radio (`on` when named), check the frame fits, keep the message and make the first attempt."""
         field = info(to, text if wire is None else wire, None if once else MSG_IDS[0], None if once else "")
-        if self.by_internet(to):
+        if self.by_internet(to) and on is None:
             way = "the Internet connection"
         else:
-            radio = self.message_radios.station(to)
+            radio = self.message_radios.station(to) if on is None else self.message_radios.pinned(on)
             if radio.state is Source.State.SILENT:
                 raise MessagingError.of(radio.why_unusable())
             self._frame(field, to, room=0 if once else REPLY_ACK_ROOM, radio=radio)
@@ -278,6 +286,7 @@ class Messaging:
                 attempts_max=1 if once else attempts_for(to),
                 seal=seal,
                 wire=wire,
+                radio_id=on,
             )
         )
         if record is None:
@@ -381,6 +390,37 @@ class Messaging:
             )
         if not held and count == 0:
             raise MessagingError(f"there is no conversation with {peer}", "failed")
+        for record in held:
+            self._drop(record.id)
+        return count
+
+    async def delete_group(self, radio: RadioId) -> int:
+        """Remove the lines to CQ, ALL and QST heard or sent on the radio; return the count.
+
+        Raise MessagingError if the database refuses."""
+        await asyncio.gather(*self.inbox.tasks, return_exceptions=True)
+        held = [r for r in self._records.values() if is_group_call(r.to_call) and r.radio_id == radio]
+        count = await self._log.delete_group(radio)
+        if count is None:
+            raise MessagingError(
+                f"the lines to CQ on radio {radio} could not be removed: the database would not take it", "failed"
+            )
+        for record in held:
+            self._drop(record.id)
+        return count
+
+    async def delete_all(self) -> int:
+        """Remove every message but the conversation with the email gateway; return the count.
+
+        A message still being sent is cancelled first. Raise MessagingError if the database refuses."""
+        await asyncio.gather(*self.inbox.tasks, return_exceptions=True)
+        held = [r for r in self._records.values() if r.state == "overheard" or r.peer != EMAIL_GATEWAY]
+        for record in held:
+            if record.state == "sending":
+                self.put(replace(record, state="cancelled"))
+        count = await self._log.delete_all(EMAIL_GATEWAY)
+        if count is None:
+            raise MessagingError("the messages could not be removed: the database would not take it", "failed")
         for record in held:
             self._drop(record.id)
         return count

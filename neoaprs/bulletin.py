@@ -13,6 +13,13 @@ Kind = Literal["announcement", "bulletin", "group", "nws"]
 KINDS: tuple[str, ...] = get_args(Kind)
 
 GROUP_MESSAGES = ("ALL", "CQ", "QST")
+
+
+def is_group_call(addressee: str) -> bool:
+    """Whether a message to `addressee` is a line to everyone on a radio (CQ, ALL, QST): the radio's CQ chat."""
+    return addressee.strip().upper() in GROUP_MESSAGES
+
+
 # characters of a bulletin's group name
 GROUP_MAX = 5
 _BULLETIN = re.compile(rf"BLN([0-9A-Z])([0-9A-Z-]{{0,{GROUP_MAX}}})$")

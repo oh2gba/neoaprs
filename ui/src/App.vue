@@ -15,13 +15,13 @@ import NearbyPane from "@/components/NearbyPane.vue";
 import ObjectsPane from "@/components/ObjectsPane.vue";
 import PacketsCard from "@/components/PacketsCard.vue";
 import PacketsLog from "@/components/PacketsLog.vue";
-import SkedsPane from "@/components/SkedsPane.vue";
 import SettingsForm from "@/components/SettingsForm.vue";
 import SetupGuide from "@/components/SetupGuide.vue";
 import SidePanel from "@/components/SidePanel.vue";
 import StationCards from "@/components/StationCards.vue";
 import StationMap from "@/components/StationMap.vue";
 import MonitorCard from "@/components/MonitorCard.vue";
+import ChatCard from "@/components/ChatCard.vue";
 import StatsCard from "@/components/StatsCard.vue";
 import StationsTable from "@/components/StationsTable.vue";
 import FindRadioToast from "@/components/FindRadioToast.vue";
@@ -33,6 +33,8 @@ import UpdateDialog from "@/components/UpdateDialog.vue";
 import VersionMismatch from "@/components/VersionMismatch.vue";
 import WhatsNewLine from "@/components/WhatsNewLine.vue";
 import { useAppShell } from "@/composables/useAppShell";
+import { cqRadio } from "@/lib/chats";
+import { threadOf } from "@/lib/messages";
 import { provideFeedback } from "@/composables/useFeedback";
 import type { MapCard } from "@/composables/useMapMenu";
 
@@ -48,10 +50,9 @@ const {
   newer,
   whatsNew,
   talk,
+  cq,
   mail,
   board,
-  sked,
-  chat,
   objects,
   picks,
   layout,
@@ -133,6 +134,24 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
           @close="packetsOpen = false"
         />
         <MonitorCard v-if="monitorShown" :movable="!layout.phone.value" @close="monitorOpen = false" />
+        <ChatCard
+          v-if="talk.cardShown.value && talk.card.value !== null"
+          :id="talk.card.value"
+          :key="talk.card.value"
+          :thread="threadOf(daemon.messages.values(), talk.card.value)"
+          :cq-lines="cq.linesOf(cqRadio(talk.card.value) ?? 0)"
+          :cq-name="cq.entries.value.find((entry) => entry.id === talk.card.value)?.radio ?? null"
+          :movable="!layout.phone.value"
+          @close="talk.closeCard()"
+          @send="
+            (to, text, locked) =>
+              send(locked ? { cmd: 'send_message', to, text, locked } : { cmd: 'send_message', to, text })
+          "
+          @send-cq="(radio, text) => send({ cmd: 'send_message', to: 'CQ', text, radio })"
+          @retry="retry"
+          @cancel="cancel"
+          @delete="deleteMessage"
+        />
         <DigiLogCard v-if="repeatingShown" :movable="!layout.phone.value" @close="repeatingOpen = false" />
         <SetupGuide />
         <MapPickBar v-if="layout.phone.value && pickingTab" @cancel="picks.cancel" />
@@ -163,7 +182,6 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
           messages: talk.unread.value,
           email: mail.unread.value,
           bulletins: board.fresh.value,
-          skeds: sked.fresh.value + chat.unread.value,
         }"
         @update:view="layout.view.value = $event"
       >
@@ -194,11 +212,18 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
             :thread="talk.thread.value"
             :show-overheard="talk.showOverheard.value"
             :group="talk.group.value"
+            :pinned="cq.entries.value"
+            :cq-lines="cq.linesOf(cqRadio(talk.selected.value) ?? 0)"
+            :cards="!layout.phone.value"
+            @to-card="talk.openCard"
             @update:show-overheard="talk.showOverheard.value = $event"
             @update:group="talk.group.value = $event"
             @select="talk.selected.value = $event"
             @delete-conversation="talk.deleteConversation"
             @delete-overheard="talk.deleteOverheard"
+            @empty-cq="talk.emptyCq"
+            @delete-all="talk.deleteAll"
+            @send-cq="(radio, text) => send({ cmd: 'send_message', to: 'CQ', text, radio })"
             @send="talk.sendMessage"
             @send-many="talk.sendMessages"
             @retry="retry"
@@ -221,9 +246,6 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
         </template>
         <template #bulletins>
           <BulletinsPane :bulletins="bulletins" :own-bulletins="ownBulletins" />
-        </template>
-        <template #skeds>
-          <SkedsPane />
         </template>
         <template #objects>
           <ObjectsPane :objects="ownObjects" :form="objects" @select="cards.pickFromTable" />

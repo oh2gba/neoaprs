@@ -53,6 +53,8 @@ from .messagewire import (
     MessageRow,
     MessageSendNow,
     NewMessageKey,
+    GroupDelete,
+    MessagesDeleteAll,
     OverheardDelete,
     QueryStation,
     SendKey,
@@ -94,10 +96,9 @@ from .replaywire import PositionHistory, PositionHistoryMsg
 from .prefwire import ClearStationPath, SetStationAlert, SetStationPath, SetStationRfOnly, StationAlertMsg, StationPref
 from .chatwire import ChatFreshMsg, ChatLineRow, ChatSay, ChatState
 from .digiwire import DigiLogRow
-from .skedwire import SkedDelete, SkedPastDelete, SkedPost, SkedsState, SkedsWanted
 from .stationwire import CallRoute, ForgetAllStations, ForgetStation, StationRow, StationTrack, StationTrackMsg
 from .supportwire import PageError
-from .tncwire import Frequencies, RadioRow
+from .tncwire import Frequencies, FrequenciesState, RadioRow
 from .updatewire import UpdateCancel, UpdateNow, UpdateState
 from .weatherwire import WeatherSeries, WeatherSeriesMsg
 from .wirebase import _Command, _Message, _Model
@@ -132,6 +133,8 @@ AnyCommand = Union[
     MessageDelete,
     ConversationDelete,
     OverheardDelete,
+    GroupDelete,
+    MessagesDeleteAll,
     SetStationPath,
     ClearStationPath,
     SetStationRfOnly,
@@ -157,10 +160,6 @@ AnyCommand = Union[
     MapCancel,
     UpdateNow,
     UpdateCancel,
-    SkedsWanted,
-    SkedPost,
-    SkedDelete,
-    SkedPastDelete,
     ChatSay,
     PageError,
     RadioAdd,
@@ -243,11 +242,11 @@ class TopicValues(_Model):
     qru: QruState = Field(
         description="local info (QRU): the last request sent from here and the servers that answered it, forgotten an hour after; told whole as it changes"
     )
-    skeds: SkedsState = Field(
-        description="the sked board (the page calls it HF tests): when people will be on the air, as the project's server keeps it, the dials the project suggests, and whether it can be reached or is closed; told whole as it changes"
+    frequencies: FrequenciesState = Field(
+        description="the frequencies the project suggests, for every radio's menu of frequencies; told whole as it changes"
     )
     chat: ChatState = Field(
-        description="the chat of the HF tests tab, as the project's server keeps it: whether it can be read and takes lines; told whole as it changes"
+        description="Sked, the Internet chat of NeoAPRS's stations, as the project's server keeps it: whether it can be read and takes lines; told whole as it changes"
     )
     chat_lines: dict[str, ChatLineRow] = Field(
         description="the lines of the chat by id (as text), the newest 100 the server keeps, all of them sent with the first `state`: a line read or said is a `set` of its row, one the server no longer has a `del`. Read every 15 seconds while the daemon runs"

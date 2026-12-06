@@ -1303,7 +1303,7 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "set_config": {"cmd": "set_config", "values": {"station/lat": "61.5"}},
     "beacon_now": {"cmd": "beacon_now"},
     "status_now": {"cmd": "status_now"},
-    "send_message": {"cmd": "send_message", "to": "OH2RDG", "text": "hello"},
+    "send_message": {"cmd": "send_message", "to": "OH2RDG", "text": "hello", "radio": 2},
     "query": {"cmd": "query", "call": "OH2RDG", "kind": "status"},
     "qru_ask": {"cmd": "qru_ask", "text": "RP70 150", "rf_only": False, "radio": 2},
     "general_query": {"cmd": "general_query", "kind": "aprs", "rf_only": True},
@@ -1313,6 +1313,8 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "message_delete": {"cmd": "message_delete", "id": 3},
     "conversation_delete": {"cmd": "conversation_delete", "call": "OH2RDG"},
     "overheard_delete": {"cmd": "overheard_delete", "from_call": "OH2AAA", "to_call": "OH2BBB"},
+    "group_delete": {"cmd": "group_delete", "radio": 2},
+    "messages_delete_all": {"cmd": "messages_delete_all"},
     "set_station_path": {"cmd": "set_station_path", "call": "OH2RDG", "path": "OH2RCH-2,WIDE2-1", "radio": 3},
     "clear_station_path": {"cmd": "clear_station_path", "call": "OH2RDG", "radio": 3},
     "set_station_rf_only": {"cmd": "set_station_rf_only", "call": "OH2RDG", "on": True},
@@ -1373,16 +1375,6 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "map_cancel": {"cmd": "map_cancel"},
     "update_now": {"cmd": "update_now", "version": "0.7.0"},
     "update_cancel": {"cmd": "update_cancel"},
-    "skeds_wanted": {"cmd": "skeds_wanted"},
-    "sked_post": {
-        "cmd": "sked_post",
-        "from": "2026-11-14T18:00:00Z",
-        "to": "2026-11-14T20:00:00Z",
-        "dial": "7.0541 MHz USB",
-        "note": "Mercury, 10 W",
-    },
-    "sked_delete": {"cmd": "sked_delete", "id": "7f3a9c21d4e0"},
-    "sked_past_delete": {"cmd": "sked_past_delete", "ids": ["7f3a9c21d4e0", "0123456789ab"]},
     "chat_say": {"cmd": "chat_say", "text": "QRV on 7.0541 USB, anyone?"},
     "radio_add": {"cmd": "radio_add", "type": "kiss", "name": "Mobile"},
     "radio_remove": {"cmd": "radio_remove", "radio": 3},
@@ -1597,7 +1589,7 @@ def test_a_command_with_an_extra_field_or_a_missing_one_or_a_wrong_type_is_refus
         # A wrong type: text for a number, a number for the rest
         broken += [{**example, field: "7" if isinstance(example[field], int) else 7}]
         without = {k: v for k, v in example.items() if k != field}
-        # A field is told by its alias when it has one: `from` of a sked
+        # A field is told by its alias when it has one
         info = next(f for name, f in model.model_fields.items() if (f.alias or name) == field)
         if info.is_required():
             broken += [without]

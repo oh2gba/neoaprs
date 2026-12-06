@@ -39,7 +39,6 @@ from .beaconwire import BeaconNow, StatusNow
 from .bulletinwire import BulletinDelete
 from . import historyhandlers  # noqa: F401  (importing registers the log-answered commands)
 from . import confighandlers  # noqa: F401  (importing registers set_config and alert_test)
-from . import skedhandlers  # noqa: F401  (importing registers the sked commands)
 from . import chathandlers  # noqa: F401  (importing registers chat_say)
 from . import igatehandlers  # noqa: F401  (importing registers igate_look)
 from . import doctorhandlers  # noqa: F401  (importing registers doctor_run)
@@ -59,6 +58,8 @@ from .messagewire import (
     MessageSendNow,
     NewMessageKey,
     OverheardDelete,
+    GroupDelete,
+    MessagesDeleteAll,
     QueryStation,
     SendKey,
     SendMessage,
@@ -320,7 +321,12 @@ async def status_now(ctx: Ctx, cmd: StatusNow) -> None:
 @command(SendMessage)
 async def send_message(ctx: Ctx, cmd: SendMessage) -> None:
     with refused(cmd.cmd):
-        await ctx.ctl.messaging.send(cmd.to, cmd.text, locked=cmd.locked)
+        await ctx.ctl.messaging.send(
+            cmd.to,
+            cmd.text,
+            locked=cmd.locked,
+            radio=None if cmd.radio is None else named_radio(ctx, cmd.cmd, cmd.radio).id,
+        )
 
 
 @command(SendKey)
@@ -413,6 +419,18 @@ async def conversation_delete(ctx: Ctx, cmd: ConversationDelete) -> None:
 async def overheard_delete(ctx: Ctx, cmd: OverheardDelete) -> None:
     with refused(cmd.cmd):
         await ctx.ctl.messaging.delete_overheard(cmd.from_call, cmd.to_call)
+
+
+@command(GroupDelete)
+async def group_delete(ctx: Ctx, cmd: GroupDelete) -> None:
+    with refused(cmd.cmd):
+        await ctx.ctl.messaging.delete_group(cmd.radio)
+
+
+@command(MessagesDeleteAll)
+async def messages_delete_all(ctx: Ctx, cmd: MessagesDeleteAll) -> None:
+    with refused(cmd.cmd):
+        await ctx.ctl.messaging.delete_all()
 
 
 @command(SetStationPath)

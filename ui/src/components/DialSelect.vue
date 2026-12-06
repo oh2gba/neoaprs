@@ -1,16 +1,16 @@
 <script setup lang="ts">
-// A dial chosen as the HF tests form and a Mercury radio's PSK Reporter box choose it: Frequency, a
+// A dial chosen as a Mercury radio's PSK Reporter box chooses it: Frequency, a
 // select of the suggested dials and Other (OTHER_DIAL), whose number is typed in DialNumber under it.
 // `choice` is a dial of the list or OTHER_DIAL; `blank` offers an empty choice while it is empty.
 import { ref } from "vue";
 import { t } from "@/i18n";
-import { OTHER_DIAL } from "@/lib/skeds";
-import type { SkedFrequency } from "@/protocol/protocol";
+import { OTHER_DIAL } from "@/lib/dials";
+import type { FrequencyRow } from "@/protocol/protocol";
 
 withDefaults(
   defineProps<{
     id: string;
-    frequencies: readonly SkedFrequency[];
+    frequencies: readonly FrequencyRow[];
     choice: string;
     disabled?: boolean;
     blank?: boolean;

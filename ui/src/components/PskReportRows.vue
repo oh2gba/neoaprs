@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A Mercury radio's reports to PSK Reporter, a row of its box that opens (DisclosureBox, as Spectrum
 // and Terminal): Enable (`radio/<id>/psk_report`) and, for a radio without a control, the dial it is tuned to
-// (`radio/<id>/dial`, in Hz), chosen as the HF tests form chooses one (DialSelect and DialNumber: a
+// (`radio/<id>/dial`, in Hz), chosen by DialSelect and DialNumber: a
 // suggested dial of the box, or Other and the number). With a control the radio's mark in the top bar
 // is where the frequency is chosen, and the box has no dial rows. Last the status of the reports
 // (PskReportStatus), its room kept while the tick is off; the row opens by itself for a complaint (`open`) or
@@ -23,7 +23,7 @@ import { t } from "@/i18n";
 import type { PageRadio } from "@/lib/radios";
 import type { FieldInfo } from "@/lib/settings";
 import { boxIds, inputId } from "@/lib/settingsradio";
-import { OTHER_DIAL, dialAtLeast, numberOfDial } from "@/lib/skeds";
+import { OTHER_DIAL, dialAtLeast, numberOfDial } from "@/lib/dials";
 import { LIMITS } from "@/protocol/lists";
 
 const props = defineProps<{ radio: PageRadio; settings: Settings; form: SettingsFormState; open?: boolean }>();

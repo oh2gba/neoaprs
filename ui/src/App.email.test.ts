@@ -72,7 +72,10 @@ describe("App: the Email tab", () => {
         "To me",
         "From EMAIL-2",
       ]);
-      expect(wrapper.findAll("#pane-messages .conv-call").map((c) => c.text())).toEqual(["OH2PU-9", "OH2RDG"]);
+      expect(wrapper.findAll("#pane-messages .conv:not(.chatrow) .conv-call").map((c) => c.text())).toEqual([
+        "OH2PU-9",
+        "OH2RDG",
+      ]);
       expect(tabButton(wrapper, "Messages")?.find(".badge").text()).toBe("2");
       // The messages not seen, the gateway's one included: the count of the title and of the folded
       // panel's handle too.
@@ -119,7 +122,7 @@ describe("App: the Email tab", () => {
     it("opens the Email tab from the header when the messages not seen are all the gateway's", async () => {
       const { wrapper, socket } = await open();
       await tabButton(wrapper, "Messages")?.trigger("click");
-      for (const conv of wrapper.findAll("#pane-messages .conv")) await conv.trigger("click");
+      for (const conv of wrapper.findAll("#pane-messages .conv:not(.chatrow)")) await conv.trigger("click");
       await say(socket, 1, gateway(11));
       expect(wrapper.find(".headmail").text()).toContain("1");
       await tabButton(wrapper, "Packets")?.trigger("click");

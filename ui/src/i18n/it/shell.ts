@@ -59,14 +59,12 @@ export const shell: Readonly<Record<keyof typeof en, Message>> = {
 
   "unread.not_seen": { one: "{n} messaggio non visto", other: "{n} messaggi non visti" },
   "unread.new_bulletins": { one: "{n} nuovo bollettino", other: "{n} nuovi bollettini" },
-  "unread.new_hf": { one: "{n} nuovo test o riga di chat", other: "{n} nuovi test o righe di chat" },
 
   "tab.messages": "Messaggi",
   "tab.stations": "Stazioni",
   "tab.nearby": "Vicinanze",
   "tab.email": "Email",
   "tab.bulletins": "Bollettini",
-  "tab.skeds": "Test HF",
   "tab.objects": "Oggetti",
   "tab.beacon": "La mia stazione",
   "tab.packets": "Pacchetti",
