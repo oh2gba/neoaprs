@@ -346,13 +346,16 @@ describe("the header with any number of radios", () => {
       .findAll(".headpill")
       .filter((mark) => mark.classes().some((c) => c.startsWith("pill-radio")));
     expect(radios.map((mark) => [mark.text(), mark.classes()])).toEqual([
-      ["20 m: not connected", ["tag", "tag-warn", "headpill", "pill-radios"]],
+      ["20 m: not connected", ["tag", "tag-warn", "headpill", "dialmark", "pill-radios"]],
     ]);
     expect(radios[0]?.attributes("title")).toBe(
       "Packet: connected; Mercury: connected; Shack: connected; 20 m: not connected; Portable: connected; Bench: connected. Settings → Radio",
     );
     await radios[0]?.trigger("click");
+    expect(wrapper.emitted("open")).toBeUndefined();
+    document.querySelector<HTMLElement>(".dialmenu [data-item='settings']")?.click();
     expect(wrapper.emitted("open")).toEqual([["settings", "set-radio-4-enabled"]]);
+    wrapper.unmount();
   });
 
   it("counts two radios in trouble in a few words, the whole sentence its label", () => {

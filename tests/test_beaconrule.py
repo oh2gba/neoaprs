@@ -180,6 +180,14 @@ async def test_a_radio_whose_send_on_is_not_ticked_sends_nothing_refuses_beacon_
             await b.stop()
 
 
+async def test_a_radio_chosen_in_the_top_bars_menu_sends_the_beacon_whatever_its_send_on_tick() -> None:
+    clock = FixedClock()
+    config = station(20, spec(1), spec(2, "hf", beacon="false"))
+    hf = Beacon(radio_of(config, HF_ID), lambda: config, clock, frames=BeaconFrames(lambda: config, None, clock))
+    assert not hf.goes_out and hf.send_now("request", chosen=True)
+    assert hf.radio.line.lines() == ["OH2GBA>APZNEO,WIDE1-1:" + POSITION]  # type: ignore[attr-defined]
+
+
 def test_smartbeaconing_goes_on_the_radio_that_has_it_and_the_other_sends_the_latest_fix_on_its_interval() -> None:
     clock = FixedClock()
     moving = replace(station(20, *OWN), gps_source="gpsd", station_symbol_code=">")
@@ -346,6 +354,42 @@ async def test_beacon_now_of_the_page_goes_on_the_radios_the_registry_says_the_b
     ctl.radios = SimpleNamespace(beaconing=lambda: [SimpleNamespace(beacon=quiet)])
     with pytest.raises(UserError, match="third is not connected"):
         await beacon_now(SimpleNamespace(ctl=ctl), BeaconNow(cmd="beacon_now"))  # type: ignore[arg-type]
+
+
+async def test_beacon_now_with_a_radio_goes_on_that_radio_only_and_is_refused_for_one_that_cannot_take_it() -> None:
+    sent: list[tuple[str, bool]] = []
+
+    class Stub:
+        problem = ""
+
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def send_now(self, reason: str, chosen: bool = False) -> bool:
+            sent.append((self.name, chosen))
+            return True
+
+    def live(name: str, enabled: bool = True, usable: bool = True) -> SimpleNamespace:
+        return SimpleNamespace(
+            name=name,
+            beacon=Stub(name),
+            spec=SimpleNamespace(enabled=enabled),
+            rtype=SimpleNamespace(can=SimpleNamespace(transmit=True)),
+            usable=usable,
+        )
+
+    radios = {1: live("one"), 2: live("two"), 3: live("off", enabled=False), 4: live("away", usable=False)}
+    ctl = SimpleNamespace(
+        config=DEFAULTS,
+        radios=SimpleNamespace(get=radios.get, beaconing=lambda: [radios[1].beacon]),
+    )
+    ctx = SimpleNamespace(ctl=ctl)
+    await beacon_now(ctx, BeaconNow(cmd="beacon_now", radio=2))  # type: ignore[arg-type]
+    assert sent == [("two", True)]
+    for id in (3, 4):
+        with pytest.raises(UserError):
+            await beacon_now(ctx, BeaconNow(cmd="beacon_now", radio=id))  # type: ignore[arg-type]
+    assert sent == [("two", True)]
 
 
 # ---- which radios a save leaves the beacon on, at the registry

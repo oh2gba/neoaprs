@@ -296,6 +296,20 @@
         "cmd": {
           "const": "beacon_now",
           "type": "string"
+        },
+        "radio": {
+          "anyOf": [
+            {
+              "description": "the radio's id, the `id` of its row in the topic `radios`",
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "send on this radio only, whether or not it is ticked in the beacon's Send on; left out, on every radio the beacon's Send on names. Refused with `radio.unknown`, `radio.off`, `radio.receive_only` or `radio.not_connected` for a radio that cannot take it"
         }
       },
       "required": [
@@ -9716,6 +9730,20 @@
         "cmd": {
           "const": "status_now",
           "type": "string"
+        },
+        "radio": {
+          "anyOf": [
+            {
+              "description": "the radio's id, the `id` of its row in the topic `radios`",
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "send on this radio only, whether or not it is ticked in the status's Send on; left out, on every radio the status's Send on names. Refused as `beacon_now` refuses"
         }
       },
       "required": [

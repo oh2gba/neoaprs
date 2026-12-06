@@ -239,8 +239,8 @@ class RigStatus:
             return "unused"
         return "on" if any(self._dial(id) is not None for id, _, _ in self._targets(c)) else "off"
 
-    async def send_now(self) -> str:
-        """Send the status now, ignoring the interval; return "" when sent, else the Reason."""
+    async def send_now(self, only: RadioId | None = None) -> str:
+        """Send the status now, ignoring the interval, on `only` or else on the Send on radios; return "" when sent, else the Reason."""
         c = self._config()
         if c.status_choice == "off":
             return Reason("the status is off", "status.off")
@@ -248,6 +248,8 @@ class RigStatus:
             return reason
         if c.status_choice == "text" and not c.station_status:
             return NO_TEXT
+        if only is not None:
+            return self._try(c, [(only, self._radios.get(only) if is_pick(self._radios) else self._radio())])
         return self._try(c)
 
     def _offer(self, c: Config, ticked: bool = False) -> None:

@@ -567,7 +567,7 @@ describe("the mark of a radio whose frequency is chosen on it", () => {
       false,
     ]);
     expect(mark?.freq?.label).toBe("Mercury 14.107 PKTUSB");
-    expect(mark?.dials?.map((dial) => dial.radio)).toEqual([2]);
+    expect(mark?.dials?.map((dial) => [dial.radio, dial.tunes])).toEqual([[2, true]]);
     expect(mark?.tone).toBe("ok");
   });
 
@@ -586,15 +586,22 @@ describe("the mark of a radio whose frequency is chosen on it", () => {
     expect([mark?.tone, mark?.freq?.label]).toEqual(["warn", "Mercury 14.107 USB"]);
   });
 
-  it("is a plain mark for a radio whose control does not choose its frequency, and for none", () => {
-    expect(one(mercury({ dial: false }))?.dials).toBeUndefined();
+  it("has a menu but no frequency part for a radio whose control does not choose its frequency", () => {
+    expect(one(mercury({ dial: false }))?.dials?.map((dial) => [dial.radio, dial.tunes, dial.lines.length])).toEqual([
+      [2, false, 0],
+    ]);
+    expect(one(mercury({ dial: false }))?.freq).toBeUndefined();
     expect(one(hfRow())?.freq).toBeUndefined();
   });
 
-  it("in the Radios mark of three radios lists the radios with a dial, and a mode that warns is the radio in trouble", () => {
+  it("in the Radios mark of three radios lists every radio, and a mode that warns is the radio in trouble", () => {
     const rows = [fmRow(), mercury({ mode: "USB", mode_warns: true }, { name: "20 m" }), radioRow(3, "dummy")];
     const mark = marks({ radios: radiosOf(...rows) }).find((p) => p.id === "radios");
-    expect(mark?.dials?.map((dial) => dial.radio)).toEqual([2]);
+    expect(mark?.dials?.map((dial) => [dial.radio, dial.tunes])).toEqual([
+      [1, false],
+      [2, true],
+      [3, false],
+    ]);
     expect([mark && t(mark.text, mark.textValues), mark?.tone, mark?.freq]).toEqual(["20 m: USB", "warn", undefined]);
   });
 });

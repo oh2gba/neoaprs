@@ -1,17 +1,22 @@
 <script setup lang="ts">
-// The menu of a radio's mark in the top bar (lib/dial.ts): the suggested frequencies,
-// the frequency the rig is on when it is none of them, Other (a number in MHz, chosen on Enter), and Radio
-// settings. The line the rig is on is checked; a mode that warns is said on it as the radio reports it.
-// With several radios (the Radios mark) it first lists each radio with its frequency, and a choice puts
-// that radio's lines in their place. The lines are taken when it opens and stay while it is open; while a
+// The menu of a radio's mark in the top bar (lib/dial.ts), the same for every radio type: where the radio's
+// frequency is set here the suggested frequencies, the frequency the rig is on when it is none of them and
+// Other (a number in MHz, chosen on Enter); then Radio settings, Beacon now and Send status now, each of the
+// last two pressed twice and sent on this radio only. The line the rig is on is checked; a mode that warns is
+// said on it as the radio reports it. With several radios (the Radios mark) it first lists each radio with its
+// frequency, and a choice puts that radio's entries in their place. The lines are taken when it opens and stay while it is open; while a
 // choice waits for the radio they are off. It opens under the mark (`x`, `y`) and behaves as every menu of
-// the page (useContextMenu); `choose` is a frequency in Hz, `settings` the mark's own place in Settings.
+// the page (useContextMenu); `choose` is a frequency in Hz, `settings` the radio's own place in Settings
+// (null in the list of radios: the mark's own place).
 import { computed, ref } from "vue";
 import TagMark from "@/components/TagMark.vue";
+import TwoWords from "@/components/TwoWords.vue";
 import { useContextMenu } from "@/composables/useContextMenu";
+import { useSure } from "@/composables/useSure";
 import { t } from "@/i18n";
 import { confirms } from "@/lib/ime";
 import { hzOfMhz, mhzText, type RadioDial } from "@/lib/dial";
+import type { SendWhat } from "@/composables/useSendNow";
 import type { RadioId } from "@/lib/radios";
 
 const props = defineProps<{
@@ -21,7 +26,12 @@ const props = defineProps<{
   trigger: HTMLElement | null;
   label: string;
 }>();
-const emit = defineEmits<{ close: []; choose: [radio: RadioId, hz: number]; settings: [] }>();
+const emit = defineEmits<{
+  close: [];
+  choose: [radio: RadioId, hz: number];
+  settings: [radio: RadioId | null];
+  send: [radio: RadioId, what: SendWhat];
+}>();
 
 const list = ref<HTMLElement | null>(null);
 const buttons = ref<HTMLElement[]>([]);
@@ -52,7 +62,11 @@ const other = ref("");
 const otherWrong = ref(false);
 const otherChosen = computed(() => dial.value !== null && dial.value.chosen === null && dial.value.hz !== null);
 /** The places of the items among the menu's controls, for the arrow keys. */
-const settingsAt = computed(() => (dial.value === null ? radios.value.length : dial.value.lines.length + 1));
+const settingsAt = computed(() =>
+  dial.value === null ? radios.value.length : dial.value.tunes ? dial.value.lines.length + 1 : 0,
+);
+const sure = useSure<SendWhat>();
+const SENDS: readonly SendWhat[] = ["beacon", "status"];
 
 function choose(hz: number): void {
   if (dial.value === null || dial.value.pending) return;
@@ -80,7 +94,17 @@ function typed(event: KeyboardEvent): void {
 }
 function settings(): void {
   menu.done();
-  emit("settings");
+  emit("settings", dial.value?.radio ?? null);
+}
+/** The first press arms the item, the second sends on the radio of the menu. */
+function press(what: SendWhat): void {
+  const shown = dial.value;
+  if (shown === null) return;
+  sure.press(what, () => {
+    menu.done();
+    props.trigger?.focus();
+    emit("send", shown.radio, what);
+  });
 }
 </script>
 
@@ -95,49 +119,51 @@ function settings(): void {
     @contextmenu.prevent
   >
     <template v-if="dial !== null">
-      <li v-for="(line, i) in dial.lines" :key="line.hz" role="none">
-        <button
-          :ref="(el) => (buttons[i] = el as HTMLElement)"
-          type="button"
-          role="menuitemradio"
-          class="ctxmenu-item"
-          :aria-checked="line.hz === dial.chosen"
-          :aria-disabled="dial.pending"
-          tabindex="-1"
-          :data-hz="line.hz"
-          @click="choose(line.hz)"
-        >
-          <span class="ctxmenu-mark" aria-hidden="true">&#10003;</span><span class="mono">{{ line.text }}</span
-          ><TagMark
-            v-if="dial.warns && dial.mode !== '' && (line.rig || line.hz === dial.chosen)"
-            tone="warn"
-            class="dialmode"
-            >{{ dial.mode }}</TagMark
+      <template v-if="dial.tunes">
+        <li v-for="(line, i) in dial.lines" :key="line.hz" role="none">
+          <button
+            :ref="(el) => (buttons[i] = el as HTMLElement)"
+            type="button"
+            role="menuitemradio"
+            class="ctxmenu-item"
+            :aria-checked="line.hz === dial.chosen"
+            :aria-disabled="dial.pending"
+            tabindex="-1"
+            :data-hz="line.hz"
+            @click="choose(line.hz)"
           >
-        </button>
-      </li>
-      <li role="none" class="dialother" :class="{ checked: otherChosen }">
-        <span class="ctxmenu-mark" aria-hidden="true">&#10003;</span>
-        <label :for="`dial-other-${dial.radio}`">{{ t("dial.other") }}</label>
-        <input
-          :id="`dial-other-${dial.radio}`"
-          :ref="(el) => (buttons[dial?.lines.length ?? 0] = el as HTMLElement)"
-          v-model="other"
-          class="input mono"
-          :class="{ invalid: otherWrong }"
-          :aria-invalid="otherWrong"
-          :aria-disabled="dial.pending"
-          :readonly="dial.pending"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          spellcheck="false"
-          tabindex="-1"
-          @input="otherWrong = false"
-          @keydown="typed"
-        />
-        <span class="unit muted">{{ t("dial.unit") }}</span>
-      </li>
+            <span class="ctxmenu-mark" aria-hidden="true">&#10003;</span><span class="mono">{{ line.text }}</span
+            ><TagMark
+              v-if="dial.warns && dial.mode !== '' && (line.rig || line.hz === dial.chosen)"
+              tone="warn"
+              class="dialmode"
+              >{{ dial.mode }}</TagMark
+            >
+          </button>
+        </li>
+        <li role="none" class="dialother" :class="{ checked: otherChosen }">
+          <span class="ctxmenu-mark" aria-hidden="true">&#10003;</span>
+          <label :for="`dial-other-${dial.radio}`">{{ t("dial.other") }}</label>
+          <input
+            :id="`dial-other-${dial.radio}`"
+            :ref="(el) => (buttons[dial?.lines.length ?? 0] = el as HTMLElement)"
+            v-model="other"
+            class="input mono"
+            :class="{ invalid: otherWrong }"
+            :aria-invalid="otherWrong"
+            :aria-disabled="dial.pending"
+            :readonly="dial.pending"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            spellcheck="false"
+            tabindex="-1"
+            @input="otherWrong = false"
+            @keydown="typed"
+          />
+          <span class="unit muted">{{ t("dial.unit") }}</span>
+        </li>
+      </template>
     </template>
     <template v-else>
       <li v-for="(one, i) in radios" :key="one.radio" role="none">
@@ -158,7 +184,7 @@ function settings(): void {
         </button>
       </li>
     </template>
-    <li class="ctxmenu-line" role="separator"></li>
+    <li v-if="dial === null || dial.tunes" class="ctxmenu-line" role="separator"></li>
     <li role="none">
       <button
         :ref="(el) => (buttons[settingsAt] = el as HTMLElement)"
@@ -169,9 +195,30 @@ function settings(): void {
         data-item="settings"
         @click="settings"
       >
-        <span v-if="dial !== null" class="ctxmenu-mark" aria-hidden="true"></span>{{ t("dial.radio_settings") }}
+        <span v-if="dial !== null && dial.tunes" class="ctxmenu-mark" aria-hidden="true"></span
+        >{{ t("dial.radio_settings") }}
       </button>
     </li>
+    <template v-if="dial !== null">
+      <li v-for="(what, i) in SENDS" :key="what" role="none">
+        <button
+          :ref="(el) => (buttons[settingsAt + 1 + i] = el as HTMLElement)"
+          type="button"
+          role="menuitem"
+          class="ctxmenu-item"
+          :class="{ danger: sure.armed.value === what }"
+          tabindex="-1"
+          :data-item="what"
+          @click="press(what)"
+        >
+          <span v-if="dial.tunes" class="ctxmenu-mark" aria-hidden="true"></span
+          ><TwoWords :second="sure.armed.value === what"
+            ><template #first>{{ t(what === "beacon" ? "beacon.beacon_now" : "beacon.send_status_now") }}</template
+            ><template #second>{{ t("beacon.really_send") }}</template></TwoWords
+          >
+        </button>
+      </li>
+    </template>
   </ul>
 </template>
 

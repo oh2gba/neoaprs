@@ -1,17 +1,22 @@
 <script setup lang="ts">
-// A mark of the top bar that chooses a radio's frequency (lib/pills.ts `dials`): a button that opens its
-// menu (DialMenu) under it, with the radio's name and its frequency part in the room of "000.000" in
-// tabular figures, so that a new frequency moves nothing; in the short form the frequency alone, the
-// name in its accessible name. Enter, Space or Arrow Down opens the menu; Escape gives the focus back.
+// A radio's mark of the top bar (lib/pills.ts `dials`): a button that opens its menu (DialMenu) under it, the
+// same for every radio type. Where the frequency is set here it has the radio's name and a frequency part in
+// the room of "000.000" in tabular figures, so that a new frequency moves nothing; in the short form the
+// frequency alone, the name in its accessible name. Enter, Space or Arrow Down opens the menu; Escape gives the focus back.
 import { ref } from "vue";
 import DialMenu from "@/components/DialMenu.vue";
 import TagMark from "@/components/TagMark.vue";
 import { t } from "@/i18n";
+import type { SendWhat } from "@/composables/useSendNow";
 import type { HeaderPill } from "@/lib/pills";
 import type { RadioId } from "@/lib/radios";
 
 defineProps<{ pill: HeaderPill; form: number }>();
-const emit = defineEmits<{ choose: [radio: RadioId, hz: number]; settings: [] }>();
+const emit = defineEmits<{
+  choose: [radio: RadioId, hz: number];
+  settings: [radio: RadioId | null];
+  send: [radio: RadioId, what: SendWhat];
+}>();
 
 const mark = ref<InstanceType<typeof TagMark> | null>(null);
 const open = ref(false);
@@ -67,7 +72,8 @@ function press(event: PointerEvent): void {
       :label="pill.freq?.label ?? t(pill.label ?? pill.text, pill.textValues)"
       @close="open = false"
       @choose="(radio, hz) => emit('choose', radio, hz)"
-      @settings="emit('settings')"
+      @settings="(radio) => emit('settings', radio)"
+      @send="(radio, what) => emit('send', radio, what)"
     />
   </Teleport>
 </template>

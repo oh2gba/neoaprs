@@ -87,6 +87,8 @@ export interface AttemptRow {
 /** Sends our position packet now, with the settings as they are (the same packet as the timer's), and the next one is an interval later. It goes out through the TNC, so it is not answered: it arrives as the new `packets` row with direction `out`, and `status` follows with the time of the beacon. Answered with an `error` when it could not be sent: the TNC is not connected, or the settings make no frame. */
 export interface BeaconNowCommand {
   cmd: "beacon_now";
+  /** send on this radio only, whether or not it is ticked in the beacon's Send on; left out, on every radio the beacon's Send on names. Refused with `radio.unknown`, `radio.off`, `radio.receive_only` or `radio.not_connected` for a radio that cannot take it */
+  radio?: number | null;
 }
 
 /** Removes an entry from the message board, from the database and from every page: its row is a `del` of the topic `bulletins`. The same bulletin heard again afterwards is a new entry (heard once). Answered by the `del`, or by an `error` (no such entry). */
@@ -2453,6 +2455,8 @@ export interface StatusMessage {
 /** Sends our status report now, with the settings as they are (from the text or from the radio, as `status/source` says), whether it changed and inside the interval; the next one of the timer is an interval later. It goes out through the TNC, so it is not answered: it arrives as the new `packets` row with direction `out`, and `status` follows with the text. Answered with an `error` when it could not be sent: the status is off or has no text, the radio is away, the call is not set, the TNC is not connected or the settings make no frame. */
 export interface StatusNowCommand {
   cmd: "status_now";
+  /** send on this radio only, whether or not it is ticked in the status's Send on; left out, on every radio the status's Send on names. Refused as `beacon_now` refuses */
+  radio?: number | null;
 }
 
 /** The storm data of a tropical storm, hurricane or tropical depression (APRS101, chapter 12), in metric units; null where the report did not have the field. The movement is the course and speed of the position. */

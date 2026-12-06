@@ -2,7 +2,9 @@
 
 from typing import Literal
 
-from .wirebase import _Command
+from pydantic import Field
+
+from .wirebase import RadioRef, _Command
 
 
 class BeaconNow(_Command):
@@ -11,6 +13,10 @@ class BeaconNow(_Command):
     the settings make no frame."""
 
     cmd: Literal["beacon_now"]
+    radio: RadioRef | None = Field(
+        default=None,
+        description="send on this radio only, whether or not it is ticked in the beacon's Send on; left out, on every radio the beacon's Send on names. Refused with `radio.unknown`, `radio.off`, `radio.receive_only` or `radio.not_connected` for a radio that cannot take it",
+    )
 
 
 class StatusNow(_Command):
@@ -19,3 +25,7 @@ class StatusNow(_Command):
     it could not be sent: the status is off or has no text, the radio is away, the call is not set, the TNC is not connected or the settings make no frame."""
 
     cmd: Literal["status_now"]
+    radio: RadioRef | None = Field(
+        default=None,
+        description="send on this radio only, whether or not it is ticked in the status's Send on; left out, on every radio the status's Send on names. Refused as `beacon_now` refuses",
+    )
