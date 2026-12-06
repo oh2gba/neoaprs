@@ -8,59 +8,53 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copied": "Gekopieerd",
   "help.me": "Dit station",
   "help.picture.object":
-    "Een kaart met je station in de auto en twee objecten die je verzendt: een repeater met zijn frequentie en een verzamelpunt; beide verschijnen op de kaarten van twee andere stations.",
+    "Je station verzendt een object, een repeater met zijn frequentie, en het verschijnt op de kaarten van de stations in de buurt.",
   "help.picture.bulletingroup":
-    "Eén station verzendt een groepsbulletin, BLN3HAMS, naar drie stations: de twee die de groep HAMS tonen zetten het op hun bord, het derde heeft andere groepen gekozen, hoort het en toont niets.",
+    "Je station verzendt een groepsbulletin, BLN3HAMS, en het verschijnt op het bord van de stations die de groep HAMS volgen.",
   "help.picture.bulletin":
-    "Eén station verzendt een bulletin, BLN1, en hetzelfde bericht verschijnt op het bord van drie andere stations.",
-  "help.picture.beacon":
-    "Je station verzendt keer op keer zijn positie, met een klok tussen de bakens, en verschijnt op de kaart van de anderen.",
+    "Je station verzendt een bulletin, BLN1, en het verschijnt op het bord van elk station dat het hoort.",
+  "help.picture.beacon": "Je station verzendt zijn positie om de zoveel tijd en verschijnt op de kaart van de anderen.",
   "help.picture.path":
-    "Je pakket gaat van je auto naar een fill-in-digipeater, WIDE1-1, en dan naar een wide-digipeater, WIDE2-1: twee hops voordat de andere stations het horen.",
-  "help.picture.status":
-    "Je korte statustekst, QRV 145.500, verschijnt op de kaart van de andere stations onder je roepnaam.",
+    "Je pakket gaat uit met het pad WIDE1-1,WIDE2-1: eerst herhaalt een fill-in-digipeater in de buurt het, dan een wide-digipeater.",
+  "help.picture.status": "Je status, QRV 145.500, staat op de kaart van de anderen onder je station.",
   "help.picture.range":
-    "Een digipeater met zijn bereikcirkel: de stations binnen de cirkel worden via hem gehoord, de stations erbuiten niet.",
+    "Een auto binnen het bereik van de digipeater bereikt hem, en de digipeater herhaalt het pakket naar een ander station in zijn bereik.",
   "help.picture.request":
-    "Een station vraagt om lokale info, en je station antwoordt met het object, dat anders niet wordt verzonden.",
+    "Een station vraagt om lokale info, en je station antwoordt met het object dat het bewaart tot erom gevraagd wordt.",
   "help.picture.ssid":
     "Eén roepnaam, YOURCALL, voor drie stations: de kale roepnaam is een huis, -9 een auto, -10 een iGate.",
-  "help.picture.symbol":
-    "Een rij symbolen waaruit de auto is gekozen, en die auto op de kaart van een ander station, onder je roepnaam.",
+  "help.picture.symbol": "Je kiest de auto uit de symbolen, en de anderen zien een auto op hun kaart.",
   "help.picture.network":
     "De computer waarop NeoAPRS draait, via het netwerk verbonden met een telefoon, een tablet en een laptop die zijn pagina openen.",
-  "help.picture.accesskey": "Een sleutel die één keer op een telefoon is ingetypt, waarna de telefoon ingelogd blijft.",
+  "help.picture.accesskey":
+    "De sleutel wordt één keer op een telefoon ingetypt; daarna opent de telefoon de pagina en blijft ingelogd.",
   "help.picture.igate":
-    "Het pakket van een auto gaat via de radio naar een iGate, die het doorgeeft aan internet, APRS-IS, en andersom.",
+    "Het pakket van een auto gaat via de radio naar een iGate, die het doorgeeft aan internet, APRS-IS.",
   "help.picture.radius":
     "Een kaart met het station in het midden: de detailkaart reikt tot de cirkel eromheen, de wereldkaart doet de rest.",
-  "help.picture.position":
-    "Een vast station dat op zijn plek blijft, en een station met GPS dat beweegt, met zijn bakens langs het spoor.",
+  "help.picture.position": "Een GPS geeft je auto zijn positie, en de bakens volgen hem onderweg.",
   "help.picture.digipeater":
-    "Een auto die de wide-digipeater niet direct bereikt, vraagt om WIDE1-1 en wordt herhaald door je station; de wide-digipeater neemt de WIDE2-1 die overblijft.",
+    "Een auto zendt met WIDE1-1 in zijn pad; je station herhaalt het met jouw roepnaam op die plek, en de wide-digipeater neemt het over.",
   "help.picture.logs": "Een logbestand dat als bijlage met een e-mail meegaat.",
-  "help.picture.beaconoff":
-    "Met het baken uit verzendt de klok niets, de bakens op de tijdlijn zijn leeg; een druk op de knop verzendt er toch een.",
+  "help.picture.beaconoff": "Je station verzendt een baken, wacht steeds even lang en verzendt dan het volgende.",
   "help.picture.internet":
-    "Stations die APRS-IS binnen de kaartstraal heeft, komen uit de cloud naar je kaart, maar één kant op; er gaat niets terug.",
+    "APRS-IS stuurt de stations binnen de straal van je kaart, en ze verschijnen op je kaart met een gestippelde ring.",
   "help.picture.channels":
-    "Een station dat via de radio is gehoord, met golven, krijgt het label van de radio die het hoorde, Packet; een station uit de cloud, APRS-IS, heeft een gestippelde rand en een eigen label.",
+    "Een via de radio gehoord station krijgt het label van de soort radio, Packet; een van internet krijgt APRS-IS en een gestippelde ring.",
   "help.picture.mercury":
-    "Je station en een station ver weg, met het signaal dat tussen hen opstijgt en weer neerkomt: alleen een station met hetzelfde modem hoort het.",
+    "Je Mercury-signaal stijgt op en komt ver weg weer neer, bij een station dat ook Mercury heeft.",
   "help.picture.scope":
-    "Een station ver weg zendt; de waterval toont zijn frame als een blok in de gemarkeerde band, het nieuwste bovenaan, en de balk van het ontvangstniveau eronder staat in het goede gebied.",
+    "Een station ver weg zendt: de waterval toont zijn frame in de gemarkeerde band, en het ontvangstniveau staat in het goede gebied.",
   "help.picture.tworadios":
-    "Je station met twee radio's: de packetradio bereikt de auto en de digipeater in de buurt langs de grond, die met Mercury bereikt een station ver weg via het signaal dat opstijgt en weer neerkomt.",
-  "help.picture.gated":
-    "Drie wegen waarlangs een pakket je radio bereikt: rechtstreeks van een station, via een digipeater, en van internet via een iGate, de weg die dit vinkje weglaat.",
-  "help.picture.dummy":
-    "Verzonnen stations in een onderbroken kader geven je station antwoord, en wat je station verzendt, gaat de lucht niet in: de golven zijn doorgestreept.",
+    "Je packetradio bereikt een auto in de buurt; je Mercury-radio een station ver weg via een signaal dat opstijgt en weer neerkomt.",
+  "help.picture.gated": "Een iGate zet een pakket van internet, APRS-IS, in de lucht, en je radio hoort het.",
+  "help.picture.dummy": "Verzonnen stations, in het onderbroken kader, horen je station en geven het antwoord.",
   "help.picture.notifications":
-    "Er komt een bericht van een station binnen, en dit apparaat speelt een geluid af, de luidspreker, en toont een melding, het kaartje.",
+    "Er komt een bericht van een station binnen, en dit apparaat speelt een geluid af en toont een melding.",
   "help.picture.encrypt":
-    "Twee stations geven elkaar hun sleutels. Daarna leest het station met de sleutel ons versleutelde bericht, terwijl een derde station dat het hoort alleen het slot ziet.",
+    "Jij en het andere station hebben elk de sleutel van de ander: je bericht gaat op slot de lucht in, en dat station leest het.",
   "help.picture.qru":
-    "Je station vraagt om lokale info, en een serverstation antwoordt met objecten, een repeater en een evenement, die op je kaart verschijnen.",
+    "Je station vraagt om lokale info, en een serverstation in de buurt antwoordt met zijn objecten, een repeater en een evenement.",
   "help.not_copied": "Niet gekopieerd",
 
   "help.install.label": "App",

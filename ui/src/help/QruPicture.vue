@@ -1,26 +1,30 @@
 <script setup lang="ts">
-// Local info (QRU): this station asks for local info by radio, and a nearby server station
-// answers with objects (a repeater and an event) that appear on the map.
+// Local info (QRU): this station asks (the upper arrow), and a server station nearby answers with
+// its objects, a repeater and an event (the lower arrow).
 import { CALLS } from "@/help/calls";
-import HelpBubble from "@/help/HelpBubble.vue";
+import { arrow } from "@/help/draw";
 import { t } from "@/i18n";
+import HelpBox from "@/help/HelpBox.vue";
+import HelpBubble from "@/help/HelpBubble.vue";
 import HelpFrame from "@/help/HelpFrame.vue";
-import HelpStation from "@/help/HelpStation.vue";
 import HelpSymbol from "@/help/HelpSymbol.vue";
-import { arrow, waves } from "@/help/draw";
+
+const objects = [
+  { x: 118, code: "r" },
+  { x: 162, code: ";" },
+];
 </script>
 
 <template>
   <HelpFrame name="qru">
-    <HelpStation table="/" code=">" :x="46" :y="62" :label="t('help.me')" />
-    <HelpBubble :x="113" :y="8" :w="46" text="INFO" />
-    <path class="hp-flow" :d="waves(74, 40, 0, 2, 8, 5)" />
-    <path class="hp-flow" :d="arrow(90, 44, 206, 44)" />
-    <path class="hp-flow" :d="arrow(206, 74, 90, 74)" />
-    <rect class="hp-card" x="104" y="60" width="28" height="28" rx="6" />
-    <HelpSymbol table="/" code="r" :x="118" :y="74" :size="22" />
-    <rect class="hp-card" x="146" y="60" width="28" height="28" rx="6" />
-    <HelpSymbol table="/" code=";" :x="160" :y="74" :size="22" />
-    <HelpStation table="/" code="K" :x="236" :y="44" :size="30" :label="CALLS.server" />
+    <HelpBox table="/" code=">" :x="40" :y="75" :label="t('help.me')" lit />
+    <HelpBubble :x="117" :y="34" :w="46" text="INFO" lit />
+    <path class="hp-flow" :d="arrow(64, 64, 212, 64)" />
+    <path class="hp-flow" :d="arrow(212, 86, 64, 86)" />
+    <template v-for="o in objects" :key="o.x">
+      <rect class="hp-card" :x="o.x - 14" y="96" width="28" height="28" rx="6" />
+      <HelpSymbol table="/" :code="o.code" :x="o.x" :y="110" :size="22" />
+    </template>
+    <HelpBox table="/" code="K" :x="236" :y="75" :label="CALLS.server" />
   </HelpFrame>
 </template>

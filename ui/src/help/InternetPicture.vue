@@ -1,28 +1,30 @@
 <script setup lang="ts">
-// Receive only: stations that APRS-IS has within the map radius reach our map, one way. Nothing
-// goes back or onto the air.
-import { CALLS } from "@/help/calls";
+// Internet stations: the stations APRS-IS has within the map's radius (the wash) come to this
+// station's map, drawn with a dotted round.
 import { arrow } from "@/help/draw";
 import { t } from "@/i18n";
+import HelpCloud from "@/help/HelpCloud.vue";
 import HelpFrame from "@/help/HelpFrame.vue";
-import HelpLabel from "@/help/HelpLabel.vue";
 import HelpMap from "@/help/HelpMap.vue";
 import HelpStation from "@/help/HelpStation.vue";
+
+const stations = [
+  { code: ">", x: 172, y: 46 },
+  { code: "-", x: 244, y: 118 },
+];
 </script>
 
 <template>
   <HelpFrame name="internet">
-    <path class="hp-card" d="M14 86a14 14 0 0 1-2-27 18 18 0 0 1 34-4 15 15 0 0 1 22 13 13 13 0 0 1-2 18z" />
-    <HelpLabel :x="42" :y="78" :text="CALLS.aprsIs" />
-    <path class="hp-flow" :d="arrow(82, 70, 128, 70)" />
-    <HelpMap :x="136" :y="10" :w="134" :h="130">
-      <circle class="hp-wash" cx="204" cy="75" r="50" />
+    <HelpCloud :x="40" :y="75" />
+    <path class="hp-flow" :d="arrow(78, 75, 128, 75)" />
+    <HelpMap :x="136" :y="10" :w="136" :h="130">
+      <circle class="hp-wash" cx="204" cy="75" r="60" />
       <HelpStation table="/" code="-" :x="204" :y="75" :size="28" :label="t('help.me')" />
-      <circle class="hp-dim hp-dash" cx="172" cy="46" r="13" />
-      <HelpStation table="/" code=">" :x="172" :y="46" :size="22" />
-      <circle class="hp-dim hp-dash" cx="254" cy="120" r="13" />
-      <HelpStation table="/" code="-" :x="254" :y="120" :size="22" />
-      <HelpStation table="/" code=">" :x="244" :y="30" :size="22" :faded="true" />
+      <template v-for="s in stations" :key="s.x">
+        <circle class="hp-dim hp-dash" :cx="s.x" :cy="s.y" r="13" />
+        <HelpStation table="/" :code="s.code" :x="s.x" :y="s.y" :size="22" />
+      </template>
     </HelpMap>
   </HelpFrame>
 </template>

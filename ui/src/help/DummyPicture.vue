@@ -1,22 +1,21 @@
 <script setup lang="ts">
-// The Dummy radio: no radio, made-up stations (dashed) that answer, and nothing that goes out
-// on the air (crossed).
+// The Dummy radio: made-up stations (in the dashed frame) that hear this station and answer it.
 import { CALLS } from "@/help/calls";
-import { arrow, waves } from "@/help/draw";
+import { arrow } from "@/help/draw";
 import { t } from "@/i18n";
+import HelpBox from "@/help/HelpBox.vue";
 import HelpFrame from "@/help/HelpFrame.vue";
 import HelpStation from "@/help/HelpStation.vue";
 </script>
 
 <template>
   <HelpFrame name="dummy">
-    <rect class="hp-dim hp-dash" x="6" y="14" width="128" height="122" rx="10" />
-    <HelpStation table="/" code=">" :x="38" :y="46" :size="24" :label="CALLS.otherCar" />
-    <HelpStation table="/" code="-" :x="102" :y="46" :size="24" :label="CALLS.other" />
-    <HelpStation table="/" code="#" :x="70" :y="104" :size="24" :label="CALLS.digipeater" />
-    <path class="hp-flow" :d="arrow(142, 75, 190, 75)" />
-    <HelpStation table="/" code="-" :x="226" :y="75" :size="30" :label="t('help.me')" />
-    <path class="hp-dim hp-dash" :d="waves(244, 75, 0, 2, 6, 5)" />
-    <path class="hp-bad" d="M262 62l12 26m0-26l-12 26" />
+    <rect class="hp-dim hp-dash" x="8" y="20" width="110" height="110" rx="10" />
+    <HelpStation table="/" code=">" :x="40" :y="50" :size="22" :label="CALLS.otherCar" />
+    <HelpStation table="/" code="-" :x="88" :y="50" :size="22" :label="CALLS.other" />
+    <HelpStation table="2" code="#" :x="63" :y="98" :size="22" :label="CALLS.digipeater" />
+    <path class="hp-flow" :d="arrow(206, 64, 126, 64)" />
+    <path class="hp-flow" :d="arrow(126, 86, 206, 86)" />
+    <HelpBox table="/" code="-" :x="232" :y="75" :label="t('help.me')" lit />
   </HelpFrame>
 </template>

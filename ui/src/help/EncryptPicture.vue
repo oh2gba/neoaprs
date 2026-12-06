@@ -1,12 +1,11 @@
 <script setup lang="ts">
-// Encrypted messages: on the upper line the two stations exchange keys. On the lower line our
-// message goes out locked (padlock on the bubble); the station with the key reads it, and a
-// third station hearing it sees only the lock (its bubble is dim and crossed out).
+// Encrypted messages: this station and the other each hold the other's key (over their boxes);
+// the message goes out locked (the padlock on the arrow) and the other station reads it.
 import { CALLS } from "@/help/calls";
 import { arrow } from "@/help/draw";
 import { t } from "@/i18n";
+import HelpBox from "@/help/HelpBox.vue";
 import HelpFrame from "@/help/HelpFrame.vue";
-import HelpStation from "@/help/HelpStation.vue";
 
 /** A key, drawn with its ring at (x, y) and its blade to the right. */
 const key = (x: number, y: number): string =>
@@ -17,22 +16,12 @@ const lock = (x: number, y: number): string => `M${x} ${y}h9v7h-9zM${x + 2} ${y}
 
 <template>
   <HelpFrame name="encrypt">
-    <HelpStation table="/" code="-" :x="40" :y="40" :size="28" :label="t('help.me')" />
-    <HelpStation table="/" code=">" :x="240" :y="40" :label="CALLS.otherCar" />
-    <path class="hp-flow" :d="arrow(66, 30, 212, 30)" />
-    <path class="hp-solid" :d="key(104, 20)" />
-    <path class="hp-flow" :d="arrow(214, 50, 68, 50)" />
-    <path class="hp-solid" :d="key(160, 60)" />
-
-    <HelpStation table="/" code="-" :x="40" :y="112" :size="28" :label="t('help.me')" />
-    <path class="hp-card hp-lit" d="M80 112l-3 7 11-7" />
-    <rect class="hp-card hp-lit" x="72" y="92" width="56" height="20" rx="7" />
-    <path class="hp-on-accent" :d="lock(95, 100)" />
-    <path class="hp-flow" :d="arrow(132, 104, 212, 104)" />
-    <HelpStation table="/" code=">" :x="240" :y="112" :label="CALLS.otherCar" />
-    <path class="hp-dim" :d="arrow(132, 112, 166, 136)" />
-    <rect class="hp-card hp-faded" x="168" y="124" width="40" height="18" rx="9" />
-    <path class="hp-dim" :d="lock(184, 128)" />
-    <path class="hp-bad" d="M172 126l32 14m0-14l-32 14" />
+    <path class="hp-solid" :d="key(34, 42)" />
+    <HelpBox table="/" code="-" :x="40" :y="75" :label="t('help.me')" lit />
+    <path class="hp-flow" :d="arrow(64, 75, 216, 75)" />
+    <rect class="hp-card hp-lit" x="120" y="65" width="40" height="20" rx="7" />
+    <path class="hp-flow" :d="lock(135.5, 74)" />
+    <path class="hp-solid" :d="key(234, 42)" />
+    <HelpBox table="/" code=">" :x="240" :y="75" :label="CALLS.otherCar" />
   </HelpFrame>
 </template>

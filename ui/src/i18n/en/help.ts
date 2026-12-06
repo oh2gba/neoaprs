@@ -6,58 +6,51 @@ export const help = {
   "help.copied": "Copied",
   "help.me": "This station",
   "help.picture.object":
-    "A map with your car station and two objects you send, a repeater with its frequency and a meeting point; both appear on the maps of two other stations.",
+    "Your station sends an object, a repeater with its frequency, and it shows on the maps of the stations near you.",
   "help.picture.bulletin":
-    "One station sends a bulletin, BLN1, and the same message appears on the board of three other stations.",
+    "Your station sends a bulletin, BLN1, and it shows on the board of every station that hears it.",
   "help.picture.bulletingroup":
-    "One station sends a group bulletin, BLN3HAMS, to three stations: the two that show the group HAMS put it on their board, the third has picked other groups, hears it and shows nothing.",
-  "help.picture.beacon":
-    "Your station sends its position again and again, with a clock between the beacons, and appears on the map of the others.",
+    "Your station sends a group bulletin, BLN3HAMS, and it shows on the board of the stations that follow the group HAMS.",
+  "help.picture.beacon": "Your station sends its position every so often and shows on the map of the others.",
   "help.picture.path":
-    "Your packet goes from your car to a fill-in digipeater, WIDE1-1, then to a wide-area one, WIDE2-1: two hops before the other stations hear it.",
-  "help.picture.status":
-    "Your short status text, QRV 145.500, appears on the map of the other stations under your call.",
+    "Your packet goes out with the path WIDE1-1,WIDE2-1: a fill-in digipeater nearby repeats it first, then a wide-area one.",
+  "help.picture.status": "Your status, QRV 145.500, shows under your station on the map of the others.",
   "help.picture.range":
-    "A digipeater with its range circle: the stations inside the circle are heard through it, the stations outside it are not.",
+    "A car inside the digipeater's range reaches it, and the digipeater repeats the packet to another station in its range.",
   "help.picture.request":
-    "A station asks for local info, and your station answers with the object, which is otherwise not sent.",
+    "A station asks for local info, and your station answers with the object it keeps until asked.",
   "help.picture.ssid":
     "One call sign, YOURCALL, for three stations: the plain call is a house, -9 a car, -10 an iGate.",
-  "help.picture.symbol":
-    "A choice of symbols with the car picked, and the car on the map of another station under your call.",
+  "help.picture.symbol": "You pick the car among the symbols, and the others see a car on their map.",
   "help.picture.network":
     "The computer that runs NeoAPRS, connected over the network to a phone, a tablet and a laptop that open its page.",
-  "help.picture.accesskey": "A key typed once on a phone, which then stays logged in.",
-  "help.picture.igate": "A car's packet goes by radio to an iGate, which passes it to the internet, APRS-IS, and back.",
+  "help.picture.accesskey":
+    "The key is typed once on a phone; after that the phone opens the page and stays logged in.",
+  "help.picture.igate": "A car's packet goes by radio to an iGate, which passes it on to the internet, APRS-IS.",
   "help.picture.radius":
     "A map with the station in the middle: the detailed map reaches the circle around it, the world map the rest.",
-  "help.picture.position":
-    "A fixed station that stays at its place, and a station with a GPS that moves, with its beacons along the track.",
+  "help.picture.position": "A GPS gives your car its position, and the beacons follow it along the way.",
   "help.picture.digipeater":
-    "A car that cannot reach the wide-area digipeater directly asks for WIDE1-1 and is repeated by your station; the wide-area digipeater takes the WIDE2-1 that is left.",
+    "A car sends with WIDE1-1 in its path; your station repeats it with your call in its place, and the wide-area digipeater takes it on.",
   "help.picture.logs": "A log file that goes, attached, in an e-mail.",
-  "help.picture.beaconoff":
-    "With the beacon off the clock sends nothing, the beacons on the time line are empty; a press of the button still sends one.",
+  "help.picture.beaconoff": "Your station sends a beacon, waits the same time, and sends the next one.",
   "help.picture.internet":
-    "Stations that APRS-IS has within the map's radius come from the cloud to your map, one way only; nothing goes back.",
+    "APRS-IS sends the stations within your map's radius, and they show on your map with a dotted ring.",
   "help.picture.channels":
-    "A station heard on the radio, by waves, is tagged with the radio that heard it, Packet; one that came from the cloud, APRS-IS, has a dotted outline and its own tag.",
-  "help.picture.mercury":
-    "Your station and a distant one, far apart, with the signal going up and coming down between them: only a station with the same modem hears it.",
+    "A station heard by radio is tagged with the radio's kind, Packet; one from the internet is tagged APRS-IS and has a dotted ring.",
+  "help.picture.mercury": "Your Mercury signal goes up and comes down far away, at a station that has Mercury too.",
   "help.picture.scope":
-    "A distant station sends; the waterfall shows its frame as a block in the marked band, the newest at the top, and the receive level bar below stands in its good range.",
+    "A distant station sends: the waterfall shows its frame in the marked band, and the receive level stands in its good range.",
   "help.picture.tworadios":
-    "Your station with two radios: the packet radio reaches the car and the digipeater nearby along the ground, the Mercury radio reaches a distant station by the signal that goes up and comes down.",
-  "help.picture.gated":
-    "Three ways a packet reaches your radio: straight from a station, through a digipeater, and from the Internet through an iGate, the one this tick leaves out.",
-  "help.picture.dummy":
-    "Made-up stations in a dashed frame answer your station, and what your station sends does not go out: the waves are crossed out.",
+    "Your packet radio reaches a car nearby; your Mercury radio reaches a distant station by a signal that goes up and comes down.",
+  "help.picture.gated": "An iGate puts a packet from the internet, APRS-IS, on the air, and your radio hears it.",
+  "help.picture.dummy": "Made-up stations, in the dashed frame, hear your station and answer it.",
   "help.picture.notifications":
-    "A message from a station arrives, and this device plays a sound, the speaker, and shows a notification, the card.",
+    "A message from a station arrives, and this device plays a sound and shows a notification.",
   "help.picture.encrypt":
-    "Two stations give each other their keys. Then our locked message is read by the station that has the key, while a third station that hears it sees only the lock.",
+    "You and the other station hold each other's keys: your message goes out locked, and that station reads it.",
   "help.picture.qru":
-    "Your station asks for local info, and a server station answers with objects, a repeater and an event, which appear on your map.",
+    "Your station asks for local info, and a server station nearby answers with its objects, a repeater and an event.",
   "help.not_copied": "Not copied",
 
   "help.install.label": "App",

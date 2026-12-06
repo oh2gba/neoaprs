@@ -7,6 +7,7 @@ export const CALLS = {
   other: "Q1ABC",
   otherCar: "Q1ABC-9",
   digipeater: "Q2DIG-2",
+  nearDigipeater: "Q3DIG-1",
   fillIn: "WIDE1-1",
   wide: "WIDE2-1",
   repeater: "145.600",
@@ -14,4 +15,5 @@ export const CALLS = {
   igate: "Q7IGT-1",
   server: "Q1CLB",
   aprsIs: "APRS-IS",
+  gps: "GPS",
 } as const;

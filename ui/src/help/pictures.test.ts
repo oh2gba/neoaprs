@@ -8,7 +8,6 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { PICTURE_NAMES } from "@/help/names";
 import { PICTURES } from "@/help/pictures";
-import { CALLS } from "@/help/calls";
 import { setLocale, t } from "@/i18n";
 import { en } from "@/i18n/en";
 import { LOCALES } from "@/i18n/locales";
@@ -50,31 +49,71 @@ describe("the pictures of the (i) notes", () => {
     }
   });
 
-  it("draw the gated picture's words inside the frame in every language, and no call under the cloud", () => {
-    // A label is 10 px of the monospace font: 6 px a character, 10 px a wide one (CJK).
+  it("keep every label inside the frame and apart from the others, in every language", () => {
+    // A label is 10 px of the monospace font: 6 px a character, 10 px a wide one (CJK), from 8 px
+    // over its baseline to 2 under.
     const width = (text: string): number => [...text].reduce((sum, c) => sum + (c.charCodeAt(0) > 0x2e80 ? 10 : 6), 0);
-    // The cloud's own shape (M196 98 ...) reaches from y 57 down to y 98 and from x 18 to x 72 once moved.
-    const CLOUD_TOP = 57;
     try {
       for (const { code } of LOCALES) {
         setLocale(code);
-        const svg = mount(PICTURES.gated).find("svg.hp");
-        const cloudY = Number(
-          /translate\(-?\d+ (\d+)\)/.exec(svg.find("g[transform]").attributes("transform") ?? "")?.[1],
-        );
-        for (const label of svg.findAll("text.hp-label")) {
-          const x = Number(label.attributes("x"));
-          const y = Number(label.attributes("y"));
-          const w = width(label.text());
-          const left = label.classes("hp-label-start") ? x : x - w / 2;
-          expect([code, label.text(), left >= 0 && left + w <= 280 && y <= 150]).toEqual([code, label.text(), true]);
-          const inCloud = label.text() === CALLS.aprsIs;
-          const underCloud = left < 72 && left + w > 18 && y + 2 > cloudY + CLOUD_TOP;
-          expect([label.text(), !inCloud && underCloud && y < cloudY + 98]).toEqual([label.text(), false]);
+        for (const name of PICTURE_NAMES) {
+          const boxes = mount(PICTURES[name])
+            .findAll("text.hp-label")
+            .map((label) => {
+              const x = Number(label.attributes("x"));
+              const y = Number(label.attributes("y"));
+              const w = width(label.text());
+              const left = label.classes("hp-label-start") ? x : x - w / 2;
+              return { text: label.text(), left, right: left + w, top: y - 8, bottom: y + 2 };
+            });
+          for (const b of boxes) {
+            const inside = b.left >= 0 && b.right <= 280 && b.top >= 0 && b.bottom <= 150;
+            expect([code, name, b.text, inside]).toEqual([code, name, b.text, true]);
+          }
+          const apart = (a: (typeof boxes)[number], b: (typeof boxes)[number]): boolean =>
+            a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+          const clashes = boxes.flatMap((a, i) =>
+            boxes
+              .slice(i + 1)
+              .filter((b) => !apart(a, b))
+              .map((b) => `${a.text}|${b.text}`),
+          );
+          expect([code, name, clashes]).toEqual([code, name, []]);
         }
       }
     } finally {
       setLocale("en");
+    }
+  });
+
+  it("keep every box inside the frame", () => {
+    for (const name of PICTURE_NAMES) {
+      for (const rect of mount(PICTURES[name]).findAll("svg.hp > rect, svg.hp > g > rect")) {
+        const n = (attribute: string): number => Number(rect.attributes(attribute));
+        const inside = n("x") >= 0 && n("y") >= 0 && n("x") + n("width") <= 280 && n("y") + n("height") <= 150;
+        expect([name, inside]).toEqual([name, true]);
+      }
+    }
+  });
+
+  it("are each said in one or two short sentences, in every language", () => {
+    for (const locale of LOCALES) {
+      const messages = locale.messages as Record<string, unknown>;
+      for (const name of PICTURE_NAMES) {
+        const text = String(messages[`help.picture.${name}`]);
+        const sentences = text.match(/[.!?。](\s|$)/g)?.length ?? 0;
+        expect([locale.code, name, sentences <= 2 && text.length <= 145]).toEqual([locale.code, name, true]);
+      }
+    }
+  });
+
+  it("are each drawn in the shared frame under their own name", () => {
+    const files = sources.filter((s) => s.name.endsWith("Picture.vue"));
+    expect(files.length).toBe(PICTURE_NAMES.length);
+    for (const { name, text } of files) {
+      const own = /<HelpFrame name="([a-z]+)">/.exec(text)?.[1];
+      expect([name, own !== undefined && (PICTURE_NAMES as readonly string[]).includes(own)]).toEqual([name, true]);
+      expect([name, own]).toEqual([name, name.replace("Picture.vue", "").toLowerCase()]);
     }
   });
 
@@ -85,7 +124,7 @@ describe("the pictures of the (i) notes", () => {
         .map((text) => text.text());
       // The words are what our own station is called, in the page's language, and the tag of a radio of a kind.
       const own = [t("help.me"), t("channel.fm")];
-      expect(words.filter((word) => !own.includes(word) && !/^[A-Z0-9][A-Z0-9 .,-]*$/.test(word))).toEqual([]);
+      expect(words.filter((word) => !own.includes(word) && !/^[A-Z0-9][A-Z0-9 .,*-]*$/.test(word))).toEqual([]);
     }
   });
 

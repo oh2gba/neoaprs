@@ -7,59 +7,52 @@ export const help: Readonly<Record<keyof typeof en, Message>> = {
   "help.copied": "Copiato",
   "help.me": "Mia stazione",
   "help.picture.object":
-    "Una mappa con la tua stazione in auto e due oggetti che invii, un ripetitore con la sua frequenza e un punto di ritrovo; entrambi compaiono sulle mappe di altre due stazioni.",
+    "La tua stazione invia un oggetto, un ripetitore con la sua frequenza, e compare sulle mappe delle stazioni vicine.",
   "help.picture.bulletin":
-    "Una stazione invia un bollettino, BLN1, e lo stesso messaggio compare nella bacheca di altre tre stazioni.",
+    "La tua stazione invia un bollettino, BLN1, e compare nella bacheca di ogni stazione che lo riceve.",
   "help.picture.bulletingroup":
-    "Una stazione invia un bollettino di gruppo, BLN3HAMS, a tre stazioni: le due che mostrano il gruppo HAMS lo mettono nella loro bacheca, la terza ha scelto altri gruppi, lo ascolta e non mostra nulla.",
-  "help.picture.beacon":
-    "La tua stazione invia la sua posizione più volte, con un orologio tra un beacon e l’altro, e compare sulla mappa degli altri.",
+    "La tua stazione invia un bollettino di gruppo, BLN3HAMS, e compare nella bacheca delle stazioni che seguono il gruppo HAMS.",
+  "help.picture.beacon": "La tua stazione invia la sua posizione a intervalli e compare sulla mappa degli altri.",
   "help.picture.path":
-    "Il tuo pacchetto va dalla tua auto a un digipeater di riempimento, WIDE1-1, poi a uno ad ampia copertura, WIDE2-1: due salti prima che le altre stazioni lo ricevano.",
-  "help.picture.status":
-    "Il tuo breve testo di stato, QRV 145.500, compare sulla mappa delle altre stazioni sotto il tuo nominativo.",
+    "Il tuo pacchetto parte con il percorso WIDE1-1,WIDE2-1: prima lo ripete un digipeater di riempimento vicino, poi uno ad ampia copertura.",
+  "help.picture.status": "Il tuo stato, QRV 145.500, compare sotto la tua stazione sulla mappa degli altri.",
   "help.picture.range":
-    "Un digipeater con il suo cerchio di copertura: le stazioni dentro il cerchio si sentono tramite esso, quelle fuori no.",
+    "Un’auto entro la portata del digipeater lo raggiunge, e il digipeater ripete il pacchetto a un’altra stazione nella sua portata.",
   "help.picture.request":
-    "Una stazione chiede info locali e la tua stazione risponde con l’oggetto, che altrimenti non viene inviato.",
+    "Una stazione chiede info locali, e la tua stazione risponde con l’oggetto che tiene finché non viene chiesto.",
   "help.picture.ssid":
     "Un nominativo, YOURCALL, per tre stazioni: quello semplice è una casa, -9 un’auto, -10 un iGate.",
-  "help.picture.symbol":
-    "Una scelta di simboli con l’auto selezionata, e l’auto sulla mappa di un’altra stazione sotto il tuo nominativo.",
+  "help.picture.symbol": "Scegli l’auto tra i simboli, e gli altri vedono un’auto sulla loro mappa.",
   "help.picture.network":
     "Il computer su cui gira NeoAPRS, collegato in rete a un telefono, un tablet e un portatile che aprono la sua pagina.",
-  "help.picture.accesskey": "Una chiave digitata una volta su un telefono, che poi resta collegato.",
-  "help.picture.igate":
-    "Il pacchetto di un’auto va via radio a un iGate, che lo passa a internet, APRS-IS, e viceversa.",
+  "help.picture.accesskey":
+    "La chiave si digita una volta su un telefono; poi il telefono apre la pagina e resta connesso.",
+  "help.picture.igate": "Il pacchetto di un’auto va via radio a un iGate, che lo passa a internet, APRS-IS.",
   "help.picture.radius":
     "Una mappa con la stazione al centro: la mappa dettagliata arriva fino al cerchio intorno, la mappa del mondo per il resto.",
-  "help.picture.position":
-    "Una stazione fissa che resta al suo posto, e una stazione con GPS che si muove, con i suoi beacon lungo il percorso.",
+  "help.picture.position": "Un GPS dà alla tua auto la sua posizione, e i beacon la seguono lungo la strada.",
   "help.picture.digipeater":
-    "Un’auto che non raggiunge direttamente il digipeater ad ampia copertura chiede WIDE1-1 e viene ripetuta dalla tua stazione; il digipeater ad ampia copertura prende il WIDE2-1 che resta.",
+    "Un’auto trasmette con WIDE1-1; la tua stazione lo ripete col tuo nominativo al suo posto, e il digipeater ad ampia copertura lo porta oltre.",
   "help.picture.logs": "Un file di log che parte allegato a una mail.",
-  "help.picture.beaconoff":
-    "Con il beacon spento l’orologio non invia nulla, i beacon sulla linea del tempo sono vuoti; premere il pulsante ne invia comunque uno.",
+  "help.picture.beaconoff": "La tua stazione invia un beacon, aspetta sempre lo stesso tempo e invia il successivo.",
   "help.picture.internet":
-    "Le stazioni che APRS-IS ha entro il raggio della mappa arrivano dalla nuvola alla tua mappa, in un solo senso; nulla torna indietro.",
+    "APRS-IS invia le stazioni entro il raggio della tua mappa, e compaiono sulla tua mappa con un anello punteggiato.",
   "help.picture.channels":
-    "Una stazione sentita via radio, con le onde, porta l’etichetta della radio che l’ha sentita, Packet; una arrivata dalla nuvola, APRS-IS, ha un contorno punteggiato e una sua etichetta.",
+    "Una stazione sentita via radio porta l’etichetta del tipo di radio, Packet; una da internet porta APRS-IS e un anello punteggiato.",
   "help.picture.mercury":
-    "La tua stazione e una lontana, molto distanti; il segnale sale e ridiscende fra loro: solo una stazione con lo stesso modem lo sente.",
+    "Il tuo segnale Mercury sale e ridiscende molto lontano, presso una stazione che ha anche Mercury.",
   "help.picture.scope":
-    "Una stazione lontana trasmette; la cascata mostra il suo frame come un blocco nella banda segnata, il più recente in alto, e la barra del livello di ricezione sta nell’intervallo giusto.",
+    "Una stazione lontana trasmette: la cascata mostra il suo frame nella banda segnata, e il livello di ricezione sta nell’intervallo giusto.",
   "help.picture.tworadios":
-    "La tua stazione con due radio: la radio packet raggiunge l’auto e il digipeater vicini lungo il terreno, la radio Mercury raggiunge una stazione lontana con il segnale che sale e ridiscende.",
-  "help.picture.gated":
-    "Tre vie per cui un pacchetto arriva alla tua radio: direttamente da una stazione, tramite un digipeater, e da Internet tramite un iGate, quella che questa spunta tralascia.",
-  "help.picture.dummy":
-    "Stazioni inventate in una cornice tratteggiata rispondono alla tua stazione, e ciò che invia non esce: le onde sono barrate.",
+    "La tua radio packet raggiunge un’auto vicina; la tua radio Mercury una stazione lontana con un segnale che sale e ridiscende.",
+  "help.picture.gated": "Un iGate mette in aria un pacchetto da internet, APRS-IS, e la tua radio lo riceve.",
+  "help.picture.dummy": "Stazioni inventate, nella cornice tratteggiata, sentono la tua stazione e le rispondono.",
   "help.picture.notifications":
-    "Arriva un messaggio di una stazione, e questo dispositivo riproduce un suono, l’altoparlante, e mostra una notifica, la scheda.",
+    "Arriva un messaggio di una stazione, e questo dispositivo riproduce un suono e mostra una notifica.",
   "help.picture.encrypt":
-    "Due stazioni si scambiano le chiavi. Poi il nostro messaggio cifrato lo legge la stazione che ha la chiave, mentre una terza stazione che lo sente vede solo il lucchetto.",
+    "Tu e l’altra stazione avete ciascuno la chiave dell’altro: il tuo messaggio parte chiuso col lucchetto, e quella stazione lo legge.",
   "help.picture.qru":
-    "La tua stazione chiede info locali, e una stazione server risponde con oggetti, un ripetitore e un evento, che compaiono sulla tua mappa.",
+    "La tua stazione chiede info locali, e una stazione server vicina risponde con i suoi oggetti, un ripetitore e un evento.",
   "help.not_copied": "Non copiato",
 
   "help.install.label": "App",

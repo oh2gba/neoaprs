@@ -8,55 +8,49 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copied": "Kopioitu",
   "help.me": "Tämä asema",
   "help.picture.object":
-    "Kartta, jolla on autoasemasi ja kaksi lähettämääsi kohdetta, toistin taajuuksineen ja kokoontumispaikka; molemmat näkyvät kahden muun aseman kartoilla.",
+    "Asemasi lähettää kohteen, toistimen taajuuksineen, ja se näkyy lähellä olevien asemien kartoilla.",
   "help.picture.bulletin":
-    "Yksi asema lähettää tiedotteen, BLN1, ja sama viesti näkyy kolmen muun aseman ilmoitustaululla.",
+    "Asemasi lähettää tiedotteen, BLN1, ja se näkyy jokaisen sen kuulevan aseman ilmoitustaululla.",
   "help.picture.bulletingroup":
-    "Yksi asema lähettää ryhmätiedotteen, BLN3HAMS, kolmelle asemalle: kaksi, jotka näyttävät ryhmän HAMS, panevat sen taulullensa, kolmas on valinnut muita ryhmiä, kuulee sen eikä näytä mitään.",
-  "help.picture.beacon":
-    "Asemasi lähettää sijaintinsa yhä uudelleen, majakoiden välissä kello, ja näkyy muiden kartalla.",
+    "Asemasi lähettää ryhmätiedotteen, BLN3HAMS, ja se näkyy HAMS-ryhmää seuraavien asemien ilmoitustaululla.",
+  "help.picture.beacon": "Asemasi lähettää sijaintinsa aina välillä ja näkyy muiden kartalla.",
   "help.picture.path":
-    "Pakettisi kulkee autostasi täydentävälle digipeaterille, WIDE1-1, ja sieltä laajan alueen digipeaterille, WIDE2-1: kaksi hyppyä, ennen kuin muut asemat kuulevat sen.",
-  "help.picture.status": "Lyhyt tilaviestisi, QRV 145.500, näkyy muiden asemien kartalla kutsusi alla.",
+    "Pakettisi lähtee reitillä WIDE1-1,WIDE2-1: ensin lähellä oleva täydentävä digipeateri toistaa sen, sitten laajan alueen digipeateri.",
+  "help.picture.status": "Tilasi, QRV 145.500, näkyy asemasi alla muiden kartalla.",
   "help.picture.range":
-    "Digipeateri ja sen kuuluvuusympyrä: ympyrän sisällä olevat asemat kuullaan sen kautta, ulkopuoliset eivät.",
-  "help.picture.request": "Asema pyytää paikallista tietoa, ja asemasi vastaa kohteella, jota ei muuten lähetetä.",
+    "Digipeaterin kantaman sisällä oleva auto tavoittaa sen, ja digipeateri toistaa paketin toiselle kantamansa asemalle.",
+  "help.picture.request":
+    "Asema pyytää paikallista tietoa, ja asemasi vastaa kohteella, jota se pitää tallessa pyyntöön asti.",
   "help.picture.ssid": "Yksi kutsu, YOURCALL, kolmelle asemalle: pelkkä kutsu on talo, -9 auto, -10 iGate.",
-  "help.picture.symbol": "Symbolien valikoima, josta auto on valittu, ja auto toisen aseman kartalla kutsusi alla.",
+  "help.picture.symbol": "Valitset auton symboleista, ja muut näkevät auton kartallaan.",
   "help.picture.network":
     "NeoAPRS:ää ajava tietokone, joka on verkon kautta yhteydessä puhelimeen, tablettiin ja kannettavaan, jotka avaavat sen sivun.",
-  "help.picture.accesskey": "Puhelimeen kerran kirjoitettu avain, jonka jälkeen puhelin pysyy kirjautuneena.",
-  "help.picture.igate":
-    "Auton paketti kulkee radiotietä iGatelle, joka välittää sen Internetiin, APRS-IS:ään, ja takaisin.",
+  "help.picture.accesskey":
+    "Avain kirjoitetaan puhelimeen kerran; sen jälkeen puhelin avaa sivun ja pysyy kirjautuneena.",
+  "help.picture.igate": "Auton paketti kulkee radiolla iGatelle, joka välittää sen internetiin, APRS-IS:ään.",
   "help.picture.radius":
     "Kartta, jonka keskellä on asema: tarkka kartta ulottuu sen ympärillä olevaan ympyrään, maailmankartta loppuun.",
-  "help.picture.position":
-    "Kiinteä asema, joka pysyy paikallaan, ja GPS:llä varustettu asema, joka liikkuu majakoineen reitin varrella.",
+  "help.picture.position": "GPS antaa autollesi sen sijainnin, ja majakat seuraavat sitä matkan varrella.",
   "help.picture.digipeater":
-    "Auto, joka ei tavoita laajan alueen digipeateria suoraan, pyytää WIDE1-1:tä, ja asemasi toistaa sen; laajan alueen digipeateri ottaa jäljelle jääneen WIDE2-1:n.",
+    "Auto lähettää WIDE1-1 reitissään; asemasi toistaa sen kutsullasi sen tilalla, ja laajan alueen digipeateri vie sen eteenpäin.",
   "help.picture.logs": "Lokitiedosto, joka lähtee liitteenä sähköpostissa.",
-  "help.picture.beaconoff":
-    "Kun majakka on pois, kello ei lähetä mitään, aikajanan majakat ovat tyhjiä; napin painallus lähettää silti yhden.",
+  "help.picture.beaconoff": "Asemasi lähettää majakan, odottaa aina yhtä kauan ja lähettää seuraavan.",
   "help.picture.internet":
-    "Asemat, jotka APRS-IS:llä on kartan säteen sisällä, tulevat pilvestä kartallesi vain yhteen suuntaan; mitään ei lähde takaisin.",
+    "APRS-IS lähettää karttasi säteen sisällä olevat asemat, ja ne näkyvät kartallasi pisteviivarenkaan kanssa.",
   "help.picture.channels":
-    "Radiolla, radioaalloilla, kuultu asema saa sen kuulleen radion merkinnän, Packet; pilvestä, APRS-IS:stä, tullut asema on pisteviivareunainen ja sillä on oma merkintänsä.",
-  "help.picture.mercury":
-    "Oma asemasi ja kaukainen asema, kauas toisistaan; signaali nousee ylös ja tulee alas niiden välissä: vain samaa modeemia käyttävä asema kuulee sen.",
+    "Radiolla kuultu asema saa radion lajin merkinnän, Packet; internetistä tullut saa merkinnän APRS-IS ja pisteviivarenkaan.",
+  "help.picture.mercury": "Mercury-signaalisi nousee ylös ja tulee alas kaukana asemalla, jolla on myös Mercury.",
   "help.picture.scope":
-    "Kaukainen asema lähettää; vesiputous näyttää sen kehyksen lohkona merkityllä kaistalla, uusin ylimpänä, ja vastaanottotason palkki on alla hyvällä alueella.",
+    "Kaukainen asema lähettää: vesiputous näyttää sen kehyksen merkityllä kaistalla, ja vastaanottotaso on hyvällä alueella.",
   "help.picture.tworadios":
-    "Asemasi kahdella radiolla: packet-radio tavoittaa lähellä olevan auton ja digipeaterin maanpintaa pitkin, Mercury-radio kaukaisen aseman signaalilla, joka nousee ylös ja tulee alas.",
-  "help.picture.gated":
-    "Kolme tietä, joita paketti tulee radioosi: suoraan asemalta, digipeaterin kautta ja Internetistä iGaten kautta, jonka tämä rasti jättää pois.",
-  "help.picture.dummy":
-    "Katkoviivakehyksessä olevat keksityt asemat vastaavat asemallesi, eikä asemasi lähettämä lähde ilmaan: aallot on yliviivattu.",
-  "help.picture.notifications":
-    "Asemalta tulee viesti, ja tämä laite soittaa äänen, kaiuttimen, ja näyttää ilmoituksen, kortin.",
+    "Packet-radiosi tavoittaa lähellä olevan auton; Mercury-radiosi kaukaisen aseman signaalilla, joka nousee ylös ja tulee alas.",
+  "help.picture.gated": "iGate lähettää internetistä, APRS-IS:stä, tulleen paketin radiotielle, ja radiosi kuulee sen.",
+  "help.picture.dummy": "Keksityt asemat katkoviivakehyksessä kuulevat asemasi ja vastaavat sille.",
+  "help.picture.notifications": "Asemalta tulee viesti, ja tämä laite soittaa äänen ja näyttää ilmoituksen.",
   "help.picture.encrypt":
-    "Kaksi asemaa antaa toisilleen avaimensa. Sen jälkeen lukitun viestimme lukee asema, jolla on avain, kun taas kolmas asema, joka sen kuulee, näkee vain lukon.",
+    "Sinulla ja toisella asemalla on toistenne avaimet: viestisi lähtee lukittuna, ja se asema lukee sen.",
   "help.picture.qru":
-    "Asemasi pyytää paikallista tietoa, ja palvelinasema vastaa kohteilla, toistimella ja tapahtumalla, jotka näkyvät kartallasi.",
+    "Asemasi pyytää paikallista tietoa, ja lähellä oleva palvelinasema vastaa kohteillaan, toistimella ja tapahtumalla.",
   "help.not_copied": "Ei kopioitu",
 
   "help.install.label": "Sovellus",

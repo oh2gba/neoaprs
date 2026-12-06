@@ -1,28 +1,31 @@
 <script setup lang="ts">
-// Where the position comes from: fixed (a station that stays put) or GPS (a moving station,
-// the beacon at the turns).
-import { waves } from "@/help/draw";
+// The position from a GPS: the GPS gives this station, a car, its position, and the beacons
+// follow it along its way on the map.
+import { CALLS } from "@/help/calls";
+import { arrow } from "@/help/draw";
+import { t } from "@/i18n";
+import HelpBox from "@/help/HelpBox.vue";
 import HelpFrame from "@/help/HelpFrame.vue";
-import HelpSymbol from "@/help/HelpSymbol.vue";
+import HelpMap from "@/help/HelpMap.vue";
 
 const track = [
-  [168, 118],
-  [190, 104],
-  [214, 98],
-  [232, 78],
-  [238, 52],
+  [212, 108],
+  [226, 96],
+  [236, 80],
+  [248, 66],
+  [258, 50],
 ];
 </script>
 
 <template>
   <HelpFrame name="position">
-    <path class="hp-card hp-dash" d="M126 10V140" />
-    <HelpSymbol table="/" code="-" :x="64" :y="76" :size="34" />
-    <path class="hp-flow" :d="waves(84, 76, 0, 3, 8, 6)" />
-    <path class="hp-dim hp-dash" d="M168 118Q214 124 220 98T238 52" />
-    <circle v-for="p in track" :key="p.join()" class="hp-fill" :cx="p[0]" :cy="p[1]" r="3.5" />
-    <HelpSymbol table="/" code=">" :x="248" :y="38" :size="26" />
-    <HelpSymbol table="\" code="S" :x="168" :y="28" :size="24" />
-    <path class="hp-dim hp-dash" d="M180 34L238 40" />
+    <HelpBox table="\" code="S" :x="40" :y="75" :label="CALLS.gps" />
+    <path class="hp-flow" :d="arrow(64, 75, 116, 75)" />
+    <HelpBox table="/" code=">" :x="140" :y="75" :label="t('help.me')" lit />
+    <path class="hp-flow" :d="arrow(164, 75, 194, 75)" />
+    <HelpMap :x="200" :y="28" :w="72" :h="94">
+      <path class="hp-dim hp-dash" d="M212 108Q232 98 236 80T258 50" />
+      <circle v-for="p in track" :key="p.join()" class="hp-fill" :cx="p[0]" :cy="p[1]" r="3.5" />
+    </HelpMap>
   </HelpFrame>
 </template>

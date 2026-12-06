@@ -1,26 +1,25 @@
 <script setup lang="ts">
-// The HF radio's scope: a distant station sends (waves); the waterfall shows its frame as a
-// block in the marked band at the top over faint noise specks, with the receive level below as
-// a bar in the good range.
+// The HF radio's scope: a distant station sends; the waterfall shows its frame as a block in the
+// marked band at the top, and the receive level under it stands in the good range.
 import { CALLS } from "@/help/calls";
-import { waves } from "@/help/draw";
+import { arrow } from "@/help/draw";
+import HelpBox from "@/help/HelpBox.vue";
 import HelpFrame from "@/help/HelpFrame.vue";
-import HelpStation from "@/help/HelpStation.vue";
 
-const noise = "M30 64h6M52 86h5M70 72h4M88 94h6M128 90h4M156 96h5M188 66h6M206 84h4M226 74h5M246 92h6";
-const band = "M110 50v52M170 50v52";
+const noise = "M100 52h6M118 76h5M132 64h4M104 86h6M224 70h6M238 84h4M252 58h5M232 48h6";
+const band = "M150 34v56M210 34v56";
 </script>
 
 <template>
   <HelpFrame name="scope">
-    <HelpStation table="/" code="-" :x="244" :y="18" :size="26" :label="CALLS.other" />
-    <path class="hp-flow" :d="waves(228, 18, 180, 2, 8, 5)" />
-    <rect class="hp-frame" x="20" y="50" width="240" height="52" rx="3" />
+    <HelpBox table="/" code="-" :x="40" :y="62" :label="CALLS.other" />
+    <path class="hp-flow" :d="arrow(64, 62, 84, 62)" />
+    <rect class="hp-frame" x="90" y="30" width="180" height="64" rx="3" />
     <path class="hp-dim hp-dash" :d="band" />
     <path class="hp-dim" :d="noise" />
-    <rect class="hp-wash" x="110" y="54" width="60" height="24" />
-    <rect class="hp-frame" x="20" y="116" width="240" height="14" rx="3" />
-    <rect class="hp-ok" x="80" y="116" width="90" height="14" rx="3" />
-    <path class="hp-lit" d="M120 112v22" />
+    <rect class="hp-wash" x="150" y="34" width="60" height="22" />
+    <rect class="hp-frame" x="90" y="110" width="180" height="14" rx="3" />
+    <rect class="hp-ok" x="130" y="110" width="90" height="14" rx="3" />
+    <path class="hp-lit" d="M175 106v22" />
   </HelpFrame>
 </template>

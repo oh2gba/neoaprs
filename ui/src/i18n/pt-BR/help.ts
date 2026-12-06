@@ -8,57 +8,49 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copied": "Copiado",
   "help.me": "Esta estação",
   "help.picture.object":
-    "Um mapa com a sua estação no carro e dois objetos que você envia, um repetidor com a sua frequência e um ponto de encontro; os dois aparecem nos mapas de outras duas estações.",
-  "help.picture.bulletin":
-    "Uma estação envia um boletim, BLN1, e a mesma mensagem aparece no mural de outras três estações.",
+    "A sua estação envia um objeto, uma repetidora com sua frequência, e ele aparece nos mapas das estações próximas.",
+  "help.picture.bulletin": "A sua estação envia um boletim, BLN1, e ele aparece no mural de cada estação que o ouve.",
   "help.picture.bulletingroup":
-    "Uma estação envia um boletim de grupo, BLN3HAMS, para três estações: as duas que exibem o grupo HAMS o põem no mural, a terceira escolheu outros grupos, recebe o boletim e não exibe nada.",
-  "help.picture.beacon":
-    "A sua estação envia a posição repetidamente, com um relógio entre as balizas, e aparece no mapa dos outros.",
+    "A sua estação envia um boletim de grupo, BLN3HAMS, e ele aparece no mural das estações que seguem o grupo HAMS.",
+  "help.picture.beacon": "A sua estação envia a posição de tempos em tempos e aparece no mapa dos outros.",
   "help.picture.path":
-    "O seu pacote vai do seu carro até um digipeater de preenchimento, WIDE1-1, e depois a um de área ampla, WIDE2-1: dois saltos antes de as outras estações o receberem.",
-  "help.picture.status":
-    "O seu texto de status curto, QRV 145.500, aparece no mapa das outras estações abaixo do seu indicativo.",
+    "O seu pacote sai com o caminho WIDE1-1,WIDE2-1: primeiro um digipeater de preenchimento próximo o repete, depois um de área ampla.",
+  "help.picture.status": "O seu status, QRV 145.500, aparece abaixo da sua estação no mapa dos outros.",
   "help.picture.range":
-    "Um digipeater com o seu círculo de alcance: as estações dentro do círculo são ouvidas por meio dele, as de fora não.",
+    "Um carro dentro do alcance do digipeater chega até ele, e o digipeater repete o pacote para outra estação no seu alcance.",
   "help.picture.request":
-    "Uma estação pede info local e a sua estação responde com o objeto, que de outra forma não é enviado.",
+    "Uma estação pede info local, e a sua estação responde com o objeto que guarda até ser pedido.",
   "help.picture.ssid": "Um indicativo, YOURCALL, para três estações: o simples é uma casa, -9 um carro, -10 um iGate.",
-  "help.picture.symbol":
-    "Uma escolha de símbolos com o carro selecionado, e o carro no mapa de outra estação sob o seu indicativo.",
+  "help.picture.symbol": "Você escolhe o carro entre os símbolos, e os outros veem um carro no mapa deles.",
   "help.picture.network":
     "O computador que roda o NeoAPRS, ligado pela rede a um celular, um tablet e um notebook que abrem a sua página.",
-  "help.picture.accesskey": "Uma chave digitada uma vez em um celular, que depois continua conectado.",
-  "help.picture.igate": "O pacote de um carro vai por rádio a um iGate, que o passa à internet, APRS-IS, e vice-versa.",
+  "help.picture.accesskey":
+    "A chave é digitada uma vez num telefone; depois o telefone abre a página e continua conectado.",
+  "help.picture.igate": "O pacote de um carro vai pelo rádio até um iGate, que o passa para a internet, APRS-IS.",
   "help.picture.radius":
     "Um mapa com a estação no meio: o mapa detalhado chega até o círculo ao redor, o mapa-múndi o resto.",
-  "help.picture.position":
-    "Uma estação fixa que fica no lugar, e uma estação com GPS que se move, com seus beacons ao longo do trajeto.",
+  "help.picture.position": "Um GPS dá ao seu carro a posição dele, e as balizas o seguem pelo caminho.",
   "help.picture.digipeater":
-    "Um carro que não alcança diretamente o digipeater de área ampla pede WIDE1-1 e é repetido pela sua estação; o digipeater de área ampla pega o WIDE2-1 que sobra.",
+    "Um carro transmite com WIDE1-1 no caminho; sua estação o repete com seu indicativo no lugar, e o digipeater de área ampla o leva adiante.",
   "help.picture.logs": "Um arquivo de log que vai anexado a um e-mail.",
-  "help.picture.beaconoff":
-    "Com o beacon desligado o relógio não envia nada, os beacons da linha do tempo estão vazios; apertar o botão ainda envia um.",
+  "help.picture.beaconoff": "A sua estação envia uma baliza, espera sempre o mesmo tempo e envia a seguinte.",
   "help.picture.internet":
-    "As estações que o APRS-IS tem dentro do raio do mapa chegam da nuvem ao seu mapa, em um só sentido; nada volta.",
+    "O APRS-IS envia as estações dentro do raio do seu mapa, e elas aparecem no seu mapa com um anel pontilhado.",
   "help.picture.channels":
-    "Uma estação ouvida pelo rádio, com ondas, leva a etiqueta do rádio que a ouviu, Packet; uma que veio da nuvem, APRS-IS, tem contorno pontilhado e etiqueta própria.",
-  "help.picture.mercury":
-    "Sua estação e uma distante, muito afastadas; o sinal sobe e volta a descer entre elas: só uma estação com o mesmo modem o ouve.",
+    "Uma estação ouvida pelo rádio leva a etiqueta do tipo de rádio, Packet; uma da internet leva APRS-IS e um anel pontilhado.",
+  "help.picture.mercury": "O seu sinal Mercury sobe e volta a descer bem longe, numa estação que também tem Mercury.",
   "help.picture.scope":
-    "Uma estação distante transmite; a cascata mostra seu quadro como um bloco na banda marcada, o mais recente no alto, e a barra do nível de recepção fica na faixa boa.",
+    "Uma estação distante transmite: a cascata mostra seu quadro na banda marcada, e o nível de recepção fica na faixa boa.",
   "help.picture.tworadios":
-    "Sua estação com dois rádios: o rádio packet alcança o carro e o digipeater próximos rente ao chão, o rádio Mercury alcança uma estação distante pelo sinal que sobe e volta a descer.",
-  "help.picture.gated":
-    "Três caminhos pelos quais um pacote chega ao seu rádio: direto de uma estação, por um digipeater, e da Internet por um iGate, o que esta caixa deixa de fora.",
-  "help.picture.dummy":
-    "Estações inventadas num quadro tracejado respondem à sua estação, e o que ela envia não sai: as ondas estão riscadas.",
+    "O seu rádio packet alcança um carro próximo; o seu rádio Mercury, uma estação distante por um sinal que sobe e volta a descer.",
+  "help.picture.gated": "Um iGate põe no ar um pacote vindo da internet, APRS-IS, e o seu rádio o ouve.",
+  "help.picture.dummy": "Estações inventadas, no quadro tracejado, ouvem a sua estação e lhe respondem.",
   "help.picture.notifications":
-    "Chega uma mensagem de uma estação, e este dispositivo toca um som, o alto-falante, e mostra uma notificação, o cartão.",
+    "Chega uma mensagem de uma estação, e este dispositivo toca um som e mostra uma notificação.",
   "help.picture.encrypt":
-    "Duas estações trocam suas chaves. Depois, nossa mensagem trancada é lida pela estação que tem a chave, enquanto uma terceira que a ouvir vê só o cadeado.",
+    "Você e a outra estação têm cada um a chave do outro: a sua mensagem sai trancada, e essa estação a lê.",
   "help.picture.qru":
-    "Sua estação pede info local, e uma estação servidora responde com objetos, uma repetidora e um evento, que aparecem no seu mapa.",
+    "A sua estação pede info local, e uma estação servidora próxima responde com seus objetos, uma repetidora e um evento.",
   "help.not_copied": "Não copiado",
 
   "help.install.label": "Aplicativo",

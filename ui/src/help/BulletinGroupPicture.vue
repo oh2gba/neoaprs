@@ -1,36 +1,32 @@
 <script setup lang="ts">
-// How a group bulletin works: one station sends BLN3HAMS and all three stations hear it; the
-// two following the group HAMS show it on their board, the third shows nothing.
+// A group bulletin: this station sends BLN3HAMS, and the stations that follow the group HAMS show it
+// on their board.
+import { CALLS } from "@/help/calls";
+import { arrow } from "@/help/draw";
 import { t } from "@/i18n";
+import HelpBox from "@/help/HelpBox.vue";
 import HelpFrame from "@/help/HelpFrame.vue";
 import HelpLabel from "@/help/HelpLabel.vue";
-import HelpStation from "@/help/HelpStation.vue";
-import { arrow, waves } from "@/help/draw";
+import HelpPill from "@/help/HelpPill.vue";
 
-/** The three stations that hear it; those following the group show it and carry its name. */
+const BULLETIN = "BLN3HAMS";
 const boards = [
-  { y: 8, shown: true, group: "HAMS", code: ">" },
-  { y: 56, shown: false, group: "", code: "-" },
-  { y: 104, shown: true, group: "HAMS", code: ">" },
+  { y: 40, from: 70, to: 44, code: "-", call: CALLS.other },
+  { y: 108, from: 80, to: 104, code: ">", call: CALLS.otherCar },
 ];
 </script>
 
 <template>
   <HelpFrame name="bulletingroup">
-    <HelpStation table="/" code="-" :x="44" :y="56" :size="30" :label="t('help.me')" />
-    <path class="hp-flow" :d="waves(62, 56, 0, 2, 8, 5)" />
-    <rect class="hp-card hp-lit" x="9" y="92" width="54" height="40" rx="5" />
-    <HelpLabel :x="36" :y="105" text="BLN3HAMS" />
-    <path class="hp-dim" d="M16 114h40M16 124h28" />
+    <HelpPill :x="40" :y="30" :text="BULLETIN" />
+    <HelpBox table="/" code="-" :x="40" :y="75" :label="t('help.me')" lit />
     <template v-for="board in boards" :key="board.y">
-      <path class="hp-flow" :d="arrow(80, 56, 112, board.y + 18)" />
-      <HelpStation table="/" :code="board.code" :x="126" :y="board.y + 18" :size="24" :label="board.group" />
-      <rect v-if="board.shown" class="hp-card hp-lit" :x="148" :y="board.y" width="128" height="36" rx="5" />
-      <rect v-else class="hp-card hp-dim hp-dash" :x="148" :y="board.y" width="128" height="36" rx="5" />
-      <template v-if="board.shown">
-        <HelpLabel :x="156" :y="board.y + 14" text="BLN3HAMS" start />
-        <path class="hp-dim" :d="`M156 ${board.y + 22}h104M156 ${board.y + 29}h64`" />
-      </template>
+      <path class="hp-flow" :d="arrow(64, board.from, 124, board.to)" />
+      <HelpBox table="/" :code="board.code" :x="150" :y="board.y" :label="board.call" />
+      <path class="hp-dim" :d="arrow(174, board.y, 184, board.y, 4)" />
+      <rect class="hp-card hp-lit" x="188" :y="board.y - 15" width="84" height="30" rx="5" />
+      <HelpLabel :x="196" :y="board.y - 3" :text="BULLETIN" start />
+      <path class="hp-dim" :d="`M196 ${board.y + 4}h66M196 ${board.y + 10}h44`" />
     </template>
   </HelpFrame>
 </template>

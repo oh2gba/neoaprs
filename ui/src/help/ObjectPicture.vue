@@ -1,32 +1,21 @@
 <script setup lang="ts">
-// What an object is: our map with a car station (us) and two objects we send, a repeater with
-// its frequency and a meeting point; arrows take them to the maps of two other stations.
+// An object: this station sends a repeater with its frequency, and it shows on the map of the
+// stations near it.
 import { CALLS } from "@/help/calls";
+import { arrow } from "@/help/draw";
 import { t } from "@/i18n";
+import HelpBox from "@/help/HelpBox.vue";
 import HelpFrame from "@/help/HelpFrame.vue";
 import HelpMap from "@/help/HelpMap.vue";
 import HelpStation from "@/help/HelpStation.vue";
-import HelpSymbol from "@/help/HelpSymbol.vue";
-import { arrow, waves } from "@/help/draw";
-
-const others = [14, 82];
 </script>
 
 <template>
   <HelpFrame name="object">
-    <HelpMap :x="3" :y="12" :w="170" :h="126">
-      <HelpStation table="/" code=">" :x="44" :y="96" :label="t('help.me')" />
-      <path class="hp-flow" :d="waves(60, 96, -20, 2, 8, 5)" />
-      <HelpStation table="/" code="r" :x="112" :y="48" :label="CALLS.repeater" />
-      <HelpStation table="\" code=";" :x="140" :y="102" />
+    <HelpBox table="/" code="-" :x="40" :y="75" :label="t('help.me')" lit />
+    <path class="hp-flow" :d="arrow(64, 75, 120, 75)" />
+    <HelpMap :x="126" :y="20" :w="146" :h="110">
+      <HelpStation table="/" code="r" :x="199" :y="68" :size="28" :label="CALLS.repeater" />
     </HelpMap>
-    <template v-for="y in others" :key="y">
-      <path class="hp-flow" :d="arrow(176, 75, 202, y + 28)" />
-      <HelpMap :x="204" :y="y" :w="73" :h="56">
-        <HelpSymbol table="/" code="-" :x="220" :y="y + 38" :size="18" />
-        <HelpSymbol table="/" code="r" :x="244" :y="y + 20" :size="18" />
-        <HelpSymbol table="\" code=";" :x="262" :y="y + 38" :size="18" />
-      </HelpMap>
-    </template>
   </HelpFrame>
 </template>

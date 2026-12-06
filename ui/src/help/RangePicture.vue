@@ -1,36 +1,19 @@
 <script setup lang="ts">
-// A digipeater's range: the circle it reaches; stations inside are heard through it (solid
-// line), those outside are not (dashed line, crossed).
+// A digipeater's range: inside it (the wash), a car's packet reaches the digipeater, which
+// repeats it to another station in its range.
 import { CALLS } from "@/help/calls";
+import { arrow } from "@/help/draw";
+import HelpBox from "@/help/HelpBox.vue";
 import HelpFrame from "@/help/HelpFrame.vue";
-import HelpLabel from "@/help/HelpLabel.vue";
-import HelpStation from "@/help/HelpStation.vue";
-
-const inside = [
-  { code: "-", x: 98, y: 52 },
-  { code: ">", x: 190, y: 108 },
-  { code: "-", x: 98, y: 114 },
-];
-const outside = [
-  { code: ">", x: 256, y: 36 },
-  { code: "-", x: 26, y: 100 },
-];
 </script>
 
 <template>
   <HelpFrame name="range">
-    <circle class="hp-wash" cx="140" cy="80" r="58" />
-    <template v-for="s in inside" :key="s.x">
-      <path class="hp-ok" :d="`M140 80L${s.x} ${s.y}`" />
-      <HelpStation table="/" :code="s.code" :x="s.x" :y="s.y" :size="22" />
-    </template>
-    <template v-for="s in outside" :key="s.x">
-      <path class="hp-dim hp-dash" :d="`M140 80L${s.x} ${s.y}`" />
-      <HelpStation table="/" :code="s.code" :x="s.x" :y="s.y" :size="22" faded />
-      <path class="hp-bad" :d="`M${s.x - 5} ${s.y + 17}l10 10m0-10l-10 10`" />
-    </template>
-    <rect class="hp-card" x="125" y="65" width="30" height="30" rx="6" />
-    <HelpStation table="/" code="#" :x="140" :y="80" :size="28" />
-    <HelpLabel :x="140" :y="13" :text="CALLS.digipeater" />
+    <ellipse class="hp-wash" cx="140" cy="75" rx="134" ry="68" />
+    <HelpBox table="/" code=">" :x="50" :y="75" :label="CALLS.otherCar" />
+    <path class="hp-flow" :d="arrow(74, 75, 116, 75)" />
+    <HelpBox table="2" code="#" :x="140" :y="75" :label="CALLS.digipeater" lit />
+    <path class="hp-flow" :d="arrow(164, 75, 206, 75)" />
+    <HelpBox table="/" code="-" :x="230" :y="75" :label="CALLS.other" />
   </HelpFrame>
 </template>
