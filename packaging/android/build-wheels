@@ -7,7 +7,7 @@
 # NeoAPRS's own wheel; the pure wheels as PyPI has them; tornado and sgp4 as pure wheels (their C
 # speed-ups are optional); pydantic-core for each ABI from its source with maturin and the Android NDK
 # (ANDROID_NDK_HOME or ANDROID_NDK_LATEST_HOME), linked against the libpython of Chaquopy's Python
-# (Maven Central). cryptography and its cffi are left out: nothing the app runs needs them.
+# (Maven Central). Every file from PyPI is checked against uv.lock's hashes. cryptography and its cffi are left out: nothing the app runs needs them.
 # NEOAPRS_ANDROID_NO_RUST=1 leaves pydantic-core out (a check of the rest without the NDK).
 case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac
 set -euo pipefail
@@ -30,24 +30,32 @@ mkdir -p "$WHEELS" "$WORK"
 (cd "$ROOT" && uv build --wheel --out-dir "$WHEELS" >/dev/null)
 version="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' "$ROOT/neoaprs/__init__.py")"
 
-uv export --project "$ROOT" --frozen --no-dev --no-emit-project --no-hashes --no-header --no-annotate \
-    | sed 's/ *;.*//' > "$WORK/locked.txt"
-pinned() { grep -i "^$1==" "$WORK/locked.txt" | head -n 1; }
+uv export --project "$ROOT" --frozen --no-dev --no-emit-project --no-header --no-annotate > "$WORK/hashed.txt"
+grep -v '^ ' "$WORK/hashed.txt" | sed 's/ *[;\\].*//' > "$WORK/locked.txt"
+# The named packages of uv.lock with their hashes, for pip's --require-hashes; the markers are the build machine's.
+hashed() {
+    awk -v names=" $* " '/^[^ ]/ { split($1, p, "=="); keep = index(names, " " p[1] " ") > 0; sub(/ *;[^\\]*/, " ") } keep' \
+        "$WORK/hashed.txt"
+}
 : > "$OUT/requirements.txt"
+pure=()
 while IFS= read -r line; do
     name="${line%%==*}"
     case " $LEFT_OUT " in *" $name "*) continue ;; esac
     echo "$line" >> "$OUT/requirements.txt"
     case " $BUILT_HERE " in *" $name "*) continue ;; esac
-    $PIP download --quiet --no-deps --only-binary=:all: --dest "$WHEELS" "$line"
+    pure+=("$name")
 done < "$WORK/locked.txt"
+hashed "${pure[@]}" > "$WORK/pure.txt"
+$PIP download --quiet --no-deps --only-binary=:all: --require-hashes --dest "$WHEELS" -r "$WORK/pure.txt"
 echo "neoaprs==$version" >> "$OUT/requirements.txt"
 for wheel in "$WHEELS"/*.whl; do
     case "$wheel" in *-none-any.whl) ;; *) echo "build-wheels: $wheel is not a pure wheel"; exit 1 ;; esac
 done
 
+hashed tornado sgp4 > "$WORK/built.txt"
 TORNADO_EXTENSION=0 PYTHON_SGP4_COMPILE=never \
-    $PIP wheel --quiet --no-deps --no-binary=:all: --wheel-dir "$WHEELS" "$(pinned tornado)" "$(pinned sgp4)"
+    $PIP wheel --quiet --no-deps --no-binary=:all: --require-hashes --wheel-dir "$WHEELS" -r "$WORK/built.txt"
 
 if [ "${NEOAPRS_ANDROID_NO_RUST:-}" = "1" ]; then
     sed -i '/^pydantic-core==/d' "$OUT/requirements.txt"
@@ -59,8 +67,8 @@ fi
 NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}"
 [ -d "$NDK" ] || { echo "build-wheels: the Android NDK is needed (ANDROID_NDK_HOME)"; exit 1; }
 TOOLS="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-core="$(pinned pydantic-core)"
-$PIP download --quiet --no-deps --no-binary=:all: --dest "$WORK" "$core"
+hashed pydantic-core > "$WORK/core.txt"
+$PIP download --quiet --no-deps --no-binary=:all: --require-hashes --dest "$WORK" -r "$WORK/core.txt"
 tar -xzf "$WORK"/pydantic_core-*.tar.gz -C "$WORK"
 source_dir="$(ls -d "$WORK"/pydantic_core-*/)"
 curl -fsSL -o "$WORK/stdlib.zip" "$MAVEN/target-$PYTHON_TARGET-stdlib.zip"

@@ -10,7 +10,7 @@ from dataclasses import replace
 
 from neoaprs.claims import PORT_KINDS, Claims
 from neoaprs.cli.redaction import shown_value
-from neoaprs import pairsetting
+from neoaprs import androidbt, pairsetting
 from neoaprs.coded import CodedError
 from neoaprs.config import BY_KEY, EMAIL_RADIO, Config, SettingError, radio_key_of
 from neoaprs.configlayers import MASK, MASKED_KEYS
@@ -37,6 +37,8 @@ log = logging.getLogger("neoaprs.web")
 SHOWN_VALUE = 200  # longest value a log line shows
 ALERT_COMMAND = "messages/alert_command"
 ALERT_POPUP = "messages/alert_popup"
+# Any app on a phone could reach a command the daemon runs, so the Android app runs none.
+NOT_ON_ANDROID = frozenset({ALERT_COMMAND, "messages/alert_command_on"})
 
 
 def shown(key: str, value: str) -> str:
@@ -55,7 +57,11 @@ def local_only(key: str) -> bool:
 
 
 def refuse_from_afar(conn: Connection, keys: Iterable[str]) -> None:
-    """Raise SettingError for the first LOCAL_ONLY key when the page is not on this computer."""
+    """Raise SettingError for the first LOCAL_ONLY key when the page is not on this computer, and on Android for
+    the alert command whatever the page."""
+    keys = list(keys)
+    if androidbt.on_android() and (key := next((k for k in keys if k in NOT_ON_ANDROID), None)) is not None:
+        raise SettingError(key, "setting.local_only", {}, f"{key}: the Android app runs no command")
     if conn.local:
         return
     key = next((k for k in keys if local_only(k)), None)

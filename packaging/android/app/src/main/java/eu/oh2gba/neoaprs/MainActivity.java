@@ -12,13 +12,18 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Base64;
 import android.view.WindowInsets;
 import android.window.OnBackInvokedDispatcher;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.IOException;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,10 +31,14 @@ import java.util.List;
 public class MainActivity extends Activity {
     private static final long LOOK_EVERY_MS = 300;
     private static final int ASKED = 1;
+    private static final int SAVED = 2;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable look = this::look;
     private WebView web;
-    private boolean loaded = false;
+    private NeoService.Page shown = null;
+    private boolean forgetHistory = false;
+    private byte[] toSave = null;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -40,12 +49,14 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        web.addJavascriptInterface(new Saver(), "NeoApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
-                if ("127.0.0.1".equals(url.getHost()) || "localhost".equals(url.getHost())) {
-                    return false;
+                NeoService.Page page = shown;
+                if (page != null && sameOrigin(url, Uri.parse(page.url))) {
+                    return false; // the token's cookie goes to no other port of the loopback
                 }
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, url)); // the manual, GitHub: the phone's browser
@@ -53,6 +64,14 @@ public class MainActivity extends Activity {
                     android.util.Log.i(NeoService.TAG, "no app opens " + url);
                 }
                 return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (forgetHistory) {
+                    forgetHistory = false;
+                    view.clearHistory(); // Back never leads to the page of an earlier run
+                }
             }
         });
         // Android 15 draws the app under the system bars: the page keeps clear of them
@@ -63,18 +82,30 @@ public class MainActivity extends Activity {
             }
             return insets;
         });
-        setContentView(web);
-        if (state != null) {
-            web.restoreState(state);
-            loaded = web.getUrl() != null;
-        }
+        setContentView(web); // no saved state: after a new process the page is loaded once the new daemon answers
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         }
         askForPermissions();
-        startService();
-        showWhenUp();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        startService(); // again: a daemon that has ended starts anew when the app is opened
+        look();
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(look);
+        super.onPause();
+    }
+
+    private static boolean sameOrigin(Uri url, Uri page) {
+        return "http".equals(url.getScheme()) && page.getHost() != null && page.getHost().equals(url.getHost())
+                && page.getPort() == url.getPort();
     }
 
     private void startService() {
@@ -107,16 +138,69 @@ public class MainActivity extends Activity {
         startService(); // the service takes the connected-device type once Nearby devices is allowed
     }
 
-    private void showWhenUp() {
-        if (loaded) {
+    /** Loads the page of each new daemon, with its token as a cookie, once it answers. */
+    private void look() {
+        handler.removeCallbacks(look);
+        NeoService.Page page = NeoService.page;
+        if (page != null && page != shown) {
+            shown = page;
+            CookieManager cookies = CookieManager.getInstance();
+            cookies.setAcceptCookie(true);
+            String cookie = NeoService.APP_COOKIE + "=" + page.token + "; Path=/; HttpOnly; SameSite=Strict";
+            cookies.setCookie(page.url, cookie, done -> {
+                if (shown == page && !isDestroyed()) {
+                    forgetHistory = true;
+                    web.loadUrl(page.url);
+                }
+            });
+        }
+        handler.postDelayed(look, LOOK_EVERY_MS);
+    }
+
+    /** The page's way to save a file it made (the support file, the Packets list): the system's Save dialog. */
+    public final class Saver {
+        @JavascriptInterface
+        public void save(String name, String mime, String base64) {
+            byte[] bytes;
+            try {
+                bytes = Base64.decode(base64, Base64.DEFAULT);
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+            handler.post(() -> {
+                toSave = bytes;
+                Intent ask = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime)
+                        .putExtra(Intent.EXTRA_TITLE, name == null ? "" : name.replaceAll("[/\\\\]", "_"));
+                try {
+                    startActivityForResult(ask, SAVED);
+                } catch (ActivityNotFoundException e) {
+                    toSave = null;
+                    android.util.Log.i(NeoService.TAG, "no app saves a file");
+                }
+            });
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        byte[] bytes = toSave;
+        toSave = null;
+        if (code != SAVED || result != RESULT_OK || data == null || data.getData() == null || bytes == null) {
             return;
         }
-        if (NeoService.pageUp) {
-            loaded = true;
-            web.loadUrl(NeoService.PAGE);
-            return;
-        }
-        handler.postDelayed(this::showWhenUp, LOOK_EVERY_MS);
+        Uri where = data.getData();
+        new Thread(() -> {
+            try (OutputStream out = getContentResolver().openOutputStream(where)) {
+                if (out != null) {
+                    out.write(bytes);
+                }
+            } catch (IOException | SecurityException e) {
+                android.util.Log.w(NeoService.TAG, "the file could not be saved", e);
+            }
+        }, "neoaprs-save").start();
     }
 
     @Override
@@ -130,12 +214,6 @@ public class MainActivity extends Activity {
         } else {
             moveTaskToBack(true); // the station keeps running; the notification brings the page back
         }
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle state) {
-        super.onSaveInstanceState(state);
-        web.saveState(state);
     }
 
     @Override

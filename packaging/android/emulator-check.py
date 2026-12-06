@@ -1,11 +1,13 @@
 """The emulator's checks of the Android app, run on the machine that runs the emulator (android.yml).
 
     python packaging/android/emulator-check.py page               the page answers through adb forward
-    python packaging/android/emulator-check.py pretend CAPTURE    a pretend TNC plays recorded KISS frames
+    python packaging/android/emulator-check.py pretend CAPTURE --token TOKEN
+                                                                  a pretend TNC plays recorded KISS frames
 
 `pretend` listens where the debug build's bridge connects for bt://00:00:00:00:00:00 (the emulator's
 10.0.2.2 is this machine's loopback), adds a KISS TNC radio with that address over the page's socket,
-and waits until a station of the recording shows in the page's packets.
+and waits until a station of the recording shows in the page's packets. The socket carries the app's
+token, which only the debug build keeps where `adb run-as` reads it.
 """
 
 import argparse
@@ -13,12 +15,15 @@ import asyncio
 import json
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
+from tornado.httpclient import HTTPRequest
 from tornado.websocket import websocket_connect
 
 from neoaprs import ax25, kiss
+from neoaprs.web.access import APP_COOKIE
 
 PAGE_PORT = 7303
 TNC_PORT = 8111
@@ -41,6 +46,18 @@ def page_answers(seconds: float) -> None:
         time.sleep(2)
 
 
+def stranger_refused() -> None:
+    """adb forward reaches the app from the phone's loopback as any other app does: without the token it is no
+    operator."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PAGE_PORT}/access", timeout=5) as answer:  # noqa: S310  (the loopback)
+            raise SystemExit(f"emulator-check: the loopback without the token is let in ({answer.status})")
+    except urllib.error.HTTPError as e:
+        if e.code != 401:
+            raise SystemExit(f"emulator-check: the loopback without the token got {e.code}, not 401") from e
+    print("emulator-check: the loopback without the token is not let in")
+
+
 def sources(capture: bytes) -> list[str]:
     found = []
     for frame in kiss.KissDecoder().feed(capture):
@@ -51,7 +68,7 @@ def sources(capture: bytes) -> list[str]:
     return found
 
 
-async def pretend(capture: bytes, seconds: float) -> None:
+async def pretend(capture: bytes, seconds: float, token: str) -> None:
     connections: list[int] = []
     open_writers: set[asyncio.StreamWriter] = set()
 
@@ -78,7 +95,9 @@ async def pretend(capture: bytes, seconds: float) -> None:
             writer.close()
 
     server = await asyncio.start_server(tnc, "127.0.0.1", TNC_PORT)
-    ws = await websocket_connect(f"ws://127.0.0.1:{PAGE_PORT}/ws")
+    ws = await websocket_connect(
+        HTTPRequest(f"ws://127.0.0.1:{PAGE_PORT}/ws", headers={"Cookie": f"{APP_COOKIE}={token}"})
+    )
     topics: dict[str, object] = {}
     added: list[int] = []
 
@@ -137,12 +156,14 @@ def main() -> int:
     parser.add_argument("what", choices=["page", "pretend"])
     parser.add_argument("capture", nargs="?", type=Path)
     parser.add_argument("--wait", type=float, default=300.0)
+    parser.add_argument("--token", default="")
     args = parser.parse_args()
     page_answers(args.wait)
+    stranger_refused()
     if args.what == "pretend":
         if args.capture is None:
             parser.error("pretend needs the recording")
-        asyncio.run(pretend(args.capture.read_bytes(), args.wait))
+        asyncio.run(pretend(args.capture.read_bytes(), args.wait, args.token))
     return 0
 
 

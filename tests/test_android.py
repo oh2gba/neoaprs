@@ -1,31 +1,45 @@
 """The switches of the Android app (packaging/android), proven here by pretending the platform: the radio
 types it offers, a `bt://` port through the shell's Bluetooth bridge, its paired devices, a daemon on a
-thread of its own, and a program that starts without the libraries Android lacks.
+thread of its own, a program that starts without the libraries Android lacks, and the operator being only
+the app's own WebView, which carries the shell's token.
 """
 
 import asyncio
 import functools
 import importlib.util
+import inspect
 import os
 import re
 import subprocess
 import sys
 import threading
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
+import tornado.httputil
+from tornado.httpclient import HTTPClientError
 
-from neoaprs import androidbt, btpaired, daemon, serialprobe
+from neoaprs import androidapp, androidbt, btpaired, daemon, serialprobe
+from neoaprs.cli.logfile import PAGE_FILE
+from neoaprs.config import DEFAULTS
 from neoaprs.kiss import encode
+from neoaprs.pref import Fired
 from neoaprs.radiospec import FM_ID
 from neoaprs.radiotypes import ANDROID_TYPES, DEFAULT_TYPE, TYPES, types_of, unavailable_types
 from neoaprs.serialport import SerialError, SerialPort
+from neoaprs.services.alerts import Alerts
 from neoaprs.versions import platform_name
+from neoaprs.web.access import APP_COOKIE, APP_TOKEN_ENV, Access
 from tests.conftest import ROOT
 from tests.support.air import on_air
-from tests.support.env import Env, until
+from tests.support.clock import FixedClock
+from tests.support.env import ON_AIR, Env, until
 from tests.support.fakebridge import ADDRESS, TOKEN, FakeBridge
 from tests.support.webports import next_web_port
+
+PAGE_TOKEN = "f3a9" * 12
+JAVA = ROOT / "packaging/android/app/src/main/java/eu/oh2gba/neoaprs"
 
 
 @pytest.fixture
@@ -198,6 +212,7 @@ async def test_the_emulator_check_of_the_workflow_sees_a_recorded_packet_on_the_
 ) -> None:
     """android.yml's check, run here against a daemon with the bridge's pretend door in Python."""
     check = _emulator_check()
+    monkeypatch.setenv(APP_TOKEN_ENV, PAGE_TOKEN)
     e = Env(tmp_path, radio=False, web=True, operator=False, first_radio=False)
     await e.start(connected=False)
     monkeypatch.setattr(check, "TNC_PORT", next_web_port())  # (after the page took its own)
@@ -207,7 +222,7 @@ async def test_the_emulator_check_of_the_workflow_sees_a_recorded_packet_on_the_
     try:
         monkeypatch.setattr(check, "PAGE_PORT", e.port)
         capture = (ROOT / "tests/fixtures/kiss/thd7-2026-10-21.bin").read_bytes()
-        await check.pretend(capture, 60.0)
+        await check.pretend(capture, 60.0, PAGE_TOKEN)
         assert [s.type for s in e.ctl.config.radios] == ["kiss"]
     finally:
         await e.stop()
@@ -251,3 +266,136 @@ def test_the_wheels_script_gives_maturin_a_host_python_and_the_target_s_sysconfi
     assert 'PYO3_CROSS_LIB_DIR="$lib"' in code and "PYO3_CROSS_PYTHON_VERSION=3.13" in code
     assert 'ANDROID_API_LEVEL="$API"' in code, "the wheel's platform tag is android_<API>_<arch>"
     assert "--interpreter python3.13" in code and '-cp313-cp313-android_${API}_$tag.whl"' in code
+
+
+# ---- the operator is the app's own WebView -------------------------------------------------------
+
+
+def loopback(cookie: str | None = None) -> tornado.httputil.HTTPServerRequest:
+    headers = {"Host": "127.0.0.1:7303", **({"Cookie": cookie} if cookie is not None else {})}
+    request = tornado.httputil.HTTPServerRequest(
+        start_line=tornado.httputil.RequestStartLine("GET", "/", "HTTP/1.1"),
+        headers=tornado.httputil.HTTPHeaders(headers),
+    )
+    request.remote_ip = "127.0.0.1"
+    return request
+
+
+def test_on_android_the_loopback_is_the_operator_only_with_the_token_and_with_none_given_never(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def local(cookie: str | None) -> bool:
+        return Access(lambda: DEFAULTS, FixedClock()).is_local(loopback(cookie))
+
+    assert local(None) and local("x=y"), "a desktop's loopback is its operator, as before"
+    monkeypatch.setattr(androidbt, "on_android", lambda: True)
+    monkeypatch.setenv(APP_TOKEN_ENV, PAGE_TOKEN)
+    assert local(f"{APP_COOKIE}={PAGE_TOKEN}")
+    assert not local(None) and not local(f"{APP_COOKIE}={PAGE_TOKEN[:-1]}") and not local(f"{APP_COOKIE}=")
+    assert not local(f"neoaprs_session={PAGE_TOKEN}"), "the token counts in its own cookie only"
+    monkeypatch.setenv(APP_TOKEN_ENV, "")
+    assert not local(f"{APP_COOKIE}="), "a shell that gave no token has no operator on the loopback"
+    monkeypatch.delenv(APP_TOKEN_ENV)
+    assert not local(f"{APP_COOKIE}=")
+
+
+async def test_on_android_another_app_on_the_loopback_gets_what_a_stranger_gets_and_the_app_s_page_is_the_operator(
+    tmp_path: Path, android: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(APP_TOKEN_ENV, PAGE_TOKEN)
+    e = Env(tmp_path, radio=False, web=True)
+    await e.start(connected=False)
+    try:
+        own = f"{APP_COOKIE}={PAGE_TOKEN}"
+        assert (await e.fetch("/access")).code == 401
+        assert (await e.fetch("/access", headers={"Cookie": f"{APP_COOKIE}=guess"})).code == 401
+        assert (await e.fetch("/access", headers={"Cookie": own})).code == 204
+        assert (await e.fetch("/access", method="POST", body='{"key": ""}')).code == 403, "no key to log in with"
+        with pytest.raises(HTTPClientError) as refused:
+            await e.ws()
+        assert refused.value.code == 401, "no socket: no settings, no packets sent, no command"
+        page = await e.ws(cookie=own)
+        assert (await page.expect("hello"))["local"] is True
+    finally:
+        await e.stop()
+
+
+async def test_on_android_the_alert_command_cannot_be_set_or_tested_even_by_the_app_s_own_page(
+    tmp_path: Path, android: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(APP_TOKEN_ENV, PAGE_TOKEN)
+    ran = tmp_path / "ran"
+    e = Env(tmp_path, radio=False, web=True)
+    await e.start(connected=False)
+    try:
+        page = await e.ws(cookie=f"{APP_COOKIE}={PAGE_TOKEN}")
+        await page.expect("hello")
+        for values in (
+            {"messages/alert_command": f"touch {ran}"},
+            {"messages/alert_command_on": "true"},
+            {"station/comment": "x", "messages/alert_command": f"touch {ran}"},
+        ):
+            await page.send({"cmd": "set_config", "values": values})
+            assert (await page.expect("error"))["code"] == "setting.local_only", values
+        assert e.ctl.config.messages_alert_command == "" and not e.ctl.config.messages_alert_command_on
+        assert e.ctl.config.station_comment != "x", "nothing of a refused save is stored"
+        await page.send({"cmd": "set_config", "values": {"messages/alert_command_on": "false"}})
+        await page.send({"cmd": "alert_test"})
+        assert (await page.expect("error"))["code"] == "setting.local_only"
+        assert not ran.exists()
+    finally:
+        await e.stop()
+
+
+async def test_on_android_a_command_stored_before_is_never_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[str] = []
+    config = replace(ON_AIR, messages_alert_command_on=True, messages_alert_command="true")
+    alerts = Alerts(lambda: config, FixedClock(), can_popup=lambda: False)
+    monkeypatch.setattr(alerts, "_start", lambda command, env, what: started.append(command))
+    fired = Fired("OH2RDG", "on_air", "heard", FixedClock()())
+    alerts.station(fired)
+    assert started == ["true"], "a desktop runs it"
+    monkeypatch.setattr(androidbt, "on_android", lambda: True)
+    alerts.station(fired)
+    assert started == ["true"]
+    with pytest.raises(ValueError, match="no alert command"):
+        await alerts.test()
+
+
+def test_the_shell_and_the_daemon_agree_on_the_cookie_the_address_file_and_the_call() -> None:
+    service = (JAVA / "NeoService.java").read_text(encoding="utf-8")
+    assert f'APP_COOKIE = "{APP_COOKIE}"' in service and f'PAGE_FILE = "{PAGE_FILE}"' in service
+    assert re.search(r'callAttr\("run", folder, WEB_PORT, bridgePort, bridgeToken, token\)', service)
+    assert list(inspect.signature(androidapp.run).parameters) == [
+        "data_dir",
+        "web_port",
+        "bridge_port",
+        "token",
+        "page_token",
+    ]
+    activity = (JAVA / "MainActivity.java").read_text(encoding="utf-8")
+    assert "NeoService.APP_COOKIE" in activity and "restoreState" not in activity
+    assert "android.permission.WAKE_LOCK" in (ROOT / "packaging/android/app/src/main/AndroidManifest.xml").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_androidapp_hands_the_daemon_the_page_s_token(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    given: list[list[str]] = []
+    monkeypatch.setattr(daemon, "main", lambda argv: given.append(argv) or 0)
+    monkeypatch.setenv(APP_TOKEN_ENV, "")
+    monkeypatch.setenv(androidbt.ENV, "")
+    assert androidapp.run(str(tmp_path), 7303, 8102, "bridge", PAGE_TOKEN) == 0
+    assert os.environ[APP_TOKEN_ENV] == PAGE_TOKEN and androidbt.bridge() == (8102, "bridge")
+    assert given == [["--data", str(tmp_path), "--web-port", "7303"]]
+
+
+def test_the_wheels_come_from_pypi_only_by_the_hashes_of_uv_lock_and_a_release_uses_no_cache() -> None:
+    text = (ROOT / "packaging/android/build-wheels").read_text(encoding="utf-8")
+    code = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+    assert "--no-hashes" not in "\n".join(code)
+    fetches = [line for line in code if re.search(r"\$PIP (download|wheel)\b", line)]
+    assert len(fetches) == 3 and all("--require-hashes" in line and " -r " in line for line in fetches), fetches
+    workflow = (ROOT / ".github/workflows/android.yml").read_text(encoding="utf-8")
+    assert "enable-cache: ${{ inputs.release != true }}" in workflow
+    assert "cache-disabled: ${{ inputs.release == true }}" in workflow

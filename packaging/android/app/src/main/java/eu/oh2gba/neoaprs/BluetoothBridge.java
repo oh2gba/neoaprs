@@ -42,6 +42,7 @@ final class BluetoothBridge implements Closeable {
     private static final Pattern LOW_ENERGY = Pattern.compile("(?i)^ble://([0-9A-F]{2}(?:[:-][0-9A-F]{2}){5})(?:/([^/\\s]+))?/?$");
     private static final int MAX_LINE = 1024;
     private static final int CHUNK = 4096;
+    private static final int FIRST_LINE_MS = 5000;
 
     private final Context context;
     private final ServerSocket server;
@@ -89,7 +90,9 @@ final class BluetoothBridge implements Closeable {
 
     private void handle(Socket client) {
         try {
+            client.setSoTimeout(FIRST_LINE_MS); // a client that says nothing does not keep its thread
             String line = readLine(client.getInputStream());
+            client.setSoTimeout(0);
             String[] words = line.split(" ", 4);
             if (words.length < 3 || !"NEOAPRS1".equals(words[0]) || !sameToken(words[1])) {
                 client.close();
@@ -266,9 +269,12 @@ final class BluetoothBridge implements Closeable {
         BleLink link = new BleLink(context, adapter, address, profile, client);
         String refusal = link.connect();
         if (refusal != null) {
-            link.close();
-            answer(client, "ERR " + refusal);
-            client.close();
+            try {
+                answer(client, "ERR " + refusal);
+            } finally {
+                link.close();
+                client.close();
+            }
             return;
         }
         Log.i(NeoService.TAG, address + ": connected (Bluetooth LE)");

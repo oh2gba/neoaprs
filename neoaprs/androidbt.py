@@ -21,8 +21,8 @@ log = logging.getLogger("neoaprs.androidbt")
 ENV = "NEOAPRS_ANDROID_BRIDGE"
 HELLO = "NEOAPRS1"
 HOST = "127.0.0.1"
-# the bridge itself connects to the radio before it answers (a classic link's search takes up to 12 s,
-# a BLE scan 10 s and the connect 15 s)
+# the bridge itself connects to the radio before it answers (a classic connect takes up to 12 s, a BLE
+# connect up to 25 s and the switch of its notifications a moment more)
 OPEN_SEC = 40.0
 LIST_SEC = 5.0
 MAX_LINE_BYTES = 1024

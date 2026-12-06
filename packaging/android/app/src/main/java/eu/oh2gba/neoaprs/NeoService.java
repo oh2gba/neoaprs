@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.util.Log;
 
 import com.chaquo.python.PyObject;
@@ -21,21 +22,47 @@ import java.io.File;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.SecureRandom;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** Keeps the daemon (the same Python program as on every system) and the Bluetooth bridge running. */
 public class NeoService extends Service {
     static final String TAG = "NeoAPRS";
     static final int WEB_PORT = 7303;
-    static final String PAGE = "http://127.0.0.1:" + WEB_PORT + "/";
+    /** Makes a request the operator's (neoaprs/web/access.py APP_COOKIE); every other app shares the loopback. */
+    static final String APP_COOKIE = "neoaprs_app";
+    /** Where the daemon writes its page's address once it listens (neoaprs/cli/logfile.py PAGE_FILE). */
+    private static final String PAGE_FILE = "neoaprs-web.url";
+    private static final Pattern OWN_PAGE = Pattern.compile("http://127\\.0\\.0\\.1:\\d{1,5}/");
+    /** A debug build keeps the token here for the emulator check (adb run-as); a release build never. */
+    private static final String DEBUG_TOKEN_FILE = "debug-page-token";
     private static final String CHANNEL = "neoaprs";
     private static final int NOTIFICATION = 1;
     private static final long LOOK_EVERY_MS = 500;
+    private static final long STOP_AGAIN_MS = 1000;
 
-    /** Whether the page answers; the activity shows it from then on. */
-    static volatile boolean pageUp = false;
+    /** The daemon's page and the token its WebView carries. */
+    static final class Page {
+        final String url;
+        final String token;
+
+        Page(String url, String token) {
+            this.url = url;
+            this.token = token;
+        }
+    }
+
+    /** The page once it answers to its token; the activity shows it from then on. */
+    static volatile Page page = null;
+
+    /** The daemon of this process: a new one starts once the one before has ended. */
+    private static Thread daemon;
 
     private BluetoothBridge bridge;
-    private Thread daemon;
+    private PowerManager.WakeLock awake;
     private volatile boolean ending = false;
 
     @Override
@@ -45,6 +72,10 @@ public class NeoService extends Service {
         manager.createNotificationChannel(
                 new NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW));
         goForeground();
+        // beacons, retries and timers go on with the screen off
+        awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NeoAPRS:station");
+        awake.setReferenceCounted(false);
+        awake.acquire();
         try {
             bridge = new BluetoothBridge(this);
             bridge.start();
@@ -52,7 +83,6 @@ public class NeoService extends Service {
             Log.e(TAG, "the Bluetooth bridge could not listen", e);
         }
         startDaemon();
-        startLookingForThePage();
     }
 
     @Override
@@ -95,21 +125,46 @@ public class NeoService extends Service {
         return folder.getAbsolutePath();
     }
 
+    private static String randomToken() {
+        byte[] random = new byte[24];
+        new SecureRandom().nextBytes(random);
+        StringBuilder hex = new StringBuilder();
+        for (byte b : random) {
+            hex.append(String.format(Locale.ROOT, "%02x", b));
+        }
+        return hex.toString();
+    }
+
     private void startDaemon() {
         final int bridgePort = bridge != null ? bridge.port() : 0;
-        final String token = bridge != null ? bridge.token() : "none";
+        final String bridgeToken = bridge != null ? bridge.token() : "none";
+        final String token = randomToken();
+        final String folder = dataDir();
+        final Thread before = daemon;
         daemon = new Thread(() -> {
             try {
+                if (before != null) {
+                    before.join(); // the data folder and the port are free once it has ended
+                }
+                if (ending) {
+                    return;
+                }
+                new File(folder, PAGE_FILE).delete(); // the address of an earlier run is not this one's
+                if (BuildConfig.PRETEND_DOOR) {
+                    Files.write(new File(getFilesDir(), DEBUG_TOKEN_FILE).toPath(),
+                            token.getBytes(StandardCharsets.US_ASCII));
+                }
                 if (!Python.isStarted()) {
                     Python.start(new AndroidPlatform(this));
                 }
+                startLookingForThePage(Thread.currentThread(), new File(folder, PAGE_FILE), token);
                 PyObject app = Python.getInstance().getModule("neoaprs.androidapp");
-                int code = app.callAttr("run", dataDir(), WEB_PORT, bridgePort, token).toInt();
+                int code = app.callAttr("run", folder, WEB_PORT, bridgePort, bridgeToken, token).toInt();
                 Log.i(TAG, "the daemon ended with " + code);
             } catch (Throwable e) {
                 Log.e(TAG, "the daemon ended with an error", e);
             }
-            pageUp = false;
+            page = null;
             if (!ending) {
                 stopSelf();
             }
@@ -117,28 +172,43 @@ public class NeoService extends Service {
         daemon.start();
     }
 
-    private void startLookingForThePage() {
+    /** The page is the one whose address the daemon wrote into its own folder, once it takes the token. */
+    private void startLookingForThePage(Thread runner, File address, String token) {
         new Thread(() -> {
-            while (!ending && !pageUp) {
-                pageUp = answers();
-                if (!pageUp) {
-                    try {
-                        Thread.sleep(LOOK_EVERY_MS);
-                    } catch (InterruptedException e) {
-                        return;
-                    }
+            while (!ending && runner.isAlive()) {
+                String url = ownPage(address);
+                if (url != null && answers(url, token)) {
+                    page = new Page(url, token);
+                    return;
+                }
+                try {
+                    Thread.sleep(LOOK_EVERY_MS);
+                } catch (InterruptedException e) {
+                    return;
                 }
             }
         }, "neoaprs-page").start();
     }
 
-    private static boolean answers() {
+    private static String ownPage(File address) {
+        try {
+            String text = new String(Files.readAllBytes(address.toPath()), StandardCharsets.US_ASCII).trim();
+            return OWN_PAGE.matcher(text).matches() ? text : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** Whether the daemon there lets the token in: GET /access answers 204 to the operator. */
+    private static boolean answers(String url, String token) {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(PAGE).openConnection();
+            connection = (HttpURLConnection) new URL(url + "access").openConnection();
             connection.setConnectTimeout(1000);
             connection.setReadTimeout(2000);
-            return connection.getResponseCode() == 200;
+            connection.setUseCaches(false);
+            connection.setRequestProperty("Cookie", APP_COOKIE + "=" + token);
+            return connection.getResponseCode() == 204;
         } catch (IOException e) {
             return false;
         } finally {
@@ -151,13 +221,29 @@ public class NeoService extends Service {
     @Override
     public void onDestroy() {
         ending = true;
-        pageUp = false;
+        page = null;
         if (bridge != null) {
             bridge.close();
         }
-        if (Python.isStarted() && daemon != null && daemon.isAlive()) {
+        final Thread running = daemon;
+        if (running != null && running.isAlive()) {
             final String folder = dataDir();
-            new Thread(() -> Python.getInstance().getModule("neoaprs.androidapp").callAttr("stop", folder)).start();
+            // again until it ends: a daemon that is still starting clears a stop request it finds
+            new Thread(() -> {
+                try {
+                    while (running.isAlive()) {
+                        if (Python.isStarted()) {
+                            Python.getInstance().getModule("neoaprs.androidapp").callAttr("stop", folder);
+                        }
+                        running.join(STOP_AGAIN_MS);
+                    }
+                } catch (InterruptedException e) {
+                    Log.i(TAG, "the stop of the daemon was interrupted");
+                }
+            }, "neoaprs-stop").start();
+        }
+        if (awake != null) {
+            awake.release();
         }
         super.onDestroy();
     }

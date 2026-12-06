@@ -1,7 +1,9 @@
 """Who may use the page from another device.
 
 This computer needs nothing; any other address needs, while `web/network` is on, the session cookie
-that the access key bought. Page files are free; data routes and `LOCAL_ONLY` settings are guarded.
+that the access key bought. On Android every app shares the loopback: there only the app's own WebView,
+which carries the token the shell gave (`APP_COOKIE`), is this computer. Page files are free; data routes
+and `LOCAL_ONLY` settings are guarded.
 """
 
 import hashlib
@@ -9,6 +11,7 @@ import hmac
 import json
 import logging
 import math
+import os
 import secrets
 from collections.abc import Callable
 from enum import Enum
@@ -17,6 +20,7 @@ from typing import Any
 import tornado.httputil
 import tornado.web
 
+from neoaprs import androidbt
 from neoaprs.clock import Clock
 from neoaprs.config import Config
 from neoaprs.configtypes import KEY_ALPHABET, KEY_GROUP_SIZE, KEY_GROUPS, access_key
@@ -28,6 +32,9 @@ from .pagefiles import Secured
 log = logging.getLogger("neoaprs.web")
 
 COOKIE = "neoaprs_session"
+# The Android shell's WebView sends APP_COOKIE with the token it gave the daemon in APP_TOKEN_ENV.
+APP_COOKIE = "neoaprs_app"
+APP_TOKEN_ENV = "NEOAPRS_ANDROID_PAGE"  # noqa: S105  (the name of a variable, not a secret)
 SESSION_DAYS = 365
 SECURE_MARK = "s"  # token part that marks a session bought over https
 _EXPIRES_DIGITS = 12
@@ -173,6 +180,8 @@ class Access:
         self._blocked: dict[str, float] = {}  # per address, when the block ends
         self._proxy_told = False
         self._unread_told = False
+        # None off Android; there an empty token (none given) makes no request local.
+        self._app_token = os.environ.get(APP_TOKEN_ENV, "") if androidbt.on_android() else None
 
     def take_proxy(self, request: tornado.httputil.HTTPServerRequest) -> bool:
         """Return False for a request through a proxy on this computer while `web/proxy` is off.
@@ -217,8 +226,18 @@ class Access:
         return int(expires) > self._clock().timestamp() and hmac.compare_digest(mac.encode(), _mac(key, body).encode())
 
     def is_local(self, request: tornado.httputil.HTTPServerRequest) -> bool:
-        """Return True if the request comes from this computer itself; never in a container."""
-        return not self._container and is_local(request)
+        """Return True if the request comes from this computer itself; never in a container, and on Android only
+        from the app's own WebView."""
+        if self._container or not is_local(request):
+            return False
+        if self._app_token is None:
+            return True
+        cookie = request.cookies.get(APP_COOKIE)
+        return (
+            self._app_token != ""
+            and cookie is not None
+            and hmac.compare_digest(cookie.value.encode(), self._app_token.encode())
+        )
 
     def allowed(self, request: tornado.httputil.HTTPServerRequest) -> bool:
         """Return True for a local request; others need a valid session while the network is on."""

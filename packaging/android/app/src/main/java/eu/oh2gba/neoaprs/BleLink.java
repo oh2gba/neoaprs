@@ -90,7 +90,7 @@ final class BleLink implements Closeable {
         } catch (InterruptedException e) {
             return "no_answer";
         }
-        return write == null ? refusal : null;
+        return write == null || lost ? refusal : null;
     }
 
     private UUID[] wanted(BluetoothGatt found) {
@@ -119,12 +119,17 @@ final class BleLink implements Closeable {
         @Override
         public void onConnectionStateChange(BluetoothGatt g, int status, int state) {
             if (state == BluetoothProfile.STATE_CONNECTED) {
-                g.requestMtu(WANTED_MTU);
+                if (!g.requestMtu(WANTED_MTU)) {
+                    g.discoverServices();
+                }
             } else if (state == BluetoothProfile.STATE_DISCONNECTED) {
+                boolean connecting = ready.getCount() > 0;
                 lost = true;
                 ready.countDown();
                 written.release();
-                BluetoothBridge.closeQuietly(client);
+                if (!connecting) {
+                    BluetoothBridge.closeQuietly(client); // while connecting, the bridge answers the refusal first
+                }
             }
         }
 

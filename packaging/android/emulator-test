@@ -37,6 +37,8 @@ collect release
 
 adb uninstall "$APP"
 start "$DEBUG"
-if ! "${CHECK[@]}" pretend "$ROOT/tests/fixtures/kiss/thd7-2026-10-21.bin" --wait 600; then collect debug; exit 1; fi
+if ! "${CHECK[@]}" page --wait 600; then collect debug; exit 1; fi
+token="$(adb exec-out run-as "$APP" cat files/debug-page-token)"
+if ! "${CHECK[@]}" pretend "$ROOT/tests/fixtures/kiss/thd7-2026-10-21.bin" --token "$token" --wait 600; then collect debug; exit 1; fi
 sleep 5 # the WebView draws the packet before the picture is taken
 collect debug
