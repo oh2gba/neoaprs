@@ -1,9 +1,9 @@
 // The Messages tab state: the conversations, whether overheard messages are listed, the group
 // compose (`group`, `openGroup`), and the ways to the tab (a card's Message button, the header
 // mail, a sent message, a deleted conversation). The chats (lib/chats.ts) count their own unseen
-// lines (`addChats`) into the tab's count; `seeing` says whether one is in front of the user. One
-// conversation may be a card over the map (`card`, not on a phone); it is then not also
-// open in the tab, and opening it in the tab takes it off the map.
+// lines (`addChats`) into the tab's count; `seeing` says whether one is in front of the user. Conversations
+// may be cards over the map (`cards`, not on a phone), CHAT_CARDS_MAX at most, each at most once; one that is a
+// card is not also open in the tab, and opening it in the tab takes its card off the map.
 import { computed, ref, watch, type Ref } from "vue";
 import { useViewing, type Panel } from "@/composables/usePanel";
 import { usePersistedFlag, usePersistedText } from "@/composables/usePersisted";
@@ -22,43 +22,76 @@ interface ChatCount {
   unread: number;
 }
 
-/** The conversation that is a card over the map, which is then not open in the tab (`selected`). */
-function useChatCard(selected: Ref<string | null>) {
-  const cardText = usePersistedText("chatcard", "", 40);
-  const card = computed<string | null>({
-    get: () => (cardText.value === "" ? null : cardText.value),
-    set: (id) => (cardText.value = id ?? ""),
+/** The most conversations that are cards over the map at once; one more takes the place of the oldest. */
+export const CHAT_CARDS_MAX = 6;
+
+/** A conversation that is a card over the map, and its slot (0 to CHAT_CARDS_MAX - 1), which keeps its place and
+ * size (ChatCard.vue). */
+export interface ChatCardOpen {
+  id: string;
+  slot: number;
+}
+
+/** The cards as stored, oldest first: `slot=id` each, a space between; a bare id (one card, as stored before there
+ * could be several) is slot 0. */
+export function readChatCards(text: string): ChatCardOpen[] {
+  const cards: ChatCardOpen[] = [];
+  for (const word of text.split(" ")) {
+    const found = /^(\d+)=(.+)$/.exec(word);
+    const [slot, id] = found ? [Number(found[1]), found[2] ?? ""] : [0, word];
+    if (id === "" || slot >= CHAT_CARDS_MAX || cards.some((card) => card.id === id || card.slot === slot)) continue;
+    cards.push({ id, slot });
+  }
+  return cards;
+}
+
+const writeChatCards = (cards: readonly ChatCardOpen[]): string =>
+  cards.map((card) => `${card.slot}=${card.id}`).join(" ");
+
+/** The conversations that are cards over the map, which are then not open in the tab (`selected`). */
+function useChatCards(selected: Ref<string | null>) {
+  const stored = usePersistedText("chatcard", "", 400);
+  const cards = computed<readonly ChatCardOpen[]>({
+    get: () => readChatCards(stored.value),
+    set: (list) => (stored.value = writeChatCards(list)),
   });
   const { size } = useViewport();
   const cardsAllowed = computed(() => size.value !== "phone");
-  const cardShown = computed(() => cardsAllowed.value && card.value !== null);
+  const cardsShown = computed(() => (cardsAllowed.value ? cards.value : []));
   const visible = pageVisible();
+  /** Take off the map the cards of the conversations `gone` names. */
+  function leaveCards(gone: (id: string) => boolean): void {
+    if (cards.value.some((card) => gone(card.id))) cards.value = cards.value.filter((card) => !gone(card.id));
+  }
   watch(selected, (call) => {
-    if (call !== null && call === card.value) card.value = null;
+    if (call !== null) leaveCards((id) => id === call);
   });
-  /** Take the card off the map; whether there was one shown. */
-  function closeCard(): boolean {
-    const was = cardShown.value;
-    card.value = null;
+  /** Take the card of `id` off the map, or every card without one; whether one was shown. */
+  function closeCard(id?: string): boolean {
+    const was = cardsShown.value.some((card) => id === undefined || card.id === id);
+    leaveCards((one) => id === undefined || one === id);
     return was;
   }
-  /** Make the conversation the card over the map, in place of the one there. */
+  /** Make the conversation a card over the map, in the first free slot; past CHAT_CARDS_MAX the oldest goes. */
   function openCard(id: string): void {
     if (selected.value === id) selected.value = null;
-    card.value = id;
+    if (cards.value.some((card) => card.id === id)) return;
+    const kept = cards.value.slice(-(CHAT_CARDS_MAX - 1));
+    const slot = [...Array(CHAT_CARDS_MAX).keys()].find((n) => !kept.some((card) => card.slot === n)) ?? 0;
+    cards.value = [...kept, { id, slot }];
   }
-  const onCard = (id: string): boolean => cardShown.value && card.value === id && visible.value;
-  return { card, cardsAllowed, cardShown, closeCard, openCard, onCard };
+  const onCard = (id: string): boolean => visible.value && cardsShown.value.some((card) => card.id === id);
+  return { cards, cardsAllowed, cardsShown, closeCard, openCard, onCard, leaveCards };
 }
 
-/** What is deleted or gone leaves the views that show it (`views`: the tab's open conversation, the card). */
+/** What is deleted or gone leaves the views that show it (`views`: the tab's open conversation, the cards). */
 function useDeletes(
   messages: ReadonlyMap<string, MessageRow>,
   send: (command: Command) => boolean,
-  views: readonly Ref<string | null>[],
+  views: readonly ((gone: (id: string) => boolean) => void)[],
 ) {
   function leave(gone: (id: string) => boolean): void {
-    for (const view of views) if (view.value !== null && gone(view.value)) view.value = null;
+    for (const view of views) view(gone);
   }
 
   function deleteConversation(call: string): void {
@@ -105,8 +138,8 @@ export function useMessagesView(
   function addChats(source: () => readonly ChatCount[]): void {
     chatSources.value.push(source);
   }
-  const chatCard = useChatCard(talk.selected);
-  /** Whether the conversation is in front of the user: open in the tab with the tab in front, or its card. */
+  const chatCard = useChatCards(talk.selected);
+  /** Whether the conversation is in front of the user: open in the tab with the tab in front, or a card. */
   const isSeeing = (id: string): boolean => (viewing.value && talk.selected.value === id) || chatCard.onCard(id);
   const seeing = (id: string) => computed(() => isSeeing(id));
   /** The calls of the open group compose, null if none; it excludes an open conversation. */
@@ -152,7 +185,10 @@ export function useMessagesView(
     panel.show("messages");
   }
 
-  const deletes = useDeletes(messages, send, [talk.selected, chatCard.card]);
+  const leaveTab = (gone: (id: string) => boolean): void => {
+    if (talk.selected.value !== null && gone(talk.selected.value)) talk.selected.value = null;
+  };
+  const deletes = useDeletes(messages, send, [leaveTab, chatCard.leaveCards]);
 
   /** Empty a radio's CQ chat. */
   function emptyCq(radio: number): void {

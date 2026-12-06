@@ -114,6 +114,20 @@ describe("App: messages", () => {
     expect(wrapper.find("#pane-messages .cqconvo").exists()).toBe(true);
   });
 
+  it("holds several conversations as cards at once; opening one in the tab takes only its card, Esc in a card closes only that one", async () => {
+    localStorage.setItem("NeoAPRS.chatcard", "0=sked 1=OH2RDG 2=CQ:1");
+    const { wrapper } = await open();
+    const cards = () => wrapper.findAll(".mapwrap .chatcard").map((card) => card.attributes("data-call"));
+    expect(cards()).toEqual(["sked", "OH2RDG", "CQ:1"]);
+    await tabButton(wrapper, "Messages")?.trigger("click");
+    await wrapper.find('#pane-messages .conv[data-call="OH2RDG"]').trigger("click");
+    expect(cards()).toEqual(["sked", "CQ:1"]);
+    expect(wrapper.find("#pane-messages .conv.active").attributes("data-call")).toBe("OH2RDG");
+    await wrapper.find('.chatcard[data-call="CQ:1"]').trigger("keydown", { key: "Escape" });
+    expect(cards()).toEqual(["sked"]);
+    expect(localStorage.getItem("NeoAPRS.chatcard")).toBe("0=sked");
+  });
+
   it("stands a conversation's card left of the map's cards that are open, in their row", async () => {
     localStorage.setItem("NeoAPRS.chatcard", "sked");
     localStorage.setItem("NeoAPRS.packets", "open");

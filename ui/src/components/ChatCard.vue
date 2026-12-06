@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // A conversation of the Messages tab as a card over the map (dragged there from the list): the same view
 // as in the tab, Sked as ChatBox, Neo as NeoBox, a CQ chat as CqChat, any other as ConversationView, with its line to
-// write. It stands in the row of the map's cards, left of those open (`right`), and moves, sizes and closes as the monitor card does (useFreeDrag.ts, useCardSize.ts, its cross or
-// Esc), its place and size remembered. Its head names the conversation, so the view's own name is not
-// shown again under it.
+// write. Several may be open, each in a slot of its own (`cardSlot`, useMessagesView.ts). It stands in the row of the
+// map's cards, left of those open (`right`), a card of a later slot a little higher and further left, so that
+// none lies exactly on another; it moves, sizes and closes as the monitor card does (useFreeDrag.ts,
+// useCardSize.ts, its cross, or Esc while the focus is in it), its place and size remembered for its slot. Its
+// head names the conversation, so the view's own name is not shown again under it.
 import { computed, ref } from "vue";
 import CardSizer from "@/components/CardSizer.vue";
 import ChatBox from "@/components/ChatBox.vue";
@@ -14,6 +16,7 @@ import NeoBox from "@/components/NeoBox.vue";
 import { SIZE_KEYS, useCardSize } from "@/composables/useCardSize";
 import type { CqLine } from "@/composables/useCqChats";
 import { provideFieldSuffix } from "@/composables/useFieldId";
+import { keepsEsc } from "@/composables/useCardEsc";
 import { useFreeDrag } from "@/composables/useFreeDrag";
 import { t } from "@/i18n";
 import { NEO, SKED, cqRadio } from "@/lib/chats";
@@ -32,8 +35,10 @@ const props = withDefaults(
     movable?: boolean;
     /** px from the map's right edge while it is not moved: left of the other cards that are open */
     right?: number;
+    /** its slot among the conversations' cards: its place, its size and its fields' ids */
+    cardSlot?: number;
   }>(),
-  { thread: () => [], cqLines: () => [], cqName: null, movable: false, right: 10 },
+  { thread: () => [], cqLines: () => [], cqName: null, movable: false, right: 10, cardSlot: 0 },
 );
 const emit = defineEmits<{
   close: [];
@@ -43,12 +48,22 @@ const emit = defineEmits<{
   cancel: [id: number];
   delete: [id: number];
 }>();
-provideFieldSuffix("-card");
+/** How much further left and higher a card of the next slot stands while not moved, px. */
+const STEP_PX = 24;
+/** The keys and ids of slot 0 are those of the one card there was before. */
+const ofSlot = (base: string, sep = ""): string => (props.cardSlot === 0 ? base : `${base}${sep}${props.cardSlot}`);
+provideFieldSuffix(ofSlot("-card", "-"));
 const root = ref<HTMLElement | null>(null);
-const drag = useFreeDrag(root, "chatcardplace", () => props.movable);
+const drag = useFreeDrag(root, ofSlot("chatcardplace"), () => props.movable);
 /** The least size at which a line, the head and the line to write can be read. */
 const LEAST = { width: 300, height: 320 };
-const sizing = useCardSize(root, "chatcardsize", LEAST, drag, () => props.movable);
+const sizing = useCardSize(root, ofSlot("chatcardsize"), LEAST, drag, () => props.movable);
+/** Where it stands while not moved: its slot's step left and up from the row's place. */
+const unmoved = computed(() =>
+  drag.moved.value
+    ? {}
+    : { right: `${props.right + props.cardSlot * STEP_PX}px`, bottom: `${30 + props.cardSlot * STEP_PX}px` },
+);
 const radio = computed(() => cqRadio(props.id));
 const draft = ref("");
 const title = computed(() => {
@@ -60,9 +75,15 @@ const title = computed(() => {
       : t("radio.line", { name: props.cqName, line: t("messages.cq_title") });
   return conversationName(props.id);
 });
+/** Esc in the card closes this card alone, unless a field with text or an open note takes it. */
+function escape(event: KeyboardEvent): void {
+  if (event.key !== "Escape" || event.defaultPrevented || keepsEsc(event.target)) return;
+  event.preventDefault();
+  emit("close");
+}
 const listeners = {
   ...drag.on,
-  keydown: (event: KeyboardEvent) => (drag.on.keydown(event), sizing.keydown(event)),
+  keydown: (event: KeyboardEvent) => (drag.on.keydown(event), sizing.keydown(event), escape(event)),
 };
 </script>
 
@@ -71,7 +92,7 @@ const listeners = {
     ref="root"
     class="card chatcard"
     :class="{ moved: drag.moved.value, movable, sized: sizing.sized.value }"
-    :style="{ ...(drag.moved.value ? {} : { right: `${right}px` }), ...drag.style.value, ...sizing.style.value }"
+    :style="{ ...unmoved, ...drag.style.value, ...sizing.style.value }"
     :aria-keyshortcuts="movable ? SIZE_KEYS : undefined"
     :aria-label="title"
     :data-call="id"

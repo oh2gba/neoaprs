@@ -134,15 +134,16 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
         />
         <MonitorCard v-if="monitorShown" :movable="!layout.phone.value" @close="monitorOpen = false" />
         <ChatCard
-          v-if="talk.cardShown.value && talk.card.value !== null"
-          :id="talk.card.value"
-          :key="talk.card.value"
-          :thread="threadOf(daemon.messages.values(), talk.card.value)"
-          :cq-lines="cq.linesOf(cqRadio(talk.card.value) ?? 0)"
-          :cq-name="cq.entries.value.find((entry) => entry.id === talk.card.value)?.radio ?? null"
+          v-for="chat in talk.cardsShown.value"
+          :id="chat.id"
+          :key="chat.id"
+          :card-slot="chat.slot"
+          :thread="threadOf(daemon.messages.values(), chat.id)"
+          :cq-lines="cq.linesOf(cqRadio(chat.id) ?? 0)"
+          :cq-name="cq.entries.value.find((entry) => entry.id === chat.id)?.radio ?? null"
           :movable="!layout.phone.value"
           :right="chatRight"
-          @close="talk.closeCard()"
+          @close="talk.closeCard(chat.id)"
           @send="
             (to, text, locked) =>
               send(locked ? { cmd: 'send_message', to, text, locked } : { cmd: 'send_message', to, text })

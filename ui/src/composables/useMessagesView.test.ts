@@ -1,10 +1,13 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, shallowReactive } from "vue";
-import { useMessagesView } from "@/composables/useMessagesView";
+import { readChatCards, useMessagesView } from "@/composables/useMessagesView";
 import { usePanel } from "@/composables/usePanel";
 import type { Command, MessageRow } from "@/protocol/protocol";
 import { incoming, message } from "@/test/fixtures";
+
+/** The conversations that are cards, oldest first. */
+const ids = (view: ReturnType<typeof setUp>["view"]) => view.cards.value.map((card) => card.id);
 
 function setUp(...rows: MessageRow[]) {
   const messages = shallowReactive(new Map(rows.map((r) => [String(r.id), r])));
@@ -165,7 +168,7 @@ describe("useMessagesView", () => {
     const { view } = setUp(incoming(1, "OH2AAA", { to_call: "OH2BBB", state: "overheard", msg_id: null }));
     view.openCard("OH2AAA>OH2BBB");
     view.deleteOverheard("OH2AAA", "OH2BBB");
-    expect(view.card.value).toBeNull();
+    expect(ids(view)).toEqual([]);
   });
 
   it("leaves a CQ chat whose radio no longer sends, in the tab and on the map, and keeps the others", () => {
@@ -173,13 +176,13 @@ describe("useMessagesView", () => {
     view.selected.value = "CQ:2";
     view.openCard("CQ:3");
     view.leaveGoneCq(["CQ:1", "CQ:2", "CQ:3"]);
-    expect([view.selected.value, view.card.value]).toEqual(["CQ:2", "CQ:3"]);
+    expect([view.selected.value, ids(view)]).toEqual(["CQ:2", ["CQ:3"]]);
     view.leaveGoneCq(["CQ:1"]);
-    expect([view.selected.value, view.card.value]).toEqual([null, null]);
+    expect([view.selected.value, ids(view)]).toEqual([null, []]);
     view.selected.value = "OH2AAA";
     view.openCard("sked");
     view.leaveGoneCq([]);
-    expect([view.selected.value, view.card.value]).toEqual(["OH2AAA", "sked"]);
+    expect([view.selected.value, ids(view)]).toEqual(["OH2AAA", ["sked"]]);
   });
 
   it("empties a radio's CQ chat, and deletes all, leaving a chat that is open", () => {
@@ -213,5 +216,73 @@ describe("useMessagesView", () => {
     view.showOverheard.value = true;
     await nextTick();
     expect(localStorage.getItem("NeoAPRS.overheard")).toBe("on");
+  });
+});
+
+describe("conversations as cards over the map", () => {
+  const slots = (view: ReturnType<typeof setUp>["view"]) => view.cards.value.map((card) => `${card.slot}=${card.id}`);
+
+  it("holds two at once, each in a slot of its own, and both are seen", () => {
+    const { view } = setUp();
+    view.openCard("OH2AAA");
+    view.openCard("CQ:1");
+    expect(slots(view)).toEqual(["0=OH2AAA", "1=CQ:1"]);
+    expect([view.onCard("OH2AAA"), view.onCard("CQ:1"), view.onCard("sked")]).toEqual([true, true, false]);
+  });
+
+  it("makes a conversation one card however often it is dropped", () => {
+    const { view } = setUp();
+    view.openCard("OH2AAA");
+    view.openCard("sked");
+    view.openCard("OH2AAA");
+    expect(slots(view)).toEqual(["0=OH2AAA", "1=sked"]);
+  });
+
+  it("takes off the map only the card of the conversation opened in the tab, and its slot is the next card's", async () => {
+    const { view } = setUp();
+    view.openCard("OH2AAA");
+    view.openCard("OH2BBB");
+    view.openCard("sked");
+    view.selected.value = "OH2BBB";
+    await nextTick();
+    expect(slots(view)).toEqual(["0=OH2AAA", "2=sked"]);
+    view.openCard("OH2CCC");
+    expect(slots(view)).toEqual(["0=OH2AAA", "2=sked", "1=OH2CCC"]);
+  });
+
+  it("closes one card by its conversation, and all of them without one", () => {
+    const { view } = setUp();
+    view.openCard("OH2AAA");
+    view.openCard("OH2BBB");
+    expect(view.closeCard("OH2AAA")).toBe(true);
+    expect(ids(view)).toEqual(["OH2BBB"]);
+    expect(view.closeCard("OH2AAA")).toBe(false);
+    view.openCard("sked");
+    expect(view.closeCard()).toBe(true);
+    expect(ids(view)).toEqual([]);
+  });
+
+  it("holds six at most: the seventh takes the place of the oldest, its slot too", () => {
+    const { view } = setUp();
+    for (const call of ["A1", "A2", "A3", "A4", "A5", "A6", "A7"]) view.openCard(call);
+    expect(slots(view)).toEqual(["1=A2", "2=A3", "3=A4", "4=A5", "5=A6", "0=A7"]);
+  });
+
+  it("remembers them in this browser, and reads the one card stored before there could be several", async () => {
+    localStorage.setItem("NeoAPRS.chatcard", "OH2AAA>OH2BBB");
+    const { view } = setUp();
+    expect(slots(view)).toEqual(["0=OH2AAA>OH2BBB"]);
+    view.openCard("CQ:2");
+    await nextTick();
+    expect(localStorage.getItem("NeoAPRS.chatcard")).toBe("0=OH2AAA>OH2BBB 1=CQ:2");
+    expect(slots(setUp().view)).toEqual(["0=OH2AAA>OH2BBB", "1=CQ:2"]);
+  });
+
+  it("reads past what does not belong: a slot out of range, a conversation or a slot twice", () => {
+    expect(readChatCards("0=A 9=B 1=A 0=C  2=D")).toEqual([
+      { id: "A", slot: 0 },
+      { id: "D", slot: 2 },
+    ]);
+    expect(readChatCards("")).toEqual([]);
   });
 });
