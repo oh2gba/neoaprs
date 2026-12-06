@@ -218,7 +218,7 @@ def test_the_wheels_script_sets_the_cross_variables_for_the_one_build_and_runs_n
     lines = (ROOT / "packaging/android/build-wheels").read_text(encoding="utf-8").splitlines()
     code = [line for line in lines if not line.lstrip().startswith("#")]
     text = "\n".join(code)
-    cross = ("_PYTHON_SYSCONFIGDATA_NAME", "PYO3_CROSS", "PYO3_CROSS_LIB_DIR", "CARGO_TARGET_")
+    cross = ("PYO3_CROSS", "PYO3_CROSS_LIB_DIR", "CARGO_TARGET_")
     assert not any(re.match(r"\s*(export|declare)\b.*(" + "|".join(cross) + ")", line) for line in code), (
         "never exported: they would reach every later uv and pip"
     )
@@ -238,3 +238,16 @@ async def test_a_port_with_a_line_break_never_reaches_the_bridge(bridge: FakeBri
     with pytest.raises(OSError):
         await asyncio.to_thread(androidbt.ask, f"OPEN bt://{ADDRESS}\nLIST", 5.0)
     assert bridge.asked == []
+
+
+def test_the_wheels_script_gives_maturin_a_host_python_and_the_target_s_sysconfig_data_by_the_lib_dir() -> None:
+    text = (ROOT / "packaging/android/build-wheels").read_text(encoding="utf-8")
+    code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    assert 'PATH="$WORK/maturin-env/bin:$PATH"' in code, (
+        "maturin's `-i python3.13` runs a host Python found on the PATH"
+    )
+    assert "_PYTHON_SYSCONFIGDATA_NAME" not in code, "a host Python started with it cannot import the Android data"
+    assert 'unzip -q -j -o "$WORK/stdlib.zip" "_sysconfigdata__android_$triple.py" -d "$lib"' in code
+    assert 'PYO3_CROSS_LIB_DIR="$lib"' in code and "PYO3_CROSS_PYTHON_VERSION=3.13" in code
+    assert 'ANDROID_API_LEVEL="$API"' in code, "the wheel's platform tag is android_<API>_<arch>"
+    assert "--interpreter python3.13" in code and '-cp313-cp313-android_${API}_$tag.whl"' in code
