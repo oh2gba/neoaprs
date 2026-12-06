@@ -31,9 +31,9 @@ VERSION = "1.9.27"
 SOURCE_COMMIT = "2433fa0d2141af4671b5b0d0391566667720c1c5"  # v1.9.27
 SOURCE_URL = f"https://github.com/Rhizomatica/mercury/archive/{SOURCE_COMMIT}.tar.gz"
 SOURCE_SHA256 = "69e6c3996bec181bd5c4face1fac99c8d9fe53319e36bba31fdc309673e5b1a2"
-# GitHub's generated archives are not byte-stable (the same tar is sometimes packed by gzip another way), so the tar
-# stream's own SHA-256 is accepted too
-SOURCE_TAR_SHA256 = "a04bc21cf6e8c7442a67ca8b28d9ad725d4348b2c16a6d0443e89a1bba6c04a0"
+# GitHub's generated archives are not byte-stable (the same files are sometimes packed another way), so the SHA-256
+# over the files in it is accepted too (scripts/buildtool.py files_sha256)
+SOURCE_FILES_SHA256 = "cfe148e66c92cac2460133dc4f6502b178cef45acc30851a3cbe78e1f29aa1da"
 # the Mercury pinned before, built beside it for the real-modem job's old-against-new stations
 PREVIOUS_VERSION = "1.9.26"
 PREVIOUS_COMMIT = "834d91bbd9380d93fdac29039cb1591a2d5d7859"  # v1.9.26

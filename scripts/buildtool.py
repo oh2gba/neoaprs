@@ -67,49 +67,59 @@ def _opened(url: str, agent: str) -> IO[bytes]:
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": agent}), timeout=60)  # type: ignore[no-any-return]  # noqa: S310
 
 
-# The most a source archive may unpack to when its tar stream is hashed (the largest pinned source is far below)
-TAR_CAP_BYTES = 1024 * 1024 * 1024
+# The most a source archive's files may add up to when they are hashed (the largest pinned source is far below)
+FILES_CAP_BYTES = 1024 * 1024 * 1024
 
 
-def tar_sha256(path: Path, cap: int = TAR_CAP_BYTES) -> Optional[str]:
-    """Return the SHA-256 of the gunzipped stream of the file, or None if it is not valid gzip or unpacks to more than
-    `cap` bytes. Nothing is written to disk."""
-    digest = hashlib.sha256()
-    unpacker = zlib.decompressobj(31)
+def files_sha256(path: Path, cap: int = FILES_CAP_BYTES) -> Optional[str]:
+    """Return one SHA-256 over what the .tar.gz holds: each entry's name, kind, executable bit, link target and
+    bytes, in the order of the names. Times, owners and tar headers do not count. None if it is not a whole .tar.gz
+    or holds more than `cap` bytes. Nothing is written to disk."""
+    entries: list[tuple[str, str]] = []
     total = 0
     try:
-        with path.open("rb") as source:
-            while chunk := source.read(1024 * 1024):
-                data = unpacker.decompress(chunk, cap + 1 - total)
-                while True:
-                    total += len(data)
+        with tarfile.open(path, mode="r|gz") as tar:
+            for member in tar:
+                inner = hashlib.sha256()
+                if member.isfile():
+                    total += member.size
                     if total > cap:
                         return None
-                    digest.update(data)
-                    if not unpacker.unconsumed_tail:
-                        break
-                    data = unpacker.decompress(unpacker.unconsumed_tail, cap + 1 - total)
-        if not unpacker.eof:
-            return None
-    except (zlib.error, OSError):
+                    source = tar.extractfile(member)
+                    assert source is not None
+                    left = member.size
+                    while left:
+                        chunk = source.read(min(left, 1024 * 1024))
+                        if not chunk:
+                            return None
+                        inner.update(chunk)
+                        left -= len(chunk)
+                kind = member.type.decode("latin-1") + ("x" if member.isfile() and member.mode & 0o100 else "-")
+                entries.append((member.name, f"{kind}\0{member.linkname}\0{inner.hexdigest()}"))
+    except (tarfile.TarError, zlib.error, EOFError, OSError):
         return None
+    if not entries:
+        return None
+    digest = hashlib.sha256()
+    for name, rest in sorted(entries):
+        digest.update(f"{name}\0{rest}\n".encode("utf-8", "surrogateescape"))
     return digest.hexdigest()
 
 
-def accepted(path: Path, pinned_sha256: str, pinned_tar_sha256: str = "", cap: int = TAR_CAP_BYTES) -> bool:
-    """Whether the file is the pinned archive: its own SHA-256 is the pin, or, where a tar pin is given, the gunzipped
-    stream's is (GitHub's generated archives are not byte-stable: the same tar may be packed in another way)."""
+def accepted(path: Path, pinned_sha256: str, pinned_files_sha256: str = "", cap: int = FILES_CAP_BYTES) -> bool:
+    """Whether the file is the pinned archive: its own SHA-256 is the pin, or, where a files pin is given, its
+    files' is (GitHub's generated archives are not byte-stable: the same files may be packed in another way)."""
     if sha256(path) == pinned_sha256:
         return True
-    return bool(pinned_tar_sha256) and tar_sha256(path, cap) == pinned_tar_sha256
+    return bool(pinned_files_sha256) and files_sha256(path, cap) == pinned_files_sha256
 
 
-def _kind_of(part: Path, cap: int = TAR_CAP_BYTES) -> str:
-    """Return what a file that is not the pinned one is: its size, the first bytes and the tar's SHA-256."""
+def _kind_of(part: Path, cap: int = FILES_CAP_BYTES) -> str:
+    """Return what a file that is not the pinned one is: its size, the first bytes and its files' SHA-256."""
     data = part.read_bytes()[:16]
-    tar = tar_sha256(part, cap)
+    files = files_sha256(part, cap)
     return f"got {part.stat().st_size} bytes starting with {data.decode('latin-1')!r}" + (
-        f", its tar stream has SHA-256 {tar}" if tar else ", not a whole gzip file"
+        f", its files have SHA-256 {files}" if files else ", not a whole .tar.gz file"
     )
 
 
@@ -120,12 +130,12 @@ def fetch_source(
     agent: str,
     opener: Callable[[str, str], IO[bytes]] = _opened,
     pause: Callable[[float], None] = time.sleep,
-    pinned_tar_sha256: str = "",
-    cap: int = TAR_CAP_BYTES,
+    pinned_files_sha256: str = "",
+    cap: int = FILES_CAP_BYTES,
 ) -> Path:
     """Return the pinned source archive from the cache, downloading it if needed.
 
-    The file is the pin's by its own SHA-256 or, where `pinned_tar_sha256` is given, by that of its gunzipped stream. A
+    The file is the pin's by its own SHA-256 or, where `pinned_files_sha256` is given, by that of its files. A
     failed download or another file is tried again, three tries in all. Raise BuildError when none comes (the file is
     removed), with what the last one was."""
     if not re.fullmatch(r"[0-9a-f]{64}", pinned_sha256):
@@ -133,7 +143,7 @@ def fetch_source(
     cache = cache_dir()
     cache.mkdir(parents=True, exist_ok=True)
     file = cache / name
-    if file.is_file() and accepted(file, pinned_sha256, pinned_tar_sha256, cap):
+    if file.is_file() and accepted(file, pinned_sha256, pinned_files_sha256, cap):
         return file
     part = file.with_name(file.name + ".part")
     tries = 3
@@ -145,11 +155,11 @@ def fetch_source(
             part.unlink(missing_ok=True)
             failed = BuildError(f"{url} could not be fetched: {error}")
         else:
-            if accepted(part, pinned_sha256, pinned_tar_sha256, cap):
+            if accepted(part, pinned_sha256, pinned_files_sha256, cap):
                 part.replace(file)
                 return file
             wanted = f"SHA-256 {pinned_sha256}" + (
-                f" or tar stream SHA-256 {pinned_tar_sha256}" if pinned_tar_sha256 else ""
+                f" or files SHA-256 {pinned_files_sha256}" if pinned_files_sha256 else ""
             )
             failed = BuildError(f"{url} is not the file with {wanted}: {_kind_of(part, cap)}")
             part.unlink()

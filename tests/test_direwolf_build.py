@@ -539,11 +539,13 @@ def test_a_source_that_comes_wrong_three_times_fails_and_says_what_was_served(
     assert not list((tmp_path / "cache").iterdir()), "nothing wrong is kept"
 
 
-def tar_bytes(extra: bytes = b"") -> bytes:
+def tar_bytes(extra: bytes = b"", mtime: int = 0, mode: int = 0o644, pax: bool = False) -> bytes:
     out = io.BytesIO()
-    with tarfile.open(fileobj=out, mode="w") as tar:
+    with tarfile.open(fileobj=out, mode="w", format=tarfile.PAX_FORMAT) as tar:
+        if pax:
+            tar.pax_headers = {"comment": "another packing"}
         info = tarfile.TarInfo("top/file")
-        info.size = 3000 + len(extra)
+        info.size, info.mtime, info.mode, info.uname = 3000 + len(extra), mtime, mode, "x" if pax else ""
         tar.addfile(info, io.BytesIO(b"abc" * 1000 + extra))
     return out.getvalue()
 
@@ -552,6 +554,14 @@ def gzipped(data: bytes, level: int) -> bytes:
     import gzip
 
     return gzip.compress(data, level, mtime=0)
+
+
+def files_pin(build: ModuleType, tmp_path: Path, tar: bytes) -> str:
+    path = tmp_path / "pin.tar.gz"
+    path.write_bytes(gzipped(tar, 5))
+    found = build.buildtool.files_sha256(path)
+    assert found is not None
+    return str(found)
 
 
 def fetch_tar(
@@ -567,11 +577,21 @@ def fetch_tar(
         "test",
         opener=served,
         pause=served.pauses.append,
-        pinned_tar_sha256="" if tar is None else hashlib.sha256(tar).hexdigest(),
+        pinned_files_sha256="" if tar is None else files_pin(build, tmp_path, tar),
     )
 
 
-def test_the_same_tar_packed_another_way_is_taken_by_the_tar_pin(
+def test_the_same_files_in_another_tar_are_taken_by_the_files_pin(
+    build: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tar = tar_bytes()
+    pinned, again = gzipped(tar, 9), gzipped(tar_bytes(mtime=1_700_000_000, mode=0o664, pax=True), 1)
+    found = fetch_tar(build, tmp_path, monkeypatch, Served(again), pinned, tar)
+    assert found.read_bytes() == again and not Served().pauses
+    assert files_pin(build, tmp_path, tar_bytes(mode=0o755)) != files_pin(build, tmp_path, tar), "the executable bit"
+
+
+def test_the_same_tar_packed_another_way_is_taken_by_the_files_pin(
     build: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tar = tar_bytes()
@@ -581,7 +601,7 @@ def test_the_same_tar_packed_another_way_is_taken_by_the_tar_pin(
     assert found.read_bytes() == again and not Served().pauses
 
 
-def test_a_tar_with_one_byte_changed_a_truncated_gzip_and_a_missing_tar_pin_are_refused(
+def test_a_tar_with_one_byte_changed_a_truncated_gzip_and_a_missing_files_pin_are_refused(
     build: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tar = tar_bytes()
@@ -590,21 +610,23 @@ def test_a_tar_with_one_byte_changed_a_truncated_gzip_and_a_missing_tar_pin_are_
     served = Served(changed, changed, changed)
     with pytest.raises(
         build.BuildError,
-        match=r"or tar stream SHA-256 [0-9a-f]{64}: got \d+ bytes starting with .*its tar stream has SHA-256",
+        match=r"or files SHA-256 [0-9a-f]{64}: got \d+ bytes starting with .*its files have SHA-256",
     ):
         fetch_tar(build, tmp_path, monkeypatch, served, pinned, tar)
     cut = pinned[: len(pinned) // 2]
-    with pytest.raises(build.BuildError, match="not a whole gzip file"):
+    with pytest.raises(build.BuildError, match="not a whole .tar.gz file"):
         fetch_tar(build, tmp_path, monkeypatch, Served(cut, cut, cut), pinned, tar)
-    # without a tar pin only the file's own digest counts
+    # without a files pin only the file's own digest counts
     other = gzipped(tar, 1)
     with pytest.raises(build.BuildError, match="is not the file with SHA-256"):
         fetch_tar(build, tmp_path, monkeypatch, Served(other, other, other), pinned, None)
     assert not list((tmp_path / "cache").iterdir())
 
 
-def test_a_tar_stream_over_the_cap_is_no_match(build: ModuleType, tmp_path: Path) -> None:
-    path = tmp_path / "bomb.gz"
+def test_files_over_the_cap_and_something_that_is_no_tar_are_no_match(build: ModuleType, tmp_path: Path) -> None:
+    path = tmp_path / "big.tar.gz"
+    path.write_bytes(gzipped(tar_bytes(), 9))
+    assert build.buildtool.files_sha256(path, 1000) is None
+    assert build.buildtool.files_sha256(path) is not None
     path.write_bytes(gzipped(b"\0" * 100_000, 9))
-    assert build.buildtool.tar_sha256(path, 1000) is None
-    assert build.buildtool.tar_sha256(path) is not None
+    assert build.buildtool.files_sha256(path) is None
