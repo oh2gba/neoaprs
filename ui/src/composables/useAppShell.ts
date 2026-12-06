@@ -11,6 +11,7 @@ import { provideDaemon } from "@/composables/useDaemonContext";
 import { useBrowserAlerts } from "@/composables/useBrowserAlerts";
 import { useBulletins } from "@/composables/useBulletins";
 import { useChat } from "@/composables/useChat";
+import { useCqChats } from "@/composables/useCqChats";
 import { useDaemon } from "@/composables/useDaemon";
 import { useDark } from "@/composables/useDark";
 import { useElementWidth } from "@/composables/useElementWidth";
@@ -45,7 +46,7 @@ import { pageVisible } from "@/composables/useVisible";
 import { useWhatsNew } from "@/composables/useWhatsNew";
 import { agingOf, type Aging } from "@/lib/aging";
 import { headerPills } from "@/lib/pills";
-import { enabledRadios, listensOnly, pageRadios, portsAsks } from "@/lib/radios";
+import { enabledRadios, listensOnly, pageRadios, portsAsks, senders } from "@/lib/radios";
 import { rxSwitch } from "@/lib/rxswitch";
 import { notifyMeOn } from "@/lib/alertmode";
 import { SKED } from "@/lib/chats";
@@ -159,7 +160,10 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
   );
   usePageAlerts(messages, daemon.messagesLoaded, alerts.announce);
   const chat = useChat(daemon, talk.seeing(SKED), alerts.announceChat);
-  talk.addUnread(SKED, chat.unread);
+  talk.addChats(() => [{ id: SKED, unread: chat.unread.value }]);
+  const sending = computed(() => senders(pageRadios(daemon.radios.value ?? NO_RADIOS, daemon.config.value)));
+  const cq = useCqChats(messages, sending, talk.isSeeing, daemon.messagesLoaded);
+  talk.addChats(() => cq.entries.value);
   const unread = computed(() => talk.unread.value + mail.unread.value);
   useTitle(unread, alerts.tabTitle);
   /**
@@ -170,7 +174,7 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
     if (talk.unread.value > 0 || mail.unread.value === 0) talk.openMessages();
     else panel.show("email");
   }
-  return { talk, mail, board, chat, alerts, unread, openUnread };
+  return { talk, mail, board, chat, cq, alerts, unread, openUnread };
 }
 
 /**

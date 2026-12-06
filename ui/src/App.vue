@@ -32,6 +32,7 @@ import UpdateDialog from "@/components/UpdateDialog.vue";
 import VersionMismatch from "@/components/VersionMismatch.vue";
 import WhatsNewLine from "@/components/WhatsNewLine.vue";
 import { useAppShell } from "@/composables/useAppShell";
+import { cqRadio } from "@/lib/chats";
 import { provideFeedback } from "@/composables/useFeedback";
 import type { MapCard } from "@/composables/useMapMenu";
 
@@ -47,6 +48,7 @@ const {
   newer,
   whatsNew,
   talk,
+  cq,
   mail,
   board,
   objects,
@@ -190,11 +192,16 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
             :thread="talk.thread.value"
             :show-overheard="talk.showOverheard.value"
             :group="talk.group.value"
+            :pinned="cq.entries.value"
+            :cq-lines="cq.linesOf(cqRadio(talk.selected.value) ?? 0)"
             @update:show-overheard="talk.showOverheard.value = $event"
             @update:group="talk.group.value = $event"
             @select="talk.selected.value = $event"
             @delete-conversation="talk.deleteConversation"
             @delete-overheard="talk.deleteOverheard"
+            @empty-cq="talk.emptyCq"
+            @delete-all="talk.deleteAll"
+            @send-cq="(radio, text) => send({ cmd: 'send_message', to: 'CQ', text, radio })"
             @send="talk.sendMessage"
             @send-many="talk.sendMessages"
             @retry="retry"

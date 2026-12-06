@@ -183,7 +183,7 @@ describe("App: the RX only switch", () => {
     // RX only at once, before the daemon has answered
     expect([now().disabled, now().title]).toEqual([true, "RX only: nothing is sent"]);
     await tabButton(wrapper, "Messages")?.trigger("click");
-    await wrapper.find("#pane-messages .conv").trigger("click");
+    await wrapper.find("#pane-messages .conv:not(.chatrow)").trigger("click");
     await wrapper.find("#msg-text").setValue("Hello");
     const send = () => wrapper.find<HTMLButtonElement>("#pane-messages button[type=submit]").element;
     expect(send().disabled).toBe(true);

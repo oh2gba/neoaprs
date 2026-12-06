@@ -167,3 +167,59 @@ describe("ConversationList", () => {
     });
   });
 });
+
+describe("ConversationList: the chats and the foot line", () => {
+  const cq = (radio: number, extra: Record<string, unknown> = {}) => ({
+    id: `CQ:${radio}`,
+    name: "CQ",
+    radio: null,
+    last: null,
+    unread: 0,
+    clearable: false,
+    ...extra,
+  });
+  const sked = { id: "sked", name: "Sked", radio: null, last: null, unread: 0, clearable: false };
+
+  it("pins the CQ chats on top, the conversations under them, and Sked under a line at the foot", () => {
+    const wrapper = list({ pinned: [cq(1, { radio: "Mobile" }), cq(3, { radio: "Mercury" })], fixed: [sked] });
+    expect(wrapper.findAll(".conv").map((row) => row.attributes("data-call"))).toEqual([
+      "CQ:1",
+      "CQ:3",
+      "OH2XYZ",
+      "OH2RDG",
+      "sked",
+    ]);
+    expect(wrapper.find(".convs-fixed .conv").attributes("data-call")).toBe("sked");
+    expect(wrapper.find('[data-call="CQ:3"] .conv-radio').text()).toBe("Mercury");
+  });
+
+  it("empties a CQ chat with its bin pressed twice; an empty one keeps the bin's room", async () => {
+    const wrapper = list({ pinned: [cq(1, { clearable: true }), cq(2)] });
+    const bins = wrapper.findAll(".chat-item .conv-delete");
+    expect(bins[1]?.classes()).toContain("conv-delete-off");
+    await bins[0]?.trigger("click");
+    expect(wrapper.emitted("clearChat")).toBeUndefined();
+    await bins[0]?.trigger("click");
+    expect(wrapper.emitted("clearChat")).toEqual([["CQ:1"]]);
+  });
+
+  it("has the count at the left of the foot line and Delete all, which asks once more before it deletes", async () => {
+    const wrapper = list({ fixed: [sked] });
+    expect(wrapper.find(".convs-foot .footcount").text()).toBe("2 conversations");
+    const button = wrapper.find(".convs-foot .deleteall");
+    expect(button.text()).toContain("Delete all");
+    await button.trigger("click");
+    expect(button.classes()).toContain("danger");
+    expect(wrapper.emitted("deleteAll")).toBeUndefined();
+    await button.trigger("click");
+    expect(wrapper.emitted("deleteAll")).toEqual([[]]);
+  });
+
+  it("offers Delete all only while there is something to delete, a CQ line too", () => {
+    const empty = list({ conversations: [], pinned: [cq(1)], fixed: [sked] });
+    expect(empty.find(".convs-foot .deleteall").attributes("disabled")).toBeDefined();
+    expect(empty.find(".convs-foot .footcount").text()).toBe("0 conversations");
+    const lines = list({ conversations: [], pinned: [cq(1, { clearable: true })] });
+    expect(lines.find(".convs-foot .deleteall").attributes("disabled")).toBeUndefined();
+  });
+});

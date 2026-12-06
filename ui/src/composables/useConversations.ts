@@ -3,6 +3,7 @@
 // a conversation counts as seen while the tab is shown with it open, and all count as seen in a
 // window with a new store.
 import { computed, ref, watch, type Ref } from "vue";
+import { isChat } from "@/lib/chats";
 import { seenAtStart } from "@/lib/firststart";
 import { conversations, newestIncomingByCall, newestIncomingId, peerOf, threadOf, unreadTotal } from "@/lib/messages";
 import { readStoredNumber, removeStored, storedKeys, writeStored } from "@/lib/storage";
@@ -80,7 +81,7 @@ export function useConversations(
       (done) => {
         if (!done) return;
         const known = new Set([...messages.values()].map(peerOf));
-        forgetMarksOf((call) => !known.has(call));
+        forgetMarksOf((call) => !known.has(call) && !isChat(call));
       },
       { immediate: true },
     );

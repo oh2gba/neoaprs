@@ -137,15 +137,53 @@ describe("useMessagesView", () => {
     });
   });
 
-  it("deletes an overheard pair with its two calls, and closes its thread if it was open", () => {
-    const { send, view } = setUp();
+  it("deletes an overheard pair both ways, and closes its thread if it was open", () => {
+    const heard = (id: number, from: string, to: string) =>
+      incoming(id, from, { to_call: to, state: "overheard", msg_id: null });
+    const { send, view } = setUp(
+      heard(1, "OH2AAA", "OH2BBB"),
+      heard(2, "OH2BBB", "OH2AAA"),
+      heard(3, "OH2AAA", "OH2CCC"),
+      heard(4, "OH2AAA", "CQ"),
+    );
     view.selected.value = "OH2AAA>OH2BBB";
     view.deleteOverheard("OH2AAA", "OH2CCC");
-    expect(send).toHaveBeenLastCalledWith({ cmd: "overheard_delete", from_call: "OH2AAA", to_call: "OH2CCC" });
+    expect(send.mock.calls.map(([c]) => c)).toEqual([
+      { cmd: "overheard_delete", from_call: "OH2AAA", to_call: "OH2CCC" },
+    ]);
     expect(view.selected.value).toBe("OH2AAA>OH2BBB");
+    send.mockClear();
     view.deleteOverheard("OH2AAA", "OH2BBB");
-    expect(send).toHaveBeenLastCalledWith({ cmd: "overheard_delete", from_call: "OH2AAA", to_call: "OH2BBB" });
+    expect(send.mock.calls.map(([c]) => c)).toEqual([
+      { cmd: "overheard_delete", from_call: "OH2AAA", to_call: "OH2BBB" },
+      { cmd: "overheard_delete", from_call: "OH2BBB", to_call: "OH2AAA" },
+    ]);
     expect(view.selected.value).toBeNull();
+  });
+
+  it("empties a radio's CQ chat, and deletes all, leaving a chat that is open", () => {
+    const { send, view } = setUp();
+    view.emptyCq(2);
+    expect(send).toHaveBeenLastCalledWith({ cmd: "group_delete", radio: 2 });
+    view.selected.value = "CQ:2";
+    view.deleteAll();
+    expect(send).toHaveBeenLastCalledWith({ cmd: "messages_delete_all" });
+    expect(view.selected.value).toBe("CQ:2");
+    view.selected.value = "OH2AAA";
+    view.deleteAll();
+    expect(view.selected.value).toBeNull();
+  });
+
+  it("counts the unseen lines of the chats into the tab's count and opens the chat that has some", () => {
+    const { view, panel } = setUp();
+    view.addChats(() => [
+      { id: "CQ:1", unread: 0 },
+      { id: "CQ:2", unread: 2 },
+    ]);
+    view.addChats(() => [{ id: "sked", unread: 1 }]);
+    expect(view.unread.value).toBe(3);
+    view.openMessages();
+    expect([view.selected.value, panel.tab.value]).toEqual(["CQ:2", "messages"]);
   });
 
   it("remembers whether the overheard messages are listed", async () => {

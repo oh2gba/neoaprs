@@ -2566,6 +2566,27 @@
       "title": "GpsState",
       "type": "object"
     },
+    "GroupDelete": {
+      "additionalProperties": false,
+      "description": "Empties a radio's CQ chat: removes every line to `CQ`, `ALL` or `QST` heard on the radio or sent on it (the rows whose `radio_id` it is) from the database in one write, from the daemon and from every page: each a\n`del` of the topic `messages`. Answered by the `del`s (none when the chat was empty), or by an `error`.",
+      "properties": {
+        "cmd": {
+          "const": "group_delete",
+          "type": "string"
+        },
+        "radio": {
+          "description": "the radio's id, the `id` of its row in the topic `radios`",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cmd",
+        "radio"
+      ],
+      "title": "GroupDeleteCommand",
+      "type": "object"
+    },
     "HeardOn": {
       "additionalProperties": false,
       "description": "What one radio heard of a station.",
@@ -3902,7 +3923,7 @@
               "type": "null"
             }
           ],
-          "description": "the radio a message that came in came on, its id; null for a message of ours (its attempts say) and for one from the internet or kept before the radio was"
+          "description": "the radio a message that came in came on, its id; for a line of ours to CQ, ALL or QST, the radio it is sent on (`send_message`'s `radio`); null for another message of ours (its attempts say) and for one from the internet or kept before the radio was"
         },
         "internet_now": {
           "default": false,
@@ -4072,6 +4093,21 @@
         "id"
       ],
       "title": "MessageSendNowCommand",
+      "type": "object"
+    },
+    "MessagesDeleteAll": {
+      "additionalProperties": false,
+      "description": "Removes every message, the conversations, the overheard ones and the lines of the CQ chats, but the conversation with the email gateway `EMAIL-2` (the Email tab's), from the database in one write, from the daemon\nand from every page: each a `del` of the topic `messages`. A message still being sent is cancelled first. The stations' paths and timeouts stay. Answered by the `del`s, or by an `error`.",
+      "properties": {
+        "cmd": {
+          "const": "messages_delete_all",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "title": "MessagesDeleteAllCommand",
       "type": "object"
     },
     "ModemState": {
@@ -7860,6 +7896,20 @@
           "default": false,
           "description": "true encrypts the message with the key shared with the station (its `seal` is `open`): the text may be UTF-8, at most 34 bytes. Refused while the daemon was started without `--encryption` (`lock.off`), while the station has not announced its key (`lock.no_key`), and when the text is over 34 bytes (`lock.too_long`)",
           "type": "boolean"
+        },
+        "radio": {
+          "anyOf": [
+            {
+              "description": "the radio's id, the `id` of its row in the topic `radios`",
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "for a line to `CQ`, `ALL` or `QST` (that radio's CQ chat): the radio it goes out on, once, without an id, by that radio's path; the row's `radio_id` keeps it. Refused for any other addressee"
         }
       },
       "required": [
@@ -10545,6 +10595,7 @@
           "forget_station_key": "#/$defs/ForgetStationKey",
           "frequencies": "#/$defs/Frequencies",
           "general_query": "#/$defs/GeneralQuery",
+          "group_delete": "#/$defs/GroupDelete",
           "igate_look": "#/$defs/IgateLook",
           "layer_look": "#/$defs/LayerLook",
           "list_ports": "#/$defs/ListPorts",
@@ -10557,6 +10608,7 @@
           "message_key_new": "#/$defs/NewMessageKey",
           "message_retry": "#/$defs/MessageRetry",
           "message_send_now": "#/$defs/MessageSendNow",
+          "messages_delete_all": "#/$defs/MessagesDeleteAll",
           "object_kill": "#/$defs/ObjectKill",
           "object_pause": "#/$defs/ObjectPause",
           "object_resume": "#/$defs/ObjectResume",
@@ -10684,6 +10736,12 @@
         },
         {
           "$ref": "#/$defs/OverheardDelete"
+        },
+        {
+          "$ref": "#/$defs/GroupDelete"
+        },
+        {
+          "$ref": "#/$defs/MessagesDeleteAll"
         },
         {
           "$ref": "#/$defs/SetStationPath"

@@ -4,10 +4,11 @@
 // shows one of them, with a back arrow and Esc to the list. A conversation counts as open while
 // `selected` is a call, so on a narrow page a visible list means none is open. `group` is the
 // compose for one text to several stations (GroupCompose). The chats (lib/chats.ts) are listed with
-// the conversations and open in the same place: Sked as ChatBox. Everything the tab does is an event;
+// the conversations and open in the same place: a CQ chat as CqChat, Sked as ChatBox. Everything the tab does is an event;
 // App.vue passes the state in.
 import { computed, nextTick, ref } from "vue";
 import ChatBox from "@/components/ChatBox.vue";
+import CqChat from "@/components/CqChat.vue";
 import ConversationList from "@/components/ConversationList.vue";
 import ConversationView from "@/components/ConversationView.vue";
 import GroupCompose from "@/components/GroupCompose.vue";
@@ -15,7 +16,8 @@ import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { useRadios } from "@/composables/useRadios";
-import { FIXED_BOTTOM, SKED, type ChatEntry } from "@/lib/chats";
+import type { CqLine } from "@/composables/useCqChats";
+import { FIXED_BOTTOM, SKED, cqRadio, type ChatEntry } from "@/lib/chats";
 import { MESSAGES_WIDE } from "@/lib/layout";
 import type { Conversation } from "@/lib/messages";
 import type { MessageRow } from "@/protocol/protocol";
@@ -29,8 +31,12 @@ const props = withDefaults(
     /** the calls of the open group compose; null when none (opened by useMessagesView
      * `openGroup`) */
     group?: readonly string[] | null;
+    /** the CQ chats, pinned on top of the list */
+    pinned?: readonly ChatEntry[];
+    /** the lines of the CQ chat that is open */
+    cqLines?: readonly CqLine[];
   }>(),
-  { group: null },
+  { group: null, pinned: () => [], cqLines: () => [] },
 );
 const emit = defineEmits<{
   /** a conversation was picked; null: the open one was left (back on a narrow page) */
@@ -47,6 +53,12 @@ const emit = defineEmits<{
   /** every overheard message of the pair: who sent it, who it was for */
   deleteOverheard: [from: string, to: string];
   "update:showOverheard": [show: boolean];
+  /** a radio's CQ chat is to be emptied */
+  emptyCq: [radio: number];
+  /** every conversation is to go, the overheard ones too, and the CQ chats emptied */
+  deleteAll: [];
+  /** a line to CQ on that radio */
+  sendCq: [radio: number, text: string];
 }>();
 const { now, stations, call, chat } = useDaemonContext();
 const radios = useRadios();
@@ -66,6 +78,13 @@ function skedEntry(): ChatEntry {
 /** The rows of the chats fixed at the foot of the list, by the chat (FIXED_BOTTOM). */
 const FIXED_ENTRIES: Record<string, () => ChatEntry> = { [SKED]: skedEntry };
 const fixed = computed(() => FIXED_BOTTOM.flatMap((id) => FIXED_ENTRIES[id]?.() ?? []));
+const openCq = computed(() => cqRadio(props.selected));
+const openCqEntry = computed(() => props.pinned.find((entry) => entry.id === props.selected) ?? null);
+
+function clearChat(id: string): void {
+  const radio = cqRadio(id);
+  if (radio !== null) emit("emptyCq", radio);
+}
 
 /** Whether the link of each group recipient's radio is up (each text is a separate message). */
 const groupConnected = computed(() =>
@@ -147,8 +166,11 @@ function sent(send: () => void): void {
       :now="now"
       :show-overheard="showOverheard"
       :ours="call"
+      :pinned="pinned"
       :fixed="fixed"
       @select="emit('select', $event)"
+      @clear-chat="clearChat"
+      @delete-all="emit('deleteAll')"
       @update:show-overheard="emit('update:showOverheard', $event)"
       @delete-conversation="emit('deleteConversation', $event)"
       @delete-overheard="(from, to) => emit('deleteOverheard', from, to)"
@@ -166,6 +188,16 @@ function sent(send: () => void): void {
       @send-many="(to, text) => sent(() => emit('sendMany', to, text))"
     />
     <ChatBox v-else-if="selected === SKED" :narrow="!wide" @back="back" />
+    <CqChat
+      v-else-if="openCq !== null && openCqEntry !== null"
+      :key="selected ?? ''"
+      v-model:text="draft"
+      :lines="cqLines"
+      :radio="openCqEntry.radio"
+      :narrow="!wide"
+      @back="back"
+      @send="(text) => openCq !== null && emit('sendCq', openCq, text)"
+    />
     <ConversationView
       v-else-if="selected !== null"
       :key="selected"

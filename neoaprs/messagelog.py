@@ -19,7 +19,9 @@ from .messagesql import (
     all_keys,
     all_prefs,
     clear_chain,
+    delete_all,
     delete_conversation,
+    delete_group,
     delete_key,
     delete_message,
     delete_overheard,
@@ -160,6 +162,14 @@ class MessageLog(DbLog):
         return await self._write(
             lambda conn: delete_conversation(conn, call), None, "a conversation could not be removed"
         )
+
+    async def delete_group(self, radio: int) -> int | None:
+        """Remove the lines to CQ, ALL and QST of the radio; return the count, None on failure."""
+        return await self._write(lambda conn: delete_group(conn, radio), None, "the lines to CQ could not be removed")
+
+    async def delete_all(self, keep: str) -> int | None:
+        """Remove every message but the conversation with `keep`; return the count, None on failure."""
+        return await self._write(lambda conn: delete_all(conn, keep), None, "the messages could not be removed")
 
     async def delete_overheard(self, from_call: str, to_call: str) -> int | None:
         """Remove overheard messages between the two; return the count or None."""

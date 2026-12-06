@@ -70,6 +70,23 @@ def delete_conversation(db: sqlite3.Connection, call: str) -> int:
     return db.execute(f"DELETE FROM message WHERE {ours}", (call,)).rowcount
 
 
+def _delete_where(db: sqlite3.Connection, where: str, params: tuple[object, ...]) -> int:
+    for table in ("message_hop", "message_attempt"):
+        db.execute(f"DELETE FROM {table} WHERE message_id IN (SELECT id FROM message WHERE {where})", params)
+    return db.execute(f"DELETE FROM message WHERE {where}", params).rowcount
+
+
+def delete_group(db: sqlite3.Connection, radio: int) -> int:
+    """Delete the lines to CQ, ALL and QST heard or sent on the radio, and their chains; return the count."""
+    return _delete_where(db, "to_call IN ('ALL', 'CQ', 'QST') AND radio = ?", (radio,))
+
+
+def delete_all(db: sqlite3.Connection, keep: str) -> int:
+    """Delete every message and its chain but the conversation with `keep`; return the count."""
+    kept = "state <> 'overheard' AND ((direction = 'out' AND to_call = ?1) OR (direction = 'in' AND from_call = ?1))"
+    return _delete_where(db, f"NOT ({kept})", (keep,))
+
+
 def delete_overheard(db: sqlite3.Connection, from_call: str, to_call: str) -> int:
     """Delete the overheard messages between the two; return the count."""
     return db.execute(

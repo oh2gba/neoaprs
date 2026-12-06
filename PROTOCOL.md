@@ -151,7 +151,7 @@ TypeScript types for both unions are in `ui/src/protocol/protocol.ts`, the JSON 
 
 ## Client to server
 
-71 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
+73 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
 
 ### `ping`
 
@@ -274,6 +274,7 @@ When the TNC is not connected the message is kept and its first attempt waits fo
 | `to` | string |  | (max 64 chars, min 1 chars) |
 | `text` | string |  | (max 512 chars) |
 | `locked` | boolean | optional | true encrypts the message with the key shared with the station (its `seal` is `open`): the text may be UTF-8, at most 34 bytes. Refused while the daemon was started without `--encryption` (`lock.off`), while the station has not announced its key (`lock.no_key`), and when the text is over 34 bytes (`lock.too_long`) (default `false`) |
+| `radio` | integer \| null | optional | for a line to `CQ`, `ALL` or `QST` (that radio's CQ chat): the radio it goes out on, once, without an id, by that radio's path; the row's `radio_id` keeps it. Refused for any other addressee (default `null`; >= 1) |
 
 ### `send_key`
 
@@ -401,6 +402,20 @@ from the daemon and from every page: each message's row is a `del` of the topic 
 |---|---|---|---|
 | `from_call` | string |  | (max 64 chars, min 1 chars) |
 | `to_call` | string |  | (max 64 chars, min 1 chars) |
+
+### `group_delete`
+
+Empties a radio's CQ chat: removes every line to `CQ`, `ALL` or `QST` heard on the radio or sent on it (the rows whose `radio_id` it is) from the database in one write, from the daemon and from every page: each a
+`del` of the topic `messages`. Answered by the `del`s (none when the chat was empty), or by an `error`.
+
+| field | type | | description |
+|---|---|---|---|
+| `radio` | integer |  | the radio's id, the `id` of its row in the topic `radios` (>= 1) |
+
+### `messages_delete_all`
+
+Removes every message, the conversations, the overheard ones and the lines of the CQ chats, but the conversation with the email gateway `EMAIL-2` (the Email tab's), from the database in one write, from the daemon
+and from every page: each a `del` of the topic `messages`. A message still being sent is cancelled first. The stations' paths and timeouts stay. Answered by the `del`s, or by an `error`.
 
 ### `set_station_path`
 
@@ -1335,7 +1350,7 @@ of a message that came in, `to_call` of one we sent.
 | `to_call` | string |  | the addressee: our call for a message sent to us, the other station for one of ours, whoever it is for when overheard |
 | `text` | string |  |  |
 | `msg_id` | string \| null |  | the message id the acknowledgement quotes (1 to 5 letters or digits); null for a message that came in without one |
-| `radio_id` | integer \| null |  | the radio a message that came in came on, its id; null for a message of ours (its attempts say) and for one from the internet or kept before the radio was |
+| `radio_id` | integer \| null |  | the radio a message that came in came on, its id; for a line of ours to CQ, ALL or QST, the radio it is sent on (`send_message`'s `radio`); null for another message of ours (its attempts say) and for one from the internet or kept before the radio was |
 | `internet_now` | boolean | optional | for a message of ours on its way (`sending`, `queued`) to an internet service: its next attempt goes over the Internet connection, not on a radio (`radio_now` is then null) (default `false`) |
 | `radio_now` | integer \| null |  | for a message of ours on its way (`sending`, `queued`), the radio its next attempt goes on: the one its first attempt went on, which it keeps until it ends unless Route changes or that radio is switched off, else the station's radio now (plan rule 3.2); null for every other message and while there is no radio it may go on. The page shows Route, the path and the radio's state of this radio |
 | `state` | "queued" \| "sending" \| "acked" \| "rejected" \| "failed" \| "unconfirmed" \| "cancelled" \| "received" \| "overheard" |  | `queued`: it waits, with no attempt made, for another message of ours to the same station to be acked, rejected, failed or cancelled (one message to a station is on the air at a time; one not expected to be acked, given 1 or 2 attempts, never waits); it can be cancelled, and becomes `sending` when its turn comes; `sending`: attempts are being made; `acked`: the addressee acknowledged it; `rejected`: the addressee refused it; `failed`: no answer after the last attempt, or the reason in `failure`; `unconfirmed`: no answer after the last attempt of a message that was given 1 or 2 attempts (the station is not expected to ack; a late ack still settles it); `cancelled`: stopped by the page; `received`: it was sent to us; `overheard`: it was sent to another station and we heard it (`from_call` sent it, `to_call` is who it is for) |

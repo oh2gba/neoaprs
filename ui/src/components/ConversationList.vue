@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // The Messages tab's conversation list: the pinned chats on top (`pinned`, the CQ chat of each radio
 // that can send), the conversations newest first, then under a separator line the chats fixed at the
-// foot (`fixed`: Sked, lib/chats.ts FIXED_BOTTOM), which stay in sight. A row has the name (call,
+// foot (`fixed`: Sked, lib/chats.ts FIXED_BOTTOM), which stay in sight, and the foot line: the count of
+// conversations and Delete all (pressed twice, as Forget all on the Stations tab). A row has the name (call,
 // overheard pair, chat), age, last text and unseen count. The trash button deletes the whole
 // conversation after "sure?" (a chat's empties it; one that cannot be emptied keeps the button's
 // room); a single message has no button. Right-click copies the call (CopyMenu). The head has Show overheard, the
 // + that asks for the call and the radio of a new conversation (NewMessageDialog), and Services
 // (MessageServices).
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import TwoWords from "@/components/TwoWords.vue";
 import TagMark from "@/components/TagMark.vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import IconButton from "@/components/IconButton.vue";
@@ -24,7 +26,7 @@ import type { ChatEntry } from "@/lib/chats";
 import { askedNote, conversationName, isHighlighted, overheardPair, type Conversation } from "@/lib/messages";
 import { unreadText } from "@/lib/unread";
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     conversations: readonly Conversation[];
     selected: string | null;
@@ -47,9 +49,14 @@ const emit = defineEmits<{
   write: [to: string, text: string];
   /** a chat's lines are deleted; the chat stays */
   clearChat: [id: string];
+  /** every conversation goes, the overheard ones too, and the CQ chats are emptied */
+  deleteAll: [];
 }>();
 
 const sure = useSure<string>();
+const sureAll = useSure<"all">();
+const anything = computed(() => props.conversations.length > 0 || props.pinned.some((chat) => chat.clearable));
+const deleteAll = (): void => sureAll.press("all", () => emit("deleteAll"));
 
 /** The + that opened the dialog of a new conversation; null while it is closed. */
 const opener = ref<HTMLElement | null>(null);
@@ -178,7 +185,6 @@ function remove(call: string): void {
       </li>
       <li v-if="conversations.length === 0" class="empty">{{ t("messages.none_yet") }}</li>
     </ul>
-    <!-- the place of the foot line (count, Delete all) -->
     <ul v-if="fixed.length > 0" class="convs convs-fixed">
       <li v-for="c in fixed" :key="c.id" class="conv-item chat-item" :class="{ open: c.id === selected }">
         <button
@@ -209,6 +215,23 @@ function remove(call: string): void {
         />
       </li>
     </ul>
+    <div class="foot footbar convs-foot muted">
+      <span class="footcount">{{ t("messages.count", { n: conversations.length }) }}</span>
+      <span class="footaction">
+        <button
+          type="button"
+          class="btn deleteall"
+          :class="{ danger: sureAll.armed.value !== null }"
+          :disabled="!anything"
+          @click="deleteAll"
+        >
+          <TwoWords :second="sureAll.armed.value !== null">
+            <template #first>{{ t("messages.delete_all") }}</template>
+            <template #second>{{ t("messages.delete_all_sure") }}</template>
+          </TwoWords>
+        </button>
+      </span>
+    </div>
     <CopyMenu v-if="copy.menu.value" :key="copy.key.value" v-bind="copy.menu.value" @close="copy.close()" />
   </section>
 </template>

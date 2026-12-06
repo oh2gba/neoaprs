@@ -754,3 +754,48 @@ describe("MessagesPane, with more than one radio", () => {
     expect(cssRule(".convo-empty p")).toMatch(/text-align:\s*center/);
   });
 });
+
+describe("MessagesPane: a CQ chat", () => {
+  const lines = [
+    { id: 8, at: rows[0]?.at ?? "", call: "OH2AAA", text: "CQ CQ de OH2AAA", ours: false },
+    { id: 9, at: rows[1]?.at ?? "", call: "OH2GBA", text: "QRV", ours: true },
+  ];
+  const pinned = [
+    { id: "CQ:1", name: "CQ", radio: "Mobile", last: null, unread: 0, clearable: true },
+    { id: "CQ:3", name: "CQ", radio: "Mercury", last: null, unread: 0, clearable: false },
+  ];
+
+  it("opens from its pinned row and shows each line with who wrote it, ours tinted, and no delivered mark", async () => {
+    const wrapper = await pane({ selected: "CQ:1", pinned, cqLines: lines, thread: [] });
+    expect(wrapper.find(".cqconvo .convo-title").text()).toBe("CQ");
+    expect(wrapper.find(".cqconvo .convo-radio").text()).toBe("Mobile");
+    const shown = wrapper.findAll(".cqconvo .chat-line");
+    expect(shown.map((l) => [l.find(".chat-call").text(), l.find(".chat-text").text(), l.classes("ours")])).toEqual([
+      ["OH2AAA", "CQ CQ de OH2AAA", false],
+      ["OH2GBA", "QRV", true],
+    ]);
+    expect(wrapper.find(".cqconvo .msg-mark").exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("sends a line to CQ on its own radio, at most 67 bytes", async () => {
+    const wrapper = await pane({ selected: "CQ:3", pinned, cqLines: [], thread: [] });
+    const field = wrapper.find<HTMLInputElement>("#cq-text");
+    await field.setValue("x".repeat(80));
+    expect(field.element.value).toHaveLength(67);
+    await field.setValue("  QRV on 7.0410  ");
+    await wrapper.find(".cqconvo form").trigger("submit");
+    expect(wrapper.emitted("sendCq")).toEqual([[3, "QRV on 7.0410"]]);
+    expect(field.element.value).toBe("");
+    wrapper.unmount();
+  });
+
+  it("empties the chat from its bin", async () => {
+    const wrapper = await pane({ selected: null, pinned, cqLines: [], thread: [] });
+    const bin = wrapper.find('.chat-item:has([data-call="CQ:1"]) .conv-delete');
+    await bin.trigger("click");
+    await bin.trigger("click");
+    expect(wrapper.emitted("emptyCq")).toEqual([[1]]);
+    wrapper.unmount();
+  });
+});

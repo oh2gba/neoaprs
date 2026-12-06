@@ -77,6 +77,10 @@
   overflow: visible;
   border-top: 2px solid var(--border);
 }
+/* the count of conversations and Delete all, under the list */
+.convs-foot {
+  flex: none;
+}
 /* a chat that cannot be emptied keeps the bin's room */
 .conv-delete-off {
   visibility: hidden;
@@ -281,6 +285,10 @@
 }
 .bubble-text {
   overflow-wrap: anywhere;
+}
+.bubble-from {
+  font-weight: 600;
+  font-size: 12px;
 }
 .bubble-meta {
   display: flex;

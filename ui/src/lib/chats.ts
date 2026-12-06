@@ -11,6 +11,14 @@ export const FIXED_BOTTOM: readonly string[] = [SKED];
 
 const CQ_PREFIX = "CQ:";
 
+/** The addressees of a line to everyone on a radio (neoaprs/bulletin.py GROUP_MESSAGES): its CQ chat's. */
+export const GROUP_CALLS: readonly string[] = ["ALL", "CQ", "QST"];
+
+/** Whether a message to `call` is a line of a CQ chat. */
+export function isGroupCall(call: string): boolean {
+  return GROUP_CALLS.includes(call.trim().toUpperCase());
+}
+
 /** The CQ chat of a radio. */
 export function cqId(radio: number): string {
   return `${CQ_PREFIX}${radio}`;

@@ -36,6 +36,43 @@ describe("App: messages", () => {
     expect(socket.sent).toContainEqual({ cmd: "set_station_rf_only", call: "OH2PU-9", on: false });
   });
 
+  it("has the CQ chat of the radio pinned on top: a line heard to CQ counts as unseen until it is opened, and a line written goes to CQ on that radio", async () => {
+    const { wrapper, socket } = await open();
+    socket.say({
+      type: "patch",
+      topic: "messages",
+      rev: 1,
+      ops: [
+        {
+          op: "set",
+          key: "40",
+          value: incoming(40, "OH2AAA", {
+            to_call: "CQ",
+            state: "overheard",
+            msg_id: null,
+            text: "CQ 2m",
+            radio_id: 1,
+          }),
+        },
+      ],
+    });
+    await flushPromises();
+    expect(tabButton(wrapper, "Messages")?.find(".badge").text()).toBe("3");
+    await tabButton(wrapper, "Messages")?.trigger("click");
+    const row = wrapper.find('#pane-messages .conv[data-call="CQ:1"]');
+    expect(wrapper.findAll("#pane-messages .conv").at(0)?.attributes("data-call")).toBe("CQ:1");
+    expect(row.find(".badge").text()).toBe("1");
+    await row.trigger("click");
+    expect(tabButton(wrapper, "Messages")?.find(".badge").text()).toBe("2");
+    expect(wrapper.find("#pane-messages .cqconvo .chat-text").text()).toBe("CQ 2m");
+    await wrapper.find("#cq-text").setValue("QRV");
+    await wrapper.find("#pane-messages .cqconvo form").trigger("submit");
+    expect(socket.sent).toContainEqual({ cmd: "send_message", to: "CQ", text: "QRV", radio: 1 });
+    expect(wrapper.findAll("#pane-messages .conv:not(.chatrow)").map((c) => c.attributes("data-call"))).not.toContain(
+      "OH2AAA>CQ",
+    );
+  });
+
   describe("messages not seen", () => {
     const show = (state: "visible" | "hidden") => {
       Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });

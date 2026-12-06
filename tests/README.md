@@ -117,6 +117,9 @@
   what is older than the days kept, what we sent and what is no weather are left out) and the weather through the whole daemon (a report on the air reaches the
   book, the log and the page; the log made at the start only when empty; `weather_series` over the socket, every wrong command an error; the tracks of the
   packet table back after a restart: 60 positions give 50 points, objects and third-party packets by their own names, our own station none).
+* `test_cq_chat.py`: the CQ chat of each radio: a line heard to CQ, ALL or QST kept with its radio and never the board's, a digipeated copy the same line,
+  a line of ours sent once on the radio named, a radio's chat emptied alone, Delete all leaving the email gateway's conversation, the board letting go of
+  the group lines it kept before.
 * `test_bulletin.py`, `test_bulletinlog.py`, `test_bulletins.py`: the message board. Which addressees are the board's, and that a record has no lifetime
   (`neoaprs/bulletin.py`); the log on a real database thread (the round trip, one row for a sender and slot, the delete, a row this program did not write left
   out); the service (`neoaprs/services/bulletins.py`) on a real log and a clock the test holds (one entry for a sender and slot, a text replaced and the count

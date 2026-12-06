@@ -99,6 +99,30 @@ describe("messages: conversations", () => {
   });
 });
 
+describe("messages: a chat overheard between two stations", () => {
+  const heard = (id: number, from: string, to: string) =>
+    incoming(id, from, { to_call: to, state: "overheard", msg_id: null, text: `${from} ${id}` });
+  const rows = [heard(7, "OH2BBB", "OH2AAA"), heard(4, "OH2AAA", "OH2BBB"), heard(9, "OH2AAA", "OH2BBB")];
+
+  it("is one conversation, named by whichever wrote first", () => {
+    const listed = conversations(rows, none, true);
+    expect(listed.map((c) => [c.call, c.count, c.last.id])).toEqual([["OH2AAA>OH2BBB", 3, 9]]);
+    const turned = conversations([heard(3, "OH2BBB", "OH2AAA"), ...rows], none, true);
+    expect(turned.map((c) => c.call)).toEqual(["OH2BBB>OH2AAA"]);
+  });
+
+  it("shows both directions in the order heard, whichever way the thread is named", () => {
+    expect(threadOf(rows, "OH2AAA>OH2BBB").map((r) => r.id)).toEqual([4, 7, 9]);
+    expect(threadOf(rows, "OH2BBB>OH2AAA").map((r) => r.id)).toEqual([4, 7, 9]);
+  });
+
+  it("leaves the lines to CQ, ALL and QST to the CQ chats", () => {
+    const cq = [heard(1, "OH2AAA", "CQ"), heard(2, "OH2AAA", "QST"), message(3, { to_call: "ALL", msg_id: null })];
+    expect(conversations(cq, none, true)).toEqual([]);
+    expect(threadOf(cq, "ALL")).toEqual([]);
+  });
+});
+
 describe("messages: a thread", () => {
   it("is the messages with one station, both ways, the oldest first", () => {
     const rows = [

@@ -81,7 +81,9 @@ async def test_a_bulletin_is_kept_for_its_sender_and_slot_and_told(rig: Rig) -> 
     assert await rig.log.all() == [one]
 
 
-async def test_each_kind_is_told_by_its_slot_and_a_group_bulletin_has_its_group(rig: Rig) -> None:
+async def test_each_kind_is_told_by_its_slot_and_a_group_bulletin_has_its_group_and_cq_all_qst_are_not_the_boards(
+    rig: Rig,
+) -> None:
     for slot in ("BLN1", "BLNA", "BLN3HAMS", "QST", "CQ", "ALL"):
         rig.hear("OH2XYZ", slot, "text")
     found = {b.slot: (b.kind, b.group) for b in rig.board.records()}
@@ -89,9 +91,6 @@ async def test_each_kind_is_told_by_its_slot_and_a_group_bulletin_has_its_group(
         "BLN1": ("bulletin", ""),
         "BLNA": ("announcement", ""),
         "BLN3HAMS": ("group", "HAMS"),
-        "QST": ("group", ""),
-        "CQ": ("group", ""),
-        "ALL": ("group", ""),
     }
 
 
@@ -156,21 +155,21 @@ async def test_a_bulletin_with_no_text_is_not_kept(rig: Rig) -> None:
 async def test_the_entries_stay_with_their_times_until_the_prune_lets_go_of_those_not_heard_for_thirty_days(
     rig: Rig,
 ) -> None:
-    for slot in ("BLN1", "BLN3HAMS", "QST", "BLNA"):
+    for slot in ("BLN1", "BLN3HAMS", "BLN2", "BLNA"):
         rig.hear("OH2XYZ", slot, "text")
     rig.hear("OH2XYZ", "BLN1", "text")
     first = rig.clock()
     await rig.tick(29 * 86400)
-    rig.hear("OH2XYZ", "QST", "text")
+    rig.hear("OH2XYZ", "BLN2", "text")
     assert rig.board.prune(rig.clock()) == 0 and len(keys(rig)) == 4 and rig.removed == []
     one = rig.board.get("OH2XYZ/BLN1")
     assert one is not None and (one.times_heard, one.first_heard, one.last_heard) == (1, first, first), (
         "the times heard and the last hearing stay"
     )
     await rig.tick(2 * 86400)
-    assert rig.board.prune(rig.clock()) == 3 and keys(rig) == ["OH2XYZ/QST"]
+    assert rig.board.prune(rig.clock()) == 3 and keys(rig) == ["OH2XYZ/BLN2"]
     await rig.settled()
-    assert [b.key for b in await rig.log.all()] == ["OH2XYZ/QST"], "and the database lets go of them too"
+    assert [b.key for b in await rig.log.all()] == ["OH2XYZ/BLN2"], "and the database lets go of them too"
 
 
 async def test_a_restart_finds_the_whole_board(rig: Rig) -> None:
