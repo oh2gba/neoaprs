@@ -815,6 +815,10 @@ REACHES_OUT: dict[str, tuple[str, str]] = {
         "program",
         "the Dummy HF radio's sound: the system's player (pw-play, paplay or aplay) with arguments written in the module, fed through its standard input",
     ),
+    "neoaprs/httpstrust.py": (
+        "url",
+        "the connection every https request of the program is made with: the host's addresses tried by turns",
+    ),
     "neoaprs/pmtilesarchive.py": (
         "url",
         "asks build.protomaps.com which daily build is there (a HEAD request for each of the last days)",
