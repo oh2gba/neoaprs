@@ -265,6 +265,29 @@ def test_a_question_is_answered_in_the_chat_file_that_is_named_by_the_hash_of_th
     assert (server.store / "bundles" / entry["bundle"]).read_bytes().startswith(b"PK\x03\x04")
 
 
+def test_what_each_call_used_is_kept_one_line_a_call_for_the_status_page(server: Server) -> None:
+    ident = server.seen(install_id())
+    used = claude_says("question", "Open Settings.")
+    body = json.loads(used["body"])
+    body["usage"] = {
+        "input_tokens": 1200,
+        "output_tokens": 80,
+        "cache_read_input_tokens": 9000,
+        "cache_creation_input_tokens": 300,
+    }
+    server.claude({"status": 200, "body": json.dumps(body)})
+    server.say(ident)
+    server.answered(ident, 2)
+    server.claude({"status": 529, "body": json.dumps({"type": "error", "error": {"type": "overloaded_error"}})})
+    server.say(ident, text="Again?")
+    server.answered(ident, 4)
+    lines = [path.read_text().splitlines() for path in server.store.glob("usage-*.log")]
+    assert len(lines) == 1 and len(lines[0]) == 1, "one line for the call that was answered, none for the refused one"
+    at, *rest = lines[0][0].split("\t")
+    assert rest == ["claude-sonnet-5-5", "1200", "80", "9000", "300"]
+    assert len(at) == 20 and at.endswith("Z")
+
+
 def test_the_chat_so_far_goes_with_the_next_line(server: Server) -> None:
     ident = server.seen(install_id())
     server.say(ident, "first question")

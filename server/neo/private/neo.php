@@ -403,6 +403,7 @@ function neo_ask(string $dir, array $item, int $started): array
         $type = is_array($answer) && is_array($answer['error'] ?? null) ? (string) ($answer['error']['type'] ?? '') : '';
         return ['why' => "status $status" . ($type !== '' ? " ($type)" : '')];
     }
+    neo_note_usage($dir, $answer, time());
     $stop = (string) ($answer['stop_reason'] ?? '');
     if ($stop !== 'end_turn') return ['why' => "stop reason $stop"];
     $said = '';
@@ -414,6 +415,21 @@ function neo_ask(string $dir, array $item, int $started): array
     $kind = is_array($parsed) ? ($parsed['kind'] ?? '') : '';
     if ($reply === '' || !in_array($kind, ['question', 'feedback'], true)) return ['why' => 'an answer not of the form asked'];
     return ['kind' => $kind, 'reply' => $reply];
+}
+
+/**
+ * What a call used, one line in usage-YYYY-MM.log for the status page: the time, the model, and the tokens in, out,
+ * read from the cache and written to it.
+ */
+function neo_note_usage(string $dir, array $answer, int $now): void
+{
+    $usage = $answer['usage'] ?? null;
+    if (!is_array($usage)) return;
+    $n = fn(string $key): int => is_int($usage[$key] ?? null) && $usage[$key] > 0 ? $usage[$key] : 0;
+    $model = substr((string) preg_replace('/[^A-Za-z0-9._-]/', '', is_string($answer['model'] ?? null) ? $answer['model'] : ''), 0, 60);
+    $line = implode("\t", [gmdate('Y-m-d\TH:i:s\Z', $now), $model === '' ? '-' : $model, $n('input_tokens'), $n('output_tokens'),
+        $n('cache_read_input_tokens'), $n('cache_creation_input_tokens')]);
+    @file_put_contents("$dir/usage-" . gmdate('Y-m', $now) . '.log', "$line\n", FILE_APPEND | LOCK_EX);
 }
 
 /** Answer the oldest line of the queue. One worker at a time; another run returns at once. */
