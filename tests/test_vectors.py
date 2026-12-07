@@ -166,7 +166,7 @@ def test_the_commands_the_page_builds_with_its_clock_fit_the_daemons_models() ->
     from neoaprs.web.protocol import COMMANDS
 
     v = vectors()
-    cases = v["page_error_commands"]
+    cases = v["page_error_commands"] + v["sked_post_commands"]
     assert any(c["now_ms"] % 1000 for c in v["page_error_commands"]), "an instant with milliseconds is among them"
     for case in cases:
         assert case["ok"], case["command"]

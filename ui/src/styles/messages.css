@@ -746,3 +746,107 @@
   margin: 4px 0 2px;
   padding-left: 18px;
 }
+/* the box Tests of Sked (SkedTests), between the head and the lines: the + at the right end of its legend as
+   Messages' is, and its lists scroll inside a height of their own, so that the chat under it keeps its room */
+.sked-tests {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  margin: 6px 10px 2px;
+  padding-top: 10px;
+}
+.sked-tests > legend {
+  max-width: calc(100% - 48px);
+}
+.sked-add:hover,
+.sked-add:focus-visible {
+  background: linear-gradient(var(--row-hover), var(--row-hover)) var(--panel);
+}
+.sked-list {
+  max-height: min(30vh, 15em);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.sked-empty {
+  margin: 4px 0;
+}
+.sked-past {
+  margin-top: 2px;
+}
+.sked-past > summary .boxcount {
+  font-weight: 400;
+}
+/* a test: when, how long until it, the dial and the calls, the note on one line, beside the column of its
+   button, which keeps the width of the longest of the button's words */
+.sked {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.sked:last-child {
+  border-bottom: 0;
+}
+.sked.mine {
+  background: var(--row-selected);
+}
+.sked p {
+  margin: 0;
+}
+.sked-main {
+  min-width: 0;
+}
+.sked-in {
+  white-space: nowrap;
+}
+.sked-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+}
+.sked-dial {
+  color: var(--accent);
+  font-weight: 600;
+}
+.sked-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sked-note {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sked-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+/* Join, Delete, Leave and sure? in one cell, the one not meant unseen */
+.sked-act {
+  display: inline-grid;
+  white-space: nowrap;
+}
+.sked-act > span {
+  grid-area: 1 / 1;
+}
+.sked-act > .unseen {
+  visibility: hidden;
+}
+/* the form in the box, opened by its +: the fields of a box, Post at the right with the note's counter */
+.sked-form {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.sked-form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}

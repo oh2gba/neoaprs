@@ -8,6 +8,8 @@ import { boardKind, canPost, freeSlot, textOk, type PostDraft, type PostKind } f
 import { isAlias, isMarker } from "@/lib/chain";
 import { chatText } from "@/lib/chat";
 import { DIAL } from "@/lib/dials";
+import { takeClock } from "@/lib/format";
+import { pastGroups, postCommand } from "@/lib/skeds";
 import { PageErrors } from "@/lib/pageerrors";
 import type { PageErrorCommand } from "@/protocol/protocol";
 import { parsePath, validCall, validName } from "@/lib/calls";
@@ -40,8 +42,43 @@ describe("the vectors of the daemon", () => {
     }
   });
 
+  it("are the sked_post the page sends for each form, which the daemon takes, its times read in UTC", () => {
+    takeClock({ "units/utc": "true" });
+    for (const { now_ms, draft, command, ok } of vectors.sked_post_commands) {
+      expect(postCommand(draft, now_ms), JSON.stringify(draft)).toEqual(command);
+      expect(ok).toBe(true);
+    }
+  });
+
   it("say which dials a sked takes", () => {
     for (const { input, ok } of vectors.sked_dials) expect(DIAL.test(input), JSON.stringify(input)).toBe(ok);
+  });
+
+  it("say which skeds are past tests and in which order", () => {
+    const now = Date.parse("2026-11-14T12:00:00Z");
+    const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString().slice(0, 19) + "Z";
+    for (const { skeds, listed } of vectors.sked_past) {
+      const rows = skeds.map(([id, call, from, to, dial]) => ({
+        id: String(id),
+        call: String(call),
+        from: at(Number(from)),
+        to: at(Number(to)),
+        dial: String(dial),
+        note: "",
+        ours: false,
+      }));
+      const ids = (found: ReturnType<typeof pastGroups>) => found.flatMap((g) => g.rows.map((r) => r.id));
+      expect(ids(pastGroups([], rows, now)), JSON.stringify(skeds)).toEqual(listed);
+      expect(
+        ids(
+          pastGroups(
+            rows.filter((r) => Date.parse(r.to) <= now),
+            [],
+            now,
+          ),
+        ),
+      ).toEqual(listed);
+    }
   });
 
   it("say which calls parse (a path, an addressee), SSID and all", () => {

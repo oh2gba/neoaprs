@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // The conversation Sked of the Messages tab: the Internet chat of NeoAPRS's stations (useChat, held
 // by the shell). A head as a conversation's (the back arrow on a narrow page, the name, and whether
-// the chat reaches the server, both words in one cell so that the head keeps its size), the lines
-// (ChatLog) and the line to write with Send (ComposeBar inline: Enter sends, an IME's Enter is its
+// the chat reaches the server, both words in one cell so that the head keeps its size), the box Tests of
+// the test board (SkedTests, not while the board is off), the lines (ChatLog) and the line to write with Send (ComposeBar inline: Enter sends, an IME's Enter is its
 // own). The one quiet line above the input is kept, empty or not, so that a closed chat moves nothing.
 // Without a call the line is off. An @ typed at the start or after a space offers the calls of the
 // lines (lib/mention.ts) over the lines above.
 import { computed, nextTick, onMounted, ref } from "vue";
 import ChatLog from "@/components/ChatLog.vue";
 import ComposeBar from "@/components/ComposeBar.vue";
+import SkedTests from "@/components/SkedTests.vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useFieldId } from "@/composables/useFieldId";
@@ -23,7 +24,7 @@ import { LIMITS } from "@/protocol/lists";
 
 const props = withDefaults(defineProps<{ narrow?: boolean }>(), { narrow: false });
 const emit = defineEmits<{ back: [] }>();
-const { chat, call } = useDaemonContext();
+const { chat, call, skeds } = useDaemonContext();
 const socketOpen = useSocketOpen();
 const idOf = useFieldId();
 const root = ref<HTMLElement | null>(null);
@@ -32,6 +33,7 @@ const field = ref<HTMLInputElement | null>(null);
 const limit: TextLimit = { max: LIMITS.chat.textMax, measure: characters, kind: "characters" };
 const left = computed(() => leftOf(chat.draft.value, limit));
 const state = computed(() => chat.state.value);
+const board = computed(() => skeds.value !== null && skeds.value.state !== "off");
 const usable = computed(() => mayPostAs(call.value) && state.value !== "off" && state.value !== "closed");
 const ready = computed(
   () => usable.value && socketOpen.value && !chat.busy.value && chatText(chat.draft.value) !== "" && left.value >= 0,
@@ -132,6 +134,7 @@ onMounted(() => {
         }}</TagMark>
       </span>
     </header>
+    <SkedTests v-if="board" />
     <ChatLog
       ref="log"
       :lines="chat.lines.value"

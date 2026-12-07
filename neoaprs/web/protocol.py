@@ -97,6 +97,7 @@ from .replaywire import PositionHistory, PositionHistoryMsg
 from .prefwire import ClearStationPath, SetStationAlert, SetStationPath, SetStationRfOnly, StationAlertMsg, StationPref
 from .chatwire import ChatFreshMsg, ChatLineRow, ChatSay, ChatState
 from .neowire import NeoLook, NeoSay, NeoState
+from .skedwire import SkedDelete, SkedPastDelete, SkedPost, SkedsState, SkedsWanted
 from .digiwire import DigiLogRow
 from .emailwire import EmailPeopleTake, EmailPerson, EmailPersonAdd, EmailPersonRemove
 from .stationwire import CallRoute, ForgetAllStations, ForgetStation, StationRow, StationTrack, StationTrackMsg
@@ -168,6 +169,10 @@ AnyCommand = Union[
     UpdateNow,
     UpdateCancel,
     ChatSay,
+    SkedsWanted,
+    SkedPost,
+    SkedDelete,
+    SkedPastDelete,
     NeoSay,
     NeoLook,
     PageError,
@@ -262,6 +267,9 @@ class TopicValues(_Model):
     )
     chat_lines: dict[str, ChatLineRow] = Field(
         description="the lines of the chat by id (as text), the newest 100 the server keeps, all of them sent with the first `state`: a line read or said is a `set` of its row, one the server no longer has a `del`. Read every 15 seconds while the daemon runs"
+    )
+    skeds: SkedsState = Field(
+        description="the test board of Sked: when stations will be on the air, as the project's server keeps it, and whether it can be reached or is closed; told whole as it changes"
     )
     neo: NeoState = Field(
         description="Neo, the help and feedback conversation of this installation, as the project's server keeps it: read every 5 seconds for 5 minutes after a line, else once an hour; told whole as it changes"

@@ -92,7 +92,7 @@ holds more than 4 MiB it has not read is sent no patches and is sent the topic w
 ## Following the state of the daemon
 
 The state of the daemon that a page shows and that changes is held in named *topics* (`neoaprs/web/hub.py`; what changes each is in the table of `neoaprs/web/topics.py`). The value of each topic is in *Topics*
-below; its type is the one in `TopicValues` of `neoaprs/web/protocol.py`. There are two kinds: a topic of **one whole value** (`config`, `map`, `update`, `gps`, `igate`, `qru`, `frequencies`, `general`), which changes by `replace`, and a **table of items** by
+below; its type is the one in `TopicValues` of `neoaprs/web/protocol.py`. There are two kinds: a topic of **one whole value** (`config`, `map`, `update`, `gps`, `igate`, `qru`, `frequencies`, `skeds`, `general`), which changes by `replace`, and a **table of items** by
 key (`stations`, `station_prefs` and `station_keys` by call, `packets` and `messages` by id as text, `radios` by id as text, `bulletins` by `sender/slot`, `own_objects` by name, `own_bulletins` by slot), which changes by `set` and `del` of one item.
 
 ### `subscribe` and `unsubscribe`
@@ -190,7 +190,7 @@ TypeScript types for both unions are in `ui/src/protocol/protocol.ts`, the JSON 
 
 ## Client to server
 
-79 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
+83 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
 
 ### `ping`
 
@@ -740,6 +740,41 @@ in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; th
 | field | type | | description |
 |---|---|---|---|
 | `text` | string |  | the line; not empty once cleaned (max 800 chars) |
+
+### `skeds_wanted`
+
+The page shows the conversation Sked (and while it stays visible): the daemon reads the board now, unless it read it less than 15 minutes ago or the update check is off (`NEOAPRS_UPDATE_CHECK=0`). Nothing is answered; the topic `skeds` tells what came.
+
+### `sked_post`
+
+Posts a sked of ours on the board of the project's server: our call (the setting `station/call`), `from` and `to` in UTC (`to` after `from` by 24 hours at most, not past, `from` not more than 30 days ahead), a `dial` in the form of a radio's
+box and a `note` of at most 80 characters (control and invisible characters are made spaces). It goes only on this command, and carries the call, the two times, the dial, the note and this installation's secret token. Answered by the topic `skeds`, whose
+rows then have it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter, nothing is sent by radio), the sked has ended (`sked.past`) or begins more than 30 days ahead by the daemon's or the server's clock (`sked.far`), too many were posted from here lately (`sked.rate`), the board has no
+room (`sked.full`), or the project's server could not be reached or would not take it (`sked.unreachable`). A board that is closed to the call is no error: the state of the topic says `closed`.
+
+| field | type | | description |
+|---|---|---|---|
+| `from` | time |  | UTC, ISO 8601 with a Z; the field is called `from` on the wire |
+| `to` | time |  | UTC, ISO 8601 with a Z |
+| `dial` | string |  |  |
+| `note` | string |  | at most 80 characters once cleaned; empty for none (max 320 chars) |
+
+### `sked_delete`
+
+Deletes a sked that this installation posted, by its id: the server takes it off the board for everybody. A sked that is not ours (another installation posted it, or the data folder is another one) is only dropped from `ours`: nothing is said, and the
+board is read again. An `error` (`sked.unreachable`) when the project's server could not be reached. The topic `skeds` tells the new board.
+
+| field | type | | description |
+|---|---|---|---|
+| `id` | string |  |  |
+
+### `sked_past_delete`
+
+Takes a past test off this installation's list, by the ids of its rows: `past` of the topic `skeds` no longer has them, for every page of this installation and after a restart. Nothing is sent to the server, and other stations still see the test; the ids are forgotten once the server no longer lists them. An `error` (`failed`), and nothing taken off, when an id is not one of `past` as the daemon has it now.
+
+| field | type | | description |
+|---|---|---|---|
+| `ids` | string[] |  | (max 100 items) |
 
 ### `neo_say`
 
@@ -1322,6 +1357,7 @@ The value of each topic (`state` carries it, a `replace` op brings a new one).
 | `frequencies` | FrequenciesState | the frequencies the project suggests, for every radio's menu of frequencies; told whole as it changes |
 | `chat` | ChatState | Sked, the Internet chat of NeoAPRS's stations, as the project's server keeps it: whether it can be read and takes lines; told whole as it changes |
 | `chat_lines` | { [key: string]: ChatLineRow } | the lines of the chat by id (as text), the newest 100 the server keeps, all of them sent with the first `state`: a line read or said is a `set` of its row, one the server no longer has a `del`. Read every 15 seconds while the daemon runs |
+| `skeds` | SkedsState | the test board of Sked: when stations will be on the air, as the project's server keeps it, and whether it can be reached or is closed; told whole as it changes |
 | `neo` | NeoState | Neo, the help and feedback conversation of this installation, as the project's server keeps it: read every 5 seconds for 5 minutes after a line, else once an hour; told whole as it changes |
 | `digi_log` | { [key: string]: DigiLogRow } | the latest 50 packets this station repeated or passed, by a running number (as text) that grows by one with each, in memory only: one sent again is a `set` of its row, the oldest beyond 50 a `del` |
 | `general` | GeneralState | asking around: the last general query of each kind sent from here (?APRS?, ?IGATE?, ?WX?) and the stations heard after it that had been quiet before it; told whole as it changes |
@@ -2675,6 +2711,44 @@ A frequency of the list, and where to tune at the next pass: a downlink to hear,
 | `rise_hz` | integer \| null |  | at the rise; null without a pass |
 | `max_hz` | integer \| null |  | at the highest point; null without a pass |
 | `set_hz` | integer \| null |  | at the set; null without a pass |
+
+### SkedPast
+
+A test that has ended, as the board had it: one row for each call that was on it. Checked again by the daemon as a row of the board is; it can no longer be joined or deleted.
+
+| field | type | | description |
+|---|---|---|---|
+| `id` | string |  | the sked's id, 12 lowercase hex characters |
+| `call` | string |  | the call that was on the air, upper case without an SSID of 0 |
+| `from` | time |  | when it began (the field is called `from` on the wire) |
+| `to` | time |  | when it ended, after `from` by 24 hours at most: the planned end, or when its poster deleted it while it ran |
+| `dial` | string |  | the dial with its mode, `7.0541 MHz USB` |
+| `note` | string |  | the short note, may be empty; the page shows it as text (max 80 chars) |
+
+### SkedRow
+
+A sked on the board: a call on the air at a dial from one instant to another. Every row was checked again by the daemon; the note is one line of at most 80 characters of letters, digits, punctuation and plain spaces.
+
+| field | type | | description |
+|---|---|---|---|
+| `id` | string |  | the sked's id, 12 lowercase hex characters, which `sked_delete` names |
+| `call` | string |  | the call that will be on the air, upper case without an SSID of 0 (`OH2GBA`, `OH2GBA-7`) |
+| `from` | time |  | when it begins (the field is called `from` on the wire) |
+| `to` | time |  | when it ends, after `from` by 24 hours at most; a sked that has ended by the daemon's clock is not told |
+| `dial` | string |  | the dial with its mode, `7.0541 MHz USB` |
+| `note` | string |  | a short note, may be empty (`Mercury, 10 W`); the page shows it as text (max 80 chars) |
+| `ours` | boolean |  | this installation posted it, so `sked_delete` takes it off the board; no other row can be deleted from here |
+
+### SkedsState
+
+The test board of Sked: where it stands, the skeds to come, the nearest first, and the past tests. The value of the topic `skeds`, told whole as it changes (a read of the board, a post, a delete, a sked that ends).
+
+| field | type | | description |
+|---|---|---|---|
+| `state` | "ok" \| "offline" \| "off" \| "closed" |  | `ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form |
+| `fetched_at` | time \| null |  | when the board was last read from the server (or when the one kept from the last run was); null before the first |
+| `rows` | SkedRow[] |  | the skeds to come by the daemon's clock, the nearest start first; empty when there are none (max 100 items) |
+| `past` | SkedPast[] | optional | the tests that have ended in the last 30 days: those the server lists (`skeds-past.json` beside the board) and the board's own that have ended by the daemon's clock since. Rows with the same `from`, `to` and `dial` are one test; the 20 newest tests by their end come first, then by their start and dial, each test's rows by id. Kept in memory only, so empty after a start until the board is read; empty when the check is off (max 100 items) |
 
 ### SoundCardRow
 

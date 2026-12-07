@@ -71,6 +71,7 @@ from .services.sender import Sender
 from .services.stationalerts import StationAlerts
 from .services.frequencies import Frequencies
 from .services.chat import ChatRoom
+from .services.skeds import Skeds
 from .services.neo import NeoChat
 from .services.updatecheck import NOT_COUNTED_ID, UpdateCheck
 from .signal import Signal
@@ -352,6 +353,7 @@ class Services:
             self.updatecheck.install_id,
             memory=self.store,
         )
+        self.skeds = Skeds(VERSION, where, lambda: self.config, memory=self.store)
         self.neo = NeoChat(VERSION, where, self._neo_id)
         self.layers = Layers(
             lambda: self.config,

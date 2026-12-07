@@ -160,6 +160,7 @@ export interface Store {
   replaceGeneral(value: TopicValues["general"]): void;
   replaceFrequencies(value: TopicValues["frequencies"]): void;
   replaceChat(value: TopicValues["chat"]): void;
+  replaceSkeds(value: TopicValues["skeds"]): void;
   replaceChatLines(rows: Record<string, ChatLineRow>): void;
   replaceNeo(value: TopicValues["neo"]): void;
   replaceDigiLog(rows: Record<string, DigiLogRow>): void;
@@ -214,6 +215,7 @@ const REPLACERS: Record<TopicName, keyof Store> = {
   general: "replaceGeneral",
   frequencies: "replaceFrequencies",
   chat: "replaceChat",
+  skeds: "replaceSkeds",
   chat_lines: "replaceChatLines",
   neo: "replaceNeo",
   digi_log: "replaceDigiLog",

@@ -30,9 +30,9 @@ from neoaprs.signal import Signal
 from neoaprs.station import Station
 
 from .callroutes import CallRoutes
-from .chatwire import ChatFreshMsg, ChatLineRow
+from .chatwire import ChatFreshMsg
+from .chattopics import chat_topics
 from .emailwire import EmailPerson
-from .neowire import NeoState
 from .digiwire import digi_topic
 from .hub import StateHub, Topic
 from .layerfeed import LayerLooks
@@ -93,21 +93,6 @@ def psk_topic(hub: StateHub, ctl: Controller) -> Callable[[], None]:
     """Add the topic `psk_reporter`; return what tells the hub that it changed."""
     hub.add(Topic("psk_reporter", lambda: psk_state(ctl.pskreporter), interval=IGATE_EVERY_SEC))
     return partial(hub.changed, "psk_reporter")
-
-
-def chat_topics(hub: StateHub, ctl: Controller) -> None:
-    """Add the topics of the support chat and of Neo."""
-
-    def row(line: Line) -> dict[str, Any]:
-        return ChatLineRow.of(line, ctl.chat.ours(line))
-
-    def item(key: str) -> dict[str, Any] | None:
-        line = ctl.chat.line(int(key)) if key.isdigit() else None
-        return None if line is None else row(line)
-
-    hub.add(Topic("chat", lambda: {"state": ctl.chat.state}))
-    hub.add(Topic("chat_lines", lambda: {str(line.id): row(line) for line in ctl.chat.lines()}, item))
-    hub.add(Topic("neo", lambda: NeoState.of(ctl.neo.state, ctl.neo.can_say, ctl.neo.lines(), ctl.neo.pending())))
 
 
 def people_topic(hub: StateHub, ctl: Controller) -> Callable[[str], None]:
@@ -408,6 +393,7 @@ class Topics:
             (ctl.chat.changed, self._chat_changed),
             (ctl.chat.lines_changed, self._chat_lines_changed),
             (ctl.chat.fresh, self._chat_fresh),
+            (ctl.skeds.changed, partial(self.hub.changed, "skeds")),
             (ctl.neo.changed, self._neo_changed),
             (ctl.digipeater.digi_log.changed, self._digi_log_changed),
             (ctl.mapfetch.changed, self._map_changed),
@@ -630,6 +616,7 @@ class Topics:
         self.hub.changed("igate")
         self.hub.changed("chat")
         self.hub.changed("chat_lines")  # our call decides which lines are ours
+        self.hub.changed("skeds")  # a call the server blocked is a closed board for that call only
         self.hub.changed("map")  # area, zoom and whether there is a position
         if moved:
             self.hub.changed("stations")  # every row has a new distance and bearing

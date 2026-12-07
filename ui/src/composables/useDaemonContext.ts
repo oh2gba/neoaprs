@@ -52,6 +52,7 @@ import type {
   NeoState,
   ChatLineRow,
   ChatState,
+  SkedsState,
   SignalSeriesMessage,
   SpeedSeriesMessage,
   StationTrafficMessage,
@@ -91,6 +92,7 @@ export interface DaemonContext {
   general: Read<GeneralState | null>;
   frequencies: Read<FrequenciesState | null>;
   chatState: Read<ChatState | null>;
+  skeds: Read<SkedsState | null>;
   chatLines: Read<ReadonlyMap<string, ChatLineRow> | null>;
   chatFresh: Read<ChatFreshMessage | null>;
   /** What the station repeated or passed lately (topic `digi_log`), by running number as text. */

@@ -65,7 +65,7 @@ const ALLOWED: Record<string, Record<string, string>> = {
 /** One word a text of a language says as the English does, because the language says it so too (a loan or a cognate), by language: a new such word is looked at before it is let in. */
 const SAME_WORD: Record<string, string> = {
   de: `flrig chat doppler downlink elevation uplink app bits bulletin bulletins bus code details digipeater eyeball feedback filter gateway gateways hotel igates item jogger km laptop locator mac monitor name
-  normal omni pause port ports position radius rate restaurant rover signal skywarn station status symbol tanker terminal test text tornado update wind yacht ack chats ping link`,
+  normal omni pause port ports position radius rate restaurant rover signal skywarn station status symbol tanker terminal test tests text tornado update wind yacht ack chats ping link`,
   es: "flrig chat doppler downlink uplink bits digipeater digipeaters dir hospital hotel igates jeep km locator mac monitor normal omni radio radios rover skywarn terminal tornado ack beta chats ping control",
   fi: "flrig chat doppler km mac radio rover skywarn tornado ack beta ping",
   fr: `flrig doppler downlink uplink mode satellites altitude ambulance bits bulletin bulletins bus code conversations cyan deg destination digipeater digipeaters direct eyeball igates item items jeep km
@@ -74,7 +74,7 @@ const SAME_WORD: Record<string, string> = {
   it: "flrig chat doppler downlink uplink ack antenna app area beacon digipeater dir email feedback fix gateway item km locator mac monitor omni radio rover satellite simplex skywarn stop tornado via yacht beta ping link",
   ja: "flrig km mac skywarn ack",
   nl: `flrig chat doppler downlink uplink mode ack ambulance app bits bulletin bulletins bus code details digipeater digipeaters direct eyeball feedback filter fix gateway gateways help hops hotel igates in item items
-  jeep km laptop locator mac monitor node object omni radio restaurant route rover school simplex skywarn spectrum station stations status storm tanker terminal test third-party timer
+  jeep km laptop locator mac monitor node object omni radio restaurant route rover school simplex skywarn spectrum station stations status storm tanker terminal test tests third-party timer
   tornado type update via violet wind chats ping link contrast`,
   "pt-BR": `flrig chat doppler downlink uplink altitude beacon beacons bits digipeater digipeaters dir eyeball feedback gateway gateways hospital hotel igates item km latitude locator longitude mac monitor
   normal omni rover simplex skywarn status terminal tornado van via ack beta chats ping link`,

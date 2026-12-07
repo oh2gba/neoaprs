@@ -14,6 +14,7 @@ from neoaprs.cli.installkind import ENV_KIND, detect, detect_here, developers_ru
 from neoaprs.config import DEFAULTS, INSTALL_ID
 from neoaprs.controller import Controller
 from neoaprs.services.frequencies import ENV_URL as FREQUENCIES_URL_ENV, Frequencies
+from neoaprs.services.skeds import ENV_URL as SKEDS_URL_ENV, Skeds
 from neoaprs.services.updatecheck import NOT_COUNTED_ID, UpdateCheck
 from neoaprs.store import DB_NAME
 from neoaprs.versions import NOT_COUNTED, InstallInfo, InstallKind
@@ -153,9 +154,11 @@ async def test_the_question_is_the_only_request_that_carries_an_id(tmp_path: Pat
     await service.release_notes("0.2.0")
     frequencies = Frequencies("0.1.0", "linux", environ={FREQUENCIES_URL_ENV: fake.url}, first_sec=3600.0)
     await frequencies.ask()
+    skeds = Skeds("0.1.0", "linux", lambda: DEFAULTS, environ={SKEDS_URL_ENV: fake.url}, first_sec=3600.0)
+    await skeds.ask()
     seen = [path for path, _ in fake.requests]
     assert (
-        len(seen) == 1 and not any("id=" in path for path in seen) and notes and not any("id=" in url for url in notes)
+        len(seen) == 2 and not any("id=" in path for path in seen) and notes and not any("id=" in url for url in notes)
     )
 
 

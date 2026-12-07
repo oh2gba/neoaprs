@@ -6,6 +6,7 @@ import type {
   ChatFreshMessage,
   ChatLineRow,
   ChatState,
+  SkedsState,
   NeoState,
   DigiLogRow,
   ConfigValues,
@@ -99,6 +100,7 @@ function useWholeTopics() {
     general: shallowRef<GeneralState | null>(null),
     frequencies: shallowRef<FrequenciesState | null>(null),
     chatState: shallowRef<ChatState | null>(null),
+    skeds: shallowRef<SkedsState | null>(null),
     neoState: shallowRef<NeoState | null>(null),
   };
   const handlers: Pick<
@@ -113,6 +115,7 @@ function useWholeTopics() {
     | "replaceGeneral"
     | "replaceFrequencies"
     | "replaceChat"
+    | "replaceSkeds"
     | "replaceNeo"
     | "replaceRadios"
     | "setRadio"
@@ -139,6 +142,7 @@ function useWholeTopics() {
     replaceGeneral: (value) => (refs.general.value = value),
     replaceFrequencies: (value) => (refs.frequencies.value = value),
     replaceChat: (value) => (refs.chatState.value = value),
+    replaceSkeds: (value) => (refs.skeds.value = value),
     replaceNeo: (value) => (refs.neoState.value = value),
     ...radios.handlers,
     ...layers.handlers,

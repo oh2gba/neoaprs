@@ -1,19 +1,14 @@
 // The Nearby tab: the digipeaters, voice frequencies, iGates and stations heard direct around us.
 export const nearby = {
   "nearby.digipeaters": "Digipeaters",
-  "nearby.digipeaters_help": "Stations that repeated packets we heard, and stations with a digipeater symbol.",
   "nearby.digipeaters_tip_label": "About the range",
   "nearby.digipeaters_tip":
     "A digipeater repeats what it hears. Stations inside its circle reach it; stations outside do not.",
   "nearby.voice": "Voice frequencies",
-  "nearby.voice_help": "Stations, objects and items that gave a frequency to call on.",
   "nearby.igates": "iGates",
-  "nearby.igates_help":
-    "Stations that put packets from the internet on the air, said they are an iGate, or have the iGate symbol.",
   "nearby.igates_tip_label": "About iGates",
   "nearby.igates_tip": "An iGate passes packets between the radio and the internet, so that far away stations see you.",
   "nearby.direct": "Heard direct",
-  "nearby.direct_help": "Stations heard with no digipeater between us: the ones in simplex range.",
   "nearby.none_yet": "none yet",
   "nearby.details": "Details",
   "nearby.repeated": { one: "{n} packet repeated", other: "{n} packets repeated" },
@@ -38,7 +33,6 @@ export const nearby = {
   "nearby.ask_button": "Ask",
   "nearby.ask_title": "Send {query} once, by radio",
   "nearby.ask_wait": "Asked a moment ago: again in {seconds} s",
-  "nearby.ask_help": "Asks the stations in radio range to make themselves known.",
   "nearby.ask_refused": "Not sent: {reason}",
   "nearby.ask_sent.aprs": "Asked who is around at {time} by {path}; answers arrive on the map and in Stations",
   "nearby.ask_sent.igate": "Asked the iGates at {time} by {path}; answers arrive on the map and in Stations",

@@ -4,19 +4,14 @@ import type { Message } from "@/i18n/message";
 
 export const nearby: Record<keyof typeof source, Message> = {
   "nearby.digipeaters": "Digipeaterit",
-  "nearby.digipeaters_help": "Asemat, jotka toistivat kuulemiamme paketteja, ja asemat, joilla on digipeaterisymboli.",
   "nearby.digipeaters_tip_label": "Tietoa kantamasta",
   "nearby.digipeaters_tip":
     "Digipeateri toistaa kuulemansa. Sen ympyrän sisällä olevat asemat kuuluvat sille, ulkopuoliset eivät.",
   "nearby.voice": "Puhetaajuudet",
-  "nearby.voice_help": "Asemat, kohteet ja itemit, jotka ilmoittivat kutsutaajuuden.",
   "nearby.igates": "iGatet",
-  "nearby.igates_help":
-    "Asemat, jotka tuovat paketteja internetistä ilmaan, ilmoittivat olevansa iGate tai joilla on iGate-symboli.",
   "nearby.igates_tip_label": "Tietoa iGateista",
   "nearby.igates_tip": "iGate välittää paketteja radion ja internetin välillä, jotta kaukaiset asemat näkevät sinut.",
   "nearby.direct": "Kuultu suoraan",
-  "nearby.direct_help": "Asemat, jotka kuultiin ilman välissä olevaa digipeateria: simplex-kantaman asemat.",
   "nearby.none_yet": "ei vielä",
   "nearby.details": "Tiedot",
   "nearby.repeated": { one: "{n} paketti toistettu", other: "{n} pakettia toistettu" },
@@ -41,7 +36,6 @@ export const nearby: Record<keyof typeof source, Message> = {
   "nearby.ask_button": "Kysy",
   "nearby.ask_title": "Lähetä {query} kerran radiolla",
   "nearby.ask_wait": "Kysytty hetki sitten: uudelleen {seconds} s kuluttua",
-  "nearby.ask_help": "Pyytää radiokantaman asemia ilmoittautumaan.",
   "nearby.ask_refused": "Ei lähetetty: {reason}",
   "nearby.ask_sent.aprs":
     "Kysyttiin, ketä on lähellä, klo {time} polulla {path}; vastaukset tulevat kartalle ja Asemat-välilehdelle",

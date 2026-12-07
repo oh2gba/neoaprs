@@ -18,6 +18,7 @@ const FORMS: Record<string, string> = {
   "SetupGuide.vue": "a dialog: the panel is the box, the steps are its pages",
   "NewMessageDialog.vue": "a dialog: New conversation of the Messages tab, the dialog is the box",
   "KeyScreen.vue": "the gate before the page: one field and its button on the whole screen",
+  "SkedForm.vue": "the form of the box Tests in the conversation Sked: inside that box's fieldset (SkedTests)",
   "StationQuery.vue":
     "the operator's own query in the station panel of the Stations tab: one field and its button in a line, inside the panel's group box",
 };

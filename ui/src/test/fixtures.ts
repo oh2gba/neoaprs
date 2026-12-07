@@ -22,6 +22,8 @@ import type {
   RigModelRow,
   RigRow,
   FrequenciesState,
+  SkedRow,
+  SkedsState,
   SoundCardRow,
   StationRow,
   HelloMessage,
@@ -358,6 +360,24 @@ export function frequenciesState(): FrequenciesState {
       { band: "6 m", dial: "50.6200 MHz USB" },
     ],
   };
+}
+
+/** A sked of OH2XYZ on 40 m two to four hours from NOW. */
+export function sked(id: string, extra: Partial<SkedRow> = {}): SkedRow {
+  return {
+    id,
+    call: "OH2XYZ",
+    from: new Date(NOW + 2 * 3_600_000).toISOString().slice(0, 19) + "Z",
+    to: new Date(NOW + 4 * 3_600_000).toISOString().slice(0, 19) + "Z",
+    dial: "7.0541 MHz USB",
+    note: "",
+    ours: false,
+    ...extra,
+  };
+}
+
+export function skedsState(rows: SkedRow[] = [], extra: Partial<SkedsState> = {}): SkedsState {
+  return { state: "ok", fetched_at: ago(60), rows, past: [], ...extra };
 }
 
 /** An object of ours: a live object "LEADER" sent twice, the next one in 3 minutes. */

@@ -837,5 +837,9 @@
   {"now_ms": 1795866126999, "command": {"cmd": "page_error", "message": "boom", "stack": "", "source": "window", "at": "2026-11-28T11:42:06Z", "build": "index-abc.js"}, "ok": true},
   {"now_ms": 1795866126000, "command": {"cmd": "page_error", "message": "boom", "stack": "", "source": "window", "at": "2026-11-28T11:42:06Z", "build": "index-abc.js"}, "ok": true},
   {"now_ms": 0, "command": {"cmd": "page_error", "message": "boom", "stack": "", "source": "window", "at": "1970-01-01T00:00:00Z", "build": "index-abc.js"}, "ok": true}
+ ],
+ "sked_post_commands": [
+  {"now_ms": 1795866126123, "draft": {"day": "2026-11-28", "from": "18:00", "to": "20:00", "dial": "7.0541 MHz USB", "typed": false, "note": "  Mercury, 10 W "}, "command": {"cmd": "sked_post", "from": "2026-11-28T18:00:00Z", "to": "2026-11-28T20:00:00Z", "dial": "7.0541 MHz USB", "note": "Mercury, 10 W"}, "ok": true},
+  {"now_ms": 1795866126123, "draft": {"day": "2026-11-28", "from": "23:30", "to": "00:30", "dial": "7.0541 MHz USB", "typed": false, "note": ""}, "command": {"cmd": "sked_post", "from": "2026-11-28T23:30:00Z", "to": "2026-11-29T00:30:00Z", "dial": "7.0541 MHz USB", "note": ""}, "ok": true}
  ]
 }

@@ -1,5 +1,6 @@
-// The Internet chat, the conversation Sked of the Messages tab (the keys say skeds), and the words of a
-// dial chosen in a radio's box.
+// The Internet chat, the conversation Sked of the Messages tab (the keys say skeds), its box Tests of the test
+// board, and the words of a dial chosen in a radio's box. A test here is a planned test on the air between
+// stations, not the Tune or Test of Settings.
 export const skeds = {
   "skeds.frequency": "Frequency",
   "skeds.frequency_other": "Other",
@@ -18,6 +19,27 @@ export const skeds = {
     one: "Sked: {n} new line, from {call}",
     other: "Sked: {n} new lines, the last from {call}",
   },
+  "skeds.tests_title": "Tests",
+  "skeds.count": { one: "{n} test planned", other: "{n} tests planned" },
+  "skeds.plan_label": "Plan a test",
+  "skeds.empty": "No tests planned.",
+  "skeds.past_title": "Past tests",
+  "skeds.past_count": { one: "{n} past test", other: "{n} past tests" },
+  "skeds.past_empty": "No past tests.",
+  "skeds.when": "{from}–{to} {zone}",
+  "skeds.ours": "ours",
+  "skeds.join": "Join",
+  "skeds.join_label": "Join the test of {calls}, {when}",
+  "skeds.delete": "Delete",
+  "skeds.delete_label": "Delete our test, {when}",
+  "skeds.leave": "Leave",
+  "skeds.leave_label": "Leave the test, {when}",
+  "skeds.past_delete_label": "Delete the past test, {when}",
+  "skeds.day": "Day",
+  "skeds.from": "From ({zone})",
+  "skeds.to": "To ({zone})",
+  "skeds.note": "Note",
+  "skeds.post": "Post",
   "skeds.cq_popup": "CQ: {call}",
   "skeds.cq_popup_more": {
     one: "CQ: {n} new line, from {call}",

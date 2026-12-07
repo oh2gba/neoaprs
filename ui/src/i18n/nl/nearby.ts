@@ -4,20 +4,14 @@ import type { Message } from "@/i18n/message";
 
 export const nearby: Record<keyof typeof source, Message> = {
   "nearby.digipeaters": "Digipeaters",
-  "nearby.digipeaters_help":
-    "Stations die pakketten herhaalden die wij hoorden, en stations met een digipeater-symbool.",
   "nearby.digipeaters_tip_label": "Over het bereik",
   "nearby.digipeaters_tip":
     "Een digipeater herhaalt wat hij hoort. Stations binnen zijn cirkel bereiken hem; stations erbuiten niet.",
   "nearby.voice": "Spraakfrequenties",
-  "nearby.voice_help": "Stations, objecten en items die een frequentie opgaven waarop je ze kunt aanroepen.",
   "nearby.igates": "iGates",
-  "nearby.igates_help":
-    "Stations die pakketten van internet de lucht in stuurden, zich een iGate noemen of het iGate-symbool hebben.",
   "nearby.igates_tip_label": "Over iGates",
   "nearby.igates_tip": "Een iGate geeft pakketten door tussen radio en internet, zodat stations ver weg je zien.",
   "nearby.direct": "Direct gehoord",
-  "nearby.direct_help": "Stations die we hoorden zonder digipeater ertussen: de stations binnen simplexbereik.",
   "nearby.none_yet": "nog geen",
   "nearby.details": "Details",
   "nearby.repeated": { one: "{n} pakket herhaald", other: "{n} pakketten herhaald" },
@@ -42,7 +36,6 @@ export const nearby: Record<keyof typeof source, Message> = {
   "nearby.ask_button": "Vragen",
   "nearby.ask_title": "{query} één keer via de radio verzenden",
   "nearby.ask_wait": "Net gevraagd: opnieuw over {seconds} s",
-  "nearby.ask_help": "Vraagt de stations binnen radiobereik om zich te melden.",
   "nearby.ask_refused": "Niet verzonden: {reason}",
   "nearby.ask_sent.aprs":
     "Om {time} via {path} gevraagd wie er in de buurt is; de antwoorden verschijnen op de kaart en in Stations",

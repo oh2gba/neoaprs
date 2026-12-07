@@ -90,7 +90,7 @@ export function setViewerZone(zone: string | undefined): void {
 }
 
 /** The zone times are written in: "UTC" with the tick, else the viewer's. */
-function clockZone(utc: boolean = utcOn.value): string {
+export function clockZone(utc: boolean = utcOn.value): string {
   return utc ? "UTC" : viewerZone;
 }
 

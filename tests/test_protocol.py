@@ -1404,6 +1404,16 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "map_cancel": {"cmd": "map_cancel"},
     "update_now": {"cmd": "update_now", "version": "0.7.0"},
     "update_cancel": {"cmd": "update_cancel"},
+    "skeds_wanted": {"cmd": "skeds_wanted"},
+    "sked_post": {
+        "cmd": "sked_post",
+        "from": "2026-11-14T18:00:00Z",
+        "to": "2026-11-14T20:00:00Z",
+        "dial": "7.0541 MHz USB",
+        "note": "Mercury, 10 W",
+    },
+    "sked_delete": {"cmd": "sked_delete", "id": "7f3a9c21d4e0"},
+    "sked_past_delete": {"cmd": "sked_past_delete", "ids": ["7f3a9c21d4e0", "0123456789ab"]},
     "chat_say": {"cmd": "chat_say", "text": "QRV on 7.0541 USB, anyone?"},
     "neo_say": {"cmd": "neo_say", "text": "How do I add a second radio?", "lang": "en", "page": {"build": "x"}},
     "neo_look": {"cmd": "neo_look"},
@@ -1627,7 +1637,7 @@ def test_a_command_with_an_extra_field_or_a_missing_one_or_a_wrong_type_is_refus
         # A wrong type: text for a number, a number for the rest
         broken += [{**example, field: "7" if isinstance(example[field], int) else 7}]
         without = {k: v for k, v in example.items() if k != field}
-        # A field is told by its alias when it has one
+        # A field is told by its alias when it has one: `from` of a sked
         info = next(f for name, f in model.model_fields.items() if (f.alias or name) == field)
         if info.is_required():
             broken += [without]
