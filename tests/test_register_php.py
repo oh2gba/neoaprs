@@ -70,9 +70,7 @@ class Site(PhpServer):
         (self.site / "neo-keep").mkdir()
         (self.site / "neo-keep" / "claude.key").write_text("sk-test-key\n")
         (self.site / "neo-keep" / "pack.txt").write_text("THE MANUAL\n")
-        (self.folder / "stub.php").write_text(
-            STUB.replace("__DIR__ . '/neo-keep'", repr(str(self.site / "neo-keep")))
-        )
+        (self.folder / "stub.php").write_text(STUB.replace("__DIR__ . '/neo-keep'", repr(str(self.site / "neo-keep"))))
         self.options += ["-d", f"auto_prepend_file={self.folder / 'stub.php'}"]
         super().start(workers)
 

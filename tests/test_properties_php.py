@@ -667,14 +667,15 @@ def test_the_update_check_is_always_answered_with_a_version_the_daemon_reads(
 def test_the_update_checks_query_is_logged_and_counted_as_the_daemon_sent_it(
     site: Site, version: str, platform: str, install_id: str
 ) -> None:
-    """request_url's version, platform and number are the log's line."""
+    """request_url's version and platform are the log's line, with a hash of the number."""
     site.fresh()
     url = urllib.parse.urlsplit(request_url(f"{site.base}/version.php", version, platform, install_id))
     answer = site.send("GET", f"{url.path}?{url.query}")
     clean_answer(site, answer, None)
     [log] = (site.site / "log").glob("starts-*.log")
     [line] = log.read_text(encoding="utf-8").splitlines()
-    assert line.split("\t")[1:] == [version, platform, install_id or "-"]
+    kept = hashlib.sha256(install_id.encode()).hexdigest()[:16] if len(install_id) == 32 else install_id or "-"
+    assert line.split("\t")[1:] == [version, platform, kept]
 
 
 @settings(max_examples=60)
