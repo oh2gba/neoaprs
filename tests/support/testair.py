@@ -298,6 +298,8 @@ class AirWorld(World):
         if self.air.transmitting:
             return False
         for e in self.stations.values():
+            if len(e.ctl.messaging.inbox.tasks):
+                return False  # a message heard and acked is not yet kept
             radio = e.radio
             if isinstance(radio, PacketRadio):
                 tnc = e.tnc
@@ -310,7 +312,8 @@ class AirWorld(World):
         return True
 
     async def quiet(self) -> None:
-        """Wait until every frame on its way is heard and every station's ticker has run since."""
+        """Wait until every frame on its way is heard, every message heard is kept, and every station's ticker
+        has run since."""
         while True:
             await until(self._quiet_now)
             await self._ticked(dict(self._ticks))
