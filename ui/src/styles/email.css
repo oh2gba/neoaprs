@@ -27,7 +27,7 @@
    wide as its longest name whichever is chosen */
 .mail-radio {
   flex: none;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   max-width: 100%;
 }
 .mail-radio .input {
