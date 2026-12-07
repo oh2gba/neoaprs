@@ -403,8 +403,10 @@ def test_one_worker_at_a_time_and_the_next_run_is_asked_for_while_the_queue_is_n
         fcntl.flock(held, fcntl.LOCK_UN)
     server.tick()
     poll(lambda: len(server.requests()) >= 1 and not server.worker_busy(), "the worker's run")
-    assert len(server.requests()) == 1, "one line a run"
-    assert (server.folder / "kicks").read_text() == "k", "the run asks for the next"
+    # say.php tries the queue after its answer too: when that comes after the lock is let go, it is a run of
+    # its own beside the tick's. A run that took both lines would ask for no next one
+    assert len(server.requests()) <= 2
+    assert (server.folder / "kicks").read_text() == "k", "one line a run, and the run asks for the next"
     server.tick()
     server.answered(first, 2)
     server.answered(second, 2)
