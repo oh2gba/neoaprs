@@ -258,6 +258,10 @@ sheet_up() {  # sheet_up: wait up to 15 s for the save panel's sheet on the wind
     done
     return 1
 }
+closed_panel_only() {  # closed_panel_only: the only save panel listed is a closed one: not shown, no window's sheet
+    case "$(ask '{"windows": true}')" in *"'NSSavePanel', True"*|*", 'NSSavePanel')"*) return 1 ;; esac
+    return 0
+}
 no_sheet() {  # no_sheet: wait up to 15 s for no save panel on the window
     local i
     for ((i = 0; i < 60; i++)); do
@@ -375,7 +379,7 @@ else
     fi
 fi
 # a cancelled panel (Escape): no file, the sheet gone, nothing logged as failed
-no_sheet || problem "a save panel is up before the cancelled one: $(ask '{"windows": true}'), the page's focus on $(page_js "document.activeElement && (document.activeElement.id || document.activeElement.className || document.activeElement.tagName)")"
+no_sheet || closed_panel_only || problem "a save panel is up before the cancelled one: $(ask '{"windows": true}'), the page's focus on $(page_js "document.activeElement && (document.activeElement.id || document.activeElement.className || document.activeElement.tagName)")"
 before="$(find "$work/saved" "$HOME/Downloads" -type f | wc -l)"
 logs_button > /dev/null
 if sheet_up && keys "key code 53"; then
