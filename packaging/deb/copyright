@@ -35,7 +35,7 @@ Comment: Mercury is built for this package from the source at
  /opt/neoaprs/tools/mercury/LICENSE.
 
 Files: opt/neoaprs/tools/direwolf/*
-Copyright: John Langner, WB2OSZ, and the authors of Direwolf, the sound-card modem that NeoAPRS starts for the radio type "Sound card (Direwolf)"
+Copyright: John Langner, WB2OSZ, and the authors of Direwolf, the sound-card modem that NeoAPRS starts for the radio type "Sound card"
 License: GPL-2.0-or-later
 Comment: Direwolf is built for this package from the source at
  https://github.com/wb2osz/direwolf (the commit and the SHA-256 of the archive are
