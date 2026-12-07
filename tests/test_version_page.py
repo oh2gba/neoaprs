@@ -139,6 +139,26 @@ async def test_a_months_log_stops_growing_at_5_megabytes_and_the_call_is_still_a
     assert full.stat().st_size == 5 * 1024 * 1024
 
 
+async def test_past_4_megabytes_only_starts_with_an_id_are_logged_and_a_dozen_a_day_from_one_address(
+    page: Page,
+) -> None:
+    crowded = page.folder / "site" / "log" / time.strftime("starts-%Y-%m.log", time.gmtime())
+    crowded.write_bytes(b"x" * (4 * 1024 * 1024) + b"\n")
+    for query in ("v=x&os=y", "v=0.1.0&os=linux", "v=0.1.0&os=linux&id=0"):
+        assert (await page.ask(query))["version"] == "0.2.0"
+    assert [row for row in page.log() if len(row) == 4] == [], "a flood of made-up calls stops here"
+    for n in range(14):
+        await page.ask(f"v=0.1.0&os=linux&id={n:032x}")
+    assert [row[3] for row in page.log() if len(row) == 4] == [f"{n:032x}" for n in range(12)], (
+        "one address has a dozen lines a day: the starts of other installations are still logged"
+    )
+    kept = (page.folder / "site" / "log" / "crowded.json").read_text(encoding="utf-8")
+    assert "127.0.0.1" not in kept and len(json.loads(kept)) == 1, "only a hash of the address, for a day"
+    (page.folder / "site" / "log" / "crowded.json").write_text(json.dumps({k: [0] * 12 for k in json.loads(kept)}))
+    await page.ask(f"v=0.1.0&os=linux&id={ID}")
+    assert page.log()[-1][3] == ID, "a day later the address may again"
+
+
 async def test_an_id_of_32_lowercase_hex_characters_is_the_fourth_column(page: Page) -> None:
     await page.ask(f"v=0.1.0&os=linux&id={ID}")
     assert page.log() == [[page.log()[0][0], "0.1.0", "linux", ID]]

@@ -62,7 +62,7 @@ CHAT_REASONS = {
 }
 SKED_REASONS = {
     **CHAT_REASONS,
-    403: {"closed", "not_yours"},
+    403: {"closed", "not_yours", "unknown", "young"},
     409: {"full"},
     422: {"past", "too_long", "too_far"},
 }
@@ -349,6 +349,7 @@ def future(seconds: float) -> str:
 
 def sked_fields(start: float = 3600, length: float = 7200) -> dict[str, str]:
     return {
+        "installation": TOKEN,
         "call": "OH2GBA",
         "from": future(start),
         "to": future(start + length),

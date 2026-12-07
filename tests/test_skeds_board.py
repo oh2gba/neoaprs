@@ -36,6 +36,12 @@ from tests.test_skeds import hostile_rows
 
 NOW = utc(2026, 11, 14, 12, 0, 0)
 CALL = "OH2GBA"
+# the installation id the update check keeps, which goes with an add
+NUMBER = "0123456789abcdef0123456789abcdef"
+
+
+async def number() -> str:
+    return NUMBER
 
 
 def at(hours: float) -> str:
@@ -130,6 +136,7 @@ class Setup:
             "0.18.2",
             "linux",
             lambda: self.config(),
+            number,
             net.fetch,
             net.post,
             first_sec=0.05,
@@ -375,10 +382,11 @@ async def test_a_post_sends_the_call_the_times_the_dial_the_note_and_the_token_a
     ((url, body, version, platform),) = net.post_calls
     assert url == "https://neo.oh2gba.eu/api/v1/skeds.php" and (version, platform) == ("0.18.2", "linux")
     assert (
-        set(body) == {"action", "token", "past", "call", "from", "to", "dial", "note"}
+        set(body) == {"action", "token", "installation", "past", "call", "from", "to", "dial", "note"}
         and body["action"] == "add"
         and body["past"] is True
         and TOKEN.fullmatch(body["token"])
+        and body["installation"] == NUMBER
     )
     assert (body["call"], body["from"], body["to"], body["dial"], body["note"]) == (
         CALL,
@@ -416,13 +424,19 @@ async def test_the_token_is_made_when_it_is_first_needed_kept_and_the_same_after
         assert made is not None and made != bad and TOKEN.fullmatch(made), "a row that is not a token is made again"
 
 
-async def test_the_token_is_not_the_installations_number_and_is_never_sent_when_reading_or_written_to_the_log(
+async def test_the_token_is_not_the_installations_number_which_goes_with_an_add_alone_and_neither_is_logged(
     caplog: pytest.LogCaptureFixture, tmp_path: Path
 ) -> None:
     store = await store_at(tmp_path / "neoaprs.sqlite")
-    number = "0123456789abcdef0123456789abcdef"
-    await store.put_settings({"update/install_id": number})
-    net = Net(good(GOOD), posts=[added(), (403, {"ok": False, "reason": "bad_request"}), None])
+    net = Net(
+        good(GOOD),
+        posts=[
+            added(),
+            (403, {"ok": False, "reason": "bad_request"}),
+            None,
+            (200, {"ok": True, "board": json.loads(board())}),
+        ],
+    )
     s = Setup(net, memory=store)
     with caplog.at_level(logging.DEBUG):
         await s.service.ask()
@@ -430,10 +444,17 @@ async def test_the_token_is_not_the_installations_number_and_is_never_sent_when_
         for _ in range(2):
             with pytest.raises(SkedError):
                 await post_one(s)
+        await s.service.delete("aaaaaaaaaaaa")
     token = await store.setting(SKED_TOKEN)
-    assert token is not None and token != number and number not in json.dumps(net.post_calls)
-    assert all(token not in json.dumps(call) for call in net.read_calls), "reading sends nothing about the installation"
-    assert all(token not in record.getMessage() and number not in record.getMessage() for record in caplog.records), (
+    adds = [body for _, body, _, _ in net.post_calls if body["action"] == "add"]
+    others = [body for _, body, _, _ in net.post_calls if body["action"] != "add"]
+    assert token is not None and token != NUMBER and len(adds) == 3 and len(others) == 1
+    assert all(body["installation"] == NUMBER for body in adds), "the server checks it as the chat's"
+    assert NUMBER not in json.dumps(others), "a remove needs the token alone"
+    assert all(token not in json.dumps(call) and NUMBER not in json.dumps(call) for call in net.read_calls), (
+        "reading sends nothing about the installation"
+    )
+    assert all(token not in record.getMessage() and NUMBER not in record.getMessage() for record in caplog.records), (
         "no line of the log has it"
     )
 
@@ -478,6 +499,20 @@ async def test_the_refusals_the_operator_can_do_something_about_are_errors_with_
         with pytest.raises(SkedError) as refused:
             await post_one(s)
         assert refused.value.code == code and s.service.ours == frozenset() and s.service.state == "ok", reason
+
+
+async def test_an_installation_the_server_does_not_know_yet_is_told_to_try_later_as_the_chat_does_and_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    for reason in ("unknown", "young"):
+        net = Net(posts=[(403, {"ok": False, "reason": reason})])
+        s = Setup(net)
+        with caplog.at_level(logging.INFO), pytest.raises(SkedError) as refused:
+            await post_one(s)
+        assert refused.value.code == "sked.unreachable" and s.service.ours == frozenset(), reason
+        assert s.service.state == "ok" and net.read_calls == [], "the board is there: nothing else changes"
+    assert any("after its update check" in r.getMessage() for r in caplog.records), "the log says why"
+    assert not any(r.levelno >= logging.WARNING for r in caplog.records), "a new installation is no fault"
 
 
 async def test_the_others_are_the_logs_a_server_that_is_away_or_says_something_odd_is_one_error_and_the_board_closed_for_a_call_is_no_error(
@@ -640,6 +675,7 @@ async def test_the_real_calls_read_a_404_as_no_board_post_json_with_the_token_an
         "0.18.2",
         "linux",
         lambda: Config.from_data({"station/call": CALL}),
+        number,
         fetch_answer,
         post_board,
         environ={ENV_URL: server.url},
@@ -662,6 +698,7 @@ async def test_the_real_calls_read_a_404_as_no_board_post_json_with_the_token_an
         and posted["call"] == CALL
         and posted["note"] == "Mercury, 10 W"
         and TOKEN.fullmatch(posted["token"])
+        and posted["installation"] == NUMBER
     )
     assert [(r.call, r.dial, r.note) for r in made.rows()] == [
         (CALL, "7.0541 MHz USB", "Mercury, 10 W")
@@ -679,6 +716,7 @@ async def test_the_real_calls_read_a_404_as_no_board_post_json_with_the_token_an
         "0.18.2",
         "linux",
         lambda: Config.from_data({"station/call": CALL}),
+        number,
         fetch_answer,
         post_board,
         environ={ENV_URL: server.url},
@@ -714,6 +752,7 @@ async def test_the_answer_to_a_post_is_read_to_the_boards_own_limit_however_long
         "0.18.2",
         "linux",
         lambda: Config.from_data({"station/call": CALL}),
+        number,
         fetch_answer,
         post_board,
         environ={ENV_URL: server.url},
@@ -738,6 +777,7 @@ async def test_a_server_that_says_something_else_for_the_board_is_offline_and_a_
         "0.18.2",
         "linux",
         lambda: Config.from_data({"station/call": CALL}),
+        number,
         fetch_answer,
         post_board,
         environ={ENV_URL: server.url},
@@ -755,7 +795,7 @@ async def test_a_server_that_says_something_else_for_the_board_is_offline_and_a_
 
 
 def test_the_environment_of_the_tests_switches_the_service_off() -> None:
-    assert Skeds("0.18.2", "linux", lambda: Config.from_data({"station/call": CALL})).enabled is False
+    assert Skeds("0.18.2", "linux", lambda: Config.from_data({"station/call": CALL}), number).enabled is False
 
 
 def test_every_error_code_the_service_has_is_a_code_of_the_pattern() -> None:

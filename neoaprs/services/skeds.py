@@ -1,7 +1,8 @@
 """The test board of Sked: when stations will be on the air and on which dial, as the project's server keeps it.
 
 Read at most every SKEDS_EVERY_SEC, posted to only on the operator's press; the update-check
-switch turns both off. A secret token lets only this installation delete its skeds."""
+switch turns both off. A secret token lets only this installation delete its skeds; an add goes with the
+installation id as well, which the server only checks, as the chat's."""
 
 import asyncio
 import json
@@ -82,6 +83,7 @@ class Skeds:
         version: str,
         platform: str,
         config: ConfigSource,
+        install_id: Callable[[], Awaitable[str]],
         fetch: Fetch = fetch_answer,
         post: Post = post_board,
         first_sec: float = FIRST_SEC,
@@ -93,7 +95,7 @@ class Skeds:
         expire_sec: float = EXPIRE_SEC,
     ) -> None:
         self.version, self.platform = version, platform
-        self._config = config
+        self._config, self._install_id = config, install_id
         self._fetch, self._post = fetch, post
         self.first_sec, self.every_sec, self.expire_sec = first_sec, every_sec, expire_sec
         self._environ = environ
@@ -308,6 +310,7 @@ class Skeds:
             # the page's clock may be ahead of ours
             raise SkedError("that test begins more than 30 days ahead", "sked.far")
         fields = {"call": call, "from": iso(start) or "", "to": iso(end) or "", "dial": dial, "note": note}
+        fields["installation"] = await self._install_id()
         async with self._busy:
             data = await self._send("add", fields, call)
             if data is None:
@@ -385,6 +388,10 @@ class Skeds:
                 log.info("the test board is closed to %s", call)
                 self._shut = call.split("-")[0]
                 self._tell()
+        elif reason in ("unknown", "young") and action == "add":
+            # the server has not seen this installation's update check, or only minutes ago: the chat's case
+            log.info("the test board takes a test from this installation only some minutes after its update check")
+            raise SkedError("the test board could not be reached just now; try again later", "sked.unreachable")
         elif reason == "not_yours" and action == "remove":
             log.info("the test is not ours: it was posted by another installation, or the data folder is another one")
             await self._get()

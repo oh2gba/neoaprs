@@ -154,7 +154,9 @@ async def test_the_question_is_the_only_request_that_carries_an_id(tmp_path: Pat
     await service.release_notes("0.2.0")
     frequencies = Frequencies("0.1.0", "linux", environ={FREQUENCIES_URL_ENV: fake.url}, first_sec=3600.0)
     await frequencies.ask()
-    skeds = Skeds("0.1.0", "linux", lambda: DEFAULTS, environ={SKEDS_URL_ENV: fake.url}, first_sec=3600.0)
+    skeds = Skeds(
+        "0.1.0", "linux", lambda: DEFAULTS, service.install_id, environ={SKEDS_URL_ENV: fake.url}, first_sec=3600.0
+    )
     await skeds.ask()
     seen = [path for path, _ in fake.requests]
     assert (

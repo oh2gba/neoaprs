@@ -30,6 +30,7 @@ from neoaprs.web.protocol import COMMAND_NAMES, COMMAND_TYPES, COMMANDS, MESSAGE
 from neoaprs.web.qruwire import AskQru
 from neoaprs.web.radiowire import StationRadio
 from neoaprs.web.session import Connection
+from neoaprs.web.skedwire import SkedDelete, SkedPastDelete, SkedPost
 from neoaprs.web.supportwire import PageError
 
 BY_NAME: dict[str, type[BaseModel]] = {
@@ -73,6 +74,22 @@ def iso(seconds: int) -> str:
     return f"{datetime.fromtimestamp(seconds, UTC):%Y-%m-%dT%H:%M:%SZ}"
 
 
+@st.composite
+def sked_posts(draw: st.DrawFn) -> SkedPost:
+    start = draw(TIMES)
+    length = draw(st.integers(min_value=1, max_value=24 * 3600))
+    dial = draw(st.sampled_from(["28.1800 MHz USB", "14.105 MHz USB", "7.0475 MHz LSB"]))
+    return SkedPost.model_validate(
+        {
+            "cmd": "sked_post",
+            "from": iso(start),
+            "to": iso(start + length),
+            "dial": dial,
+            "note": draw(st.text(max_size=80)),
+        }
+    )
+
+
 CALLS = st.sampled_from(["OH2GBA", "OH2XYZ-9", "W1AW", "N0CALL-15", "OH2GBA-7"])
 TOPICS = st.lists(st.sampled_from(TOPIC_NAMES), max_size=5)
 HELPED: dict[type[BaseModel], st.SearchStrategy[Any]] = {
@@ -110,6 +127,13 @@ HELPED: dict[type[BaseModel], st.SearchStrategy[Any]] = {
         cmd=st.just("object_set"),
         course_deg=st.none() | st.integers(min_value=0, max_value=COURSE_MAX),
         speed_kmh=st.none() | st.floats(min_value=0, max_value=SPEED_MAX_KMH),
+    ),
+    SkedPost: sked_posts(),
+    SkedDelete: st.builds(SkedDelete, cmd=st.just("sked_delete"), id=st.from_regex(r"\A[0-9a-f]{12}\Z")),
+    SkedPastDelete: st.builds(
+        SkedPastDelete,
+        cmd=st.just("sked_past_delete"),
+        ids=st.lists(st.from_regex(r"\A[0-9a-f]{12}\Z"), min_size=1, max_size=5, unique=True),
     ),
     ChatSay: st.builds(ChatSay, cmd=st.just("chat_say"), text=st.from_regex(r"\A[A-Za-z0-9][A-Za-z0-9 ]{0,40}\Z")),
     NeoSay: st.builds(

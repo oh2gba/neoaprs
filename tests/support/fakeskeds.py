@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from typing import Any
 
 from tests.support.env import remember_stop
@@ -41,6 +42,9 @@ class FakeSkeds(LoopbackServer):
             return self.refuse[1], {"ok": False, "reason": self.refuse[0]}
         rows = self.rows if self.rows is not None else []
         if body.get("action") == "add":
+            # the server takes an add only with the installation id the update check sends
+            if not re.fullmatch(r"[0-9a-f]{32}", str(body.get("installation", ""))):
+                return 400, {"ok": False, "reason": "bad_request"}
             self.counter += 1
             ident = f"{self.counter:012x}"
             rows.append(

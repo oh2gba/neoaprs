@@ -15,14 +15,17 @@
  * Writing is a POST of application/json, at most 2048 bytes, refused from its Content-Length before
  * anything is read:
  *
- *   {"action": "add", "token": "<32 hex>", "call": "OH2GBA", "from": "2026-11-14T18:00:00Z",
+ *   {"action": "add", "token": "<32 hex>", "installation": "<32 hex>", "call": "OH2GBA", "from": "2026-11-14T18:00:00Z",
  *    "to": "2026-11-14T20:00:00Z", "dial": "7.0541 MHz USB", "note": "Mercury, 10 W"}  -> {"ok": true, "id": ID, "board": BOARD}
  *   {"action": "remove", "token": "<32 hex>", "id": "<12 hex>"}  -> {"ok": true, "board": BOARD}
  *   {"action": "refresh"}                                        -> {"ok": true, "board": BOARD}
  *
  * A refusal is {"ok": false, "reason": CODE} with a matching status: 405 method, 413 too_large,
  * 415 bad_request (not application/json), 400 bad_request, 429 rate, 403 closed (board closed or call
- * blocked), 403 not_yours, 409 full or call_full, 422 past, too_long or too_far, 500 storage.
+ * blocked, or the installation blocked), 403 not_yours, 409 full or call_full, 422 past, too_long or too_far,
+ * 500 storage, and 403 unknown or young as the chat's (api/v1/chat.php): `installation` is the id the update
+ * check sends, and an add is taken only when version.php first saw it at least ten minutes ago. It is only
+ * checked, never kept: the token alone ties a sked to its installation.
  *
  * What is refused: a `to` not after the server's now (past), a `from` more than 30 days ahead (too_far),
  * a sked longer than 24 hours (too_long), a sixth planned test under one call, any SSID (call_full: a sked
@@ -279,8 +282,12 @@ function skeds_add(string $dir, array $in, int $now): never
     $to = skeds_time($in['to'] ?? null);
     $dial = skeds_dial($in['dial'] ?? null);
     $note = skeds_note($in['note'] ?? null);
-    if ($hash === null || $call === null || $from === null || $to === null || $dial === null || $note === null || $to <= $from) neo_refuse(400, 'bad_request');
+    $installation = neo_id_hash($in['installation'] ?? null);
+    if ($hash === null || $installation === null || $call === null || $from === null || $to === null || $dial === null || $note === null || $to <= $from) neo_refuse(400, 'bad_request');
     if (neo_is_blocked($call, neo_blocked())) neo_refuse(403, 'closed');
+    $known = neo_id_state($installation, $now);
+    if ($known === 'blocked') neo_refuse(403, 'closed');
+    if ($known !== 'ok') neo_refuse(403, $known);
     if ($to <= $now) neo_refuse(422, 'past');
     if ($to - $from > MAX_LENGTH_SEC) neo_refuse(422, 'too_long');
     if ($from > $now + MAX_AHEAD_SEC) neo_refuse(422, 'too_far');

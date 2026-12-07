@@ -15,7 +15,8 @@
 // random number the installation made once for itself (32 lowercase hex
 // characters, or the one character 0 that a run from the source tree or of a test sends, which the project's
 // own count leaves out (server/usage-report.sh); anything else is ignored and logged as -), so that installations
-// can be counted. No IP address or anything else about the caller is kept.
+// can be counted. No IP address or anything else about the caller is kept: past LOG_CROWDED a salted hash of
+// it, for a day, in log/crowded.json.
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -36,13 +37,12 @@ if (!is_string($id) || !preg_match('/\A(?:[0-9a-f]{32}|0)\z/', $id)) {
     $id = '';
 }
 
-$line = gmdate('Y-m-d\TH:i') . "Z\t" . ($version ?: '-') . "\t" . ($os ?: '-') . "\t" . ($id !== '' ? $id : '-') . "\n";
-$log = __DIR__ . '/log/starts-' . gmdate('Y-m') . '.log';
-// a month's file stops growing at 5 MB, whoever asks and however often
-clearstatcache(true, $log);
-if (!is_file($log) || (int) filesize($log) < 5 * 1024 * 1024) {
-    @file_put_contents($log, $line, FILE_APPEND | LOCK_EX);
-}
+// A month's file stops growing at LOG_FULL, whoever asks and however often. Past LOG_CROWDED only a start
+// with an installation's number is written, and at most CROWDED_LINES a day from one address, so that a
+// flood of made-up calls cannot keep the real starts out for the rest of the month.
+const LOG_CROWDED    = 4 * 1024 * 1024;
+const LOG_FULL       = 5 * 1024 * 1024;
+const CROWDED_LINES  = 12;
 
 // Where the site has private/ (neo.oh2gba.eu), the first time an installation's number is seen is
 // kept as a file named by the number's SHA-256, holding that time: Sked and Neo take a line from
@@ -61,13 +61,16 @@ function new_id_address(): string
     return strlen($raw) === 16 ? substr($raw, 0, 8) : $raw;
 }
 
-/** Count a new id of this address; false when it or everyone made their share in the last day. */
-function new_id_allowed(string $dir, int $now): bool
+/**
+ * Count a request of this address in `file` of the folder; false when it made `per`, or everyone `inAll`, in the
+ * last day. Only a hash of the address under the folder's salt is kept.
+ */
+function address_allowed(string $dir, string $file, int $per, int $inAll, int $now): bool
 {
     $saltFile = "$dir/ids-salt";
     if (!is_file($saltFile)) @file_put_contents($saltFile, bin2hex(random_bytes(16)), LOCK_EX);
     $key = substr(hash('sha256', trim((string) @file_get_contents($saltFile)) . '|' . new_id_address()), 0, 16);
-    $h = @fopen("$dir/ids-new.json", 'c+');
+    $h = @fopen("$dir/$file", 'c+');
     if ($h === false) return false;
     flock($h, LOCK_EX);
     $seen = json_decode((string) stream_get_contents($h), true);
@@ -77,7 +80,7 @@ function new_id_allowed(string $dir, int $now): bool
         $times = is_array($times) ? array_values(array_filter($times, fn($t) => is_int($t) && $t > $now - 86400)) : [];
         if ($times) { $kept[$k] = $times; $all += count($times); }
     }
-    $ok = count($kept[$key] ?? []) < NEW_IDS_A_DAY && $all < NEW_IDS_IN_ALL;
+    $ok = count($kept[$key] ?? []) < $per && $all < $inAll;
     if ($ok) $kept[$key][] = $now;
     ftruncate($h, 0);
     rewind($h);
@@ -87,10 +90,18 @@ function new_id_allowed(string $dir, int $now): bool
     return $ok;
 }
 
+$line = gmdate('Y-m-d\TH:i') . "Z\t" . ($version ?: '-') . "\t" . ($os ?: '-') . "\t" . ($id !== '' ? $id : '-') . "\n";
+$log = __DIR__ . '/log/starts-' . gmdate('Y-m') . '.log';
+clearstatcache(true, $log);
+$size = is_file($log) ? (int) filesize($log) : 0;
+if ($size < LOG_CROWDED || ($size < LOG_FULL && strlen($id) === 32 && address_allowed(__DIR__ . '/log', 'crowded.json', CROWDED_LINES, PHP_INT_MAX, time()))) {
+    @file_put_contents($log, $line, FILE_APPEND | LOCK_EX);
+}
+
 if (strlen($id) === 32 && is_dir(__DIR__ . '/private')) {
     $ids = __DIR__ . '/private/ids';
     $kept = $ids . '/' . hash('sha256', $id);
-    if ((is_dir($ids) || @mkdir($ids, 0700)) && !is_file($kept) && new_id_allowed(__DIR__ . '/private', time())) {
+    if ((is_dir($ids) || @mkdir($ids, 0700)) && !is_file($kept) && address_allowed(__DIR__ . '/private', 'ids-new.json', NEW_IDS_A_DAY, NEW_IDS_IN_ALL, time())) {
         $first = @fopen($kept, 'x');
         if ($first !== false) {
             fwrite($first, (string) time());

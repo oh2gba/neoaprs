@@ -353,7 +353,7 @@ class Services:
             self.updatecheck.install_id,
             memory=self.store,
         )
-        self.skeds = Skeds(VERSION, where, lambda: self.config, memory=self.store)
+        self.skeds = Skeds(VERSION, where, lambda: self.config, self.updatecheck.install_id, memory=self.store)
         self.neo = NeoChat(VERSION, where, self._neo_id)
         self.layers = Layers(
             lambda: self.config,

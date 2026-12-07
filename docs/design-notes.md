@@ -1737,7 +1737,8 @@ most 80 characters of letters, marks, digits, punctuation, symbols and plain spa
 at most 100 rows and ten per call, and rows already ended or beginning over a month ahead are dropped. Posting happens only on
 the operator's press and carries the sked token (16 random bytes made on first use, kept in the row `update/sked_token`; secret,
 distinct from the installation number and never sent when reading); the server keeps its hash with the sked, so only this
-installation can delete it. A refusal the operator can act on (rate, full, past, too_far) is an error with a code; others are
+installation can delete it. An add carries the installation number as well, which the server checks as the chat does (known to
+the update check for ten minutes, not blocked) and does not keep; a new installation is told to try again later. A refusal the operator can act on (rate, full, past, too_far) is an error with a code; others are
 logged and the job completes as far as possible (a closed board or blocked call is state `closed` until the next read).
 
 The tests that have ended are in a file of their own beside the board, `skeds-past.json`, not in a new key of `skeds.json`: an

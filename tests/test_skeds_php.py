@@ -59,12 +59,15 @@ class Endpoint:
         self.stored = self.site / "private" / "skeds"
         self.process: subprocess.Popen[bytes] | None = None
         self.port = free_port()
+        # the id the update check sends, seen by version.php an hour ago: the board takes its adds
+        self.installation = token()
 
     def start(self, workers: int = 1) -> None:
         (self.site / "api" / "v1").mkdir(parents=True)
         shutil.copy(ROOT / "server" / "neo" / "api" / "v1" / "skeds.php", self.site / "api" / "v1" / "skeds.php")
         (self.site / "private").mkdir()
         shutil.copy(ROOT / "server" / "neo" / "private" / "endpoint.php", self.site / "private" / "endpoint.php")
+        self.seen(self.installation, 3600)
         environment = {"PATH": os.environ["PATH"], **({"PHP_CLI_SERVER_WORKERS": str(workers)} if workers > 1 else {})}
         assert PHP is not None
         for _ in range(3):
@@ -109,11 +112,18 @@ class Endpoint:
             assert e.headers["Content-Type"] == "application/json; charset=utf-8"
             return e.code, json.loads(e.read())
 
+    def seen(self, installation: str, seconds_ago: float) -> None:
+        """The update check saw this installation id `seconds_ago` (version.php's file)."""
+        ids = self.site / "private" / "ids"
+        ids.mkdir(parents=True, exist_ok=True)
+        (ids / hashlib.sha256(installation.encode()).hexdigest()).write_text(str(int(time.time() - seconds_ago)))
+
     def add(self, key: str, **over: object) -> tuple[int, dict[str, Any]]:
         return self.post(
             {
                 "action": "add",
                 "token": key,
+                "installation": self.installation,
                 "call": "OH2GBA",
                 "from": at(HOUR),
                 "to": at(3 * HOUR),
@@ -333,6 +343,8 @@ def test_a_note_that_is_not_utf8_is_a_bad_request(endpoint: Endpoint) -> None:
     body = (
         b'{"action": "add", "token": "'
         + token().encode()
+        + b'", "installation": "'
+        + endpoint.installation.encode()
         + b'", "call": "OH2GBA", "from": "'
         + at(HOUR).encode()
         + b'", "to": "'
@@ -459,6 +471,7 @@ def test_an_old_readers_board_and_answers_are_byte_for_byte_what_they_were(endpo
         {
             "action": "add",
             "token": key,
+            "installation": endpoint.installation,
             "call": "OH2GBA",
             "from": start,
             "to": end,
@@ -615,7 +628,15 @@ def test_an_address_has_ten_adds_an_hour_and_only_its_hash_is_kept(endpoint: End
     for n in range(9):
         assert endpoint.add(token(), call=f"OH{n}XYZ")[0] == 200
     body = json.dumps(
-        {"action": "add", "token": token(), "call": "OH2XYZ", "from": at(HOUR), "to": at(2 * HOUR), "dial": DIAL}
+        {
+            "action": "add",
+            "token": token(),
+            "installation": endpoint.installation,
+            "call": "OH2XYZ",
+            "from": at(HOUR),
+            "to": at(2 * HOUR),
+            "dial": DIAL,
+        }
     ).encode()
     with pytest.raises(urllib.error.HTTPError) as e:
         urllib.request.urlopen(
@@ -918,3 +939,42 @@ def test_an_endpoint_whose_shared_file_is_not_there_yet_answers_unavailable_and_
         assert b"private" not in body and str(served.site).encode() not in body
     finally:
         served.stop()
+
+
+@pytest.mark.parametrize(
+    "installation", [None, "", "0", "0123456789ABCDEF0123456789ABCDEF", "0123456789abcdef0123456789abcde", 5]
+)
+def test_an_add_without_the_installations_id_is_a_bad_request(endpoint: Endpoint, installation: object) -> None:
+    endpoint.start()
+    assert endpoint.add(token(), installation=installation) == (400, {"ok": False, "reason": "bad_request"})
+    assert endpoint.files() == []
+
+
+def test_an_add_is_taken_only_from_an_installation_the_update_check_saw_ten_minutes_ago_as_the_chats_line(
+    endpoint: Endpoint,
+) -> None:
+    endpoint.start()
+    nowhere = token()
+    assert endpoint.add(token(), installation=nowhere) == (403, {"ok": False, "reason": "unknown"})
+    fresh = token()
+    endpoint.seen(fresh, 540)
+    assert endpoint.add(token(), installation=fresh) == (403, {"ok": False, "reason": "young"})
+    assert endpoint.files() == [] and not endpoint.board.exists(), "nothing is written for a refusal"
+    assert endpoint.counted() == 0, "a refusal before the brake is not counted"
+    endpoint.seen(fresh, 601)
+    code, answer = endpoint.add(token(), installation=fresh)
+    assert code == 200
+    stored = (endpoint.stored / f"{answer['id']}.json").read_text(encoding="utf-8")
+    assert fresh not in stored and hashlib.sha256(fresh.encode()).hexdigest() not in stored, "only checked, never kept"
+
+
+def test_a_blocked_installation_cannot_add_whatever_call_it_uses_and_removes_its_own_with_the_token(
+    endpoint: Endpoint,
+) -> None:
+    endpoint.start()
+    key = token()
+    sked = str(endpoint.add(key, call="OH2AAA")[1]["id"])
+    blocked = endpoint.site / "private" / "ids" / "blocked.txt"
+    blocked.write_text(hashlib.sha256(endpoint.installation.encode()).hexdigest() + "\n")
+    assert endpoint.add(token(), call="OH2CCC") == (403, {"ok": False, "reason": "closed"})
+    assert endpoint.remove(key, sked)[0] == 200, "a remove needs the token alone"
