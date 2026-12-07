@@ -65,11 +65,9 @@ if [ -z "$LOCAL" ]; then
   # The lines the old folder oh2gba.eu/neoaprs had when it became a redirect (7 Dec 2026) are kept here in
   # logs/old/ and go into their months.
   for f in "$ROOT"/logs/old/starts-*.log; do [ -f "$f" ] && cat "$f" >> "$ROOT/logs/$(basename "$f").new"; done
-  for place in "$REMOTE"; do
-    for f in $(fcurl -sS --max-time 60 "sftp://$FH$place/log/" | awk '{print $NF}' | grep -E '^starts-[0-9]{4}-[0-9]{2}\.log$'); do
-      fcurl -sS --max-time 120 -o "$ROOT/logs/$f.part" "sftp://$FH$place/log/$f"
-      cat "$ROOT/logs/$f.part" >> "$ROOT/logs/$f.new" && rm -f "$ROOT/logs/$f.part"
-    done
+  for f in $(fcurl -sS --max-time 60 "sftp://$FH$REMOTE/log/" | awk '{print $NF}' | grep -E '^starts-[0-9]{4}-[0-9]{2}\.log$'); do
+    fcurl -sS --max-time 120 -o "$ROOT/logs/$f.part" "sftp://$FH$REMOTE/log/$f"
+    cat "$ROOT/logs/$f.part" >> "$ROOT/logs/$f.new" && rm -f "$ROOT/logs/$f.part"
   done
   for f in "$ROOT"/logs/*.new; do [ -f "$f" ] && sort -u "$f" > "${f%.new}" && rm -f "$f"; done
 fi
