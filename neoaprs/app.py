@@ -52,6 +52,7 @@ from .services.layers import Layers
 from .services.satellites import Satellites
 from .services.mapauto import MapAuto
 from .services.mapfetch import MapFetch
+from .services.messageradio import talked_on
 from .services.messaging import Messaging
 from .services.ownbulletins import OwnBulletins
 from .services.ownobjects import OwnObjects
@@ -297,6 +298,9 @@ class Services:
             internet=self.igate,
             short=self.prefbook.short_path,
             memory=self.store,
+        )
+        self.radios.talked_on = lambda call: talked_on(
+            self.messaging.records(), self.messaging.delivery.attempts_of, call
         )
         self.emailpeople = EmailPeople(self.messagelog, self.messaging.send)
         self.queries = Queries(

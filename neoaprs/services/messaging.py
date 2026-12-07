@@ -182,24 +182,6 @@ class Messaging:
         """Return the held messages, oldest first."""
         return sorted(self._records.values(), key=lambda r: r.id)
 
-    def talked_on(self, call: str) -> RadioId | None:
-        """Return the radio the conversation with the station last worked on: the latest message of
-        theirs received or of ours acked; else the one our latest message went out on."""
-        tried: RadioId | None = None
-        for record in sorted(self._records.values(), key=lambda r: r.id, reverse=True):
-            if not same_call(record.peer, call):
-                continue
-            if record.direction == "in":
-                if record.state == "received" and record.radio_id is not None:
-                    return record.radio_id
-                continue
-            attempts = self.delivery.attempts_of(record.id)
-            radio = attempts[-1].radio_id if attempts else None
-            if radio is not None and record.state == "acked":
-                return radio
-            tried = radio if tried is None else tried
-        return tried
-
     def _written_to(self, call: str) -> bool:
         """Whether a message we wrote to the station is held."""
         return any(r.direction == "out" and same_call(r.to_call, call) for r in self._records.values())

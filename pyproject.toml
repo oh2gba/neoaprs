@@ -232,6 +232,7 @@ extend-include = [
     "scripts/doc-arch",
     "scripts/doc-settings",
     "scripts/gen-rigmodels",
+    "scripts/make-zones",
     "scripts/flaky",
     "scripts/make-fonts",
     "scripts/make-release-db",

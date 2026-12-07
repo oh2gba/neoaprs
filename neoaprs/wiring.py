@@ -99,7 +99,6 @@ def wire(parts: Services) -> None:
     for radio in parts.radios.all():
         wire_radio(parts, radio, wired)
     parts.stationbook.forgotten.connect(parts.radios.forget)
-    parts.radios.talked_on = parts.messaging.talked_on
     parts.stationbook.cleared.connect(parts.radios.forget_all)
     # Suggested HF frequencies come from the project's file or the version page.
     parts.frequencies.changed.connect(lambda: _show_frequencies(parts))

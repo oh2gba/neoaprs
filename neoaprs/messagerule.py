@@ -2,7 +2,7 @@
 
 Order: the only sender, the operator's choice, the radio the station's latest message to us came on
 (within the reply window), the radios that heard it direct, those that heard it at all, the radio the
-conversation with it last worked on, else the first sender.
+conversation with it last worked on (a message received or acked), else the first sender.
 """
 
 from collections.abc import Callable, Iterable, Mapping

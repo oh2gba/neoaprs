@@ -4,7 +4,7 @@ A message keeps its first radio until it ends, unless the operator chooses anoth
 radio is disabled or a stand-in radio is replaced by one that heard the station."""
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import datetime
 from typing import NamedTuple, Protocol, runtime_checkable
 
@@ -13,7 +13,7 @@ from neoaprs.aprsmessage import MessageError, format_message
 from neoaprs.callsign import CallsignError, normal_name
 from neoaprs.chain import Attempt
 from neoaprs.emailrule import INTERNET
-from neoaprs.message import EMAIL_GATEWAY, MessageRecord, MessagingError, is_internet_service
+from neoaprs.message import EMAIL_GATEWAY, MessageRecord, MessagingError, is_internet_service, same_call
 from neoaprs.radiospec import NOT_HEARD
 from neoaprs.radiotype import RadioId
 from neoaprs.services.answers import as_pick
@@ -52,6 +52,21 @@ def last_run(attempts: Sequence[Attempt]) -> tuple[RadioId, datetime] | None:
             break
         since = attempt.sent_at
     return radio, since
+
+
+def talked_on(
+    records: Iterable[MessageRecord], attempts_of: Callable[[int], Sequence[Attempt]], call: str
+) -> RadioId | None:
+    """Return the radio the conversation with the station last worked on: the latest message of
+    theirs received or of ours acked; None if none was."""
+    for record in sorted(records, key=lambda r: r.id, reverse=True):
+        if not same_call(record.peer, call):
+            continue
+        if record.direction == "in" and record.state == "received" and record.radio_id is not None:
+            return record.radio_id
+        if record.state == "acked" and (attempts := attempts_of(record.id)) and attempts[-1].radio_id is not None:
+            return attempts[-1].radio_id
+    return None
 
 
 def info(to: str, text: str, ident: str | None, reply: str | None) -> bytes:

@@ -24,6 +24,7 @@ from neoaprs.packet import Message, Packet
 from neoaprs.radioregistry import RadioRegistry
 from neoaprs.radiotypes import type_of
 from neoaprs.services.answers import Answers, as_pick
+from neoaprs.services.messageradio import talked_on
 from neoaprs.services.messaging import Messaging
 from neoaprs.station import Station
 from neoaprs.stationbook import StationBook
@@ -209,9 +210,10 @@ async def test_a_station_only_ever_talked_to_on_mercury_is_written_to_there_afte
 ) -> None:
     """Heard on Mercury alone, a message acked there, then not heard for a week (the daily prune):
     the next message goes on Mercury, not on the first radio. A station nobody wrote with goes on
-    the first radio as before, and a message only tried, never answered, counts after one that worked."""
+    the first radio as before, and so does one only tried and never answered."""
     rig, air = await over_the_registry(tmp_path, OH2FAR={HF_ID: 3}, OH2TRY={HF_ID: 1})
-    air.registry.talked_on = lambda call: rig.m.talked_on(call)  # (as wiring.py sets it)
+    # (as app.py sets it)
+    air.registry.talked_on = lambda call: talked_on(rig.m.records(), rig.m.delivery.attempts_of, call)
     first = await rig.m.send("OH2FAR", "over the sea")
     await rig.pass_time(1)
     rig.m.on_packet(replace(rig.heard("OH2FAR", "OH2GBA", ack=first.msg_id), radio_id=HF_ID))
@@ -228,7 +230,7 @@ async def test_a_station_only_ever_talked_to_on_mercury_is_written_to_there_afte
     assert sorted(air.book.prune(rig.clock() - timedelta(days=7))) == ["OH2FAR", "OH2TRY"]
     if restart:
         rig = await registry_restarted(rig, air)
-    assert [id_for(air.registry, call) for call in ("OH2FAR", "OH2TRY", "OH2NEW")] == [HF_ID, HF_ID, FM_ID]
+    assert [id_for(air.registry, call) for call in ("OH2FAR", "OH2TRY", "OH2NEW")] == [HF_ID, FM_ID, FM_ID]
     again = await rig.m.send("OH2FAR", "still there?")
     await rig.pass_time(15)
     assert radio_ids(rig, again.id)[:1] == [HF_ID]
