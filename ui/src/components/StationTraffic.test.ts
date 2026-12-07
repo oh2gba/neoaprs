@@ -94,7 +94,7 @@ describe("the traffic of a station", () => {
     expect(wrapper.find("thead").classes()).toContain("sr-only");
   });
 
-  it("adds the packets of the station that come after the answer, newest first, once each, and not the others'", async () => {
+  it("adds the packets of the station that come after the answer, newest last, once each, and not the others'", async () => {
     make([position(900, -60), position(901, -120)]);
     packets.set("5", position(5, -60)); // (the log's newest, as the topic has it)
     packets.set("6", position(6, -5));
@@ -102,10 +102,10 @@ describe("the traffic of a station", () => {
     packets.set("8", sentMessage(8, "OH2GBA", "OH2RDG", "hello{01", -3));
     await nextTick();
     expect(lines().map((l) => l.find("td.line").text())).toEqual([
-      "OH2GBA>APRS::OH2RDG   :hello{01",
-      "OH2RDG>APRS:!-5",
-      "OH2RDG>APRS:!-60",
       "OH2RDG>APRS:!-120",
+      "OH2RDG>APRS:!-60",
+      "OH2RDG>APRS:!-5",
+      "OH2GBA>APRS::OH2RDG   :hello{01",
     ]);
     packets.delete("6"); // (fallen out of the 200 of the topic: it stays here)
     await nextTick();

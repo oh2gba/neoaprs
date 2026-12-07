@@ -265,6 +265,16 @@
   height: 14em;
   overflow: auto;
 }
+/* the Repeating log in its tab: a list of its own height that scrolls, as a station's traffic; in the card the
+   card's body scrolls */
+.digilog-wrap {
+  max-height: 24em;
+  overflow: auto;
+}
+.scroll > .digilog-wrap {
+  max-height: none;
+  overflow: visible;
+}
 .stationpanel .stationpanel-settings {
   display: flex;
   flex-wrap: wrap;

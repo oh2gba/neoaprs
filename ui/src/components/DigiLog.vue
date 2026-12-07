@@ -1,17 +1,19 @@
 <script setup lang="ts">
 // The latest packets this station repeated (a radio's digipeater), passed (a gateway) or left unsent,
-// the topic `digi_log`, newest first, for the Repeating tab and its card on the map: the time, the
+// the topic `digi_log`, newest last, for the Repeating tab and its card on the map: the time, the
 // station, what it was, the radio heard on and the radio sent on (their tags, as the Packets tab has
 // them, with a gateway's call between them), the path heard and the path sent. A packet left unsent
 // is a row of the muted kind, in italics, with why in place of the path sent. A table while the list
 // is wide enough, else one block per packet. Rows that come while the pointer is over the list wait
-// until it leaves or the list is hidden, and a reader who scrolled keeps the row he looks at where it
-// stands.
-import { computed, nextTick, ref, shallowRef, watch } from "vue";
+// until it leaves or the list is hidden. The list has its own height in the tab and the card's in the card, is
+// followed to its end as rows come, and a reader who scrolled up keeps the row he looks at where it stands
+// (useToNewest).
+import { computed, ref, shallowRef, watch } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { useResized } from "@/composables/useResized";
+import { useToNewest } from "@/composables/useToNewest";
 import { useRadios } from "@/composables/useRadios";
 import { t } from "@/i18n";
 import { radioTag } from "@/lib/channels";
@@ -28,38 +30,22 @@ const width = useElementWidth(root);
 const stacked = computed(() => width.value > 0 && width.value < DIGILOG_TABLE);
 
 type Entry = [string, DigiLogRow];
-const newestFirst = (log: ReadonlyMap<string, DigiLogRow> | null): Entry[] =>
-  [...(log ?? [])].sort(([a], [b]) => Number(b) - Number(a));
-const live = computed(() => newestFirst(digiLog.value));
+const oldestFirst = (log: ReadonlyMap<string, DigiLogRow> | null): Entry[] =>
+  [...(log ?? [])].sort(([a], [b]) => Number(a) - Number(b));
+const live = computed(() => oldestFirst(digiLog.value));
 const shown = shallowRef<Entry[]>(live.value);
 let pointed = false;
+/** What scrolls: the card's body in the card, the list itself in the tab. */
+const scroller = computed(() => root.value?.closest<HTMLElement>(".scroll") ?? root.value);
+useToNewest(scroller, shown, { keepReading: true, rows: () => body.value });
 
-/** The first row in view, put back where it stood after the change; null when the list is not scrolled. */
-function keepRow(): (() => void) | null {
-  const scroller = root.value?.closest(".pane, .scroll");
-  if (!(scroller instanceof HTMLElement) || scroller.scrollTop === 0) return null;
-  const top = scroller.getBoundingClientRect().top;
-  const anchor = [...(body.value?.children ?? [])].find((row) => row.getBoundingClientRect().bottom > top);
-  if (anchor === undefined) return null;
-  const stood = anchor.getBoundingClientRect().top;
-  return () => {
-    if (anchor.isConnected) scroller.scrollTop += anchor.getBoundingClientRect().top - stood;
-  };
-}
-
-async function show(rows: Entry[]): Promise<void> {
-  const back = keepRow();
-  shown.value = rows;
-  await nextTick();
-  back?.();
-}
 watch(live, (rows) => {
-  if (!pointed) void show(rows);
+  if (!pointed) shown.value = rows;
 });
 const enter = (): void => void (pointed = true);
 function leave(): void {
   pointed = false;
-  if (shown.value !== live.value) void show(live.value);
+  if (shown.value !== live.value) shown.value = live.value;
 }
 // A list hidden under a still pointer (its tab left by a key) has no pointerleave.
 useResized(root, () => root.value?.clientWidth === 0 && leave());

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// An alert for a new message: a station's message (73) reaches this device, which plays a sound (the
+// An alert for a new message: a station's message (Hello) reaches this device, which plays a sound (the
 // speaker) and shows a notification (the card).
 import { CALLS } from "@/help/calls";
 import { arrow, waves } from "@/help/draw";
@@ -10,7 +10,7 @@ import HelpFrame from "@/help/HelpFrame.vue";
 
 <template>
   <HelpFrame name="notifications">
-    <HelpBubble :x="22" :y="24" :w="36" text="73" />
+    <HelpBubble :x="17" :y="24" :w="46" text="Hello" />
     <HelpBox table="/" code=">" :x="40" :y="75" :label="CALLS.otherCar" />
     <path class="hp-flow" :d="arrow(64, 75, 114, 75)" />
     <rect class="hp-card hp-lit" x="122" y="45" width="36" height="60" rx="6" />

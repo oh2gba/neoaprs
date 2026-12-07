@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The packets as lines, newest first, shared by the Packets tab and a station's traffic panel. Each
+// The packets as lines in the order given (newest last), shared by the Packets tab and a station's traffic panel. Each
 // line shows time, direction and channel, then by `form`: the TNC2 text, the route and the daemon's
 // summary (`lines`); the packet in its parts (`parts`, with no direction: a line stands for the copies
 // of a packet, lib/packets.ts `lineEach`); the TNC2 text alone (`raw`). A click or

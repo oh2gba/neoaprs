@@ -1,12 +1,12 @@
-// The packets of the log: newest first, filtered by text, with the decoded part as JSON for the
+// The packets of the log: oldest first (the newest is the last line), filtered by text, with the decoded part as JSON for the
 // detail.
 import { t } from "@/i18n";
 import { typeWord } from "@/lib/packetparts";
 import { summaryText } from "@/lib/packetview";
 import type { PacketRow } from "@/protocol/protocol";
 
-export function newestFirst(rows: Iterable<PacketRow>): PacketRow[] {
-  return [...rows].sort((a, b) => b.id - a.id);
+export function oldestFirst(rows: Iterable<PacketRow>): PacketRow[] {
+  return [...rows].sort((a, b) => a.id - b.id);
 }
 
 /**
@@ -34,7 +34,7 @@ const packetKey = (row: PacketRow): string => {
 };
 
 /**
- * One line per packet and radio, newest first: a further copy within 30 seconds of the line's first
+ * One line per packet and radio, oldest first: a further copy within 30 seconds of the line's first
  * (a digipeater's, or our own packet heard back) makes no new line; the line keeps its place and time
  * and takes the path, text and route of the newest copy. Another radio is another line.
  */
@@ -55,5 +55,5 @@ export function lineEach(rows: Iterable<PacketRow>): PacketRow[] {
     lines.set(key, kept);
     all.push(made);
   }
-  return all.map((line) => line.row).reverse();
+  return all.map((line) => line.row);
 }

@@ -1413,7 +1413,7 @@ row has a new distance and bearing, and the topic is told whole again.
 ### PacketRow
 
 One packet heard or sent. The rows are the values of the topic `packets`, keyed by `id` as text: the daemon holds the latest 200, a packet that comes is a `set` and the one that falls out of the
-200 a `del`. The page shows them newest first (the highest id).
+200 a `del`. The page shows them oldest first, the newest (the highest id) last.
 
 | field | type | | description |
 |---|---|---|---|

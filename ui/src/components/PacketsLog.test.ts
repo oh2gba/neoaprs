@@ -1,4 +1,4 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import PacketsCard from "@/components/PacketsCard.vue";
 import PacketsLog from "@/components/PacketsLog.vue";
@@ -47,7 +47,9 @@ describe("PacketsLog", () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
     const legend = expectTabInfo(wrapper, "Filter", "About the packets");
     await legend.find(".info-toggle").trigger("click");
-    expect(legend.find(".info-text").text()).toContain("Every packet heard (in) or sent by you (out), newest first");
+    expect(legend.find(".info-text").text()).toContain(
+      "Every packet heard (in) or sent by you (out), as it went over the air.",
+    );
   });
 
   it("has the filter in a group box with the legend Filter, as the Stations tab has its filters", () => {
@@ -57,13 +59,13 @@ describe("PacketsLog", () => {
     expect(box.find("input[type='search']").attributes("placeholder")).toBe("Call, text, kind");
   });
 
-  it("lists the newest packet first, each in its parts: the source as sent, the type in one word, the data after it", () => {
+  it("lists the newest packet last, each in its parts: the source as sent, the type in one word, the data after it", () => {
     const rows = mount(PacketsLog, { props: { packets } }).findAll("tbody tr");
     expect(rows).toHaveLength(3);
     const parts = (n: number) => ["source", "type", "data"].map((cell) => rows[n]?.find(`td.${cell}`).text());
-    expect(parts(0)).toEqual(["OH2GBA", "Position", "6007.47N/02429.82E- our beacon"]);
+    expect(parts(0)).toEqual(["OH2RDG", "Position", "6007.47NN02429.82E#"]);
     expect(parts(1)).toEqual(["OH2PU-9", "Status", "on air"]);
-    expect(parts(2)).toEqual(["OH2RDG", "Position", "6007.47NN02429.82E#"]);
+    expect(parts(2)).toEqual(["OH2GBA", "Position", "6007.47N/02429.82E- our beacon"]);
   });
 
   it("has the columns Time, Via, Source, Destination, Path, Type and Data: no Dir, no Route, no Summary, no whole line", () => {
@@ -94,9 +96,9 @@ describe("PacketsLog", () => {
       },
     });
     const cells = wrapper.findAll("td.destination");
-    expect(cells.map((td) => td.text())).toEqual(["S32UVT", "APRSdroid"]);
-    expect(cells.map((td) => td.attributes("title"))).toEqual([undefined, "APDR16"]);
-    expect(cells.map((td) => td.classes().includes("mono"))).toEqual([true, false]);
+    expect(cells.map((td) => td.text())).toEqual(["APRSdroid", "S32UVT"]);
+    expect(cells.map((td) => td.attributes("title"))).toEqual(["APDR16", undefined]);
+    expect(cells.map((td) => td.classes().includes("mono"))).toEqual([false, true]);
   });
 
   it("shows a Mic-E packet by the radio it names or Mic-E as destination, and its comment and status as data", () => {
@@ -116,8 +118,8 @@ describe("PacketsLog", () => {
         ]),
       },
     });
-    expect(wrapper.findAll("td.destination").map((td) => td.text())).toEqual(["Mic-E", "Kenwood TH-D74"]);
-    expect(wrapper.findAll("td.data").map((td) => td.text())).toEqual(["", "Mic-E: En Route - Hello"]);
+    expect(wrapper.findAll("td.destination").map((td) => td.text())).toEqual(["Kenwood TH-D74", "Mic-E"]);
+    expect(wrapper.findAll("td.data").map((td) => td.text())).toEqual(["Mic-E: En Route - Hello", ""]);
   });
 
   it("draws the path as blocks only there: a hop each, waves on the one with the *, an outline for one not used yet; Direct and Internet as one block", () => {
@@ -134,18 +136,18 @@ describe("PacketsLog", () => {
     const paths = wrapper.findAll("td.path");
     const hops = (n: number) => paths[n]?.findAll(".hop").map((hop) => [hop.text(), hop.classes().join(" ")]);
     expect(hops(0)).toEqual([
-      ["WIDE1-1", "hop call left"],
-      ["WIDE2-1", "hop call left"],
-    ]);
-    expect(hops(1)).toEqual([["Internet", "hop"]]);
-    expect(hops(2)).toEqual([["Direct", "hop"]]);
-    expect(hops(3)).toEqual([
       ["OH2RDK-7", "hop call used"],
       ["OH2RCH-2", "hop call now"],
       ["WIDE2-1", "hop call left"],
     ]);
-    expect(paths[3]?.findAll(".hop svg.waves")).toHaveLength(1);
-    expect(paths[3]?.find(".hop.now svg.waves").attributes("aria-hidden")).toBe("true");
+    expect(hops(1)).toEqual([["Direct", "hop"]]);
+    expect(hops(2)).toEqual([["Internet", "hop"]]);
+    expect(hops(3)).toEqual([
+      ["WIDE1-1", "hop call left"],
+      ["WIDE2-1", "hop call left"],
+    ]);
+    expect(paths[0]?.findAll(".hop svg.waves")).toHaveLength(1);
+    expect(paths[0]?.find(".hop.now svg.waves").attributes("aria-hidden")).toBe("true");
     expect(wrapper.findAll(".hop").every((hop) => hop.element.closest("td.path") !== null)).toBe(true);
   });
 
@@ -193,22 +195,22 @@ describe("PacketsLog", () => {
       },
     });
     const cells = wrapper.findAll("tbody tr").map((tr) => tr.find("td.via"));
-    expect(cells.map((td) => td.text())).toEqual(["Dummy", "Packet", "Internet", "iGate", "Packet"]);
+    expect(cells.map((td) => td.text())).toEqual(["Packet", "iGate", "Internet", "Packet", "Dummy"]);
     expect(cells.map((td) => td.attributes("title"))).toEqual([
-      "Made up by the Dummy radio, which is no real radio",
-      "Sent on radio Packet",
-      "Received over the internet (APRS-IS), not on the radio",
-      "Heard on the radio from an iGate, which took it from the internet; Heard on radio Packet",
       "Heard on radio Packet",
+      "Heard on the radio from an iGate, which took it from the internet; Heard on radio Packet",
+      "Received over the internet (APRS-IS), not on the radio",
+      "Sent on radio Packet",
+      "Made up by the Dummy radio, which is no real radio",
     ]);
     expect(cells.map((td) => td.classes().includes("internet"))).toEqual([false, false, true, false, false]);
     expect(cssRule(".grid.packets td.via.internet .tag")).toMatch(/font-style:\s*italic/);
     expect(wrapper.findAll("td.via .tag").map((t) => t.classes()[1])).toEqual([
-      "tag-dummy",
+      "tag-neutral",
       "tag-neutral",
       "tag-info",
       "tag-neutral",
-      "tag-neutral",
+      "tag-dummy",
     ]);
   });
 
@@ -227,8 +229,8 @@ describe("PacketsLog", () => {
       },
     });
     const tags = wrapper.findAll("td.via .tag");
-    expect(tags.map((t) => t.text())).toEqual(["Mercury", "Packet"]);
-    expect(tags.map((t) => t.classes()[1])).toEqual(["tag-hf", "tag-neutral"]);
+    expect(tags.map((t) => t.text())).toEqual(["Packet", "Mercury"]);
+    expect(tags.map((t) => t.classes()[1])).toEqual(["tag-neutral", "tag-hf"]);
   });
 
   it("filters by the channel too: Internet finds the packets of the internet, Packet the radio's, RF no longer anything", async () => {
@@ -315,7 +317,7 @@ describe("PacketsLog", () => {
   it("shows a readable summary on a click, no raw JSON, and hides it on the next", async () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
     expect(wrapper.find(".packet-detail").exists()).toBe(false);
-    await wrapper.findAll("tbody tr")[0]?.trigger("click");
+    await wrapper.findAll("tbody tr")[2]?.trigger("click");
     const facts = Object.fromEntries(
       wrapper.findAll(".packet-detail dt").map((dt) => [dt.text(), dt.element.nextElementSibling?.textContent?.trim()]),
     );
@@ -325,7 +327,7 @@ describe("PacketsLog", () => {
     expect(wrapper.find(".packet-detail details").exists()).toBe(false);
     expect(wrapper.find(".packet-detail pre").exists()).toBe(false);
     expect(wrapper.find(".packet-detail").text()).not.toContain("{");
-    await wrapper.findAll("tbody tr")[0]?.trigger("click");
+    await wrapper.findAll("tbody tr")[2]?.trigger("click");
     expect(wrapper.find(".packet-detail").exists()).toBe(false);
   });
 
@@ -363,7 +365,28 @@ describe("PacketsLog", () => {
       packets: new Map([...live, ["4", packet(4, { tnc2: "OH2NEW>APRS:!6007.47N/02429.82E- newer" })]]),
     });
     expect(wrapper.find(".packet-detail").exists()).toBe(true);
-    expect(wrapper.findAll("tbody tr")[0]?.text()).toContain("newer");
+    expect(wrapper.findAll("tbody tr").at(-1)?.text()).toContain("newer");
+  });
+
+  it("is scrolled to its end, the newest packet, when shown and when packets come, unless the reader scrolled up", async () => {
+    const wrapper = mount(PacketsLog, { props: { packets }, attachTo: document.body });
+    const box = wrapper.find<HTMLElement>(".scroll").element;
+    Object.defineProperty(box, "scrollHeight", { configurable: true, value: 900 });
+    Object.defineProperty(box, "clientHeight", { configurable: true, value: 100 });
+    await flushPromises();
+    await new Promise((done) => requestAnimationFrame(done));
+    expect(box.scrollTop).toBe(900);
+    box.scrollTop = 10;
+    box.dispatchEvent(new Event("scroll"));
+    await wrapper.setProps({ packets: new Map([...packets, ["4", packet(4)]]) });
+    await flushPromises();
+    expect(box.scrollTop).toBe(10);
+    box.scrollTop = 800;
+    box.dispatchEvent(new Event("scroll"));
+    await wrapper.setProps({ packets: new Map([...packets, ["4", packet(4)], ["5", packet(5)]]) });
+    await flushPromises();
+    expect(box.scrollTop).toBe(900);
+    wrapper.unmount();
   });
 });
 
@@ -415,7 +438,7 @@ describe("PacketsLog: one line for each packet and radio", () => {
     const wrapper = log(copy(1, 0, { direction: "out" }), copy(2, 3), copy(3, 9));
     await wrapper.find(".packets-raw input").setValue(true);
     expect(wrapper.findAll("tr.packet-row")).toHaveLength(3);
-    expect(wrapper.findAll("td.dir").map((td) => td.text())).toEqual(["in", "in", "out"]);
+    expect(wrapper.findAll("td.dir").map((td) => td.text())).toEqual(["out", "in", "in"]);
   });
 });
 
@@ -436,7 +459,7 @@ describe("PacketsLog Show raw", () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
     await tick(wrapper).setValue(true);
     expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual(["Time", "Dir", "Via", "Packet"]);
-    const row = wrapper.findAll("tr.packet-row")[2];
+    const row = wrapper.findAll("tr.packet-row")[0];
     expect(row?.findAll("td")).toHaveLength(4);
     expect(row?.find("td.line").text()).toBe("OH2RDG>APN391,OH2RCH-2*:!6007.47NN02429.82E#");
     expect(wrapper.find(".hop").exists()).toBe(false);
@@ -493,7 +516,7 @@ describe("PacketsLog on a narrow tab", () => {
     expect(wrapper.find("table").classes()).toContain("stacked");
     expect(wrapper.find("thead").classes()).toContain("sr-only");
     expect(wrapper.findAll("thead th")).toHaveLength(7);
-    const row = wrapper.findAll("tbody tr")[2];
+    const row = wrapper.findAll("tbody tr")[0];
     expect(row?.findAll("td")).toHaveLength(7);
     expect(row?.find("td.source").text()).toBe("OH2RDG");
     expect(row?.find("td.data").text()).toBe("6007.47NN02429.82E#");
@@ -516,7 +539,9 @@ describe("PacketsLog on a narrow tab", () => {
     width?.restore();
     const wrapper = await narrow(PACKETS_TABLE - 1);
     expect(wrapper.find("table").classes()).toContain("stacked");
-    expect(wrapper.find("tr.packet-row td.line").text()).toBe("OH2GBA>APZNEO:!6007.47N/02429.82E- our beacon");
+    expect(wrapper.findAll("tr.packet-row td.line").at(-1)?.text()).toBe(
+      "OH2GBA>APZNEO:!6007.47N/02429.82E- our beacon",
+    );
     wrapper.unmount();
   });
 
@@ -589,22 +614,22 @@ describe("PacketsLog with several radios", () => {
     const wrapper = log();
     const cells = wrapper.findAll("td.via");
     expect(cells.map((cell) => [cell.text(), cell.find(".tag").classes()[1]])).toEqual([
-      ["Internet", "tag-info"],
-      ["iGate", "tag-neutral"],
-      ["Portable", "tag-removed"],
-      ["20 m", "tag-dummy"],
-      ["Shack", "tag-neutral"],
-      ["Mercury", "tag-hf"],
       ["Packet", "tag-neutral"],
+      ["Mercury", "tag-hf"],
+      ["Shack", "tag-neutral"],
+      ["20 m", "tag-dummy"],
+      ["Portable", "tag-removed"],
+      ["iGate", "tag-neutral"],
+      ["Internet", "tag-info"],
     ]);
     expect(cells.map((cell) => cell.attributes("title"))).toEqual([
-      "Received over the internet (APRS-IS), not on the radio",
-      "Heard on the radio from an iGate, which took it from the internet; Heard on radio Shack",
-      "Heard on radio Portable",
-      "Heard on radio 20 m",
-      "Heard on radio Shack",
-      "Heard on radio Mercury",
       "Heard on radio Packet",
+      "Heard on radio Mercury",
+      "Heard on radio Shack",
+      "Heard on radio 20 m",
+      "Heard on radio Portable",
+      "Heard on the radio from an iGate, which took it from the internet; Heard on radio Shack",
+      "Received over the internet (APRS-IS), not on the radio",
     ]);
   });
 
@@ -617,7 +642,7 @@ describe("PacketsLog with several radios", () => {
 
   it("says in the detail which radio a packet came by", async () => {
     const wrapper = log();
-    await wrapper.findAll("tr.packet-row")[2]?.trigger("click");
+    await wrapper.findAll("tr.packet-row")[4]?.trigger("click");
     const came = wrapper
       .findAll(".packet-detail dt")
       .find((dt) => dt.text() === "Came by")
@@ -629,15 +654,15 @@ describe("PacketsLog with several radios", () => {
     const wrapper = log([SIX[0], { ...SIX[1], enabled: false, state: "stopped" }]);
     // radios 3 to 6 are not of this station: no tag but the Dummy's mark
     expect(wrapper.findAll("td.via").map((cell) => cell.text())).toEqual([
-      "Internet",
-      "iGate",
+      "Packet",
+      "Mercury",
       "",
       "Dummy",
       "",
-      "Mercury",
-      "Packet",
+      "iGate",
+      "Internet",
     ]);
-    expect(wrapper.findAll("td.via")[2]?.find(".tag").exists()).toBe(false);
+    expect(wrapper.findAll("td.via")[4]?.find(".tag").exists()).toBe(false);
   });
 });
 
@@ -661,36 +686,36 @@ describe("PacketsLog with one radio", () => {
 
   it("names a packet radio with no name of its own Packet, a packet of ours as the one heard (its title: sent on it)", () => {
     expect(via(log(radioRow(1, "kenwood-tnc2")))).toEqual([
-      NET,
-      gate("Packet"),
-      ["Packet", "tag-neutral", "Sent on radio Packet"],
       ["Packet", "tag-neutral", "Heard on radio Packet"],
+      ["Packet", "tag-neutral", "Sent on radio Packet"],
+      gate("Packet"),
+      NET,
     ]);
   });
 
   it("names a radio by the name the operator gave it", () => {
     expect(via(log(radioRow(1, "kenwood-tnc2", { name: "2 m" })))).toEqual([
-      NET,
-      gate("2 m"),
-      ["2 m", "tag-neutral", "Sent on radio 2 m"],
       ["2 m", "tag-neutral", "Heard on radio 2 m"],
+      ["2 m", "tag-neutral", "Sent on radio 2 m"],
+      gate("2 m"),
+      NET,
     ]);
   });
 
   it("names an Mercury radio alone Mercury, in its own tone, and a LoRa radio alone LoRa, in its sage", () => {
-    expect(via(log(radioRow(1, "mercury"))).slice(2)).toEqual([
-      ["Mercury", "tag-hf", "Sent on radio Mercury"],
+    expect(via(log(radioRow(1, "mercury"))).slice(0, 2)).toEqual([
       ["Mercury", "tag-hf", "Heard on radio Mercury"],
+      ["Mercury", "tag-hf", "Sent on radio Mercury"],
     ]);
-    expect(via(log(radioRow(1, "lora-tcp"))).slice(2)).toEqual([
-      ["LoRa", "tag-lora", "Sent on radio LoRa"],
+    expect(via(log(radioRow(1, "lora-tcp"))).slice(0, 2)).toEqual([
       ["LoRa", "tag-lora", "Heard on radio LoRa"],
+      ["LoRa", "tag-lora", "Sent on radio LoRa"],
     ]);
   });
 
   it("says in the detail that a packet came on that radio, by its name", async () => {
     const wrapper = log(radioRow(1, "kenwood-tnc2"));
-    await wrapper.findAll("tr.packet-row")[3]?.trigger("click");
+    await wrapper.findAll("tr.packet-row")[0]?.trigger("click");
     const came = wrapper
       .findAll(".packet-detail dt")
       .find((dt) => dt.text() === "Came by")
@@ -771,13 +796,13 @@ describe("PacketsLog columns", () => {
     expect(heads(mount(PacketsLog, { props: { packets } }))).not.toContain("Via");
   });
 
-  it("never sorts: the heads are no buttons and a click on one leaves the newest packet on top", async () => {
+  it("never sorts: the heads are no buttons and a click on one leaves the newest packet at the bottom", async () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
     expect(wrapper.findAll("thead button, thead [aria-sort]")).toHaveLength(0);
-    const first = () => wrapper.findAll("tr.packet-row")[0]?.find("td.source").text();
-    expect(first()).toBe("OH2GBA");
+    const last = () => wrapper.findAll("tr.packet-row").at(-1)?.find("td.source").text();
+    expect(last()).toBe("OH2GBA");
     for (const th of wrapper.findAll("thead th")) await th.trigger("click");
-    expect(first()).toBe("OH2GBA");
+    expect(last()).toBe("OH2GBA");
   });
 
   it("has an edge to widen or narrow every column but the last, reached by the keys, named for the column", () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Traffic of one station in its panel: the latest 50 packets it sent and messages we sent to it
-// (lib/stationtraffic.ts), newest first, laid out as the Packets tab lines (PacketLines). The
+// (lib/stationtraffic.ts), newest last and followed to the end as in the Packets tab (PacketLines). The
 // daemon is asked (`station_traffic`) when the panel opens; later packets are added as they
 // arrive, none from APRS-IS while Internet stations is off. A directed query shows "waiting…",
 // "answered" or "no answer" (after two minutes); the three words share the width of the longest.
@@ -11,6 +11,7 @@ import PacketLines from "@/components/PacketLines.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { onReopen } from "@/composables/useReopened";
+import { useToNewest } from "@/composables/useToNewest";
 import { t } from "@/i18n";
 import { PACKETS_TABLE } from "@/lib/layout";
 import { readingText } from "@/lib/signal";
@@ -58,6 +59,10 @@ const rows = computed(() =>
   ),
 );
 
+/** The lines as shown: the newest last. */
+const lines = computed(() => [...rows.value].reverse());
+useToNewest(root, lines, { keepReading: true, rows: () => root.value?.querySelector("tbody") ?? null });
+
 /** The time the states are read at, moved on when a query's wait is over. */
 const now = ref(stationNow());
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -82,7 +87,7 @@ const stateOf = (row: PacketRow): QueryState | null => queryState(row, props.cal
 
 <template>
   <div ref="root" class="stationtraffic">
-    <PacketLines :rows="rows" :stacked="stacked" :empty="t('station.traffic.none')" :key-of="trafficKey">
+    <PacketLines :rows="lines" :stacked="stacked" :empty="t('station.traffic.none')" :key-of="trafficKey">
       <template #note="{ row }">
         <span
           v-if="stateOf(row) !== null"

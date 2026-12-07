@@ -1126,8 +1126,7 @@ export const fr: Catalogue = {
   "packets.filter_title": "Indicatif, texte, type",
   "packets.about_label": "À propos des paquets",
   "packets.card_label": "Carte des paquets",
-  "packets.about1":
-    "Chaque paquet entendu (reçu) ou envoyé par vous (émis), le plus récent d'abord, tel qu'il est passé sur l'air.",
+  "packets.about1": "Chaque paquet entendu (reçu) ou envoyé par vous (émis), tel qu'il est passé sur l'air.",
   "packets.about2": "Cliquez sur un paquet pour voir ce que NeoAPRS en a fait.",
   "packets.filter_label": "Filtrer les paquets",
   "packets.col.time": "Heure",

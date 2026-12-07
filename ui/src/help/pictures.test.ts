@@ -129,8 +129,9 @@ describe("the pictures of the (i) notes", () => {
       const words = mount(PICTURES[name])
         .findAll("text")
         .map((text) => text.text());
-      // The words are what our own station is called, in the page's language, and the tag of a radio of a kind.
-      const own = [t("help.me"), t("channel.fm")];
+      // The words are what our own station is called, in the page's language, the tag of a radio of a kind, and
+      // the text of the message in the notifications picture, which is as the station sent it.
+      const own = [t("help.me"), t("channel.fm"), ...(name === "notifications" ? ["Hello"] : [])];
       expect(words.filter((word) => !own.includes(word) && !/^[A-Z0-9][A-Z0-9 .,*-]*$/.test(word))).toEqual([]);
     }
   });

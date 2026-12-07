@@ -28,7 +28,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.log.path_in": "Pad gehoord",
   "digipeater.log.path_out": "Pad verzonden",
   "digipeater.reason.trapped":
-    "Het pad vroeg {hops} sprongen: één keer herhaald, zonder sprongen over voor het volgende station",
+    "Het pad vroeg {hops} hops: één keer herhaald, zonder hops over voor het volgende station",
   "digipeater.reason.internet": "Niet doorgestuurd: het kwam van internet",
   "digipeater.reason.duplicate": "Niet doorgestuurd: hetzelfde pakket werd {sec} s geleden gehoord of verzonden",
   "digipeater.reason.position_soon":

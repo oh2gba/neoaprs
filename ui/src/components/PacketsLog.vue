@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The packets, newest first, as lines (PacketLines): each in its parts, or with Show raw (remembered
+// The packets, newest last and followed to the end unless scrolled up (useToNewest), as lines (PacketLines): each in its parts, or with Show raw (remembered
 // on this device) as the raw text. A filter box narrows the list; the filter text is shared with the
 // Packets card (usePacketFilter). Columns chooses the columns shown (PacketColumns) and a column's edge
 // in the head sets its width; both are remembered on this device. The layout follows the width of the
@@ -9,6 +9,7 @@
 // goes into Filter's head.
 import { computed, ref, useId } from "vue";
 import { useElementWidth } from "@/composables/useElementWidth";
+import { useToNewest } from "@/composables/useToNewest";
 import { PACKETS_PARTS_TABLE, PACKETS_TABLE } from "@/lib/layout";
 import { t } from "@/i18n";
 import PacketColumns from "@/components/PacketColumns.vue";
@@ -18,7 +19,7 @@ import { usePacketColumns, usePacketFilter, usePacketsRaw } from "@/composables/
 import { useRadios } from "@/composables/useRadios";
 import { packetTag } from "@/lib/channels";
 import type { ColumnWidths } from "@/lib/packetcolumns";
-import { filterPackets, lineEach, newestFirst } from "@/lib/packets";
+import { filterPackets, lineEach, oldestFirst } from "@/lib/packets";
 import type { PacketRow } from "@/protocol/protocol";
 
 const props = withDefaults(defineProps<{ packets: ReadonlyMap<string, PacketRow>; inCard?: boolean }>(), {
@@ -38,7 +39,7 @@ const stacked = computed(() => width.value > 0 && width.value < (showRaw.value ?
 const radios = useRadios();
 /** The packets that match the filter text, or the word of their Via tag. */
 const rows = computed(() => {
-  const all = showRaw.value ? newestFirst(props.packets.values()) : lineEach(props.packets.values());
+  const all = showRaw.value ? oldestFirst(props.packets.values()) : lineEach(props.packets.values());
   const needle = filter.value.trim().toLowerCase();
   const found = new Set(filterPackets(all, filter.value));
   return needle === ""
@@ -47,6 +48,8 @@ const rows = computed(() => {
         (row) => found.has(row) || (packetTag(row, radios.all.value)?.label.toLowerCase().includes(needle) ?? false),
       );
 });
+const scroll = ref<HTMLElement | null>(null);
+useToNewest(scroll, rows, { keepReading: true, rows: () => scroll.value?.querySelector("tbody") ?? null });
 const count = computed(() => t("packets.count", { shown: rows.value.length, n: props.packets.size }));
 </script>
 
@@ -82,7 +85,7 @@ const count = computed(() => t("packets.count", { shown: rows.value.length, n: p
       <legend v-if="!inCard" class="boxhead">
         <span :id="titleId">{{ t("tab.packets") }}</span><span class="boxcount">{{ count }}</span>
       </legend>
-      <div class="scroll">
+      <div ref="scroll" class="scroll">
         <PacketLines
           :rows="rows"
           :stacked="stacked"

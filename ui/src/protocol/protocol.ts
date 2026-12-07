@@ -1293,7 +1293,7 @@ export interface PacketHistoryMessage {
   counts: number[];
 }
 
-/** One packet heard or sent. The rows are the values of the topic `packets`, keyed by `id` as text: the daemon holds the latest 200, a packet that comes is a `set` and the one that falls out of the 200 a `del`. The page shows them newest first (the highest id). */
+/** One packet heard or sent. The rows are the values of the topic `packets`, keyed by `id` as text: the daemon holds the latest 200, a packet that comes is a `set` and the one that falls out of the 200 a `del`. The page shows them oldest first, the newest (the highest id) last. */
 export interface PacketRow {
   /** counts up in the order the packets came in this run of the daemon; not kept in the database */
   id: number;

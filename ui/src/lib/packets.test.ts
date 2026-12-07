@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterPackets, newestFirst } from "@/lib/packets";
+import { filterPackets, oldestFirst } from "@/lib/packets";
 import { packet } from "@/test/fixtures";
 
 describe("packets", () => {
@@ -13,9 +13,9 @@ describe("packets", () => {
     packet(2, { direction: "out", source: "OH2GBA" }),
   ];
 
-  it("lists the highest id first", () => {
-    expect(newestFirst(rows).map((r) => r.id)).toEqual([3, 2, 1]);
-    expect(newestFirst(new Map(rows.map((r) => [String(r.id), r])).values()).map((r) => r.id)).toEqual([3, 2, 1]);
+  it("lists the highest id last", () => {
+    expect(oldestFirst(rows).map((r) => r.id)).toEqual([1, 2, 3]);
+    expect(oldestFirst(new Map(rows.map((r) => [String(r.id), r])).values()).map((r) => r.id)).toEqual([1, 2, 3]);
   });
   it("filters by the line, the summary, the source or the kind", () => {
     expect(filterPackets(rows, "").length).toBe(3);

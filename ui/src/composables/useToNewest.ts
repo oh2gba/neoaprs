@@ -14,6 +14,8 @@ const NEAR_END_PX = 24;
 export interface ToNewestOptions {
   /** A change of `source` leaves a reader who scrolled up where he is. */
   keepReading?: boolean;
+  /** What holds the rows, when it is not the list itself (a table's body). */
+  rows?: () => Element | null;
 }
 
 export function useToNewest(
@@ -27,6 +29,7 @@ export function useToNewest(
   let place = 0;
   let back: (() => void) | null = null;
   let observer: ResizeObserver | null = null;
+  const placeIn = (box: HTMLElement): (() => void) => keepPlace(box, options.rows?.() ?? box);
 
   const shown = (box: HTMLElement): boolean => box.clientHeight > 0;
 
@@ -46,7 +49,7 @@ export function useToNewest(
     if (!box || !shown(box)) return;
     pinned = box.scrollHeight - box.scrollTop - box.clientHeight <= NEAR_END_PX;
     place = box.scrollTop;
-    back = pinned ? null : keepPlace(box);
+    back = pinned ? null : placeIn(box);
   }
 
   function onResize(): void {
@@ -89,7 +92,7 @@ export function useToNewest(
       return;
     }
     if (!box || !shown(box)) return;
-    const stay = keepPlace(box);
+    const stay = placeIn(box);
     void nextTick(stay);
   });
   return toNewest;

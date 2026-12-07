@@ -1200,8 +1200,7 @@ export const de: Catalogue = {
   "packets.filter_title": "Rufzeichen, Text, Art",
   "packets.card_label": "Paketekarte",
   "packets.about_label": "Über die Pakete",
-  "packets.about1":
-    "Jedes gehörte (ein) oder von dir gesendete (aus) Paket, das neueste zuerst, so wie es über den Äther ging.",
+  "packets.about1": "Jedes gehörte (ein) oder von dir gesendete (aus) Paket, so wie es über den Äther ging.",
   "packets.about2": "Ein Klick auf ein Paket zeigt, was NeoAPRS daraus gemacht hat.",
   "packets.filter_label": "Pakete filtern",
   "packets.col.time": "Zeit",

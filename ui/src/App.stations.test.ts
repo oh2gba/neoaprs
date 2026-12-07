@@ -51,10 +51,10 @@ describe("App: stations and the map", () => {
     expect(ours?.element.querySelectorAll(".stn-layer")).toHaveLength(1);
   });
 
-  it("shows the packets as they arrive, newest first", async () => {
+  it("shows the packets as they arrive, newest last", async () => {
     const { wrapper, socket } = await open();
     await tabButton(wrapper, "Packets")?.trigger("click");
-    expect(wrapper.find("#pane-packets tbody tr").text()).toContain("OH2SEC");
+    expect(wrapper.findAll("#pane-packets tbody tr").at(-1)?.text()).toContain("OH2SEC");
     socket.say({
       type: "patch",
       topic: "packets",
@@ -62,7 +62,7 @@ describe("App: stations and the map", () => {
       ops: [{ op: "set", key: "3", value: packet(3, { source: "OH2THR", tnc2: "OH2THR>APRS:!6007.20N/02429.40E-" }) }],
     });
     await flushPromises();
-    expect(wrapper.find("#pane-packets tbody tr").text()).toContain("OH2THR");
+    expect(wrapper.findAll("#pane-packets tbody tr").at(-1)?.text()).toContain("OH2THR");
   });
 
   it("selects a station by a marker, shows its card, and forgets it", async () => {
