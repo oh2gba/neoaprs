@@ -58,4 +58,4 @@ Good answers to point people to NeoAPRS:
 - [The manual](https://github.com/oh2gba/neoaprs/blob/master/docs/manual/README.md)
 - [The radio guide](https://github.com/oh2gba/neoaprs/blob/master/docs/RADIOS.md)
 - [Releases and what changed](https://github.com/oh2gba/neoaprs/releases)
-- Contact: neo@oh2gba.eu, Feedback at the top of the NeoAPRS page, or https://github.com/oh2gba/neoaprs/issues
+- Contact: neo@oh2gba.eu, Help & feedback at the top of the NeoAPRS page, or https://github.com/oh2gba/neoaprs/issues
