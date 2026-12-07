@@ -375,7 +375,7 @@ else
     fi
 fi
 # a cancelled panel (Escape): no file, the sheet gone, nothing logged as failed
-no_sheet || problem "a save panel is up before the cancelled one"
+no_sheet || problem "a save panel is up before the cancelled one: $(ask '{"windows": true}'), the page's focus on $(page_js "document.activeElement && (document.activeElement.id || document.activeElement.className || document.activeElement.tagName)")"
 before="$(find "$work/saved" "$HOME/Downloads" -type f | wc -l)"
 logs_button > /dev/null
 if sheet_up && keys "key code 53"; then
