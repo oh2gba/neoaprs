@@ -145,6 +145,28 @@ def test_a_line_is_kept_with_its_tokens_hash_and_the_chat_is_written_beside_the_
     assert endpoint.say("and another")[1]["id"] == 2, "an id grows by one with each line"
 
 
+def test_the_status_page_beside_the_site_is_told_of_a_new_line_once_and_its_fault_is_not_ours(
+    endpoint: Endpoint,
+) -> None:
+    endpoint.start()
+    assert endpoint.say("no status page yet")[0] == 200
+    notify = endpoint.site / "status" / "lib" / "notify.php"
+    notify.parent.mkdir(parents=True)
+    told = endpoint.site / "private" / "told.txt"
+    notify.write_text(
+        "<?php function status_new_sked_line(): void { file_put_contents("
+        + json.dumps(str(told))
+        + ", 'x', FILE_APPEND); throw new RuntimeException('down'); }"
+    )
+    key = token()
+    code, answer = endpoint.say("QRV on 14.103", key, line_key="a" * 16)
+    assert code == 200 and answer["id"] == 2
+    assert endpoint.say("QRV on 14.103", key, line_key="a" * 16)[1]["id"] == 2, "the same line sent again"
+    assert endpoint.say("", key)[0] == 400
+    assert len(endpoint.served()["lines"]) == 2  # the one worker answers this after the last request ended
+    assert told.read_text() == "x", "told of the one new line: not of the repeat, not of the refused one"
+
+
 def test_what_is_no_line_is_refused_with_the_boards_codes_and_nothing_is_written(endpoint: Endpoint) -> None:
     endpoint.start()
     assert endpoint.post({"action": "say"}, method="GET")[0] == 405

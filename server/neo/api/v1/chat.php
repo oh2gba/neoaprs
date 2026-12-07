@@ -188,7 +188,22 @@ function chat_say(string $dir, array $in, int $now): never
     $chat = chat_value($dir, $lines, $now);
     neo_publish(CHAT, $chat);
     flock($lock, LOCK_UN);
+    register_shutdown_function(chat_tell_owner(...));
     neo_answer(200, ['ok' => true, 'id' => $next, 'chat' => $chat]);
+}
+
+/** Once the answer has gone: tell the status page, when it is installed beside the site, of the new line. */
+function chat_tell_owner(): void
+{
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    $notify = SITE_ROOT . '/status/lib/notify.php';
+    if (!is_file($notify)) return;
+    try {
+        require_once $notify;
+        if (function_exists('status_new_sked_line')) status_new_sked_line();
+    } catch (Throwable $e) {
+        neo_log('chat', 'the status page was not told: ' . get_class($e));
+    }
 }
 
 /** The chat written again from the kept lines, only when what it says differs from what is served. */
