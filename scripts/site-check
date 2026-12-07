@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -19,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost")
 TIMEOUT_SEC = 30
 WORKERS = 8
+# between two questions for a closed place at a real host: a burst of refused requests gets the asker's address blocked
+FORBIDDEN_PAUSE_SEC = 3.0
 # The PHP the web calls, under server/neo/; every other PHP file there must answer 403.
 PUBLIC_PHP = (
     "api/v1/view.php",
@@ -168,7 +171,10 @@ def private_places(root: Path, today: datetime) -> list[str]:
 
 def forbidden(base: str, root: Path, today: datetime) -> list[str]:
     lines = []
-    for path in private_places(root, today):
+    pause = 0.0 if urlsplit(base).hostname in LOOPBACK_HOSTS else FORBIDDEN_PAUSE_SEC
+    for n, path in enumerate(private_places(root, today)):
+        if n:
+            time.sleep(pause)
         try:
             status, _ = fetch(url_of(base, path.lstrip("/")))
         except OSError as e:
