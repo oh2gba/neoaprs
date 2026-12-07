@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Make the country of each IANA time zone for the view log (server/neo/api/v1/view.php), as a PHP file
+that returns the array, from the system's tzdata.
+
+  scripts/make-zones        # writes server/neo/private/zones.php
+  scripts/make-zones -      # prints it
+
+zone.tab names one country for each zone; zone1970.tab adds the zones it lacks, with the first of their
+countries; the links of tzdata.zi (Asia/Calcutta, Europe/Kiev: names browsers still give) take the country
+of the zone they point to."""
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ZONEINFO = Path("/usr/share/zoneinfo")
+OUT = ROOT / "server" / "neo" / "private" / "zones.php"
+
+
+def rows(path: Path) -> list[list[str]]:
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    return [line.split("\t") for line in lines if line and not line.startswith("#")]
+
+
+def version(folder: Path) -> str:
+    zi = folder / "tzdata.zi"
+    first = zi.read_text(encoding="utf-8").splitlines()[0] if zi.is_file() else ""
+    return first.removeprefix("# version ").strip() if first.startswith("# version ") else "unknown"
+
+
+def zones(folder: Path) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for codes, _, zone, *_ in rows(folder / "zone.tab"):
+        found.setdefault(zone, codes)
+    for codes, _, zone, *_ in rows(folder / "zone1970.tab"):
+        found.setdefault(zone, codes.split(",")[0])
+    zi = folder / "tzdata.zi"
+    links = [line.split() for line in zi.read_text(encoding="utf-8").splitlines()] if zi.is_file() else []
+    for link in links:
+        if len(link) == 3 and link[0] == "L" and link[1] in found:
+            found.setdefault(link[2], found[link[1]])
+    return {zone: code for zone, code in sorted(found.items()) if len(code) == 2 and code.isupper()}
+
+
+def php(folder: Path) -> str:
+    table = zones(folder)
+    if not table:
+        raise SystemExit(f"make-zones: no zone.tab or zone1970.tab in {folder}")
+    lines = [
+        "<?php",
+        f"// The country of each IANA time zone, from tzdata {version(folder)}. Made by scripts/make-zones.",
+        "return [",
+        *(f"    '{zone}' => '{code}'," for zone, code in table.items()),
+        "];",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def main() -> None:
+    text = php(ZONEINFO)
+    if sys.argv[1:] == ["-"]:
+        sys.stdout.write(text)
+    else:
+        OUT.write_text(text, encoding="utf-8")
+        print(f"{OUT.relative_to(ROOT)}: {text.count(' => ')} zones")
+
+
+if __name__ == "__main__":
+    main()

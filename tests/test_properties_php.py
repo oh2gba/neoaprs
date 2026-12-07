@@ -1,10 +1,11 @@
 """Properties of the project server's endpoints (server/) under PHP's web server on the loopback, with every
-error logged to a file of the test and the mail and the status library stood in for:
+error logged to a file of the test and the mail stood in for:
 no request, however malformed, is answered with a PHP error, an undocumented status or a body the client cannot read;
 a refused request stores nothing, and what is stored reads back as it was sent;
 a chat line, a sked and a support note NeoAPRS sends are taken, in the form NeoAPRS made of them;
 the server cleans a chat text as NeoAPRS does, and a call NeoAPRS accepts is accepted in the same form;
-the update check's query is logged as sent, and the answer is one the daemon reads.
+the update check's query is logged as sent, and the answer is one the daemon reads;
+a page view is one line of the view log, or nothing, and always answered without a body.
 """
 
 import asyncio
@@ -84,31 +85,6 @@ function support_send_mail(string $subject, string $body): bool
     return true;
 }
 """
-LIBRARY = """<?php
-if (!function_exists('status_db')) {
-    function status_db(): string { return 'db'; }
-    function neo_test_record(array $what): void
-    {
-        file_put_contents(getenv('RECORDS'), json_encode($what, JSON_INVALID_UTF8_SUBSTITUTE) . "\\n", FILE_APPEND);
-    }
-}
-"""
-VISITORS = """
-function visitor_record(mixed $db, string $site, array $in, string $ip, string $ua): void
-{
-    neo_test_record(['view', $in]);
-}
-function visitor_dwell(mixed $db, string $site, array $in, string $ip, string $ua): void
-{
-    neo_test_record(['dwell', $in]);
-}
-"""
-STARTS = """
-function app_start_record(mixed $db, string $app, string $version, string $os, string $ip, string $id): void
-{
-    neo_test_record([$app, $version, $os, $id]);
-}
-"""
 
 
 @dataclass(frozen=True)
@@ -132,7 +108,6 @@ class Site:
         self.support = folder / "support"
         self.errors = folder / "php-errors.log"
         self.mails = folder / "mails.jsonl"
-        self.records = folder / "records.jsonl"
         self.process: subprocess.Popen[bytes] | None = None
         self.port = free_port()
         server = ROOT / "server"
@@ -147,24 +122,18 @@ class Site:
         (self.site / "log").mkdir()
         for name in ("chat.php", "skeds.php", "satellites.php", "view.php"):
             shutil.copy(server / "neo" / "api" / "v1" / name, self.site / "api" / "v1" / name)
-        for name in ("endpoint.php", "satellites-list.json"):
+        for name in ("endpoint.php", "satellites-list.json", "zones.php"):
             shutil.copy(server / "neo" / "private" / name, self.site / "private" / name)
         shutil.copy(server / "neo" / "support" / "send.php", self.site / "support" / "send.php")
         for name in ("version.php", "latest.php"):
             shutil.copy(server / name, self.site / name)
         (folder / "prepend.php").write_text(PREPEND, encoding="utf-8")
-        library = folder / "library"
-        library.mkdir()
-        (library / "visitors.php").write_text(LIBRARY + VISITORS, encoding="utf-8")
-        (library / "starts.php").write_text(LIBRARY + STARTS, encoding="utf-8")
         closed = f"http://127.0.0.1:{free_port()}/"  # nothing listens: no download ever leaves the machine
         self.environment = {
             "PATH": os.environ["PATH"],
             "HOME": str(folder),
             "SUPPORT_DIR": str(self.support),
             "MAIL_OUT": str(self.mails),
-            "RECORDS": str(self.records),
-            "STATUS_LIB": str(library),
             "RELEASES_URL": closed,
             "CELESTRAK_URL": closed,
         }
@@ -217,10 +186,10 @@ class Site:
             path.unlink(missing_ok=True)
         for folder in (self.site / "private" / "chat", self.site / "private" / "skeds", self.support):
             shutil.rmtree(folder, ignore_errors=True)
-        for path in (self.mails, self.records):
-            path.unlink(missing_ok=True)
-        for path in (self.site / "log").glob("starts-*.log"):
-            path.unlink()
+        self.mails.unlink(missing_ok=True)
+        for pattern in ("starts-*.log", "views-*.log"):
+            for path in (self.site / "log").glob(pattern):
+                path.unlink()
         (self.site / "log" / "latest.json").write_text('{"version": "0.26.1"}', encoding="utf-8")
 
     def send(self, method: str, path: str, body: bytes | None = None, headers: dict[str, str] | None = None) -> Answer:
@@ -697,7 +666,7 @@ def test_the_update_check_is_always_answered_with_a_version_the_daemon_reads(
 def test_the_update_checks_query_is_logged_and_counted_as_the_daemon_sent_it(
     site: Site, version: str, platform: str, install_id: str
 ) -> None:
-    """request_url's version, platform and number are the log's line and the status library's record."""
+    """request_url's version, platform and number are the log's line."""
     site.fresh()
     url = urllib.parse.urlsplit(request_url(f"{site.base}/version.php", version, platform, install_id))
     answer = site.send("GET", f"{url.path}?{url.query}")
@@ -705,10 +674,6 @@ def test_the_update_checks_query_is_logged_and_counted_as_the_daemon_sent_it(
     [log] = (site.site / "log").glob("starts-*.log")
     [line] = log.read_text(encoding="utf-8").splitlines()
     assert line.split("\t")[1:] == [version, platform, install_id or "-"]
-    records = site.records.read_text(encoding="utf-8").splitlines() if site.records.exists() else []
-    assert [json.loads(r) for r in records] == (
-        [] if install_id == "0" else [["neoaprs", version, platform, install_id]]
-    )
 
 
 @settings(max_examples=60)
@@ -728,40 +693,96 @@ def test_the_satellites_are_answered_with_a_file_the_map_reads_or_a_refusal(
         assert answer.status == 405 and json.loads(answer.body) == {"ok": False, "reason": "method"}
 
 
+_VIEW_PATH = st.one_of(
+    st.sampled_from(["/", "/faq.html", "/masterclass/index.html", "/masterclass/path/", "faq.html", "/a b", "/ä", ""]),
+    st.text(alphabet="/abc._-?#%", max_size=130),
+    _JSON,
+)
+_VIEW = st.fixed_dictionaries(
+    {"path": _VIEW_PATH},
+    optional={
+        "kind": st.one_of(st.sampled_from(["view", "deck", "dwell"]), _JSON),
+        "slide": st.one_of(st.integers(-1, 210), _JSON),
+        "slides": st.one_of(st.integers(-1, 210), _JSON),
+        "ref": st.one_of(st.sampled_from(["https://example.org/x", "https://neo.oh2gba.eu/", ""]), _JSON),
+        "w": st.one_of(st.integers(0, 4000), _JSON),
+        "zone": st.one_of(st.sampled_from(["Europe/Helsinki", "Asia/Calcutta", "Nowhere/Else"]), _JSON),
+        "lang": st.one_of(st.sampled_from(["en", "pt-BR", "english"]), _JSON),
+        "load": _JSON,
+        "tz": _JSON,
+        "dwell": _JSON,
+        "who": _JSON,
+    },
+)
+
+
+def _php_depth(value: object) -> int:
+    """The nesting depth as PHP's json_decode counts it: a scalar is one level."""
+    if isinstance(value, dict):
+        return 1 + max((_php_depth(v) for v in value.values()), default=0)
+    if isinstance(value, list):
+        return 1 + max((_php_depth(v) for v in value), default=0)
+    return 1
+
+
+def _whole(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _view_written(value: object) -> str | None:
+    """The path a view of this body is logged with, or None when it writes nothing."""
+    if not isinstance(value, dict) or not value or _php_depth(value) > 4:
+        return None
+    kind = value.get("kind")
+    path = value.get("path")
+    if kind not in (None, "view", "deck") or not isinstance(path, str):
+        return None
+    if len(path) > 120 or not re.fullmatch(r"/[A-Za-z0-9/_.-]*", path):
+        return None
+    if kind == "deck":
+        s, n = value.get("slide"), value.get("slides")
+        if not (_whole(s) and _whole(n) and 1 <= s <= n <= 200):
+            return None
+    return path[: -len("index.html")] if path.endswith("/index.html") else path
+
+
 @settings(max_examples=120)
 @given(
     st.sampled_from(["POST"] * 6 + METHODS),
     st.one_of(
+        _VIEW.map(lambda v: json.dumps(v).encode()),
         _JSON.map(lambda v: json.dumps(v).encode()),
-        st.dictionaries(st.sampled_from(["path", "dwell", "ref", "w"]), _JSON).map(lambda v: json.dumps(v).encode()),
         st.binary(max_size=100),
-        st.builds(lambda n: b'{"path": "' + b"a" * n + b'"}', st.integers(2000, 2100)),
+        st.builds(lambda n: b'{"path": "/' + b"a" * n + b'"}', st.integers(2000, 2100)),
     ),
 )
-def test_a_page_view_is_counted_only_when_it_is_one_and_never_answered_with_a_php_error(
+def test_a_page_view_is_one_line_of_the_log_or_nothing_and_never_answered_with_a_php_error(
     site: Site, method: str, body: bytes
 ) -> None:
-    """A JSON value of at most 2048 bytes is counted and answered 204; else 400, 405 or 413; never a body."""
+    """A POST is answered 204 with no body and writes one line when it is a view; another method 405."""
     site.fresh()
-    answer = site.send(method, "/api/v1/view.php", body, {"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"}
+    answer = site.send(method, "/api/v1/view.php", body, headers)
     assert not PHP_TEXT.search(answer.body) and site.logged() == "" and answer.body == b""
-    records = site.records.read_text(encoding="utf-8").splitlines() if site.records.exists() else []
+    lines = [line for log in (site.site / "log").glob("views-*.log") for line in log.read_text().splitlines()]
     if method != "POST":
-        assert answer.status == 405
-    elif len(body) > 2048:
-        assert answer.status == 413
-    else:
-        try:
-            value = json.loads(body)
-        except ValueError:
-            value = None
-        counted = isinstance(value, (dict, list))
-        assert answer.status == (204 if counted else 400)
-        assert len(records) == (1 if counted else 0)
-        if counted:
-            assert json.loads(records[0])[0] == ("dwell" if isinstance(value, dict) and "dwell" in value else "view")
-    if answer.status != 204:
-        assert records == []
+        assert answer.status == 405 and lines == []
+        return
+    assert answer.status == 204
+    try:
+        value = json.loads(body) if len(body) <= 2048 else None
+    except ValueError:
+        value = None
+    path = _view_written(value)
+    event("written" if path is not None else "nothing written")
+    assert len(lines) == (0 if path is None else 1)
+    if path is not None:
+        line = json.loads(lines[0])
+        deck = isinstance(value, dict) and value.get("kind") == "deck"
+        assert list(line) == ["t", "k", "v", "p", "l", "c", "r", "w", *(["s", "n"] if deck else [])]
+        assert line["k"] == ("deck" if deck else "view") and line["p"] == path
+        assert re.fullmatch(r"[0-9a-f]{8}", line["v"]) and line["w"] in ("phone", "tablet", "desktop")
+        assert "127.0.0.1" not in lines[0] and "Mozilla" not in lines[0]
 
 
 # ---- the faults found, each by its smallest request

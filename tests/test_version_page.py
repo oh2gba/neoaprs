@@ -1,12 +1,13 @@
-"""The version page (server/version.php) under PHP's web server with a fake GitHub for the releases
-and a status library stand-in: the answer names the latest release and the call is logged with time,
-version, platform and installation id.
+"""The version page (server/version.php) under PHP's web server with a fake GitHub for the releases:
+the answer names the latest release and the call is logged with time, version, platform and installation
+id, and nothing else on the account is touched.
 """
 
 import asyncio
 import http.server
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -25,7 +26,8 @@ pytestmark = posix_only
 
 ROOT = Path(__file__).resolve().parent.parent
 PHP = shutil.which("php")
-LIBRARY = "<?php function status_db() { return 'db'; }\nfunction app_start_record($db, $app, $v, $os, $ip, $key) { file_put_contents(__DIR__ . '/calls.txt', \"$app|$v|$os|$key\\n\", FILE_APPEND); file_put_contents(__DIR__ . '/addresses.txt', \"$ip\\n\", FILE_APPEND); return false; }\n"
+# a library of another application in the same home folder, which version.php must never load
+LIBRARY = "<?php file_put_contents(__DIR__ . '/loaded.txt', 'loaded', FILE_APPEND);\n"
 
 
 ID = "0123456789abcdef0123456789abcdef"
@@ -41,16 +43,17 @@ def free_port() -> int:
 class Page:
     def __init__(self, folder: Path, github: FakeVersionPage) -> None:
         self.folder, self.github = folder, github
+        self.lib = folder / "home" / "other" / "lib"
         self.process: subprocess.Popen[bytes] | None = None
         self.port = free_port()
 
     def start(self) -> None:
         (self.folder / "site" / "log").mkdir(parents=True)
-        (self.folder / "lib").mkdir()
+        self.lib.mkdir(parents=True)
         for name in ("version.php", "latest.php"):
             shutil.copy(ROOT / "server" / name, self.folder / "site" / name)
-        (self.folder / "lib" / "starts.php").write_text(LIBRARY, encoding="utf-8")
-        env = {"PATH": os.environ["PATH"], "STATUS_LIB": str(self.folder / "lib"), "RELEASES_URL": self.github.url}
+        (self.lib / "lib.php").write_text(LIBRARY, encoding="utf-8")
+        env = {"PATH": os.environ["PATH"], "HOME": str(self.folder / "home"), "RELEASES_URL": self.github.url}
         assert PHP is not None
         # The port was free when it was probed; a test running beside this one may have taken it
         # since: then php ends at once and another port is tried
@@ -117,9 +120,7 @@ async def test_the_answer_names_the_latest_release_the_project_page_and_no_messa
     assert page.github.requests[0][1]["user-agent"] == "neoaprs-version-page"
 
 
-async def test_the_call_is_logged_as_time_version_platform_and_id_and_handed_to_the_status_application(
-    page: Page,
-) -> None:
+async def test_the_call_is_logged_as_time_version_platform_and_id(page: Page) -> None:
     await page.ask("v=0.1.0&os=linux-arm")
     await page.ask("v=0.1.0%3Cb%3E&os=")
     (when, version, os_name, number), second = page.log()
@@ -129,10 +130,6 @@ async def test_the_call_is_logged_as_time_version_platform_and_id_and_handed_to_
         and (version, os_name, number) == ("0.1.0", "linux-arm", "-")
     )
     assert second[1:] == ["0.1.0b", "-", "-"], "what is not a letter, a digit or . _ - is dropped, nothing at all is -"
-    assert (page.folder / "lib" / "calls.txt").read_text(encoding="utf-8").splitlines() == [
-        "neoaprs|0.1.0|linux-arm|",
-        "neoaprs|0.1.0b||",
-    ]
 
 
 async def test_a_months_log_stops_growing_at_5_megabytes_and_the_call_is_still_answered(page: Page) -> None:
@@ -145,21 +142,11 @@ async def test_a_months_log_stops_growing_at_5_megabytes_and_the_call_is_still_a
 async def test_an_id_of_32_lowercase_hex_characters_is_the_fourth_column(page: Page) -> None:
     await page.ask(f"v=0.1.0&os=linux&id={ID}")
     assert page.log() == [[page.log()[0][0], "0.1.0", "linux", ID]]
-    assert (page.folder / "lib" / "calls.txt").read_text(encoding="utf-8").splitlines() == [
-        f"neoaprs|0.1.0|linux|{ID}"
-    ], "the status application is handed the number as its key"
 
 
-async def test_the_id_0_of_a_run_that_is_not_a_users_is_logged_as_0_and_not_handed_to_the_status_application(
-    page: Page,
-) -> None:
+async def test_the_id_0_of_a_run_that_is_not_a_users_is_logged_as_0(page: Page) -> None:
     assert (await page.ask("v=0.20.0&os=linux&id=0"))["version"] == "0.2.0"
     assert [row[1:] for row in page.log()] == [["0.20.0", "linux", "0"]], "0 is false in PHP: it must not become -"
-    assert not (page.folder / "lib" / "calls.txt").exists(), "the status page counts no developer's run"
-    assert (await page.ask(f"v=0.20.0&os=linux&id={ID}"))["version"] == "0.2.0"
-    assert (page.folder / "lib" / "calls.txt").read_text(encoding="utf-8").splitlines() == [
-        f"neoaprs|0.20.0|linux|{ID}"
-    ]
 
 
 @pytest.mark.parametrize(
@@ -241,17 +228,21 @@ async def test_a_note_in_message_txt_is_the_message_its_first_line_cut_to_200_ch
     assert (await page.ask())["message"] == "x" * 200
 
 
-async def test_the_status_application_tells_copies_by_the_number_and_gets_the_address_for_the_country(
-    page: Page,
-) -> None:
-    await page.ask(f"v=0.9.2&os=windows&id={ID}")
-    await page.ask("v=0.9.2&os=windows")
-    calls = (page.folder / "lib" / "calls.txt").read_text(encoding="utf-8")
-    assert calls.splitlines() == [f"neoaprs|0.9.2|windows|{ID}", "neoaprs|0.9.2|windows|"] and "127.0.0.1" not in calls
-    assert (page.folder / "lib" / "addresses.txt").read_text(encoding="utf-8").splitlines() == ["127.0.0.1"] * 2
+async def test_a_start_is_logged_and_answered_without_any_library_of_the_account(page: Page) -> None:
+    for query in (f"v=0.9.2&os=windows&id={ID}", "v=0.9.2&os=windows", "v=0.9.2&os=linux&id=0"):
+        assert await page.ask(query) == {"version": "0.2.0", "url": "https://neo.oh2gba.eu/", "message": ""}
+    assert [row[1:] for row in page.log()] == [
+        ["0.9.2", "windows", ID],
+        ["0.9.2", "windows", "-"],
+        ["0.9.2", "linux", "0"],
+    ]
+    assert not (page.lib / "loaded.txt").exists(), "no library of another application is loaded"
     assert "127.0.0.1" not in "".join(
         p.read_text(encoding="utf-8") for p in (page.folder / "site" / "log").glob("starts-*.log")
     )
+    source = (ROOT / "server" / "version.php").read_text(encoding="utf-8")
+    assert re.findall(r"\b(?:require|include)(?:_once)?\b[^;]*", source) == ["require __DIR__ . '/latest.php'"]
+    assert "HOME" not in source
 
 
 async def test_a_redirect_of_github_is_followed(tmp_path: Path) -> None:
@@ -282,9 +273,6 @@ async def test_a_redirect_of_github_is_followed(tmp_path: Path) -> None:
         server.server_close()
 
 
-async def test_a_container_is_logged_and_handed_on_as_the_platform_linux_container(page: Page) -> None:
+async def test_a_container_is_logged_as_the_platform_linux_container(page: Page) -> None:
     await page.ask(f"v=0.28.0&os=linux-container&id={ID}")
     assert [row[1:] for row in page.log()] == [["0.28.0", "linux-container", ID]]
-    assert (page.folder / "lib" / "calls.txt").read_text(encoding="utf-8").splitlines() == [
-        f"neoaprs|0.28.0|linux-container|{ID}"
-    ]

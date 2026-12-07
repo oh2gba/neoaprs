@@ -6,7 +6,8 @@
 #                             #   neo.oh2gba.eu/version.php (the old address oh2gba.eu/neoaprs/ is
 #                             #   one redirect file put there once; nothing is uploaded to it)
 #   server/deploy.sh --site   # the same, and the project page (site/ as it is, and server/neo/ as
-#                             it is: the .htaccess, the page-view endpoint, the Send logs endpoint
+#                             it is: the .htaccess, the page-view endpoint with its zone table
+#                             private/zones.php, the Send logs endpoint
 #                             support/send.php with its .user.ini, the sked board's endpoint
 #                             api/v1/skeds.php, the chat's endpoint api/v1/chat.php, what both
 #                             share (private/endpoint.php), the satellites' endpoint

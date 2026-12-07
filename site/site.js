@@ -45,21 +45,19 @@
     if (radio instanceof HTMLInputElement) radio.checked = true;
   }
 
-  // A view: the page says it rendered, once, to its own host, after load. Only on the site itself (the mirror on GitHub Pages has no endpoint); nothing is kept in the browser and no cookie is set (what is recorded: the
-  // line in the footer).
+  // A view: the page says it rendered, once, to its own host, after load. Only on the site itself (the mirror on GitHub
+  // Pages has no endpoint); nothing is kept in the browser and no cookie is set.
   if (location.hostname === "neo.oh2gba.eu" && navigator.sendBeacon) {
     addEventListener("load", () => {
       setTimeout(() => {
         try {
-          const nav = performance.getEntriesByType("navigation")[0];
-          const body = { path: location.pathname, ref: document.referrer || null, w: innerWidth, load: nav && nav.duration > 0 ? Math.round(nav.duration) : null, tz: -new Date().getTimezoneOffset() };
-          const who = new URLSearchParams(location.search).get("who");
-          if (who !== null) {
-            body.who = who.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 3) || null;
-            const url = new URL(location.href);
-            url.searchParams.delete("who");
-            history.replaceState(null, "", url.pathname + url.search + url.hash);
-          }
+          const body = {
+            path: location.pathname,
+            ref: document.referrer || null,
+            w: innerWidth,
+            zone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+            lang: document.documentElement.lang || null,
+          };
           navigator.sendBeacon("/api/v1/view", new Blob([JSON.stringify(body)], { type: "application/json" }));
         } catch {
           // a view that is not counted is no loss to the reader

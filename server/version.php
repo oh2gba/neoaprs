@@ -15,8 +15,7 @@
 // random number the installation made once for itself (32 lowercase hex
 // characters, or the one character 0 that a run from the source tree or of a test sends, which the project's
 // own count leaves out (server/usage-report.sh); anything else is ignored and logged as -), so that installations
-// can be counted. The call is handed to the status application as version and
-// platform, except a call with the id 0, which is not a user's. No IP address or anything else about the caller is kept.
+// can be counted. No IP address or anything else about the caller is kept.
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -97,21 +96,6 @@ if (strlen($id) === 32 && is_dir(__DIR__ . '/private')) {
             fwrite($first, (string) time());
             fclose($first);
         }
-    }
-}
-
-// The version, the platform and the number also go to the status application on this account,
-// which shows them on status.oh2gba.eu. Its library connects with its own
-// credentials; a missing or failing library must never change the answer.
-$lib = neoaprs_env('STATUS_LIB', neoaprs_env('HOME', '/usr/home/ohjgba') . '/public_html/status/private/lib');
-if ($id !== '0' && is_readable("$lib/starts.php")) {
-    try {
-        require_once "$lib/starts.php";
-        // the installation's random number tells the copies apart; the address is
-        // handed over for the country alone and kept nowhere
-        app_start_record(status_db(), 'neoaprs', $version, $os, (string) ($_SERVER['REMOTE_ADDR'] ?? ''), $id);
-    } catch (Throwable $e) {
-        // nothing: the file log above already has the line
     }
 }
 

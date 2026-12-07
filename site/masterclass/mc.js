@@ -8,6 +8,16 @@ function pick(){const want=[new URLSearchParams(location.search).get("lang"),...
  for(const w of want){if(!w)continue;const l=w.toLowerCase();const e=codes.find(h=>h.toLowerCase()===l)||codes.find(h=>h.toLowerCase().split("-")[0]===l.split("-")[0]);if(e)return e}return"en"}
 let L=pick();const w=k=>T[L][k];
 const slides=()=>[...deck.querySelectorAll("[data-slide]")],shown=()=>slides().findIndex(s=>!s.hidden);
+// how far the reader got, said once when the deck is left; only on the site itself, as site.js says a view
+if(location.hostname==="neo.oh2gba.eu"&&navigator.sendBeacon){
+ let far=Math.max(1,shown()+1),said=false;
+ new MutationObserver(()=>{far=Math.max(far,shown()+1)}).observe(deck,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+ const bye=()=>{if(said)return;said=true;
+  try{const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||null,lang=document.documentElement.lang||null;
+   const body={kind:"deck",path:location.pathname,slide:far,slides:slides().length,zone,lang,w:innerWidth};
+   navigator.sendBeacon("/api/v1/view",new Blob([JSON.stringify(body)],{type:"application/json"}))}catch(e){}};
+ addEventListener("pagehide",bye);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")bye()})}
 const SVG=d=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+d+"</svg>";
 function button(cls,icon){const b=document.createElement("button");b.type="button";b.className=cls;b.innerHTML=SVG(icon);nav.append(b);return b}
 // Full screen: the deck alone, the slide as large as the screen allows in its own shape
