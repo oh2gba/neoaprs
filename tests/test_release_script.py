@@ -624,7 +624,7 @@ def test_a_run_of_the_container_image_that_failed_or_was_cancelled_is_started_ag
 def test_deploy_runs_the_deploy_script_at_the_end_only_when_asked(rig: Rig) -> None:
     done = rig.release("--deploy")
     assert done.returncode == 0, done.stdout + done.stderr
-    assert rig.kinds() == [*FULL_RUN, "deploy"] and "curl 'https://oh2gba.eu/neoaprs/version.php" in done.stdout
+    assert rig.kinds() == [*FULL_RUN, "deploy"] and "curl 'https://neo.oh2gba.eu/version.php" in done.stdout
 
 
 def test_a_deploy_that_fails_is_told_and_the_release_stays_done(rig: Rig) -> None:

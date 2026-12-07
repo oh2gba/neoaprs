@@ -2,9 +2,9 @@
 # Upload the version page, and with --site the project page, to the shared hosting account, in one
 # SFTP session each.
 #
-#   server/deploy.sh          # the version page (version.php, latest.php, log/.htaccess) to both of
-#                             its places:
-#                             #   neo.oh2gba.eu/version.php and oh2gba.eu/neoaprs/version.php
+#   server/deploy.sh          # the version page (version.php, latest.php, log/.htaccess):
+#                             #   neo.oh2gba.eu/version.php (the old address oh2gba.eu/neoaprs/ is
+#                             #   one redirect file put there once; nothing is uploaded to it)
 #   server/deploy.sh --site   # the same, and the project page (site/ as it is, and server/neo/ as
 #                             it is: the .htaccess, the page-view endpoint, the Send logs endpoint
 #                             support/send.php with its .user.ini, the sked board's endpoint
@@ -33,17 +33,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
 SITE="$(cd "$ROOT/../site" && pwd)"
-OLD="${VERSION_PAGE_REMOTE:-/public_html/oh2gba.eu/neoaprs}"
 NEO="${PROJECT_PAGE_REMOTE:-/public_html/neo}"
 PRIV="${NEO_PRIVATE_REMOTE:-/neo-private}"  # Neo's pack and key, outside the web root (server/neo/private/neo.php neo_private)
 PAGE=(version.php latest.php log/.htaccess)
-GONE=(download.php)  # files of earlier versions of the version page, removed from the old folder at each upload
 
-# local path and remote path, tab-separated: the version page twice, and with --site the project
-# page.
+# local path and remote path, tab-separated: the version page, and with --site the project page.
 manifest() {
   local f
-  for f in "${PAGE[@]}"; do printf '%s\t%s/%s\n' "$ROOT/$f" "$OLD" "$f"; printf '%s\t%s/%s\n' "$ROOT/$f" "$NEO" "$f"; done
+  for f in "${PAGE[@]}"; do printf '%s\t%s/%s\n' "$ROOT/$f" "$NEO" "$f"; done
   if [ "$with_site" = 1 ]; then
     tracked "$SITE" | while IFS= read -r f; do printf '%s\t%s/%s\n' "$SITE/$f" "$NEO" "$f"; done
     # private/ first: the endpoints require what it holds, and a station may post while the upload runs
@@ -118,7 +115,6 @@ CURL_USER="user = \"$(quote "$FU"):$(quote "$FP")\""
 fcurl() { curl -K - "$@" <<<"$CURL_USER"; }
 
 ARGS=()
-for f in "${GONE[@]}"; do ARGS+=(-Q "*rm $OLD/$f"); done
 n=0
 while IFS=$'\t' read -r local remote; do ARGS+=(-T "$local" "sftp://$FH$remote"); n=$((n + 1)); done < <(manifest)
 if [ "$with_site" = 1 ]; then
@@ -133,8 +129,8 @@ if [ "$with_site" = 1 ]; then
   fi
 fi
 
-echo "$n files in one session -> $OLD and $NEO"
+echo "$n files in one session -> $NEO"
 fcurl -sS --max-time 600 --ftp-create-dirs "${ARGS[@]}" >/dev/null
 manifest | awk -F'\t' 'NR <= 12 {printf "  -> %s\n", $2}'  # awk reads the whole list: `| head -12` would end awk by SIGPIPE and, under pipefail, the script with 141
 [ "$n" -le 12 ] || echo "  ... and $((n - 12)) more"
-echo "done. Try: curl 'https://neo.oh2gba.eu/version.php?v=0.1.0&os=linux' and curl 'https://oh2gba.eu/neoaprs/version.php?v=0.1.0&os=linux'"
+echo "done. Try: curl 'https://neo.oh2gba.eu/version.php?v=0.1.0&os=linux'"

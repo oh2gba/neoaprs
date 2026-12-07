@@ -42,7 +42,7 @@ while [ $# -gt 0 ]; do
 done
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
-REMOTE="${VERSION_PAGE_REMOTE:-/public_html/oh2gba.eu/neoaprs}"
+REMOTE="${PROJECT_PAGE_REMOTE:-/public_html/neo}"
 
 ENVFILE="${SECRETS_FILE:-$(d="$ROOT"; until [ -f "$d/.secrets" ] || [ "$d" = / ]; do d="$(dirname "$d")"; done; echo "${d%/}/.secrets")}"
 [ -f "$ENVFILE" ] || [ -n "${SECRETS_FILE:-}" ] || ENVFILE="$ROOT/../../oh2gba/.secrets"  # a named file that is missing is never replaced by another one
@@ -62,10 +62,10 @@ if [ -z "$LOCAL" ]; then
   fcurl() { curl -K - "$@" <<<"$CURL_USER"; }
 
   mkdir -p "$ROOT/logs"
-  # The page writes its log in both of its places (server/deploy.sh): the old folder and the
-  # project's own name. The lines of a month from both are one file here.
-  NEO="${PROJECT_PAGE_REMOTE:-/public_html/neo}"
-  for place in "$REMOTE" "$NEO"; do
+  # The lines the old folder oh2gba.eu/neoaprs had when it became a redirect (7 Dec 2026) are kept here in
+  # logs/old/ and go into their months.
+  for f in "$ROOT"/logs/old/starts-*.log; do [ -f "$f" ] && cat "$f" >> "$ROOT/logs/$(basename "$f").new"; done
+  for place in "$REMOTE"; do
     for f in $(fcurl -sS --max-time 60 "sftp://$FH$place/log/" | awk '{print $NF}' | grep -E '^starts-[0-9]{4}-[0-9]{2}\.log$'); do
       fcurl -sS --max-time 120 -o "$ROOT/logs/$f.part" "sftp://$FH$place/log/$f"
       cat "$ROOT/logs/$f.part" >> "$ROOT/logs/$f.new" && rm -f "$ROOT/logs/$f.part"
