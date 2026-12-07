@@ -30,4 +30,4 @@ body:
       required: true
   - type: markdown
     attributes:
-      value: In the page, Settings → Help → Download logs makes the file. Attach it here (the packets heard are public on APRS; the access key is left out).
+      value: In the page, Messages → Neo → Download logs makes the file. Attach it here (the packets heard are public on APRS; the access key is left out).

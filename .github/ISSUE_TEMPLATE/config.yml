@@ -2,4 +2,4 @@ blank_issues_enabled: true
 contact_links:
   - name: E-mail
     url: mailto:neo@oh2gba.eu
-    about: Feedback and questions by e-mail; for a fault, attach the file of Settings → Help → Download logs.
+    about: Feedback and questions by e-mail; for a fault, attach the file of Messages → Neo → Download logs.

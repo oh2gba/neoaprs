@@ -302,7 +302,7 @@ if name="$(saved_by_keys smoke.txt)"; then
     [ "$(cat "$HOME/Downloads/$name")" = "neoaprs smoke download" ] || problem "the saved file is not what the page made"
     say "Return in the panel saved the page's file in Downloads: smoke.txt, as the page made it"
 fi
-# the page's own controls, in Settings: Download certificate and Download logs
+# the page's own controls: Download certificate in Settings, Download logs in Messages
 page_js "(() => { const t = document.getElementById('tab-settings'); if (t) { t.click(); return 1; } document.getElementById('tabmenu-button').click(); const b = [...document.querySelectorAll('#tabmenu-list button')].find((b) => b.textContent.trim() === 'Settings'); if (b) b.click(); return 0; })()" > /dev/null
 cert_link() {
     page_js "(() => { const s = [...document.querySelectorAll('summary')].find((e) => e.textContent.includes('Install the certificate')); if (s) s.parentElement.open = true; const a = document.querySelector('.httpsguide a[download]'); if (a) a.click(); return a ? 'yes' : 'no'; })()"
@@ -337,12 +337,16 @@ else
         fi
     fi
 fi
-# 3. Download logs, saved into another folder chosen in the panel (Go to Folder, its path, Return, Return)
-logs_button() { page_js "(() => { const b = document.getElementById('set-help-logs'); if (b) b.click(); return b ? 'yes' : 'no'; })()"; }
+# 3. Download logs, at the head of Neo's conversation in Messages, saved into another folder chosen in the
+# panel (Go to Folder, its path, Return, Return)
+page_js "(() => { const t = document.getElementById('tab-messages'); if (t) { t.click(); return 1; } document.getElementById('tabmenu-button').click(); const b = [...document.querySelectorAll('#tabmenu-list button')].find((b) => b.textContent.trim() === 'Messages'); if (b) b.click(); return 0; })()" > /dev/null
+logs_button() {
+    page_js "(() => { const b = document.getElementById('set-help-logs'); if (b) { b.click(); return 'yes'; } const n = document.querySelector('.chatrow[data-call=\"neo\"]'); if (n) n.click(); return 'no'; })()"
+}
 no_sheet || problem "a save panel is up before the logs"
 for ((i = 0; i < 40; i++)); do [ "$(logs_button)" = '"yes"' ] && break; sleep 0.25; done
 if [ "$i" -ge 40 ]; then
-    problem "no Download logs button in Settings"
+    problem "no Download logs button in Neo's conversation"
 elif ! sheet_up; then
     problem "no save panel came for the logs"
 else
@@ -365,7 +369,7 @@ else
         case "$zip" in neoaprs-support-*.zip) ;; *) problem "the panel offered $zip for the logs" ;; esac
         listing="$("$python" -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(" ".join(z.namelist()))' "$where/$zip")" || problem "the saved logs $zip are not a whole zip"
         grep -q "support bundle made for the page: $zip" "$app_data/neoaprs.log" || problem "the saved logs $zip are not the file the daemon made"
-        said="$(page_js "document.querySelector('.about-download').innerText")"
+        said="$(page_js "document.querySelector('.downloadlogs-said').innerText")"
         case "$said" in *"Ready: $zip"*) ;; *) problem "the page says $said after the logs download" ;; esac
         say "Download logs: saved in $where as $zip, $(wc -c < "$where/$zip") bytes: $listing; the page says $said"
     fi
