@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make Neo's pack: the manual and a digest of the code as one text file, which Neo's server sends to
 Claude with every question (server/neo/private/neo.php). server/deploy.sh --site makes it from the
-checkout it deploys and puts it outside the web root; run alone it writes to OUT.
+checkout it deploys and puts it in the site's closed folder private/keep/; run alone it writes to OUT.
 
   scripts/neo-pack OUT
 

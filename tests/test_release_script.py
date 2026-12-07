@@ -216,7 +216,7 @@ class Rig:
         self.seed_file = tmp / "bws-seed"
         self.seed_file.write_text(base64.b64encode(self.seed).decode(), encoding="ascii")
         self.env = {k: v for k, v in self.env.items() if not k.startswith("BWS_") and k != "NEOAPRS_SIGNING_SECRET_ID"}
-        self.env.update(NEOAPRS_SIGNING_SECRET_ID=SECRET_ID, BWS_SERVER_URL="https://vault.bitwarden.invalid")
+        self.env.update(NEOAPRS_SIGNING_SECRET_ID=SECRET_ID, BWS_SERVER_URL="https://bws.example.invalid")
         self.env.update(
             PATH=f"{self.bin}{os.pathsep}{os.environ['PATH']}",
             HOME=str(tmp / "home"),

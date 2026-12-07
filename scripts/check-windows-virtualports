@@ -21,7 +21,7 @@ zip=${1:?usage: scripts/check-windows-virtualports COM0COM-ZIP}
 [ "$(sha256sum "$zip" | cut -d' ' -f1)" = "$ZIP_SHA256" ] || { echo "not the pinned com0com zip: $zip" >&2; exit 2; }
 : "${NEOAPRS_WINVM:?the machine is not set up here}"
 tree=$(cd "$(dirname "$0")/.." && pwd)
-user=${NEOAPRS_WINVM_USER:-John}
+user=${NEOAPRS_WINVM_USER:?the user on the machine is not set (NEOAPRS_WINVM_USER)}
 
 on_vm() {
     ssh -q -i "$NEOAPRS_WINVM_SSH_KEY" -p "$NEOAPRS_WINVM_SSH_PORT" -o UserKnownHostsFile="$NEOAPRS_WINVM_KNOWN_HOSTS" \

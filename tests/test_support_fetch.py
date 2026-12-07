@@ -1,24 +1,20 @@
-"""`server/support-fetch.sh` with a secrets manager stand-in and a curl stand-in that serves a
+"""`server/support-fetch.sh` with a made-up settings file, a secrets manager stand-in and a curl stand-in that serves a
 made-up folder: a bundle is fetched as zip and json, a note sent alone as json only.
 """
 
 import json
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
 from tests.support.ptyline import posix_only
+from tests.support.serverlogin import copy_script, login_entries, write_bws, write_settings
 
 pytestmark = posix_only
 
-ROOT = Path(__file__).resolve().parent.parent
 BUNDLE, NOTE = "NEO-20261116-1015-7F3A", "NEO-20261116-1020-0B1C"
-BWS = """#!/usr/bin/env bash
-echo '[{"key":"ftp_server","value":"host.invalid"},{"key":"ftp_login","value":"user-made-up"},{"key":"ftp_pw","value":"made-up-for-this-test"}]'
-"""
 CURL = """#!/usr/bin/env bash
 # the last argument is the address; -o names the file to write: a folder is listed as sftp lists it, a file is copied from $REMOTE_DIR
 out=""; url=""
@@ -42,9 +38,7 @@ fi
 def served(tmp_path: Path) -> dict[str, Path]:
     """The script in a folder of its own, the server's folder with a bundle and a note alone, and
     the stand-ins."""
-    script = tmp_path / "checkout" / "server" / "support-fetch.sh"
-    script.parent.mkdir(parents=True)
-    shutil.copy(ROOT / "server" / "support-fetch.sh", script)
+    script = copy_script("support-fetch.sh", tmp_path / "checkout" / "server")
     remote = tmp_path / "remote"
     remote.mkdir()
     (remote / f"{BUNDLE}.zip").write_bytes(b"PK" + b"x" * 4096)
@@ -81,11 +75,10 @@ def served(tmp_path: Path) -> dict[str, Path]:
     )
     (remote / "rate.json").write_text("{}", encoding="utf-8")
     tools = tmp_path / "tools"
-    tools.mkdir()
-    for name, text in (("bws", BWS), ("curl", CURL)):
-        (tools / name).write_text(text, encoding="utf-8")
-        (tools / name).chmod(0o755)
-    (tmp_path / "token.txt").write_text("made-up-for-this-test\n", encoding="utf-8")
+    write_bws(tools, login_entries())
+    (tools / "curl").write_text(CURL, encoding="utf-8")
+    (tools / "curl").chmod(0o755)
+    write_settings(tmp_path / "conf")
     return {
         "script": script,
         "remote": remote,
@@ -100,7 +93,7 @@ def run(served: dict[str, Path], *args: str) -> tuple[subprocess.CompletedProces
     env = {
         "PATH": f"{served['tools']}:{os.environ['PATH']}",
         "HOME": str(served["tools"].parent),
-        "SECRETS_FILE": str(served["tools"].parent / "token.txt"),
+        "NEOAPRS_SERVER_SETTINGS": str(served["tools"].parent / "conf" / "settings"),
         "BWS": str(served["tools"] / "bws"),
         "REMOTE_DIR": str(served["remote"]),
         "CURL_ASKED": str(served["asked"]),

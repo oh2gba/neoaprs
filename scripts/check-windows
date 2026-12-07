@@ -21,7 +21,7 @@ The machine comes from the environment; nothing is guessed (CONVENTIONS.md has t
   NEOAPRS_WINVM_SSH_PORT     local port forwarded to the machine's SSH (reached at 127.0.0.1)
   NEOAPRS_WINVM_SSH_KEY      private key path, passed to ssh and never read
   NEOAPRS_WINVM_KNOWN_HOSTS  known_hosts file with the machine's host key (no trust on first use)
-  NEOAPRS_WINVM_USER         user on the machine, default John (profile C:\\Users\\USER)
+  NEOAPRS_WINVM_USER         user on the machine (profile C:\\Users\\USER)
 This is never a stage of scripts/check: it needs a machine that only some developers have.
 
 The machine. A powered-off machine is started headless and the script waits until its SSH answers
@@ -124,7 +124,7 @@ UV = Pin(
     "uv-x86_64-pc-windows-msvc.zip",
 )
 
-VARIABLES = ("NEOAPRS_WINVM_SSH_PORT", "NEOAPRS_WINVM_SSH_KEY", "NEOAPRS_WINVM_KNOWN_HOSTS")
+VARIABLES = ("NEOAPRS_WINVM_SSH_PORT", "NEOAPRS_WINVM_SSH_KEY", "NEOAPRS_WINVM_KNOWN_HOSTS", "NEOAPRS_WINVM_USER")
 # Steps use the Python that ci.yml names (UV_PYTHON); left to uv, a clean machine takes the newest
 # one the project allows.
 PYTHON = "3.13"
@@ -168,13 +168,12 @@ class Settings:
 
 
 def read_settings(env: Mapping[str, str]) -> Settings:
-    """Return the machine named by the environment, or raise NotSetUp; only the user has a
-    default."""
+    """Return the machine named by the environment, or raise NotSetUp; nothing has a default."""
     vm = env.get("NEOAPRS_WINVM", "").strip()
     if not vm:
         raise NotSetUp(
-            "the Windows check is not set up on this machine: it needs NEOAPRS_WINVM (the VirtualBox name of the Windows machine), NEOAPRS_WINVM_SSH_PORT, NEOAPRS_WINVM_SSH_KEY and "
-            "NEOAPRS_WINVM_KNOWN_HOSTS, and NEOAPRS_WINVM_USER when the user there is not John"
+            "the Windows check is not set up on this machine: it needs NEOAPRS_WINVM (the VirtualBox name of the Windows machine), NEOAPRS_WINVM_SSH_PORT, NEOAPRS_WINVM_SSH_KEY, "
+            "NEOAPRS_WINVM_KNOWN_HOSTS and NEOAPRS_WINVM_USER"
         )
     if vm.startswith("-"):
         raise NotSetUp(
@@ -186,7 +185,7 @@ def read_settings(env: Mapping[str, str]) -> Settings:
     port_text = env["NEOAPRS_WINVM_SSH_PORT"].strip()
     if not port_text.isascii() or not port_text.isdigit() or not 0 < int(port_text) < 65536:
         raise NotSetUp(f"NEOAPRS_WINVM_SSH_PORT is {port_text!r}, which is not a port number")
-    user = env.get("NEOAPRS_WINVM_USER", "").strip() or "John"
+    user = env["NEOAPRS_WINVM_USER"].strip()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", user):
         raise NotSetUp(
             f"NEOAPRS_WINVM_USER is {user!r}: a user name here is letters, digits, dots, dashes and underscores"

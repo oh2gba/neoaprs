@@ -1,52 +1,55 @@
 #!/usr/bin/env bash
-# Upload the version page, and with --site the project page, to the shared hosting account, in one
-# SFTP session each.
+# Upload the version page, and with --site the project page, to the project's host with the site's
+# own login (server/lib.sh), whose folder is the site's: every path below is relative to it.
 #
 #   server/deploy.sh          # the version page (version.php, latest.php, log/.htaccess):
 #                             #   neo.oh2gba.eu/version.php (the old address oh2gba.eu/neoaprs/ is
 #                             #   one redirect file put there once; nothing is uploaded to it)
-#   server/deploy.sh --site   # the same, and the project page (site/ as it is, and server/neo/ as
-#                             it is: the .htaccess, the page-view endpoint with its zone table
-#                             private/zones.php, the Send logs endpoint
+#   server/deploy.sh --site   # first, in a session of its own, Neo's keep: private/keep/pack.txt,
+#                             made now by scripts/neo-pack from this checkout, and
+#                             private/keep/claude.key, the Claude API key (the entry NEO_KEY_ENTRY
+#                             of the settings, read with the login's token, else with that of
+#                             NEO_KEY_TOKEN_FILE), both created with mode 600; then, in a second
+#                             session, the version page and the project page (site/ as it is, and
+#                             server/neo/ as it is: the .htaccess, the page-view endpoint with its
+#                             zone table private/zones.php, the Send logs endpoint
 #                             support/send.php with its .user.ini, the sked board's endpoint
 #                             api/v1/skeds.php, the chat's endpoint api/v1/chat.php, what both
 #                             share (private/endpoint.php), the satellites' endpoint
 #                             api/v1/satellites.php with its list private/satellites-list.json, the
-#                             Masterclass remarks' endpoint api/v1/deckfeedback.php, and
-#                             private/.htaccess, and Neo: neo/say.php, neo/tick.php with their
-#                             .user.ini and neo/c/.htaccess, private/neo.php, private/reply.php)
-#                             to neo.oh2gba.eu; and outside the web root, in /neo-private/ beside
-#                             public_html (mode 600): Neo's pack, made now by scripts/neo-pack from
-#                             this checkout, and the Claude API key (neo_claude_api in Bitwarden,
-#                             read with the token of NEO_SECRETS_FILE when the first account lacks it)
+#                             Masterclass remarks' endpoint api/v1/deckfeedback.php,
+#                             private/.htaccess and private/keep/.htaccess, and Neo: neo/say.php,
+#                             neo/tick.php with their .user.ini and neo/c/.htaccess,
+#                             private/neo.php, private/reply.php) to neo.oh2gba.eu
 #   server/deploy.sh --list   # show what would be uploaded, don't touch the network
 #
 # Only these files, and of the folders only what git tracks (`git ls-files`): an untracked or
 # ignored file is never uploaded, and the skipped ones are named. message.txt, the logs, the stored
-# support files and skeds, the satellites' elements (private/satellites/), the sked board skeds.json with its past tests skeds-past.json, and the chat chat.json with
-# its lines (private/chat/), and the Masterclass remarks (private/deckfeedback/) live on the server only and are never uploaded or removed (any of the three in site/ would overwrite the live one, so
-# the upload refuses to start while there is one). Credentials come from Bitwarden Secrets Manager
-# (ftp_server/ftp_login/ftp_pw). The machine-account token is the first line of a .secrets file:
-# SECRETS_FILE, else the first one found searching upwards, else ../../oh2gba/.secrets. Nothing
-# secret is stored in this repository or printed.
+# support files and skeds, the satellites' elements (private/satellites/), the sked board skeds.json
+# with its past tests skeds-past.json, and the chat chat.json with its lines (private/chat/), and the
+# Masterclass remarks (private/deckfeedback/) live on the server only and are never uploaded or
+# removed (any of the three in site/ would overwrite the live one, so the upload refuses to start
+# while there is one). Nothing git tracks may lie in private/keep/ but its .htaccess, so the upload
+# of the folders never meets the key or the pack. The login, the token and the entries' names come
+# from the settings file (server/lib.sh); nothing secret is stored in this repository or printed.
 case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
 SITE="$(cd "$ROOT/../site" && pwd)"
-NEO="${PROJECT_PAGE_REMOTE:-/public_html/neo}"
-PRIV="${NEO_PRIVATE_REMOTE:-/neo-private}"  # Neo's pack and key, outside the web root (server/neo/private/neo.php neo_private)
 PAGE=(version.php latest.php log/.htaccess)
+KEEP=private/keep  # Neo's key and pack (server/neo/private/neo.php neo_private)
 
-# local path and remote path, tab-separated: the version page, and with --site the project page.
+# local path and remote path relative to the site's folder, tab-separated: the version page, and
+# with --site the project page.
 manifest() {
   local f
-  for f in "${PAGE[@]}"; do printf '%s\t%s/%s\n' "$ROOT/$f" "$NEO" "$f"; done
+  for f in "${PAGE[@]}"; do printf '%s\t%s\n' "$ROOT/$f" "$f"; done
   if [ "$with_site" = 1 ]; then
-    tracked "$SITE" | while IFS= read -r f; do printf '%s\t%s/%s\n' "$SITE/$f" "$NEO" "$f"; done
+    tracked "$SITE" | while IFS= read -r f; do printf '%s\t%s\n' "$SITE/$f" "$f"; done
     # private/ first: the endpoints require what it holds, and a station may post while the upload runs
-    tracked "$ROOT/neo" | { grep '^private/' || true; } | while IFS= read -r f; do printf '%s\t%s/%s\n' "$ROOT/neo/$f" "$NEO" "$f"; done
-    tracked "$ROOT/neo" | { grep -v '^private/' || true; } | while IFS= read -r f; do printf '%s\t%s/%s\n' "$ROOT/neo/$f" "$NEO" "$f"; done
+    tracked "$ROOT/neo" | { grep '^private/' || true; } | while IFS= read -r f; do printf '%s\t%s\n' "$ROOT/neo/$f" "$f"; done
+    tracked "$ROOT/neo" | { grep -v '^private/' || true; } | while IFS= read -r f; do printf '%s\t%s\n' "$ROOT/neo/$f" "$f"; done
   fi
 }
 
@@ -56,8 +59,8 @@ manifest() {
 tracked() { git -C "$1" ls-files -s -z | while IFS= read -r -d '' e; do if [[ $e == 100644\ * || $e == 100755\ * ]] && [ -f "$1/${e#*$'\t'}" ]; then printf '%s\n' "${e#*$'\t'}"; fi; done; }
 
 # Stops (exit 2) when git tracks, under the two folders, a link or a submodule (curl would send what
-# it points at) or a name with a control character (a line end or a tab would make it two paths in
-# the manifest).
+# it points at), a name with a control character (a line end or a tab would make it two paths in
+# the manifest) or a file that would land in the keep folder beside the key.
 refuse_odd() {
   local d e mode f
   for d in "$SITE" "$ROOT/neo"; do
@@ -65,6 +68,7 @@ refuse_odd() {
       mode="${e%% *}"; f="${e#*$'\t'}"
       case "$mode" in 100644|100755) ;; *) echo "deploy.sh: $d/$f is tracked as a link or a submodule, not a file: nothing is uploaded" >&2; exit 2 ;; esac
       if [[ $f == *[[:cntrl:]]* ]]; then echo "deploy.sh: a tracked name under $d has a control character: nothing is uploaded" >&2; exit 2; fi
+      if [[ $f == "$KEEP/"* && $f != "$KEEP/.htaccess" ]]; then echo "deploy.sh: $d/$f is tracked, and $KEEP/ holds only Neo's key and pack: nothing is uploaded" >&2; exit 2; fi
     done < <(git -C "$d" ls-files -s -z)
   done
 }
@@ -85,7 +89,7 @@ done
 with_site=0
 case "${1:-}" in
   --site) with_site=1; refuse_odd; say_skipped ;;
-  --list) with_site=1; refuse_odd; say_skipped; manifest | awk -F'\t' '{printf "  %s\n", $2}'; printf '  %s/pack.txt\n  %s/claude.key\n' "$PRIV" "$PRIV"; exit 0 ;;
+  --list) with_site=1; refuse_odd; say_skipped; printf '  %s\n' "$KEEP/pack.txt" "$KEEP/claude.key"; manifest | awk -F'\t' '{printf "  %s\n", $2}'; exit 0 ;;
   "") ;;
   *) echo "deploy.sh: unknown option $1" >&2; exit 2 ;;
 esac
@@ -93,44 +97,45 @@ for board in skeds.json skeds-past.json chat.json; do
   [ ! -e "$SITE/$board" ] || { echo "deploy.sh: site/$board would be uploaded over the live one of the server; remove it" >&2; exit 1; }
 done
 
-ENVFILE="${SECRETS_FILE:-$(d="$ROOT"; until [ -f "$d/.secrets" ] || [ "$d" = / ]; do d="$(dirname "$d")"; done; echo "${d%/}/.secrets")}"
-[ -f "$ENVFILE" ] || [ -n "${SECRETS_FILE:-}" ] || ENVFILE="$ROOT/../../oh2gba/.secrets"  # a named file that is missing is never replaced by another one
-[ -f "$ENVFILE" ] || { echo "no .secrets file (set SECRETS_FILE)" >&2; exit 1; }
-BWS="${BWS:-$(command -v bws || echo "$HOME/.local/bin/bws")}"
-export BWS_ACCESS_TOKEN="${BWS_ACCESS_TOKEN:-$(grep -v '^#' "$ENVFILE" | head -1 | tr -d '\r\n')}"
-_all=""
-sec() { [ -n "$_all" ] || _all="$("$BWS" secret list -o json --color no)"; python3 -c "import json,sys;print([s['value'] for s in json.load(sys.stdin) if s['key']=='$1'][0])" <<<"$_all"; }
-FH=$(sec ftp_server); FU=$(sec ftp_login); FP=$(sec ftp_pw)
-# Neo's key: from the account above, else from the machine account of the project Neo, whose token is the first
-# line of NEO_SECRETS_FILE (default: .secrets-neo beside the .secrets file).
-neo_key() {
-  sec neo_claude_api 2>/dev/null && return 0
-  local f="${NEO_SECRETS_FILE:-$(dirname "$ENVFILE")/.secrets-neo}" t
-  [ -f "$f" ] || return 1
-  t="$(grep -v '^[[:space:]]*#' "$f" | grep -v '^[[:space:]]*$' | head -1 | sed 's/^[A-Z_]*=//' | tr -d '\r\n')"
-  BWS_ACCESS_TOKEN="$t" "$BWS" secret list -o json --color no | python3 -c "import json,sys;print([s['value'] for s in json.load(sys.stdin) if s['key']=='neo_claude_api'][0])"
-}
-# The login goes to curl as a config on stdin, never on its command line.
-quote() { local s=${1//\\/\\\\}; printf '%s' "${s//\"/\\\"}"; }
-CURL_USER="user = \"$(quote "$FU"):$(quote "$FP")\""
-fcurl() { curl -K - "$@" <<<"$CURL_USER"; }
+# shellcheck source=server/lib.sh
+. "$ROOT/lib.sh"
+server_login
 
-ARGS=()
-n=0
-while IFS=$'\t' read -r local remote; do ARGS+=(-T "$local" "sftp://$FH$remote"); n=$((n + 1)); done < <(manifest)
+# Neo's key: the entry NEO_KEY_ENTRY, read with the login's token, else with that of NEO_KEY_TOKEN_FILE.
+neo_key() {
+  local entry other code=0
+  entry="$(setting NEO_KEY_ENTRY)"
+  [ -n "$entry" ] || return 1
+  entry_value "$entry" "$LOGIN_TOKEN_FILE" 2>/dev/null || code=$?
+  [ "$code" -eq 3 ] || return "$code"
+  other="$(setting NEO_KEY_TOKEN_FILE)"
+  [ -n "$other" ] || return 1
+  entry_value "$entry" "$other"
+}
+
 if [ "$with_site" = 1 ]; then
   NEOWORK="$(umask 077; mktemp -d)"
   trap 'rm -rf "$NEOWORK"' EXIT
   python3 "$ROOT/../scripts/neo-pack" "$NEOWORK/pack.txt" >/dev/null
-  ARGS+=(-T "$NEOWORK/pack.txt" "sftp://$FH$PRIV/pack.txt" -Q "-chmod 600 $PRIV/pack.txt"); n=$((n + 1))
-  if (umask 077; neo_key > "$NEOWORK/claude.key") 2>/dev/null && [ -s "$NEOWORK/claude.key" ]; then
-    ARGS+=(-T "$NEOWORK/claude.key" "sftp://$FH$PRIV/claude.key" -Q "-chmod 600 $PRIV/claude.key"); n=$((n + 1))
+  kept=(pack.txt)
+  if (umask 077; neo_key > "$NEOWORK/claude.key") && [ -s "$NEOWORK/claude.key" ]; then
+    kept+=(claude.key)
   else
-    echo "deploy.sh: no neo_claude_api in Bitwarden: the key on the server stays as it is (none: Neo gives the fixed reply)" >&2
+    echo "deploy.sh: no key of Neo (NEO_KEY_ENTRY in $SERVER_SETTINGS): the key on the server stays as it is (none: Neo gives the fixed reply)" >&2
   fi
+  KEEPARGS=()
+  for f in "${kept[@]}"; do KEEPARGS+=(-T "$NEOWORK/$f" "$SFTP$REMOTE_ROOT/$KEEP/$f" -Q "-*chmod 600 $REMOTE_ROOT/$KEEP/$f"); done
+  # created with mode 600, before the code that reads them; the chmod after each file (failure taken:
+  # it runs after every transfer of the session) puts right a file made otherwise
+  fcurl -sS --max-time 120 --ftp-create-dirs --create-file-mode 600 "${KEEPARGS[@]}" >/dev/null
+  echo "Neo's keep: ${kept[*]} -> $KEEP/"
 fi
 
-echo "$n files in one session -> $NEO"
+ARGS=()
+n=0
+while IFS=$'\t' read -r local remote; do ARGS+=(-T "$local" "$SFTP$REMOTE_ROOT/$remote"); n=$((n + 1)); done < <(manifest)
+
+echo "$n files in one session -> the site's folder"
 fcurl -sS --max-time 600 --ftp-create-dirs "${ARGS[@]}" >/dev/null
 manifest | awk -F'\t' 'NR <= 12 {printf "  -> %s\n", $2}'  # awk reads the whole list: `| head -12` would end awk by SIGPIPE and, under pipefail, the script with 141
 [ "$n" -le 12 ] || echo "  ... and $((n - 12)) more"

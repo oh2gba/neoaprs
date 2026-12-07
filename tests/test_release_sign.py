@@ -70,7 +70,7 @@ def test_the_signature_is_made_with_the_key_bws_reads_and_the_secret_is_never_sh
     assert files_holding(rig.tmp, secret) == [str(rig.seed_file)], "only the fake bws's own store holds it"
     bws = [c for c in rig.calls() if c.startswith("bws ")]
     assert bws == [
-        f"bws secret get {rig.env['NEOAPRS_SIGNING_SECRET_ID']} --output json --server-url https://vault.bitwarden.invalid"
+        f"bws secret get {rig.env['NEOAPRS_SIGNING_SECRET_ID']} --output json --server-url https://bws.example.invalid"
     ]
     release = state(rig)
     assert release["draft"] is False and release["assets"] == SIGNED

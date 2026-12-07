@@ -65,6 +65,7 @@ def good_env(tmp_path: Path, **more: str) -> dict[str, str]:
         "NEOAPRS_WINVM_SSH_PORT": "2222",
         "NEOAPRS_WINVM_SSH_KEY": str(key),
         "NEOAPRS_WINVM_KNOWN_HOSTS": str(known),
+        "NEOAPRS_WINVM_USER": "John",
         **more,
     }
 
@@ -91,15 +92,15 @@ def test_without_the_machine_the_script_says_it_is_not_set_up_and_names_the_vari
 
 def test_a_machine_named_without_its_ssh_says_which_variables_are_missing(script: ModuleType, tmp_path: Path) -> None:
     env = good_env(tmp_path)
-    for name in ("NEOAPRS_WINVM_SSH_PORT", "NEOAPRS_WINVM_SSH_KEY", "NEOAPRS_WINVM_KNOWN_HOSTS"):
+    for name in ("NEOAPRS_WINVM_SSH_PORT", "NEOAPRS_WINVM_SSH_KEY", "NEOAPRS_WINVM_KNOWN_HOSTS", "NEOAPRS_WINVM_USER"):
         without = {key: value for key, value in env.items() if key != name}
         with pytest.raises(script.NotSetUp, match=f"{name} is not"):
             script.read_settings(without)
     with pytest.raises(script.NotSetUp, match="NEOAPRS_WINVM_SSH_PORT and NEOAPRS_WINVM_SSH_KEY are not"):
-        script.read_settings({"NEOAPRS_WINVM": "x", "NEOAPRS_WINVM_KNOWN_HOSTS": "k"})
+        script.read_settings({"NEOAPRS_WINVM": "x", "NEOAPRS_WINVM_KNOWN_HOSTS": "k", "NEOAPRS_WINVM_USER": "u"})
 
 
-def test_the_settings_are_read_with_john_as_the_only_default(script: ModuleType, tmp_path: Path) -> None:
+def test_the_settings_are_read_and_none_has_a_default(script: ModuleType, tmp_path: Path) -> None:
     settings = script.read_settings(good_env(tmp_path))
     assert (settings.vm, settings.port, settings.user) == ("Windows 11", 2222, "John")
     assert settings.key == tmp_path / "key" and settings.known_hosts == tmp_path / "known_hosts"

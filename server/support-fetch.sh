@@ -14,15 +14,11 @@
 # file off) is its json only, which says `"file": false`: no zip is asked for it. The server removes
 # a file 30 days after it was sent (at the next upload it accepts): fetch before. To read one: unzip
 # it and open summary.txt first.
-#
-# Credentials come from Bitwarden Secrets Manager (ftp_server/ftp_login/ftp_pw); the token is the
-# first line of a .secrets file: SECRETS_FILE, else the first one found searching upwards, else
-# ../../oh2gba/.secrets.
+# The site's login, read with the settings of server/lib.sh; its paths are relative to its folder.
 case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
-REMOTE="${PROJECT_PAGE_REMOTE:-/public_html/neo}/private/support"
 LOCAL="$ROOT/support"
 list_only=0
 case "${1:-}" in
@@ -31,23 +27,15 @@ case "${1:-}" in
   *) echo "support-fetch.sh: unknown option $1" >&2; exit 2 ;;
 esac
 
-ENVFILE="${SECRETS_FILE:-$(d="$ROOT"; until [ -f "$d/.secrets" ] || [ "$d" = / ]; do d="$(dirname "$d")"; done; echo "${d%/}/.secrets")}"
-[ -f "$ENVFILE" ] || [ -n "${SECRETS_FILE:-}" ] || ENVFILE="$ROOT/../../oh2gba/.secrets"  # a named file that is missing is never replaced by another one
-[ -f "$ENVFILE" ] || { echo "no .secrets file (set SECRETS_FILE)" >&2; exit 1; }
-BWS="${BWS:-$(command -v bws || echo "$HOME/.local/bin/bws")}"
-export BWS_ACCESS_TOKEN="${BWS_ACCESS_TOKEN:-$(grep -v '^#' "$ENVFILE" | head -1 | tr -d '\r\n')}"
-sec() { "$BWS" secret list -o json --color no | python3 -c \
-  "import json,sys;print([s['value'] for s in json.load(sys.stdin) if s['key']=='$1'][0])"; }
-FH=$(sec ftp_server); FU=$(sec ftp_login); FP=$(sec ftp_pw)
-# The login goes to curl as a config on stdin, never on its command line.
-quote() { local s=${1//\\/\\\\}; printf '%s' "${s//\"/\\\"}"; }
-CURL_USER="user = \"$(quote "$FU"):$(quote "$FP")\""
-fcurl() { curl -K - "$@" <<<"$CURL_USER"; }
+# shellcheck source=server/lib.sh
+. "$ROOT/lib.sh"
+server_login
+REMOTE="$REMOTE_ROOT/private/support"
 
 mkdir -p "$LOCAL"
 # A file counts once its json is there: the server writes the json last. Only names of exactly that
 # form are used, whatever the listing says.
-refs=$(fcurl -sS --max-time 60 "sftp://$FH$REMOTE/" | awk '{print $NF}' | grep -E '^NEO-[0-9]{8}-[0-9]{4}-[0-9A-F]{4,8}\.json$' | sed 's/\.json$//' | sort || true)
+refs=$(fcurl -sS --max-time 60 "$SFTP$REMOTE/" | awk '{print $NF}' | grep -E '^NEO-[0-9]{8}-[0-9]{4}-[0-9A-F]{4,8}\.json$' | sed 's/\.json$//' | sort || true)
 
 # Whether the json at $1 says a file came with the note (a note alone has "file": false and no zip).
 has_file() { python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1], encoding="utf-8")).get("file", True) else 1)' "$1"; }
@@ -75,13 +63,13 @@ for ref in $refs; do
     continue
   fi
   if [ "$list_only" = 1 ]; then
-    fcurl -sS --max-time 60 -o "$LOCAL/$ref.json.part" "sftp://$FH$REMOTE/$ref.json"
+    fcurl -sS --max-time 60 -o "$LOCAL/$ref.json.part" "$SFTP$REMOTE/$ref.json"
     echo "new:"; show "$LOCAL/$ref.json.part"; rm -f "$LOCAL/$ref.json.part"
     continue
   fi
-  fcurl -sS --max-time 60 -o "$LOCAL/$ref.json.part" "sftp://$FH$REMOTE/$ref.json"
+  fcurl -sS --max-time 60 -o "$LOCAL/$ref.json.part" "$SFTP$REMOTE/$ref.json"
   if has_file "$LOCAL/$ref.json.part"; then
-    fcurl -sS --max-time 300 -o "$LOCAL/$ref.zip.part" "sftp://$FH$REMOTE/$ref.zip"
+    fcurl -sS --max-time 300 -o "$LOCAL/$ref.zip.part" "$SFTP$REMOTE/$ref.zip"
     mv "$LOCAL/$ref.zip.part" "$LOCAL/$ref.zip"
   fi
   mv "$LOCAL/$ref.json.part" "$LOCAL/$ref.json"

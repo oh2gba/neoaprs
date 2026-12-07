@@ -22,14 +22,11 @@
 # Every change ends with a refresh, so the board says it at once. A sked is never edited here: it is
 # removed or left to end by itself. Refused before anything is asked: an id that is not 12 hex
 # digits, a call that is not letters and digits with an SSID, a time not of the form above.
-# Credentials come from Bitwarden Secrets Manager (ftp_server/ftp_login/ftp_pw); the token is the
-# first line of a .secrets file: SECRETS_FILE, else the first one found searching upwards, else
-# ../../oh2gba/.secrets.
+# The site's login, read with the settings of server/lib.sh; its paths are relative to its folder.
 case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
-REMOTE="${PROJECT_PAGE_REMOTE:-/public_html/neo}/private/skeds"
 ENDPOINT="https://neo.oh2gba.eu/api/v1/skeds.php"
 ID_FORM='^[0-9a-f]{12}$'
 CALL_FORM='^[A-Za-z0-9]{1,6}(-[0-9]{1,2})?$'
@@ -57,30 +54,22 @@ case "$command" in
   *) usage "unknown command $command" ;;
 esac
 
-ENVFILE="${SECRETS_FILE:-$(d="$ROOT"; until [ -f "$d/.secrets" ] || [ "$d" = / ]; do d="$(dirname "$d")"; done; echo "${d%/}/.secrets")}"
-[ -f "$ENVFILE" ] || [ -n "${SECRETS_FILE:-}" ] || ENVFILE="$ROOT/../../oh2gba/.secrets"  # a named file that is missing is never replaced by another one
-[ -f "$ENVFILE" ] || { echo "no .secrets file (set SECRETS_FILE)" >&2; exit 1; }
-BWS="${BWS:-$(command -v bws || echo "$HOME/.local/bin/bws")}"
-export BWS_ACCESS_TOKEN="${BWS_ACCESS_TOKEN:-$(grep -v '^#' "$ENVFILE" | head -1 | tr -d '\r\n')}"
-_all=""
-sec() { [ -n "$_all" ] || _all="$("$BWS" secret list -o json --color no)"; python3 -c "import json,sys;print([s['value'] for s in json.load(sys.stdin) if s['key']=='$1'][0])" <<<"$_all"; }
-FH=$(sec ftp_server); FU=$(sec ftp_login); FP=$(sec ftp_pw)
-# The login goes to curl as a config on stdin, never on its command line.
-quote() { local s=${1//\\/\\\\}; printf '%s' "${s//\"/\\\"}"; }
-CURL_USER="user = \"$(quote "$FU"):$(quote "$FP")\""
-fcurl() { curl -K - "$@" <<<"$CURL_USER"; }
+# shellcheck source=server/lib.sh
+. "$ROOT/lib.sh"
+server_login
+REMOTE="$REMOTE_ROOT/private/skeds"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 # The stored skeds' names, only those of exactly the endpoint's form, whatever the listing says.
-names() { fcurl -sS --max-time 60 "sftp://$FH$REMOTE/" | awk '{print $NF}' | grep -E '^[0-9a-f]{12}\.json$' | sort || true; }
+names() { fcurl -sS --max-time 60 "$SFTP$REMOTE/" | awk '{print $NF}' | grep -E '^[0-9a-f]{12}\.json$' | sort || true; }
 
 # Every stored sked into $WORK/skeds/, in one session.
 fetch_all() {
   mkdir -p "$WORK/skeds"
   local args=() f
-  for f in $(names); do args+=(-o "$WORK/skeds/$f" "sftp://$FH$REMOTE/$f"); done
+  for f in $(names); do args+=(-o "$WORK/skeds/$f" "$SFTP$REMOTE/$f"); done
   [ ${#args[@]} -eq 0 ] || fcurl -sS --max-time 300 "${args[@]}"
 }
 
@@ -101,7 +90,7 @@ print("the board: %d skeds%s" % (len(board["skeds"]), ", closed" if board.get("c
 remove() {
   local args=() f
   for f in "$@"; do args+=(-Q "*rm $REMOTE/$f"); done
-  fcurl -sS --max-time 60 "${args[@]}" "sftp://$FH$REMOTE/" >/dev/null
+  fcurl -sS --max-time 60 "${args[@]}" "$SFTP$REMOTE/" >/dev/null
   echo "removed: $*"
   refresh
 }
@@ -110,7 +99,7 @@ remove() {
 # other failure.
 fetch_blocked() {
   local code=0
-  fcurl -sS --max-time 60 -o "$WORK/blocked.txt" "sftp://$FH$REMOTE/blocked.txt" 2>/dev/null || code=$?
+  fcurl -sS --max-time 60 -o "$WORK/blocked.txt" "$SFTP$REMOTE/blocked.txt" 2>/dev/null || code=$?
   if [ "$code" -eq 78 ]; then
     : > "$WORK/blocked.txt"
   elif [ "$code" -ne 0 ]; then
@@ -118,7 +107,7 @@ fetch_blocked() {
     exit 1
   fi
 }
-upload() { fcurl -sS --max-time 60 -T "$1" "sftp://$FH$REMOTE/$2" >/dev/null; }
+upload() { fcurl -sS --max-time 60 -T "$1" "$SFTP$REMOTE/$2" >/dev/null; }
 
 case "$command" in
   --list)
@@ -164,7 +153,7 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
     echo "closed: every add is refused"
     refresh ;;
   open)
-    fcurl -sS --max-time 60 -Q "*rm $REMOTE/closed" "sftp://$FH$REMOTE/" >/dev/null
+    fcurl -sS --max-time 60 -Q "*rm $REMOTE/closed" "$SFTP$REMOTE/" >/dev/null
     echo "open: adds are taken"
     refresh ;;
   blocked)

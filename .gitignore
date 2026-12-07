@@ -6,9 +6,12 @@
 *.key
 .env
 .env.*
-# A file of access tokens (server/deploy.sh and support-fetch.sh look for `.secrets` here first, then upwards): never committed, wherever it lies and whatever follows its name.
+# A file of access tokens: never committed, wherever it lies and whatever follows its name.
 .secrets
 .secrets*
+# Neo's key and pack go to the host's keep folder from memory (server/deploy.sh); a copy here is never committed.
+/server/neo/private/keep/*
+!/server/neo/private/keep/.htaccess
 
 # Environments: uv's .venv, the folders a deploy sets aside (.venv-<stamp>), the page's node_modules.
 .venv/

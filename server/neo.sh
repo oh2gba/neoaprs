@@ -16,14 +16,11 @@
 #   server/neo.sh on                Claude answers again
 #
 # A reply is uploaded to private/neo/outbox/ and neo/tick.php is asked to put it into the chat.
-# Credentials come from Bitwarden Secrets Manager (ftp_server/ftp_login/ftp_pw); the token is the
-# first line of a .secrets file: SECRETS_FILE, else the first one found searching upwards, else
-# ../../oh2gba/.secrets.
+# The site's login, read with the settings of server/lib.sh; its paths are relative to its folder.
 case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
-REMOTE="${PROJECT_PAGE_REMOTE:-/public_html/neo}"
 TICK="https://neo.oh2gba.eu/neo/tick.php"
 
 usage() { echo "neo.sh: $1 (see --help)" >&2; exit 2; }
@@ -46,18 +43,10 @@ case "$command" in
   *) usage "unknown command $command" ;;
 esac
 
-ENVFILE="${SECRETS_FILE:-$(d="$ROOT"; until [ -f "$d/.secrets" ] || [ "$d" = / ]; do d="$(dirname "$d")"; done; echo "${d%/}/.secrets")}"
-[ -f "$ENVFILE" ] || [ -n "${SECRETS_FILE:-}" ] || ENVFILE="$ROOT/../../oh2gba/.secrets"  # a named file that is missing is never replaced by another one
-[ -f "$ENVFILE" ] || { echo "no .secrets file (set SECRETS_FILE)" >&2; exit 1; }
-BWS="${BWS:-$(command -v bws || echo "$HOME/.local/bin/bws")}"
-export BWS_ACCESS_TOKEN="${BWS_ACCESS_TOKEN:-$(grep -v '^#' "$ENVFILE" | head -1 | tr -d '\r\n')}"
-_all=""
-sec() { [ -n "$_all" ] || _all="$("$BWS" secret list -o json --color no)"; python3 -c "import json,sys;print([s['value'] for s in json.load(sys.stdin) if s['key']=='$1'][0])" <<<"$_all"; }
-FH=$(sec ftp_server); FU=$(sec ftp_login); FP=$(sec ftp_pw)
-# The login goes to curl as a config on stdin, never on its command line.
-quote() { local s=${1//\\/\\\\}; printf '%s' "${s//\"/\\\"}"; }
-CURL_USER="user = \"$(quote "$FU"):$(quote "$FP")\""
-fcurl() { curl -K - "$@" <<<"$CURL_USER"; }
+# shellcheck source=server/lib.sh
+. "$ROOT/lib.sh"
+server_login
+REMOTE="$REMOTE_ROOT"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -66,7 +55,7 @@ trap 'rm -rf "$WORK"' EXIT
 # any other failure.
 fetch() {
   local code=0
-  fcurl -sS --max-time 60 -o "$WORK/$2" "sftp://$FH$REMOTE/$1" 2>/dev/null || code=$?
+  fcurl -sS --max-time 60 -o "$WORK/$2" "$SFTP$REMOTE/$1" 2>/dev/null || code=$?
   if [ "$code" -eq 78 ]; then
     : > "$WORK/$2"
   elif [ "$code" -ne 0 ]; then
@@ -74,7 +63,7 @@ fetch() {
     exit 1
   fi
 }
-upload() { fcurl -sS --max-time 60 --ftp-create-dirs -T "$1" "sftp://$FH$REMOTE/$2" >/dev/null; }
+upload() { fcurl -sS --max-time 60 --ftp-create-dirs -T "$1" "$SFTP$REMOTE/$2" >/dev/null; }
 
 case "$command" in
   reply)
@@ -82,7 +71,7 @@ case "$command" in
     # uploaded as .part and renamed when whole: tick.php takes only *.txt
     name="private/neo/outbox/$who.$(date +%s).txt"
     fcurl -sS --max-time 60 --ftp-create-dirs -T "$WORK/reply.txt" -Q "-rename $REMOTE/$name.part $REMOTE/$name" \
-      "sftp://$FH$REMOTE/$name.part" >/dev/null
+      "$SFTP$REMOTE/$name.part" >/dev/null
     if curl -fsS --max-time 30 -X POST "$TICK" >/dev/null; then
       echo "put into the chat ${who:0:8}: https://neo.oh2gba.eu/neo/c/$who.json"
     else
@@ -111,6 +100,6 @@ for row in sys.stdin:
     upload "$WORK/off" private/neo/off
     echo "off: every line gets the fixed thank-you and waits for us" ;;
   on)
-    fcurl -sS --max-time 60 -Q "*rm $REMOTE/private/neo/off" "sftp://$FH$REMOTE/" >/dev/null
+    fcurl -sS --max-time 60 -Q "*rm $REMOTE/private/neo/off" "$SFTP$REMOTE/" >/dev/null
     echo "on: Claude answers" ;;
 esac

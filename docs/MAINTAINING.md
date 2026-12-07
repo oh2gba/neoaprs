@@ -19,7 +19,7 @@ packaged is in [`docs/development.md`](development.md).
 | the page | `neoaprs/page/` | built: `scripts/build-page` |
 | the screenshots | `docs/screenshots/`, `site/shots/` | `scripts/screenshots.py` (a made-up day from `scripts/demoscene.py`; nothing reaches a real radio) when the page changed in a way a shot shows (`docs/screenshots/taken-from.json` holds the SHA-256 of the page build they were taken from; `scripts/screenshots.py --check`, in the gate's stage `page`, fails once `neoaprs/page/` is built anew, until they are all retaken or `scripts/screenshots.py --still-current REASON` says why no shot shows the change); the version beside Check now is hidden in the shots and the update shot's newer number is made from `VERSION`, so a new version by itself makes no shot old |
 | the project page | `site/` | <https://neo.oh2gba.eu/>, uploaded by `server/deploy.sh --site` (the old address <https://oh2gba.github.io/neoaprs/> redirects there: `.github/workflows/pages.yml`, by hand); the features, the shots, the download names |
-| the version page | `server/` | <https://neo.oh2gba.eu/version.php> (the copies before 0.16 ask <https://oh2gba.eu/neoaprs/version.php>, which one redirect file in that folder sends here): the update check of every installed copy asks it and it names the latest GitHub release by itself, so a release needs nothing done there; the project page's download buttons go straight to GitHub (`releases/latest/download/NeoAPRS-Setup.exe`, `NeoAPRS-x86_64.AppImage` and the other copies under fixed names that every release carries); `server/usage-report.sh` counts the starts and, by the id in the log, the installations, leaving out the id 0 and the ids of an ignore file beside the secrets file (`--ignore FILE`); the same host takes the support files that Send logs posts (`neo/support/send.php`, stored in `private/support/`, one mail to the project for each), which `server/support-fetch.sh` fetches; and the sked board (`neo/api/v1/skeds.php`, each sked stored in `private/skeds/`, the board written to `skeds.json` in the root of the site and never uploaded), which `server/skeds.sh` moderates over SFTP: `--list`, `rm`, `close` and `open`, `block` and `unblock`; and the chat Sked of the Messages tab (`neo/api/v1/chat.php`, its lines in `private/chat/`, the chat written to `chat.json` in the root of the site and never uploaded), which `server/chat.sh` moderates the same way: `--list`, `rm ID`, `close` and `open`, `block` and `unblock` (the board's list); and Neo, the help and feedback conversation (`neo/neo/say.php` and `tick.php`, each chat the static file `neo/c/<SHA-256 of the id>.json`, the queue, logs and list in `private/neo/`, the Claude API key and the pack in `/neo-private/` outside the web root), which `server/neo.sh` runs over SFTP: `reply WHO TEXT`, `list`, `block` and `unblock` (shared with Sked, `private/ids/blocked.txt`), `off` and `on` |
+| the version page | `server/` | <https://neo.oh2gba.eu/version.php> (the copies before 0.16 ask <https://oh2gba.eu/neoaprs/version.php>, which one redirect file in that folder sends here): the update check of every installed copy asks it and it names the latest GitHub release by itself, so a release needs nothing done there; the project page's download buttons go straight to GitHub (`releases/latest/download/NeoAPRS-Setup.exe`, `NeoAPRS-x86_64.AppImage` and the other copies under fixed names that every release carries); `server/usage-report.sh` counts the starts and, by the id in the log, the installations, leaving out the id 0 and the ids of an ignore file (`USAGE_IGNORE` of the settings, or `--ignore FILE`); the same host takes the support files that Send logs posts (`neo/support/send.php`, stored in `private/support/`, one mail to the project for each), which `server/support-fetch.sh` fetches; and the sked board (`neo/api/v1/skeds.php`, each sked stored in `private/skeds/`, the board written to `skeds.json` in the root of the site and never uploaded), which `server/skeds.sh` moderates over SFTP: `--list`, `rm`, `close` and `open`, `block` and `unblock`; and the chat Sked of the Messages tab (`neo/api/v1/chat.php`, its lines in `private/chat/`, the chat written to `chat.json` in the root of the site and never uploaded), which `server/chat.sh` moderates the same way: `--list`, `rm ID`, `close` and `open`, `block` and `unblock` (the board's list); and Neo, the help and feedback conversation (`neo/neo/say.php` and `tick.php`, each chat the static file `neo/c/<SHA-256 of the id>.json`, the queue, logs and list in `private/neo/`, the Claude API key and the pack in `private/keep/`, never served), which `server/neo.sh` runs over SFTP: `reply WHO TEXT`, `list`, `block` and `unblock` (shared with Sked, `private/ids/blocked.txt`), `off` and `on` |
 | the announcement | the NeoAPRS post on <https://oh2gba.eu/> | everything it says must stay true; a large release gets a post of its own |
 
 The manual's files name the version only as `<version>`, so a release changes none of them. `tests/test_docs.py` holds that, the length of the manual's
@@ -111,6 +111,37 @@ The container image's base moves with the releases: `FROM debian:<stable>-slim@s
 uv moves the same way, in one commit: `UV_VERSION` and `UV_SHA256` of the Dockerfile, `UV` of `scripts/check-windows` and the `version:` of every setup-uv step (the tests hold them together).
 
 Dated: two updates are held back in `scripts/level-allowed.txt`, each with its reason. TypeScript 7 until 2026-12-28 (vue-tsc and typescript-eslint do not take it yet: try it for real again then), PyGObject 3.51 and later until 2027-04-30 (they need GLib 2.80, and the AppImage takes its libraries from Ubuntu 22.04, whose standard support ends in April 2027). When the stage `level` names one again, take it with proof or give it a new date and today's reason.
+
+## The server's login
+
+The scripts of `server/` that reach the project's host (`deploy.sh`, `support-fetch.sh`, `usage-report.sh`, `skeds.sh`, `chat.sh`, `neo.sh`) log in over SFTP with a login of the site alone: its root is the site's folder, and nothing beside or above it is reachable. Nothing about the host, the account or the maintainer's own setup is in this repository; it all comes from one settings file on the maintainer's computer, `~/.neoaprs/settings` (another with `NEOAPRS_SERVER_SETTINGS`). What they share is `server/lib.sh`.
+
+The settings file is lines of `KEY=value`; a line that starts with `#` is a comment. A value is taken as it is written, without quotes or expansion, except that a leading `~/` is the home folder. The file is read, never run. The keys, with made-up values:
+
+```
+# where the Bitwarden machine account's token is (default: secrets beside this file)
+TOKEN_FILE=~/.neoaprs/secrets
+# the Bitwarden Secrets Manager entry that holds the site's login
+LOGIN_ENTRY=example_site_login
+# the entry that holds Neo's Claude API key (deploy.sh --site); without it the key on the server stays
+NEO_KEY_ENTRY=example_neo_key
+# a second token file, for when the login's token does not see that entry
+NEO_KEY_TOKEN_FILE=~/.neoaprs/secrets-neo
+# the ignore list of usage-report.sh (default: usage-ignore beside this file)
+USAGE_IGNORE=~/.neoaprs/usage-ignore
+```
+
+A token file holds the machine account's access token on its first line that is not a comment (`BWS_ACCESS_TOKEN=` before it is allowed), and, where the account is not on bws's default server, a line `BWS_SERVER_URL=https://bitwarden.example.org`. The token goes to `bws` in its environment, never on a command line.
+
+The login entry's value is one JSON object, with made-up values:
+
+```
+{"protocol": "sftp", "host": "sftp.example.org", "port": 22, "user": "example-site", "password": "...", "folder": "/"}
+```
+
+`folder` is the site's folder as the login sees it (`/` or empty when its root is the site); `port` may be left out (22). Only `sftp` is spoken. The login goes to curl as a config on its standard input, never on its command line, and is never printed. A missing settings file, key, token file, entry or field stops a script with one line that names the file and what is missing, before anything is asked of the host. `server/deploy.sh --list`, `usage-report.sh --local` and every `--help` need no settings.
+
+Neo's key and pack lie in the site's closed folder `private/keep/` (mode 600, put there by `deploy.sh --site` in a session of its own before the code that reads them). Three things keep them from being served: the rule of `private/` (`Require all denied`), the folder's own `.htaccess` with the same rule, and the mode, which lets only the account read them. Nothing that git tracks may lie in that folder but its `.htaccess`, and `.gitignore` keeps a copy of the key out of a commit.
 
 ## A release
 

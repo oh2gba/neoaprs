@@ -13,21 +13,15 @@
 # end:
 #   - id 0: a run from the source tree, or one with `neoaprs db set update/not_counted true`;
 #   - the ids of the ignore list: a plain file of ids, one per line, with comments after #, blank
-#   lines,
-#     CRLF line ends and a byte-order mark allowed. It is read from --ignore FILE, else
-#     `usage-ignore` in
-#     the folder of the .secrets file (below). It is the owner's own file outside the repository:
-#     git
-#     does not track it and server/deploy.sh never uploads it. It takes out ids sent before id 0
-#     existed
-#     (your own and test machines), for every month. An installation's id is the row
-#     update/install_id:
-#     `neoaprs db get update/install_id` prints it.
-# --local fetches nothing and needs no .secrets file: it reports on the logs already in server/logs/.
+#     lines, CRLF line ends and a byte-order mark allowed. It is read from --ignore FILE, else from
+#     the file USAGE_IGNORE of the settings (server/lib.sh), else from usage-ignore beside the
+#     settings file. It is the owner's own file outside the repository: server/deploy.sh never
+#     uploads it. It takes out ids sent before id 0 existed (your own and test machines), for every
+#     month. An installation's id is the row update/install_id: `neoaprs db get update/install_id`
+#     prints it.
+# --local fetches nothing and needs no login: it reports on the logs already in server/logs/.
 #
-# Credentials come from Bitwarden Secrets Manager (ftp_server/ftp_login/ftp_pw); the token is the
-# first line of a .secrets file: SECRETS_FILE, else the first one found searching upwards from here,
-# else ../../oh2gba/.secrets.
+# The site's login, read with the settings of server/lib.sh; its paths are relative to its folder.
 case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac
 set -euo pipefail
 
@@ -42,31 +36,21 @@ while [ $# -gt 0 ]; do
 done
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
-REMOTE="${PROJECT_PAGE_REMOTE:-/public_html/neo}"
-
-ENVFILE="${SECRETS_FILE:-$(d="$ROOT"; until [ -f "$d/.secrets" ] || [ "$d" = / ]; do d="$(dirname "$d")"; done; echo "${d%/}/.secrets")}"
-[ -f "$ENVFILE" ] || [ -n "${SECRETS_FILE:-}" ] || ENVFILE="$ROOT/../../oh2gba/.secrets"  # a named file that is missing is never replaced by another one
+# shellcheck source=server/lib.sh
+. "$ROOT/lib.sh"
 EXPLICIT_IGNORE="$IGNORE"
-[ -n "$IGNORE" ] || IGNORE="$(dirname "$ENVFILE")/usage-ignore"
+[ -n "$IGNORE" ] || IGNORE="$(setting_file USAGE_IGNORE usage-ignore)"
 if [ -n "$EXPLICIT_IGNORE" ] && [ ! -f "$IGNORE" ]; then echo "no ignore list at $IGNORE" >&2; exit 1; fi
 if [ -z "$LOCAL" ]; then
-  [ -f "$ENVFILE" ] || { echo "no .secrets file (set SECRETS_FILE)" >&2; exit 1; }
-  BWS="${BWS:-$(command -v bws || echo "$HOME/.local/bin/bws")}"
-  export BWS_ACCESS_TOKEN="${BWS_ACCESS_TOKEN:-$(grep -v '^#' "$ENVFILE" | head -1 | tr -d '\r\n')}"
-  sec() { "$BWS" secret list -o json --color no | python3 -c \
-    "import json,sys;print([s['value'] for s in json.load(sys.stdin) if s['key']=='$1'][0])"; }
-  FH=$(sec ftp_server); FU=$(sec ftp_login); FP=$(sec ftp_pw)
-  # The login goes to curl as a config on stdin, never on its command line.
-  quote() { local s=${1//\\/\\\\}; printf '%s' "${s//\"/\\\"}"; }
-  CURL_USER="user = \"$(quote "$FU"):$(quote "$FP")\""
-  fcurl() { curl -K - "$@" <<<"$CURL_USER"; }
+  server_login
+  REMOTE="$REMOTE_ROOT"
 
   mkdir -p "$ROOT/logs"
   # The lines the old folder oh2gba.eu/neoaprs had when it became a redirect (7 Dec 2026) are kept here in
   # logs/old/ and go into their months.
   for f in "$ROOT"/logs/old/starts-*.log; do [ -f "$f" ] && cat "$f" >> "$ROOT/logs/$(basename "$f").new"; done
-  for f in $(fcurl -sS --max-time 60 "sftp://$FH$REMOTE/log/" | awk '{print $NF}' | grep -E '^starts-[0-9]{4}-[0-9]{2}\.log$'); do
-    fcurl -sS --max-time 120 -o "$ROOT/logs/$f.part" "sftp://$FH$REMOTE/log/$f"
+  for f in $(fcurl -sS --max-time 60 "$SFTP$REMOTE/log/" | awk '{print $NF}' | grep -E '^starts-[0-9]{4}-[0-9]{2}\.log$'); do
+    fcurl -sS --max-time 120 -o "$ROOT/logs/$f.part" "$SFTP$REMOTE/log/$f"
     cat "$ROOT/logs/$f.part" >> "$ROOT/logs/$f.new" && rm -f "$ROOT/logs/$f.part"
   done
   for f in "$ROOT"/logs/*.new; do [ -f "$f" ] && sort -u "$f" > "${f%.new}" && rm -f "$f"; done

@@ -37,15 +37,20 @@ def server(tmp_path: Path) -> Path:
     folder = tmp_path / "work" / "server"
     (folder / "logs").mkdir(parents=True)
     shutil.copy(ROOT / "server" / "usage-report.sh", folder / "usage-report.sh")
+    shutil.copy(ROOT / "server" / "lib.sh", folder / "lib.sh")
     (tmp_path / "secrets").mkdir()
-    (tmp_path / "secrets" / ".secrets").write_text("# a stand-in: --local reads nothing from it\n", encoding="utf-8")
+    (tmp_path / "secrets" / "settings").write_text("# a stand-in: --local reads only USAGE_IGNORE\n", encoding="utf-8")
     (folder / "logs" / "starts-2026-10.log").write_text("\n".join(OCTOBER) + "\n", encoding="utf-8")
     (folder / "logs" / "starts-2026-11.log").write_text("\n".join(NOVEMBER) + "\n", encoding="utf-8")
     return folder
 
 
 def report(server: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    env = {"PATH": os.environ["PATH"], "SECRETS_FILE": str(server.parent.parent / "secrets" / ".secrets")}
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": str(server.parent),
+        "NEOAPRS_SERVER_SETTINGS": str(server.parent.parent / "secrets" / "settings"),
+    }
     return subprocess.run(
         ["bash", str(server / "usage-report.sh"), "--local", *args],
         capture_output=True,
@@ -97,7 +102,7 @@ def test_the_ignore_list_leaves_its_numbers_out_of_every_month_and_says_how_many
     assert "2 of 4 requests came without an id (older versions)" in out
 
 
-def test_the_default_list_is_usage_ignore_beside_the_secrets_file_and_a_missing_one_given_by_name_is_an_error(
+def test_the_default_list_is_usage_ignore_beside_the_settings_file_and_a_missing_one_given_by_name_is_an_error(
     server: Path,
 ) -> None:
     (server.parent.parent / "secrets" / "usage-ignore").write_text(f"{C}\n", encoding="utf-8")
@@ -166,3 +171,14 @@ def test_a_container_is_an_installation_of_its_own_platform_however_often_it_ask
     out = lines(report(server))
     platforms = out[out.index("Installations in 2026-12, per platform:") + 1 :]
     assert [row.split() for row in platforms[:2]] == [["linux", "1"], ["linux-container", "1"]]
+
+
+def test_the_settings_may_name_the_list_and_local_needs_no_settings_file(server: Path) -> None:
+    named = server.parent / "my-list"
+    named.write_text(f"{C}\n", encoding="utf-8")
+    settings = server.parent.parent / "secrets" / "settings"
+    settings.write_text(f"USAGE_IGNORE={named}\n", encoding="utf-8")
+    assert lines(report(server))[-1] == "2 requests came from 1 number of the ignore list"
+    settings.unlink()
+    out = lines(report(server))
+    assert out[-1].startswith("(no ignore list at "), "--local goes on without the settings"

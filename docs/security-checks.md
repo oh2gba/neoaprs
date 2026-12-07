@@ -28,7 +28,7 @@ The checks read what git tracks. The developer's own folders in a checkout (scra
 
 ### The access token of the secrets manager
 
-The login of the hosting account is kept in Bitwarden Secrets Manager, and the scripts of `server/` get it with an access token, the first line of a `.secrets` file: whoever has the token has the login. Its form is `0.<the token's id, a UUID>.<about thirty letters and digits>:<a key in base64>`.
+The site's login is kept in Bitwarden Secrets Manager, and the scripts of `server/` get it with an access token kept in a file outside the repository (docs/MAINTAINING.md, "The server's login"): whoever has the token has the login. Its form is `0.<the token's id, a UUID>.<about thirty letters and digits>:<a key in base64>`.
 
 The check `tokens` is what keeps it from GitHub, and it leans on no other program. gitleaks leaves out whole kinds of files by a list of its own (a `package-lock.json`, an `.svg`, a `.pdf`, `node_modules`, its own settings file), does not read a commit's message, and does not read what a merge itself changes; a token in any of those places would pass it. So the script reads for itself, as bytes, everything a push would send:
 

@@ -31,7 +31,7 @@
  *
  * Who may write: an installation whose id the update check (version.php) first saw at least
  * KNOWN_AFTER_SEC ago (private/ids/<hash>), and is not in private/ids/blocked.txt. The key and the pack
- * are in NEO_PRIVATE, outside the web root, put there by server/deploy.sh. The tests define
+ * are in private/keep/ (neo_private), put there by server/deploy.sh. The tests define
  * neo_claude_call, neo_send_mail and neo_kick before this file runs, as stand-ins. */
 declare(strict_types=1);
 
@@ -173,21 +173,31 @@ function neo_env(string $name, string $default): string
     return getenv($name) ?: $default;
 }
 
-/** The folder outside the web root that holds the key and the pack. */
-function neo_private(): string
+/**
+ * The path of FILE of Neo's keep (claude.key, pack.txt): in keep/ beside this file, where server/deploy.sh
+ * puts them, else in a folder of the account's home that holds pack.txt, where an older deploy put them.
+ */
+function neo_private(string $file): string
 {
-    // on the host the folder is in the account's home, beside public_html, which PHP sees at another path than
-    // the web root's; else three folders up from this file (public_html/neo/private/neo.php)
+    $folder = neo_env('NEO_PRIVATE', '');
+    if ($folder !== '') return "$folder/$file";
+    if (is_file(__DIR__ . "/keep/$file")) return __DIR__ . "/keep/$file";
+    // the host may show the web root at another path than the account's home, so the home is asked
+    // first; else it is three folders up from this file
     $homes = [];
     if (function_exists('posix_getpwuid') && function_exists('posix_geteuid')) {
         $user = posix_getpwuid(posix_geteuid());
         if (is_array($user) && is_string($user['dir'] ?? null)) $homes[] = $user['dir'];
     }
-    $homes[] = (string) getenv('HOME');
+    $homes[] = neo_env('HOME', '');
+    $homes[] = dirname(__DIR__, 3);
     foreach ($homes as $home) {
-        if ($home !== '' && @is_dir("$home/neo-private")) return neo_env('NEO_PRIVATE', "$home/neo-private");
+        if ($home === '') continue;
+        foreach (@glob("$home/*/pack.txt") ?: [] as $pack) {
+            if (is_file(dirname($pack) . "/$file")) return dirname($pack) . "/$file";
+        }
     }
-    return neo_env('NEO_PRIVATE', dirname(__DIR__, 3) . '/neo-private');
+    return __DIR__ . "/keep/$file";
 }
 
 /** The chat of a hash as it is served; an empty one when there is none. */
@@ -413,13 +423,13 @@ function neo_request_json(string $pack, string $text): string
 function neo_ask(string $dir, array $item, int $started): array
 {
     if (is_file("$dir/off")) return ['why' => 'switched off'];
-    $file = neo_private() . '/claude.key';
+    $file = neo_private('claude.key');
     $key = trim((string) @file_get_contents($file));
     if ($key === '' || preg_match('/[^\x21-\x7e]/', $key)) {
         $state = !@file_exists($file) ? 'not there' : (!@is_readable($file) ? 'not readable' : ($key === '' ? 'empty' : 'odd characters'));
         return ['why' => "no key ($file $state, open_basedir '" . (string) ini_get('open_basedir') . "')"];
     }
-    $pack = (string) @file_get_contents(neo_private() . '/pack.txt');
+    $pack = (string) @file_get_contents(neo_private('pack.txt'));
     if (trim($pack) === '') return ['why' => 'no pack'];
     $wait = neo_pace_wait($dir, time());
     if ($wait > PACE_WAIT_SEC - (time() - $started)) return ['why' => 'the pace of ' . PACE_CALLS . ' calls a minute'];
