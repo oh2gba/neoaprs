@@ -19,10 +19,10 @@ requires-python = ">=3.13"
 # so its own list may lack GitHub's. sgp4 (MIT, no dependencies) is the orbit model of the map's
 # satellites layer (neoaprs/satellites.py).
 dependencies = [
-    "tornado==6.6.1",
+    "tornado==6.6.2",
     "pydantic==2.14.4",
     "pyserial==3.5",
-    "cryptography==50.0.2",
+    "cryptography==51.0.0",
     "certifi==2026.11.20",
     "sgp4==2.27",
 ]
@@ -69,7 +69,7 @@ dev = [
     "pytest-asyncio==1.5.0",
     "mypy==2.4.1",
     "ruff==0.17.6",
-    "hypothesis==6.170.27",
+    "hypothesis==6.170.28",
     "coverage==7.18.0",
     "pytest-xdist==3.8.0",
     "pytest-randomly==5.1.0",
@@ -86,13 +86,13 @@ pyinstaller = [
 # Planted faults for the critical modules (scripts/mutants, the nightly workflow mutants.yml); not
 # installed by default: `uv sync --frozen --group mutants`.
 mutants = [
-    "mutmut==3.9.0",
+    "mutmut==3.10.0",
 ]
 # The browser suite (tests/browser, `scripts/check --stage browser`): Playwright drives Chromium on
 # the built page, and axe-playwright-python carries axe-core's rules. Its own group, installed by
 # that stage, so neither the program nor the other tools carry it.
 browser = [
-    "playwright==1.65.2",
+    "playwright==1.65.3",
     "axe-playwright-python==0.1.10",
 ]
 
