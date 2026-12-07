@@ -56,7 +56,7 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.type.message": "メッセージ",
   "packets.type.ack": "Ack",
   "packets.type.reject": "拒否",
-  "packets.type.bulletin": "ブレティン",
+  "packets.type.bulletin": "掲示",
   "packets.type.object": "オブジェクト",
   "packets.type.item": "アイテム",
   "packets.type.status": "ステータス",

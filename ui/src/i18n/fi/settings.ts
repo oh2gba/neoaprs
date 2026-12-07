@@ -412,7 +412,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.status_template.name": "Tilaviestin malli",
   "settings.status_template.label": "Teksti",
   "settings.status_template.tip1":
-    "{{freq}} muuttuu radion taajuudeksi ja {{mode}} sen modulaatioksi. Täytettynä enintään {max} merkkiä.",
+    "{{freq}} muuttuu radion taajuudeksi ja {{mode}} sen lähetelajiksi. Täytettynä enintään {max} merkkiä.",
   "settings.status_template.tip2": "Esimerkki: QRV {{freq}} {{mode}} antaa QRV 14.074 MHz USB",
 
   "settings.beacon_interval.name": "Majakkaväli",
@@ -430,7 +430,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.custom": "Oma…",
   "settings.path.custom_label": "Digipeaterit",
   "settings.path.tip1":
-    "Majakkasi, tilasi ja objektisi kulkevat sen mukaan tällä radiolla, samoin Kysy ympäriltä ja Paikallistieto.",
+    "Majakkasi, tilasi ja kohteesi kulkevat sen mukaan tällä radiolla, samoin Kysy ympäriltä ja Paikallistieto.",
   "settings.path.tip2": "Oletus on WIDE2-2 Packetissa sekä WIDE1-1 Mercuryssa, LoRassa ja HF:n Packetissa.",
   "settings.path.tip3": "Vain suoraan, jos kaikki, joiden kanssa puhut, kuulevat sinut suoraan.",
 

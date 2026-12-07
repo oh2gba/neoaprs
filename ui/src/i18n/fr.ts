@@ -1067,13 +1067,13 @@ export const fr: Catalogue = {
 
   "route.direct": "direct",
   "route.via": "via {hops}",
-  "route.via_internet": "via une iGate",
+  "route.via_internet": "via un iGate",
   "route.hop.repeater": "un relais",
   "route.hop.gate": "{call} (internet)",
   "route.unnamed_repeater": "un relais sans nom",
   "route.heard.direct": "{n} en direct",
   "route.heard.via": "{n} via {name}",
-  "route.heard.gated": "{n} via une iGate",
+  "route.heard.gated": "{n} via un iGate",
   "route.best.send_by": "{route} ; envoyer par {path}",
   "route.best.send_direct": "{route} ; envoyer en direct",
   "route.best.unknown_send_by": "{route} ; relais inconnu, envoyer par {path}",
@@ -1085,7 +1085,7 @@ export const fr: Catalogue = {
   "channel.is": "Internet",
   "channel.dummy": "Factice",
   "channel.join": "{first} · {second}",
-  "channel.title.gated": "Entendue sur la radio depuis une iGate, qui l'a prise sur internet",
+  "channel.title.gated": "Entendue sur la radio depuis un iGate, qui l'a prise sur internet",
   "channel.title.is": "Reçue par internet (APRS-IS), pas sur la radio",
   "channel.title.local_info": "Envoyé par {server} quand nous avons demandé les infos locales",
   "channel.title.dummy": "Inventée par la radio factice, qui n'est pas une vraie radio",
@@ -2393,7 +2393,7 @@ export const fr: Catalogue = {
     "Une station lointaine émet : la chute d'eau montre sa trame dans la bande marquée, et le niveau de réception reste dans sa bonne plage.",
   "help.picture.tworadios":
     "Votre radio packet atteint une voiture proche ; votre radio Mercury atteint une station lointaine par un signal qui monte et redescend.",
-  "help.picture.gated": "Un iGate met en l'air un paquet venu d'internet, APRS-IS, et votre radio l'entend.",
+  "help.picture.gated": "Un iGate met sur l'air un paquet venu d'internet, APRS-IS, et votre radio l'entend.",
   "help.picture.dummy":
     "Des stations inventées, dans le cadre en pointillés, entendent votre station et lui répondent.",
   "help.picture.notifications":

@@ -15,8 +15,7 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.list": "オブジェクト",
   "objects.mine": "自分のオブジェクト",
   "objects.about_label": "オブジェクトについて",
-  "objects.about1":
-    "オブジェクトは、局ではないもの(リピーター、集合場所、イベントなど)を示すために地図に置く目印です。",
+  "objects.about1": "オブジェクトは、局ではないもの(レピータ、集合場所、イベントなど)を示すために地図に置く目印です。",
   "objects.about2": "送信している間は、近くにいる全員に見えます。",
   "objects.edit_label": "{name}を編集",
   "objects.delete_title": "削除(電波でキル)",

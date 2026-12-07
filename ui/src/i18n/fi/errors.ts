@@ -37,7 +37,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.update.not_running": "päivityksen latausta ei ole käynnissä",
   "error.sked.rate": "täältä on viime aikoina lisätty liian monta testiä; yritä myöhemmin uudelleen",
   "error.sked.full": "taululla ei ole nyt tilaa uudelle testille",
-  "error.sked.call_full": "tunnuksellasi on jo {max} suunniteltua testiä taululla",
+  "error.sked.call_full": "kutsullasi on jo {max} suunniteltua testiä taululla",
   "error.sked.past": "tuo testi on jo päättynyt",
   "error.sked.far": "tuo testi alkaa yli 30 päivän päästä",
   "error.sked.unreachable": "testitaulua ei tavoitettu juuri nyt; yritä myöhemmin uudelleen",
@@ -167,7 +167,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.status_source":
     "'{value}' ei ole off, text eikä rig (tyhjä: text, jos station/status on asetettu, muuten off)",
   "error.setting.template_field": "{{{field}}} ei ole mallin kenttä (kentät ovat {{freq}} ja {{mode}})",
-  "error.setting.template_long": "{length} merkkiä pitkällä taajuudella ja tilalla on enemmän kuin sallitut {max}",
+  "error.setting.template_long":
+    "{length} merkkiä pitkällä taajuudella ja lähetelajilla on enemmän kuin sallitut {max}",
   "error.setting.tnc_char": "'{char}' on merkki, jonka TNC tulkitsee komennoksi, eikä sitä saa olla siinä",
   "error.setting.too_long": "{length} merkkiä on enemmän kuin sallitut {max}",
   "error.setting.unknown": "tällaista asetusta ei ole (asetukset ovat {settings})",

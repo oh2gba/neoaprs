@@ -10,9 +10,9 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.gateways.first": "Eerste radio",
   "digipeater.gateways.second": "Tweede radio",
   "digipeater.wide.caution":
-    "Breed is bedoeld voor een station met een heel goed bereik: een hoge antenne en een wijds uitzicht.",
-  "digipeater.wide.keep": "Breed houden",
-  "digipeater.wide.back": "Terug naar Opvulling",
+    "Wide is bedoeld voor een station met een heel goed bereik: een hoge antenne en een wijds uitzicht.",
+  "digipeater.wide.keep": "Wide houden",
+  "digipeater.wide.back": "Terug naar Fill-in",
   "digipeater.log.title": "Herhaald en doorgegeven",
   "digipeater.log.card_label": "Kaart van herhaald en doorgegeven",
   "digipeater.log.empty": "Nog niets herhaald of doorgegeven.",

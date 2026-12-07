@@ -158,7 +158,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "pathbuilder.direct": "Direct",
   "pathbuilder.default": "Standaard",
   "pathbuilder.path": "PATH",
-  "pathbuilder.fill": "Opvul-digipeater",
+  "pathbuilder.fill": "Fill-in-digipeater",
   "pathbuilder.wide": "Wide-digipeater",
   "pathbuilder.tip1": "De PATH bepaalt welke digipeaters je pakket mogen herhalen, en hoe vaak.",
   "pathbuilder.tip2":
@@ -170,7 +170,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "pathbuilder.masterclass": "Masterclass: de PATH",
   "pathbuilder.drawing_label": "Hoe het pakket reist",
   "pathbuilder.station": "station",
-  "pathbuilder.role.fill": "opvul",
+  "pathbuilder.role.fill": "fill-in",
   "pathbuilder.role.wide": "wide",
   "pathbuilder.role.named": "digipeater",
   "pathbuilder.many": "{n} hops worden afgeraden",

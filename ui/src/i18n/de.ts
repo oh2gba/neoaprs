@@ -323,7 +323,7 @@ export const de: Catalogue = {
     "{port} ist der eingehende Bluetooth-Port des Computers: den anderen Port des Geräts wählen",
   "error.radio.write_timeout": "das Gerät hat die Daten nicht binnen {seconds} s angenommen",
   "error.radio.settling": "der TNC startet neu in den KISS-Modus",
-  "error.radio.not_taken": "der TNC hat den Rahmen nicht angenommen",
+  "error.radio.not_taken": "der TNC hat den Frame nicht angenommen",
   "error.radio.command_mode": "der TNC ist im Befehlsmodus (KISS ON wird erneut gesendet)",
   "error.radio.checking": "der TNC prüft, ob das Funkgerät da ist",
   "error.radio.channel_busy": "der Kanal ist belegt",
@@ -491,7 +491,7 @@ export const de: Catalogue = {
   "chain.not_heard_beyond": "hier nicht gehört: außerhalb dessen, was diese Station hören kann",
   "chain.not_heard": "nicht gehört",
   "chain.copy_back": "eine Kopie kam über das Internet zurück, von {by}",
-  "chain.mail_unconfirmed": "gesendet, nicht bestätigt: die Quittung des Gateways erreicht uns nur über einen iGate",
+  "chain.mail_unconfirmed": "gesendet, nicht bestätigt: die Quittung des Gateways erreicht uns nur über ein iGate",
   "chain.no_ack_after": "keine Quittung nach diesem Versuch",
   "chain.waiting_for_ack": "wartet auf die Quittung",
 
@@ -522,23 +522,22 @@ export const de: Catalogue = {
   "pathbuilder.wide": "Weitbereich-Digipeater",
   "pathbuilder.tip1": "Der PATH sagt, welche Digipeater dein Paket wiederholen dürfen und wie oft.",
   "pathbuilder.tip2":
-    "Lückenfüller-Digipeater: WIDE1-1, ein Sprung über einen Digipeater in deiner Nähe. Er steht zuerst, und nur einmal.",
+    "Lückenfüller-Digipeater: WIDE1-1, ein Hop über einen Digipeater in deiner Nähe. Er steht zuerst, und nur einmal.",
   "pathbuilder.tip3":
-    "Weitbereich-Digipeater: WIDE2-N, N ist die Zahl der übrigen Sprünge; jeder Digipeater, der es wiederholt, zieht eins ab.",
-  "pathbuilder.tip4":
-    "Genannte Digipeater stehen vor den allgemeinen Aliasen. Zwei Sprünge insgesamt reichen weit genug.",
+    "Weitbereich-Digipeater: WIDE2-N, N ist die Zahl der übrigen Hops; jeder Digipeater, der es wiederholt, zieht eins ab.",
+  "pathbuilder.tip4": "Genannte Digipeater stehen vor den allgemeinen Aliasen. Zwei Hops insgesamt reichen weit genug.",
   "pathbuilder.masterclass": "Masterclass: der PATH",
   "pathbuilder.drawing_label": "Wie das Paket läuft",
   "pathbuilder.station": "Station",
   "pathbuilder.role.fill": "Lückenfüller",
   "pathbuilder.role.wide": "Weitbereich",
   "pathbuilder.role.named": "Digipeater",
-  "pathbuilder.many": "{n} Sprünge werden nicht empfohlen",
+  "pathbuilder.many": "{n} Hops werden nicht empfohlen",
   "pathbuilder.twice": "{call} ist doppelt genannt",
   "pathbuilder.own": "{call} ist dein eigenes Rufzeichen",
   "pathbuilder.as_it_comes": "Wie seine Pakete kommen",
   "pathbuilder.remove": "{call} entfernen",
-  "pathbuilder.count": { one: "{n} Sprung", other: "{n} Sprünge" },
+  "pathbuilder.count": { one: "{n} Hop", other: "{n} Hops" },
   "pathbuilder.never": "{word} geht nie auf Sendung",
   "pathbuilder.no_call": "{word} ist weder Rufzeichen noch Alias",
   "pathbuilder.too_many": "Ein PATH hat höchstens {max} Elemente",
@@ -614,7 +613,7 @@ export const de: Catalogue = {
   "bulletins.empty": "Nichts auf der Tafel.",
   "bulletins.about_label": "Über Bulletins",
   "bulletins.about1": "Ein Bulletin ist eine Nachricht an alle und steht auf der Tafel jeder Station.",
-  "bulletins.about2": "Nutze es für Netzzeiten, Veranstaltungen, Warnungen.",
+  "bulletins.about2": "Nutze es für Rundenzeiten, Veranstaltungen, Warnungen.",
   "bulletins.delete_title": "Löschen (nicht mehr senden)",
   "bulletins.delete_own": "Unser Bulletin {slot} löschen",
   "bulletins.delete": "Das Bulletin {slot} von {sender} löschen",
@@ -1068,13 +1067,13 @@ export const de: Catalogue = {
 
   "route.direct": "direkt",
   "route.via": "über {hops}",
-  "route.via_internet": "über einen iGate",
+  "route.via_internet": "über ein iGate",
   "route.hop.repeater": "ein Repeater",
   "route.hop.gate": "{call} (Internet)",
   "route.unnamed_repeater": "ein unbenannter Repeater",
   "route.heard.direct": "{n} direkt",
   "route.heard.via": "{n} über {name}",
-  "route.heard.gated": "{n} über einen iGate",
+  "route.heard.gated": "{n} über ein iGate",
   "route.best.send_by": "{route}; senden über {path}",
   "route.best.send_direct": "{route}; direkt senden",
   "route.best.unknown_send_by": "{route}; unbekannter Repeater, senden über {path}",
@@ -1086,7 +1085,7 @@ export const de: Catalogue = {
   "channel.is": "Internet",
   "channel.dummy": "Dummy",
   "channel.join": "{first} · {second}",
-  "channel.title.gated": "Über Funk von einem iGate gehört, der es aus dem Internet geholt hat",
+  "channel.title.gated": "Über Funk von einem iGate gehört, das es aus dem Internet geholt hat",
   "channel.title.is": "Über das Internet empfangen (APRS-IS), nicht über Funk",
   "channel.title.local_info": "Von {server} auf unsere Anfrage nach Ortsinfo gesendet",
   "channel.title.dummy": "Vom Dummy-Funkgerät erfunden, das kein echtes Funkgerät ist",
@@ -1351,7 +1350,7 @@ export const de: Catalogue = {
   "digipeater.log.path_in": "Pfad empfangen",
   "digipeater.log.path_out": "Pfad gesendet",
   "digipeater.reason.trapped":
-    "Sein Pfad verlangte {hops} Sprünge: einmal weitergesendet, ohne Sprünge für die nächste Station",
+    "Sein Pfad verlangte {hops} Hops: einmal weitergesendet, ohne Hops für die nächste Station",
   "digipeater.reason.internet": "Nicht weitergesendet: es kam aus dem Internet",
   "digipeater.reason.duplicate": "Nicht weitergesendet: dasselbe Paket wurde vor {sec} s gehört oder gesendet",
   "digipeater.reason.position_soon":
@@ -1941,7 +1940,7 @@ export const de: Catalogue = {
   "settings.digipeater.tip1":
     "Lückenfüller, oder ein Häkchen, wiederholt Pakete, die WIDE1-1 oder dein Rufzeichen verlangen: für nahe Stationen ohne Digipeater.",
   "settings.digipeater.tip2":
-    "Weitbereich wiederholt auch WIDE2-1 und die späteren Sprünge. Lass ihn deaktiviert, außer dein Standort ist schlecht abgedeckt.",
+    "Weitbereich wiederholt auch WIDE2-1 und die späteren Hops. Lass ihn deaktiviert, außer dein Standort ist schlecht abgedeckt.",
   "settings.digipeater.off": "Deaktiviert",
   "settings.digipeater.fillin": "Lückenfüller",
   "settings.digipeater.wide": "Weitbereich",
@@ -2153,7 +2152,7 @@ export const de: Catalogue = {
   "settings.tnc.listening": "Hört zu",
   "settings.tnc.snr": "SNR {db} dB",
   "settings.tnc.dummy_hf":
-    "Dummy-Mercury-Funkgerät: erfundene ferne Stationen, deine Rahmen über die Lautsprecher, nichts geht auf Sendung",
+    "Dummy-Mercury-Funkgerät: erfundene ferne Stationen, deine Frames über die Lautsprecher, nichts geht auf Sendung",
   "settings.tnc.no_packet": "Noch kein Paket",
   "settings.tnc.last_packet": "Letztes Paket vor {span}",
   "settings.radio.damaged": { one: "{n} beschädigter Frame", other: "{n} beschädigte Frames" },
@@ -2483,7 +2482,7 @@ export const de: Catalogue = {
   "help.picture.beacon":
     "Deine Station sendet ihre Position in gewissen Abständen und erscheint auf der Karte der anderen.",
   "help.picture.path":
-    "Dein Paket geht mit WIDE1-1,WIDE2-1 hinaus: Zuerst wiederholt es ein Fill-in-Digipeater in der Nähe, dann ein Weitbereichs-Digipeater.",
+    "Dein Paket geht mit WIDE1-1,WIDE2-1 hinaus: Zuerst wiederholt es ein Lückenfüller-Digipeater in der Nähe, dann ein Weitbereich-Digipeater.",
   "help.picture.status": "Dein Status, QRV 145.500, steht auf der Karte der anderen unter deiner Station.",
   "help.picture.range":
     "Ein Auto in der Reichweite des Digipeaters erreicht ihn, und er wiederholt das Paket zu einer anderen Station in seiner Reichweite.",
@@ -2501,7 +2500,7 @@ export const de: Catalogue = {
     "Eine Karte mit der Station in der Mitte: Die Detailkarte reicht bis zum Kreis um sie, die Weltkarte für den Rest.",
   "help.picture.position": "Ein GPS gibt deinem Auto seine Position, und die Baken folgen ihm unterwegs.",
   "help.picture.digipeater":
-    "Ein Auto sendet mit WIDE1-1 im Pfad; deine Station wiederholt es mit deinem Rufzeichen dort, und der Weitbereichs-Digipeater sendet es weiter.",
+    "Ein Auto sendet mit WIDE1-1 im Pfad; deine Station wiederholt es mit deinem Rufzeichen dort, und der Weitbereich-Digipeater sendet es weiter.",
   "help.picture.logs": "Eine Protokolldatei, die als Anhang in einer E-Mail verschickt wird.",
   "help.picture.beaconoff": "Deine Station sendet eine Bake, wartet immer gleich lange und sendet dann die nächste.",
   "help.picture.internet":

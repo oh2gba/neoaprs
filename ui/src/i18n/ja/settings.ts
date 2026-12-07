@@ -397,7 +397,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.status_template.name": "ステータスのテンプレート",
   "settings.status_template.label": "テキスト",
   "settings.status_template.tip1":
-    "{{freq}} は無線機の周波数、{{mode}} は電波型式に置き換わります。置き換え後で最大{max}文字。",
+    "{{freq}} は無線機の周波数、{{mode}} はモードに置き換わります。置き換え後で最大{max}文字。",
   "settings.status_template.tip2": "例: QRV {{freq}} {{mode}} は QRV 14.074 MHz USB になります",
 
   "settings.beacon_interval.name": "ビーコンの間隔",
@@ -466,7 +466,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tnc.dummy_pill": "ダミー",
   "settings.tnc.dummy": "ダミー無線機：作り物のトラフィック、電波は出ません",
   "settings.tnc.transmitting": "送信中…",
-  "settings.tnc.busy": "チャネル使用中、待機",
+  "settings.tnc.busy": "チャンネル使用中、待機",
   "settings.tnc.tuning": "チューン中…",
   "settings.tnc.keyed": "送信状態",
   "settings.tnc.listening": "受信待機",

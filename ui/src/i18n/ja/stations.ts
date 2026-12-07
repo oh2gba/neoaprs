@@ -168,7 +168,7 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.table.forget_all_sure": "本当にすべて消去しますか?",
   "station.table.forget_all_label": "「すべて消去」について",
   "station.table.forget_tip":
-    "受信したすべての局とそのパケットを削除し、最初からやり直します。自局、オブジェクト、ブレティン、メッセージ、設定、地図は残ります。",
+    "受信したすべての局とそのパケットを削除し、最初からやり直します。自局、オブジェクト、掲示、メッセージ、設定、地図は残ります。",
   "station.table.count": { other: "{n}局中{shown}局" },
 
   "station.menu.label": "{call}の操作",

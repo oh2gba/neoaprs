@@ -25,10 +25,10 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.what.ack": "Kuittaus",
   "digipeater.what.reject": "Hylkäys",
   "digipeater.what.bulletin": "Tiedote",
-  "digipeater.log.path_in": "Kuultu reitti",
-  "digipeater.log.path_out": "Lähetetty reitti",
+  "digipeater.log.path_in": "Kuultu polku",
+  "digipeater.log.path_out": "Lähetetty polku",
   "digipeater.reason.trapped":
-    "Sen reitti pyysi {hops} hyppyä: välitetty kerran, eikä seuraavalle asemalle jäänyt hyppyjä",
+    "Sen polku pyysi {hops} hyppyä: välitetty kerran, eikä seuraavalle asemalle jäänyt hyppyjä",
   "digipeater.reason.internet": "Ei välitetty: se tuli internetistä",
   "digipeater.reason.duplicate": "Ei välitetty: sama paketti kuultiin tai lähetettiin {sec} s sitten",
   "digipeater.reason.position_soon":
@@ -42,7 +42,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.kind_soon_telemetry":
     "Ei välitetty: sen telemetria välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_object":
-    "Ei välitetty: tämä objekti välitettiin {minutes} min sitten (yksi {every} min välein)",
+    "Ei välitetty: tämä kohde välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_item":
     "Ei välitetty: tämä kohde välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_other":

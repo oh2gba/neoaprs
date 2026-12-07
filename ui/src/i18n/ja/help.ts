@@ -7,7 +7,7 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copy": "コピー",
   "help.copied": "コピーしました",
   "help.me": "この局",
-  "help.picture.object": "自局がオブジェクト(周波数付きのリピーター)を送ると、近くの局の地図に表示されます。",
+  "help.picture.object": "自局がオブジェクト(周波数付きのレピータ)を送ると、近くの局の地図に表示されます。",
   "help.picture.bulletin": "自局が掲示(BLN1)を送ると、それを受信したすべての局の掲示板に表示されます。",
   "help.picture.bulletingroup":
     "自局がグループ掲示(BLN3HAMS)を送ると、グループHAMSをフォローしている局の掲示板に表示されます。",
@@ -44,7 +44,7 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.encrypt":
     "自局と相手の局は互いの鍵を持っています。メッセージは鍵をかけて送られ、相手の局がそれを読みます。",
   "help.picture.qru":
-    "自局がローカル情報を問い合わせると、近くのサーバー局がそのオブジェクト(リピーターとイベント)で答えます。",
+    "自局がローカル情報を問い合わせると、近くのサーバー局がそのオブジェクト(レピータとイベント)で答えます。",
   "help.not_copied": "コピーできませんでした",
 
   "help.install.label": "アプリ",

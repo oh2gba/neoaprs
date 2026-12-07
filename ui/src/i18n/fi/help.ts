@@ -15,7 +15,7 @@ export const help: Record<keyof typeof source, Message> = {
     "Asemasi lähettää ryhmätiedotteen, BLN3HAMS, ja se näkyy HAMS-ryhmää seuraavien asemien ilmoitustaululla.",
   "help.picture.beacon": "Asemasi lähettää sijaintinsa aina välillä ja näkyy muiden kartalla.",
   "help.picture.path":
-    "Pakettisi lähtee reitillä WIDE1-1,WIDE2-1: ensin lähellä oleva täydentävä digipeateri toistaa sen, sitten laajan alueen digipeateri.",
+    "Pakettisi lähtee polulla WIDE1-1,WIDE2-1: ensin lähellä oleva täydentävä digipeateri toistaa sen, sitten laajan alueen digipeateri.",
   "help.picture.status": "Tilasi, QRV 145.500, näkyy asemasi alla muiden kartalla.",
   "help.picture.range":
     "Digipeaterin kantaman sisällä oleva auto tavoittaa sen, ja digipeateri toistaa paketin toiselle kantamansa asemalle.",
@@ -32,7 +32,7 @@ export const help: Record<keyof typeof source, Message> = {
     "Kartta, jonka keskellä on asema: tarkka kartta ulottuu sen ympärillä olevaan ympyrään, maailmankartta loppuun.",
   "help.picture.position": "GPS antaa autollesi sen sijainnin, ja majakat seuraavat sitä matkan varrella.",
   "help.picture.digipeater":
-    "Auto lähettää WIDE1-1 reitissään; asemasi toistaa sen kutsullasi sen tilalla, ja laajan alueen digipeateri vie sen eteenpäin.",
+    "Auto lähettää WIDE1-1 polussaan; asemasi toistaa sen kutsullasi sen tilalla, ja laajan alueen digipeateri vie sen eteenpäin.",
   "help.picture.logs": "Lokitiedosto, joka lähtee liitteenä sähköpostissa.",
   "help.picture.beaconoff": "Asemasi lähettää majakan, odottaa aina yhtä kauan ja lähettää seuraavan.",
   "help.picture.internet":

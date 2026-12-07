@@ -285,12 +285,12 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.tip_label": "Wat de digipeater doet",
   "settings.digipeater.tip1":
-    "Opvulling, of een vinkje, herhaalt een pakket dat om WIDE1-1 of om je roepnaam vraagt: voor stations in de buurt die geen digipeater halen.",
+    "Fill-in, of een vinkje, herhaalt een pakket dat om WIDE1-1 of om je roepnaam vraagt: voor stations in de buurt die geen digipeater halen.",
   "settings.digipeater.tip2":
-    "Breed herhaalt ook WIDE2-1 en de hops daarna. Laat dit uit, tenzij je plek een slechte dekking heeft.",
+    "Wide herhaalt ook WIDE2-1 en de hops daarna. Laat dit uit, tenzij je plek een slechte dekking heeft.",
   "settings.digipeater.off": "Uit",
-  "settings.digipeater.fillin": "Opvulling",
-  "settings.digipeater.wide": "Breed",
+  "settings.digipeater.fillin": "Fill-in",
+  "settings.digipeater.wide": "Wide",
 
   "settings.igate.name": "Internetstations",
   "settings.enable.label": "Inschakelen",
@@ -523,7 +523,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.pair.explain.picture":
     "Een station op {first} zendt met {call} in zijn pad: jouw station {call} zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
   "settings.pair.explain.line1":
-    "Een pakket met jouw call {call} in het pad gaat één keer over naar de andere radio. Dat werkt in beide richtingen.",
+    "Een pakket met jouw roepnaam {call} in het pad gaat één keer over naar de andere radio. Dat werkt in beide richtingen.",
   "settings.pair.explain.line2": "Een positie, een status, een bericht of een ack gaat over.",
   "settings.tnc.searching": "Radio zoeken…",
   "settings.tnc.connecting": "Verbinden…",
@@ -557,7 +557,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tnc.hf.sound_card_in_use": "De geluidskaart wordt door een ander programma gebruikt",
   "settings.tnc.hf.no_answer": "Het Mercury-programma antwoordt niet",
   "settings.tnc.hf.keying_missing": "De PTT-poort is er niet",
-  "settings.tnc.hf.ports_taken": "Een ander programma gebruikt de poorten van de modem al",
+  "settings.tnc.hf.ports_taken": "Een ander programma gebruikt de poorten van het modem al",
   "settings.tnc.counts": {
     one: "{n} pakket gehoord, {bytes_in} ontvangen, {bytes_out} verzonden, {digipeated} herhaald",
     other: "{n} pakketten gehoord, {bytes_in} ontvangen, {bytes_out} verzonden, {digipeated} herhaald",
