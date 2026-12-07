@@ -54,6 +54,12 @@ fieldset.composebox {
   flex-direction: column;
   gap: 6px;
 }
+/* suggestions open upward where the line is at the bottom (a chat, Bulletins); Email's box is on top */
+.composebar:not(.mailform) .suggestions {
+  top: auto;
+  bottom: 100%;
+  margin: 0 0 2px;
+}
 .composebar-foot {
   display: flex;
   flex: none;

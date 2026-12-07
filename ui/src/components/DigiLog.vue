@@ -38,6 +38,8 @@ let pointed = false;
 /** What scrolls: the card's body in the card, the list itself in the tab. */
 const scroller = computed(() => root.value?.closest<HTMLElement>(".scroll") ?? root.value);
 useToNewest(scroller, shown, { keepReading: true, rows: () => body.value });
+// scrolling by itself (the card), it takes the keyboard
+const own = computed(() => scroller.value === root.value);
 
 watch(live, (rows) => {
   if (!pointed) shown.value = rows;
@@ -78,7 +80,12 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <div ref="root" class="digilog-wrap">
+  <div
+    ref="root"
+    class="digilog-wrap"
+    :tabindex="own ? 0 : undefined"
+    :aria-label="own ? t('digipeater.log.title') : undefined"
+  >
     <table role="table" class="grid digilog" :class="{ stacked }" data-allow-tag>
       <thead role="rowgroup" :class="{ 'sr-only': stacked }">
         <tr role="row">
