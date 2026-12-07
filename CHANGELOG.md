@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.41.0
+
+- **Sked:** the test board is back, above the chat: plan a test, join one, see the past ones; times follow the UTC setting.
+- [HG7WHD] **Radio menu:** the menu and its frequency list fit their words.
+- **Nearby, Statistics:** Nearby without the explaining lines; the sections of Statistics fold like the others.
+- **Neo:** a reply the developer writes himself shows under his call.
+- **Languages:** the words radio amateurs use, in eight languages.
+
 ## 0.40.4
 
 - Fixes.
