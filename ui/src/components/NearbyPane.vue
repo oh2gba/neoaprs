@@ -37,28 +37,24 @@ const sections = computed(() => [
   {
     id: "digipeaters",
     title: t("nearby.digipeaters"),
-    help: t("nearby.digipeaters_help"),
     tip: { label: t("nearby.digipeaters_tip_label"), text: t("nearby.digipeaters_tip"), picture: "range" as const },
     items: digis.value.map((d: Digipeater): NearbyItem => ({ call: d.call, row: d.row, lines: digipeaterLines(d) })),
   },
   {
     id: "voice",
     title: t("nearby.voice"),
-    help: t("nearby.voice_help"),
     tip: null,
     items: itemsOf(voiceRows(rows.value), voiceLines),
   },
   {
     id: "igates",
     title: t("nearby.igates"),
-    help: t("nearby.igates_help"),
     tip: { label: t("nearby.igates_tip_label"), text: t("nearby.igates_tip"), picture: "igate" as const },
     items: itemsOf(gateRows(rows.value), gateLines),
   },
   {
     id: "direct",
     title: t("nearby.direct"),
-    help: t("nearby.direct_help"),
     tip: null,
     items: itemsOf(directRows(rows.value), (row) => directLines(row, now.value)),
   },
@@ -76,7 +72,6 @@ const sections = computed(() => [
         }}</InfoTip>
         <span class="boxcount">{{ section.items.length }}</span>
       </legend>
-      <p class="muted nearby-help">{{ section.help }}</p>
       <p v-if="section.items.length === 0" class="empty nearby-empty">{{ t("nearby.none_yet") }}</p>
       <NearbyTable
         v-else

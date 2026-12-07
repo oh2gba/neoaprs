@@ -37,10 +37,7 @@ export function generalWait(
 }
 
 export interface AskLines {
-  /**
-   * what was asked, when, by what path and where answers arrive; before a query, what Ask
-   * does; or a refusal
-   */
+  /** what was asked, when, by what path and where answers arrive; "" before a query; or a refusal */
   line: string;
   /** the first line's hover: the query and the whole path, RFONLY included */
   title: string;
@@ -65,7 +62,7 @@ export function askLines(state: GeneralState | null, refusal: string, nowMs: num
       count: "",
       countTitle: "",
     };
-  if (latest === undefined) return { line: t("nearby.ask_help"), title: "", refused: false, count: "", countTitle: "" };
+  if (latest === undefined) return { line: "", title: "", refused: false, count: "", countTitle: "" };
   const hops = (latest.path ?? []).filter((hop) => hop !== RF_ONLY);
   const time = hourMinuteText(latest.at);
   const n = latest.new.length;

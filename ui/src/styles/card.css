@@ -266,21 +266,6 @@
 :is(.statscard, .packetscard, .monitorcard, .digilogcard).movable .card-head button {
   cursor: pointer;
 }
-.stats-section {
-  margin: 8px 10px 0;
-  padding-top: 6px;
-  border-top: 1px solid var(--border);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-/* the first section has no line above it when nothing precedes it; under the graph it has one */
-.stats-fold:first-child > summary.stats-section {
-  margin-top: 2px;
-  border-top: 0;
-}
 .statscard .card-fields dd {
   font-variant-numeric: tabular-nums;
 }

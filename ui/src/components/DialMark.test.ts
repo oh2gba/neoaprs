@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
@@ -407,5 +409,13 @@ describe("the menu of a radio's mark while the radio and the board change", () =
     expect(forms({ hz: 14_107_030, stale: true })).toEqual(plain);
     expect(forms({ hz: 14_107_030, mode: "USB", mode_warns: true })).toEqual(plain);
     expect(forms({ hz: 14_107_000, pending_hz: 14_107_030 })).toEqual(plain);
+  });
+
+  it("is as wide as its longest entry wherever it opens, and Other's word starts where the frequencies do", () => {
+    expect(cssRule(".ctxmenu")).toMatch(/width:\s*max-content/);
+    const scoped = readFileSync(resolve(__dirname, "DialMenu.vue"), "utf8").split("<style scoped>")[1] ?? "";
+    const other = /\.dialother \{([^}]*)\}/.exec(scoped)?.[1] ?? "";
+    expect(other).toMatch(/padding:\s*2px 12px/);
+    expect(other).not.toMatch(/gap:/);
   });
 });

@@ -111,12 +111,9 @@ describe("Ask around in the Nearby tab", () => {
     expect(sent(daemon)).toEqual([]);
   });
 
-  it("keeps two quiet lines whatever they say: what Ask does before a query, then what was asked, when and by what path, and who spoke after it", async () => {
+  it("keeps two quiet lines whatever they say: empty before a query, then what was asked, when and by what path, and who spoke after it", async () => {
     const { wrapper, daemon } = make();
-    expect(lines(wrapper).map((l) => l.text())).toEqual([
-      "Asks the stations in radio range to make themselves known.",
-      "",
-    ]);
+    expect(lines(wrapper).map((l) => l.text())).toEqual(["", ""]);
     const at = ago(20);
     const time = clockText(at).slice(0, 5);
     await tell(daemon, { general: general(askedOf({ at })) });

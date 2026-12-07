@@ -2,12 +2,12 @@
 // The statistics card over the map, opened from the map menu: a graph of packets heard per hour
 // over the last day (`packet_stats`, asked when the card opens and every minute; TrendChart
 // draws it; an empty frame until the first answer so nothing moves), each bar split into the
-// radios and the internet. Below are counts (lib/stats.ts, lib/packetstats.ts) in foldable
-// sections: stations, reach, packets, each radio over the last day (with its bar colour), sent,
-// forwarded, and radios since the daemon started. Folded sections and whether the card is open
-// are remembered by the browser (composables/useAppShell.ts). It sits at the bottom right of
-// the map; Esc and its cross close it. On a tablet or desktop (`movable`) its head drags it
-// over the map, or Alt with the arrow keys moves it; the position is remembered too
+// radios and the internet. Below are counts (lib/stats.ts, lib/packetstats.ts) in sections that
+// fold as the station card's Details does: stations, reach, packets, each radio over the last day
+// (with its bar colour), sent, forwarded, and radios since the daemon started. Folded sections and
+// whether the card is open are remembered by the browser (composables/useAppShell.ts). It sits at
+// the bottom right of the map; Esc and its cross close it. On a tablet or desktop (`movable`) its
+// head drags it over the map, or Alt with the arrow keys moves it; the position is remembered too
 // (composables/useFreeDrag.ts). On a phone it is a card at the bottom like the station's.
 import { computed, onMounted, ref, watch } from "vue";
 import DisclosureBox from "@/components/DisclosureBox.vue";
@@ -108,8 +108,7 @@ watch(
         v-for="section in sections"
         :key="section.title"
         plain
-        class="stats-fold"
-        summary-class="stats-section"
+        class="more card-details stats-fold"
         :title="t(section.title)"
         :open="!folded.has(section.title)"
         @folded="(open) => fold(section.title, open)"

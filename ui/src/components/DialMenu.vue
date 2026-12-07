@@ -227,12 +227,15 @@ function press(what: SendWhat): void {
 .dialmode {
   margin-left: auto;
 }
+/* Other's word starts where the frequencies do: no gap after the mark's column */
 .dialother {
   display: flex;
   align-items: center;
-  gap: 6px;
   min-height: 32px;
   padding: 2px 12px;
+}
+.dialother .input {
+  margin: 0 6px;
 }
 .dialother.checked > .ctxmenu-mark {
   visibility: visible;

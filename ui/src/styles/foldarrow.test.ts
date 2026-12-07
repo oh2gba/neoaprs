@@ -19,9 +19,6 @@ describe("the arrow of a fold", () => {
   it("is never the browser's marker", () => {
     expect(cssRule("summary")).toMatch(/list-style:\s*none/);
     expect(cssRule("summary::-webkit-details-marker")).toMatch(/display:\s*none/);
-    expect(selectorsSetting("display").filter((selector) => selector.includes("summary"))).not.toContain(
-      ".stats-fold > summary.stats-section",
-    );
     expect(selectorsSetting("list-style").filter((selector) => /summary/.test(selector))).toEqual(["summary"]);
   });
 

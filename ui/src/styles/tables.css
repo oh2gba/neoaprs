@@ -442,10 +442,12 @@
 
 /* the page's menus that open where the pointer is (a Stations row, a call or text to copy, the map,
    the monitor card: right-click, long press, the menu key): at the pointer, over everything, kept
-   in the window */
+   in the window. As wide as its longest entry wherever it opens: near the window's edge a menu
+   sized to the room left would wrap or cut its words, and keep that width when moved in */
 .ctxmenu {
   position: fixed;
   z-index: 30;
+  width: max-content;
   min-width: 210px;
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);
@@ -486,9 +488,9 @@
   margin: 4px 2px;
   background: var(--border);
 }
-/* a group of choices in a menu (the monitor card's speed, components/MonitorMenu.vue): its title in
-   the look of the statistics card's sections, and every item with room for the check mark, shown
-   on the one that is on, so that choosing moves no word */
+/* a group of choices in a menu (the monitor card's speed, components/MonitorMenu.vue): its title small
+   and quiet, and every item with room for the check mark, shown on the one that is on, so that
+   choosing moves no word */
 .ctxmenu-title {
   padding: 5px 12px 2px;
   font-size: 12px;

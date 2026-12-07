@@ -26,7 +26,7 @@ describe("StatsCard", () => {
       attachTo: document.body,
     });
     expect(wrapper.find(".card-head strong").text()).toBe("Statistics");
-    expect(wrapper.findAll("summary.stats-section").map((h) => h.text())).toEqual([
+    expect(wrapper.findAll("details.stats-fold > summary").map((h) => h.text())).toEqual([
       "Stations",
       "Reach",
       "Packets",
