@@ -326,6 +326,24 @@ def _name_radios(base: Config, config: Config, keys: Iterable[str]) -> None:
             raise no_radio(key, chosen, config.radios)
 
 
+def _log_changes(before: Config, after: Config, own: Iterable[str]) -> None:
+    old, new = before.to_data(), after.to_data()
+    for key in before.changed(after):
+        log.info("settings: %s = %s (was %s)", key, shown(key, new[key]), shown(key, old[key]))
+    for key in own:
+        id, field = radio_key_of(key) or (0, "")
+        was, now = before.radio(id), after.radio(id)
+        if was is not None and now is not None and was.settings.get(field) != now.settings.get(field):
+            default = getattr(kind_field(was.kind, field), "default", "")
+            log.info(
+                "settings: %s = %s (was %s)",
+                key,
+                shown(key, now.settings.get(field, default)),
+                shown(key, was.settings.get(field, default)),
+            )
+    log_pair_changes(before, after)
+
+
 @command(SetConfig)
 async def set_config(ctx: Ctx, cmd: SetConfig) -> None:
     # Every value is checked before anything is stored, then all is stored in one write.
@@ -338,6 +356,8 @@ async def set_config(ctx: Ctx, cmd: SetConfig) -> None:
         before = base
         refuse_flat(flat, base)
         after = with_pairs(base, with_radio_values(Config.checked(base, flat), own), pairs)
+        if any(key.endswith("/power_w") for key in own) and (refusal := after.comment_refusal()):
+            raise refusal
         _name_radios(base, after, flat)
         refuse_held(base, after, ctx.ctl.radios.claims)
         refuse_from_afar(
@@ -365,21 +385,7 @@ async def set_config(ctx: Ctx, cmd: SetConfig) -> None:
             "set_config: the settings could not be stored (the database would not take them); nothing changed",
             "setting.not_stored",
         )
-    old, new = before.to_data(), after.to_data()
-    for key in before.changed(after):
-        log.info("settings: %s = %s (was %s)", key, shown(key, new[key]), shown(key, old[key]))
-    for key in own:
-        id, field = radio_key_of(key) or (0, "")
-        was, now = before.radio(id), after.radio(id)
-        if was is not None and now is not None and was.settings.get(field) != now.settings.get(field):
-            default = getattr(kind_field(was.kind, field), "default", "")
-            log.info(
-                "settings: %s = %s (was %s)",
-                key,
-                shown(key, now.settings.get(field, default)),
-                shown(key, was.settings.get(field, default)),
-            )
-    log_pair_changes(before, after)
+    _log_changes(before, after, own)
     if "map/ships_key" in flat:
         ctx.ctl.layers.key_saved()
     if cmd.id is not None:

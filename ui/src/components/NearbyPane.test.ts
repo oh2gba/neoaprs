@@ -1,4 +1,5 @@
 import { mount } from "@vue/test-utils";
+import { readExplain } from "@/test/explain";
 import { beforeEach, describe, expect, it } from "vitest";
 import NearbyPane from "@/components/NearbyPane.vue";
 import { takeUnits } from "@/lib/units";
@@ -88,17 +89,20 @@ describe("NearbyPane", () => {
     expect(wrapper.find(".nearbypane > section").exists()).toBe(false);
   });
 
-  it("has an (i) beside the Digipeaters heading that says what the range is, with a picture of a digipeater and its circle", async () => {
+  it("has an (i) beside each list's heading that opens what the list holds, with a picture", async () => {
     const { wrapper } = make();
-    const head = section(wrapper, "Digipeaters")?.find(".nearby-head");
-    await head?.find("button.info-toggle").trigger("click");
-    expect(head?.find(".info-text").text()).toContain("Stations inside its circle reach it; stations outside do not.");
-    expect(head?.find("svg[data-picture='range']").exists()).toBe(true);
-    const gates = section(wrapper, "iGates")?.find(".nearby-head");
-    await gates?.find("button.info-toggle").trigger("click");
-    expect(gates?.find(".info-text").text()).toContain("An iGate passes packets between the radio and the internet");
-    expect(gates?.find("svg[data-picture='igate']").exists()).toBe(true);
-    expect(section(wrapper, "Voice frequencies")?.find(".info-toggle").exists()).toBe(false);
+    const titles: string[] = [];
+    for (const name of ["Digipeaters", "Voice frequencies", "iGates", "Heard direct"]) {
+      const toggle = section(wrapper, name)?.find(".nearby-head button.info-toggle");
+      expect(toggle?.attributes("aria-label")).toBe(`About ${name}`);
+      if (toggle) titles.push((await readExplain(toggle)).title);
+    }
+    expect(titles).toEqual([
+      "Digipeaters carry you further",
+      "Where to call by voice",
+      "iGates link radio and Internet",
+      "Heard by your own antenna",
+    ]);
   });
 
   it("lists the digipeater with what it repeated and the range it gave, and its distance and bearing", () => {

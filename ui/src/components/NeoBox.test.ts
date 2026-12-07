@@ -146,11 +146,21 @@ describe("NeoBox", () => {
     expect(narrow.get(".convo-title").attributes("id")).toBe("neo-name");
   });
 
+  it("says in its (i) who writes the answers and what goes with a line", async () => {
+    const wrapper = box();
+    const tip = wrapper.find(".convo-head .infotip button");
+    expect(tip.attributes("aria-label")).toBe("About Neo");
+    expect(tip.attributes("title")).toBeUndefined();
+    await tip.trigger("click");
+    expect(document.body.textContent).toContain("written by an AI assistant");
+    expect(document.body.textContent).toContain("Your logs, settings and position go with each line.");
+  });
+
   it("shows nothing of a server that cannot be reached: the line stays Sent", async () => {
     const wrapper = box();
     await tell(daemon, { neoState: state([user(-1, "sent")], { state: "offline" }) });
     expect(wrapper.find(".convo-head").text()).toBe(
-      "NeoQuestions and feedback, shared with the developerDownload logsCollecting…",
+      "NeoiQuestions and feedback, shared with the developerDownload logsCollecting…",
     );
     expect(wrapper.find(".downloadlogs-said").text()).toBe("");
     expect(wrapper.findAll(".msg-state > span:not(.twowords-off)").map((s) => s.text())).toEqual(["Sent"]);

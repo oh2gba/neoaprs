@@ -1,17 +1,36 @@
 // The Objects tab: the form under the list, which adds a new object or changes the selected one
 // (`editing`), the draft, the radios it goes out on, the place the form asks for (`placing`; `pin`
-// shows it meanwhile) and the commands that make, move, pause, resume and kill an object. The daemon holds the
-// objects (topic `own_objects`). The form keeps what was typed until the daemon has the object
-// as saved, so a daemon error leaves it for correction. `cancel` leaves the selection and clears
-// the form. The map moves only for a picked place or a selected object. A change from a card
-// opens the Objects tab.
-import { computed, reactive, ref, watch } from "vue";
+// shows it meanwhile) and the commands that make, move, pause, resume and kill an object. The daemon
+// holds the objects (topic `own_objects`). The form keeps what was typed until the daemon has the
+// object as saved, so a daemon error leaves it for correction. `cancel` leaves the selection and
+// clears the form. The draft's radios count as typed only when the radios they put in force differ
+// from those of the draft as it was cleared or taken (`compareRadios`, set by the form, which knows
+// them). The map moves only for a picked place or a selected object. A change from a card opens the
+// Objects tab.
+import { computed, reactive, ref, shallowRef, watch } from "vue";
 import type { Panel } from "@/composables/usePanel";
 import { draftOf, emptyDraft, isObjectOf, moveCommand, objectCommand, type ObjectDraft } from "@/lib/ownobjects";
 import { onEarth, parseNumber } from "@/lib/fieldcheck";
 import type { RadioId } from "@/lib/radios";
 import { degreesText, roundPlace, wrapLongitude } from "@/lib/setup";
 import type { Command, OwnObjectRow } from "@/protocol/protocol";
+
+type SameRadios = (a: readonly RadioId[], b: readonly RadioId[]) => boolean;
+
+/** The draft is not as it was cleared or taken (`was`): a field differs, or its radios put others in force. */
+function differs(draft: ObjectDraft, was: string, same: SameRadios): boolean {
+  const before = JSON.parse(was) as ObjectDraft;
+  return (
+    JSON.stringify({ ...draft, radios: [] }) !== JSON.stringify({ ...before, radios: [] }) ||
+    !same(draft.radios, before.radios)
+  );
+}
+
+/** The form's test of two sets of the draft's radios (the same radios in force), and its setter. */
+function radiosTest() {
+  const same = shallowRef<SameRadios>((a, b) => a.join() === b.join());
+  return { same, compareRadios: (test: SameRadios): SameRadios => (same.value = test) };
+}
 
 export function useOwnObjects(
   rows: ReadonlyMap<string, OwnObjectRow>,
@@ -24,8 +43,8 @@ export function useOwnObjects(
   const blank = ref(JSON.stringify(draft));
   const asked = ref<ReturnType<typeof objectCommand>>(null);
   const clears = ref(0); // the times the form was cleared
-  /** Something was typed into the form that is not saved: the draft is not as it was cleared or taken. */
-  const typed = computed(() => JSON.stringify(draft) !== blank.value);
+  const { same: sameRadios, compareRadios } = radiosTest();
+  const typed = computed(() => differs(draft, blank.value, sameRadios.value));
   const dirty = computed(() => editing.value !== null || typed.value);
   /** The form changes a paused object under its own name: that sends nothing, so it is taken while receive-only. */
   const pausedEdit = computed(
@@ -92,13 +111,8 @@ export function useOwnObjects(
     if (editing.value === name) cancel();
   }
 
-  function pause(name: string): void {
-    send({ cmd: "object_pause", name });
-  }
-
-  function resume(name: string): void {
-    send({ cmd: "object_resume", name });
-  }
+  const pause = (name: string): boolean => send({ cmd: "object_pause", name });
+  const resume = (name: string): boolean => send({ cmd: "object_resume", name });
 
   function move(name: string, lat: number, lon: number): void {
     const row = rows.get(name);
@@ -106,7 +120,6 @@ export function useOwnObjects(
   }
 
   const togglePlacing = (): boolean => (placing.value = !placing.value);
-
   return reactive({
     editing,
     placing,
@@ -121,6 +134,7 @@ export function useOwnObjects(
     cancel,
     place,
     togglePlacing,
+    compareRadios,
     save,
     kill,
     pause,

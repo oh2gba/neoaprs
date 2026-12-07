@@ -48,6 +48,9 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.group.status": "Estado",
   "settings.group.other": "Otros",
   "settings.fold.antenna": "Antena",
+  "settings.antenna.height": "Altura",
+  "settings.antenna.gain": "Ganancia",
+  "settings.antenna.direction": "Dirección",
   "settings.fold.advanced": "Avanzado",
 
   "settings.call.label": "Indicativo",
@@ -96,18 +99,9 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.power.label": "Potencia",
   "settings.power.tip1":
     "La potencia del transmisor en vatios. Con los campos de la antena envía un código PHG: hasta dónde se te oye.",
-  "settings.power.tip2": "Ejemplo: 5",
-
-  "settings.antenna_height.label": "Altura de la antena",
   "settings.antenna_height.tip1": "Altura de la antena sobre el terreno que la rodea, no sobre el mar. Solo para PHG.",
-  "settings.antenna_height.tip2": "Ejemplo: 10 para un mástil en una casa sobre terreno llano",
-
-  "settings.antenna_gain.label": "Ganancia de la antena",
   "settings.antenna_gain.tip1":
     "Cuánto concentra la antena la señal, de {min} a {max} dBi; 0 si no lo sabes. Solo para PHG.",
-  "settings.antenna_gain.tip2": "Ejemplo: 3",
-
-  "settings.antenna_direction.label": "Dirección de la antena",
   "settings.antenna_direction.omni": "omni",
   "settings.antenna_direction.tip1":
     "omni si funciona igual en todas direcciones, o el punto cardinal al que apunta una antena directiva.",

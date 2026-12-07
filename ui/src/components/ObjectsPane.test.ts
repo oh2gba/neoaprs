@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import { readExplain } from "@/test/explain";
 import { mount } from "@vue/test-utils";
 import { seen, shown } from "@/test/shown";
 import { describe, expect, it, vi } from "vitest";
@@ -40,16 +41,15 @@ const rows = [
 ];
 
 describe("ObjectsPane", () => {
-  it("has the (i) beside the title of the first box, the form's, which says what an object is, with a picture", async () => {
+  it("has the (i) beside the title of the first box, the form's, which opens what an object is, with a picture", async () => {
     const { wrapper } = pane();
-    const bar = expectTabInfo(wrapper.find("form.objform"), "Add an object", "About objects");
+    const bar = expectTabInfo(wrapper.find("form.objform"), "Add an object", "About Add an object");
     expect(wrapper.find(".objectlist").element.firstElementChild).toBe(wrapper.find("form.objform").element);
-    await bar.find("button.info-toggle").trigger("click");
-    expect(bar.find(".info-text").text()).toContain(
-      "An object is a marker you put on the map for something that is not a station",
-    );
-    expect(bar.find(".info-text").text()).toContain("Everyone near you sees it, as long as you send it.");
-    expect(bar.find("svg[data-picture='object']").exists()).toBe(true);
+    const shown = await readExplain(bar.find("button.info-toggle"));
+    expect(shown.title).toBe("A marker you put on the map");
+    expect(shown.picture).toContain("REPEATER");
+    expect(shown.lines).toHaveLength(2);
+    expect(shown.lines[0]).toContain("An object is a marker for something that is not a station");
   });
 
   it("says so when there are none, and has the form for a new object under it, with no New button", () => {
@@ -301,19 +301,29 @@ describe("ObjectsPane", () => {
     expect(wrapper.emitted("select")?.[1]).toEqual(["LEADER", true]);
   });
 
-  it("keeps a half-made new object or an unsaved change when another row is clicked, which the map still selects", async () => {
+  it("loads the row clicked though something is typed, dropping it as Esc does, so a touch screen always has a way out", async () => {
     const { wrapper, form } = pane(rows);
     form.draft.name = "NEWONE";
     form.draft.comment = "Net control";
     await wrapper.findAll(".ownobject")[1]?.trigger("click");
-    expect(form.editing).toBeNull();
-    expect([form.draft.name, form.draft.comment]).toEqual(["NEWONE", "Net control"]);
+    expect(form.editing).toBe("AID");
+    expect(form.draft.name).toBe("AID");
     expect(wrapper.emitted("select")).toEqual([["AID", false]]);
-    form.cancel();
-    await wrapper.findAll(".ownobject")[0]?.trigger("click");
     form.draft.comment = "Changed";
-    await wrapper.findAll(".ownobject")[1]?.trigger("click");
-    expect([form.editing, form.draft.comment]).toEqual(["LEADER", "Changed"]);
+    await wrapper.findAll(".ownobject")[0]?.trigger("click");
+    expect([form.editing, form.draft.comment]).toEqual(["LEADER", rows[0]?.comment]);
+  });
+
+  it("leaves the change and gives the blank form back on a click on the row being changed", async () => {
+    const { wrapper, form } = pane(rows);
+    await wrapper.findAll(".ownobject")[0]?.trigger("click");
+    form.draft.comment = "Moved north";
+    await wrapper.findAll(".ownobject")[0]?.trigger("click");
+    expect(form.editing).toBeNull();
+    expect(form.dirty).toBe(false);
+    expect(wrapper.find<HTMLInputElement>("input[maxlength='9']").element.value).toBe("");
+    expect(wrapper.findAll(".ownobject.selected")).toHaveLength(0);
+    expect(wrapper.emitted("select")).toEqual([["LEADER", false]]);
   });
 
   it("selects a row with Enter or Space, and not from a key pressed on the x in it", async () => {
@@ -362,13 +372,17 @@ describe("ObjectsPane", () => {
     expect(sent[1]).toMatchObject({ cmd: "object_set", name: "NEWONE", kind: "object" });
   });
 
-  it("leaves the selection and clears the form with the Cancel button, for a screen without Esc", async () => {
+  it("has no Cancel in the form: what Esc does leaves the selection and clears the form", async () => {
     const { wrapper, form } = pane(rows);
     await wrapper.findAll(".ownobject")[0]?.trigger("click");
-    await wrapper
-      .findAll("button")
-      .find((b) => b.text() === "Cancel")
-      ?.trigger("click");
+    expect(
+      wrapper
+        .find("form.composebar")
+        .findAll("button")
+        .some((b) => b.text() === "Cancel"),
+    ).toBe(false);
+    form.cancel();
+    await nextTick();
     expect(form.editing).toBeNull();
     expect(wrapper.findAll(".ownobject.selected")).toHaveLength(0);
     expect(wrapper.find<HTMLInputElement>("input[maxlength='9']").element.value).toBe("");
@@ -407,11 +421,9 @@ describe("ObjectsPane", () => {
     const list = wrapper.find(".objectlist");
     expect(list.element.lastElementChild).toBe(list.find("fieldset.objects-qru").element);
     expect(list.find("fieldset.objects-qru > legend").text().replace(/ ?i$/, "")).toBe("Local info");
-    await list.find("fieldset.objects-qru legend button.info-toggle").trigger("click");
-    expect(list.find("fieldset.objects-qru legend .info-text .info-line").text()).toBe(
-      "Asks stations near you for their objects (APRS QRU): repeaters, events, places. Sent by radio only.",
-    );
-    const ask = list.find("fieldset.objects-qru .qru-ask button.btn");
+    const shown = await readExplain(list.find("fieldset.objects-qru legend button.info-toggle"));
+    expect(shown.title).toBe("Ask what is around");
+    const ask = list.find("fieldset.objects-qru .qru-ask .sendon-pair > button.btn");
     expect(ask.text()).toBe("Ask");
     expect(ask.classes()).not.toContain("primary"); // (the one main action of the tab is Add)
   });

@@ -3,12 +3,11 @@ import { describe, expect, it } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { ago, configValues, status } from "@/test/fixtures";
 import { open, tabButton, useAppHarness } from "@/test/app";
-import { shown } from "@/test/shown";
 
 useAppHarness();
 
 describe("App: the My station tab", () => {
-  it("sends a beacon from the My station tab after two clicks, and shows when the last one went out", async () => {
+  it("shows on the My station tab when the last beacon went out, and has no button there that sends now", async () => {
     const { wrapper, socket } = await open();
     socket.say(
       status({
@@ -22,18 +21,14 @@ describe("App: the My station tab", () => {
     expect(wrapper.find("#pane-beacon .beaconstatus .tncstatus").text()).toBe(
       "Last beacon 1 min ago · next in 14 min (every 15 min)",
     );
-    await wrapper.find("#pane-beacon #beacon-now").trigger("click");
-    expect(socket.sent).not.toContainEqual({ cmd: "beacon_now" });
-    await wrapper.find("#pane-beacon #beacon-now").trigger("click");
-    expect(socket.sent).toContainEqual({ cmd: "beacon_now" });
+    expect(wrapper.find("#pane-beacon #beacon-now").exists()).toBe(false);
   });
 
-  it("sends the status from the My station tab after two clicks once there is a status, and not before", async () => {
+  it("shows the status report on the My station tab once there is a status, and no button there that sends it", async () => {
     const { wrapper, socket } = await open();
     await tabButton(wrapper, "My station")?.trigger("click");
-    expect(wrapper.findAll("#pane-beacon #beacon-now, #pane-beacon #status-now").map((b) => shown(b))).toEqual([
-      "Beacon now",
-    ]);
+    const report = () => wrapper.findAll("#pane-beacon .beaconstatus").length;
+    expect(report()).toBe(1);
     socket.say({
       type: "state",
       topic: "config",
@@ -41,15 +36,8 @@ describe("App: the My station tab", () => {
       value: configValues({ "status/source": "text", "station/status": "QRV 145.500" }),
     });
     await flushPromises();
-    expect(wrapper.findAll("#pane-beacon #beacon-now, #pane-beacon #status-now").map((b) => shown(b))).toEqual([
-      "Beacon now",
-      "Send status now",
-    ]);
-    await wrapper.find("#pane-beacon #status-now").trigger("click");
-    expect(socket.sent).not.toContainEqual({ cmd: "status_now" });
-    await wrapper.find("#pane-beacon #status-now").trigger("click");
-    expect(socket.sent).toContainEqual({ cmd: "status_now" });
-    expect(socket.sent).not.toContainEqual({ cmd: "beacon_now" });
+    expect(report()).toBe(2);
+    expect(wrapper.find("#pane-beacon #status-now").exists()).toBe(false);
   });
 
   it("applies the beacon's settings from the My station tab when each field is left", async () => {

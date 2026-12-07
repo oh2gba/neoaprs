@@ -14,10 +14,6 @@ export const email: Record<keyof typeof source, Message> = {
 
   "email.check": "メールを確認",
   "email.checking": "確認中です",
-  "email.about": "メールについて",
-  "email.about_gateway":
-    "メールはインターネットのゲートウェイ EMAIL-2 を通るため、届いていても「{unconfirmed}」と表示されることがあります。",
-  "email.about_check": "「{check}」は、ゲートウェイが預かっているメール(24時間分)を問い合わせます。",
 
   "email.field.to": "宛先",
   "email.field.address": "メールアドレス",
@@ -44,6 +40,25 @@ export const email: Record<keyof typeof source, Message> = {
   "email.people.waiting": "ゲートウェイを待っています",
   "email.people.copy": "その人向けの文面をコピー",
   "email.people.copied": "コピーしました",
+  "email.explain.write.title": "メールはゲートウェイを通ります",
+  "email.explain.write.line1":
+    "自局はメールをゲートウェイ EMAIL-2 に送り、EMAIL-2 がそれを普通のメールとして届けます。",
+  "email.explain.write.line2":
+    "ゲートウェイは必ず応答するとは限らないため、届いていても「{unconfirmed}」と表示されることがあります。",
+  "email.explain.write.picture":
+    "自局 {call} が anna@example.org Hello をゲートウェイ EMAIL-2 に送り、EMAIL-2 が Hello を anna@example.org にメールします。",
+  "email.explain.mail.title": "ゲートウェイが預かるメール",
+  "email.explain.mail.line1":
+    "あなた宛てのメールが自局に届かないと、ゲートウェイが預かります。「{check}」を押すと受け取れます。",
+  "email.explain.mail.line2": "ゲートウェイが預かるのは24時間なので、1日に1回は確認してください。",
+  "email.explain.mail.picture":
+    "自局 {call} が EMAIL-2 に get を送り、ゲートウェイが最大24時間預かっていたメールを返します。",
+  "email.explain.people.title": "メールを送れる人",
+  "email.explain.people.line1":
+    "自局にメールを送れるのは、このリストの人だけです。ほかの人からのメールはゲートウェイが通しません。",
+  "email.explain.people.line2": "人を追加して「{copy}」を押すと、その人へ送り方を正確に伝える文面ができます。",
+  "email.explain.people.picture":
+    "userid:anna: を含む anna@example.org からのメールが、EMAIL-2 を通って自局 {call} に届きます。",
   "email.people.remove": "{name}を外す",
   "email.people.instructions":
     "私の無線局 {call} にメールを送るには、次のようにメールを送ってください(私のメールへの単なる返信は届きません):\n\nFrom: {address}\nTo: {mailbox}\nSubject: {call}:本文の内容\n\nメールの本文には次のように書いてください: userid:{name}:",

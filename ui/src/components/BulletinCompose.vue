@@ -3,9 +3,9 @@
 // long it is sent (the station's choice for the kind until one is made), group (always present,
 // greyed for other kinds so that nothing moves) and text with its counter. The daemon puts the post
 // in the next free slot; Post is off while the kind has none. The text clears when the daemon has
-// the post (topic `own_bulletins`); a refused one stays. While several sending radios are on, Send
-// on ticks (SendOn.vue) choose the radios, applied by Post, which is off while none ticked is
-// connected.
+// the post (topic `own_bulletins`); a refused one stays. The last row is Send on, Post and the
+// counter (SendOnRow.vue); while several sending radios are on the list chooses one radio or all,
+// applied by Post, which is off while none chosen is connected.
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { useCommandInFlight, useSocketOpen } from "@/composables/useInFlight";
 import { useRadios } from "@/composables/useRadios";
@@ -18,7 +18,9 @@ import { radiosBlockedReason } from "@/lib/sendon";
 import { computed, inject, reactive, ref, watch } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import InfoTip from "@/components/InfoTip.vue";
-import SendOn from "@/components/SendOn.vue";
+import LeftCounter from "@/components/LeftCounter.vue";
+import SendOnRow from "@/components/SendOnRow.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import { t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
 import { leftTitle } from "@/lib/compose";
@@ -53,8 +55,7 @@ const rxOnly = useReceiveOnly();
 const page = inject(DAEMON_KEY, null);
 const radios = useRadios();
 const { told, named, severalSenders: several, all } = radios;
-/** The draft's ticked radios; null until a tick is pressed, so a new draft follows the last
- * post. */
+/** The draft's chosen radios; null until one is picked, so a new draft follows the last post. */
 const chosen = ref<RadioId[] | null>(null);
 const own = (): readonly RadioId[] =>
   chosen.value ??
@@ -62,10 +63,10 @@ const own = (): readonly RadioId[] =>
     all.value.some((radio) => radio.id === id && !radio.removed),
   );
 /** Send on, bound to the draft. */
-const { ticks, radios: on, tick } = useDraftSendOn(own, (ids) => (chosen.value = ids), "post", radios);
-/** No ticked radio is on: Post is off until one is. */
+const { choices, value, radios: on, pick } = useDraftSendOn(own, (ids) => (chosen.value = ids), radios);
+/** No chosen radio is on: Post is off until one is. */
 const unticked = computed(() => several.value && on.value.length === 0);
-/** Why no ticked radio can send (none connected, or none exist); undefined until radios are
+/** Why no chosen radio can send (none connected, or none exist); undefined until radios are
  * known. */
 const offline = computed(() => (unticked.value ? undefined : radiosBlockedReason(on.value, named, told.value)));
 const ready = computed(() => canPost(draft, props.ownBulletins));
@@ -131,24 +132,14 @@ function submit(): void {
 </script>
 
 <template>
-  <ComposeBar
-    class="bulletin-compose"
-    :label="t('bulletins.post_label')"
-    :left="left"
-    :left-max="LIMITS.message.textMax"
-    :left-title="leftTitle(left, 'characters', LIMITS.message.textMax)"
-    @submit="submit"
-  >
+  <ComposeBar class="bulletin-compose" :label="t('bulletins.post_label')" @submit="submit">
     <div class="field">
       <label for="post-kind">{{ t("bulletins.kind") }}</label>
       <div class="field-control">
         <select id="post-kind" v-model="draft.kind" class="input">
           <option v-for="kind in POST_KINDS" :key="kind" :value="kind">{{ kindTitle(kind) }}</option>
         </select>
-        <InfoTip :label="about('bulletins.kind')" picture="bulletin">
-          <span class="info-line">{{ t("bulletins.tip.kinds1") }}</span>
-          <span class="info-line">{{ t("bulletins.tip.kinds2") }}</span>
-        </InfoTip>
+        <TabInfo scene="bulletins.kind" />
       </div>
     </div>
     <div class="field">
@@ -203,8 +194,7 @@ function submit(): void {
         </InfoTip>
       </div>
     </div>
-    <SendOn v-if="ticks.length > 0" id="post-send-on" class="send-on" :ticks="ticks" error="" @tick="tick" />
-    <template #buttons>
+    <SendOnRow id="post-send-on" :choices="choices" :model-value="value" field @update:model-value="pick">
       <button
         type="submit"
         class="btn primary"
@@ -213,6 +203,13 @@ function submit(): void {
       >
         {{ t("bulletins.post") }}
       </button>
-    </template>
+      <template #end>
+        <LeftCounter
+          :left="left"
+          :max="LIMITS.message.textMax"
+          :title="leftTitle(left, 'characters', LIMITS.message.textMax)"
+        />
+      </template>
+    </SendOnRow>
   </ComposeBar>
 </template>

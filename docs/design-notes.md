@@ -1155,8 +1155,9 @@ radio that is unusable is settling after KISS ON, so the wait is quiet.
 ## neoaprs/services/beaconframe.py
 
 Frames are built from the settings for any radio and differ between radios only by the radio's
-digipeater path and by a comment cut to fit its frame. The position is always the uncompressed
-form with the PHG extension when `beacon/power_w` is set. A moving station sends the GPS fix of
+digipeater path, its antenna and a comment cut to fit its frame. The position is always the
+uncompressed form, with the PHG extension of the radio's own antenna when its `power_w` is set (the
+receive-only iGate's position takes the first radio with a power). A moving station sends the GPS fix of
 now, and with no fresh fix there is no frame; the home position is never substituted. A frame too long
 for a radio with its path has the end of its text cut (a position's comment, a status's text),
 logged once per radio; a status of which nothing fits is no frame for that radio. The

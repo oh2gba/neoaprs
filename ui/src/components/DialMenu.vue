@@ -14,8 +14,7 @@ import TagMark from "@/components/TagMark.vue";
 import { useContextMenu } from "@/composables/useContextMenu";
 import { t } from "@/i18n";
 import { confirms } from "@/lib/ime";
-import { hzOfMhz, mhzText, type RadioDial } from "@/lib/dial";
-import type { SendWhat } from "@/composables/useSendNow";
+import { hzOfMhz, mhzText, type RadioDial, type SendWhat } from "@/lib/dial";
 import type { RadioId } from "@/lib/radios";
 
 const props = defineProps<{

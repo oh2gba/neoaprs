@@ -18,6 +18,7 @@ export const skeds: Record<keyof typeof source, Message> = {
   "skeds.link_ok": "Yhdistetty palvelimeen {host}.",
   "skeds.link_connecting": "Yhdistetään palvelimeen {host}…",
   "skeds.link_offline": "{host} ei vastaa. NeoAPRS yrittää uudelleen.",
+  "skeds.link_server": "{host} vastasi virheellä. NeoAPRS yrittää uudelleen.",
   "skeds.link_label": "Tietoja yhteydestä",
   "skeds.chat_mentions": "Kutsut Sked-chatissa",
   "skeds.chat_popup": "Sked: {call}",

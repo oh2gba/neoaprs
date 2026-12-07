@@ -2,6 +2,7 @@
 English sentence, which the page never reads. Setting refusals are SettingErrors with the same
 fields."""
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -16,9 +17,15 @@ from neoaprs.ownobject import OwnError, make_object
 from neoaprs.web.protocol import TOPIC_NAMES
 from neoaprs.web.session import error_message
 from tests.support.clock import FixedClock
-from tests.support.env import Env
+from tests.support.env import Env, until
 
 NOW = FixedClock()()
+
+
+def refused_radio(key: str, text: str) -> CodedError:
+    with pytest.raises(CodedError) as e:
+        Config.check_radio(DEFAULTS.radios[0], key, text)
+    return e.value
 
 
 def refused(key: str, text: str) -> SettingError:
@@ -70,7 +77,7 @@ def test_a_setting_that_is_wrong_is_a_setting_error_with_its_key_a_code_and_the_
     )
     assert (
         refused("tnc/profile", "nope").code == "setting.not_profile"
-        and refused("beacon/antenna_direction", "up").code == "setting.not_direction"
+        and refused_radio("antenna_direction", "up").code == "setting.not_direction"
     )
     nothing = refused("tnc/check_sec", "5")
     assert (nothing.key, nothing.code) == ("tnc/check_sec", "setting.unknown") and str(nothing).startswith(
@@ -79,8 +86,11 @@ def test_a_setting_that_is_wrong_is_a_setting_error_with_its_key_a_code_and_the_
 
 
 def test_the_rules_between_settings_name_the_setting_that_is_held_up() -> None:
+    with_power = replace(
+        DEFAULTS, radios=(replace(DEFAULTS.radios[0], settings={"power_w": "5"}), *DEFAULTS.radios[1:])
+    )
     with pytest.raises(SettingError) as e:
-        Config.checked(DEFAULTS, {"station/comment": "x" * 40, "beacon/power_w": "5"})
+        Config.checked(with_power, {"station/comment": "x" * 40})
     assert (e.value.key, e.value.code, e.value.params) == (
         "station/comment",
         "setting.comment_too_long",
@@ -165,7 +175,7 @@ async def test_a_page_is_told_the_command_the_key_and_the_code_of_every_refusal(
     answers = await asked(
         tmp_path,
         {"cmd": "set_config", "values": {"station/lat": "95"}},
-        {"cmd": "set_config", "values": {"beacon/power_w": "5", "station/comment": "x" * 40}},
+        {"cmd": "set_config", "values": {"radio/1/power_w": "5", "station/comment": "x" * 40}},
         {"cmd": "set_config", "values": {"tnc/check_sec": "5"}},
         {"cmd": "send_message", "to": "OH2RDG", "text": "x" * 68},
         {"cmd": "send_message", "to": "OH2GBA", "text": "hello"},
@@ -268,3 +278,21 @@ def test_a_messaging_error_that_only_passes_on_another_has_the_code_of_the_other
             raise MessagingError(str(inner)) from None
     except MessagingError as e:
         assert e.code == "other" and isinstance(e.__context__, CodedError) and e.__context__.code == "message.too_long"
+
+
+async def test_a_power_saved_alone_against_a_stored_long_comment_is_refused_under_the_comment(tmp_path: Path) -> None:
+    e = Env(tmp_path, web=True)
+    await e.start()
+    page = await e.ws()
+    await page.until(lambda: len(page.of("state")) == len(TOPIC_NAMES))
+    await page.send({"cmd": "set_config", "values": {"station/comment": "x" * 40}})
+    await until(lambda: e.ctl.config.station_comment == "x" * 40)
+    await page.send({"cmd": "set_config", "values": {"radio/1/power_w": "5"}})
+    answer = await page.expect("error")
+    await e.stop()
+    assert (answer["cmd"], answer["key"], answer["code"]) == (
+        "set_config",
+        "station/comment",
+        "setting.comment_too_long",
+    )
+    assert answer["params"] == {"length": 40, "limit": 36}

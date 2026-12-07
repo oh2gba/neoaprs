@@ -219,6 +219,13 @@ button,
 .size-phone .field:has(> .field-control select) > * {
   grid-column: 1;
 }
+/* the antenna's head line goes with its lines, whose radio's name stands over its cells */
+.size-phone .field.antenna-head {
+  grid-template-columns: minmax(0, 1fr);
+}
+.size-phone .field.antenna-head > .field-label {
+  display: none;
+}
 /* the call's SSID has the line under the call, with its meaning */
 .size-phone .field-control .input.ssid {
   flex-basis: 100%;

@@ -8,7 +8,8 @@
 // (i)). The Map group has
 // Radius and the Detailed map row with MapFetchButton and MapFetchNotes. The My station Station
 // group starts with where the position comes from (gps/source) and shows the place only for Fixed;
-// the Beacon group has the Beacon choice and, for a moving station, Travelling. Notifications
+// the Beacon group has the Beacon choice, for a moving station Travelling, and for a fixed one the
+// radios' antenna (SettingsAntenna). Notifications
 // group: SettingsNotify. The Internet group has its two tickboxes, which cannot be ticked until the
 // call is set, and a status row. The Web page group has the access key with a New key button and the PhoneCode.
 // The Encrypted messages group appears only while the daemon runs with --encryption.
@@ -25,7 +26,7 @@ import { internetStations } from "@/lib/igatestatus";
 import InfoTip from "@/components/InfoTip.vue";
 import LanguageField from "@/components/LanguageField.vue";
 import SettingsField from "@/components/SettingsField.vue";
-import SettingsFold from "@/components/SettingsFold.vue";
+import SettingsAntenna from "@/components/SettingsAntenna.vue";
 import SettingsLocation from "@/components/SettingsLocation.vue";
 import SettingsBox from "@/components/SettingsBox.vue";
 import SettingsAbout from "@/components/SettingsAbout.vue";
@@ -47,16 +48,8 @@ import type { Picked } from "@/composables/usePositionPick";
 import { disabledByValues } from "@/lib/beaconoff";
 import { degreesText, roundPlace, wrapLongitude } from "@/lib/setup";
 import { portsAsks } from "@/lib/radios";
-import {
-  BEACON_FOLDS,
-  SUBGROUPS,
-  fieldFor,
-  igateOn,
-  shownByValues,
-  storedFor,
-  valueFor,
-  type Scope,
-} from "@/lib/settings";
+import { isMoving } from "@/lib/gpsstatus";
+import { SUBGROUPS, fieldFor, igateOn, shownByValues, storedFor, valueFor, type Scope } from "@/lib/settings";
 import { layerKey } from "@/lib/layersettings";
 import { ABOVE_THE_GROUPS } from "@/lib/topsettings";
 import { boxedKey, inputId, radioFieldOf, shownByRadios, shownFor } from "@/lib/settingsradio";
@@ -114,17 +107,11 @@ const call = computed(() => (config.value?.values["station/call"] ?? "").trim())
 // the answers of the buttons (Test, New key) are said in the toast so that nothing moves; the
 // answer of Check now is in its row
 for (const answer of [newKey.result]) watch(answer, (result) => result && say(result.text));
-/**
- * The keys the Beacon group keeps behind closed headings (antenna, path); they are not in its own
- * list.
- */
-const folded = new Set(props.scope === "beacon" ? BEACON_FOLDS.flatMap((fold) => fold.keys) : []);
-const shown = (keys: readonly string[], inGroup = true) =>
+const shown = (keys: readonly string[]) =>
   keys.filter(
     (key) =>
       key !== SYMBOL_CODE &&
       !(key === "station/lon" && props.scope === "beacon") &&
-      !(inGroup && folded.has(key)) &&
       !((key === "web/network" || key === "web/https") && install.value?.kind === "container") &&
       shownFor(key, network.value) &&
       shownByRadios(key, radios.all.value) &&
@@ -194,7 +181,7 @@ function typed(key: string, text: string): void {
 </script>
 
 <template>
-  <form v-if="config" class="settings" novalidate @submit.prevent>
+  <form v-if="config" class="settings" :class="{ mystation: scope === 'beacon' }" novalidate @submit.prevent>
     <LanguageField v-if="scope === 'settings'" />
     <SettingsField
       v-for="key in scope === 'settings' ? ABOVE_THE_GROUPS : []"
@@ -344,18 +331,13 @@ function typed(key: string, text: string): void {
         :stations="internetStations(stations.values())"
       />
 
-      <template v-if="scope === 'beacon'">
-        <SettingsFold
-          v-for="fold in BEACON_FOLDS.filter((f) => f.group === group.id)"
-          :key="fold.title"
-          :title="fold.title"
-          :keys="shown(fold.keys, false)"
-          :settings="settings"
-          :form="form"
-          :defaults="defaults"
-          :disabled="greyed"
-        />
-      </template>
+      <SettingsAntenna
+        v-if="scope === 'beacon' && group.id === 'beacon' && !isMoving(draft)"
+        :settings="settings"
+        :form="form"
+        :defaults="defaults"
+        :disabled="greyed"
+      />
       <SettingsNotify v-if="group.id === 'notifications'" :settings="settings" :form="form" :defaults="defaults" />
     </SettingsGroup>
     <SettingsGroup

@@ -48,6 +48,9 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.group.status": "Stato",
   "settings.group.other": "Altro",
   "settings.fold.antenna": "Antenna",
+  "settings.antenna.height": "Altezza",
+  "settings.antenna.gain": "Guadagno",
+  "settings.antenna.direction": "Direzione",
   "settings.fold.advanced": "Avanzate",
 
   "settings.call.label": "Nominativo",
@@ -95,19 +98,10 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.power.label": "Potenza",
   "settings.power.tip1":
     "La potenza del trasmettitore in watt. Con i campi dell’antenna invia un codice PHG: fin dove puoi essere ascoltato.",
-  "settings.power.tip2": "Esempio: 5",
-
-  "settings.antenna_height.label": "Altezza dell’antenna",
   "settings.antenna_height.tip1":
     "Altezza dell’antenna sul terreno circostante, non sul livello del mare. Usata solo per il PHG.",
-  "settings.antenna_height.tip2": "Esempio: 10 per un palo su una casa in terreno pianeggiante",
-
-  "settings.antenna_gain.label": "Guadagno dell’antenna",
   "settings.antenna_gain.tip1":
     "Quanto l’antenna concentra il segnale, da {min} a {max} dBi; 0 se non lo sai. Usato solo per il PHG.",
-  "settings.antenna_gain.tip2": "Esempio: 3",
-
-  "settings.antenna_direction.label": "Direzione dell’antenna",
   "settings.antenna_direction.omni": "omni",
   "settings.antenna_direction.tip1":
     "omni se funziona uguale in ogni direzione, oppure il punto cardinale verso cui punta un’antenna direttiva.",

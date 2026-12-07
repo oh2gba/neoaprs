@@ -212,6 +212,8 @@ export interface ChatState {
   state: "connecting" | "ok" | "offline" | "off" | "closed";
   /** only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo */
   registration?: "none" | "asked" | "refused" | null;
+  /** only while `offline`: `no_answer` (no answer came: no Internet here, or the server is away), `server` (the server answered, but not with the chat) */
+  why?: "no_answer" | "server" | null;
 }
 
 /** Asks the version page now, the question of the daily update check; the daily schedule is left as it was. Answered with `update_result` and then a `status` (with the newer version, if there is one) to the page that asked. */

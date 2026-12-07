@@ -354,16 +354,17 @@ def test_a_value_the_database_will_not_take_is_told_and_exit_1(
 def test_set_applies_the_rules_between_settings_against_the_stored_ones_as_a_save_of_the_page_does(
     data: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert db("set", "station/comment", "x" * 40, data=data) == 0
+    assert db("set", "station/comment", "x" * 40, data=data) == 0 and db("radios", "add", "kiss", data=data) == 0
     capsys.readouterr()
-    assert db("set", "beacon/power_w", "5", data=data) == 2, "the stored comment is too long with the PHG extension"
+    assert db("set", "radio/1/power_w", "5", data=data) == 2, "the stored comment is too long with the PHG extension"
     assert "station/comment" in capsys.readouterr().err
-    assert db("get", "beacon/power_w", data=data) == 0 and capsys.readouterr().out.strip() != "5", (
+    assert db("get", "radio/1/power_w", data=data) == 0 and capsys.readouterr().out.strip() != "5", (
         "and nothing was stored"
     )
-    assert db("set", "station/comment", "short", data=data) == 0 and db("set", "beacon/power_w", "5", data=data) == 0, (
-        "once the comment is short the power is taken"
-    )
+    assert (
+        db("set", "station/comment", "short", data=data) == 0 and db("set", "radio/1/power_w", "5", data=data) == 0
+    ), "once the comment is short the power is taken"
+    assert db("set", "station/comment", "x" * 40, data=data) == 2, "nor is a long comment once a radio has a power"
 
 
 def test_set_takes_a_station_call_with_any_ssid_while_a_gateway_is_on(

@@ -25,6 +25,8 @@ describe("problemOf", () => {
   it("takes an empty field as a value where the setting has one, and in the guide (quiet) everywhere", () => {
     expect(problemOf("serial/baud", "")).toBe("");
     expect(problemOf("beacon/power_w", " ")).toBe("");
+    expect(problemOf("radio/2/power_w", " ")).toBe("");
+    expect(problemOf("radio/2/antenna_gain_db", "")).not.toBe("");
     expect(problemOf("tcp/port", "")).toBe("1 to 65535");
     expect(problemOf("tcp/port", "", true)).toBe("");
     expect(problemOf("map/radius_km", "", true)).toBe("");

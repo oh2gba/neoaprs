@@ -155,6 +155,8 @@ STATE = ["beacon/last_sent_at", "status/last_sent_at", "status/last_text"]
 # what migration 40 takes over: no radio on can have status/rigctld as its control (the TNC has none, the Mercury radio is
 # off), so it goes and the status falls back to its text
 TAKEN_40 = {"status/rigctld", "status/source"}
+# the station's antenna, which migration 52 makes each radio's own
+ANTENNA_52 = {"beacon/power_w", "beacon/antenna_height_m", "beacon/antenna_gain_db", "beacon/antenna_direction"}
 AFTER_40 = {"status/source": ("text", 2)}
 
 
@@ -189,7 +191,12 @@ def test_the_settings_off_the_page_go_back_to_the_defaults_and_the_removed_rows_
         radios = has_table(db, "radio")
         # Once the radios are rows: their rows, moved or written as the radios' columns; and the
         # main radio, which migration 34 deletes
-        gone = ((set(RADIOS) | {"tnc/enter_kiss"}) - set(STATE_31) | {"station/main_radio"}) if radios else set()
+        gone = (
+            ((set(RADIOS) | {"tnc/enter_kiss"}) - set(STATE_31) | {"station/main_radio"} | ANTENNA_52)
+            if radios
+            else set()
+        )
+        assert {spec.id: spec.settings.get("power_w") for spec in config.radios} == {1: "25", 2: "25"}
         # What a new object and a new bulletin start with, which migration 34 writes where several
         # radios send
         step_34 = {key for key in found if key in ("objects/send_on", "bulletins/send_on")} if radios else set()

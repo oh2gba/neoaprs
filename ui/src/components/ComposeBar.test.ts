@@ -7,7 +7,6 @@ function bar(props: Record<string, unknown> = {}) {
     props: { label: "Write", ...props },
     slots: {
       default: '<input id="field" />',
-      aside: '<button type="button" id="aside">Pick</button>',
       buttons:
         '<button type="button" id="cancel">Cancel</button><button type="submit" id="go" class="primary">Go</button>',
     },
@@ -24,11 +23,10 @@ describe("ComposeBar", () => {
     expect(wrapper.classes()).not.toContain("boxed");
     expect(wrapper.find("fieldset").exists()).toBe(false);
     expect(wrapper.find("legend").exists()).toBe(false);
-    expect(wrapper.find(".composebar-aside").exists()).toBe(false);
     wrapper.unmount();
   });
 
-  it("is a form with a group box (fieldset and legend) around the fields, and under them one line: what is aside, the counter, the buttons", () => {
+  it("is a form with a group box (fieldset and legend) around the fields, and under them one line given a counter or buttons: the counter, the buttons", () => {
     const wrapper = bar({ left: 12 });
     const form = wrapper.find("form");
     expect(form.element).toBe(wrapper.element);
@@ -39,11 +37,18 @@ describe("ComposeBar", () => {
     expect(wrapper.find("fieldset > legend").text()).toBe("Write");
     expect(wrapper.find(".composebar-fields #field").exists()).toBe(true);
     expect([...wrapper.find(".composebar-foot").element.children].map((c) => c.id || c.className)).toEqual([
-      "composebar-aside",
       "compose-left mono",
       "cancel",
       "go",
     ]);
+    wrapper.unmount();
+  });
+
+  it("has no line under the fields of a box whose last field is the row that sends (no counter, no buttons)", () => {
+    const wrapper = mount(ComposeBar, { props: { label: "Write" }, slots: { default: '<input id="field" />' } });
+    expect(
+      [...wrapper.find("fieldset.composebox").element.children].map((c) => c.className || c.tagName.toLowerCase()),
+    ).toEqual(["boxhead", "composebar-fields"]);
     wrapper.unmount();
   });
 

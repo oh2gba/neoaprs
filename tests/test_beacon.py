@@ -3,6 +3,7 @@ byte and the timer (first delay, interval, skipping while disconnected, interval
 """
 
 import logging
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -12,7 +13,7 @@ from neoaprs.aprsparse import parse
 from neoaprs.aprsposition import parse_position
 from neoaprs.config import RECEIVE_ONLY, Config
 from neoaprs.packet import Position, Status
-from neoaprs.radiospec import FM_ID
+from neoaprs.radiospec import FM_ID, HF_ID
 from neoaprs.services.beacon import Beacon, BeaconError, phg_text, uncompressed_position
 from neoaprs.services.beaconframe import BeaconFrames
 from neoaprs.source import Source
@@ -20,6 +21,17 @@ from tests.support.rig import ServiceRig
 from tests.support.clock import FixedClock
 from tests.support.env import idle_for, ON_AIR, until
 from tests.test_beaconframe import radio_of
+
+
+def antenna(power: int | None, height: int = 0, gain: int = 0, direction: str = "omni") -> dict[str, object]:
+    """Radio 1's antenna, as the changes of a Rig."""
+    own = {
+        "power_w": "" if power is None else str(power),
+        "antenna_height_m": str(height),
+        "antenna_gain_db": str(gain),
+        "antenna_direction": direction,
+    }
+    return {"radios": tuple(replace(s, settings={**s.settings, **own}) if s.id == FM_ID else s for s in ON_AIR.radios)}
 
 
 class Rig(ServiceRig):
@@ -72,12 +84,7 @@ def test_the_default_beacon_is_the_uncompressed_position_with_the_comment_to_the
 def test_a_comment_that_starts_like_a_data_extension_gets_a_blank_before_it_so_that_every_receiver_reads_it_as_the_comment(
     comment: str, power: int | None
 ) -> None:
-    frame = Rig(
-        station_comment=comment,
-        beacon_power_w=power,
-        beacon_antenna_height_m=10 if power else None,
-        beacon_antenna_gain_db=3 if power else None,
-    ).frame()
+    frame = Rig(station_comment=comment, **antenna(power, 10, 3)).frame()
     decoded = parse(frame.info, "OH2GBA", "APZNEO", FixedClock()())
     assert isinstance(decoded, Position) and decoded.comment.strip() == comment
     assert decoded.course_deg is None and decoded.speed_kmh is None
@@ -291,44 +298,24 @@ def test_the_directivity_digit_runs_clockwise_from_omni_through_north_east_to_no
 
 
 def test_the_beacon_has_the_phg_right_after_the_symbol_and_before_the_comment() -> None:
-    frame = Rig(beacon_power_w=2, beacon_antenna_height_m=3, beacon_antenna_gain_db=2).frame()
+    frame = Rig(**antenna(2, 3, 2)).frame()
     assert frame.info == b"=6010.20N/02456.40E-PHG1020NeoAPRS"
     assert frame.tnc2() == "OH2GBA>APZNEO,WIDE1-1,WIDE2-1:=6010.20N/02456.40E-PHG1020NeoAPRS"
-    assert (
-        Rig(
-            beacon_power_w=25,
-            beacon_antenna_height_m=12,
-            beacon_antenna_gain_db=3,
-            beacon_antenna_direction="N",
-            station_comment="",
-        )
-        .frame()
-        .info
-        == b"=6010.20N/02456.40E-PHG5238"
-    )
+    assert Rig(station_comment="", **antenna(25, 12, 3, "N")).frame().info == b"=6010.20N/02456.40E-PHG5238"
     assert ax25.decode(ax25.encode(frame)) == frame
 
 
 def test_without_a_power_there_is_no_phg_whatever_the_rest_says() -> None:
     plain = Rig().frame()
     assert plain.info == b"=6010.20N/02456.40E-NeoAPRS"
-    assert (
-        Rig(
-            beacon_power_w=None, beacon_antenna_height_m=30, beacon_antenna_gain_db=9, beacon_antenna_direction="S"
-        ).frame()
-        == plain
-    )
-    assert Rig(beacon_power_w=0).frame().info == b"=6010.20N/02456.40E-PHG0000NeoAPRS", (
+    assert Rig(**antenna(None, 30, 9, "S")).frame() == plain
+    assert Rig(**antenna(0)).frame().info == b"=6010.20N/02456.40E-PHG0000NeoAPRS", (
         "a power of 0 is a power: only an empty one means no PHG"
     )
 
 
 def test_the_phg_is_read_back_by_the_parser_as_the_extension_and_not_the_comment() -> None:
-    info = (
-        Rig(beacon_power_w=25, beacon_antenna_height_m=6, beacon_antenna_gain_db=3, beacon_antenna_direction="E")
-        .frame()
-        .info
-    )
+    info = Rig(**antenna(25, 6, 3, "E")).frame().info
     position = parse_position(info[1:], FixedClock()(), messaging=True)
     assert (position.lat, position.lon) == pytest.approx((60.17, 24.94), abs=1e-4) and position.comment == "NeoAPRS"
     assert position.extensions is not None and position.extensions.phg is not None
@@ -339,15 +326,12 @@ def test_the_phg_is_read_back_by_the_parser_as_the_extension_and_not_the_comment
     ) == (25, 3, 90)
 
 
-@pytest.mark.parametrize("changes, longest", [({}, 43), ({"beacon_power_w": 5}, 36)])
-def test_the_comment_may_be_43_or_36_characters_for_what_the_beacon_sends_and_no_more(
-    changes: dict[str, object], longest: int
-) -> None:
-    assert Rig(station_comment="x" * longest, **changes).frame().info.count(b"x") == longest
-    with pytest.raises(
-        BeaconError, match=rf"station/comment: {longest + 1} characters is more than the {longest} allowed"
-    ):
-        Rig(station_comment="x" * (longest + 1), **changes).frame()
+@pytest.mark.parametrize("changes", [{}, antenna(5)])
+def test_the_comment_may_be_43_characters_and_no_more_with_the_phg_only_up_to_36(changes: dict[str, object]) -> None:
+    assert b"PHG" in Rig(station_comment="x" * 36, **changes).frame().info or not changes
+    assert Rig(station_comment="x" * 43, **changes).frame().info.endswith(b"-" + b"x" * 43)
+    with pytest.raises(BeaconError, match=r"station/comment: 44 characters is more than the 43 allowed"):
+        Rig(station_comment="x" * 44, **changes).frame()
 
 
 @pytest.mark.parametrize("comment", ["a|b", "a~b", "Hyvää", "tab\t"])
@@ -359,13 +343,13 @@ def test_the_frame_is_refused_for_a_comment_that_is_not_printable_ascii_without_
 
 
 def test_a_beacon_that_cannot_be_built_is_not_sent_and_says_why(caplog: pytest.LogCaptureFixture) -> None:
-    # (a hand-made Config: the settings check would have refused the pair)
-    rig = Rig(station_comment="x" * 40, beacon_power_w=5)
+    # (a hand-made Config: the settings check would have refused it)
+    rig = Rig(station_comment="x" * 44)
     with caplog.at_level(logging.WARNING, logger="neoaprs.beacon"):
         assert not rig.beacon.send_now()
     assert (
         rig.tnc.sent == []
-        and "40 characters is more than the 36 allowed with the PHG" in rig.beacon.problem
+        and "44 characters is more than the 43 allowed" in rig.beacon.problem
         and any("no beacon sent" in r.getMessage() for r in caplog.records)
     )
 
@@ -819,3 +803,84 @@ def test_a_problem_whose_cause_is_still_there_or_that_only_a_send_ends_stays_at_
     assert not rig.beacon.send_now() and "did not take" in rig.beacon.problem
     rig.beacon.settings_changed()
     assert "did not take" in rig.beacon.problem
+
+
+def test_each_radio_beacons_its_own_antenna_and_the_igate_takes_the_first_with_a_power() -> None:
+    own = {
+        FM_ID: {"power_w": "25", "antenna_height_m": "12", "antenna_gain_db": "6"},
+        HF_ID: {"power_w": "100", "antenna_height_m": "8", "antenna_direction": "E"},
+    }
+    config = replace(
+        ON_AIR,
+        radios=tuple(replace(s, enabled=True, settings={**s.settings, **own[s.id]}) for s in ON_AIR.radios),
+    )
+    frames = BeaconFrames(lambda: config, None, FixedClock())
+    assert frames.position(radio_of(config, FM_ID)).info == b"=6010.20N/02456.40E-PHG5260NeoAPRS"
+    assert frames.position(radio_of(config, HF_ID)).info == b"=6010.20N/02456.40E-PHG9102NeoAPRS", (
+        "the HF radio's power, height and direction, not the VHF radio's"
+    )
+    assert frames.position_info() == b"=6010.20N/02456.40E-PHG5260NeoAPRS"
+    without = replace(config, radios=(replace(config.radios[0], settings={}), config.radios[1]))
+    assert BeaconFrames(lambda: without, None, FixedClock()).position_info().endswith(b"PHG9102NeoAPRS")
+    assert config.comment_limit == 36 and without.comment_limit == 36
+    assert replace(config, radios=tuple(replace(s, settings={}) for s in config.radios)).comment_limit == 43
+
+
+def test_the_igate_position_takes_the_power_of_the_first_radio_that_is_on() -> None:
+    own = {FM_ID: {"power_w": "50"}, HF_ID: {"power_w": "4"}}
+    config = replace(
+        ON_AIR,
+        radios=tuple(replace(s, enabled=s.id == HF_ID, settings={**s.settings, **own[s.id]}) for s in ON_AIR.radios),
+    )
+    assert BeaconFrames(lambda: config, None, FixedClock()).position_info().endswith(b"PHG2000NeoAPRS"), (
+        "the HF radio's 4 W, not the 50 W of the radio that is off"
+    )
+    none_on = replace(config, radios=tuple(replace(s, enabled=False) for s in config.radios))
+    assert b"PHG" not in BeaconFrames(lambda: none_on, None, FixedClock()).position_info()
+
+
+def test_a_stored_comment_too_long_for_the_phg_goes_without_it_and_is_told_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    config = replace(ON_AIR, station_comment="z" * 40, **antenna(25, 12))
+    frames = BeaconFrames(lambda: config, None, FixedClock())
+    with caplog.at_level(logging.WARNING, logger="neoaprs.beacon"):
+        infos = [frames.position(radio_of(config, FM_ID)).info for _ in range(3)]
+    assert infos == [b"=6010.20N/02456.40E-" + b"z" * 40] * 3, "the beacon goes, without PHG"
+    assert [m for m in caplog.messages if "without its PHG" in m] == [
+        "Packet: the beacon goes without its PHG: the comment has 40 characters, more than the 36 PHG allows"
+    ]
+    config = replace(config, station_comment="y" * 41)
+    with caplog.at_level(logging.WARNING, logger="neoaprs.beacon"):
+        frames.position(radio_of(config, FM_ID))
+    assert len([m for m in caplog.messages if "without its PHG" in m]) == 2, "a changed comment is told again"
+
+
+def test_a_receive_only_igate_with_a_power_and_a_comment_of_43_sends_no_phg_with_it() -> None:
+    radios = tuple(
+        replace(s, type="tnc-text", settings={**s.settings, "power_w": "25"}) if s.id == FM_ID else s
+        for s in ON_AIR.radios
+    )
+    config = replace(ON_AIR, radios=radios, station_comment="z" * 43)
+    assert config.comment_limit == 36, "the save is refused"
+    info = BeaconFrames(lambda: config, None, FixedClock()).position_info()
+    assert info.endswith(b"-" + b"z" * 43) and b"PHG" not in info
+    short = replace(config, station_comment="NeoAPRS")
+    assert BeaconFrames(lambda: short, None, FixedClock()).position_info().endswith(b"PHG5000NeoAPRS")
+
+
+def test_a_wrong_stored_antenna_value_is_told_once_however_often_it_is_read(caplog: pytest.LogCaptureFixture) -> None:
+    config = replace(ON_AIR, **antenna(25))
+    config = replace(
+        config,
+        radios=tuple(
+            replace(s, settings={**s.settings, "antenna_height_m": "tall"}) if s.id == FM_ID else s
+            for s in config.radios
+        ),
+    )
+    frames = BeaconFrames(lambda: config, None, FixedClock())
+    with caplog.at_level(logging.WARNING, logger="neoaprs.radiospec"):
+        for _ in range(3):
+            frames.position(radio_of(config, FM_ID))
+            assert config.comment_limit == 36
+    assert len([m for m in caplog.messages if "antenna_height_m" in m]) == 1

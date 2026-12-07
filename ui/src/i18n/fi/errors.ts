@@ -124,7 +124,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.path.direct_alone":
     "{word} ei ole digipeateri: yksin kirjoitettuna se tarkoittaa, ettei digipeaterejä ole lainkaan",
   "error.setting.comment_too_long":
-    "{length} merkkiä on enemmän kuin PHG-laajennuksen kanssa sallitut {limit} (tyhjennä beacon/power_w, jos et halua lähettää sitä)",
+    "{length} merkkiä on enemmän kuin PHG-laajennuksen kanssa sallitut {limit} (tyhjennä kunkin radion teho, jos et halua lähettää sitä)",
   "error.setting.keying_model_no_ptt": "mallia {model} ei voi avaintaa sen ohjauksella",
   "error.setting.keying_needs_control": "'{value}' tarvitsee radion ohjauksen, joka avaintaa näin",
   "error.setting.keying_on_cat_port": "{value} on radion CAT-portti eikä voi avaintaa sitä",

@@ -178,6 +178,8 @@ describe("ChatBox", () => {
     expect(line()).toBe("Connected to neo.oh2gba.eu.");
     await tell(daemon, { chatState: { state: "offline" } });
     expect(line()).toBe("No answer from neo.oh2gba.eu. NeoAPRS keeps trying.");
+    await tell(daemon, { chatState: { state: "offline", why: "server" } });
+    expect(line()).toBe("neo.oh2gba.eu answered with an error. NeoAPRS keeps trying.");
     await tell(daemon, { chatState: { state: "connecting" } });
     expect(line()).toBe("Connecting to neo.oh2gba.eu…");
     document.querySelector<HTMLElement>(".explaindialog button")?.click();

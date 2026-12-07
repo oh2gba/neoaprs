@@ -17,6 +17,7 @@ export const skeds = {
   "skeds.link_ok": "Connected to {host}.",
   "skeds.link_connecting": "Connecting to {host}…",
   "skeds.link_offline": "No answer from {host}. NeoAPRS keeps trying.",
+  "skeds.link_server": "{host} answered with an error. NeoAPRS keeps trying.",
   "skeds.link_label": "About the connection",
   "skeds.chat_mentions": "Calls in Sked",
   "skeds.chat_popup": "Sked: {call}",

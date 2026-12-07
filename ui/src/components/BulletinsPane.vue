@@ -10,7 +10,7 @@ import CopyMenu from "@/components/CopyMenu.vue";
 import { computed } from "vue";
 import BulletinCompose from "@/components/BulletinCompose.vue";
 import IconButton from "@/components/IconButton.vue";
-import InfoTip from "@/components/InfoTip.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useCopyMenu } from "@/composables/useCopyMenu";
 import { useRadios } from "@/composables/useRadios";
@@ -80,10 +80,7 @@ const remove = (b: BoardEntry): void =>
       <fieldset v-for="(section, index) in boxes" :key="section.kind" class="board-section" :aria-label="section.title">
         <legend class="boxhead board-title">
           <span>{{ section.title }}</span>
-          <InfoTip v-if="index === 0" :label="t('bulletins.about_label')" picture="bulletin">
-            <span class="info-line">{{ t("bulletins.about1") }}</span>
-            <span class="info-line">{{ t("bulletins.about2") }}</span>
-          </InfoTip>
+          <TabInfo v-if="index === 0" scene="bulletins.board" />
           <span v-if="section.rows.length > 0" class="boxcount">{{ section.rows.length }}</span>
         </legend>
         <p v-if="section.rows.length === 0" class="empty">{{ t("bulletins.empty") }}</p>

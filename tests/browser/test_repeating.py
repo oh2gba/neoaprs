@@ -66,9 +66,7 @@ def holds_together(browser: Any, demo: Demo, faults: Any, language: str, width: 
         )
         choices = page.locator(f"{PANE} select[id^=set-radio-][id$=-digipeat]").count()
         ticks = page.locator(f"{PANE} input[type=checkbox][id^=set-radio-][id$=-digipeat]").count()
-        assert (choices + ticks, choices) == (may, wide), (
-            "a row a radio that may repeat: the choice where Wide is, else a tick"
-        )
+        assert (choices, ticks) == (may, 0) and wide <= may, "a row with a choice for every radio that may repeat"
         assert page.locator(f"{PANE} .gateway-row").count() == gateways
         if gateways:
             assert page.evaluate(SHOWN), "the gateway's two lists show its radios"

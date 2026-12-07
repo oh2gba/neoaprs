@@ -100,7 +100,7 @@ The tab has no count on it: nothing in it is waiting to be seen.
 The first box of the tab asks the stations in radio range to make themselves known. It has two lists and a button:
 
 - **What to ask**, one of the general queries of APRS: **Who is around** (`?APRS?`: the stations answer with their position, and their status if they have one), **iGates** (`?IGATE?`: the iGates answer with what they do) or **Weather stations** (`?WX?`: they answer with their weather). The query is in the hover text of each choice.
-- **Radio**, the radio the query goes on. It is there while several radios that can send are on; with one, the query goes on that one.
+- **Send on**, the radio the query goes on, with **Ask** right after it. It is there while several radios that can send are on; with one, the query goes on that one.
 - **Ask** sends the query once. The answers are ordinary packets: they arrive on the map, in the Stations tab and in the lists of this tab.
 
 The browser remembers both choices.
@@ -434,7 +434,7 @@ A click on a radio's mark opens its menu, the same for every kind of radio. It i
 
 - **The frequencies**, for a radio whose frequency is set here: the suggested frequencies of the project, which NeoAPRS fetches again every six hours, the frequency the radio is on when it is none of them, and **Other**, where you type one in MHz and press Enter. The one the radio is on is checked ([radio-control.md](radio-control.md#the-frequency-on-the-radios-mark)).
 - **Radio settings** opens the radio's box in Settings → Radio.
-- **Beacon now** and **Send status now** send on this radio only. Each sends at once and closes the menu. The My station tab has the same two, which send on every radio ticked there.
+- **Beacon now** and **Send status now** send on this radio only. Each sends at once and closes the menu.
 
 With three or more radios the **Radios** mark's menu first lists the radios, each with its frequency, and a pick shows that radio's menu. While the page is not connected to NeoAPRS, a click on a radio's mark opens Settings → Radio instead.
 

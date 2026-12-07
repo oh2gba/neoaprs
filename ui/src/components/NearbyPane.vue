@@ -5,9 +5,9 @@
 // around (NearbyAsk.vue) asks the stations in range to make themselves known; their answers fill
 // the lists.
 import { computed } from "vue";
-import InfoTip from "@/components/InfoTip.vue";
 import NearbyAsk from "@/components/NearbyAsk.vue";
 import NearbyTable from "@/components/NearbyTable.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { t } from "@/i18n";
 import {
@@ -37,25 +37,25 @@ const sections = computed(() => [
   {
     id: "digipeaters",
     title: t("nearby.digipeaters"),
-    tip: { label: t("nearby.digipeaters_tip_label"), text: t("nearby.digipeaters_tip"), picture: "range" as const },
+    scene: "nearby.digipeaters" as const,
     items: digis.value.map((d: Digipeater): NearbyItem => ({ call: d.call, row: d.row, lines: digipeaterLines(d) })),
   },
   {
     id: "voice",
     title: t("nearby.voice"),
-    tip: null,
+    scene: "nearby.voice" as const,
     items: itemsOf(voiceRows(rows.value), voiceLines),
   },
   {
     id: "igates",
     title: t("nearby.igates"),
-    tip: { label: t("nearby.igates_tip_label"), text: t("nearby.igates_tip"), picture: "igate" as const },
+    scene: "nearby.igates" as const,
     items: itemsOf(gateRows(rows.value), gateLines),
   },
   {
     id: "direct",
     title: t("nearby.direct"),
-    tip: null,
+    scene: "nearby.direct" as const,
     items: itemsOf(directRows(rows.value), (row) => directLines(row, now.value)),
   },
 ]);
@@ -67,9 +67,7 @@ const sections = computed(() => [
     <fieldset v-for="section in sections" :key="section.id" class="nearby-section">
       <legend class="boxhead nearby-head">
         <span>{{ section.title }}</span>
-        <InfoTip v-if="section.tip" :label="section.tip.label" :picture="section.tip.picture">{{
-          section.tip.text
-        }}</InfoTip>
+        <TabInfo :scene="section.scene" />
         <span class="boxcount">{{ section.items.length }}</span>
       </legend>
       <p v-if="section.items.length === 0" class="empty nearby-empty">{{ t("nearby.none_yet") }}</p>

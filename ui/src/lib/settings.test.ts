@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { portRow, radioRow } from "@/test/fixtures";
 import { CONFIG_KEYS } from "@/protocol/lists";
 import {
-  BEACON_FOLDS,
   FIELDS,
   RX_ONLY_KEY,
   SUBGROUPS,
@@ -73,16 +72,7 @@ describe("groupKeys", () => {
       "station/symbol_table",
       "station/symbol_code",
     ]);
-    expect(groups[1]?.keys).toEqual([
-      "beacon/interval_min",
-      "beacon/travel",
-      "station/comment",
-      "beacon/power_w",
-      "beacon/antenna_height_m",
-      "beacon/antenna_gain_db",
-      "beacon/antenna_direction",
-    ]);
-    expect(BEACON_FOLDS.map((f) => [f.group, f.title, f.keys.length])).toEqual([["beacon", "Antenna", 4]]);
+    expect(groups[1]?.keys).toEqual(["beacon/interval_min", "beacon/travel", "station/comment"]);
     expect(groups[2]?.keys).toEqual(["status/source", "status/interval_min", "station/status", "status/template"]);
   });
   it("has no Mobile group: the position choice and what it needs are in the Station group, Travelling in the Beacon group, and the old keys are gone", () => {
@@ -195,10 +185,6 @@ describe("groupKeys", () => {
       "status/interval_min",
       "beacon/interval_min",
       "beacon/path",
-      "beacon/power_w",
-      "beacon/antenna_height_m",
-      "beacon/antenna_gain_db",
-      "beacon/antenna_direction",
       "gps/source",
       "gps/host",
       "gps/device",
@@ -228,7 +214,7 @@ describe("groupKeys", () => {
     expect(tip("status/template")).toMatch(/\{freq\}.*\{mode\}/);
     expect(tip("status/template")).toContain("14.074 MHz USB");
   });
-  it("shows the status fields its source needs and the antenna's figures once there is a power", () => {
+  it("shows the status fields its source needs", () => {
     const shown = (values: Record<string, string>) =>
       ["status/source", "status/interval_min", "station/status", "status/template"].filter((k) =>
         shownByValues(k, values),
@@ -240,12 +226,6 @@ describe("groupKeys", () => {
     expect(shown({ "status/source": "off", "station/status": "QRV", "status/rigctld": "127.0.0.1:4532" })).toEqual([
       "status/source",
     ]);
-    const antenna = (power: string) =>
-      ["beacon/power_w", "beacon/antenna_height_m", "beacon/antenna_gain_db", "beacon/antenna_direction"].filter((k) =>
-        shownByValues(k, { "beacon/power_w": power }),
-      );
-    expect(antenna("")).toEqual(["beacon/power_w"]);
-    expect(antenna("5")).toHaveLength(4);
   });
   it("shows the GPS fields its source needs: the address for gpsd, the port and speed for a serial receiver, nothing for Fixed", () => {
     const gps = (values: Record<string, string>) =>
@@ -263,20 +243,14 @@ describe("groupKeys", () => {
     expect(place({ "gps/source": "gpsd" })).toEqual([]);
     expect(place({ "gps/source": "serial", "station/lat": "60.17", "station/lon": "24.94" })).toEqual([]);
   });
-  it("shows Travelling only for a moving station, the Beacon choice to both, and the antenna only for a fixed one", () => {
-    const antenna = ["beacon/power_w", "beacon/antenna_height_m", "beacon/antenna_gain_db", "beacon/antenna_direction"];
-    const fixed = { "gps/source": "off", "beacon/power_w": "5" };
+  it("shows Travelling only for a moving station and the Beacon choice to both", () => {
+    const fixed = { "gps/source": "off" };
     expect(shownByValues("beacon/travel", fixed)).toBe(false);
     expect(shownByValues("beacon/interval_min", fixed)).toBe(true);
-    expect(antenna.filter((k) => shownByValues(k, fixed))).toEqual(antenna);
     for (const source of ["gpsd", "serial"]) {
-      const moving = { "gps/source": source, "beacon/power_w": "5" };
+      const moving = { "gps/source": source };
       expect(shownByValues("beacon/travel", moving), source).toBe(true);
       expect(shownByValues("beacon/interval_min", moving), source).toBe(true);
-      expect(
-        antenna.filter((k) => shownByValues(k, moving)),
-        source,
-      ).toEqual([]);
     }
     expect(shownByValues("station/comment", { "gps/source": "gpsd" })).toBe(true);
     expect(shownByValues("beacon/path", { "gps/source": "gpsd" })).toBe(true);
@@ -513,10 +487,10 @@ describe("the beacon being Off", () => {
   const beaconKeys = [
     "beacon/travel",
     "station/comment",
-    "beacon/power_w",
-    "beacon/antenna_height_m",
-    "beacon/antenna_gain_db",
-    "beacon/antenna_direction",
+    "radio/1/power_w",
+    "radio/1/antenna_height_m",
+    "radio/1/antenna_gain_db",
+    "radio/1/antenna_direction",
   ];
   const statusKeys = ["status/source", "status/rigctld", "status/template", "status/interval_min", "station/status"];
 

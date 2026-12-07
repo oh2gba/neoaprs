@@ -26,10 +26,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.none": "Nenhum objeto.",
   "objects.list": "Objetos",
   "objects.mine": "Meus objetos",
-  "objects.about_label": "Sobre objetos",
-  "objects.about1":
-    "Um objeto é um marcador que você coloca no mapa para algo que não é uma estação: uma repetidora, um ponto de encontro, um evento.",
-  "objects.about2": "Todos perto de você o veem, enquanto você o enviar.",
   "objects.edit_label": "Editar {name}",
   "objects.delete_title": "Excluir (encerrar no ar)",
   "objects.delete_label": {
@@ -86,9 +82,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.category.none": "Nenhuma",
   "objects.category.other": "Outra…",
   "objects.qru": "Info local",
-  "objects.qru_tip_label": "Sobre a info local",
-  "objects.qru_tip":
-    "Pede às estações próximas os objetos delas (APRS QRU): repetidoras, eventos, lugares. Enviado só por rádio.",
   "objects.qru_ask": "Perguntar",
   "objects.qru_km": "km",
   "objects.qru_km_label": "Distância em km",
@@ -118,7 +111,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.field.category_code": "Código",
   "objects.field.on_request": "Enviar só quando pedido",
   "objects.unit.deg": "graus",
-  "objects.form.cancel": "Cancelar",
   "objects.form.save": "Salvar",
   "objects.form.add": "Adicionar",
   "objects.form.need_place": "Escolha primeiro um lugar",
@@ -130,8 +122,25 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.tip.category": "Dê a um objeto uma categoria para oferecê-lo às estações que pedem info local.",
   "objects.tip.category_code":
     "Sua própria categoria: até {max} letras ou dígitos, não INFO nem NEXT. As estações pedem por esta palavra.",
-  "objects.tip.on_request": "Não é enviado em baliza; só vai para a estação que pede info local.",
   "objects.sent_on": "Enviado pelo rádio {name}",
+  "objects.explain.add.title": "Um marcador que você põe no mapa",
+  "objects.explain.add.line1":
+    "Um objeto é um marcador para algo que não é uma estação: uma repetidora, um ponto de encontro, um evento.",
+  "objects.explain.add.line2": "Todos perto de você o veem no mapa enquanto sua estação o enviar.",
+  "objects.explain.add.picture":
+    "Sua estação {call} envia o objeto REPEATER, e ele aparece no mapa das estações perto de você.",
+  "objects.explain.qru.title": "Pergunte o que há por perto",
+  "objects.explain.qru.line1":
+    "Uma pergunta sai pelo rádio. Estações que guardam info local respondem com as categorias que têm, como repetidoras.",
+  "objects.explain.qru.line2":
+    "Toque em uma categoria para receber seus objetos; eles aparecem no mapa e em {stations}.",
+  "objects.explain.qru.picture":
+    "Sua estação {call} envia INFO ao QRU pelo rádio; Q1CLB responde com suas categorias, como RP2M, cujos objetos vão para o mapa.",
+  "objects.explain.request.title": "Guardado até alguém pedir",
+  "objects.explain.request.line1": "Sua estação guarda este objeto e não o envia por conta própria.",
+  "objects.explain.request.line2": "Ele só sai quando uma estação próxima pede a categoria dele.",
+  "objects.explain.request.picture":
+    "Q1ABC pede RP2M ao QRU pelo rádio, e sua estação {call} responde com o objeto REPEATER, guardado até então.",
 
   "objects.problem.name_chars": "Sem espaço nas pontas, nem ! _ | ~",
   "objects.problem.at_most": "No máximo {max} caracteres",

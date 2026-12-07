@@ -390,11 +390,11 @@ async def test_a_200_answer_that_is_no_chat_at_all_is_a_failure_backed_off_and_s
     server.instead = instead
     await room.service.poll()
     await room.service.poll()
-    assert room.service.failures == 2 and room.service.state == "offline"
+    assert room.service.failures == 2 and room.service.state == "offline" and room.service.why == "server"
     assert room.service.wait_sec() > pace * 2 and [x.text for x in room.service.lines()] == ["kept"]
     server.instead = None
     await room.service.poll()
-    assert room.service.failures == 0 and room.service.state == "ok"
+    assert room.service.failures == 0 and room.service.state == "ok" and room.service.why is None
 
 
 async def test_a_chat_file_that_stays_cut_read_after_read_becomes_a_failure() -> None:

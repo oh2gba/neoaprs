@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLocale } from "@/i18n";
-import { draftTicks, inForce, radiosBlockedReason, radiosNamed, ticked } from "@/lib/sendon";
+import {
+  ALL_RADIOS,
+  SOME_RADIOS,
+  ableToSend,
+  inForce,
+  pickedSet,
+  radioChoices,
+  radiosBlockedReason,
+  radiosNamed,
+  setChoices,
+} from "@/lib/sendon";
 import { pageRadios, type PageRadio, type RadioId } from "@/lib/radios";
 import { radioRow, radiosTopic } from "@/test/fixtures";
 
@@ -49,32 +59,61 @@ describe("Send on bound to a draft (an object's, a bulletin's)", () => {
     expect(inForce([3], [])).toEqual([]);
   });
 
-  it("takes a tick on or off, keeps a radio that is off beside the ticks, and starts from the tick alone when none of the set is on", () => {
-    expect(ticked([1], [1, 2, 3], 3)).toEqual([1, 3]);
-    expect(ticked([1, 3], [1, 2, 3], 1)).toEqual([3]);
-    expect(ticked([1, 4], [1, 2], 2)).toEqual([1, 2, 4]); // Radio 4 is off and stays kept
-    expect(ticked([4], [1, 2], 2)).toEqual([2]); // None of the set is on: the tick is its one radio
-    expect(ticked([2], [1, 2, 3], 3)).toEqual([2, 3]); // A new one, as the one saved last, and a tick more
+  it("lists each radio that can send and last All radios, the set in force chosen; nothing while one radio can send", () => {
+    if (fm === undefined || hf === undefined || away === undefined) throw new Error("no radios");
+    const three = [fm, hf, away];
+    const names = (own: RadioId[]) => setChoices(three, three, own).choices.map((one) => [one.value, one.name]);
+    expect(names([2])).toEqual([
+      ["1", "Packet"],
+      ["2", "Mercury"],
+      ["3", "Mobile"],
+      [ALL_RADIOS, "All radios"],
+    ]);
+    expect(setChoices(three, three, [2]).value).toBe("2");
+    expect(setChoices(three, three, [1, 2, 3]).value).toBe(ALL_RADIOS);
+    expect(setChoices(three, three, [9]).value).toBe(""); // None of the set is on
+    expect(setChoices([fm], [fm], [1])).toEqual({ choices: [], value: "" });
+    expect(radioChoices([fm, hf])).toEqual([
+      { value: "1", name: "Packet" },
+      { value: "2", name: "Mercury" },
+    ]);
   });
 
-  it("ticks the radios of the set in force and greys the one left; with none in force none is ticked and none greyed", () => {
+  it("keeps a set of some radios but not all (ticked before the list) as an entry of its own, named by its radios", () => {
     if (fm === undefined || hf === undefined || away === undefined) throw new Error("no radios");
-    const row = (own: RadioId[]) =>
-      draftTicks([fm, hf, away], own, "post").map((tick) => [tick.key, tick.name, tick.on, tick.last]);
-    expect(row([1, 2])).toEqual([
-      ["post/1", "Packet", true, false],
-      ["post/2", "Mercury", true, false],
-      ["post/3", "Mobile", false, false],
+    const list = setChoices([fm, hf, away], [fm, hf, away], [1, 3]);
+    expect(list.value).toBe(SOME_RADIOS);
+    expect(list.choices.map((one) => one.name)).toEqual([
+      "Packet",
+      "Mercury",
+      "Mobile",
+      "Packet and Mobile",
+      "All radios",
     ]);
-    expect(row([2]).map(([, , on, last]) => [on, last])).toEqual([
-      [false, false],
-      [true, true],
-      [false, false],
+    expect(setChoices([fm, hf, away], [fm, hf, away], [1]).choices.some((one) => one.value === SOME_RADIOS)).toBe(
+      false,
+    );
+  });
+
+  it("is All radios only while the set holds every radio that is there and can send, a switched-off one too", () => {
+    if (fm === undefined || hf === undefined || away === undefined) throw new Error("no radios");
+    const off = { ...away, enabled: false };
+    expect(setChoices([fm, hf], [fm, hf, off], [1, 2, 3]).value).toBe(ALL_RADIOS);
+    const two = setChoices([fm, hf], [fm, hf, off], [1, 2]); // (Mobile is off and not in the set)
+    expect(two.value).toBe(SOME_RADIOS);
+    expect(two.choices.map((one) => one.name)).toEqual(["Packet", "Mercury", "Packet and Mercury", "All radios"]);
+    expect(setChoices([fm, hf], [fm, hf], [1, 2, 7]).value).toBe(ALL_RADIOS); // (7 is no radio any more)
+  });
+
+  it("turns a pick into the set: its one radio, every radio that is there and can send (off ones too), or the set as it is", () => {
+    if (fm === undefined || hf === undefined || away === undefined) throw new Error("no radios");
+    expect(pickedSet(ALL_RADIOS, [fm, hf, { ...away, enabled: false }], [1])).toEqual([1, 2, 3]);
+    expect(ableToSend([fm, { ...hf, removed: true }, { ...away, enabled: false }]).map((one) => one.id)).toEqual([
+      1, 3,
     ]);
-    expect(row([9]).map(([, , on, last]) => [on, last])).toEqual([
-      [false, false],
-      [false, false],
-      [false, false],
-    ]);
+    expect(pickedSet("2", [fm, hf, away], [1, 3])).toEqual([2]);
+    expect(pickedSet(ALL_RADIOS, [away, fm, hf], [1])).toEqual([1, 2, 3]);
+    expect(pickedSet(SOME_RADIOS, [fm, hf, away], [1, 3])).toEqual([1, 3]);
+    expect(pickedSet("9", [fm, hf, away], [1, 3])).toEqual([1, 3]);
   });
 });

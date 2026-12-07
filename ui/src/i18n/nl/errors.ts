@@ -125,7 +125,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.qru.too_soon": "te vroeg voor nog een verzoek om lokale info: wacht {seconds} s",
   "error.path.direct_alone": "{word} is geen digipeater: als het alleen staat, betekent het helemaal geen digipeaters",
   "error.setting.comment_too_long":
-    "{length} tekens is meer dan de {limit} die met de PHG-uitbreiding zijn toegestaan (maak beacon/power_w leeg om geen PHG te verzenden)",
+    "{length} tekens is meer dan de {limit} die met de PHG-uitbreiding zijn toegestaan (maak het vermogen van elke radio leeg om geen PHG te verzenden)",
   "error.setting.keying_model_no_ptt": "de PTT van de {model} kan niet via zijn besturing worden bediend",
   "error.setting.keying_needs_control": "‘{value}’ vraagt een radiobesturing die de PTT zo bedient",
   "error.setting.keying_on_cat_port": "{value} is de CAT-poort van de radio en kan de PTT niet bedienen",

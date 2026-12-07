@@ -1,5 +1,5 @@
-/* the email tab: the box to write in first, then Mail (Check email in its head, the list), which takes the height,
-   then the people folded in a box of their own */
+/* the email tab: the box to write in first, then Mail (Check email as its first row, the list), which takes the
+   height, then the people folded in a box of their own */
 .mailbox {
   position: relative;
   display: flex;
@@ -8,30 +8,23 @@
   min-width: 0;
   min-height: 0;
   margin: 8px 10px 0;
-  padding-top: 10px;
-}
-.mailbox > .boxhead {
-  max-width: calc(100% - 12em);
 }
 .mail-check {
   white-space: nowrap;
 }
+/* the (i) of the fold stands at the end of its heading line, beside the fold and not inside its heading */
+.peoplebox-info {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+}
 .peoplebox {
+  position: relative;
   flex: none;
   min-width: 0;
   margin: 8px 10px;
   padding-top: 0;
   padding-bottom: 0;
-}
-/* the way the email goes out, chosen beside Send while there are several: Send on and the list as one, the list as
-   wide as its longest name whichever is chosen */
-.mail-radio {
-  flex: none;
-  flex-wrap: nowrap;
-  max-width: 100%;
-}
-.mail-radio .input {
-  flex: none;
 }
 .mail-address {
   position: relative;
@@ -178,9 +171,6 @@
   overflow-wrap: anywhere;
 }
 .person-add {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
   margin-top: 6px;
 }
 .person-add .input {

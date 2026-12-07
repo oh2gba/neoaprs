@@ -16,7 +16,9 @@ The gateway gets two attempts, not four, because its acks rarely reach you by ra
 
 The tab is a mail list, not a conversation. It has one row for each message to or from the gateway, the oldest first and scrolled to the newest at the bottom, as the Messages tab is, with no bubbles. The list fills the tab between the top and the box to write in.
 
-The tab is two group boxes. The box **Mail** has the tab's (i) beside its title, under the head the button **Check email** and the list **Send on** while there is more than one way for a mail to leave ([below](#which-radio)), then the list, and under the list the fold **Who may email you** ([below](#who-may-email-you)), closed until you open it; that is remembered. The (i) says that mail goes through the gateway, so it may show "Sent, no answer heard" although it arrived, and that Check email asks the gateway for the mail it kept for you (24 hours).
+The tab is three group boxes. The box to write in ends with the row **Send on**, **Send** and the characters left. The box **Mail** starts with the row of **Check email**, then the list; under it the fold **Who may email you** ([below](#who-may-email-you)), closed until you open it; that is remembered. Each of these rows has the list **Send on** before its button while there is more than one way for a mail to leave ([below](#which-radio)): the three lists are the one choice.
+
+The (i) says that mail goes through the gateway, so it may show "Sent, no answer heard" although it arrived, and that Check email asks the gateway for the mail it kept for you (24 hours).
 
 - Check email asks the gateway to send again the mail it kept for you. The list shows a row "Checked email" with its state.
 - It is off while the way email goes cannot be used (the radio is not connected, or the internet connection is not up), and it says "Already checking" while an earlier question is still being sent, so the gateway is not asked twice.
@@ -33,7 +35,7 @@ A mail goes out once, on one way, and on no other: a mail sent on a radio never 
 
 **Send on** lists every radio that is on and can send, by its name, whatever its kind (Packet, Mercury or LoRa), and **Internet** while your internet connection can carry mail: **Send what I hear** is on and the server took your login ([igate.md](igate.md#send-what-i-hear)). With one way only, the list is not there and that way is used.
 
-- The way you pick carries every mail and Check email from then on, and a mail that is still being sent takes it from its next attempt. The choice is kept across a restart (`email/radio`, [settings.md](settings.md)).
+- The way you pick, in any of the three lists, carries every mail, Check email and the messages of Who may email you from then on, and a mail that is still being sent takes it from its next attempt. The choice is kept across a restart (`email/radio`, [settings.md](settings.md)).
 - Until you pick one, email goes on the radio that can send whose box is highest in Settings → Radio ([radio.md](radio.md#what-goes-on-which-radio)). A radio you add or switch on does not move it: the radio it went on is then kept as your pick. Only where email went on a Mercury radio and the one that comes on is Packet or LoRa, which iGates hear, is that one kept instead.
 - While the radio you picked is off, the list shows the radio email goes on meanwhile, chosen as if you had picked none. Your choice is back when that radio is on again, unless another radio was added or switched on meanwhile: the radio email went on is then kept as your pick.
 - With no radio that can send, the internet is the way, while it can carry mail.

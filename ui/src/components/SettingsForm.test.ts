@@ -151,9 +151,9 @@ describe("SettingsForm", () => {
       "Symbol",
       "Beacon",
       "Comment",
-      "Power",
       "Status",
     ]);
+    expect(wrapper.findAll(".antenna-line .field-label")).toHaveLength(1);
   });
 
   describe("the position choice of the Station group of the My station tab", () => {
@@ -329,29 +329,22 @@ describe("SettingsForm", () => {
           .map((f) => f.text());
 
       it("has the interval, the comment and the antenna of a fixed station, and no Travelling", () => {
-        const { wrapper } = make({ "beacon/power_w": "5" }, "beacon");
-        expect(beaconLabels(wrapper)).toEqual([
-          "Beacon",
-          "Comment",
-          "Power",
-          "Antenna height",
-          "Antenna gain",
-          "Antenna direction",
-        ]);
+        const { wrapper } = make({ "radio/1/power_w": "5" }, "beacon");
+        expect(beaconLabels(wrapper)).toEqual(["Beacon", "Comment"]);
         expect(folds(wrapper)).toEqual(["Antenna"]);
         expect(wrapper.find("#set-beacon-travel").exists()).toBe(false);
       });
 
       it("has the Beacon choice and Travelling, and no antenna, for a moving station, whichever GPS", () => {
         for (const source of ["gpsd", "serial"]) {
-          const { wrapper } = make({ "gps/source": source, "beacon/power_w": "5" }, "beacon");
+          const { wrapper } = make({ "gps/source": source, "radio/1/power_w": "5" }, "beacon");
           expect(beaconLabels(wrapper), source).toEqual(["Beacon", "Travelling", "Comment"]);
           expect(folds(wrapper), source).toEqual([]);
           for (const id of [
-            "beacon-power_w",
-            "beacon-antenna_height_m",
-            "beacon-antenna_gain_db",
-            "beacon-antenna_direction",
+            "radio-1-power_w",
+            "radio-1-antenna_height_m",
+            "radio-1-antenna_gain_db",
+            "radio-1-antenna_direction",
           ])
             expect(wrapper.find(`#set-${id}`).exists(), id).toBe(false);
         }
@@ -386,18 +379,14 @@ describe("SettingsForm", () => {
       });
 
       it("follows the choice as it is made, in both directions, with the antenna back as it was", async () => {
-        const { wrapper } = make({ "beacon/power_w": "5" }, "beacon");
+        const { wrapper } = make({ "radio/1/power_w": "5" }, "beacon");
         await wrapper.find("#set-gps-source").setValue("gpsd");
         expect(beaconLabels(wrapper)).toEqual(["Beacon", "Travelling", "Comment"]);
+        expect(folds(wrapper)).toEqual([]);
         await wrapper.find("#set-gps-source").setValue("off");
-        expect(beaconLabels(wrapper)).toEqual([
-          "Beacon",
-          "Comment",
-          "Power",
-          "Antenna height",
-          "Antenna gain",
-          "Antenna direction",
-        ]);
+        expect(beaconLabels(wrapper)).toEqual(["Beacon", "Comment"]);
+        expect(folds(wrapper)).toEqual(["Antenna"]);
+        expect(wrapper.find<HTMLInputElement>("#set-radio-1-power_w").element.value).toBe("5");
       });
 
       it("offers the four ways of travelling, By car first, with a one-line (i) that says what it changes", async () => {
@@ -496,19 +485,22 @@ describe("SettingsForm", () => {
       expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "beacon/interval_min": "180" } });
     });
 
-    it("keeps the antenna behind a closed Antenna heading, with an (i) on each field", () => {
-      const { wrapper } = make({ "beacon/power_w": "5" }, "beacon");
+    it("keeps the antenna behind a closed Antenna heading: one line per radio under one head line with one (i)", () => {
+      const { wrapper } = make({ "radio/1/power_w": "5", "radio/2/power_w": "" }, "beacon", {
+        radios: radiosTopic(radioRow(1, "kiss", { name: "Home" }), radioRow(2, "dummy-hf", { name: "Shack" })),
+      });
       expect(folds(wrapper).map((f) => [f.find("summary").text(), (f.element as HTMLDetailsElement).open])).toEqual([
         ["Antenna", false],
       ]);
       const antenna = folds(wrapper)[0];
-      expect(antenna?.findAll(".field > label").map((l) => l.text())).toEqual([
+      expect(antenna?.findAll(".antenna-col").map((head) => head.text())).toEqual([
         "Power",
-        "Antenna height",
-        "Antenna gain",
-        "Antenna direction",
+        "Height",
+        "Gain",
+        "Direction",
       ]);
-      expect(antenna?.findAll(".info-toggle")).toHaveLength(4);
+      expect(antenna?.findAll(".antenna-line .field-label").map((name) => name.text())).toEqual(["Home", "Shack"]);
+      expect(antenna?.findAll(".info-toggle")).toHaveLength(1);
     });
 
     it("names the default path WIDE2-2 in the Path choice of the Packet radio, whatever the symbol", async () => {
@@ -523,15 +515,15 @@ describe("SettingsForm", () => {
     });
 
     it("works the fields in the fold like the others: a typed one when it is left, a choice at once", async () => {
-      const { wrapper, send, daemon } = make({ "beacon/power_w": "5" }, "beacon");
-      await wrapper.find("#set-beacon-power_w").setValue("9");
+      const { wrapper, send, daemon } = make({ "radio/1/power_w": "5" }, "beacon");
+      await wrapper.find("#set-radio-1-power_w").setValue("9");
       expect(send).not.toHaveBeenCalled();
-      await wrapper.find("#set-beacon-power_w").trigger("blur");
-      expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "beacon/power_w": "9" } });
-      await wrapper.find("#set-beacon-antenna_direction").setValue("N");
+      await wrapper.find("#set-radio-1-power_w").trigger("blur");
+      expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/1/power_w": "9" } });
+      await wrapper.find("#set-radio-1-antenna_direction").setValue("N");
       expect(send).toHaveBeenCalledTimes(1); // (waits for the answer to the first)
-      await tell(daemon, { config: cfg({ "beacon/power_w": "9" }) });
-      expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "beacon/antenna_direction": "N" } });
+      await tell(daemon, { config: cfg({ "radio/1/power_w": "9" }) });
+      expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/1/antenna_direction": "N" } });
     });
 
     it("is not in the Settings tab", () => {
@@ -568,7 +560,7 @@ describe("SettingsForm", () => {
         if (field.classes().includes("location-field")) continue;
         // the options of a select are its choices, not words about it; the (i) is closed and says
         // "i"
-        const text = field.find("select").exists() ? field.find("label").text() : field.text();
+        const text = field.find("select").exists() ? field.find("label, .field-label").text() : field.text();
         expect(text.length, text).toBeLessThan(42);
       }
     }
@@ -585,21 +577,22 @@ describe("SettingsForm", () => {
     const { wrapper } = make();
     expect(wrapper.find("#set-radio-1-baud").attributes("placeholder")).toBe("9600");
     const beacon = make({ "status/source": "text" }, "beacon").wrapper;
-    expect(beacon.find("#set-beacon-power_w").attributes("placeholder")).toBe("none");
+    expect(beacon.find("#set-radio-1-power_w").attributes("placeholder")).toBe("none");
     expect(beacon.find("#set-station-status").attributes("placeholder")).toBe("145.500MHz QRV");
   });
 
-  it("has the antenna in the Antenna fold with its units, and a choice for the direction, once there is a power", async () => {
+  it("has the antenna in the Antenna fold with its units, and a choice for the direction, usable once there is a power", async () => {
     const { wrapper } = make({}, "beacon");
-    expect(wrapper.find("#set-beacon-antenna_height_m").exists()).toBe(false);
-    await wrapper.find("#set-beacon-power_w").setValue("5");
+    const height = () => wrapper.find<HTMLInputElement>("#set-radio-1-antenna_height_m").element;
+    expect(height().disabled).toBe(true);
+    await wrapper.find("#set-radio-1-power_w").setValue("5");
+    expect(height().disabled).toBe(false);
     const station = wrapper.find("details.settings-fold");
-    expect(station?.find("#set-beacon-power_w").exists()).toBe(true);
     const units = ["power_w", "antenna_height_m", "antenna_gain_db"].map(
-      (k) => station?.find(`#set-beacon-${k}`).element.closest(".field")?.querySelector(".unit")?.textContent,
+      (k) => station?.find(`#set-radio-1-${k}`).element.closest(".antenna-cell")?.querySelector(".unit")?.textContent,
     );
     expect(units).toEqual(["W", "m", "dB"]);
-    const direction = station?.find("#set-beacon-antenna_direction");
+    const direction = station?.find("#set-radio-1-antenna_direction");
     expect(direction?.element.tagName).toBe("SELECT");
     expect(direction?.findAll("option").map((o) => o.text())).toEqual([
       "omni",
@@ -905,12 +898,12 @@ describe("SettingsForm", () => {
 
     it("are sent when the field is left, and not while they are typed", async () => {
       const { wrapper, send } = make({}, "beacon");
-      await type(wrapper, "set-beacon-power_w", "5");
+      await type(wrapper, "set-radio-1-power_w", "5");
       await type(wrapper, "set-station-comment", "Hello");
       expect(send).not.toHaveBeenCalled();
-      await wrapper.find("#set-beacon-power_w").trigger("blur");
+      await wrapper.find("#set-radio-1-power_w").trigger("blur");
       expect(send).toHaveBeenCalledTimes(1);
-      expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "beacon/power_w": "5" } });
+      expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "radio/1/power_w": "5" } });
     });
 
     it("are sent on Enter, and not again when the field is left after", async () => {
@@ -1003,9 +996,9 @@ describe("SettingsForm", () => {
 
   describe("choices", () => {
     it("apply at once: a list", async () => {
-      const { wrapper, send } = make({ "beacon/power_w": "5" }, "beacon");
-      await wrapper.find("#set-beacon-antenna_direction").setValue("N");
-      expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "beacon/antenna_direction": "N" } });
+      const { wrapper, send } = make({ "radio/1/power_w": "5" }, "beacon");
+      await wrapper.find("#set-radio-1-antenna_direction").setValue("N");
+      expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "radio/1/antenna_direction": "N" } });
     });
   });
 
@@ -1061,9 +1054,9 @@ describe("SettingsForm", () => {
     it("leaves a field that is being edited alone when the daemon tells other settings, and follows it in a field that is not", async () => {
       const { wrapper, daemon } = make({}, "beacon");
       await wrapper.find("#set-station-comment").setValue("mine");
-      await tell(daemon, { config: cfg({ "station/comment": "theirs", "beacon/power_w": "5" }) });
+      await tell(daemon, { config: cfg({ "station/comment": "theirs", "radio/1/power_w": "5" }) });
       expect(wrapper.find<HTMLInputElement>("#set-station-comment").element.value).toBe("mine");
-      expect(wrapper.find<HTMLInputElement>("#set-beacon-power_w").element.value).toBe("5");
+      expect(wrapper.find<HTMLInputElement>("#set-radio-1-power_w").element.value).toBe("5");
     });
   });
 
@@ -1077,19 +1070,19 @@ describe("SettingsForm", () => {
 
     it("says on the power that the comment must be shorter first", async () => {
       const { wrapper, daemon } = make({ "station/comment": "x".repeat(40) }, "beacon");
-      await wrapper.find("#set-beacon-power_w").setValue("5");
-      await wrapper.find("#set-beacon-power_w").trigger("blur");
+      await wrapper.find("#set-radio-1-power_w").setValue("5");
+      await wrapper.find("#set-radio-1-power_w").trigger("blur");
       await tell(daemon, {
         lastError: toastOf(
-          "set_config: station/comment: 40 characters is more than the 36 allowed with the PHG extension (clear beacon/power_w to send none)",
+          "set_config: station/comment: 40 characters is more than the 36 allowed with the PHG extension (clear each radio's power to send none)",
           "setting.comment_too_long",
           { length: 40, limit: 36 },
         ),
       });
       expect(
-        wrapper.find("#set-beacon-power_w").element.closest(".field")?.querySelector(".field-error")?.textContent,
+        wrapper.find("#set-radio-1-power_w").element.closest(".field")?.querySelector(".field-error")?.textContent,
       ).toBe("Shorten the comment to 36 first");
-      expect(wrapper.find<HTMLInputElement>("#set-beacon-power_w").element.value).toBe("5");
+      expect(wrapper.find<HTMLInputElement>("#set-radio-1-power_w").element.value).toBe("5");
     });
   });
 
@@ -1739,7 +1732,7 @@ describe("SettingsForm: the beacon Off (My station tab)", () => {
     make(
       {
         "beacon/interval_min": "0",
-        "beacon/power_w": "5",
+        "radio/1/power_w": "5",
         "status/source": "rig",
         ...extra,
       },
@@ -1755,12 +1748,12 @@ describe("SettingsForm: the beacon Off (My station tab)", () => {
       true,
     );
     expect(control(wrapper, "set-status-interval_min").element.value).toBe("30");
-    for (const id of ["set-station-comment", "set-beacon-power_w", "set-station-status", "set-status-source"]) {
+    for (const id of ["set-station-comment", "set-radio-1-power_w", "set-station-status", "set-status-source"]) {
       expect(control(wrapper, id).exists(), id).toBe(true);
       expect(control(wrapper, id).element.disabled, id).toBe(false);
     }
     expect(control(wrapper, "set-station-comment").element.value).toBe("NeoAPRS");
-    expect(control(wrapper, "set-beacon-power_w").element.value).toBe("5");
+    expect(control(wrapper, "set-radio-1-power_w").element.value).toBe("5");
   });
 
   it("leaves the template editable too when the status comes from the radio", () => {
@@ -1773,7 +1766,7 @@ describe("SettingsForm: the beacon Off (My station tab)", () => {
     expect(control(wrapper, "set-beacon-travel").element.disabled).toBe(true);
     for (const id of ["set-station-comment", "set-status-source"])
       expect(control(wrapper, id).element.disabled, id).toBe(false);
-    expect(control(wrapper, "set-beacon-power_w").exists()).toBe(false);
+    expect(control(wrapper, "set-radio-1-power_w").exists()).toBe(false);
     expect(control(wrapper, "set-beacon-travel").element.value).toBe("car");
   });
 
@@ -1782,7 +1775,7 @@ describe("SettingsForm: the beacon Off (My station tab)", () => {
       {
         "station/transmit": "false",
         "beacon/interval_min": "30",
-        "beacon/power_w": "5",
+        "radio/1/power_w": "5",
         "status/source": "text",
         "station/status": "QRV",
       },
@@ -1790,7 +1783,7 @@ describe("SettingsForm: the beacon Off (My station tab)", () => {
     );
     for (const id of [
       "set-station-comment",
-      "set-beacon-power_w",
+      "set-radio-1-power_w",
       "set-station-status",
       "set-status-source",
       "set-status-interval_min",
@@ -1823,7 +1816,7 @@ describe("SettingsForm: the beacon Off (My station tab)", () => {
     expect(antenna).toBeDefined();
     await antenna?.find("summary").trigger("click");
     (antenna?.element as HTMLDetailsElement).open = true;
-    expect(antenna?.find<HTMLInputElement>("#set-beacon-power_w").element.disabled).toBe(false);
+    expect(antenna?.find<HTMLInputElement>("#set-radio-1-power_w").element.disabled).toBe(false);
   });
 
   it("greys nothing while the beacon is on, for any interval and for a moving station", () => {

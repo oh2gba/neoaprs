@@ -14,10 +14,6 @@ export const email: Record<keyof typeof source, Message> = {
 
   "email.check": "Verificar e-mail",
   "email.checking": "Já está verificando",
-  "email.about": "Sobre o e-mail",
-  "email.about_gateway":
-    "O e-mail passa pelo gateway de internet EMAIL-2, então um e-mail pode mostrar {unconfirmed} mesmo tendo chegado.",
-  "email.about_check": "{check} pede ao gateway o e-mail que ele guardou para você (24 horas).",
 
   "email.field.to": "Para",
   "email.field.address": "Endereço de e-mail",
@@ -44,6 +40,25 @@ export const email: Record<keyof typeof source, Message> = {
   "email.people.waiting": "Aguardando o gateway",
   "email.people.copy": "Copiar o texto para a pessoa",
   "email.people.copied": "Copiado",
+  "email.explain.write.title": "Seu e-mail passa por um gateway",
+  "email.explain.write.line1": "Sua estação envia o e-mail ao gateway EMAIL-2, que o repassa como um e-mail comum.",
+  "email.explain.write.line2":
+    'O gateway nem sempre responde, então um e-mail pode mostrar "{unconfirmed}" mesmo tendo chegado.',
+  "email.explain.write.picture":
+    "Sua estação {call} envia anna@example.org Hello ao gateway EMAIL-2, que manda Hello por e-mail para anna@example.org.",
+  "email.explain.mail.title": "E-mail esperando por você",
+  "email.explain.mail.line1":
+    'Quando um e-mail para você não chega à sua estação, o gateway o guarda. Toque em "{check}" para recebê-lo.',
+  "email.explain.mail.line2": "O gateway o guarda por 24 horas, então verifique pelo menos uma vez por dia.",
+  "email.explain.mail.picture":
+    "Sua estação {call} envia get ao EMAIL-2, e o gateway devolve o e-mail que guardou para você, por até 24 horas.",
+  "email.explain.people.title": "Quem pode te escrever",
+  "email.explain.people.line1":
+    "Só as pessoas desta lista podem mandar e-mail para sua estação. O gateway não deixa passar e-mail de mais ninguém.",
+  "email.explain.people.line2":
+    'Adicione uma pessoa e toque em "{copy}": o texto diz a ela exatamente como te escrever.',
+  "email.explain.people.picture":
+    "Um e-mail de anna@example.org com userid:anna: dentro passa pelo EMAIL-2 até sua estação {call}.",
   "email.people.remove": "Remover {name}",
   "email.people.instructions":
     "Para enviar um e-mail à minha estação de rádio {call}, mande um e-mail assim (uma simples resposta ao meu e-mail não chega):\n\nFrom: {address}\nTo: {mailbox}\nSubject: {call}:seu texto\n\nNo corpo do e-mail, escreva: userid:{name}:",

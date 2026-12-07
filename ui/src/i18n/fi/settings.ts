@@ -48,6 +48,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.group.status": "Tilaviesti",
   "settings.group.other": "Muut",
   "settings.fold.antenna": "Antenni",
+  "settings.antenna.height": "Korkeus",
+  "settings.antenna.gain": "Vahvistus",
+  "settings.antenna.direction": "Suunta",
   "settings.fold.advanced": "Lisäasetukset",
 
   "settings.call.label": "Kutsu",
@@ -94,19 +97,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.power.label": "Teho",
   "settings.power.tip1":
     "Lähettimen teho watteina. Antennikenttien kanssa siitä tulee PHG-koodi: kuinka kauas sinut kuullaan.",
-  "settings.power.tip2": "Esimerkki: 5",
-
-  "settings.antenna_height.label": "Antennin korkeus",
   "settings.antenna_height.tip1": "Antennin korkeus ympäröivästä maasta, ei merenpinnasta. Käytetään vain PHG:ssä.",
-  "settings.antenna_height.tip2": "Esimerkki: 10 talon katolla olevalle mastolle tasaisessa maastossa",
-
-  "settings.antenna_gain.label": "Antennin vahvistus",
   "settings.antenna_gain.tip1":
     "Kuinka paljon antenni keskittää signaalia, {min}–{max} dBi; 0, jos et tiedä. Käytetään vain PHG:ssä.",
-  "settings.antenna_gain.tip2": "Esimerkki: 3",
-
-  "settings.antenna_direction.label": "Antennin suunta",
-  "settings.antenna_direction.omni": "kaikkisuuntainen",
+  "settings.antenna_direction.omni": "omni",
   "settings.antenna_direction.tip1":
     "Kaikkisuuntainen, jos antenni toimii joka suuntaan samoin, tai ilmansuunta, johon keilaava antenni osoittaa.",
 

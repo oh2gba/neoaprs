@@ -1,9 +1,12 @@
 // A radio's dial on the page: the frequency part of its mark in the top bar and the lines of the mark's menu
-// (DialMenu.vue), from the radio's control on its row (`rig`). The rig is the truth: the page shows what the
+// (DialMenu.vue), from the radio's control on its row (`rig`), and what the menu sends now. The rig is the truth: the page shows what the
 // control reads, sends a choice (`radio_dial`) and never judges a frequency or names a mode it would want.
 import type { PageRadio, RadioId } from "@/lib/radios";
 import { numberOfDial } from "@/lib/dials";
 import type { FrequencyRow } from "@/protocol/protocol";
+
+/** What a radio's menu in the top bar sends now: its beacon or its status. */
+export type SendWhat = "beacon" | "status";
 
 /** The most a dial holds (neoaprs/rigsetting.py MAX_DIAL_HZ): the number's bound, not a judgement. */
 const MAX_HZ = 999_999_999_999;

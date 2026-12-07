@@ -8,9 +8,6 @@ export const bulletins: Readonly<Record<keyof typeof en, Message>> = {
   "bulletins.section.nws": "Servizio meteo",
 
   "bulletins.empty": "Niente in bacheca.",
-  "bulletins.about_label": "Sui bollettini",
-  "bulletins.about1": "Un bollettino è un messaggio per tutti, mostrato nella bacheca di ogni stazione.",
-  "bulletins.about2": "Usalo per gli orari del net, gli eventi, gli avvisi.",
   "bulletins.delete_title": "Elimina (smetti di inviare)",
   "bulletins.delete_own": "Elimina il nostro bollettino {slot}",
   "bulletins.delete": "Elimina il bollettino {slot} di {sender}",
@@ -31,15 +28,25 @@ export const bulletins: Readonly<Record<keyof typeof en, Message>> = {
   "bulletins.text": "Testo",
   "bulletins.tip.hours": { one: "{n} ora", other: "{n} ore" },
   "bulletins.tip.days": { one: "{n} giorno", other: "{n} giorni" },
-  "bulletins.tip.kinds1":
-    "Un bollettino e un annuncio sono mostrati da ogni stazione che li riceve: un bollettino per ciò che conta adesso, un annuncio per ciò che resta valido per giorni.",
-  "bulletins.tip.kinds2":
-    "Un bollettino di gruppo è per un solo gruppo; ogni stazione lo mostra, a meno che il suo operatore non abbia scelto altri gruppi da mostrare.",
   "bulletins.tip.sent_for": "Per quanto tempo la pubblicazione viene ripetuta, a partire dal suo primo pacchetto.",
   "bulletins.tip.group1":
     "Il nome fa parte dell’indirizzo, come in BLN3HAMS, così ogni stazione ascolta il bollettino e lo mostra, a meno che il suo operatore non abbia scelto altri gruppi da mostrare.",
   "bulletins.tip.group2": "NeoAPRS mostra i bollettini di ogni gruppo che ascolta, in Messaggi di gruppo.",
   "bulletins.tip.text1": "Fino a {max} caratteri, stampabili, nessuno tra {forbidden}.",
   "bulletins.tip.text_repeat": "Parte in un solo pacchetto radio, ripetuto per il tempo scelto in Inviato per.",
+  "bulletins.explain.board.title": "Un messaggio per tutti",
+  "bulletins.explain.board.example": "Net alle 19:00",
+  "bulletins.explain.board.line1":
+    "Un bollettino è un messaggio per tutti. Compare nella bacheca di ogni stazione che lo riceve.",
+  "bulletins.explain.board.line2": "Usalo per gli orari del net, gli eventi e gli avvisi.",
+  "bulletins.explain.board.picture":
+    "La tua stazione {call} invia il bollettino BLN1, che compare nella bacheca di ogni stazione che lo riceve.",
+  "bulletins.explain.kind.title": "Bollettino, annuncio, gruppo",
+  "bulletins.explain.kind.line1":
+    "Un bollettino è per ciò che conta adesso, un annuncio per ciò che resta valido per giorni. Entrambi arrivano a tutti.",
+  "bulletins.explain.kind.line2":
+    "Un bollettino di gruppo porta il nome di un gruppo. Le stazioni lo mostrano, a meno che l’operatore abbia scelto altri gruppi.",
+  "bulletins.explain.kind.picture":
+    "La tua stazione {call} invia BLN1 per un bollettino, BLNA per un annuncio e BLN3HAMS per un bollettino del gruppo HAMS.",
   "bulletins.post": "Pubblica",
 };

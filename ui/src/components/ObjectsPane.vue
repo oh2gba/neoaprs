@@ -11,10 +11,10 @@ import { computed, nextTick, ref, watch } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import IconButton from "@/components/IconButton.vue";
-import InfoTip from "@/components/InfoTip.vue";
 import ObjectForm from "@/components/ObjectForm.vue";
 import ObjectsQru from "@/components/ObjectsQru.vue";
 import SymbolIcon from "@/components/SymbolIcon.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import { t } from "@/i18n";
 import type { OwnObjectsView } from "@/composables/useOwnObjects";
@@ -63,15 +63,18 @@ const rows = computed(() =>
 );
 const scroller = ref<HTMLElement | null>(null);
 
-/** A click, Enter or Space on a row (not on its buttons, whose Space is theirs): the map selects
- * it, and the form takes it unless it holds what was typed and not saved; Ctrl (Cmd on a Mac) adds
- * its card to the open ones. */
+/** A click, Enter or Space on a row (not on its buttons, whose Space is theirs): the form takes it,
+ * dropping what was typed and not saved as Esc does, and the map selects it; on the row being changed
+ * it leaves the change and the form is blank again (with Ctrl, Cmd on a Mac, the change stays). Ctrl
+ * adds its card to the open ones. */
 function select(event: MouseEvent | KeyboardEvent, row: OwnObjectRow): void {
   if (event instanceof KeyboardEvent && event.target !== event.currentTarget) return;
   if (event instanceof KeyboardEvent && event.key === " ") event.preventDefault();
   if (row.state === "killing") return;
-  if (props.form.editing !== row.name && !props.form.typed) props.form.edit(row.name);
-  emit("select", row.name, event.ctrlKey || event.metaKey);
+  const adding = event.ctrlKey || event.metaKey;
+  if (props.form.editing !== row.name) props.form.edit(row.name);
+  else if (!adding) return props.form.cancel();
+  emit("select", row.name, adding);
 }
 
 // the selected object (here or from its card) goes into the form, which is scrolled into sight
@@ -90,12 +93,7 @@ watch(
   <div class="objectspane">
     <div ref="scroller" class="objectlist">
       <ObjectForm :form="form">
-        <template #legend>
-          <InfoTip :label="t('objects.about_label')" picture="object">
-            <span class="info-line">{{ t("objects.about1") }}</span>
-            <span class="info-line">{{ t("objects.about2") }}</span>
-          </InfoTip>
-        </template>
+        <template #legend><TabInfo scene="objects.add" /></template>
       </ObjectForm>
       <fieldset class="myobjects">
         <legend class="boxhead">

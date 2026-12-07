@@ -1846,6 +1846,7 @@ Where the chat stands. The value of the topic `chat`, told whole as it changes.
 |---|---|---|---|
 | `state` | "connecting" \| "ok" \| "offline" \| "off" \| "closed" |  | `connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown |
 | `registration` | "none" \| "asked" \| "refused" \| null | optional | only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo (default `null`) |
+| `why` | "no_answer" \| "server" \| null | optional | only while `offline`: `no_answer` (no answer came: no Internet here, or the server is away), `server` (the server answered, but not with the chat) (default `null`) |
 
 ### DfBearingValues
 

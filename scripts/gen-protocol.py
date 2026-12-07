@@ -35,6 +35,7 @@ same).
 import json
 import re
 import sys
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from pathlib import Path
@@ -1647,9 +1648,21 @@ def _comment_vector(comment: str, moving: bool) -> dict[str, Any]:
     return {"comment": comment, "moving": moving, "ok": True, "code": ""}
 
 
+# The page's names of a radio's antenna (radio/<id>/power_w ...), which it checks by the names of before.
+ANTENNA_NAMES = {
+    "beacon/power_w": "power_w",
+    "beacon/antenna_height_m": "antenna_height_m",
+    "beacon/antenna_gain_db": "antenna_gain_db",
+    "beacon/antenna_direction": "antenna_direction",
+}
+
+
 def _setting_vector(key: str, text: str) -> dict[str, Any]:
     try:
-        Config.check(key, text)
+        if key in ANTENNA_NAMES:
+            Config.check_radio(DEFAULTS.radios[0], ANTENNA_NAMES[key], text)
+        else:
+            Config.check(key, text)
     except ValueError:
         return {"key": key, "input": text, "ok": False}
     return {"key": key, "input": text, "ok": True}
@@ -1659,8 +1672,11 @@ def _beacon_vector(changes: dict[str, str]) -> dict[str, Any]:
     """The TNC2 text of the beacon these settings make, null when they make none (a setting refused,
     a call that may not transmit, a position missing)."""
     values = {**BEACON_BASE, **changes}
+    own = {ANTENNA_NAMES[key]: text for key, text in values.items() if key in ANTENNA_NAMES}
     try:
-        config = Config.checked(DEFAULTS, values)
+        radio = replace(DEFAULTS.radios[0], settings={**DEFAULTS.radios[0].settings, **own})
+        base = replace(DEFAULTS, radios=(radio, *DEFAULTS.radios[1:]))
+        config = Config.checked(base, {key: text for key, text in values.items() if key not in ANTENNA_NAMES})
         text: str | None = (
             Beacon(SimpleNamespace(max_frame=None, rtype=type_of(DEFAULT_TYPE["fm"])), lambda: config).frame().tnc2()
         )  # type: ignore[arg-type]  (the frame needs only the radio's type)

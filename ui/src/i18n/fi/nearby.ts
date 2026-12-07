@@ -4,13 +4,8 @@ import type { Message } from "@/i18n/message";
 
 export const nearby: Record<keyof typeof source, Message> = {
   "nearby.digipeaters": "Digipeaterit",
-  "nearby.digipeaters_tip_label": "Tietoa kantamasta",
-  "nearby.digipeaters_tip":
-    "Digipeateri toistaa kuulemansa. Sen ympyrän sisällä olevat asemat kuuluvat sille, ulkopuoliset eivät.",
   "nearby.voice": "Puhetaajuudet",
   "nearby.igates": "iGatet",
-  "nearby.igates_tip_label": "Tietoa iGateista",
-  "nearby.igates_tip": "iGate välittää paketteja radion ja internetin välillä, jotta kaukaiset asemat näkevät sinut.",
   "nearby.direct": "Kuultu suoraan",
   "nearby.none_yet": "ei vielä",
   "nearby.details": "Tiedot",
@@ -24,12 +19,33 @@ export const nearby: Record<keyof typeof source, Message> = {
   "nearby.igate_says": "ilmoittaa olevansa iGate",
   "nearby.igate_symbol": "iGate-symboli",
   "nearby.direct_last": "viimeksi kuultu suoraan {when}",
+  "nearby.explain.ask.title": "Kysy, keitä on kuulolla",
+  "nearby.explain.ask.line1": "Yksi lyhyt kysymys lähtee radiolla asemille, jotka kuulevat sinut.",
+  "nearby.explain.ask.line2":
+    "Valitse, keneltä kysyt: kaikilta, iGateilta tai sääasemilta. Vastanneet asemat näkyvät kartalla ja kohdassa {stations}.",
+  "nearby.explain.ask.picture": "Asemasi {call} lähettää ?APRS? radiolla, ja ympärillä olevat asemat vastaavat.",
+  "nearby.explain.digipeaters.title": "Digipeaterit vievät sinut kauemmas",
+  "nearby.explain.digipeaters.word": "digipeateri",
+  "nearby.explain.digipeaters.line1":
+    "Digipeateri toistaa pakettisi, jolloin ne tavoittavat asemia, joihin oma antennisi ei yllä.",
+  "nearby.explain.digipeaters.line2": "Lista näyttää digipeaterit, jotka radiosi on kuullut, lähimmät ensin.",
+  "nearby.explain.digipeaters.picture": "Asemasi {call} lähettää, digipeateri toistaa paketin ja Q1ABC kuulee sen.",
+  "nearby.explain.voice.title": "Millä taajuudella kutsua puheella",
+  "nearby.explain.voice.line1":
+    "Asemat ja kohteet, kuten toistimet, voivat kertoa puhetaajuuden, jolla niitä kutsutaan.",
+  "nearby.explain.voice.line2": "Lista näyttää nämä taajuudet, lähimmät ensin.",
+  "nearby.explain.voice.picture": "Q1ABC lähettää 145.600MHz, ja lista näyttää Q1ABC:n taajuudella 145.600 MHz.",
+  "nearby.explain.igates.title": "iGatet yhdistävät radion ja internetin",
+  "nearby.explain.igates.line1":
+    "iGate välittää radiolla kuulemansa internetiin. Jotkin lähettävät myös viestejä takaisin radiolla.",
+  "nearby.explain.igates.line2": "Kun iGate on kuuluvuusalueella, kaukaisetkin asemat näkevät sinut internetissä.",
+  "nearby.explain.igates.picture": "Asemasi {call} lähettää radiolla, ja iGate Q7IGT-1 välittää paketin internetiin.",
+  "nearby.explain.direct.title": "Oman antennisi kuulemat",
+  "nearby.explain.direct.line1": "Nämä asemat tavoittivat radiosi suoraan, ilman digipeateria välissä.",
+  "nearby.explain.direct.line2": "Lähimmät ovat ensin; kaukaisin näyttää, kuinka kauas oma antennisi kuulee.",
+  "nearby.explain.direct.picture": "Asemasi {call} kuulee Q1ABC:n suoraan, ilman digipeateria välissä.",
   "nearby.ask": "Kysy ympäriltä",
-  "nearby.ask_tip_label": "Tietoa ympäriltä kysymisestä",
-  "nearby.ask_tip":
-    "Lähettää yhden kyselyn radiolla. Asemat vastaavat sijainnillaan, iGatet toiminnallaan, sääasemat säällään.",
   "nearby.ask_kind_label": "Mitä kysytään",
-  "nearby.ask_radio_label": "Radio",
   "nearby.ask_kind.aprs": "Ketä on lähellä",
   "nearby.ask_kind.igate": "iGatet",
   "nearby.ask_kind.wx": "Sääasemat",

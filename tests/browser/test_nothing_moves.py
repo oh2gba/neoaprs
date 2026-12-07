@@ -259,7 +259,7 @@ def test_the_chat_s_connection_mark_moves_nothing_as_the_state_changes(
         for now in ("ok", "offline", "connecting", "off", "closed", "ok"):
             moved, _ = drive.changes(page, "#pane-messages", ".chat-mark", partial(state, page, "chat", {"state": now}))
             found += [f"{now}: {c}" for c in moved if c.now is not None]
-            shown = page.locator(".chat-mark .tag:not(.unseen)").count()
+            shown = page.locator(".chat-mark:not(.unseen) span:not(.unseen)").count()
             assert shown == (1 if now in ("ok", "offline", "connecting") else 0), now
         assert not found, "\n  ".join(found)
 

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // Ask around, the first box of the Nearby tab: one general APRS query to the stations in radio
-// range (the daemon's services/generalask.py), chosen in plain words, the radio it goes on (while
-// several can send; the choice is remembered) and **Ask**. Two quiet lines of fixed height follow:
+// range (the daemon's services/generalask.py), in one row (SendOnRow.vue): the query chosen in plain
+// words, the radio it goes on (while several can send; the choice is remembered) and **Ask**. Two quiet lines of fixed height follow:
 // what was asked, when and by what path, and how many stations that had been quiet for ten minutes
 // spoke in the two minutes after. The query goes once on the chosen radio, by its path. Ask is
 // off, with the reason in its title, in RX only, while the radio is not connected and for the
 // minute after a query of the same kind on it.
 import { computed, ref, watch } from "vue";
-import InfoTip from "@/components/InfoTip.vue";
+import SendOnRow from "@/components/SendOnRow.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useCommandInFlight } from "@/composables/useInFlight";
 import { usePersisted, usePersistedText } from "@/composables/usePersisted";
@@ -15,7 +16,7 @@ import { useRadios } from "@/composables/useRadios";
 import { t } from "@/i18n";
 import { errorReason } from "@/i18n/errortext";
 import { GENERAL_KINDS, askLines, generalWait, queryOf } from "@/lib/askaround";
-import { radiosBlockedReason, radiosNamed } from "@/lib/sendon";
+import { radioChoices, radiosBlockedReason, radiosNamed } from "@/lib/sendon";
 
 const { general, receiveOnly, send, lastError, now } = useDaemonContext();
 const radios = useRadios();
@@ -26,6 +27,8 @@ const picked = usePersistedText("ask.radio", "", 12);
 const chosen = computed(() => senders.value.find((radio) => String(radio.id) === picked.value) ?? senders.value[0]);
 /** The radios the query goes on: the chosen one while several can send, else the one that can. */
 const on = computed(() => (several.value && chosen.value !== undefined ? [chosen.value] : senders.value));
+/** The Send on list: an entry per radio that can send while several can. */
+const choices = computed(() => (several.value ? radioChoices(senders.value) : []));
 const refusal = ref("");
 
 /** The wait of a kind is per radio; Ask waits for every radio the query would go on. */
@@ -80,25 +83,22 @@ function ask(): void {
   <fieldset class="nearby-section nearby-ask">
     <legend class="boxhead nearby-head">
       <span>{{ t("nearby.ask") }}</span>
-      <InfoTip :label="t('nearby.ask_tip_label')"
-        ><span class="info-line">{{ t("nearby.ask_tip") }}</span></InfoTip
-      >
+      <TabInfo scene="nearby.ask" />
     </legend>
-    <div class="ask-row">
-      <select v-model="kind" class="input ask-kind" :aria-label="t('nearby.ask_kind_label')" :title="queryOf(kind)">
-        <option v-for="k in GENERAL_KINDS" :key="k" :value="k" :title="queryOf(k)">
-          {{ t(`nearby.ask_kind.${k}`) }}
-        </option>
-      </select>
-      <select
-        v-if="several"
-        class="input ask-radio"
-        :value="String(chosen?.id ?? '')"
-        :aria-label="t('nearby.ask_radio_label')"
-        @change="picked = ($event.target as HTMLSelectElement).value"
-      >
-        <option v-for="radio in senders" :key="radio.id" :value="String(radio.id)">{{ radio.name }}</option>
-      </select>
+    <SendOnRow
+      id="ask-send-on"
+      class="ask-row"
+      :choices="choices"
+      :model-value="String(chosen?.id ?? '')"
+      @update:model-value="picked = $event"
+    >
+      <template #lead>
+        <select v-model="kind" class="input ask-kind" :aria-label="t('nearby.ask_kind_label')" :title="queryOf(kind)">
+          <option v-for="k in GENERAL_KINDS" :key="k" :value="k" :title="queryOf(k)">
+            {{ t(`nearby.ask_kind.${k}`) }}
+          </option>
+        </select>
+      </template>
       <button
         type="button"
         class="btn"
@@ -108,7 +108,7 @@ function ask(): void {
       >
         {{ t("nearby.ask_button") }}
       </button>
-    </div>
+    </SendOnRow>
     <p class="ask-line" :class="lines.refused ? 'warn' : 'muted'" :title="lines.title || undefined">{{ lines.line }}</p>
     <p class="ask-line muted" :title="lines.countTitle || undefined">{{ lines.count }}</p>
   </fieldset>

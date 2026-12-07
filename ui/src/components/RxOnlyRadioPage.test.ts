@@ -2,7 +2,7 @@
 // of the lists of radios to send on, its box has no Find my radio, no path and no "find
 // automatically" for its port, and while it is the only radio on, the beacon's fields are greyed as
 // with RX only on.
-import { mount, type VueWrapper } from "@vue/test-utils";
+import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { shallowRef } from "vue";
 import BeaconPane from "@/components/BeaconPane.vue";
@@ -51,17 +51,19 @@ describe("a radio that only listens beside radios that send", () => {
     expect(wrapper.findAll("#set-radio-1-port option").map((option) => option.text())[0]).toBe("not set");
   });
 
-  it("is no tick of the beacon's Send on and no radio of Ask around's list", () => {
+  it("is no entry of the beacon's Send on and no radio of Ask around's list", () => {
     const pane = (...rows: RadioRow[]) => mount(BeaconPane, { global: withDaemon(daemonOf(...rows)) });
-    const ticks = (wrapper: Pick<VueWrapper, "findAll">, id: string) =>
-      wrapper.findAll(`#${id} ~ .field-control label.check`).map((label) => label.text());
     expect(pane(TEXT, DUMMY).find("#beacon-send-on").exists()).toBe(false);
-    expect(ticks(pane(TEXT, DUMMY, KISS), "beacon-send-on")).toEqual(["Dummy", "Mobile"]);
+    expect(
+      pane(TEXT, DUMMY, KISS)
+        .findAll("#beacon-send-on option")
+        .map((option) => option.text()),
+    ).toEqual(["Dummy", "Mobile", "All radios"]);
     const ask = (...rows: RadioRow[]) => mount(NearbyAsk, { global: withDaemon(daemonOf(...rows)) });
-    expect(ask(TEXT, DUMMY).find(".nearby-ask select.ask-radio").exists()).toBe(false);
+    expect(ask(TEXT, DUMMY).find(".nearby-ask select.sendon-list").exists()).toBe(false);
     expect(
       ask(TEXT, DUMMY, KISS)
-        .findAll(".nearby-ask select.ask-radio option")
+        .findAll(".nearby-ask select.sendon-list option")
         .map((option) => option.text()),
     ).toEqual(["Dummy", "Mobile"]);
   });

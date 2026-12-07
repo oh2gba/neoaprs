@@ -4,13 +4,8 @@ import type { Message } from "@/i18n/message";
 
 export const nearby: Record<keyof typeof source, Message> = {
   "nearby.digipeaters": "Digipeaters",
-  "nearby.digipeaters_tip_label": "Over het bereik",
-  "nearby.digipeaters_tip":
-    "Een digipeater herhaalt wat hij hoort. Stations binnen zijn cirkel bereiken hem; stations erbuiten niet.",
   "nearby.voice": "Spraakfrequenties",
   "nearby.igates": "iGates",
-  "nearby.igates_tip_label": "Over iGates",
-  "nearby.igates_tip": "Een iGate geeft pakketten door tussen radio en internet, zodat stations ver weg je zien.",
   "nearby.direct": "Direct gehoord",
   "nearby.none_yet": "nog geen",
   "nearby.details": "Details",
@@ -24,12 +19,36 @@ export const nearby: Record<keyof typeof source, Message> = {
   "nearby.igate_says": "noemt zich een iGate",
   "nearby.igate_symbol": "iGate-symbool",
   "nearby.direct_last": "laatst direct gehoord {when}",
+  "nearby.explain.ask.title": "Vraag wie er in de lucht is",
+  "nearby.explain.ask.line1": "Eén korte vraag gaat via de radio naar de stations die je horen.",
+  "nearby.explain.ask.line2":
+    "Kies wie je vraagt: iedereen, de iGates of de weerstations. Wie antwoordt, verschijnt op de kaart en in {stations}.",
+  "nearby.explain.ask.picture": "Je station {call} stuurt ?APRS? via de radio, en de stations in de buurt antwoorden.",
+  "nearby.explain.digipeaters.title": "Digipeaters brengen je verder",
+  "nearby.explain.digipeaters.word": "digipeater",
+  "nearby.explain.digipeaters.line1":
+    "Een digipeater herhaalt je pakketten, zodat ze stations bereiken die je eigen antenne niet haalt.",
+  "nearby.explain.digipeaters.line2":
+    "De lijst toont de digipeaters die je radio heeft gehoord, de dichtstbijzijnde eerst.",
+  "nearby.explain.digipeaters.picture":
+    "Je station {call} zendt, een digipeater herhaalt het pakket en Q1ABC hoort het.",
+  "nearby.explain.voice.title": "Waar je per spraak roept",
+  "nearby.explain.voice.line1":
+    "Stations en objecten, zoals repeaters, kunnen een spraakfrequentie geven waarop je ze roept.",
+  "nearby.explain.voice.line2": "De lijst toont die frequenties, de dichtstbijzijnde eerst.",
+  "nearby.explain.voice.picture": "Q1ABC stuurt 145.600MHz, en de lijst toont Q1ABC met 145.600 MHz.",
+  "nearby.explain.igates.title": "iGates verbinden radio en internet",
+  "nearby.explain.igates.line1":
+    "Een iGate geeft wat hij via de radio hoort door aan het internet. Sommige geven ook berichten terug naar de radio.",
+  "nearby.explain.igates.line2": "Met een iGate binnen bereik zien stations ver weg je op het internet.",
+  "nearby.explain.igates.picture":
+    "Je station {call} zendt via de radio, en de iGate Q7IGT-1 geeft het pakket door aan het internet.",
+  "nearby.explain.direct.title": "Gehoord door je eigen antenne",
+  "nearby.explain.direct.line1": "Deze stations bereikten je radio rechtstreeks, zonder digipeater ertussen.",
+  "nearby.explain.direct.line2": "De dichtstbijzijnde staan eerst; de verste laat zien hoe ver je eigen antenne hoort.",
+  "nearby.explain.direct.picture": "Je station {call} hoort Q1ABC rechtstreeks, zonder digipeater ertussen.",
   "nearby.ask": "Rondvraag",
-  "nearby.ask_tip_label": "Over de rondvraag",
-  "nearby.ask_tip":
-    "Verzendt één vraag via de radio. Stations antwoorden met hun positie, iGates met wat ze doen, weerstations met hun weer.",
   "nearby.ask_kind_label": "Wat je vraagt",
-  "nearby.ask_radio_label": "Radio",
   "nearby.ask_kind.aprs": "Alle stations",
   "nearby.ask_kind.igate": "iGates",
   "nearby.ask_kind.wx": "Weerstations",

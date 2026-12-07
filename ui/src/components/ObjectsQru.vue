@@ -1,17 +1,18 @@
 <script setup lang="ts">
-// Local info (QRU), the last group box of the Objects tab. **Ask** sends INFO to the stations
-// near us (the daemon sends it once with RFONLY, at most once a minute, and refuses it in RX
-// only) with a distance in km starting at the map's radius. While several sending radios are on,
-// Send on follows (SendOn.vue, `radio/<id>/local_info`): the request goes once on each ticked
-// connected radio, by the path of messages to QRU there. A server's row carries the tag of the radio
+// Local info (QRU), the last group box of the Objects tab. One row (SendOnRow.vue): a distance in
+// km starting at the map's radius, the Send on list while several sending radios are on (one radio
+// or all, `radio/<id>/local_info`, applied at once) and **Ask**, which sends INFO to the stations
+// near us (the daemon sends it once with RFONLY, at most once a minute, and refuses it in RX only)
+// once on each chosen connected radio, by the path of messages to QRU there. A server's row carries the tag of the radio
 // it answered on, and its group buttons and Ask again use that radio. One status row (StatusFold) follows,
 // then a row per answering server with its groups as tags and how many objects it sent and how
 // many arrived. The objects arrive as ordinary objects (map, Stations tab with the Local info
 // tag).
 import { computed, ref, watch } from "vue";
 import InfoTip from "@/components/InfoTip.vue";
-import SendOn from "@/components/SendOn.vue";
+import SendOnRow from "@/components/SendOnRow.vue";
 import StatusFold from "@/components/StatusFold.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useCommandInFlight } from "@/composables/useInFlight";
@@ -33,8 +34,8 @@ import type { Command, QruServer } from "@/protocol/protocol";
 const { qru, receiveOnly, send, config, lastError, now, panel } = useDaemonContext();
 const radios = useRadios();
 const { told, severalSenders: several, senders, byId, named } = radios;
-/** Local info's Send on: its ticks and the radios INFO goes on. */
-const { ticks, radios: on, error: tickError, tick } = useSendOn("local_info", radios);
+/** Local info's Send on: its list and the radios INFO goes on. */
+const { choices, value, radios: on, error: pickError, pick } = useSendOn("local_info", radios);
 const typed = ref<string | null>(null); // typed text; null until typed (the field is then the map's radius)
 const km = computed({
   get: () => typed.value ?? config.value?.values["map/radius_km"] ?? "",
@@ -152,12 +153,34 @@ function inStations(names: readonly string[]): void {
   <fieldset class="objects-qru">
     <legend class="boxhead qru-head">
       <span>{{ t("objects.qru") }}</span>
-      <InfoTip :label="t('objects.qru_tip_label')" picture="qru">
-        <span class="info-line">{{ t("objects.qru_tip") }}</span>
-      </InfoTip>
+      <TabInfo scene="objects.qru" />
       <span v-if="servers.length > 0" class="boxcount">{{ servers.length }}</span>
     </legend>
-    <div class="qru-ask">
+    <SendOnRow
+      id="qru-send-on"
+      class="qru-ask"
+      :choices="choices"
+      :model-value="value"
+      :error="pickError"
+      @update:model-value="pick"
+    >
+      <template #lead>
+        <input
+          v-model="km"
+          class="input mono qru-km"
+          :class="{ invalid: wrong }"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          :maxlength="String(LIMITS.qru.kmMax).length"
+          :placeholder="t('objects.qru_km')"
+          :aria-label="t('objects.qru_km_label')"
+          @keydown.enter="askOnEnter"
+        />
+        <InfoTip :label="t('settings.about', { label: t('objects.qru_km_label') })">{{
+          t("objects.qru_km_tip")
+        }}</InfoTip>
+      </template>
       <button
         type="button"
         class="btn"
@@ -167,23 +190,7 @@ function inStations(names: readonly string[]): void {
       >
         {{ t("objects.qru_ask") }}
       </button>
-      <input
-        v-model="km"
-        class="input mono qru-km"
-        :class="{ invalid: wrong }"
-        type="text"
-        inputmode="numeric"
-        autocomplete="off"
-        :maxlength="String(LIMITS.qru.kmMax).length"
-        :placeholder="t('objects.qru_km')"
-        :aria-label="t('objects.qru_km_label')"
-        @keydown.enter="askOnEnter"
-      />
-      <InfoTip :label="t('settings.about', { label: t('objects.qru_km_label') })">{{
-        t("objects.qru_km_tip")
-      }}</InfoTip>
-    </div>
-    <SendOn v-if="ticks.length > 0" id="qru-send-on" :ticks="ticks" :error="tickError" @tick="tick" />
+    </SendOnRow>
     <StatusFold v-if="look" class="qrustatus" :state="look.state" :tone="look.tone" :line="look.line">
       <template v-if="asked" #default>
         <p class="igatefold">{{ t("objects.qru_request", { text: asked.text }) }}</p>

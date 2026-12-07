@@ -4,7 +4,6 @@ import {
   beaconRadios,
   notConnectedWhy,
   radioValueOf,
-  sendOnTicks,
   statusRadios,
   type BeaconRadio,
 } from "@/lib/beaconstatus";
@@ -341,33 +340,6 @@ describe("the radios of the Beacon group", () => {
     expect(notConnectedWhy([])).toBeUndefined();
   });
 
-  it("have a tick of Send on for each radio that is on, the last one ticked greyed", () => {
-    const radios = [fm(1), hf(2), fm(3, { name: "Mobile12" })];
-    const on = new Set(["radio/1/beacon", "radio/3/beacon"]);
-    expect(sendOnTicks(radios, (key) => on.has(key))).toEqual([
-      { id: 1, key: "radio/1/beacon", name: "Packet", on: true, last: false },
-      { id: 2, key: "radio/2/beacon", name: "Mercury", on: false, last: false },
-      { id: 3, key: "radio/3/beacon", name: "Mobile12", on: true, last: false },
-    ]);
-    on.delete("radio/1/beacon");
-    expect(sendOnTicks(radios, (key) => on.has(key)).map((tick) => [tick.on, tick.last])).toEqual([
-      [false, false],
-      [false, false],
-      [true, true],
-    ]);
-    expect(sendOnTicks(radios, (_key, radio) => radio.row.choices.beacon).every((tick) => tick.on && !tick.last)).toBe(
-      true,
-    );
-  });
-
-  it("show no tick ticked and none greyed while none is ticked (the radios it was ticked for are off): every tick is free", () => {
-    const radios = [hf(2), fm(3, { name: "Mobile12" })];
-    expect(sendOnTicks(radios, () => false).map((tick) => [tick.id, tick.on, tick.last])).toEqual([
-      [2, false, false],
-      [3, false, false],
-    ]);
-  });
-
   it("send the status on the one radio that is on whatever its tick says, else on the radios ticked, and nowhere while none is", () => {
     const status = (radio: PageRadio, on = true) =>
       pageRadio({ ...radio.row, choices: { ...radio.row.choices, status: on } });
@@ -376,14 +348,6 @@ describe("the radios of the Beacon group", () => {
     expect(statusRadios([status(fm(1)), hf(2), fm(3)]).map((r) => r.id)).toEqual([1]);
     expect(statusRadios([fm(1), status(hf(2)), status(fm(3))]).map((r) => r.id)).toEqual([2, 3]);
     expect(statusRadios([])).toEqual([]);
-  });
-
-  it("have the status's ticks of its own field, in the beacon's pattern, unticked by default", () => {
-    const radios = [fm(1), hf(2)];
-    expect(sendOnTicks(radios, (_key, radio) => radio.row.choices.status, "status")).toEqual([
-      { id: 1, key: "radio/1/status", name: "Packet", on: false, last: false },
-      { id: 2, key: "radio/2/status", name: "Mercury", on: false, last: false },
-    ]);
   });
 
   it("read a radio's own setting in the settings' values once they hold it, else in radio_values", () => {

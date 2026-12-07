@@ -19,6 +19,11 @@ class ChatState(_Model):
         "(`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown"
     )
     registration: REGISTRATION | None = Field(default=None, description=REGISTRATION_TEXT)
+    why: Literal["no_answer", "server"] | None = Field(
+        default=None,
+        description="only while `offline`: `no_answer` (no answer came: no Internet here, or the server is away), "
+        "`server` (the server answered, but not with the chat)",
+    )
 
 
 class ChatLineRow(_Model):

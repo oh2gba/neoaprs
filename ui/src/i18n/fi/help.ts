@@ -7,27 +7,18 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copy": "Kopioi",
   "help.copied": "Kopioitu",
   "help.me": "Tämä asema",
-  "help.picture.object":
-    "Asemasi lähettää kohteen, toistimen taajuuksineen, ja se näkyy lähellä olevien asemien kartoilla.",
-  "help.picture.bulletin":
-    "Asemasi lähettää tiedotteen, BLN1, ja se näkyy jokaisen sen kuulevan aseman ilmoitustaululla.",
   "help.picture.bulletingroup":
     "Asemasi lähettää ryhmätiedotteen, BLN3HAMS, ja se näkyy HAMS-ryhmää seuraavien asemien ilmoitustaululla.",
   "help.picture.beacon": "Asemasi lähettää sijaintinsa aina välillä ja näkyy muiden kartalla.",
   "help.picture.path":
     "Pakettisi lähtee polulla WIDE1-1,WIDE2-1: ensin lähellä oleva täydentävä digipeateri toistaa sen, sitten laajan alueen digipeateri.",
   "help.picture.status": "Tilasi, QRV 145.500, näkyy asemasi alla muiden kartalla.",
-  "help.picture.range":
-    "Digipeaterin kantaman sisällä oleva auto tavoittaa sen, ja digipeateri toistaa paketin toiselle kantamansa asemalle.",
-  "help.picture.request":
-    "Asema pyytää paikallista tietoa, ja asemasi vastaa kohteella, jota se pitää tallessa pyyntöön asti.",
   "help.picture.ssid": "Yksi kutsu, YOURCALL, kolmelle asemalle: pelkkä kutsu on talo, -9 auto, -10 iGate.",
   "help.picture.symbol": "Valitset auton symboleista, ja muut näkevät auton kartallaan.",
   "help.picture.network":
     "NeoAPRS:ää ajava tietokone, joka on verkon kautta yhteydessä puhelimeen, tablettiin ja kannettavaan, jotka avaavat sen sivun.",
   "help.picture.accesskey":
     "Avain kirjoitetaan puhelimeen kerran; sen jälkeen puhelin avaa sivun ja pysyy kirjautuneena.",
-  "help.picture.igate": "Auton paketti kulkee radiolla iGatelle, joka välittää sen internetiin, APRS-IS:ään.",
   "help.picture.radius":
     "Kartta, jonka keskellä on asema: tarkka kartta ulottuu sen ympärillä olevaan ympyrään, maailmankartta loppuun.",
   "help.picture.position": "GPS antaa autollesi sen sijainnin, ja majakat seuraavat sitä matkan varrella.",
@@ -49,8 +40,6 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.notifications": "Asemalta tulee viesti, ja tämä laite soittaa äänen ja näyttää ilmoituksen.",
   "help.picture.encrypt":
     "Sinulla ja toisella asemalla on toistenne avaimet: viestisi lähtee lukittuna, ja se asema lukee sen.",
-  "help.picture.qru":
-    "Asemasi pyytää paikallista tietoa, ja lähellä oleva palvelinasema vastaa kohteillaan, toistimella ja tapahtumalla.",
   "help.not_copied": "Ei kopioitu",
 
   "help.install.label": "Sovellus",

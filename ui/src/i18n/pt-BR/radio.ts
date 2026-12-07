@@ -23,6 +23,7 @@ export const radio: Readonly<Record<keyof typeof en, Message>> = {
   "radio.choice": "Rádio",
   "radio.automatic": "Automático",
   "radio.send_on": "Enviar por",
+  "radio.all_radios": "Todos os rádios",
   "radio.line": "{name}: {line}",
   "radio.not_connected": "{name}: não conectado",
   "radio.rig_answers": "{freq} {mode}",

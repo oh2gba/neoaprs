@@ -6,20 +6,12 @@ export const help: Readonly<Record<keyof typeof en, Message>> = {
   "help.copy": "Copia",
   "help.copied": "Copiato",
   "help.me": "Mia stazione",
-  "help.picture.object":
-    "La tua stazione invia un oggetto, un ripetitore con la sua frequenza, e compare sulle mappe delle stazioni vicine.",
-  "help.picture.bulletin":
-    "La tua stazione invia un bollettino, BLN1, e compare nella bacheca di ogni stazione che lo riceve.",
   "help.picture.bulletingroup":
     "La tua stazione invia un bollettino di gruppo, BLN3HAMS, e compare nella bacheca delle stazioni che seguono il gruppo HAMS.",
   "help.picture.beacon": "La tua stazione invia la sua posizione a intervalli e compare sulla mappa degli altri.",
   "help.picture.path":
     "Il tuo pacchetto parte con il percorso WIDE1-1,WIDE2-1: prima lo ripete un digipeater di riempimento vicino, poi uno ad ampia copertura.",
   "help.picture.status": "Il tuo stato, QRV 145.500, compare sotto la tua stazione sulla mappa degli altri.",
-  "help.picture.range":
-    "Un’auto entro la portata del digipeater lo raggiunge, e il digipeater ripete il pacchetto a un’altra stazione nella sua portata.",
-  "help.picture.request":
-    "Una stazione chiede info locali, e la tua stazione risponde con l’oggetto che tiene finché non viene chiesto.",
   "help.picture.ssid":
     "Un nominativo, YOURCALL, per tre stazioni: quello semplice è una casa, -9 un’auto, -10 un iGate.",
   "help.picture.symbol": "Scegli l’auto tra i simboli, e gli altri vedono un’auto sulla loro mappa.",
@@ -27,7 +19,6 @@ export const help: Readonly<Record<keyof typeof en, Message>> = {
     "Il computer su cui gira NeoAPRS, collegato in rete a un telefono, un tablet e un portatile che aprono la sua pagina.",
   "help.picture.accesskey":
     "La chiave si digita una volta su un telefono; poi il telefono apre la pagina e resta connesso.",
-  "help.picture.igate": "Il pacchetto di un’auto va via radio a un iGate, che lo passa a internet, APRS-IS.",
   "help.picture.radius":
     "Una mappa con la stazione al centro: la mappa dettagliata arriva fino al cerchio intorno, la mappa del mondo per il resto.",
   "help.picture.position": "Un GPS dà alla tua auto la sua posizione, e i beacon la seguono lungo la strada.",
@@ -51,8 +42,6 @@ export const help: Readonly<Record<keyof typeof en, Message>> = {
     "Arriva un messaggio di una stazione, e questo dispositivo riproduce un suono e mostra una notifica.",
   "help.picture.encrypt":
     "Tu e l’altra stazione avete ciascuno la chiave dell’altro: il tuo messaggio parte chiuso col lucchetto, e quella stazione lo legge.",
-  "help.picture.qru":
-    "La tua stazione chiede info locali, e una stazione server vicina risponde con i suoi oggetti, un ripetitore e un evento.",
   "help.not_copied": "Non copiato",
 
   "help.install.label": "App",

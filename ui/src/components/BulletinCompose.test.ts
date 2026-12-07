@@ -1,10 +1,12 @@
 import { mount } from "@vue/test-utils";
+import { readExplain } from "@/test/explain";
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "@/protocol/lists";
 import type { OwnBulletinRow, RadioRow } from "@/protocol/protocol";
 import { fakeDaemon, ofRadios, tell, withDaemon, type Given } from "@/test/context";
 import { cssRule } from "@/test/css";
 import { ownBulletin, radioRow, radiosTopic, status, toastOf } from "@/test/fixtures";
+import { sendOnList } from "@/test/sendon";
 import { shown } from "@/test/shown";
 import BulletinCompose from "@/components/BulletinCompose.vue";
 
@@ -44,7 +46,7 @@ function compose(given?: Given) {
 /** The rows of the form as they stand: the label of each, the control it is for, and whether it
  * is greyed. */
 function rows(wrapper: ReturnType<typeof compose>["wrapper"]) {
-  return wrapper.findAll(".composebar-fields > .field").map((row) => ({
+  return wrapper.findAll(".composebar-fields > .field:not(.sendon-row)").map((row) => ({
     label: row.find("label").text(),
     control: row.find("label").attributes("for"),
     greyed: row.classes().includes("disabled"),
@@ -114,7 +116,7 @@ describe("BulletinCompose", () => {
   it("has an (i) at the end of each of the four rows, named after the row, with no title", () => {
     const { wrapper } = compose();
     const toggles = wrapper
-      .findAll(".composebar-fields > .field")
+      .findAll(".composebar-fields > .field:not(.sendon-row)")
       .map((row) => row.find(".field-control .info-toggle"));
     expect(toggles.map((t) => t.attributes("aria-label"))).toEqual([
       "About Kind",
@@ -125,7 +127,7 @@ describe("BulletinCompose", () => {
     expect(toggles.map((t) => t.attributes("title"))).toEqual([undefined, undefined, undefined, undefined]);
   });
 
-  it("explains each row in at most two lines, Sent for in one, and the kind's and the group's notes have their pictures", async () => {
+  it("explains each row in at most two lines, Sent for in one; the kind's (i) opens its pop-up and the group's note has its picture", async () => {
     const { wrapper } = compose();
     const open = async (label: string) => {
       await wrapper.find(`.info-toggle[aria-label='About ${label}']`).trigger("click");
@@ -135,10 +137,10 @@ describe("BulletinCompose", () => {
         picture: note.find("svg.hp").exists() ? note.find("svg.hp").attributes("data-picture") : undefined,
       };
     };
-    const kind = await open("Kind");
-    expect(kind.picture).toBe("bulletin");
+    const kind = await readExplain(wrapper.find(".info-toggle[aria-label='About Kind']"));
+    expect(kind.title).toBe("Bulletin, announcement, group");
+    expect(kind.picture).toContain("BLN3HAMS");
     expect(kind.lines).toHaveLength(2);
-    expect(kind.lines.join(" ")).not.toMatch(/\d/);
     const sentFor = await open("Sent for");
     expect(sentFor.lines).toEqual(["How long the post is repeated, counted from its first packet."]);
     const group = await open("Group");
@@ -153,7 +155,7 @@ describe("BulletinCompose", () => {
 
   it("moves nothing when the kind changes: the same four rows in the same places, Sent for as Kind is, the group's greyed unless it is a group bulletin", async () => {
     const { wrapper, kind, sentFor, group, text } = compose();
-    const places = () => wrapper.findAll(".composebar-fields > .field").map((row) => row.element);
+    const places = () => wrapper.findAll(".composebar-fields > .field:not(.sendon-row)").map((row) => row.element);
     const form = wrapper.element as HTMLElement;
     const controls = () =>
       [kind.element, sentFor.element, group.element, text.element].map((control) => form.contains(control));
@@ -343,35 +345,21 @@ describe("Post and Send on, the radios a bulletin goes on", () => {
       props: { ownBulletins: new Map<string, OwnBulletinRow>() },
       global: withDaemon(daemon),
     });
-    const sendOn = () => wrapper.find(".field.send-on");
-    const ticks = () =>
-      sendOn()
-        .findAll("label.check")
-        .map((tick) => {
-          const box = tick.find<HTMLInputElement>("input[type='checkbox']").element;
-          return [tick.text(), box.checked, box.disabled];
-        });
-    const tick = (name: string) =>
-      sendOn()
-        .findAll("label.check")
-        .find((one) => one.text() === name)
-        ?.find("input")
-        .trigger("change");
     return {
       wrapper,
       daemon,
-      sendOn,
-      ticks,
-      tick,
+      sendOn: () => wrapper.find(".sendon-row"),
+      list: sendOnList(wrapper),
       post: () => wrapper.find<HTMLButtonElement>("button[type='submit']"),
     };
   }
   const FM = radioRow(1, "kenwood-tnc2");
   const HF = radioRow(2, "mercury");
 
-  it("has no row with one radio that can send, and Post is off while that radio is not connected, with the reason Send has; on again once it is", async () => {
+  it("has no list with one radio that can send, Post alone in the last row, and Post is off while that radio is not connected, with the reason Send has; on again once it is", async () => {
     const one = on({}, { ...FM, state: "waiting" }, radioRow(3, "lora-console"));
-    expect(one.sendOn().exists()).toBe(false);
+    expect(one.list.shown()).toBe(false);
+    expect(one.sendOn().find(".sendon-pair").element.firstElementChild).toBe(one.post().element);
     await one.wrapper.find("#post-text").setValue("Net tonight 20 UTC");
     expect(one.post().element.disabled).toBe(true);
     expect(one.post().attributes("title")).toBe("Packet: not connected");
@@ -384,45 +372,49 @@ describe("Post and Send on, the radios a bulletin goes on", () => {
     expect(one.wrapper.emitted("post")).toEqual([cmd("bulletin", "Net tonight 20 UTC")]);
   });
 
-  it("has a tick for each radio that can send while several are, under the text, ticked as the bulletin posted last; Post goes while one ticked is connected and sends the ticks", async () => {
+  it("has a list of each radio that can send and All radios while several are, in the last row before Post, chosen as the bulletin posted last; Post goes while the chosen one is connected and sends it", async () => {
     const two = on({ status: status({ new_bulletin_radios: [2] }) }, FM, { ...HF, state: "connecting" });
-    expect(two.sendOn().find(".field-label").text()).toBe("Send on");
+    expect(two.sendOn().find("label.field-label").text()).toBe("Send on");
     expect(two.wrapper.findAll(".composebar-fields > .field").at(-1)?.element).toBe(two.sendOn().element);
-    expect(two.ticks()).toEqual([
-      ["Packet", false, false],
-      ["Mercury", true, true],
-    ]);
+    expect(two.list.list().element.nextElementSibling).toBe(two.post().element);
+    expect(two.sendOn().find(".sendon-act").element.lastElementChild?.classList).toContain("compose-left");
+    expect(two.wrapper.find("input[type='checkbox']").exists()).toBe(false);
+    expect(two.list.names()).toEqual(["Packet", "Mercury", "All radios"]);
+    expect(two.list.chosen()).toBe("Mercury");
     await two.wrapper.find("#post-text").setValue("Net tonight 20 UTC");
     expect(two.post().element.disabled).toBe(true);
     expect(two.post().attributes("title")).toBe("Mercury: not connected");
-    await two.tick("Packet");
-    expect(two.ticks()).toEqual([
-      ["Packet", true, false],
-      ["Mercury", true, false],
-    ]);
+    await two.list.pick("All radios");
+    expect(two.list.chosen()).toBe("All radios");
     expect(two.post().element.disabled).toBe(false);
     await two.wrapper.find("form").trigger("submit");
     expect(two.wrapper.emitted("post")).toEqual([cmd("bulletin", "Net tonight 20 UTC", 4, { radios: [1, 2] })]);
     await answer(two.wrapper, "BLN0", "Net tonight 20 UTC");
-    await two.tick("Mercury");
+    await two.list.pick("Packet");
     await two.wrapper.find("#post-text").setValue("Net moved to 21 UTC");
     await two.wrapper.find("form").trigger("submit");
     expect(two.wrapper.emitted("post")?.at(-1)).toEqual(cmd("bulletin", "Net moved to 21 UTC", 4, { radios: [1] }));
   });
 
-  it("starts the ticks as the station's, whatever the radios of a post of ours already on the board", async () => {
+  it("starts the list as the station's, whatever the radios of a post of ours already on the board", async () => {
     const two = on({ status: status({ new_bulletin_radios: [1] }) }, FM, HF);
     await two.wrapper.setProps({ ownBulletins: new Map([["BLN0", ownBulletin("BLN0", { radios: [2] })]]) });
-    expect(two.ticks()).toEqual([
-      ["Packet", true, true],
-      ["Mercury", false, false],
-    ]);
+    expect(two.list.chosen()).toBe("Packet");
     await two.wrapper.find("#post-text").setValue("Road open again");
     await two.wrapper.find("form").trigger("submit");
     expect(two.wrapper.emitted("post")).toEqual([cmd("bulletin", "Road open again", 4, { radios: [1] })]);
   });
 
-  it("shows no tick ticked and none greyed while none of the radios it starts with is on, and Post is off until one is ticked", async () => {
+  it("keeps the station's set of some radios but not all as an entry named by them, and posts on it", async () => {
+    const three = on({ status: status({ new_bulletin_radios: [1, 3] }) }, FM, HF, radioRow(3, "kiss", { number: 2 }));
+    expect(three.list.names()).toEqual(["Packet", "Mercury", "Packet 2", "Packet and Packet 2", "All radios"]);
+    expect(three.list.chosen()).toBe("Packet and Packet 2");
+    await three.wrapper.find("#post-text").setValue("Net tonight");
+    await three.wrapper.find("form").trigger("submit");
+    expect(three.wrapper.emitted("post")).toEqual([cmd("bulletin", "Net tonight", 4, { radios: [1, 3] })]);
+  });
+
+  it("shows no radio chosen while none of the radios it starts with is on, and Post is off until one is chosen", async () => {
     const three = on(
       { status: status({ new_bulletin_radios: [3] }) },
       FM,
@@ -430,32 +422,32 @@ describe("Post and Send on, the radios a bulletin goes on", () => {
       radioRow(3, "kiss", { number: 2, enabled: false }),
     );
     await three.wrapper.find("#post-text").setValue("Net tonight");
-    expect(three.ticks()).toEqual([
-      ["Packet", false, false],
-      ["Mercury", false, false],
-    ]);
+    expect(three.list.names()).toEqual(["Packet", "Mercury", "All radios"]);
+    expect(three.list.chosen()).toBe("Choose");
     expect(three.post().element.disabled).toBe(true);
     await three.wrapper.find("form").trigger("submit");
     expect(three.wrapper.emitted("post")).toBeUndefined();
-    await three.tick("Mercury");
+    await three.list.pick("Mercury");
     expect(three.post().element.disabled).toBe(false);
     await three.wrapper.find("form").trigger("submit");
     expect(three.wrapper.emitted("post")).toEqual([cmd("bulletin", "Net tonight", 4, { radios: [2] })]);
   });
 
-  it("keeps its rows, the counter and Post where they were when a second radio comes on (in Settings): the row of ticks is added under the text, inside the fields, and the foot stays the box's last line", async () => {
+  it("keeps its rows, the counter and Post where they were when a second radio comes on (in Settings): the list comes in the last row, before Post", async () => {
     const station = on({ status: status({ new_bulletin_radios: [1] }) }, FM, { ...HF, enabled: false });
     const fields = () => station.wrapper.findAll(".composebar-fields > .field").map((row) => row.element);
     const before = fields();
-    const foot = station.wrapper.find(".composebar-foot").element;
-    expect(before).toHaveLength(4);
+    const post = station.post().element;
+    const counter = station.wrapper.find(".compose-left").element;
+    expect(before).toHaveLength(5);
+    expect(station.list.shown()).toBe(false);
     await tell(station.daemon, { radios: radiosTopic(FM, HF) });
-    expect(fields().slice(0, 4)).toEqual(before); // (the very rows, none made again)
-    expect(fields()).toHaveLength(5);
-    expect(station.wrapper.find(".composebar-foot").element).toBe(foot);
-    expect(foot.previousElementSibling?.classList.contains("composebar-fields")).toBe(true);
-    expect(foot.querySelector(".compose-left")).not.toBeNull();
-    expect(foot.lastElementChild).toBe(station.post().element);
+    expect(fields()).toEqual(before); // (the very rows, none made again)
+    expect(station.list.shown()).toBe(true);
+    expect(station.post().element).toBe(post);
+    expect(station.wrapper.find(".compose-left").element).toBe(counter);
+    expect(station.list.list().element.nextElementSibling).toBe(post);
+    expect(station.wrapper.find(".composebar-foot").exists()).toBe(false);
   });
 
   it("is off with the daemon's own words while no radio is on, and RX only says its own first", async () => {

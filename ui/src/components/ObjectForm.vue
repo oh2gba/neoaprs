@@ -2,13 +2,13 @@
 // The form for an object or item of ours, the first group box of the Objects tab (ComposeBar); the slot `legend`
 // goes beside its title (the tab's (i)).
 // With an object selected it changes that object and the button reads Save; otherwise it adds
-// one and reads Add. Cancel and Esc clear the form and the selection; Add is off until there is
-// a place. Course and speed are behind the fold Moving; Send on, the category and
-// "sent only when asked" behind Advanced; the object goes by the path of each radio it goes out on.
-// Save is on with a name, a place and a symbol and nothing wrong; the daemon checks again. While several sending radios are on, Send on
-// (SendOn.vue, bound to the draft and applied by Save) starts as the last object saved
-// (`status.new_object_radios`); the last tick is greyed so that an object always goes out
-// somewhere.
+// one and reads Add. Esc clears the form and the selection (useFormEsc.ts); Add is off until there
+// is a place. Course and speed are behind the fold Moving; the category and "sent only when asked"
+// behind Advanced; the object goes by the path of each radio it goes out on. The last row is Send
+// on, the button and the counter (SendOnRow.vue): while several sending radios are on, the list
+// (bound to the draft, applied by Save) chooses one radio or all, and starts as the last object
+// saved (`status.new_object_radios`). Save is on with a name, a place and a symbol and nothing
+// wrong; the daemon checks again.
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { useDraftSendOn } from "@/composables/useSendOn";
@@ -19,8 +19,10 @@ import ComposeBar from "@/components/ComposeBar.vue";
 import DisclosureBox from "@/components/DisclosureBox.vue";
 import InfoTip from "@/components/InfoTip.vue";
 import LocationField from "@/components/LocationField.vue";
-import SendOn from "@/components/SendOn.vue";
+import LeftCounter from "@/components/LeftCounter.vue";
+import SendOnRow from "@/components/SendOnRow.vue";
 import SymbolField from "@/components/SymbolField.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import { t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
 import type { OwnObjectsView } from "@/composables/useOwnObjects";
@@ -43,7 +45,7 @@ const page = inject(DAEMON_KEY, null);
 /** Send on shows while several sending radios are on (a form mounted without the page's context
  * has one). */
 const radios = useRadios();
-const { severalSenders: several, senders, all } = radios;
+const { senders, all } = radios;
 /** The radios a new object starts with: the only sending radio, else those of the object saved
  * last (none if the station has none). */
 const start = computed<readonly RadioId[]>(() =>
@@ -53,31 +55,24 @@ const start = computed<readonly RadioId[]>(() =>
         all.value.some((radio) => radio.id === id && !radio.removed),
       ),
 );
-/** The object's radios in the draft: a new one not yet ticked starts as the object saved last. */
+/** The object's radios in the draft: a new one not yet chosen starts as the object saved last. */
 const ownRadios = (): readonly RadioId[] => (draft.radios.length > 0 ? draft.radios : start.value);
-/** Send on, bound to the draft: the ticks and the radios the object goes out on (none while none
- * is on). */
-const { ticks, radios: ticked, tick } = useDraftSendOn(ownRadios, (ids) => (draft.radios = ids), "object", radios);
+/** Send on, bound to the draft. */
+const { choices, value, pick } = useDraftSendOn(ownRadios, (ids) => (draft.radios = ids), radios);
+/** The radios a set of the draft puts in force (an empty one: those a new object starts with). */
+const inForceOf = (ids: readonly RadioId[]): string =>
+  inForce(
+    ids.length > 0 ? ids : start.value,
+    senders.value.map((radio) => radio.id),
+  ).join();
+props.form.compareRadios((a, b) => inForceOf(a) === inForceOf(b));
 const ready = computed(() => draftReady(draft));
 /** The draft's place in words (the text beside the button); null while there is none. */
 const place = computed(() => placeOfText(draft.lat, draft.lon));
 /** The Moving fold is open while the draft has a course or speed. */
 const moving = computed(() => draft.course.trim() !== "" || draft.speed.trim() !== "");
-/** The ticks a new object has, as the daemon reports them. */
-const startTicks = computed(() =>
-  inForce(
-    start.value,
-    senders.value.map((radio) => radio.id),
-  ).join(","),
-);
-/** The Advanced fold is open while the draft has any of its content, or Send on ticks that differ
- * from a new object's. */
-const advanced = computed(
-  () =>
-    draft.qru.trim() !== "" ||
-    draft.onRequest ||
-    (several.value && ticked.value.map((radio) => radio.id).join(",") !== startTicks.value),
-);
+/** The Advanced fold is open while the draft has any of its content. */
+const advanced = computed(() => draft.qru.trim() !== "" || draft.onRequest);
 /** The Category choice that stands for "Other...": a code of our own, with its own field. */
 const OTHER = "other";
 const own = ref(false); // "Other..." chosen, no code typed yet
@@ -107,9 +102,6 @@ const left = computed(() => leftOf(draft.comment, limit.value));
   <ComposeBar
     class="objform"
     :label="form.editing === null ? t('objects.form.new') : t('objects.edit_label', { name: form.editing })"
-    :left="left"
-    :left-max="LIMITS.object.commentMax"
-    :left-title="leftTitle(left, 'comment')"
     @submit="form.save(start)"
   >
     <template #legend><slot name="legend" /></template>
@@ -211,7 +203,6 @@ const left = computed(() => leftOf(draft.comment, limit.value));
       :title="t('settings.fold.advanced')"
       :open="advanced"
     >
-      <SendOn v-if="ticks.length > 0" :id="`${id}-sendon`" class="send-on" :ticks="ticks" error="" @tick="tick" />
       <div class="field">
         <label :for="`${id}-category`">{{ t("objects.field.category") }}</label>
         <div class="field-control">
@@ -251,16 +242,11 @@ const left = computed(() => leftOf(draft.comment, limit.value));
         <label :for="`${id}-asked`">{{ t("objects.field.on_request") }}</label>
         <div class="field-control">
           <input :id="`${id}-asked`" v-model="draft.onRequest" class="check" type="checkbox" />
-          <InfoTip :label="about('objects.field.on_request')" picture="request"
-            ><span class="info-line">{{ t("objects.tip.on_request") }}</span></InfoTip
-          >
+          <TabInfo scene="objects.request" />
         </div>
       </div>
     </DisclosureBox>
-    <template #buttons>
-      <button type="button" class="btn" :disabled="!form.dirty && !form.placing" @click="form.cancel()">
-        {{ t("objects.form.cancel") }}
-      </button>
+    <SendOnRow :id="`${id}-sendon`" :choices="choices" :model-value="value" field @update:model-value="pick">
       <button
         type="submit"
         class="btn primary"
@@ -269,6 +255,9 @@ const left = computed(() => leftOf(draft.comment, limit.value));
       >
         {{ form.editing === null ? t("objects.form.add") : t("objects.form.save") }}
       </button>
-    </template>
+      <template #end>
+        <LeftCounter :left="left" :max="LIMITS.object.commentMax" :title="leftTitle(left, 'comment')" />
+      </template>
+    </SendOnRow>
   </ComposeBar>
 </template>

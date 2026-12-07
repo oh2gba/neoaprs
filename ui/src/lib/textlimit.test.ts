@@ -136,10 +136,10 @@ describe("templateLength", () => {
 describe("settingLimit", () => {
   it("is the comment's 43 characters, 36 with a power (the PHG extension), as the daemon's comment_limit", () => {
     expect(commentLimit({})).toBe(43);
-    expect(commentLimit({ "beacon/power_w": "" })).toBe(43);
-    expect(commentLimit({ "beacon/power_w": "5" })).toBe(36);
-    expect(commentLimit({ "beacon/power_w": "0" })).toBe(36);
-    expect(settingLimit("station/comment", { "beacon/power_w": "5" })?.max).toBe(36);
+    expect(commentLimit({ "radio/1/power_w": "", "radio/2/power_w": " " })).toBe(43);
+    expect(commentLimit({ "radio/1/power_w": "", "radio/2/power_w": "5" })).toBe(36);
+    expect(commentLimit({ "radio/1/power_w": "0" })).toBe(36);
+    expect(settingLimit("station/comment", { "radio/3/power_w": "5" })?.max).toBe(36);
   });
 
   it("is the status's 55 characters, and nothing for a setting with no counter", () => {

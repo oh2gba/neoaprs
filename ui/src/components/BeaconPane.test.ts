@@ -1,11 +1,8 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BeaconPane from "@/components/BeaconPane.vue";
-import { t } from "@/i18n";
 import type { RadioRow } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon } from "@/test/context";
-import { cssRule } from "@/test/css";
-import { shown } from "@/test/shown";
 import { NOW, ago, configValues, gpsOff, gpsState, radioRow, radiosTopic, status } from "@/test/fixtures";
 import { expectTabInfo } from "@/test/boxhead";
 
@@ -16,11 +13,14 @@ type Opts = {
   gps?: ReturnType<typeof gpsState> | null;
 };
 
+/** The pane over the fixtures' settings with `extra` over them, a radio's own (`radio/1/power_w`) among the radios'. */
 function pane(extra: Record<string, string> = {}, opts: Opts = {}) {
+  const own = (radio: boolean) =>
+    Object.fromEntries(Object.entries(extra).filter(([key]) => key.startsWith("radio/") === radio));
   const daemon = fakeDaemon({
     status: opts.status === undefined ? status({ beacon_last_sent: ago(125) }) : opts.status,
     connected: opts.connected ?? true,
-    config: configValues(extra),
+    config: configValues(own(false), own(true)),
     gps: opts.gps ?? null,
   });
   const wrapper = mount(BeaconPane, { props: { picking: opts.picking ?? false }, global: withDaemon(daemon) });
@@ -31,10 +31,6 @@ type Wrapper = ReturnType<typeof pane>["wrapper"];
 const labels = (wrapper: Wrapper) => wrapper.findAll("form .field:not(.action-row) label").map((l) => l.text());
 const group = (wrapper: Wrapper, title: string) =>
   wrapper.findAll("fieldset").find((f) => f.find("legend").element.firstElementChild?.textContent?.trim() === title);
-const rows = (wrapper: Wrapper) => wrapper.findAll("#status-now");
-/** The buttons that send now, in the order of the page: Beacon now under the Beacon choice, then
- * Send status now. */
-const buttons = (wrapper: Wrapper) => wrapper.findAll("#beacon-now, #status-now");
 /** The state of the beacon: the row under the Beacon choice. */
 const block = (wrapper: Wrapper) => group(wrapper, "Beacon")?.find(".beaconstatus") ?? wrapper.find(".beaconstatus");
 
@@ -51,29 +47,21 @@ describe("BeaconPane", () => {
     expect(legend.find("svg[data-picture='beacon']").exists()).toBe(true);
   });
 
-  it("opens with the form, which has the state of the beacon directly under the Beacon choice and Beacon now under it", () => {
+  it("opens with the form, which has the state of the beacon directly under the Beacon choice and the comment under it", () => {
     const { wrapper } = pane();
     expect(wrapper.find(".beaconbox").exists()).toBe(false);
     expect(wrapper.find(".beaconpane").element.firstElementChild?.tagName).toBe("FORM");
     const choice = wrapper.find("#set-beacon-interval_min").element.closest(".field");
     expect(choice?.nextElementSibling).toBe(block(wrapper).element);
-    expect(block(wrapper).element.nextElementSibling).toBe(wrapper.find("#beacon-now").element.closest(".action-row"));
+    expect(block(wrapper).element.nextElementSibling).toBe(
+      wrapper.find("#set-station-comment").element.closest(".field"),
+    );
     expect(wrapper.find(".beacon-preview").exists()).toBe(false);
   });
 
   it("asks nothing about the destination, the compressed form or the DAO: the program decides", () => {
     const { wrapper } = pane({ "status/source": "text" });
-    expect(labels(wrapper)).toEqual([
-      "Call",
-      "Position",
-      "Symbol",
-      "Beacon",
-      "Comment",
-      "Power",
-      "Status",
-      "Every",
-      "Text",
-    ]);
+    expect(labels(wrapper)).toEqual(["Call", "Position", "Symbol", "Beacon", "Comment", "Status", "Every", "Text"]);
     for (const id of ["destination", "compressed", "dao", "symbol_table", "symbol_code"])
       expect(wrapper.find(`#set-beacon-${id}, #set-station-${id}`).exists()).toBe(false);
   });
@@ -84,22 +72,17 @@ describe("BeaconPane", () => {
       group(wrapper, "Status")
         ?.findAll(".field:not(.action-row) > label")
         .map((l) => l.text());
-    const sendRow = () => wrapper.findAll("#status-now").length;
     expect(fields()).toEqual(["Status"]);
-    expect(sendRow()).toBe(0);
     await wrapper.find("#set-status-source").setValue("text");
     expect(fields()).toEqual(["Status", "Every", "Text"]);
-    expect(sendRow()).toBe(1);
     await wrapper.find("#set-status-source").setValue("rig");
     expect(fields()).toEqual(["Status", "Every", "Text"]);
     expect(wrapper.find("#set-status-rigctld").exists()).toBe(false);
     expect(wrapper.find<HTMLSelectElement>("#set-status-interval_min").element.value).toBe("30");
     expect(wrapper.find("#set-status-template").attributes("placeholder")).toBe("QRV {freq} {mode}");
     expect(wrapper.find("#set-station-status").exists()).toBe(false);
-    expect(sendRow()).toBe(1);
     await wrapper.find("#set-status-source").setValue("off");
     expect(fields()).toEqual(["Status"]);
-    expect(sendRow()).toBe(0);
     expect(wrapper.find("#set-status-interval_min").exists()).toBe(false);
   });
 
@@ -139,8 +122,8 @@ describe("BeaconPane", () => {
     expect(wrapper.find("h3.subgroup").exists()).toBe(false);
   });
 
-  describe("the beacon status of a fixed station, at the top of the tab, with Beacon now", () => {
-    it("is the radio's status row: the state, one line, and behind the arrow the full time of the last beacon; Beacon now is a row of its own", () => {
+  describe("the beacon status of a fixed station, at the top of the tab", () => {
+    it("is the radio's status row: the state, one line, and behind the arrow the full time of the last beacon", () => {
       const { wrapper } = pane(
         {},
         {
@@ -158,12 +141,6 @@ describe("BeaconPane", () => {
       expect(block(wrapper).find(".tncstatus").attributes("role")).toBe("status");
       expect(block(wrapper).find(".tncstatus").attributes("title")).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d/);
       expect(block(wrapper).find("button").exists()).toBe(false);
-      const row = wrapper.find("#beacon-now").element.closest(".action-row");
-      expect(row?.querySelector("label")?.textContent).toBe("Send now");
-      expect(row?.querySelector(".infotip")).not.toBeNull();
-      expect(shown(wrapper.find("#beacon-now"))).toBe("Beacon now");
-      expect(wrapper.find("#beacon-now").classes()).toEqual(["btn"]);
-      expect(wrapper.find("#status-now").exists()).toBe(false);
     });
 
     it("says off, and in the detail what that means without the word again, while the interval is 0", () => {
@@ -172,7 +149,7 @@ describe("BeaconPane", () => {
       expect(block(wrapper).find(".tncstatus").text()).toBe("No automatic beacon · Beacon now still sends");
     });
 
-    it("says off in the warn colour and that nothing is sent in RX only, and has the buttons that send secondary", () => {
+    it("says off in the warn colour and that nothing is sent in RX only", () => {
       const { wrapper } = pane(
         { "station/transmit": "false", "status/source": "text" },
         { status: status({ beacon_interval_min: 60, beacon_last_sent: ago(240) }) },
@@ -223,51 +200,19 @@ describe("BeaconPane", () => {
       await wrapper.vm.$nextTick();
       expect(block(wrapper).find(".tncstatus").text()).toBe("Last beacon 5 min ago · next in 55 min (every 60 min)");
     });
-
-    it("asks twice, then passes the click on", async () => {
-      const { wrapper, send } = pane();
-      const button = wrapper.find("#beacon-now");
-      await button.trigger("click");
-      expect(send).not.toHaveBeenCalledWith({ cmd: "beacon_now" });
-      expect(shown(button)).toBe("Really send?");
-      expect(button.classes()).toContain("danger");
-      await button.trigger("click");
-      expect(send).toHaveBeenCalledTimes(1);
-      expect(send).toHaveBeenCalledWith({ cmd: "beacon_now" });
-      expect(shown(button)).toBe("Beacon now");
-    });
-
-    it("forgets the first click after a few seconds", async () => {
-      const { wrapper, send } = pane();
-      const button = wrapper.find("#beacon-now");
-      await button.trigger("click");
-      vi.advanceTimersByTime(5001);
-      await wrapper.vm.$nextTick();
-      expect(shown(button)).toBe("Beacon now");
-      await button.trigger("click");
-      expect(send).not.toHaveBeenCalledWith({ cmd: "beacon_now" });
-    });
-
-    it("is off while the TNC is not connected, and the first click is forgotten when it drops", async () => {
-      const { wrapper, send, daemon } = pane();
-      await wrapper.find("#beacon-now").trigger("click");
-      daemon.connected.value = false;
-      await wrapper.vm.$nextTick();
-      const button = wrapper.find("#beacon-now");
-      expect(button.attributes("disabled")).toBeDefined();
-      expect(shown(button)).toBe("Beacon now");
-      daemon.connected.value = true;
-      await wrapper.vm.$nextTick();
-      await wrapper.find("#beacon-now").trigger("click");
-      expect(send).not.toHaveBeenCalledWith({ cmd: "beacon_now" });
-      expect(buttons(pane({}, { connected: false }).wrapper)[0]?.attributes("disabled")).toBeDefined();
-    });
   });
 
-  describe("Send status now, in the Status group", () => {
+  it("has no row that sends now, for the beacon or the status: a radio's menu in the top bar sends now", () => {
+    const { wrapper } = pane({ "status/source": "text" });
+    expect(wrapper.find("#beacon-now, #status-now").exists()).toBe(false);
+    expect(wrapper.find(".action-row").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("Send now");
+    expect(wrapper.text()).not.toContain("Send status now");
+  });
+
+  describe("the status report, in the Status group", () => {
     it("is not there while the status is off", () => {
-      expect(rows(pane().wrapper)).toHaveLength(0);
-      expect(buttons(pane().wrapper).map((b) => shown(b))).toEqual(["Beacon now"]);
+      expect(group(pane().wrapper, "Status")?.find(".beaconstatus").exists()).toBe(false);
     });
 
     it("is the status report as a row under the Status choice with when it last went and when it may next, and the radio's state behind the arrow when a radio makes it", () => {
@@ -279,16 +224,14 @@ describe("BeaconPane", () => {
           row?.find(".statetext").text(),
           row?.find(".tncstatus").text(),
           row?.findAll(".igatefold").map((p) => p.text()),
-          shown(wrapper.find("#status-now")),
         ];
       };
       const text = { "status/source": "text", "station/status": "QRV 144.800 MHz FM" };
-      expect(line(text, {})).toEqual(["on", "Not sent yet", ["Every 30 min"], "Send status now"]);
+      expect(line(text, {})).toEqual(["on", "Not sent yet", ["Every 30 min"]]);
       expect(line(text, { station_status: "QRV 144.800 MHz FM", station_status_last_sent: ago(240) })).toEqual([
         "on",
         "Last sent 4 min ago · next in 26 min (every 30 min)",
         ["Every 30 min"],
-        "Send status now",
       ]);
       expect(line(text, { station_status_last_sent: ago(31 * 60) })[1]).toBe(
         "Last sent 31 min ago · next now (every 30 min)",
@@ -305,92 +248,20 @@ describe("BeaconPane", () => {
         "on",
         "Not sent yet",
         ["Every 30 min", "No frequency from a radio"],
-        "Send status now",
       ]);
     });
 
-    it("is there for a text, and for a radio that was set before the choice existed, and asks twice before it passes the click on", async () => {
+    it("is there for a text, and for a radio that was set before the choice existed, and goes when Status is chosen Off", async () => {
       for (const extra of [
         { "station/status": "QRV 145.500" },
         { "status/source": "rig" },
         { "status/source": "text" },
       ] as Record<string, string>[]) {
-        const { wrapper, send } = pane(extra);
-        expect(buttons(wrapper).map((b) => shown(b))).toEqual(["Beacon now", "Send status now"]);
-        const status = buttons(wrapper)[1];
-        await status?.trigger("click");
-        expect(send).not.toHaveBeenCalledWith({ cmd: "status_now" });
-        expect(shown(status)).toBe("Really send?");
-        expect(status?.classes()).toContain("danger");
-        await status?.trigger("click");
-        expect(send).toHaveBeenCalledWith({ cmd: "status_now" });
-        expect(send).not.toHaveBeenCalledWith({ cmd: "beacon_now" });
-        expect(shown(status)).toBe("Send status now");
+        const { wrapper } = pane(extra);
+        expect(group(wrapper, "Status")?.find(".beaconstatus").exists()).toBe(true);
+        await wrapper.find("#set-status-source").setValue("off");
+        expect(group(wrapper, "Status")?.find(".beaconstatus").exists()).toBe(false);
       }
-    });
-
-    it("is armed one at a time: arming the other button forgets the first", async () => {
-      const { wrapper } = pane({ "status/source": "text" });
-      await buttons(wrapper)[1]?.trigger("click");
-      await buttons(wrapper)[0]?.trigger("click");
-      expect(shown(buttons(wrapper)[1])).toBe("Send status now");
-      expect(shown(buttons(wrapper)[0])).toBe("Really send?");
-    });
-
-    it("waits for a save: it acts on what is in force, so both buttons are off, saying Saving, while a change is on its way, and not before", async () => {
-      const { wrapper, send, daemon } = pane({ "status/source": "text" });
-      const disabled = () => buttons(wrapper).map((b) => b.attributes("disabled") !== undefined);
-      expect(disabled()).toEqual([false, false]);
-      await wrapper.find("#set-station-status").setValue("At the cottage");
-      expect(disabled()).toEqual([false, false]); // (typing sends nothing)
-      await wrapper.find("#set-station-status").trigger("blur");
-      expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "station/status": "At the cottage" } });
-      expect(disabled()).toEqual([true, true]);
-      expect(buttons(wrapper).map((b) => b.attributes("title"))).toEqual(["Saving…", "Saving…"]);
-      daemon.config.value = configValues({ "status/source": "text", "station/status": "At the cottage" });
-      await wrapper.vm.$nextTick();
-      expect(disabled()).toEqual([false, false]);
-    });
-
-    it("follows what is being chosen: it goes when Status is chosen Off and comes back with another choice", async () => {
-      const { wrapper } = pane({ "status/source": "text" });
-      await wrapper.find("#set-status-source").setValue("off");
-      expect(buttons(wrapper)).toHaveLength(1);
-      await wrapper.find("#set-status-source").setValue("rig");
-      expect(buttons(wrapper)).toHaveLength(2);
-    });
-  });
-
-  describe("picking a place on the map", () => {
-    it("forgets a send that waits for its second press when the pick starts", async () => {
-      const { wrapper, send } = pane();
-      await buttons(wrapper)[0]?.trigger("click");
-      expect(shown(buttons(wrapper)[0])).toBe("Really send?");
-      await wrapper.setProps({ picking: true });
-      expect(shown(buttons(wrapper)[0])).toBe("Beacon now");
-      expect(send).not.toHaveBeenCalledWith({ cmd: "beacon_now" });
-    });
-
-    it("asks the page to end the pick when a send is armed, once, and not when it is sent or nothing is picked", async () => {
-      const { wrapper, send } = pane({ "status/source": "text" }, { picking: true });
-      await buttons(wrapper)[1]?.trigger("click");
-      expect(wrapper.emitted("pickPosition")).toHaveLength(1);
-      await buttons(wrapper)[1]?.trigger("click");
-      expect(wrapper.emitted("pickPosition")).toHaveLength(1);
-      expect(send).toHaveBeenCalledWith({ cmd: "status_now" });
-      const idle = pane();
-      await buttons(idle.wrapper)[0]?.trigger("click");
-      expect(idle.wrapper.emitted("pickPosition")).toBeUndefined();
-    });
-
-    it("ends the pick of a place when a send is armed, and the pick forgets a send that waits", async () => {
-      const { wrapper } = pane({}, { picking: true });
-      await buttons(wrapper)[0]?.trigger("click");
-      expect(wrapper.emitted("pickPosition")).toHaveLength(1);
-      await wrapper.setProps({ picking: false });
-      expect(shown(buttons(wrapper)[0])).toBe("Really send?");
-      await wrapper.setProps({ picking: true });
-      expect(shown(buttons(wrapper)[0])).toBe("Beacon now");
     });
   });
 });
@@ -399,14 +270,13 @@ describe("the beacon status of a moving station", () => {
   const later = (seconds: number) => new Date(NOW + seconds * 1000).toISOString();
   const moving = { "gps/source": "gpsd" };
 
-  it("is the GPS and not the timer: the state of the GPS, the fix, and Beacon now as a row, with no Mobile group", () => {
+  it("is the GPS and not the timer: the state of the GPS and the fix, with no Mobile group", () => {
     const { wrapper } = pane(moving, { gps: gpsState({ next_beacon_at: later(42) }) });
     expect(block(wrapper).find(".statetext").text()).toBe("fix");
     expect(block(wrapper).find(".statetext").classes()).toContain("gps-fix");
     expect(block(wrapper).find(".tncstatus").text()).toBe(
       "Fix: 60.4295 N 24.1452 E, 48 km/h, course 215°, 103 m, 9 satellites, 2 s ago",
     );
-    expect(shown(wrapper.find("#beacon-now"))).toBe("Beacon now");
     expect(group(wrapper, "Mobile")).toBeUndefined();
     expect(wrapper.text()).not.toContain("Last beacon");
   });
@@ -421,8 +291,8 @@ describe("the beacon status of a moving station", () => {
     expect(block(wrapper).find(".problem").exists()).toBe(false);
   });
 
-  it("says there is no beacon without a fix, why there is none, and keeps Beacon now as it is", async () => {
-    const { wrapper, send } = pane(moving, {
+  it("says there is no beacon without a fix and why there is none", () => {
+    const { wrapper } = pane(moving, {
       gps: gpsState({ state: "no_fix", lat: null, lon: null, fix_at: null }),
     });
     expect(block(wrapper).find(".statetext").text()).toBe("no fix");
@@ -430,11 +300,6 @@ describe("the beacon status of a moving station", () => {
     expect(block(wrapper).find(".tncstatus").text()).toBe("No fix yet");
     expect(block(wrapper).find(".igatefold").text()).toBe("No beacon: no GPS fix");
     expect(block(wrapper).find(".problem").exists(), "the line says there is no fix: nothing more").toBe(false);
-    const button = buttons(wrapper)[0];
-    expect(shown(button)).toBe("Beacon now");
-    await button?.trigger("click");
-    await button?.trigger("click");
-    expect(send).toHaveBeenCalledWith({ cmd: "beacon_now" });
   });
 
   it("says what it is connecting to, from the settings, and follows the GPS", async () => {
@@ -482,23 +347,17 @@ describe("the beacon status of a moving station", () => {
       group(wrapper, "Beacon")
         ?.findAll(".field:not(.action-row) > label")
         .map((l) => l.text());
-    const fixed = pane({ "beacon/power_w": "5" }).wrapper;
+    const fixed = pane({ "radio/1/power_w": "5" }).wrapper;
     expect(stationLabels(fixed)).toEqual(["Call", "Position", "Symbol"]);
-    expect(beaconLabels(fixed)).toEqual([
-      "Beacon",
-      "Comment",
-      "Power",
-      "Antenna height",
-      "Antenna gain",
-      "Antenna direction",
-    ]);
+    expect(beaconLabels(fixed)).toEqual(["Beacon", "Comment"]);
+    expect(group(fixed, "Beacon")?.findAll(".antenna-line")).toHaveLength(1);
     expect(
       group(fixed, "Beacon")
         ?.findAll("details:not(.statusfold) > summary")
         .map((l) => l.text()),
     ).toEqual(["Antenna"]);
     const car = pane(
-      { "gps/source": "serial", "beacon/power_w": "5" },
+      { "gps/source": "serial", "radio/1/power_w": "5" },
       { gps: gpsState({ source: "serial" }) },
     ).wrapper;
     expect(stationLabels(car)).toEqual(["Call", "Position", "GPS port", "GPS speed", "Symbol"]);
@@ -509,7 +368,7 @@ describe("the beacon status of a moving station", () => {
         .map((l) => l.text()),
     ).toEqual([]);
     expect(car.find("#set-beacon-interval_min").exists()).toBe(true);
-    expect(car.find("#set-beacon-power_w").exists()).toBe(false);
+    expect(car.find("#set-radio-1-power_w").exists()).toBe(false);
   });
 });
 
@@ -517,28 +376,8 @@ describe("BeaconPane with the beacon Off", () => {
   const off = (extra: Record<string, string> = {}, opts: Opts = {}) =>
     pane({ "beacon/interval_min": "0", "status/source": "text", ...extra }, opts);
 
-  it("keeps Beacon now and Send status now on: Off is no automatic beacon, and a press sends", async () => {
-    const { wrapper, send } = off();
-    expect(
-      buttons(wrapper).map((b) => [shown(b), b.attributes("disabled") !== undefined, b.attributes("title")]),
-    ).toEqual([
-      ["Beacon now", false, undefined],
-      ["Send status now", false, undefined],
-    ]);
-    await buttons(wrapper)[0]?.trigger("click");
-    await buttons(wrapper)[0]?.trigger("click");
-    expect(send).toHaveBeenCalledWith({ cmd: "beacon_now" });
-    await buttons(wrapper)[1]?.trigger("click");
-    await buttons(wrapper)[1]?.trigger("click");
-    expect(send).toHaveBeenCalledWith({ cmd: "status_now" });
-  });
-
-  it("does the same for a moving station", () => {
+  it("shows a moving station's fix while the beacon is Off, and that there is no automatic beacon", () => {
     const { wrapper } = off({ "gps/source": "gpsd" }, { gps: gpsState() });
-    expect(buttons(wrapper).map((b) => [b.attributes("disabled") !== undefined, b.attributes("title")])).toEqual([
-      [false, undefined],
-      [false, undefined],
-    ]);
     expect(block(wrapper).find(".statetext").text()).toBe("fix");
     expect(block(wrapper).find(".statetext").classes()).toContain("gps-fix");
     expect(block(wrapper).find(".tncstatus").text()).toMatch(/^Fix: 60\.4295 N 24\.1452 E/);
@@ -569,43 +408,12 @@ describe("BeaconPane with the beacon Off", () => {
 
   it("keeps the status row in view, and greys only the timing: the status's Every, and what is sent stays editable", () => {
     const { wrapper } = off();
-    expect(rows(wrapper)).toHaveLength(1);
+    expect(group(wrapper, "Status")?.find(".beaconstatus").exists()).toBe(true);
     const greyed = group(wrapper, "Status")
       ?.findAll(".field.disabled label")
       .map((l) => l.text());
     expect(greyed).toEqual(["Every"]);
     expect(group(wrapper, "Beacon")?.findAll(".field.disabled")).toHaveLength(0);
-  });
-
-  it("turns both buttons on again with the first interval, and they work", async () => {
-    const { wrapper, send, daemon } = off();
-    daemon.config.value = configValues({ "beacon/interval_min": "60", "status/source": "text" });
-    await wrapper.vm.$nextTick();
-    expect(buttons(wrapper).map((b) => [b.attributes("disabled") !== undefined, b.attributes("title")])).toEqual([
-      [false, undefined],
-      [false, undefined],
-    ]);
-    await buttons(wrapper)[0]?.trigger("click");
-    await buttons(wrapper)[0]?.trigger("click");
-    expect(send).toHaveBeenCalledWith({ cmd: "beacon_now" });
-  });
-
-  it("keeps the buttons on when the daemon has taken Off, and turns them off with the title RX only when transmitting is off", async () => {
-    const { wrapper, daemon } = pane({ "status/source": "text" });
-    await wrapper.find("#set-beacon-interval_min").setValue("0");
-    daemon.config.value = configValues({ "beacon/interval_min": "0", "status/source": "text" });
-    await wrapper.vm.$nextTick();
-    expect(buttons(wrapper).map((b) => b.attributes("title"))).toEqual([undefined, undefined]);
-    daemon.config.value = configValues({
-      "beacon/interval_min": "0",
-      "status/source": "text",
-      "station/transmit": "false",
-    });
-    await wrapper.vm.$nextTick();
-    expect(buttons(wrapper).map((b) => [b.attributes("disabled") !== undefined, b.attributes("title")])).toEqual([
-      [true, "RX only: nothing is sent"],
-      [true, "RX only: nothing is sent"],
-    ]);
   });
 });
 
@@ -655,17 +463,32 @@ describe("BeaconPane with several radios", () => {
     });
     return { wrapper, send: daemon.send, daemon };
   }
-  const sendOn = (wrapper: Wrapper) => wrapper.find("#beacon-send-on").element.closest(".field");
-  const ticks = (wrapper: Wrapper) =>
-    wrapper.findAll<HTMLInputElement>("#beacon-send-on ~ .field-control input[type=checkbox]");
-  const tickNames = (wrapper: Wrapper) =>
-    wrapper.findAll("#beacon-send-on ~ .field-control label.check").map((l) => l.text());
+  const list = (wrapper: Wrapper, id = "beacon-send-on") => wrapper.find<HTMLSelectElement>(`#${id}`);
+  const sendOn = (wrapper: Wrapper, id = "beacon-send-on") => list(wrapper, id).element.closest(".sendon-row");
+  /** The entries of a Send on list by what they say (not the placeholder while none is chosen), and the one chosen ("" while none of the set is on). */
+  const entries = (wrapper: Wrapper, id = "beacon-send-on") =>
+    list(wrapper, id)
+      .findAll("option")
+      .filter((option) => !option.element.disabled)
+      .map((option) => option.text());
+  const chosen = (wrapper: Wrapper, id = "beacon-send-on") => list(wrapper, id).element.value;
   const fold = (wrapper: Wrapper) =>
     block(wrapper)
       .findAll(".igatefold")
       .map((p) => p.text());
   const configs = (send: ReturnType<typeof pane>["send"]) =>
     send.mock.calls.map(([command]) => command).filter((command) => command.cmd === "set_config");
+  const noBeacon = {
+    choices: { beacon: false, status: false, ask: false, local_info: false, path: null, digipeat: null },
+  };
+  const refused = (key: string, radio: number) => ({
+    cmd: "set_config",
+    key,
+    code: "radio.unknown",
+    params: { radio },
+    text: `set_config: ${key}: there is no radio ${radio}`,
+    n: 1,
+  });
 
   describe("Send on", () => {
     it("is not there with one radio on: the tab is as it was (the Packet radio alone, the Mercury radio alone, a radio that is off or removed beside it)", () => {
@@ -682,159 +505,85 @@ describe("BeaconPane with several radios", () => {
       expect(pane().wrapper.find("#beacon-send-on").exists()).toBe(false);
     });
 
-    it("is a tick for each radio that is on, by its name, under the Beacon choice and before the state of the beacon, each ticked as the daemon has it", () => {
-      const { wrapper } = radiosPane([
-        FM(),
-        HF({ choices: { beacon: false, status: false, ask: false, local_info: false, path: null, digipeat: null } }),
-        FM3({ enabled: false }),
-      ]);
+    it("is a list under the Beacon choice and before the state of the beacon: each radio that is on by its name, then All radios, the set in force chosen", () => {
+      const { wrapper } = radiosPane([FM(), HF(noBeacon), FM3({ enabled: false })]);
       const row = sendOn(wrapper);
       expect(row?.querySelector(".field-label")?.textContent).toBe("Send on");
-      expect(row?.getAttribute("role")).toBe("group");
+      expect(row?.classList.contains("field")).toBe(true);
       expect(wrapper.find("#set-beacon-interval_min").element.closest(".field")?.nextElementSibling).toBe(row);
       expect(row?.nextElementSibling).toBe(block(wrapper).element);
-      expect(tickNames(wrapper)).toEqual(["Packet", "Mercury"]);
-      expect(ticks(wrapper).map((tick) => [tick.attributes("id"), tick.element.checked])).toEqual([
-        ["set-radio-1-beacon", true],
-        ["set-radio-2-beacon", false],
-      ]);
-      expect(wrapper.find("#set-radio-3-beacon").exists()).toBe(false);
+      expect(entries(wrapper)).toEqual(["Packet", "Mercury", "All radios"]);
+      expect(chosen(wrapper)).toBe("1");
+      expect(chosen(radiosPane([FM(), HF()]).wrapper)).toBe("all");
+      expect(wrapper.find("input[type=checkbox][id$='-beacon']").exists()).toBe(false);
     });
 
-    it("greys the last tick that is ticked, so that the beacon is switched off by the interval alone, and only that one", () => {
-      const { wrapper } = radiosPane([
-        FM(),
-        HF({ choices: { beacon: false, status: false, ask: false, local_info: false, path: null, digipeat: null } }),
-      ]);
-      expect(ticks(wrapper).map((tick) => tick.attributes("disabled") !== undefined)).toEqual([true, false]);
-      const all = radiosPane([FM(), HF()]).wrapper;
-      expect(ticks(all).map((tick) => tick.attributes("disabled") !== undefined)).toEqual([false, false]);
+    it("names a set of some radios but not all as an entry of its own, there until another is chosen", () => {
+      const { wrapper } = radiosPane([FM(), HF(noBeacon), FM3()]);
+      expect(chosen(wrapper)).toBe("some");
+      expect(entries(wrapper)).toEqual(["Packet", "Mercury", "Packet 2", "Packet and Packet 2", "All radios"]);
     });
 
-    it("applies a tick at once as the radio's own setting, and the other is greyed while it is on its way", async () => {
+    it("applies a pick at once as the radios' own settings that change, and shows what the daemon has from then on", async () => {
       const { wrapper, send, daemon } = radiosPane([FM(), HF(), FM3()]);
-      await ticks(wrapper)[1]?.setValue(false);
-      expect(configs(send)).toEqual([{ cmd: "set_config", values: { "radio/2/beacon": "false" } }]);
-      expect(ticks(wrapper).map((tick) => [tick.element.checked, tick.attributes("disabled") !== undefined])).toEqual([
-        [true, false],
-        [false, false],
-        [true, false],
+      await list(wrapper).setValue("2");
+      expect(configs(send)).toEqual([
+        { cmd: "set_config", values: { "radio/1/beacon": "false", "radio/3/beacon": "false" } },
       ]);
-      await ticks(wrapper)[2]?.setValue(false);
-      expect(ticks(wrapper).map((tick) => [tick.element.checked, tick.attributes("disabled") !== undefined])).toEqual([
-        [true, true],
-        [false, false],
-        [false, false],
-      ]);
-      // the daemon takes both: the ticks are what it says from then on, also when another page
-      // changes them again
+      expect(chosen(wrapper)).toBe("2");
       const base = daemon.config.value;
       if (base === null) throw new Error("no config");
-      await tell(daemon, {
-        config: {
-          ...base,
-          radio_values: { ...base.radio_values, "radio/2/beacon": "false", "radio/3/beacon": "false" },
-        },
-      });
-      await tell(daemon, {
-        config: {
-          ...base,
-          radio_values: { ...base.radio_values, "radio/2/beacon": "false", "radio/3/beacon": "false" },
-        },
-      });
-      expect(ticks(wrapper).map((tick) => tick.element.checked)).toEqual([true, false, false]);
-      await tell(daemon, {
-        config: {
-          ...base,
-          radio_values: { ...base.radio_values, "radio/2/beacon": "true", "radio/3/beacon": "false" },
-        },
-      });
-      expect(ticks(wrapper).map((tick) => tick.element.checked)).toEqual([true, true, false]);
-      expect(configs(send)).toHaveLength(2);
+      const told = (values: Record<string, string>) =>
+        tell(daemon, { config: { ...base, radio_values: { ...base.radio_values, ...values } } });
+      await told({ "radio/1/beacon": "false", "radio/2/beacon": "true", "radio/3/beacon": "false" });
+      expect(chosen(wrapper)).toBe("2");
+      await told({ "radio/1/beacon": "true", "radio/2/beacon": "true", "radio/3/beacon": "true" });
+      expect(chosen(wrapper)).toBe("all");
+      expect(configs(send)).toHaveLength(1);
     });
 
-    it("shows the daemon's refusal of a tick under the row, in its coded words, and the tick as it is in force", async () => {
-      const { wrapper, daemon } = radiosPane([FM(), HF()]);
-      await ticks(wrapper)[1]?.setValue(false);
-      await tell(daemon, {
-        lastError: {
-          cmd: "set_config",
-          key: "radio/2/beacon",
-          code: "radio.unknown",
-          params: { radio: 2 },
-          text: "set_config: radio/2/beacon: there is no radio 2",
-          n: 1,
-        },
-      });
+    it("shows the daemon's refusal of a pick under the row, in its coded words, and takes it away with the next pick", async () => {
+      const { wrapper, daemon } = radiosPane([FM(), HF(), FM3()]);
+      await list(wrapper).setValue("1");
+      await tell(daemon, { lastError: refused("radio/2/beacon", 2) });
       expect(sendOn(wrapper)?.querySelector(".field-error")?.textContent).toBe("there is no radio 2");
       expect(sendOn(wrapper)?.classList.contains("invalid")).toBe(true);
-      expect(ticks(wrapper).map((tick) => tick.element.checked)).toEqual([true, true]);
-    });
-
-    it("takes a refusal away when another tick is pressed: the row's one line is about the latest press", async () => {
-      const { wrapper, daemon } = radiosPane([FM(), HF(), FM3()]);
-      await ticks(wrapper)[1]?.setValue(false);
-      await tell(daemon, {
-        lastError: {
-          cmd: "set_config",
-          key: "radio/2/beacon",
-          code: "radio.unknown",
-          params: { radio: 2 },
-          text: "set_config: radio/2/beacon: there is no radio 2",
-          n: 1,
-        },
-      });
-      expect(sendOn(wrapper)?.querySelector(".field-error")?.textContent).toBe("there is no radio 2");
-      await ticks(wrapper)[2]?.setValue(false);
+      await list(wrapper).setValue("all");
       expect(sendOn(wrapper)?.querySelector(".field-error")).toBeNull();
       expect(sendOn(wrapper)?.classList.contains("invalid")).toBe(false);
     });
 
-    it("shows no tick ticked and none greyed while the radios the beacon was ticked for are off, and a tick sends that tick alone", async () => {
+    it("chooses no entry while the radios the beacon was set for are off, and a pick sends the set it stands for", async () => {
       const none = {
         choices: { beacon: false, status: false, ask: false, local_info: false, path: "", digipeat: "off" as const },
       };
-      const hfNone = {
-        choices: { beacon: false, status: false, ask: false, local_info: false, path: null, digipeat: null },
-      };
       const { wrapper, send, daemon } = radiosPane(
-        [FM(), HF(hfNone), FM3(none)],
+        [FM(), HF(noBeacon), FM3(none)],
         {},
         { status: status({ unheard_radio: 1, beacon_interval_min: 20 }) },
       );
-      expect(ticks(wrapper).map((tick) => [tick.element.checked, tick.attributes("disabled") !== undefined])).toEqual([
-        [true, true],
-        [false, false],
-        [false, false],
-      ]);
-      // FM is switched off: the beacon is ticked for no radio that is on, so it goes nowhere and
-      // every tick is free
+      expect(chosen(wrapper)).toBe("1");
+      // FM is switched off: the beacon is set for no radio that is on, so it goes nowhere
       await tell(daemon, {
-        radios: radiosTopic(FM({ enabled: false }), HF(hfNone), FM3(none)),
+        radios: radiosTopic(FM({ enabled: false }), HF(noBeacon), FM3(none)),
         status: status({ unheard_radio: 2, beacon_interval_min: 20 }),
       });
-      expect(tickNames(wrapper)).toEqual(["Mercury", "Packet 2"]);
-      expect(ticks(wrapper).map((tick) => [tick.element.checked, tick.attributes("disabled") !== undefined])).toEqual([
-        [false, false],
-        [false, false],
-      ]);
+      expect(entries(wrapper)).toEqual(["Mercury", "Packet 2", "All radios"]);
+      expect(chosen(wrapper)).toBe("");
       expect(fold(wrapper)).toEqual([]);
-      await ticks(wrapper)[1]?.setValue(true);
-      expect(configs(send)).toEqual([{ cmd: "set_config", values: { "radio/3/beacon": "true" } }]);
-      expect(ticks(wrapper).map((tick) => [tick.element.checked, tick.attributes("disabled") !== undefined])).toEqual([
-        [false, false],
-        [true, true],
+      await list(wrapper).setValue("3");
+      expect(configs(send)).toEqual([
+        {
+          cmd: "set_config",
+          values: { "radio/1/beacon": "false", "radio/3/beacon": "true" }, // (radio 1, off, keeps no beacon of its own)
+        },
       ]);
+      expect(chosen(wrapper)).toBe("3");
     });
 
-    it("has six ticks that wrap onto more lines, each tick and its name together, a name of 8 characters whole, each with its own id (the width of 375 px is the browser's to show)", () => {
+    it("lists six radios by their whole names, each once", () => {
       const { wrapper } = radiosPane(SIX());
-      expect(tickNames(wrapper)).toEqual(["Shack", "20 m", "Mobile12", "Kitchen", "Dummy", "Direwolf"]);
-      expect(sendOn(wrapper)?.querySelector(".field-control")?.classList.contains("toolbar-checks")).toBe(true);
-      expect(cssRule(".toolbar-checks")).toMatch(/flex-wrap:\s*wrap/);
-      expect(cssRule(".check")).toMatch(/white-space:\s*nowrap/);
-      expect(cssRule(".field-control")).toMatch(/min-width:\s*0/);
-      expect(new Set(ticks(wrapper).map((tick) => tick.attributes("id"))).size).toBe(6);
+      expect(entries(wrapper)).toEqual(["Shack", "20 m", "Mobile12", "Kitchen", "Dummy", "Direwolf", "All radios"]);
       expect(fold(wrapper)).toHaveLength(6);
     });
   });
@@ -869,12 +618,12 @@ describe("BeaconPane with several radios", () => {
       ];
       const { wrapper, daemon } = radiosPane(null, {}, { values: told });
       expect([
-        ticks(wrapper).length,
+        wrapper.findAll("#beacon-send-on option").length,
         wrapper.find("#set-beacon-interval_min").exists(),
         wrapper.find(".beaconstatus").exists(),
       ]).toEqual([0, false, false]);
       await tell(daemon, { radios: radiosTopic(...told) });
-      expect(ticks(wrapper)).toHaveLength(2);
+      expect(entries(wrapper)).toEqual(["Packet", "Mercury", "All radios"]);
       expect(block(wrapper).find(".tncstatus").text()).toBe("Last beacon 4 min ago · next in 16 min (every 20 min)");
       expect(fold(wrapper)).toEqual([
         "Packet: last beacon 4 min ago · next in 16 min (every 20 min)",
@@ -900,9 +649,6 @@ describe("BeaconPane with several radios", () => {
 
   describe("the status's Send on", () => {
     const text = { "status/source": "text" };
-    const statusOn = (wrapper: Wrapper) => wrapper.find("#status-send-on").element.closest(".field");
-    const statusTicks = (wrapper: Wrapper) =>
-      wrapper.findAll<HTMLInputElement>("#status-send-on ~ .field-control input[type=checkbox]");
     const statusRow = (wrapper: Wrapper) => group(wrapper, "Status")?.find(".beaconstatus");
     const statusFold = (wrapper: Wrapper) =>
       statusRow(wrapper)
@@ -922,27 +668,14 @@ describe("BeaconPane with several radios", () => {
       }
     });
 
-    it("is the beacon's row under the Status choice, before the status row, a tick for each radio that can send, by its name", () => {
+    it("is the beacon's list under the Status choice, before the status row: each radio that can send by its name, then All radios", () => {
       const { wrapper } = radiosPane([FM(), HF(), radioRow(4, "tnc-text"), FM3({ enabled: false })], text);
-      const row = statusOn(wrapper);
+      const row = sendOn(wrapper, "status-send-on");
       expect(row?.querySelector(".field-label")?.textContent).toBe("Send on");
-      expect(row?.getAttribute("role")).toBe("group");
-      expect(row?.getAttribute("aria-labelledby")).toBe("status-send-on");
-      expect(row?.querySelector(".field-control")?.classList.contains("toolbar-checks")).toBe(true);
       expect(wrapper.find("#set-status-source").element.closest(".field")?.nextElementSibling).toBe(row);
       expect(row?.nextElementSibling).toBe(statusRow(wrapper)?.element);
-      expect(statusTicks(wrapper).map((tick) => tick.attributes("id"))).toEqual([
-        "set-radio-1-status",
-        "set-radio-2-status",
-      ]);
-      expect(wrapper.findAll("#status-send-on ~ .field-control label.check").map((l) => l.text())).toEqual([
-        "Packet",
-        "Mercury",
-      ]);
-      expect([...(sendOn(wrapper)?.querySelectorAll("label.check") ?? [])].map((l) => l.textContent)).toEqual([
-        "Packet",
-        "Mercury",
-      ]);
+      expect(entries(wrapper, "status-send-on")).toEqual(["Packet", "Mercury", "All radios"]);
+      expect(entries(wrapper)).toEqual(["Packet", "Mercury", "All radios"]);
     });
 
     it("is not there while the status is off", () => {
@@ -950,45 +683,29 @@ describe("BeaconPane with several radios", () => {
       expect(wrapper.find("#status-send-on").exists()).toBe(false);
     });
 
-    it("starts with no tick ticked, the status going out on no radio, and a tick sends that tick alone", async () => {
+    it("starts with no entry chosen, the status going out on no radio, and a pick sends the set it stands for", async () => {
       const { wrapper, send } = radiosPane([FM(), HF()], text, { status: status({ unheard_radio: 1 }) });
-      expect(
-        statusTicks(wrapper).map((tick) => [tick.element.checked, tick.attributes("disabled") !== undefined]),
-      ).toEqual([
-        [false, false],
-        [false, false],
-      ]);
+      expect(chosen(wrapper, "status-send-on")).toBe("");
       expect(statusFold(wrapper)).toEqual(["Every 30 min"]);
-      await statusTicks(wrapper)[0]?.setValue(true);
-      expect(configs(send)).toEqual([{ cmd: "set_config", values: { "radio/1/status": "true" } }]);
-      expect(
-        statusTicks(wrapper).map((tick) => [tick.element.checked, tick.attributes("disabled") !== undefined]),
-      ).toEqual([
-        [true, true],
-        [false, false],
+      await list(wrapper, "status-send-on").setValue("1");
+      expect(configs(send)).toEqual([
+        { cmd: "set_config", values: { "radio/1/status": "true", "radio/2/status": "false" } },
       ]);
+      expect(chosen(wrapper, "status-send-on")).toBe("1");
     });
 
-    it("ticks as the daemon has it, greys the last one ticked, and leaves the beacon's ticks alone", async () => {
+    it("shows the set as the daemon has it, and leaves the beacon's alone", async () => {
       const { wrapper, send } = radiosPane(
         [FM({ choices: { ...FM().choices, status: true } }), HF({ choices: { ...HF().choices, status: true } })],
         text,
       );
-      expect(
-        statusTicks(wrapper).map((tick) => [tick.element.checked, tick.attributes("disabled") !== undefined]),
-      ).toEqual([
-        [true, false],
-        [true, false],
+      expect(chosen(wrapper, "status-send-on")).toBe("all");
+      await list(wrapper, "status-send-on").setValue("2");
+      expect(configs(send)).toEqual([
+        { cmd: "set_config", values: { "radio/1/status": "false", "radio/2/status": "true" } },
       ]);
-      await statusTicks(wrapper)[0]?.setValue(false);
-      expect(configs(send)).toEqual([{ cmd: "set_config", values: { "radio/1/status": "false" } }]);
-      expect(
-        statusTicks(wrapper).map((tick) => [tick.element.checked, tick.attributes("disabled") !== undefined]),
-      ).toEqual([
-        [false, false],
-        [true, true],
-      ]);
-      expect(ticks(wrapper).map((tick) => tick.element.checked)).toEqual([true, true]);
+      expect(chosen(wrapper, "status-send-on")).toBe("2");
+      expect(chosen(wrapper)).toBe("all");
     });
 
     it("says behind the status row's arrow the status on each radio it goes out on, by its name: Packet at the interval, Mercury at its floor", () => {
@@ -1022,7 +739,7 @@ describe("BeaconPane with several radios", () => {
       );
     });
 
-    it("shows the status's pill off while it is ticked for no radio that is on, as the beacon's, and on while only the beacon is Off (Send status now still sends)", () => {
+    it("shows the status's pill off while it is ticked for no radio that is on, as the beacon's, and on while only the beacon is Off", () => {
       const sent = { status: status({ station_status_last_sent: ago(240) }) };
       const pill = (rows: RadioRow[], extra: Record<string, string> = {}) =>
         statusRow(radiosPane(rows, { ...text, ...extra }, sent).wrapper)
@@ -1037,131 +754,6 @@ describe("BeaconPane with several radios", () => {
     it("says not sent yet on a radio the status has not gone out on", () => {
       const { wrapper } = radiosPane([FM({ choices: { ...FM().choices, status: true } }), HF()], text);
       expect(statusFold(wrapper)).toEqual(["Every 30 min", "Packet: not sent yet"]);
-    });
-
-    it("sends Send status now on the radios the status goes out on: off while none of them is connected, with those as its title", () => {
-      const waiting = { state: "waiting" as const };
-      const onHf = { choices: { ...HF().choices, status: true } };
-      const { wrapper } = radiosPane([FM(), HF({ ...onHf, ...waiting })], text);
-      expect(wrapper.find("#status-now").attributes("disabled")).toBeDefined();
-      expect(wrapper.find("#status-now").attributes("title")).toBe("Mercury: not connected");
-      expect(
-        radiosPane([FM(waiting), HF(onHf)], text)
-          .wrapper.find("#status-now")
-          .attributes("disabled"),
-      ).toBeUndefined();
-    });
-  });
-
-  describe("Beacon now and Send status now", () => {
-    const waiting = { state: "waiting" as const };
-
-    it("send while one radio the beacon goes on is connected, and Send status now while one radio the status goes on is", async () => {
-      const { wrapper, send } = radiosPane([FM({ ...waiting, choices: { ...FM().choices, status: true } }), HF()], {
-        "status/source": "text",
-      });
-      expect(buttons(wrapper).map((button) => button.attributes("disabled") === undefined)).toEqual([true, false]);
-      expect(wrapper.find("#status-now").attributes("title")).toBe("Packet: not connected");
-      await wrapper.find("#beacon-now").trigger("click");
-      await wrapper.find("#beacon-now").trigger("click");
-      expect(send).toHaveBeenCalledWith({ cmd: "beacon_now" });
-    });
-
-    it("is off while none of the radios it goes on is connected, with those radios as its title; an unticked radio's link does not count", () => {
-      const { wrapper } = radiosPane(
-        [
-          FM(waiting),
-          HF({ state: "connecting", name: "20 m" }),
-          FM3({
-            choices: {
-              beacon: false,
-              status: false,
-              ask: false,
-              local_info: false,
-              path: "",
-              digipeat: "off" as const,
-            },
-          }),
-        ],
-        {
-          "status/source": "text",
-        },
-      );
-      const button = wrapper.find("#beacon-now");
-      expect(button.attributes("disabled")).toBeDefined();
-      expect(button.attributes("title")).toBe("Packet: not connected\n20 m: not connected");
-    });
-
-    it("is off, with no title, while the beacon is ticked for no radio that is on", () => {
-      const none = {
-        choices: { beacon: false, status: false, ask: false, local_info: false, path: "", digipeat: "off" as const },
-      };
-      const { wrapper } = radiosPane([FM(none), FM3(none)], {}, { status: status({ unheard_radio: 1 }) });
-      expect([
-        wrapper.find("#beacon-now").attributes("disabled") !== undefined,
-        wrapper.find("#beacon-now").attributes("title"),
-      ]).toEqual([true, undefined]);
-    });
-
-    it("forgets the first press when the radios it would go on drop, as it does when the link drops", async () => {
-      const { wrapper, send, daemon } = radiosPane(
-        [
-          FM(),
-          HF({ choices: { beacon: false, status: false, ask: false, local_info: false, path: null, digipeat: null } }),
-        ],
-        {
-          "status/source": "text",
-        },
-      );
-      await wrapper.find("#beacon-now").trigger("click");
-      expect(shown(wrapper.find("#beacon-now"))).toBe("Really send?");
-      await tell(daemon, {
-        radios: radiosTopic(
-          FM(waiting),
-          HF({ choices: { beacon: false, status: false, ask: false, local_info: false, path: null, digipeat: null } }),
-        ),
-      });
-      expect(wrapper.find("#beacon-now").attributes("disabled")).toBeDefined();
-      await tell(daemon, {
-        radios: radiosTopic(
-          FM(),
-          HF({ choices: { beacon: false, status: false, ask: false, local_info: false, path: null, digipeat: null } }),
-        ),
-      });
-      expect(shown(wrapper.find("#beacon-now"))).toBe("Beacon now");
-      await wrapper.find("#beacon-now").trigger("click");
-      expect(send).not.toHaveBeenCalledWith({ cmd: "beacon_now" });
-    });
-
-    it("with one radio, is off without the link and says so as Send does", () => {
-      const { wrapper } = pane({ "status/source": "text" }, { connected: false });
-      expect(buttons(wrapper).map((button) => button.attributes("title"))).toEqual([
-        "The radio is not connected",
-        "The radio is not connected",
-      ]);
-      expect(buttons(pane({ "status/source": "text" }).wrapper).map((button) => button.attributes("title"))).toEqual([
-        undefined,
-        undefined,
-      ]);
-    });
-
-    it("with one radio that sends beside one that only listens, is off while the one that sends is not connected, whatever the other is", async () => {
-      const text = (extra: Partial<RadioRow> = {}) => radioRow(3, "tnc-text", { number: 2, ...extra });
-      const { wrapper, daemon } = radiosPane([FM({ state: "waiting" }), text()], { "status/source": "text" });
-      const words = t("compose.tnc_not_connected"); // (the words of Send's title with one radio)
-      expect(
-        buttons(wrapper).map((button) => [button.attributes("disabled") !== undefined, button.attributes("title")]),
-      ).toEqual([
-        [true, words],
-        [true, words],
-      ]);
-      await tell(daemon, { radios: radiosTopic(FM(), text({ state: "waiting" })) });
-      expect(
-        buttons(wrapper).map((button) => [button.attributes("disabled") !== undefined, button.attributes("title")]),
-      ).toEqual([
-        [false, undefined],
-        [false, undefined],
-      ]);
     });
   });
 
@@ -1208,20 +800,20 @@ describe("BeaconPane: the comment and the status count what is left, as a messag
     expect(counterOf(wrapper, "#set-station-comment")?.textContent).toBe("36 left");
     expect(counterOf(wrapper, "#set-station-comment")?.getAttribute("title")).toBe("36 of 43 characters left");
     expect(counterOf(wrapper, "#set-station-comment")?.className).toBe("compose-left mono");
-    await typeInto(wrapper, "#set-beacon-power_w", "5");
+    await typeInto(wrapper, "#set-radio-1-power_w", "5");
     expect(counterOf(wrapper, "#set-station-comment")?.textContent).toBe("29 left");
     expect(counterOf(wrapper, "#set-station-comment")?.getAttribute("title")).toBe("29 of 36 characters left");
   });
 
   it("takes no more than the comment may have: a paste is cut at the limit", async () => {
-    const { wrapper } = pane({ "beacon/power_w": "5" });
+    const { wrapper } = pane({ "radio/1/power_w": "5" });
     expect(await typeInto(wrapper, "#set-station-comment", "z".repeat(50))).toBe("z".repeat(36));
     expect(counterOf(wrapper, "#set-station-comment")?.textContent).toBe("0 left");
   });
 
   it("shows a comment that became too long (a power was set after it) as it is, with how many are over, and lets it only be shortened", async () => {
     const long = "w".repeat(40);
-    const { wrapper } = pane({ "beacon/power_w": "5", "station/comment": long });
+    const { wrapper } = pane({ "radio/1/power_w": "5", "station/comment": long });
     expect(wrapper.find<HTMLInputElement>("#set-station-comment").element.value).toBe(long);
     expect(counterOf(wrapper, "#set-station-comment")?.textContent).toBe("4 over");
     expect(await typeInto(wrapper, "#set-station-comment", long + "w")).toBe(long);

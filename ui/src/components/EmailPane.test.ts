@@ -1,4 +1,5 @@
 import { mount } from "@vue/test-utils";
+import { readExplain } from "@/test/explain";
 import { shown } from "@/test/shown";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import EmailPane from "@/components/EmailPane.vue";
@@ -52,33 +53,43 @@ describe("EmailPane: the top", () => {
       "fieldset",
       "fieldset",
     ]);
-    expectTabInfo(wrapper, "Write an email", "About email");
+    expectTabInfo(wrapper, "Write an email", "About Write an email");
     expect(wrapper.find("fieldset.mailbox").attributes("aria-labelledby")).toBe(
       wrapper.find("fieldset.mailbox > legend > span").attributes("id"),
     );
     wrapper.unmount();
   });
 
-  it("has in the box Mail the one button Check email in its head and the list; who may email you is folded in the box after it", () => {
+  it("has in the box Mail its title alone in the head, then the row of Check email and the list; who may email you is folded in the box after it", () => {
     const wrapper = pane();
     const box = wrapper.find("fieldset.mailbox");
-    expect([...box.element.children].map((c) => c.className.split(" ")[0])).toEqual(["boxhead", "maillist-wrap"]);
+    expect([...box.element.children].map((c) => c.className.split(" ")[0])).toEqual([
+      "boxhead",
+      "sendon-row",
+      "maillist-wrap",
+    ]);
     expect(wrapper.find("fieldset.peoplebox > .disclosure").classes()).toContain("mail-people");
-    expect(box.findAll("button.boxhead-end").map((b) => b.text())).toEqual(["Check email"]);
-    expect(box.findAll(".info-toggle")).toHaveLength(0);
+    expect(box.find("legend").findAll("button:not(.info-toggle)")).toHaveLength(0);
+    expect(box.findAll(".sendon-row button").map((b) => b.text())).toEqual(["Check email"]);
+    expect(box.find(".sendon-pair").element.firstElementChild?.textContent?.trim()).toBe("Check email");
+    expect(box.findAll(".info-toggle").map((b) => b.attributes("aria-label"))).toEqual(["About Mail"]);
     expect(wrapper.text()).not.toContain("Contacts");
     expect(wrapper.text()).not.toContain("New email");
     expect(wrapper.text()).not.toContain("Mailbox");
     wrapper.unmount();
   });
 
-  it("explains in the (i), in two short sentences, how mail goes and what Check email does", async () => {
+  it("explains in the (i)s, in two short lines each, how mail goes and what Check email does", async () => {
     const wrapper = pane();
-    expect(wrapper.find(".info-text").exists()).toBe(false);
-    await wrapper.find(".info-toggle").trigger("click");
-    expect(wrapper.findAll(".info-text .info-line").map((l) => l.text())).toEqual([
-      "Mail goes through the internet gateway EMAIL-2, so a mail can show Sent, no answer heard although it arrived.",
-      "Check email asks the gateway for the mail it kept for you (24 hours).",
+    const write = await readExplain(wrapper.find(".info-toggle[aria-label='About Write an email']"));
+    expect(write.lines).toEqual([
+      "Your station sends the mail to the gateway EMAIL-2, which passes it on as an ordinary email.",
+      'The gateway does not always answer, so a mail can show "Sent, no answer heard" although it arrived.',
+    ]);
+    const mail = await readExplain(wrapper.find(".info-toggle[aria-label='About Mail']"));
+    expect(mail.lines).toEqual([
+      'When mail for you does not reach your station, the gateway keeps it. Press "Check email" to get it.',
+      "The gateway keeps it for 24 hours, so check at least once a day.",
     ]);
     expect(wrapper.findAll("p.mail-meta")[0]?.text()).not.toContain("iGate");
     wrapper.unmount();

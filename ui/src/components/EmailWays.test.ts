@@ -35,7 +35,7 @@ function pane(given: Given, props: Record<string, unknown> = {}) {
   return { daemon, wrapper };
 }
 type Wrapper = ReturnType<typeof pane>["wrapper"];
-const list = (wrapper: Wrapper) => wrapper.find<HTMLSelectElement>(".mailform .mail-radio select");
+const list = (wrapper: Wrapper) => wrapper.find<HTMLSelectElement>(".mailform .sendon-row select");
 const offered = (wrapper: Wrapper) =>
   list(wrapper)
     .findAll("option")
@@ -81,6 +81,33 @@ describe("Send on for email: the Internet beside the radios", () => {
     expect(wrapper.find<HTMLButtonElement>("form.composebar button[type='submit']").element.disabled).toBe(true);
   });
 
+  it("has the same list in the row of Check email and in the row of Add, a pick in either stored as the one way", async () => {
+    const { daemon, wrapper } = pane({ radios: TWO, igate: ON, status: status({ email_radio: 1 }) });
+    const rows = wrapper.findAll(".sendon-row");
+    expect(rows).toHaveLength(3);
+    const [, mail, people] = rows;
+    expect(mail?.element.closest(".mailbox")).not.toBeNull();
+    expect(people?.element.closest(".mail-people form")).not.toBeNull();
+    for (const row of [mail, people]) {
+      expect(row?.findAll("option").map((option) => option.text())).toEqual(["Packet", "Mercury", "Internet"]);
+      expect(row?.find<HTMLSelectElement>("select").element.value).toBe("1");
+    }
+    expect(mail?.find("select").element.nextElementSibling?.textContent?.trim()).toBe("Check email");
+    expect(people?.find("select").element.nextElementSibling?.textContent?.trim()).toBe("Add");
+    expect(people?.findAll("input, select, button").map((one) => one.element.tagName)).toEqual([
+      "INPUT",
+      "INPUT",
+      "SELECT",
+      "BUTTON",
+    ]);
+    await mail?.find("select").setValue("2");
+    expect(daemon.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "email/radio": "2" } });
+    expect(list(wrapper).element.value).toBe("2");
+    const other = pane({ radios: TWO, igate: ON, status: status({ email_radio: 1 }) });
+    await other.wrapper.find(".mail-people .sendon-row select").setValue("0");
+    expect(other.daemon.send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "email/radio": "0" } });
+  });
+
   it("shows no list for a station with no radio that sends: the Internet is the way, and it carries", () => {
     const { wrapper } = pane({ radios: radiosTopic(), igate: ON, status: status({ email_radio: null }) });
     expect(list(wrapper).exists()).toBe(false);
@@ -120,9 +147,13 @@ describe("a sent mail says how it goes", () => {
 describe("the people who may mail the station", () => {
   const fold = (wrapper: Wrapper) => wrapper.find(".mail-people");
 
-  it("is a closed fold under the bar with a list and the two fields, nothing explained", () => {
+  it("is a closed fold under the bar with its (i) beside the heading, a list and the two fields, nothing explained", () => {
     const { wrapper } = pane({ radios: ONE }, { people: [NEO] });
     expect(fold(wrapper).find("summary").text()).toBe("Who may email you");
+    expect(fold(wrapper).find("summary button").exists()).toBe(false);
+    expect(wrapper.find(".peoplebox > .peoplebox-info .info-toggle").attributes("aria-label")).toBe(
+      "About Who may email you",
+    );
     expect(fold(wrapper).find("details").exists() || fold(wrapper).element.hasAttribute("open")).toBe(false);
     expect(
       fold(wrapper)

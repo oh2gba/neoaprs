@@ -1,4 +1,5 @@
 import { mount } from "@vue/test-utils";
+import { readExplain } from "@/test/explain";
 import { beforeEach, describe, expect, it } from "vitest";
 import NearbyAsk from "@/components/NearbyAsk.vue";
 import { clockText } from "@/lib/format";
@@ -44,10 +45,9 @@ describe("Ask around in the Nearby tab", () => {
   it("is a group box with an (i), the query in plain words with the query itself in each hover, and Ask", async () => {
     const { wrapper } = make();
     expect(wrapper.find("fieldset > legend").text().replace(/ ?i$/, "")).toBe("Ask around");
-    await wrapper.find("legend button.info-toggle").trigger("click");
-    expect(wrapper.find("legend .info-text").text()).toContain(
-      "Stations answer with their position, iGates with what they do, weather stations with their weather.",
-    );
+    const shown = await readExplain(wrapper.find("legend button.info-toggle"));
+    expect(shown.title).toBe("Ask who is out there");
+    expect(shown.lines[1]).toContain("everyone, the iGates or the weather stations");
     expect(
       choice(wrapper)
         .findAll("option")
@@ -198,7 +198,7 @@ describe("the radio of Ask around", () => {
   const FM = radioRow(1, "kenwood-tnc2");
   const HF = radioRow(2, "mercury");
   const Mobile = radioRow(3, "kiss", { name: "Mobile" });
-  const radioList = (wrapper: Wrapper) => wrapper.find<HTMLSelectElement>("select.ask-radio");
+  const radioList = (wrapper: Wrapper) => wrapper.find<HTMLSelectElement>("select.sendon-list");
   const queries = (daemon: ReturnType<typeof make>["daemon"]): Command[] =>
     sent(daemon).filter((command) => command.cmd === "general_query");
 
@@ -221,15 +221,16 @@ describe("the radio of Ask around", () => {
     }
   });
 
-  it("is a second list in the row of the question, before Ask, with each radio that can send by its name, and no ticks", () => {
+  it("is the Send on list in the row of the question, Ask right after it, with each radio that can send by its name, and no ticks", () => {
     const { wrapper } = on({}, FM, HF, radioRow(4, "tnc-text"), { ...Mobile, enabled: false });
     expect(
       wrapper
         .find(".ask-row")
         .findAll("select, button")
         .map((e) => e.classes()[1] ?? e.text()),
-    ).toEqual(["ask-kind", "ask-radio", "Ask"]);
-    expect(radioList(wrapper).attributes("aria-label")).toBe("Radio");
+    ).toEqual(["ask-kind", "sendon-list", "Ask"]);
+    expect(radioList(wrapper).element.nextElementSibling?.textContent?.trim()).toBe("Ask");
+    expect(wrapper.find(`label[for='${radioList(wrapper).attributes("id")}']`).text()).toBe("Send on");
     expect(
       radioList(wrapper)
         .findAll("option")
@@ -252,7 +253,7 @@ describe("the radio of Ask around", () => {
     await ask(wrapper).trigger("click");
     expect(queries(daemon).at(-1)).toEqual({ cmd: "general_query", kind: "aprs", radio: 3 });
     expect(localStorage.getItem("NeoAPRS.ask.radio")).toBe("3");
-    expect(on({}, FM, HF, Mobile).wrapper.find<HTMLSelectElement>("select.ask-radio").element.value).toBe("3");
+    expect(on({}, FM, HF, Mobile).wrapper.find<HTMLSelectElement>("select.sendon-list").element.value).toBe("3");
   });
 
   it("falls back to the first radio when the remembered one cannot send any more", () => {
@@ -322,7 +323,7 @@ describe("the radio of Ask around", () => {
         .findAll("option")
         .map((o) => o.text()),
     ).toEqual(["Shack", "20m", "Mobile", "HFdummy", "Remote12", "40m"]);
-    expect(cssRule(".ask-row")).toMatch(/flex-wrap:\s*wrap/);
+    expect(cssRule(".sendon-act")).toMatch(/flex-wrap:\s*wrap/);
     expect(cssRule(".ask-line")).toMatch(/text-overflow:\s*ellipsis/);
   });
 

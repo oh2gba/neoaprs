@@ -410,6 +410,7 @@ export function useAppShell() {
     escBlocked,
     daemon.stationsLoaded,
     () => overlays.closeOverlays() || traffic.close() || satellites.close() || tabs.talk.closeCard(),
+    { close: () => void traffic.close(), open: () => traffic.card.value !== null },
   );
   // The notices, what a Stations table row's menu sends or copies, and the station alerts that
   // fire.

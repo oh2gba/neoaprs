@@ -26,7 +26,11 @@ def chat_topics(hub: StateHub, ctl: Controller) -> None:
         neo = ctl.neo
         return NeoState.of(neo.state, neo.can_say, neo.lines(), neo.pending(), ctl.registration.state)
 
-    hub.add(Topic("chat", lambda: {"state": ctl.chat.state} | with_registration(ctl.registration.state)))
+    def chat() -> dict[str, Any]:
+        why = ctl.chat.why
+        return {"state": ctl.chat.state} | ({"why": why} if why else {}) | with_registration(ctl.registration.state)
+
+    hub.add(Topic("chat", chat))
     hub.add(Topic("chat_lines", lambda: {str(line.id): row(line) for line in ctl.chat.lines()}, item))
     hub.add(Topic("skeds", lambda: skeds_state(ctl.skeds, ctl.registration.state)))
     hub.add(Topic("neo", neo))

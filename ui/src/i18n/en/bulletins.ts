@@ -6,9 +6,6 @@ export const bulletins = {
   "bulletins.section.nws": "Weather service",
 
   "bulletins.empty": "Nothing on the board.",
-  "bulletins.about_label": "About bulletins",
-  "bulletins.about1": "A bulletin is a message to everyone, shown on every station's board.",
-  "bulletins.about2": "Use it for net times, events, warnings.",
   "bulletins.delete_title": "Delete (stop sending)",
   "bulletins.delete_own": "Delete our bulletin {slot}",
   "bulletins.delete": "Delete the bulletin {slot} from {sender}",
@@ -29,15 +26,25 @@ export const bulletins = {
   "bulletins.text": "Text",
   "bulletins.tip.hours": { one: "{n} hour", other: "{n} hours" },
   "bulletins.tip.days": { one: "{n} day", other: "{n} days" },
-  "bulletins.tip.kinds1":
-    "A bulletin and an announcement are shown by every station that hears them: a bulletin for what matters now, an announcement for what stays true for days.",
-  "bulletins.tip.kinds2":
-    "A group bulletin is for one group; every station shows it unless its operator picked other groups to show.",
   "bulletins.tip.sent_for": "How long the post is repeated, counted from its first packet.",
   "bulletins.tip.group1":
     "The name is part of the address, as in BLN3HAMS, so every station hears the bulletin and shows it, unless its operator picked other groups to show.",
   "bulletins.tip.group2": "NeoAPRS shows the bulletins of every group it hears, under Group messages.",
   "bulletins.tip.text1": "Up to {max} characters, printable, none of {forbidden}.",
   "bulletins.tip.text_repeat": "It goes out in one radio packet, repeated for the time chosen under Sent for.",
+  "bulletins.explain.board.title": "A message for everyone",
+  "bulletins.explain.board.example": "Net at 19:00",
+  "bulletins.explain.board.line1":
+    "A bulletin is one message to everyone. It shows on the board of every station that hears it.",
+  "bulletins.explain.board.line2": "Use it for net times, events and warnings.",
+  "bulletins.explain.board.picture":
+    "Your station {call} sends the bulletin BLN1, and it shows on the board of every station that hears it.",
+  "bulletins.explain.kind.title": "Bulletin, announcement, group",
+  "bulletins.explain.kind.line1":
+    "A bulletin is for what matters now, an announcement for what stays true for days. Both reach everyone.",
+  "bulletins.explain.kind.line2":
+    "A group bulletin carries a group's name. Stations show it unless their operator chose other groups.",
+  "bulletins.explain.kind.picture":
+    "Your station {call} sends BLN1 for a bulletin, BLNA for an announcement and BLN3HAMS for a bulletin of the group HAMS.",
   "bulletins.post": "Post",
 } as const;

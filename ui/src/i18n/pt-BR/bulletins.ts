@@ -9,9 +9,6 @@ export const bulletins: Record<keyof typeof source, Message> = {
   "bulletins.section.nws": "Serviço meteorológico",
 
   "bulletins.empty": "Nada no mural.",
-  "bulletins.about_label": "Sobre boletins",
-  "bulletins.about1": "Um boletim é uma mensagem para todos, exibida no mural de cada estação.",
-  "bulletins.about2": "Use para horários de rodadas, eventos, avisos.",
   "bulletins.delete_title": "Excluir (parar de enviar)",
   "bulletins.delete_own": "Excluir o nosso boletim {slot}",
   "bulletins.delete": "Excluir o boletim {slot} de {sender}",
@@ -32,15 +29,25 @@ export const bulletins: Record<keyof typeof source, Message> = {
   "bulletins.text": "Texto",
   "bulletins.tip.hours": { one: "{n} hora", other: "{n} horas" },
   "bulletins.tip.days": { one: "{n} dia", other: "{n} dias" },
-  "bulletins.tip.kinds1":
-    "Um boletim e um aviso são exibidos por toda estação que os recebe: o boletim para o que importa agora, o aviso para o que continua valendo por dias.",
-  "bulletins.tip.kinds2":
-    "Um boletim de grupo é para um só grupo; toda estação o exibe, a menos que o seu operador tenha escolhido outros grupos para exibir.",
   "bulletins.tip.sent_for": "Por quanto tempo a publicação é repetida, contado a partir do primeiro pacote.",
   "bulletins.tip.group1":
     "O nome faz parte do endereço, como em BLN3HAMS, então toda estação recebe o boletim e o exibe, a menos que o seu operador tenha escolhido outros grupos para exibir.",
   "bulletins.tip.group2": "O NeoAPRS exibe os boletins de todos os grupos que recebe, em Mensagens de grupo.",
   "bulletins.tip.text1": "Até {max} caracteres, imprimíveis, nenhum de {forbidden}.",
   "bulletins.tip.text_repeat": "Sai em um único pacote de rádio, repetido pelo tempo escolhido em Enviado por.",
+  "bulletins.explain.board.title": "Uma mensagem para todos",
+  "bulletins.explain.board.example": "Rodada às 19:00",
+  "bulletins.explain.board.line1":
+    "Um boletim é uma mensagem para todos. Ele aparece no mural de cada estação que o recebe.",
+  "bulletins.explain.board.line2": "Use para horários de rodadas, eventos e avisos.",
+  "bulletins.explain.board.picture":
+    "Sua estação {call} envia o boletim BLN1, e ele aparece no mural de cada estação que o recebe.",
+  "bulletins.explain.kind.title": "Boletim, aviso, grupo",
+  "bulletins.explain.kind.line1":
+    "Um boletim é para o que importa agora, um aviso para o que continua valendo por dias. Os dois chegam a todos.",
+  "bulletins.explain.kind.line2":
+    "Um boletim de grupo leva o nome de um grupo. As estações o exibem, a menos que o operador tenha escolhido outros grupos.",
+  "bulletins.explain.kind.picture":
+    "Sua estação {call} envia BLN1 para um boletim, BLNA para um aviso e BLN3HAMS para um boletim do grupo HAMS.",
   "bulletins.post": "Publicar",
 };

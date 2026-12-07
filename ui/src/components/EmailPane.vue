@@ -1,13 +1,15 @@
 <script setup lang="ts">
-// The Email tab, three group boxes: the box to write in (EmailCompose) with the tab's (i) beside its title and, while
-// a mail has more than one way to leave, the Send on list beside Send (setting `email/radio`, applied at once; "0" is
-// the Internet); Mail with Check email in its head and the list (EmailList), which takes the height; and the people
-// who may mail the station (EmailPeople), folded until opened and remembered by this browser.
+// The Email tab, three group boxes: the box to write in (EmailCompose) with the tab's (i) beside its title; Mail with
+// Check email as its first row and the list (EmailList), which takes the height; and the people who may mail the
+// station (EmailPeople), folded until opened and remembered by this browser. Everything for the gateway goes one way,
+// so the three rows that send (SendOnRow.vue) show the same Send on list while a mail has more than one way to leave
+// (setting `email/radio`, applied at once; "0" is the Internet).
 import { computed, useId } from "vue";
 import EmailCompose from "@/components/EmailCompose.vue";
 import EmailList from "@/components/EmailList.vue";
 import EmailPeople from "@/components/EmailPeople.vue";
-import InfoTip from "@/components/InfoTip.vue";
+import TabInfo from "@/components/TabInfo.vue";
+import SendOnRow from "@/components/SendOnRow.vue";
 import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { usePersistedFlag } from "@/composables/usePersisted";
@@ -69,8 +71,6 @@ const choices = computed(() => {
   ];
   return ways.length > 1 ? ways : [];
 });
-/** The list's id, which the label Send on points at. */
-const listId = useId();
 /** The box's title, which names it. */
 const titleId = useId();
 const peopleOpen = usePersistedFlag("settings.fold.email-people", ["open", "folded"], false);
@@ -81,9 +81,9 @@ const shown = computed(() => {
   return now === null ? "" : now.kind === "internet" ? INTERNET_CHOICE : String(now.radio.id);
 });
 
-/** A way picked in the list is stored at once; it reverts when the daemon refuses it. */
-function pick(event: Event): void {
-  if (event.target instanceof HTMLSelectElement) settings.change({ [KEY]: event.target.value });
+/** A way picked in a list is stored at once; it reverts when the daemon refuses it. */
+function pick(value: string): void {
+  settings.change({ [KEY]: value });
 }
 const checking = computed(() => checkingMail(props.thread));
 const away = computed(() => offline.value ?? (checking.value ? t("email.checking") : undefined));
@@ -96,37 +96,24 @@ const away = computed(() => offline.value ?? (checking.value ? t("email.checking
       :offline="offline"
       :addresses="addresses"
       :names="people.map((person) => person.name)"
+      :choices="choices"
+      :way="shown"
       @send="(to, text) => emit('send', to, text)"
       @forget="emit('forget', $event)"
+      @way="pick"
     >
-      <template #legend>
-        <InfoTip :label="t('email.about')">
-          <span class="info-line">{{ t("email.about_gateway", { unconfirmed: t("email.state.unconfirmed") }) }}</span>
-          <span class="info-line">{{ t("email.about_check", { check: t("email.check") }) }}</span>
-        </InfoTip>
-      </template>
-      <template v-if="choices.length > 0" #aside>
-        <div class="pathbox mail-radio">
-          <label :for="listId" class="path-label">{{ t("radio.send_on") }}</label>
-          <select :id="listId" class="input" :value="shown" @change="pick">
-            <option v-for="one in choices" :key="one.value" :value="one.value">{{ one.name }}</option>
-          </select>
-        </div>
-      </template>
+      <template #legend><TabInfo scene="email.write" /></template>
     </EmailCompose>
     <fieldset class="mailbox" :aria-labelledby="titleId">
       <legend class="boxhead">
         <span :id="titleId">{{ t("email.list") }}</span>
-        <button
-          type="button"
-          class="btn boxhead-end mail-check"
-          :disabled="away !== undefined"
-          :title="away"
-          @click="emit('get')"
-        >
+        <TabInfo scene="email.mail" />
+      </legend>
+      <SendOnRow class="mail-check-row" :choices="choices" :model-value="shown" @update:model-value="pick">
+        <button type="button" class="btn mail-check" :disabled="away !== undefined" :title="away" @click="emit('get')">
           {{ t("email.check") }}
         </button>
-      </legend>
+      </SendOnRow>
       <EmailList
         :thread="thread"
         :people="people"
@@ -139,12 +126,16 @@ const away = computed(() => offline.value ?? (checking.value ? t("email.checking
       />
     </fieldset>
     <fieldset class="peoplebox">
+      <span class="peoplebox-info"><TabInfo scene="email.people" /></span>
       <EmailPeople
         :people="people"
         :call="status?.call ?? ''"
         :connected="offline === undefined"
         :open="peopleOpen"
+        :choices="choices"
+        :way="shown"
         @folded="peopleOpen = $event"
+        @way="pick"
         @add="(name, address) => emit('addPerson', name, address)"
         @remove="emit('removePerson', $event)"
       />

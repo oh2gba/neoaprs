@@ -21,6 +21,7 @@ from tests.support.env import idle_for, remember_stop, until
 from tests.support.gps import FakeFixes, fix_at
 from tests.support.rig import ServiceRig
 from tests.support.stubtnc import StubTnc
+from tests.test_beacon import antenna
 from tests.test_beaconframe import radio_of
 
 # 60.43 N, 24.145 E, 54 km/h, 270 degrees, 31.4 m, as the compressed position of a car (symbol `>`)
@@ -89,7 +90,7 @@ def test_the_home_position_of_the_settings_is_not_in_the_frame_and_need_not_be_s
 
 
 def test_there_is_no_phg_in_a_mobile_beacon_and_a_long_comment_is_cut_not_refused() -> None:
-    with_power = Rig(beacon_power_w=25, beacon_antenna_height_m=6, beacon_antenna_gain_db=3, station_comment="x" * 43)
+    with_power = Rig(station_comment="x" * 43, **antenna(25, 6, 3))
     info = with_power.frame().info
     assert b"PHG" not in info and info.endswith(b"/A=000103" + b"x" * 31) and len(info[14:]) == 40, (
         "the 36 characters of a comment with PHG do not apply, and 40 is the most a compressed report may have"

@@ -29,6 +29,7 @@ from .configradios import (
     accepting_flat,
     path_text,
     radio_key_of as radio_key_of,
+    sends_phg,
     radio_state_key as radio_state_key,
     radios_from_flat as radios_from_flat,
 )
@@ -37,7 +38,6 @@ from .pairsetting import PairFields, pairs_from_rows
 from .configvalues import (
     ANTENNA_DIRECTIONS as ANTENNA_DIRECTIONS,
     SYMBOL_TABLES as SYMBOL_TABLES,
-    antenna_direction,
     aprsis_filter,
     aprsis_server,
     device_globs,
@@ -70,6 +70,7 @@ from .configtypes import (
 from .beaconrule import SETTING_MIN_MIN, station_interval
 from .radiospec import FM_ID, RadioId, RadioSpec
 from .radiotype import stored_text as _show
+from .radiotypes.common import GAIN_RANGE, HEIGHT_RANGE, POWER_RANGE
 from .route import DEFAULT_PATH, DIRECT_ONLY
 from .smartbeacon import PRESETS, TRAVEL, SmartSettings
 from .tncprofile import Profile, names_tcp, profile_of
@@ -104,9 +105,10 @@ LATITUDE, LONGITUDE = (-90.0, 90.0), (-180.0, 180.0)
 RANGES: dict[str, tuple[int, int]] = {
     "serial/baud": (300, 921600),
     "tcp/port": (1, 65535),
-    "beacon/power_w": (0, 9999),
-    "beacon/antenna_height_m": (0, 9999),
-    "beacon/antenna_gain_db": (0, 9),
+    # each radio's antenna (radio/<id>/power_w ...), by the names the page words and checks it under
+    "beacon/power_w": POWER_RANGE,
+    "beacon/antenna_height_m": HEIGHT_RANGE,
+    "beacon/antenna_gain_db": GAIN_RANGE,
     "beacon/interval_min": (MIN_BEACON_INTERVAL_MIN, 1440),
     "status/interval_min": (MIN_STATUS_INTERVAL_MIN, 1440),
     "map/radius_km": MAP_RADIUS_KM,
@@ -116,7 +118,6 @@ RANGES: dict[str, tuple[int, int]] = {
 }
 # by-id first, so the device's stable name is kept
 DEFAULT_SERIAL_PATTERN = "/dev/serial/by-id/* /dev/ttyUSB* /dev/ttyACM*"
-COMMENT_KEYS = frozenset({"station/comment", "beacon/power_w"})
 PORT_KEYS = frozenset({"tnc/profile", "serial/port"})
 GPS_SOURCES = ("off", "gpsd", "serial")
 
@@ -169,11 +170,6 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("station_symbol_code", "station/symbol_code", symbol_code),
     Setting("station_comment", "station/comment", text_of(MAX_COMMENT, ascii_only=True)),
     Setting("station_status", "station/status", status_text(MAX_STATUS)),
-    # Empty: no PHG extension is sent.
-    Setting("beacon_power_w", "beacon/power_w", optional_int(*RANGES["beacon/power_w"])),
-    Setting("beacon_antenna_height_m", "beacon/antenna_height_m", int_in(*RANGES["beacon/antenna_height_m"])),
-    Setting("beacon_antenna_gain_db", "beacon/antenna_gain_db", int_in(*RANGES["beacon/antenna_gain_db"])),
-    Setting("beacon_antenna_direction", "beacon/antenna_direction", antenna_direction),
     Setting("web_network", "web/network", boolean),
     Setting("web_key", "web/key", access_key),
     # With web/network: also serve https on the port after web/port.
@@ -276,10 +272,6 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
     station_symbol_code: str = "-"
     station_comment: str = "NeoAPRS"
     station_status: str = ""
-    beacon_power_w: int | None = None
-    beacon_antenna_height_m: int = 0
-    beacon_antenna_gain_db: int = 0
-    beacon_antenna_direction: str = "omni"
     web_network: bool = False
     web_key: str = ""
     web_https: bool = False
@@ -401,21 +393,21 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
 
     @property
     def comment_limit(self) -> int:
-        """Return 36 when the PHG extension is sent (beacon/power_w set), else 43."""
-        return MAX_COMMENT if self.beacon_power_w is None else MAX_COMMENT_PHG
+        """Return 36 when a radio's beacon carries the PHG extension (its power_w set), else 43."""
+        return MAX_COMMENT_PHG if sends_phg(self.radios) else MAX_COMMENT
 
-    def comment_refusal(self) -> SettingError | None:
-        """Return a refusal if station/comment cannot be sent with the other settings, else None."""
+    def comment_refusal(self, limit: int | None = None) -> SettingError | None:
+        """Return a refusal if station/comment cannot be sent with the other settings (or within `limit`), else None."""
         if refusal := over_the_air_refusal(self.station_comment):
             return SettingError("station/comment", refusal.code, refusal.params, f"station/comment: {refusal}")
-        limit = self.comment_limit
+        limit = self.comment_limit if limit is None else limit
         if len(self.station_comment) <= limit:
             return None
         return SettingError(
             "station/comment",
             "setting.comment_too_long",
             {"length": len(self.station_comment), "limit": limit},
-            f"station/comment: {len(self.station_comment)} characters is more than the {limit} allowed with the PHG extension (clear beacon/power_w to send none)",
+            f"station/comment: {len(self.station_comment)} characters is more than the {limit} allowed with the PHG extension (clear each radio's power to send none)",
         )
 
     def comment_problem(self) -> str:
@@ -432,7 +424,7 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
             BY_KEY[key].attr: cls.parse(key, text) for key, text in parsed.items() if BY_KEY[key].attr in FLAT_HOMES
         }
         config = replace(cls.from_data(rows, radios=base.radios), pairs=base.pairs, **flat)
-        if COMMENT_KEYS & parsed.keys() and (refusal := config.comment_refusal()):
+        if "station/comment" in parsed and (refusal := config.comment_refusal()):
             raise refusal
         if (set_now := [key for key in ("fm/enabled", "hf/enabled") if key in parsed]) and (
             refusal := config.radio_refusal(set_now[0])

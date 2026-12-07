@@ -52,7 +52,7 @@ export const refusedAtField = (error: { cmd: string; code?: string } | null): bo
 /**
  * The field a refusal is shown under, and its reason. `error.key` is the setting the daemon names
  * (null for none); `keys` are the settings that were sent. A too-long comment is shown under the
- * power just set. `radios` names radios in page words.
+ * radio's power just set. `radios` names radios in page words.
  */
 export function refusalFor(
   error: Pick<ErrorMessage, "text" | "cmd" | "key" | "code" | "params">,
@@ -64,9 +64,10 @@ export function refusalFor(
   const reason = reasonOf(error, radios);
   if (named === null) return { key: first, reason };
   if (keys.includes(named)) return { key: named, reason };
-  if (named === "station/comment" && keys.includes("beacon/power_w")) {
+  const power = keys.find((key) => radioFieldOf(key)?.field === "power_w");
+  if (named === "station/comment" && power !== undefined) {
     const limit = error.code === "setting.comment_too_long" ? error.params["limit"] : undefined;
-    return { key: "beacon/power_w", reason: limit === undefined ? reason : t("settings.shorten_comment", { limit }) };
+    return { key: power, reason: limit === undefined ? reason : t("settings.shorten_comment", { limit }) };
   }
   return { key: first, reason };
 }

@@ -42,6 +42,7 @@ export function useChat(
 ) {
   const lines = computed(() => chatLines(parts.chatLines.value?.values() ?? []));
   const state = computed(() => parts.chatState.value?.state ?? null);
+  const why = computed(() => parts.chatState.value?.why ?? null);
   const registration = computed(() => parts.chatState.value?.registration ?? null);
   const mark = computed<"ok" | "offline" | null>(() =>
     state.value === "ok" ? "ok" : state.value === "offline" || state.value === "connecting" ? "offline" : null,
@@ -109,7 +110,7 @@ export function useChat(
   watch(parts.chatFresh, (message) => message && !viewing.value && announce(message));
   if (getCurrentScope()) onScopeDispose(() => clearTimeout(timer));
 
-  return { lines, state, registration, mark, draft, busy, unread, say };
+  return { lines, state, why, registration, mark, draft, busy, unread, say };
 }
 
 export type ChatModel = ReturnType<typeof useChat>;

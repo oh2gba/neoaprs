@@ -14,9 +14,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.none": "オブジェクトはありません。",
   "objects.list": "オブジェクト",
   "objects.mine": "自分のオブジェクト",
-  "objects.about_label": "オブジェクトについて",
-  "objects.about1": "オブジェクトは、局ではないもの(レピータ、集合場所、イベントなど)を示すために地図に置く目印です。",
-  "objects.about2": "送信している間は、近くにいる全員に見えます。",
   "objects.edit_label": "{name}を編集",
   "objects.delete_title": "削除(電波でキル)",
   "objects.delete_label": {
@@ -73,9 +70,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.category.none": "なし",
   "objects.category.other": "その他…",
   "objects.qru": "ローカル情報",
-  "objects.qru_tip_label": "ローカル情報について",
-  "objects.qru_tip":
-    "近くの局にオブジェクト(APRS の QRU)を問い合わせます。レピータ、イベント、場所など。無線でのみ送信します。",
   "objects.qru_ask": "問い合わせ",
   "objects.qru_km": "km",
   "objects.qru_km_label": "距離 (km)",
@@ -105,7 +99,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.field.category_code": "コード",
   "objects.field.on_request": "要求があったときだけ送る",
   "objects.unit.deg": "度",
-  "objects.form.cancel": "キャンセル",
   "objects.form.save": "保存",
   "objects.form.add": "追加",
   "objects.form.need_place": "先に場所を選んでください",
@@ -117,8 +110,22 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.tip.category": "オブジェクトにカテゴリを付けると、ローカル情報を問い合わせた局に提供されます。",
   "objects.tip.category_code":
     "独自のカテゴリ: 英数字{max}文字まで、INFO と NEXT は使えません。局はこの単語で問い合わせます。",
-  "objects.tip.on_request": "ビーコンでは送らず、ローカル情報を問い合わせた局にだけ送ります。",
   "objects.sent_on": "無線機「{name}」で送信",
+  "objects.explain.add.title": "地図に置く目印",
+  "objects.explain.add.line1": "オブジェクトは、局ではないもの(レピータ、集合場所、イベントなど)を示す目印です。",
+  "objects.explain.add.line2": "自局が送信している間は、近くの全員の地図に表示されます。",
+  "objects.explain.add.picture": "自局 {call} がオブジェクト REPEATER を送り、近くの局の地図に表示されます。",
+  "objects.explain.qru.title": "周りに何があるか尋ねる",
+  "objects.explain.qru.line1":
+    "問い合わせを無線で1回送ります。ローカル情報を持つ局が、レピータなど持っているカテゴリで応答します。",
+  "objects.explain.qru.line2": "カテゴリを押すとそのオブジェクトが届き、地図と「{stations}」に表示されます。",
+  "objects.explain.qru.picture":
+    "自局 {call} が無線で QRU に INFO を送り、Q1CLB が RP2M などのカテゴリで応答し、そのオブジェクトが地図に載ります。",
+  "objects.explain.request.title": "尋ねられるまで保管",
+  "objects.explain.request.line1": "自局はこのオブジェクトを保管し、自分からは送信しません。",
+  "objects.explain.request.line2": "近くの局がそのカテゴリを問い合わせたときだけ送信します。",
+  "objects.explain.request.picture":
+    "Q1ABC が無線で QRU に RP2M を問い合わせ、自局 {call} がそれまで保管していたオブジェクト REPEATER で応答します。",
 
   "objects.problem.name_chars": "両端に空白不可、! _ | ~ は使えません",
   "objects.problem.at_most": "最大{max}文字",

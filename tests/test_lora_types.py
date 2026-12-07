@@ -48,6 +48,10 @@ def test_where_a_board_is_reached_are_its_only_fields_besides_the_beacon_and_the
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
     ] and tcp.field("tcp_port").default == "8001"  # type: ignore[union-attr]
@@ -66,11 +70,20 @@ def test_where_a_board_is_reached_are_its_only_fields_besides_the_beacon_and_the
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
-    ] and [f.key for f in console.fields] == ["port", "baud"], (
-        "a radio that only receives has no choice of what goes out"
-    )
+    ] and [f.key for f in console.fields] == [
+        "port",
+        "baud",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
+    ], "a radio that only receives has no choice of what goes out; its antenna is its iGate position's"
     assert serial.field("port").claims == "serial", (
         "a board's port is the radio's: no other radio and no search opens it"
     )  # type: ignore[union-attr]

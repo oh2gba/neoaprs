@@ -98,7 +98,7 @@ describe("App: Esc in the Objects form", () => {
   it("closes the note of an (i) of the form first and leaves what was typed, and the next Esc clears the form", async () => {
     const { wrapper } = await opened();
     await name(wrapper)?.setValue("MARK");
-    const tip = wrapper.find<HTMLButtonElement>("#pane-objects .objform .info-toggle");
+    const tip = wrapper.find<HTMLButtonElement>("#pane-objects .objform .field .info-toggle");
     await tip.trigger("click");
     expect(wrapper.find("#pane-objects .info-text").exists()).toBe(true);
     await esc(tip.element);
@@ -106,6 +106,18 @@ describe("App: Esc in the Objects form", () => {
     expect(name(wrapper)?.element.value).toBe("MARK");
     await esc(tip.element);
     expect(name(wrapper)?.element.value).toBe("");
+  });
+
+  it("closes the pop-up of the form's heading on Esc and leaves what was typed", async () => {
+    const { wrapper } = await opened();
+    await name(wrapper)?.setValue("MARK");
+    await wrapper.find<HTMLButtonElement>("#pane-objects .objform legend .info-toggle").trigger("click");
+    await flushPromises();
+    const dialog = document.querySelector("[role='dialog']");
+    expect(dialog).not.toBeNull();
+    await esc(dialog as Element);
+    expect(document.querySelector("[role='dialog']")).toBeNull();
+    expect(name(wrapper)?.element.value).toBe("MARK");
   });
 
   it("leaves a field outside the form its first Esc", async () => {

@@ -128,7 +128,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.qru.too_soon": "ローカル情報の次の問い合わせにはまだ早すぎます。{seconds}秒待ってください",
   "error.path.direct_alone": "{word}はデジピーターではありません。単独で書くとデジピーターなしを意味します",
   "error.setting.comment_too_long":
-    "{length}文字は、PHG拡張を付けるときの上限{limit}文字を超えています(送らない場合は beacon/power_w を空にしてください)",
+    "{length}文字は、PHG拡張を付けるときの上限{limit}文字を超えています(送らない場合は各無線機の出力を空にしてください)",
   "error.setting.keying_model_no_ptt": "{model}は制御で送信切替できません",
   "error.setting.keying_needs_control": "「{value}」にはその方法で送信切替する無線機制御が必要です",
   "error.setting.keying_on_cat_port": "{value}は無線機のCATポートなので送信切替に使えません",

@@ -5,20 +5,12 @@ export const help = {
   "help.copy": "Copy",
   "help.copied": "Copied",
   "help.me": "This station",
-  "help.picture.object":
-    "Your station sends an object, a repeater with its frequency, and it shows on the maps of the stations near you.",
-  "help.picture.bulletin":
-    "Your station sends a bulletin, BLN1, and it shows on the board of every station that hears it.",
   "help.picture.bulletingroup":
     "Your station sends a group bulletin, BLN3HAMS, and it shows on the board of the stations that follow the group HAMS.",
   "help.picture.beacon": "Your station sends its position every so often and shows on the map of the others.",
   "help.picture.path":
     "Your packet goes out with the path WIDE1-1,WIDE2-1: a fill-in digipeater nearby repeats it first, then a wide-area one.",
   "help.picture.status": "Your status, QRV 145.500, shows under your station on the map of the others.",
-  "help.picture.range":
-    "A car inside the digipeater's range reaches it, and the digipeater repeats the packet to another station in its range.",
-  "help.picture.request":
-    "A station asks for local info, and your station answers with the object it keeps until asked.",
   "help.picture.ssid":
     "One call sign, YOURCALL, for three stations: the plain call is a house, -9 a car, -10 an iGate.",
   "help.picture.symbol": "You pick the car among the symbols, and the others see a car on their map.",
@@ -26,7 +18,6 @@ export const help = {
     "The computer that runs NeoAPRS, connected over the network to a phone, a tablet and a laptop that open its page.",
   "help.picture.accesskey":
     "The key is typed once on a phone; after that the phone opens the page and stays logged in.",
-  "help.picture.igate": "A car's packet goes by radio to an iGate, which passes it on to the internet, APRS-IS.",
   "help.picture.radius":
     "A map with the station in the middle: the detailed map reaches the circle around it, the world map the rest.",
   "help.picture.position": "A GPS gives your car its position, and the beacons follow it along the way.",
@@ -49,8 +40,6 @@ export const help = {
     "A message from a station arrives, and this device plays a sound and shows a notification.",
   "help.picture.encrypt":
     "You and the other station hold each other's keys: your message goes out locked, and that station reads it.",
-  "help.picture.qru":
-    "Your station asks for local info, and a server station nearby answers with its objects, a repeater and an event.",
   "help.not_copied": "Not copied",
 
   "help.install.label": "App",

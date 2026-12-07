@@ -1,4 +1,4 @@
-"""What every type of radio shares: the fields of the operator's choices (Send on, path ...).
+"""What every type of radio shares: the fields of the operator's choices (Send on, antenna, path ...).
 
 The limits and allowed controls of each kind and the shared sets (`NOTHING_ALLOWED`,
 `TERMINAL_ONLY`, `LISTENS`) are here; the numbers are explained in the developer notes.
@@ -8,8 +8,8 @@ from collections.abc import Mapping
 from dataclasses import replace
 from functools import cache
 
-from neoaprs.configtypes import boolean, optional_int, word_among
-from neoaprs.configvalues import digipeater_path
+from neoaprs.configtypes import boolean, int_in, optional_int, word_among
+from neoaprs.configvalues import ANTENNA_DIRECTIONS, antenna_direction, digipeater_path
 from neoaprs.radiotype import (
     FM_BEACON_JITTER_SEC,
     FM_BEACON_MIN_MIN,
@@ -48,6 +48,22 @@ ASK = Field("ask", "bool", boolean, "false", text="radio.field.ask")  # Ask arou
 LOCAL_INFO = Field("local_info", "bool", boolean, "false", text="radio.field.local_info")
 # the Send on of each thing that goes to no station in particular
 SEND_ON = (BEACON, STATUS, ASK, LOCAL_INFO)
+# the antenna's figures, which the radio's beacon carries as the PHG extension; no power: no PHG
+POWER_RANGE, HEIGHT_RANGE, GAIN_RANGE = (0, 9999), (0, 9999), (0, 9)
+POWER = Field("power_w", "int", optional_int(*POWER_RANGE), "", range=POWER_RANGE, text="radio.field.power_w")
+HEIGHT = Field(
+    "antenna_height_m", "int", int_in(*HEIGHT_RANGE), "0", range=HEIGHT_RANGE, text="radio.field.antenna_height_m"
+)
+GAIN = Field("antenna_gain_db", "int", int_in(*GAIN_RANGE), "0", range=GAIN_RANGE, text="radio.field.antenna_gain_db")
+DIRECTION = Field(
+    "antenna_direction",
+    "choice",
+    antenna_direction,
+    "omni",
+    choices=ANTENNA_DIRECTIONS,
+    text="radio.field.antenna_direction",
+)
+ANTENNA = (POWER, HEIGHT, GAIN, DIRECTION)
 # the digipeaters of our frames: empty is the Default (radiotypes.recommended_path), DIRECT none
 PATH = Field("path", "path", digipeater_path, "", text="radio.field.path")
 # what the digipeater repeats of what this radio hears: nothing, WIDE1-1 and our call, or WIDEn-N too
@@ -61,7 +77,7 @@ DIGIPEAT = Field(
     choices=DIGIPEAT_CHOICES,
     text="radio.field.digipeat",
 )
-COMMON_FIELDS: tuple[Field, ...] = (*SEND_ON, PATH, DIGIPEAT)
+COMMON_FIELDS: tuple[Field, ...] = (*SEND_ON, *ANTENNA, PATH, DIGIPEAT)
 
 # the radio's control (rigsetting.py): none, a model NeoAPRS runs rigctld for, or the operator's rigctld or flrig;
 # its claim is the operator's program at its address
@@ -138,10 +154,12 @@ def digipeat_in_force(allowed: Allowed, word: str) -> str:
 
 
 def fields_of(own: tuple[Field, ...], allowed: Allowed, *, transmit: bool = True) -> tuple[Field, ...]:
-    """Return a type's fields: its own, Send on if it can send, path and digipeater if allowed."""
+    """Return a type's fields: its own, Send on if it can send, the antenna (a receive-only iGate's position has
+    its PHG too), path and digipeater if allowed."""
     return (
         *own,
         *(SEND_ON if transmit else ()),
+        *ANTENNA,
         *((PATH,) if allowed.paths else ()),
         *((DIGIPEAT,) if allowed.digipeat else ()),
     )

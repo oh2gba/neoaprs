@@ -149,6 +149,9 @@ describe("what the page calls a radio", () => {
       "hf",
       true,
       [
+        "antenna_direction",
+        "antenna_gain_db",
+        "antenna_height_m",
         "ask",
         "beacon",
         "dial",
@@ -156,6 +159,7 @@ describe("what the page calls a radio", () => {
         "keying",
         "local_info",
         "path",
+        "power_w",
         "psk_report",
         "rig",
         "rig_mode",

@@ -109,12 +109,16 @@ const WIDEST: Readonly<Record<string, string>> = LIMITS.status.widest;
 export const templateLength: Measure = (text) =>
   characters(text.replace(BRACES, (whole, name: string) => WIDEST[name] ?? whole));
 
+/** A radio's power (`radio/3/power_w`), which puts the PHG extension in that radio's beacon. */
+const POWER = /^radio\/\d+\/power_w$/;
+
 /**
- * The beacon comment limit: 43 characters, 36 when the PHG extension is sent (a power is set); the
- * daemon's Config.comment_limit.
+ * The beacon comment limit: 43 characters, 36 while any radio that is there has a power set, on or off,
+ * of any type (the values hold only the radios that are there); the daemon's one rule, configradios.sends_phg.
  */
 export function commentLimit(values: Readonly<Record<string, string>>): number {
-  return (values["beacon/power_w"] ?? "").trim() === "" ? LIMITS.comment.max : LIMITS.comment.maxWithPhg;
+  const phg = Object.entries(values).some(([key, value]) => POWER.test(key) && value.trim() !== "");
+  return phg ? LIMITS.comment.maxWithPhg : LIMITS.comment.max;
 }
 
 /**

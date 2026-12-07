@@ -1,8 +1,6 @@
 // The order of fields inside the Settings and My station groups that have their own (the daemon
 // lists keys in its order; these groups use the order the eye wants): Radio, Status, Beacon and
 // Station. `rank` is a key's place in an order, after every listed one when it is not there.
-import { ANTENNA } from "@/lib/beaconoff";
-
 /**
  * The Radio group's own row: the port radio 1's search found (no field); the radios' boxes are
  * components/SettingsRadio.vue.
@@ -16,9 +14,9 @@ const TNC_ORDER = ["serial/last_port"];
 const STATUS_ORDER = ["status/source", "status/interval_min", "station/status", "status/template"];
 /**
  * The Beacon group: the Beacon choice (a fixed station's interval, Off or On for a moving one),
- * what it travels as, what it says, then the antenna's fold.
+ * what it travels as, what it says (each radio's antenna is a fold of its own, SettingsAntenna.vue).
  */
-const BEACON_ORDER = ["beacon/interval_min", "beacon/travel", "station/comment", ...ANTENNA];
+const BEACON_ORDER = ["beacon/interval_min", "beacon/travel", "station/comment"];
 /**
  * The Station group: the call, where the position comes from and what that needs (gpsd address, or
  * serial port and speed), the place (only for a fixed station) and the symbol.

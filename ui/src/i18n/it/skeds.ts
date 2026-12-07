@@ -18,6 +18,7 @@ export const skeds: Record<keyof typeof source, Message> = {
   "skeds.link_ok": "Connesso a {host}.",
   "skeds.link_connecting": "Connessione a {host}…",
   "skeds.link_offline": "Nessuna risposta da {host}. NeoAPRS continua a provare.",
+  "skeds.link_server": "{host} ha risposto con un errore. NeoAPRS continua a provare.",
   "skeds.link_label": "Informazioni sulla connessione",
   "skeds.chat_mentions": "Nominativi in Sked",
   "skeds.chat_popup": "Sked: {call}",

@@ -144,6 +144,10 @@ def test_the_radios_of_the_settings_are_todays_fm_and_hf_radio_made_of_the_flat_
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
     } and set(hf.settings) == {
@@ -164,6 +168,10 @@ def test_the_radios_of_the_settings_are_todays_fm_and_hf_radio_made_of_the_flat_
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
     }

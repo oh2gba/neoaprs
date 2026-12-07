@@ -23,6 +23,7 @@ export const radio: Readonly<Record<keyof typeof en, Message>> = {
   "radio.choice": "無線機",
   "radio.automatic": "自動",
   "radio.send_on": "送信に使う",
+  "radio.all_radios": "すべての無線機",
   "radio.line": "{name}: {line}",
   "radio.not_connected": "{name}: 未接続",
   "radio.rig_answers": "{freq} {mode}",

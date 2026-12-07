@@ -124,7 +124,7 @@
  "radio.write_timeout": {"params": ["seconds"], "text": ["the device did not take the data within {seconds} s"]},
  "registration.needed": {"params": [], "text": ["the project's server takes lines only from an approved installation"]},
  "registration.unreachable": {"params": [], "text": ["the project's server could not be reached just now; try again later"]},
- "setting.comment_too_long": {"params": ["length", "limit"], "text": ["{length} characters is more than the {limit} allowed with the PHG extension (clear beacon/power_w to send none)"]},
+ "setting.comment_too_long": {"params": ["length", "limit"], "text": ["{length} characters is more than the {limit} allowed with the PHG extension (clear each radio's power to send none)"]},
  "setting.keying_model_no_ptt": {"params": ["model"], "text": ["the {model} cannot be keyed by its control"]},
  "setting.keying_needs_control": {"params": ["value"], "text": ["'{value}' needs a radio's control that keys it so"]},
  "setting.keying_on_cat_port": {"params": ["value"], "text": ["{value} is the radio's CAT port and cannot key it"]},

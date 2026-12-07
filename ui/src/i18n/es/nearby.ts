@@ -1,13 +1,8 @@
 // The Nearby tab: the digipeaters, voice frequencies, iGates and stations heard direct around us.
 export const nearby = {
   "nearby.digipeaters": "Digipeaters",
-  "nearby.digipeaters_tip_label": "Sobre el alcance",
-  "nearby.digipeaters_tip":
-    "Un digipeater repite lo que oye. Las estaciones dentro de su círculo lo alcanzan; las de fuera no.",
   "nearby.voice": "Frecuencias de voz",
   "nearby.igates": "iGates",
-  "nearby.igates_tip_label": "Sobre los iGates",
-  "nearby.igates_tip": "Un iGate pasa paquetes entre la radio e internet, para que te vean estaciones lejanas.",
   "nearby.direct": "Escuchadas en directo",
   "nearby.none_yet": "ninguna todavía",
   "nearby.details": "Detalles",
@@ -21,12 +16,36 @@ export const nearby = {
   "nearby.igate_says": "dice que es un iGate",
   "nearby.igate_symbol": "símbolo de iGate",
   "nearby.direct_last": "última vez en directo {when}",
+  "nearby.explain.ask.title": "Pregunta quién está ahí",
+  "nearby.explain.ask.line1": "Sale por radio una pregunta corta a las estaciones que te oyen.",
+  "nearby.explain.ask.line2":
+    "Elige a quién preguntar: a todos, a los iGates o a las estaciones meteorológicas. Las que responden aparecen en el mapa y en {stations}.",
+  "nearby.explain.ask.picture": "Tu estación {call} envía ?APRS? por radio, y las estaciones de alrededor responden.",
+  "nearby.explain.digipeaters.title": "Los digipeaters te llevan más lejos",
+  "nearby.explain.digipeaters.word": "digipeater",
+  "nearby.explain.digipeaters.line1":
+    "Un digipeater repite tus paquetes, así llegan a estaciones que tu propia antena no alcanza.",
+  "nearby.explain.digipeaters.line2":
+    "La lista muestra los digipeaters que ha oído tu radio, los más cercanos primero.",
+  "nearby.explain.digipeaters.picture": "Tu estación {call} transmite, un digipeater repite el paquete y Q1ABC lo oye.",
+  "nearby.explain.voice.title": "Dónde llamar en fonía",
+  "nearby.explain.voice.line1":
+    "Estaciones y objetos, como los repetidores, pueden dar una frecuencia de voz en la que llamarlos.",
+  "nearby.explain.voice.line2": "La lista muestra esas frecuencias, las más cercanas primero.",
+  "nearby.explain.voice.picture": "Q1ABC envía 145.600MHz, y la lista muestra Q1ABC con 145.600 MHz.",
+  "nearby.explain.igates.title": "Los iGates unen radio e Internet",
+  "nearby.explain.igates.line1":
+    "Un iGate pasa a Internet lo que oye por radio. Algunos también pasan mensajes de vuelta a la radio.",
+  "nearby.explain.igates.line2": "Con un iGate a tu alcance, estaciones lejanas te ven en Internet.",
+  "nearby.explain.igates.picture":
+    "Tu estación {call} transmite por radio, y el iGate Q7IGT-1 pasa el paquete a Internet.",
+  "nearby.explain.direct.title": "Oídas por tu propia antena",
+  "nearby.explain.direct.line1": "Estas estaciones llegaron a tu radio en directo, sin un digipeater en medio.",
+  "nearby.explain.direct.line2":
+    "Las más cercanas van primero; la más lejana muestra hasta dónde oye tu propia antena.",
+  "nearby.explain.direct.picture": "Tu estación {call} oye a Q1ABC en directo, sin un digipeater en medio.",
   "nearby.ask": "Preguntar alrededor",
-  "nearby.ask_tip_label": "Sobre preguntar alrededor",
-  "nearby.ask_tip":
-    "Envía una consulta por radio. Las estaciones responden con su posición, los iGates con lo que hacen, las meteorológicas con su tiempo.",
   "nearby.ask_kind_label": "Qué preguntar",
-  "nearby.ask_radio_label": "Radio",
   "nearby.ask_kind.aprs": "Quién está",
   "nearby.ask_kind.igate": "iGates",
   "nearby.ask_kind.wx": "Estaciones meteorológicas",

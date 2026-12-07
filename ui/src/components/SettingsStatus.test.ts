@@ -99,7 +99,9 @@ describe("the Status group", () => {
 describe("the Symbol field", () => {
   it("is one row with the picture and the name, no table or code to read", () => {
     const { wrapper } = make();
-    const field = wrapper.findAll(".field:not(.location-field)").find((f) => f.find("label").text() === "Symbol");
+    const field = wrapper
+      .findAll(".field:not(.location-field):not(.antenna-head):not(.antenna-line)")
+      .find((f) => f.find("label").text() === "Symbol");
     expect(field?.find(".symicon .stn-layer").exists()).toBe(true);
     expect(field?.find(".symbolfield-name").text()).toBe("House");
     expect(field?.find("input").exists()).toBe(false);
@@ -153,31 +155,23 @@ describe("the Symbol field", () => {
 
 describe("the (i) of a field", () => {
   it("is after the label of the fields whose meaning is not plain, and of no other", () => {
-    const { wrapper } = make({ "status/source": "rig", "beacon/power_w": "5" });
+    const { wrapper } = make({ "status/source": "rig", "radio/1/power_w": "5" });
     const withTip = wrapper
-      .findAll(".field")
+      .findAll(".field:not(.antenna-head)")
       .filter((f) => f.find(".info-toggle").exists())
       .map((f) => f.find("label").text());
-    expect(withTip).toEqual([
-      "Call",
-      "Position",
-      "Symbol",
-      "Beacon",
-      "Comment",
-      "Power",
-      "Antenna height",
-      "Antenna gain",
-      "Antenna direction",
-      "Status",
-      "Every",
-      "Text",
-    ]);
+    // (the antenna has one (i) on its head line, for its four columns)
+    expect(wrapper.findAll(".antenna-head .info-toggle")).toHaveLength(1);
+    expect(wrapper.findAll(".antenna-line .info-toggle")).toHaveLength(0);
+    expect(withTip).toEqual(["Call", "Position", "Symbol", "Beacon", "Comment", "Status", "Every", "Text"]);
     expect(wrapper.find(".info-text").exists()).toBe(false);
   });
 
   it("opens beside the field it explains and says what it is, with an example", async () => {
     const { wrapper } = make({ "status/source": "rig" });
-    const field = wrapper.findAll(".field:not(.location-field)").find((f) => f.find("label").text() === "Text");
+    const field = wrapper
+      .findAll(".field:not(.location-field):not(.antenna-head):not(.antenna-line)")
+      .find((f) => f.find("label").text() === "Text");
     await field?.find(".info-toggle").trigger("click");
     expect(field?.find(".info-text").text()).toContain("{freq}");
     expect(field?.find(".info-text").text()).toContain("Example: QRV {freq} {mode} gives QRV 14.074 MHz USB");
@@ -185,7 +179,9 @@ describe("the (i) of a field", () => {
 
   it("tells on the Text of our own what a radio tunes to: the frequency first, as 145.500MHz, and how long the text may be, with that for the placeholder", async () => {
     const { wrapper } = make({ "status/source": "text" });
-    const field = wrapper.findAll(".field:not(.location-field)").find((f) => f.find("label").text() === "Text");
+    const field = wrapper
+      .findAll(".field:not(.location-field):not(.antenna-head):not(.antenna-line)")
+      .find((f) => f.find("label").text() === "Text");
     expect(field?.find("input").attributes("placeholder")).toBe("145.500MHz QRV");
     await field?.find(".info-toggle").trigger("click");
     expect(field?.findAll(".info-text .info-line").map((l) => l.text())).toEqual([
@@ -196,7 +192,10 @@ describe("the (i) of a field", () => {
 
   it("says nothing under the Text whatever frequency it has (the (i) says how radios read it), and blocks nothing", async () => {
     const { wrapper, send } = make({ "status/source": "text", "station/status": "145.500MHz QRV" });
-    const field = () => wrapper.findAll(".field:not(.location-field)").find((f) => f.find("label").text() === "Text");
+    const field = () =>
+      wrapper
+        .findAll(".field:not(.location-field):not(.antenna-head):not(.antenna-line)")
+        .find((f) => f.find("label").text() === "Text");
     const under = () => field()?.element.lastElementChild?.classList.contains("field-control") ?? false;
     expect(under()).toBe(true);
     await field()?.find("input").setValue("QRV 144.800 MHz FM");

@@ -18,6 +18,7 @@ export const skeds: Record<keyof typeof source, Message> = {
   "skeds.link_ok": "{host} に接続しています。",
   "skeds.link_connecting": "{host} に接続中…",
   "skeds.link_offline": "{host} から応答がありません。NeoAPRS は再試行を続けます。",
+  "skeds.link_server": "{host} からエラーが返されました。NeoAPRS は再試行を続けます。",
   "skeds.link_label": "接続について",
   "skeds.chat_mentions": "Sked内のコールサイン",
   "skeds.chat_popup": "Sked: {call}",

@@ -7,26 +7,18 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copy": "Copiar",
   "help.copied": "Copiado",
   "help.me": "Esta estação",
-  "help.picture.object":
-    "A sua estação envia um objeto, uma repetidora com sua frequência, e ele aparece nos mapas das estações próximas.",
-  "help.picture.bulletin": "A sua estação envia um boletim, BLN1, e ele aparece no mural de cada estação que o ouve.",
   "help.picture.bulletingroup":
     "A sua estação envia um boletim de grupo, BLN3HAMS, e ele aparece no mural das estações que seguem o grupo HAMS.",
   "help.picture.beacon": "A sua estação envia a posição de tempos em tempos e aparece no mapa dos outros.",
   "help.picture.path":
     "O seu pacote sai com o caminho WIDE1-1,WIDE2-1: primeiro um digipeater de preenchimento próximo o repete, depois um de área ampla.",
   "help.picture.status": "O seu status, QRV 145.500, aparece abaixo da sua estação no mapa dos outros.",
-  "help.picture.range":
-    "Um carro dentro do alcance do digipeater chega até ele, e o digipeater repete o pacote para outra estação no seu alcance.",
-  "help.picture.request":
-    "Uma estação pede info local, e a sua estação responde com o objeto que guarda até ser pedido.",
   "help.picture.ssid": "Um indicativo, YOURCALL, para três estações: o simples é uma casa, -9 um carro, -10 um iGate.",
   "help.picture.symbol": "Você escolhe o carro entre os símbolos, e os outros veem um carro no mapa deles.",
   "help.picture.network":
     "O computador que roda o NeoAPRS, ligado pela rede a um celular, um tablet e um notebook que abrem a sua página.",
   "help.picture.accesskey":
     "A chave é digitada uma vez num telefone; depois o telefone abre a página e continua conectado.",
-  "help.picture.igate": "O pacote de um carro vai pelo rádio até um iGate, que o passa para a internet, APRS-IS.",
   "help.picture.radius":
     "Um mapa com a estação no meio: o mapa detalhado chega até o círculo ao redor, o mapa-múndi o resto.",
   "help.picture.position": "Um GPS dá ao seu carro a posição dele, e as balizas o seguem pelo caminho.",
@@ -49,8 +41,6 @@ export const help: Record<keyof typeof source, Message> = {
     "Chega uma mensagem de uma estação, e este dispositivo toca um som e mostra uma notificação.",
   "help.picture.encrypt":
     "Você e a outra estação têm cada um a chave do outro: a sua mensagem sai trancada, e essa estação a lê.",
-  "help.picture.qru":
-    "A sua estação pede info local, e uma estação servidora próxima responde com seus objetos, uma repetidora e um evento.",
   "help.not_copied": "Não copiado",
 
   "help.install.label": "Aplicativo",

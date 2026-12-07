@@ -16,7 +16,14 @@ describe("a radio that only listens", () => {
       "lora-console",
     ]);
     const text = RADIO_TYPES.find((type) => type.key === "tnc-text");
-    expect(text?.fields.map((field) => field.key)).toEqual(["port", "baud"]);
+    expect(text?.fields.map((field) => field.key)).toEqual([
+      "port",
+      "baud",
+      "power_w",
+      "antenna_height_m",
+      "antenna_gain_db",
+      "antenna_direction",
+    ]);
     expect(text?.allowed).toEqual({
       paths: false,
       digipeat: false,

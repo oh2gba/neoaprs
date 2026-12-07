@@ -7,24 +7,17 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copy": "コピー",
   "help.copied": "コピーしました",
   "help.me": "この局",
-  "help.picture.object": "自局がオブジェクト(周波数付きのレピータ)を送ると、近くの局の地図に表示されます。",
-  "help.picture.bulletin": "自局が掲示(BLN1)を送ると、それを受信したすべての局の掲示板に表示されます。",
   "help.picture.bulletingroup":
     "自局がグループ掲示(BLN3HAMS)を送ると、グループHAMSをフォローしている局の掲示板に表示されます。",
   "help.picture.beacon": "自局が一定の間隔で位置を送り、他の局の地図に表示されます。",
   "help.picture.path":
     "パケットはパスWIDE1-1,WIDE2-1で出ていき、まず近くのフィルインのデジピーター、次に広域のデジピーターが中継します。",
   "help.picture.status": "自局のステータス(QRV 145.500)が、他の局の地図で自局の下に表示されます。",
-  "help.picture.range":
-    "デジピーターの範囲内の車がそこに届き、デジピーターがそのパケットを範囲内の別の局へ中継します。",
-  "help.picture.request":
-    "ある局がローカル情報を問い合わせると、自局は問い合わせまで保持しているオブジェクトで答えます。",
   "help.picture.ssid": "1つのコールサイン YOURCALL で3つの局: そのままなら自宅、-9 は車、-10 は iGate です。",
   "help.picture.symbol": "シンボルの中から車を選ぶと、他の局の地図に車が表示されます。",
   "help.picture.network":
     "NeoAPRS が動くコンピューターが、ネットワークを通じてスマートフォン、タブレット、ノートパソコンにページを見せます。",
   "help.picture.accesskey": "鍵は電話で一度入力するだけです。その後、電話はページを開き、ログインしたままになります。",
-  "help.picture.igate": "車のパケットが無線でiGateに届き、iGateがそれをインターネット(APRS-IS)へ渡します。",
   "help.picture.radius": "中央に自局がある地図。詳細な地図は周囲の円の中まで、その外は世界地図です。",
   "help.picture.position": "GPSが車に位置を与え、ビーコンが道に沿ってそれを追います。",
   "help.picture.digipeater":
@@ -43,8 +36,6 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.notifications": "局からメッセージが届くと、この端末が音を鳴らし、通知を表示します。",
   "help.picture.encrypt":
     "自局と相手の局は互いの鍵を持っています。メッセージは鍵をかけて送られ、相手の局がそれを読みます。",
-  "help.picture.qru":
-    "自局がローカル情報を問い合わせると、近くのサーバー局がそのオブジェクト(レピータとイベント)で答えます。",
   "help.not_copied": "コピーできませんでした",
 
   "help.install.label": "アプリ",

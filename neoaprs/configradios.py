@@ -12,7 +12,18 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from .coded import CodedError
 from .packetcodec import parse_stamp
-from .radiospec import FM_ID, HF_ID, KIND_WORDS, RadioError, RadioId, RadioSpec, enabled, live, senders, unheard_radio
+from .radiospec import (
+    FM_ID,
+    HF_ID,
+    KIND_WORDS,
+    RadioError,
+    RadioId,
+    RadioSpec,
+    enabled,
+    live,
+    senders,
+    unheard_radio,
+)
 from .radiotype import KINDS, Kind, RadioTypeError, stored_text
 from .radiotypes import DEFAULT_TYPE, kind_field, kind_fields, recommended_path as kind_path
 from .radiotypes.common import digipeat_choices
@@ -251,6 +262,23 @@ def path_text(radios: Iterable[RadioSpec], radio: RadioId) -> str:
         return str(found.parse(text)) or _recommended(spec)
     except ValueError:
         return text
+
+
+Antenna = tuple[int, int, int, str]
+
+
+def antenna_of(spec: RadioSpec) -> Antenna | None:
+    """Return the radio's power, antenna height, gain and direction for its PHG extension; None without a power."""
+    if kind_field(spec.kind, "power_w") is None or (power := spec.value("power_w")) is None:
+        return None
+    return power, spec.value("antenna_height_m"), spec.value("antenna_gain_db"), spec.value("antenna_direction")
+
+
+def sends_phg(radios: Iterable[RadioSpec]) -> bool:
+    """Return whether a radio that is there (not removed) has a power, on or off, of any type: the one rule
+    that holds the comment to the PHG extension's 36 characters, so that switching a radio on or changing its
+    type never makes a stored comment too long."""
+    return any(antenna_of(spec) is not None for spec in live(radios))
 
 
 def _digipeat_offered(spec: RadioSpec) -> tuple[str, ...]:

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A dialog that explains one thing (the pair of radios, the suggested frequencies) over the dimmed
+// A dialog that explains one thing (the pair of radios, the suggested frequencies, a box heading's (i)) over the dimmed
 // page, in the frame of Send logs' dialog: a title with the cross, then the slot. Focus goes in on
 // open and back to `opener` on close (useDialogFocus); Esc, the cross or a press beside it closes.
 import { ref, useId } from "vue";

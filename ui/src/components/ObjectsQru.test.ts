@@ -1,9 +1,12 @@
 import { mount } from "@vue/test-utils";
+import { readExplain } from "@/test/explain";
 import { shallowRef } from "vue";
 import { describe, expect, it } from "vitest";
 import ObjectsQru from "@/components/ObjectsQru.vue";
-import { fakeDaemon, tell, withDaemon } from "@/test/context";
-import { NOW, ago, configValues, qruState, toastOf, qruAsked } from "@/test/fixtures";
+import type { RadioRow } from "@/protocol/protocol";
+import { fakeDaemon, ofRadios, tell, withDaemon } from "@/test/context";
+import { NOW, ago, configValues, qruState, radioRow, toastOf, qruAsked } from "@/test/fixtures";
+import { sendOnList } from "@/test/sendon";
 
 function make(given: Parameters<typeof fakeDaemon>[0] = {}) {
   const daemon = fakeDaemon(given);
@@ -24,14 +27,13 @@ const row = (wrapper: ReturnType<typeof mount>) => wrapper.find(".qrustatus");
 const line = (wrapper: ReturnType<typeof mount>) => row(wrapper).find(".tncstatus").text();
 
 describe("Local info in the Objects tab", () => {
-  it("is a group box with an (i) in its legend that says what it does, with the picture, and has no status row before something was asked", async () => {
+  it("is a group box with an (i) in its legend that opens what it does, with the picture, and has no status row before something was asked", async () => {
     const { wrapper } = make();
     expect(wrapper.find("fieldset > legend").text().replace(/ ?i$/, "")).toBe("Local info");
-    await wrapper.find(".qru-head button.info-toggle").trigger("click");
-    expect(wrapper.findAll(".qru-head .info-text .info-line").map((l) => l.text())).toEqual([
-      "Asks stations near you for their objects (APRS QRU): repeaters, events, places. Sent by radio only.",
-    ]);
-    expect(wrapper.find(".qru-head svg[data-picture='qru']").exists()).toBe(true);
+    const shown = await readExplain(wrapper.find(".qru-head button.info-toggle"));
+    expect(shown.title).toBe("Ask what is around");
+    expect(shown.picture).toContain("INFO");
+    expect(shown.lines).toHaveLength(2);
     expect(ask(wrapper).text()).toBe("Ask");
     expect(row(wrapper).exists()).toBe(false);
     expect(wrapper.find(".qru-servers").exists()).toBe(false);
@@ -255,5 +257,95 @@ describe("Local info in flight", () => {
     await answer(daemon);
     await pills(wrapper)[1]?.trigger("click");
     expect(daemon.send.mock.calls).toHaveLength(2);
+  });
+});
+
+describe("Send on of Local info", () => {
+  const withChoice = (id: number, type: string, on: boolean, extra: Partial<RadioRow> = {}) => {
+    const row = radioRow(id, type, extra);
+    return { ...row, choices: { ...row.choices, local_info: on } };
+  };
+  const station = (...rows: RadioRow[]) => make({ ...ofRadios(...rows), qru: qruState({ asked: null }) });
+
+  it("is one row: the distance, the list of the radios with All radios, and Ask right after it", () => {
+    const { wrapper } = station(withChoice(1, "kenwood-tnc2", true), withChoice(2, "mercury", false));
+    const row = wrapper.find(".sendon-row");
+    expect(row.findAll("input, select, button:not(.info-toggle)").map((one) => one.element.tagName)).toEqual([
+      "INPUT",
+      "SELECT",
+      "BUTTON",
+    ]);
+    expect(sendOnList(wrapper).names()).toEqual(["Packet", "Mercury", "All radios"]);
+    expect(sendOnList(wrapper).chosen()).toBe("Packet");
+    expect(sendOnList(wrapper).list().element.nextElementSibling?.textContent?.trim()).toBe("Ask");
+    expect(wrapper.find("input[type='checkbox']").exists()).toBe(false);
+  });
+
+  it("has no list with one radio that can send", () => {
+    const { wrapper } = station(withChoice(1, "kenwood-tnc2", false));
+    expect(sendOnList(wrapper).shown()).toBe(false);
+    expect(wrapper.find(".sendon-pair").element.firstElementChild?.textContent?.trim()).toBe("Ask");
+  });
+
+  it("applies a pick at once as every radio's own setting: the one chosen on and the others off, or all on", async () => {
+    const { wrapper, daemon } = station(withChoice(1, "kenwood-tnc2", true), withChoice(2, "mercury", false));
+    await sendOnList(wrapper).pick("Mercury");
+    expect(daemon.send).toHaveBeenLastCalledWith({
+      cmd: "set_config",
+      values: { "radio/1/local_info": "false", "radio/2/local_info": "true" },
+    });
+    expect(sendOnList(wrapper).chosen()).toBe("Mercury");
+    const other = station(withChoice(1, "kenwood-tnc2", true), withChoice(2, "mercury", false));
+    await sendOnList(other.wrapper).pick("All radios");
+    expect(other.daemon.send).toHaveBeenLastCalledWith({
+      cmd: "set_config",
+      values: { "radio/1/local_info": "true", "radio/2/local_info": "true" },
+    });
+  });
+
+  it("writes every radio that is there and can send on a pick, a switched-off one too, so none keeps a choice not made", async () => {
+    const rows = () => [
+      withChoice(1, "kenwood-tnc2", false),
+      withChoice(2, "mercury", true),
+      withChoice(3, "kiss", true, { number: 2, enabled: false, state: "stopped" }),
+      withChoice(4, "tnc-text", true, { name: "FTM" }),
+    ];
+    const one = station(...rows());
+    expect(sendOnList(one.wrapper).names()).toEqual(["Packet", "Mercury", "All radios"]);
+    await sendOnList(one.wrapper).pick("Packet");
+    expect(one.daemon.send).toHaveBeenLastCalledWith({
+      cmd: "set_config",
+      values: { "radio/1/local_info": "true", "radio/2/local_info": "false", "radio/3/local_info": "false" },
+    });
+    const all = station(...rows());
+    expect(sendOnList(all.wrapper).chosen()).toBe("Mercury");
+    await sendOnList(all.wrapper).pick("All radios");
+    expect(all.daemon.send).toHaveBeenLastCalledWith({
+      cmd: "set_config",
+      values: { "radio/1/local_info": "true", "radio/2/local_info": "true", "radio/3/local_info": "true" },
+    });
+  });
+
+  it("says Choose with no radio chosen (as out of the box), and Ask is off until one is picked", async () => {
+    const { wrapper, daemon } = station(withChoice(1, "kenwood-tnc2", false), withChoice(2, "mercury", false));
+    expect(sendOnList(wrapper).chosen()).toBe("Choose");
+    expect(wrapper.find(".sendon-pair > button.btn").attributes("disabled")).toBeDefined();
+    await sendOnList(wrapper).pick("Mercury");
+    expect(daemon.send).toHaveBeenLastCalledWith({
+      cmd: "set_config",
+      values: { "radio/1/local_info": "false", "radio/2/local_info": "true" },
+    });
+    expect(wrapper.find(".sendon-pair > button.btn").attributes("disabled")).toBeUndefined();
+  });
+
+  it("shows ticks of before on some radios but not all as an entry named by them, and shows the ticks of all as All radios", () => {
+    const three = station(
+      withChoice(1, "kenwood-tnc2", true),
+      withChoice(2, "mercury", false),
+      withChoice(3, "kiss", true, { number: 2 }),
+    );
+    expect(sendOnList(three.wrapper).chosen()).toBe("Packet and Packet 2");
+    const both = station(withChoice(1, "kenwood-tnc2", true), withChoice(2, "mercury", true));
+    expect(sendOnList(both.wrapper).chosen()).toBe("All radios");
   });
 });

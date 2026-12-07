@@ -22,6 +22,7 @@ export const radio = {
   "radio.choice": "Radio",
   "radio.automatic": "Automatic",
   "radio.send_on": "Send on",
+  "radio.all_radios": "All radios",
   "radio.line": "{name}: {line}",
   "radio.not_connected": "{name}: not connected",
   "radio.rig_answers": "{freq} {mode}",

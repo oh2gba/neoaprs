@@ -50,6 +50,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.group.status": "Status",
   "settings.group.other": "Overig",
   "settings.fold.antenna": "Antenne",
+  "settings.antenna.height": "Hoogte",
+  "settings.antenna.gain": "Winst",
+  "settings.antenna.direction": "Richting",
   "settings.fold.advanced": "Geavanceerd",
 
   "settings.call.label": "Roepnaam",
@@ -97,19 +100,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.power.label": "Vermogen",
   "settings.power.tip1":
     "Zendvermogen in watt. Samen met de antennevelden gaat er een PHG-code mee: hoe ver je te horen bent.",
-  "settings.power.tip2": "Voorbeeld: 5",
-
-  "settings.antenna_height.label": "Antennehoogte",
   "settings.antenna_height.tip1":
     "Hoogte van de antenne boven het terrein eromheen, niet boven zeeniveau. Wordt alleen voor PHG gebruikt.",
-  "settings.antenna_height.tip2": "Voorbeeld: 10 voor een mast op een huis in vlak land",
-
-  "settings.antenna_gain.label": "Antennewinst",
   "settings.antenna_gain.tip1":
     "Hoeveel de antenne het signaal bundelt, {min} tot {max} dBi; 0 als je het niet weet. Wordt alleen voor PHG gebruikt.",
-  "settings.antenna_gain.tip2": "Voorbeeld: 3",
-
-  "settings.antenna_direction.label": "Antennerichting",
   "settings.antenna_direction.omni": "omni",
   "settings.antenna_direction.tip1":
     "omni als de antenne in elke richting even goed werkt, of de windrichting waar een richtantenne naar wijst.",

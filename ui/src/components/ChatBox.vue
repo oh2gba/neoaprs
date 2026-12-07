@@ -43,7 +43,8 @@ const linkOpen = ref(false);
 const linkLine = computed(() => {
   const host = new URL(PROJECT_URL).host;
   if (state.value === "ok") return t("skeds.link_ok", { host });
-  return t(state.value === "connecting" ? "skeds.link_connecting" : "skeds.link_offline", { host });
+  if (state.value === "connecting") return t("skeds.link_connecting", { host });
+  return t(chat.why.value === "server" ? "skeds.link_server" : "skeds.link_offline", { host });
 });
 const board = computed(() => skeds.value !== null && skeds.value.state !== "off");
 const usable = computed(() => mayPostAs(call.value) && state.value !== "off" && state.value !== "closed");

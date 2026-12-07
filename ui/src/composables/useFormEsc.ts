@@ -1,6 +1,6 @@
 // Esc ends what the Objects tab holds without saving: first a place the map waits for is given
 // up, then, with the Objects tab in sight and something in its form, the selection is left and
-// the form cleared, as Cancel does. Not when something else takes the key (`blocked`, asked
+// the form cleared (the form has no Cancel). Not when something else takes the key (`blocked`, asked
 // before they have run), when a field outside the form has text (`keepsEsc`), or when the key is
 // already handled. It runs before the station cards, which close on the Esc that is left.
 import { onBeforeUnmount, onMounted } from "vue";

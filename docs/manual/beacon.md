@@ -3,14 +3,14 @@
 The My station tab holds what your station says on the air. A setting applies as you change it ([start.md](start.md#how-settings-apply)). From top to bottom:
 
 - the **Station** group (call with its SSID, **Position**, location, symbol);
-- the **Beacon** group (the **Beacon** choice, under it the state of the beacon and the row **Send now** with **Beacon now** ([Beacon now](#beacon-now)), what you travel as for a moving station, the comment, and a closed **Antenna** heading for a fixed station);
-- the **Status** group (the choice, under it the status as a row, and **Send now** with **Send status now** at its end).
+- the **Beacon** group (the **Beacon** choice, under it the state of the beacon ([Beacon now](#beacon-now)), what you travel as for a moving station, the comment, and a closed **Antenna** heading for a fixed station, with a line for each radio);
+- the **Status** group (the choice, under it the status as a row).
 
-**Position** is the one choice that decides what kind of station you are, and the tab shows only what applies to it. **Fixed** is a fixed station: the beacon is the location below, sent at the interval of the Beacon group, with the antenna's PHG. **A GPS via gpsd** and **A GPS on a serial port** make a moving station: the beacon follows the GPS and goes when SmartBeaconing says, with no interval to choose and no PHG ([Mobile operation](#mobile-operation)).
+**Position** is the one choice that decides what kind of station you are, and the tab shows only what applies to it. **Fixed** is a fixed station: the beacon is the location below, sent at the interval of the Beacon group, with each radio's antenna as its PHG. **A GPS via gpsd** and **A GPS on a serial port** make a moving station: the beacon follows the GPS and goes when SmartBeaconing says, with no interval to choose and no PHG ([Mobile operation](#mobile-operation)).
 
 The location (**Choose on map**, the place, the coordinates and the locator) is shown for **Fixed** only; with a GPS chosen it is hidden, and the location you gave stays stored. The choice is the setting `gps/source` (`off`, `gpsd` or `serial`).
 
-Check your first transmission with **Beacon now**, then look for your call on aprs.fi or on another station's screen, before you leave a timer on.
+Check your first transmission with **Beacon now** in a radio's menu ([Beacon now](#beacon-now)), then look for your call on aprs.fi or on another station's screen, before you leave a timer on.
 
 ## Beacon off
 
@@ -20,7 +20,7 @@ The one Beacon choice is the station's, for every radio it goes out on ([below](
 
 While the beacon is **Off**:
 
-* **No automatic beacon goes out.** There is no timer and no SmartBeaconing. **Beacon now** still sends, and so does **Send status now**, each with its usual second press: Off is no automatic beacon, not a lock.
+* **No automatic beacon goes out.** There is no timer and no SmartBeaconing. **Beacon now** and **Send status now** in a radio's menu still send: Off is no automatic beacon, not a lock.
 * **No automatic status report goes out** either, because the status is the beacon's companion; a status that came due meanwhile is sent once, at the first poll after you switch the beacon on again.
 * **Everything else goes on as it does.** Messages and emails are sent and acknowledged, queries to your call are answered, your objects and bulletins are sent, and the digipeater and the gateway go on ([repeating.md](repeating.md)). Off is not [RX only](#rx-only): your station still takes part, it just does not announce itself by the clock.
 * The **state of the beacon** under the Beacon choice reads **off: No automatic beacon · Beacon now still sends** for a fixed station. For a station that follows a GPS it keeps showing the GPS (its state and the fix line) and says the same behind its arrow, so that you can watch the fix while nothing is sent.
@@ -32,13 +32,13 @@ Choosing an interval, or **On**, turns it all on again. Choosing **On** for a mo
 
 With one radio on, the beacon goes out on it and nothing here applies. With several radios on that can send:
 
-- **Send on**, under the Beacon choice, has a tick for each radio that is on and can send, by its name (a radio that only receives has none, [radio.md](radio.md#what-each-radio-does-and-what-the-station-does-once)). The beacon goes out on every radio that is ticked, and a change applies at once. The last tick that is ticked is greyed, so that the beacon is switched off by the Beacon choice alone; a radio switched off or removed can leave the beacon ticked for none of those that are on, and then it goes on none until you tick one. A new radio is ticked.
+- **Send on**, under the Beacon choice, is a list of the radios that are on and can send, by their names, then **All radios** (a radio that only receives is not in it, [radio.md](radio.md#what-each-radio-does-and-what-the-station-does-once)). The beacon goes out on the radios chosen, and a choice applies at once; the beacon is switched off by the Beacon choice alone. A radio switched off or removed can leave the beacon on none of those that are on, and then no entry is chosen and it goes on none until you choose one. A new radio sends the beacon.
 - **The interval** is the one you chose, raised for each radio to that radio's own floor. A fixed station's beacon on a Mercury or a LoRa radio goes every 30 minutes at the most often, a moving station's on a LoRa radio follows SmartBeaconing, as on a packet radio on VHF. A packet radio on VHF or UHF keeps the interval chosen: 20 minutes is 20 minutes there, beside a Mercury radio that sends every 30; a packet radio on HF is held to 30 minutes as a Mercury radio is. The random pause ([below](#the-random-pause)) is the radio's own.
 - **The state of the beacon** says the latest and the soonest of the radios, and behind its arrow a line for each radio, by its name, with its last and next beacon and its own interval.
 - **SmartBeaconing** is one plan for the station, the GPS's. It applies on each radio that allows it (a packet radio on VHF or UHF, and LoRa); a Mercury radio or a packet radio on HF sends the timed beacon with the latest fix, at the stored interval (On stores 30 minutes), and nothing without a fresh fix.
 - **The path** is each radio's own, the row **Path** in its box in Settings, Radio ([radio.md](radio.md#the-path)).
-- **Beacon now** goes on every ticked radio and is on while one of them is connected. **Send status now** goes on the radios of the status's own Send on ([The status](#the-status)), and so does the timed status.
-- To send on one radio alone, use its menu in the top line ([below](#beacon-now)).
+- The timed status goes on the radios of the status's own Send on ([The status](#the-status)).
+- To send the beacon or the status now, on one radio, use its menu in the top line ([below](#beacon-now)).
 
 ## RX only
 
@@ -46,7 +46,7 @@ The switch at the top right of the page, on every tab, reads **RX + TX** while t
 
 Going back takes two presses: the first makes the switch read **sure?**, and the second, within 5 seconds, makes the station send again. It is the setting `station/transmit`, takes effect at once with no restart, is shown on every open page, and holds after a restart of the daemon. While the only radios that are on can only receive, the switch reads **RX only** and a press leads to the radio. It is not the same as the beacon being off ([Beacon off](#beacon-off)), which only silences the clock.
 
-While you are RX only the switch has a lime plate, the beacon's fields on this tab are greyed, and every button that sends is off with the title "RX only: nothing is sent": **Beacon now**, **Send status now**, a message, an email, an object, a bulletin and the queries of a station's menu. The daemon refuses the same with the code `transmit.off`.
+While you are RX only the switch has a lime plate, the beacon's fields on this tab are greyed, and every button that sends is off with the title "RX only: nothing is sent": **Beacon now** and **Send status now** in a radio's menu, a message, an email, an object, a bulletin and the queries of a station's menu. The daemon refuses the same with the code `transmit.off`.
 
 * A message that was already being sent waits: no attempt is used up and it does not fail, and the waits that were running are moved on by the time transmitting was off. It goes on when transmitting is switched on again. A message you receive is kept, but its ack is not sent and not kept for later; the station that sent it will try again.
 * Timers do not catch up. A beacon or a status that came due meanwhile goes out once, at the first moment after transmitting is switched on, and the next one an interval after that; objects and bulletins that are due follow one at a time, with the usual pause between frames, so there is never a burst.
@@ -74,7 +74,9 @@ A station that stays sends the plain uncompressed form, which every receiver rea
 
 The radio's path ([radio.md](radio.md#the-path)) is also what status reports, objects, bulletins and the answers to queries use, and what a message's wide path starts from, from its third attempt on ([messages](messages.md#how-the-path-of-a-message-is-chosen)).
 
-The **comment** is printable ASCII without `|` and `~`, at most 43 characters, and 36 when the PHG extension is sent. Right of the field the counter says how many are left, as in the box of a message, and the field takes no more: a paste is cut at the limit. A comment that is already longer (a power was set after it) is shown as it is, the counter says how many are over, and it can only be shortened. A save that breaks this is refused with the reason, and a beacon whose comment is too long is not sent.
+The **comment** is printable ASCII without `|` and `~`, at most 43 characters, and 36 while any radio of the station has a power set, whether it is on or off and whatever its type. Right of the field the counter says how many are left, as in the box of a message, and the field takes no more: a paste is cut at the limit. A comment that is already longer (a power was set after it) is shown as it is, the counter says how many are over, and it can only be shortened. A save that breaks this is refused with the reason.
+
+A beacon whose comment is longer than 43 is not sent; one longer than 36 goes without its PHG, and the log says so once.
 
 Your own row on the map is your settings (position, symbol and comment), or the GPS fix for a moving station, never what a packet says. A packet with your own call that you hear back (the TNC may echo what it sends, a digipeater repeats it) only updates the time you were last heard.
 
@@ -86,7 +88,11 @@ Beacon now, Send status now and the first packet of a new or changed object or p
 
 ## Power, height and gain (PHG)
 
-With a power set (`beacon/power_w`, 0 to 9999 watts) the beacon carries the PHG extension right after the symbol. The My station tab asks for the antenna's height above the average terrain around it (HAAT, not above sea level; 0 to 9999 m), gain (0 to 9 dBi) and direction (`omni` or N, NE, E, SE, S, SW, W, NW) only once there is a power. With no power set no PHG is sent. The Antenna heading is for a fixed station: **Position** at **A GPS via gpsd** or **A GPS on a serial port** hides it, and a moving station sends no PHG.
+Each radio has its own antenna, as a VHF radio and an HF radio seldom share one. Under the **Antenna** heading each radio has a line of its own, named as the radio is: **Power**, **Height**, **Gain** and **Direction**. On a narrow screen each radio's line stacks its four fields under its name.
+
+With a power set on a radio (`radio/<id>/power_w`, 0 to 9999 watts) that radio's beacon carries the PHG extension right after the symbol, made of that radio's figures: the antenna's height above the average terrain around it (HAAT, not above sea level; 0 to 9999 m), gain (0 to 9 dBi) and direction (`omni` or N, NE, E, SE, S, SW, W, NW). Height, gain and direction are greyed on a line without a power. A radio with no power set sends no PHG. A receive-only iGate's position on APRS-IS carries the PHG of the first radio that is on and has a power.
+
+The Antenna heading is for a fixed station: **Position** at **A GPS via gpsd** or **A GPS on a serial port** hides it, and a moving station sends no PHG. A station that had one antenna for the whole station before the update keeps it: the update gives those figures to every radio, so each beacon and the iGate's position go out as they did.
 
 PHG is written `PHGphgd`:
 
@@ -101,15 +107,13 @@ PHG is written `PHGphgd`:
 
 The **state of the beacon** is one row under the Beacon choice, the same row as the radio's on the Settings tab: the state in its colour, one quiet line, and an arrow that opens the details.
 
-**Beacon now** is the row under it, **Send now**: a button that asks twice ("Really send?"). It is off while no radio it goes out on is connected (its title then says "The TNC is not connected", or "Packet: not connected" with the radio's name while several are on), while a change of the settings is being saved (so what is sent is what is in force), and in [RX only](#rx-only), with a tip that says so; [Off](#beacon-off) does not. The next beacon of the timer is then an interval later.
-
 For a fixed station the state is **on** while the timer runs and **off** while it does not, and the line says when the last beacon went and when the next is due: **Last beacon 4 min ago · next in 56 min (every 60 min)**. The full time of the last beacon is behind the arrow. With the beacon off it reads **No automatic beacon · Beacon now still sends**; in RX only the state is **off** in the warn colour and the line reads **RX only: nothing is sent**. Before the first beacon of a run it reads **No beacon sent yet · next in 5 min (every 30 min)**.
 
 For a moving station the state is the state of the GPS (fix, no fix) and the line is the fix; what SmartBeaconing does and why there is no fix are behind the arrow ([Mobile operation](#mobile-operation)); with the beacon off the GPS is still shown, and **No automatic beacon · Beacon now still sends** is there in place of what SmartBeaconing does.
 
 A beacon you send is in the Packets tab as a packet with direction `out`.
 
-**From the radio's menu.** A click on a radio's mark in the top line opens its menu, which also has **Beacon now** and **Send status now** ([the radio's menu](page.md#the-radios-menu)). Each sends at once, with no second press, and on that radio alone, whether or not it is ticked in the Send on. That is the way to check one radio, or to make yourself known on a band you just tuned to. It is refused, with the reason, when the radio is off, only receives or is not connected, and in [RX only](#rx-only).
+**Beacon now** is in the radio's menu: a click on a radio's mark in the top line opens it, with **Beacon now** and **Send status now** ([the radio's menu](page.md#the-radios-menu)). Each sends at once, with no second press, and on that radio alone, whether or not the Send on chooses it. That is the way to check one radio, or to make yourself known on a band you just tuned to. It is refused, with the reason, when the radio is off, only receives or is not connected, and in [RX only](#rx-only).
 
 ## Mobile operation
 
@@ -129,7 +133,7 @@ The GPS is read as soon as a source is chosen, so you can see the fix before the
 
 In the Beacon group the **Beacon** choice is **Off** or **On (SmartBeaconing)**, in the place of the intervals; the Antenna heading is not shown, because a moving beacon has no PHG, and **Travelling** is shown below the choice. While the choice is **Off** nothing is sent, but the beacon status goes on reporting the GPS and its fix, and the line under it says that no automatic beacon goes ([Beacon off](#beacon-off)); choose **On** to send.
 
-The beacon status at the top of the tab then reads as the GPS, in the look of the radio's: the label **GPS**, a coloured word (off, connecting, no fix, fix or fix lost) and one line in plain words, with Beacon now at its end:
+The beacon status at the top of the tab then reads as the GPS, in the look of the radio's: the label **GPS**, a coloured word (off, connecting, no fix, fix or fix lost) and one line in plain words:
 
 - **Off**, while no source is set (a daemon that has not yet caught up with the choice).
 - **Connecting to gpsd at 127.0.0.1:2947**, or **Opening /dev/ttyUSB1 at 4800 baud** for a receiver on a port. When it cannot, the reason stands under the lines, such as Connection refused.
@@ -220,7 +224,7 @@ A symbol made to carry a letter or a digit (a digipeater, a car, a gateway) has 
 
 ## The status
 
-A status report is a text line that tells what you are doing. It goes out on the radios its Send on ticks ([radio.md](radio.md#what-goes-on-which-radio)), as one packet from your call to the tocall, by the path of each radio it goes on: `>`, the day, hour and minute in UTC and a `z`, then the text.
+A status report is a text line that tells what you are doing. It goes out on the radios its Send on chooses ([radio.md](radio.md#what-goes-on-which-radio)), as one packet from your call to the tocall, by the path of each radio it goes on: `>`, the day, hour and minute in UTC and a `z`, then the text.
 
 **Where it comes from** is the choice **Status**, the setting `status/source`:
 
@@ -232,9 +236,9 @@ A status report is a text line that tells what you are doing. It goes out on the
 
 **The frequency.** Start a text of your own with the voice frequency you listen on, written as `145.500MHz` and optionally followed by a tone (` T088`) or an offset (` -060`), so that radios which read APRS can tune to it: `145.500MHz T088 QRV`. When the text has a frequency written another way (`QRV 144.800 MHz FM`) or not at the start, the field says in a quiet line how a radio would read it; nothing is blocked.
 
-The tab shows only the fields the choice needs, with **Every** directly under the choice. For a text: **Every** and **Text**. For the radio: **Every** and **Text** (the template). While the choice is off only the choice is shown: **Every**, the fields of the sources and the status line with **Send status now** appear as soon as another choice is made. Left empty, the setting follows the text: the text while there is one, else off.
+The tab shows only the fields the choice needs, with **Every** directly under the choice. For a text: **Every** and **Text**. For the radio: **Every** and **Text** (the template). While the choice is off only the choice is shown: **Every**, the fields of the sources and the status line appear as soon as another choice is made. Left empty, the setting follows the text: the text while there is one, else off.
 
-**Send on.** While several radios that can send are on, the Status choice is followed by **Send on**, the beacon's row of ticks: the status goes out on every radio ticked, at the interval raised to that radio's own floor (30 minutes on HF and LoRa), the same text on each, and on none while none is ticked; behind the status row's arrow is a line for each radio it goes out on.
+**Send on.** While several radios that can send are on, the Status choice is followed by **Send on**, a list as the beacon's: the status goes out on the radios chosen, at the interval raised to that radio's own floor (30 minutes on HF and LoRa), the same text on each, and on none while none is chosen; behind the status row's arrow is a line for each radio it goes out on.
 
 **From the radio.** Each radio's status is made from that radio's own frequency: what its **Radio control** reads ([radio-control.md](radio-control.md)), the last it read while the radio is silent, else the frequency last chosen for it (a Mercury radio's PSK Reporter Frequency, in USB). There is no separate address for the status.
 
@@ -257,7 +261,7 @@ OH2GBA>APZNEO,WIDE2-2:>211200zQRV 14.074 MHz USB
 
 The status row says when the last status went and when the next is due (**Last sent 4 min ago · next in 26 min (every 30 min)**, or **Not sent yet**); in RX only it is **off: RX only: nothing is sent**.
 
-**Send status now** is a button at the top of the Status group, beside the status line, there only while the status is not off. It asks twice, acts on the saved settings and sends the status at once, inside the interval. The interval counts from it. It goes out on each radio the status goes out on that takes it then, and is disabled, with a tip, only in [RX only](#rx-only) and while none of them is connected; [Off](#beacon-off) does not stop it.
+**Send status now** is in each radio's menu in the top line ([Beacon now](#beacon-now)): it sends the status at once on that radio, inside the interval, and the interval counts from it. [Off](#beacon-off) does not stop it.
 
 It is refused when the call is not set, when none of its radios is connected, when the text is over 55 characters, when the status is off or the text empty, and with the radio as the source when the status is empty for want of a frequency ("the radio's frequency is not known"); it says why.
 

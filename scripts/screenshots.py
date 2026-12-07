@@ -87,9 +87,9 @@ SETTINGS = {
     "station/symbol_table": "/",
     "station/symbol_code": "-",
     "station/comment": "NeoAPRS in Espoo",
-    "beacon/power_w": "5",
-    "beacon/antenna_height_m": "10",
-    "beacon/antenna_gain_db": "3",
+    "radio/1/power_w": "5",
+    "radio/1/antenna_height_m": "10",
+    "radio/1/antenna_gain_db": "3",
     "messages/alert": "false",
     "radio/1/tcp_host": demoscene.HOST,
 }
@@ -1068,12 +1068,11 @@ def scope_page(radio: int, kept_sec: float = SCOPE_KEPT_SEC) -> str:
     return SCOPE_PAGE % json.dumps(given)
 
 
-async def shot_monitor(s: Shots, url: str) -> None:
+async def shot_monitor(s: Shots, fresh_url: str) -> None:
     """The Messages tab, and over the map the Monitor card with the 40 m waterfall of the last two
     minutes."""
     page = await s.page(
         DESKTOP,
-        url=url,
         tab="messages",
         view=CITY,
         panel=560,

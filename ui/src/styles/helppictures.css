@@ -83,17 +83,24 @@
   font: 10px var(--font);
   text-anchor: middle;
 }
-/* a gateway's scenes (PairPicture): 300 wide, so that on a phone their words stay at least 11 px;
-   no larger than half again on a wide screen; the tick and the cross drawn bold */
-.pairpic {
+/* the scenes of the pop-ups (PairPicture, ScenePicture): 300 wide, so that on a phone their words stay at least
+   11 px; no larger than half again on a wide screen; the tick and the cross drawn bold */
+.pairpic,
+.explainpic {
   max-width: 450px;
 }
-.pairpic .hp-word {
+.pairpic .hp-word,
+.explainpic .hp-word {
   font-size: 12px;
 }
-.pairpic .hp-label {
+.pairpic .hp-label,
+.explainpic .hp-label {
   font-size: 12px;
 }
-.pairpic .hp-ok {
+.explainpic .hp-label-start {
+  text-anchor: start;
+}
+.pairpic .hp-ok,
+.explainpic .hp-ok {
   stroke-width: 2.5;
 }

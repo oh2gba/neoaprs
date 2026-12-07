@@ -199,7 +199,7 @@ describe("the settings area in the pseudo-locale", () => {
   });
 
   it("draws the My station tab with its folds and its status", async () => {
-    const context = daemon({ "beacon/power_w": "5", "status/source": "rig", "beacon/interval_min": "30" });
+    const context = daemon({ "radio/1/power_w": "5", "status/source": "rig", "beacon/interval_min": "30" });
     setLocale("en-XA");
     const wrapper = mount(BeaconPane, { global: withDaemon(context), attachTo: document.body });
     mounted.push(wrapper);

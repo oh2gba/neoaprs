@@ -415,7 +415,7 @@ describe("the radio of email", () => {
     const button = wrapper.findAll("button").find((b) => b.text() === "Check email");
     return [button?.element.disabled, button?.attributes("title")];
   };
-  const list = (wrapper: ReturnType<typeof pane>) => wrapper.find<HTMLSelectElement>(".mailform .mail-radio select");
+  const list = (wrapper: ReturnType<typeof pane>) => wrapper.find<HTMLSelectElement>(".mailform .sendon-row select");
   const offered = (wrapper: ReturnType<typeof pane>) =>
     list(wrapper)
       .findAll("option")
@@ -433,22 +433,22 @@ describe("the radio of email", () => {
     radioRow(8, "dummy-lora", { name: "Bike", enabled: false, state: "stopped" }),
   );
 
-  it("is chosen in a list beside Check email while several radios that can send are on: every such radio by its name, of any kind, and the daemon's email radio shown", () => {
+  it("is chosen in the Send on list before Send while several radios that can send are on: every such radio by its name, of any kind, and the daemon's email radio shown", () => {
     const wrapper = pane({ radios: EIGHT, status: status({ email_radio: 3 }) });
     expect(offered(wrapper)).toEqual(["Shack", "20 m", "Mobile", "40 m", "Portable", "80 m"]);
     expect([list(wrapper).element.value, list(wrapper).element.selectedOptions[0]?.text]).toEqual(["3", "Mobile"]);
-    const label = wrapper.find(".mailform .mail-radio label");
+    const label = wrapper.find(".mailform .sendon-row label");
     expect([label.text(), label.attributes("for"), label.classes()]).toEqual([
       "Send on",
       list(wrapper).attributes("id"),
-      ["path-label"],
+      ["field-label"],
     ]);
     expect([
       list(wrapper).attributes("aria-label"),
       list(wrapper).attributes("title"),
       list(wrapper).classes(),
-    ]).toEqual([undefined, undefined, ["input"]]);
-    expect(wrapper.find(".mailform .mail-radio").classes()).toEqual(["pathbox", "mail-radio"]);
+    ]).toEqual([undefined, undefined, ["input", "sendon-list"]]);
+    expect(list(wrapper).element.nextElementSibling?.textContent?.trim()).toBe("Send");
     expect(check(wrapper)).toEqual([false, undefined]);
     expect(wrapper.find(".mailpane .tag").exists()).toBe(false);
   });
@@ -503,27 +503,26 @@ describe("the radio of email", () => {
     }
   });
 
-  it("takes the same room whichever radio is chosen: the list on Send's line, and no line of words", async () => {
+  it("takes the same room whichever radio is chosen: the list and Send on one line, the counter at its end, and no line of words", async () => {
     const { daemon, wrapper } = mount_({ radios: SIX, status: status({ email_radio: 1 }) });
     const bar = () =>
-      [...wrapper.find(".mailform .composebar-aside").element.children].map(
+      [...wrapper.find(".mailform .sendon-act").element.children].map(
         (e) => `${e.tagName.toLowerCase()}.${e.className.split(" ").join(".")}`,
       );
     const before = bar();
-    expect(before).toEqual(["div.pathbox.mail-radio"]);
+    expect(before).toEqual(["span.sendon-pair", "span.compose-left.mono"]);
     await list(wrapper).setValue("6");
     await tell(daemon, { status: status({ email_radio: 6 }) });
     expect(bar()).toEqual(before);
-    expect(wrapper.find(".mailform .composebar-aside").text()).toBe("Send onShack20 mMobile40 mPortable80 m");
-    const sheet = readFileSync(resolve(__dirname, "../styles/email.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    const rule = sheet.match(/\.mail-radio \{([^}]*)\}/)?.[1] ?? "";
+    expect(wrapper.find(".mailform .sendon-pair").text()).toBe("Shack20 mMobile40 mPortable80 mSend");
+    const sheet = readFileSync(resolve(__dirname, "../styles/compose.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     expect(
-      [rule.includes("flex: none"), rule.includes("flex-wrap: nowrap")],
-      "the label and the list go as one, as wide as the longest name",
-    ).toEqual([true, true]);
+      sheet.match(/\.sendon-act \.sendon-pair > \.sendon-list \{([^}]*)\}/)?.[1],
+      "the list as wide as the longest name",
+    ).toContain("flex: 0 1 auto");
     expect(
-      readFileSync(resolve(__dirname, "../styles/compose.css"), "utf8").match(/\.composebar-foot \{([^}]*)\}/)?.[1],
-      "at 375 px the counter and Send go under the list rather than out of the screen",
+      sheet.match(/\.sendon-act \{([^}]*)\}/)?.[1],
+      "at 375 px the counter goes under the list and Send rather than out of the screen",
     ).toContain("flex-wrap: wrap");
   });
 

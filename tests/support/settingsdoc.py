@@ -109,22 +109,6 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "My station tab, Beacon",
         "minutes between your position packets: 0 is off, else {beacon_interval_min}. 0 switches the beacon off ([beacon.md](beacon.md#beacon-off)): no beacon and no status report, while messages, answers, objects, bulletins and the digipeater go on. The page offers Off and every 30 min, 60 min and 3 hours; a moving station (a GPS is chosen) is offered Off and On (SmartBeaconing), where any value but 0 is On and the value is not used, and On stores 30. A stored value below {beacon_min} is raised to {beacon_min}, with a line in the log (a stored 20 or 45 is shown as one more choice). On a Mercury radio, and on a packet radio on HF, an interval below {hf_min} is raised to {hf_min}, with a line in the log; a packet radio on VHF or UHF keeps the interval set: a frame on a channel that distant stations share is not sent often. The default is off so that an upgrade never starts to transmit",
     ),
-    "beacon/power_w": (
-        "My station tab, Beacon, Antenna",
-        "the transmitter's power in watts ({beacon_power_w}) for the PHG extension of the beacon. Empty sends no PHG ([beacon.md](beacon.md#power-height-and-gain-phg))",
-    ),
-    "beacon/antenna_height_m": (
-        "My station tab, Beacon, Antenna",
-        "the antenna's height above average terrain in metres ({beacon_antenna_height_m}), for PHG",
-    ),
-    "beacon/antenna_gain_db": (
-        "My station tab, Beacon, Antenna",
-        "its gain in dBi ({beacon_antenna_gain_db}), for PHG",
-    ),
-    "beacon/antenna_direction": (
-        "My station tab, Beacon, Antenna",
-        "`omni` or the point of the compass it favours ({directions}), for PHG",
-    ),
     "status/source": (
         "My station tab, Status",
         "where the status comes from: `off`, `text` (`station/status`) or `rig` (`status/template` filled with the frequency and mode of each radio it goes on, as the radio's control reads them, else its `dial`). Empty: `text` while `station/status` is not empty, else `off`",
@@ -433,6 +417,22 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     "local_info": (
         "Objects tab, Local info (Send on)",
         "`true`: Local info's Ask sends its request on this radio. Read as `radio/<id>/status` is",
+    ),
+    "power_w": (
+        "My station tab, Beacon, Antenna",
+        "the power of this radio's transmitter in watts ({beacon_power_w}) for the PHG extension of its beacon. Empty sends no PHG ([beacon.md](beacon.md#power-height-and-gain-phg)). Any radio with a power, on or off, holds the comment to 36 characters. Where one power was the station's (`beacon/power_w`), an update gives it to every radio",
+    ),
+    "antenna_height_m": (
+        "My station tab, Beacon, Antenna",
+        "the height of this radio's antenna above average terrain in metres ({beacon_antenna_height_m}), for PHG",
+    ),
+    "antenna_gain_db": (
+        "My station tab, Beacon, Antenna",
+        "its gain in dBi ({beacon_antenna_gain_db}), for PHG",
+    ),
+    "antenna_direction": (
+        "My station tab, Beacon, Antenna",
+        "`omni` or the point of the compass it favours ({directions}), for PHG",
     ),
     "path": (
         "Settings tab, Radio (Path)",

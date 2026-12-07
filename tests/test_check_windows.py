@@ -2904,3 +2904,14 @@ def test_the_doctors_line_of_a_radio_is_read_up_to_its_type_whatever_follows_it(
         script.DOCTOR_RADIO.match("warn  no radio is on: nothing is heard and nothing is sent") is None
         and script.DOCTOR_RADIO.match("ok    call OH2GBA-9") is None
     )
+
+
+def test_the_station_antenna_of_before_is_on_every_radio_after_the_update(script: ModuleType) -> None:
+    was = {"beacon/power_w": ("5", "stored"), "beacon/antenna_gain_db": ("0", "default")}
+    radios = {"radio/1/power_w": ("5", "stored"), "radio/2/power_w": ("5", "stored"), "radio/1/port": ("", "default")}
+    assert script.same_settings(was, {}) == [], "the station's key is gone on purpose"
+    assert script.moved_to_radios(was, radios) == []
+    assert script.moved_to_radios(was, {**radios, "radio/2/power_w": ("", "default")}) == [
+        "beacon/power_w was '5' (stored) and radio/2/power_w is '' (default) after the update"
+    ], "each radio carries the figure the station had"
+    assert script.STATION_ANTENNA == (("beacon/power_w", "5"),) and script.ANTENNA_PER_RADIO_FROM == (0, 42, 0)

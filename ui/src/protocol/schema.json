@@ -773,6 +773,22 @@
           ],
           "default": null,
           "description": "only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo"
+        },
+        "why": {
+          "anyOf": [
+            {
+              "enum": [
+                "no_answer",
+                "server"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "only while `offline`: `no_answer` (no answer came: no Internet here, or the server is away), `server` (the server answered, but not with the chat)"
         }
       },
       "required": [

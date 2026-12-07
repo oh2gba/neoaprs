@@ -20,6 +20,10 @@ class RadioError(CodedError):
     """A refusal about a radio."""
 
 
+# the wrong stored values already logged (radio, key, text), so that a value read at each beacon is told once
+_WARNED: set[tuple[int, str, str]] = set()
+
+
 @dataclass(frozen=True)
 class RadioSpec:
     id: RadioId
@@ -70,7 +74,7 @@ class RadioSpec:
         return self.removed_at is not None
 
     def value(self, key: str) -> Any:
-        """Return the parsed setting, or the default if absent or wrong (logged)."""
+        """Return the parsed setting, or the default if absent or wrong (logged once for each wrong text)."""
         found = kind_field(self.kind, key)
         if found is None:
             raise RadioError(f"radio/{self.id}/{key}: a radio of the kind {self.kind} has no such setting", "failed")
@@ -79,7 +83,9 @@ class RadioSpec:
             try:
                 return found.parse(text)
             except ValueError as e:
-                log.warning("radio/%d/%s: %s; the default %s is used", self.id, key, e, found.default or "(empty)")
+                if (self.id, key, text) not in _WARNED:
+                    _WARNED.add((self.id, key, text))
+                    log.warning("radio/%d/%s: %s; the default %s is used", self.id, key, e, found.default or "(empty)")
         return found.parse(found.default)
 
 

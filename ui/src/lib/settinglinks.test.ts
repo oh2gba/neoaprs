@@ -70,7 +70,7 @@ describe("settinglinks", () => {
 
   it("puts a refusal under the key that was changed, or the one that explains it", () => {
     const comment = errorOf(
-      "set_config: station/comment: 40 characters is more than the 36 allowed with the PHG extension (clear beacon/power_w to send none)",
+      "set_config: station/comment: 40 characters is more than the 36 allowed with the PHG extension (clear each radio's power to send none)",
       "setting.comment_too_long",
       { length: 40, limit: 36 },
     );
@@ -83,8 +83,8 @@ describe("settinglinks", () => {
       key: "station/lat",
       reason: "95 is not between -90 and 90",
     });
-    expect(refusalFor(comment, ["beacon/power_w"])).toEqual({
-      key: "beacon/power_w",
+    expect(refusalFor(comment, ["radio/2/power_w"])).toEqual({
+      key: "radio/2/power_w",
       reason: "Shorten the comment to 36 first",
     });
     expect(
@@ -100,7 +100,7 @@ describe("settinglinks", () => {
       reason: "'x' is not a whole number",
     });
     expect(
-      refusalFor({ ...comment, code: "other", params: {} }, ["beacon/power_w"]).reason,
+      refusalFor({ ...comment, code: "other", params: {} }, ["radio/2/power_w"]).reason,
       "without a code: the plain words, never the English",
     ).toBe(reasonOf({ ...comment, code: "other", params: {} }));
   });

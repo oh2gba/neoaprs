@@ -1,19 +1,38 @@
 <script setup lang="ts">
-// The people who may mail the station (useEmail `people`), in a fold of the Email tab (`open`; `folded` reports it): each with the shortcut name,
+// The people who may mail the station (useEmail `people`), in a fold of the Email tab (`open`; `folded` reports it) with
+// its (i) beside the heading (EmailPane, never a button inside the fold's heading); each with the shortcut name,
 // the address, Copy for the text that tells them how to mail the station (lib/email.ts `mailInstructions`) and a
-// remove button that asks twice; under them the two fields and Add. The gateway answers "name added." and the row
+// remove button that asks twice; under them one row (SendOnRow.vue): the two fields, the way the message to the
+// gateway goes (`choices`, `way`; a pick is `way`) and Add. The gateway answers "name added." and the row
 // says so; until then it waits.
 import { computed, onBeforeUnmount, ref } from "vue";
 import DisclosureBox from "@/components/DisclosureBox.vue";
 import IconButton from "@/components/IconButton.vue";
+import SendOnRow from "@/components/SendOnRow.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import { useSure } from "@/composables/useSure";
 import { t } from "@/i18n";
 import { canAddPerson, mailInstructions, type MailPerson } from "@/lib/email";
 import { copyText } from "@/lib/clipboard";
+import type { SendChoice } from "@/lib/sendon";
 
-const props = defineProps<{ people: readonly MailPerson[]; call: string; connected: boolean; open?: boolean }>();
-const emit = defineEmits<{ add: [name: string, address: string]; remove: [name: string]; folded: [open: boolean] }>();
+const props = withDefaults(
+  defineProps<{
+    people: readonly MailPerson[];
+    call: string;
+    connected: boolean;
+    open?: boolean;
+    choices?: readonly SendChoice[];
+    way?: string;
+  }>(),
+  { open: undefined, choices: () => [], way: "" },
+);
+const emit = defineEmits<{
+  add: [name: string, address: string];
+  remove: [name: string];
+  folded: [open: boolean];
+  way: [value: string];
+}>();
 
 const name = ref("");
 const address = ref("");
@@ -62,25 +81,29 @@ async function copy(person: MailPerson): Promise<void> {
       </li>
     </ul>
     <form class="person-add" :aria-label="t('email.people.add')" @submit.prevent="submit">
-      <input
-        v-model="name"
-        class="input mono"
-        type="text"
-        :aria-label="t('email.people.name')"
-        :placeholder="t('email.people.name')"
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <input
-        v-model="address"
-        class="input mono"
-        type="text"
-        :aria-label="t('email.field.address')"
-        :placeholder="t('email.field.address')"
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <button type="submit" class="btn" :disabled="!ready">{{ t("email.people.add") }}</button>
+      <SendOnRow :choices="choices" :model-value="way" @update:model-value="emit('way', $event)">
+        <template #lead>
+          <input
+            v-model="name"
+            class="input mono"
+            type="text"
+            :aria-label="t('email.people.name')"
+            :placeholder="t('email.people.name')"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <input
+            v-model="address"
+            class="input mono"
+            type="text"
+            :aria-label="t('email.field.address')"
+            :placeholder="t('email.field.address')"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </template>
+        <button type="submit" class="btn" :disabled="!ready">{{ t("email.people.add") }}</button>
+      </SendOnRow>
     </form>
   </DisclosureBox>
 </template>

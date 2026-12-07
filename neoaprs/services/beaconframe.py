@@ -1,7 +1,7 @@
 """The one maker of the station's own frames: position, status report and position field.
 
-Frames differ between radios only by the radio's path and a comment cut to fit its frame; with no
-fresh fix a moving station has no frame (`NoFix`). `air_of` wraps an old-shape radio.
+Frames differ between radios by the radio's path, its antenna (PHG) and a comment cut to fit its frame;
+with no fresh fix a moving station has no frame (`NoFix`). `air_of` wraps an old-shape radio.
 """
 
 import logging
@@ -13,11 +13,12 @@ from neoaprs.aprsposition import comment_text, uncompressed_position
 from neoaprs.callsign import call_problem
 from neoaprs.clock import Clock, utcnow
 from neoaprs.coded import CodedError, Reason
-from neoaprs.config import ANTENNA_DIRECTIONS, SYMBOL_TABLES, Config, can_transmit
+from neoaprs.config import ANTENNA_DIRECTIONS, MAX_COMMENT, MAX_COMMENT_PHG, SYMBOL_TABLES, Config, can_transmit
+from neoaprs.configradios import antenna_of
 from neoaprs.configstatus import MAX_STATUS
 from neoaprs.configtypes import over_the_air_refusal
 from neoaprs.gpsfix import Fix
-from neoaprs.radiospec import RadioId, RadioSpec, log_name
+from neoaprs.radiospec import RadioId, RadioSpec, enabled, log_name
 from neoaprs.radiotype import Allowed, Kind, Limits
 from neoaprs.radiotypes import kind_field
 from neoaprs.services.common import ConfigSource, Radio, old_id, old_spec
@@ -136,6 +137,8 @@ class BeaconFrames:
         self.clock = clock
         # per radio, the text a frame was last cut to (after its report and time), so each cut is logged once
         self._cut_told: dict[RadioId, bytes] = {}
+        # the comment and radio whose beacon last went without its PHG (the comment too long for it), told once
+        self._no_phg_told: tuple[str, RadioId] | None = None
 
     def position(self, radio: AirRadio) -> ax25.Frame:
         """Return our position frame for `radio`; BeaconError, or NoFix without a fresh fix."""
@@ -146,15 +149,16 @@ class BeaconFrames:
         c = self._config()
         if reason := can_transmit(c):
             raise BeaconError.of(reason)
-        info, fix = self._position(c)
+        info, fix = self._position(c, old_spec(c, radio.id, "power_w"))
         return self.frame_for(radio, info), fix
 
     def position_info(self) -> bytes:
-        """Return the position information field for the receive-only iGate (no interlock check)."""
+        """Return the position information field for the receive-only iGate (no interlock check), with
+        the antenna of the first radio that is on and has a power set."""
         c = self._config()
         if problem := call_problem(c.station_call):
             raise BeaconError.of(problem)
-        info = self._position(c)[0]
+        info = self._position(c, next((s for s in enabled(c.radios) if antenna_of(s) is not None), None))[0]
         if len(info) > ax25.MAX_INFO:
             raise BeaconError(
                 f"the information field is {len(info)} bytes, more than the {ax25.MAX_INFO} AX.25 allows",
@@ -164,11 +168,13 @@ class BeaconFrames:
             )
         return info
 
-    def _position(self, c: Config) -> tuple[bytes, Fix | None]:
-        """Return the position information field and its fix (None for a fixed station)."""
+    def _position(self, c: Config, spec: RadioSpec | None) -> tuple[bytes, Fix | None]:
+        """Return the position information field with the antenna of `spec`, and its fix (None for a
+        fixed station)."""
         if c.mobile:
             return self._mobile_info(c)
-        if refusal := c.comment_refusal():
+        # a comment too long for PHG (36) is refused when saved; one stored anyway goes without the PHG
+        if refusal := c.comment_refusal(MAX_COMMENT):
             raise BeaconError.of(refusal)
         if c.station_lat is None or c.station_lon is None:
             raise BeaconError("set your position first", "beacon.no_position")
@@ -187,7 +193,22 @@ class BeaconFrames:
         except ValueError as e:
             raise BeaconError.of(e) from None
         comment = comment_text(c.station_comment, c.station_symbol_table, c.station_symbol_code)
-        return b"=" + position + _phg(c) + comment.encode("ascii"), None
+        return b"=" + position + self._fitting_phg(c, spec) + comment.encode("ascii"), None
+
+    def _fitting_phg(self, c: Config, spec: RadioSpec | None) -> bytes:
+        """Return the PHG of `spec`, or none when the comment is too long for it (logged once for each change)."""
+        phg, comment = _phg(spec), c.station_comment
+        if not phg or len(comment) <= MAX_COMMENT_PHG or spec is None:
+            return phg
+        if self._no_phg_told != (comment, spec.id):
+            self._no_phg_told = (comment, spec.id)
+            log.warning(
+                "%s: the beacon goes without its PHG: the comment has %d characters, more than the %d PHG allows",
+                log_name(spec, c.radios),
+                len(comment),
+                MAX_COMMENT_PHG,
+            )
+        return b""
 
     def _mobile_info(self, c: Config) -> tuple[bytes, Fix]:
         fix = self.gps.current() if self.gps is not None else None
@@ -295,9 +316,6 @@ def _check_symbol(c: Config) -> None:
         )
 
 
-def _phg(c: Config) -> bytes:
-    if c.beacon_power_w is None:
-        return b""
-    return phg_text(
-        c.beacon_power_w, c.beacon_antenna_height_m, c.beacon_antenna_gain_db, c.beacon_antenna_direction
-    ).encode("ascii")
+def _phg(spec: RadioSpec | None) -> bytes:
+    antenna = None if spec is None else antenna_of(spec)
+    return b"" if antenna is None else phg_text(*antenna).encode("ascii")

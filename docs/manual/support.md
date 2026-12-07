@@ -11,7 +11,7 @@ It helps most to say:
 
 ## Ask Neo
 
-Press **Help & feedback** in the top bar of the page, on every tab; on a phone it is under **More**. It opens the conversation **Neo** in the Messages tab and flashes its name. Write your question or your feedback there and press **Send**: the logs go with it without asking, and the answer comes back in the same conversation. What goes with a line, and what comes back, is in [messages.md](messages.md#neo).
+Press **Help & feedback** in the top bar of the page, on every tab; on a phone it is under **More**. It opens the conversation **Neo** in the Messages tab and flashes its name. Write your question or your feedback there and press **Send**: the logs go with it without asking, and the answer comes back in the same conversation. The (i) at the head says that an AI assistant writes Neo's answers while the developer reads along, and that your logs, settings and position go with each line. What goes with a line, and what comes back, is in [messages.md](messages.md#neo).
 
 ## Check this computer
 

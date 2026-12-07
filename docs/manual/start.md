@@ -81,7 +81,7 @@ The Settings tab and the My station tab have no Save button and no Revert. A set
 - When the daemon refuses a change, the reason is under the field, what you typed stays in it and the old value stays in force.
 - After a change a small toast, such as "Beacon interval changed · Undo", stays for ten seconds. **Undo** puts the old values back in one step. With several quick changes the toast is for the latest and the earlier ones stay applied.
 - Only a change that could cut you off asks first: turning off **Allow access from the network** on a page opened from another device.
-- The changes go to the daemon one at a time, in the order they were made. **Beacon now** and **Send status now** wait while a change is being saved.
+- The changes go to the daemon one at a time, in the order they were made.
 
 A comment too long for the power you set says "Shorten the comment to 36 first" on the power.
 

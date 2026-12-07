@@ -124,7 +124,7 @@ export const errors = {
   "error.qru.too_soon": "too soon for another request for local info: wait {seconds} s",
   "error.path.direct_alone": "{word} is no digipeater: written alone it means no digipeaters at all",
   "error.setting.comment_too_long":
-    "{length} characters is more than the {limit} allowed with the PHG extension (clear beacon/power_w to send none)",
+    "{length} characters is more than the {limit} allowed with the PHG extension (clear each radio's power to send none)",
   "error.setting.keying_model_no_ptt": "the {model} cannot be keyed by its control",
   "error.setting.keying_needs_control": "'{value}' needs a radio's control that keys it so",
   "error.setting.keying_on_cat_port": "{value} is the radio's CAT port and cannot key it",

@@ -48,6 +48,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.group.status": "ステータス",
   "settings.group.other": "その他",
   "settings.fold.antenna": "アンテナ",
+  "settings.antenna.height": "高さ",
+  "settings.antenna.gain": "利得",
+  "settings.antenna.direction": "指向性",
   "settings.fold.advanced": "詳細設定",
 
   "settings.call.label": "コールサイン",
@@ -91,17 +94,8 @@ export const settings: Record<keyof typeof source, Message> = {
 
   "settings.power.label": "出力",
   "settings.power.tip1": "送信出力(W)です。アンテナの項目と合わせて PHG コード(どこまで聞こえるか)を送ります。",
-  "settings.power.tip2": "例: 5",
-
-  "settings.antenna_height.label": "アンテナ高",
   "settings.antenna_height.tip1": "アンテナの周囲の地面からの高さです(海抜ではありません)。PHG にだけ使います。",
-  "settings.antenna_height.tip2": "例: 平地の家の屋根にあるマストなら 10",
-
-  "settings.antenna_gain.label": "アンテナ利得",
   "settings.antenna_gain.tip1": "アンテナが信号をどれだけ絞るか({min}~{max} dBi)。不明なら0。PHG にだけ使います。",
-  "settings.antenna_gain.tip2": "例: 3",
-
-  "settings.antenna_direction.label": "アンテナの指向性",
   "settings.antenna_direction.omni": "全方向",
   "settings.antenna_direction.tip1": "全方向に同じなら omni、指向性アンテナならそれが向いている方位を選びます。",
 

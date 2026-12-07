@@ -1,13 +1,8 @@
 // The Nearby tab: the digipeaters, voice frequencies, iGates and stations heard direct around us.
 export const nearby = {
   "nearby.digipeaters": "Digipeaters",
-  "nearby.digipeaters_tip_label": "About the range",
-  "nearby.digipeaters_tip":
-    "A digipeater repeats what it hears. Stations inside its circle reach it; stations outside do not.",
   "nearby.voice": "Voice frequencies",
   "nearby.igates": "iGates",
-  "nearby.igates_tip_label": "About iGates",
-  "nearby.igates_tip": "An iGate passes packets between the radio and the internet, so that far away stations see you.",
   "nearby.direct": "Heard direct",
   "nearby.none_yet": "none yet",
   "nearby.details": "Details",
@@ -21,12 +16,34 @@ export const nearby = {
   "nearby.igate_says": "says it is an iGate",
   "nearby.igate_symbol": "iGate symbol",
   "nearby.direct_last": "last heard direct {when}",
+  "nearby.explain.ask.title": "Ask who is out there",
+  "nearby.explain.ask.line1": "One short question goes out by radio to the stations that hear you.",
+  "nearby.explain.ask.line2":
+    "Choose whom to ask: everyone, the iGates or the weather stations. Those that answer show on the map and in {stations}.",
+  "nearby.explain.ask.picture": "Your station {call} sends ?APRS? by radio, and the stations around answer.",
+  "nearby.explain.digipeaters.title": "Digipeaters carry you further",
+  "nearby.explain.digipeaters.word": "digipeater",
+  "nearby.explain.digipeaters.line1":
+    "A digipeater repeats your packets, so they reach stations your own antenna cannot.",
+  "nearby.explain.digipeaters.line2": "The list shows the digipeaters your radio has heard, the nearest first.",
+  "nearby.explain.digipeaters.picture":
+    "Your station {call} sends, a digipeater repeats the packet, and Q1ABC hears it.",
+  "nearby.explain.voice.title": "Where to call by voice",
+  "nearby.explain.voice.line1": "Stations and objects, such as repeaters, can give a voice frequency to call them on.",
+  "nearby.explain.voice.line2": "The list shows these frequencies, the nearest first.",
+  "nearby.explain.voice.picture": "Q1ABC sends 145.600MHz, and the list shows Q1ABC with 145.600 MHz.",
+  "nearby.explain.igates.title": "iGates link radio and Internet",
+  "nearby.explain.igates.line1":
+    "An iGate passes what it hears by radio on to the Internet. Some also pass messages back to the radio.",
+  "nearby.explain.igates.line2": "With an iGate in reach, stations far away see you on the Internet.",
+  "nearby.explain.igates.picture":
+    "Your station {call} sends by radio, and the iGate Q7IGT-1 passes the packet on to the Internet.",
+  "nearby.explain.direct.title": "Heard by your own antenna",
+  "nearby.explain.direct.line1": "These stations reached your radio directly, with no digipeater in between.",
+  "nearby.explain.direct.line2": "The nearest come first; the farthest shows how far your own antenna hears.",
+  "nearby.explain.direct.picture": "Your station {call} hears Q1ABC directly, with no digipeater in between.",
   "nearby.ask": "Ask around",
-  "nearby.ask_tip_label": "About asking around",
-  "nearby.ask_tip":
-    "Sends one query by radio. Stations answer with their position, iGates with what they do, weather stations with their weather.",
   "nearby.ask_kind_label": "What to ask",
-  "nearby.ask_radio_label": "Radio",
   "nearby.ask_kind.aprs": "Who is around",
   "nearby.ask_kind.igate": "iGates",
   "nearby.ask_kind.wx": "Weather stations",

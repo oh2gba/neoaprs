@@ -8,9 +8,8 @@
   border-top: 1px solid var(--border);
 }
 /* the box of a form on the Bulletins, Email and Objects tabs (ComposeBar.vue): a group box in the
-   look of the Settings groups (a fieldset with its legend, styles/settings.css): the fields,
-   and under them the counter and the buttons at the right, the secondary one (Cancel) left of
-   the primary. On Bulletins it is fixed at the bottom of the tab with the list above
+   look of the Settings groups (a fieldset with its legend, styles/settings.css): the fields, the
+   last of them the row that sends (SendOnRow.vue). On Bulletins it is fixed at the bottom of the tab with the list above
    scrolling; on Email and Objects it is the first box. The chat line under a conversation (`inline`:
    Messages) is no box: a line over the bottom edge with field, counter and button in a row. The
    tab (.pane) leaves the notch alone on a phone, and the page is 100dvh high, so the keyboard
@@ -68,13 +67,38 @@ fieldset.composebox {
   justify-content: flex-end;
   gap: 6px 8px;
 }
-.composebar-aside {
-  display: flex;
-  flex: 1;
-  gap: 8px;
-}
 .composebar-foot .compose-left {
   margin-left: 0;
+}
+/* the row that sends (SendOnRow.vue): the list as wide as its longest entry whichever is chosen,
+   the button right after it on the same line even on a phone, the counter at the right end where
+   the fields above end (before their (i)) */
+.sendon-row.inline {
+  margin: 2px 0 6px;
+}
+.sendon-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.sendon-row.field > .sendon-act {
+  padding-right: calc(var(--info-w) + 6px);
+}
+.sendon-pair {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.sendon-act .sendon-pair > .sendon-list {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.sendon-row.inline > .sendon-error {
+  margin-top: 4px;
 }
 .field-control .mail-address {
   flex: 1;

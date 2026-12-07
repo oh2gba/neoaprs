@@ -332,24 +332,24 @@ describe("useSettings: linked rules", () => {
 
   it("shows a comment too long for the power just set under the power, and says what to do", async () => {
     const { settings, refuse } = setUp({ "station/comment": "x".repeat(40) });
-    settings.edit("beacon/power_w", "5");
-    settings.commit(["beacon/power_w"]);
+    settings.edit("radio/1/power_w", "5");
+    settings.commit(["radio/1/power_w"]);
     await refuse(
-      "set_config: station/comment: 40 characters is more than the 36 allowed with the PHG extension (clear beacon/power_w to send none)",
+      "set_config: station/comment: 40 characters is more than the 36 allowed with the PHG extension (clear each radio's power to send none)",
       "setting.comment_too_long",
       { length: 40, limit: 36 },
     );
-    expect(settings.errors["beacon/power_w"]).toBe("Shorten the comment to 36 first");
+    expect(settings.errors["radio/1/power_w"]).toBe("Shorten the comment to 36 first");
     expect(settings.errors["station/comment"]).toBeUndefined();
-    expect(settings.draft["beacon/power_w"]).toBe("5");
+    expect(settings.draft["radio/1/power_w"]).toBe("5");
   });
 
   it("shows the comment's own complaint under the comment when the comment was changed", async () => {
-    const { settings, refuse } = setUp({ "beacon/power_w": "5" });
+    const { settings, refuse } = setUp();
     settings.edit("station/comment", "x".repeat(40));
     settings.commit(["station/comment"]);
     await refuse(
-      "set_config: station/comment: 40 characters is more than the 36 allowed with the PHG extension (clear beacon/power_w to send none)",
+      "set_config: station/comment: 40 characters is more than the 36 allowed with the PHG extension (clear each radio's power to send none)",
       "setting.comment_too_long",
       { length: 40, limit: 36 },
     );

@@ -47,8 +47,7 @@ Under the kind:
 - **Sent for**, how long the post is sent, counted from its first packet. It starts at what you chose for the last post of that kind;
 - the **Group**, a name of one to five letters and digits, for a group bulletin. The row is greyed for the other kinds;
 - the **Text**, with the characters of the 67 it has left;
-- **Send on**, only while several radios that can send are on: the beacon's row of ticks, a tick for each of them by its name, the radios this post goes out on. A new post is ticked as the one you posted last; the last tick ticked is greyed. The ticks go with **Post**. With one radio that can send the row is not there;
-- **Post**, which is on when the post can be sent.
+- the last row: **Send on**, a list of the radios that can send by their names and, last, **All radios**, then **Post** right after it, and the characters left at the right end. The list is there only while several radios that can send are on; with one, Post stands alone at its place. A new post starts with the radios of the one you posted last; the choice goes with **Post**. A post that went on some radios but not all (as the ticks of earlier versions allowed) shows them as one entry, "Packet and LoRa", until you pick another. **Post** is on when the post can be sent.
 
 A new post takes the next free number or letter of its kind by itself: the lowest that holds no post of yours, an ended one included. A bulletin takes `BLN0` to `BLN9`, an announcement `BLNA` to `BLNZ`, a group bulletin `BLN0` to `BLN9` with its group, counted for each group apart. When all of them are taken, **Post** is off for that kind. A post is never replaced or changed: delete one on the board, and post anew.
 
@@ -73,7 +72,7 @@ The times are the same on every radio and by every path: the digipeaters of the 
 
 Nothing is sent after its Sent for is over, also when it ended while NeoAPRS was not running. You can have at most 36 posted at once.
 
-A bulletin goes on the radios ticked when it was posted, and so do its repeats, once on each in every round ([radio.md](radio.md#what-goes-on-which-radio)); with one radio that can send, on that one. While a radio it goes on is Mercury or LoRa, its repeats come every 30 minutes on each of its radios, not every 20. **Post** is off while no radio ticked is connected, with that as its title ("The radio is not connected", or "Packet: not connected" while several radios are on), and while no tick is ticked (the radios of the last post were switched off).
+A bulletin goes on the radios chosen when it was posted, and so do its repeats, once on each in every round ([radio.md](radio.md#what-goes-on-which-radio)); with one radio that can send, on that one. While a radio it goes on is Mercury or LoRa, its repeats come every 30 minutes on each of its radios, not every 20. **Post** is off while no radio chosen is connected, with that as its title ("The radio is not connected", or "Packet: not connected" while several radios are on), and while the list shows none (the radios of the last post were switched off).
 
 Nothing is posted while the call is not set. What is due waits for the radio, and one packet goes out when it is back. At most one packet of yours of this kind (an object or a bulletin) goes out every 10 seconds, and a restart sends no burst ([objects.md](objects.md#when-it-is-sent)).
 

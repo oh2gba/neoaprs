@@ -247,7 +247,7 @@ export const fr: Catalogue = {
   "error.qru.too_soon": "trop tôt pour une autre demande d'infos locales : attendez {seconds} s",
   "error.path.direct_alone": "{word} n'est pas un digipeater : écrit seul, il veut dire aucun digipeater",
   "error.setting.comment_too_long":
-    "{length} caractères, c'est plus que les {limit} permis avec l'extension PHG (videz beacon/power_w pour ne pas en émettre)",
+    "{length} caractères, c'est plus que les {limit} permis avec l'extension PHG (videz la puissance de chaque radio pour ne pas en émettre)",
   "error.setting.keying_model_no_ptt": "le {model} ne peut pas être commuté par son pilotage",
   "error.setting.keying_needs_control": "« {value} » demande un pilotage de la radio qui commute ainsi",
   "error.setting.keying_on_cat_port": "{value} est le port CAT de la radio et ne peut pas la commuter",
@@ -407,6 +407,9 @@ export const fr: Catalogue = {
   "messages.back": "Retour",
   "messages.neo_title": "Neo",
   "messages.neo_what": "Questions et commentaires, partagés avec le développeur",
+  "messages.neo_about_label": "À propos de Neo",
+  "messages.neo_about1": "Les réponses de Neo sont écrites par un assistant IA\u00a0; le développeur les lit.",
+  "messages.neo_about2": "Vos journaux, vos réglages et votre position partent avec chaque ligne.",
   "messages.neo_first": "Laissez ici vos questions et vos retours. Par exemple :",
   "messages.neo_example.radio": "Comment ajouter une deuxième radio ?",
   "messages.neo_example.hears": "Ma radio Packet n'entend rien. Que dois-je vérifier ?",
@@ -573,10 +576,6 @@ export const fr: Catalogue = {
 
   "email.check": "Relever les e-mails",
   "email.checking": "Relève déjà en cours",
-  "email.about": "À propos de l'e-mail",
-  "email.about_gateway":
-    "Le courrier passe par la passerelle internet EMAIL-2, donc un message peut afficher {unconfirmed} alors qu'il est arrivé.",
-  "email.about_check": "{check} demande à la passerelle le courrier qu'elle a gardé pour vous (24 heures).",
 
   "email.field.to": "À",
   "email.field.address": "Adresse e-mail",
@@ -603,6 +602,26 @@ export const fr: Catalogue = {
   "email.people.waiting": "En attente de la passerelle",
   "email.people.copy": "Copier le texte pour cette personne",
   "email.people.copied": "Copié",
+  "email.explain.write.title": "Votre courrier passe par une passerelle",
+  "email.explain.write.line1":
+    "Votre station envoie le courrier à la passerelle EMAIL-2, qui le transmet comme un e-mail ordinaire.",
+  "email.explain.write.line2":
+    "La passerelle ne répond pas toujours, donc un message peut afficher « {unconfirmed} » alors qu'il est arrivé.",
+  "email.explain.write.picture":
+    "Votre station {call} envoie anna@example.org Hello à la passerelle EMAIL-2, qui envoie Hello par e-mail à anna@example.org.",
+  "email.explain.mail.title": "Du courrier vous attend",
+  "email.explain.mail.line1":
+    "Quand un courrier pour vous n'atteint pas votre station, la passerelle le garde. Appuyez sur « {check} » pour le recevoir.",
+  "email.explain.mail.line2": "Elle le garde 24 heures, donc relevez vos e-mails au moins une fois par jour.",
+  "email.explain.mail.picture":
+    "Votre station {call} envoie get à EMAIL-2, et la passerelle renvoie le courrier qu'elle a gardé pour vous, jusqu'à 24 heures.",
+  "email.explain.people.title": "Qui peut vous écrire",
+  "email.explain.people.line1":
+    "Seules les personnes de cette liste peuvent écrire à votre station. La passerelle ne laisse passer aucun autre courrier.",
+  "email.explain.people.line2":
+    "Ajoutez une personne, puis appuyez sur « {copy} » : le texte lui dit exactement comment vous écrire.",
+  "email.explain.people.picture":
+    "Un courrier de anna@example.org contenant userid:anna: passe par EMAIL-2 jusqu'à votre station {call}.",
   "email.people.remove": "Retirer {name}",
   "email.people.instructions":
     "Pour écrire à ma station radio {call}, envoyez un e-mail comme ceci (une simple réponse à mon e-mail n'arrive pas) :\n\nFrom: {address}\nTo: {mailbox}\nSubject: {call}:votre texte\n\nDans le corps de l'e-mail, écrivez : userid:{name}:",
@@ -616,9 +635,6 @@ export const fr: Catalogue = {
   "bulletins.section.nws": "Service météo",
 
   "bulletins.empty": "Rien sur le tableau.",
-  "bulletins.about_label": "À propos des bulletins",
-  "bulletins.about1": "Un bulletin est un message pour tout le monde, affiché sur le tableau de chaque station.",
-  "bulletins.about2": "Servez-vous-en pour les horaires du réseau, les événements, les alertes.",
   "bulletins.delete_title": "Supprimer (cesser l'envoi)",
   "bulletins.delete_own": "Supprimer notre bulletin {slot}",
   "bulletins.delete": "Supprimer le bulletin {slot} de {sender}",
@@ -639,16 +655,26 @@ export const fr: Catalogue = {
   "bulletins.text": "Texte",
   "bulletins.tip.hours": { one: "{n} heure", other: "{n} heures" },
   "bulletins.tip.days": { one: "{n} jour", other: "{n} jours" },
-  "bulletins.tip.kinds1":
-    "Un bulletin et une annonce sont affichés par chaque station qui les entend  : un bulletin pour ce qui compte maintenant, une annonce pour ce qui reste vrai pendant des jours.",
-  "bulletins.tip.kinds2":
-    "Un bulletin de groupe s'adresse à un groupe  ; chaque station l'affiche, sauf si son opérateur a choisi d'autres groupes à afficher.",
   "bulletins.tip.sent_for": "Durée de répétition du bulletin, comptée depuis son premier paquet.",
   "bulletins.tip.group1":
     "Le nom fait partie de l'adresse, comme dans BLN3HAMS, donc chaque station entend le bulletin et l'affiche, sauf si son opérateur a choisi d'autres groupes à afficher.",
   "bulletins.tip.group2": "NeoAPRS affiche les bulletins de chaque groupe qu'il entend, sous Messages de groupe.",
   "bulletins.tip.text1": "Jusqu'à {max} caractères, imprimables, aucun de {forbidden}.",
   "bulletins.tip.text_repeat": "Il part dans un seul paquet radio, répété pendant la durée choisie sous Émis pendant.",
+  "bulletins.explain.board.title": "Un message pour tout le monde",
+  "bulletins.explain.board.example": "Réseau à 19:00",
+  "bulletins.explain.board.line1":
+    "Un bulletin est un message pour tout le monde. Il s'affiche sur le tableau de chaque station qui l'entend.",
+  "bulletins.explain.board.line2": "Servez-vous-en pour les horaires du réseau, les événements et les alertes.",
+  "bulletins.explain.board.picture":
+    "Votre station {call} envoie le bulletin BLN1, et il s'affiche sur le tableau de chaque station qui l'entend.",
+  "bulletins.explain.kind.title": "Bulletin, annonce, groupe",
+  "bulletins.explain.kind.line1":
+    "Un bulletin pour ce qui compte maintenant, une annonce pour ce qui reste vrai pendant des jours. Les deux touchent tout le monde.",
+  "bulletins.explain.kind.line2":
+    "Un bulletin de groupe porte le nom d'un groupe. Les stations l'affichent, sauf si leur opérateur a choisi d'autres groupes.",
+  "bulletins.explain.kind.picture":
+    "Votre station {call} envoie BLN1 pour un bulletin, BLNA pour une annonce et BLN3HAMS pour un bulletin du groupe HAMS.",
   "bulletins.post": "Publier",
 
   // skeds
@@ -668,6 +694,7 @@ export const fr: Catalogue = {
   "skeds.link_ok": "Connecté à {host}.",
   "skeds.link_connecting": "Connexion à {host}…",
   "skeds.link_offline": "Pas de réponse de {host}. NeoAPRS réessaie.",
+  "skeds.link_server": "{host} a répondu par une erreur. NeoAPRS réessaie.",
   "skeds.link_label": "À propos de la connexion",
   "skeds.chat_mentions": "Indicatifs dans Sked",
   "skeds.chat_popup": "Sked : {call}",
@@ -726,10 +753,6 @@ export const fr: Catalogue = {
   "objects.none": "Aucun objet.",
   "objects.list": "Objets",
   "objects.mine": "Mes objets",
-  "objects.about_label": "À propos des objets",
-  "objects.about1":
-    "Un objet est un repère que vous posez sur la carte pour ce qui n'est pas une station : un relais, un point de rendez-vous, un événement.",
-  "objects.about2": "Tous ceux qui sont près de vous le voient, tant que vous l'émettez.",
   "objects.edit_label": "Modifier {name}",
   "objects.delete_title": "Supprimer (retirer par radio)",
   "objects.delete_label": {
@@ -786,9 +809,6 @@ export const fr: Catalogue = {
   "objects.category.none": "Aucune",
   "objects.category.other": "Autre…",
   "objects.qru": "Infos locales",
-  "objects.qru_tip_label": "À propos des infos locales",
-  "objects.qru_tip":
-    "Demande aux stations proches leurs objets (APRS QRU) : relais, événements, lieux. Envoyé par radio uniquement.",
   "objects.qru_ask": "Demander",
   "objects.qru_km": "km",
   "objects.qru_km_label": "Distance en km",
@@ -818,7 +838,6 @@ export const fr: Catalogue = {
   "objects.field.category_code": "Code",
   "objects.field.on_request": "Envoyer seulement sur demande",
   "objects.unit.deg": "deg",
-  "objects.form.cancel": "Annuler",
   "objects.form.save": "Enregistrer",
   "objects.form.add": "Ajouter",
   "objects.form.need_place": "Choisissez d'abord un lieu",
@@ -830,8 +849,26 @@ export const fr: Catalogue = {
   "objects.tip.category": "Donnez une catégorie à un objet pour l'offrir aux stations qui demandent des infos locales.",
   "objects.tip.category_code":
     "Votre propre catégorie : {max} lettres ou chiffres au plus, ni INFO ni NEXT. Les stations la demandent par ce mot.",
-  "objects.tip.on_request": "Pas émis en balise ; envoyé seulement à une station qui demande des infos locales.",
   "objects.sent_on": "Envoyé sur la radio {name}",
+  "objects.explain.add.title": "Un repère que vous posez sur la carte",
+  "objects.explain.add.line1":
+    "Un objet est un repère pour ce qui n'est pas une station : un relais, un point de rendez-vous, un événement.",
+  "objects.explain.add.line2":
+    "Tous ceux qui sont près de vous le voient sur leur carte, tant que votre station l'envoie.",
+  "objects.explain.add.picture":
+    "Votre station {call} envoie l'objet REPEATER, et il s'affiche sur la carte des stations proches de vous.",
+  "objects.explain.qru.title": "Demander ce qu'il y a autour",
+  "objects.explain.qru.line1":
+    "Une question part par radio. Les stations qui gardent des infos locales répondent par leurs catégories, comme les relais.",
+  "objects.explain.qru.line2":
+    "Appuyez sur une catégorie pour recevoir ses objets\u00a0; ils apparaissent sur la carte et dans {stations}.",
+  "objects.explain.qru.picture":
+    "Votre station {call} envoie INFO à QRU par radio\u00a0; Q1CLB répond par ses catégories, comme RP2M, dont les objets vont sur la carte.",
+  "objects.explain.request.title": "Gardé jusqu'à ce qu'on le demande",
+  "objects.explain.request.line1": "Votre station garde cet objet et ne l'envoie pas d'elle-même.",
+  "objects.explain.request.line2": "Il ne part que lorsqu'une station proche demande sa catégorie.",
+  "objects.explain.request.picture":
+    "Q1ABC demande RP2M à QRU par radio, et votre station {call} répond par l'objet REPEATER, gardé jusque-là.",
 
   "objects.problem.name_chars": "Pas d'espace aux extrémités, aucun de ! _ | ~",
   "objects.problem.at_most": "{max} caractères au plus",
@@ -1556,6 +1593,7 @@ export const fr: Catalogue = {
   "radio.choice": "Radio",
   "radio.automatic": "Automatique",
   "radio.send_on": "Envoyer sur",
+  "radio.all_radios": "Toutes les radios",
   "radio.line": "{name} : {line}",
   "radio.not_connected": "{name} : non connectée",
   "radio.rig_answers": "{freq} {mode}",
@@ -1634,6 +1672,9 @@ export const fr: Catalogue = {
   "settings.group.status": "Statut",
   "settings.group.other": "Autres",
   "settings.fold.antenna": "Antenne",
+  "settings.antenna.height": "Hauteur",
+  "settings.antenna.gain": "Gain",
+  "settings.antenna.direction": "Direction",
   "settings.fold.advanced": "Avancé",
 
   "settings.call.label": "Indicatif",
@@ -1682,19 +1723,10 @@ export const fr: Catalogue = {
   "settings.power.label": "Puissance",
   "settings.power.tip1":
     "La puissance de l'émetteur en watts. Avec les champs de l'antenne, elle envoie un code PHG : jusqu'où on vous entend.",
-  "settings.power.tip2": "Exemple : 5",
-
-  "settings.antenna_height.label": "Hauteur de l'antenne",
   "settings.antenna_height.tip1":
     "Hauteur de l'antenne au-dessus du sol alentour, pas au-dessus de la mer. Sert seulement au PHG.",
-  "settings.antenna_height.tip2": "Exemple : 10 pour un mât sur une maison en terrain plat",
-
-  "settings.antenna_gain.label": "Gain de l'antenne",
   "settings.antenna_gain.tip1":
     "À quel point l'antenne concentre le signal, de {min} à {max} dBi ; 0 si vous ne savez pas. Sert seulement au PHG.",
-  "settings.antenna_gain.tip2": "Exemple : 3",
-
-  "settings.antenna_direction.label": "Direction de l'antenne",
   "settings.antenna_direction.omni": "omni",
   "settings.antenna_direction.tip1":
     "omni si elle fonctionne pareil dans toutes les directions, sinon le point cardinal vers lequel pointe une antenne directive.",
@@ -2282,13 +2314,7 @@ export const fr: Catalogue = {
   "beacon.status.fold.timed": "dernier envoi {ago} · prochain {when} (toutes les {minutes} min)",
   "beacon.status.fold.untimed": "dernier envoi {ago} · pas de statut périodique",
   "beacon.beacon_now": "Balise maintenant",
-  "beacon.now_label": "Envoyer",
-  "beacon.now_tip_label": "À propos de Balise maintenant",
-  "beacon.now_tip": "Envoie la balise tout de suite, comme le ferait la minuterie. Appuyez deux fois pour confirmer.",
-  "beacon.status_now_tip_label": "À propos de Envoyer le statut maintenant",
-  "beacon.status_now_tip": "Envoie le rapport de statut tout de suite. Appuyez deux fois pour confirmer.",
   "beacon.send_status_now": "Envoyer le statut maintenant",
-  "beacon.really_send": "Vraiment envoyer ?",
   "beacon.rig_on": "Fréquence de la radio",
   "beacon.rig_off": "Aucune radio ne donne de fréquence",
   "beacon.about_label": "À propos de l'onglet Ma station",
@@ -2363,10 +2389,6 @@ export const fr: Catalogue = {
   "help.copy": "Copier",
   "help.copied": "Copié",
   "help.me": "Cette station",
-  "help.picture.object":
-    "Votre station émet un objet, un relais avec sa fréquence, et il apparaît sur les cartes des stations proches.",
-  "help.picture.bulletin":
-    "Votre station émet un bulletin, BLN1, et il apparaît sur le tableau de chaque station qui l'entend.",
   "help.picture.bulletingroup":
     "Votre station émet un bulletin de groupe, BLN3HAMS, et il apparaît sur le tableau des stations qui suivent le groupe HAMS.",
   "help.picture.beacon":
@@ -2374,10 +2396,6 @@ export const fr: Catalogue = {
   "help.picture.path":
     "Votre paquet part avec le chemin WIDE1-1,WIDE2-1 : un digipeater de proximité le répète d'abord, puis un digipeater à grande couverture.",
   "help.picture.status": "Votre statut, QRV 145.500, apparaît sous votre station sur la carte des autres.",
-  "help.picture.range":
-    "Une voiture dans la portée du digipeater l'atteint, et le digipeater répète le paquet vers une autre station de sa portée.",
-  "help.picture.request":
-    "Une station demande des infos locales, et votre station répond avec l'objet qu'elle garde jusqu'à la demande.",
   "help.picture.ssid":
     "Un indicatif, YOURCALL, pour trois stations : l'indicatif seul est une maison, -9 une voiture, -10 un iGate.",
   "help.picture.symbol":
@@ -2386,7 +2404,6 @@ export const fr: Catalogue = {
     "L'ordinateur qui exécute NeoAPRS, relié par le réseau à un téléphone, une tablette et un portable qui ouvrent sa page.",
   "help.picture.accesskey":
     "La clé est saisie une fois sur un téléphone ; ensuite le téléphone ouvre la page et reste connecté.",
-  "help.picture.igate": "Le paquet d'une voiture va par radio à un iGate, qui le passe à internet, APRS-IS.",
   "help.picture.radius":
     "Une carte avec la station au centre : la carte détaillée va jusqu'au cercle autour d'elle, la carte du monde pour le reste.",
   "help.picture.position": "Un GPS donne sa position à votre voiture, et les balises la suivent en chemin.",
@@ -2410,8 +2427,6 @@ export const fr: Catalogue = {
     "Un message d'une station arrive, et cet appareil joue un son et montre une notification.",
   "help.picture.encrypt":
     "Vous et l'autre station avez chacun la clé de l'autre : votre message part verrouillé, et cette station le lit.",
-  "help.picture.qru":
-    "Votre station demande des infos locales, et une station serveur proche répond avec ses objets, un relais et un événement.",
   "help.not_copied": "Non copié",
 
   "help.install.label": "Application",
@@ -2535,14 +2550,8 @@ export const fr: Catalogue = {
 
   // nearby
   "nearby.digipeaters": "Digipeaters",
-  "nearby.digipeaters_tip_label": "À propos de la portée",
-  "nearby.digipeaters_tip":
-    "Un digipeater répète ce qu'il entend. Les stations dans son cercle l'atteignent ; celles à l'extérieur non.",
   "nearby.voice": "Fréquences en phonie",
   "nearby.igates": "iGates",
-  "nearby.igates_tip_label": "À propos des iGates",
-  "nearby.igates_tip":
-    "Un iGate fait passer des paquets entre la radio et internet, pour que des stations lointaines vous voient.",
   "nearby.direct": "Entendues en direct",
   "nearby.none_yet": "aucune pour l'instant",
   "nearby.details": "Détails",
@@ -2556,12 +2565,37 @@ export const fr: Catalogue = {
   "nearby.igate_says": "se dit iGate",
   "nearby.igate_symbol": "symbole d'iGate",
   "nearby.direct_last": "dernière écoute en direct {when}",
+  "nearby.explain.ask.title": "Demander qui est là",
+  "nearby.explain.ask.line1": "Une courte question part par radio vers les stations qui vous entendent.",
+  "nearby.explain.ask.line2":
+    "Choisissez qui interroger : tout le monde, les iGates ou les stations météo. Celles qui répondent apparaissent sur la carte et dans {stations}.",
+  "nearby.explain.ask.picture":
+    "Votre station {call} envoie par radio la requête « ?APRS? », et les stations alentour répondent.",
+  "nearby.explain.digipeaters.title": "Les digipeaters vous portent plus loin",
+  "nearby.explain.digipeaters.word": "digipeater",
+  "nearby.explain.digipeaters.line1":
+    "Un digipeater répète vos paquets, qui atteignent ainsi des stations que votre propre antenne n'atteint pas.",
+  "nearby.explain.digipeaters.line2":
+    "La liste montre les digipeaters que votre radio a entendus, les plus proches d'abord.",
+  "nearby.explain.digipeaters.picture": "Votre station {call} émet, un digipeater répète le paquet, et Q1ABC l'entend.",
+  "nearby.explain.voice.title": "Où appeler en phonie",
+  "nearby.explain.voice.line1":
+    "Des stations et des objets, comme les relais, peuvent indiquer une fréquence de phonie où les appeler.",
+  "nearby.explain.voice.line2": "La liste montre ces fréquences, les plus proches d'abord.",
+  "nearby.explain.voice.picture": "Q1ABC envoie 145.600MHz, et la liste montre Q1ABC avec 145.600 MHz.",
+  "nearby.explain.igates.title": "Les iGates relient radio et Internet",
+  "nearby.explain.igates.line1":
+    "Un iGate transmet à Internet ce qu'il entend par radio. Certains renvoient aussi des messages vers la radio.",
+  "nearby.explain.igates.line2": "Avec un iGate à portée, des stations lointaines vous voient sur Internet.",
+  "nearby.explain.igates.picture":
+    "Votre station {call} émet par radio, et l'iGate Q7IGT-1 transmet le paquet à Internet.",
+  "nearby.explain.direct.title": "Entendues par votre propre antenne",
+  "nearby.explain.direct.line1": "Ces stations ont atteint votre radio en direct, sans digipeater entre les deux.",
+  "nearby.explain.direct.line2":
+    "Les plus proches d'abord ; la plus lointaine montre jusqu'où votre propre antenne entend.",
+  "nearby.explain.direct.picture": "Votre station {call} entend Q1ABC en direct, sans digipeater entre les deux.",
   "nearby.ask": "Demander alentour",
-  "nearby.ask_tip_label": "À propos de la demande alentour",
-  "nearby.ask_tip":
-    "Envoie une requête par radio. Les stations répondent par leur position, les iGates par ce qu'ils font, les stations météo par leur météo.",
   "nearby.ask_kind_label": "Quoi demander",
-  "nearby.ask_radio_label": "Radio",
   "nearby.ask_kind.aprs": "Qui est là",
   "nearby.ask_kind.igate": "iGates",
   "nearby.ask_kind.wx": "Stations météo",

@@ -134,12 +134,10 @@ describe("App: the Objects tab", () => {
       expect(pins()).toHaveLength(1);
       expect(pins()[0]?.lngLat).toEqual([25.5, 60.5]);
       expect(map.flights).toHaveLength(0); // (the user clicked there: the map is where they look)
-      await wrapper
-        .findAll("#pane-objects button")
-        .find((b) => b.text() === "Cancel")
-        ?.trigger("click");
+      expect(wrapper.findAll("#pane-objects form button").some((b) => b.text() === "Cancel")).toBe(false);
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
       await flushPromises();
-      expect(pins()).toHaveLength(0); // (the temporary marker of the draft is gone with it)
+      expect(pins()).toHaveLength(0); // (the temporary marker of the draft is gone with Esc)
       expect(moved()).toBe(before);
       await tabButton(wrapper, "Stations")?.trigger("click");
       expect(pins()).toHaveLength(0);

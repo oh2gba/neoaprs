@@ -95,6 +95,18 @@ fieldset:has(.field-control > .input ~ .btn) {
   --row-slot: calc(var(--slot-w) + 6px);
   --unit-basis: var(--slot-w);
 }
+/* The My station tab keeps no slot: every list and field ends just before the column of the (i), and
+   the one button after a field (the GPS port's) takes its width from the field. */
+.settings.mystation fieldset,
+.settings.mystation fieldset:has(.field-control > .input ~ .btn) {
+  --row-slot: 0px;
+  --unit-basis: auto;
+}
+/* there Send on (a row of the form with no button) is a list as wide as the others */
+.settings.mystation .sendon-row.field .sendon-pair,
+.settings.mystation .sendon-row.field .sendon-pair > .sendon-list {
+  flex: 1 1 auto;
+}
 .field-control > .input ~ .btn {
   flex: 0 0 var(--slot-w);
   white-space: nowrap;
@@ -102,10 +114,11 @@ fieldset:has(.field-control > .input ~ .btn) {
 .field-control > .input ~ .unit {
   flex: 0 0 var(--unit-basis);
 }
-.field-control:has(> .input):not(:has(> .input ~ :is(.btn, .unit))) > .infotip {
+/* a field is an input, or the call with its SSID (CallInput: .callrow), which ends where the others do */
+.field-control:has(> :is(.input, .callrow)):not(:has(> .input ~ :is(.btn, .unit))) > .infotip {
   margin-left: var(--row-slot);
 }
-.field-control:has(> .input) {
+.field-control:has(> :is(.input, .callrow)) {
   --own-info: calc(var(--info-w) + 6px);
   --own-slot: var(--row-slot);
   padding-right: calc(var(--own-info) + var(--own-slot));
@@ -174,8 +187,48 @@ fieldset:has(.field-control > .input ~ .btn) {
   min-width: 0;
   text-overflow: ellipsis;
 }
-/* a row of ticks inside a field (Send on in the Beacon group and the object form): the names in
-   the weight of a value, not of a label */
+/* the radios' antenna (SettingsAntenna): one head line and a line per radio, each the same grid of four
+   cells (Direction a little wider), ending where the other rows' fields end; a narrow pane narrows the
+   cells and never lets them overlap */
+.antenna-cells {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.antenna-line > .field-control {
+  padding-right: calc(var(--info-w) + 6px);
+}
+.antenna-col {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.antenna-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.antenna-cell .input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+.field-control .antenna-cell .unit {
+  min-width: 0;
+}
+.antenna-cell.disabled .unit {
+  opacity: 0.5;
+}
+.antenna-cell.changed .input {
+  border-color: var(--accent);
+}
+/* a tick inside a field (a setting's, the object form's Send only when asked): its words in the
+   weight of a value, not of a label */
 .field-control .check {
   margin: 0;
   font-weight: 400;

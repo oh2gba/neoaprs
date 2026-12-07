@@ -6,13 +6,13 @@
 // With the beacon Off (interval 0) a fixed station shows the pill off and "no automatic beacon";
 // a moving station keeps showing the GPS. In RX only the pill is off in the warn colour.
 // With several radios on, a line per radio shows its own interval. The end of the file serves the
-// Beacon group's Send on ticks (BeaconPane.vue); the Send on ticks of status, ask and local info are
-// the same per-radio fields, read through `sendOnRadios`.
+// Send on of the beacon, the status, ask and local info: per-radio fields (`radio/<id>/<field>`),
+// read through `sendOnRadios` and `radioValueOf` (composables/useSendOn.ts).
 import { t } from "@/i18n";
 import { dateTimeText, agoWords, untilText } from "@/lib/format";
 import { beaconOff } from "@/lib/beaconoff";
 import { gpsProblem, gpsStateText, gpsStatus, isMoving, mobileBeaconText } from "@/lib/gpsstatus";
-import type { PageRadio, RadioId } from "@/lib/radios";
+import type { PageRadio } from "@/lib/radios";
 import type { ConfigValues, GpsState, RadioBeaconState, StatusMessage } from "@/protocol/protocol";
 
 /**
@@ -213,37 +213,6 @@ export const statusRadios = (enabled: readonly PageRadio[]): PageRadio[] => send
 export function notConnectedWhy(radios: readonly PageRadio[]): string | undefined {
   if (radios.some((radio) => radio.connected)) return undefined;
   return radios.map((radio) => t("radio.not_connected", { name: radio.name })).join("\n") || undefined;
-}
-
-/** The key of a radio's own setting (`radio/3/beacon`). */
-const radioKey = (id: RadioId, key: string): string => `radio/${id}/${key}`;
-
-/**
- * One Send on tick. `last` is the only ticked one (greyed so the thing still goes out somewhere).
- */
-export interface SendOnTick {
-  id: RadioId;
-  key: string;
-  name: string;
-  on: boolean;
-  last: boolean;
-}
-
-/**
- * One Send on tick per enabled radio, in box order. `ticked` says whether a radio's tick is set as
- * it is being edited. If none is ticked, no tick is ticked or greyed.
- */
-export function sendOnTicks(
-  enabled: readonly PageRadio[],
-  ticked: (key: string, radio: PageRadio) => boolean,
-  field: SendOnField = "beacon",
-): SendOnTick[] {
-  const ticks = enabled.map((radio) => {
-    const key = radioKey(radio.id, field);
-    return { id: radio.id, key, name: radio.name, on: ticked(key, radio), last: false };
-  });
-  const on = ticks.filter((tick) => tick.on);
-  return on.length === 1 ? ticks.map((tick) => (tick.on ? { ...tick, last: true } : tick)) : ticks;
 }
 
 /** A radio's own setting in force: from the settings' values, else `config.radio_values`. */

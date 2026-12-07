@@ -246,7 +246,21 @@ def test_the_types_that_only_receive_share_one_can_and_one_allowed_and_every_lin
 def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_and_digipeater_where_allowed() -> None:
     keys = {t.key: [f.key for f in t.fields] for t in TYPES}
     for serial in ("kenwood-tnc2", "kenwood-d710", "kantronics", "kiss"):
-        assert keys[serial] == ["port", "baud", "on_hf", "beacon", "status", "ask", "local_info", "path", "digipeat"]
+        assert keys[serial] == [
+            "port",
+            "baud",
+            "on_hf",
+            "beacon",
+            "status",
+            "ask",
+            "local_info",
+            "power_w",
+            "antenna_height_m",
+            "antenna_gain_db",
+            "antenna_direction",
+            "path",
+            "digipeat",
+        ]
     assert keys["kiss-tcp"] == [
         "port",
         "tcp_host",
@@ -256,6 +270,10 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
     ]
@@ -274,16 +292,63 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
     ], "the 1200 type's box, its digipeater an on/off"
-    assert keys["tnc-text"] == ["port", "baud"], (
-        "a radio that sends nothing has no beacon tick, no path and no digipeater"
-    )
+    assert keys["tnc-text"] == [
+        "port",
+        "baud",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
+    ], "a radio that sends nothing has no beacon tick, no path and no digipeater; its antenna is its iGate position's"
     assert (
-        keys["dummy"] == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
-        and keys["dummy-lora"] == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
-        and keys["dummy-hf"] == ["dial", "rig_mode", "beacon", "status", "ask", "local_info", "path", "digipeat"]
+        keys["dummy"]
+        == [
+            "beacon",
+            "status",
+            "ask",
+            "local_info",
+            "power_w",
+            "antenna_height_m",
+            "antenna_gain_db",
+            "antenna_direction",
+            "path",
+            "digipeat",
+        ]
+        and keys["dummy-lora"]
+        == [
+            "beacon",
+            "status",
+            "ask",
+            "local_info",
+            "power_w",
+            "antenna_height_m",
+            "antenna_gain_db",
+            "antenna_direction",
+            "path",
+            "digipeat",
+        ]
+        and keys["dummy-hf"]
+        == [
+            "dial",
+            "rig_mode",
+            "beacon",
+            "status",
+            "ask",
+            "local_info",
+            "power_w",
+            "antenna_height_m",
+            "antenna_gain_db",
+            "antenna_direction",
+            "path",
+            "digipeat",
+        ]
     )
     assert keys["mercury"] == [
         "sound_card",
@@ -301,17 +366,58 @@ def test_a_type_has_its_own_fields_then_the_beacon_and_the_status_and_the_path_a
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
     ]
     assert (keys["lora-tcp"], keys["lora-serial"], keys["lora-console"]) == (
-        ["tcp_host", "tcp_port", "beacon", "status", "ask", "local_info", "path", "digipeat"],
-        ["port", "baud", "beacon", "status", "ask", "local_info", "path", "digipeat"],
-        ["port", "baud"],
+        [
+            "tcp_host",
+            "tcp_port",
+            "beacon",
+            "status",
+            "ask",
+            "local_info",
+            "power_w",
+            "antenna_height_m",
+            "antenna_gain_db",
+            "antenna_direction",
+            "path",
+            "digipeat",
+        ],
+        [
+            "port",
+            "baud",
+            "beacon",
+            "status",
+            "ask",
+            "local_info",
+            "power_w",
+            "antenna_height_m",
+            "antenna_gain_db",
+            "antenna_direction",
+            "path",
+            "digipeat",
+        ],
+        ["port", "baud", "power_w", "antenna_height_m", "antenna_gain_db", "antenna_direction"],
     ), (
         "a LoRa board's own fields are where it is reached; no frequency and no modem setting, which no firmware takes from a program"
     )
-    assert [f.key for f in COMMON_FIELDS] == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
+    assert [f.key for f in COMMON_FIELDS] == [
+        "beacon",
+        "status",
+        "ask",
+        "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
+        "path",
+        "digipeat",
+    ]
     assert type_of("kiss-tcp").field("tcp_host") is not None and type_of("kiss").field("tcp_host") is None
 
 
@@ -336,6 +442,10 @@ def test_a_radio_of_a_kind_may_store_the_fields_of_every_type_of_it_each_the_sam
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
     ], "by the kind's list of types, the Sound card's first"
@@ -357,6 +467,10 @@ def test_a_radio_of_a_kind_may_store_the_fields_of_every_type_of_it_each_the_sam
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
     ]
@@ -369,6 +483,10 @@ def test_a_radio_of_a_kind_may_store_the_fields_of_every_type_of_it_each_the_sam
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
     ]
@@ -483,6 +601,10 @@ def test_the_sound_card_type_and_the_dummy_lora_type_stand_side_by_side_in_the_o
             "status",
             "ask",
             "local_info",
+            "power_w",
+            "antenna_height_m",
+            "antenna_gain_db",
+            "antenna_direction",
             "path",
             "digipeat",
         ]

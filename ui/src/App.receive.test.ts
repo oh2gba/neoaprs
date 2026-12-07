@@ -174,14 +174,15 @@ describe("App: the RX only switch", () => {
     expect(field("map-radius_km").element.value).toBe("260");
   });
 
-  it("puts the face back after a refused or unanswered save, with no toast, and the buttons that send follow it", async () => {
+  it("puts the face back after a refused or unanswered save, with no toast, and what sends follows it", async () => {
     const { wrapper, socket } = await open();
     await tabButton(wrapper, "My station")?.trigger("click");
-    const now = () => wrapper.find<HTMLButtonElement>("#pane-beacon #beacon-now").element;
+    // the comment is greyed while RX only is on
+    const now = () => wrapper.find<HTMLInputElement>("#pane-beacon #set-station-comment").element;
     expect(now().disabled).toBe(false);
     await press(wrapper);
     // RX only at once, before the daemon has answered
-    expect([now().disabled, now().title]).toEqual([true, "RX only: nothing is sent"]);
+    expect(now().disabled).toBe(true);
     await tabButton(wrapper, "Messages")?.trigger("click");
     await wrapper.find("#pane-messages .conv:not(.chatrow)").trigger("click");
     await wrapper.find("#msg-text").setValue("Hello");
@@ -300,9 +301,6 @@ describe("App: RX only elsewhere on the page", () => {
       const field = wrapper.find(id);
       if (field.exists()) expect((field.element as HTMLInputElement).disabled, id).toBe(true);
     }
-    const now = wrapper.find("#pane-beacon #beacon-now").element as HTMLButtonElement;
-    expect(now.disabled).toBe(true);
-    expect(now.title).toBe("RX only: nothing is sent");
     await tabButton(wrapper, "Messages")?.trigger("click");
     await wrapper.find("#pane-messages .convlist button, #pane-messages .conv").trigger("click");
     const send = wrapper.find("#pane-messages button[type=submit]");
@@ -350,6 +348,6 @@ describe("App: a station that an earlier version left in RX only", () => {
     await say(socket, 2, { [KEY]: "true", "beacon/interval_min": "30" });
     expect(switchFace(wrapper)).toBe("RX + TX");
     await tabButton(wrapper, "My station")?.trigger("click");
-    expect((wrapper.find("#pane-beacon #beacon-now").element as HTMLButtonElement).disabled).toBe(false);
+    expect((wrapper.find("#pane-beacon #set-station-comment").element as HTMLInputElement).disabled).toBe(false);
   });
 });

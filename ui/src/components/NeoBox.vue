@@ -9,6 +9,7 @@
 // lines. The field is off while a line cannot be said. While the server takes lines only from approved
 // installations and this one is not, RegisterLine takes the place of the line to write; the line typed stays.
 // Right-click copies a line's text (CopyMenu).
+import InfoTip from "@/components/InfoTip.vue";
 import { computed, onMounted, ref } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import CopyMenu from "@/components/CopyMenu.vue";
@@ -79,6 +80,10 @@ onMounted(() => {
         <span aria-hidden="true">‹</span>
       </button>
       <h3 :id="narrow ? NEO_NAME_ID : undefined" class="convo-title named">{{ t("messages.neo_title") }}</h3>
+      <InfoTip :label="t('messages.neo_about_label')">
+        <span class="info-line">{{ t("messages.neo_about1") }}</span>
+        <span class="info-line">{{ t("messages.neo_about2") }}</span>
+      </InfoTip>
       <p class="convo-what">{{ t("messages.neo_what") }}</p>
       <DownloadLogs />
     </header>

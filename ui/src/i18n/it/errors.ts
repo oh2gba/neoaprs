@@ -129,7 +129,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.qru.too_soon": "troppo presto per un’altra richiesta di info locali: attendi {seconds} s",
   "error.path.direct_alone": "{word} non è un digipeater: scritto da solo significa nessun digipeater",
   "error.setting.comment_too_long":
-    "{length} caratteri sono più dei {limit} consentiti con l’estensione PHG (svuota beacon/power_w per non inviarla)",
+    "{length} caratteri sono più dei {limit} consentiti con l’estensione PHG (svuota la potenza di ogni radio per non inviarla)",
   "error.setting.keying_model_no_ptt": "il {model} non si può commutare con il suo controllo",
   "error.setting.keying_needs_control": "“{value}” richiede un controllo della radio che commuti così",
   "error.setting.keying_on_cat_port": "{value} è la porta CAT della radio e non può commutarla",

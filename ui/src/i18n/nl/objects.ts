@@ -26,10 +26,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.none": "Geen objecten.",
   "objects.list": "Objecten",
   "objects.mine": "Mijn objecten",
-  "objects.about_label": "Over objecten",
-  "objects.about1":
-    "Een object is een markering die je op de kaart zet voor iets wat geen station is: een repeater, een verzamelpunt, een evenement.",
-  "objects.about2": "Iedereen bij jou in de buurt ziet het, zolang je het verzendt.",
   "objects.edit_label": "{name} bewerken",
   "objects.delete_title": "Verwijderen (via de radio intrekken)",
   "objects.delete_label": {
@@ -86,9 +82,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.category.none": "Geen",
   "objects.category.other": "Anders…",
   "objects.qru": "Lokale info",
-  "objects.qru_tip_label": "Over lokale info",
-  "objects.qru_tip":
-    "Vraagt stations bij jou in de buurt naar hun objecten (APRS QRU): repeaters, evenementen, plekken. Gaat alleen via de radio.",
   "objects.qru_ask": "Vragen",
   "objects.qru_km": "km",
   "objects.qru_km_label": "Afstand in km",
@@ -122,7 +115,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.field.category_code": "Code",
   "objects.field.on_request": "Alleen op verzoek verzenden",
   "objects.unit.deg": "°",
-  "objects.form.cancel": "Annuleren",
   "objects.form.save": "Opslaan",
   "objects.form.add": "Toevoegen",
   "objects.form.need_place": "Kies eerst een plek",
@@ -134,8 +126,25 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.tip.category": "Geef een object een categorie om het aan te bieden aan stations die om lokale info vragen.",
   "objects.tip.category_code":
     "Je eigen categorie: maximaal {max} letters of cijfers, niet INFO of NEXT. Met dit woord vragen stations erom.",
-  "objects.tip.on_request": "Niet als baken verzonden, alleen naar een station dat om lokale info vraagt.",
   "objects.sent_on": "Verzonden via radio {name}",
+  "objects.explain.add.title": "Een markering op de kaart",
+  "objects.explain.add.line1":
+    "Een object is een markering voor iets wat geen station is: een repeater, een verzamelpunt, een evenement.",
+  "objects.explain.add.line2": "Iedereen bij jou in de buurt ziet het op zijn kaart, zolang je station het verzendt.",
+  "objects.explain.add.picture":
+    "Je station {call} stuurt het object REPEATER, en het verschijnt op de kaart van de stations bij jou in de buurt.",
+  "objects.explain.qru.title": "Vraag wat er in de buurt is",
+  "objects.explain.qru.line1":
+    "Eén vraag gaat via de radio de lucht in. Stations met lokale info antwoorden met hun categorieën, zoals repeaters.",
+  "objects.explain.qru.line2":
+    "Druk op een categorie om de objecten ervan te krijgen; ze verschijnen op de kaart en in {stations}.",
+  "objects.explain.qru.picture":
+    "Je station {call} stuurt INFO naar QRU via de radio; Q1CLB antwoordt met zijn categorieën, zoals RP2M, waarvan de objecten op de kaart komen.",
+  "objects.explain.request.title": "Bewaard tot iemand erom vraagt",
+  "objects.explain.request.line1": "Je station bewaart dit object en verzendt het niet uit zichzelf.",
+  "objects.explain.request.line2": "Het gaat alleen de lucht in als een station in de buurt om zijn categorie vraagt.",
+  "objects.explain.request.picture":
+    "Q1ABC vraagt QRU via de radio om RP2M, en je station {call} antwoordt met het object REPEATER, tot dan bewaard.",
 
   "objects.problem.name_chars": "Geen spatie aan begin of eind, geen ! _ | ~",
   "objects.problem.at_most": "Maximaal {max} tekens",

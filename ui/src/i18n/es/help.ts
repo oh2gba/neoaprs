@@ -6,19 +6,12 @@ export const help: Readonly<Record<keyof typeof en, Message>> = {
   "help.copy": "Copiar",
   "help.copied": "Copiado",
   "help.me": "Esta estación",
-  "help.picture.object":
-    "Tu estación envía un objeto, un repetidor con su frecuencia, y aparece en los mapas de las estaciones cercanas.",
-  "help.picture.bulletin": "Tu estación envía un boletín, BLN1, y aparece en el tablón de cada estación que lo oye.",
   "help.picture.bulletingroup":
     "Tu estación envía un boletín de grupo, BLN3HAMS, y aparece en el tablón de las estaciones que siguen el grupo HAMS.",
   "help.picture.beacon": "Tu estación envía su posición cada cierto tiempo y aparece en el mapa de los demás.",
   "help.picture.path":
     "Tu paquete sale con la ruta WIDE1-1,WIDE2-1: primero lo repite un digipeater de relleno cercano, luego uno de área amplia.",
   "help.picture.status": "Tu estado, QRV 145.500, aparece bajo tu estación en el mapa de los demás.",
-  "help.picture.range":
-    "Un coche dentro del alcance del digipeater llega a él, y el digipeater repite el paquete a otra estación de su alcance.",
-  "help.picture.request":
-    "Una estación pide info local, y tu estación responde con el objeto que guarda hasta que se lo piden.",
   "help.picture.ssid":
     "Un indicativo, YOURCALL, para tres estaciones: el simple es una casa, -9 un coche, -10 un iGate.",
   "help.picture.symbol": "Eliges el coche entre los símbolos, y los demás ven un coche en su mapa.",
@@ -26,7 +19,6 @@ export const help: Readonly<Record<keyof typeof en, Message>> = {
     "El ordenador que ejecuta NeoAPRS, conectado por la red a un teléfono, una tableta y un portátil que abren su página.",
   "help.picture.accesskey":
     "La clave se escribe una vez en un teléfono; después el teléfono abre la página y sigue con la sesión iniciada.",
-  "help.picture.igate": "El paquete de un coche va por radio a un iGate, que lo pasa a internet, APRS-IS.",
   "help.picture.radius":
     "Un mapa con la estación en el centro: el mapa detallado llega hasta el círculo a su alrededor, el mapa mundial al resto.",
   "help.picture.position": "Un GPS da a tu coche su posición, y las balizas lo siguen por el camino.",
@@ -50,8 +42,6 @@ export const help: Readonly<Record<keyof typeof en, Message>> = {
     "Llega un mensaje de una estación, y este dispositivo reproduce un sonido y muestra una notificación.",
   "help.picture.encrypt":
     "Tú y la otra estación tenéis cada uno la clave del otro: tu mensaje sale cerrado con candado, y esa estación lo lee.",
-  "help.picture.qru":
-    "Tu estación pide info local, y una estación servidora cercana responde con sus objetos, un repetidor y un evento.",
   "help.not_copied": "No copiado",
 
   "help.install.label": "Aplicación",

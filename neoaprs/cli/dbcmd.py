@@ -311,6 +311,10 @@ async def store_radio_setting(store: Store, key: str, value: str) -> int:
         if own == "port" and (problem := port_problem(replace(spec, settings={**spec.settings, own: text}))):
             raise ValueError(f"{key}: {problem}")
         after = settled(spec, replace(spec, settings={**spec.settings, own: text}), same_port)
+        if own == "power_w":
+            others = tuple(after if s.id == id else s for s in radios)
+            if refusal := in_force(await store.settings(), others).comment_refusal():
+                raise refusal
     except ValueError as e:
         say(f"{PROG}: {e}")
         return 2

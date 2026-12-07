@@ -3,7 +3,8 @@
 // ids and fields as with a single radio, and the header marks stay
 // the same. Do not edit the expectations to make a change pass. What the radios' own settings
 // changed is noted where it applies (radio 1's digipeater id is `set-radio-1-digipeat`; its path is a row of
-// its own box, not of the My station tab).
+// its own box, not of the My station tab; the antenna is a line of each radio's own, `set-radio-1-power_w`, under
+// one head line, shown whatever the power).
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import AppHeader from "@/components/AppHeader.vue";
@@ -56,6 +57,13 @@ function drawn(extra: Record<string, string>, scope: Scope | "repeating", more: 
 }
 
 const box = (ids: string[], fields = ids.length, legends: string[] = []): Box => ({ legends, ids, fields });
+const ANTENNA_FIELDS = ["power_w", "antenna_height_m", "antenna_gain_db", "antenna_direction"];
+// the Antenna fold of radio 1: the head line and the radio's line
+const ANTENNA = [
+  ...ANTENNA_FIELDS.map((field) => `antenna-head-${field}`),
+  "antenna-radio-1",
+  ...ANTENNA_FIELDS.map((field) => `set-radio-1-${field}`),
+];
 const NOTIFICATIONS = box(
   [
     "set-messages-alert",
@@ -130,14 +138,14 @@ describe("the Settings tab and the My station tab with the Packet radio alone", 
   it("draw the My station tab as before", () => {
     const fixed = {
       Station: box(STATION, 4, ["Station"]),
-      Beacon: box(["set-beacon-interval_min", "set-station-comment", "set-beacon-power_w"], 3, ["Beacon"]),
+      Beacon: box(["set-beacon-interval_min", "set-station-comment", ...ANTENNA], 4, ["Beacon"]),
       Status: box(["set-status-source"], 1, ["Status"]),
     };
     expect(drawn({}, "beacon")).toEqual(fixed);
   });
 
   it("draw the My station tab of a moving station as before", () => {
-    expect(drawn({ "gps/source": "serial", "beacon/power_w": "5", "status/source": "rigctld" }, "beacon")).toEqual({
+    expect(drawn({ "gps/source": "serial", "radio/1/power_w": "5", "status/source": "rigctld" }, "beacon")).toEqual({
       Station: box(
         [
           "set-station-call",
@@ -156,20 +164,9 @@ describe("the Settings tab and the My station tab with the Packet radio alone", 
   });
 
   it("draw the My station tab of a fixed station with a power as before: the antenna", () => {
-    expect(drawn({ "beacon/power_w": "5", "beacon/interval_min": "0" }, "beacon")).toEqual({
+    expect(drawn({ "radio/1/power_w": "5", "beacon/interval_min": "0" }, "beacon")).toEqual({
       Station: box(STATION, 4, ["Station"]),
-      Beacon: box(
-        [
-          "set-beacon-interval_min",
-          "set-station-comment",
-          "set-beacon-power_w",
-          "set-beacon-antenna_height_m",
-          "set-beacon-antenna_gain_db",
-          "set-beacon-antenna_direction",
-        ],
-        6,
-        ["Beacon"],
-      ),
+      Beacon: box(["set-beacon-interval_min", "set-station-comment", ...ANTENNA], 4, ["Beacon"]),
       Status: box(["set-status-source"], 1, ["Status"]),
     });
   });

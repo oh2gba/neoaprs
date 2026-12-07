@@ -47,6 +47,9 @@ export const settings = {
   "settings.group.status": "Status",
   "settings.group.other": "Other",
   "settings.fold.antenna": "Antenna",
+  "settings.antenna.height": "Height",
+  "settings.antenna.gain": "Gain",
+  "settings.antenna.direction": "Direction",
   "settings.fold.advanced": "Advanced",
 
   "settings.call.label": "Call",
@@ -93,19 +96,10 @@ export const settings = {
   "settings.power.label": "Power",
   "settings.power.tip1":
     "Transmitter power in watts. With the antenna fields it sends a PHG code: how far you can be heard.",
-  "settings.power.tip2": "Example: 5",
-
-  "settings.antenna_height.label": "Antenna height",
   "settings.antenna_height.tip1":
     "Height of the antenna above the ground around it, not above the sea. Used only for PHG.",
-  "settings.antenna_height.tip2": "Example: 10 for a mast on a house on level ground",
-
-  "settings.antenna_gain.label": "Antenna gain",
   "settings.antenna_gain.tip1":
     "How much the antenna concentrates the signal, {min} to {max} dBi; 0 if unsure. Used only for PHG.",
-  "settings.antenna_gain.tip2": "Example: 3",
-
-  "settings.antenna_direction.label": "Antenna direction",
   "settings.antenna_direction.omni": "omni",
   "settings.antenna_direction.tip1":
     "omni if it works the same in every direction, or the compass point a beam antenna points to.",

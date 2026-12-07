@@ -26,10 +26,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.none": "Ei kohteita.",
   "objects.list": "Kohteet",
   "objects.mine": "Omat kohteeni",
-  "objects.about_label": "Tietoa kohteista",
-  "objects.about1":
-    "Kohde on kartalle asetettava merkki jostakin, mikä ei ole asema: toistin, kokoontumispaikka, tapahtuma.",
-  "objects.about2": "Kaikki lähelläsi näkevät sen, niin kauan kuin lähetät sitä.",
   "objects.edit_label": "Muokkaa: {name}",
   "objects.delete_title": "Poista (poista ilmasta)",
   "objects.delete_label": {
@@ -86,9 +82,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.category.none": "Ei mitään",
   "objects.category.other": "Muu…",
   "objects.qru": "Paikallistieto",
-  "objects.qru_tip_label": "Tietoa paikallistiedosta",
-  "objects.qru_tip":
-    "Kysyy lähellä olevilta asemilta niiden kohteita (APRS QRU): toistimia, tapahtumia, paikkoja. Lähetetään vain radiolla.",
   "objects.qru_ask": "Kysy",
   "objects.qru_km": "km",
   "objects.qru_km_label": "Etäisyys km",
@@ -118,7 +111,6 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.field.category_code": "Koodi",
   "objects.field.on_request": "Lähetä vain pyydettäessä",
   "objects.unit.deg": "°",
-  "objects.form.cancel": "Peruuta",
   "objects.form.save": "Tallenna",
   "objects.form.add": "Lisää",
   "objects.form.need_place": "Valitse ensin paikka",
@@ -130,8 +122,23 @@ export const objects: Record<keyof typeof source, Message> = {
   "objects.tip.category": "Anna kohteelle luokka, jotta se tarjotaan paikallistietoa kysyville asemille.",
   "objects.tip.category_code":
     "Oma luokkasi: enintään {max} kirjainta tai numeroa, ei INFO tai NEXT. Asemat kysyvät sitä tällä sanalla.",
-  "objects.tip.on_request": "Ei majakkana; lähetetään vain asemalle, joka kysyy paikallistietoa.",
   "objects.sent_on": "Lähtee radiolla {name}",
+  "objects.explain.add.title": "Kartalle asetettava merkki",
+  "objects.explain.add.line1": "Kohde on merkki jostakin, mikä ei ole asema: toistin, kokoontumispaikka, tapahtuma.",
+  "objects.explain.add.line2": "Kaikki lähelläsi näkevät sen kartallaan niin kauan kuin asemasi lähettää sitä.",
+  "objects.explain.add.picture":
+    "Asemasi {call} lähettää kohteen REPEATER, ja se näkyy lähellä olevien asemien kartalla.",
+  "objects.explain.qru.title": "Kysy, mitä lähellä on",
+  "objects.explain.qru.line1":
+    "Yksi kysymys lähtee radiolla. Asemat, joilla on paikallistietoa, vastaavat luokillaan, kuten toistimilla.",
+  "objects.explain.qru.line2": "Paina luokkaa saadaksesi sen kohteet; ne näkyvät kartalla ja kohdassa {stations}.",
+  "objects.explain.qru.picture":
+    "Asemasi {call} lähettää INFO QRU:lle radiolla; Q1CLB vastaa luokillaan, kuten RP2M, joiden kohteet tulevat kartalle.",
+  "objects.explain.request.title": "Tallessa, kunnes joku kysyy",
+  "objects.explain.request.line1": "Asemasi pitää tämän kohteen tallessa eikä lähetä sitä itsestään.",
+  "objects.explain.request.line2": "Se lähtee vain, kun lähellä oleva asema kysyy sen luokkaa.",
+  "objects.explain.request.picture":
+    "Q1ABC pyytää radiolla QRU:lta luokkaa RP2M, ja asemasi {call} vastaa kohteella REPEATER, joka on siihen asti tallessa.",
 
   "objects.problem.name_chars": "Ei välilyöntiä kummassakaan päässä, ei merkkejä ! _ | ~",
   "objects.problem.at_most": "Enintään {max} merkkiä",

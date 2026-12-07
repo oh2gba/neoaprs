@@ -16,7 +16,7 @@ TABS = ("email", "bulletins", "objects", "nearby", "beacon", "settings", "statio
 # What a person would type in a field, by its id: a value the field takes (most take any words).
 TYPED = {
     r"set-station-call": "OH2TSU",
-    r"set-beacon-power_w|v-1-course|v-1-speed|set-map-radius_km|v-\d+-radius": "42",
+    r"set-radio-\d+-(power_w|antenna_height_m|antenna_gain_db)|v-1-course|v-1-speed|set-map-radius_km|v-\d+-radius": "42",
     r".*path": "WIDE1-1",
     r"mail-to": "someone@example.org",
     r"post-group": "TEST",

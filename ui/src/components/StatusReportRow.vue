@@ -2,7 +2,7 @@
 // Status report row under the Status choice of the My station tab: a StatusFold with the words
 // of lib/statusreport.ts. Behind the arrow: the current status, how often it is sent, the line
 // of each radio when several are on (`radios`), and whether a radio it goes on says its frequency when
-// the status is the radio's. Off in the warn colour in RX only. Send status now is SendRow.vue.
+// the status is the radio's. Off in the warn colour in RX only.
 import { computed } from "vue";
 import StatusFold from "@/components/StatusFold.vue";
 import { t } from "@/i18n";

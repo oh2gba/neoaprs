@@ -19,6 +19,7 @@ from neoaprs.config import KEYS
 from neoaprs.messagelog import MessageLog
 from neoaprs.migrations import SCHEMA_VERSION, open_database
 from neoaprs.ownlog import OwnLog
+from neoaprs.radiospec import live
 from neoaprs.store import DB_NAME
 from tests.support.storedb import sql, store_at
 
@@ -30,6 +31,13 @@ LARGE = [name for name in MANIFEST if name.startswith("large-")]
 # The settings a migration takes away for good (migration 12, neoaprs/migrationsteps12to21.py):
 # fixed numbers since, not settings
 TAKEN_AWAY = {"messages/attempts", "log/keep_days", "map/hide_after_min"}
+# The station's settings that became each radio's own (migration 52), by the radio's key
+TO_RADIOS = {
+    "beacon/power_w": "power_w",
+    "beacon/antenna_height_m": "antenna_height_m",
+    "beacon/antenna_gain_db": "antenna_gain_db",
+    "beacon/antenna_direction": "antenna_direction",
+}
 # The large database's whole opening, its migration included, on this machine (measured: see
 # docs/development.md); the app waits 60 s for the page, which is the limit on a shared CI runner
 LARGE_OPEN_SEC = 60.0 if os.environ.get("CI") else 20.0
@@ -73,13 +81,18 @@ async def test_a_releases_database_is_migrated_and_keeps_its_settings_radios_sta
     assert (await sql(store, "PRAGMA user_version"))[0][0] == SCHEMA_VERSION
 
     settings = await store.settings()
+    radios = {r.id: r for r in await store.radios()}
     for key, value in row["settings"].items():
         if key in TAKEN_AWAY:
             assert key not in KEYS, f"{key} is a setting again: it should be kept"
             continue
+        if key in TO_RADIOS:
+            assert key not in settings, f"{tag}: {key} is still the station's"
+            for radio in live(radios.values()):
+                assert radio.settings.get(TO_RADIOS[key]) == value, f"{tag}: radio {radio.id}'s {TO_RADIOS[key]}"
+            continue
         assert settings.get(key) == value, f"{tag}: {key} is {settings.get(key)!r}, was {value!r}"
 
-    radios = {r.id: r for r in await store.radios()}
     assert sorted(radios) == [r["id"] for r in row["radios"]], f"{tag}: the radios {sorted(radios)}"
     for put in row["radios"]:
         radio = radios[put["id"]]

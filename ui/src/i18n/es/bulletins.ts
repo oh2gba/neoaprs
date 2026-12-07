@@ -8,9 +8,6 @@ export const bulletins: Readonly<Record<keyof typeof en, Message>> = {
   "bulletins.section.nws": "Servicio meteorológico",
 
   "bulletins.empty": "No hay nada en el tablón.",
-  "bulletins.about_label": "Sobre los boletines",
-  "bulletins.about1": "Un boletín es un mensaje para todos, que se muestra en el tablón de cada estación.",
-  "bulletins.about2": "Úsalo para horarios de ruedas, eventos, avisos.",
   "bulletins.delete_title": "Eliminar (dejar de enviar)",
   "bulletins.delete_own": "Eliminar nuestro boletín {slot}",
   "bulletins.delete": "Eliminar el boletín {slot} de {sender}",
@@ -31,10 +28,6 @@ export const bulletins: Readonly<Record<keyof typeof en, Message>> = {
   "bulletins.text": "Texto",
   "bulletins.tip.hours": { one: "{n} hora", other: "{n} horas" },
   "bulletins.tip.days": { one: "{n} día", other: "{n} días" },
-  "bulletins.tip.kinds1":
-    "Un boletín y un anuncio los muestra cada estación que los escucha: un boletín para lo que importa ahora, un anuncio para lo que sigue siendo cierto durante días.",
-  "bulletins.tip.kinds2":
-    "Un boletín de grupo es para un solo grupo; cada estación lo muestra salvo que su operador haya elegido otros grupos.",
   "bulletins.tip.sent_for": "Cuánto tiempo se repite la publicación, contado desde su primer paquete.",
   "bulletins.tip.group1":
     "El nombre forma parte de la dirección, como en BLN3HAMS, así que cada estación escucha el boletín y lo muestra, salvo que su operador haya elegido otros grupos.",
@@ -42,5 +35,19 @@ export const bulletins: Readonly<Record<keyof typeof en, Message>> = {
   "bulletins.tip.text1": "Hasta {max} caracteres imprimibles, sin ninguno de {forbidden}.",
   "bulletins.tip.text_repeat":
     "Sale en un solo paquete de radio, repetido durante el tiempo elegido en Enviado durante.",
+  "bulletins.explain.board.title": "Un mensaje para todos",
+  "bulletins.explain.board.example": "Rueda 19:00",
+  "bulletins.explain.board.line1":
+    "Un boletín es un mensaje para todos. Aparece en el tablón de cada estación que lo oye.",
+  "bulletins.explain.board.line2": "Úsalo para horarios de ruedas, eventos y avisos.",
+  "bulletins.explain.board.picture":
+    "Tu estación {call} envía el boletín BLN1, y aparece en el tablón de cada estación que lo oye.",
+  "bulletins.explain.kind.title": "Boletín, anuncio, grupo",
+  "bulletins.explain.kind.line1":
+    "Un boletín es para lo que importa ahora, un anuncio para lo que sigue siendo cierto durante días. Ambos llegan a todos.",
+  "bulletins.explain.kind.line2":
+    "Un boletín de grupo lleva el nombre de un grupo. Las estaciones lo muestran salvo que su operador eligiera otros grupos.",
+  "bulletins.explain.kind.picture":
+    "Tu estación {call} envía BLN1 para un boletín, BLNA para un anuncio y BLN3HAMS para un boletín del grupo HAMS.",
   "bulletins.post": "Publicar",
 };

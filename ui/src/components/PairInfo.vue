@@ -1,35 +1,20 @@
 <script setup lang="ts">
-// The (i) of the Gateway group (the Repeating tab) that opens what the gateway does, with its scene
-// (PairPicture) between radios `first` and `second`: a packet with the station's call in its path
-// crosses to the other radio. The (i) is the notes' own button, without a hover text.
-import { ref } from "vue";
-import ExplainDialog from "@/components/ExplainDialog.vue";
+// The (i) of the Gateway group (the Repeating tab) that opens what the gateway does (ExplainInfo), with its scene
+// (PairPicture) between radios `first` and `second`: a packet with the station's call in its path crosses to the
+// other radio.
+import ExplainInfo from "@/components/ExplainInfo.vue";
 import PairPicture from "@/components/PairPicture.vue";
 import { t } from "@/i18n";
 
-const props = defineProps<{ first: string; second: string; call: string }>();
-const button = ref<HTMLButtonElement | null>(null);
-const open = ref(false);
-const crossing = (): string[] => [
-  t("settings.pair.explain.line1", { call: props.call }),
-  t("settings.pair.explain.line2"),
-];
+defineProps<{ first: string; second: string; call: string }>();
 </script>
 
 <template>
-  <button
-    ref="button"
-    type="button"
-    class="info-toggle"
-    :aria-expanded="open"
-    :aria-label="t('settings.pair.explain.about')"
-    @click="open = true"
-    v-text="'i'"
-  ></button>
-  <Teleport v-if="open" to="body">
-    <ExplainDialog :title="t('settings.pair.explain.heading')" :opener="button" @close="open = false">
-      <PairPicture :first="first" :second="second" :call="call" />
-      <p v-for="line in crossing()" :key="line">{{ line }}</p>
-    </ExplainDialog>
-  </Teleport>
+  <ExplainInfo
+    :label="t('settings.pair.explain.about')"
+    :title="t('settings.pair.explain.heading')"
+    :lines="[t('settings.pair.explain.line1', { call }), t('settings.pair.explain.line2')]"
+  >
+    <PairPicture :first="first" :second="second" :call="call" />
+  </ExplainInfo>
 </template>

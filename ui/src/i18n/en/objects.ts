@@ -15,10 +15,6 @@ export const objects = {
   "objects.none": "No objects.",
   "objects.list": "Objects",
   "objects.mine": "My objects",
-  "objects.about_label": "About objects",
-  "objects.about1":
-    "An object is a marker you put on the map for something that is not a station: a repeater, a meeting point, an event.",
-  "objects.about2": "Everyone near you sees it, as long as you send it.",
   "objects.edit_label": "Edit {name}",
   "objects.delete_title": "Delete (kill on the air)",
   "objects.delete_label": {
@@ -75,9 +71,6 @@ export const objects = {
   "objects.category.none": "None",
   "objects.category.other": "Other…",
   "objects.qru": "Local info",
-  "objects.qru_tip_label": "About local info",
-  "objects.qru_tip":
-    "Asks stations near you for their objects (APRS QRU): repeaters, events, places. Sent by radio only.",
   "objects.qru_ask": "Ask",
   "objects.qru_km": "km",
   "objects.qru_km_label": "Distance in km",
@@ -107,7 +100,6 @@ export const objects = {
   "objects.field.category_code": "Code",
   "objects.field.on_request": "Send only when asked",
   "objects.unit.deg": "deg",
-  "objects.form.cancel": "Cancel",
   "objects.form.save": "Save",
   "objects.form.add": "Add",
   "objects.form.need_place": "Choose a place first",
@@ -119,8 +111,24 @@ export const objects = {
   "objects.tip.category": "Give an object a category to offer it to stations that ask for local info.",
   "objects.tip.category_code":
     "Your own category: {max} letters or digits at most, not INFO or NEXT. Stations ask for it by this word.",
-  "objects.tip.on_request": "Not beaconed; sent only to a station that asks for local info.",
   "objects.sent_on": "Sent on radio {name}",
+  "objects.explain.add.title": "A marker you put on the map",
+  "objects.explain.add.line1":
+    "An object is a marker for something that is not a station: a repeater, a meeting point, an event.",
+  "objects.explain.add.line2": "Everyone near you sees it on their map for as long as your station sends it.",
+  "objects.explain.add.picture":
+    "Your station {call} sends the object REPEATER, and it shows on the map of the stations near you.",
+  "objects.explain.qru.title": "Ask what is around",
+  "objects.explain.qru.line1":
+    "One question goes out by radio. Stations that keep local info answer with the categories they have, such as repeaters.",
+  "objects.explain.qru.line2": "Press a category to get its objects; they show on the map and in {stations}.",
+  "objects.explain.qru.picture":
+    "Your station {call} sends INFO to QRU by radio; Q1CLB answers with its categories, such as RP2M, whose objects go on the map.",
+  "objects.explain.request.title": "Kept until someone asks",
+  "objects.explain.request.line1": "Your station keeps this object and does not send it on its own.",
+  "objects.explain.request.line2": "It goes out only when a station nearby asks for its category.",
+  "objects.explain.request.picture":
+    "Q1ABC asks QRU for RP2M by radio, and your station {call} answers with the object REPEATER, kept until then.",
 
   "objects.problem.name_chars": "No blank at either end, none of ! _ | ~",
   "objects.problem.at_most": "At most {max} characters",

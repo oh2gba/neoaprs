@@ -79,14 +79,15 @@ In the database each radio's own setting `radio/<id>/path` is the calls, `DIRECT
 
 All radios are equal: each thing the station sends of its own has its own radios.
 
-- Each has its own **Send on**, a tick for each radio that can send, beside the thing it sends:
+- Each has its own **Send on**, a list of the radios that can send, in the row of the button that sends it:
   - the beacon, under the Beacon choice of the My station tab ([beacon.md](beacon.md#the-beacon-on-several-radios));
   - the status report, under the Status choice of the same tab;
-  - Ask around, under Ask in the Nearby tab; Local info, under Ask in its box of the Objects tab;
+  - Ask around, before Ask in the Nearby tab; Local info, before Ask in its box of the Objects tab;
   - each object, in its form in the Objects tab ([objects.md](objects.md)); each bulletin, in the Post box of the Bulletins tab ([bulletins.md](bulletins.md)).
-- Email goes on one radio, chosen beside Check email in the Email tab ([email.md](email.md#which-radio)).
-- With one radio that can send on, everything goes on it, whatever is ticked, and no tick is shown.
-- With several, each thing goes on the radios ticked for it that are on, and on none while none of them is.
+- Where a thing may go on several radios at once (all but Ask around), the list ends with **All radios**. A choice of some radios but not all, kept from the ticks of earlier versions, is one entry named by its radios until you pick another.
+- Email goes on one way, chosen before Send, Check email or Add in the Email tab ([email.md](email.md#which-radio)).
+- With one radio that can send on, everything goes on it, whatever is chosen, and no list is shown.
+- With several, each thing goes on the radios chosen for it that are on, and on none while none of them is.
 - A radio you add or switch on stops nothing: what went on the radios that were on goes on there, and a new radio starts with its beacon alone. A new object or bulletin starts with the radios of the one you saved last.
 - A message to a call no radio heard, and a text to `CQ`, `ALL` or `QST`, go on the radio that can send whose box is highest in this group ([messages.md](messages.md#the-radio-of-a-message)).
 
@@ -94,7 +95,8 @@ All radios are equal: each thing the station sends of its own has its own radios
 
 Each radio has its own:
 
-- **beacon tick.** While several radios are on, **Send on** in the Beacon group of the My station tab has a tick for each of them ([beacon.md](beacon.md#the-beacon-on-several-radios)). The beacon goes out on every radio that is ticked.
+- **beacon choice.** While several radios are on, **Send on** in the Beacon group of the My station tab lists them ([beacon.md](beacon.md#the-beacon-on-several-radios)). The beacon goes out on the radios chosen.
+- **antenna.** Its power, height, gain and direction, its line under the Antenna heading of the My station tab, which its beacon carries as PHG ([beacon.md](beacon.md#power-height-and-gain-phg)).
 - **beacon interval in force.** The station has one interval; a radio that has a floor raises it to that floor. A fixed station's beacon on a Mercury or a LoRa radio goes every 30 minutes at the most often; a moving station's on a LoRa radio follows SmartBeaconing, as on a packet radio on VHF. A packet radio on VHF or UHF keeps the interval you chose; one on HF is held to 30 minutes as a Mercury radio is. Every timed send has a random pause: up to 30 seconds on a packet radio on VHF or UHF, up to 5 minutes on HF, Mercury and LoRa ([beacon.md](beacon.md#the-random-pause)).
 - **path.** Each radio that sends has its own **Path**, in its box ([above](#the-path)). The way to each station is learned for each radio apart ([messages.md](messages.md#how-the-path-of-a-message-is-chosen)).
   - On a Mercury radio a message or an ack to a station that was heard through a gateway goes back the way it came, by the gateway station's call and the digipeaters before it ([how](repeating.md#messages-and-their-answers)), unless you set a path for that station in its Path box; what is Radio only goes with `RFONLY` after the path ([Radio only](messages.md#radio-only)).

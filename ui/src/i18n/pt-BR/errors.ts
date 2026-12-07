@@ -123,7 +123,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.qru.too_soon": "cedo demais para outro pedido de info local: aguarde {seconds} s",
   "error.path.direct_alone": "{word} não é um digipeater: escrito sozinho, significa nenhum digipeater",
   "error.setting.comment_too_long":
-    "{length} caracteres são mais que os {limit} permitidos com a extensão PHG (apague beacon/power_w para não enviar)",
+    "{length} caracteres são mais que os {limit} permitidos com a extensão PHG (apague a potência de cada rádio para não enviar)",
   "error.setting.keying_model_no_ptt": "o {model} não pode ser chaveado pelo seu controle",
   "error.setting.keying_needs_control": "'{value}' precisa de um controle do rádio que chaveie assim",
   "error.setting.keying_on_cat_port": "{value} é a porta CAT do rádio e não pode chaveá-lo",

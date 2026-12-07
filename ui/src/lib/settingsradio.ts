@@ -50,6 +50,10 @@ const FIELD_WORDS: Readonly<Record<string, string>> = {
   sound_card: "mercury/sound_card",
   keying: "mercury/keying",
   tx_gain_db: "mercury/tx_gain_db",
+  power_w: "beacon/power_w",
+  antenna_height_m: "beacon/antenna_height_m",
+  antenna_gain_db: "beacon/antenna_gain_db",
+  antenna_direction: "beacon/antenna_direction",
 };
 
 /** Per-kind overrides of FIELD_WORDS: a LoRa board's address is a network address. */
@@ -67,10 +71,14 @@ const SEND_ON = ["beacon", "status", "ask", "local_info"];
 /** The radio's control: drawn as one group of its own, never as fields of the box. */
 const RIG_CONTROL = ["rig", "rig_port", "rig_speed", "rig_mode"];
 
-/** Radio fields not drawn as fields of Set-up: Send on ticks, path (its own row), digipeater, levels,
- * PSK Reporter, the control and the dial. */
+/** The radio's antenna: a line of the My station tab's Antenna (SettingsAntenna.vue). */
+const ANTENNA = ["power_w", "antenna_height_m", "antenna_gain_db", "antenna_direction"];
+
+/** Radio fields not drawn as fields of Set-up: Send on ticks, the antenna, path (its own row), digipeater,
+ * levels, PSK Reporter, the control and the dial. */
 const ELSEWHERE = [
   ...SEND_ON,
+  ...ANTENNA,
   "path",
   "digipeat",
   "tx_gain_db",
@@ -101,8 +109,8 @@ export const setupKeys = (radio: Pick<PageRadio, "id" | "type">): string[] => [
   ...["tx_gain_db", "tx_card", "rx_card", ...RIG_CONTROL].map((field) => `radio/${radio.id}/${field}`),
 ];
 
-/** Radio fields that are not in the box: Send on ticks and digipeater. */
-const NOT_BOXED = [...SEND_ON, "digipeat"];
+/** Radio fields that are not in the box: Send on ticks, the antenna and digipeater. */
+const NOT_BOXED = [...SEND_ON, ...ANTENNA, "digipeat"];
 
 /** Whether a key is a field in a radio's box in the Radio group. */
 export const boxedKey = (key: string): boolean => key.startsWith("radio/") && !NOT_BOXED.includes(fieldOfKey(key));

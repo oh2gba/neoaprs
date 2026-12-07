@@ -219,9 +219,24 @@ def test_the_dummy_lora_type_is_of_the_kind_lora_with_the_limits_and_the_choices
     assert (
         [f.key for f in t.fields]
         == [
-            f.key for f in kind_fields("lora") if f.key in ("beacon", "status", "ask", "local_info", "path", "digipeat")
+            f.key
+            for f in kind_fields("lora")
+            if f.key in ("beacon", "status", "ask", "local_info", "path", "digipeat")
+            or f.key.startswith("antenna_")
+            or f.key == "power_w"
         ]
-        == ["beacon", "status", "ask", "local_info", "path", "digipeat"]
+        == [
+            "beacon",
+            "status",
+            "ask",
+            "local_info",
+            "power_w",
+            "antenna_height_m",
+            "antenna_gain_db",
+            "antenna_direction",
+            "path",
+            "digipeat",
+        ]
     ), "its digipeater to turn on, as a real board's"
     assert (
         t.recommended_path == recommended_path("lora") == recommended_path("lora", slow=True) == "WIDE1-1"

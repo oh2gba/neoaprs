@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.42.0
+
+- UI fixes.
+- **My station:** power, height, gain and direction of the antenna for each radio.
+- **Send on:** one list of radios beside the button, the same on every tab; an object can be put on a radio of your choice.
+- **Help:** a picture behind every (i) of E-mail, Nearby, Bulletins and Objects.
+- **Stations, Packets:** start typing and it goes to the search field.
+- **Sked:** the word Connected says where it is connected, or why not.
+- **Neo:** its (i) says who writes the answers and what goes with a line.
 - **Internet:** the update check, Sked and Neo no longer run out of time where IPv6 does not get through.
 
 ## 0.41.0

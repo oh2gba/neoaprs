@@ -151,16 +151,9 @@
   outline-offset: -1px;
 }
 /* Local info (QRU) in the Objects tab, the last group box, styled like the Settings groups: the
-   legend, the Ask button with the distance field in one row, then a row per server that
-   answered: its call, its groups as tags in their own column, and under them how many objects
-   it sent and how many arrived (warn colour with Ask again when fewer) */
-.qru-ask {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 2px 0 6px;
-}
+   legend, the distance field, Send on and Ask in one row (SendOnRow.vue), then a row per server
+   that answered: its call, its groups as tags in their own column, and under them how many
+   objects it sent and how many arrived (warn colour with Ask again when fewer) */
 .qru-km {
   flex: none;
   width: 6.5em;

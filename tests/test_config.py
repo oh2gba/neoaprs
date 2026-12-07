@@ -7,6 +7,7 @@ from dataclasses import fields, replace
 
 import pytest
 
+from neoaprs import radioedits
 from neoaprs.clock import utc
 from neoaprs.config import (
     BY_KEY,
@@ -21,6 +22,7 @@ from neoaprs.config import (
     SETTINGS,
     STATION_KEYS,
     Config,
+    SettingError,
     radios_from_flat,
 )
 from neoaprs.cli.radiosettings import SHOWN_KEYS, in_force, shown_settings
@@ -59,10 +61,6 @@ def test_the_defaults_are_the_ones_of_the_brief() -> None:
         "station/symbol_code": "-",
         "station/comment": "NeoAPRS",
         "station/status": "",
-        "beacon/power_w": "",
-        "beacon/antenna_height_m": "0",
-        "beacon/antenna_gain_db": "0",
-        "beacon/antenna_direction": "omni",
         "web/network": "false",
         "web/key": "",
         "web/https": "false",
@@ -173,10 +171,6 @@ def test_nothing_in_the_database_is_the_defaults_and_what_is_written_is_read_bac
         station_symbol_code=">",
         station_comment="mobile",
         station_status="On the road, QRV 145.500",
-        beacon_power_w=5,
-        beacon_antenna_height_m=12,
-        beacon_antenna_gain_db=3,
-        beacon_antenna_direction="NW",
         web_network=True,
         web_key="k7m2-x9pq-4hrt",
         web_https=True,
@@ -259,18 +253,6 @@ def test_a_call_is_checked_and_written_in_capitals() -> None:
         ("beacon/path", "WIDE1-1,TOOLONGCALL"),
         ("beacon/path", "A,B,C,D,E,F,G,H,I"),
         ("beacon/path", "WIDE1-16"),
-        ("beacon/power_w", "-1"),
-        ("beacon/power_w", "10000"),
-        ("beacon/power_w", "lots"),
-        ("beacon/antenna_height_m", "-1"),
-        ("beacon/antenna_height_m", "10000"),
-        ("beacon/antenna_height_m", "tall"),
-        ("beacon/antenna_gain_db", "10"),
-        ("beacon/antenna_gain_db", "-1"),
-        ("beacon/antenna_gain_db", "3.5"),
-        ("beacon/antenna_direction", "up"),
-        ("beacon/antenna_direction", "NNE"),
-        ("beacon/antenna_direction", ""),
         ("update/url", ""),
         ("update/url", "ftp://example.org/v.php"),
         ("update/url", "https://"),
@@ -426,21 +408,34 @@ def test_the_comment_and_the_status_texts_refuse_the_tnc_switch_characters_and_a
         Config.check(key, text)
 
 
+def powered(config: Config, power: str = "5", *ids: int) -> Config:
+    """The settings with this power on the radios `ids` (all if none)."""
+    return replace(
+        config,
+        radios=tuple(
+            replace(spec, settings={**spec.settings, "power_w": power}) if not ids or spec.id in ids else spec
+            for spec in config.radios
+        ),
+    )
+
+
 def test_the_comment_limit_is_what_the_beacon_will_send() -> None:
     assert (MAX_COMMENT, MAX_COMMENT_PHG) == (43, 36)
-    assert [Config(**kw).comment_limit for kw in ({}, {"beacon_power_w": 5})] == [43, 36]
+    assert [c.comment_limit for c in (DEFAULTS, powered(DEFAULTS), powered(DEFAULTS, "5", HF_ID))] == [43, 36, 36], (
+        "a power on any radio there is, on or off, puts PHG in its beacon"
+    )
+    assert powered(DEFAULTS, "0").comment_limit == 36 and powered(DEFAULTS, "").comment_limit == 43
     assert Config(station_comment="x" * 43).comment_problem() == ""
-    assert "36 allowed with the PHG" in Config(station_comment="x" * 37, beacon_power_w=1).comment_problem()
+    assert "36 allowed with the PHG" in powered(Config(station_comment="x" * 37), "1").comment_problem()
+    gone = replace(DEFAULTS, radios=(DEFAULTS.radios[0], replace(DEFAULTS.radios[1], removed_at=utc(2026, 12, 1))))
+    assert powered(gone, "5", HF_ID).comment_limit == 43, "a removed radio sends nothing"
 
 
 def test_a_save_checks_the_comment_against_the_settings_it_is_saved_with() -> None:
     base = Config(station_comment="x" * 43)
-    with pytest.raises(ValueError, match=r"station/comment: 43 characters is more than the 36"):
-        Config.checked(base, {"beacon/power_w": "5"})
-    assert Config.checked(base, {"beacon/power_w": "5", "station/comment": "y" * 36}).comment_limit == 36
     with pytest.raises(ValueError, match="station/comment: 37 characters"):
-        Config.checked(Config(beacon_power_w=5), {"station/comment": "z" * 37})
-    assert Config.checked(replace(base, beacon_power_w=5), {"web/port": "8000"}).web_port == 8000, (
+        Config.checked(powered(DEFAULTS), {"station/comment": "z" * 37})
+    assert Config.checked(powered(base), {"web/port": "8000"}).web_port == 8000, (
         "a setting that does not touch the comment is not held up by it"
     )
     with pytest.raises(ValueError, match="station/status: 56 characters"):
@@ -497,38 +492,38 @@ def test_the_beacon_is_off_or_every_20_minutes_or_more_and_the_status_every_15_a
     assert Config.from_data({"beacon/interval_min": "x"}).beacon_interval_min == 0
 
 
-def test_the_power_of_the_phg_is_a_number_or_nothing() -> None:
-    assert DEFAULTS.beacon_power_w is None and DEFAULTS.to_data()["beacon/power_w"] == ""
-    assert (
-        Config.check("beacon/power_w", "") == ""
-        and Config.check("beacon/power_w", "  ") == ""
-        and Config.check("beacon/power_w", " 5 ") == "5"
-        and Config.check("beacon/power_w", "0") == "0"
-    )
-    assert (
-        Config.from_data({"beacon/power_w": ""}).beacon_power_w is None
-        and Config.from_data({"beacon/power_w": "0"}).beacon_power_w == 0
-    )
-    assert Config.from_data(Config(beacon_power_w=None).to_data()) == Config(beacon_power_w=None)
-
-
-def test_the_direction_of_the_antenna_is_omni_or_a_point_of_the_compass_written_the_same_way_every_time() -> None:
+def test_the_antenna_is_each_radios_own_and_the_station_keys_of_before_are_gone() -> None:
+    spec = DEFAULTS.radios[0]
+    assert (spec.value("power_w"), spec.value("antenna_height_m"), spec.value("antenna_gain_db")) == (None, 0, 0)
+    assert spec.value("antenna_direction") == "omni"
+    assert [Config.check_radio(spec, "power_w", t) for t in ("", "  ", " 5 ", "0")] == ["", "", "5", "0"]
     assert [
-        Config.check("beacon/antenna_direction", t)
+        Config.check_radio(spec, "antenna_direction", t)
         for t in ("omni", "OMNI", " Omni ", "n", "ne", "E", "se", "s", "sw", "W", "nw")
     ] == ["omni"] * 3 + ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-    with pytest.raises(ValueError, match="omni or one of N NE E SE S SW W NW"):
-        Config.check("beacon/antenna_direction", "NNW")
-
-
-def test_the_antenna_settings_come_with_the_beacons_in_the_order_the_page_lists_them() -> None:
-    keys = list(KEYS)
-    assert keys[keys.index("station/status") + 1 : keys.index("station/status") + 5] == [
-        "beacon/power_w",
-        "beacon/antenna_height_m",
-        "beacon/antenna_gain_db",
-        "beacon/antenna_direction",
-    ]
+    for key, text in (
+        ("power_w", "-1"),
+        ("power_w", "10000"),
+        ("power_w", "lots"),
+        ("antenna_height_m", "-1"),
+        ("antenna_height_m", "10000"),
+        ("antenna_height_m", "tall"),
+        ("antenna_gain_db", "10"),
+        ("antenna_gain_db", "-1"),
+        ("antenna_gain_db", "3.5"),
+        ("antenna_direction", "up"),
+        ("antenna_direction", "NNE"),
+        ("antenna_direction", ""),
+    ):
+        with pytest.raises(ValueError, match=f"radio/1/{key}"):
+            Config.check_radio(spec, key, text)
+    old = ("beacon/power_w", "beacon/antenna_height_m", "beacon/antenna_gain_db", "beacon/antenna_direction")
+    assert [spec.rtype.field(key.split("/")[1]).range for key in old[:3]] == [RANGES[key] for key in old[:3]], (  # type: ignore[union-attr]
+        "the page checks and words each radio's antenna by the names of before"
+    )
+    assert not set(old) & set(KEYS) and Config.from_data({key: "5" for key in old}) == DEFAULTS
+    with pytest.raises(ValueError, match="beacon/power_w: no such setting"):
+        Config.check("beacon/power_w", "5")
 
 
 def test_the_tocall_the_position_format_are_not_settings_and_what_an_older_database_stored_for_them_is_ignored() -> (
@@ -1168,3 +1163,31 @@ def test_the_call_from_before_the_radios_were_rows_reads_the_two_radios_from_the
         "serial/baud: 12 is not between 300 and 921600; the default (empty) is used"
     ], "a wrong flat value is told with its flat key and is the default"
     assert Config.from_data(config.to_data()) == config and Config.from_data(rows, radios=None) == config
+
+
+def test_one_rule_holds_the_comment_to_36_a_radio_there_with_a_power_on_or_off_of_any_type() -> None:
+    off = replace(DEFAULTS, radios=tuple(replace(s, enabled=s.id == HF_ID) for s in DEFAULTS.radios))
+    assert powered(off, "25", FM_ID).comment_limit == 36, "a radio switched off keeps its power, and the limit"
+    listening = replace(
+        DEFAULTS, radios=tuple(replace(s, type="tnc-text") if s.id == FM_ID else s for s in DEFAULTS.radios)
+    )
+    assert powered(listening, "25", FM_ID).comment_limit == 36, "a receive-only iGate's position carries PHG too"
+
+
+def test_a_type_change_and_back_never_lets_a_comment_too_long_for_the_power_be_saved() -> None:
+    kiss = powered(
+        replace(
+            DEFAULTS,
+            radios=tuple(replace(s, type="kiss") if s.id == FM_ID else s for s in DEFAULTS.radios),
+            station_comment="x" * 30,
+        ),
+        "25",
+        FM_ID,
+    )
+    listening = radioedits.put(kiss, radioedits.changed_radio(kiss, FM_ID, {"type": "tnc-text"}))
+    assert listening.comment_limit == 36
+    with pytest.raises(SettingError) as refused:
+        Config.checked(listening, {"station/comment": "y" * 40})
+    assert refused.value.code == "setting.comment_too_long"
+    back = radioedits.put(listening, radioedits.changed_radio(listening, FM_ID, {"type": "kiss"}))
+    assert back.comment_refusal() is None

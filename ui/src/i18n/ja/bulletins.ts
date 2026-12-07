@@ -9,9 +9,6 @@ export const bulletins: Record<keyof typeof source, Message> = {
   "bulletins.section.nws": "気象機関",
 
   "bulletins.empty": "掲示板は空です。",
-  "bulletins.about_label": "掲示について",
-  "bulletins.about1": "掲示は全員宛てのメッセージで、すべての局の掲示板に表示されます。",
-  "bulletins.about2": "ネットの時間、イベント、警告などに使います。",
   "bulletins.delete_title": "削除(送信を停止)",
   "bulletins.delete_own": "自局の掲示 {slot} を削除",
   "bulletins.delete": "{sender}の掲示 {slot} を削除",
@@ -32,15 +29,23 @@ export const bulletins: Record<keyof typeof source, Message> = {
   "bulletins.text": "本文",
   "bulletins.tip.hours": { other: "{n}時間" },
   "bulletins.tip.days": { other: "{n}日間" },
-  "bulletins.tip.kinds1":
-    "掲示とお知らせは、受信したすべての局が表示します。掲示はいま大事なこと、お知らせは何日も変わらないことに使います。",
-  "bulletins.tip.kinds2":
-    "グループ掲示は1つのグループ向けで、運用者が他のグループを選んでいない限り、すべての局が表示します。",
   "bulletins.tip.sent_for": "最初のパケットから数えて、掲示を繰り返し送る期間です。",
   "bulletins.tip.group1":
     "名前は宛先の一部で(BLN3HAMS のように)、すべての局が掲示を受信して表示します。運用者が他のグループを選んでいる場合は表示されません。",
   "bulletins.tip.group2": "NeoAPRS は受信したすべてのグループの掲示を、グループ宛てに表示します。",
   "bulletins.tip.text1": "最大{max}文字、印字できる文字で、{forbidden}は使えません。",
   "bulletins.tip.text_repeat": "無線の1パケットで送信され、「送信期間」で選んだ時間のあいだ繰り返されます。",
+  "bulletins.explain.board.title": "全員へのメッセージ",
+  "bulletins.explain.board.example": "19:00 からネット",
+  "bulletins.explain.board.line1": "掲示は全員宛ての1通のメッセージです。受信したすべての局の掲示板に表示されます。",
+  "bulletins.explain.board.line2": "ネットの時間、イベント、警告などに使います。",
+  "bulletins.explain.board.picture": "自局 {call} が掲示 BLN1 を送ると、受信したすべての局の掲示板に表示されます。",
+  "bulletins.explain.kind.title": "掲示、お知らせ、グループ",
+  "bulletins.explain.kind.line1":
+    "掲示はいま大事なこと、お知らせは何日も変わらないことに使います。どちらも全員に届きます。",
+  "bulletins.explain.kind.line2":
+    "グループ掲示にはグループ名が付きます。運用者が他のグループを選んでいない限り、各局に表示されます。",
+  "bulletins.explain.kind.picture":
+    "自局 {call} は、掲示を BLN1、お知らせを BLNA、グループ HAMS 宛ての掲示を BLN3HAMS として送ります。",
   "bulletins.post": "掲示",
 };

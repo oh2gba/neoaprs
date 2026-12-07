@@ -8,6 +8,7 @@ import type { Command, OwnObjectRow, RadioRow } from "@/protocol/protocol";
 import { cssRule } from "@/test/css";
 import { fakeDaemon, ofRadios, tell, withDaemon, type Given } from "@/test/context";
 import { ownObject, radioRow, radiosTopic, status } from "@/test/fixtures";
+import { sendOnList } from "@/test/sendon";
 
 /** The form with a place picked (60.17, 24.94), unless `placed` is false: a new object has none
  * to start with. */
@@ -24,7 +25,7 @@ function form(rows: OwnObjectRow[] = [], placed = true, receiveOnly = false) {
     global: withDaemon(fakeDaemon({ fallbackPath: "WIDE1-1,WIDE2-1", receiveOnly })),
   });
   const field = (label: string) =>
-    wrapper.findAll(".field:not(.location-field)").find((f) => f.find("label").text() === label);
+    wrapper.findAll(".field:not(.location-field):not(.sendon-row)").find((f) => f.find("label").text() === label);
   const input = (label: string) => field(label)?.find<HTMLInputElement>("input");
   /** The entry under the place (latitude, longitude, locator), opened by a click on the place. */
   const entry = async () => {
@@ -78,10 +79,8 @@ describe("ObjectForm", () => {
     await wrapper.find("form").trigger("submit");
   });
 
-  it("clears the whole form of a new object with Cancel, and puts the symbol back", async () => {
+  it("clears the whole form of a new object as Esc does (it has no Cancel), and puts the symbol back", async () => {
     const { wrapper, input, field, view } = form([], false);
-    const cancel = () => wrapper.findAll("button").find((b) => b.text() === "Cancel");
-    expect(cancel()?.attributes("disabled")).toBeDefined();
     await input("Name")?.setValue("MARK");
     await input("Comment")?.setValue("typed");
     await input("Speed")?.setValue("40");
@@ -92,26 +91,25 @@ describe("ObjectForm", () => {
       ?.trigger("click");
     view.place(61, 25);
     await wrapper.vm.$nextTick();
-    expect(cancel()?.attributes("disabled")).toBeUndefined();
-    await cancel()?.trigger("click");
+    view.cancel();
+    await wrapper.vm.$nextTick();
     expect(view.draft).toMatchObject({ name: "", comment: "", speed: "", lat: "", lon: "", symbol: "/r" });
     expect(["Name", "Comment", "Speed"].map((label) => input(label)?.element.value)).toEqual(["", "", ""]);
     expect(wrapper.find(".location-place").text()).toBe("Not set");
     expect(field("Symbol")?.find(".symbolfield-name").text()).toBe("Antenna");
-    expect(cancel()?.attributes("disabled")).toBeDefined();
   });
 
-  it("drops the unsaved changes of an object being changed with Cancel, and leaves the form as a new one", async () => {
+  it("drops the unsaved changes of an object being changed as Esc does, and leaves the form as a new one", async () => {
     const { wrapper, input, view, sent } = form(
       [ownObject("LEADER", { comment: "Rescue 1", qru_group: "NET" })],
       false,
     );
-    const cancel = () => wrapper.findAll("button").find((b) => b.text() === "Cancel");
     view.edit("LEADER");
     await wrapper.vm.$nextTick();
     expect(input("Name")?.element.value).toBe("LEADER");
     await input("Comment")?.setValue("changed");
-    await cancel()?.trigger("click");
+    view.cancel();
+    await wrapper.vm.$nextTick();
     expect(view.editing).toBeNull();
     expect(input("Name")?.element.value).toBe("");
     expect(input("Comment")?.element.value).toBe("");
@@ -120,7 +118,7 @@ describe("ObjectForm", () => {
     expect(sent).toEqual([]);
   });
 
-  it("has Add, off until the draft is ready, for a new object, and Save for the one that is selected, and a plain Cancel beside it", async () => {
+  it("has Add, off until the draft is ready, for a new object, and Save for the one that is selected, and no Cancel", async () => {
     const { wrapper, input, view } = form([ownObject("LEADER")]);
     const main = wrapper.find<HTMLButtonElement>("button[type='submit']");
     expect(main.text()).toBe("Add");
@@ -128,13 +126,12 @@ describe("ObjectForm", () => {
     expect(main.element.disabled).toBe(true);
     await input("Name")?.setValue("MARK");
     expect(main.element.disabled).toBe(false);
-    const cancel = wrapper.findAll("button").find((b) => b.text() === "Cancel");
-    expect(cancel?.classes()).not.toContain("primary");
-    expect(cancel?.element.nextElementSibling).toBe(main.element);
+    expect(wrapper.findAll("button").some((b) => b.text() === "Cancel")).toBe(false);
     view.edit("LEADER");
     await wrapper.vm.$nextTick();
     expect(main.text()).toBe("Save");
     expect(main.classes()).toContain("primary");
+    expect(wrapper.findAll("button").some((b) => b.text() === "Cancel")).toBe(false);
     expect(wrapper.find("form").attributes("aria-label")).toBe("Edit LEADER");
     view.cancel();
     await wrapper.vm.$nextTick();
@@ -200,9 +197,9 @@ describe("ObjectForm", () => {
     expect(field("Name")?.classes()).toContain("invalid");
   });
 
-  it("counts the characters the comment has left beside the buttons, fewer behind a course or a speed", async () => {
+  it("counts the characters the comment has left at the end of the row of Add, fewer behind a course or a speed", async () => {
     const { wrapper, input, field } = form();
-    const counter = () => wrapper.find(".composebar-foot .compose-left");
+    const counter = () => wrapper.find(".sendon-row .sendon-act > .compose-left");
     expect(counter().text()).toBe("43 left");
     expect(field("Comment")?.find(".compose-left").exists()).toBe(false);
     await input("Comment")?.setValue("Rescue 1");
@@ -545,26 +542,6 @@ describe("ObjectForm", () => {
     });
   });
 
-  it("has Cancel off while nothing is selected or typed, and with it leaves the selection, clears the form and sends nothing", async () => {
-    const { wrapper, view, sent, input } = form([ownObject("LEADER", { comment: "Rescue 1" })], false);
-    const cancel = () => wrapper.findAll<HTMLButtonElement>("button").find((b) => b.text() === "Cancel");
-    expect(cancel()?.element.disabled).toBe(true);
-    view.edit("LEADER");
-    await wrapper.vm.$nextTick();
-    expect(cancel()?.element.disabled).toBe(false);
-    await input("Comment")?.setValue("Changed");
-    await cancel()?.trigger("click");
-    expect(view.editing).toBeNull();
-    expect(view.dirty).toBe(false);
-    expect(input("Name")?.element.value).toBe("");
-    expect(input("Comment")?.element.value).toBe("");
-    expect(input("Name")?.attributes("readonly")).toBeUndefined();
-    expect(cancel()?.element.disabled).toBe(true);
-    await input("Name")?.setValue("NEW");
-    expect(cancel()?.element.disabled).toBe(false);
-    expect(sent).toEqual([]);
-  });
-
   it("steps the course and the speed with Up and Down, by one, with Shift by ten", async () => {
     const { input, view } = form();
     const course = input("Course")!;
@@ -601,25 +578,10 @@ describe("Send on, the radios of an object", () => {
       ...given,
     });
     const wrapper = mount(ObjectForm, { props: { form: view }, global: withDaemon(daemon) });
-    const field = (label: string) =>
-      wrapper.findAll(".field:not(.location-field)").find((f) => f.find("label, .field-label").text() === label);
-    const sendOn = () => wrapper.find(".field.send-on");
-    const ticks = () =>
-      sendOn()
-        .findAll("label.check")
-        .map((tick) => {
-          const box = tick.find<HTMLInputElement>("input[type='checkbox']").element;
-          return [tick.text(), box.checked, box.disabled];
-        });
-    const tick = (name: string) =>
-      sendOn()
-        .findAll("label.check")
-        .find((t) => t.text() === name)
-        ?.find("input")
-        .trigger("change");
+    const sendOn = () => wrapper.find(".sendon-row");
     const advanced = () =>
       wrapper.findAll<HTMLDetailsElement>("details").find((d) => d.find("summary").text() === "Advanced");
-    return { wrapper, view, sent, field, sendOn, ticks, tick, advanced, daemon };
+    return { wrapper, view, sent, sendOn, list: sendOnList(wrapper), advanced, daemon };
   };
   const FM = radioRow(1, "kenwood-tnc2");
   const HF = radioRow(2, "mercury");
@@ -632,11 +594,12 @@ describe("Send on, the radios of an object", () => {
     radioRow(6, "mercury", { name: "40m", number: 2 }),
   ];
 
-  it("is not there with one radio on, whichever it is, and a new object goes on that radio", async () => {
+  it("has no list with one radio on, whichever it is, Add alone in the last row, and a new object goes on that radio", async () => {
     for (const rows of [[FM], [FM, { ...HF, enabled: false }], [{ ...FM, enabled: false }, HF]]) {
-      const { sendOn, wrapper, sent } = withRadios(ofRadios(...rows));
-      expect(sendOn().exists()).toBe(false);
+      const { list, wrapper, sent, sendOn } = withRadios(ofRadios(...rows));
+      expect(list.shown()).toBe(false);
       expect(wrapper.text()).not.toContain("Send on");
+      expect(sendOn().find(".sendon-pair").element.firstElementChild?.textContent?.trim()).toBe("Add");
       await wrapper.find("form").trigger("submit");
       expect(sent.at(-1)).toMatchObject({
         cmd: "object_set",
@@ -646,23 +609,21 @@ describe("Send on, the radios of an object", () => {
     }
   });
 
-  it("is the first row of Advanced while several radios are on: a tick for each by its name, a new object ticked as the object saved last, the one tick greyed as the last", () => {
-    const { sendOn, ticks, advanced } = withRadios(ofRadios(FM, HF));
-    expect(sendOn().find(".field-label").text()).toBe("Send on");
-    expect(sendOn().attributes("role")).toBe("group");
-    expect(ticks()).toEqual([
-      ["Packet", true, true],
-      ["Mercury", false, false],
-    ]);
+  it("is the last row of the form while several radios are on, outside the folds: each radio by its name and All radios, a new object as the object saved last, Add right after the list", () => {
+    const { wrapper, sendOn, list, advanced } = withRadios(ofRadios(FM, HF));
+    expect(sendOn().find("label.field-label").text()).toBe("Send on");
+    expect(wrapper.find(".composebar-fields").element.lastElementChild).toBe(sendOn().element);
+    expect(sendOn().element.closest("details")).toBeNull();
+    expect(list.names()).toEqual(["Packet", "Mercury", "All radios"]);
+    expect(list.chosen()).toBe("Packet");
+    expect(list.list().element.nextElementSibling?.textContent?.trim()).toBe("Add");
+    expect(wrapper.find("input[type='checkbox']").exists()).toBe(false);
     expect(
       advanced()
         ?.findAll(".field")
-        .map((f) => f.find("label, .field-label").text()),
-    ).toEqual(["Send on", "Category"]);
-    expect(advanced()?.element.open).toBe(false); // (the ticks a new object has)
-    expect(sendOn().find(".info-toggle").exists(), "the row of the Beacon group's Send on: no (i) of its own").toBe(
-      false,
-    );
+        .map((f) => f.find("label").text()),
+    ).toEqual(["Category"]);
+    expect(sendOn().find(".info-toggle").exists()).toBe(false);
   });
 
   it("sends nothing while the station has no radio, though the daemon names a radio for a new object", async () => {
@@ -674,130 +635,105 @@ describe("Send on, the radios of an object", () => {
     }
   });
 
-  it("ticks a new object as the object saved last, which the daemon names, first box or not", () => {
-    const { ticks } = withRadios(ofRadios(FM, HF), [], { status: status({ new_object_radios: [2] }) });
-    expect(ticks()).toEqual([
-      ["Packet", false, false],
-      ["Mercury", true, true],
-    ]);
+  it("starts a new object as the object saved last, which the daemon names, first box or not, all radios too", () => {
+    expect(withRadios(ofRadios(FM, HF), [], { status: status({ new_object_radios: [2] }) }).list.chosen()).toBe(
+      "Mercury",
+    );
+    expect(withRadios(ofRadios(FM, HF), [], { status: status({ new_object_radios: [1, 2] }) }).list.chosen()).toBe(
+      "All radios",
+    );
   });
 
-  it("sends the radios ticked and greys the last tick that is left", async () => {
-    const { wrapper, sent, ticks, tick, view } = withRadios(ofRadios(FM, HF));
-    await tick("Mercury");
-    expect(ticks()).toEqual([
-      ["Packet", true, false],
-      ["Mercury", true, false],
-    ]);
-    await tick("Packet");
-    expect(ticks()).toEqual([
-      ["Packet", false, false],
-      ["Mercury", true, true],
-    ]);
+  it("sends the radio chosen, or all of them", async () => {
+    const { wrapper, sent, list, view } = withRadios(ofRadios(FM, HF));
+    await list.pick("Mercury");
+    expect(list.chosen()).toBe("Mercury");
     await wrapper.find("form").trigger("submit");
     expect(sent.at(-1)).toMatchObject({ cmd: "object_set", name: "MARK", radios: [2] });
     expect(sent.at(-1)).not.toHaveProperty("path");
     expect(view.draft.radios).toEqual([2]);
-    await tick("Packet");
+    await list.pick("All radios");
     await wrapper.find("form").trigger("submit");
     expect(sent.at(-1)).toMatchObject({ radios: [1, 2] });
   });
 
-  it("opens Advanced for an object being changed whose radios differ from those a new object has, with its ticks; a radio of its own that is off is kept and not shown", async () => {
+  it("shows an object being changed on its own radios; one stored on some radios but not all keeps them as an entry of its own, and a radio of its own that is off is kept and not listed", async () => {
     const rows = [
       ownObject("FAR", { radios: [2] }),
-      ownObject("NEAR", { radios: [1] }),
       ownObject("WIDE", { radios: [1, 3] }),
+      ownObject("PAIR", { radios: [1, 2] }),
     ];
-    const { wrapper, view, ticks, advanced, tick, sent } = withRadios(
-      ofRadios(FM, HF, radioRow(3, "kiss", { number: 2, enabled: false })),
-      rows,
-    );
+    const three = [FM, HF, radioRow(3, "kiss", { number: 2 })];
+    const { wrapper, view, list, daemon, advanced } = withRadios(ofRadios(...three), rows);
     view.edit("FAR");
     await wrapper.vm.$nextTick();
-    expect(ticks()).toEqual([
-      ["Packet", false, false],
-      ["Mercury", true, true],
-    ]);
-    expect(advanced()?.element.open).toBe(true);
-    view.edit("NEAR");
-    await wrapper.vm.$nextTick();
+    expect(list.chosen()).toBe("Mercury");
     expect(advanced()?.element.open).toBe(false);
     view.edit("WIDE");
     await wrapper.vm.$nextTick();
-    expect(ticks()).toEqual([
-      ["Packet", true, true],
-      ["Mercury", false, false],
-    ]);
-    await tick("Mercury");
-    await wrapper.find("form").trigger("submit");
-    expect(sent.at(-1)).toMatchObject({ name: "WIDE", radios: [1, 2, 3] });
+    expect(list.names()).toEqual(["Packet", "Mercury", "Packet 2", "Packet and Packet 2", "All radios"]);
+    expect(list.chosen()).toBe("Packet and Packet 2");
+    expect(view.draft.radios).toEqual([1, 3]); // (kept as it is on Save)
+    view.edit("PAIR");
+    await wrapper.vm.$nextTick();
+    await tell(daemon, { radios: radiosTopic(FM, HF, { ...radioRow(3, "kiss", { number: 2 }), enabled: false }) });
+    expect(list.chosen()).toBe("Packet and Mercury"); // (radio 3 is off, and not in the set: not all radios)
+    expect(view.draft.radios).toEqual([1, 2]);
+    await list.pick("All radios");
+    expect(view.draft.radios).toEqual([1, 2, 3]); // (the switched-off radio too)
+    expect(list.chosen()).toBe("All radios");
   });
 
-  it("opens Advanced by itself for an object being changed whose ticks differ from those of the object saved last, also where that one had two", async () => {
-    const rows = [ownObject("BOTH", { radios: [1, 2] }), ownObject("ONE", { radios: [2] })];
-    const { wrapper, view, advanced } = withRadios(ofRadios(FM, HF), rows, {
-      status: status({ new_object_radios: [1, 2] }),
-    });
-    expect(advanced()?.element.open).toBe(false);
-    view.edit("BOTH");
+  it("counts a pick as typed only while it puts other radios in force than the draft had: picking it back leaves nothing typed", async () => {
+    const { wrapper, view, list } = withRadios(ofRadios(FM, HF), [ownObject("NEAR", { radios: [1] })]);
+    view.cancel();
     await wrapper.vm.$nextTick();
-    expect(advanced()?.element.open).toBe(false);
-    view.edit("ONE");
+    expect(view.typed).toBe(false);
+    await list.pick("Mercury");
+    expect(view.typed).toBe(true);
+    await list.pick("Packet"); // (the radio a new object starts with)
+    expect(view.typed).toBe(false);
+    view.edit("NEAR");
     await wrapper.vm.$nextTick();
-    expect(advanced()?.element.open).toBe(true);
+    await list.pick("All radios");
+    expect(view.typed).toBe(true);
+    await list.pick("Packet");
+    expect(view.typed).toBe(false);
   });
 
-  it("shows no tick ticked and none greyed for an object none of whose radios is on, keeps it as it is on Save, and sends the radio ticked once one is", async () => {
+  it("shows no radio chosen for an object none of whose radios is on, keeps it as it is on Save, and sends the radio chosen once one is", async () => {
     const rows = [ownObject("GONE", { radios: [3] })];
-    const { wrapper, view, ticks, tick, advanced, sent } = withRadios(
+    const { wrapper, view, list, sent } = withRadios(
       ofRadios(FM, HF, radioRow(3, "kiss", { number: 2, enabled: false })),
       rows,
     );
     view.edit("GONE");
     await wrapper.vm.$nextTick();
-    expect(ticks()).toEqual([
-      ["Packet", false, false],
-      ["Mercury", false, false],
-    ]);
-    expect(advanced()?.element.open).toBe(true);
-    await tick("Mercury");
-    expect(ticks()).toEqual([
-      ["Packet", false, false],
-      ["Mercury", true, true],
-    ]);
+    expect(list.chosen()).toBe("Choose");
+    await list.pick("Mercury");
+    expect(list.chosen()).toBe("Mercury");
     await wrapper.find("form").trigger("submit");
     expect(sent.at(-1)).toMatchObject({ name: "GONE", radios: [2] });
   });
 
-  it("follows the radios as they are turned on and off: the ticks come and go, and the form's own ticks stay", async () => {
-    const { daemon, sendOn, ticks, tick, view } = withRadios(ofRadios(FM, HF));
-    await tick("Mercury");
+  it("follows the radios as they are turned on and off: the list comes and goes, and the form's own choice stays", async () => {
+    const { daemon, list, view } = withRadios(ofRadios(FM, HF));
+    await list.pick("All radios");
     await tell(daemon, { radios: radiosTopic(FM, { ...HF, enabled: false }) });
-    expect(sendOn().exists()).toBe(false);
+    expect(list.shown()).toBe(false);
     expect(view.draft.radios).toEqual([1, 2]);
     await tell(daemon, { radios: radiosTopic(FM, HF, radioRow(3, "kiss", { number: 2 })) });
-    expect(ticks()).toEqual([
-      ["Packet", true, false],
-      ["Mercury", true, false],
-      ["Packet 2", false, false],
-    ]);
+    expect(list.names()).toEqual(["Packet", "Mercury", "Packet 2", "Packet and Mercury", "All radios"]);
+    expect(list.chosen()).toBe("Packet and Mercury");
   });
 
-  it("has a tick for each of six radios on a phone, by names of up to eight characters, as many to a line as fit and none cut", async () => {
-    const { ticks, tick, sent, wrapper, sendOn } = withRadios(ofRadios(...SIX));
-    expect(ticks().map(([name]) => name)).toEqual(["Shack", "20m", "Mobile", "HFdummy", "Remote12", "40m"]);
-    await tick("Remote12");
-    await tick("40m");
+  it("lists six radios by names of up to eight characters, and the row wraps on a phone with Add on the list's line", async () => {
+    const { list, sent, wrapper } = withRadios(ofRadios(...SIX));
+    expect(list.names()).toEqual(["Shack", "20m", "Mobile", "HFdummy", "Remote12", "40m", "All radios"]);
+    await list.pick("Remote12");
     await wrapper.find("form").trigger("submit");
-    expect(sent.at(-1)).toMatchObject({ radios: [1, 5, 6] });
-    expect(
-      sendOn().find(".field-control").classes(),
-      "the row of ticks of the Beacon group's Send on, one pattern",
-    ).toContain("toolbar-checks");
-    expect(cssRule(".toolbar-checks")).toMatch(/flex-wrap:\s*wrap/);
-    expect(cssRule(".field-control")).toMatch(/min-width:\s*0/);
-    expect(cssRule(".check")).toMatch(/white-space:\s*nowrap/);
-    expect(cssRule(".field-control .check")).toMatch(/font-weight:\s*400/);
+    expect(sent.at(-1)).toMatchObject({ radios: [5] });
+    expect(cssRule(".sendon-act")).toMatch(/flex-wrap:\s*wrap/);
+    expect(cssRule(".sendon-pair")).not.toMatch(/wrap/);
   });
 });

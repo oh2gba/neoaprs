@@ -7,7 +7,7 @@ import { ref } from "vue";
 import DialMenu from "@/components/DialMenu.vue";
 import TagMark from "@/components/TagMark.vue";
 import { t } from "@/i18n";
-import type { SendWhat } from "@/composables/useSendNow";
+import type { SendWhat } from "@/lib/dial";
 import type { HeaderPill } from "@/lib/pills";
 import type { RadioId } from "@/lib/radios";
 

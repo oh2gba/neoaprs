@@ -1486,8 +1486,10 @@ STATION_OWN = (
     ("station/lon", "24.9384"),
     ("station/comment", "NeoAPRS upgrade proof"),
     ("beacon/interval_min", "30"),
-    ("beacon/power_w", "5"),
 )
+# First release whose antenna is each radio's own (migration 52); before it, the station's.
+ANTENNA_PER_RADIO_FROM = (0, 42, 0)
+STATION_ANTENNA = (("beacon/power_w", "5"),)
 # The station by the flat keys of a release before RADIOS_FROM, using the Dummy radios so that no
 # device or sound card is needed.
 STATION = (
@@ -1497,7 +1499,14 @@ STATION = (
     ("hf/profile", "dummy-hf"),
     ("hf/enabled", "true"),
 )
-KEPT_KEYS = tuple(key for key, _ in STATION_OWN)  # keys of the station that keep their names
+# station settings that became each radio's own (migration 52): the station's key, the radios' key
+TO_RADIOS: Mapping[str, str] = {
+    "beacon/power_w": "power_w",
+    "beacon/antenna_height_m": "antenna_height_m",
+    "beacon/antenna_gain_db": "antenna_gain_db",
+    "beacon/antenna_direction": "antenna_direction",
+}
+KEPT_KEYS = tuple(key for key, _ in STATION_OWN if key not in TO_RADIOS)  # keys of the station that keep their names
 # Flat keys that became a radio's (neoaprs/configradios.py FLAT_HOMES): the radio, and its column in
 # `db radios` or its key.
 MOVED = {
@@ -1695,6 +1704,7 @@ def upgrade_steps(
     What the new release must say of a migration follows from the old version (has_radios)."""
     up = upgrade_paths(paths, old_name, new_name)
     with_radios = has_radios(old_version)
+    antenna = STATION_ANTENNA if version_key(old_version) < ANTENNA_PER_RADIO_FROM else ()
     station_folder = [f"$data = {ps_quote(up.data)}", "$exe = Join-Path $app 'neoaprs.exe'"]
     # what updates before 0.40.1 left behind: files of earlier versions in the program's own folder, a page
     # script among them that alone is larger than the page the daemon serves; planted just before the update
@@ -1714,7 +1724,7 @@ def upgrade_steps(
     station: tuple[str, ...]
     if with_radios:
         station = (
-            install_script("station", *station_folder, *set_lines(STATION_OWN), *radio_lines(RADIOS)),
+            install_script("station", *station_folder, *set_lines((*STATION_OWN, *antenna)), *radio_lines(RADIOS)),
             install_script("station", *station_folder, *daemon_lines(), no_devices=True),
             install_script(
                 "station",
@@ -1729,7 +1739,7 @@ def upgrade_steps(
         )
     else:
         station = (
-            install_script("station", *station_folder, *set_lines(STATION), *daemon_lines()),
+            install_script("station", *station_folder, *set_lines((*STATION, *antenna)), *daemon_lines()),
             install_script("station", *station_folder, *listed),
         )
     moved = f"$moved = @($new | Where-Object {{ $_ -match {ps_quote(MIGRATED)} }})"
@@ -1960,6 +1970,7 @@ def check_data(outputs: Mapping[str, str]) -> Checked:
         for key in KEPT_KEYS
         if now.get(key) != was.get(key)
     ]
+    problems += moved_to_radios(settings_listed(old.get("old db list", [])), settings_listed(new.get("db radios", [])))
     found = radios(new.get("db radios", []))
     for number, kind in RADIO_KINDS.items():
         keys = [key for key, (radio, _) in MOVED.items() if radio == number]
@@ -2126,6 +2137,17 @@ CHANGED: Mapping[str, tuple[str | None, str]] = {
 STATUS_TICK = re.compile(r"radio/\d+/status$")  # status tick of the radio the main radio was
 
 
+def moved_to_radios(was: Mapping[str, tuple[str, str]], radios_now: Mapping[str, tuple[str, str]]) -> list[str]:
+    """Return each radio that lacks the value of a station setting that became every radio's own (TO_RADIOS)."""
+    return [
+        f"{key} was {shown(was[key])} and {radio_key} is {shown(after)} after the update"
+        for key, field in TO_RADIOS.items()
+        if key in was and was[key][1] == "stored"
+        for radio_key, after in radios_now.items()
+        if re.fullmatch(rf"radio/\d+/{field}", radio_key) and after[0] != was[key][0]
+    ]
+
+
 def same_settings(was: Mapping[str, tuple[str, str]], now: Mapping[str, tuple[str, str]]) -> list[str]:
     """Return what differs in the old release's settings: gone, changed, or stored and now default.
 
@@ -2133,7 +2155,7 @@ def same_settings(was: Mapping[str, tuple[str, str]], now: Mapping[str, tuple[st
     problems, ticked = [], []
     for key, (value, mark) in was.items():
         after, generic = now.get(key), re.sub(r"^radio/\d+/", "radio/N/", key)
-        if after is None and (key in DROPPED or generic in DROPPED):
+        if after is None and (key in DROPPED or generic in DROPPED or key in TO_RADIOS):
             continue
         meant = CHANGED.get(key) or CHANGED.get(generic)
         # the new default, stored by the new release or not
@@ -2162,7 +2184,9 @@ def check_radio_data(outputs: Mapping[str, str]) -> Checked:
     """Compare the updated station with what a release with radios reported: radios, names,
     settings, doctor, stations, copies."""
     old, new = sections(outputs.get("station", "")), sections(outputs.get("data", ""))
-    problems = same_settings(settings_listed(old.get("old db list", [])), settings_listed(new.get("db list", [])))
+    was_listed, radios_listed = settings_listed(old.get("old db list", [])), settings_listed(new.get("db radios", []))
+    problems = same_settings(was_listed, settings_listed(new.get("db list", [])))
+    problems += moved_to_radios(was_listed, radios_listed)
     before, after = radios(old.get("old db radios", [])), radios(new.get("db radios", []))
     typed = {number for number, added in enumerate(RADIOS, 1) if added.name}
     notes = []
@@ -2189,7 +2213,7 @@ def check_radio_data(outputs: Mapping[str, str]) -> Checked:
             notes.append(
                 f"radio {number} has no name of its own: the release before called it {was.name!r}, this one calls it {now.name!r}"
             )
-    problems += same_settings(settings_listed(old.get("old db radios", [])), settings_listed(new.get("db radios", [])))
+    problems += same_settings(settings_listed(old.get("old db radios", [])), radios_listed)
     doctor = new.get("doctor", [])
     lines = {(matched.group(1), matched.group(2)) for line in doctor if (matched := DOCTOR_RADIO.match(line))}
     problems += [

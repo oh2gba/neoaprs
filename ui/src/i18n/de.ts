@@ -248,7 +248,7 @@ export const de: Catalogue = {
   "error.qru.too_soon": "zu früh für eine weitere Anfrage nach Ortsinfo: {seconds} s warten",
   "error.path.direct_alone": "{word} ist kein Digipeater: allein geschrieben bedeutet es gar keine Digipeater",
   "error.setting.comment_too_long":
-    "{length} Zeichen sind mehr als die {limit}, die mit der PHG-Erweiterung erlaubt sind (beacon/power_w leeren, um keine zu senden)",
+    "{length} Zeichen sind mehr als die {limit}, die mit der PHG-Erweiterung erlaubt sind (die Leistung jedes Funkgeräts leeren, um keine zu senden)",
   "error.setting.keying_model_no_ptt": "{model} lässt sich nicht über seine Steuerung tasten",
   "error.setting.keying_needs_control": "„{value}“ braucht eine Steuerung des Funkgeräts, die so tastet",
   "error.setting.keying_on_cat_port": "{value} ist der CAT-Port des Funkgeräts und kann es nicht tasten",
@@ -409,6 +409,9 @@ export const de: Catalogue = {
   "messages.back": "Zurück",
   "messages.neo_title": "Neo",
   "messages.neo_what": "Fragen und Feedback, der Entwickler liest mit",
+  "messages.neo_about_label": "Über Neo",
+  "messages.neo_about1": "Neos Antworten schreibt ein KI-Assistent; der Entwickler liest mit.",
+  "messages.neo_about2": "Mit jeder Zeile gehen deine Logs, Einstellungen und deine Position mit.",
   "messages.neo_first": "Lass hier deine Fragen und dein Feedback da. Zum Beispiel:",
   "messages.neo_example.radio": "Wie füge ich ein zweites Funkgerät hinzu?",
   "messages.neo_example.hears": "Mein Packet-Funkgerät hört nichts. Was soll ich prüfen?",
@@ -573,10 +576,6 @@ export const de: Catalogue = {
 
   "email.check": "E-Mails abfragen",
   "email.checking": "Abfrage läuft schon",
-  "email.about": "Über E-Mail",
-  "email.about_gateway":
-    "Mail läuft über das Internet-Gateway EMAIL-2, daher kann eine Mail {unconfirmed} zeigen, obwohl sie angekommen ist.",
-  "email.about_check": "{check} fragt das Gateway nach der Mail, die es für dich aufgehoben hat (24 Stunden).",
 
   "email.field.to": "An",
   "email.field.address": "E-Mail-Adresse",
@@ -603,6 +602,26 @@ export const de: Catalogue = {
   "email.people.waiting": "Wartet auf das Gateway",
   "email.people.copy": "Text für die Person kopieren",
   "email.people.copied": "Kopiert",
+  "email.explain.write.title": "Deine Mail geht über ein Gateway",
+  "email.explain.write.line1":
+    "Deine Station schickt die Mail an das Gateway EMAIL-2, das sie als normale E-Mail weitergibt.",
+  "email.explain.write.line2":
+    "Das Gateway antwortet nicht immer, daher kann bei einer Mail „{unconfirmed}“ stehen, obwohl sie angekommen ist.",
+  "email.explain.write.picture":
+    "Deine Station {call} sendet anna@example.org Hello an das Gateway EMAIL-2, das Hello an anna@example.org mailt.",
+  "email.explain.mail.title": "Mail, die auf dich wartet",
+  "email.explain.mail.line1":
+    "Erreicht Mail für dich deine Station nicht, hebt das Gateway sie auf. Drücke „{check}“, um sie zu holen.",
+  "email.explain.mail.line2": "Das Gateway hebt sie 24 Stunden auf, frag also mindestens einmal am Tag nach.",
+  "email.explain.mail.picture":
+    "Deine Station {call} sendet get an EMAIL-2, und das Gateway schickt die Mail zurück, die es bis zu 24 Stunden für dich aufhebt.",
+  "email.explain.people.title": "Wer dir schreiben darf",
+  "email.explain.people.line1":
+    "Nur die Personen auf dieser Liste können deiner Station mailen. Das Gateway lässt keine Mail von anderen durch.",
+  "email.explain.people.line2":
+    "Füge eine Person hinzu und drücke dann „{copy}“: Der Text sagt ihr genau, wie sie dir schreibt.",
+  "email.explain.people.picture":
+    "Eine Mail von anna@example.org mit userid:anna: darin geht über EMAIL-2 an deine Station {call}.",
   "email.people.remove": "{name} entfernen",
   "email.people.instructions":
     "Um meiner Funkstation {call} zu mailen, schick eine Mail so (eine einfache Antwort auf meine Mail kommt nicht durch):\n\nFrom: {address}\nTo: {mailbox}\nSubject: {call}:dein Text\n\nSchreib in den Text der Mail: userid:{name}:",
@@ -616,9 +635,6 @@ export const de: Catalogue = {
   "bulletins.section.nws": "Wetterdienst",
 
   "bulletins.empty": "Nichts auf der Tafel.",
-  "bulletins.about_label": "Über Bulletins",
-  "bulletins.about1": "Ein Bulletin ist eine Nachricht an alle und steht auf der Tafel jeder Station.",
-  "bulletins.about2": "Nutze es für Rundenzeiten, Veranstaltungen, Warnungen.",
   "bulletins.delete_title": "Löschen (nicht mehr senden)",
   "bulletins.delete_own": "Unser Bulletin {slot} löschen",
   "bulletins.delete": "Das Bulletin {slot} von {sender} löschen",
@@ -639,10 +655,6 @@ export const de: Catalogue = {
   "bulletins.text": "Text",
   "bulletins.tip.hours": { one: "{n} Stunde", other: "{n} Stunden" },
   "bulletins.tip.days": { one: "{n} Tag", other: "{n} Tage" },
-  "bulletins.tip.kinds1":
-    "Ein Bulletin und eine Ankündigung zeigt jede Station, die sie hört: ein Bulletin für das, was jetzt zählt, eine Ankündigung für das, was tagelang gilt.",
-  "bulletins.tip.kinds2":
-    "Ein Gruppenbulletin gilt einer Gruppe; jede Station zeigt es, es sei denn, ihr Betreiber hat andere Gruppen zum Anzeigen gewählt.",
   "bulletins.tip.sent_for": "Wie lange das Bulletin wiederholt wird, gezählt ab seinem ersten Paket.",
   "bulletins.tip.group1":
     "Der Name ist Teil der Adresse, wie in BLN3HAMS, daher hört jede Station das Bulletin und zeigt es, es sei denn, ihr Betreiber hat andere Gruppen zum Anzeigen gewählt.",
@@ -650,6 +662,20 @@ export const de: Catalogue = {
   "bulletins.tip.text1": "Bis zu {max} Zeichen, druckbar, keines von {forbidden}.",
   "bulletins.tip.text_repeat":
     "Es geht in einem Funkpaket hinaus, wiederholt für die Zeit, die unter Gesendet für gewählt ist.",
+  "bulletins.explain.board.title": "Eine Nachricht an alle",
+  "bulletins.explain.board.example": "Runde um 19:00",
+  "bulletins.explain.board.line1":
+    "Ein Bulletin ist eine Nachricht an alle. Es erscheint auf der Tafel jeder Station, die es hört.",
+  "bulletins.explain.board.line2": "Nutze es, um Runden, Veranstaltungen und Warnungen anzukündigen.",
+  "bulletins.explain.board.picture":
+    "Deine Station {call} sendet das Bulletin BLN1, und es erscheint auf der Tafel jeder Station, die es hört.",
+  "bulletins.explain.kind.title": "Bulletin, Ankündigung, Gruppe",
+  "bulletins.explain.kind.line1":
+    "Ein Bulletin ist für das, was jetzt zählt, eine Ankündigung für das, was tagelang gilt. Beide erreichen alle.",
+  "bulletins.explain.kind.line2":
+    "Ein Gruppenbulletin trägt den Namen einer Gruppe. Stationen zeigen es, außer ihr Betreiber hat andere Gruppen gewählt.",
+  "bulletins.explain.kind.picture":
+    "Deine Station {call} sendet BLN1 für ein Bulletin, BLNA für eine Ankündigung und BLN3HAMS für ein Bulletin der Gruppe HAMS.",
   "bulletins.post": "Senden",
 
   // skeds
@@ -669,6 +695,7 @@ export const de: Catalogue = {
   "skeds.link_ok": "Verbunden mit {host}.",
   "skeds.link_connecting": "Verbindung mit {host} wird aufgebaut…",
   "skeds.link_offline": "Keine Antwort von {host}. NeoAPRS versucht es weiter.",
+  "skeds.link_server": "{host} hat mit einem Fehler geantwortet. NeoAPRS versucht es weiter.",
   "skeds.link_label": "Über die Verbindung",
   "skeds.chat_mentions": "Rufzeichen in Sked",
   "skeds.chat_popup": "Sked: {call}",
@@ -724,10 +751,6 @@ export const de: Catalogue = {
   "objects.none": "Keine Objekte.",
   "objects.list": "Objekte",
   "objects.mine": "Meine Objekte",
-  "objects.about_label": "Über Objekte",
-  "objects.about1":
-    "Ein Objekt ist eine Markierung, die du für etwas auf die Karte setzt, das keine Station ist: ein Relais, ein Treffpunkt, eine Veranstaltung.",
-  "objects.about2": "Alle in deiner Nähe sehen es, solange du es sendest.",
   "objects.edit_label": "{name} bearbeiten",
   "objects.delete_title": "Löschen (per Funk zurückziehen)",
   "objects.delete_label": {
@@ -784,9 +807,6 @@ export const de: Catalogue = {
   "objects.category.none": "Keine",
   "objects.category.other": "Andere…",
   "objects.qru": "Ortsinfo",
-  "objects.qru_tip_label": "Über Ortsinfo",
-  "objects.qru_tip":
-    "Fragt Stationen in deiner Nähe nach ihren Objekten (APRS QRU): Relais, Termine, Orte. Nur per Funk gesendet.",
   "objects.qru_ask": "Fragen",
   "objects.qru_km": "km",
   "objects.qru_km_label": "Entfernung in km",
@@ -820,7 +840,6 @@ export const de: Catalogue = {
   "objects.field.category_code": "Code",
   "objects.field.on_request": "Nur auf Anfrage senden",
   "objects.unit.deg": "Grad",
-  "objects.form.cancel": "Abbrechen",
   "objects.form.save": "Speichern",
   "objects.form.add": "Hinzufügen",
   "objects.form.need_place": "Zuerst einen Ort wählen",
@@ -832,8 +851,25 @@ export const de: Catalogue = {
   "objects.tip.category": "Gib einem Objekt eine Kategorie, um es Stationen anzubieten, die nach Ortsinfo fragen.",
   "objects.tip.category_code":
     "Deine eigene Kategorie: höchstens {max} Buchstaben oder Ziffern, nicht INFO oder NEXT. Stationen fragen mit diesem Wort danach.",
-  "objects.tip.on_request": "Nicht als Bake gesendet; nur an eine Station, die nach Ortsinfo fragt.",
   "objects.sent_on": "Über Funkgerät {name} gesendet",
+  "objects.explain.add.title": "Eine Markierung auf der Karte",
+  "objects.explain.add.line1":
+    "Ein Objekt markiert etwas, das keine Station ist: ein Relais, einen Treffpunkt, eine Veranstaltung.",
+  "objects.explain.add.line2": "Alle in deiner Nähe sehen es auf ihrer Karte, solange deine Station es sendet.",
+  "objects.explain.add.picture":
+    "Deine Station {call} sendet das Objekt REPEATER, und es erscheint auf der Karte der Stationen in deiner Nähe.",
+  "objects.explain.qru.title": "Frag, was es in der Nähe gibt",
+  "objects.explain.qru.line1":
+    "Eine Frage geht per Funk hinaus. Stationen mit Ortsinfo antworten mit ihren Kategorien, etwa Relais.",
+  "objects.explain.qru.line2":
+    "Drücke eine Kategorie, um ihre Objekte zu holen; sie erscheinen auf der Karte und unter {stations}.",
+  "objects.explain.qru.picture":
+    "Deine Station {call} sendet INFO an QRU per Funk; Q1CLB antwortet mit seinen Kategorien, etwa RP2M, deren Objekte auf die Karte kommen.",
+  "objects.explain.request.title": "Aufgehoben, bis jemand fragt",
+  "objects.explain.request.line1": "Deine Station hebt dieses Objekt auf und sendet es nicht von sich aus.",
+  "objects.explain.request.line2": "Es geht nur hinaus, wenn eine Station in der Nähe nach seiner Kategorie fragt.",
+  "objects.explain.request.picture":
+    "Q1ABC fragt QRU per Funk nach RP2M, und deine Station {call} antwortet mit dem Objekt REPEATER, das sie bis dahin aufhebt.",
 
   "objects.problem.name_chars": "Kein Leerzeichen an den Enden, keines von ! _ | ~",
   "objects.problem.at_most": "Höchstens {max} Zeichen",
@@ -1635,6 +1671,7 @@ export const de: Catalogue = {
   "radio.choice": "Funkgerät",
   "radio.automatic": "Automatisch",
   "radio.send_on": "Senden über",
+  "radio.all_radios": "Alle Funkgeräte",
   "radio.line": "{name}: {line}",
   "radio.not_connected": "{name}: nicht verbunden",
   "radio.rig_answers": "{freq} {mode}",
@@ -1713,6 +1750,9 @@ export const de: Catalogue = {
   "settings.group.status": "Status",
   "settings.group.other": "Weitere",
   "settings.fold.antenna": "Antenne",
+  "settings.antenna.height": "Höhe",
+  "settings.antenna.gain": "Gewinn",
+  "settings.antenna.direction": "Richtung",
   "settings.fold.advanced": "Erweitert",
 
   "settings.call.label": "Rufzeichen",
@@ -1761,18 +1801,9 @@ export const de: Catalogue = {
   "settings.power.label": "Leistung",
   "settings.power.tip1":
     "Die Sendeleistung in Watt. Mit den Antennenfeldern ergibt sie einen PHG-Code: wie weit du zu hören bist.",
-  "settings.power.tip2": "Beispiel: 5",
-
-  "settings.antenna_height.label": "Antennenhöhe",
   "settings.antenna_height.tip1": "Höhe der Antenne über dem Gelände ringsum, nicht über dem Meer. Nur für PHG.",
-  "settings.antenna_height.tip2": "Beispiel: 10 für einen Mast auf einem Haus im flachen Gelände",
-
-  "settings.antenna_gain.label": "Antennengewinn",
   "settings.antenna_gain.tip1":
     "Wie stark die Antenne das Signal bündelt, {min} bis {max} dBi; 0, wenn du es nicht weißt. Nur für PHG.",
-  "settings.antenna_gain.tip2": "Beispiel: 3",
-
-  "settings.antenna_direction.label": "Antennenrichtung",
   "settings.antenna_direction.omni": "omni",
   "settings.antenna_direction.tip1":
     "omni, wenn sie in alle Richtungen gleich wirkt, sonst die Himmelsrichtung, in die eine Richtantenne zeigt.",
@@ -2403,13 +2434,7 @@ export const de: Catalogue = {
   "beacon.status.fold.timed": "zuletzt gesendet {ago} · nächster {when} (alle {minutes} min)",
   "beacon.status.fold.untimed": "zuletzt gesendet {ago} · kein zeitgesteuerter Status",
   "beacon.beacon_now": "Bake jetzt",
-  "beacon.now_label": "Jetzt senden",
-  "beacon.now_tip_label": "Über „Bake jetzt“",
-  "beacon.now_tip": "Sendet die Bake sofort, wie es der Timer täte. Zur Bestätigung zweimal drücken.",
-  "beacon.status_now_tip_label": "Über „Status jetzt senden“",
-  "beacon.status_now_tip": "Sendet den Statusbericht sofort. Zur Bestätigung zweimal drücken.",
   "beacon.send_status_now": "Status jetzt senden",
-  "beacon.really_send": "Wirklich senden?",
   "beacon.rig_on": "Frequenz vom Funkgerät",
   "beacon.rig_off": "Keine Frequenz von einem Funkgerät",
   "beacon.about_label": "Über den Reiter Meine Station",
@@ -2484,10 +2509,6 @@ export const de: Catalogue = {
   "help.copy": "Kopieren",
   "help.copied": "Kopiert",
   "help.me": "Diese Station",
-  "help.picture.object":
-    "Deine Station sendet ein Objekt, ein Relais mit seiner Frequenz, und es erscheint auf den Karten der Stationen in deiner Nähe.",
-  "help.picture.bulletin":
-    "Deine Station sendet ein Bulletin, BLN1, und es erscheint auf der Tafel jeder Station, die es hört.",
   "help.picture.bulletingroup":
     "Deine Station sendet ein Gruppenbulletin, BLN3HAMS, und es erscheint auf der Tafel der Stationen, die der Gruppe HAMS folgen.",
   "help.picture.beacon":
@@ -2495,10 +2516,6 @@ export const de: Catalogue = {
   "help.picture.path":
     "Dein Paket geht mit WIDE1-1,WIDE2-1 hinaus: Zuerst wiederholt es ein Lückenfüller-Digipeater in der Nähe, dann ein Weitbereich-Digipeater.",
   "help.picture.status": "Dein Status, QRV 145.500, steht auf der Karte der anderen unter deiner Station.",
-  "help.picture.range":
-    "Ein Auto in der Reichweite des Digipeaters erreicht ihn, und er wiederholt das Paket zu einer anderen Station in seiner Reichweite.",
-  "help.picture.request":
-    "Eine Station fragt nach Ortsinfo, und deine Station antwortet mit dem Objekt, das sie bis zur Anfrage zurückhält.",
   "help.picture.ssid":
     "Ein Rufzeichen, YOURCALL, für drei Stationen: das einfache ein Haus, -9 ein Auto, -10 ein iGate.",
   "help.picture.symbol": "Du wählst das Auto unter den Symbolen, und die anderen sehen ein Auto auf ihrer Karte.",
@@ -2506,7 +2523,6 @@ export const de: Catalogue = {
     "Der Computer, auf dem NeoAPRS läuft, ist über das Netzwerk mit einem Telefon, einem Tablet und einem Laptop verbunden, die seine Seite öffnen.",
   "help.picture.accesskey":
     "Der Schlüssel wird einmal auf einem Telefon eingegeben; danach öffnet das Telefon die Seite und bleibt angemeldet.",
-  "help.picture.igate": "Das Paket eines Autos geht per Funk zu einem iGate, das es ins Internet, APRS-IS, weitergibt.",
   "help.picture.radius":
     "Eine Karte mit der Station in der Mitte: Die Detailkarte reicht bis zum Kreis um sie, die Weltkarte für den Rest.",
   "help.picture.position": "Ein GPS gibt deinem Auto seine Position, und die Baken folgen ihm unterwegs.",
@@ -2531,8 +2547,6 @@ export const de: Catalogue = {
     "Eine Nachricht einer Station kommt an, und dieses Gerät spielt einen Ton und zeigt eine Benachrichtigung.",
   "help.picture.encrypt":
     "Du und die andere Station habt jeweils den Schlüssel des anderen: Deine Nachricht geht verschlossen hinaus, und diese Station liest sie.",
-  "help.picture.qru":
-    "Deine Station fragt nach Ortsinfo, und eine Server-Station in der Nähe antwortet mit ihren Objekten, einem Relais und einem Termin.",
   "help.not_copied": "Nicht kopiert",
 
   "help.install.label": "App",
@@ -2655,14 +2669,8 @@ export const de: Catalogue = {
 
   // nearby
   "nearby.digipeaters": "Digipeater",
-  "nearby.digipeaters_tip_label": "Über die Reichweite",
-  "nearby.digipeaters_tip":
-    "Ein Digipeater wiederholt, was er hört. Stationen im Kreis erreichen ihn, Stationen außerhalb nicht.",
   "nearby.voice": "Sprechfunk-Frequenzen",
   "nearby.igates": "iGates",
-  "nearby.igates_tip_label": "Über iGates",
-  "nearby.igates_tip":
-    "Ein iGate reicht Pakete zwischen Funk und Internet weiter, damit auch ferne Stationen dich sehen.",
   "nearby.direct": "Direkt gehört",
   "nearby.none_yet": "noch keine",
   "nearby.details": "Details",
@@ -2679,12 +2687,36 @@ export const de: Catalogue = {
   "nearby.igate_says": "meldet sich als iGate",
   "nearby.igate_symbol": "iGate-Symbol",
   "nearby.direct_last": "zuletzt direkt gehört {when}",
+  "nearby.explain.ask.title": "Frag, wer da draußen ist",
+  "nearby.explain.ask.line1": "Eine kurze Frage geht per Funk an die Stationen, die dich hören.",
+  "nearby.explain.ask.line2":
+    "Wähle, wen du fragst: alle, die iGates oder die Wetterstationen. Wer antwortet, erscheint auf der Karte und unter {stations}.",
+  "nearby.explain.ask.picture": "Deine Station {call} sendet ?APRS? per Funk, und die Stationen ringsum antworten.",
+  "nearby.explain.digipeaters.title": "Digipeater tragen dich weiter",
+  "nearby.explain.digipeaters.word": "Digipeater",
+  "nearby.explain.digipeaters.line1":
+    "Ein Digipeater wiederholt deine Pakete, so erreichen sie Stationen, die deine eigene Antenne nicht erreicht.",
+  "nearby.explain.digipeaters.line2":
+    "Die Liste zeigt die Digipeater, die dein Funkgerät gehört hat, die nächsten zuerst.",
+  "nearby.explain.digipeaters.picture":
+    "Deine Station {call} sendet, ein Digipeater wiederholt das Paket, und Q1ABC hört es.",
+  "nearby.explain.voice.title": "Wo du per Sprechfunk rufst",
+  "nearby.explain.voice.line1":
+    "Stationen und Objekte, etwa Relais, können eine Sprechfunk-Frequenz angeben, auf der man sie ruft.",
+  "nearby.explain.voice.line2": "Die Liste zeigt diese Frequenzen, die nächsten zuerst.",
+  "nearby.explain.voice.picture": "Q1ABC sendet 145.600MHz, und die Liste zeigt Q1ABC mit 145.600 MHz.",
+  "nearby.explain.igates.title": "iGates verbinden Funk und Internet",
+  "nearby.explain.igates.line1":
+    "Ein iGate gibt, was es per Funk hört, ins Internet weiter. Manche geben auch Nachrichten zurück auf Funk.",
+  "nearby.explain.igates.line2": "Mit einem iGate in Reichweite sehen dich auch weit entfernte Stationen im Internet.",
+  "nearby.explain.igates.picture":
+    "Deine Station {call} sendet per Funk, und das iGate Q7IGT-1 gibt das Paket ins Internet weiter.",
+  "nearby.explain.direct.title": "Von deiner eigenen Antenne gehört",
+  "nearby.explain.direct.line1": "Diese Stationen haben dein Funkgerät direkt erreicht, ohne Digipeater dazwischen.",
+  "nearby.explain.direct.line2": "Die nächsten stehen zuerst; die fernste zeigt, wie weit deine eigene Antenne hört.",
+  "nearby.explain.direct.picture": "Deine Station {call} hört Q1ABC direkt, ohne Digipeater dazwischen.",
   "nearby.ask": "Rundfrage",
-  "nearby.ask_tip_label": "Über die Rundfrage",
-  "nearby.ask_tip":
-    "Sendet eine Abfrage per Funk. Stationen antworten mit ihrer Position, iGates mit ihren Fähigkeiten, Wetterstationen mit ihrem Wetter.",
   "nearby.ask_kind_label": "Was fragen",
-  "nearby.ask_radio_label": "Funkgerät",
   "nearby.ask_kind.aprs": "Wer ist da",
   "nearby.ask_kind.igate": "iGates",
   "nearby.ask_kind.wx": "Wetterstationen",

@@ -49,6 +49,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.group.status": "Status",
   "settings.group.other": "Outros",
   "settings.fold.antenna": "Antena",
+  "settings.antenna.height": "Altura",
+  "settings.antenna.gain": "Ganho",
+  "settings.antenna.direction": "Direção",
   "settings.fold.advanced": "Avançado",
 
   "settings.call.label": "Indicativo",
@@ -96,18 +99,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.power.label": "Potência",
   "settings.power.tip1":
     "A potência do transmissor em watts. Com os campos da antena, envia um código PHG: até onde você é ouvido.",
-  "settings.power.tip2": "Exemplo: 5",
-
-  "settings.antenna_height.label": "Altura da antena",
   "settings.antenna_height.tip1": "Altura da antena acima do terreno ao redor, não acima do mar. Usada só para o PHG.",
-  "settings.antenna_height.tip2": "Exemplo: 10 para um mastro em uma casa em terreno plano",
-
-  "settings.antenna_gain.label": "Ganho da antena",
   "settings.antenna_gain.tip1":
     "O quanto a antena concentra o sinal, de {min} a {max} dBi; 0 se não souber. Usado só para o PHG.",
-  "settings.antenna_gain.tip2": "Exemplo: 3",
-
-  "settings.antenna_direction.label": "Direção da antena",
   "settings.antenna_direction.omni": "omni",
   "settings.antenna_direction.tip1":
     "omni se funciona igual em todas as direções, ou o ponto cardeal para onde uma antena direcional aponta.",

@@ -354,6 +354,10 @@ def test_the_type_is_an_fm_radio_on_a_sound_card_offered_where_direwolf_is_carri
         "status",
         "ask",
         "local_info",
+        "power_w",
+        "antenna_height_m",
+        "antenna_gain_db",
+        "antenna_direction",
         "path",
         "digipeat",
     ] and t.field("tx_gain_db").range == (-20, 0)  # type: ignore[union-attr]

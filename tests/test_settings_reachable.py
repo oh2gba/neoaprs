@@ -93,6 +93,10 @@ NOT_YET_ON_THE_PAGE = {
     "rig_mode": "the mode a radio's control sets with each frequency chosen (with no flat key): empty by default, the radio's mode is left alone",
     "on_hf": "a KISS TNC's own tick On HF, in its box (with no flat key): unticked by default; ticked, the radio sends less often and repeats nothing, which blocks nothing the page offers",
     "rx_card": "the sound card's own capture level, the Receive level row's slider where the card has that control (with no flat key): empty by default, the card stays as the system has it",
+    "power_w": "a radio's own power, its line of the Antenna fold on My station (with no flat key): empty by default, its beacon carries no PHG",
+    "antenna_height_m": "a radio's own antenna height, its line of the Antenna fold (with no flat key): only in the PHG of its beacon",
+    "antenna_gain_db": "a radio's own antenna gain, its line of the Antenna fold (with no flat key): only in the PHG of its beacon",
+    "antenna_direction": "a radio's own antenna direction, its line of the Antenna fold (with no flat key): only in the PHG of its beacon",
 }
 
 # The fields that stop something the page offers when they are changed: each is on the page (through

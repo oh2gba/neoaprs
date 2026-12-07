@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // The box to write an email, first in the Email tab (ComposeBar): To (with earlier
-// matching addresses listed while focused), the text, and a counter for the characters the
-// "address text" line may still have. Send is off while no radio can send, the email radio is
+// matching addresses listed while focused), the text, and the row that sends (SendOnRow.vue): the
+// way the mail goes (`choices`, `way`; a pick is `way`), Send, and a counter for the characters
+// the "address text" line may still have. Send is off while no radio can send, the email radio is
 // not connected (`offline`), the address or text is empty or the line cannot be sent, and while
 // the page has no connection. After Send the text clears and the address stays.
 import { computed, ref } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import IconButton from "@/components/IconButton.vue";
 import InfoTip from "@/components/InfoTip.vue";
+import LeftCounter from "@/components/LeftCounter.vue";
+import SendOnRow from "@/components/SendOnRow.vue";
 import { t } from "@/i18n";
 import { useDraft } from "@/composables/useDrafts";
 import { useSocketOpen } from "@/composables/useInFlight";
@@ -16,17 +19,27 @@ import { errorReason } from "@/i18n/errortext";
 import { leftTitle, sendBlockedReason } from "@/lib/compose";
 import { canSendEmail, emailLine } from "@/lib/email";
 import { textRefusal } from "@/lib/recipients";
+import type { SendChoice } from "@/lib/sendon";
 import { bytes, leftOf, type TextLimit, typedInto } from "@/lib/textlimit";
 import { LIMITS } from "@/protocol/lists";
 
 const props = withDefaults(
-  defineProps<{ connected: boolean; addresses: readonly string[]; names?: readonly string[]; offline?: string }>(),
+  defineProps<{
+    connected: boolean;
+    addresses: readonly string[];
+    names?: readonly string[];
+    offline?: string;
+    choices?: readonly SendChoice[];
+    way?: string;
+  }>(),
   {
     names: () => [],
     offline: undefined,
+    choices: () => [],
+    way: "",
   },
 );
-const emit = defineEmits<{ send: [to: string, text: string]; forget: [name: string] }>();
+const emit = defineEmits<{ send: [to: string, text: string]; forget: [name: string]; way: [value: string] }>();
 
 const { to, text } = useDraft("email", () => ({ to: ref(""), text: ref("") }));
 const textBox = ref<HTMLInputElement | null>(null);
@@ -96,17 +109,8 @@ function submit(): void {
 </script>
 
 <template>
-  <ComposeBar
-    class="mailform"
-    :label="t('email.compose')"
-    :left="left"
-    :left-max="LIMITS.message.textMax"
-    :left-title="leftTitle(left, 'address', LIMITS.message.textMax)"
-    @submit="submit"
-    @keydown.esc.stop="escape"
-  >
+  <ComposeBar class="mailform" :label="t('email.compose')" @submit="submit" @keydown.esc.stop="escape">
     <template #legend><slot name="legend" /></template>
-    <template v-if="$slots.aside" #aside><slot name="aside" /></template>
     <div class="field">
       <label for="mail-to">{{ t("email.field.to") }}</label>
       <div class="field-control">
@@ -158,10 +162,17 @@ function submit(): void {
         <InfoTip :label="t('settings.about', { label: t('email.field.text') })">{{ t("email.text_tip") }}</InfoTip>
       </div>
     </div>
-    <template #buttons>
+    <SendOnRow id="mail-send-on" :choices="choices" :model-value="way" field @update:model-value="emit('way', $event)">
       <button type="submit" class="btn primary" :disabled="!ready || rxOnly || !socketOpen" :title="blocked">
         {{ t("email.send") }}
       </button>
-    </template>
+      <template #end>
+        <LeftCounter
+          :left="left"
+          :max="LIMITS.message.textMax"
+          :title="leftTitle(left, 'address', LIMITS.message.textMax)"
+        />
+      </template>
+    </SendOnRow>
   </ComposeBar>
 </template>

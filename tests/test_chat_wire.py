@@ -76,7 +76,7 @@ async def test_the_chat_is_connecting_until_its_first_read_and_offline_or_ok_aft
     assert page.topics["chat"] == {"state": "connecting"}
     server.down = True
     await e.ctl.chat.poll()
-    await page.until(lambda: page.topics["chat"] == {"state": "offline"})
+    await page.until(lambda: page.topics["chat"] == {"state": "offline", "why": "no_answer"})
     server.down = False
     await e.ctl.chat.poll()
     await page.until(lambda: page.topics["chat"] == {"state": "ok"})

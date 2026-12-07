@@ -7,11 +7,10 @@ import type { MessageId } from "@/i18n/catalogue";
 import { errorReason, type Failure, type RadioNames } from "@/i18n/errortext";
 import type { Params } from "@/i18n/message";
 import { STATION_HOURS_KEY } from "@/lib/aging";
-import { ANTENNA, beaconOff } from "@/lib/beaconoff";
+import { beaconOff } from "@/lib/beaconoff";
 import type { PictureName } from "@/help/names";
 import { isMoving } from "@/lib/gpsstatus";
 import { LAYER_BOXES, LAYER_SPECS, layerShown } from "@/lib/layersettings";
-import { lazyText } from "@/lib/lazytext";
 import { GROUP_ORDER, rank } from "@/lib/settingsorder";
 import type { PageRadio } from "@/lib/radios";
 import { flatKeyOf, isRadioKey, radioFieldOf, typeChoices, typeText } from "@/lib/settingsradio";
@@ -160,20 +159,20 @@ const SPECS: Record<string, FieldSpec> = {
     label: "settings.power.label",
     unit: "W",
     empty: "settings.none",
-    tip: ["settings.power.tip1", "settings.power.tip2"],
+    tip: ["settings.power.tip1"],
   },
   "beacon/antenna_height_m": {
-    label: "settings.antenna_height.label",
+    label: "settings.antenna.height",
     unit: "m",
-    tip: ["settings.antenna_height.tip1", "settings.antenna_height.tip2"],
+    tip: ["settings.antenna_height.tip1"],
   },
   "beacon/antenna_gain_db": {
-    label: "settings.antenna_gain.label",
+    label: "settings.antenna.gain",
     unit: "dB",
-    tip: [["settings.antenna_gain.tip1", { min: GAIN.min, max: GAIN.max }], "settings.antenna_gain.tip2"],
+    tip: [["settings.antenna_gain.tip1", { min: GAIN.min, max: GAIN.max }]],
   },
   "beacon/antenna_direction": {
-    label: "settings.antenna_direction.label",
+    label: "settings.antenna.direction",
     kind: "choice",
     choices: directionChoices,
     tip: ["settings.antenna_direction.tip1"],
@@ -455,13 +454,6 @@ export const SUBGROUPS: Record<
   ...LAYER_BOXES,
 };
 
-/** What the My station tab keeps behind a closed heading in the Beacon group: the antenna (PHG). */
-export const BEACON_FOLDS: readonly {
-  readonly group: string;
-  readonly title: string;
-  readonly keys: readonly string[];
-}[] = [lazyText({ group: "beacon", keys: ANTENNA }, { title: () => t("settings.fold.antenna") })];
-
 interface Group {
   id: string;
   title: string;
@@ -609,14 +601,11 @@ export function storedFor(key: string, values: Readonly<Record<string, string>>,
  * Whether a field of the My station tab is shown for the values the form holds. The Status group
  * shows what its source needs. The position fields follow its choice (gpsd address; port and speed
  * for a serial GPS; the place only for a fixed station, kept stored with a GPS). A moving station
- * has Travelling and no antenna (the antenna only makes the PHG code). The Beacon choice is shown
- * to both.
+ * has Travelling. The Beacon choice is shown to both.
  */
 export function shownByValues(key: string, values: Readonly<Record<string, string>>): boolean {
   if (!shownBySwitch(key, values)) return false;
   if (key.startsWith("status/") || key === "station/status") return statusShown(key, statusSource(values));
-  if (ANTENNA.includes(key))
-    return !isMoving(values) && (key === "beacon/power_w" || (values["beacon/power_w"] ?? "").trim() !== "");
   if (key === "station/lat" || key === "station/lon") return !isMoving(values);
   if (key === "gps/host") return values["gps/source"] === "gpsd";
   if (key === "gps/device" || key === "gps/baud") return values["gps/source"] === "serial";

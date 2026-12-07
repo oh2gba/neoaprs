@@ -95,6 +95,7 @@ class ChatRoom:
         self._lines: dict[int, Line] = {}
         # whether the last try reached and understood the server; None before the first
         self._reached: bool | None = None
+        self._answered = False  # the failed read got an answer of the server, though not the chat
         self.failures = 0
         # what the last answer said of itself, sent back so that an unchanged chat is a 304
         self._etag = self._modified = ""
@@ -133,6 +134,13 @@ class ChatRoom:
             return "offline"
         mine = our_call(self._config().station_call).split("-")[0]
         return "closed" if self._chat.closed or (self._shut != "" and self._shut == mine) else "ok"
+
+    @property
+    def why(self) -> Literal["no_answer", "server"] | None:
+        """Why the chat is offline, for the page to word; None in every other state."""
+        if self.state != "offline":
+            return None
+        return "server" if self._answered else "no_answer"
 
     def lines(self) -> list[Line]:
         """The lines oldest first; none while the switch is off."""
@@ -210,11 +218,13 @@ class ChatRoom:
     def _unreached(self, status: int | None) -> None:
         """One line in the log for each change of state, never an error: the operator can do nothing about it."""
         self.failures += 1
-        if self._reached is not False:
+        answered = status is not None
+        if self._reached is not False or answered != self._answered:
             log.info(
                 "the chat at %s could not be read (%s); it is asked again less often", self.url, status or "no answer"
             )
             self._reached = False
+            self._answered = answered
             self.changed.emit()
 
     def _reached_again(self) -> None:

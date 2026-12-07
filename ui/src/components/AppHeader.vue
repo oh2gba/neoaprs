@@ -22,7 +22,7 @@ import { useViewport } from "@/composables/useViewport";
 import { locale, t } from "@/i18n";
 import { wordsInHeader } from "@/lib/layout";
 import { foldAway, type HeaderPill, type PillTarget } from "@/lib/pills";
-import type { SendWhat } from "@/composables/useSendNow";
+import type { SendWhat } from "@/lib/dial";
 import { radioFocus } from "@/lib/pills";
 import type { RadioId } from "@/lib/radios";
 import type { RxSwitch as RxSwitchState } from "@/lib/rxswitch";

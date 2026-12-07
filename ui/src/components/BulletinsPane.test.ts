@@ -1,4 +1,5 @@
 import { mount } from "@vue/test-utils";
+import { readExplain } from "@/test/explain";
 import { seen, shown } from "@/test/shown";
 import { beforeEach, describe, expect, it } from "vitest";
 import BulletinsPane from "@/components/BulletinsPane.vue";
@@ -40,16 +41,17 @@ const titles = (wrapper: ReturnType<typeof mount>) =>
   );
 
 describe("BulletinsPane", () => {
-  it("has the (i) beside the title of the first box, which says what a bulletin is, with a picture", async () => {
+  it("has the (i) beside the title of the first box, which opens what a bulletin is, with a picture", async () => {
     const wrapper = pane(...rows);
-    const bar = expectTabInfo(wrapper, "Announcements", "About bulletins");
+    const bar = expectTabInfo(wrapper, "Announcements", "About Bulletins");
     expect(wrapper.findAll(".board-section .infotip")).toHaveLength(1);
-    await bar.find("button.info-toggle").trigger("click");
-    expect(bar.find(".info-text").text()).toContain(
-      "A bulletin is a message to everyone, shown on every station's board.",
-    );
-    expect(bar.find(".info-text").text()).toContain("net times, events, warnings");
-    expect(bar.find("svg[data-picture='bulletin']").attributes("aria-label")).toMatch(/BLN1/);
+    const shown = await readExplain(bar.find("button.info-toggle"));
+    expect(shown.title).toBe("A message for everyone");
+    expect(shown.picture).toMatch(/BLN1/);
+    expect(shown.lines).toEqual([
+      "A bulletin is one message to everyone. It shows on the board of every station that hears it.",
+      "Use it for net times, events and warnings.",
+    ]);
   });
 
   it("has the three sections in their order, each row newest first", () => {
@@ -126,7 +128,7 @@ describe("BulletinsPane", () => {
     expect(wrapper.findAll(".board-section")).toHaveLength(1);
     expect(wrapper.find(".board-section .empty").text()).toBe("Nothing on the board.");
     expect(wrapper.find(".board-section .board").exists()).toBe(false);
-    expectTabInfo(wrapper, "Bulletins", "About bulletins");
+    expectTabInfo(wrapper, "Bulletins", "About Bulletins");
     expect(titles(wrapper)).toEqual(["Bulletins"]);
   });
 

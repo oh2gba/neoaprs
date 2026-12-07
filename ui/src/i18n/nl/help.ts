@@ -7,20 +7,12 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copy": "Kopiëren",
   "help.copied": "Gekopieerd",
   "help.me": "Dit station",
-  "help.picture.object":
-    "Je station verzendt een object, een repeater met zijn frequentie, en het verschijnt op de kaarten van de stations in de buurt.",
   "help.picture.bulletingroup":
     "Je station verzendt een groepsbulletin, BLN3HAMS, en het verschijnt op het bord van de stations die de groep HAMS volgen.",
-  "help.picture.bulletin":
-    "Je station verzendt een bulletin, BLN1, en het verschijnt op het bord van elk station dat het hoort.",
   "help.picture.beacon": "Je station verzendt zijn positie om de zoveel tijd en verschijnt op de kaart van de anderen.",
   "help.picture.path":
     "Je pakket gaat uit met het pad WIDE1-1,WIDE2-1: eerst herhaalt een fill-in-digipeater in de buurt het, dan een wide-digipeater.",
   "help.picture.status": "Je status, QRV 145.500, staat op de kaart van de anderen onder je station.",
-  "help.picture.range":
-    "Een auto binnen het bereik van de digipeater bereikt hem, en de digipeater herhaalt het pakket naar een ander station in zijn bereik.",
-  "help.picture.request":
-    "Een station vraagt om lokale info, en je station antwoordt met het object dat het bewaart tot erom gevraagd wordt.",
   "help.picture.ssid":
     "Eén roepnaam, YOURCALL, voor drie stations: de kale roepnaam is een huis, -9 een auto, -10 een iGate.",
   "help.picture.symbol": "Je kiest de auto uit de symbolen, en de anderen zien een auto op hun kaart.",
@@ -28,8 +20,6 @@ export const help: Record<keyof typeof source, Message> = {
     "De computer waarop NeoAPRS draait, via het netwerk verbonden met een telefoon, een tablet en een laptop die zijn pagina openen.",
   "help.picture.accesskey":
     "De sleutel wordt één keer op een telefoon ingetypt; daarna opent de telefoon de pagina en blijft ingelogd.",
-  "help.picture.igate":
-    "Het pakket van een auto gaat via de radio naar een iGate, die het doorgeeft aan internet, APRS-IS.",
   "help.picture.radius":
     "Een kaart met het station in het midden: de detailkaart reikt tot de cirkel eromheen, de wereldkaart doet de rest.",
   "help.picture.position": "Een GPS geeft je auto zijn positie, en de bakens volgen hem onderweg.",
@@ -53,8 +43,6 @@ export const help: Record<keyof typeof source, Message> = {
     "Er komt een bericht van een station binnen, en dit apparaat speelt een geluid af en toont een melding.",
   "help.picture.encrypt":
     "Jij en het andere station hebben elk de sleutel van de ander: je bericht gaat op slot de lucht in, en dat station leest het.",
-  "help.picture.qru":
-    "Je station vraagt om lokale info, en een serverstation in de buurt antwoordt met zijn objecten, een repeater en een evenement.",
   "help.not_copied": "Niet gekopieerd",
 
   "help.install.label": "App",
