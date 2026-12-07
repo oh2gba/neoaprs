@@ -131,9 +131,12 @@ function say_receive(): never
     flock($lock, LOCK_UN);
     if ($outdated) {
         neo_record($dir, $item, 'waiting', FIXED_TEXT[UPDATE], $now);
-        neo_answer(200, ['ok' => true, 'state' => 'done', 'line' => $id]);
+        neo_answer_then(200, ['ok' => true, 'state' => 'done', 'line' => $id]);
+        neo_tell_owner();
+        exit;
     }
     neo_answer_then(200, ['ok' => true, 'state' => 'queued', 'line' => $id]);
+    neo_tell_owner();
     neo_tidy($dir, $now);
     neo_work();
     exit;

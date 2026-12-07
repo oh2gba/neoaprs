@@ -515,6 +515,19 @@ function neo_outbox(string $dir, int $now): void
     flock($lock, LOCK_UN);
 }
 
+/** Tell the status page, when it is installed beside the site, that a user wrote a line; never an error of ours. */
+function neo_tell_owner(): void
+{
+    $notify = SITE_ROOT . '/status/lib/notify.php';
+    if (!is_file($notify)) return;
+    try {
+        require_once $notify;
+        if (function_exists('status_new_ticket_line')) status_new_ticket_line();
+    } catch (Throwable $e) {
+        neo_log('neo', 'the status page was not told: ' . get_class($e));
+    }
+}
+
 /** Send the answer to the client now and go on working without it. */
 function neo_answer_then(int $status, array $body): void
 {

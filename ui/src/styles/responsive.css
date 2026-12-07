@@ -193,6 +193,8 @@ button,
   padding-left: 3px;
 }
 .size-phone .grid.stations th {
+  padding-right: 4px;
+  padding-left: 4px;
   white-space: normal;
 }
 .size-phone .grid.stations td.actions {

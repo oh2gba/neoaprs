@@ -268,7 +268,7 @@ def test_the_chat_s_connection_mark_moves_nothing_as_the_state_changes(
 def test_a_packet_repeated_under_the_pointer_moves_no_row_of_the_digipeater_list(
     browser: Any, demo: Any, faults: Any, width: int
 ) -> None:
-    """The row under the pointer stays where it is when a packet comes, and the new one is on top once the
+    """The row under the pointer stays where it is when a packet comes, and the new one is at the end once the
     pointer leaves the list."""
     from tests.browser.test_every_screen import digi_log, digi_tell
 
@@ -289,4 +289,4 @@ def test_a_packet_repeated_under_the_pointer_moves_no_row_of_the_digipeater_list
         assert page.locator(rows).nth(2).bounding_box() == was, "and it has not moved"
         page.mouse.move(1, 1)
         page.locator(rows).nth(6).wait_for()
-        assert "OH7XYZ-7" in page.locator(rows).first.inner_text(), "the new packet is on top once the pointer left"
+        assert "OH7XYZ-7" in page.locator(rows).last.inner_text(), "the new packet is at the end once the pointer left"

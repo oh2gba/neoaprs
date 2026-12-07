@@ -358,6 +358,28 @@ def test_an_older_version_is_asked_to_update_at_once_and_claude_is_not_called(se
     assert server.say(ident, version="0.40.1.dev3")[1]["state"] == "queued", "a newer one is no older one"
 
 
+def test_the_status_page_beside_the_site_is_told_of_each_line_a_user_writes_and_its_fault_is_not_ours(
+    server: Server,
+) -> None:
+    ident = server.seen(install_id())
+    assert server.say(ident)[0] == 200, "no status page: nothing to tell"
+    notify = server.site / "status" / "lib" / "notify.php"
+    notify.parent.mkdir(parents=True)
+    told = server.folder / "told.txt"
+    notify.write_text(
+        "<?php function status_new_ticket_line(): void { file_put_contents("
+        + json.dumps(str(told))
+        + ", 'x', FILE_APPEND); throw new RuntimeException('down'); }"
+    )
+    assert server.say(ident, text="Second line")[1]["state"] == "queued"
+    assert server.say(ident, text="Third line", version="0.36.0")[1]["state"] == "done"
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline and (not told.exists() or told.read_text() != "xx"):
+        time.sleep(0.05)
+    assert told.read_text() == "xx", "once for each line of the user, none for Neo's answers"
+    assert [line["from"] for line in server.served(ident)["lines"]].count("user") == 3
+
+
 def test_only_an_installation_the_update_check_saw_ten_minutes_ago_may_write(server: Server) -> None:
     assert server.say(install_id()) == (403, {"ok": False, "reason": "unknown"})
     young = server.seen(install_id(), seconds_ago=540)
