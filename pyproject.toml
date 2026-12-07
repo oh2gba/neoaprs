@@ -22,7 +22,7 @@ dependencies = [
     "tornado==6.6.2",
     "pydantic==2.14.4",
     "pyserial==3.5",
-    "cryptography==51.0.0",
+    "cryptography==51.0.1",
     "certifi==2026.11.20",
     "sgp4==2.27",
 ]
